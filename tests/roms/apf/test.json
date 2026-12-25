@@ -1,0 +1,939 @@
+{
+  "core": "apf",
+  "firmware": {
+    "apf.rom": {
+      "file": "apf.bin",
+      "offset": 2048,
+      "size": 2048
+    },
+    "apf.rom_modified": {
+      "file": "apf.bin"
+    },
+    "apf.rom_trash": {
+      "file": "apf.bin"
+    },
+    "apf.basic_low": {
+      "file": "cartridge.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "apf.basic_high": {
+      "file": "cartridge.bin",
+      "offset": 4096,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the M-1000, each key and contact once",
+      "sync": {
+        "model": "m1000",
+        "rom": "standard"
+      },
+      "frames": 218,
+      "keys": [
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "P2 7"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 154,
+          "press": [
+            "P2 8"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "P2 9"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 158,
+          "press": [
+            "P2 0"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P1 7"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 162,
+          "press": [
+            "P1 8"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P1 9"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 166,
+          "press": [
+            "P1 0"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P2 4"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 170,
+          "press": [
+            "P2 5"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "P2 6"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 174,
+          "press": [
+            "P2 Clear"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "P1 4"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 178,
+          "press": [
+            "P1 5"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 180,
+          "press": [
+            "P1 6"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 182,
+          "press": [
+            "P1 Clear"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 184,
+          "press": [
+            "P2 1"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 186,
+          "press": [
+            "P2 2"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 188,
+          "press": [
+            "P2 3"
+          ]
+        },
+        {
+          "from": 188,
+          "to": 190,
+          "press": [
+            "P2 Enter"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 192,
+          "press": [
+            "P1 1"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 194,
+          "press": [
+            "P1 2"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 196,
+          "press": [
+            "P1 3"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 198,
+          "press": [
+            "P1 Enter"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 200,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 204,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 208,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 212,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen RAM",
+        "wanted": [
+          "VITRINE APF",
+          "RAM GOOD MIRROR GOOD",
+          "SOUND DONE",
+          "\u0000DONE",
+          "ROM 2K CART NONE",
+          "BASE NONE",
+          "PADS FFFFFFFF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Imagination Machine with 16K, each key and contact once",
+      "sync": {
+        "model": "imagination",
+        "rom": "standard",
+        "ram": "16k"
+      },
+      "frames": 492,
+      "keys": [
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "P2 7"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "P2 8"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "P2 9"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "P2 0"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "P1 7"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "P1 8"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "P1 9"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "P1 0"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "P2 4"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "P2 5"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "P2 6"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "P2 Clear"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "P1 4"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "P1 5"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "P1 6"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "P1 Clear"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "P2 1"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "P2 2"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "P2 3"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "P2 Enter"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "P1 1"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "P1 2"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "P1 3"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "P1 Enter"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 392,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key Here Is"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 396,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 396,
+          "to": 398,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 400,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 404,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 408,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 412,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 416,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 420,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 426,
+          "to": 428,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 432,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 436,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 438,
+          "to": 440,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 444,
+          "press": [
+            "Key Rubout"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "Key Rept"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 448,
+          "press": [
+            "Key Break"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 452,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 456,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 456,
+          "to": 458,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 460,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 462,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 462,
+          "to": 464,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 468,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 468,
+          "to": 470,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 472,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 474,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 474,
+          "to": 476,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 480,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 484,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 486,
+          "to": 488,
+          "press": [
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen RAM",
+        "wanted": [
+          "VITRINE APF",
+          "RAM GOOD MIRROR GOOD",
+          "SOUND DONE",
+          "\u0000DONE",
+          "ROM 2K CART LOW, HIGH",
+          "BASE E000 GOOD DISK GOOD",
+          "PADS FFFFFFFF",
+          "KEYS FFFFFFFFFFE73F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "with 8K and the modified ROM",
+      "sync": {
+        "model": "imagination",
+        "rom": "modified",
+        "ram": "8k"
+      },
+      "frames": 330,
+      "keys": [],
+      "text": {
+        "domain": "Screen RAM",
+        "wanted": [
+          "VITRINE APF",
+          "RAM GOOD MIRROR GOOD",
+          "SOUND DONE",
+          "\u0000DONE",
+          "ROM 4K CART LOW, HIGH",
+          "BASE C000 GOOD DISK GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the M-1000 with Trash II's ROM",
+      "sync": {
+        "model": "m1000",
+        "rom": "trash"
+      },
+      "frames": 150,
+      "keys": [],
+      "text": {
+        "domain": "Screen RAM",
+        "wanted": [
+          "VITRINE APF",
+          "RAM GOOD MIRROR GOOD",
+          "SOUND DONE",
+          "\u0000DONE",
+          "ROM 4K CART NONE",
+          "BASE NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

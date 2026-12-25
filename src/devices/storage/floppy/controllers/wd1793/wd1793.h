@@ -35,6 +35,9 @@ public:
   // the command ends two byte times after the last, once the CRC has passed. Off, they move as fast
   // as the host reads them. The X1 turns it on: XZR times its reads of a sector written slow.
   bool paced_reads = false;
+  // Read Address gives the next ID that passes the head, as it passes, for a host that needs the time before it. Off, its
+  // bytes are there at once, and successive commands take the track's IDs in turn.
+  bool paced_addresses = false;
   // A Read Address command whose bytes nobody reads ends with Lost Data once the ID has passed, as the chip's does; off,
   // it waits for the host for ever. The Korvet's CP/M finds a disk's density by whether the command ends.
   bool unread_address_ends = false;
@@ -94,13 +97,18 @@ private:
   void begin_type2(std::uint8_t cmd);
   void begin_type3(std::uint8_t cmd);
   void force_interrupt(std::uint8_t cmd);
+  void watch_index();
   void tick_seek(int cpu_cycles);
   void do_verify();
   void finish_type1();
   void do_read_search();
   void finish_read_sector();
   void tick_paced_read(int cpu_cycles);
-  void plan_paced_read(const MfmTrack& track, int data_start_cell, std::size_t bytes);
+  // The transfer that begins `lead` cells before its first byte, once the head reaches that place.
+  void plan_paced_read(const MfmTrack& track, int first_byte_cell, int lead, std::size_t bytes);
+  [[nodiscard]] std::int64_t head_ns(const MfmTrack& track) const;
+  [[nodiscard]] std::int64_t cells_ns(const MfmTrack& track, int from, int to) const;
+  void start_paced_address(const MfmTrack& track);
   void finish_read_address();
   void finish_type2_error(std::uint8_t status_bit);
   void begin_rnf_wait();
@@ -149,6 +157,8 @@ private:
   int write_index_ = 0;
   std::vector<std::uint8_t> format_buf_;
   int read_addr_index_ = 0;
+  bool index_interrupts_ = false; // a Force Interrupt asked for one at every index pulse
+  bool index_before_ = false;
 };
 
 } // namespace vitrine::devices

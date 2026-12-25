@@ -39,7 +39,9 @@ no other machine changes.
 
 **Quiet cycles (2026-12-24, the Commander X16):** `quiet_cycles()` says for how many cycles only the timers will count, and
 `skip()` passes them at once. At 8 MHz, two 6522s run cycle by cycle took most of that machine's time. The other machines
-don't use it.
+don't use it. `held_cycles()` (the Victor 9000) is for a machine that also holds lines low, and allows the shift register
+when it is off or waits for CB1; the machine has to run the 6522 in full in the first cycle in which one of the four lines
+is another.
 
 ## Not modelled
 

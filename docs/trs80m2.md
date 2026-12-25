@@ -1,6 +1,9 @@
 # The TRS-80 Model II and Model 12 core (`trs80m2`)
 
-**Status (2026-12-23):** written, not yet built.
+**Status (2026-12-24):** working. Both models start TRSDOS 2.0a and run BASIC from it, start CP/M 2.2 (Pickles & Trout) and
+LS-DOS 6.3.1 from DMK dumps, single and double sided. A savestate from the middle of a disk's start replays the same on both,
+and `verify-determinism` passes. Our own test ROM (`tests/roms/trs80m2`) checks the memory and its pages, the interrupts, the
+DMA, every character and every key without Tandy's ROMs; it has no disk in it, and only looks at the serial chip's status.
 
 Tandy's business machines. They share a name with the Model I and nothing else.
 

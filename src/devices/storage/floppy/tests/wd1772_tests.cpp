@@ -618,6 +618,54 @@ TEST_CASE("WD1772 state in the middle of a read continues identically", "[floppy
   CHECK(a.fdc.read(0) == b.fdc.read(0));
 }
 
+// A rewind: the head has gone to an unformatted track since, and the drive is restored after the chip.
+TEST_CASE("WD1772 state taken while it looks for a sector goes on after the head has moved", "[floppy][wd1772]") {
+  Rig rig(make_disk());
+  rig.ready_at(9);
+  rig.fdc.write(2, 5);
+  rig.command(0x88);
+  rig.run(200);
+  REQUIRE((rig.fdc.read(0) & (kBusy | kDrq)) == kBusy); // on its way
+  std::vector<std::byte> state;
+  {
+    auto writer = emu::StateArchive::writer(state);
+    rig.fdc.sync_state(writer);
+    rig.drive.sync_state(writer);
+  }
+  const auto expected = rig.read_bytes(16);
+  REQUIRE(expected.size() == 512);
+  rig.fdc.write(3, 82);
+  rig.command(0x18); // a seek
+  rig.until_idle();
+  {
+    auto reader = emu::StateArchive::reader(state);
+    rig.fdc.sync_state(reader);
+    rig.drive.sync_state(reader);
+  }
+  CHECK(rig.read_bytes(16) == expected);
+}
+
+// For the machines whose DMA controller ends the command.
+TEST_CASE("WD1772 end_with_this_sector makes a multiple read end cleanly", "[floppy][wd1772]") {
+  Rig rig;
+  rig.ready_at(3);
+  rig.fdc.write(2, 2);
+  rig.command(0x98);
+  std::vector<std::uint8_t> bytes;
+  while ((rig.fdc.read(0) & kBusy) != 0) {
+    if ((rig.fdc.read(0) & kDrq) != 0) {
+      bytes.push_back(rig.fdc.read(3));
+      if (bytes.size() == 1024) {
+        rig.fdc.end_with_this_sector();
+      }
+    }
+    rig.run(16, 16);
+    REQUIRE(bytes.size() <= 1024);
+  }
+  CHECK(bytes.size() == 1024);
+  CHECK((rig.fdc.read(0) & (kRnf | kLost | kCrc)) == 0);
+}
+
 TEST_CASE("MGT images: .mgt and .img orders, a track a revolution, read through the WD1772", "[floppy][wd1772][mgt]") {
   std::vector<std::uint8_t> mgt(819200);
   for (std::size_t i = 0; i < mgt.size(); ++i) {

@@ -10,6 +10,7 @@
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "cores/zxspectrum/machine/elwro.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/media/mdr_catalogue.h"
@@ -43,7 +44,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 21> kModels{{
+constexpr std::array<ModelInfo, 22> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -65,6 +66,7 @@ constexpr std::array<ModelInfo, 21> kModels{{
     {"AtmTurbo1", "ATM Turbo", MachineType::AtmTurbo1, "zx.romatm1"},
     {"AtmTurbo2", "ATM Turbo 2", MachineType::AtmTurbo2, "zx.romatm2"},
     {"AtmTurbo2Plus", "ATM Turbo 2+", MachineType::AtmTurbo2Plus, "zx.romatm2plus"},
+    {"Elwro800Junior", "Elwro 800 Junior", MachineType::Elwro800, "zx.romelwro800"},
 }};
 
 const ModelInfo& model_info(const std::string& value) {
@@ -351,13 +353,14 @@ const SettingsSchema& settings_schema_instance() {
                 {"gama", "Didaktik Gama"},
                 {"didaktikm", "Didaktik M"},
                 {"hobbit", "Hobbit"},
-                {"pc", "PC (ATM Turbo 2)"}});
+                {"pc", "PC (ATM Turbo 2)"},
+                {"elwro", "Elwro 800 Junior"}});
     return s;
   }();
   return schema;
 }
 
-// The Spectrum+'s keys that a PC's keyboard hasn't.
+// The Spectrum+'s keys that a PC's keyboard hasn't, nor an Elwro's.
 constexpr std::string_view kNotOnAPc[] = {"Key True Video", "Key Inv Video",   "Key Break",
                                           "Key Graph",      "Key Extend Mode", "Key Edit"};
 
@@ -378,8 +381,12 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
         "Key Return", "Key Caps Shift", "Key Caps Lock", "Key Z", "Key X", "Key C", "Key V", "Key B", "Key N", "Key M",
         "Key Period", "Key Symbol Shift", "Key Semi-Colon", "Key Quote", "Key Left Cursor", "Key Right Cursor", "Key Space",
         "Key Up Cursor", "Key Down Cursor", "Key Comma"}) {
-    if (is_atm2(type) && std::ranges::find(kNotOnAPc, k) != std::end(kNotOnAPc)) {
+    if ((is_atm2(type) || type == MachineType::Elwro800) &&
+        std::ranges::find(kNotOnAPc, k) != std::end(kNotOnAPc)) {
       continue;
+    }
+    if (type == MachineType::Elwro800 && k == "Key Quote") {
+      continue; // (ALT and P in BASIC, SHIFT and 2 in CP/J)
     }
     def.add_button(std::string(k), "Keyboard");
   }
@@ -391,6 +398,12 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
           "Key Ampersand", "Key Equals", "Key Greater", "Key Register", "Key Pound", "Key At", "Key Apostrophe",
           "Key Less", "Key Greater Equal", "Key Less Equal", "Key Not Equal", "Key Dollar", "Key Hash"}) {
       def.add_button(k, "Keyboard");
+    }
+  } else if (type == MachineType::Elwro800) {
+    for (const auto& k : zx::Elwro800::extra_keys()) {
+      if (!def.find_button(k.control)) {
+        def.add_button(std::string(k.control), "Keyboard");
+      }
     }
   } else if (is_atm2(type)) {
     for (const char* k : {"Key Escape", "Key Tab", "Key Minus", "Key Equals", "Key Left Bracket", "Key Right Bracket",
@@ -496,11 +509,13 @@ public:
     // (in the socket of Sinclair's ULA: the SCLD, Microdigital's and Investronica's chips are others)
     config.ulaplus = sync.get_bool("ulaplus") && !zx::is_timex(config.type) && !zx::is_microdigital(config.type) &&
                      config.type != MachineType::InvesPlus && !zx::is_didaktik_m(config.type) &&
-                     config.type != MachineType::Hobbit && !zx::is_atm(config.type);
+                     config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 &&
+                     !zx::is_atm(config.type);
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
-                      zx::is_atm(config.type) || (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
+                      config.type == MachineType::Elwro800 || zx::is_atm(config.type) ||
+                      (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
     config.turbo = sync.get_bool("atm_turbo");
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
@@ -592,12 +607,14 @@ public:
     machine_->hard_reset();
     mgt_ = machine_->mgt();
     beta_ = is_beta(model.type) || !machine_->config().beta128_rom.empty();
-    has_disk_ = model.type == MachineType::ZX128Plus3 || beta_ || mgt_ != nullptr;
+    has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Elwro800 || beta_ || mgt_ != nullptr;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
     } else if (model.type == MachineType::ZX128Plus3) {
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+    } else if (model.type == MachineType::Elwro800) {
+      media_slots_.push_back({"disk", "Disk (A)", elwro_disk_extensions()});
     } else if (beta_) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
       if (has_cpm()) {
@@ -611,6 +628,9 @@ public:
     if (mgt_ != nullptr) {
       // the +D's and the DISCiPLE's second drive (after the other slots, so their numbers stay as they were)
       media_slots_.push_back({"disk2", "Disk (D2)", interface_disk_extensions()});
+      d2_slot_ = media_slots_.size() - 1;
+    } else if (model.type == MachineType::Elwro800) {
+      media_slots_.push_back({"disk2", "Disk (B)", elwro_disk_extensions()});
       d2_slot_ = media_slots_.size() - 1;
     }
     if (model.type == MachineType::ZX16 || model.type == MachineType::ZX48 || model.type == MachineType::ZX128 ||
@@ -997,6 +1017,14 @@ private:
         add("RAM - C000-FFFF (CP/M's screen at E000)", m.ram[2]);
         add("RAM - 0000-3FFF", m.ram[zx::Hobbit::kLowBank]);
         break;
+      case MachineType::Elwro800:
+        add("ROM - BASIC", m.rom[0], false);
+        add("ROM - Boot, disk and network", m.rom[1], false);
+        add("RAM - 0000-3FFF", m.ram[zx::Elwro800::kLowBank]);
+        add("RAM - 4000-7FFF (Screen)", m.ram[0]);
+        add("RAM - 8000-BFFF", m.ram[1]);
+        add("RAM - C000-FFFF (CP/J's screen at E000)", m.ram[2]);
+        break;
       case MachineType::AtmTurbo1:
       case MachineType::AtmTurbo2:
       case MachineType::AtmTurbo2Plus:
@@ -1261,6 +1289,10 @@ private:
           has_cpm() && image.size() == std::size_t{80} * 2 * 5 * 1024) {
         geometry = kCpm800;
       }
+      if (constexpr devices::DiskGeometry kCpj720{80, 2, 9, 512, 1, 80};
+          machine_->type() == MachineType::Elwro800 && image.size() == std::size_t{80} * 2 * 9 * 512) {
+        geometry = kCpj720;
+      }
       flux = devices::load_disk_image(image, &geometry);
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
@@ -1272,7 +1304,14 @@ private:
       first = disks_.add(name + " (side A)", hash, std::make_shared<devices::FluxDisk>(flux.extract_side(0)));
       disks_.add(name + " (side B)", hash ^ 0x5B5B5B5B5B5B5B5Bull, std::make_shared<devices::FluxDisk>(flux.extract_side(1)));
     } else {
-      first = disks_.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      auto& queue = slot == d2_slot_ ? disks2_ : disks_;
+      first = queue.add(std::move(name), hash, std::make_shared<devices::FluxDisk>(std::move(flux)));
+      if (slot == d2_slot_) {
+        if (!queue.current()) {
+          select(slot, first);
+        }
+        return first;
+      }
     }
     if (!disks_.current()) {
       select(slot, first);
@@ -1529,6 +1568,14 @@ private:
 
   // The +D's and DISCiPLE's disks (MGT, IMG), the Opus's (OPD) or the Didaktik's (D80, D40), and the formats every
   // drive takes.
+  [[nodiscard]] static std::vector<std::string> elwro_disk_extensions() {
+    return {"dsk", "img", "ima", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"};
+  }
+  // The Elwro's second drive, or null.
+  [[nodiscard]] devices::FloppyDrive* second_drive() const {
+    return machine_->disk() != nullptr ? machine_->disk()->second_drive() : nullptr;
+  }
+
   [[nodiscard]] std::vector<std::string> interface_disk_extensions() const {
     if (mgt_ != nullptr && mgt_->kind() == zx::MgtInterface::Kind::Opus) {
       return {"opd", "opu", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
@@ -1560,6 +1607,11 @@ private:
   // The +D's and DISCiPLE's second drive.
   void load_disk2_drive() {
     disk2_in_drive_ = disks2_.current();
+    if (auto* drive = second_drive()) {
+      const auto* e = disks2_.current_entry();
+      drive->disk = e != nullptr ? e->value : nullptr;
+      return;
+    }
     if (mgt_ == nullptr) {
       return;
     }
@@ -1790,6 +1842,9 @@ private:
     if (keyboard_ == "pc") {
       return zx::KeyboardModel::AtmPc;
     }
+    if (keyboard_ == "elwro") {
+      return zx::KeyboardModel::Elwro;
+    }
     switch (machine_->type()) {
     case MachineType::TimexTC2048: return zx::KeyboardModel::Timex2048;
     case MachineType::DidaktikM:
@@ -1797,6 +1852,7 @@ private:
     case MachineType::Hobbit: return zx::KeyboardModel::Hobbit;
     case MachineType::AtmTurbo2:
     case MachineType::AtmTurbo2Plus: return zx::KeyboardModel::AtmPc;
+    case MachineType::Elwro800: return zx::KeyboardModel::Elwro;
     case MachineType::TK90X: return zx::KeyboardModel::TK90X;
     case MachineType::TK95: return zx::KeyboardModel::TK95;
     case MachineType::InvesPlus: return zx::KeyboardModel::Inves;
@@ -1825,6 +1881,10 @@ private:
       return {{"3.5inch", d.motor_on, d.disk != nullptr, d.steps_taken, 3}};
     }
     const auto& d = machine_->disk()->drive();
+    if (const auto* second = second_drive()) {
+      return {{"5.25inch", d.motor_on, d.disk != nullptr, d.steps_taken, 6},
+              {"5.25inch", second->motor_on, second->disk != nullptr, second->steps_taken, 6}};
+    }
     const bool plus3 = machine_->type() == MachineType::ZX128Plus3;
     const auto* plus3_disk = dynamic_cast<const zx::Plus3Disk*>(machine_->disk());
     const bool three_inch = plus3 && plus3_disk != nullptr && !plus3_disk->three_and_a_half();
@@ -2044,7 +2104,7 @@ private:
   // ---- DiskInfo ----
 
   // (the +D and the DISCiPLE have two drives; the Interface 1's two Microdrives with slots follow the disk drives)
-  [[nodiscard]] int floppy_drives() const { return !has_disk_ ? 0 : mgt_ != nullptr ? 2 : 1; }
+  [[nodiscard]] int floppy_drives() const { return !has_disk_ ? 0 : mgt_ != nullptr || second_drive() != nullptr ? 2 : 1; }
   [[nodiscard]] int disk_drives() const override {
     return floppy_drives() + (if1_ != nullptr ? static_cast<int>(mdr_count_) : 0);
   }
@@ -2060,7 +2120,9 @@ private:
     if (!has_disk_) {
       return {};
     }
-    const auto& d = mgt_ != nullptr ? mgt_->drive(drive & 1) : machine_->disk()->drive();
+    const auto& d = mgt_ != nullptr                              ? mgt_->drive(drive & 1)
+                    : drive == 1 && second_drive() != nullptr ? *second_drive()
+                                                                 : machine_->disk()->drive();
     return {d.current_cylinder(), d.motor_on};
   }
   // Analysed once per disk (it reads every track twice); a disk the machine writes to keeps its first
@@ -2078,8 +2140,11 @@ private:
       }
       return cached.second;
     }
-    const auto d = static_cast<std::size_t>(mgt_ != nullptr ? drive & 1 : 0);
-    const devices::FluxDisk* disk = !has_disk_ ? nullptr : mgt_ != nullptr ? mgt_->drive(static_cast<int>(d)).disk.get() : machine_->disk()->disk();
+    const auto d = static_cast<std::size_t>(floppy_drives() > 1 ? drive & 1 : 0);
+    const devices::FluxDisk* disk = !has_disk_                              ? nullptr
+                                    : mgt_ != nullptr                       ? mgt_->drive(static_cast<int>(d)).disk.get()
+                                    : d == 1 && second_drive() != nullptr ? second_drive()->disk.get()
+                                                                            : machine_->disk()->disk();
     if (disk == nullptr) {
       return std::nullopt;
     }
@@ -2660,7 +2725,8 @@ public:
         "Asnivor, Alyosha (BizHawk); Vitrine contributors",
         "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256, and "
         "Timex's TC2048, TC2068 and Timex Sinclair 2068. The clones: Microdigital's TK90X and TK95, the Inves "
-        "Spectrum+, the Didaktik Gama, M and Kompakt, the Hobbit, and MicroART's ATM Turbo, Turbo 2 and 2+.",
+        "Spectrum+, the Didaktik Gama, M and Kompakt, the Hobbit, MicroART's ATM Turbo, Turbo 2 and 2+, and the "
+        "Elwro 800 Junior.",
         "Sinclair", 1982};
     return kInfo;
   }
@@ -2692,6 +2758,8 @@ public:
          "beeper, General Instrument AY-3-8910, DAC", "512K", "cassette, disk (KR1818VG93, Beta 128), IDE hard disk"},
         {"AtmTurbo2Plus", "Zilog Z80, 3.5 or 7 MHz", "discrete logic, 64-colour palette",
          "beeper, General Instrument AY-3-8910, DAC", "1M", "cassette, disk (KR1818VG93, Beta 128), IDE hard disk"},
+        {"Elwro800Junior", "", "discrete logic", "", "64K",
+         "cassette, two 5.25-inch disks (NEC uPD765A), network (Intel 8251), joystick and printer port (Intel 8255)"},
     };
     return kParts;
   }
@@ -2777,6 +2845,11 @@ public:
          "Didaktik Kompakt ROM (for the Didaktik Kompakt model, with zx.d80)",
          false,
          {{"cba35517d33a5c97e3d9110f12a417c6c5cdeca8", 16384, "Didaktik Kompakt ROM", KnownDump::Status::Ideal}}},
+        // the Elwro's three 8K ROMs in one file: BAS0, BAS1 and BOOT
+        {"zx.romelwro800",
+         "Elwro 800 Junior ROM (for the Elwro 800 Junior model)",
+         false,
+         {{"959e6f479d3f8e733c89de0a1c4403acdcf88532", 24576, "Elwro 800 Junior BASIC 04 and 14 with the boot ROM", KnownDump::Status::Ideal}}},
         // the Hobbit's four 16K banks: BASIC, its DOS, Forth, and the shadow system's two halves
         {"zx.romhobbit",
          "Hobbit ROM (for the Hobbit model)",
@@ -3005,6 +3078,10 @@ public:
          "ATM Turbo 2+",
          "The Turbo 2 with 1 MB and a PC's keyboard.",
          {{"machine", s("AtmTurbo2Plus")}}},
+        {"elwro",
+         "Elwro 800 Junior",
+         "Poland's school computer of 1986: a Spectrum with Polish letters, two disk drives and CP/J.",
+         {{"machine", s("Elwro800Junior")}}},
     };
   }
 
@@ -3021,6 +3098,9 @@ public:
     if (model.starts_with("AtmTurbo") || model == "Hobbit") {
       // (a Sinclair joystick's socket; TR-DOS and CP/M are at the Kempston's port)
       return {{"joystick1", std::string("SinclairRIGHT")}, {"joystick3", std::string("NULL")}};
+    }
+    if (model == "Elwro800Junior") {
+      return {{"joystick1", std::string("Kempston")}, {"joystick2", std::string("NULL")}, {"joystick3", std::string("NULL")}};
     }
     if (model == "MicrodigitalTK90X" || model == "MicrodigitalTK95") {
       // (their socket is a Sinclair joystick's)
@@ -3073,6 +3153,13 @@ public:
         {"Key Alt", "Left Alt"},
         {"Key Page Up", "Page Up"},
         {"Key Page Down", "Page Down"},
+        // the Elwro's: a PC's keys with the same characters (its DEL and BS are two keys)
+        {"Key Colon", "'"},
+        {"Key Backspace", "Delete"},
+        {"Key At", "\\"},
+        {"Key Caret", "`"},
+        {"Key Dos", "Home"},
+        {"Key Dir", "End"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

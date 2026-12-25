@@ -9,15 +9,26 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores::m100 {
 
-// The 72 keys of the Model 100, the Tandy 102 and the Tandy 200, which are wired alike: nine lines of eight. CAPS LOCK
-// and NUM stay down until they are pressed again.
+// How the keys are wired and marked: Tandy's three machines are alike, and each of the others differs.
+enum class Layout : std::uint8_t { Tandy, M10, Pc8201a, Pc8201 };
+
+// Olivetti's four keyboards, as the M10's ROM numbers them.
+enum class National : std::uint8_t { Qwerty, Qwertz, Qzerty, Azerty };
+[[nodiscard]] National national_of(std::string_view name);
+
+// The on-screen keyboard's look.
+[[nodiscard]] const char* keyboard_style(Layout layout);
+
+// The keys of these machines, on nine lines of eight. CAPS LOCK, and NUM or the PC-8201's kana key, stay down until
+// they are pressed again. The M10's keys are named by the QWERTY keyboard's places whatever is printed on them.
 class Keyboard {
 public:
-  explicit Keyboard(emu::ControllerDefinition& controller);
+  Keyboard(emu::ControllerDefinition& controller, Layout layout, National national);
 
   void sample(const emu::InputFrame& input);
   void release_locks();
@@ -27,6 +38,7 @@ public:
   [[nodiscard]] std::uint8_t read(unsigned lines) const;
 
   [[nodiscard]] std::vector<emu::KeyboardRow> layout() const { return keys_.layout(); }
+  // Those of every layout, for the settings.
   [[nodiscard]] static std::map<std::string, std::string> bindings();
 
   void sync_state(emu::StateArchive& archive);
@@ -34,14 +46,14 @@ public:
 private:
   struct Lock {
     std::size_t key = 0;
-    std::uint8_t contact = 0;
+    std::uint8_t contact = 0; // on the last line; 0: this keyboard has no such key
     bool held = false;
     bool down = false;
   };
 
   MatrixKeyboard keys_;
   Lock caps_;
-  Lock num_;
+  Lock num_; // or kana
 };
 
 } // namespace vitrine::cores::m100

@@ -137,6 +137,20 @@ struct Companion {
   bool (*wanted)(Session&, const std::filesystem::path&);
 };
 
+// A program file goes in at 300 baud, and TOSEC's names give a recording's speed. Without one it is AstroBASIC's 2000.
+bool bally_basic_tape(Session& session, const std::filesystem::path& file) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = media_slot_for(file, *bay);
+  const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+  if (read.empty()) {
+    return false;
+  }
+  std::string name = read.front().name;
+  std::ranges::transform(name, name.begin(),
+                         [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
+  return name.ends_with(".prg") || name.find("300 baud") != std::string::npos;
+}
+
 const std::vector<Companion>& companions() {
   static const std::vector<Companion> kCompanions{
       {"m5", "tape", "cart", {{"m5.basic_i", "BASIC-I.bin"}}, "BASIC-I", nullptr},
@@ -157,6 +171,9 @@ const std::vector<Companion>& companions() {
        [](Session& session, const std::filesystem::path&) {
          return session.sync_settings().get_string("model") == "EXL100"; // the Exeltel has none
        }},
+      {"astrocade", "tape", "cartridge", {{"astrocade.bally_basic", "Bally BASIC.bin"}}, "Bally BASIC",
+       bally_basic_tape},
+      {"astrocade", "tape", "cartridge", {{"astrocade.astrobasic", "AstroBASIC.bin"}}, "AstroBASIC", nullptr},
   };
   return kCompanions;
 }

@@ -88,6 +88,46 @@ constexpr Shifted kShifted[] = {
     {"ibmpc", '>', "Shift+."},
     {"ibmpc", '<', "Shift+,"},
     {"ibmpc", '|', "Shift+\\"},
+    {"apricot", '"', "Shift+'"},
+    {"apricot", ':', "Shift+;"},
+    {"apricot", '*', "Shift+8"},
+    {"apricot", '(', "Shift+9"},
+    {"apricot", ')', "Shift+0"},
+    {"apricot", '+', "Shift+="},
+    {"apricot", '?', "Shift+/"},
+    {"apricot", '_', "Shift+-"},
+    {"apricot", '>', "Shift+."},
+    {"apricot", '<', "Shift+,"},
+    {"apricot", '$', "Shift+6"},
+    {"apricot", '^', "Shift+\\"},
+    {"victor9000", '"', "Shift+'"},
+    {"victor9000", ':', "Shift+;"},
+    {"victor9000", '*', "Shift+8"},
+    {"victor9000", '(', "Shift+9"},
+    {"victor9000", ')', "Shift+0"},
+    {"victor9000", '+', "Shift+="},
+    {"victor9000", '?', "Shift+/"},
+    {"victor9000", '_', "Shift+-"},
+    {"victor9000", '$', "Shift+4"},
+    {"victor9000", '[', "Shift+]"},
+    {"z100", '"', "Shift+'"},
+    {"z100", ':', "Shift+;"},
+    {"z100", '*', "Shift+8"},
+    {"z100", '(', "Shift+9"},
+    {"z100", ')', "Shift+0"},
+    {"z100", '+', "Shift+="},
+    {"z100", '?', "Shift+/"},
+    {"z100", '_', "Shift+-"},
+    {"z100", '>', "Shift+."},
+    {"z100", '<', "Shift+,"},
+    {"z100", '|', "Shift+\\"},
+    {"z100", '$', "Shift+4"},
+    {"z100", '^', "Shift+6"},
+    {"z100", '&', "Shift+7"},
+    {"z100", '!', "Shift+1"},
+    {"z100", '#', "Shift+3"},
+    {"z100", '%', "Shift+5"},
+    {"z100", '@', "Shift+2"},
     {"nimbus", ':', "Shift+;"},
     {"nimbus", '*', "Shift+8"},
     {"nimbus", '(', "Shift+9"},
@@ -109,6 +149,13 @@ constexpr Shifted kShifted[] = {
     {"mindset", '<', "Shift+,"},
     {"mindset", '|', "Shift+\\"},
     {"mindset", '"', "Shift+'"},
+    {"excalibur64", '"', "Shift+'"},
+    {"excalibur64", '*', "Shift+8"},
+    {"excalibur64", '(', "Shift+9"},
+    {"excalibur64", ')', "Shift+0"},
+    {"excalibur64", '&', "Shift+7"},
+    {"excalibur64", ':', "Shift+;"},
+    {"excalibur64", '+', "Shift+="},
     {"compis", ':', "Shift+."},
     {"compis", ';', "Shift+,"},
     {"compis", '/', "Shift+7"},
@@ -134,6 +181,34 @@ constexpr Shifted kShifted[] = {
     {"yes", '<', "Shift+,"},
     {"yes", '>', "Shift+."},
     {"yes", '?', "Shift+/"},
+    {"abc80", '*', "Shift+'"},
+    {"abc80", '=', "Shift+0"},
+    {"abc80", '/', "Shift+7"},
+    {"abc80", ':', "Shift+."},
+    {"abc80", ';', "Shift+,"},
+    {"abc80", '?', "Shift++"},
+    {"abc80", '>', "Shift+<"},
+    {"abc80", '_', "Shift+-"},
+    {"abc80", '#', "Shift+3"},
+    {"abc80", '$', "Shift+4"},
+    {"abc80", '%', "Shift+5"},
+    {"abc80", '&', "Shift+6"},
+    {"abc80", '@', "É"},
+    {"abc80", '^', "Ü"},
+    {"abc800", '*', "Shift+'"},
+    {"abc800", '=', "Shift+0"},
+    {"abc800", '/', "Shift+7"},
+    {"abc800", ':', "Shift+."},
+    {"abc800", ';', "Shift+,"},
+    {"abc800", '?', "Shift++"},
+    {"abc800", '>', "Shift+<"},
+    {"abc800", '_', "Shift+-"},
+    {"abc800", '#', "Shift+3"},
+    {"abc800", '$', "Shift+4"},
+    {"abc800", '%', "Shift+5"},
+    {"abc800", '&', "Shift+6"},
+    {"abc800", '@', "É"},
+    {"abc800", '^', "Ü"},
     {"osborne", '"', "Shift+Apostrophe"},
     {"osborne", '#', "Shift+3"},
     {"osborne", '$', "Shift+4"},
@@ -154,6 +229,18 @@ constexpr Shifted kShifted[] = {
     {"osborne", '>', "Shift+Period"},
     {"osborne", '<', "Shift+Comma"},
     {"osborne", '|', "Shift+Backslash"},
+    // the top row of a PK8000 gives its signs without Shift
+    {"pk8000", '"', "2"},
+    {"pk8000", '1', "Shift+1"},
+    {"pk8000", '2', "Shift+2"},
+    {"pk8000", '3', "Shift+3"},
+    {"pk8000", '4', "Shift+4"},
+    {"pk8000", '5', "Shift+5"},
+    {"pk8000", '6', "Shift+6"},
+    {"pk8000", '7', "Shift+7"},
+    {"pk8000", '8', "Shift+8"},
+    {"pk8000", '9', "Shift+9"},
+    {"pk8000", '0', "Shift+0"},
     {"kaypro", '"', "Shift+Apostrophe"},
     {"kaypro", '#', "Shift+3"},
     {"kaypro", '$', "Shift+4"},
@@ -228,6 +315,43 @@ constexpr Shifted kShifted[] = {
     {"newbrain", '<', "Shift+,"},
     {"newbrain", '^', "Shift++"},
     {"oric", '"', "Left Shift+Quote"},
+    {"compucolor", '#', "Shift+3"},
+    {"compucolor", '$', "Shift+4"},
+    {"compucolor", '%', "Shift+5"},
+    {"compucolor", '&', "Shift+6"},
+    {"compucolor", '\'', "Shift+7"},
+    {"compucolor", '=', "Shift+-"},
+    {"compucolor", '+', "Shift+;"},
+    {"compucolor", '?', "Shift+/"},
+    {"compucolor", '<', "Shift+,"},
+    {"compucolor", '>', "Shift+."},
+    {"apf", '#', "Shift+3"},
+    {"apf", '$', "Shift+4"},
+    {"apf", '%', "Shift+5"},
+    {"apf", '&', "Shift+6"},
+    {"apf", '\'', "Shift+7"},
+    {"apf", '=', "Shift+-"},
+    {"apf", '+', "Shift+;"},
+    {"apf", '?', "Shift+/"},
+    {"apf", '<', "Shift+,"},
+    {"apf", '>', "Shift+."},
+    {"apf", '^', "Shift+N"},
+    {"apf", '@', "Shift+P"},
+    {"homelab", '"', "Shift+2"},
+    {"homelab", '$', "Shift+4"},
+    {"homelab", '(', "Shift+8"},
+    {"homelab", ')', "Shift+9"},
+    {"homelab", '*', "Shift+:"},
+    {"homelab", '+', "Shift+;"},
+    {"orao", '"', "Shift+2"},
+    {"orao", '$', "Shift+4"},
+    {"orao", '(', "Shift+8"},
+    {"orao", ')', "Shift+9"},
+    {"orao", '*', "Shift+:"},
+    {"orao", '+', "Shift+;"},
+    {"orao", '=', "Shift+-"},
+    {"orao", '?', "Shift+/"},
+    {"orao", '@', "Shift+@"},
     {"jr100", '=', "Shift+-"},
     {"jr200", '=', "Shift+-"},
     {"jr200", '$', "Shift+4"},
@@ -237,6 +361,50 @@ constexpr Shifted kShifted[] = {
     {"m100", '*', "Shift+8"},
     {"m100", '(', "Shift+9"},
     {"m100", ')', "Shift+0"},
+    {"px4", '"', "Shift+2"},
+    {"px4", '&', "Shift+6"},
+    {"px4", '\'', "Shift+7"},
+    {"px4", '(', "Shift+8"},
+    {"px4", ')', "Shift+9"},
+    {"px4", '_', "Shift+0"},
+    {"px4", '=', "Shift+-"},
+    {"px4", '~', "Shift+^"},
+    {"px4", '+', "Shift+;"},
+    {"px4", '*', "Shift+:"},
+    {"px4", '<', "Shift+,"},
+    {"px4", '>', "Shift+."},
+    {"px4", '?', "Shift+/"},
+    {"px4", '\\', "Backslash"},
+    {"px8", '"', "Shift+2"},
+    {"px8", '&', "Shift+6"},
+    {"px8", '\'', "Shift+7"},
+    {"px8", '(', "Shift+8"},
+    {"px8", ')', "Shift+9"},
+    {"px8", '_', "Shift+0"},
+    {"px8", '=', "Shift+-"},
+    {"px8", '~', "Shift+^"},
+    {"px8", '+', "Shift+;"},
+    {"px8", '*', "Shift+:"},
+    {"px8", '<', "Shift+,"},
+    {"px8", '>', "Shift+."},
+    {"px8", '?', "Shift+/"},
+    {"px8", '\\', "Backslash"},
+    {"nc100", '(', "Shift+9"},
+    {"nc100", ')', "Shift+0"},
+    {"nc100", '*', "Shift+8"},
+    {"nc100", '&', "Shift+7"},
+    {"nc100", ':', "Shift+;"},
+    {"nc100", '+', "Shift+="},
+    {"nc100", '@', "Shift+'"},
+    {"nc100", '?', "Shift+/"},
+    {"nc100", '<', "Shift+,"},
+    {"nc100", '>', "Shift+."},
+    {"nc100", '_', "Shift+-"},
+    {"nc100", '$', "Shift+4"},
+    {"nc100", '%', "Shift+5"},
+    {"nc100", '^', "Shift+6"},
+    {"nc100", '~', "Shift+#"},
+    {"nc100", '\\', "Backslash"},
     {"dragonbeta", '=', "Shift+Minus"},
     {"dragonbeta", '+', "Shift+SemiColon"},
     {"dragonbeta", '_', "Shift+0"},
@@ -343,13 +511,76 @@ constexpr Shifted kShifted[] = {
     {"", '=', "Shift+-"},
 };
 
+// The Astrocade's 24 keys type a character of BASIC's overlay each, and three more after a green, red or blue one.
+struct AfterKey {
+  char c;
+  std::string_view first; // empty: none
+  std::string_view key;
+};
+constexpr std::string_view kGreen = "CE";
+constexpr std::string_view kRed = "0";
+constexpr std::string_view kBlue = ".";
+constexpr AfterKey kAstrocade[] = {
+    {'\n', "", "C"},     {' ', "", "1"},      {'0', "", "2"},      {'1', "", "4"},      {'2', "", "5"},
+    {'3', "", "6"},      {'4', "", "7"},      {'5', "", "8"},      {'6', "", "9"},      {'7', "", "MR"},
+    {'8', "", "MS"},     {'9', "", "CH"},     {'-', "", "*"},      {'+', "", "-"},      {'=', "", "+"},
+    {'A', kGreen, "MR"}, {'B', kRed, "MR"},   {'C', kBlue, "MR"},  {'D', kGreen, "MS"}, {'E', kRed, "MS"},
+    {'F', kBlue, "MS"},  {'G', kGreen, "CH"}, {'H', kRed, "CH"},   {'I', kBlue, "CH"},  {'J', kGreen, "/"},
+    {'K', kRed, "/"},    {'L', kBlue, "/"},   {'M', kGreen, "7"},  {'N', kRed, "7"},    {'O', kBlue, "7"},
+    {'P', kGreen, "8"},  {'Q', kRed, "8"},    {'R', kBlue, "8"},   {'S', kGreen, "9"},  {'T', kRed, "9"},
+    {'U', kBlue, "9"},   {'V', kGreen, "*"},  {'W', kRed, "*"},    {'X', kBlue, "*"},   {'Y', kGreen, "4"},
+    {'Z', kRed, "4"},    {'!', kBlue, "4"},   {'\'', kRed, "5"},   {'.', kRed, "6"},    {'&', kGreen, "-"},
+    {'@', kRed, "-"},    {'*', kBlue, "-"},   {'$', kGreen, "1"},  {',', kRed, "1"},    {'?', kBlue, "1"},
+    {'<', kGreen, "2"},  {'"', kRed, "2"},    {'>', kBlue, "2"},   {'(', kGreen, "3"},  {';', kRed, "3"},
+    {')', kBlue, "3"},   {'#', kGreen, "+"},  {'%', kRed, "+"},    {':', kBlue, "+"},   {'/', kRed, "Up"},
+    {'[', kRed, "%"},    {']', kBlue, "%"},
+};
+
+// The VideoBrain's SHIFT stays on until it is pressed again: these characters are the ones it brings.
+struct Locked {
+  char c;
+  std::string_view key;
+};
+constexpr Locked kVideoBrain[] = {
+    {'%', "Q"}, {'7', "W"}, {'8', "E"}, {'9', "R"}, {'!', "U"}, {'"', "I"}, {'#', "O"}, {'.', "A"}, {'4', "S"},
+    {'5', "D"}, {'6', "F"}, {'-', "G"}, {'/', "H"}, {'(', "J"}, {')', "K"}, {'$', "L"}, {'1', "Z"}, {'2', "X"},
+    {'3', "C"}, {'+', "V"}, {'=', "B"}, {',', "N"}, {':', "M"}, {'*', "'"}, {'0', "?"},
+};
+
+// BASIC knows its words only by the overlay's WORDS key and one other. It misses keys while it prints a word.
+struct Word {
+  std::string_view word;
+  std::string_view key;
+};
+constexpr Word kAstrocadeWords[] = {
+    {"RUN", "Down"}, {"LIST", "%"},  {"FOR", "MR"},  {"TO", "MS"}, {"STEP", "CH"}, {"NEXT", "/"},
+    {"GOSUB", "7"},  {"RETURN", "8"}, {"RND", "9"},  {"IF", "*"},  {"CLEAR", "4"}, {"LINE", "5"},
+    {"BOX", "6"},    {"GOTO", "-"},  {"INPUT", "2"}, {"PRINT", "+"},
+};
+constexpr int kWordPrints = 24; // frames
+
+// The word that starts at `at`, or the table's end. Letters beside it would make it a part of something else.
+const Word* word_at(std::string_view script, std::size_t at) {
+  const auto letter = [&](std::size_t i) {
+    return i < script.size() && std::isalpha(static_cast<unsigned char>(script[i])) != 0;
+  };
+  if (at > 0 && letter(at - 1)) {
+    return std::end(kAstrocadeWords);
+  }
+  return std::ranges::find_if(kAstrocadeWords, [&](const Word& entry) {
+    return !letter(at + entry.word.size()) &&
+           std::ranges::equal(script.substr(at, entry.word.size()), entry.word,
+                              [](char a, char b) { return std::toupper(static_cast<unsigned char>(a)) == b; });
+  });
+}
+
 constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
 constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777", "trs80m2", "x16", "xerox820"};
 // Those with the Japanese one, whose marks have those names too.
-constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8"};
+constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8", "x07"};
 
 std::string_view layout_of(std::string_view system) {
   if (std::ranges::find(kPcLayouts, system) != std::end(kPcLayouts)) {
@@ -369,6 +600,33 @@ Typist::Typist(emu::Core& core, std::string_view system)
       deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
+  }
+  // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too; the SPC-1500 unlike the SPC-1000.
+  if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20") {
+    learn_legends(core.service<emu::OnScreenKeyboard>());
+  }
+}
+
+void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
+  if (keyboard == nullptr) {
+    return;
+  }
+  const std::size_t shift = find("Shift");
+  for (const auto& row : keyboard->keyboard_layout()) {
+    for (const auto& key : row.keys) {
+      const std::size_t button = find(key.control);
+      if (button == kNone) {
+        continue;
+      }
+      if (key.label.size() == 1) {
+        const char c = key.label.front();
+        legends_[c] = {button};
+        legends_[static_cast<char>(std::tolower(static_cast<unsigned char>(c)))] = {button};
+      }
+      if (key.alt.size() == 1 && shift != kNone) {
+        legends_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+    }
   }
 }
 
@@ -417,6 +675,9 @@ std::vector<std::size_t> Typist::keys_for(char c) const {
     }
     return {};
   }
+  if (const auto legend = legends_.find(c); legend != legends_.end()) {
+    return legend->second;
+  }
   for (const auto& s : kShifted) {
     if (s.c == c && s.core == system_) {
       return chord(s.keys);
@@ -458,6 +719,13 @@ void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
 }
 
 void Typist::type(std::string_view script) {
+  bool locked = false; // a VideoBrain's SHIFT
+  const auto lock = [&](bool on) {
+    if (locked != on) {
+      press(chord("Shift"));
+      locked = on;
+    }
+  };
   for (std::size_t i = 0; i < script.size(); ++i) {
     const char c = script[i];
     if (c == '~') {
@@ -498,10 +766,35 @@ void Typist::type(std::string_view script) {
         names.remove_suffix(1);
       }
       press(chord(names), keep);
+    } else if (const auto word = system_ == "astrocade" ? word_at(script, i) : std::end(kAstrocadeWords);
+               word != std::end(kAstrocadeWords)) {
+      press(chord("="));
+      press(chord(word->key));
+      steps_.push_back({kWordPrints, {}});
+      i += word->word.size() - 1;
+      if (i + 1 < script.size() && script[i + 1] == ' ') {
+        ++i; // BASIC prints one after the word
+      }
+    } else if (system_ == "astrocade") {
+      const auto entry =
+          std::ranges::find(kAstrocade, static_cast<char>(std::toupper(static_cast<unsigned char>(c))), &AfterKey::c);
+      if (entry != std::end(kAstrocade)) {
+        press(chord(entry->first));
+        press(chord(entry->key));
+      }
+    } else if (system_ == "videobrain") {
+      const auto shifted = std::ranges::find(kVideoBrain, c, &Locked::c);
+      if (c == '\n') {
+        press(chord("Next")); // the same key with SHIFT or without
+      } else {
+        lock(shifted != std::end(kVideoBrain));
+        press(shifted != std::end(kVideoBrain) ? chord(shifted->key) : keys_for(c));
+      }
     } else {
       press(keys_for(c));
     }
   }
+  lock(false);
 }
 
 std::vector<std::size_t> Typist::next_frame() {

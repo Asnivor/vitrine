@@ -361,6 +361,39 @@ TEST_CASE("CSW v1 and a WAV of the same signal decode to the same pulses", "[tap
   }
 }
 
+TEST_CASE("WAV: a stereo tape with something else on the second track", "[tape]") {
+  const auto recording = [](int channels, const auto& right) {
+    constexpr int kRate = 11025;
+    constexpr std::size_t kSamples = 20000;
+    std::vector<std::uint8_t> wav{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' '};
+    put32(wav, 16);
+    put16(wav, 1);
+    put16(wav, channels);
+    put32(wav, kRate);
+    put32(wav, kRate * static_cast<std::uint32_t>(channels));
+    put16(wav, channels);
+    put16(wav, 8);
+    wav.insert(wav.end(), {'d', 'a', 't', 'a'});
+    put32(wav, static_cast<std::uint32_t>(kSamples * static_cast<std::size_t>(channels)));
+    for (std::size_t at = 0; at < kSamples; ++at) {
+      const int left = (at / 5) % 2 == 0 ? 50 : -50;
+      wav.push_back(static_cast<std::uint8_t>(128 + left));
+      if (channels == 2) {
+        wav.push_back(static_cast<std::uint8_t>(128 + right(at, left)));
+      }
+    }
+    return read_wav(wav).front().periods;
+  };
+  const auto same = [](std::size_t, int left) { return left; };
+  const auto silent = [](std::size_t, int) { return 0; };
+  const auto other = [](std::size_t at, int) { return (at / 17) % 2 == 0 ? 45 : -45; };
+  const auto one_track = recording(1, same);
+  CHECK(one_track.size() > 3900);
+  CHECK(recording(2, same) == one_track);
+  CHECK(recording(2, silent) == one_track);
+  CHECK(recording(2, other) == one_track);
+}
+
 TEST_CASE("Real tapes in tests/data/local parse", "[tape][local]") {
   const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/tapes";
   std::error_code ec;

@@ -1,0 +1,919 @@
+{
+  "core": "heathkit",
+  "firmware": {
+    "heathkit.h19_program": {
+      "file": "h19.bin"
+    },
+    "heathkit.h19_font": {
+      "file": "font.bin"
+    },
+    "heathkit.h19_keys": {
+      "file": "keys.bin"
+    },
+    "heathkit.mtr89": {
+      "file": "mtr89.bin"
+    },
+    "heathkit.h17": {
+      "file": "h17.bin"
+    },
+    "heathkit.mtr88": {
+      "file": "mtr88.bin"
+    },
+    "heathkit.xcon8": {
+      "file": "xcon8.bin"
+    },
+    "heathkit.pam8": {
+      "file": "pam8.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "the H89 with 48K, every key",
+      "sync": {
+        "model": "h89"
+      },
+      "frames": 416,
+      "keys": [
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 234,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 236,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "Key F4"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 240,
+          "press": [
+            "Key F5"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "Key Erase"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 244,
+          "press": [
+            "Key Blue"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 246,
+          "press": [
+            "Key White"
+          ]
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "press": [
+            "Key Red"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 252,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 254,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 258,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 260,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "Key Back Space"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "Key Pad 7"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key Pad 8"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 284,
+          "press": [
+            "Key Pad 9"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 290,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 294,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 296,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 300,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key `"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key Pad 4"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key Pad 5"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "Key Pad 6"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Key {"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Key Pad 1"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key Pad 2"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key Pad 3"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key Scroll"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key Pad 0"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key Pad ."
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Key Pad Enter"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "Key Shift",
+            "Key A"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "Key Right Shift",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key Ctrl",
+            "Key G"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 392,
+          "press": [
+            "Key Break"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key Off Line"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 396,
+          "press": [
+            "Key Repeat"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO DFFF GOOD",
+          "RAM AT 0 GOOD",
+          "DISK ROM GOOD",
+          "DISK RAM GOOD",
+          "DRIVE 02 00 00 02",
+          "STEP GOOD",
+          "DONE",
+          "81 82 83 84 85 86 87 88 89 1B 31 32 33 34 35 36 37 38 39 30 2D 3D 5C 08 37 38 39 09 71 77 65 72 74 79 75 69 6F 70 5B 60 0A 7F 34 35 36 61 73 64 66 67 68 6A 6B 6C 3B 27 7B 0D 31 32 33 8A 7A 78 63 76 62 6E 6D 2C 2E 2F 30 2E 0D 20 41 21 07 ",
+          "111111"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the H88 with 16K, at 50 Hz with a block cursor",
+      "sync": {
+        "model": "h88",
+        "field_rate": "50",
+        "block_cursor": "true"
+      },
+      "frames": 130,
+      "keys": [
+        {
+          "from": 100,
+          "to": 102,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 104,
+          "to": 106,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO 5FFF GOOD",
+          "RAM AT 0 GOOD",
+          "STEP GOOD",
+          "DONE",
+          "67 3D 0D 20 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the H8 with 64K and XCON-8, every key of its panel",
+      "sync": {
+        "model": "h8",
+        "h8_monitor": "xcon8"
+      },
+      "frames": 354,
+      "keys": [
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 283,
+          "press": [
+            "Panel 7"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 287,
+          "press": [
+            "Panel 8"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 291,
+          "press": [
+            "Panel 9"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 295,
+          "press": [
+            "Panel +"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 299,
+          "press": [
+            "Panel 4"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 303,
+          "press": [
+            "Panel 5"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 307,
+          "press": [
+            "Panel 6"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 311,
+          "press": [
+            "Panel -"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 315,
+          "press": [
+            "Panel 1"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 319,
+          "press": [
+            "Panel 2"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 323,
+          "press": [
+            "Panel 3"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 327,
+          "press": [
+            "Panel Cancel"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 331,
+          "press": [
+            "Panel 0"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 335,
+          "press": [
+            "Panel Register"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 339,
+          "press": [
+            "Panel Memory"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 343,
+          "press": [
+            "Panel Alter"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO FFFF GOOD",
+          "RAM AT 0 GOOD",
+          "DISK ROM GOOD",
+          "DISK RAM GOOD",
+          "DRIVE 02 00 00 02",
+          "STEP GOOD",
+          "DONE",
+          "67 3D 0D 20 PF0 PEF PCF PAF PF6 PF4 PF2 P8F PFC PFA PF8 P6F PFE P0F P2F P4F "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the H8 with 16K, PAM-8 and the H8-5's serial line",
+      "sync": {
+        "model": "h8",
+        "h8_monitor": "pam8",
+        "console": "h8-5",
+        "ram": "16"
+      },
+      "frames": 150,
+      "keys": [
+        {
+          "from": 120,
+          "to": 122,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 124,
+          "to": 126,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO 5FFF GOOD",
+          "RAM AT 0 NONE",
+          "DISK ROM GOOD",
+          "DISK RAM GOOD",
+          "DRIVE 02 00 00 02",
+          "STEP GOOD",
+          "DONE",
+          "67 3D 0D 20 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

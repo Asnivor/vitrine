@@ -259,7 +259,9 @@ private:
 
   // ---- timing ----
   [[nodiscard]] std::uint64_t next_frame_end();
-  [[nodiscard]] std::uint64_t ticks_per_z80_cycle() const { return flag_clk_ ? kTicks1750kHz : kTicks5MHz; }
+  [[nodiscard]] std::uint64_t ticks_per_z80_cycle() const {
+    return flag_clk_ || info_.clock_hz == kSlowZ80ClockHz ? kTicks1750kHz : kTicks5MHz; // the Hector 1 has no switch
+  }
   [[nodiscard]] std::uint32_t frame_time() const {
     return master_time_ >= frame_start_ ? static_cast<std::uint32_t>(master_time_ - frame_start_) : 0;
   }
@@ -332,7 +334,9 @@ private:
 
   // ---- services ----
   // MemoryDomains
-  std::span<MemoryDomain* const> domains() override { return domains_; }
+  std::span<MemoryDomain* const> domains() override {
+    return std::span(domains_).first(info_.has_disc2 ? 4U : 3U);
+  }
   MemoryDomain* main_memory() override { return &ram_domain_; }
   // MediaBay
   std::span<const MediaSlot> slots() const override { return slots_; }
@@ -429,10 +433,12 @@ private:
   std::vector<std::uint8_t> page2_;
   std::vector<std::uint8_t> hector_vram_;
   std::vector<std::uint8_t> disc2_rom_;
+  std::vector<std::uint8_t> disc2_ram_; // the Disc II box's own
   ByteSpanDomain ram_domain_;
   ByteSpanDomain vram_domain_;
+  ByteSpanDomain disc2_domain_;
   BusDomain bus_;
-  std::array<MemoryDomain*, 3> domains_{&bus_, &ram_domain_, &vram_domain_};
+  std::array<MemoryDomain*, 4> domains_{&bus_, &ram_domain_, &vram_domain_, &disc2_domain_};
 
   // CPUs
   Z80Link z80_link_{this};
@@ -534,8 +540,10 @@ Hector::Hector(const CoreCreateParams& params)
     : model_(model_from_string(params.sync_settings.get_string("model"))), info_(model_info(model_)),
       z80_model_(info_.z80), controller_("Micronique Hector"), keyboard_(controller_, model_ == Model::Interact),
       ram_(0x14000, 0), rom_main_(0x4000, 0xFF), page1_(0x4000, 0xFF), page2_(0x4000, 0xFF), hector_vram_(0x4000, 0),
-      disc2_rom_(0x4000, 0xFF), ram_domain_("RAM", std::span<std::uint8_t>(ram_)),
-      vram_domain_("Video RAM", std::span<std::uint8_t>(hector_vram_)), synth_(2048) {
+      disc2_rom_(0x4000, 0xFF), disc2_ram_(info_.has_disc2 ? 0x10000 : 0),
+      ram_domain_("RAM", std::span<std::uint8_t>(ram_)),
+      vram_domain_("Video RAM", std::span<std::uint8_t>(hector_vram_)),
+      disc2_domain_("Disc II RAM", std::span<std::uint8_t>(disc2_ram_)), synth_(2048) {
   bus_.machine_ = this;
   tape_link_.machine_ = this;
   fdc_host_.machine_ = this;
@@ -631,6 +639,7 @@ Hector::Hector(const CoreCreateParams& params)
 
 void Hector::power_on() {
   std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
+  std::fill(disc2_ram_.begin(), disc2_ram_.end(), std::uint8_t{0});
   std::fill(hector_vram_.begin(), hector_vram_.end(), std::uint8_t{0});
   video_.reset_colours();
   ppi_a_ = ppi_b_ = ppi_c_h_ = ppi_c_l_ = ppi_cmd_ = 0;
@@ -1041,19 +1050,19 @@ void Hector::out_port(std::uint16_t port, std::uint8_t value) {
 
 std::uint8_t Hector::disc2_read(std::uint16_t address) const {
   if (address < 0x4000) {
-    return bank3_ram_ ? ram_[address] : disc2_rom_[address];
+    return bank3_ram_ ? disc2_ram_[address] : disc2_rom_[address];
   }
-  return ram_[address];
+  return disc2_ram_[address];
 }
 
 void Hector::disc2_write(std::uint16_t address, std::uint8_t value) {
   if (address < 0x4000) {
     if (bank3_ram_) {
-      ram_[address] = value;
+      disc2_ram_[address] = value;
     }
     return;
   }
-  ram_[address] = value;
+  disc2_ram_[address] = value;
 }
 
 void Hector::update_disc2_lines() {
@@ -2054,8 +2063,13 @@ FrameResult Hector::run_frame(const InputFrame& input, RunFlags flags) {
 }
 
 void Hector::sync_state(StateArchive& archive) {
-  archive.section("hector", 2, [&] {
+  archive.section("hector", 3, [&] {
     archive.sync_vector("ram", ram_);
+    if (archive.section_version() >= 3) {
+      archive.sync_vector("disc2_ram", disc2_ram_);
+    } else if (info_.has_disc2) {
+      std::copy_n(ram_.begin(), disc2_ram_.size(), disc2_ram_.begin()); // older states had one memory for both
+    }
     archive.sync_vector("video_ram", hector_vram_);
     archive.sync("master_time", master_time_);
     archive.sync("frame_start", frame_start_);

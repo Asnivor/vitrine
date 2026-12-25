@@ -5,3 +5,4 @@ timing, or microcontrollers on the far side), so it is a component rather than a
 
 - `adamnet/`: the Coleco Adam's ADAMnet: a serial network from the main board's master 6801 to the keyboard, Digital
   Data Pack, disk drive and printer, each a 6801 running its own ROM.
+- `nubus/`: NuBus, as the Macintosh II's cards see it: their declaration ROMs and byte lanes.

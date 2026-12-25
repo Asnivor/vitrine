@@ -1,0 +1,12 @@
+MAME's Amstrad NC driver
+========================
+
+The keys, the NC200's ports and interrupts and the firmware set are derived from MAME:
+
+  src/mame/amstrad/nc.cpp
+      license:GPL-2.0+
+      copyright-holders:Wilbert Pol, Kevin Thacker, Dirk Best
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

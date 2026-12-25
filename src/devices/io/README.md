@@ -11,6 +11,7 @@ Shared input, output and bus-controller devices.
 | `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them; `adb/` takes whole transactions |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
+| `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
 | `i80130/` | Intel 80130 operating system processor: its interrupt controller, timers and baud rate generator |
 | `i80186_peripherals/` | The 80186's own interrupt controller, timers, DMA channels and chip selects |
@@ -25,6 +26,7 @@ Shared input, output and bus-controller devices.
 | `i8256/` | Intel 8256AH MUART: a serial port, two parallel ports, five timers and an interrupt controller |
 | `i8257/` | Intel 8257 DMA controller |
 | `i8259/` | Intel 8259A interrupt controller |
+| `ins8154/` | National INS8154 RAM I/O: two ports with single-line access |
 | `im6402/` | Intersil IM6402 UART |
 | `ins8250/` | National INS8250, 16450 and 16550A serial ports |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
@@ -32,8 +34,11 @@ Shared input, output and bus-controller devices.
 | `mc6850/` | Motorola MC6850 asynchronous communications interface adapter |
 | `mos6525/` | MOS 6525 tri-port interface |
 | `mos6551/` | MOS 6551 ACIA |
+| `e0516/` | Microelectronic-Marin E050-16 real-time clock |
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
+| `f3853/` | Fairchild 3853 memory interface: the F8's timer and interrupts |
+| `scn2661/` | Signetics 2661 enhanced programmable communications interface |
 | `kr2376/` | `Kr2376`: the SMC KR2376-12 keyboard encoder (the Transam Triton) | MAME `kr2376.cpp` (BSD-3); see its README |
 | `tms9902/` | TI TMS9902 UART and timer on the TMS9900's serial I/O bus (the Powertran Cortex) |
 | `tms9911/` | TI TMS9911 DMA controller (the Powertran Cortex) |
@@ -41,6 +46,7 @@ Shared input, output and bus-controller devices.
 | `mc6854/` | Motorola MC6854 data-link controller: HDLC frames, and its loop mode (the Poly's network) |
 | `tms5501/` | TI TMS5501 multifunction I/O controller: serial port, timers and interrupts |
 | `tube/` | Acorn Tube ULA |
+| `uart4510/` | The UART in the Commodore 65's CSG 4510 |
 | `upd4990a/` | NEC uPD4990A serial calendar |
 | `upd71071/` | NEC uPD71071 DMA controller |
 | `upd7002/` | NEC uPD7002 analogue-to-digital converter |
@@ -52,3 +58,5 @@ Shared input, output and bus-controller devices.
 | `z80sio/` | Z80 SIO synchronous serial interface |
 | `z8530/` | Zilog Z8530 serial communications controller |
 | `cdp1871/` | RCA CDP1871 keyboard encoder |
+| `ins8154/` | National INS8154 RAM and I/O ports |
+| `mos6530/` | MOS 6530 and 6532: RAM, ports and timer (and the 6530's ROM, which the machine keeps) |

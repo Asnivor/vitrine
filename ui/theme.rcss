@@ -347,6 +347,9 @@ body {
 .fw-sha { color: #c8d1e0; }
 .fw-dump.matched .fw-sha { color: #80dbaf; font-weight: 600; }
 .fw-dump-match { margin-left: 8dp; font-size: 11dp; padding: 1dp 6dp; border-radius: 5dp; color: #80dbaf; background-color: #19362f; }
+.fw-check { width: 420dp; }
+.fw-progress { margin-top: 6dp; height: 4dp; border-radius: 2dp; background-color: #283044; }
+.fw-progress-fill { height: 4dp; border-radius: 2dp; background-color: #5a8dff; }
 .fw-empty { padding: 32dp; text-align: center; color: #a1acc0; }
 .fw-foot { text-align: center; }
 .fw-foot.message { color: #a6c2ff; font-weight: 600; }
@@ -1296,6 +1299,7 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   border: 1dp #39415a;
   cursor: pointer;
   text-align: center;
+  color: #e8ecf3;  /* its labels too, unless its machine's style says otherwise */
 }
 .osk-key:hover { background-color: #2d3446; }
 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
@@ -1311,7 +1315,6 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
   line-height: 11dp;
   font-size: 10dp;
   font-weight: 600;
-  color: #e8ecf3;
 }
 
 /* ---- the machines' own keyboards (emu::KeyboardStyle shapes) ----------------------------------
@@ -1551,6 +1554,22 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.atm .lg-main1 { left: 6dp; bottom: 5dp; font-size: 13dp; }
 .osk.atm .lg-main1.word { left: 5dp; bottom: 12dp; font-size: 10dp; }
 .osk.atm .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; }
+
+/* The Elwro 800 Junior: black keys on a black panel, white characters and orange words */
+.osk.elwro { background-color: #1b1b1ef2; border-color: #e6e1d3; }
+.osk.elwro .osk-row { height: 44dp; }
+.osk.elwro .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2f2f2;
+  background-color: #2f3036; border: 1dp #45464e; border-bottom-color: #0c0c0e; border-right-color: #141417;
+}
+.osk.elwro .osk-key.modifier { color: #d9a05a; }
+.osk.elwro .osk-key.accent { background-color: #d9d4c6; color: #28282a; }
+.osk.elwro .osk-key:hover { background-color: #41424a; }
+.osk.elwro .osk-key.accent:hover { background-color: #f0ecdf; }
+.osk.elwro .osk-key.down { background-color: #4a6cf7; color: #ffffff; }
+.osk.elwro .lg-main1 { left: 0dp; right: 0dp; bottom: 4dp; font-size: 14dp; text-align: center; }
+.osk.elwro .lg-main1.word { left: 0dp; right: 0dp; bottom: 12dp; font-size: 9dp; text-align: center; }
+.osk.elwro .lg-top1 { left: 0dp; right: 0dp; top: 3dp; font-size: 11dp; text-align: center; }
 
 /* The Microbee: a keyed case with dark keys and cream legends, the modifiers darker; the shifted
    symbol top left, the character below it, words small. */
@@ -1818,6 +1837,19 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.c128 .osk-key.modifier { background-color: #dcd7cc; }
 .osk.c128 .osk-key.accent { background-color: #b6b2aa; }
 .osk.c128 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+/* The C65 (cores/c65/osk.cpp): the C64C's off-white, with dark legends. */
+.osk.c65 { background-color: #d9d5cbf2; border-color: #bfbab0; }
+.osk.c65 .osk-row { height: 46dp; }
+.osk.c65 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #2b2b2b; background-color: #ebe8e0; border: 1dp #f8f6f0; border-bottom-color: #aca79c; border-right-color: #c5c0b5;
+}
+.osk.c65 .osk-key:hover { background-color: #f6f4ee; }
+.osk.c65 .osk-key.modifier { background-color: #e6e2d9; }
+.osk.c65 .osk-key.accent { background-color: #b9b4aa; border-color: #cdc8be; border-bottom-color: #8d887e; }
+.osk.c65 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.c65 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 10dp; text-align: center; }
+.osk.c65 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; text-align: center; }
+.osk.c65 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
 .osk.c64c { background-color: #d7d2c6f2; border-color: #bdb7aa; }
 .osk.c64 .osk-row, .osk.c64c .osk-row { height: 48dp; }
 .osk.c64 .osk-key, .osk.c64c .osk-key { height: 44dp; border-radius: 3dp; }
@@ -2303,6 +2335,7 @@ body .dropdown-sheet {
 .osk.qx10 .osk-key.modifier { color: #f7f3e8; background-color: #8b8070; border-color: #a29786; border-bottom-color: #5f5648; }
 .osk.qx10 .osk-key.accent { color: #ffffff; background-color: #b5382c; border-color: #d0614f; border-bottom-color: #7a2219; }
 .osk.qx10 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.qx10 .osk-alt { height: 9dp; }
 .osk.qx10 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; }
 .osk.qx10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 7dp; text-align: center; }
 .osk.qx10 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; }
@@ -2523,6 +2556,27 @@ body .dropdown-sheet {
 .osk.archimedes .osk-key.accent { background-color: #b52c26; color: #ffffff; }
 .osk.archimedes .osk-key:hover { background-color: #82af9e; }
 .osk.archimedes .osk-key.down { background-color: #205d46; color: #ffffff; }
+.osk.riscpc { background-color: #dcdacf; border-color: #97978e; }
+.osk.riscpc .osk-row { height: 44dp; }
+.osk.riscpc .osk-key { background-color: #f0efe8; color: #262829; border-color: #abaca3; }
+.osk.riscpc .osk-key.modifier { background-color: #c3c4bd; color: #262829; }
+.osk.riscpc .osk-key:hover { background-color: #9dbfae; }
+.osk.riscpc .osk-key.down { background-color: #205d46; color: #ffffff; }
+
+/* The Acorn Systems: the System 1's yellow keys on a white panel, and the later ones' black keys in a cream case. */
+.osk.acornsys1 { background-color: #dfe0e6; border-color: #0e7452; }
+.osk.acornsys1 .osk-row { height: 44dp; }
+.osk.acornsys1 .osk-key { background-color: #faec86; color: #1c1c1e; border-color: #b0a054; }
+.osk.acornsys1 .osk-key:hover { background-color: #fff6b0; }
+.osk.acornsys1 .osk-key.down { background-color: #c9b95a; color: #1c1c1e; }
+.osk.acornsys { background-color: #d9cda8f5; border-color: #a79a74; }
+.osk.acornsys .osk-row { height: 46dp; }
+.osk.acornsys .osk-key { background-color: #23272a; border: 1dp #3b4144; border-bottom-color: #0f1112; color: #ecebe4; }
+.osk.acornsys .osk-key:hover { background-color: #3a4044; }
+.osk.acornsys .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.acornsys .lg-top1 { left: 7dp; top: 3dp; font-size: 10dp; }
+.osk.acornsys .lg-main1 { left: 7dp; bottom: 5dp; font-size: 14dp; }
+.osk.acornsys .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
 
 .osk.pc6001 { background-color: #c44432; border-color: #898579; }
 .osk.pc6001 .osk-row { height: 48dp; }
@@ -2541,6 +2595,13 @@ body .dropdown-sheet {
 .osk.microtan .osk-key.down { background-color: #c8692f; color: #ffffff; }
 .osk.microtan .osk-alt { color: #e8b34d; }
 
+.osk.fm11 { background-color: #cfcabd; border-color: #8c867a; }
+.osk.fm11 .osk-row { height: 46dp; }
+.osk.fm11 .osk-key { background-color: #efe9da; color: #292827; border-color: #a49e90; }
+.osk.fm11 .osk-key.modifier { background-color: #8d8b86; color: #fff; }
+.osk.fm11 .osk-key.accent { background-color: #5d564f; color: #fff; }
+.osk.fm11 .osk-key:hover { background-color: #d39560; }
+.osk.fm11 .osk-key.down { background-color: #b63524; color: #fff; }
 .osk.fm7 { background-color: #d2caba; border-color: #91877b; }
 .osk.fm7 .osk-row { height: 48dp; }
 .osk.fm7 .osk-key { background-color: #f3ebd8; color: #292827; border-color: #a49e90; }
@@ -3119,6 +3180,61 @@ body .dropdown-sheet {
 .osk.z88 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.z88 .osk-key.modifier .osk-label, .osk.z88 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
 
+/* The Epson PX-8 and PX-4 (cores/shared/epson_keyboard.cpp): brown-black letters, grey-brown control keys, orange arrows and a red Return and
+   Stop. */
+.osk.px8 { background-color: #cfc8b8f2; border-color: #e6e0d2; }
+.osk.px8 .osk-row { height: 46dp; }
+.osk.px8 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f2f0ea;
+  background-color: #38322f; border: 1dp #57504b; border-bottom-color: #181513; border-right-color: #181513;
+}
+.osk.px8 .osk-key:hover { background-color: #4a433f; }
+.osk.px8 .osk-key.modifier, .osk.px8 .osk-key.shift { background-color: #766c64; border-color: #968b82; border-bottom-color: #463f3a; border-right-color: #463f3a; }
+.osk.px8 .osk-key.accent { background-color: #c8691c; border-color: #e58d43; border-bottom-color: #7a3c0a; border-right-color: #7a3c0a; }
+.osk.px8 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.px8 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f0ea; }
+.osk.px8 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.px8 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f0ea; }
+.osk.px8 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #f2f0ea; }
+.osk.px8 .osk-label { color: #f2f0ea; font-size: 14dp; line-height: 14dp; }
+.osk.px8 .osk-key.modifier .osk-label, .osk.px8 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Canon X-07 (cores/x07/keyboard.cpp): flat white keys on grey, with blue function keys and Return. */
+.osk.x07 { background-color: #b4b4b1f2; border-color: #d6d6d3; }
+.osk.x07 .osk-row { height: 46dp; }
+.osk.x07 .osk-key {
+  height: 42dp; border-radius: 2dp; color: #2b2b2c;
+  background-color: #e6e3dc; border: 1dp #f6f4ef; border-bottom-color: #77756f; border-right-color: #77756f;
+}
+.osk.x07 .osk-key:hover { background-color: #f3f1eb; }
+.osk.x07 .osk-key.accent { background-color: #6b93c4; border-color: #8fb0d8; border-bottom-color: #3b5d88; border-right-color: #3b5d88; }
+.osk.x07 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.x07 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #2b2b2c; }
+.osk.x07 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 10dp; text-align: center; }
+.osk.x07 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #6d6b66; }
+.osk.x07 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #6d6b66; }
+.osk.x07 .osk-label { color: #2b2b2c; font-size: 14dp; line-height: 14dp; }
+.osk.x07 .osk-key.modifier .osk-label, .osk.x07 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Amstrad NC100 and NC200 (cores/nc100/keyboard.cpp): black keys, white legends, the calculator's in green, and yellow
+   for Function. */
+.osk.nc100 { background-color: #3d3f46f2; border-color: #575a62; }
+.osk.nc100 .osk-row { height: 46dp; }
+.osk.nc100 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2f2f0;
+  background-color: #25262a; border: 1dp #45474d; border-bottom-color: #0d0d0f; border-right-color: #0d0d0f;
+}
+.osk.nc100 .osk-key:hover { background-color: #36373c; }
+.osk.nc100 .osk-key.accent { background-color: #f0d02c; border-color: #f8e27a; border-bottom-color: #a08a14; border-right-color: #a08a14; }
+.osk.nc100 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.nc100 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f2f0; }
+.osk.nc100 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.nc100 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f2f0; }
+.osk.nc100 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 11dp; color: #57d06a; }
+.osk.nc100 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.nc100 .osk-key.modifier .osk-label, .osk.nc100 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+.osk.nc100 .osk-key.accent .osk-label { font-size: 11dp; color: #26262a; }
+
 /* The Tomy Tutor and the Pyuuta (cores/tutor/keyboard.cpp): white rubber keys on a blue panel, red words. */
 .osk.tutor { background-color: #547bb0f2; border-color: #efefec; }
 .osk.tutor .osk-row { height: 48dp; }
@@ -3149,6 +3265,61 @@ body .dropdown-sheet {
 .osk.m100 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 10dp; color: #26282c; background-color: #f2f2f0; }
 .osk.m100 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
 .osk.m100 .osk-key.modifier .osk-label, .osk.m100 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Epson HX-20 (cores/hx20/keyboard.cpp): dark brown keys and beige ones, RETURN and BREAK red, in a silver case. */
+.osk.hx20 { background-color: #b9b5adf2; border-color: #dedbd4; }
+.osk.hx20 .osk-row { height: 46dp; }
+.osk.hx20 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2efe8;
+  background-color: #3b3634; border: 1dp #5e5855; border-bottom-color: #171413; border-right-color: #171413;
+}
+.osk.hx20 .osk-key:hover { background-color: #4c4643; }
+.osk.hx20 .osk-key.modifier { background-color: #8b8172; border: 1dp #aca292; border-bottom-color: #574f43; border-right-color: #574f43; }
+.osk.hx20 .osk-key.modifier:hover { background-color: #9b9181; }
+.osk.hx20 .osk-key.accent { background-color: #c01f3a; border: 1dp #dd5167; border-bottom-color: #741022; border-right-color: #741022; }
+.osk.hx20 .osk-key.accent:hover { background-color: #d02f4a; }
+.osk.hx20 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.hx20 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2efe8; }
+.osk.hx20 .lg-main1.word { left: 0; right: 0; bottom: 5dp; font-size: 9dp; text-align: center; }
+.osk.hx20 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2efe8; }
+.osk.hx20 .lg-topright1 { right: 5dp; top: 3dp; font-size: 10dp; color: #f2efe8; }
+.osk.hx20 .osk-label { color: #f2efe8; font-size: 14dp; line-height: 14dp; }
+.osk.hx20 .osk-key.modifier .osk-label, .osk.hx20 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Olivetti M10 (cores/m100/keyboard.cpp): grey keys in a brown case. */
+.osk.m10 { background-color: #5a5248f2; border-color: #776e62; }
+.osk.m10 .osk-row { height: 46dp; }
+.osk.m10 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2f2f0;
+  background-color: #46474a; border: 1dp #66686c; border-bottom-color: #232426; border-right-color: #232426;
+}
+.osk.m10 .osk-key:hover { background-color: #585a5e; }
+.osk.m10 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.m10 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #f2f2f0; }
+.osk.m10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.m10 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #f2f2f0; }
+.osk.m10 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 10dp; color: #46474a; background-color: #f2f2f0; }
+.osk.m10 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.m10 .osk-key.modifier .osk-label, .osk.m10 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The NEC PC-8201 (cores/m100/keyboard.cpp): grey-brown keys, the letters' lighter, in an off-white case. */
+.osk.pc8201 { background-color: #d8d4c6f2; border-color: #f3f1e8; }
+.osk.pc8201 .osk-row { height: 46dp; }
+.osk.pc8201 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #26231f;
+  background-color: #b5aa9b; border: 1dp #cbc1b3; border-bottom-color: #7c7266; border-right-color: #7c7266;
+}
+.osk.pc8201 .osk-key:hover { background-color: #c6bcae; }
+.osk.pc8201 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.pc8201 .lg-main1 { left: 6dp; bottom: 4dp; font-size: 14dp; color: #26231f; }
+.osk.pc8201 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 15dp; font-size: 9dp; text-align: center; }
+.osk.pc8201 .lg-top1 { left: 6dp; top: 3dp; font-size: 11dp; color: #26231f; }
+.osk.pc8201 .lg-topright1 { right: 5dp; top: auto; bottom: 4dp; font-size: 10dp; color: #b5aa9b; background-color: #26231f; }
+.osk.pc8201 .osk-label { color: #26231f; font-size: 14dp; line-height: 14dp; }
+.osk.pc8201 .osk-key.modifier .osk-label, .osk.pc8201 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+.osk.pc8201 .osk-key.modifier, .osk.pc8201 .osk-key.shift { background-color: #766a5e; border-color: #8f8376; }
+.osk.pc8201 .osk-key.modifier .osk-label, .osk.pc8201 .osk-key.shift .osk-label, .osk.pc8201 .osk-key.modifier .lg-main1, .osk.pc8201 .osk-key.modifier .lg-top1 { color: #f2f0ea; }
+.osk.pc8201 .osk-key.modifier.down, .osk.pc8201 .osk-key.shift.down { background-color: #4a6cf7; border-color: #7f9bff; }
 
 /* The Z 9001 and KC 87 (cores/kc87/keyboard.cpp): small black keys and beige ones on a silver panel. */
 .osk.kc87 { background-color: #b9b7b4f2; border-color: #e6e6e4; }
@@ -3191,6 +3362,71 @@ body .dropdown-sheet {
 .osk.specialist .osk-key.modifier .osk-label, .osk.specialist .osk-key.accent .osk-label,
 .osk.specialist .osk-key.shift .osk-label, .osk.specialist .osk-key.down .osk-label { color: #ffffff; }
 
+/* The H19's keyboard, in the H88 and H89 (cores/shared/h19_keyboard.cpp): black keys with white letters in a grey-brown case,
+   the function keys lighter. */
+.osk.heathkit { background-color: #8d8578f2; border-color: #5c564c; }
+.osk.heathkit .osk-row { height: 44dp; }
+.osk.heathkit .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2f0ea;
+  background-color: #232427; border: 1dp #45474c; border-bottom-color: #0f1012; border-right-color: #0f1012;
+}
+.osk.heathkit .osk-key:hover { background-color: #383a3f; }
+.osk.heathkit .osk-key.accent { background-color: #4b4c50; border-color: #6b6d73; }
+.osk.heathkit .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.heathkit .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 13dp; text-align: center; }
+.osk.heathkit .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; color: #f2f0ea; }
+.osk.heathkit .osk-label { color: #f2f0ea; font-size: 13dp; line-height: 14dp; }
+.osk.heathkit .osk-key.modifier .osk-label, .osk.heathkit .osk-key.shift .osk-label { font-size: 7.5dp; line-height: 9dp; }
+
+/* The same beside the H8's own keys. */
+.osk.heathkit-h8 { background-color: #8d8578f2; border-color: #5c564c; }
+.osk.heathkit-h8 .osk-row { height: 44dp; }
+.osk.heathkit-h8 .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f2f0ea;
+  background-color: #232427; border: 1dp #45474c; border-bottom-color: #0f1012; border-right-color: #0f1012;
+}
+.osk.heathkit-h8 .osk-key:hover { background-color: #383a3f; }
+.osk.heathkit-h8 .osk-key.accent { background-color: #4b4c50; border-color: #6b6d73; }
+.osk.heathkit-h8 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.heathkit-h8 .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 13dp; text-align: center; }
+.osk.heathkit-h8 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; color: #f2f0ea; }
+.osk.heathkit-h8 .osk-label { color: #f2f0ea; font-size: 13dp; line-height: 14dp; }
+.osk.heathkit-h8 .osk-key.modifier .osk-label, .osk.heathkit-h8 .osk-key.shift .osk-label { font-size: 7.5dp; line-height: 9dp; }
+
+/* The Altair and the IMSAI: their front panel's switches (cores/altair/front_panel.cpp), in red and blue groups of three as
+   the IMSAI's paddles are, above the H19's keyboard. */
+.osk.altair { background-color: #8d8578f2; border-color: #5c564c; }
+.osk.altair .osk-row { height: 40dp; }
+.osk.altair .osk-key {
+  height: 36dp; border-radius: 4dp; color: #f2f0ea;
+  background-color: #232427; border: 1dp #45474c; border-bottom-color: #0f1012; border-right-color: #0f1012;
+}
+.osk.altair .osk-key:hover { background-color: #383a3f; }
+.osk.altair .osk-key.accent { background-color: #4b4c50; border-color: #6b6d73; }
+.osk.altair .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.altair .lg-main1 { left: 0; right: 0; bottom: 2dp; font-size: 13dp; text-align: center; }
+.osk.altair .lg-top1 { left: 0; right: 0; top: 2dp; font-size: 11dp; text-align: center; color: #f2f0ea; }
+.osk.altair .osk-label { color: #f2f0ea; font-size: 13dp; line-height: 14dp; }
+.osk.altair .osk-key.modifier .osk-label, .osk.altair .osk-key.shift .osk-label { font-size: 7.5dp; line-height: 9dp; }
+
+/* The Sol-20 (cores/sol20/keyboard.cpp): grey keys with white letters, black and cream ones round them, in the blue case. */
+.osk.sol20 { background-color: #2f6db8f2; border-color: #6b3a22; }
+.osk.sol20 .osk-row { height: 44dp; }
+.osk.sol20 .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f4f2ea;
+  background-color: #8a8779; border: 1dp #a7a495; border-bottom-color: #56544a; border-right-color: #56544a;
+}
+.osk.sol20 .osk-key:hover { background-color: #a19e8f; }
+.osk.sol20 .osk-key.modifier { background-color: #26282c; border-color: #474a50; border-bottom-color: #101113; border-right-color: #101113; }
+.osk.sol20 .osk-key.accent { background-color: #ece6d2; color: #26282c; border-color: #fbf7e8; border-bottom-color: #a8a390; border-right-color: #a8a390; }
+.osk.sol20 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.sol20 .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 13dp; text-align: center; }
+.osk.sol20 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; color: #f4f2ea; }
+.osk.sol20 .osk-label { color: #f4f2ea; font-size: 13dp; line-height: 14dp; }
+.osk.sol20 .osk-key.modifier .osk-label, .osk.sol20 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.sol20 .osk-key.accent .osk-label { color: #26282c; font-size: 8dp; line-height: 10dp; }
+.osk.sol20 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Orion-128 with the Radio-86RK's keys (cores/orion128/keyboard.cpp): off-white keys in a grey case. */
 .osk.orion { background-color: #8b8a84f2; border-color: #b5b4ad; }
 .osk.orion .osk-row { height: 46dp; }
@@ -3210,6 +3446,66 @@ body .dropdown-sheet {
 .osk.orion .osk-label { color: #1d1d1b; font-size: 14dp; line-height: 14dp; }
 .osk.orion .osk-key.modifier .osk-label, .osk.orion .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.orion .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Apricot's (cores/apricot/keyboard.cpp): cream keys and grey ones, and the six under its display. */
+.osk.apricot { background-color: #8e8778f2; border-color: #d9d2c1; }
+.osk.apricot .osk-row { height: 38dp; }
+.osk.apricot .osk-key {
+  height: 34dp; border-radius: 3dp; color: #1f1e1b;
+  background-color: #ece6d6; border: 1dp #fbf7ec; border-bottom-color: #a29b8a; border-right-color: #a29b8a;
+}
+.osk.apricot .osk-key:hover { background-color: #fbf7ec; }
+.osk.apricot .osk-key.modifier { background-color: #b3ada0; }
+.osk.apricot .osk-key.shift { background-color: #b3ada0; }
+.osk.apricot .osk-key.accent { background-color: #d9b27a; }
+.osk.apricot .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.apricot .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.apricot .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 10dp; font-size: 9dp; text-align: center; }
+.osk.apricot .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b574e; }
+.osk.apricot .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #5b574e; }
+.osk.apricot .osk-label { color: #1f1e1b; font-size: 12dp; line-height: 14dp; }
+.osk.apricot .osk-key.modifier .osk-label, .osk.apricot .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.apricot .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Victor 9000's (cores/victor9000/keyboard.cpp): white keys, and grey-brown ones round them. */
+.osk.victor9000 { background-color: #b5ada0f2; border-color: #d8d2c6; }
+.osk.victor9000 .osk-row { height: 36dp; }
+.osk.victor9000 .osk-key {
+  height: 32dp; border-radius: 3dp; color: #1f1e1b;
+  background-color: #f0ece2; border: 1dp #fffdf6; border-bottom-color: #a8a294; border-right-color: #a8a294;
+}
+.osk.victor9000 .osk-key:hover { background-color: #fffdf6; }
+.osk.victor9000 .osk-key.modifier { background-color: #a39a8b; }
+.osk.victor9000 .osk-key.shift { background-color: #a39a8b; }
+.osk.victor9000 .osk-key.accent { background-color: #c9bfae; }
+.osk.victor9000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.victor9000 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.victor9000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 9dp; font-size: 9dp; text-align: center; }
+.osk.victor9000 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b574e; }
+.osk.victor9000 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #5b574e; }
+.osk.victor9000 .osk-label { color: #1f1e1b; font-size: 12dp; line-height: 14dp; }
+.osk.victor9000 .osk-key.modifier .osk-label, .osk.victor9000 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.victor9000 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Z-100's (cores/z100/keyboard.cpp): white keys, and grey ones round them. */
+.osk.z100 { background-color: #b5ada0f2; border-color: #d8d2c6; }
+.osk.z100 .osk-row { height: 38dp; }
+.osk.z100 .osk-key {
+  height: 32dp; border-radius: 3dp; color: #1f1e1b;
+  background-color: #f0ece2; border: 1dp #fffdf6; border-bottom-color: #a8a294; border-right-color: #a8a294;
+}
+.osk.z100 .osk-key:hover { background-color: #fffdf6; }
+.osk.z100 .osk-key.modifier { background-color: #a5a39d; }
+.osk.z100 .osk-key.shift { background-color: #a5a39d; }
+.osk.z100 .osk-key.accent { background-color: #c4c0b6; }
+.osk.z100 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.z100 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 12dp; font-weight: 700; }
+.osk.z100 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 9dp; font-size: 9dp; text-align: center; }
+.osk.z100 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b574e; }
+.osk.z100 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #5b574e; }
+.osk.z100 .osk-label { color: #1f1e1b; font-size: 12dp; line-height: 14dp; }
+.osk.z100 .osk-key.modifier .osk-label, .osk.z100 .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.z100 .osk-key.down .osk-label { color: #ffffff; }
 
 /* The RM Nimbus's (cores/nimbus/keyboard.cpp): cream keys and grey ones, as on IBM's, in a cream case. */
 .osk.nimbus { background-color: #b9b3a1f2; border-color: #d8d3c4; }
@@ -3247,8 +3543,10 @@ body .dropdown-sheet {
 .osk.mindset .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
 .osk.mindset .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
 .osk.mindset .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.mindset .osk-alt { height: 9dp; }
 .osk.mindset .osk-label { color: #1d1d1b; font-size: 12dp; line-height: 14dp; }
 .osk.mindset .osk-key.modifier .osk-label, .osk.mindset .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.mindset .osk-key.accent .osk-label { font-size: 9dp; line-height: 10dp; }
 .osk.mindset .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Compis's (cores/compis/keyboard.cpp): black keys with white letters on brown, in a cream case. */
@@ -3267,8 +3565,10 @@ body .dropdown-sheet {
 .osk.compis .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 10dp; font-size: 9dp; text-align: center; }
 .osk.compis .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f2f2ee; }
 .osk.compis .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #f2f2ee; }
+.osk.compis .osk-alt { height: 8dp; }
 .osk.compis .osk-label { color: #f2f2ee; font-size: 12dp; line-height: 14dp; }
 .osk.compis .osk-key.modifier .osk-label, .osk.compis .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.compis .osk-key.accent .osk-label { font-size: 8dp; line-height: 9dp; }
 .osk.compis .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Philips :YES's (cores/yes/keyboard.cpp): cream keys in a light grey case. */
@@ -3287,8 +3587,10 @@ body .dropdown-sheet {
 .osk.yes .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
 .osk.yes .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #5b5b58; }
 .osk.yes .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #8a2b22; }
+.osk.yes .osk-alt { height: 9dp; }
 .osk.yes .osk-label { color: #1d1d1b; font-size: 12dp; line-height: 14dp; }
 .osk.yes .osk-key.modifier .osk-label, .osk.yes .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.yes .osk-key.accent .osk-label { font-size: 9dp; line-height: 10dp; }
 .osk.yes .osk-key.down .osk-label { color: #ffffff; }
 
 /* The Agat-7 (cores/agat/keyboard.cpp): cream keys with red ones at their ends, in a beige case. */
@@ -3439,6 +3741,88 @@ body .dropdown-sheet {
 .osk.ms7007 .osk-key.modifier .osk-label, .osk.ms7007 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.ms7007 .osk-key.down .osk-label { color: #ffffff; }
 
+/* The VideoBrain: black keys on black, blue ones for the commands, Master Control in red. */
+.osk.videobrain { background-color: #141416f2; border-color: #c9ced6; }
+.osk.videobrain .osk-row { height: 46dp; }
+.osk.videobrain .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f4f4f4;
+  background-color: #29292d; border: 1dp #55555c; border-bottom-color: #0c0c0e; border-right-color: #0c0c0e;
+}
+.osk.videobrain .osk-key:hover { background-color: #3a3a40; }
+.osk.videobrain .osk-key.modifier { background-color: #2675a6; border-color: #5aa6d6; }
+.osk.videobrain .osk-key.accent { background-color: #c8352a; border-color: #ee7468; }
+.osk.videobrain .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.videobrain .lg-main1 { left: 5dp; bottom: 5dp; font-size: 14dp; font-weight: 700; }
+.osk.videobrain .lg-main1.word { left: 4dp; bottom: 18dp; font-size: 8dp; }
+.osk.videobrain .lg-top1 { left: 5dp; top: 3dp; font-size: 11dp; }
+.osk.videobrain .osk-key.modifier .lg-top1 { font-size: 8dp; }
+.osk.videobrain .osk-label { color: #f4f4f4; font-size: 9dp; line-height: 10dp; }
+
+/* The Compucolor II's deluxe keyboard: tan keys in a cream case, with red and green ones. */
+.osk.compucolor { background-color: #ddd6c4f2; border-color: #a89f8a; }
+.osk.compucolor .osk-row { height: 40dp; }
+.osk.compucolor .osk-key {
+  height: 36dp; border-radius: 3dp; color: #ffffff;
+  background-color: #8f6a54; border: 1dp #b08c74; border-bottom-color: #533a2c; border-right-color: #533a2c;
+}
+.osk.compucolor .osk-key:hover { background-color: #a17a62; }
+.osk.compucolor .osk-key.modifier { background-color: #6e5040; border-color: #96735e; }
+.osk.compucolor .osk-key.accent { background-color: #b5382c; border-color: #dc6a5c; }
+.osk.compucolor .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.compucolor .lg-main1 { left: 4dp; bottom: 9dp; font-size: 12dp; font-weight: 700; }
+.osk.compucolor .lg-main1.word { left: 3dp; bottom: 10dp; font-size: 7dp; }
+.osk.compucolor .lg-top1 { left: 4dp; top: 2dp; font-size: 9dp; }
+.osk.compucolor .lg-topright1 { left: 3dp; bottom: 2dp; font-size: 6dp; color: #ffd27a; }
+.osk.compucolor .osk-label { color: #f2f2f2; font-size: 8dp; line-height: 9dp; }
+
+/* The APF M-1000's hand controllers (cores/apf/controls.cpp): two keypads of black keys on brown. */
+.osk.apf { background-color: #2b211af2; border-color: #a5682f; }
+.osk.apf .osk-row { height: 42dp; }
+.osk.apf .osk-key {
+  height: 38dp; border-radius: 4dp; color: #f3ead9;
+  background-color: #2a2826; border: 1dp #55504a; border-bottom-color: #0f0e0d; border-right-color: #0f0e0d;
+}
+.osk.apf .osk-key:hover { background-color: #3a3734; }
+.osk.apf .osk-key.modifier { background-color: #6b4a2b; border-color: #96703f; }
+.osk.apf .osk-key.accent { background-color: #b3342a; border-color: #db6a5c; }
+.osk.apf .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.apf .lg-main1 { left: 8dp; bottom: 6dp; font-size: 16dp; font-weight: 700; }
+.osk.apf .osk-label { color: #f3ead9; font-size: 16dp; line-height: 16dp; }
+
+/* The APF Imagination Machine's teletype keyboard: black caps, the BASIC statement in orange. */
+.osk.apfimag { background-color: #3a2a1df2; border-color: #a5682f; }
+.osk.apfimag .osk-row { height: 44dp; }
+.osk.apfimag .osk-key {
+  height: 40dp; border-radius: 4dp; color: #f3ead9;
+  background-color: #262422; border: 1dp #504b46; border-bottom-color: #0d0c0b; border-right-color: #0d0c0b;
+}
+.osk.apfimag .osk-key:hover { background-color: #363330; }
+.osk.apfimag .osk-key.modifier { background-color: #4a3826; border-color: #75593a; }
+.osk.apfimag .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.apfimag .lg-main1 { left: 5dp; bottom: 4dp; font-size: 13dp; font-weight: 700; }
+.osk.apfimag .lg-main1.word { left: 4dp; bottom: 4dp; font-size: 8dp; }
+.osk.apfimag .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.apfimag .lg-topright1 { right: 3dp; bottom: 3dp; font-size: 7dp; color: #e59a4a; }
+.osk.apfimag .osk-label { color: #f3ead9; font-size: 10dp; line-height: 11dp; }
+
+/* The Astrocade's keypad (cores/astrocade/controls.cpp): the calculator's caps, with BASIC's overlay in its colours. */
+.osk.astrocade { background-color: #1d1815f2; border-color: #8c6a45; }
+.osk.astrocade .osk-row { height: 46dp; }
+.osk.astrocade .osk-key {
+  height: 42dp; border-radius: 4dp; color: #2a211b;
+  background-color: #e9dfcb; border: 1dp #fbf5e6; border-bottom-color: #a39880; border-right-color: #a39880;
+}
+.osk.astrocade .osk-key:hover { background-color: #fbf5e6; }
+.osk.astrocade .osk-key.modifier { background-color: #c98a4b; border-color: #e0a769; border-bottom-color: #83562a; border-right-color: #83562a; }
+.osk.astrocade .osk-key.accent { background-color: #d8bf6a; }
+.osk.astrocade .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.astrocade .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; font-weight: 700; }
+.osk.astrocade .lg-main1.word { left: 5dp; bottom: 3dp; font-size: 12dp; }
+.osk.astrocade .lg-top1 { left: 5dp; top: 3dp; font-size: 9dp; color: #6b2a16; }
+.osk.astrocade .lg-topright1 { right: 4dp; bottom: 4dp; font-size: 9dp; color: #3b332b; }
+.osk.astrocade .osk-label { color: #2a211b; font-size: 14dp; line-height: 14dp; }
+.osk.astrocade .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Grundy NewBrain (cores/newbrain/keyboard.cpp): small dark brown keys, well apart, on a cream case. */
 .osk.newbrain { background-color: #e4d8bcf2; border-color: #f4ecd8; }
 .osk.newbrain .osk-row { height: 48dp; }
@@ -3454,6 +3838,21 @@ body .dropdown-sheet {
 .osk.newbrain .osk-label { color: #f6f1e6; font-size: 12dp; line-height: 14dp; }
 .osk.newbrain .osk-key.modifier .osk-label, .osk.newbrain .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
 .osk.newbrain .osk-key.down .osk-label { color: #ffffff; }
+
+/* The ZX Spectrum Next (cores/specnext/keyboard.cpp): black keys with white letters, the symbols above them. */
+.osk.specnext { background-color: #17181af2; border-color: #2c2e33; }
+.osk.specnext .osk-row { height: 48dp; }
+.osk.specnext .osk-key {
+  height: 44dp; border-radius: 4dp; color: #ffffff;
+  background-color: #212226; border: 1dp #3a3c42; border-bottom-color: #0c0c0d; border-right-color: #0c0c0d;
+}
+.osk.specnext .osk-key:hover { background-color: #33353b; }
+.osk.specnext .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.specnext .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 15dp; text-align: center; }
+.osk.specnext .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 7dp; text-align: center; }
+.osk.specnext .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; color: #ffffff; text-align: center; }
+.osk.specnext .osk-label { color: #ffffff; font-size: 12dp; line-height: 14dp; }
+.osk.specnext .osk-key.modifier .osk-label, .osk.specnext .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
 
 /* The Tiki 100 (cores/tiki100/keyboard.cpp): round cream keys, orange for the functions and red for the cursor. */
 .osk.tiki100 { background-color: #d9d2c4f2; border-color: #efe9dc; }
@@ -3471,6 +3870,23 @@ body .dropdown-sheet {
 .osk.tiki100 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 9dp; color: #24221e; text-align: center; }
 .osk.tiki100 .osk-label { color: #24221e; font-size: 12dp; line-height: 14dp; }
 .osk.tiki100 .osk-key.modifier .osk-label, .osk.tiki100 .osk-key.shift .osk-label { font-size: 7dp; line-height: 9dp; }
+
+/* The NABU PC (cores/nabu/keyboard.cpp): black keys with white legends on a dark grey case, two of them coloured. */
+.osk.nabu { background-color: #2c2b2af2; border-color: #4a4947; }
+.osk.nabu .osk-row { height: 48dp; }
+.osk.nabu .osk-key {
+  height: 42dp; border-radius: 3dp; color: #ecebe6;
+  background-color: #191919; border: 1dp #3b3b3b; border-bottom-color: #070707; border-right-color: #070707;
+}
+.osk.nabu .osk-key:hover { background-color: #2b2b2b; }
+.osk.nabu .osk-key.accent { background-color: #232a33; }
+.osk.nabu .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.nabu .lg-main1 { left: 0; right: 0; bottom: 3dp; font-size: 14dp; text-align: center; }
+.osk.nabu .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.nabu .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 10dp; color: #ecebe6; text-align: center; }
+.osk.nabu .osk-label { color: #ecebe6; font-size: 12dp; line-height: 14dp; }
+.osk.nabu .osk-key.modifier .osk-label, .osk.nabu .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.nabu .osk-key.down .osk-label { color: #ffffff; }
 
 /* The alphaTronic PC (cores/alphatronic/keyboard.cpp): square cream keys with a dished top, six orange ones above. */
 .osk.alphatronic { background-color: #d6d3c0f2; border-color: #ebe8d8; }
@@ -3523,6 +3939,40 @@ body .dropdown-sheet {
 .osk.alphatronic .osk-key.down .osk-label { color: #ffffff; }
 .osk.rm380z .osk-key.down .osk-label { color: #ffffff; }
 .osk.rm480z .osk-key.down .osk-label { color: #ffffff; }
+
+/* The HomeLabs and the BraiLab (cores/homelab/keyboard.cpp): owners fitted what they found; dark keys on grey. */
+.osk.homelab { background-color: #8b8f8cf2; border-color: #b4b8b4; }
+.osk.homelab .osk-row { height: 48dp; }
+.osk.homelab .osk-key {
+  height: 40dp; border-radius: 3dp; color: #f4f6ee;
+  background-color: #33363a; border: 1dp #565a60; border-bottom-color: #1b1d20; border-right-color: #1b1d20;
+}
+.osk.homelab .osk-key:hover { background-color: #4a4e54; }
+.osk.homelab .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.homelab .lg-main1 { left: 5dp; bottom: 3dp; font-size: 15dp; }
+.osk.homelab .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.homelab .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f4f6ee; }
+.osk.homelab .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #f1dc9a; }
+.osk.homelab .osk-label { color: #f4f6ee; font-size: 13dp; line-height: 14dp; }
+.osk.homelab .osk-key.modifier .osk-label, .osk.homelab .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.homelab .osk-key.down .osk-label { color: #ffffff; }
+
+/* The PEL Orao (cores/orao/keyboard.cpp): black keys on a white panel. */
+.osk.orao { background-color: #e9ebe8f2; border-color: #ffffff; }
+.osk.orao .osk-row { height: 48dp; }
+.osk.orao .osk-key {
+  height: 40dp; border-radius: 3dp; color: #f4f6ee;
+  background-color: #1e1f22; border: 1dp #3c3e43; border-bottom-color: #0a0a0c; border-right-color: #0a0a0c;
+}
+.osk.orao .osk-key:hover { background-color: #34363b; }
+.osk.orao .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.orao .lg-main1 { left: 5dp; bottom: 3dp; font-size: 15dp; }
+.osk.orao .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 8dp; text-align: center; }
+.osk.orao .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; color: #f4f6ee; }
+.osk.orao .lg-topright1 { right: 4dp; top: 3dp; font-size: 10dp; color: #f1dc9a; }
+.osk.orao .osk-label { color: #f4f6ee; font-size: 13dp; line-height: 14dp; }
+.osk.orao .osk-key.modifier .osk-label, .osk.orao .osk-key.shift .osk-label { font-size: 8dp; line-height: 10dp; }
+.osk.orao .osk-key.down .osk-label { color: #ffffff; }
 
 /* The National JR-100 (cores/jr100/keyboard.cpp): green rubber keys, well apart, on a cream case. */
 .osk.jr100 { background-color: #e6dfcaf2; border-color: #f6f1e2; }
@@ -3652,6 +4102,26 @@ body .dropdown-sheet {
 .osk.lviv .osk-key.modifier .osk-label, .osk.lviv .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.lviv .osk-key.down .osk-label { color: #ffffff; }
 
+/* The PK8000 (cores/pk8000/keyboard.cpp): black keys and white ones round them, with a red СТОП, on the Hobby's grey case. */
+.osk.pk8000 { background-color: #b3b6b2f2; border-color: #d5d7d3; }
+.osk.pk8000 .osk-row { height: 46dp; }
+.osk.pk8000 .osk-key {
+  height: 42dp; border-radius: 3dp; color: #f0efea;
+  background-color: #232324; border: 1dp #4a4a4b; border-bottom-color: #0c0c0c; border-right-color: #0c0c0c;
+}
+.osk.pk8000 .osk-key:hover { background-color: #383839; }
+.osk.pk8000 .osk-key.modifier, .osk.pk8000 .osk-key.shift { background-color: #e6e5df; color: #1b1b1b; border-color: #f7f6f1; border-bottom-color: #93928b; border-right-color: #93928b; }
+.osk.pk8000 .osk-key.accent { background-color: #e0454a; color: #1b1b1b; border-color: #f0787b; border-bottom-color: #8b2327; border-right-color: #8b2327; }
+.osk.pk8000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pk8000 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 14dp; }
+.osk.pk8000 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; text-align: center; }
+.osk.pk8000 .lg-top1 { left: 5dp; top: 3dp; font-size: 11dp; color: #f0efea; }
+.osk.pk8000 .lg-topright1 { right: 4dp; top: 3dp; font-size: 11dp; color: #c9c8c2; }
+.osk.pk8000 .osk-key.modifier .lg-top1 { color: #1b1b1b; }
+.osk.pk8000 .osk-label { color: #f0efea; font-size: 12dp; line-height: 14dp; }
+.osk.pk8000 .osk-key.modifier .osk-label, .osk.pk8000 .osk-key.shift .osk-label, .osk.pk8000 .osk-key.accent .osk-label { color: #1b1b1b; font-size: 10dp; line-height: 12dp; }
+.osk.pk8000 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The UT-88 and Micro-80 (cores/ut88/keyboard.cpp): home-made, so no colours are theirs. Pale keys in a metal case. */
 .osk.ut88 { background-color: #59636bf2; border-color: #8b979f; }
 .osk.ut88 .osk-row { height: 46dp; }
@@ -3702,6 +4172,126 @@ body .dropdown-sheet {
 .osk.elf2 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
 .osk.elf2 .lg-topright1 { right: 4dp; top: 3dp; font-size: 9dp; }
 .osk.elf2 .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 8dp; text-align: center; }
+
+/* The KIM-1 (cores/boards/kim1.cpp): a black keypad on the dark green board. */
+.osk.kim1 { background-color: #1c3a20f2; border-color: #6f8f52; }
+.osk.kim1 .osk-row { height: 56dp; }
+.osk.kim1 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #f2f2ec;
+  background-color: #26262a; border: 1dp #313136; border-bottom-color: #161619; border-right-color: #161619;
+}
+.osk.kim1 .osk-key:hover { background-color: #2a2a2f; }
+.osk.kim1 .osk-key.modifier { background-color: #26262a; color: #f2f2ec; border-bottom-color: #161619; border-right-color: #161619; }
+.osk.kim1 .osk-key.accent { background-color: #26262a; color: #f2f2ec; border-bottom-color: #161619; border-right-color: #161619; }
+.osk.kim1 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.kim1 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.kim1 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.kim1 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
+/* The SYM-1 (cores/boards/sym1.cpp): the pad of 28 keys. */
+.osk.sym1 { background-color: #1d4a3af2; border-color: #7fa890; }
+.osk.sym1 .osk-row { height: 56dp; }
+.osk.sym1 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #202022;
+  background-color: #e6e4da; border: 1dp #ffffff; border-bottom-color: #8a8882; border-right-color: #8a8882;
+}
+.osk.sym1 .osk-key:hover { background-color: #fffff4; }
+.osk.sym1 .osk-key.modifier { background-color: #c9c6ba; color: #202022; border-bottom-color: #78766f; border-right-color: #78766f; }
+.osk.sym1 .osk-key.accent { background-color: #c8542e; color: #ffffff; border-bottom-color: #78321b; border-right-color: #78321b; }
+.osk.sym1 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.sym1 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.sym1 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.sym1 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
+/* The AIM 65 (cores/boards/aim65.cpp): a terminal's white keys in the dark case. */
+.osk.aim65 { background-color: #3a2c28f2; border-color: #8a7a70; }
+.osk.aim65 .osk-row { height: 48dp; }
+.osk.aim65 .osk-key {
+  height: 44dp; border-radius: 3dp; color: #242220;
+  background-color: #e8e4d4; border: 1dp #ffffff; border-bottom-color: #8b887f; border-right-color: #8b887f;
+}
+.osk.aim65 .osk-key:hover { background-color: #ffffed; }
+.osk.aim65 .osk-key.modifier { background-color: #d9d4c2; color: #242220; border-bottom-color: #827f74; border-right-color: #827f74; }
+.osk.aim65 .osk-key.accent { background-color: #d9d4c2; color: #242220; border-bottom-color: #827f74; border-right-color: #827f74; }
+.osk.aim65 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.aim65 .lg-main1 { left: 0; right: 0; bottom: 6dp; font-size: 15dp; font-weight: 700; text-align: center; }
+.osk.aim65 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 16dp; font-size: 8dp; text-align: center; }
+.osk.aim65 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 11dp; text-align: center; }
+
+/* The TEC-1 (cores/boards/tec1.cpp): press buttons with printed names. */
+.osk.tec1 { background-color: #1f4a34f2; border-color: #7fa890; }
+.osk.tec1 .osk-row { height: 56dp; }
+.osk.tec1 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #f2f2f2;
+  background-color: #2a2b2e; border: 1dp #36373b; border-bottom-color: #19191b; border-right-color: #19191b;
+}
+.osk.tec1 .osk-key:hover { background-color: #2f3033; }
+.osk.tec1 .osk-key.modifier { background-color: #4a4c50; color: #f2f2f2; border-bottom-color: #2c2d30; border-right-color: #2c2d30; }
+.osk.tec1 .osk-key.accent { background-color: #a8322a; color: #ffffff; border-bottom-color: #641e19; border-right-color: #641e19; }
+.osk.tec1 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.tec1 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.tec1 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.tec1 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
+/* The PMI-80 (cores/boards/pmi80.cpp): a calculator's keys, black and blue, on a grey plate. */
+.osk.pmi80 { background-color: #a8aaa6f2; border-color: #d0d2ce; }
+.osk.pmi80 .osk-row { height: 56dp; }
+.osk.pmi80 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #f0f0ec;
+  background-color: #36383e; border: 1dp #464850; border-bottom-color: #202125; border-right-color: #202125;
+}
+.osk.pmi80 .osk-key:hover { background-color: #3c3e45; }
+.osk.pmi80 .osk-key.modifier { background-color: #3e8ecc; color: #ffffff; border-bottom-color: #25557a; border-right-color: #25557a; }
+.osk.pmi80 .osk-key.accent { background-color: #3e8ecc; color: #ffffff; border-bottom-color: #25557a; border-right-color: #25557a; }
+.osk.pmi80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.pmi80 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.pmi80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.pmi80 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
+/* The LC 80 (cores/boards/lc80.cpp): the keypad of an East German calculator. */
+.osk.lc80 { background-color: #d2d2ccf2; border-color: #2c2c30; }
+.osk.lc80 .osk-row { height: 56dp; }
+.osk.lc80 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #18181a;
+  background-color: #f0eee4; border: 1dp #ffffff; border-bottom-color: #908e88; border-right-color: #908e88;
+}
+.osk.lc80 .osk-key:hover { background-color: #ffffff; }
+.osk.lc80 .osk-key.modifier { background-color: #2a2a2e; color: #f4f4f0; border-bottom-color: #19191b; border-right-color: #19191b; }
+.osk.lc80 .osk-key.accent { background-color: #ce322c; color: #ffffff; border-bottom-color: #7b1e1a; border-right-color: #7b1e1a; }
+.osk.lc80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.lc80 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.lc80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.lc80 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
+/* The MK14 (cores/boards/mk14.cpp): white keys through a black plate. */
+.osk.mk14 { background-color: #1e1e20f2; border-color: #dededa; }
+.osk.mk14 .osk-row { height: 56dp; }
+.osk.mk14 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #1c1c1e;
+  background-color: #e6e6de; border: 1dp #ffffff; border-bottom-color: #8a8a85; border-right-color: #8a8a85;
+}
+.osk.mk14 .osk-key:hover { background-color: #fffff8; }
+.osk.mk14 .osk-key.modifier { background-color: #e6e6de; color: #1c1c1e; border-bottom-color: #8a8a85; border-right-color: #8a8a85; }
+.osk.mk14 .osk-key.accent { background-color: #d62828; color: #ffffff; border-bottom-color: #801818; border-right-color: #801818; }
+.osk.mk14 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.mk14 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.mk14 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.mk14 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
+/* The Instructor 50 (cores/boards/instructor50.cpp): white, grey and orange keys on the blue front. */
+.osk.instructor50 { background-color: #1e3468f2; border-color: #dcd8c8; }
+.osk.instructor50 .osk-row { height: 56dp; }
+.osk.instructor50 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #181a22;
+  background-color: #f0f0ec; border: 1dp #ffffff; border-bottom-color: #90908d; border-right-color: #90908d;
+}
+.osk.instructor50 .osk-key:hover { background-color: #ffffff; }
+.osk.instructor50 .osk-key.modifier { background-color: #ced2d6; color: #181c28; border-bottom-color: #7b7e80; border-right-color: #7b7e80; }
+.osk.instructor50 .osk-key.accent { background-color: #e27028; color: #1c140e; border-bottom-color: #874318; border-right-color: #874318; }
+.osk.instructor50 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.instructor50 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.instructor50 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.instructor50 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
 
 /* The Oscom Nano (cores/telmac/telmac.cpp): its small keypad. */
 .osk.nano { background-color: #22252af2; border-color: #8d929a; }
@@ -4047,6 +4637,42 @@ body .dropdown-sheet {
 .osk.primo-a .osk-key.modifier .osk-label, .osk.primo-a .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.primo-a .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Luxor ABC 80 (cores/abc80/keyboard.cpp): white keys in a sand-coloured case, the modifiers and RETURN red. */
+.osk.abc80 { background-color: #a89878f2; border-color: #d8ccb0; }
+.osk.abc80 .osk-row { height: 48dp; }
+.osk.abc80 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #f1efe8; border: 1dp #ffffff; border-bottom-color: #aaa596; border-right-color: #aaa596;
+}
+.osk.abc80 .osk-key:hover { background-color: #ffffff; }
+.osk.abc80 .osk-key.modifier { background-color: #d2492a; color: #ffffff; border-color: #e6765a; border-bottom-color: #8e2c16; border-right-color: #8e2c16; }
+.osk.abc80 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.abc80 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.abc80 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.abc80 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.abc80 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.abc80 .osk-key.modifier .osk-label, .osk.abc80 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.abc80 .osk-key.modifier .osk-label, .osk.abc80 .osk-key.shift .osk-label,
+.osk.abc80 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Luxor ABC 800 and ABC 77 (cores/abc800/keyboard.cpp): cream keys in a sand-coloured case, the others orange. */
+.osk.abc800 { background-color: #a89878f2; border-color: #d8ccb0; }
+.osk.abc800 .osk-row { height: 44dp; }
+.osk.abc800 .osk-key {
+  height: 40dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #efe5c8; border: 1dp #fbf5e0; border-bottom-color: #aaa596; border-right-color: #aaa596;
+}
+.osk.abc800 .osk-key:hover { background-color: #ffffff; }
+.osk.abc800 .osk-key.modifier { background-color: #d8653a; color: #ffffff; border-color: #e6765a; border-bottom-color: #8e2c16; border-right-color: #8e2c16; }
+.osk.abc800 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.abc800 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 14dp; font-weight: 700; text-align: center; }
+.osk.abc800 .lg-main1.word { top: 0; bottom: 0; padding-top: 14dp; font-size: 9dp; }
+.osk.abc800 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.abc800 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.abc800 .osk-key.modifier .osk-label, .osk.abc800 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
+.osk.abc800 .osk-key.modifier .osk-label, .osk.abc800 .osk-key.shift .osk-label,
+.osk.abc800 .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Apple 1 (cores/apple1/keyboard.cpp): an ASCII keyboard of 1976 as Datanetics made them, brown keys with white
    legends on a bare metal frame; RESET and CLEAR SCREEN are the two that are wired to the board. */
 .osk.apple1 { background-color: #3a3c3af2; border-color: #8d918c; }
@@ -4119,6 +4745,98 @@ body .dropdown-sheet {
 .osk.primo-b .osk-key.modifier .osk-label, .osk.primo-b .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; }
 .osk.primo-b .osk-key.modifier .osk-label, .osk.primo-b .osk-key.shift .osk-label,
 .osk.primo-b .osk-key.down .osk-label { color: #ffffff; }
+
+/* The Samsung SPC-1000 (cores/spc1000/keyboard.cpp): cream keys, grey ones round them, a red IPL key. */
+.osk.spc1000 { background-color: #3a3835f2; border-color: #d8d3c4; }
+.osk.spc1000 .osk-row { height: 48dp; }
+.osk.spc1000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #1b1b1b;
+  background-color: #ece7d9; border: 1dp #f8f4e8; border-bottom-color: #a7a292; border-right-color: #a7a292;
+}
+.osk.spc1000 .osk-key:hover { background-color: #f8f4e8; }
+.osk.spc1000 .osk-key.modifier { background-color: #8a8780; color: #f6f3ea; border-color: #9f9c94; border-bottom-color: #5d5b55; border-right-color: #5d5b55; }
+.osk.spc1000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.spc1000 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.spc1000 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.spc1000 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.spc1000 .osk-label { color: #1b1b1b; font-size: 15dp; line-height: 14dp; }
+.osk.spc1000 .osk-key.modifier .osk-label, .osk.spc1000 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f6f3ea; }
+.osk.spc1000 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.spc1000 .osk-key.accent { background-color: #b8402f; border-color: #d3604f; }
+
+/* The VTech Laser 350 (cores/laser500/keyboard.cpp): the Laser 310's case. */
+.osk.laser350 { background-color: #d9d4c8f2; border-color: #a39e92; }
+.osk.laser350 .osk-row { height: 48dp; }
+.osk.laser350 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #2b2a28;
+  background-color: #ece8dd; border: 1dp #f8f5ec; border-bottom-color: #b3ada0; border-right-color: #b3ada0;
+}
+.osk.laser350 .osk-key:hover { background-color: #f8f5ec; }
+.osk.laser350 .osk-key.modifier { background-color: #8f8b83; color: #f7f5ef; border-color: #a5a199; border-bottom-color: #6b6861; border-right-color: #6b6861; }
+.osk.laser350 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.laser350 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.laser350 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.laser350 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.laser350 .osk-label { color: #2b2a28; font-size: 15dp; line-height: 14dp; }
+.osk.laser350 .osk-key.modifier .osk-label, .osk.laser350 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f7f5ef; }
+.osk.laser350 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The VTech Laser 500 and 700: white letters, grey keys round them. */
+.osk.laser500 { background-color: #d6d0c1f2; border-color: #a39d8e; }
+.osk.laser500 .osk-row { height: 42dp; }
+.osk.laser500 .osk-key {
+  height: 38dp; border-radius: 4dp; color: #2b2a28;
+  background-color: #f1eee4; border: 1dp #fbf9f2; border-bottom-color: #b8b2a3; border-right-color: #b8b2a3;
+}
+.osk.laser500 .osk-key:hover { background-color: #fbf9f2; }
+.osk.laser500 .osk-key.modifier { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
+.osk.laser500 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.laser500 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.laser500 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.laser500 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.laser500 .osk-label { color: #2b2a28; font-size: 15dp; line-height: 14dp; }
+.osk.laser500 .osk-key.modifier .osk-label, .osk.laser500 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #ffffff; }
+.osk.laser500 .osk-key.down .osk-label { color: #ffffff; }
+
+.osk.laser500 .osk-label, .osk.laser500 .lg-main1 { font-size: 13dp; }
+.osk.laser500 .osk-key.accent { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
+
+/* The Excalibur 64 (cores/excalibur64/keyboard.cpp): grey keys, the others cream. */
+.osk.excalibur64 { background-color: #d9d7b0f2; border-color: #a3a180; }
+.osk.excalibur64 .osk-row { height: 46dp; }
+.osk.excalibur64 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #1f1e1b;
+  background-color: #b9b4a2; border: 1dp #cdc8b6; border-bottom-color: #878270; border-right-color: #878270;
+}
+.osk.excalibur64 .osk-key:hover { background-color: #cdc8b6; }
+.osk.excalibur64 .osk-key.modifier { background-color: #e4e0c4; color: #1f1e1b; border-color: #f3f0da; border-bottom-color: #aaa688; border-right-color: #aaa688; }
+.osk.excalibur64 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.excalibur64 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.excalibur64 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.excalibur64 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.excalibur64 .osk-label { color: #1f1e1b; font-size: 15dp; line-height: 14dp; }
+.osk.excalibur64 .osk-key.modifier .osk-label, .osk.excalibur64 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #1f1e1b; }
+.osk.excalibur64 .osk-key.down .osk-label { color: #ffffff; }
+
+/* The CCE MC-1000 (cores/mc1000/keyboard.cpp): small dark keys with white legends, a word of BASIC over the letters. */
+.osk.mc1000 { background-color: #1d1c1bf2; border-color: #8d8a84; }
+.osk.mc1000 .osk-row { height: 48dp; }
+.osk.mc1000 .osk-key {
+  height: 44dp; border-radius: 4dp; color: #f3f1ec;
+  background-color: #3a3937; border: 1dp #4d4c49; border-bottom-color: #232221; border-right-color: #232221;
+}
+.osk.mc1000 .osk-key:hover { background-color: #4d4c49; }
+.osk.mc1000 .osk-key.modifier { background-color: #3a3937; color: #f3f1ec; border-color: #4d4c49; border-bottom-color: #232221; border-right-color: #232221; }
+.osk.mc1000 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.mc1000 .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.mc1000 .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.mc1000 .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.mc1000 .osk-label { color: #f3f1ec; font-size: 15dp; line-height: 14dp; }
+.osk.mc1000 .osk-key.modifier .osk-label, .osk.mc1000 .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f3f1ec; }
+.osk.mc1000 .osk-key.down .osk-label { color: #ffffff; }
+.osk.mc1000 .lg-top1 { left: 0; right: 0; top: 3dp; }
+.osk.mc1000 .lg-topright1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; color: #d9c9a0; }
 
 /* The Sanyo PHC-25 (cores/phc25/keyboard.cpp): light grey keys on a brown-grey plate, the special ones orange. */
 .osk.phc25 { background-color: #5b544cf2; border-color: #f0eee6; }

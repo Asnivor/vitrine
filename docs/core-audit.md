@@ -33,6 +33,8 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 
 | Core | README | Doc | Tests | Presets | Cards | Services |
 |---|---|---|---|---|---|---|
+| abc80 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
+| abc800 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | adam | yes | yes | yes | - | - | CartridgeInfo, Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, SoundChipLog, Tracer |
 | agat | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | amiga | yes | yes | yes | yes | 2 missing | Debuggable, Disassembler, DriveActivity, DriveLight, MediaBay, MemoryDomains, OnScreenKeyboard, SaveRam |
@@ -85,6 +87,8 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | newbrain | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, TapeDeck, Tracer |
 | tiki100 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, Tracer |
 | alphatronic | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, TapeDeck, Tracer |
+| nabu | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, Tracer |
+| pk8000 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, TapeDeck, Tracer |
 | rm380z | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck (COS 3.4), Tracer |
 | rm480z | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | jr100 | yes | yes | yes | - | all | Debuggable, Disassembler, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
@@ -139,6 +143,8 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | z1013 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | z88 | yes | yes | yes | yes | all | Debuggable, Disassembler, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, Tracer |
 | m100 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, TapeDeck, Tracer |
+| hx20 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, TapeDeck, Tracer |
+| segaai | yes | yes | - | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, Tracer |
 | zx80 | yes | yes | yes | - | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | zx81 | yes | yes | yes | - | all | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | zxspectrum | yes | yes | yes | - | 1 missing | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, InputRecording, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SnapshotExport, SoundChipLog, TapeDeck, Tracer |

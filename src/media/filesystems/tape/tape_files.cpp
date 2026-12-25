@@ -4,6 +4,7 @@
 #include "common/compress.h"
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/oric_tap/oric_tap.h"
+#include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -875,6 +876,29 @@ std::unique_ptr<TapeFiles> sorcerer(View data) {
   return files;
 }
 
+std::unique_ptr<TapeFiles> sol20(View data) {
+  std::vector<devices::CutsTapeFile> found;
+  try {
+    found = devices::svt_files(data);
+  } catch (const devices::TapeFormatError&) {
+    return nullptr;
+  }
+  auto files = std::make_unique<TapeFiles>("Sol-20 tape");
+  for (auto& f : found) {
+    FileEntry entry;
+    entry.name = tape_text(std::span(reinterpret_cast<const std::uint8_t*>(f.name.data()), f.name.size()));
+    entry.kind = f.start == f.load ? std::format("code &{:04X}", f.load)
+                                   : std::format("code &{:04X}, entry &{:04X}", f.load, f.start);
+    FileData file;
+    file.problem = f.cut_short         ? "the tape ends before the file does"
+                   : f.bad_blocks != 0 ? std::format("the check of {} of its blocks is wrong", f.bad_blocks)
+                                       : "";
+    file.bytes = std::move(f.data);
+    files->add(std::move(entry), std::move(file));
+  }
+  return files;
+}
+
 // ---- the DAI's ----
 
 std::unique_ptr<TapeFiles> dai(View data) {
@@ -938,6 +962,8 @@ std::unique_ptr<FilingSystem> open_tape(std::string_view format, View data) {
     files = dai(data);
   } else if (format == "sorcerertape") {
     files = sorcerer(data);
+  } else if (format == "svt") {
+    files = sol20(data);
   } else {
     files = open_machine_tape(format, data);
     if (files == nullptr) {

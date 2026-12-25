@@ -257,6 +257,47 @@ std::vector<KeyboardRow> aster_keyboard_rows() {
   return rows;
 }
 
+std::span<const Key> meritum_keys() {
+  static const std::vector<Key> kMeritumKeys = [] {
+    std::vector<Key> made(std::begin(kKeys), std::end(kKeys));
+    for (Key& key : made) {
+      key.row2 = 0xFF;
+    }
+    made.push_back({"Key Control", 7, 1});
+    return made;
+  }();
+  return kMeritumKeys;
+}
+
+// From photographs of both models and a drawing of the II's keys on Wikimedia Commons. With SHIFT, nine letters are
+// Poland's own.
+std::vector<KeyboardRow> meritum_keyboard_rows() {
+  const KeyCap up = key("Up", "\xE2\x86\x91");
+  const KeyCap down = key("Down", "\xE2\x86\x93");
+  const KeyCap left = key("Left", "\xE2\x86\x90");
+  const KeyCap right = key("Right", "\xE2\x86\x92");
+  std::vector<KeyboardRow> rows;
+  rows.push_back({{key("1", "1", "!", 1.5f), key("2", "2", "\""), key("3", "3", "#"), key("4", "4", "$"),
+                   key("5", "5", "%"), key("6", "6", "&"), key("7", "7", "'"), key("8", "8", "("), key("9", "9", ")"),
+                   key("0", "0"), key("Minus", "-", "="), key("Semicolon", ";", "+"), key("Colon", ":", "*"),
+                   word("NMI", "NMI")},
+                  0.0f});
+  rows.push_back({{up, key("Q", "Q"), key("W", "W"), key("E", "E", "\xC4\x98"), key("R", "R"), key("T", "T"),
+                   key("Y", "Y"), key("U", "U"), key("I", "I"), key("O", "O", "\xC3\x93"), key("P", "P"), left, down,
+                   word("Enter", "ENTER", 1.5f)},
+                  0.0f});
+  rows.push_back({{word("Control", "CTRL", 1.5f), key("A", "A", "\xC4\x84"), key("S", "S", "\xC5\x9A"), key("D", "D"),
+                   key("F", "F"), key("G", "G"), key("H", "H"), key("J", "J"), key("K", "K"),
+                   key("L", "L", "\xC5\x81"), key("@", "@"), right, word("Clear", "CLEAR"), word("Break", "BREAK")},
+                  0.0f});
+  rows.push_back({{word("Shift", "SHIFT"), key("Z", "Z", "\xC5\xBB"), key("X", "X", "\xC5\xB9"),
+                   key("C", "C", "\xC4\x86"), key("V", "V"), key("B", "B"), key("N", "N", "\xC5\x83"), key("M", "M"),
+                   key("Comma", ",", "<"), key("Period", ".", ">"), key("Slash", "/", "?"), word("Shift", "SHIFT")},
+                  1.0f});
+  rows.push_back({{word("Space", "", 8.0f)}, 3.0f});
+  return rows;
+}
+
 // From the keyboard map in the Model 4 Technical Reference Manual (Appendix D): the Model III's main keys and keypad,
 // the keypad a row lower with F1 to F3 above it, and CTRL and CAPS either side of the space bar.
 std::vector<KeyboardRow> model4_keyboard_rows() {

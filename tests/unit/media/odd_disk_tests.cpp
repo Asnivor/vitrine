@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/floppy/formats/ccvf/ccvf.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
@@ -8,14 +9,17 @@
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/formats/vtech/vtech_disk.h"
+#include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/quickdisk/quickdisk.h"
 #include "media/edit/edit.h"
 #include "media/filesystems/filing_system.h"
 #include "media/medium/medium.h"
+#include "media/registry/formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -211,6 +215,28 @@ TEST_CASE("Media: a Macintosh's MOOF gives its sectors", "[media][disk]") {
   CHECK(medium.problem.empty());
 }
 
+TEST_CASE("Media: a MOOF of a 1.44 MB disk gives its sectors", "[media][disk]") {
+  const auto body = numbers(1474560);
+  const auto moof = devices::write_moof(devices::load_mac_disk(body, true).disk);
+  const auto medium = open(moof, "system.moof", "moof");
+  CHECK(sectors_of(medium) == body);
+  CHECK(medium.problem.empty());
+}
+
+TEST_CASE("Media: an A2R is a Macintosh's if its disk is of 3.5 inches", "[media][disk]") {
+  Bytes head(100);
+  put(head, 0, "A2R3");
+  put(head, 8, "INFO");
+  const auto first = [&] {
+    const auto matches = media::identify(head, head.size(), "game.a2r");
+    return matches.empty() ? std::string() : std::string(matches.front().format->id);
+  };
+  head[49] = 1; // the drive: a 5.25-inch one
+  CHECK(first().empty());
+  head[49] = 2;
+  CHECK(first() == "a2r");
+}
+
 TEST_CASE("Media: a Deep Thought disk gives its files", "[media][disk]") {
   constexpr std::size_t kBlock = 2048;
   auto image = devices::blank_dti();
@@ -253,6 +279,66 @@ TEST_CASE("Media: a Deep Thought disk gives its files", "[media][disk]") {
   CHECK(files.read(list[1]).bytes == words);
 }
 
+TEST_CASE("Media: a Compucolor's disk gives its files", "[media][disk][ccvf]") {
+  devices::CcvfDisk disk;
+  std::size_t bit = 0; // where on the disk
+  const auto send = [&](const Bytes& characters) {
+    for (const int character : characters) {
+      const int bits = (character << 1) | 0x200; // the start bit first, the stop bit last
+      for (int index = 0; index < 10; ++index, ++bit) {
+        if (((bits >> index) & 1) == 0) {
+          disk.levels[bit / 8] &= static_cast<std::uint8_t>(~(1 << (bit % 8)));
+        }
+      }
+    }
+  };
+  const auto checked = [](Bytes characters) {
+    auto crc = devices::crc16::kInit;
+    for (const auto character : characters) {
+      crc = devices::crc16::update(crc, character);
+    }
+    characters.push_back(static_cast<std::uint8_t>(crc >> 8));
+    characters.push_back(static_cast<std::uint8_t>(crc));
+    return characters;
+  };
+  const auto write = [&](std::size_t block, Bytes data) {
+    const auto track = static_cast<std::uint8_t>(1 + block / 10);
+    const auto sector = static_cast<std::uint8_t>(block % 10);
+    // out of order and not on a byte's edge, as FCS has them
+    bit = track * devices::kCcvfTrackBits + 101 + std::size_t{1506} * ((sector * 7u) % 10);
+    data.resize(devices::kFcsSectorBytes);
+    data.insert(data.begin(), 0x5A);
+    send(checked({0x55, track, sector}));
+    send({0xFF, 0xFF, 0xFF});
+    send(checked(data));
+  };
+  const auto body = numbers(200);
+  Bytes directory{0, 0, 0x41};
+  const auto text = [&](std::string_view characters) {
+    directory.insert(directory.end(), characters.begin(), characters.end());
+  };
+  text("GAMES     ");
+  directory.resize(2 + 21);
+  directory.push_back(3);
+  text("MENU  BAS");
+  for (const int byte : {2, 9, 0, 2, 0, 72, 0x9A, 0x82, 0, 0, 0, 1}) { // blocks 9 and 10; then the free space
+    directory.push_back(static_cast<std::uint8_t>(byte));
+  }
+  write(0, directory);
+  write(9, Bytes(body.begin(), body.begin() + 128));
+  write(10, Bytes(body.begin() + 128, body.end()));
+
+  const auto medium = open(devices::write_ccvf(disk), "games.ccvf", "ccvf");
+  const auto& files = files_of(medium);
+  CHECK(files.name() == "GAMES");
+  const auto list = files.list();
+  REQUIRE(list.size() == 1);
+  CHECK(list[0].name == "MENU.BAS;2");
+  CHECK(list[0].kind == "loads at &829A");
+  CHECK(files.read(list[0]).bytes == body);
+  CHECK(files.read(list[0]).problem.empty());
+}
+
 TEST_CASE("Media: a Larken disk gives its files", "[media][disk]") {
   constexpr std::size_t kTrack = devices::kLarkenTrackBytes, kHeading = 24, kInTrack = kTrack - kHeading;
   auto image = devices::blank_larken_image();
@@ -273,6 +359,55 @@ TEST_CASE("Media: a Larken disk gives its files", "[media][disk]") {
   const auto& files = files_of(medium);
   REQUIRE(files.list().size() == 1);
   CHECK(files.list()[0].name == "GAME");
+  CHECK(files.read(files.list()[0]).bytes == body);
+}
+
+TEST_CASE("Media: a Heathkit's HDOS disk gives its files", "[media][disk]") {
+  constexpr std::size_t kSector = 256;
+  Bytes image(400 * kSector);
+  put(image, 9 * kSector, Bytes{1, 0, 0, 100, 0, 110, 0, 2}); // the directory, the table, sectors to a group
+  put(image, 9 * kSector + 0x11, Bytes{'G', 'A', 'M', 'E', 'S', ' ', ' '});
+  put(image, 110 * kSector + 20, Bytes{30, 0}); // group 20 goes on in 30
+  put(image, 110 * kSector + 30, Bytes{0});
+  Bytes directory(2 * kSector, 0xFF);
+  put(directory, 0, Bytes{'P', 'L', 'A', 'Y', 0, 0, 0, 0, 'A', 'B', 'S', 0, 0, 0, 0x20, 0, 20, 30, 1, 0x63,
+                          0x15, 0x63, 0x15});
+  put(directory, 506, Bytes{0, 23, 100, 0, 0, 0});
+  put(image, 100 * kSector, directory);
+  const auto body = numbers(3 * kSector);
+  put(image, 40 * kSector, Bytes(body.begin(), body.begin() + 2 * kSector));
+  put(image, 60 * kSector, Bytes(body.begin() + 2 * kSector, body.end()));
+
+  const auto medium = open(image, "games.h8d", "h8d");
+  const auto& files = files_of(medium);
+  REQUIRE(files.list().size() == 1);
+  CHECK(files.label() == "GAMES");
+  CHECK(files.list()[0].name == "PLAY.ABS");
+  CHECK(files.list()[0].date == "1980-11-03");
+  CHECK(files.list()[0].attributes == "read-only");
+  CHECK(files.read(files.list()[0]).bytes == body);
+}
+
+TEST_CASE("Media: an IMSAI's CP/M disk gives its files", "[media][disk]") {
+  constexpr std::size_t kSector = 128;
+  constexpr std::size_t kTrack = 26 * kSector;
+  Bytes image(77 * kTrack, 0xE5);
+  // one record more than a block, in blocks 2 and 3
+  put(image, 2 * kTrack, Bytes{0, 'P', 'L', 'A', 'Y', ' ', ' ', ' ', ' ', 'C', 'O', 'M', 0, 0, 0, 9, 2, 3, 0, 0,
+                               0, 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0});
+  const auto body = numbers(9 * kSector);
+  // records 16 to 24 of the track, by CP/M's usual table of places
+  const std::array<std::size_t, 9> places = {19, 25, 5, 11, 17, 23, 3, 9, 15};
+  for (std::size_t record = 0; record < places.size(); ++record) {
+    const auto from = body.begin() + static_cast<std::ptrdiff_t>(record * kSector);
+    put(image, 2 * kTrack + places[record] * kSector, Bytes(from, from + kSector));
+  }
+
+  const auto medium = open(image, "cpm.dsk", "imsaidsk");
+  const auto& files = files_of(medium);
+  REQUIRE(files.list().size() == 1);
+  CHECK(files.list()[0].name == "PLAY.COM");
+  CHECK_FALSE(files.can_change());
   CHECK(files.read(files.list()[0]).bytes == body);
 }
 

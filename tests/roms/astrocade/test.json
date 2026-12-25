@@ -1,0 +1,456 @@
+{
+  "core": "astrocade",
+  "firmware": {
+    "astrocade.arcade": {
+      "file": "astrocade.bin"
+    },
+    "astrocade.home_library": {
+      "file": "astrocade.bin"
+    },
+    "astrocade.computer_system": {
+      "file": "astrocade.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "the Professional Arcade, each key and contact once",
+      "sync": {
+        "model": "arcade"
+      },
+      "frames": 172,
+      "keys": [
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 114,
+          "press": [
+            "Key MR"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 118,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 122,
+          "press": [
+            "Key CE"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 126,
+          "press": [
+            "Key MS"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 130,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 134,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 138,
+          "press": [
+            "Key CH"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 142,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 146,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Key %"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 150,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 154,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 158,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P1 Up",
+            "P2 Up",
+            "P3 Up",
+            "P4 Up"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 162,
+          "press": [
+            "P1 Down",
+            "P2 Down",
+            "P3 Down",
+            "P4 Down"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P1 Left",
+            "P2 Left",
+            "P3 Left",
+            "P4 Left"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 166,
+          "press": [
+            "P1 Right",
+            "P2 Right",
+            "P3 Right",
+            "P4 Right"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P1 Trigger",
+            "P2 Trigger",
+            "P3 Trigger",
+            "P4 Trigger"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 118,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 114,
+          "press": [
+            "P2 Knob Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX ...........",
+          "BOX RAM NONE",
+          "PORTS NONE",
+          "MAGIC GOOD",
+          "SOUND DONE",
+          "KEYS\u0000\u00003F3F3F3F",
+          "HANDS\u00001F1F1F1F",
+          "KNOBS\u0000A0708080"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Home Library Computer",
+      "sync": {
+        "model": "home-library"
+      },
+      "frames": 120,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX ...........",
+          "BOX RAM NONE",
+          "PORTS NONE",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Computer System",
+      "sync": {
+        "model": "computer-system"
+      },
+      "frames": 120,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX ...........",
+          "BOX RAM NONE",
+          "PORTS NONE",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "4K of Blue RAM",
+      "sync": {
+        "model": "arcade",
+        "ram": "blue-4k"
+      },
+      "frames": 420,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX .6.........",
+          "BOX RAM 1 GOOD",
+          "PORTS GOOD",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "16K of Blue RAM",
+      "sync": {
+        "model": "arcade",
+        "ram": "blue-16k"
+      },
+      "frames": 420,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX .6789......",
+          "BOX RAM 4 GOOD",
+          "PORTS GOOD",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "32K of Blue RAM",
+      "sync": {
+        "model": "arcade",
+        "ram": "blue-32k"
+      },
+      "frames": 420,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX .6789ABCD..",
+          "BOX RAM 8 GOOD",
+          "PORTS GOOD",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Viper System 1",
+      "sync": {
+        "model": "arcade",
+        "ram": "viper"
+      },
+      "frames": 420,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX .6789......",
+          "BOX RAM 4 GOOD",
+          "PORTS NONE",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Lil' White RAM, which is there more than once",
+      "sync": {
+        "model": "arcade",
+        "ram": "white"
+      },
+      "frames": 420,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX DEF89ABCDEF",
+          "BOX RAM 8 GOOD",
+          "PORTS NONE",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the R&L 64K",
+      "sync": {
+        "model": "arcade",
+        "ram": "rl64"
+      },
+      "frames": 420,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "BOX 56789ABCDEF",
+          "BOX RAM B GOOD",
+          "PORTS NONE",
+          "MAGIC GOOD",
+          "SOUND DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

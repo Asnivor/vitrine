@@ -173,6 +173,65 @@ TEST_CASE("MCS-48: the UPI-41's host interface: DBB, IBF, OBF, F1 and STS", "[mc
   CHECK((cpu.host_read(true) & 0xF8) == 0xA8);
 }
 
+TEST_CASE("MCS-48: MOVD puts its code, then its data on P2 with PROG low", "[mcs48]") {
+  // MOV A,#35; MOVD P5,A; MOVD A,P6
+  const auto rom = program({{0x000, {0x23, 0x35, 0x3D, 0x0E}}});
+  struct Expander {
+    std::vector<int> seen; // P2's low half and PROG at each change
+    std::uint8_t port_2 = 0xFF;
+    bool level = true;
+  };
+  struct ExpanderLink {
+    Expander* expander;
+    std::uint8_t port_in(int /*port*/) { return 0xF9; }
+    void port_out(int port, std::uint8_t value) {
+      if (port == 2) {
+        expander->port_2 = value;
+        note();
+      }
+    }
+    void prog(bool level) {
+      expander->level = level;
+      note();
+    }
+    void note() { expander->seen.push_back((expander->level ? 0x100 : 0) | (expander->port_2 & 0x0F)); }
+    std::uint8_t bus_in() { return 0xFF; }
+    void bus_out(std::uint8_t) {}
+    bool t0() { return false; }
+    bool t1() { return false; }
+    bool irq() { return false; }
+  };
+  Expander expander;
+  Mcs48<ExpanderLink> cpu(ExpanderLink{&expander}, rom);
+  cpu.reset();
+  expander.seen.clear();
+  cpu.step();
+  CHECK(cpu.step() == 2);
+  CHECK(expander.seen == std::vector<int>{0x105, 0x005, 0x005, 0x105});
+  expander.seen.clear();
+  cpu.step();
+  CHECK(expander.seen == std::vector<int>{0x102, 0x002, 0x00F, 0x10F});
+  CHECK(cpu.a() == 0x09);
+}
+
+TEST_CASE("MCS-48: EN FLAGS puts OBF and IBF on port 2", "[mcs48]") {
+  // MOV A,#7F; OUTL P2,A; EN FLAGS; OUT DBB,A; JMP 005
+  const auto rom = program({{0x000, {0x23, 0x7F, 0x3A, 0xF5, 0x02, 0x04, 0x05}}});
+  Pins pins;
+  Mcs48<TestLink> cpu(TestLink{&pins}, rom, 64, Mcs48<TestLink>::Variant::Upi41);
+  cpu.reset();
+  run(cpu, 4);
+  CHECK(cpu.p2_pins() == 0x7F); // the latch, before EN FLAGS
+  run(cpu, 1);
+  CHECK(cpu.p2_pins() == 0x6F);
+  run(cpu, 1);
+  CHECK(cpu.p2_pins() == 0x7F);
+  CHECK(cpu.host_read(false) == 0x7F);
+  CHECK(cpu.p2_pins() == 0x6F);
+  cpu.host_write(false, 0);
+  CHECK(cpu.p2_pins() == 0x4F);
+}
+
 TEST_CASE("MCS-48: a machine may say how the last cycle found the interrupt's pin", "[mcs48]") {
   struct SampledLink : TestLink {
     bool* sampled;

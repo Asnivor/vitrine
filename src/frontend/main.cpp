@@ -51,13 +51,14 @@ vitrine::frontend::App::Options parse_options(int argc, char** argv) {
     } else if (arg == "--drop") {
       options.drop.push_back(vitrine::frontend::path_from_utf8(std::string(value).c_str()));
     } else if (arg == "--panel") {
-      if (value == "firmware" || value == "firmware:end") {
+      if (value == "firmware" || value == "firmware:end" || value == "firmware:one") {
+        options.firmware_one = value == "firmware:one";
         options.firmware_end = value == "firmware:end";
         options.show_firmware = true;
       } else if (value == "debug") {
         options.show_debug_tools = true;
       } else {
-        throw std::runtime_error("--panel expects firmware, firmware:end or debug");
+        throw std::runtime_error("--panel expects firmware, firmware:one, firmware:end or debug");
       }
     } else if (arg == "--beam") {
       options.beam = std::stod(std::string(value));

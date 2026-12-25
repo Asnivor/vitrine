@@ -210,6 +210,31 @@ TEST_CASE("WD1793: a Read Address left unread ends only for the machines that as
   }
 }
 
+TEST_CASE("WD1793: a Force Interrupt can ask for an interrupt at each index pulse", "[floppy][wd1793]") {
+  constexpr int kRevolution = 3'546'900 / 5;
+  Rig rig(make_raw());
+  rig.seek(0, 0);
+  for (int cycles = 0; cycles < 6 * kRevolution; cycles += 16) {
+    rig.fdc.clock(16); // there are no index pulses until the disk is at its speed, after a second
+  }
+  const auto interrupts = [&rig] {
+    int count = 0;
+    for (int cycles = 0; cycles < 4 * kRevolution; cycles += 16) {
+      rig.fdc.clock(16);
+      if (rig.fdc.int_request()) {
+        ++count;
+        rig.fdc.read_status();
+      }
+    }
+    return count;
+  };
+  rig.fdc.write_command(0xD4);
+  CHECK_FALSE(rig.fdc.int_request());
+  CHECK(interrupts() == 4);
+  rig.fdc.write_command(0xD0);
+  CHECK(interrupts() == 0);
+}
+
 TEST_CASE("WD1793: a missing sector reports Record Not Found after the search", "[floppy][wd1793]") {
   Rig rig(make_raw());
   rig.seek(0, 0);
@@ -379,6 +404,32 @@ TEST_CASE("WD1793: paced reads bring a sector's bytes a byte time apart", "[flop
   CHECK(per_byte < 115.0);
 }
 
+TEST_CASE("WD1793: a paced Read Address gives the next ID to pass the head", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  rig.fdc.paced_reads = true;
+  rig.fdc.paced_addresses = true;
+  rig.fdc.clock(3'546'900); // the drive comes up to speed: the disk doesn't turn before that
+  rig.seek(0, 0);
+  int last = 0;
+  for (int turn = 0; turn < 3; ++turn) {
+    rig.fdc.write_command(0xC0);
+    CHECK_FALSE(rig.fdc.data_request()); // nothing has passed yet
+    std::vector<std::uint8_t> id;
+    for (int i = 0; i < 4'000'000 && (rig.fdc.read_status() & kBusy) != 0; ++i) {
+      if (rig.fdc.data_request()) {
+        id.push_back(rig.fdc.read_data());
+      }
+      rig.fdc.clock(4);
+    }
+    REQUIRE(id.size() == 6);
+    CHECK(id[0] == 0);
+    CHECK((rig.fdc.read_status() & (kLostData | 0x08)) == 0);
+    CHECK((turn == 0 || id[2] != last)); // the disk has turned since
+    last = id[2];
+  }
+}
+
 TEST_CASE("WD1793: a paced read nobody keeps up with ends in Lost Data", "[floppy][wd1793]") {
   const auto raw = make_raw();
   Rig rig(raw);
@@ -442,4 +493,24 @@ TEST_CASE("WD1793: a paced read takes as long as the flux track's timing says", 
   const int slow = transfer(15);  // in the second
   CHECK(slow > fast * 102 / 100); // 3% longer, give or take the polling
   CHECK(slow < fast * 104 / 100);
+}
+
+TEST_CASE("WD1793: a step changes the track register only when told to, and a step out at track 0 makes it 0",
+          "[floppy][wd1793]") {
+  Rig rig(make_raw());
+  const auto step = [&](std::uint8_t command) {
+    rig.fdc.write_command(command);
+    for (int i = 0; i < 1'000'000 && (rig.fdc.read_status() & kBusy) != 0; ++i) {
+      rig.fdc.clock(16);
+    }
+    return rig.fdc.read_track();
+  };
+  rig.seek(0, 0);
+  CHECK(step(0x50) == 1); // in, with the register
+  CHECK(step(0x40) == 1); // in, without
+  CHECK(step(0x70) == 0);
+  CHECK(step(0x60) == 0); // now at track 0
+  rig.fdc.write_track(6);
+  CHECK(step(0x60) == 6);
+  CHECK(step(0x70) == 0);
 }

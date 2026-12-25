@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 namespace vitrine::cores::archimedes {
 namespace {
@@ -160,7 +161,7 @@ void Floppy::write(unsigned address, std::uint8_t value) {
 }
 
 std::span<const emu::MediaSlot> Floppy::slots() const {
-  static const emu::MediaSlot kSlots[] = {{"drive_0", "Drive 0", {"adf", "jfd", "apd", "scp", "ipf"}}};
+  static const emu::MediaSlot kSlots[] = {{"drive_0", "Drive 0", {"adf", "jfd", "apd", "scp", "ipf", "hfe", "hxcstream"}}};
   return kSlots;
 }
 
@@ -175,9 +176,11 @@ std::size_t Floppy::add(std::size_t slot, std::vector<std::uint8_t> image, std::
   // SCP and SPS IPF (the protected originals' preservation formats) load as flux, read-only.
   const bool scp = devices::is_scp(image);
   const bool ipf = devices::is_ipf(image);
-  const bool writable = !scp && !ipf && (image.size() == kAdfSize || high_density);
+  const bool cells = devices::is_hfe(image) || devices::is_flux_stream_set(image);
+  const bool writable = !scp && !ipf && !cells && (image.size() == kAdfSize || high_density);
   auto disk = std::make_shared<devices::FluxDisk>(scp   ? devices::flux_from_scp(image)
                                                   : ipf ? devices::flux_from_ipf(image)
+                                                  : cells ? devices::load_disk_image(image)
                                                         : devices::load_archimedes_disc(image));
   disk->write_protected = !writable;
   const auto index =
@@ -250,6 +253,22 @@ std::optional<Floppy::Written> Floppy::written(std::size_t slot, std::size_t ind
 
 std::vector<Floppy::Drive> Floppy::drives() const {
   return {{"3.5inch", drive_.motor_on, drive_.disk != nullptr, drive_.steps_taken, 3}};
+}
+
+std::optional<std::vector<std::uint8_t>> Floppy::merge_files(std::size_t slot,
+                                                            std::span<const emu::NamedFile> files) const {
+  std::vector<devices::FluxStreamTrack> tracks;
+  for (const auto& file : files) {
+    int cylinder = 0;
+    int side = 0;
+    if (slot == 0 && devices::parse_flux_stream_name(file.name, file.data, cylinder, side)) {
+      tracks.push_back({cylinder, side, {file.data.begin(), file.data.end()}});
+    }
+  }
+  if (tracks.empty()) {
+    return std::nullopt;
+  }
+  return devices::pack_flux_stream_set(std::move(tracks));
 }
 
 void Floppy::sync_state(emu::StateArchive& archive) {

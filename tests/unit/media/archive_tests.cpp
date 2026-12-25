@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "common/compress.h"
+#include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "host/media/image_tool.h"
 #include "host/state/codec.h"
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <string>
 #include <string_view>
@@ -203,6 +205,23 @@ TEST_CASE("Media: a Sorcerer's tape gives its files", "[media][tape][sorcerer]")
     CHECK(files[0].kind == "code &0200");
     CHECK(m.volumes[0].files->read(files[0]).bytes == data);
   }
+}
+
+TEST_CASE("Media: a Sol-20's tape as text gives its files", "[media][tape]") {
+  const Bytes data{0x21, 0x00, 0xCC};
+  std::string text = "SVT1: a test\nB 1200\nC 40\nH FIRST 43 0003 0100 0102\nD 2100CC";
+  text += std::format("{:02X}\nC 40\nH LAST C2 0003 0200 0200\nD 2100\n", devices::cuts_tape_check(data));
+  const auto m = media::open_medium(Bytes(text.begin(), text.end()), "test.svt");
+  REQUIRE(m.format() != nullptr);
+  CHECK(m.format()->id == "svt");
+  REQUIRE(m.volumes.size() == 1);
+  const auto files = m.volumes[0].files->list();
+  REQUIRE(files.size() == 2);
+  CHECK(files[0].name == "FIRST");
+  CHECK(files[0].kind == "code &0100, entry &0102");
+  CHECK(m.volumes[0].files->read(files[0]).bytes == data);
+  CHECK(files[1].kind == "code &0200");
+  CHECK_FALSE(m.volumes[0].files->read(files[1]).problem.empty());
 }
 
 } // namespace vitrine

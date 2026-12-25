@@ -155,7 +155,7 @@ std::vector<emu::KeyboardRow> SubCpu::layout() const {
       key.label = label.starts_with("KP") ? label.substr(2) : label == "RSHIFT" ? "SHIFT" : label;
       key.modifier = scan_code(label) >= kCtrl;
       key.sticky = key.modifier && label != "CAPS" && label != "KANA";
-      key.accent = label == "BREAK" || label.starts_with('F');
+      key.accent = label == "BREAK" || (label.size() > 1 && label.front() == 'F'); // F1 to F5, not the letter
       key.width = label == "SPACE"                                ? 7.0f
                   : label == "RETURN" || label.ends_with("SHIFT") ? 2.0f
                   : key.modifier || key.accent                    ? 1.5f

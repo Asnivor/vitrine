@@ -288,7 +288,19 @@ void Wd1772::set_drq(bool on) {
 
 // ---- the clock ----
 
+// After a state was loaded: the marks of the ID that it was waiting for.
+void Wd1772::restore_marks() {
+  marks_lost_ = false;
+  scan_marks();
+  if (pending_id_ >= static_cast<int>(marks_.size())) { // a state of another disk
+    wait_for_next_id();
+  }
+}
+
 void Wd1772::clock(int cpu_cycles) {
+  if (marks_lost_) {
+    restore_marks();
+  }
   if (intrq_delay_ > 0 && (intrq_delay_ -= cpu_cycles) <= 0) {
     intrq_delay_ = 0;
     set_intrq(true);  // the immediate Force Interrupt's, once the chip has acted on it
@@ -1043,15 +1055,20 @@ void Wd1772::begin_read_track() {
   }
   MfmTrackReader reader(*t, weak_rng);
   int pos = 0;
+  bool mark = false; // the last byte was a sync
   while (pos + 16 <= n) {
-    // a sync starting within this byte's cells moves the byte boundary to it
+    // A sync starting within this byte's cells moves the byte boundary to it. An A1 and the 4E after it have a C2's
+    // cells across them: the 2797 can't take that for one, as the NABU's CP/M reads the bytes after two A1s.
     for (int k = 1; k < 16 && pos + k + 16 <= n; ++k) {
       const auto w = t->window16(pos + k);
-      if (w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) {
+      const bool across_mark = is_2797_ && mark && w == MfmTrackWriter::kSyncC2;
+      if ((w == MfmTrackWriter::kSyncA1 || w == MfmTrackWriter::kSyncC2) && !across_mark) {
         pos += k;
         break;
       }
     }
+    const auto cells = t->window16(pos);
+    mark = cells == MfmTrackWriter::kSyncA1 || cells == MfmTrackWriter::kSyncC2;
     buffer_.push_back(reader.read_byte_at(pos));
     pos += 16;
     stream_cells_.push_back(pos);
@@ -1184,7 +1201,7 @@ std::uint16_t Wd1772::field_crc(std::uint8_t mark, const std::uint8_t* bytes, st
 // ---- state ----
 
 void Wd1772::sync_state(emu::StateArchive& ar) {
-  ar.section("Wd1772", 2, [&] {
+  ar.section("Wd1772", 3, [&] {
     ar.sync("status", status_);
     ar.sync("command", command_);
     ar.sync("track", track_);
@@ -1233,15 +1250,21 @@ void Wd1772::sync_state(emu::StateArchive& ar) {
     auto weak = weak_rng.state();
     ar.sync("weak_rng", weak);
     weak_rng.set_state(weak);
-    if (high_density_) {
+    if (ar.section_version() >= 3) {
+      // Whether the machine has said anything of the density yet can change during a run, so the state says that too.
+      bool told = high_density_.has_value();
+      bool high = high_density_.value_or(false);
+      ar.sync("density_told", told);
+      ar.sync("high_density", high);
+      high_density_ = told ? std::optional(high) : std::nullopt;
+    } else if (high_density_) {
       ar.sync("high_density", *high_density_);
     }
     if (ar.is_reading()) {
-      // the marks are found again on the track as it is (the same disk, the same writes)
+      // The marks are found again on the track as it is (the same disk, the same writes), but not yet: most machines
+      // restore the drives after this chip, and until then another track is under the head.
       marks_valid_ = false;
-      if (pending_id_ >= 0) {
-        scan_marks();
-      }
+      marks_lost_ = pending_id_ >= 0;
     }
   });
 }

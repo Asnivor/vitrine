@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <optional>
 #include <span>
@@ -37,6 +38,18 @@ public:
   }
   [[nodiscard]] virtual std::optional<bool> write_protected() const { return std::nullopt; }
   virtual bool set_write_protected(bool /*on*/) { return false; }
+  [[nodiscard]] virtual std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> /*files*/) const {
+    return std::nullopt;
+  }
+  // A medium that stays in its file: see emu::MediaBay.
+  virtual std::optional<std::size_t> add_file(const std::filesystem::path& /*path*/, std::string /*name*/,
+                                              std::uint64_t /*identity*/) {
+    return std::nullopt;
+  }
+  [[nodiscard]] virtual std::optional<std::uint64_t> file_writes() const { return std::nullopt; }
+  virtual void file_parts(const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& /*use*/) const {}
+  virtual void write_file_part(std::uint64_t /*offset*/, std::span<const std::uint8_t> /*bytes*/) {}
 };
 
 // A machine's media bay as a list of slot devices, each looking after its own queue. The devices are the machine's
@@ -66,6 +79,24 @@ public:
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override { return at(slot).current(); }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     return at(slot).written(index);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override {
+    return at(slot).merge_files(files);
+  }
+  std::optional<std::size_t> add_file(std::size_t slot, const std::filesystem::path& path, std::string name,
+                                      std::uint64_t identity) override {
+    return at(slot).add_file(path, std::move(name), identity);
+  }
+  [[nodiscard]] std::optional<std::uint64_t> file_writes(std::size_t slot) const override {
+    return at(slot).file_writes();
+  }
+  void file_parts(std::size_t slot,
+                  const std::function<void(std::uint64_t, std::span<const std::uint8_t>)>& use) const override {
+    at(slot).file_parts(use);
+  }
+  void write_file_part(std::size_t slot, std::uint64_t offset, std::span<const std::uint8_t> bytes) override {
+    at(slot).write_file_part(offset, bytes);
   }
 
 private:

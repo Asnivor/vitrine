@@ -706,6 +706,42 @@ TEST_CASE("Hector loads real Interact and Hector 1 cassettes (local)", "[hector]
   }
 }
 
+TEST_CASE("Interact tapes load when L is typed (local)", "[hector][hectortape]") {
+  const auto folder = kLocal / "hector/mame-sl/interact/interact";
+  if (!have_fonts() || !std::filesystem::exists(folder)) {
+    SKIP("Missing local Hector firmware or tapes");
+  }
+  for (const char* title : {"breakthr", "hangman", "knockdwn", "trailblz"}) {
+    DYNAMIC_SECTION(title) {
+      if (!std::filesystem::exists(folder / title)) {
+        SKIP("Missing local Interact tape");
+      }
+      auto session = boot("interact");
+      run(*session, 120);
+      for (const auto& file : std::filesystem::directory_iterator(folder / title)) {
+        session->insert_media(0, read_file(file.path()), file.path().filename().string());
+        break;
+      }
+      const auto* deck = session->core().service<emu::TapeDeckStatus>();
+      REQUIRE(deck->loaded());
+      press(*session, "Key L");
+      bool started = false;
+      for (int frame = 0; frame < 60 * 240 && (deck->playing() || !started); ++frame) {
+        session->run_frame(session->make_input(), {true, true});
+        started = started || deck->playing();
+        if (!started && frame > 600) {
+          break;
+        }
+      }
+      CHECK(started);
+      run(*session, 60);
+      const auto text = screen_text(*session, ScreenFont::Low);
+      INFO(text);
+      CHECK(text.find("DEPRESS") == std::string::npos);
+    }
+  }
+}
+
 TEST_CASE("Hector 2HR+ loads a TOSEC Hector 2HR .k7 to its title (local)", "[hector][hectortape]") {
   const auto tape = kLocal / "hector/tosec/Hector/2HR/Games/[K7]/Cross Bomber (2024-11-17)(Caruso, Fabrizio)/Cross "
                              "Bomber (2024-11-17)(Caruso, Fabrizio).k7";
@@ -917,11 +953,17 @@ TEST_CASE("Hector controls: the on-screen keyboard, paddles and bindings (local)
   }
   auto interact = boot("interact");
   const auto interact_rows = interact->core().service<emu::OnScreenKeyboard>()->keyboard_layout();
-  for (const auto& key : interact_rows[1].keys) {
-    if (key.label == "/" || key.label == "." || key.label == ",") {
-      CHECK(key.alt.empty());
+  for (const auto& row : interact_rows) {
+    for (const auto& key : row.keys) {
+      if (key.label == "/" || key.label == "." || key.label == ",") {
+        CHECK(key.alt.empty());
+      }
     }
   }
+  REQUIRE(interact_rows.size() == 5);
+  CHECK(interact_rows[1].keys.front().label == "Q"); // the French machines' is A, after Tab
+  CHECK(interact_rows[2].keys.front().label == "A");
+  CHECK(interact_rows[4].keys[2].label == "SPACE");
 
   const auto bindings = cores::hector_factory().default_bindings();
   for (const auto& button : session->controller().buttons()) {

@@ -1,0 +1,495 @@
+{
+  "core": "orao",
+  "firmware": {
+    "orao.basic102": {
+      "file": "orao.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "orao.monitor102": {
+      "file": "orao.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "orao.basic103": {
+      "file": "orao.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "orao.monitor103": {
+      "file": "orao.bin",
+      "offset": 8192,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the Orao 103, each key",
+      "sync": {
+        "model": "103",
+        "ram": "24"
+      },
+      "frames": 410,
+      "keys": [
+        {
+          "from": 220,
+          "to": 223,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 223,
+          "to": 226,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 229,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 229,
+          "to": 232,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 235,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 238,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 241,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 241,
+          "to": 244,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 247,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 247,
+          "to": 250,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 253,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 253,
+          "to": 256,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 259,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 259,
+          "to": 262,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 262,
+          "to": 265,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 265,
+          "to": 268,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 271,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 271,
+          "to": 274,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 277,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 277,
+          "to": 280,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 283,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 283,
+          "to": 286,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 286,
+          "to": 289,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 289,
+          "to": 292,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 295,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 295,
+          "to": 298,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 301,
+          "press": [
+            "Key Š"
+          ]
+        },
+        {
+          "from": 301,
+          "to": 304,
+          "press": [
+            "Key Đ"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 307,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 307,
+          "to": 310,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 313,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 313,
+          "to": 316,
+          "press": [
+            "Key Ctl"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 319,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 319,
+          "to": 322,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 325,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 325,
+          "to": 328,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 331,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 331,
+          "to": 334,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 337,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 337,
+          "to": 340,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 343,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 343,
+          "to": 346,
+          "press": [
+            "Key Č"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 349,
+          "press": [
+            "Key Ć"
+          ]
+        },
+        {
+          "from": 349,
+          "to": 352,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 355,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 355,
+          "to": 358,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 361,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 361,
+          "to": 364,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 367,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 367,
+          "to": 370,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 373,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 373,
+          "to": 376,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 379,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 379,
+          "to": 382,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 382,
+          "to": 385,
+          "press": [
+            "Key Ž"
+          ]
+        },
+        {
+          "from": 385,
+          "to": 388,
+          "press": [
+            "Key PF1"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 391,
+          "press": [
+            "Key PF2"
+          ]
+        },
+        {
+          "from": 391,
+          "to": 394,
+          "press": [
+            "Key PF3"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 397,
+          "press": [
+            "Key PF4"
+          ]
+        },
+        {
+          "from": 397,
+          "to": 400,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 6000 GOOD",
+          "A000 NOTHING",
+          "PICTURE AT 6000 GOOD",
+          "C000 BASIC'S CHIP",
+          "NO TAPE: FF",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Orao 102 with 8K and the expansion's",
+      "sync": {
+        "model": "102",
+        "ram": "8",
+        "expansion": "true"
+      },
+      "frames": 230,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 2000 GOOD",
+          "A000 GOOD",
+          "PICTURE AT 6000 GOOD",
+          "C000 BASIC'S CHIP",
+          "NO TAPE: FF",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

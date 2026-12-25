@@ -223,11 +223,11 @@ to 64 MB. They have been tried so:
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's and the alphaTronic PC's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Elwro 800 Junior's (CP/J), the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's and the alphaTronic PC's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
-| Acorn DFS | BBC Micro, Electron and Atom; each side of a DSD is a volume | yes |
-| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron and Archimedes, with RISC OS's file types and dates | no |
+| Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
+| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | no |
 | QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
@@ -242,7 +242,10 @@ to 64 MB. They have been tried so:
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
 | Agat DOS | the Agat's 840K disks (DSK, NIB, IM, AIM), Apple DOS 3.3 with 21 sectors, and Russian names | no |
+| ABC-DOS, UFD-DOS | the Luxor ABC 80 and ABC 800's disks (ABC 830, 832 and 838), whichever order the image has their sectors in; the lengths are whole sectors, as the DOS keeps no others | no |
 | RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
+| HDOS | the Heathkit's hard-sectored disks (H8D) | no |
+| CP/M on the Heathkit's and the IMSAI's disks | H8D and the IMSAI's DSK, their sectors put in CP/M's order | no |
 | Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
@@ -255,7 +258,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | ZX Spectrum | TAP, TZX, PZX |
 | Amstrad CPC | CDT |
 | BBC Micro, Electron, Atom | UEF, and the Atom's own TAP |
-| MSX, Korvet, A 5105, Spectravideo | CAS; an MSX's TZX (TSX) too |
+| MSX, Korvet, A 5105, PK8000, Spectravideo | CAS; an MSX's TZX (TSX) too |
 | A 5105 | BAS: a program as its disks have it, which goes into the machine as a recording |
 | Dragon, Color Computer | CAS, whichever bit its bytes start at |
 | Oric | TAP, and TA1 to TA9 |
@@ -270,18 +273,25 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | Galaksija | GTP |
 | PC-8801, PC-6001, MULTI 8 | CMT, T88, P6, P6T and CAS |
 | Radio-86RK and its relatives, Specialist, Orion-128, UT-88 and Micro-80 | RK, RKR, RKA, RKU, RK8, GAM, PKI, RKS, RKO and the like |
+| APF Imagination Machine | CAS, CPF, APT, known by their size and sum |
+| Bally Astrocade | PRG, as a listing |
 | PK-01 Lviv | LVT, LVR, LV0 to LV5 |
 | Sanyo PHC-25 | PHC |
 | DAI | DAI, and the same files as BAS, BIN and TAB |
 | Vector-06C | ROM, R0M, VEC; CAS and BAS |
 | PMD 85 | PTP, PMD, 02B |
 | alphaTronic PC, 380Z, LINK 480Z | sound recordings only: WAV, CSW, WavPack |
+| NABU PC | the network's programs: NABU, PAK, NPZ |
 | Ondra | TAP: the ViLi system's files, put together from their blocks; BIN: the pieces of memory in a program for the OndraSD |
 | IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
+| HomeLab | HTP |
+| Orao | TAP |
 | National JR-100, JR-200 | PRG; CJR |
 | Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |
 | ZX81, ZX80 | P, P81, O |
+| Sol-20 | SVT: the text form of its tapes, with their addresses |
+| Heathkit | H8T: listed as a tape, its records not yet read as files |
 | Exidy Sorcerer | TAPE, TAP: the monitor's own files, with their addresses |
 | Sord M5, VTech Laser and VZ, Colour Genie, TVC, P2000T, Nascom | CAS (and the VTech's CVZ): the files with their addresses, their sums checked where the format has them |
 | VG 5000, Hector and Interact | K7, CIN; and the Hector's Forth screens (FOR) |
@@ -303,7 +313,7 @@ Files that are no disk or tape show their parts as files, and what they say of t
 
 | Cartridges and ROMs | What is shown |
 |---|---|
-| Commodore: CRT (C64, C128, VIC-20, C16, CBM-II) | the kind of cartridge, its name, and each chip with its bank and address |
+| Commodore: CRT (C64, C128, C65, VIC-20, C16, CBM-II) | the kind of cartridge, its name, and each chip with its bank and address |
 | Atari 8-bit: CAR | the board, whether its sum is right, and the ROM |
 | Amstrad Plus and GX4000: CPR | each 16K bank |
 | Timex 2068: DCK | each 8K of the dock, and whether it is ROM or RAM |
@@ -321,7 +331,7 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | ZX Spectrum: SCR | a screen by itself |
 | ZX Spectrum: RZX | who made it, how long it runs, and each snapshot in it |
 | Amstrad CPC: SNA | the version, registers and each 64K of memory |
-| Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS | the registers and the memory |
+| Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS; ZX Spectrum Next: NEX | the registers and the memory |
 | Nascom: NAS | memory as text: each run of addresses. Files whose lines end in 1F are read too |
 
 | Programs | What is shown |
@@ -333,7 +343,10 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 | Amstrad CPC: a file with its AMSDOS heading (BIN, BAS) | its name and type, where it goes and starts, and its bytes without the heading |
 | TRS-80: CMD | its name, each block of memory, and where it starts |
 | Acorn Atom: ATM; Memotech MTX: RUN; Orion-128: BRU, ORD, ORI, RKO; Super-80: QL; Z 1013: Z80, Z13, TAP | its name and type, where it goes and starts, and its bytes |
+| KIM-1: KIM; KIM-1, SYM-1 and AIM 65: PTP, HEX, TXT (MOS paper tape, Intel's HEX or a plain listing of bytes) | the program and where it goes |
+| Instructor 50: PGM | the bytes, and where it starts |
 | Microbee: BEE, COM, MWB | the bytes, and where the machine puts them (known by the name only) |
+| Luxor ABC 80 and ABC 800: BAC | the program's bytes (known by the name only) |
 | Ohio Scientific: LOD | the memory it types to the monitor, and the rest as text |
 | Amiga: programs | each hunk, with its kind of memory |
 | Atari ST: PRG, TOS, TTP, APP | the code and the data, and the sizes of the rest |
@@ -356,7 +369,10 @@ ImageDisk, the Commodore's NIB and NBZ, the SAM Coupé's SAD, SDF and SBT, the T
 | Sharp MZ: QD, QDF, MZQ (Quick Disk) | the files with their addresses, each block's sum checked |
 | Acorn DFS: FSD; PC-98: DCP, DCU, FLP, TFD, DUP and D98 | the sectors, and the filing system where it is one above |
 | RM Nimbus: FLP (a header of 13 bytes before the sectors) | the sectors, and the files on them |
+| APF: DSK (69,632 bytes) | the sectors; what BASIC keeps on them isn't read yet |
+| Compucolor II: CCVF | the File Control System's files, read out of the tracks' serial signal |
 | Macintosh: MOOF | the sectors of a 400K or 800K disk, and its files |
+| Macintosh: MOOF, A2R | the sectors of a 400K, 800K, 720K or 1.44 MB disk (an A2R's: 400K or 800K), and its files |
 | VTech: DSK, DVZ; Exidy Sorcerer: DSK; Colour Genie: CGD | the sectors without what the format puts round them |
 | Microbee: SS80, DS40, DS80; Hector: HE2, HE7, HE8, HMD; Memotech: MFLOPPY, MFL; Sharp X1: 2D; Orion-128 and Specialist: ODI; Thomson: QD | the sectors, laid out by the name and the size |
 | Adam: DDP | the tape's blocks in their order |
@@ -445,8 +461,8 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 its type, the disk's machine) and from what the bytes themselves say. `host::FileView` puts the ways together for the
 window and for `media view`.
 
-- **BASIC listings** (`basic_listing`): the Spectrum's, SAM's, the ZX81's, Commodore's (2, 3.5, 4 and 7), Applesoft and
-  Integer BASIC, the BBC's (V's words too), Locomotive's, MSX's, GW-BASIC, the Dragon's and the Color Computer's, the
+- **BASIC listings** (`basic_listing`): the Spectrum's, SAM's, the ZX81's, Commodore's (2, 3.5, 4, 7 and the C65's 10),
+  Applesoft and Integer BASIC, the BBC's (V's words too), Locomotive's, MSX's, GW-BASIC, the Dragon's and the Color Computer's, the
   Oric's, Atari's, the TRS-80's and Thomson's. The words are in `basic_words`. A program is one only if its whole
   structure agrees, unless its disk says that it is; protected ones aren't listed. A bare number such as `{93}` is a
   code that can't be shown. Not listed yet: NEC's, Fujitsu's, Sharp's and the KC 85's.

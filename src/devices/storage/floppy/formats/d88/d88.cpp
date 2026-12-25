@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/formats/d88/d88.h"
 
+#include "devices/storage/floppy/formats/fm11/fm11_raw.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
@@ -152,7 +153,10 @@ std::vector<std::uint8_t> sharp_2d_from_flux(const FluxDisk& disk) {
 std::vector<std::uint8_t> d88_from_flux(const FluxDisk& disk) {
   std::vector<std::uint8_t> image(kHeader);
   image[kProtect] = disk.write_protected ? 0x10 : 0;
-  image[kMedia] = disk.cylinders() > 40 ? 0x10 : 0;
+  constexpr std::uint8_t k2D = 0;
+  constexpr std::uint8_t k2Dd = 0x10;
+  constexpr std::uint8_t k2Hd = 0x20;
+  image[kMedia] = is_high_density(disk) ? k2Hd : disk.cylinders() > 40 ? k2Dd : k2D;
   WeakBitRng rng;
   for (int face = 0; face < std::min(164, disk.cylinders() * 2); ++face) {
     const auto track = disk.track(face / 2, face % 2);

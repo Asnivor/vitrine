@@ -696,6 +696,7 @@ public:
     return kSync;
   }
 
+  std::vector<std::string> per_model_sync_keys() const override { return {"keyboard"}; }
   std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == "ntsc") {
       return {{"keyboard", std::string("american")}};

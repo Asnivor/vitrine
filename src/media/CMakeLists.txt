@@ -72,7 +72,9 @@ add_library(vitrine_media STATIC
   filesystems/mdos/mdos.cpp
   filesystems/microdrive/zx_microdrive.cpp
   filesystems/opus_dos/opus_dos.cpp
+  filesystems/abc_dos/abc_dos_files.cpp
   filesystems/lynx_dos/lynx_dos.cpp
+  filesystems/hdos/hdos.cpp
   filesystems/pcos/pcos.cpp
   filesystems/rt11/rt11.cpp
   filesystems/disk_basic/disk_basic.cpp

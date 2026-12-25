@@ -6,6 +6,7 @@ CPU cores used by Vitrine's machines.
 
 | Folder | What |
 |---|---|
+| `dsp56001/` | Motorola DSP56001 signal processor, with its host and serial ports |
 | `i8086/` | Intel 8086 and 8088, clock-accurate |
 | `i80186/` | Intel 80186 and 80188 |
 | `i80286/` | Intel 80286, with protected mode |
@@ -14,12 +15,14 @@ CPU cores used by Vitrine's machines.
 | `x86/` | What the x86 processors share: flags, disassembler, test reader, and in `core/` the CPU behind the 80186 to 80486 (docs/x86.md) |
 | `x87/` | The 8087, 80287, 80387 and 80486's mathematics coprocessor, without host floating point |
 | `cop400/` | National Semiconductor COP420 microcontroller, and its disassembler |
+| `csg4510/` | CSG 4510, the Commodore 65's 65CE02 with a memory mapper, and its disassembler |
 | `i8080/` | Intel 8080-compatible processor |
 | `ie15/` | The processor of the Soviet 15IE-00-013 terminal, a board of TTL chips |
 | `cop400/` | National Semiconductor COP420 and COP421 four-bit microcontrollers |
 | `k1801vm1/` | Soviet 1801VM1, a PDP-11 on a chip, with its bus timing, and a PDP-11 disassembler |
 | `m6502/` | 6502 family processors |
-| `m6801/` | MC6801/MC6803 family processors |
+| `f8/` | Fairchild F8 processor (3850) |
+| `m6801/` | MC6801/MC6803 family processors, and the MC6800 |
 | `m6809/` | MC6809E processor |
 | `m740/` | Mitsubishi 740 family processor, and the M50740/M50741 microcontrollers |
 | `mcs48/` | MCS-48 family processors |
@@ -31,3 +34,5 @@ CPU cores used by Vitrine's machines.
 | `z80/` | Z80 processor |
 | `z8000/` | Zilog Z8001 processor (16-bit, segmented) |
 | `cdp1802/` | RCA CDP1802 (COSMAC) processor |
+| `scmp/` | National Semiconductor SC/MP (INS8060) processor |
+| `s2650/` | Signetics 2650 processor |

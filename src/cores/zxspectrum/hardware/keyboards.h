@@ -27,6 +27,7 @@ enum class KeyboardModel {
   DidaktikM, // the M and Kompakt: cream keys as the Gama's, with cursor keys and RESET at the right
   Hobbit,    // the Hobbit: Latin and Cyrillic, the Spectrum's words on keys of their own, a pad of symbols
   AtmPc,     // the ATM Turbo 2 and 2+: the PC's keyboard they were used with
+  Elwro,     // the Elwro 800 Junior: 74 black keys, the Polish letters among them
 };
 
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard);

@@ -22,3 +22,27 @@ cycles at FCLK. Without it the Link sees an I cycle. A miss fetches four aligned
 as N S S S. Replacement is deterministic. Overlap during line fills, clock synchronisation
 delays and external bus locking during SWP are outstanding.
 Unspecified multiply flags preserve C. No FPA is included.
+
+# ARM 32-bit processors (architecture 3)
+
+`Arm32<Link>` in arm32.h is the ARM610, the ARM710 and the ARM7500's processor, for the Risc PC and the A7000. Written
+from the ARM610 data sheet (ARM DDI 0004), the ARM7500FE data sheet (ARM DDI 0077B, chapters 4 to 7) and ARM's
+Architecture Reference Manual for the 26-bit modes' vector exceptions.
+
+It has the six 32-bit modes and the four 26-bit ones, CPSR and SPSRs, MRS and MSR, and coprocessor 15 with the memory
+management: sections, large and small pages with their quarters, domains, the look-aside buffer (32 or 64 entries,
+replaced in turn) and the fault registers. A write to the vectors from a 26-bit mode aborts.
+
+`run(until)` runs whole instructions until its clock passes `until`; `stop_at()` ends it sooner. The Link supplies:
+
+* memory(physical) for a 4 KB page returns {bytes, writable, first, next}: its memory (null for a device) and what an
+  access costs outside the processor, in the machine's units, for the first word and for each that follows it.
+* read_device(physical, byte) and write_device(physical, value, byte). A byte is on every lane of a write, and is taken
+  from its own lane of a read.
+
+Timing is by the data sheet's table 5-7: a fetch, a read or a write each take a cycle of the core's clock when the
+cache or the write buffer has them, and a memory access when not; a line of the cache is four words read together. The
+cache keeps only which lines are in it. The write buffer holds eight words in up to four runs. Not done: the clocks'
+synchronisation, instructions that carry on during a line fill, and data that goes stale in the cache when a program
+changes its page tables without a flush. There is no floating-point unit, so those instructions trap, as they do on
+every model but the ARM7500FE.

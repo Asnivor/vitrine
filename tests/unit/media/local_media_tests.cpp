@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <utility>
 
 // Real disks, which aren't in the repository: every one opens, and every file on it reads whole.
 
@@ -175,6 +176,25 @@ TEST_CASE("Media: the UKNC's RT-11 disks give their files (local)", "[media][loc
     }
   });
   CHECK(found >= 10);
+}
+
+TEST_CASE("Media: the Luxor ABC's disks give their files (local)", "[media][local]") {
+  // (two more there and the "Transfor" disk have files whose sectors were written over)
+  const std::pair<const char*, const char*> disks[] = {
+      {"abc80_flop/abcbook", ".dsk"},  {"abc830_flop/demo11", ".dsk"},   {"abc830_flop/kompil", ".img"},
+      {"abc830_flop/trim", ".img"},    {"abc832_flop/abc832", ".img"},   {"abc832_flop/abcute", ".img"},
+      {"abc832_flop/ord800a", ".img"}, {"abc832_flop/prod856", ".img"},  {"abc832_flop/snoka", ".img"},
+      {"abc806_flop/ord3", ".img"},    {"abc806_flop/massyh", ".img"},   {"abc838_flop/skolbas", ".img"},
+      {"abc838_flop/apotek", ".img"},  {"abc806_flop/colorful", ".img"}, {"abc838_flop/ufd63_8", ".img"}};
+  for (const auto& [folder, extension] : disks) {
+    INFO(folder);
+    each_disk((std::string("abc/") + folder).c_str(), extension, [](const media::Medium& m) {
+      REQUIRE(m.volumes.size() == 1);
+      REQUIRE(m.volumes[0].files != nullptr);
+      CHECK(m.volumes[0].files->name() == "Luxor ABC-DOS");
+      CHECK(files_on(m) >= 1);
+    });
+  }
 }
 
 TEST_CASE("Media: SpartaDOS disks give their files (local)", "[media][local]") {

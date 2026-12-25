@@ -99,6 +99,61 @@ TEST_CASE("Via6522: skipping its quiet cycles gives what running them does", "[v
   CHECK(most > 400);
 }
 
+TEST_CASE("Via6522: resting while its lines are held gives what running it does", "[via6522]") {
+  Via6522 run;
+  Via6522 rested;
+  for (Via6522* via : {&run, &rested}) {
+    via->set_shift_register(true);
+    via->set_external_shift_clock(true);
+    via->write(11, 0x4C); // T1 goes round by itself, the shift register takes bits by CB1
+    via->write(12, 0x06); // CA2 in, for a rising edge; CB2 in, for a falling one
+    via->write(14, 0xFF);
+    via->write(4, 90);
+    via->write(5, 1);
+    via->write(8, 77);
+    via->write(9, 2);
+  }
+  // The four lines, which stay as they are for 37 cycles at a time.
+  const auto lines_at = [](int cycle) { return (cycle / 37) * 5 & 15; };
+  const auto drive = [](Via6522& via, int lines) {
+    via.a.c1 = static_cast<std::uint8_t>(lines & 1);
+    via.a.c2 = static_cast<std::uint8_t>(lines >> 1 & 1);
+    via.b.c1 = static_cast<std::uint8_t>(lines >> 2 & 1);
+    via.b.c2 = static_cast<std::uint8_t>(lines >> 3 & 1);
+  };
+  int rest = 0;
+  int before = -1;
+  int rests = 0;
+  for (int cycle = 0; cycle < 20'000; ++cycle) {
+    const int lines = lines_at(cycle);
+    static_cast<void>(run.phi2_leading());
+    drive(run, lines);
+    static_cast<void>(run.phi2_trailing());
+    if (rest > 0 && lines == before) {
+      --rest;
+      ++rests;
+      rested.skip(1);
+    } else {
+      static_cast<void>(rested.phi2_leading());
+      drive(rested, lines);
+      static_cast<void>(rested.phi2_trailing());
+      rest = rested.held_cycles();
+    }
+    before = lines;
+    REQUIRE(run.ifr == rested.ifr);
+    REQUIRE(run.t1() == rested.t1());
+    REQUIRE(run.t2() == rested.t2());
+    REQUIRE(run.peek(10) == rested.peek(10));
+    if (cycle % 411 == 0) {
+      REQUIRE(run.read(10) == rested.read(10));
+      REQUIRE(run.read(1) == rested.read(1));
+      REQUIRE(run.read(4) == rested.read(4));
+      rest = 0;
+    }
+  }
+  CHECK(rests > 15'000);
+}
+
 TEST_CASE("Via6522: T1 free-running reloads every N + 2 microseconds and toggles PB7", "[via6522]") {
   Via6522 via;
   Clock c{via};

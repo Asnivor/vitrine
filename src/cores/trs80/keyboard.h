@@ -53,4 +53,8 @@ enum class GenieKeyboard { VideoGenie, GenieI, GenieII };
 [[nodiscard]] std::span<const Key> aster_keys();
 [[nodiscard]] std::vector<emu::KeyboardRow> aster_keyboard_rows();
 
+// The Meritum's 55 keys: the Model I's matrix with CTRL on row 7. The NMI key is the core's (Key NMI).
+[[nodiscard]] std::span<const Key> meritum_keys();
+[[nodiscard]] std::vector<emu::KeyboardRow> meritum_keyboard_rows();
+
 } // namespace vitrine::cores::trs80

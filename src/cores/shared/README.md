@@ -8,9 +8,11 @@ made with them; older cores have their own copies of the same code.
 | File | What it is |
 |---|---|
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
+| `image_file_slot.h` | A slot for a hard disk's or a memory card's image that stays in its file |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
-| `flux_station.h` | A WD177x or WD179x controller with two drives and their slots that reads tracks as flux: FM and MFM, any sector or disk size, protected disks |
+| `luxor_drives.h` | Luxor's disk units on the ABC bus, for the ABC 80 and ABC 800: the card, two slots and their status |
+| `flux_station.h` | A WD1772 family controller with two drives that read tracks as flux: single density, any sector sizes, protected disks |
 | `parallel_printer.h` | What a printer on a parallel port hears: data and a strobe |
 | `text_crtc.h` | An MC6845's registers and what they say of a text picture that is drawn a whole frame at once |
 | `disk_station.h` | Two floppy drives with their slots and status, on a WD1793 (`DiskStation`) or a uPD765 (`Upd765Station`); disks written back in the machine's raw format or as D88 |
@@ -19,16 +21,27 @@ made with them; older cores have their own copies of the same code.
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
 | `i80186_unit.h` | An 80186 with its own peripherals and the debug services over it; the board gives memory, ports and interrupts |
 | `pc_drives.h` | Drives for PC disk images, and SCSI-sized hard disk images, with their slots and status |
+| `h19_console.h`, `h19_keyboard.h` | Heath's H19 terminal as a machine's console: picture, keyboard, beeper, switches, ROMs |
+| `panel_strip.h/.cpp` | A front panel's lamps and legends drawn below a terminal's picture (the Altair's, the H8's) |
+| `usart_port.h/.cpp` | An 8251 with the H19 on its line |
+| `sector_disk_slot.h` | A floppy drive's slot for a controller that works on whole sectors |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
+| `vdg_screen.h` | An MC6847 on a video RAM of its own: the address counter and the 60 Hz picture |
 | `z80_debug.h` | Registers, disassembly, tracing and execution hooks over a machine's Z80 |
+| `cell_video.h` | The display of the Victor 9000 and the Apricot PC: a 6845 whose cells each point at their dots in the main memory |
+| `i8086_unit.h` | An 8086 or 8088 and the debug services over it; the board gives memory, ports and interrupts, and may take the bus |
+| `pc_drives.h` | Drives for PC disk images, and hard disk images, with their slots and status |
 | `i8080_cycles.h` | Which opcodes the 8080 fetches in five states, for machines that make it wait in each machine cycle |
 | `i8080_debug.h` | The same over a machine's 8080 |
+| `m6800_debug.h` | The same over a machine's MC6800 |
+| `f8_debug.h` | The same over a machine's F8 |
 | `cpu_debug.h` | What those have in common whatever the CPU, for a new one to add its registers and disassembler to |
 | `m6809_debug.h` | The same over a machine's 6809 |
 | `m68000_debug.h` | The same over a machine's copy of Moira, the 68000 |
 | `flux_station.h` | A WD177x or WD179x that follows the disk's cells, with two drives and their slots: FM and MFM, disks of any format or size |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `m6502_debug.h` | The same over a machine's 6502 |
+| `hd6301_debug.h` | The same over a machine's HD6301 |
 | `pdp11_debug.h` | The same over a machine's 1801VM1 or 1801VM2 |
 | `i8080_tape_skip.h` | Loader acceleration on the 8080, for any loader: a loop whose tape reads find nothing changed |
 | `cosmac_machine.h` | A CDP1802 machine: the CPU, its bus, a cassette recorder on a flag line and the debugger |

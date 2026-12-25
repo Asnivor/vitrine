@@ -93,7 +93,9 @@ bool Ncr5380::step() {
       transfer_ = Transfer::kNone;
     }
   }
-  if (dma_acknowledge_ && !targets_.request) {
+  // The acknowledge of a received byte lasts until the DMA has taken it, so the target can't leave the phase before that.
+  const bool taken = transfer_ != Transfer::kReceive || !data_request_;
+  if (dma_acknowledge_ && !targets_.request && taken) {
     dma_acknowledge_ = false;
     if (transfer_ == Transfer::kSend) {
       data_request_ = true;

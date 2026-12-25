@@ -22,7 +22,8 @@ public:
   static constexpr std::size_t kCartridgeSlot = kFloppyDrives + Acsi::kDisks;
   static constexpr std::size_t kCartridgeSize = 128 * 1024;
 
-  explicit Disks(int frequency);
+  // With `high_density_drives`, a program too long for a 720 KB disc gets one of 1.44 MB.
+  explicit Disks(int frequency, bool high_density_drives = false);
   void reset();
   // True when the DMA chip has had the bus.
   bool advance(int cycles, std::span<std::uint8_t> ram);
@@ -34,7 +35,15 @@ public:
   // An access to one of the registers that hold the processor up.
   bool waits(unsigned offset, bool write) const;
   std::uint8_t access(unsigned offset, bool write, std::uint8_t value);
+  // A command to the hard disk port is under way: its bytes come one to a call of advance().
+  bool hard_disk_busy() const { return acsi_.busy(); }
   bool intrq() const { return controller_.intrq() || acsi_.irq(); }
+  // The DMA chip's registers, for a board with a controller of its own where the hard disk port would be (the Falcon's
+  // SCSI): the mode's low byte, the direction and the address.
+  std::uint8_t mode() const { return mode_; }
+  bool to_disk() const { return writing_; }
+  std::uint32_t dma_address() const { return address_; }
+  void set_dma_address(std::uint32_t address) { address_ = address & 0xffffff; }
   // What the cartridge port gives at an offset: it floats high where nothing is.
   std::uint8_t cartridge(std::size_t offset) const {
     const auto* entry = cartridges_.current_entry();
@@ -75,5 +84,6 @@ private:
   std::uint8_t mode_ = 0;
   bool writing_ = false;
   bool type_one_ = true;
+  bool high_density_drives_ = false;
 };
 } // namespace vitrine::cores::atarist

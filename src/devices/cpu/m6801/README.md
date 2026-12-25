@@ -63,3 +63,6 @@ addressing modes and branches, subroutines and stacks, SYI/RTI/WAI/NMI/IRQ, inte
 The MC6800's (`[m6800]`): the data sheet's cycles for every instruction, what the 6801's codes do on it, `CPX`, the
 low addresses, `DAA` for every pair of digits, interrupts, `WAI` and the state. The MB8861's own instructions
 (`[mb8861]`).
+
+A Link with `static constexpr bool kExternalPage = true` answers &0020-&007F itself, as the Epson HX-20 needs, and
+`disassemble_hd6301` knows the HD6301's own instructions.

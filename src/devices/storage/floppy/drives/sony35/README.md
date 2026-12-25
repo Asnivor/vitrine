@@ -2,12 +2,13 @@
 
 # Sony 3.5" drives
 
-Apple's two GCR drives with Sony mechanisms, on the IWM's drive interface.
+Apple's three drives with Sony mechanisms, on the IWM's drive interface.
 
 | Model | Drive | Heads | Speed |
 |---|---|---|---|
 | `k400K` | OA-D34V | 1 | set by the computer (`set_speed`) |
 | `k800K` | MP-F51W | 2 | its own, by cylinder: 394, 429, 472, 525, 590 rpm |
+| `kSuperDrive` | MP-F75W | 2 | the same for GCR; in its MFM mode 300 rpm, or 600 for a 720K disk |
 
 The computer reads and sets sixteen one-bit registers: three phase lines and the head select line (SEL) address
 them, the fourth phase line (LSTRB) writes. They give the disk's presence, its write protection, track 0, the
@@ -28,7 +29,6 @@ Miodrag Milanovic, BSD-3-Clause): the registers and the speeds.
 
 - The time a step takes (it is immediate; the drive never reports itself busy stepping).
 - The head's settling, and the motor's changing speed as it starts: the drive reports "not ready" for two revolutions.
-- The SuperDrive (FDHD).
 
 ## Tests
 

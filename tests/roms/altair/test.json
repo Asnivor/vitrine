@@ -1,0 +1,407 @@
+{
+  "core": "altair",
+  "firmware": {
+    "heathkit.h19_program": {
+      "file": "../heathkit/h19.bin"
+    },
+    "heathkit.h19_font": {
+      "file": "../heathkit/font.bin"
+    },
+    "heathkit.h19_keys": {
+      "file": "../heathkit/keys.bin"
+    },
+    "altair.turnmon": {
+      "file": "altair.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "altair.dbl": {
+      "file": "altair.bin",
+      "offset": 512,
+      "size": 256
+    },
+    "altair.imsai_monitor": {
+      "file": "imsai.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "the Altair with 64K, its switches",
+      "sync": {
+        "model": "altair8800",
+        "ram": "64"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "Switch 8"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Switch 15"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "Switch 8",
+            "Switch 15"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO FBFF GOOD",
+          "DISK STATUS FF",
+          "DONE",
+          "67 3D 0D 20 S01 S81 S00 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Altair with 4K, at 19,200 baud",
+      "sync": {
+        "model": "altair8800",
+        "ram": "4",
+        "baud": "19200",
+        "sense": "5"
+      },
+      "frames": 130,
+      "keys": [
+        {
+          "from": 100,
+          "to": 102,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 104,
+          "to": 106,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO 0FFF GOOD",
+          "DISK STATUS FF",
+          "DONE",
+          "S05 67 3D 0D 20 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Altair started from its front panel by a jump put in with the switches, and stopped again",
+      "sync": {
+        "model": "altair8800",
+        "ram": "4",
+        "start": "panel"
+      },
+      "frames": 150,
+      "keys": [
+        {
+          "from": 45,
+          "to": 46,
+          "press": [
+            "Panel Examine"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 51,
+          "press": [
+            "Switch 0",
+            "Switch 1",
+            "Switch 6",
+            "Switch 7"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 53,
+          "press": [
+            "Panel Deposit"
+          ]
+        },
+        {
+          "from": 54,
+          "to": 55,
+          "press": [
+            "Switch 0",
+            "Switch 1",
+            "Switch 6",
+            "Switch 7"
+          ]
+        },
+        {
+          "from": 56,
+          "to": 57,
+          "press": [
+            "Panel Deposit Next"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 59,
+          "press": [
+            "Switch 0",
+            "Switch 2",
+            "Switch 3",
+            "Switch 4",
+            "Switch 5",
+            "Switch 6",
+            "Switch 7"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 61,
+          "press": [
+            "Panel Deposit Next"
+          ]
+        },
+        {
+          "from": 62,
+          "to": 63,
+          "press": [
+            "Switch 0",
+            "Switch 2",
+            "Switch 3",
+            "Switch 4",
+            "Switch 5",
+            "Switch 6",
+            "Switch 7"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 65,
+          "press": [
+            "Panel Examine"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 67,
+          "press": [
+            "Panel Single Step"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 69,
+          "press": [
+            "Panel Run"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "Switch 9"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 141,
+          "press": [
+            "Panel Stop"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "RAM TO 0FFF GOOD",
+          "DONE",
+          "S02 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the IMSAI with 64K, its switches",
+      "sync": {
+        "model": "imsai8080",
+        "ram": "64"
+      },
+      "frames": 310,
+      "keys": [
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 284,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 290,
+          "press": [
+            "Switch 8"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Switch 15"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "ROM AT 0 GOOD",
+          "RAM TO D7FF GOOD",
+          "RAM UNDER THE ROM GOOD",
+          "DISK ANSWER A1",
+          "DONE",
+          "67 3D 0D 20 S01 S81 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the IMSAI with 16K",
+      "sync": {
+        "model": "imsai8080",
+        "ram": "16"
+      },
+      "frames": 170,
+      "keys": [
+        {
+          "from": 140,
+          "to": 142,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 144,
+          "to": 146,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "ROM AT 0 GOOD",
+          "RAM TO 3FFF GOOD",
+          "RAM UNDER THE ROM NONE",
+          "DISK ANSWER A1",
+          "DONE",
+          "67 3D 0D 20 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

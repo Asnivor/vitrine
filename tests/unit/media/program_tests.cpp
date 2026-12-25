@@ -191,6 +191,11 @@ TEST_CASE("Media: .prg is a Commodore's program or an Atari ST's", "[media][prog
   const auto n = open(st, "game.prg", "stprg");
   CHECK(part(n, "text.bin") == Bytes{1, 2, 3, 4});
   CHECK(part(n, "data.bin") == Bytes{5, 6});
+  // a Commodore's, loaded at 1A60h: no lengths that the file has room for, or none at all
+  st[5] = 100;
+  open(st, "game.prg", "prg", media::Certainty::Name);
+  st[5] = 0;
+  open(st, "game.prg", "prg", media::Certainty::Name);
 }
 
 TEST_CASE("Media: an Amiga's program shows its hunks", "[media][program]") {
@@ -254,6 +259,11 @@ TEST_CASE("Media: a BK's program and a NewBrain's tape are known by their first 
   CHECK(format_of(Bytes(records.begin(), records.end()), "game.s") == "bmjrsrec");
   Bytes prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(format_of(prg, "game.prg") == "jr100prg");
+  // a HomeLab's tape, with its sum, and an Orao's
+  CHECK(format_of(Bytes{0, 0xA5, 'A', 0, 0x16, 0x40, 1, 0, 7, 7, 0}, "game.htp") == "htp");
+  Bytes orao(400, 0xFF);
+  orao[0] = 0x4F;
+  CHECK(format_of(orao, "game.tap") == "oraotap");
 }
 
 } // namespace vitrine

@@ -292,6 +292,9 @@ void ExecuteOne()
       break;
     case EI_RETN:
       iff1 = iff2;
+      if constexpr (kNext) {
+        _link.OnRetn();
+      }
       break;
     case OUT:
       [&] { const auto a = take<3>(); OUT_Func(a[0], a[1], a[2]); }();
@@ -528,6 +531,11 @@ void ExecuteOne()
 
     case IORQ:
       _link.IRQACKCallback();
+      break;
+    default:
+      if constexpr (kNext) {
+        ExecuteNext(cur_instr[static_cast<std::size_t>(instr_pntr++)]);
+      }
       break;
   }
 

@@ -16,6 +16,8 @@
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
+#include "devices/storage/floppy/formats/ccvf/ccvf.h"
+#include "devices/storage/floppy/formats/apridisk/apridisk.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
@@ -25,10 +27,15 @@
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
+#include "devices/storage/floppy/formats/imsai_dsk/imsai_dsk.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
+#include "devices/storage/floppy/formats/h8d/h8d.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/larken/larken.h"
+#include "devices/storage/floppy/formats/luxor/abc_disk.h"
+#include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/floppy/formats/laser_nic/laser_nic.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nib/nib.h"
 #include "devices/storage/floppy/formats/oric/oric_formats.h"
@@ -39,6 +46,7 @@
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
+#include "devices/storage/floppy/formats/victor9000/victor_disk.h"
 #include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
@@ -48,8 +56,12 @@
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
+#include "devices/storage/program/intel_hex/intel_hex.h"
+#include "devices/storage/tape/formats/kim_tape/kim_tape.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
+#include "devices/storage/program/solos_ent/solos_ent.h"
+#include "devices/storage/program/sprinter_exe/sprinter_exe.h"
 #include "devices/storage/program/super80_ql/super80_ql.h"
 #include "devices/storage/program/trs80_cmd/trs80_cmd.h"
 #include "devices/storage/program/vz/vz.h"
@@ -58,12 +70,18 @@
 #include "devices/storage/snapshot/galaksija/galaksija_snapshot.h"
 #include "devices/storage/snapshot/microtan/microtan_snapshot.h"
 #include "devices/storage/snapshot/nascom/nas.h"
+#include "devices/storage/snapshot/nex/nex.h"
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
 #include "devices/storage/snapshot/zx_spectrum/zx_snapshot.h"
+#include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
+#include "devices/storage/tape/formats/h8t/h8t.h"
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
+#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
@@ -73,8 +91,11 @@
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/wavpack/wavpack_format.h"
+#include "devices/storage/tape/recording/flac.h"
+#include "devices/storage/tape/formats/x07_tape/x07_tape.h"
 
 #include <algorithm>
 #include <array>
@@ -159,6 +180,7 @@ bool microtan_text(Data d) {
   const auto dump = devices::read_microtan_hex(d);
   return std::ranges::count_if(dump, [](std::uint8_t b) { return b != 0; }) >= 16;
 }
+bool intel_hex(Data d) { return devices::read_intel_hex(d).has_value(); }
 bool crt(Data d) { return devices::is_crt(d); }
 bool dck(Data d) {
   try {
@@ -359,17 +381,21 @@ const auto kFormats = std::to_array<Format>({
            "its header and its table of tracks agree"},
     Format{"pc98fdi", "FDI (Anex86)", Kind::Disk, "fdi", "pc98", [](Data d, std::uint64_t size) {
              return devices::is_pc98_fdi(d, size) ? kSignature : kNo; }, "its header and its length agree"},
+    Format{"apridisk", "Apridisk (ACT Apricot)", Kind::Disk, "dsk", "apricot", probe<devices::is_apridisk>, kHeader},
+    Format{"victor9000", "Victor 9000 sectors", Kind::Disk, "img", "victor9000",
+           [](Data d, std::uint64_t) { return devices::VictorDisk::is_image(d) ? kContents : kNo; },
+           "its label and its length agree"},
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
-    Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum", probe<devices::is_scl>, kHeader},
-    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 vic20 c16", probe<devices::is_g64>, kHeader},
+    Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum sprinter", probe<devices::is_scl>, kHeader},
+    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 c65 vic20 c16", probe<devices::is_g64>, kHeader},
     Format{"g71", "G71", Kind::Disk, "g71", "c128", probe<devices::is_g71>, kHeader},
     Format{"p64", "P64 flux", Kind::Disk, "p64", "c64 c128", [](Data d, std::uint64_t) {
              return devices::is_p64(d) ? kSignature : kNo; }, kHeader},
     Format{"vdk", "VDK", Kind::Disk, "vdk", "dragon coco", probe<devices::is_vdk>, kHeader},
     Format{"oric", "Oric disk", Kind::Disk, "dsk", "oric", probe<devices::is_oric_disk>, kHeader},
-    Format{"stx", "Pasti STX", Kind::Disk, "stx", "atarist", [](Data d, std::uint64_t) {
+    Format{"stx", "Pasti STX", Kind::Disk, "stx", "atarist atari030 falcon030", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("RSY\0", 4)) ? kSignature : kNo; }, kHeader},
-    Format{"msa", "MSA", Kind::Disk, "msa", "atarist", [](Data d, std::uint64_t size) {
+    Format{"msa", "MSA", Kind::Disk, "msa", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
              return d.size() > 10 && d[0] == 0x0E && d[1] == 0x0F && d[2] == 0 && d[5] <= 1 && size < 2'000'000
                         ? kSignature : kNo; }, kHeader},
     Format{"adz", "ADZ (a compressed ADF)", Kind::Disk, "adz", "amiga", nullptr, ""},
@@ -390,9 +416,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"jv3", "JV3", Kind::Disk, "jv3 dsk", "trs80", [](Data d, std::uint64_t) {
              return d.size() > 8704 && devices::is_jv3(d) ? kSize : kNo; }, "it starts with a table of sectors"},
     Format{"jv1", "JV1", Kind::Disk, "jv1", "trs80", sized<89600, 102400, 204800>, kBySize},
-    Format{"apd", "APD (Archimedes)", Kind::Disk, "apd", "archimedes", [](Data d, std::uint64_t) {
+    Format{"apd", "APD (Archimedes)", Kind::Disk, "apd", "archimedes riscpc", [](Data d, std::uint64_t) {
              return starts(d, "APDX0001") ? kSignature : kNo; }, kHeader},
-    Format{"jfd", "JFD (Archimedes)", Kind::Disk, "jfd", "archimedes", [](Data d, std::uint64_t) {
+    Format{"jfd", "JFD (Archimedes)", Kind::Disk, "jfd", "archimedes riscpc", [](Data d, std::uint64_t) {
              return starts(d, "JFDI") ? kSignature : kNo; }, kHeader},
     Format{"c64nib", "NIB (Commodore)", Kind::Disk, "nib", "c64", probe<devices::is_nib>, kHeader},
     Format{"nbz", "NBZ (Commodore)", Kind::Disk, "nbz", "c64", probe<devices::is_nbz>, kHeader},
@@ -419,28 +445,42 @@ const auto kFormats = std::to_array<Format>({
     Format{"2mg", "2IMG", Kind::Disk, "2mg 2img", "apple2 apple2gs", [](Data d, std::uint64_t) {
              return d.size() > 64 && starts(d, "2IMG") ? kSignature : kNo; }, kHeader},
     // ---- floppies that are only sectors
-    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
+    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 c65 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
     Format{"d71", "D71", Kind::Disk, "d71", "c128", whole<devices::is_d71>, kBySize},
-    Format{"d81", "D81", Kind::Disk, "d81", "c64 c128", whole<devices::is_d81>, kBySize},
+    Format{"d81", "D81", Kind::Disk, "d81", "c64 c128 c65", whole<devices::is_d81>, kBySize},
     Format{"d80", "D80", Kind::Disk, "d80", "pet cbm2", sized<533248>, kBySize},
     Format{"d82", "D82", Kind::Disk, "d82", "pet cbm2", sized<1066496>, kBySize},
     Format{"xfd", "XFD", Kind::Disk, "xfd", "atari800", sized<92160, 133120, 183936, 184320>, kBySize},
     Format{"adf", "ADF", Kind::Disk, "adf", "amiga", sized<901120, 1802240>, kBySize},
-    Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum", probe<devices::is_trd, kContents>,
+    Format{"trd", "TRD (TR-DOS)", Kind::Disk, "trd", "zxspectrum sprinter", probe<devices::is_trd, kContents>,
            "TR-DOS's own sector is where it should be"},
     Format{"mgt", "MGT", Kind::Disk, "mgt img", "zxspectrum samcoupe", whole<devices::is_mgt_size>, kBySize},
     Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", d80,
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
-    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom", sized<102400, 204800>, kBySize},
+    Format{"abc", "Luxor ABC disk", Kind::Disk, "dsk img", "abc80 abc800", [](Data d, std::uint64_t size) {
+             if (!devices::is_abc_disk_size(static_cast<std::size_t>(size))) {
+               return kNo;
+             }
+             if (d.size() != size) {
+               return kSize; // not all of it is here to be looked at
+             }
+             constexpr std::uint64_t kAbc838 = 1'025'024; // the other sizes are many machines'
+             return devices::abc_sector_order(d) ? kContents : size == kAbc838 ? kSize : kNo; },
+           "its directory, or only its size, is that of a Luxor ABC disk"},
+    Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom acornsys", sized<102400, 204800>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
-    Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes",
+    Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes riscpc",
            sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
     Format{"sap", "SAP (Thomson)", Kind::Disk, "sap", "thomson", probe<devices::is_sap>, kHeader},
     Format{"fd", "FD (Thomson)", Kind::Disk, "fd", "thomson", sized<81920, 163840, 327680, 655360, 1310720>, kBySize},
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {
              return size != 204800 && size != 819200 ? kNo : starts(d, "Lynx disks", 20) ? kSignature : kSize; },
            "its size fits a Lynx disk"},
+    Format{"h8d", "H8D (Heathkit)", Kind::Disk, "h8d", "heathkit", [](Data d, std::uint64_t size) {
+             // HDOS's first sector is all that is certain: a CP/M disk is only known by its size
+             return !devices::is_h8d_size(size) ? kNo : devices::is_hdos_disk(d) ? kContents : kSize; },
+           "its size fits a hard-sectored Heath disk"},
     Format{"kdi", "KDI (Korvet)", Kind::Disk, "kdi", "korvet", [](Data d, std::uint64_t size) {
              // the boot sector describes the disk: 40 records a track, blocks of 2K. Some images lack their last sectors.
              constexpr std::uint64_t kWhole = 819'200;
@@ -457,14 +497,26 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "FSD") && d.size() > 9 ? kContents : kNo; }, kHeader},
     Format{"moof", "MOOF (Macintosh)", Kind::Disk, "moof", "mac lisa", [](Data d, std::uint64_t) {
              return starts(d, "MOOF") ? kSignature : kNo; }, kHeader},
+    // Applesauce images 5.25-inch disks so as well, which are an Apple II's
+    Format{"a2r", "A2R flux (Macintosh)", Kind::Disk, "a2r", "mac", [](Data d, std::uint64_t) {
+             constexpr std::size_t kDrive = 49;
+             constexpr std::uint8_t kApple35 = 2;
+             return (starts(d, "A2R2") || starts(d, "A2R3")) && starts(d, "INFO", 8) && d.size() > kDrive &&
+                            d[kDrive] == kApple35
+                        ? kSignature
+                        : kNo; }, "it is of a 3.5-inch disk, in Apple's format"},
     Format{"cgd", "CGD (Colour Genie)", Kind::Disk, "cgd", "cgenie", probe<devices::is_cgd>, kHeader},
     Format{"vtechdsk", "DSK (VTech Laser and VZ)", Kind::Disk, "dsk dvz", "vtech", probe<devices::is_vtech_disk>,
            "it starts with a sector as the machine's DOS writes it"},
     Format{"sorcererdsk", "DSK (Exidy Sorcerer)", Kind::Disk, "dsk", "sorcerer", whole<devices::is_sorcerer_disk, kContents>,
            "its sectors are numbered as the machine's controller does"},
+    Format{"mitsdsk", "DSK (Altair 88-DCDD)", Kind::Disk, "dsk", "altair", [](Data d, std::uint64_t size) {
+             return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
+           "its size fits an Altair's hard-sectored disk"},
+    Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
     Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
-    Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum",
+    Format{"hxcstream", "HxC flux stream (one track)", Kind::Disk, "hxcstream", "amstradcpc oric zxspectrum archimedes riscpc",
            probe<devices::is_hxc_stream>, kHeader},
     Format{"kfstream", "KryoFlux stream (one track)", Kind::Disk, "raw", "amstradcpc oric zxspectrum",
            probe<devices::is_kryoflux_stream, kContents>, kHeader},
@@ -486,9 +538,15 @@ const auto kFormats = std::to_array<Format>({
     Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},
     Format{"thomsonqd", "QD (Thomson)", Kind::Disk, "qd", "thomson", sized<51200>, kBySize},
+    Format{"laser500nic", "NIC (Laser 500)", Kind::Disk, "nic", "laser500", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::is_laser_nic(d) ? kContents : kNo; }, "it has the disk's own marks"},
     Format{"ddp", "DDP (Adam's digital data pack)", Kind::Disk, "ddp", "adam", sized<262144>, kBySize},
     Format{"pc98disk", "PC-98 disk (DCP, DCU and others)", Kind::Disk, "dcp dcu d98 98d tfd dup flp", "pc98", nullptr, ""},
+    Format{"fm11disk", "sectors (FM-11)", Kind::Disk, "img", "fm11", sized<327'680, 1'021'696, 1'025'024>, kBySize},
     Format{"comxdisk", "IMG (COMX-35)", Kind::Disk, "img", "comx35", sized<71680>, kBySize},
+    Format{"ncboot", "IMG that an NC200 starts from", Kind::Disk, "img ima dsk", "nc100", [](Data d, std::uint64_t) {
+             constexpr std::size_t kMark = 4;
+             return starts(d, "NCBOOT", kMark) ? kSignature : kNo; }, kHeader},
     Format{"sectors", "sectors", Kind::Disk, "dsk img ima bin st di1 di2 360 720 144 vfd flp do po xfd jvc xdf hdm 2hd sf7", "",
            sized<81920, 92160, 143360, 163840, 184320, 204800, 256256, 327680, 368640, 409600, 655360, 737280, 819200, 829440, 839680,
                  1228800, 1261568, 1310720, 1474560, 2949120>, kBySize},
@@ -550,7 +608,7 @@ const auto kFormats = std::to_array<Format>({
                used += d[p + 4] != 0 ? 1 : 0;
              }
              return used > 0 ? kContents : kNo; }, "it has a PC partition table"},
-    Format{"ahdi", "hard disk (Atari ST partitions)", Kind::HardDisk, "hd ahd img hda raw", "atarist",
+    Format{"ahdi", "hard disk (Atari ST partitions)", Kind::HardDisk, "hd ahd img hda raw", "atarist atari030 falcon030",
            [](Data d, std::uint64_t size) {
              // each of the four is off, or has one of Atari's names and lies on the disk
              int used = 0;
@@ -586,10 +644,11 @@ const auto kFormats = std::to_array<Format>({
     Format{"pzx", "PZX", Kind::Tape, "pzx", "", probe<devices::is_pzx>, kHeader},
     Format{"csw", "CSW", Kind::Tape, "csw", "", probe<devices::is_csw>, kHeader},
     Format{"wav", "WAV sound", Kind::Tape, "wav", "", probe<devices::is_wav>, kHeader},
+    Format{"flac", "FLAC sound", Kind::Tape, "flac", "segaai", probe<devices::is_flac>, kHeader},
     Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
-    Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom", probe<devices::is_uef>, kHeader},
+    Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom acornsys", probe<devices::is_uef>, kHeader},
     Format{"c64tap", "C64 TAP", Kind::Tape, "tap", "c64 c128 vic20 c16 pet", probe<devices::is_c64_tap>, kHeader},
-    Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum", [](Data d, std::uint64_t size) {
+    Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum sprinter", [](Data d, std::uint64_t size) {
              // blocks: a length, then as many bytes, whose exclusive-or is 0
              std::size_t at = 0;
              int blocks = 0;
@@ -611,7 +670,7 @@ const auto kFormats = std::to_array<Format>({
              return blocks > 0 && (at == size || blocks >= 2) ? kContents : kNo; }, "its blocks add up"},
     Format{"orictap", "TAP (Oric)", Kind::Tape, "tap ta1 ta2 ta3 ta4 ta5 ta6 ta7 ta8 ta9", "oric", probe<devices::is_oric_tap, kContents>,
            "it starts with an Oric header"},
-    Format{"msxcas", "CAS (MSX, Korvet, A 5105)", Kind::Tape, "cas", "msx korvet a5105", probe<devices::is_msx_cas>,
+    Format{"msxcas", "CAS (MSX, Korvet, A 5105, PK8000)", Kind::Tape, "cas", "msx korvet a5105 pk8000", probe<devices::is_msx_cas>,
            "it has the MSX's markers"},
     Format{"svicas", "CAS (Spectravideo)", Kind::Tape, "cas", "svi", probe<devices::is_svi_cas>,
            "it has the SVI's markers"},
@@ -635,11 +694,13 @@ const auto kFormats = std::to_array<Format>({
            "it starts as the machine's ROM writes it"},
     Format{"sorcerertape", "TAPE (Exidy Sorcerer)", Kind::Tape, "tape tap", "sorcerer", probe<devices::is_sorcerer_tape>,
            "it starts with one of the monitor's headers"},
+    Format{"h8t", "H8T (Heathkit)", Kind::Tape, "h8t", "heathkit", probe<devices::is_h8t>, "it starts with a Heath record's characters"},
+    Format{"svt", "SVT (Sol-20)", Kind::Tape, "svt", "sol20", probe<devices::is_svt>, "it starts with SVT, and is text"},
     Format{"daitape", "DAI tape file", Kind::Tape, "dai bas bin tab", "dai", probe<devices::is_dai_tape>,
            "it starts with one of the machine's headers"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
              return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},
-    Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 vic20 c16", [](Data d, std::uint64_t) {
+    Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 c65 vic20 c16", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("C64File\0", 8)) && d.size() > 26 ? kSignature : kNo; }, kHeader},
     Format{"t88", "T88", Kind::Tape, "t88", "pc88", [](Data d, std::uint64_t) {
              return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
@@ -671,6 +732,10 @@ const auto kFormats = std::to_array<Format>({
            "its first block's sum is right"},
     Format{"nbb", "NBB (NewBrain)", Kind::Tape, "nbb", "newbrain", whole<devices::is_newbrain_program, kContents>,
            "it is a BASIC program's lines with their end mark"},
+    Format{"htp", "HTP (HomeLab)", Kind::Tape, "htp", "homelab", probe<devices::is_homelab_htp, kContents>,
+           "its first file's sum is right"},
+    Format{"oraotap", "TAP (Orao)", Kind::Tape, "tap", "orao", probe<devices::is_orao_tap, kContents>,
+           "it starts with a list of files or a leader"},
     Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {
              return starts(d, std::string_view("PROG\1\0\0\0", 8)) && size > 24 ? kSignature : kNo; }, kHeader},
     Format{"bmjrtape", "BIN tape (Hitachi Basic Master)", Kind::Tape, "bin", "basicmaster", probe<devices::is_bmjr_tape, kContents>,
@@ -717,6 +782,13 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("p2000cas", d) ? p2000_sure(d) : kNo; }, "its records count down to the last"},
     Format{"caq", "CAQ (Aquarius)", Kind::Tape, "caq", "aquarius", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("caq", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
+    Format{"ccvf", "CCVF (Compucolor)", Kind::Disk, "ccvf", "compucolor", probe<devices::is_ccvf>, kHeader},
+    Format{"apfcas", "CAS, CPF, APT (APF)", Kind::Tape, "cas cpf apt", "apf", [](Data d, std::uint64_t size) {
+             return d.size() != size ? kNo : is_small_tape("apfcas", d) ? kContents : sized<7680, 15872>(d, size); },
+           "it is one block of the machine's length"},
+    Format{"apfdsk", "DSK (APF)", Kind::Disk, "dsk", "apf", sized<69632>, kBySize},
+    Format{"ballyprg", "PRG program (Bally Astrocade)", Kind::Tape, "prg", "astrocade", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("ballyprg", d) ? kSize : kNo; }, "it has Bally BASIC's lines and keywords"},
     Format{"hectork7", "K7, CIN (Hector, Interact)", Kind::Tape, "k7 cin", "hector", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("hectork7", d) ? kContents : kNo; }, "its blocks add up"},
     Format{"hectorforth", "FOR (Hector Forth)", Kind::Tape, "for", "hector", nullptr, ""},
@@ -730,14 +802,29 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("nascomcas", d) ? kSize : kNo; }, "it has the monitor's blocks"},
     Format{"x1tap", "TAP (Sharp X1)", Kind::Tape, "tap", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1tap", d) ? kSize : kNo; }, "it has the format's own heading"},
+    Format{"x07cas", "CAS, K7 (Canon X-07)", Kind::Tape, "cas k7", "x07", [](Data d, std::uint64_t) {
+             return devices::is_x07_tape(d) ? kSize : kNo; }, "it starts as the machine's ROM writes it"},
     Format{"x1cas", "CAS (Sharp X1)", Kind::Tape, "cas", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1cas", d) ? kSize : kNo; }, "it is the lengths of the tape's pulses"},
     Format{"sc3000bit", "BIT (SC-3000)", Kind::Tape, "bit", "sc3000", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("sc3000bit", d) ? kContents : kNo; }, "it is the tape's bits as text"},
     Format{"exl100k7", "K7 (EXL 100)", Kind::Tape, "k7", "exl100", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("exl100k7", d) ? kSize : kNo; }, "it starts with the tape's leader"},
+    Format{"spc1000tap", "TAP (SPC-1000)", Kind::Tape, "tap", "spc1000", [](Data d, std::uint64_t) {
+             return devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text ? kContents : kNo; }, "it is the tape's bits as text"},
+    Format{"spc1000cas", "CAS (SPC-1000)", Kind::Tape, "cas", "spc1000", [](Data d, std::uint64_t) {
+             return devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Packed ? kSignature : kNo; }, kHeader},
+    Format{"spc", "SPC (SPC-1000)", Kind::Tape, "spc", "spc1000", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Program ? kSize : kNo; },
+           "it has the machine's heading and its length"},
+    Format{"mc1000cas", "CAS (MC-1000)", Kind::Tape, "cas", "mc1000", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("mc1000cas", d) ? kSize : kNo; }, "its addresses add up to its length"},
+    Format{"laser500cas", "CAS (Laser 500)", Kind::Tape, "cas", "laser500", [](Data d, std::uint64_t) {
+             return devices::is_laser500_cas(d) ? kSignature : kNo; }, "it starts with the tape's leader"},
+    Format{"laser500bin", "program (Laser 500)", Kind::Program, "bin", "laser500", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::is_laser500_program(d) ? kSize : kNo; }, "it starts with a line of BASIC"},
     // ---- cartridges
-    Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16", probe<crt>, kHeader},
+    Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
@@ -747,18 +834,31 @@ const auto kFormats = std::to_array<Format>({
     Format{"jrc", "JRC cartridge (IBM PCjr)", Kind::Cartridge, "jrc", "ibmpc", probe<devices::is_jr_cartridge>, kHeader},
     Format{"rpk", "RPK command module (TI-99/4A)", Kind::Cartridge, "rpk", "ti99", whole<devices::is_rpk, kSignature>,
            "it is a zip with a cartridge's layout"},
-    Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist", [](Data d, std::uint64_t size) {
+    Format{"stc", "STC cartridge (Atari ST)", Kind::Cartridge, "stc", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
              return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
+    Format{"nabu", "NABU network program", Kind::Program, "nabu pak", "nabu", nullptr, ""},
+    Format{"nabucycle", "NABU network programs (zipped)", Kind::Program, "npz", "nabu", nullptr, ""},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
     Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},
-    Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 vic20", whole<is_cbm_rom, kContents>, kRomMark},
+    Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 c65 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
+    Format{"segaaicard", "Sega AI Card", Kind::Cartridge, "bin rom", "segaai", [](Data d, std::uint64_t size) {
+             constexpr std::uint64_t kStep = 0x8000;
+             return size >= 3 * kStep && size <= 8 * kStep && size % kStep == 0 &&
+                            starts(d, std::string_view("\0\0\x55\xAA", 4)) ? kContents : kNo; }, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin ramdisk crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin ramdisk crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15", "",
            nullptr, ""},
+    Format{"px8capsule", "Epson ROM capsule (PX-8, PX-4)", Kind::Cartridge, "rom bin", "px8 px4", [](Data d, std::uint64_t) {
+             constexpr std::size_t kSecondHalf = 0x4000;
+             return starts(d, "\xE5\x37") || starts(d, "\xE5\x37", kSecondHalf) ? kSignature : kNo; }, kRomMark},
+    Format{"nc100prg", "NC100 program on a memory card", Kind::Cartridge, "rom bin crd", "nc100", [](Data d, std::uint64_t) {
+             constexpr std::size_t kMark = 0x200;
+             return starts(d, "NC100PRG", kMark) ? kSignature : kNo; }, kRomMark},
+    Format{"crd", "Memory card (NC100)", Kind::Cartridge, "crd", "nc100", nullptr, ""},
     // ---- snapshots
     Format{"z80", "Z80 snapshot (ZX Spectrum)", Kind::Snapshot, "z80", "zxspectrum", whole<devices::zx::is_z80, kContents>,
            "its blocks add up to its size"},
@@ -770,6 +870,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"cpcsna", "SNA snapshot (Amstrad CPC)", Kind::Snapshot, "sna", "amstradcpc", probe<devices::is_cpc_snapshot>, kHeader},
     Format{"ace", "ACE snapshot (Jupiter Ace)", Kind::Snapshot, "ace", "jupace", whole<ace_snapshot, kContents>,
            "it unpacks to the Ace's memory"},
+    Format{"nex", "NEX program (ZX Spectrum Next)", Kind::Snapshot, "nex", "specnext", probe<devices::is_nex>, kHeader},
     Format{"gal", "GAL snapshot (Galaksija)", Kind::Snapshot, "gal", "galaksija", whole<devices::is_galaksija_snapshot>, kBySize},
     Format{"snp", "SNP snapshot (Exidy Sorcerer)", Kind::Snapshot, "snp", "sorcerer", whole<devices::is_sorcerer_snapshot>, kBySize},
     Format{"nas", "NAS memory as text (Nascom)", Kind::Snapshot, "nas", "nascom", whole<nascom_text, kContents>,
@@ -781,12 +882,14 @@ const auto kFormats = std::to_array<Format>({
     Format{"vz", "VZ program (VTech Laser, VZ)", Kind::Program, "vz", "vtech", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::is_vz(d) &&
                             (starts(d, "VZF") || starts(d, std::string_view("  \0\0", 4))) ? kSignature : kNo; }, kHeader},
+    Format{"bac", "BAC program (Luxor ABC)", Kind::Program, "bac", "abc80 abc800", nullptr, ""},
     Format{"pp", "PP program (Primo)", Kind::Program, "pp", "primo", nullptr, ""},
+    Format{"hx20asc", "HX-20 program as text", Kind::Program, "asc", "hx20", nullptr, ""},
     Format{"apple1snp", "SNP memory (Apple 1)", Kind::Program, "snp", "apple1", probe<devices::is_apple1_snapshot>, kHeader},
     Format{"apple1hex", "Monitor text (Apple 1)", Kind::Program, "txt mon hex", "apple1", whole<apple1_text, kContents>,
            "it is what the monitor is given: addresses and bytes"},
-    Format{"m100prg", "Model 100 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
-    Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100", nullptr, ""},
+    Format{"m100prg", "Model 100, M10 or PC-8201 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
+    Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100 nc100", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from
@@ -815,6 +918,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"iq151text", "BASIC as text (IQ 151)", Kind::Tape, "bas txt mon", "iq151", nullptr, ""},
     Format{"microtanhex", "HEX program (Microtan 65)", Kind::Program, "hex", "microtan", whole<microtan_text, kContents>,
            "it is addresses and bytes as text"},
+    Format{"altairhex", "HEX program (Altair, IMSAI)", Kind::Program, "hex", "altair", whole<intel_hex>,
+           "it is in Intel's hexadecimal format"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
            "it is an Atari DOS program's segments"},
     Format{"headersave", "Headersave program (Z 1013)", Kind::Program, "z80 z13 tap", "z1013", headersave,
@@ -822,15 +927,19 @@ const auto kFormats = std::to_array<Format>({
     Format{"super80ql", "QL program (Super-80)", Kind::Program, "ql bin", "super80", super80, "its header fits its size"},
     Format{"trs80cmd", "/CMD program (TRS-80)", Kind::Program, "cmd", "trs80", trs80_cmd, "its loader's records add up to its size"},
     Format{"atm", "ATM program (Atom)", Kind::Program, "atm tap", "atom", whole<atm, kContents>, "its header fits its size"},
+    Format{"solosent", "ENT program (Sol-20)", Kind::Program, "ent", "sol20", [](Data d, std::uint64_t size) {
+             return d.size() == size && devices::read_solos_ent(d) ? kContents : kNo; }, "it is SOLOS's ENTER and bytes in hexadecimal"},
     Format{"mtxrun", "RUN program (Memotech MTX)", Kind::Program, "run", "mtx", whole<mtx_run>, kBySize},
     Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
     Format{"amsdos", "AMSDOS file (Amstrad CPC)", Kind::Program, "bas bin", "amstradcpc", probe<devices::amsdos_has_header, kContents>,
            "its AMSDOS header's checksum is right"},
     Format{"hunk", "Amiga program", Kind::Program, "exe", "amiga", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("\0\0\3\xF3", 4)) && d.size() > 24 ? kSignature : kNo; }, kHeader},
-    Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist", [](Data d, std::uint64_t size) {
-             return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A &&
+    Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {
+             // a program has code; a Commodore PRG loaded at 1A60h begins alike
+             return d.size() >= 28 && d[0] == 0x60 && d[1] == 0x1A && be32(d, 2) != 0 &&
                             std::uint64_t{28} + be32(d, 2) + be32(d, 6) + be32(d, 14) <= size ? kSignature : kNo; }, kHeader},
+    Format{"sprinterexe", "Sprinter program", Kind::Program, "exe", "sprinter", probe<devices::is_sprinter_exe>, kHeader},
     Format{"osilod", "LOD program (Ohio Scientific)", Kind::Program, "lod", "osi", probe<osi_text, kContents>,
            "it is what is typed to the monitor"},
     Format{"comx", "COMX program (COMX-35)", Kind::Program, "comx", "comx35", probe<comx_program<devices::kComxFormat>>, kHeader},
@@ -840,9 +949,18 @@ const auto kFormats = std::to_array<Format>({
            probe<comx_program<devices::kTmc600Format>>, kHeader},
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16", nullptr, ""},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65", nullptr, ""},
     Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
     Format{"basl", "BASLOAD source (Commander X16)", Kind::Program, "basl", "x16", nullptr, ""},
+    Format{"kim", "KIM tape file (KIM-1, SYM-1, AIM 65)", Kind::Program, "kim", "kim1 sym1 aim65",
+           probe<devices::is_kim_tape>, kHeader},
+    Format{"boardtext", "Memory as text (single-board computers)", Kind::Program, "hex ptp txt",
+           "kim1 sym1 aim65 tec1 pmi80 lc80 mk14 instructor50", nullptr, ""},
+    // One byte says so, and an address that fits: other files can have those too.
+    Format{"instructorpgm", "PGM program (Instructor 50)", Kind::Program, "pgm", "instructor50",
+           [](Data d, std::uint64_t size) {
+             return size >= 0x100 && size <= 0x8000 && d.size() >= 3 && d[0] == 0xC5 &&
+                            std::uint64_t{d[1]} * 256 + d[2] < size ? kSize : kNo; }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {

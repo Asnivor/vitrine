@@ -29,15 +29,18 @@ No code was ported.
   three characters after a block's data for that reason.
 - On an underrun, the transmitter sends its CRC if WR0's "reset Tx underrun/EOM latch" was given and WR5's Tx CRC
   enable is set, then sync characters; otherwise sync characters straight away. RR0 bit 6 shows the latch.
+- The receive interrupts (the first character or every one, WR1) and the transmit buffer's, with channel B's vector and
+  its status bits, and the daisy chain: `interrupt_request`, `ieo`, `acknowledge`, `reti`. The Luxor ABC 800's cassette
+  uses them.
 - DTR and RTS (WR5) are outputs the machine reads; DCD and CTS are inputs it sets.
 
 ## Not built
 
-The interrupt logic (WR1, WR2's vector, the daisy chain, latched external/status bits), the asynchronous modes (use
-the DART), SDLC, parity and character lengths other than 8 bits in the synchronous modes, and the x16/x32/x64 clock
-modes. The Quick Disk interfaces poll with interrupts off and use x1 clocks and 8-bit characters.
+The external/status interrupts and their latched bits, the asynchronous modes (use the DART), SDLC, parity and character lengths other than 8 bits in the synchronous modes, and the x16/x32/x64 clock
+modes. The Quick Disk interfaces and the ABC 800's cassette use x1 clocks and 8-bit characters.
 
 ## Tests
 
 `tests/z80sio_tests.cpp` (`[z80sio]`): a transmitter-to-receiver bisync loopback with the CRC checked as the MZ's ROM
-checks it; a corrupted block reading with a CRC error; the modem lines.
+checks it; a corrupted block reading with a CRC error; the modem lines; the receive interrupts and
+their vectors.

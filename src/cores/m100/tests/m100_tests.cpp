@@ -4,8 +4,10 @@
 // The Model 100, the Tandy 102 and the Tandy 200: the listing and the computer that sends it, and the machines from
 // their menus: BASIC, the serial port, tape, the printer, the clock, the switch and what the battery keeps.
 
+#include "cores/m100/nec_basic.h"
 #include "cores/m100/serial_computer.h"
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -13,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -68,6 +71,32 @@ void type_line(TestMachine& machine, std::string_view text) {
     }
   }
   machine.type("\n", kHold, kHold);
+}
+
+// Whether the text is anywhere in the system's own memory, where every one of these machines keeps its screen.
+bool in_memory(TestMachine& machine, std::string_view text) {
+  constexpr std::uint16_t kSystem = 0xF000;
+  constexpr std::size_t kSize = 0x1000;
+  const auto memory = machine.memory(kSystem, kSize);
+  return std::string(memory.begin(), memory.end()).find(text) != std::string::npos;
+}
+
+// Types on a machine whose keys aren't where the Model 100's are.
+void type_script(TestMachine& machine, std::string_view script) {
+  auto& session = machine.session();
+  host::Typist typist(session.core(), "m100");
+  typist.type(script);
+  while (typist.busy()) {
+    auto input = session.make_input();
+    typist.fill(input);
+    session.run_frame(input);
+  }
+}
+void start_sister(TestMachine& machine) {
+  machine.run(300);
+  type_script(machine, "\n");
+  REQUIRE(machine.run_until([&] { return in_memory(machine, "ytes free"); }, 300));
+  machine.run(30);
 }
 
 // Past the menu, where BASIC is the first choice.
@@ -261,6 +290,178 @@ TEST_CASE("Model 100: a run replays from a savestate", "[m100][local]") {
         const int step = (frame - kStart) / kEvery;
         const bool typed = frame >= kStart && step < static_cast<int>(kKeys.size()) && (frame - kStart) % kEvery < 4;
         return typed ? kKeys[static_cast<std::size_t>(step)] : std::vector<std::string>{};
+      });
+    }
+  }
+}
+
+TEST_CASE("PC-8201: a program in tokens is listed", "[m100]") {
+  // A ROM with the words PRINT, GO TO, REM, DATA, ELSE and the function PEEK, and the operator +.
+  constexpr std::size_t kTable = 0x014A;
+  constexpr std::size_t kSymbols = 0x039C;
+  std::vector<std::uint8_t> rom(0x400, 0);
+  std::size_t next = 0x017E;
+  const auto words = [&](char letter, std::vector<std::uint8_t> list) {
+    const std::size_t entry = kTable + 2 * static_cast<std::size_t>(letter - 'A');
+    rom[entry] = static_cast<std::uint8_t>(next & 0xFF);
+    rom[entry + 1] = static_cast<std::uint8_t>(next >> 8);
+    for (const std::uint8_t byte : list) {
+      rom[next++] = byte;
+    }
+    ++next;
+  };
+  for (char letter = 'A'; letter <= 'Z'; ++letter) {
+    switch (letter) {
+    case 'D':
+      words(letter, {'A', 'T', 'A' | 0x80, 0x84});
+      break;
+    case 'E':
+      words(letter, {'L', 'S', 'E' | 0x80, 0xA1});
+      break;
+    case 'G':
+      words(letter, {'O', ' ', 'T', 'O' | 0x80, 0x89});
+      break;
+    case 'P':
+      words(letter, {'E', 'E', 'K' | 0x80, 0x17, 'R', 'I', 'N', 'T' | 0x80, 0x91});
+      break;
+    case 'R':
+      words(letter, {'E', 'M' | 0x80, 0x8F});
+      break;
+    default:
+      words(letter, {});
+      break;
+    }
+  }
+  rom[kSymbols] = '+' | 0x80;
+  rom[kSymbols + 1] = 0xF3;
+
+  // Each line's body; the links are worked out as the machine would.
+  const std::vector<std::pair<int, std::vector<std::uint8_t>>> lines = {
+      {10, {0x91, 0x0F, 200, 0xF3, 0x12, 0xF3, 0x1C, 0x00, 0x01, 0xF3, 0x0C, 0xFF, 0xF0}},
+      {20, {0x91, 0xFF, 0x97, '(', 0x1C, 0x10, 0x27, ')', ':', 0xA1, 0x91, '"', 0x91, '"'}},
+      {30, {0x91, 0x1D, 0x00, 0x00, 0x40, 0x81, 0xF3, 0x1D, 0x00, 0x24, 0x74, 0x94}},
+      {40, {0x84, 'A', 0x91, ':', 0x8F, 0xE4, 'x', 0x91}},
+      {50, {0x89, ' ', 0x0E, 10, 0}},
+  };
+  std::vector<std::uint8_t> file;
+  int address = 0x8001;
+  for (const auto& [number, body] : lines) {
+    address += static_cast<int>(body.size()) + 5;
+    file.push_back(static_cast<std::uint8_t>(address & 0xFF));
+    file.push_back(static_cast<std::uint8_t>(address >> 8));
+    file.push_back(static_cast<std::uint8_t>(number));
+    file.push_back(0);
+    file.insert(file.end(), body.begin(), body.end());
+    file.push_back(0);
+  }
+  file.insert(file.end(), {0, 0});
+  const auto listing = cores::m100::list_nec_program(file, rom);
+  REQUIRE(listing.has_value());
+  CHECK(*listing == "10 PRINT200+1+256+&HF0FF\r\n20 PRINTPEEK(10000)ELSEPRINT\"\x91\"\r\n30 PRINT1.5+1000000!\r\n"
+                    "40 DATAA\x91'x\x91\r\n50 GOTO 10\r\n");
+  file[0] = static_cast<std::uint8_t>(file[0] + 1); // the first line's own address isn't known: the second is wrong
+  CHECK_FALSE(cores::m100::list_nec_program(file, rom).has_value());
+  CHECK_FALSE(cores::m100::list_nec_program(bytes("10 PRINT\r\n"), rom).has_value());
+}
+
+TEST_CASE("Olivetti M10 and NEC PC-8201: the menu, and BASIC", "[m100][local]") {
+  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("m100", model);
+      start_sister(machine);
+      type_script(machine, "PRINT 6*7;\"OK\"\n");
+      CHECK(machine.run_until([&] { return in_memory(machine, " 42 ok"); }, 120));
+      CHECK(machine.lit_pixels() > 200);
+      check_controls(machine);
+    }
+  }
+}
+
+TEST_CASE("Olivetti M10: each country's keyboard types what is on its keys", "[m100][local]") {
+  for (const std::string keyboard : {"qwerty", "qwertz", "qzerty", "azerty"}) {
+    DYNAMIC_SECTION(keyboard) {
+      TestMachine machine("m100", "M10", {{"m10_keyboard", keyboard}});
+      start_sister(machine);
+      type_script(machine, "PRINT \"qwyzam0123456789\";(7+5)*3-2/1\n");
+      CHECK(machine.run_until([&] { return in_memory(machine, "qwyzam0123456789 34 "); }, 120));
+    }
+  }
+}
+
+TEST_CASE("PC-8201: its banks of memory", "[m100][local]") {
+  TestMachine machine("m100", "PC8201A", {{"ram", std::string("96")}});
+  start_sister(machine);
+  type_script(machine, "POKE 40000,42\n");
+  CHECK(machine.peek(40000) == 42);
+  TestMachine small("m100", "PC8201A", {{"ram", std::string("16")}});
+  start_sister(small);
+  CHECK(small.peek(40000) == 0xFF); // nothing there
+}
+
+TEST_CASE("Olivetti M10 and NEC PC-8201: a listing comes in by the serial port and runs", "[m100][local]") {
+  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("m100", model);
+      std::string program;
+      for (int line = 10; line < 400; line += 10) {
+        program += std::to_string(line) + " A=A+1:REM " + std::string(40, 'x') + "\n";
+      }
+      program += "400 POKE 60000,A\n";
+      machine.insert("serial", bytes(program), "SUM.BA");
+      start_sister(machine);
+      type_script(machine, model == "M10" ? "RUN\"COM:98N1E\"\n" : "RUN\"COM:9N81XN\"\n");
+      CHECK(machine.run_until([&] { return machine.peek(60000) == 39; }, 1500));
+    }
+  }
+}
+
+TEST_CASE("Olivetti M10 and NEC PC-8201: machine code loads from tape and starts", "[m100][local]") {
+  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("m100", model);
+      const std::vector<std::uint8_t> program = {0x50, 0xC3, 6, 0, 0x50, 0xC3, 0x3E, 42, 0x32, 0x60, 0xEA, 0xC9};
+      machine.insert("tape", program, "GO.CO");
+      start_sister(machine);
+      type_script(machine, "CLEAR 256,50000\n");
+      type_script(machine, model == "M10" ? "RUNM\"CAS:\"\n{Play}" : "BLOAD\"CAS:\"\n{Play}{Tape}EXEC 50000\n");
+      CHECK(machine.run_until([&] { return machine.peek(60000) == 42; }, 2400));
+    }
+  }
+}
+
+TEST_CASE("PC-8201: a recorded BASIC program loads and runs", "[m100][local]") {
+  TestMachine machine("m100", "PC8201");
+  machine.insert_file("tape", cores::testing::kLocalData /
+                                  "tandy2/tape/PYUN!, THE (1984-12)(Kanda, Hiroshi)(JP)[Micom BASIC].wav");
+  start_sister(machine);
+  type_script(machine, "CLOAD\n{Play}{Tape}");
+  machine.run(60);
+  type_script(machine, "PRINT \"left\";FRE(0)\n");
+  CHECK(machine.run_until([&] { return in_memory(machine, "left "); }, 120));
+  CHECK_FALSE(in_memory(machine, "rror"));
+}
+
+TEST_CASE("PC-8201: what it saves on tape loads again", "[m100][local]") {
+  TestMachine machine("m100", "PC8201A");
+  start_sister(machine);
+  type_script(machine, "10 POKE 60000,42\n");
+  machine.press({"Record Tape"});
+  type_script(machine, "CSAVE\"SELF\"\n");
+  machine.run(1200);
+  machine.press({"Stop Tape"});
+  type_script(machine, "NEW\n");
+  machine.press({"Rewind Tape"});
+  type_script(machine, "CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(machine.run_until([&] { return machine.peek(60000) == 42; }, 300));
+}
+
+TEST_CASE("Olivetti M10 and NEC PC-8201: a run replays from a savestate", "[m100][local]") {
+  for (const std::string model : {"M10", "PC8201A", "PC8201"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("m100", model);
+      cores::testing::check_replay(machine, 900, [](int frame) -> std::vector<std::string> {
+        constexpr int kEvery = 60;
+        return frame >= 300 && frame % kEvery < 6 ? std::vector<std::string>{"Key Enter"} : std::vector<std::string>{};
       });
     }
   }

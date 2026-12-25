@@ -48,6 +48,7 @@ public:
   [[nodiscard]] bool ear() { return deck_.ear_bit(clock_); }
   void output(bool level) { deck_.record_level(level, clock_); }
   void motor(bool on);
+  [[nodiscard]] bool play_down() const { return play_down_; } // the Play button, whatever the motor does
   [[nodiscard]] devices::TapeDeck& deck() { return deck_; }
   [[nodiscard]] const devices::TapeDeck& deck() const { return deck_; }
   // The slot number the bay gave it, for the tape panel.
