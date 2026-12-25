@@ -18,6 +18,8 @@ add_library(vitrine_common STATIC
   sha256.cpp
   sha256.h
   rational.h
+  xz.cpp
+  xz.h
   zip_reader.cpp
   zip_reader.h
   version.h.in)

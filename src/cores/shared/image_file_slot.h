@@ -6,6 +6,8 @@
 #include "cores/shared/slot_bay.h"
 #include "devices/storage/hard_disk/disk_image.h"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -13,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,6 +31,15 @@ public:
 
   ImageFileSlot(emu::MediaSlot slot, Apply apply) : QueuedSlot(std::move(slot)), apply_(std::move(apply)) {}
 
+  // For a machine whose programs come on cards: files that aren't an image themselves are put on one.
+  struct CardMaker {
+    std::function<bool(std::span<const std::uint8_t> bytes)> is_image;
+    // nullopt for files it can't start.
+    std::function<std::optional<std::vector<std::uint8_t>>(std::span<const emu::NamedFile> files)> card_with;
+    std::string refusal; // what to say then
+  };
+  void make_cards(CardMaker maker) { maker_ = std::move(maker); }
+
   // The one that is in, or null.
   [[nodiscard]] devices::DiskImage* image() const {
     const auto* entry = queue_.current_entry();
@@ -36,11 +48,28 @@ public:
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
+    if (maker_ && !maker_->is_image(image)) {
+      const std::array<emu::NamedFile, 1> files{{{name, image}}};
+      auto card = maker_->card_with(files);
+      if (!card) {
+        throw std::runtime_error(maker_->refusal);
+      }
+      image = std::move(*card);
+    }
     return enqueue(std::move(name), hash, devices::DiskImage::open(std::move(image)));
   }
   std::optional<std::size_t> add_file(const std::filesystem::path& path, std::string name,
                                       std::uint64_t identity) override {
     return enqueue(std::move(name), identity, devices::DiskImage::open_file(path));
+  }
+
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override {
+    if (!maker_ ||
+        std::ranges::any_of(files, [&](const emu::NamedFile& file) { return maker_->is_image(file.data); })) {
+      return std::nullopt;
+    }
+    return maker_->card_with(files);
   }
 
   [[nodiscard]] std::optional<std::uint64_t> file_writes() const override {
@@ -70,7 +99,9 @@ public:
     if (!entry.value->has_writes() || entry.value->file_backed()) {
       return std::nullopt;
     }
-    return emu::MediaBay::Written{entry.value->contents(), "img", false, ""};
+    const bool made = maker_ && !entry.name.ends_with(".img") && !entry.name.ends_with(".IMG");
+    return emu::MediaBay::Written{entry.value->contents(), "img", made,
+                                  made ? "saved as the image of the SD card that the files were put on" : ""};
   }
 
   void sync_state(emu::StateArchive& archive) {
@@ -89,6 +120,7 @@ private:
   }
 
   Apply apply_;
+  std::optional<CardMaker> maker_;
 };
 
 } // namespace vitrine::cores

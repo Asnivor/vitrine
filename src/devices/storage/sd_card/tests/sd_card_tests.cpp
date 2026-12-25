@@ -3,12 +3,14 @@
 
 #include "devices/storage/sd_card/fat32_card.h"
 #include "devices/storage/sd_card/fat32_files.h"
+#include "devices/storage/sd_card/fat_volume.h"
 #include "devices/storage/sd_card/sd_card.h"
 #include "media/filesystems/filing_system.h"
 #include "media/medium/medium.h"
 
-#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -200,4 +202,85 @@ TEST_CASE("SD card: one made of files is a FAT32 disk with them on it", "[x16]")
   REQUIRE(inside.size() == 2);
   CHECK(volume.files->read(inside[0]).bytes == files[2].data);
   CHECK(inside[1].size == 0);
+}
+
+TEST_CASE("SD card: files made, changed and removed on a FAT volume", "[x16][aquariusplus]") {
+  using vitrine::devices::FatFile;
+  using vitrine::devices::FatResult;
+  using vitrine::devices::FatVolume;
+  constexpr vitrine::devices::FatTime kNow{(2024 - 1980) << 9 | 7 << 5 | 1, 12 << 11};
+  const std::vector<CardFile> files{{"GAMES/PONG.BIN", {1, 2, 3}}};
+  const auto card = DiskImage::open(make_fat32_card(files));
+  FatVolume volume(*card);
+  REQUIRE(volume.good());
+
+  std::vector<std::uint8_t> bytes(5000);
+  for (std::size_t index = 0; index < bytes.size(); ++index) {
+    bytes[index] = static_cast<std::uint8_t>(index * 11 >> 2);
+  }
+  FatFile file;
+  REQUIRE(volume.create("games/A longer name.bas", kNow, file) == FatResult::kDone);
+  CHECK(volume.write(file, 0, bytes, kNow) == bytes.size());
+  const std::vector<std::uint8_t> patch{9, 8, 7};
+  CHECK(volume.write(file, 4998, patch, kNow) == patch.size());
+  std::copy_n(patch.begin(), 2, bytes.begin() + 4998);
+  bytes.push_back(7);
+  CHECK(read_fat32_file(*card, "GAMES/a longer name.BAS", 6000) == bytes);
+  const auto again = volume.at(file.place);
+  REQUIRE(again);
+  CHECK(again->size == 5001);
+  CHECK(again->short_name == "ALONGE~1.BAS");
+  std::vector<std::uint8_t> middle(600);
+  CHECK(volume.read(*again, 4900, middle) == 101);
+  CHECK(std::equal(middle.begin(), middle.begin() + 101, bytes.begin() + 4900));
+
+  CHECK(volume.make_folder("Saved Games", kNow) == FatResult::kDone);
+  CHECK(volume.make_folder("SAVED GAMES", kNow) == FatResult::kExists);
+  CHECK(volume.make_folder("nowhere/x", kNow) == FatResult::kNotFound);
+  CHECK(volume.make_folder("what?", kNow) == FatResult::kBadName);
+  CHECK(volume.rename("games/a longer name.bas", "Saved Games/NEW.BAS") == FatResult::kDone);
+  CHECK(volume.rename("games", "saved games/inner") == FatResult::kDone);
+  CHECK(volume.rename("saved games", "saved games/inner/loop") == FatResult::kDenied);
+  CHECK(read_fat32_file(*card, "saved games/new.bas", 6000) == bytes);
+  CHECK(read_fat32_file(*card, "saved games/inner/pong.bin", 10) == files[0].data);
+  CHECK(volume.remove("saved games") == FatResult::kNotEmpty);
+  CHECK(volume.remove("saved games/new.bas") == FatResult::kDone);
+  CHECK_FALSE(volume.find("saved games/new.bas"));
+  CHECK(volume.create("saved games", kNow, file) == FatResult::kDenied);
+
+  // Enough files that the folder outgrows its cluster.
+  for (int number = 0; number < 40; ++number) {
+    REQUIRE(volume.create("saved games/file number " + std::to_string(number), kNow, file) == FatResult::kDone);
+    CHECK(volume.write(file, 0, patch, kNow) == patch.size());
+  }
+  const auto medium = vitrine::media::open_medium(card->contents(), "card.img");
+  REQUIRE_FALSE(medium.volumes.empty());
+  const auto& filing = medium.volumes.front().files;
+  REQUIRE(filing);
+  const auto top = filing->list();
+  REQUIRE(top.size() == 1);
+  CHECK(top[0].name == "Saved Games");
+  const auto inside = filing->list(&top[0]);
+  REQUIRE(inside.size() == 41);
+  CHECK(filing->read(inside.back()).bytes == patch);
+  const auto listed = volume.list("saved games");
+  REQUIRE(listed);
+  CHECK(listed->size() == 41);
+}
+
+TEST_CASE("SD card: a FAT volume that is full", "[aquariusplus]") {
+  using namespace vitrine::devices;
+  const auto card = DiskImage::open(make_fat32_card({}));
+  FatVolume volume(*card);
+  FatFile file;
+  REQUIRE(volume.create("BIG", {}, file) == FatResult::kDone);
+  const std::vector<std::uint8_t> block(1 << 20);
+  std::uint32_t at = 0;
+  for (std::size_t written = block.size(); written == block.size(); at += static_cast<std::uint32_t>(written)) {
+    written = volume.write(file, at, block, {});
+  }
+  CHECK(at / DiskImage::kSectorBytes > 65'000);
+  CHECK(volume.make_folder("MORE", {}) == FatResult::kFull);
+  CHECK(volume.remove("BIG") == FatResult::kDone);
+  CHECK(volume.make_folder("MORE", {}) == FatResult::kDone);
 }

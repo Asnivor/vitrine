@@ -26,7 +26,8 @@ namespace vitrine::devices {
 class Ay3891x {
 public:
   enum class Variant { AY_3_8910, AY_3_8912, AY_3_8913, YM2149 };
-  enum class Pan { Mono = 0, ABC, ACB, BAC, BCA, CAB, CBA };
+  // Wide: B in the middle, A on the left and C on the right as loud, those two heard at half on the other side.
+  enum class Pan { Mono = 0, ABC, ACB, BAC, BCA, CAB, CBA, Wide };
 
   // `chip_clock_hz`: the AY's master clock. `host_clock_hz`: the clock `frame_length` (and every
   // time passed in) is counted in.

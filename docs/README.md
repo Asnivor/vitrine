@@ -288,6 +288,7 @@ into that repo and will drift.
 | [compis.md](compis.md) | The TeleNova Compis and Compis II core (status first): three ROM versions, the uPD7220 boards, the keyboard's 8748, firmware and software tried |
 | [philips-yes.md](philips-yes.md) | The Philips :YES core (status first): the hardware as worked out from its BIOS, the 8256, the picture modes, DOS Plus, firmware |
 | [spc1000.md](spc1000.md) | The Samsung SPC-1000 and SPC-1500 core (status first): Korea's first home computer, HuBASIC, the MC6847 with characters of its own, the VDP unit, tapes and their three formats; the SPC-1500's picture like the X1's, its Korean characters and its tapes; firmware and compatibility |
+| [aquariusplus.md](aquariusplus.md) | The Aquarius+ and Aquarius+ Mini core (status first): the FPGA's picture, the ESP32's commands and files, SD cards made for loose programs, plusBASIC, CP/M, tapes, timings, firmware and open items |
 | [bit90.md](bit90.md) | The Bit Corporation Bit 90 core (status first): the ColecoVision's cartridges, its BASIC 3.0 and 3.1, tapes, the memory and printer cards, timings, firmware and open items |
 | [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
 | [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |

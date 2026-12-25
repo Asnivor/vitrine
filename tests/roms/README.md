@@ -40,6 +40,8 @@ that starts with $CB or $ED. The machines with a serial terminal have a ROM for 
 `--lanes` puts the even bytes first and then the odd ones, for a 68000's two ROMs (`lisa/lisa.asm`) or an 80186's
 (`nimbus/nimbus.asm`).
 
+`aquariusplus/pack.py` packs the Aquarius+'s test program as its coprocessor wants it, after the assembler.
+
 `tools/testrom/asm.py` has a file for each processor (`tools/testrom/cpu_*.py`: the 8086's has the 80186's instructions too, the
 MCS-48's the UPI-41's); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's
 (`lisa/proms.asm`). The `font` directive puts our letters into a character ROM, whichever way round its dots are (`laser500/laser500.asm`).

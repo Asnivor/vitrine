@@ -97,7 +97,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Uzebox | **ready** | none needed: a game is the program | yes: 105 (MAME `uzebox`) | yes: wiki and free source | nothing: the AVR is new |
 | [x] | ZX Evolution (TS-Conf) | **ready** | yes (`pentevo`, `tsconf`) | yes: demos and games on its site; MAME's list not counted | yes: [TS-Conf's papers](https://prods.tslabs.info/), manual on archive.org | `tsconf` core, 2026-12-25 |
 | [ ] | RC2014 | **ready** | yes: nine sets work; RomWBW is AGPL-3 | yes: any CP/M program | yes: modules' schematics | the Z80, SIO, CP/M; it needs a serial terminal |
-| [ ] | Aquarius+ | **ready** | yes: MIT, may ship; `aquariusp` works | yes: with its firmware, and the Aquarius's 63 | yes: [wiki](https://github.com/fvdhoef/aquarius-plus/wiki) | the `aquarius` core |
+| [x] | Aquarius+ | **ready** | yes: MIT, may ship; `aquariusp` works | yes: with its firmware, and the Aquarius's 63 | yes: [wiki](https://github.com/fvdhoef/aquarius-plus/wiki) | done: the `aquariusplus` core ([aquariusplus.md](aquariusplus.md)) |
 | [ ] | MEGA65 (scheduled) | **ready** | free ROM found; the original ROMs are the C65's | yes: 25 TOSEC files | yes | the `c65` core |
 | [ ] | Foenix (C256, F256K) | good, with a gap | kernel on GitHub, no licence stated | some: on GitHub, not counted | yes: the F256 manual, CC-BY-SA | the 65C02; the 65816 from the IIGS |
 | [ ] | X65 | good, with a gap | yes: BSD-3 firmware | few | yes: x65.zone | the 65816 |

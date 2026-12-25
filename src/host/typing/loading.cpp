@@ -1425,6 +1425,8 @@ constexpr Loading kLoading[] = {
     {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
     {"electron", "", kTapes, "~100CHAIN\"\"\n"},
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
+    {"aquariusplus", "", "img", "~200\n"}, // the same prompt; then a card's own "autoexec"
+    {"aquariusplus", "", "caq wav csw", "~200\n~60CLOAD\n~30\n"},
     {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"}, // Return for "Press RETURN key to start"
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
@@ -1999,7 +2001,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf x07")) {
         script += "{Tape}RUN\n";
       }
-      if (core == "aquarius") {
+      if (core == "aquarius" || core == "aquariusplus") {
         script += "{Tape}RUN\n";
       }
       if (tape && one_of(core, "alphatronic comx35 pecom tmc600")) {

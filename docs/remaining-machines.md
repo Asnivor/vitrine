@@ -33,7 +33,7 @@ Drawn up on 2026-12-24 from memory and checked against every core and every bran
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
 Those built since are taken out of the lists below. Queued, with their groups in [the plan](remaining-machines-plan.md): MEGA65.
 
-- **New machines with old ideas:** MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
+- **New machines with old ideas:** MEGA65, Foenix (C256, F256K), Agon Light,
   ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
   RC2014, Uzebox, Vampire V4. Their ROMs' and emulators' licences are to be read first.
 - **UK:** Amstrad NC150, ICL One Per Desk, CST Thor,

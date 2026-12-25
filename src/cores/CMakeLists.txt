@@ -1176,6 +1176,23 @@ add_library(vitrine_laser500 STATIC
 target_link_libraries(vitrine_laser500 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_laser500)
 
+add_library(vitrine_aquariusplus STATIC
+  aquariusplus/aquariusplus.cpp
+  aquariusplus/aquariusplus.h
+  aquariusplus/built_in_files.cpp
+  aquariusplus/built_in_files.h
+  aquariusplus/coprocessor.cpp
+  aquariusplus/coprocessor.h
+  aquariusplus/keyboard.cpp
+  aquariusplus/keyboard.h
+  aquariusplus/programs.cpp
+  aquariusplus/programs.h
+  aquariusplus/video.cpp
+  aquariusplus/video.h)
+target_link_libraries(vitrine_aquariusplus PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine_aquarius vitrine::devices)
+vitrine_target_defaults(vitrine_aquariusplus)
+
 add_library(vitrine_bit90 STATIC
   bit90/bit90.cpp
   bit90/bit90.h
@@ -2353,7 +2370,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_xerox820 vitrine_zorba vitri
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_laser500 vitrine_excalibur64)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_laser500 vitrine_excalibur64)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

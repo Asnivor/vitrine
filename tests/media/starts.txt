@@ -33,6 +33,9 @@ compis drive_a * : itself
 yes drive_a * : itself
 # A program or a listing is put on a card with an AUTOBOOT.X16 that starts it (src/cores/x16/programs.h)
 x16 sd * : itself
+# And on one with an "autoexec" for plusBASIC (src/cores/aquariusplus/programs.h)
+aquariusplus sd aqx baq bas bin caq rom : itself
+aquariusplus cartridge * : itself
 x16 cart * : itself
 # A pack that puts itself into the menu, or that has OPL programs of which one is the main one
 psion2 b op1 opk : by its contents

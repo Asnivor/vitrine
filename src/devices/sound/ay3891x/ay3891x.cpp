@@ -27,7 +27,7 @@ constexpr int AY_E_COARSE = 12;
 constexpr int AY_E_SHAPE = 13;
 
 // Left/right share (percent) of channels A, B, C for each panning layout.
-constexpr std::array<std::array<std::uint32_t, 6>, 7> kPanTabs{{
+constexpr std::array<std::array<std::uint32_t, 6>, 8> kPanTabs{{
     {50, 50, 50, 50, 50, 50},     // mono
     {100, 10, 66, 66, 10, 100},   // ABC
     {100, 10, 10, 100, 66, 66},   // ACB
@@ -35,6 +35,7 @@ constexpr std::array<std::array<std::uint32_t, 6>, 7> kPanTabs{{
     {10, 100, 100, 10, 66, 66},   // BCA
     {66, 66, 10, 100, 100, 10},   // CAB
     {10, 100, 66, 66, 100, 10},   // CBA
+    {100, 50, 100, 100, 50, 100}, // Wide
 }};
 
 // The AY's 16-level DAC (each level doubled to index the envelope's 32 steps): Lion17's measurement, as Unreal

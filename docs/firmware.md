@@ -2157,6 +2157,11 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `27-0401-00-00.u6` | BASIC 3.0, the same in all three | **required** | no | `Laser 350/500/700 BASIC 3.0`, 32768, `3210fddfab2f4c7855fa902fb8e2fc18d10d48f1`, ideal |
 | `27-393-00.u10` | The characters, English, French and German | **required** | no | `Laser 350/500/700 characters`, 8192, `4650e8e339aad628c0e5d8a1944b21abff793446`, ideal |
 
+## Aquarius+ (`aquariusplus`)
+
+| `aquariusplus.fpgarom` | Aquarius+ boot ROM | **required** | yes | `FPGA core 1.0`, 256, `826b996068eece36d70373d14d12e15a6d30c26d`, ideal |
+| `aquariusplus.romfs` | Aquarius+ system files (romfs.bin) | **required** | no | `V1.8, plusBASIC 0.71`, 241101, `47a8616f72dab50d892b54e77a7010a5c4f6b2b8`, ideal |
+
 ## Bit Corporation Bit 90 (`bit90`)
 
 | `bit90.u4` | Bit 90 U4 (start-up and ColecoVision routines) | **required** | no | `Bit 90 U4 (start-up and ColecoVision routines)`, 8192, `43328257136aff5a4984cceafdb5601200ac24b4`, ideal |

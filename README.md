@@ -49,6 +49,7 @@ and A/V dumps come with every system.
 | Jupiter Cantab | Jupiter Ace, with its RAM packs |
 | Kaypro | Kaypro II, 4, 10 and 2X |
 | Bit Corporation | Bit 90 |
+| Frank van den Hoef | Aquarius+ and Aquarius+ Mini |
 | Mattel | Aquarius and Aquarius II |
 | Memotech | MTX500, MTX512 and RS128 |
 | MSX | MSX (European, US and Japanese) and MSX2 machines (Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 and FS-A1WX), and C-BIOS |

@@ -968,6 +968,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65", nullptr, ""},
     Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
+    Format{"aqx", "program (Aquarius+)", Kind::Program, "aqx", "aquariusplus", nullptr, ""},
+    Format{"baq", "plusBASIC program (Aquarius+)", Kind::Program, "baq", "aquariusplus", nullptr, ""},
     Format{"basl", "BASLOAD source (Commander X16)", Kind::Program, "basl", "x16", nullptr, ""},
     Format{"kim", "KIM tape file (KIM-1, SYM-1, AIM 65)", Kind::Program, "kim", "kim1 sym1 aim65",
            probe<devices::is_kim_tape>, kHeader},
