@@ -55,6 +55,26 @@
       "file": "zxspectrum.bin",
       "offset": 16384,
       "size": 16384
+    },
+    "zx.rombyte": {
+      "file": "byte.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "zx.bytedd66": {
+      "file": "byte.bin",
+      "offset": 16384,
+      "size": 512
+    },
+    "zx.bytedd71": {
+      "file": "byte.bin",
+      "offset": 16896,
+      "size": 2048
+    },
+    "zx.romkay1024": {
+      "file": "kay.bin",
+      "offset": 0,
+      "size": 65536
     }
   },
   "cases": [
@@ -1093,6 +1113,486 @@
         "audio": "513e1d2f4d1a767a",
         "memory": "e5ad15a8d8284eac",
         "lag_frames": 169
+      }
+    },
+    {
+      "name": "the Byte, its PROMs with the button released, and each of its own keys",
+      "sync": {
+        "machine": "Byte"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 300,
+          "to": 303,
+          "press": [
+            "Key PF1"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 309,
+          "press": [
+            "Key PF2"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 315,
+          "press": [
+            "Key PF3"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 321,
+          "press": [
+            "Key PF4"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 327,
+          "press": [
+            "Key PF5"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 333,
+          "press": [
+            "Key PF6"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 339,
+          "press": [
+            "Key Lat"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 345,
+          "press": [
+            "Key Rus"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 351,
+          "press": [
+            "Key Rus Lat"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 357,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 363,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "ROM 01 02  THEN 01 B4",
+          "KEYS",
+          "2080",
+          "1080",
+          "4080",
+          "0280",
+          "8080",
+          "0180",
+          "0220",
+          "1020",
+          "2020",
+          "0102"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "97b6aa867892e16c",
+        "audio": "fa325c2cbc045e33",
+        "memory": "6b25e326b1ecbc90",
+        "lag_frames": 114
+      }
+    },
+    {
+      "name": "the Byte, its button for compatibility pressed",
+      "sync": {
+        "machine": "Byte",
+        "byte_compatible": "true"
+      },
+      "frames": 330,
+      "keys": [],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "ROM 01 02  THEN A3 02"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "512c35d518e83057",
+        "audio": "e37042c5de835990",
+        "memory": "b8ab197df1505b24",
+        "lag_frames": 114
+      }
+    },
+    {
+      "name": "the Leningrad, each key pressed once",
+      "sync": {
+        "machine": "Leningrad"
+      },
+      "frames": 520,
+      "keys": [
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key Caps Shift"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 426,
+          "to": 428,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 432,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 436,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 438,
+          "to": 440,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 444,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 446,
+          "to": 448,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 452,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 456,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 456,
+          "to": 458,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 460,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 462,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 462,
+          "to": 464,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 468,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 468,
+          "to": 470,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 472,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 474,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 474,
+          "to": 476,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 480,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 482,
+          "to": 484,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 486,
+          "to": 488,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "Key Symbol Shift"
+          ]
+        },
+        {
+          "from": 494,
+          "to": 496,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 498,
+          "to": 500,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM FROM 4000 GOOD",
+          "RAM FROM 8000 GOOD",
+          "DONE",
+          "MACHINE: 48K",
+          "1F1F1F1F1F1F1F1F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "6c805635d72c15d7",
+        "audio": "9acc9eea059f9cf2",
+        "memory": "d86ce316c14e27ec",
+        "lag_frames": 143
+      }
+    },
+    {
+      "name": "the KAY-1024: its pages of ROM and RAM",
+      "sync": {
+        "machine": "Kay1024",
+        "joystick1": "NULL"
+      },
+      "frames": 480,
+      "keys": [],
+      "text": {
+        "domain": "RAM - BANK 2",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "ROM PAGES E0 E1 E2 E3",
+          "TR-DOS E3 E1",
+          "64 PAGES OF RAM GOOD",
+          "RAM AT 0000 GOOD",
+          "LOCK GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e492d8b34b82a865",
+        "audio": "91ffd8f6c618122d",
+        "memory": "3c57324133c02737",
+        "lag_frames": 480
       }
     }
   ]

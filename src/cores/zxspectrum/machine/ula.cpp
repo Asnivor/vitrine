@@ -108,6 +108,7 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     border_4t = false;
     border_4t_stage = 1;
     break;
+  case MachineType::Kay1024:
   case MachineType::Scorpion256:
     // The 48K's frame (224 T-states a line, 312 lines; the first pixel 14336 T-states after the
     // interrupt, as Fuse has it) at 3.5 MHz, with the 128's 36-T-state interrupt. No ULA: discrete
@@ -240,6 +241,38 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     border_4t = false;
     border_4t_stage = 0;
     break;
+  case MachineType::Leningrad:
+    // From its drawing (docs/zxspectrum.md, "The Leningrad"): the interrupt is at the end of the picture, 120 lines
+    // before the next, and is as long as a capacitor takes to charge through a resistor, some 44 T-states.
+    interrupt_start_time = 3;
+    interrupt_length = 44;
+    render_table_offset = 60;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 120;
+    first_paper_tstate = 64;
+    border_4t = true;
+    border_4t_stage = 0;
+    break;
+  case MachineType::PevmByte:
+    // From the board's drawing and its two timing PROMs (docs/zxspectrum.md, "The Byte"): the interrupt comes with a
+    // line's sync and lasts to the end of its blanking; the picture is 52 T-states later after it than a 48K's.
+    interrupt_start_time = 3;
+    interrupt_length = 33;
+    render_table_offset = 56 - 52;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 64;
+    first_paper_tstate = 64;
+    border_4t = false;
+    border_4t_stage = 0;
+    break;
   case MachineType::Elwro800:
     // The picture's PROM (tv_2716.e11) has a line's 28 steps of eight T-states, and a frame's lines four at a time: the
     // interrupt with the vertical sync, 244 lines after the picture's first and for four lines, at the T-state where a
@@ -329,6 +362,10 @@ void Ula::calculate_render_item(int item, int line, int pix) {
   r.action = RenderAction::None;
   const int pitch = buffer_width_;
   const int scr_pix = pix - first_paper_tstate;
+  if (const int lines = frame_cycle_length / scanline_time;
+      line + lines < first_paper_line + screen_height_ + border_bottom_) {
+    line += lines; // a Leningrad's interrupt comes before the lower border, which is then a frame's first lines
+  }
   const int scr_lin = line - first_paper_line;
   if (first_paper_line - border_top_ <= line && line < first_paper_line + 192 + border_bottom_ &&
       first_paper_tstate - border_left_time <= pix && pix < first_paper_tstate + 128 + border_right_time) {
@@ -392,6 +429,7 @@ void Ula::create_contention() {
   case MachineType::ZX128Plus2a:
   case MachineType::ZX128Plus3: pattern = {1, 0, 7, 6, 5, 4, 3, 2}; break;
   case MachineType::Pentagon128:
+  case MachineType::Kay1024:
   case MachineType::Scorpion256:
   case MachineType::InvesPlus:
   case MachineType::HC85:
@@ -400,10 +438,26 @@ void Ula::create_contention() {
   case MachineType::HC2000:
   case MachineType::HC128:
   case MachineType::Hobbit:
+  case MachineType::Leningrad:
   case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus: break;  // none
+  case MachineType::PevmByte:
+    // One T-state in eight is the processor's while the video reads, which it does on every eighth line of the border
+    // too, to refresh the RAM.
+    for (int t = 0; t < frame_cycle_length; ++t) {
+      constexpr int kFirstWait = 51; // the first line's, after the interrupt
+      constexpr int kPictureLines = 192;
+      const int since = t - interrupt_start_time - kFirstWait;
+      const int line = since / scanline_time;
+      const int at = since % scanline_time;
+      const bool read = (line >= first_paper_line && line < first_paper_line + kPictureLines) || line % 8 == 0;
+      if (since >= 0 && at < 128 && read) {
+        renderer_[static_cast<std::size_t>(t)].contention = static_cast<std::uint8_t>(7 - at % 8);
+      }
+    }
+    return;
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt:
     // The T34VG1 gives the CPU one access in each group of four T-states, all through the frame.
@@ -434,10 +488,11 @@ void Ula::create_contention() {
 }
 
 int Ula::fetch_phase(int t) const {
-  if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
-      type_ == MachineType::ZX128Plus3 || is_timex(type_) || is_microdigital(type_) || is_didaktik_m(type_) ||
-      is_atm(type_) || type_ == MachineType::InvesPlus || type_ == MachineType::Hobbit ||
-      type_ == MachineType::Elwro800 || is_hc(type_) || type_ == MachineType::HC128) {
+  if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::Kay1024 ||
+      type_ == MachineType::ZX128Plus2a || type_ == MachineType::ZX128Plus3 || is_timex(type_) ||
+      is_microdigital(type_) || is_didaktik_m(type_) || is_atm(type_) || type_ == MachineType::InvesPlus ||
+      type_ == MachineType::Hobbit || type_ == MachineType::Elwro800 || is_hc(type_) || type_ == MachineType::HC128 ||
+      type_ == MachineType::PevmByte || type_ == MachineType::Leningrad) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -864,15 +919,18 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::TimexTS2068: break;  // none
   case MachineType::InvesPlus: break;  // nor here: the bus floats high
   case MachineType::Pentagon128:
+  case MachineType::Kay1024:
   case MachineType::Scorpion256: break;  // ZXHawk gives none: the port reads &FF
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt:
+  case MachineType::PevmByte:
   case MachineType::HC85:
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000:
   case MachineType::HC128:
   case MachineType::Hobbit:
+  case MachineType::Leningrad:
   case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:

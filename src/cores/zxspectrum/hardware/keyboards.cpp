@@ -672,6 +672,136 @@ std::vector<KeyboardRow> hobbit() {
   return rows;
 }
 
+// The Byte (from photographs on zxbyte.ru): white keys with the Cyrillic letter large, the Latin one small at its left
+// and the Spectrum's words round them, and grey-green keys with Russian words. (The ten keys for games at its right are
+// not drawn.)
+struct ByteLetter {
+  const char* control;
+  const char* cyrillic;
+};
+
+constexpr ByteLetter kByteQ[] = {
+    {"Q", "\xD0\x99"}, {"W", "\xD0\xA6"}, {"E", "\xD0\xA3"}, {"R", "\xD0\x9A"}, {"T", "\xD0\x95"},
+    {"Y", "\xD0\x9D"}, {"U", "\xD0\x93"}, {"I", "\xD0\xA8"}, {"O", "\xD0\xA9"}, {"P", "\xD0\x97"},
+};
+constexpr ByteLetter kByteA[] = {
+    {"A", "\xD0\xA4"}, {"S", "\xD0\xAB"}, {"D", "\xD0\x92"}, {"F", "\xD0\x90"}, {"G", "\xD0\x9F"},
+    {"H", "\xD0\xA0"}, {"J", "\xD0\x9E"}, {"K", "\xD0\x9B"}, {"L", "\xD0\x94"},
+};
+constexpr ByteLetter kByteZ[] = {
+    {"Z", "\xD0\xAF"}, {"X", "\xD0\xA7"}, {"C", "\xD0\xA1"}, {"V", "\xD0\x9C"},
+    {"B", "\xD0\x98"}, {"N", "\xD0\xA2"}, {"M", "\xD0\xAC"},
+};
+constexpr const char* kByteColours[] = {"\xD0\xA1\xD0\x98\xD0\x9D\xD0\x98\xD0\x99",
+                                        "\xD0\x9A\xD0\xA0\xD0\x90\xD0\xA1\xD0\x9D",
+                                        "\xD0\x9F\xD0\xA3\xD0\xA0\xD0\x9F",
+                                        "\xD0\x97\xD0\x95\xD0\x9B\xD0\x95\xD0\x9D",
+                                        "\xD0\x93\xD0\x9E\xD0\x9B\xD0\xA3\xD0\x91",
+                                        "\xD0\x96\xD0\x95\xD0\x9B\xD0\xA2",
+                                        "\xD0\x91\xD0\x95\xD0\x9B\xD0\xAB\xD0\x99",
+                                        "",
+                                        "",
+                                        "\xD0\xA7\xD0\x95\xD0\xA0\xD0\x9D"};
+
+std::vector<KeyboardRow> byte_keys() {
+  const auto word = [](const char* control, const char* label, float width = 1.0f, bool sticky = false) {
+    auto cap = key(control, {text(Place::Main, label)}, width, sticky);
+    cap.modifier = true;
+    return cap;
+  };
+  const auto plain = [](const char* control, const char* label, const char* over = nullptr) {
+    auto cap = key(control, {text(Place::Main, label)});
+    if (over != nullptr) {
+      cap.legends.push_back(text(Place::Top, over));
+    }
+    return cap;
+  };
+  const auto letters = [](KeyboardRow& row, std::span<const ByteLetter> printed) {
+    for (const auto& [control, cyrillic] : printed) {
+      const auto* words = std::ranges::find(kPlusLetters, std::string_view(control),
+                                            [](const Plus& p) { return std::string_view(p.key); });
+      std::vector<KeyLegend> legends{text(Place::Main, cyrillic), text(Place::Middle, control),
+                                     text(Place::Top, words->middle),
+                                     text(Place::Below, std::string(words->top1) + ' ' + words->top2)};
+      if (words->symbol != nullptr) {
+        legends.push_back(text(Place::TopRight, words->symbol));
+      }
+      row.keys.push_back(key(control, std::move(legends)));
+    }
+  };
+  std::vector<KeyboardRow> rows(5);
+
+  rows[0].keys.push_back(word("True Video", "\xD0\x9F\xD0\x9E\xD0\x97\xD0\x98\xD0\xA2"));
+  rows[0].keys.push_back(word("Inv Video", "\xD0\x9D\xD0\x95\xD0\x93\xD0\x90\xD0\xA2"));
+  for (int i = 0; i < 10; ++i) {
+    const auto& printed = kPlusNumbers[i];
+    std::vector<KeyLegend> legends{text(Place::Main, printed.key), text(Place::TopRight, printed.symbol)};
+    if (i < 8) {
+      legends.push_back(graphic(Place::Middle, kGraphic[i]));
+    }
+    std::string below = kByteColours[i];
+    for (const char* t : {i == 7 || i == 8 ? printed.top1 : nullptr, printed.top2}) {
+      if (t != nullptr) {
+        below += (below.empty() ? "" : " ") + std::string(t);
+      }
+    }
+    legends.push_back(text(Place::Below, below));
+    rows[0].keys.push_back(key(printed.key, std::move(legends)));
+  }
+  rows[0].keys.push_back(word("Lat", "\xD0\x9B\xD0\x90\xD0\xA2"));
+  rows[0].keys.push_back(word("Rus Lat", "\xD0\x9B\xD0\x90\xD0\xA2/\xD0\xA0\xD0\xA3\xD0\xA1"));
+  rows[0].keys.push_back(word("Break", "\xD0\x9E\xD0\xA1\xD0\xA2\xD0\x90\xD0\x9D\xD0\x9E\xD0\x92", 1.5f));
+
+  rows[1].keys.push_back(word("Delete", "\xD0\xA3\xD0\x94\xD0\x90\xD0\x9B\xD0\x95\xD0\x9D\xD0\x98\xD0\x95", 1.5f));
+  rows[1].keys.push_back(word("Graph", "\xD0\x93\xD0\xA0\xD0\x90\xD0\xA4"));
+  letters(rows[1], kByteQ);
+  rows[1].keys.push_back(plain("PF1", "\xD0\xA5",
+                               "\xD0\x9F\xD0\xA4"
+                               "1"));
+  rows[1].keys.push_back(plain("PF2", "\xD0\xAA",
+                               "\xD0\x9F\xD0\xA4"
+                               "2"));
+  rows[1].keys.push_back(word("Rus", "\xD0\xA0\xD0\xA3\xD0\xA1"));
+
+  rows[2].keys.push_back(word("Extend Mode", "\xD0\xA0\xD0\x95\xD0\x93 2", 1.8f));
+  rows[2].keys.push_back(word("Edit", "\xD0\xA0\xD0\x95\xD0\x94"));
+  letters(rows[2], kByteA);
+  rows[2].keys.push_back(plain("PF3", "\xD0\x96",
+                               "\xD0\x9F\xD0\xA4"
+                               "3"));
+  rows[2].keys.push_back(plain("PF4", "\xD0\xAD",
+                               "\xD0\x9F\xD0\xA4"
+                               "4"));
+  rows[2].keys.push_back(word("Return", "\xD0\x92\xD0\x92\xD0\x9E\xD0\x94", 1.7f));
+
+  rows[3].keys.push_back(
+      word("Caps Shift", "\xD0\x9F\xD0\xA0\xD0\x9E\xD0\x9F\xD0\x98\xD0\xA1\xD0\x9D\xD0\xAB\xD0\x95", 2.3f, true));
+  rows[3].keys.push_back(word("Caps Lock", "\xD0\x9F\xD0\xA0/\xD0\xA1\xD0\xA2"));
+  letters(rows[3], kByteZ);
+  rows[3].keys.push_back(plain("PF5", "\xD0\x91",
+                               "\xD0\x9F\xD0\xA4"
+                               "5"));
+  rows[3].keys.push_back(plain("PF6", "\xD0\xAE",
+                               "\xD0\x9F\xD0\xA4"
+                               "6"));
+  rows[3].keys.push_back(plain("Quote", "\""));
+  rows[3].keys.push_back(
+      word("Caps Shift", "\xD0\x9F\xD0\xA0\xD0\x9E\xD0\x9F\xD0\x98\xD0\xA1\xD0\x9D\xD0\xAB\xD0\x95", 2.2f, true));
+
+  rows[4].keys.push_back(word("Symbol Shift", "\xD0\xA0\xD0\x95\xD0\x93 1", 1.0f, true));
+  rows[4].keys.push_back(plain("Colon", ":"));
+  rows[4].keys.push_back(plain("Left Cursor", "\xE2\x86\x90"));
+  rows[4].keys.push_back(plain("Right Cursor", "\xE2\x86\x92"));
+  rows[4].keys.push_back(gap(0.6f));
+  rows[4].keys.push_back(key("Space", {text(Place::Main, " ")}, 6.7f));
+  rows[4].keys.push_back(gap(0.7f));
+  rows[4].keys.push_back(plain("Down Cursor", "\xE2\x86\x93"));
+  rows[4].keys.push_back(plain("Up Cursor", "\xE2\x86\x91"));
+  rows[4].keys.push_back(plain("Comma", ","));
+  rows[4].keys.push_back(word("Symbol Shift", "\xD0\xA0\xD0\x95\xD0\x93 1", 1.0f, true));
+  return rows;
+}
+
 // The Elwro 800 Junior (from a photograph): cream words on the keys that aren't characters, the Polish letters among the
 // others, and BASIC's five disk keys at the left.
 std::vector<KeyboardRow> elwro800() {
@@ -896,6 +1026,8 @@ std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
   case KeyboardModel::Hobbit: return hobbit();
   case KeyboardModel::AtmPc: return atm_pc();
   case KeyboardModel::Elwro: return elwro800();
+  case KeyboardModel::PevmByte:
+    return byte_keys();
   default: return keys58(keyboard);
   }
 }
@@ -916,6 +1048,8 @@ std::string_view keyboard_shape(KeyboardModel keyboard) {
   case KeyboardModel::Hobbit: return "hobbit";
   case KeyboardModel::AtmPc: return "atm";
   case KeyboardModel::Elwro: return "elwro";
+  case KeyboardModel::PevmByte:
+    return "byte";
   }
   return {};
 }

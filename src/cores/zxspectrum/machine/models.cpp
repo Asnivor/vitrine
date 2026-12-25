@@ -8,6 +8,9 @@
 #include "cores/zxspectrum/machine/clones.h"
 #include "cores/zxspectrum/machine/elwro.h"
 #include "cores/zxspectrum/machine/hc.h"
+#include "cores/zxspectrum/machine/kay.h"
+#include "cores/zxspectrum/machine/leningrad.h"
+#include "cores/zxspectrum/machine/pevm_byte.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
@@ -518,7 +521,7 @@ public:
 // ======================================================================================
 class Scorpion final : public SpectrumBase {
 public:
-  explicit Scorpion(const MachineConfig& c) : SpectrumBase(c) {}
+  explicit Scorpion(const MachineConfig& c) : SpectrumBase(c) { even_fetches_from_ = 0; }
 
   void init_rom(std::span<const std::uint8_t> r) override {
     for (std::size_t b = 0; b < 4; ++b) {
@@ -691,6 +694,9 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000: return std::make_unique<HcMachine>(config);
+  case MachineType::Kay1024: return std::make_unique<Kay1024>(config);
+  case MachineType::PevmByte: return std::make_unique<PevmByte>(config);
+  case MachineType::Leningrad: return std::make_unique<Leningrad>(config);
   case MachineType::HC128: return std::make_unique<Hc128>(config);
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:

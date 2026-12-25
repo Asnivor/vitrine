@@ -953,6 +953,8 @@ std::string trdos_disk(Bytes data, std::string_view name, std::string_view model
       script += "{Caps Shift+6}~10";
     }
     script += "\n~150";
+  } else if (model == "Kay1024") {
+    script = "~150\n~200"; // its menu's first line
   } else if (model != "Hobbit") {
     script = "~250{Down Cursor}~10\n~250"; // the ATM Turbos' menu: its second line
   }
@@ -1366,10 +1368,12 @@ constexpr Loading kLoading[] = {
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
     {"zxspectrum",
      "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt Elwro800Junior "
-     "HC85 HC90 HC91 HC2000", kTapes,
+     "HC85 HC90 HC91 HC2000 Byte Leningrad", kTapes,
      "~250J\"\"\n"},
     // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
     {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
+    // the KAY's menu goes round: up from its first line is the last, the 48K's BASIC
+    {"zxspectrum", "Kay1024", kTapes, "~150{Caps Shift+7}~10\n~200J\"\"\n"},
     // the Turbos' menus: the 48K's BASIC is the last line
     {"zxspectrum", "AtmTurbo1", kTapes,
      "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
@@ -1579,7 +1583,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
   }
-  if (core == "zxspectrum" && one_of(model, "Pentagon128 Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
+  if (core == "zxspectrum" && one_of(model, "Pentagon128 Kay1024 Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
       one_of(ext, "trd scl")) {
     return trdos_disk(data, name, model);
   }

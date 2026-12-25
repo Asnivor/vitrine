@@ -9,25 +9,26 @@
 #include "common/hash.h"
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
-#include "devices/storage/floppy/analysis/disk_info.h"
 #include "cores/zxspectrum/machine/elwro.h"
 #include "cores/zxspectrum/machine/hc.h"
 #include "cores/zxspectrum/machine/hobbit.h"
+#include "cores/zxspectrum/machine/pevm_byte.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/ata/ata_device.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
-#include "emu/media_queue.h"
 #include "devices/storage/tape/analysis/tape_protection.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "emu/media_queue.h"
 
 #include <algorithm>
 #include <array>
-#include <map>
 #include <cctype>
+#include <map>
 #include <stdexcept>
 #include <string>
 
@@ -45,7 +46,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 27> kModels{{
+constexpr std::array<ModelInfo, 30> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -72,6 +73,9 @@ constexpr std::array<ModelInfo, 27> kModels{{
     {"HC90", "ICE Felix HC-90", MachineType::HC90, "zx.romhc90"},
     {"HC91", "ICE Felix HC-91", MachineType::HC91, "zx.romhc91"},
     {"HC2000", "ICE Felix HC-2000", MachineType::HC2000, "zx.romhc2000"},
+    {"Byte", "PEVM Byte", MachineType::PevmByte, "zx.rombyte"},
+    {"Leningrad", "Leningrad", MachineType::Leningrad, "zx.rom48"},
+    {"Kay1024", "KAY-1024", MachineType::Kay1024, "zx.romkay1024"},
     {"HC128", "ICE Felix HC-91+", MachineType::HC128, "zx.romhc128"},
 }};
 
@@ -89,7 +93,8 @@ constexpr bool is_timex_2068(MachineType t) { return t == MachineType::TimexTC20
 
 // The models with a Beta 128 disk interface and TR-DOS.
 constexpr bool is_beta(MachineType t) {
-  return t == MachineType::Pentagon128 || t == MachineType::Scorpion256 || t == MachineType::Hobbit || zx::is_atm(t);
+  return t == MachineType::Pentagon128 || t == MachineType::Scorpion256 || t == MachineType::Kay1024 ||
+         t == MachineType::Hobbit || zx::is_atm(t);
 }
 // An ATM Turbo with the memory manager, the character generator, the IDE interface and the PC's keyboard.
 constexpr bool is_atm2(MachineType t) { return t == MachineType::AtmTurbo2 || t == MachineType::AtmTurbo2Plus; }
@@ -221,6 +226,12 @@ const SettingsSchema& sync_schema_instance() {
                "the same place. The Printer setting puts a printer on its RS232 port; its network is not connected.",
                "None",
                {{"None", "None"}, {"Edition2", "Interface 1 (ROM edition 2)"}, {"Edition1", "Interface 1 (ROM edition 1)"}});
+    s.add_bool(
+         "byte_compatible", "Compatible with the Spectrum",
+         "The Byte's button \"Совмест.\", pressed: two PROMs give back Sinclair's bytes in the places of the ROM that "
+         "games look at, once something has read the joystick's port. Released, they correct the Byte's own ROM.",
+         false)
+        .for_models({"Byte"});
     s.add_bool("hc_interface", "Disk interface",
                "ICE Felix's disk interface for the HC-85, HC-90 and HC-91 (an HC-2000 has it inside): two disk drives, "
                "with the Interface 1's commands (CAT 1, LOAD *\"d\";1;\"name\"), and a serial port. It needs its ROM "
@@ -372,7 +383,8 @@ const SettingsSchema& settings_schema_instance() {
                 {"didaktikm", "Didaktik M"},
                 {"hobbit", "Hobbit"},
                 {"pc", "PC (ATM Turbo 2)"},
-                {"elwro", "Elwro 800 Junior"}});
+                {"elwro", "Elwro 800 Junior"},
+                {"byte", "Byte"}});
     return s;
   }();
   return schema;
@@ -423,6 +435,11 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
         def.add_button(std::string(k.control), "Keyboard");
       }
     }
+  } else if (type == MachineType::PevmByte) {
+    for (const auto& k : zx::PevmByte::extra_keys()) {
+      def.add_button(std::string(k.control), "Keyboard");
+    }
+    def.add_button("Key Colon", "Keyboard");
   } else if (is_atm2(type)) {
     for (const char* k : {"Key Escape", "Key Tab", "Key Minus", "Key Equals", "Key Left Bracket", "Key Right Bracket",
                           "Key Backslash", "Key Slash", "Key Control", "Key Alt", "Key Page Up", "Key Page Down",
@@ -442,7 +459,8 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   }
   // the disk interface's snapshot button (the Beta 128's "magic" button; the Pentagon's and the Scorpion's own)
   if (const auto d = disk_interface_of(sync); (d != "None" && d != "Opus") || type == MachineType::Pentagon128 ||
-                                              type == MachineType::Scorpion256 || zx::is_atm(type)) {
+                                              type == MachineType::Scorpion256 || type == MachineType::Kay1024 ||
+                                              zx::is_atm(type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
   // The DISCiPLE's inhibit button (open question 6, MAME's way): held, the interface stays out while control bit 4 is set
@@ -536,6 +554,7 @@ public:
                       config.type == MachineType::Elwro800 || zx::is_atm(config.type) || has_hc_interface(sync) ||
                       (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
     config.turbo = sync.get_bool("atm_turbo");
+    config.compatible = sync.get_bool("byte_compatible");
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
@@ -624,6 +643,16 @@ public:
       // Sinclair's editor, and the maker's own BASIC
       const auto editor = need(params, "zx.rom128");
       rom.insert(rom.begin(), editor.begin(), editor.begin() + 0x4000);
+    }
+
+    if (model.type == MachineType::PevmByte && params.firmware) {
+      // (without the two PROMs nothing is corrected)
+      const auto places = params.firmware("zx.bytedd66");
+      const auto bytes = params.firmware("zx.bytedd71");
+      if (places && bytes) {
+        rom.insert(rom.end(), places->begin(), places->end());
+        rom.insert(rom.end(), bytes->begin(), bytes->end());
+      }
     }
 
     if (model.type == MachineType::HC2000) {
@@ -1067,6 +1096,8 @@ private:
         add("RAM - 8000-BFFF", m.ram[1]);
         add("RAM - C000-FFFF (CP/J's screen at E000)", m.ram[2]);
         break;
+      case MachineType::PevmByte:
+      case MachineType::Leningrad:
       case MachineType::HC85:
       case MachineType::HC90:
       case MachineType::HC91:
@@ -1123,6 +1154,9 @@ private:
           } else if (m.type() == MachineType::Scorpion256) {
             add("ROM - Service Monitor", m.rom[2], false);
             add("ROM - TR-DOS", m.rom[3], false);
+          } else if (m.type() == MachineType::Kay1024) {
+            add("ROM - Menu", m.rom[2], false);
+            add("ROM - TR-DOS", m.rom[3], false);
           }
         }
         add("RAM - BANK 5 (Screen)", m.ram[5]);
@@ -1133,8 +1167,8 @@ private:
         add("RAM - BANK 4", m.ram[4]);
         add("RAM - BANK 6", m.ram[6]);
         add("RAM - BANK 7 (Shadow Screen)", m.ram[7]);
-        if (m.type() == MachineType::Scorpion256) {
-          for (int b = 8; b < 16; ++b) {
+        if (m.type() == MachineType::Scorpion256 || m.type() == MachineType::Kay1024) {
+          for (int b = 8; b < m.ram_pages(); ++b) {
             add("RAM - BANK " + std::to_string(b), m.ram_page(b));
           }
         }
@@ -1900,6 +1934,9 @@ private:
     if (keyboard_ == "elwro") {
       return zx::KeyboardModel::Elwro;
     }
+    if (keyboard_ == "byte") {
+      return zx::KeyboardModel::PevmByte;
+    }
     switch (machine_->type()) {
     case MachineType::TimexTC2048: return zx::KeyboardModel::Timex2048;
     case MachineType::DidaktikM:
@@ -1908,6 +1945,8 @@ private:
     case MachineType::AtmTurbo2:
     case MachineType::AtmTurbo2Plus: return zx::KeyboardModel::AtmPc;
     case MachineType::Elwro800: return zx::KeyboardModel::Elwro;
+    case MachineType::PevmByte:
+      return zx::KeyboardModel::PevmByte;
     case MachineType::HC91:
     case MachineType::HC2000:
     case MachineType::HC128: return zx::KeyboardModel::Plus;
@@ -2821,6 +2860,9 @@ public:
         {"HC85|HC90", "", "discrete logic", "", "48K", "cassette, disk interface (Intel 8272)"},
         {"HC91", "", "discrete logic", "", "64K", "cassette, disk interface (Intel 8272)"},
         {"HC2000", "", "discrete logic", "", "64K", "cassette, 3.5-inch disk (Intel 8272), serial port"},
+        {"Byte", "", "discrete logic", "beeper, KR580VI53", "48K", "cassette"},
+        {"Leningrad", "", "discrete logic", "", "48K", "cassette"},
+        {"Kay1024", "", "discrete logic", "beeper, Yamaha YM2149F", "1M", "cassette, disk (KR1818VG93, Beta 128)"},
         {"HC128", "", "discrete logic", "beeper, General Instrument AY-3-8912", "128K", "cassette"},
     };
     return kParts;
@@ -2901,8 +2943,7 @@ public:
          {{"23644fe949cbf527747959d07b72db01de378c4c", 16384, "Didaktik M 1992 ROM", KnownDump::Status::Ideal},
           {"a3470d8d1a996ee2a1ffff8bd8044da6e907e07e", 16384, "Didaktik M 1993 ROM", KnownDump::Status::Acceptable},
           {"71d4d1a05fb936f616bcb05c3a276f79343ecd4d", 16384, "Didaktik M 1991 ROM", KnownDump::Status::Acceptable},
-          {"daee355a8ee58bc406873c1dd81eecb6161dd4bd", 16384, "Didaktik M 1990 ROM",
-           KnownDump::Status::Acceptable}}},
+          {"daee355a8ee58bc406873c1dd81eecb6161dd4bd", 16384, "Didaktik M 1990 ROM", KnownDump::Status::Acceptable}}},
         {"zx.romdidaktikkompakt",
          "Didaktik Kompakt ROM (for the Didaktik Kompakt model, with zx.d80)",
          false,
@@ -2911,31 +2952,76 @@ public:
         {"zx.romelwro800",
          "Elwro 800 Junior ROM (for the Elwro 800 Junior model)",
          false,
-         {{"959e6f479d3f8e733c89de0a1c4403acdcf88532", 24576, "Elwro 800 Junior BASIC 04 and 14 with the boot ROM", KnownDump::Status::Ideal}}},
-        {"zx.romhc85", "ICE Felix HC-85 ROM (for the HC-85 model)", false,
+         {{"959e6f479d3f8e733c89de0a1c4403acdcf88532", 24576, "Elwro 800 Junior BASIC 04 and 14 with the boot ROM",
+           KnownDump::Status::Ideal}}},
+        {"zx.romhc85",
+         "ICE Felix HC-85 ROM (for the HC-85 model)",
+         false,
          {{"a4189db0bcdf8b39ed782b398828efb408fc4817", 16384, "HC-85 ROM", KnownDump::Status::Ideal}}},
-        {"zx.romhc90", "ICE Felix HC-90 ROM (for the HC-90 model)", false,
+        {"zx.romhc90",
+         "ICE Felix HC-90 ROM (for the HC-90 model)",
+         false,
          {{"25ef81905bed90497a749770170c24632efb2039", 16384, "HC-90 ROM", KnownDump::Status::Ideal}}},
-        {"zx.romhc91", "ICE Felix HC-91 ROM (for the HC-91 model)", false,
+        {"zx.romhc91",
+         "ICE Felix HC-91 ROM (for the HC-91 model)",
+         false,
          {{"14a01d406e0124fae74cfe9267375c8217b7352f", 16384, "HC-91 BASIC ROM, of a machine with CP/M",
            KnownDump::Status::Ideal},
           {"967d5179ba2823e9c8dd9ddfb0430465aaddb554", 16384, "HC-91 ROM", KnownDump::Status::Acceptable}}},
-        {"zx.romhc91cpm", "ICE Felix HC-91 CP/M ROM (for the HC-91 model's CP/M)", false,
+        {"zx.romhc91cpm",
+         "ICE Felix HC-91 CP/M ROM (for the HC-91 model's CP/M)",
+         false,
          {{"89cc653840717091f8e769c3f2c5ca55e880b77e", 16384, "HC-91 CP/M ROM", KnownDump::Status::Ideal}}},
-        {"zx.romhc128", "ICE Felix HC-91+ BASIC ROM (for the HC-91+ model, with the 128's ROM)", false,
+        {"zx.rombyte",
+         "PEVM Byte ROM (for the Byte model)",
+         false,
+         {{"75757521340e212a40fc4b06eb0f24540dcd8ba9", 16384, "PEVM Byte ROM, from Prusak (DD72 and DD73)",
+           KnownDump::Status::Ideal},
+          {"99f40727185abbb2413f218d69df021ae2e99e45", 16384, "PEVM Byte ROM, first version",
+           KnownDump::Status::Acceptable}}},
+        {"zx.bytedd66",
+         "PEVM Byte PROM DD66: where the ROM is corrected",
+         false,
+         {{"3f5345763a30e5370199c454301de655e7f1a1da", 512, "PEVM Byte DD66", KnownDump::Status::Ideal}}},
+        {"zx.bytedd71",
+         "PEVM Byte PROM DD71: the corrections",
+         false,
+         {{"2365d45b028b1e91dffb5bcdc87bd26ca9a7c26f", 2048, "PEVM Byte DD71", KnownDump::Status::Ideal}}},
+        {"zx.romkay1024",
+         "KAY-1024 ROM (for the KAY-1024 model)",
+         false,
+         {{"1d9c0606b380c000ca1dfa33f90a122ecf9df1f1", 65536, "KAY-1024 ROM, Kramis 0.3 (2000)",
+           KnownDump::Status::Ideal},
+          {"cfa9e6553aea72956fce4f0130c007981d684734", 65536, "KAY-1024 ROM, Kramis 0.2 (1998)",
+           KnownDump::Status::Ideal},
+          {"62dff832fe61943481a796e8029139d7d29819ea", 65536, "KAY-1024 ROM, version 2.1, corrected",
+           KnownDump::Status::Acceptable},
+          {"8a0477dbee3599990e1dfb4f4d48035cc8f04756", 65536, "KAY-1024 ROM, version 2.1",
+           KnownDump::Status::Acceptable},
+          {"6b1e120ad4dae84f0860a8c88c64e5a20b710279", 65536, "KAY-1024 ROM, version 2.1p",
+           KnownDump::Status::Acceptable}}},
+        {"zx.romhc128",
+         "ICE Felix HC-91+ BASIC ROM (for the HC-91+ model, with the 128's ROM)",
+         false,
          {{"cea0d14391b9e571460a816088a1c00ecb24afa3", 16384, "HC-91+ BASIC ROM", KnownDump::Status::Ideal}}},
-        {"zx.romhc2000", "ICE Felix HC-2000 BASIC ROM (for the HC-2000 model)", false,
+        {"zx.romhc2000",
+         "ICE Felix HC-2000 BASIC ROM (for the HC-2000 model)",
+         false,
          {{"5e2096e6460ff2120c8ada97579fdf82c1199c09", 16384, "HC-2000 BASIC ROM, version 2", KnownDump::Status::Ideal},
           {"f8139fc38478691cf44944dc83fd6e70b0f002fb", 16384, "HC-2000 BASIC ROM, version 1",
            KnownDump::Status::Acceptable}}},
-        {"zx.romhc2000cpm", "ICE Felix HC-2000 CP/M ROM (for the HC-2000 model)", false,
+        {"zx.romhc2000cpm",
+         "ICE Felix HC-2000 CP/M ROM (for the HC-2000 model)",
+         false,
          {{"f4712571f16ef6011e8bf46ad1cb8b0f26ed1b14", 8192, "HC-2000 CP/M ROM, version 2", KnownDump::Status::Ideal},
           // the same with a byte too many at its start, and one lost
           {"c2bcab2398fb493a31cf6c18ff1e4e9f55690d41", 8192, "HC-2000 CP/M ROM, version 2, misread",
            KnownDump::Status::Bad},
           {"55a30d99c37c86c55ce6c8ecbe593b81d9819e90", 16384, "HC-2000 CP/M ROM, version 1",
            KnownDump::Status::Acceptable}}},
-        {"zx.hcif1", "ICE Felix disk interface ROM (for the HC computers)", false,
+        {"zx.hcif1",
+         "ICE Felix disk interface ROM (for the HC computers)",
+         false,
          {{"b76d2bebcd938238f790e395859d0d237637d33e", 16384, "Disk interface ROM, 640K disks (19 August 1992)",
            KnownDump::Status::Ideal},
           {"8a3d3654ee98bcd12f9e27ddda7587e21290c794", 16384, "Disk interface ROM, of an HC-91",
@@ -2951,7 +3037,8 @@ public:
            KnownDump::Status::Acceptable},
           {"f5e06db506a77a0dabb25152b3016a6e43e8d149", 16384, "Hobbit BASIC ROM, English",
            KnownDump::Status::Acceptable}}},
-        // MicroART's: the first Turbo's pages are CP/M, TR-DOS, BASIC 128 and BASIC 48; the Turbo 2's the other way round
+        // MicroART's: the first Turbo's pages are CP/M, TR-DOS, BASIC 128 and BASIC 48; the Turbo 2's the other way
+        // round
         {"zx.romatm1",
          "ATM Turbo ROM (for the ATM Turbo model)",
          false,
@@ -3158,18 +3245,12 @@ public:
          "Hobbit",
          "Leningrad's 64K Spectrum of 1990, with its own BASIC, a disk controller, Forth and a hidden system.",
          {{"machine", s("Hobbit")}}},
-        {"atm1",
-         "ATM Turbo",
-         "MicroART's 512K Spectrum of 1991, for TR-DOS and CP/M.",
-         {{"machine", s("AtmTurbo1")}}},
+        {"atm1", "ATM Turbo", "MicroART's 512K Spectrum of 1991, for TR-DOS and CP/M.", {{"machine", s("AtmTurbo1")}}},
         {"atm2",
          "ATM Turbo 2",
          "The Turbo of 1992: 80 columns, 16 colours to the pixel, 7 MHz and a hard disk.",
          {{"machine", s("AtmTurbo2")}}},
-        {"atm2plus",
-         "ATM Turbo 2+",
-         "The Turbo 2 with 1 MB and a PC's keyboard.",
-         {{"machine", s("AtmTurbo2Plus")}}},
+        {"atm2plus", "ATM Turbo 2+", "The Turbo 2 with 1 MB and a PC's keyboard.", {{"machine", s("AtmTurbo2Plus")}}},
         {"elwro",
          "Elwro 800 Junior",
          "Poland's school computer of 1986: a Spectrum with Polish letters, two disk drives and CP/J.",
@@ -3185,7 +3266,18 @@ public:
          "HC-2000",
          "ICE Felix's last, of 1992: the HC-91 with a 3.5-inch disk drive in its case, and CP/M in ROM.",
          {{"machine", s("HC2000")}}},
-        {"hc128", "HC-91+", "The HC-91 with a Spectrum 128's memory and sound chip, sold as the HC-128 too.",
+        {"byte", "PEVM Byte", "Brest's Spectrum of 1989, with Cyrillic and a synthesizer.", {{"machine", s("Byte")}}},
+        {"leningrad",
+         "Leningrad",
+         "Sergey Zonov's Spectrum of 1988, in as few chips as he could.",
+         {{"machine", s("Leningrad")}}},
+        {"kay1024",
+         "KAY-1024",
+         "Nemo's 1 MB Spectrum of St Petersburg, 1998, with TR-DOS.",
+         {{"machine", s("Kay1024")}}},
+        {"hc128",
+         "HC-91+",
+         "The HC-91 with a Spectrum 128's memory and sound chip, sold as the HC-128 too.",
          {{"machine", s("HC128")}}},
     };
   }
@@ -3197,7 +3289,7 @@ public:
     return {"joystick1", "joystick2", "joystick3"};
   }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
-    if (model == "Scorpion256") {
+    if (model == "Scorpion256" || model == "Kay1024") {
       return {{"joystick1", std::string("NULL")}};
     }
     if (model.starts_with("AtmTurbo") || model == "Hobbit") {

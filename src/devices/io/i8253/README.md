@@ -16,4 +16,4 @@ extra state, so the 8253's savestates have not changed.
 
 `I8253(I8253::Part::kKr580Vi53)` is the Soviet copy as Ivan Gorodetsky's test programs for the Vector-06C (2016, checked
 on a real machine) show it: a count arrives one CLK later, and a control word stops a counter but leaves its value, from
-which modes 1 and 5 count on until a trigger. Only the Vector-06C asks for it; its state has two more fields.
+which modes 1 and 5 count on until a trigger. Only the Vector-06C and the Byte (`zxspectrum`) ask for it; its state has two more fields.

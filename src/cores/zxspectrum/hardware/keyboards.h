@@ -28,6 +28,7 @@ enum class KeyboardModel {
   Hobbit,    // the Hobbit: Latin and Cyrillic, the Spectrum's words on keys of their own, a pad of symbols
   AtmPc,     // the ATM Turbo 2 and 2+: the PC's keyboard they were used with
   Elwro,     // the Elwro 800 Junior: 74 black keys, the Polish letters among them
+  PevmByte,  // the Byte: 65 keys, Cyrillic large and Latin small
 };
 
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard);

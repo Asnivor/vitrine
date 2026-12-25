@@ -24,7 +24,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
   traps_fetches_ = config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
-                   config.type == MachineType::Hobbit || config.type == MachineType::Elwro800 || is_atm(config.type);
+                   config.type == MachineType::Kay1024 || config.type == MachineType::Hobbit ||
+                   config.type == MachineType::Elwro800 || is_atm(config.type);
   hears_interrupts_ = config.type == MachineType::InvesPlus || config.type == MachineType::Elwro800 || is_atm(config.type);
   const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48 &&
                       config.type != MachineType::TimexTC2048 && !is_clone48(config.type);
@@ -62,7 +63,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   } else if (config.hc_interface) {
     disk_ = std::make_unique<HcDisk>(cycles, ula_->clock_speed);
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
-             config.type == MachineType::Hobbit || is_atm(config.type)) {
+             config.type == MachineType::Kay1024 || config.type == MachineType::Hobbit || is_atm(config.type)) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
   } else if (!config.beta128_rom.empty()) {
     // the Beta 128 interface: the Pentagon's controller, its ROM paged by the interface's own logic
@@ -233,6 +234,7 @@ void SpectrumBase::execute_frame(const emu::InputFrame& input, const Controls& c
   if (speech_) {
     speech_->end_frame(ula_->frame_length(), synth_);
   }
+  end_model_sound();
   audio_ = synth_.end_frame(static_cast<std::uint32_t>(ula_->frame_length()));
   if (serial_printer_) {
     serial_printer_->advance(cpu_.TotalExecutedCycles);
@@ -421,6 +423,9 @@ int SpectrumBase::io_contention_mask(std::uint16_t port) const {
     break;
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt: return low_bit_set ? 0 : 0b00010;  // its own port waits for the same slot
+  case MachineType::PevmByte:
+    // its gate looks at the address and /MREQ alone, so each of the four T-states can be held
+    return (port & 0xC000) == 0x4000 ? 0b11110 : 0;
   default:
     // +2A/+3: the ULA contends only while MREQ is active, which it isn't during I/O. Pentagon, Scorpion, Inves: none.
     return 0;
@@ -877,6 +882,8 @@ void SpectrumBase::request_capture() {
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000:
+  case MachineType::PevmByte:
+  case MachineType::Leningrad:
   case MachineType::DidaktikGama: s.machine = Snapshot::Machine::K48; break;  // (a Gama's: the 48K it had paged in)
   case MachineType::TimexTC2048: s.timex = Snapshot::Timex::TC2048; break;  // (over a 48K's memory)
   case MachineType::TimexTC2068: s.timex = Snapshot::Timex::TC2068; break;
@@ -887,6 +894,7 @@ void SpectrumBase::request_capture() {
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus:
+  case MachineType::Kay1024:
   case MachineType::Scorpion256: s.machine = Snapshot::Machine::K128; break;  // (the pages above 7 are left out)
   case MachineType::ZX128Plus2: s.machine = Snapshot::Machine::Plus2; break;
   case MachineType::ZX128Plus2a: s.machine = Snapshot::Machine::Plus2a; break;
@@ -1186,7 +1194,8 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     for (std::size_t i = 0; i < ram.size(); ++i) {
       ar.sync_array("RAM" + std::to_string(i), std::span(ram[i]));
     }
-    if (config_.type == MachineType::Scorpion256 || is_atm(config_.type)) {  // (the machines with an upper 128K)
+    if (config_.type == MachineType::Scorpion256 || config_.type == MachineType::Kay1024 ||
+        is_atm(config_.type)) { // (the machines with an upper 128K)
       for (std::size_t i = 0; i < ram_high.size(); ++i) {
         ar.sync_array("RAM" + std::to_string(i + 8), std::span(ram_high[i]));
       }

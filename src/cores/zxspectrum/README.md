@@ -20,6 +20,9 @@ changes.
 | `machine/atm_turbo.*` | MicroART's ATM Turbo, Turbo 2 and 2+: memory manager, pictures, palette, IDE, the 2+'s keyboard controller | new; the Turbo 2 ported from MAME's `sinclair/atm.cpp` (BSD-3-Clause) |
 | `machine/elwro.*` | The Elwro 800 Junior: its ROMs and RAM below &4000, second screen, 74 keys, 8255 and 8251 | new; ported from MAME's `sinclair/elwro800.cpp` (BSD-3-Clause) |
 | `machine/hc.*` | ICE Felix's HC-85, HC-90, HC-91 and HC-2000: CP/M's configuration port and memory (docs/zxspectrum.md). The HC-91+ is in `models.cpp` | new; ported from Alex Badea's `machines/hc2000.c` for Fuse (GPL-2.0-or-later) |
+| `machine/pevm_byte.*` | The Byte: its synthesizer, correcting PROMs, extra keys and video timing (docs/zxspectrum.md) | new; the synthesizer's and PROMs' places ported from MAME's `sinclair/byte.cpp` (BSD-3-Clause) |
+| `machine/leningrad.*` | The Leningrad: its port decoding and waits | new |
+| `machine/kay.*` | The KAY-1024: its 1 MB, ports and ROM pages | new |
 | `hardware/hc_disk.*` | the 8272 and two drives of the HCs' disk interface | new; after `peripherals/if1_fdc.c` of the same (GPL-2.0-or-later) |
 | `hardware/timex_dock.*` | `.dck` images of Timex Command Cartridges | new |
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |

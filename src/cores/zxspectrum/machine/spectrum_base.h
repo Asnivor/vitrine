@@ -106,6 +106,7 @@ struct MachineConfig {
   std::vector<std::uint8_t> currah_rom;
   std::vector<std::uint8_t> sp0256_rom;
   bool zx_printer = false;  // Sinclair's ZX Printer
+  bool compatible = false;  // a Byte's button "Совмест.": the ROM more like Sinclair's
   bool turbo = false;       // an ATM Turbo 1's front panel switch at 7 MHz
   emu::MessageSink message;  // on-screen notices; may be empty
 };
@@ -352,6 +353,7 @@ public:
   [[nodiscard]] virtual devices::AtaDevice* ata() { return nullptr; }
   virtual void restore_timex(std::uint8_t /*horizontal_select*/, std::uint8_t /*display_control*/) {}
   virtual void sync_model_state(emu::StateArchive& /*ar*/) {}
+  virtual void end_model_sound() {} // the frame's sound is about to be taken
   bool capture_pending_ = false;
   bool capture_anywhere_ = false;  // an RZX recording's start: in ROM too
 
@@ -423,7 +425,7 @@ public:
   void sync_state(emu::StateArchive& ar);
 
   // Settings that change at runtime.
-  void set_volumes(int ear, int tape, int ay);
+  virtual void set_volumes(int ear, int tape, int ay);
   void set_ay_pan(devices::Ay3891x::Pan pan);
 
   // ---- state shared with the models (ZXHawk's fields) ----
@@ -528,6 +530,7 @@ protected:
 
   // Extra clocks for each of the CPU's cycles: 1 on a machine counted in 7 MHz clocks while it runs at 3.5 MHz.
   int extra_clocks_per_cycle_ = 0;
+  std::uint32_t even_fetches_from_ = 0x10000; // the address from which instructions start on even T-states
   bool traps_fetches_ = false;     // trap_trdos sees each instruction's first fetch
   bool hears_interrupts_ = false;  // on_interrupt is called
 
@@ -744,9 +747,9 @@ inline void CpuLink::IRQCallback() {
 
 inline void CpuLink::OnExecFetch(std::uint16_t a) {
   m->exec_fetch_ = true;  // (the fetch that follows is an instruction's first M1; see on_opcode_fetch)
-  // The Scorpion's M1 cycles start on even T-states (Fuse's EVEN_M1): one that would start on an odd one
-  // waits a T-state. This is T3 of the M1, which has T1's parity.
-  if (m->type() == MachineType::Scorpion256 && (m->current_frame_cycle() & 1) != 0) [[unlikely]] {
+  // The Scorpion's M1 cycles start on even T-states (Fuse's EVEN_M1), and a Leningrad's from RAM: one that would start
+  // on an odd one waits a T-state. This is T3 of the M1, which has T1's parity.
+  if (a >= m->even_fetches_from_ && (m->current_frame_cycle() & 1) != 0) [[unlikely]] {
     m->cpu_.TotalExecutedCycles += 1;
   }
   // loader acceleration: the edge loop's RET done (PC moves on; the fetch is from there)

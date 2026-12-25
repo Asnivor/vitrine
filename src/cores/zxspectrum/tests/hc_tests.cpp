@@ -6,9 +6,9 @@
 // tests/data/local/zxclones3/hc), and skip without them. The logic alone is tested by tests/roms/zxspectrum.
 
 #include "cores/shared/tests/test_machine.h"
+#include "cores/zxspectrum/tests/spectrum_screen.h"
 #include "host/shelf/recognise.h"
 #include "host/typing/loading.h"
-#include "host/typing/typist.h"
 #include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -22,6 +22,8 @@
 using namespace vitrine;
 using cores::testing::kLocalData;
 using cores::testing::TestMachine;
+using cores::zx::testing::play;
+using cores::zx::testing::shows;
 
 namespace {
 
@@ -34,50 +36,11 @@ std::vector<std::uint8_t> disk(const std::string& name) {
   return cores::testing::read_file(kDisks / name);
 }
 
-// Types a script as the shelf and `run --type` do, and runs for `frames` after it.
-void play(TestMachine& machine, std::string_view script, int frames) {
-  host::Typist typist(machine.session().core(), "zxspectrum");
-  typist.type(script);
-  while (typist.busy()) {
-    auto input = machine.session().make_input();
-    typist.fill(input);
-    machine.session().run_frame(input);
-  }
-  machine.run(frames);
-}
-
 std::string script_for(const std::string& model, const std::string& name) {
   const auto* factory = cores::find_core("zxspectrum");
   emu::SettingsValues sync(factory->sync_schema());
   sync.set("machine", model);
   return host::loading_script(*factory, sync, name, disk(name));
-}
-
-// Whether BASIC's 8x8 letters (its ROM's, from &3D00) spell `text` anywhere on the screen at &4000.
-bool shows(TestMachine& machine, std::string_view text) {
-  constexpr int kColumns = 32;
-  std::string screen;
-  for (int row = 0; row < 24; ++row) {
-    for (int column = 0; column < kColumns; ++column) {
-      const auto cell = static_cast<std::uint16_t>(0x4000 | (row & 0x18) << 8 | (row & 7) << 5 | column);
-      char found = '?';
-      for (int glyph = 0; glyph < 96 && found == '?'; ++glyph) {
-        bool same = true;
-        for (int y = 0; y < 8 && same; ++y) {
-          const auto letter = static_cast<std::uint16_t>(0x3D00 + glyph * 8 + y);
-          same = machine.peek(letter, "ROM - BASIC") ==
-                 machine.peek(static_cast<std::uint16_t>((cell | y << 8) - 0x4000), "RAM - 4000-7FFF (Screen)");
-        }
-        if (same) {
-          found = static_cast<char>(' ' + glyph);
-        }
-      }
-      screen += found;
-    }
-  }
-  INFO(screen);
-  CHECK(screen.find(text) != std::string::npos);
-  return screen.find(text) != std::string::npos;
 }
 
 } // namespace

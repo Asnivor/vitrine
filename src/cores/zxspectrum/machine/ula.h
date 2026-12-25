@@ -17,7 +17,8 @@ namespace vitrine::cores::zx {
 enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3, Pentagon128, Scorpion256,
                          TimexTC2048, TimexTC2068, TimexTS2068, TK90X, TK95, InvesPlus, DidaktikGama,
                          DidaktikM, DidaktikKompakt, Hobbit, AtmTurbo1, AtmTurbo2, AtmTurbo2Plus, Elwro800,
-                         HC85, HC90, HC91, HC2000, HC128 };
+                         HC85, HC90, HC91, HC2000, HC128, Kay1024,
+                         PevmByte, Leningrad };
 
 // Timex's machines (machine/timex.h).
 [[nodiscard]] constexpr bool is_timex(MachineType type) {
@@ -39,7 +40,7 @@ enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3,
 [[nodiscard]] constexpr bool is_clone48(MachineType type) {
   return is_microdigital(type) || is_didaktik_m(type) || type == MachineType::InvesPlus ||
          type == MachineType::DidaktikGama || type == MachineType::Hobbit || type == MachineType::Elwro800 ||
-         is_hc(type);
+         is_hc(type) || type == MachineType::PevmByte || type == MachineType::Leningrad;
 }
 // MicroART's ATM Turbos (machine/atm_turbo.h).
 [[nodiscard]] constexpr bool is_atm(MachineType type) {

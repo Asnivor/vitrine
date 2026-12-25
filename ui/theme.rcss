@@ -1544,6 +1544,25 @@ scrollbarvertical sliderbar:hover { background-color: #3a4560; }
 .osk.hobbit .lg-middle1 { left: 1dp; right: 1dp; top: 19dp; font-size: 7dp; text-align: center; }
 .osk.hobbit .lg-bottomright1 { left: 1dp; right: 1dp; bottom: 4dp; font-size: 7dp; text-align: center; }
 
+/* The Byte: white keys with the Cyrillic letter large, grey-green ones with words, on a cream case */
+.osk.byte { background-color: #ddd8c8f2; border-color: #a7a08c; }
+.osk.byte .osk-row { height: 58dp; }
+.osk.byte .osk-key {
+  height: 54dp; border-radius: 3dp; color: #232323;
+  background-color: #f3efdf; border: 1dp #fffdf0; border-bottom-color: #98917c;
+}
+.osk.byte .osk-key.modifier { background-color: #9a9b83; border-color: #b3b49d; border-bottom-color: #64654f; }
+.osk.byte .osk-key:hover { background-color: #fffcee; }
+.osk.byte .osk-key.modifier:hover { background-color: #aeaf97; }
+.osk.byte .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.byte .lg-main1 { left: 0dp; right: 0dp; top: 22dp; font-size: 15dp; font-weight: 700; text-align: center; }
+.osk.byte .lg-main1.word { left: 1dp; right: 1dp; top: 10dp; font-size: 8dp; line-height: 10dp; white-space: normal; text-align: center; }
+.osk.byte .lg-top1 { left: 2dp; right: 2dp; top: 3dp; font-size: 7dp; text-align: center; }
+.osk.byte .lg-topright1 { right: 4dp; top: 12dp; font-size: 7dp; }
+.osk.byte .lg-middle1 { left: 5dp; top: 26dp; font-size: 8dp; }
+.osk.byte .lg-middle1 .gfx { left: 0; top: -14dp; }
+.osk.byte .lg-below1 { left: 0dp; right: 0dp; bottom: 3dp; font-size: 6dp; text-align: center; }
+
 /* The PC's keyboard on an ATM Turbo 2: light keys, the function and shift keys grey */
 .osk.atm { background-color: #cfcabcf2; border-color: #98937f; }
 .osk.atm .osk-row { height: 44dp; }
