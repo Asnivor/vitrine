@@ -30,6 +30,7 @@ bool Ula::cycle(const std::uint8_t* ram, std::uint16_t ram_mask) {
     const bool hires = (mode_ & kModeHires) != 0 && v_ < 200;
     const int address = hires ? 0xA000 + v_ * 40 + h_ : 0xBB80 + (v_ >> 3) * 40 + h_;
     const std::uint8_t data = ram[address & ram_mask];
+    bus = data;
     std::uint8_t pattern = 0;
     if ((data & 0x60) == 0) {
       // a serial attribute: it holds for the rest of the line (the mode for longer); its cell is paper
@@ -46,7 +47,8 @@ bool Ula::cycle(const std::uint8_t* ram, std::uint16_t ram_mask) {
       // phase 2: the character's row of its pattern
       const int row = (style_ & kStyleDouble) != 0 ? (v_ >> 1) & 7 : v_ & 7;
       const int set = ((mode_ & kModeHires) != 0 ? 0x9800 : 0xB400) + ((style_ & kStyleAlt) != 0 ? 0x400 : 0);
-      pattern = static_cast<std::uint8_t>(ram[(set + ((data & 0x7F) << 3) + row) & ram_mask] & 0x3F);
+      bus = ram[(set + ((data & 0x7F) << 3) + row) & ram_mask];
+      pattern = static_cast<std::uint8_t>(bus & 0x3F);
     }
     if ((style_ & kStyleBlink) != 0 && (flash_ & 0x10) != 0) {
       pattern = 0;

@@ -210,6 +210,8 @@ constexpr FolderWord kFolders[] = {
     {"alice", "mc10"},
     {"trs-80", "trs80"},
     {"trs80", "trs80"},
+    {"telestrat", "oric", "telestrat"},
+    {"telstrat", "oric", "telestrat"},
     {"oric", "oric"},
     {"memotech", "mtx"},
     {"mtx", "mtx"},
@@ -1430,6 +1432,11 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "px8" && ext != "rom" && ext != "bin") {
     return "px8-tf20"; // its disks need the drives
+  }
+  if (core == "oric" && ext == "dsk" && starts(start, "MFM_DISK")) {
+    // Telemon's first sector, after its data mark: a start of its own, at D400 (an Atmos's has 01 00 there)
+    constexpr std::array<std::uint8_t, 6> kTelemon{0xFB, 0x00, 0x11, 0x2C, 0x00, 0xD4};
+    return std::ranges::search(start, kTelemon).empty() ? "" : "telestrat";
   }
   if (core == "fm11") {
     return fm11_preset(ext, start);

@@ -57,7 +57,7 @@ Machine::Machine(Config config) : link{this}, cpu(link, devices::M6502Variant::N
     d.set_profile(devices::FloppyDriveProfile::kFloppy35);
   }
   fdc.drives = {&drives_[0], &drives_[1]};
-  if (config_.disk == DiskInterface::Microdisc) {
+  if (microdisc_registers()) {
     fdc.set_1793(true); // an FD1793 at 1 MHz (8 MHz / 8)
   } else {
     fdc.set_1770(true); // the Jasmin's WD1770 at 8 MHz
@@ -103,10 +103,37 @@ void Machine::power_on() {
   } else if (config_.disk == DiskInterface::Jasmin) {
     fdc.select(-1, 0, true);
   }
+  if (telestrat()) {
+    reset_telestrat();
+  }
   for (auto& d : drives_) {
     d.motor_on = false;
   }
   frame_cycle_ = 0;
+}
+
+// The Telestrat's reset line: the second VIA's port A floats high, so bank 7 (Telemon) is in.
+void Machine::reset_telestrat() {
+  via2.reset();
+  via2_irq_ = false;
+  acia.reset();
+  bank_ = 7;
+  romdis_ = false;
+  microdisc_write(0);
+}
+
+void Machine::set_nmi_button(bool down) {
+  if (!telestrat()) {
+    nmi_button_ = down;
+    return;
+  }
+  if (down && !nmi_button_) {
+    via.reset();
+    fdc.reset();
+    reset_telestrat();
+    cpu.reset_now();
+  }
+  nmi_button_ = down;
 }
 
 void Machine::jasmin_boot() {
@@ -143,6 +170,12 @@ void Machine::update_keyboard() {
 
 const std::uint8_t* Machine::high_page(std::uint16_t a) const {
   if (!romdis_) {
+    if (bank_ != 7) {
+      // the Telestrat's cartridges: where there is none the bus floats, and Telemon tells an empty bank by its bytes
+      // changing from one read to the next
+      const auto& rom = config_.cartridge_banks[static_cast<std::size_t>(bank_)];
+      return rom.empty() ? &ula.bus : &rom[(a & 0x3FFFu) % rom.size()]; // (an 8K ROM shows twice)
+    }
     return &config_.rom[a & 0x3FFF];
   }
   if (disk_rom_on_ && !config_.disk_rom.empty()) {
@@ -186,8 +219,14 @@ void Machine::write(std::uint16_t a, std::uint8_t v) {
 
 std::uint8_t Machine::peek(std::uint16_t a) const {
   if ((a & 0xFF00) == 0x0300) {
-    if (config_.disk == DiskInterface::Microdisc && a >= 0x310 && a < 0x314) {
+    if (microdisc_registers() && a >= 0x310 && a < 0x314) {
       return fdc.peek(a & 3);
+    }
+    if (telestrat()) {
+      return a >= 0x31C && a < 0x320 ? acia.peek(a & 3)
+             : a >= 0x320 && a < 0x330 ? via2.peek(a & 0x0F)
+             : a < 0x310               ? via.peek(a & 0x0F)
+                                       : std::uint8_t{0xFF};
     }
     if (config_.disk == DiskInterface::Jasmin && a >= 0x3F4 && a < 0x3F8) {
       return fdc.peek(a & 3);
@@ -203,7 +242,7 @@ std::uint8_t Machine::peek(std::uint16_t a) const {
 // ---- page 3: the VIA, and the expansion port's devices over it ----
 
 std::uint8_t Machine::read_io(std::uint16_t a) {
-  if (config_.disk == DiskInterface::Microdisc) {
+  if (microdisc_registers()) {
     if (a >= 0x310 && a < 0x314) {
       return fdc.read(a & 3);
     }
@@ -229,6 +268,18 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
       return 0;
     }
   }
+  if (telestrat() && a >= 0x310) {
+    if (a >= 0x31C && a < 0x320) {
+      return acia.read(a & 3);
+    }
+    if (a >= 0x320 && a < 0x330) {
+      if (a == 0x320) {
+        input_read = true; // the joysticks
+      }
+      return via2.read(a & 0x0F);
+    }
+    return 0xFF;
+  }
   const int reg = a & 0x0F;
   if (reg == 0 || ((reg == 1 || reg == 15) && config_.joystick != Joystick::None)) {
     input_read = true; // the keyboard (port B), or a joystick (port A)
@@ -237,7 +288,7 @@ std::uint8_t Machine::read_io(std::uint16_t a) {
 }
 
 void Machine::write_io(std::uint16_t a, std::uint8_t v) {
-  if (config_.disk == DiskInterface::Microdisc) {
+  if (microdisc_registers()) {
     if (a >= 0x310 && a < 0x314) {
       fdc.write(a & 3, v);
       update_irq();
@@ -259,6 +310,14 @@ void Machine::write_io(std::uint16_t a, std::uint8_t v) {
     }
     return;
   }
+  if (telestrat() && a >= 0x310) {
+    if (a >= 0x31C && a < 0x320) {
+      acia.write(a & 3, v);
+    } else if (a >= 0x320 && a < 0x330) {
+      via2.write(a & 0x0F, v);
+    }
+    return;
+  }
   via.write(a & 0x0F, v);
 }
 
@@ -266,8 +325,10 @@ void Machine::write_io(std::uint16_t a, std::uint8_t v) {
 // the Oric's ROM, bit 7 the EPROM, both active low): ROMDIS with the overlay RAM under it, the EPROM at E000.
 void Machine::microdisc_write(std::uint8_t v) {
   md_control_ = v;
-  romdis_ = (v & kMdRomEnable) == 0;
-  disk_rom_on_ = (v & kMdEpromOff) == 0;
+  if (!telestrat()) { // (the Telestrat pages with its second VIA)
+    romdis_ = (v & kMdRomEnable) == 0;
+    disk_rom_on_ = (v & kMdEpromOff) == 0;
+  }
   fdc.select((v & kMdDrive) >> 5 < 2 ? (v & kMdDrive) >> 5 : -1, (v & kMdSide) != 0 ? 1 : 0,
              (v & kMdSingleDensity) == 0);
   update_irq();
@@ -298,18 +359,19 @@ void Machine::jasmin_write(int reg, std::uint8_t v) {
 
 void Machine::update_irq() {
   bool ext = false;
-  if (config_.disk == DiskInterface::Microdisc) {
+  if (microdisc_registers()) {
     ext = fdc.intrq() && (md_control_ & kMdIrqEn) != 0;
   } else if (config_.disk == DiskInterface::Jasmin) {
     ext = fdc.drq(); // the Jasmin wires DRQ to IRQ (MAME)
   }
-  cpu.set_irq(via_irq_ || ext);
+  cpu.set_irq(via_irq_ || via2_irq_ || ext);
 }
 
 // ---- the cycle ----
 
 void Machine::execute_frame(bool render) {
   frame_cycle_ = 0;
+  acia.sent.clear();
   chip_log.clear();
   printed.clear();
   for (;;) {
@@ -346,6 +408,9 @@ std::span<const std::int16_t> Machine::end_audio_frame() {
 
 void Machine::cycle(bool /*render*/) {
   via_irq_ = via.phi2_leading();
+  if (telestrat()) {
+    via2_irq_ = via2.phi2_leading();
+  }
   // the 6502's half of the cycle (the ULA had the first two thirds)
   const bool starting = cpu.sync();
   if (starting) {
@@ -356,7 +421,7 @@ void Machine::cycle(bool /*render*/) {
       basic_waiting = true;
     }
   }
-  cpu.set_nmi(nmi_button_);
+  cpu.set_nmi(nmi_button_ && !telestrat());
   cpu.decode();
   if (starting && step_hook) {
     if (cpu.interrupting()) {
@@ -381,10 +446,14 @@ void Machine::cycle(bool /*render*/) {
   }
   via_irq_ = via.phi2_trailing() || via_irq_;
   after_via_trailing();
+  if (telestrat()) {
+    via2_irq_ = via2.phi2_trailing() || via2_irq_;
+    after_via2_trailing();
+  }
 
   if (has_disk_interface()) {
     fdc.clock(1);
-    if (config_.disk == DiskInterface::Microdisc) {
+    if (microdisc_registers()) {
       // HLD runs the drives' motors (all of them, as Clock Signal has it; MAME's microdisc: mon_w(!hld))
       for (auto& d : drives_) {
         d.motor_on = fdc.motor_on();
@@ -477,6 +546,26 @@ void Machine::after_via_trailing() {
         mask &= 0xDF;
     }
     via.a.p &= mask;
+  }
+}
+
+// The Telestrat's second VIA: port A's low three bits pick the bank at C000-FFFF (0 the RAM), port B's bits 6 and 7,
+// low, put a joystick on its low five.
+void Machine::after_via2_trailing() {
+  bank_ = via2.a.p & 7;
+  romdis_ = bank_ == 0;
+  const std::uint8_t select = via2.b.p;
+  for (int j = 0; j < 2; ++j) {
+    if ((select & (0x40 << j)) != 0) {
+      continue;
+    }
+    // (the sticks here: up, down, left, right, fire; on the port: right, left, fire, down, up)
+    static constexpr std::array<std::uint8_t, 5> kBits{0x10, 0x08, 0x02, 0x01, 0x04};
+    for (std::size_t i = 0; i < kBits.size(); ++i) {
+      if ((joystick[static_cast<std::size_t>(j)] & (1 << i)) != 0) {
+        via2.b.p &= static_cast<std::uint8_t>(~kBits[i]);
+      }
+    }
   }
 }
 
@@ -588,6 +677,13 @@ void Machine::sync_state(emu::StateArchive& ar) {
       ar.sync("md_control", md_control_);
       ar.sync("md_basic", md_basic_);
       ar.sync("jasmin_latch", jasmin_latch_);
+    }
+    if (telestrat()) {
+      via2.sync_state(ar);
+      acia.sync_state(ar);
+      ar.sync("via2_irq", via2_irq_);
+      ar.sync("bank", bank_);
+      ar.sync("ula_bus", ula.bus);
     }
     if (monitor) {
       monitor->sync_state(ar);

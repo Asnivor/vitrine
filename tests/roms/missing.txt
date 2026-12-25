@@ -60,7 +60,6 @@ mz2500
 mz80b
 nascom
 newbrain
-oric
 orion128
 osi
 p2000t

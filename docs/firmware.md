@@ -201,6 +201,10 @@ file can also be chosen by hand for any id.
 | `oric.microdisc` | Microdisc EPROM | optional | no | `Microdisc`, 8192, `0d2ef6e67322f48f4b7e08d8bbe68827e2074561`, ideal |
 | `oric.jasmin` | Jasmin ROM | optional | no | `Jasmin`, 2048, `70e59b8abd67092f050462abc6cb5271e4c15f01`, ideal |
 | `oric.pravetz8d` | Pravetz 8D ROM | optional | no | `Pravetz 8D`, 16384, `7afc276cb118adff72e4f16698f94bf3b2c64146`, ideal |
+| `oric.telemon` | Telestrat Telemon 2.4 | optional | no | `Telemon 2.4`, 16384, `86fc8dc0932f983efa199e31ae05a4424772f959`, ideal |
+| `oric.hyperbasic` | Telestrat Hyper-Basic cartridge | optional | no | `Hyper-Basic 2.0b`, 16384, `f5f70a0eb59f8cd6c261e179ae78ef906f68ed63`, ideal |
+| `oric.teleass` | Telestrat Teleass cartridge | optional | no | `Teleass`, 16384, `9e9af51dae3199cccf49ab3f0d47e2b9be4ba97d`, ideal |
+| `oric.telematic` | Telestrat Telematic cartridge | optional | no | `Telematic 2.0b`, 8192, `35f92a0477a88f5cf564971125047ffcfa02ec10`, ideal |
 
 ## Dragon (`dragon`)
 

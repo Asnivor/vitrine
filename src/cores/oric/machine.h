@@ -5,6 +5,7 @@
 
 #include "cores/oric/ula.h"
 #include "devices/cpu/m6502/m6502.h"
+#include "devices/io/mos6551/mos6551.h"
 #include "devices/io/via6522/via6522.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -26,10 +27,11 @@
 namespace vitrine::cores::oric {
 
 // The models, in the settings' order.
-enum class Model : int { Atmos, Oric1, Oric1_16K, Pravetz8D };
+enum class Model : int { Atmos, Oric1, Oric1_16K, Pravetz8D, Telestrat };
 
-// What is on the expansion port: a disk interface (its EPROM paging over the ROM, its controller in page 3).
-enum class DiskInterface : int { None, Microdisc, Jasmin };
+// What is on the expansion port: a disk interface (its EPROM paging over the ROM, its controller in page 3). The
+// Telestrat's is built in: the Microdisc's controller and register without its EPROM and paging.
+enum class DiskInterface : int { None, Microdisc, Jasmin, BuiltIn };
 
 // A joystick interface: IJK's (on the printer port, read with the strobe low) or the PASE/Altai one (port A's
 // bits 6 and 7 select a stick).
@@ -38,7 +40,9 @@ enum class Joystick : int { None, Ijk, Pase };
 // What a machine is built with: fixed for its life (the sync settings, resolved).
 struct Config {
   Model model = Model::Atmos;
-  std::vector<std::uint8_t> rom; // BASIC, 16K
+  std::vector<std::uint8_t> rom; // BASIC, 16K (the Telestrat's Telemon, its bank 7)
+  // The Telestrat's other banks at C000-FFFF: 0 is RAM, 1 to 6 the two cartridge ports' (empty: nothing there).
+  std::array<std::vector<std::uint8_t>, 7> cartridge_banks;
   DiskInterface disk = DiskInterface::None;
   std::vector<std::uint8_t> disk_rom; // the Microdisc's 8K EPROM or the Jasmin's 2K
   Joystick joystick = Joystick::None;
@@ -82,8 +86,9 @@ public:
   std::span<const std::int16_t> end_audio_frame();
 
   void power_on();
-  // The button underneath (the RESET hole): NMI, the ROM's warm start.
-  void set_nmi_button(bool down) { nmi_button_ = down; }
+  // The button underneath (the RESET hole): NMI, the ROM's warm start. The Telestrat's resets the machine, and Telemon
+  // sees from its RAM that it is a warm start.
+  void set_nmi_button(bool down);
   // The Jasmin's BOOT button: its ROM paged in and the machine reset, to boot the disk.
   void jasmin_boot();
 
@@ -131,6 +136,11 @@ public:
   Link link;
   Cpu cpu;
   devices::Via6522 via;
+  // the Telestrat's second 6522 (its port A picks the bank at C000-FFFF, its port B reads the joysticks) and its 6551
+  devices::Via6522 via2;
+  devices::Mos6551 acia{0x00};
+  [[nodiscard]] bool telestrat() const { return config_.model == Model::Telestrat; }
+  [[nodiscard]] int bank() const { return bank_; }
   devices::Ay3891x ay;
   Ula ula;
   devices::StereoSynth synth;
@@ -155,6 +165,8 @@ public:
 private:
   void cycle(bool render);
   void after_via_trailing();
+  void after_via2_trailing();
+  void reset_telestrat();
   void ay_bus();
   void update_keyboard();
   void printer_tick();
@@ -163,6 +175,9 @@ private:
   void write_io(std::uint16_t a, std::uint8_t v);
   [[nodiscard]] const std::uint8_t* high_page(std::uint16_t a) const; // C000-FFFF for a read (nullptr: open)
   void microdisc_write(std::uint8_t v);
+  [[nodiscard]] bool microdisc_registers() const {
+    return config_.disk == DiskInterface::Microdisc || config_.disk == DiskInterface::BuiltIn;
+  }
   void jasmin_write(int reg, std::uint8_t v);
   void update_irq();
   void fill_power_on_ram();
@@ -179,6 +194,8 @@ private:
                           // the Jasmin's at F800)
   bool overlay_ = false;  // the Jasmin's overlay RAM over all of C000-FFFF
 
+  int bank_ = 7;          // the Telestrat's bank at C000-FFFF
+
   // the Microdisc's control register (&314) and lines
   std::uint8_t md_control_ = 0;
   // the Jasmin's latch (&3F8-&3FF)
@@ -190,6 +207,7 @@ private:
   // the keyboard: each row's pressed columns
   std::array<std::uint8_t, 8> key_rows_{};
   bool via_irq_ = false;
+  bool via2_irq_ = false;
   bool nmi_button_ = false;
   // the tape
   bool motor_ = false;

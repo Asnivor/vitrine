@@ -105,6 +105,20 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.tap", bytes("\x13")) == "zxspectrum?");
   CHECK(first("Sinclair ZX Spectrum/Games/x.tap", bytes("\x13")) == "zxspectrum");
   CHECK(first("Tangerine Oric/x.tap", bytes("\x16\x16\x16\x24")) == "oric");
+  {
+    using Bytes = std::vector<std::uint8_t>;
+    const auto oric = [](const char* folder, const Bytes& d) {
+      const auto found = host::recognise(folder, "x.dsk", d, d.size());
+      REQUIRE_FALSE(found.machines.empty());
+      return found.machines[0].core + "/" + found.machines[0].preset;
+    };
+    const Bytes plain = bytes("MFM_DISK\x02");
+    Bytes telemon = plain; // (its first sector says it)
+    telemon.insert(telemon.end(), {0xA1, 0xFB, 0x00, 0x11, 0x2C, 0x00, 0xD4});
+    CHECK(oric("Tangerine Oric Telestrat/x.dsk", plain) == "oric/telestrat");
+    CHECK(oric("Tangerine Oric/x.dsk", telemon) == "oric/telestrat");
+    CHECK(oric("Tangerine Oric/x.dsk", plain) == "oric/");
+  }
   CHECK(first("g/x.sna", std::vector<std::uint8_t>(49179)) == "zxspectrum");
   CHECK(first("g/x.sna", bytes("MV - SNA", 0x10100)) == "amstradcpc");
   // a PC's disk by its boot sector; an MSX's is laid out alike

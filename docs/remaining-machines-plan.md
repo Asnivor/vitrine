@@ -37,7 +37,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | merged |
 | 25 | [MEGA65](#mega65) | MEGA65 | open: its groundwork, the C65, is merged |
 | 26 | [More Tandy relatives](#tandy2) | Olivetti M10; NEC PC-8201; Meritum I and II; Prologica CP-500 | merged |
-| 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | done ([mpf1.md](mpf1.md), [mpf1p.md](mpf1p.md)) |
+| 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | done: MPF-I, MPF-IP and Telestrat ([mpf1.md](mpf1.md), [mpf1p.md](mpf1p.md), [oric.md](oric.md)) |
 | 28 | [Z80 portables with an LCD](#z80lcd) | Epson PX-8 and PX-4; Amstrad NC100 and NC200; Canon X-07 | merged |
 | 29 | [Machines round a TMS9918-like picture](#vdp3) | NABU PC; PK8000 (Vesta, Hobby); TI-99/8 | merged, but for the TI-99/8 |
 | 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | merged, see [fm11.md](fm11.md) |

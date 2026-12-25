@@ -107,7 +107,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Sharp MZ-2500 | [mz2500.md](mz2500.md) Open items | MZ-2000/80B compatibility mode, cassette recording, the mouse and Z80 SIO, the printer, the RTC's alarm, FM sound and video edge cases |
 | Sharp MZ-80B / MZ-2000 | [mz80b.md](mz80b.md) Tests and limits | The 80B's disk controller and colour expansion, transport winding, APSS, mechanical delays, exact raster timing, MTW games |
 | Nascom | [nascom.md](nascom.md) Open items | Disks (Gemini/Lucas and `nascom_dsk`), Nas-Sys 3 (NET) needs its network card, TOSEC `.tap` files (a BASIC program in a Spectrum-style TAP block), MAME `.chr` files |
-| Oric | [oric.md](oric.md) §10 | Telestrat, the Pravetz 8D's Disk II, Oricutron snapshots, slow `.TAP` encoding |
+| Oric | [oric.md](oric.md) §10 | The Pravetz 8D's Disk II, the Telestrat's serial port, Oricutron snapshots, slow `.TAP` encoding |
 | Ohio Scientific | [osi.md](osi.md) Open items | The Challenger 1P MF's floppy controller, the 610 board's PIAs, the DAC filter, the tape position after an accelerated load, only `.lod` media local, the keyboard layout |
 | Philips P2000T/P2000M | [p2000t.md](p2000t.md) Open items | Joysticks, the printer port, the TOSEC `.rom` cartridge layout, real 80-column P2000T software, a WAV load with acceleration, the BAD-dump P2000M charset, the floppy expansion and CTC channels 0-2 |
 | NEC PC-6001 | [pc6001.md](pc6001.md) Status | The speech chip's own phrases are not dumped; the PC-6601SR's television functions are missing; the keyboard scan uses another NEC keyboard ROM (the original is damaged) |

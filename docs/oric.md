@@ -1,8 +1,8 @@
-# The Oric: the Oric-1 and the Atmos
+# The Oric: the Oric-1, the Atmos, the Pravetz 8D and the Telestrat
 
 Status: **built, 2026-12-11** (overnight, on `night/oric`). The Oric-1 (48K and 16K, BASIC 1.0) and the Atmos
 (BASIC 1.1) boot to BASIC, take typing and load tapes through the ROM; the Microdisc and Jasmin disk
-interfaces are there with the Oric disk images. §9 has the test results, §10 what is left.
+interfaces are there with the Oric disk images. The Telestrat was added on 2026-12-25. §9 has the test results, §10 what is left.
 
 References, firmware and media are kept local under `tests/data/local/oric/` and
 `tests/data/local/firmware/oric/` (gitignored). Nothing there is committed.
@@ -31,6 +31,7 @@ References, firmware and media are kept local under `tests/data/local/oric/` and
 | Oric-1 16K | 1983 | 16K (4116s: A14, A15 not decoded, so RAM repeats; the screen at &3B80) | BASIC 1.0 | |
 | Oric-1 48K | 1983 | 64K chips: 48K, and 16K of overlay RAM under the ROM (reached through the expansion port's MAP) | BASIC 1.0 | The tape routines' bugs (no parity check, the fast/slow mix) |
 | Oric Atmos | 1984 | As the 48K Oric-1 | BASIC 1.1 | A real keyboard with FUNCT; the tape bugs fixed; the same board otherwise |
+| Telestrat | 1986 | 48K, and 16K in bank 0 | Telemon 2.4 in bank 7, two cartridge ports | A second 6522, a 6551, joystick ports and the disk controller built in (§3.6) |
 | Pravetz 8D | 1985 | As the Atmos | Pravetz BASIC (1.1 with Cyrillic) | Bulgarian; C/L and ^ keys; its Disk II drives not emulated |
 
 **Defaults:** the Atmos. Most software runs on both; a few early titles need BASIC 1.0's entry points.
@@ -39,10 +40,6 @@ The **Pravetz 8D** (1985, Bulgaria's Atmos) is built as a fourth model: an Atmos
 with Cyrillic, "ПРАВЕЦ-8Д"), its keyboard (Latin and Cyrillic legends, a C/L key for the alphabet at matrix
 row 3 column 5, ^ at row 7 column 6: MAME's `prav8d` matrix) and tapes. Its disk system, an Apple II Disk II
 controller with the 8D's own boot ROM (`8dos.rom`), is a different floppy model altogether and isn't built.
-
-**Not built** (decision, 2026-12-11): the **Telestrat** (1986), a different machine (a second VIA, a 6551 ACIA,
-the Microdisc built in, banked cartridges with Telemon/Hyperbas, Stratsed) with very little software; its ROMs
-are local (`telmon24.rom`, `hyperbas.rom`, `teleass.rom`, `telmatic.rom`) for later.
 
 ## 3. The hardware
 
@@ -138,6 +135,26 @@ accelerated; a custom loader is played in real time.
 
 Two drives (A and B) are offered on each.
 
+### 3.6 The Telestrat
+
+From MAME's driver (`telestrat_state`) and from Telemon itself, disassembled. An Atmos whose ROM is replaced by eight banks of 16K at
+C000-FFFF, with these at page 3 (the first VIA only at &300-&30F; nothing answers between the others):
+
+| Address | What |
+|---|---|
+| &310-&313, &314, &318 | The Microdisc's FD1793, control and DRQ, without its EPROM and its paging bits |
+| &31C-&31F | A 6551, for the Minitel or a modem. Nothing is plugged into it |
+| &320-&32F | The second 6522. Port A bits 0-2: the bank. Port B bit 6 low: the left joystick on bits 0-4 (right, left, fire, down, up, low when pressed); bit 7 low: the right one |
+
+- Bank 0 is RAM, 7 is Telemon, and the two cartridge ports have 1 to 6. The cartridges sold with it are Telematic in 4, Teleass in 5 and
+  Hyper-Basic in 6 (MAME's places). At reset the second VIA's port A floats high, so bank 7 is in.
+- **An empty bank floats.** Telemon reads each byte of a bank's last page twice, with a wait between, and takes the bank for empty when any
+  of them changed. Vitrine gives such a read what the ULA last fetched, as the 6502 shares the RAM's data bus with it. With a fixed FF there,
+  Telemon took three empty ports for ROMs and wrote their names in rubbish.
+- The button resets the 6502 and the VIAs rather than giving an NMI; Telemon knows a warm start by a byte at &2FA.
+- It starts from a disk and asks for one while drive A is empty; the disk's system (Stratsed) then offers Telematic or a language. A game's
+  disk starts alone.
+
 ## 4. Firmware (local only)
 
 | Id | File (local) | SHA-1 | Source |
@@ -149,15 +166,19 @@ Two drives (A and B) are offered on each.
 
 | `oric.pravetz8d` | `pravetzt.rom` (16K) | `7afc276cb118adff72e4f16698f94bf3b2c64146` | The same (MAME's `prav8d`) |
 
-Also local, for later: `8dos.rom`, `telmon24.rom`, `hyperbas.rom`, `teleass.rom`,
-`telmatic.rom` (the Pravetz 8D and Telestrat). The UK variants of BASIC 1.0 and 1.1 are declared as acceptable.
+| `oric.telemon` | `telmon24.rom` (16K) | `86fc8dc0932f983efa199e31ae05a4424772f959` | MAME's `telstrat` |
+| `oric.hyperbasic` | `hyperbas.rom` (16K) | `f5f70a0eb59f8cd6c261e179ae78ef906f68ed63` | The same |
+| `oric.teleass` | `teleass.rom` (16K) | `9e9af51dae3199cccf49ab3f0d47e2b9be4ba97d` | The same |
+| `oric.telematic` | `telmatic.rom` (8K) | `35f92a0477a88f5cf564971125047ffcfa02ec10` | The same |
+
+Also local, for later: `8dos.rom` (the Pravetz 8D). The UK variants of BASIC 1.0 and 1.1 are declared as acceptable.
 
 ## 5. Controls
 
 The keyboard as named buttons in the matrix's order (BizHawk style, the Oric's legends): `Key ESC`, `Key 1`...,
-`Key DEL`, `Key CTRL`, `Key RETURN`, `Key Left SHIFT`, `Key Right SHIFT`, `Key FUNCT` (the Atmos), the arrows,
+`Key DEL`, `Key CTRL`, `Key RETURN`, `Key Left SHIFT`, `Key Right SHIFT`, `Key FUNCT` (the Atmos and the Telestrat), the arrows,
 `Key SPACE`. `Reset Button` is the button underneath (an NMI: BASIC's warm start); `Power`; `Jasmin Boot`
-with a Jasmin. With a joystick interface, `P1`/`P2` `Up`, `Down`, `Left`, `Right`, `Fire`. The cassette's keys
+with a Jasmin. With a joystick interface, and always on the Telestrat, `P1`/`P2` `Up`, `Down`, `Left`, `Right`, `Fire`. The cassette's keys
 as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's layout.
 
 ## 6. Settings
@@ -259,11 +280,20 @@ Microdisc without a disk asks for one ("insert system disc"), as its EPROM does.
 
 **Sound**: PING and the music demos (Rally-Xs) play through the AY.
 
+**The Telestrat** (2026-12-25): all nine TOSEC disks start (Stratsed 2.0c and 2.0E, Hypercat, the QVC word processor, Oric Animations, and
+the game Méfiez-toi de Méphisto); Hyper-Basic calculates, saves to the disk and loads again. TOSEC's "Arcade No 2" flux set hasn't been tried.
+
+**Without anyone's ROMs**: `tests/roms/oric` tests every model, the RAM under the ROM through each disk interface, the picture, sound,
+printer, joysticks and every key.
+
 No hardware test suite for the Oric's ULA or VIA was found (the Oric forums mention a boot-time VIA timing
 screenshot only); the ULA's timing follows the MiSTer core's reconstruction and Clock Signal.
 
 ## 10. Open items
 
-- The Telestrat; the Pravetz 8D's Disk II (§2).
+- The Pravetz 8D's Disk II (§2).
+- The Telestrat: nothing on its serial port (so the Minitel programs have nobody to talk to), no way to put in another cartridge's ROM (the
+  one that makes it an Atmos isn't among the known dumps), drives C and D, `.prg` files (Cross Chase, for a much later system), no free
+  photograph for its card.
 - Oricutron's snapshot format.
 - The slow tape encoding for a .TAP (not recorded in the format).

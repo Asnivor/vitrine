@@ -60,22 +60,32 @@ const SettingsSchema& sync_schema_instance() {
                "The Oric to emulate. The Atmos (1984, BASIC 1.1) is the default: most software runs on it, and it "
                "fixed the Oric-1's tape and BASIC bugs. The Oric-1 (1983, BASIC 1.0) came with 48K or 16K; some "
                "early software needs it. The Pravetz 8D (1985) is Bulgaria's Atmos, with its own BASIC (Latin and "
-               "Cyrillic) and keyboard; its Apple II style disks aren't emulated.",
+               "Cyrillic) and keyboard; its Apple II style disks aren't emulated. The Telestrat (1986) is Oric's last machine, "
+               "made for France's Minitel: an Atmos with its disk drive's controller, two joystick ports, a serial port and "
+               "two cartridge ports built in; it starts from a disk (Stratsed, or a game's own).",
                "Atmos",
                {{"Atmos", "Oric Atmos (48K)"},
                 {"Oric1", "Oric-1 (48K)"},
                 {"Oric1_16K", "Oric-1 (16K)"},
-                {"Pravetz8D", "Pravetz 8D"}});
+                {"Pravetz8D", "Pravetz 8D"},
+                {"Telestrat", "Oric Telestrat"}});
     s.add_enum("disk_interface", "Disk interface",
                "A disk interface on the expansion port, with its EPROM: Oric's own Microdisc (Oric DOS, Sedoric: most "
                "Oric disks are for it), the Jasmin (its own TDOS), or none (tape only). The Microdisc boots its disk "
                "at power-on; the Jasmin boots with its BOOT button. Without the Microdisc's EPROM the machine starts "
                "with no disk interface, and says so.",
                "Microdisc", {{"None", "None"}, {"Microdisc", "Microdisc"}, {"Jasmin", "Jasmin"}});
+    s.for_models({"Atmos", "Oric1", "Oric1_16K", "Pravetz8D"});
     s.add_enum("joystick", "Joystick interface",
                "A joystick interface: the IJK (on the printer port: most games that take a joystick read it) or "
                "the PASE (on port A), each with two sticks; or none.",
                "None", {{"None", "None"}, {"Ijk", "IJK"}, {"Pase", "PASE / Altai"}});
+    s.for_models({"Atmos", "Oric1", "Oric1_16K", "Pravetz8D"});
+    s.add_bool("cartridges", "Cartridges",
+               "The cartridges the Telestrat was sold with, in its two ports: Hyper-Basic with the assembler Teleass, and "
+               "Telematic (the Minitel); Stratsed lets you choose between them.",
+               true);
+    s.for_models({"Telestrat"});
     s.add_bool(
         "autostart", "Start media when inserted",
         "A tape put in while BASIC waits for a command loads itself: CLOAD\"\" is typed (CLOAD\"\",S for a recording "
@@ -128,6 +138,8 @@ Model model_of(const std::string& v) {
     return Model::Oric1_16K;
   if (v == "Pravetz8D")
     return Model::Pravetz8D;
+  if (v == "Telestrat")
+    return Model::Telestrat;
   return Model::Atmos;
 }
 
@@ -184,9 +196,25 @@ public:
     };
     config.rom = config.model == Model::Atmos       ? firmware("oric.basic11", "Atmos BASIC 1.1 ROM")
                  : config.model == Model::Pravetz8D ? firmware("oric.pravetz8d", "Pravetz 8D ROM")
+                 : config.model == Model::Telestrat ? firmware("oric.telemon", "Telestrat's Telemon ROM")
                                                     : firmware("oric.basic10", "Oric-1 BASIC 1.0 ROM");
     const auto& di = sync.get_string("disk_interface");
-    if (di == "Microdisc") {
+    if (config.model == Model::Telestrat) {
+      config.disk = oric::DiskInterface::BuiltIn;
+      if (sync.get_bool("cartridges")) {
+        // (the banks they come in, as MAME has them)
+        constexpr std::array<std::pair<const char*, int>, 3> kCartridges{
+            {{"oric.telematic", 4}, {"oric.teleass", 5}, {"oric.hyperbasic", 6}}};
+        for (const auto& [id, bank] : kCartridges) {
+          if (auto rom = params.firmware ? params.firmware(id) : std::nullopt) {
+            config.cartridge_banks[static_cast<std::size_t>(bank)] = std::move(*rom);
+          } else if (params.message) {
+            params.message(std::string("A Telestrat cartridge's ROM (") + id +
+                           ") is missing: the machine starts without it. See the firmware manager.");
+          }
+        }
+      }
+    } else if (di == "Microdisc") {
       // (the default: without its EPROM, tape only rather than no machine)
       if (auto rom = params.firmware ? params.firmware("oric.microdisc") : std::nullopt) {
         config.disk = oric::DiskInterface::Microdisc;
@@ -417,7 +445,7 @@ private:
 
   void build_controller() {
     for (const auto& k : oric::keys()) {
-      if ((k.only == oric::Key::Only::Atmos && model_ != Model::Atmos) ||
+      if ((k.only == oric::Key::Only::Atmos && model_ != Model::Atmos && model_ != Model::Telestrat) ||
           (k.only == oric::Key::Only::Pravetz && model_ != Model::Pravetz8D)) {
         continue;
       }
@@ -428,7 +456,7 @@ private:
     if (machine_->config().disk == oric::DiskInterface::Jasmin) {
       btn_boot_ = static_cast<int>(controller_def_.add_button("Jasmin Boot", "Power"));
     }
-    if (machine_->config().joystick != oric::Joystick::None) {
+    if (machine_->config().joystick != oric::Joystick::None || model_ == Model::Telestrat) {
       for (int p = 0; p < 2; ++p) {
         const std::string n = "P" + std::to_string(p + 1) + " ";
         const std::string cat = "Joystick " + std::to_string(p + 1);
@@ -911,7 +939,7 @@ private:
     return oric::keyboard_rows(keyboard_style().shape);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override {
-    return {model_ == Model::Atmos ? "atmos" : model_ == Model::Pravetz8D ? "pravetz" : "oric1"};
+    return {model_ == Model::Atmos || model_ == Model::Telestrat ? "atmos" : model_ == Model::Pravetz8D ? "pravetz" : "oric1"};
   }
 
   // ---- Debuggable, Disassembler, Tracer and ExecHooks ----
@@ -1120,6 +1148,10 @@ public:
          "The 16K Oric-1, on cassette.",
          {{"machine", s("Oric1_16K")}, {"disk_interface", s("None")}}},
         {"pravetz", "Pravetz 8D", "The Bulgarian Pravetz 8D.", {{"machine", s("Pravetz8D")}}},
+        {"telestrat",
+         "Oric Telestrat",
+         "Oric's last machine, with its disk drive and the Hyper-Basic and Telematic cartridges.",
+         {{"machine", s("Telestrat")}}},
     };
   }
 
@@ -1129,8 +1161,8 @@ public:
                                 "Oric",
                                 "Oric",
                                 "Vitrine contributors",
-                                "The Oric-1 (16K and 48K), the Oric Atmos and the Pravetz 8D, with tapes and the "
-                                "Microdisc and Jasmin disk interfaces.",
+                                "The Oric-1 (16K and 48K), the Oric Atmos, the Pravetz 8D and the Telestrat, with "
+                                "tapes and the Microdisc and Jasmin disk interfaces.",
                                 "Tangerine", 1983};
     return kInfo;
   }
@@ -1140,6 +1172,7 @@ public:
          "cassette, 3-inch disk (WD1793, Microdisc)"},
         {"Oric1_16K", "", "", "", "16K", "cassette"},
         {"Pravetz8D", "CM630 (a CMOS 6502), 1 MHz", "", "", "", "cassette, disk"},
+        {"Telestrat", "", "", "", "64K", "3-inch disk (WD1793), cassette, cartridges"},
     };
     return kParts;
   }
@@ -1168,6 +1201,22 @@ public:
          "Pravetz 8D ROM",
          false,
          {{"7afc276cb118adff72e4f16698f94bf3b2c64146", 16384, "Pravetz 8D", S::Ideal}}},
+        {"oric.telemon",
+         "Telestrat Telemon 2.4",
+         false,
+         {{"86fc8dc0932f983efa199e31ae05a4424772f959", 16384, "Telemon 2.4", S::Ideal}}},
+        {"oric.hyperbasic",
+         "Telestrat Hyper-Basic cartridge",
+         false,
+         {{"f5f70a0eb59f8cd6c261e179ae78ef906f68ed63", 16384, "Hyper-Basic 2.0b", S::Ideal}}},
+        {"oric.teleass",
+         "Telestrat Teleass cartridge",
+         false,
+         {{"9e9af51dae3199cccf49ab3f0d47e2b9be4ba97d", 16384, "Teleass", S::Ideal}}},
+        {"oric.telematic",
+         "Telestrat Telematic cartridge",
+         false,
+         {{"35f92a0477a88f5cf564971125047ffcfa02ec10", 8192, "Telematic 2.0b", S::Ideal}}},
     };
     return kFirmware;
   }

@@ -66,6 +66,10 @@ public:
   [[nodiscard]] std::uint8_t mode() const { return mode_; }
   [[nodiscard]] std::uint32_t field_count() const { return flash_; }
 
+  // The byte its last fetch left on the RAM's data bus: what the 6502 reads where nothing answers (the Telestrat's
+  // empty cartridge banks; its owner keeps it in the state).
+  std::uint8_t bus = 0;
+
   void sync_state(emu::StateArchive& ar);
 
 private:
