@@ -269,7 +269,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [x] | Bondwell 2, 12 and 14 | **ready** | yes, work (`bw2`, `bw12`, `bw14`) | yes: 12 disks (MAME), 25 TOSEC files | yes: service manual of the 2; none of the 12 and 14 | the Z80, SIO, uPD765, 6845 |
-| [ ] | Bit 90 | **ready** | yes, works (`bit90`) | yes: the ColecoVision's 331 cartridges (MAME) | yes: [technical notes and programs](https://github.com/b3rendsh/bit90) | the `coleco` and `adam` cores |
+| [x] | Bit 90 | **ready** | yes, works (`bit90`) | yes: the ColecoVision's 331 cartridges (MAME) | yes: [technical notes and programs](https://github.com/b3rendsh/bit90) | done: the `bit90` core ([bit90.md](bit90.md)) |
 | [x] | CEC-I | **ready** | yes, work (`cec2000`...) | yes: 17 disks (MAME), tapes and disks on archive.org | part: 29 texts on archive.org, few of them technical | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [ ] | DREAM 6800 | **ready** | yes, works (`d6800`); public domain by its author, may ship | yes: 5 TOSEC files and CHIP-8's 71 (MAME) | yes: its designer's archive | the 6800 |
 | [x] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's | part | done: the TK85 ([zx81.md](zx81.md)), TK90X and TK95 ([zxspectrum.md](zxspectrum.md)), TK2000 ([mpf2.md](mpf2.md)) and TK3000 ([apple2.md](apple2.md)) |

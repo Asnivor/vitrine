@@ -60,6 +60,7 @@ aim65 module * : open
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 nimbus hard_disk * : itself
 adam cartridge * : itself
+bit90 cartridge * : itself
 alphatronic cartridge * : itself
 apf cartridge * : itself
 astrocade cartridge * : itself

@@ -55,7 +55,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Pyldin **601**, Microkey.
 - **USSR:** **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrum Dubna 48K.
-- **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150,
+- **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Goldstar FC-100**, FC-80 and FC-150,
   **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 and TK83,
   Dismac D8000.
 - **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; Amstrad

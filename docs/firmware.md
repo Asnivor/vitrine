@@ -2157,6 +2157,15 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `27-0401-00-00.u6` | BASIC 3.0, the same in all three | **required** | no | `Laser 350/500/700 BASIC 3.0`, 32768, `3210fddfab2f4c7855fa902fb8e2fc18d10d48f1`, ideal |
 | `27-393-00.u10` | The characters, English, French and German | **required** | no | `Laser 350/500/700 characters`, 8192, `4650e8e339aad628c0e5d8a1944b21abff793446`, ideal |
 
+## Bit Corporation Bit 90 (`bit90`)
+
+| `bit90.u4` | Bit 90 U4 (start-up and ColecoVision routines) | **required** | no | `Bit 90 U4 (start-up and ColecoVision routines)`, 8192, `43328257136aff5a4984cceafdb5601200ac24b4`, ideal |
+| `bit90.u3` | Bit 90 U3 (BASIC 3.1, first part) | **required** | no | `Bit 90 U3 (BASIC 3.1, first part)`, 8192, `78bc7f0fe4f5eb114773d654c92598512481abec`, ideal |
+| `bit90.u2` | Bit 90 U2 (BASIC 3.1, second part) | **required** | no | `Bit 90 U2 (BASIC 3.1, second part)`, 8192, `6644c217860aa9940bef7c6aeb50768810d9035b`, ideal |
+| `bit90.30_u4` | Bit 90 U4, version 3.0 | optional | no | `Bit 90 U4, version 3.0`, 8192, `6d296b09b661babd4c2ef6993f8e768a67932388`, ideal |
+| `bit90.30_u3` | Bit 90 U3 (BASIC 3.0, first part) | optional | no | `Bit 90 U3 (BASIC 3.0, first part)`, 8192, `25cac13627c0916d3ed2b92f0b2218b405de5be4`, ideal |
+| `bit90.30_u2` | Bit 90 U2 (BASIC 3.0, second part) | optional | no | `Bit 90 U2 (BASIC 3.0, second part)`, 8192, `c7dd96a1944fac40cbae20630f303a69de7e6313`, ideal |
+
 ## CCE MC-1000 (`mc1000`)
 
 | `mc1000.ic17` | MC-1000 ROM, &C000 | **required** | no | `MC-1000 ROM, &C000`, 8192, `9480270e67a5db2e7de8bc5c8b9e0bb210d4142b`, ideal |

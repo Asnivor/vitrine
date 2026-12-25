@@ -1462,6 +1462,7 @@ constexpr Loading kLoading[] = {
     {"vg5000", "", kTapes, "~200CLOAD\n"},
     {"galaksija", "", "gtp gal wav csw", "~100OLD\n"},
     {"sc3000", "", kTapes, "~150LOAD\n"},
+    {"bit90", "", kTapes, "~800LOAD\n~60Y{Play}{Tape}RUN\n"}, // after its start-up picture; it asks READY?
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
     {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time

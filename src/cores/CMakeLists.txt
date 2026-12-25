@@ -1176,6 +1176,15 @@ add_library(vitrine_laser500 STATIC
 target_link_libraries(vitrine_laser500 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_laser500)
 
+add_library(vitrine_bit90 STATIC
+  bit90/bit90.cpp
+  bit90/bit90.h
+  bit90/keyboard.cpp
+  bit90/keyboard.h)
+target_link_libraries(vitrine_bit90 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_bit90)
+target_link_libraries(vitrine_cores PRIVATE vitrine_bit90)
+
 add_library(vitrine_mc1000 STATIC
   mc1000/keyboard.cpp
   mc1000/keyboard.h
