@@ -12,6 +12,7 @@
 #include <bit>
 #include <cmath>
 #include <cstring>
+#include <vector>
 
 namespace vitrine::devices {
 
@@ -36,32 +37,37 @@ double read_sample(std::span<const std::uint8_t> d, std::size_t i, int bits, boo
 constexpr int kAllChannels = -1;
 
 // The channel to read, or all of them. A stereo tape may have a program on one track and a voice, music or another
-// program on the other: their average is weaker than the stronger track, and of no use. Two copies of one signal are
-// averaged.
-template <class Sample, class Average>
-int data_channel(int channels, std::size_t frames, const Sample& sample, const Average& average) {
-  constexpr double kSameSignal = 0.8; // the average's power, as a part of the strongest channel's
-  const auto power = [&](const auto& value) {
-    double sum = 0;
-    double squares = 0;
+// program on the other: their average is of no use. Two copies of one signal are averaged, however much their levels
+// differ, for a drop-out is seldom on both tracks.
+template <class Sample>
+int data_channel(int channels, std::size_t frames, const Sample& sample) {
+  constexpr double kSameSignal = 0.5; // the two tracks' correlation
+  const double count = static_cast<double>(std::max<std::size_t>(frames, 1));
+  const auto covariance = [&](int a, int b) {
+    double sum_a = 0;
+    double sum_b = 0;
+    double products = 0;
     for (std::size_t f = 0; f < frames; ++f) {
-      const double v = value(f);
-      sum += v;
-      squares += v * v;
+      const double va = sample(f, a);
+      const double vb = sample(f, b);
+      sum_a += va;
+      sum_b += vb;
+      products += va * vb;
     }
-    const double count = static_cast<double>(std::max<std::size_t>(frames, 1));
-    return squares / count - (sum / count) * (sum / count);
+    return products / count - (sum_a / count) * (sum_b / count);
   };
-  int strongest = 0;
-  double most = 0;
+  std::vector<double> power(static_cast<std::size_t>(channels));
   for (int c = 0; c < channels; ++c) {
-    const double p = power([&](std::size_t f) { return sample(f, c); });
-    if (p > most) {
-      most = p;
-      strongest = c;
+    power[static_cast<std::size_t>(c)] = covariance(c, c);
+  }
+  const auto strongest = std::max_element(power.begin(), power.end());
+  const int best = static_cast<int>(strongest - power.begin());
+  for (int c = 0; c < channels; ++c) {
+    if (c != best && covariance(best, c) <= kSameSignal * std::sqrt(*strongest * power[static_cast<std::size_t>(c)])) {
+      return best;
     }
   }
-  return power(average) < most * kSameSignal ? strongest : kAllChannels;
+  return kAllChannels;
 }
 
 } // namespace
@@ -131,7 +137,7 @@ std::vector<TapeBlock> read_wav(std::span<const std::uint8_t> data) {
     }
     return sum / channels;
   };
-  const int only = channels > 1 ? data_channel(channels, frames, sample, average) : kAllChannels;
+  const int only = channels > 1 ? data_channel(channels, frames, sample) : kAllChannels;
   const auto mono = [&](std::size_t f) { return only == kAllChannels ? average(f) : sample(f, only); };
 
   // The recording's overall level, so the hysteresis never shrinks to the hiss through a long

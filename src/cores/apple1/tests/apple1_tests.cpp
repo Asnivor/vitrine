@@ -242,7 +242,11 @@ TEST_CASE("Apple 1 loads BASIC from its cassette (local)", "[apple1][local]") {
   const auto basic = machine.memory(0xE000, 0x1000);
   const auto file = cores::testing::kLocalData / "firmware/apple1/basic.bin";
   if (std::filesystem::exists(file)) {
-    CHECK(basic == cores::testing::read_file(file));
+    const auto expected = cores::testing::read_file(file);
+    REQUIRE(expected.size() == basic.size());
+    const auto differs = std::ranges::mismatch(basic, expected).in1 - basic.begin();
+    INFO("the first byte that differs: " << differs);
+    CHECK((basic == expected));
   }
   type(machine, "E000R\nPRINT 2*3\n");
   machine.run(30);
