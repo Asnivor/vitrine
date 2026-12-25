@@ -290,6 +290,19 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     border_4t = false;
     border_4t_stage = 0;
     break;
+  case MachineType::Profi:
+    // The Spectrum's picture has the wide one's middle (machine/profi.h), whose place after the interrupt is known.
+    interrupt_start_time = 0;
+    interrupt_length = 32;
+    clock_speed = 3'500'000;
+    scanline_time = 224;
+    frame_cycle_length = scanline_time * 312;
+    first_paper_line = 79;
+    first_paper_tstate = 64;
+    border_4t = false;
+    pixel_scale_ = 2;
+    own_picture_ = true;
+    break;
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus:
@@ -442,7 +455,8 @@ void Ula::create_contention() {
   case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
-  case MachineType::AtmTurbo2Plus: break;  // none
+  case MachineType::AtmTurbo2Plus:
+  case MachineType::Profi: break;  // none
   case MachineType::PevmByte:
     // One T-state in eight is the processor's while the video reads, which it does on every eighth line of the border
     // too, to refresh the RAM.
@@ -490,7 +504,7 @@ void Ula::create_contention() {
 int Ula::fetch_phase(int t) const {
   if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::Kay1024 ||
       type_ == MachineType::ZX128Plus2a || type_ == MachineType::ZX128Plus3 || is_timex(type_) ||
-      is_microdigital(type_) || is_didaktik_m(type_) || is_atm(type_) || type_ == MachineType::InvesPlus ||
+      is_microdigital(type_) || is_didaktik_m(type_) || is_atm(type_) || type_ == MachineType::Profi || type_ == MachineType::InvesPlus ||
       type_ == MachineType::Hobbit || type_ == MachineType::Elwro800 || is_hc(type_) || type_ == MachineType::HC128 ||
       type_ == MachineType::PevmByte || type_ == MachineType::Leningrad) {
     return -1;
@@ -934,7 +948,8 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
-  case MachineType::AtmTurbo2Plus: break;  // (the ATM's port &FF is its own: AtmTurbo)
+  case MachineType::AtmTurbo2Plus:
+  case MachineType::Profi: break;  // (the ATM's port &FF is its own: AtmTurbo)
   }
 }
 

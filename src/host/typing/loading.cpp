@@ -955,6 +955,8 @@ std::string trdos_disk(Bytes data, std::string_view name, std::string_view model
     script += "\n~150";
   } else if (model == "Kay1024") {
     script = "~150\n~200"; // its menu's first line
+  } else if (model == "Profi") {
+    script = "~1300{Caps Shift+6}~10\n~250"; // (this TR-DOS starts "boot" itself)
   } else if (model != "Hobbit") {
     script = "~250{Down Cursor}~10\n~250"; // the ATM Turbos' menu: its second line
   }
@@ -965,7 +967,7 @@ std::string trdos_disk(Bytes data, std::string_view name, std::string_view model
       continue; // not a BASIC program
     }
     if (file.name == "boot") {
-      return script + "\n";
+      return model == "Profi" ? script.substr(0, script.size() - 1) : script + "\n";
     }
     if (first.empty()) {
       first = file.name;
@@ -1373,6 +1375,8 @@ constexpr Loading kLoading[] = {
     // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
     {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
     // the KAY's menu goes round: up from its first line is the last, the 48K's BASIC
+    {"zxspectrum", "Profi", kTapes,
+     "~1300{Caps Shift+7}~10{Caps Shift+7}~10{Caps Shift+7}~10\n~150J\"\"\n"},
     {"zxspectrum", "Kay1024", kTapes, "~150{Caps Shift+7}~10\n~200J\"\"\n"},
     // the Turbos' menus: the 48K's BASIC is the last line
     {"zxspectrum", "AtmTurbo1", kTapes,
@@ -1583,9 +1587,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
   }
-  if (core == "zxspectrum" && one_of(model, "Pentagon128 Kay1024 Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
+  if (core == "zxspectrum" && one_of(model, "Pentagon128 Kay1024 Profi Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
       one_of(ext, "trd scl")) {
     return trdos_disk(data, name, model);
+  }
+  if (core == "zxspectrum" && model == "Profi" && one_of(ext, "pro img")) {
+    return "~1300\n"; // (its menu's first line: the CP/M on the disk)
   }
   if (core == "zxspectrum" && model == "Elwro800Junior" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
     return elwro_disk(data, name);

@@ -131,8 +131,9 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     // some machines' images have no ending of their own
     const bool plain = format.machines == "tiki100" || format.machines == "rm380z" ||
                        format.machines == "alphatronic" || format.machines == "hc";
-    const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : plain ? "sectors" : "cpmdisk";
-    const std::string name = kind == "cpmdisk" ? "a.cpm" : plain ? "a.img" : "a." + kind;
+    const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : format.id == "profi" ? "profi"
+                             : plain ? "sectors" : "cpmdisk";
+    const std::string name = kind == "cpmdisk" ? "a.cpm" : kind == "profi" ? "a.pro" : plain ? "a.img" : "a." + kind;
     const auto medium = open(*image, name, kind);
     const auto& files = files_of(medium);
     CHECK(files.name() == "CP/M (" + std::string(format.name) + ")");

@@ -25,6 +25,7 @@ struct CpmDiskFormat {
   int sectors = 10; // on a track of the data area
   int sector_size = 512;
   int first_sector = 1;       // the lowest number on side 0
+  int boot_mark = -1;         // the number of the first track's last sector, where the ROM looks for another there
   int second_side_first = -1; // the lowest number on side 1; -1: as side 0
   bool second_side_head_0 = false; // the IDs of side 1 say side 0
   bool fm = false;                 // single density

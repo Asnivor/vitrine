@@ -961,6 +961,39 @@ std::vector<KeyboardRow> atm_pc() {
   return rows;
 }
 
+// The Profi's: the same with the block of six keys, and the Spectrum's shifts where its controller has them.
+std::vector<KeyboardRow> profi_pc() {
+  auto rows = atm_pc();
+  const auto word = [](const char* control, const char* label) {
+    auto cap = key(control, {text(Place::Main, label)}, 1.0f);
+    cap.modifier = true;
+    return cap;
+  };
+  for (auto& row : rows) {
+    for (auto& cap : row.keys) {
+      if (cap.control == "Key Caps Shift") {
+        cap.control = "Key Symbol Shift";
+      } else if (cap.control == "Key Control" || cap.control == "Key Symbol Shift") {
+        cap.control = "Key Caps Shift";
+      }
+    }
+  }
+  rows[1].indent = 0.0f;
+  rows[1].keys.insert(rows[1].keys.begin(), key("Grave", {text(Place::Main, "`"), text(Place::Top, "~")}));
+  rows[1].keys.push_back(gap(0.25f));
+  rows[1].keys.push_back(word("Insert", "Ins"));
+  rows[1].keys.push_back(word("Home", "Home"));
+  rows[1].keys.push_back(word("Page Up", "PgUp"));
+  rows[2].keys.pop_back(); // (the ATM's Page Up)
+  rows[2].keys.push_back(word("Forward Delete", "Del"));
+  rows[2].keys.push_back(word("End", "End"));
+  rows[2].keys.push_back(word("Page Down", "PgDn"));
+  rows[3].keys.resize(rows[3].keys.size() - 2);
+  rows[4].keys.insert(rows[4].keys.end() - 1, gap(2.0f));
+  rows[5].keys.insert(rows[5].keys.end() - 3, gap(2.25f));
+  return rows;
+}
+
 // The Inves: the Spectrum+'s keys, its own words in Spanish.
 std::vector<KeyboardRow> inves() {
   auto rows = keys58(KeyboardModel::Plus);
@@ -1025,6 +1058,7 @@ std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard) {
   case KeyboardModel::DidaktikM: return didaktik_m();
   case KeyboardModel::Hobbit: return hobbit();
   case KeyboardModel::AtmPc: return atm_pc();
+  case KeyboardModel::ProfiPc: return profi_pc();
   case KeyboardModel::Elwro: return elwro800();
   case KeyboardModel::PevmByte:
     return byte_keys();
@@ -1046,7 +1080,8 @@ std::string_view keyboard_shape(KeyboardModel keyboard) {
   case KeyboardModel::DidaktikGama: return "didaktik-gama";
   case KeyboardModel::DidaktikM: return "didaktik-m";
   case KeyboardModel::Hobbit: return "hobbit";
-  case KeyboardModel::AtmPc: return "atm";
+  case KeyboardModel::AtmPc:
+  case KeyboardModel::ProfiPc: return "atm";
   case KeyboardModel::Elwro: return "elwro";
   case KeyboardModel::PevmByte:
     return "byte";

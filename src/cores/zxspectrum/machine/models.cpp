@@ -11,6 +11,7 @@
 #include "cores/zxspectrum/machine/kay.h"
 #include "cores/zxspectrum/machine/leningrad.h"
 #include "cores/zxspectrum/machine/pevm_byte.h"
+#include "cores/zxspectrum/machine/profi.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
@@ -695,6 +696,7 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::HC91:
   case MachineType::HC2000: return std::make_unique<HcMachine>(config);
   case MachineType::Kay1024: return std::make_unique<Kay1024>(config);
+  case MachineType::Profi: return std::make_unique<Profi>(config);
   case MachineType::PevmByte: return std::make_unique<PevmByte>(config);
   case MachineType::Leningrad: return std::make_unique<Leningrad>(config);
   case MachineType::HC128: return std::make_unique<Hc128>(config);

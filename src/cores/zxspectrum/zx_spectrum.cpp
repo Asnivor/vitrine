@@ -13,12 +13,14 @@
 #include "cores/zxspectrum/machine/hc.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/pevm_byte.h"
+#include "cores/zxspectrum/machine/profi.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/media/mdr_catalogue.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/storage/ata/ata_device.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/analysis/tape_protection.h"
@@ -46,7 +48,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 30> kModels{{
+constexpr std::array<ModelInfo, 31> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -76,6 +78,7 @@ constexpr std::array<ModelInfo, 30> kModels{{
     {"Byte", "PEVM Byte", MachineType::PevmByte, "zx.rombyte"},
     {"Leningrad", "Leningrad", MachineType::Leningrad, "zx.rom48"},
     {"Kay1024", "KAY-1024", MachineType::Kay1024, "zx.romkay1024"},
+    {"Profi", "Profi", MachineType::Profi, "zx.romprofi"},
     {"HC128", "ICE Felix HC-91+", MachineType::HC128, "zx.romhc128"},
 }};
 
@@ -93,7 +96,7 @@ constexpr bool is_timex_2068(MachineType t) { return t == MachineType::TimexTC20
 
 // The models with a Beta 128 disk interface and TR-DOS.
 constexpr bool is_beta(MachineType t) {
-  return t == MachineType::Pentagon128 || t == MachineType::Scorpion256 || t == MachineType::Kay1024 ||
+  return t == MachineType::Pentagon128 || t == MachineType::Scorpion256 || t == MachineType::Kay1024 || t == MachineType::Profi ||
          t == MachineType::Hobbit || zx::is_atm(t);
 }
 // An ATM Turbo with the memory manager, the character generator, the IDE interface and the PC's keyboard.
@@ -232,6 +235,11 @@ const SettingsSchema& sync_schema_instance() {
          "games look at, once something has read the joystick's port. Released, they correct the Byte's own ROM.",
          false)
         .for_models({"Byte"});
+    s.add_enum("profi_rom", "Board and ROM (Profi)",
+                 "The Profi Plus as Condor sold it, with its own menu, or the later controller board with the start-up "
+                 "ROM of PQ-DOS, a system that writes a PC's disks.",
+                 "Condor", {{"Condor", "Condor's, 1994"}, {"PQ-DOS", "Later board, PQ-DOS 0.41"}})
+        .for_models({"Profi"});
     s.add_bool("hc_interface", "Disk interface",
                "ICE Felix's disk interface for the HC-85, HC-90 and HC-91 (an HC-2000 has it inside): two disk drives, "
                "with the Interface 1's commands (CAT 1, LOAD *\"d\";1;\"name\"), and a serial port. It needs its ROM "
@@ -384,7 +392,8 @@ const SettingsSchema& settings_schema_instance() {
                 {"hobbit", "Hobbit"},
                 {"pc", "PC (ATM Turbo 2)"},
                 {"elwro", "Elwro 800 Junior"},
-                {"byte", "Byte"}});
+                {"byte", "Byte"},
+                {"profi", "PC (Profi)"}});
     return s;
   }();
   return schema;
@@ -440,6 +449,10 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
       def.add_button(std::string(k.control), "Keyboard");
     }
     def.add_button("Key Colon", "Keyboard");
+  } else if (type == MachineType::Profi) {
+    for (const auto& k : zx::Profi::pc_keys()) {
+      def.add_button(std::string(k.control), "Keyboard");
+    }
   } else if (is_atm2(type)) {
     for (const char* k : {"Key Escape", "Key Tab", "Key Minus", "Key Equals", "Key Left Bracket", "Key Right Bracket",
                           "Key Backslash", "Key Slash", "Key Control", "Key Alt", "Key Page Up", "Key Page Down",
@@ -460,6 +473,7 @@ ControllerDefinition make_controller(const SettingsValues& sync) {
   // the disk interface's snapshot button (the Beta 128's "magic" button; the Pentagon's and the Scorpion's own)
   if (const auto d = disk_interface_of(sync); (d != "None" && d != "Opus") || type == MachineType::Pentagon128 ||
                                               type == MachineType::Scorpion256 || type == MachineType::Kay1024 ||
+                                              type == MachineType::Profi ||
                                               zx::is_atm(type)) {
     def.add_button("Snapshot Button", "Disk Interface");
   }
@@ -547,7 +561,7 @@ public:
                      config.type != MachineType::InvesPlus && !zx::is_didaktik_m(config.type) &&
                      config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 && !zx::is_hc(config.type) &&
                      config.type != MachineType::HC128 &&
-                     !zx::is_atm(config.type);
+                     config.type != MachineType::Profi && !zx::is_atm(config.type);
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
@@ -555,6 +569,7 @@ public:
                       (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
     config.turbo = sync.get_bool("atm_turbo");
     config.compatible = sync.get_bool("byte_compatible");
+    config.later_board = sync.get_string("profi_rom") == "PQ-DOS";
     config.flash_load = sync.get_bool("flash_load");
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
     config.cmos = sync.get_string("cpu") == "CMOS";
@@ -627,7 +642,7 @@ public:
     message_ = params.message;
 
     // Firmware first, so a missing ROM fails before anything else is built.
-    std::vector<std::uint8_t> rom = need(params, model.firmware);
+    std::vector<std::uint8_t> rom = need(params, config.later_board ? "zx.rompqdos" : model.firmware);
     if (model.type == MachineType::Pentagon128) {
       const auto trdos = need(params, "zx.romtrdos");
       rom.insert(rom.end(), trdos.begin(), trdos.end());
@@ -690,6 +705,9 @@ public:
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
       if (has_cpm()) {
         media_slots_.back().extensions.push_back("img");  // (CP/M's 800K disks)
+        if (machine_->type() == MachineType::Profi) {
+          media_slots_.back().extensions.push_back("pro"); // (the same, as other emulators name them)
+        }
       }
     }
     media_slots_.push_back({"snapshot", "Snapshot", {"sna", "z80", "szx", "scr"}, false});
@@ -1142,12 +1160,19 @@ private:
         break;
       default: {
         const bool plus3 = m.type() == MachineType::ZX128Plus2a || m.type() == MachineType::ZX128Plus3;
-        add("ROM - 128K Editor & Menu", m.rom[0], false);
+        if (m.type() == MachineType::Profi) {
+          add("ROM - System", m.rom[0], false);
+          add("ROM - TR-DOS", m.rom[1], false);
+          add("ROM - 128K Editor & Menu", m.rom[2], false);
+          add("ROM - 48K BASIC", m.rom[3], false);
+        } else {
+          add("ROM - 128K Editor & Menu", m.rom[0], false);
+        }
         if (plus3) {
           add("ROM - 128K Syntax Checker", m.rom[1], false);
           add("ROM - +3DOS", m.rom[2], false);
           add("ROM - 48K BASIC", m.rom[3], false);
-        } else {
+        } else if (m.type() != MachineType::Profi) {
           add("ROM - 48K BASIC", m.rom[1], false);
           if (m.type() == MachineType::Pentagon128) {
             add("ROM - TR-DOS", m.rom[2], false);
@@ -1167,7 +1192,8 @@ private:
         add("RAM - BANK 4", m.ram[4]);
         add("RAM - BANK 6", m.ram[6]);
         add("RAM - BANK 7 (Shadow Screen)", m.ram[7]);
-        if (m.type() == MachineType::Scorpion256 || m.type() == MachineType::Kay1024) {
+        if (m.type() == MachineType::Scorpion256 || m.type() == MachineType::Kay1024 ||
+            m.type() == MachineType::Profi) {
           for (int b = 8; b < m.ram_pages(); ++b) {
             add("RAM - BANK " + std::to_string(b), m.ram_page(b));
           }
@@ -1382,7 +1408,12 @@ private:
           machine_->type() == MachineType::Elwro800 && image.size() == std::size_t{80} * 2 * 9 * 512) {
         geometry = kCpj720;
       }
-      flux = devices::load_disk_image(image, &geometry);
+      if (const auto& profi = devices::cpm_disk_format("profi");
+          machine_->type() == MachineType::Profi && image.size() == profi.image_bytes()) {
+        flux = devices::flux_from_cpm_sectors(image, profi);
+      } else {
+        flux = devices::load_disk_image(image, &geometry);
+      }
     } catch (const devices::DiskFormatError& e) {
       throw std::runtime_error(e.what());
     }
@@ -1496,6 +1527,11 @@ private:
                                                                                                : "mgt")
                          : beta_         ? "trd"
                                          : "dsk";
+    if (machine_->type() == MachineType::Profi) {
+      if (auto file = devices::write_cpm_disk(*e.value, e.name, "profi", "pro img")) {
+        return file;
+      }
+    }
     return devices::write_disk_image(*e.value, e.name, native);
   }
 
@@ -1631,7 +1667,8 @@ private:
 
   // The machines that run CP/M from 800K disks as well as TR-DOS from 640K ones.
   [[nodiscard]] bool has_cpm() const {
-    return machine_->type() == MachineType::Hobbit || zx::is_atm(machine_->type());
+    return machine_->type() == MachineType::Hobbit || machine_->type() == MachineType::Profi ||
+           zx::is_atm(machine_->type());
   }
 
   void remove_hard_disk() {
@@ -1937,7 +1974,11 @@ private:
     if (keyboard_ == "byte") {
       return zx::KeyboardModel::PevmByte;
     }
+    if (keyboard_ == "profi") {
+      return zx::KeyboardModel::ProfiPc;
+    }
     switch (machine_->type()) {
+    case MachineType::Profi: return zx::KeyboardModel::ProfiPc;
     case MachineType::TimexTC2048: return zx::KeyboardModel::Timex2048;
     case MachineType::DidaktikM:
     case MachineType::DidaktikKompakt: return zx::KeyboardModel::DidaktikM;
@@ -2862,6 +2903,8 @@ public:
         {"HC2000", "", "discrete logic", "", "64K", "cassette, 3.5-inch disk (Intel 8272), serial port"},
         {"Byte", "", "discrete logic", "beeper, KR580VI53", "48K", "cassette"},
         {"Leningrad", "", "discrete logic", "", "48K", "cassette"},
+        {"Profi", "", "discrete logic: 512x240 dots, 16 colours from 256", "beeper, Yamaha YM2149F", "1M",
+         "cassette, disk (KR1818VG93, Beta 128), hard disk (IDE)"},
         {"Kay1024", "", "discrete logic", "beeper, Yamaha YM2149F", "1M", "cassette, disk (KR1818VG93, Beta 128)"},
         {"HC128", "", "discrete logic", "beeper, General Instrument AY-3-8912", "128K", "cassette"},
     };
@@ -2987,6 +3030,16 @@ public:
          "PEVM Byte PROM DD71: the corrections",
          false,
          {{"2365d45b028b1e91dffb5bcdc87bd26ca9a7c26f", 2048, "PEVM Byte DD71", KnownDump::Status::Ideal}}},
+        {"zx.romprofi", "Profi ROM (for the Profi model)", false,
+         {{"2b33ab3561e7bc5997da7f0d3a2a906fe7ea960f", 65536, "Profi ROM v1", KnownDump::Status::Ideal},
+          {"1b74a3251358c5f102bb87654f47b02281e15e9c", 65536, "Profi ROM v2", KnownDump::Status::Acceptable},
+          {"b29c81a94658a4d50274ba953775a49e855534de", 65536, "Profi ROM v4", KnownDump::Status::Acceptable},
+          {"019bd00cc7939741d99b99beac6ae1298652e652", 65536, "Profi ROM, JV Kramis V0.2",
+           KnownDump::Status::Acceptable},
+          {"907ac56219f325949a7c2fe8168799d9cdd5ba6c", 65536, "Profi ROM, Power Of Sound Group",
+           KnownDump::Status::Acceptable}}},
+        {"zx.rompqdos", "PQ-DOS ROM (for the Profi's later board)", false,
+         {{"0e37b509642fedcbb01f76025ba23852ca15abb1", 65536, "PQ-DOS 0.41h1", KnownDump::Status::Ideal}}},
         {"zx.romkay1024",
          "KAY-1024 ROM (for the KAY-1024 model)",
          false,
@@ -3271,6 +3324,8 @@ public:
          "Leningrad",
          "Sergey Zonov's Spectrum of 1988, in as few chips as he could.",
          {{"machine", s("Leningrad")}}},
+        {"profi", "Profi", "Moscow's 128 of 1991 with 1 MB and CP/M on a picture 512 dots wide.",
+         {{"machine", s("Profi")}, {"joystick1", s("NULL")}}},
         {"kay1024",
          "KAY-1024",
          "Nemo's 1 MB Spectrum of St Petersburg, 1998, with TR-DOS.",
@@ -3289,7 +3344,7 @@ public:
     return {"joystick1", "joystick2", "joystick3"};
   }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
-    if (model == "Scorpion256" || model == "Kay1024") {
+    if (model == "Scorpion256" || model == "Kay1024" || model == "Profi") {
       return {{"joystick1", std::string("NULL")}};
     }
     if (model.starts_with("AtmTurbo") || model == "Hobbit") {

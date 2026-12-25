@@ -24,7 +24,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     joysticks_.emplace_back(config.joysticks[static_cast<std::size_t>(i)], i + 1);
   }
   traps_fetches_ = config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
-                   config.type == MachineType::Kay1024 || config.type == MachineType::Hobbit ||
+                   config.type == MachineType::Kay1024 || config.type == MachineType::Profi || config.type == MachineType::Hobbit ||
                    config.type == MachineType::Elwro800 || is_atm(config.type);
   hears_interrupts_ = config.type == MachineType::InvesPlus || config.type == MachineType::Elwro800 || is_atm(config.type);
   const bool own_ay = config.type != MachineType::ZX16 && config.type != MachineType::ZX48 &&
@@ -63,7 +63,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   } else if (config.hc_interface) {
     disk_ = std::make_unique<HcDisk>(cycles, ula_->clock_speed);
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
-             config.type == MachineType::Kay1024 || config.type == MachineType::Hobbit || is_atm(config.type)) {
+             config.type == MachineType::Kay1024 || config.type == MachineType::Profi || config.type == MachineType::Hobbit || is_atm(config.type)) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
   } else if (!config.beta128_rom.empty()) {
     // the Beta 128 interface: the Pentagon's controller, its ROM paged by the interface's own logic
@@ -895,6 +895,7 @@ void SpectrumBase::request_capture() {
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus:
   case MachineType::Kay1024:
+  case MachineType::Profi:
   case MachineType::Scorpion256: s.machine = Snapshot::Machine::K128; break;  // (the pages above 7 are left out)
   case MachineType::ZX128Plus2: s.machine = Snapshot::Machine::Plus2; break;
   case MachineType::ZX128Plus2a: s.machine = Snapshot::Machine::Plus2a; break;
@@ -1194,7 +1195,7 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
     for (std::size_t i = 0; i < ram.size(); ++i) {
       ar.sync_array("RAM" + std::to_string(i), std::span(ram[i]));
     }
-    if (config_.type == MachineType::Scorpion256 || config_.type == MachineType::Kay1024 ||
+    if (config_.type == MachineType::Scorpion256 || config_.type == MachineType::Kay1024 || config_.type == MachineType::Profi ||
         is_atm(config_.type)) { // (the machines with an upper 128K)
       for (std::size_t i = 0; i < ram_high.size(); ++i) {
         ar.sync_array("RAM" + std::to_string(i + 8), std::span(ram_high[i]));
@@ -1239,9 +1240,7 @@ void SpectrumBase::sync_state(emu::StateArchive& ar) {
         ar.sync("active", ay_active_);
       });
     }
-    if (is_timex(config_.type) || is_clone48(config_.type) || is_atm(config_.type)) {
-      sync_model_state(ar);
-    }
+    sync_model_state(ar);
     synth_.sync_state(ar);
     tape_->sync_state(ar);
     if (disk_) {

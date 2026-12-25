@@ -107,6 +107,7 @@ struct MachineConfig {
   std::vector<std::uint8_t> sp0256_rom;
   bool zx_printer = false;  // Sinclair's ZX Printer
   bool compatible = false;  // a Byte's button "Совмест.": the ROM more like Sinclair's
+  bool later_board = false; // a Profi's: the disk controller's ports elsewhere, and the clock's
   bool turbo = false;       // an ATM Turbo 1's front panel switch at 7 MHz
   emu::MessageSink message;  // on-screen notices; may be empty
 };

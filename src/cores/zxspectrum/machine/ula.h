@@ -18,7 +18,7 @@ enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3,
                          TimexTC2048, TimexTC2068, TimexTS2068, TK90X, TK95, InvesPlus, DidaktikGama,
                          DidaktikM, DidaktikKompakt, Hobbit, AtmTurbo1, AtmTurbo2, AtmTurbo2Plus, Elwro800,
                          HC85, HC90, HC91, HC2000, HC128, Kay1024,
-                         PevmByte, Leningrad };
+                         PevmByte, Leningrad, Profi };
 
 // Timex's machines (machine/timex.h).
 [[nodiscard]] constexpr bool is_timex(MachineType type) {

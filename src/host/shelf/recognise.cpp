@@ -75,6 +75,9 @@ constexpr FolderWord kFolders[] = {
     {"pevm byte", "zxspectrum", "byte"},
     {"leningrad", "zxspectrum", "leningrad"},
     {"kay-1024", "zxspectrum", "kay1024"},
+    {"profi plus", "zxspectrum", "profi"},
+    {"zx profi", "zxspectrum", "profi"},
+    {"profi 1024", "zxspectrum", "profi"},
     {"kay 1024", "zxspectrum", "kay1024"},
     {"atm turbo 2+", "zxspectrum", "atm2plus"},
     {"atm turbo 2", "zxspectrum", "atm2"},
@@ -1547,6 +1550,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";
+    }
+    if (ext == "pro") {
+      return "profi";
     }
     if (ext == "mdr") {
       return "48k-if1";

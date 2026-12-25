@@ -22,6 +22,7 @@ changes.
 | `machine/hc.*` | ICE Felix's HC-85, HC-90, HC-91 and HC-2000: CP/M's configuration port and memory (docs/zxspectrum.md). The HC-91+ is in `models.cpp` | new; ported from Alex Badea's `machines/hc2000.c` for Fuse (GPL-2.0-or-later) |
 | `machine/pevm_byte.*` | The Byte: its synthesizer, correcting PROMs, extra keys and video timing (docs/zxspectrum.md) | new; the synthesizer's and PROMs' places ported from MAME's `sinclair/byte.cpp` (BSD-3-Clause) |
 | `machine/leningrad.*` | The Leningrad: its port decoding and waits | new |
+| `machine/profi.*` | The Profi: its wide picture, palette, memory, clock and hard disk, and the PC's keyboard | Xpeccy, Karabas-Pro (MIT) |
 | `machine/kay.*` | The KAY-1024: its 1 MB, ports and ROM pages | new |
 | `hardware/hc_disk.*` | the 8272 and two drives of the HCs' disk interface | new; after `peripherals/if1_fdc.c` of the same (GPL-2.0-or-later) |
 | `hardware/timex_dock.*` | `.dck` images of Timex Command Cartridges | new |

@@ -16,7 +16,8 @@ disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
 Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK95, Inves Spectrum+ and Didaktik
 Gama ([below](#the-48k-clones)), the [Didaktik M and Kompakt](#the-didaktik-m-and-kompakt), the [Hobbit](#the-hobbit), the
 [ATM Turbo, Turbo 2 and 2+](#the-atm-turbos) and the [Elwro 800 Junior](#the-elwro-800-junior), and ICE Felix's
-[HC-85, HC-90, HC-91, HC-2000 and HC-91+](#the-hcs).
+[HC-85, HC-90, HC-91, HC-2000 and HC-91+](#the-hcs), the [Byte](#the-byte), the [Leningrad](#the-leningrad), the
+[KAY-1024](#the-kay-1024) and the [Profi](#the-profi).
 The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion, Timex, clones' and TR-DOS ROMs come
 from the user.
 
@@ -155,6 +156,89 @@ made Romania's Spectrums from 1985 to 1994, in discrete logic.
   `zx.romhc2000cpm` (CP/M), `zx.hcif1` (the interface) and `zx.romhc128` (used with Sinclair's 128 ROM). MAME's version 2 of
   the HC-2000's CP/M ROM (`c2bcab23...`) is misread: it has a byte too many at the start and lacks one at the end.
 - **Not modelled**: the interface's network, and the HC-88, a CP/M machine of its own.
+
+## The Byte
+
+`machine/pevm_byte.*`, `Byte`. The Byte (БАЙТ) of Brest's electromechanical works, Belarus, 1989 to 1995: a 48K in discrete
+logic with a synthesizer, Cyrillic and a keyboard of its own. The synthesizer's place and the PROMs come from MAME; the
+rest from the board's drawing, the dumps of its PROMs and the pages of [zxbyte.ru](https://zxbyte.ru).
+
+- **Timing**: 312 lines of 224 T-states. The interrupt is on line 248 of the picture's count and lasts 33 T-states. The
+  processor's clock stops for &4000-&7FFF as a 48K's does, in the same rhythm of eight, and also on every eighth line of
+  the border, where the video refreshes the memory. (An M1's refresh with I at &40-&7F would be stopped too; that is not
+  modelled.) Ports aren't delayed for their own sake, and nothing floats: an empty port reads &FF.
+- **Ports**: &FE needs A5, A4 and A2 high and A0 low; the joystick &1F needs A4, A2 and A0 high and A6 and A5 low.
+- **The synthesizer** is a KR580VI53 (Intel's 8253) at &8E, &AE and &CE, its control word at &EE, counting the processor's
+  3.5 MHz (MAME gives it 2 MHz; the drawing shows the processor's clock). Its three outputs and the speaker's bit go
+  through equal resistors. It hums at power-on until BASIC silences it.
+- **The correcting PROMs** (`zx.bytedd66`, `zx.bytedd71`): the ROM differs from Sinclair's where its messages and letters
+  are. Once something has read the joystick's port, DD66 says for each 128 bytes whether BASIC's stay or one of DD71's
+  sixteen blocks stands in, and the button "Совмест." (`byte_compatible`) chooses between two sets. A reset ends it.
+- **Keyboard**: the Spectrum+'s, and ПФ1 to ПФ6 (Х, Ъ, Ж, Э, Б, Ю), ЛАТ, РУС and ЛАТ/РУС on bits 5 and 7 of the half-rows. The
+  ten keys for games at its right aren't on the on-screen keyboard.
+- **Tapes**: as the 48K's. The factory's own ("Набор") are protected copies with Russian instructions: they ask for the
+  tape to be stopped and a key pressed, then for it to be started again, so they need `Stop Tape` and `Play Tape`.
+- **ROM** (`zx.rombyte`): Prusak's dump of DD72 and DD73, or MAME's `byte.rom`, an earlier version.
+
+## The Leningrad
+
+`machine/leningrad.*`, `Leningrad`, from its drawing. Sergey Zonov's design of 1988, a 48K in some forty plain chips that
+people soldered themselves and that many later clones copied. It has no ROM of its own: Sinclair's was used, or a changed
+one (`zx.rom48` in the user's folder overrides it; the Spektr BK-001's starts).
+
+- **Ports**: A0 alone decides. Every even port reads the keyboard and the tape, every odd one the joystick, and an OUT to
+  any port at all sets the border and the speaker.
+- **Timing**: 312 lines of 224 T-states. The interrupt comes at the end of the picture, 120 lines before the next one,
+  so the lower border is the first thing after it. Its length is a capacitor's (0.033 µF through 430 ohms), taken as 44
+  T-states. The video never holds the processor, but an instruction's fetch from RAM waits for an even T-state.
+- **Joystick**: its contacts open where others close; the port reads 0 at rest here, as a Kempston's.
+
+## The KAY-1024
+
+`machine/kay.*`, `Kay1024`, from [the board's drawing and notes](https://github.com/z00m128/kay1024). Nemo's
+(St Petersburg, 1998): a 128 with 1 MB, TR-DOS and an AY.
+
+- **Port &7FFD** (decoded by A15, A14, A1 and A0: &4001 of &C003): as the 128's, and bit 7 is bit 5 of the page. Its lock stops
+  only itself.
+- **Port &1FFD** (&0001 of &C003): bit 0 puts RAM page 0 at &0000, bit 3 the upper half of the ROM (the menu, with TR-DOS
+  behind it), bits 4 and 7 are bits 3 and 4 of the page.
+- **ROM** (`zx.romkay1024`, 64K): the EPROMs that are about have their pages in different orders, for different settings of
+  a jumper; the core puts them in one order by their first bytes. The menu has TR-DOS, the hard disk's start, the two
+  BASICs and a calculator. In TR-DOS 5.04T, drive C is a RAM disk: `*"C:"`, then `FORMAT "RAM"`.
+- **Not modelled**: the 7 MHz turbo (&1FFD's bit 2), the IDE interface and the printer port. The interrupt's length is
+  taken from the 128.
+
+## The Profi
+
+`machine/profi.*`, `Profi`. Condor's and Kramis's machine (Moscow, 1991 on): a 128 with 1 MB, TR-DOS, and CP/M on a picture
+of 512 by 240 dots. From two open designs that run its software, the emulator Xpeccy and the FPGA board Karabas-Pro (both
+MIT); where they differ, as its own ROM does.
+
+- **Port &DFFD** (A13 and A1 low): bits 0 to 2 are bits 3 to 5 of the page, bit 3 puts that page at &4000 and page 7 at
+  &C000, bit 4 puts RAM page 0 in the ROM's place and frees a locked &7FFD, bit 5 is CP/M's, bit 6 puts page 6 at &8000, and
+  bit 7 is the wide picture.
+- **ROM** (`zx.romprofi`, 64K): the system (menu, tests, CP/M's loader), TR-DOS, and the two BASICs. A15 is TR-DOS's
+  signal and A14 &7FFD's bit 4. It starts in the system. The EPROMs that are about have their halves either way round;
+  the core looks for BASIC 48. Of MAME's seven, "T-Rex" in its two orders does not start here: it copies itself over page 0,
+  where it runs, as its table of pages is empty.
+- **The wide picture**: the dots are in page 4 or 6 and the colours in &38 or &3A, one byte of each to eight dots, the
+  even columns' &2000 above the odd ones'. Ink and paper each have a bright bit. Its 16 colours come from 256: an OUT to an
+  even port with A7 low sets the one that port &FE last named, from the port's high byte, both inverted. Its crystal is of
+  12 MHz where the Spectrum's is of 14, and the processor's clock comes from it as well: 3 MHz, which the ROM's own
+  test measures as 0.85. (The core holds it back at the end of each instruction. Its 512 dots are shown as wide as the
+  Spectrum's 256, where a real monitor has them a sixth wider.)
+- **Disk controller**: at the Beta 128's ports while TR-DOS's or the system's ROM is in; in CP/M from RAM at &1F to &7F with
+  the interface's own port at &BF; and with BASIC 48's ROM chosen in CP/M at &83 to &E3, with that port at &3F. Boards of
+  a later make have the last also under the system's ROM, which `profi_rom` chooses with the ROM that needs it
+  (`zx.rompqdos`): PQ-DOS, a system on a PC's disks.
+- **CP/M's disks**: 80 by 2 by 5 by 1024, `.pro` or `.img`. The last sector of the first track is number 9, and the ROM starts
+  no disk without it. The media tools list and write them.
+- **Clock** (MC146818, noon on 1 January 1995 at the start, in binary) and **hard disk** (IDE, untried with a disk of its
+  own): there with the controller's second set of ports.
+- **Keyboard**: a PC XT's, whose controller presses the Spectrum's keys, as Karabas-Pro does. Shift is Symbol Shift, Ctrl is
+  Caps Shift, and the function keys and the block of six are letters with a sixth line (bit 5). The ROM's own test
+  shows each key where it is.
+- **Not modelled**: the turbo of 7 MHz (later boards), the serial and parallel ports, a second sound chip and the Covox.
 
 ## The ATM Turbos
 

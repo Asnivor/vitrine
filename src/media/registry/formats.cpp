@@ -139,6 +139,10 @@ bool cpm_sectors(Data d) {
   return format != nullptr && (kCpmDiskMachines.find(format->machines) != std::string_view::npos ||
                                format->machines == "bondwell2"); // the laptop, a model of the Bondwells' core
 }
+bool profi_sectors(Data d) {
+  const auto* format = devices::identify_cpm_sectors(d, "profi");
+  return format != nullptr && d.size() == format->image_bytes();
+}
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
 
@@ -537,6 +541,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10, Zorba, Bondwell, Attache, Visual 1050, Piccolo, Partner, Ampro)", Kind::Disk, "cpm", kCpmDiskMachines,
            whole<cpm_sectors, kContents>, "it has a CP/M directory where the machine's disks have theirs"},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
+    Format{"profi", "PRO (Profi CP/M)", Kind::Disk, "pro img", "zxspectrum", whole<profi_sectors, kContents>,
+           "it has a CP/M directory at its start"},
     Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},
     Format{"juk", "JUK (Juku)", Kind::Disk, "juk", "juku", sized<819200>, kBySize},
     Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},

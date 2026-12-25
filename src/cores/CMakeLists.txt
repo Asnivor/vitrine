@@ -82,6 +82,7 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/kay.cpp
   zxspectrum/machine/leningrad.cpp
   zxspectrum/machine/pevm_byte.cpp
+  zxspectrum/machine/profi.cpp
   zxspectrum/machine/hc.h
   zxspectrum/machine/hobbit.cpp
   zxspectrum/machine/hobbit.h

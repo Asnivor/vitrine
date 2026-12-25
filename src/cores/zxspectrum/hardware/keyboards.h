@@ -29,6 +29,7 @@ enum class KeyboardModel {
   AtmPc,     // the ATM Turbo 2 and 2+: the PC's keyboard they were used with
   Elwro,     // the Elwro 800 Junior: 74 black keys, the Polish letters among them
   PevmByte,  // the Byte: 65 keys, Cyrillic large and Latin small
+  ProfiPc,   // the Profi: a PC XT's keyboard, whose Shift is Symbol Shift and Ctrl Caps Shift
 };
 
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows(KeyboardModel keyboard);

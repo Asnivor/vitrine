@@ -108,6 +108,10 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
     {.id = "bondwell-2", .name = "Bondwell 2", .machines = "bondwell2", .cylinders = 80, .sectors = 18,
      .sector_size = 256, .first_sector = 0, .order = kBondwell12Order, .reserved_tracks = 2, .block = 2048,
      .entries = 128},
+    // Sectors 1 to 5, but the first track's last is number 9: its ROM starts no other disk.
+    {.id = "profi", .name = "Profi, 800K", .machines = "profi", .cylinders = 80, .sides = 2, .sectors = 5,
+     .sector_size = 1024, .boot_mark = 9, .reserved_tracks = 0, .block = 2048,
+     .entries = 128, .wide = true},
     // ICE Felix's HC computers, from George Chirtoaca's description of them: BASIC's disks and CP/M's.
     {.id = "hc-basic", .name = "HC BASIC, 640K", .machines = "hc", .cylinders = 80, .sides = 2, .sectors = 16,
      .sector_size = 256, .reserved_tracks = 0, .skew = 2, .block = 2048, .entries = 128, .wide = true,
@@ -126,10 +130,20 @@ struct TrackShape {
   std::uint8_t head;
   std::span<const std::uint8_t> order;
   bool fm;
+  int last_sector;
+
+  // The number of a sector that is the `place`th of the image's, and back.
+  [[nodiscard]] int number_at(int place) const {
+    return last_sector >= 0 && place == sectors - 1 ? last_sector : first_sector + place;
+  }
+  [[nodiscard]] int place_of(int number) const {
+    return last_sector >= 0 && number == last_sector ? sectors - 1 : number - first_sector;
+  }
 };
 
 TrackShape shape_of(const CpmDiskFormat& f, int cylinder, int side) {
-  TrackShape shape{f.sectors, f.sector_size, f.first_sector, static_cast<std::uint8_t>(side), f.order, f.fm};
+  TrackShape shape{f.sectors, f.sector_size, f.first_sector, static_cast<std::uint8_t>(side), f.order, f.fm,
+                   cylinder == 0 && side == 0 ? f.boot_mark : -1};
   if (side == 1 && f.second_side_first >= 0) {
     shape.first_sector = f.second_side_first;
   }
@@ -237,7 +251,7 @@ FluxDisk flux_from_cpm_sectors(std::span<const std::uint8_t> image, const CpmDis
         TrackSector sector;
         sector.c = static_cast<std::uint8_t>(cylinder);
         sector.h = shape.head;
-        sector.r = static_cast<std::uint8_t>(shape.first_sector + number);
+        sector.r = static_cast<std::uint8_t>(shape.number_at(number));
         sector.n = size_code(shape.sector_size);
         sector.data.assign(bytes, kErased);
         const std::size_t from = at + static_cast<std::size_t>(number) * bytes;
@@ -276,7 +290,7 @@ std::optional<std::vector<std::uint8_t>> cpm_sectors_from_flux(const FluxDisk& d
       }
       int found = 0;
       for (const auto& sector : sectors_on(*track, shape.fm)) {
-        const int number = sector.r - shape.first_sector;
+        const int number = shape.place_of(sector.r);
         if (number < 0 || number >= shape.sectors || sector.size_bytes() != shape.sector_size || !sector.has_data ||
             !sector.id_crc_ok || !sector.data_crc_ok || sector.data.size() < bytes) {
           continue;

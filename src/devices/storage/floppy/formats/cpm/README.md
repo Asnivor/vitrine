@@ -20,6 +20,7 @@ their sectors, and the filing system's shape on them. The cores and the media to
 | Research Machines 380Z, single density (FM) | 40, one side | 16 of 128, from 1; files take every third | 3 tracks | 1K |
 | alphaTronic PC | 40, two sides | 16 of 256, from 1 | 2 cylinders | 2K |
 | IQ 151 (FM) | 77, one side | 26 of 128, from 1; files take every sixth | 2 tracks | 1K |
+| Profi, 800K | 80, two sides | 5 of 1024, from 1; the first track's last is 9 | none | 2K |
 | Robotron A 5105, 800K | 80, two sides | 5 of 1024, from 1 | 2 cylinders | 2K |
 | Juku | 80, two sides: files have all of side 0 before side 1 | 10 of 512, from 1; files skip every other sector | 2 tracks | 4K |
 | HC, CP/M 720K | 80, two sides | 9 of 512, from 1; files take every other | 4 tracks | 2K |

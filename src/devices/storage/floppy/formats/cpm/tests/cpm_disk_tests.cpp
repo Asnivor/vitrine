@@ -62,6 +62,7 @@ TEST_CASE("CP/M disks: their sizes", "[cpm-disk]") {
   CHECK(cpm_disk_format("iq151").image_bytes() == 256256);
   CHECK(cpm_disk_format("robotron-800").image_bytes() == 819200);
   CHECK(cpm_disk_format("juku").image_bytes() == 819200);
+  CHECK(cpm_disk_format("profi").image_bytes() == 819200);
 }
 
 TEST_CASE("CP/M disks: the Juku's files have side 0 before side 1", "[cpm-disk]") {

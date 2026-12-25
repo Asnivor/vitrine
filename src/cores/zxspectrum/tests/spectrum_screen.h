@@ -26,8 +26,10 @@ inline void play(cores::testing::TestMachine& machine, std::string_view script, 
   machine.run(frames);
 }
 
-// Whether BASIC's 8x8 letters (its ROM's, from &3D00) spell `text` anywhere on the screen at &4000.
-inline bool shows(cores::testing::TestMachine& machine, std::string_view text) {
+// Whether BASIC's 8x8 letters (its ROM's, from &3D00) spell `text` anywhere on the screen at &4000. `rom` and `ram` are
+// the memory domains of the two.
+inline bool shows(cores::testing::TestMachine& machine, std::string_view text, const std::string& rom = "ROM - BASIC",
+                  const std::string& ram = "RAM - 4000-7FFF (Screen)") {
   constexpr int kColumns = 32;
   std::string screen;
   for (int row = 0; row < 24; ++row) {
@@ -38,8 +40,8 @@ inline bool shows(cores::testing::TestMachine& machine, std::string_view text) {
         bool same = true;
         for (int y = 0; y < 8 && same; ++y) {
           const auto letter = static_cast<std::uint16_t>(0x3D00 + glyph * 8 + y);
-          same = machine.peek(letter, "ROM - BASIC") ==
-                 machine.peek(static_cast<std::uint16_t>((cell | y << 8) - 0x4000), "RAM - 4000-7FFF (Screen)");
+          same = machine.peek(letter, rom) ==
+                 machine.peek(static_cast<std::uint16_t>((cell | y << 8) - 0x4000), ram);
         }
         if (same) {
           found = static_cast<char>(' ' + glyph);
