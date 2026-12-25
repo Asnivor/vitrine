@@ -1020,3 +1020,13 @@ two turns" (NEC's data sheet, ST1 bit 0). A track with marks but not the sector 
 
 **Evidence:** TI's HX5102 disk drive tries FM first, and goes to MFM only when it gets MA; with ND it tried FM for ever. `[upd765]`
 "uPD765: a track of the other density has no address mark (MA); one without the sector has no data (ND)".
+
+## 2026-12-25 17:00 +0000: PET: the IEEE-488 receivers hear the computer's own drivers
+
+PIA 2's port A (the data) and the EOI input on PIA 1's CA1 side read only what other devices put on the bus. The receivers are on the
+same lines as the computer's own drivers, so it reads its own byte and its own EOI back.
+
+**Vitrine:** `src/cores/pet/pet.cpp`, `bus_lines` and where it feeds the PIAs.
+
+**Evidence:** Commodore's "DIAGNOSTIC 8296 V2.0" says `BAD DIO1`, then `EOI BAD`, without them, and OK with both. The test ROM in
+`tests/roms/pet` checks the data lines on every model.

@@ -1,0 +1,3573 @@
+{
+  "core": "pet",
+  "firmware": {
+    "pet.kernal1": {
+      "file": "pet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.kernal2": {
+      "file": "pet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.kernal4": {
+      "file": "pet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.basic1": [
+      {
+        "file": "pieces.bin",
+        "offset": 2048,
+        "size": 16,
+        "times": 512
+      }
+    ],
+    "pet.basic2": [
+      {
+        "file": "pieces.bin",
+        "offset": 2064,
+        "size": 16,
+        "times": 512
+      }
+    ],
+    "pet.basic4": [
+      {
+        "file": "pieces.bin",
+        "offset": 2080,
+        "size": 16,
+        "times": 768
+      }
+    ],
+    "pet.char1": {
+      "file": "letters.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "pet.char2": {
+      "file": "letters.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "pet.char8296": [
+      {
+        "file": "letters.bin",
+        "offset": 0,
+        "size": 2048,
+        "times": 2
+      }
+    ],
+    "pet.edit1": [
+      {
+        "file": "pieces.bin",
+        "offset": 0,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit2g": [
+      {
+        "file": "pieces.bin",
+        "offset": 256,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit2b": [
+      {
+        "file": "pieces.bin",
+        "offset": 512,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit440g50": [
+      {
+        "file": "pieces.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit440b50": [
+      {
+        "file": "pieces.bin",
+        "offset": 768,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit440g60": [
+      {
+        "file": "pieces.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit440b60": [
+      {
+        "file": "pieces.bin",
+        "offset": 1024,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit480b50": [
+      {
+        "file": "pieces.bin",
+        "offset": 1280,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit480b60": [
+      {
+        "file": "pieces.bin",
+        "offset": 1536,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.edit8296": [
+      {
+        "file": "pieces.bin",
+        "offset": 1792,
+        "size": 256,
+        "times": 8
+      }
+    ],
+    "pet.waterloo_a": {
+      "file": "superpet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.waterloo_b": {
+      "file": "superpet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.waterloo_c": {
+      "file": "superpet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.waterloo_d": {
+      "file": "superpet.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "pet.waterloo_e": {
+      "file": "superpet.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "pet.waterloo_f": {
+      "file": "superpet.bin",
+      "offset": 0,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "PET 2001",
+      "sync": {
+        "model": "2001"
+      },
+      "frames": 858,
+      "keys": [
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key !"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 409,
+          "press": [
+            "Key #"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 415,
+          "press": [
+            "Key %"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 421,
+          "press": [
+            "Key &"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 427,
+          "press": [
+            "Key ("
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 439,
+          "press": [
+            "Key Home Clr"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 445,
+          "press": [
+            "Key Cursor Right Left"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 451,
+          "press": [
+            "Key \""
+          ]
+        },
+        {
+          "from": 454,
+          "to": 457,
+          "press": [
+            "Key $"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 469,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 475,
+          "press": [
+            "Key )"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 481,
+          "press": [
+            "Key Cursor Down Up"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 487,
+          "press": [
+            "Key Inst Del"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 499,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 505,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 517,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key >"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key Rvs Off"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key <"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key Run Stop"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 832,
+          "to": 835,
+          "press": [
+            "Key ="
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM FIRST",
+          "BASIC ROM 1",
+          "RAM 8K GOOD",
+          "SCREEN RAM 1K",
+          "EXPANSION 64K NONE",
+          "KEYS FF DF FF DF DF DF FF DF F7 DF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "48eccc8a4f3c897c",
+        "audio": "1fc94f8f7b3423c3",
+        "memory": "db61e8f4ecfdb220",
+        "lag_frames": 32
+      }
+    },
+    {
+      "name": "PET 2001N with 16K",
+      "sync": {
+        "model": "2001n",
+        "ram": "16"
+      },
+      "frames": 492,
+      "keys": [
+        {
+          "from": 400,
+          "to": 408,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 2 GRAPHICS",
+          "BASIC ROM 2",
+          "RAM 16K GOOD",
+          "SCREEN RAM 1K",
+          "EXPANSION 64K NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7c5c3d23c2b9e6f4",
+        "audio": "d4d034ebbbbfeeec",
+        "memory": "ecff8a6ceb3a5498",
+        "lag_frames": 60
+      }
+    },
+    {
+      "name": "CBM 3032 with the business keyboard",
+      "sync": {
+        "model": "3032",
+        "keyboard": "business"
+      },
+      "frames": 852,
+      "keys": [
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 409,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 415,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 421,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 427,
+          "press": [
+            "Key KP 8"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key Cursor Right Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 439,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 445,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 451,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 457,
+          "press": [
+            "Key KP 0"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key KP 7"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 469,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 475,
+          "press": [
+            "Key KP 9"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 481,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 487,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 499,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 505,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 517,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key KP 5"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key KP 6"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key Inst Del"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key Cursor Down Up"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key KP 4"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key KP ."
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key KP 3"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key Repeat"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key KP 2"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Rvs Off"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key Home Clr"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key KP 1"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key Run Stop"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key :"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 2 BUSINESS",
+          "BASIC ROM 2",
+          "RAM 32K GOOD",
+          "SCREEN RAM 1K",
+          "EXPANSION 64K NONE",
+          "KEYS 3F BF FF FF FF FF DF DF DF 3F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "1d211262abdc6137",
+        "audio": "6a9d9ee2cc4dda66",
+        "memory": "d7724cc03ac1350b",
+        "lag_frames": 98
+      }
+    },
+    {
+      "name": "CBM 4032",
+      "sync": {
+        "model": "4032"
+      },
+      "frames": 858,
+      "keys": [
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key !"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 409,
+          "press": [
+            "Key #"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 415,
+          "press": [
+            "Key %"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 421,
+          "press": [
+            "Key &"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 427,
+          "press": [
+            "Key ("
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 439,
+          "press": [
+            "Key Home Clr"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 445,
+          "press": [
+            "Key Cursor Right Left"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 451,
+          "press": [
+            "Key \""
+          ]
+        },
+        {
+          "from": 454,
+          "to": 457,
+          "press": [
+            "Key $"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 469,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 475,
+          "press": [
+            "Key )"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 481,
+          "press": [
+            "Key Cursor Down Up"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 487,
+          "press": [
+            "Key Inst Del"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 499,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 505,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 517,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key >"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key Rvs Off"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key <"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key Run Stop"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 832,
+          "to": 835,
+          "press": [
+            "Key ="
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 40 COLUMNS 50 HZ",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 1K",
+          "EXPANSION 64K NONE",
+          "KEYS FF DF FF DF DF DF FF DF F7 DF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "69f1e787e6a2bd7d",
+        "audio": "cae40bc36dbae8d5",
+        "memory": "37f0c6d91415883a",
+        "lag_frames": 98
+      }
+    },
+    {
+      "name": "CBM 4032, 60 Hz",
+      "sync": {
+        "model": "4032",
+        "video": "60"
+      },
+      "frames": 492,
+      "keys": [
+        {
+          "from": 400,
+          "to": 408,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 40 COLUMNS 60 HZ",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 1K",
+          "EXPANSION 64K NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9e32c1a97b623b17",
+        "audio": "27936c2978acf6bc",
+        "memory": "9a605f94b2b2285d",
+        "lag_frames": 118
+      }
+    },
+    {
+      "name": "CBM 8032",
+      "sync": {
+        "model": "8032"
+      },
+      "frames": 852,
+      "keys": [
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 409,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 415,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 421,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 427,
+          "press": [
+            "Key KP 8"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key Cursor Right Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 439,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 445,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 451,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 457,
+          "press": [
+            "Key KP 0"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key KP 7"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 469,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 475,
+          "press": [
+            "Key KP 9"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 481,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 487,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 499,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 505,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 517,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key KP 5"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key KP 6"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key Inst Del"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key Cursor Down Up"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key KP 4"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key KP ."
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key KP 3"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key Repeat"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key KP 2"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Rvs Off"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key Home Clr"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key KP 1"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key Run Stop"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key :"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 80 COLUMNS 50 HZ",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 2K",
+          "EXPANSION 64K NONE",
+          "KEYS 3F BF FF FF FF FF DF DF DF 3F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "1467ec12b0d05de8",
+        "audio": "676115e135c9cebb",
+        "memory": "bde973d0eaebe6e2",
+        "lag_frames": 98
+      }
+    },
+    {
+      "name": "CBM 8032, 60 Hz",
+      "sync": {
+        "model": "8032",
+        "video": "60"
+      },
+      "frames": 492,
+      "keys": [
+        {
+          "from": 400,
+          "to": 408,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 80 COLUMNS 60 HZ",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 2K",
+          "EXPANSION 64K NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f5db1e907a1a3d0e",
+        "audio": "2bf16adf6bc98b31",
+        "memory": "e941d9a3127666a0",
+        "lag_frames": 118
+      }
+    },
+    {
+      "name": "CBM 8096",
+      "sync": {
+        "model": "8096"
+      },
+      "frames": 492,
+      "keys": [
+        {
+          "from": 400,
+          "to": 408,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 80 COLUMNS 50 HZ",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 2K",
+          "EXPANSION 64K GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5d83c428a7744c84",
+        "audio": "6d576eb19edd5617",
+        "memory": "bfd9eb34c213c6fe",
+        "lag_frames": 284
+      }
+    },
+    {
+      "name": "CBM 8296",
+      "sync": {
+        "model": "8296"
+      },
+      "frames": 852,
+      "keys": [
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 409,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 415,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 421,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 427,
+          "press": [
+            "Key KP 8"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key Cursor Right Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 439,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 445,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 451,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 457,
+          "press": [
+            "Key KP 0"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key KP 7"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 469,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 475,
+          "press": [
+            "Key KP 9"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 481,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 487,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 499,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 505,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 517,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key KP 5"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key KP 6"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key Inst Del"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key Cursor Down Up"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key KP 4"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key KP ."
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key KP 3"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key Repeat"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key KP 2"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Rvs Off"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key Home Clr"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key KP 1"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key Run Stop"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key :"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 8296",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 8K",
+          "EXPANSION 64K GOOD",
+          "KEYS 3F BF FF FF FF FF DF DF DF 3F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "d754a4f175e734be",
+        "audio": "ee7c7ac8c1dd5b68",
+        "memory": "a682108edc32d00f",
+        "lag_frames": 284
+      }
+    },
+    {
+      "name": "SuperPET",
+      "sync": {
+        "model": "superpet"
+      },
+      "frames": 852,
+      "keys": [
+        {
+          "from": 400,
+          "to": 403,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 409,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 415,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 421,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 427,
+          "press": [
+            "Key KP 8"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key Cursor Right Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 439,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 445,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 451,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 457,
+          "press": [
+            "Key KP 0"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key KP 7"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 469,
+          "press": [
+            "Key Up Arrow"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 475,
+          "press": [
+            "Key KP 9"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 481,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 487,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 499,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 505,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 511,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 517,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key KP 5"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key KP 6"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key Inst Del"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key Cursor Down Up"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key KP 4"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key KP ."
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key KP 3"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key Repeat"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key KP 2"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Rvs Off"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key Home Clr"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key KP 1"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key Left Arrow"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key Run Stop"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key :"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - PET",
+          "IEEE-488 BUS GOOD",
+          "LOOPS IN 10 MS",
+          "CHARACTERS",
+          "EDITOR ROM 80 COLUMNS 50 HZ",
+          "BASIC ROM 4",
+          "RAM 32K GOOD",
+          "SCREEN RAM 2K",
+          "EXPANSION 64K NONE",
+          "6809 AND ALL RAM GOOD",
+          "WINDOW 64K GOOD",
+          "SERIAL CHIP",
+          "KEYS 3F BF FF FF FF FF DF DF DF 3F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "33485a621c5f1c22",
+        "audio": "681004d3ca445b3d",
+        "memory": "2878d1bfc3cdc61b",
+        "lag_frames": 396
+      }
+    }
+  ]
+}

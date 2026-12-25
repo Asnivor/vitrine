@@ -3,13 +3,14 @@
 
 #include "cores/pet/media.h"
 
+#include "devices/storage/floppy/formats/d80/d80.h"
 #include "devices/storage/tape/formats/c64tap/cbm_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
-#include <optional>
 #include <array>
 #include <cstring>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -408,6 +409,18 @@ Disk read_disk(std::span<const std::uint8_t> bytes, std::string_view name) {
   disk.original = disk.image;
   disk.ext = ext;
   return disk;
+}
+
+Disk read_tracks(std::span<const std::uint8_t> bytes, std::string_view name) {
+  Disk disk;
+  disk.ext = extension(name);
+  disk.tracks =
+      std::make_shared<devices::GcrDisk>(disk.ext == "d64" ? devices::load_d64(bytes) : devices::load_d80(bytes));
+  return disk;
+}
+
+std::vector<std::uint8_t> write_tracks(const Disk& disk) {
+  return disk.ext == "d64" ? devices::to_d64(*disk.tracks) : devices::to_d80(*disk.tracks);
 }
 
 bool save_file(Disk& disk, std::span<const std::uint8_t> name, std::span<const std::uint8_t> data, bool replace) {

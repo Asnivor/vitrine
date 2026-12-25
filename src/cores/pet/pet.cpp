@@ -6,8 +6,11 @@
 #include "common/hash.h"
 #include "cores/pet/keyboard.h"
 #include "cores/pet/media.h"
+#include "cores/pet/superpet.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
+#include "devices/cpu/m6809/m6809.h"
+#include "devices/cpu/m6809/m6809_disassembler.h"
 #include "devices/io/mc6821/pia6821.h"
 #include "devices/io/via6522/via6522.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -20,6 +23,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -43,12 +47,19 @@ struct Model {
   bool wide;
   bool pal;
   int expansion_kb;
+  bool pla = false;            // the 8296: 128K whose map two logic arrays make
+  bool two_processors = false; // the SuperPET
 };
 
 constexpr Model kModels[]{
-    {"2001", "PET 2001", 1, 8, false, false, false, 0}, {"2001n", "PET 2001N", 2, 32, false, false, false, 0},
-    {"3032", "CBM 3032", 2, 32, false, false, true, 0}, {"4032", "CBM 4032", 4, 32, true, false, true, 0},
-    {"8032", "CBM 8032", 4, 32, true, true, true, 0},   {"8096", "CBM 8096", 4, 32, true, true, true, 64},
+    {"2001", "PET 2001", 1, 8, false, false, false, 0},
+    {"2001n", "PET 2001N", 2, 32, false, false, false, 0},
+    {"3032", "CBM 3032", 2, 32, false, false, true, 0},
+    {"4032", "CBM 4032", 4, 32, true, false, true, 0},
+    {"8032", "CBM 8032", 4, 32, true, true, true, 0},
+    {"8096", "CBM 8096", 4, 32, true, true, true, 64},
+    {"8296", "CBM 8296", 4, 32, true, true, true, 64, true},
+    {"superpet", "SuperPET", 4, 32, true, true, true, 0, false, true},
 };
 
 struct Configuration {
@@ -57,13 +68,16 @@ struct Configuration {
   bool business;
   bool snow;
   bool accelerate_tape;
+  std::string drive;
+  bool execudesk;
   int ram_kb;
 
   explicit Configuration(const SettingsValues& settings)
       : model(*std::ranges::find(kModels, settings.get_string("model"), &Model::id)),
-        pal(settings.get_string("video") == "auto" ? model.pal : settings.get_string("video") == "50"),
+        pal(settings.get_string("video") == "auto" || model.pla ? model.pal : settings.get_string("video") == "50"),
         business(model.wide || (model.basic != 1 && settings.get_string("keyboard") == "business")),
         snow(model.basic == 1 && settings.get_bool("snow")), accelerate_tape(settings.get_bool("accelerate_loaders")),
+        drive(settings.get_string("drive")), execudesk(model.pla && settings.get_string("roms") == "ExecuDesk"),
         ram_kb(model.ram_kb) {
     if (!model.crtc && settings.get_string("ram") != "auto") {
       ram_kb = std::stoi(settings.get_string("ram"));
@@ -71,13 +85,19 @@ struct Configuration {
   }
 
   [[nodiscard]] int frame_cycles() const { return line_cycles() * field_lines(); }
-  [[nodiscard]] int line_cycles() const { return !model.crtc ? 64 : model.wide && pal ? 51 : 50; }
+  [[nodiscard]] int line_cycles() const { return !model.crtc ? 64 : model.pla ? 59 : model.wide && pal ? 51 : 50; }
   [[nodiscard]] int field_lines() const {
+    if (model.pla) {
+      return 339;
+    }
     return !model.crtc ? (pal ? 312 : 260) : !pal ? 333 : model.wide ? 392 : 400;
   }
   [[nodiscard]] int char_pixels() const { return model.wide ? 16 : 8; }
-  [[nodiscard]] int screen_bytes() const { return model.wide ? 2048 : 1024; }
+  [[nodiscard]] int screen_bytes() const { return model.pla ? 8192 : model.wide ? 2048 : 1024; }
   [[nodiscard]] std::string editor() const {
+    if (model.pla) {
+      return execudesk ? "edit8296ed" : "edit8296";
+    }
     if (model.basic == 1) {
       return "edit1";
     }
@@ -91,9 +111,9 @@ struct Configuration {
 
 devices::CrtMonitor::Profile monitor_profile(const Configuration& config) {
   const int pixels = config.char_pixels();
-  const int hsync = config.model.crtc ? (config.model.wide && config.pal ? 40 : 41) : 52;
+  const int hsync = config.model.pla ? 44 : config.model.crtc ? (config.model.wide && config.pal ? 40 : 41) : 52;
   const int picture_start = config.model.crtc ? 0 : 6;
-  const int vertical = !config.model.crtc ? 224 : config.pal ? 320 : 290;
+  const int vertical = config.model.pla ? 300 : !config.model.crtc ? 224 : config.pal ? 320 : 290;
   return devices::CrtMonitor::Profile::c1702({
       kClock * pixels,
       config.line_cycles() * pixels,
@@ -124,6 +144,21 @@ struct CpuLink {
   void write(std::uint16_t address, std::uint8_t value);
 };
 
+// The SuperPET's 6809, whose accesses each take the machine through one of its cycles.
+struct Link6809 {
+  PetCore& core;
+  std::uint8_t read(std::uint16_t address);
+  void write(std::uint16_t address, std::uint8_t value);
+  void instruction_start(std::uint16_t pc);
+  void interrupt_taken(std::uint16_t vector);
+};
+
+SuperPet::Switch switch_of(const std::string& name) {
+  return name == "Program"                ? SuperPet::Switch::Program
+         : name == "6502" || name == "On" ? SuperPet::Switch::High
+                                          : SuperPet::Switch::Low;
+}
+
 class PetCore final : public Core,
                       private MemoryDomains,
                       private Debuggable,
@@ -141,17 +176,33 @@ public:
         width_(48 * config_.char_pixels()), picture_(static_cast<std::size_t>(width_ * kHeight), kBlack),
         ram_(static_cast<std::size_t>(config_.ram_kb * 1024)),
         expansion_(static_cast<std::size_t>(config_.model.expansion_kb * 1024)), monitor_(monitor_profile(config_)),
-        ram_domain_("RAM", ram_), screen_domain_("Screen RAM", std::span(screen_).first(config_.screen_bytes())) {
+        upper_(config_.model.pla ? std::size_t{0x8000} : std::size_t{0}), ram_domain_("RAM", ram_),
+        screen_domain_("Screen RAM", screen()), upper_domain_("RAM - 8000-FFFF", upper_),
+        expansion_domain_("RAM - Expansion", expansion_) {
     tape_pulses_.reserve(kTapePulseCapacity);
     rom_.fill(0xff);
     const auto version = std::to_string(config_.model.basic);
     const auto basic_size = config_.model.basic == 4 ? 0x3000 : 0x2000;
     load_rom(params, "basic" + version, std::span(rom_).subspan(0x5000 - basic_size, basic_size));
-    load_rom(params, config_.editor(), std::span(rom_).subspan(0x5000, 0x800));
+    load_rom(params, config_.editor(), std::span(rom_).subspan(0x5000, config_.execudesk ? 0x1000 : 0x800));
+    if (config_.execudesk) {
+      load_rom(params, "oracle", std::span(rom_).first(0x1000));
+      load_rom(params, "paperclip", std::span(rom_).subspan(0x1000, 0x1000));
+    }
     load_rom(params, "kernal" + version, std::span(rom_).subspan(0x6000, 0x1000));
     const bool early = config_.model.basic == 1;
-    load_rom(params, early ? "char1" : "char2", std::span(chars_).first(0x800));
-    std::copy_n(chars_.begin(), 0x800, chars_.begin() + 0x800);
+    if (config_.model.two_processors) {
+      load_rom(params, "char8296", chars_); // (the second half has ASCII and APL's characters)
+      superpet_ = std::make_unique<SuperPet>(switch_of(params.sync_settings.get_string("processor")),
+                                             switch_of(params.sync_settings.get_string("window_ram")));
+      constexpr std::array kRoms{"waterloo_a", "waterloo_b", "waterloo_c", "waterloo_d", "waterloo_e", "waterloo_f"};
+      for (std::size_t i = 0; i < kRoms.size(); ++i) {
+        load_rom(params, kRoms[i], std::span(superpet_->rom).subspan(i * 0x1000, i == 4 ? 0x800 : 0x1000));
+      }
+    } else {
+      load_rom(params, early ? "char1" : "char2", std::span(chars_).first(0x800));
+      std::copy_n(chars_.begin(), 0x800, chars_.begin() + 0x800);
+    }
 
     for (auto* pia : {&pia1_, &pia2_}) {
       pia->irq_delay = 1;
@@ -161,6 +212,7 @@ public:
       pia->write_restore_delay = 2;
     }
     via_.set_shift_register(true);
+    make_units(params);
     synth_.set_rates(kClock, kAudioSampleRate);
     // Prime the synth's output buffer for a frame that rounds up to an extra sample.
     synth_.end_frame(static_cast<std::uint32_t>(config_.frame_cycles() + 21));
@@ -225,8 +277,13 @@ public:
     if (flags.render_video && !analog_) {
       std::ranges::fill(picture_, kBlack);
     }
-    for (int i = 0; i < config_.frame_cycles(); ++i) {
-      clock(i, flags.render_video);
+    render_ = flags.render_video;
+    if (superpet_) {
+      run_superpet();
+    } else {
+      for (int i = 0; i < config_.frame_cycles(); ++i) {
+        clock(i, flags.render_video);
+      }
     }
     if (flags.render_video && analog_)
       monitor_.end_frame();
@@ -243,6 +300,9 @@ public:
       ar.sync_array("RAM", std::span(ram_));
       ar.sync_array("Expansion", std::span(expansion_));
       ar.sync_array("Screen", std::span(screen_));
+      if (config_.model.pla) {
+        ar.sync_array("Upper", std::span(upper_));
+      }
       ar.sync_array("Keys", std::span(keys_));
       ar.sync("Cycles", cycles_);
       ar.sync("Frame", counters_.frame);
@@ -293,15 +353,36 @@ public:
         }
       }
       ar.sync("QuickLoad", quick_load_pending_);
+      if (superpet_) {
+        superpet_->sync_state(ar);
+        cpu6809_.sync_state(ar);
+        ar.sync("Running6809", running_6809_);
+        ar.sync("Over", over_);
+      }
       ar.section("tapes", 1, [&] {
         tapes_.sync_state(ar, "PET tape");
         if (ar.is_reading())
           rebind_tape();
         deck_.sync_state(ar);
       });
-      ar.section("drives", 2, [&] {
+      ar.section("drives", 3, [&] {
         disks_.sync_state(ar, "PET drive 8");
-        if (ar.section_version() >= 2) {
+        if (ar.section_version() >= 3) {
+          second_disks_.sync_state(ar, "PET drive 8, unit 1");
+          ar.sync("Unit", unit_);
+          if (unit_ < -1 || unit_ > 2 || (unit_ >= 0 && !units_[static_cast<std::size_t>(unit_)])) {
+            throw StateError("Invalid PET disk unit");
+          }
+        } else {
+          unit_ = -1;
+        }
+        if (unit() != nullptr) {
+          for (auto* disks : {&disks_, &second_disks_}) {
+            for (auto& entry : disks->entries()) {
+              entry.value.tracks->sync_writes(ar);
+            }
+          }
+        } else if (ar.section_version() >= 2) {
           // the disks saved to since they went in: their images, as SAVE left them
           for (auto& entry : disks_.entries()) {
             auto changed = entry.value.changed;
@@ -324,8 +405,11 @@ public:
           }
         }
         if (ar.is_reading())
-          ieee_.rebind(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
-        ieee_.sync_state(ar);
+          rebind_disks();
+        if (unit() != nullptr)
+          unit()->sync_state(ar);
+        else
+          ieee_.sync_state(ar);
       });
       ar.section("programs", 1, [&] { programs_.sync_state(ar, "PET program"); });
       ar.section("pia1", 1, [&] { pia1_.sync_state(ar); });
@@ -341,7 +425,32 @@ public:
     }
   }
 
+  // ---- the 6809's cycles ----
+  std::uint8_t read_6809(std::uint16_t address) {
+    const auto beam = start_cycle();
+    const auto value = read(address);
+    end_cycle(over_++, render_, beam);
+    return value;
+  }
+  void write_6809(std::uint16_t address, std::uint8_t value) {
+    const auto beam = start_cycle();
+    write(address, value);
+    end_cycle(over_++, render_, beam);
+  }
+  void start_6809(std::uint16_t pc) {
+    if (exec_hook_ || step_hook_ || trace_sink_)
+      trace(pc);
+    interrupt_entry_ = false;
+  }
+  void interrupt_6809() { interrupt_entry_ = true; }
+
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
+    if (superpet_ && superpet_->is_port(address)) {
+      return superpet_->peek_port(address);
+    }
+    if (running_6809_ && superpet_->is_rom(address)) {
+      return superpet_->rom_at(address);
+    }
     if (const auto* byte = ram_byte(address)) {
       return *byte;
     }
@@ -361,6 +470,9 @@ public:
   }
 
   std::uint8_t read(std::uint16_t address) {
+    if (superpet_ && superpet_->is_port(address)) {
+      return superpet_->read_port(address);
+    }
     if (const auto* byte = ram_byte(address)) {
       if (ram_hook_ && !cpu_.sync())
         ram_hook_(address, false);
@@ -386,6 +498,20 @@ public:
   }
 
   void write(std::uint16_t address, std::uint8_t value) {
+    if (config_.model.pla) {
+      write_8296(address, value);
+      return;
+    }
+    if (superpet_ && superpet_->is_port(address)) {
+      if (port_hook_)
+        port_hook_(address, value);
+      superpet_->write_port(address, value);
+      choose_processor();
+      return;
+    }
+    if (superpet_ && superpet_->is_window(address) && !superpet_->writable()) {
+      return;
+    }
     if (!expansion_.empty() && address == 0xfff0) {
       bank_control_ = value;
       return;
@@ -400,9 +526,12 @@ public:
       snow_write_ = config_.snow && address >= 0x8000 && address < 0x8800;
       return;
     }
-    if (!is_io(address)) {
-      return;
+    if (is_io(address)) {
+      write_io(address, value);
     }
+  }
+
+  void write_io(std::uint16_t address, std::uint8_t value) {
     if (port_hook_)
       port_hook_(address, value);
     if (address & 0x10)
@@ -445,9 +574,14 @@ private:
       index = tapes_.add(std::move(name), hash, std::move(tape));
       rebind_tape();
     } else if (slot == 1) {
-      auto disk = read_disk(image, name);
+      auto disk = unit() != nullptr ? pet::read_tracks(image, name) : read_disk(image, name);
       index = disks_.add(std::move(name), hash, std::move(disk));
-      ieee_.rebind(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
+      rebind_disks();
+    } else if (slot == 3) {
+      if (unit() == nullptr)
+        throw std::runtime_error("The quick disk drive has one unit: choose one of Commodore's under Disk drive");
+      index = second_disks_.add(std::move(name), hash, pet::read_tracks(image, name));
+      rebind_disks();
     } else if (slot == 2) {
       auto program = read_prg(image, name);
       if (program.address + program.data.size() > ram_.size()) {
@@ -472,7 +606,10 @@ private:
       tape_recorded_edge_ = false;
     } else if (slot == 1 && index != disks_.current()) {
       disks_.set_current(index);
-      ieee_.mount(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
+      mount_disk(0);
+    } else if (slot == 3 && index != second_disks_.current()) {
+      second_disks_.set_current(index);
+      mount_disk(1);
     } else if (slot == 2 && index != programs_.current()) {
       programs_.set_current(index);
       quick_load_pending_ = programs_.current().has_value();
@@ -487,7 +624,10 @@ private:
       rebind_tape();
     } else if (slot == 1) {
       disks_.remove(index);
-      ieee_.rebind(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
+      rebind_disks();
+    } else if (slot == 3) {
+      second_disks_.remove(index);
+      rebind_disks();
     } else if (slot == 2)
       programs_.remove(index);
   }
@@ -497,6 +637,8 @@ private:
       return tapes_.names();
     if (slot == 1)
       return disks_.names();
+    if (slot == 3)
+      return second_disks_.names();
     return slot == 2 ? programs_.names() : std::vector<std::string>{};
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
@@ -504,20 +646,27 @@ private:
       return tapes_.current();
     if (slot == 1)
       return disks_.current();
+    if (slot == 3)
+      return second_disks_.current();
     return slot == 2 ? programs_.current() : std::nullopt;
   }
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
-    return slot == 1 && disks_.current() ? std::optional(false) : std::nullopt;
+    return (slot == 1 || slot == 3) && current(slot) ? std::optional(false) : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == 0) {
       if (index == tapes_.current() && !tape_pulses_.empty()) {
         return Written{write_pet_tap(tape_pulses_), "tap"};
       }
-    } else if (slot == 1) {
-      if (index >= disks_.entries().size() || !disks_.entries()[index].value.changed)
+    } else if (slot == 1 || slot == 3) {
+      const auto& disks = slot == 1 ? disks_ : second_disks_;
+      if (index >= disks.entries().size())
         return std::nullopt;
-      const auto& disk = disks_.entries()[index].value;
+      const auto& disk = disks.entries()[index].value;
+      if (disk.tracks)
+        return disk.tracks->dirty ? std::optional(Written{write_tracks(disk), disk.ext}) : std::nullopt;
+      if (!disk.changed)
+        return std::nullopt;
       return Written{disk.image, disk.ext};
     }
     return std::nullopt;
@@ -555,9 +704,13 @@ private:
     }
     return result;
   }
-  [[nodiscard]] bool light_on() const override { return ieee_.active() || tape_motor_; }
-  [[nodiscard]] std::string light_label() const override { return ieee_.active() ? "Disk" : "Tape"; }
+  [[nodiscard]] bool light_on() const override { return disk_active() || tape_motor_; }
+  [[nodiscard]] std::string light_label() const override { return disk_active() ? "Disk" : "Tape"; }
   [[nodiscard]] std::vector<Drive> drives() const override {
+    if (const auto* u = unit()) {
+      return {{"5.25inch", u->motor(0), disks_.current().has_value(), u->steps(0), 5, u->bumps(0)},
+              {"5.25inch", u->motor(1), second_disks_.current().has_value(), u->steps(1), 5, u->bumps(1)}};
+    }
     return {{"5.25inch", ieee_.active(), disks_.current().has_value()}};
   }
 
@@ -652,7 +805,7 @@ private:
       return;
     // The ROM initializes the BASIC pointers while clearing RAM at power-on. Wait for its prompt.
     constexpr std::array<std::uint8_t, 6> ready{18, 5, 1, 4, 25, '.'};
-    if (std::ranges::search(screen_, ready).empty())
+    if (std::ranges::search(screen(), ready).empty())
       return;
     const auto* entry = programs_.current_entry();
     quick_load_pending_ = false;
@@ -671,8 +824,84 @@ private:
 
   void update_ieee() {
     const auto pb = static_cast<std::uint8_t>(via_.b.or_ | ~via_.b.ddr);
-    ieee_.tick({(pb & 4) != 0, pia2_.cb2(), (pb & 2) != 0, pia2_.ca2(), pia1_.ca2(),
-                static_cast<std::uint8_t>(pia2_.b.output | ~pia2_.b.direction)});
+    const devices::Ieee488Lines own{(pb & 4) != 0, pia2_.cb2(), (pb & 2) != 0, pia2_.ca2(), pia1_.ca2(), data_out()};
+    if (unit() != nullptr)
+      unit()->tick(own);
+    else
+      ieee_.tick(own);
+  }
+
+  [[nodiscard]] std::uint8_t data_out() const { return static_cast<std::uint8_t>(pia2_.b.output | ~pia2_.b.direction); }
+
+  // The disk units there are ROMs for: with none, or by choice, the quick one stands in.
+  void make_units(const CoreCreateParams& params) {
+    using Unit = devices::CbmDualDrive;
+    if (config_.drive == "Quick") {
+      return;
+    }
+    const auto rom = [&](const char* id) {
+      return params.firmware ? params.firmware("pet." + std::string(id)) : std::nullopt;
+    };
+    const auto make = [&](Unit::Model model, const char* dos, const char* controller) {
+      const auto a = rom(dos), b = rom(controller);
+      if (!a || !b) {
+        return std::unique_ptr<Unit>{};
+      }
+      return std::make_unique<Unit>(model, Unit::Roms{{a->begin(), a->end()}, {b->begin(), b->end()}}, 8);
+    };
+    units_[0] = make(Unit::Model::Cbm4040, "dos4040", "fdc4040");
+    units_[1] = make(Unit::Model::Cbm8050, "dos8050_8250", "fdc8050");
+    units_[2] = make(Unit::Model::Cbm8250, "dos8050_8250", "fdc8050");
+    if (std::ranges::any_of(units_, [](const auto& unit) { return !unit; })) {
+      units_ = {};
+      return;
+    }
+    unit_ = config_.drive == "4040"   ? 0
+            : config_.drive == "8050" ? 1
+            : config_.drive == "8250" ? 2
+            : config_.model.basic < 4 ? 0
+                                      : 1;
+  }
+
+  [[nodiscard]] devices::CbmDualDrive* unit() const {
+    return unit_ < 0 ? nullptr : units_[static_cast<std::size_t>(unit_)].get();
+  }
+  [[nodiscard]] const devices::Ieee488Lines& bus_lines() const {
+    return unit() != nullptr ? unit()->lines() : ieee_.lines();
+  }
+  [[nodiscard]] static std::shared_ptr<devices::GcrDisk> tracks_of(MediaQueue<Disk>& disks) {
+    return disks.current_entry() ? disks.current_entry()->value.tracks : nullptr;
+  }
+
+  // A disk goes into a drive, or comes out. "To suit the disk" plugs in the unit that reads it.
+  void mount_disk(int drive) {
+    if (unit() == nullptr) {
+      ieee_.mount(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
+      return;
+    }
+    const auto* chooser = disks_.current_entry() ? disks_.current_entry() : second_disks_.current_entry();
+    if (config_.drive == "Automatic" && chooser != nullptr) {
+      const auto& ext = chooser->value.ext;
+      const int wanted = ext == "d64" ? 0 : ext == "d80" ? 1 : 2;
+      if (wanted != unit_) {
+        unit_ = wanted;
+        unit()->rebind(0, tracks_of(disks_));
+        unit()->rebind(1, tracks_of(second_disks_));
+        unit()->power_on();
+      }
+    }
+    unit()->insert(drive, tracks_of(drive == 0 ? disks_ : second_disks_));
+  }
+  void rebind_disks() {
+    if (unit() != nullptr) {
+      unit()->rebind(0, tracks_of(disks_));
+      unit()->rebind(1, tracks_of(second_disks_));
+    } else {
+      ieee_.rebind(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
+    }
+  }
+  [[nodiscard]] bool disk_active() const {
+    return unit() != nullptr ? unit()->light(0) || unit()->light(1) : ieee_.active();
   }
 
   static void load_rom(const CoreCreateParams& params, const std::string& id, std::span<std::uint8_t> destination) {
@@ -687,6 +916,10 @@ private:
     std::ranges::fill(ram_, std::uint8_t{0});
     std::ranges::fill(expansion_, std::uint8_t{0});
     screen_.fill(0);
+    std::ranges::fill(upper_, std::uint8_t{0});
+    if (superpet_) {
+      superpet_->ram.fill(0);
+    }
     cpu_.power_on();
     crtc_.hard_reset();
     monitor_.reset();
@@ -694,6 +927,8 @@ private:
     discrete_clock_ = 0;
     shift_lock_ = false;
     reset_board();
+    if (unit() != nullptr)
+      unit()->power_on();
   }
 
   void reset_board() {
@@ -705,7 +940,15 @@ private:
     pia2_.b.cx2_in_source = true;
     via_.reset();
     bank_control_ = 0;
-    ieee_.mount(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
+    if (superpet_) {
+      superpet_->reset();
+      cpu6809_.reset();
+      running_6809_ = superpet_->runs_6809();
+    }
+    if (unit() != nullptr)
+      unit()->reset();
+    else
+      ieee_.mount(disks_.current_entry() ? &disks_.current_entry()->value : nullptr);
     tape_motor_ = false;
     tape_level_ = true;
     interrupt_entry_ = false;
@@ -733,7 +976,89 @@ private:
       keys_[config_.business ? 6 : 8] |= 1;
   }
 
+  // What the picture is made from: the 8296's in its main RAM, 8K of it within reach.
+  [[nodiscard]] std::span<std::uint8_t> screen() {
+    return (config_.model.pla ? std::span(upper_) : std::span(screen_))
+        .first(static_cast<std::size_t>(config_.screen_bytes()));
+  }
+
+  // ---- the 8296's memory ----
+  // The rules below give what its two logic arrays do, over all their inputs. Those are the bank register at &FFF0 (as
+  // the 8096's), and three lines of the user port, high unless a program or something plugged in pulls them down.
+  struct Lines {
+    bool a, nine, on; // ROM at &A000, at &9000, and at all
+  };
+  [[nodiscard]] Lines rom_lines() const {
+    const int pins = via_.a.or_ | (~via_.a.ddr & 0xff);
+    return {(pins & 1) != 0, (pins & 2) != 0, (pins & 4) != 0};
+  }
+  [[nodiscard]] bool expansion_seen() const { return (bank_control_ & 0x80) != 0; }
+
+  [[nodiscard]] bool io_8296(std::uint16_t address) const {
+    if ((address >> 8) != 0xe8) {
+      return false;
+    }
+    const auto lines = rom_lines();
+    return (bank_control_ & 0x40) != 0 || (!expansion_seen() && (lines.on || lines.a));
+  }
+
+  // Whether a read finds ROM there (or its empty socket).
+  [[nodiscard]] bool rom_8296(std::uint16_t address) const {
+    if (address < 0x9000) {
+      return false;
+    }
+    const bool editor = address >= 0xe000 && address < 0xf000;
+    if (expansion_seen()) {
+      return (bank_control_ & 0x40) != 0 && address >= 0xe800 && address < 0xf000;
+    }
+    const auto lines = rom_lines();
+    if (address < 0xb000) {
+      return lines.on && (address < 0xa000 ? lines.nine : lines.a);
+    }
+    return lines.on || (lines.a && (address >= 0xf000 || (editor && lines.nine)));
+  }
+
+  // The RAM at an address, whether or not a ROM hides it from a read.
+  template <class Self>
+  static auto ram_8296(Self& self, std::uint16_t address) -> decltype(self.ram_.data()) {
+    if (address < 0x8000) {
+      return &self.ram_[address];
+    }
+    if (!self.expansion_seen() || (address < 0x9000 && (self.bank_control_ & 0x20) != 0)) {
+      return &self.upper_[address & 0x7fff];
+    }
+    return self.expansion_byte(address);
+  }
+
+  void write_8296(std::uint16_t address, std::uint8_t value) {
+    if (io_8296(address)) {
+      write_io(address, value);
+      return;
+    }
+    const bool expansion = expansion_seen() && !(address < 0x9000 && (bank_control_ & 0x20) != 0);
+    const int protect = address < 0xc000 ? 1 : 2;
+    if (address < 0x8000 || !expansion || ((bank_control_ & protect) == 0 && !rom_8296(address))) {
+      *ram_8296(*this, address) = value;
+      if (ram_hook_)
+        ram_hook_(address, true);
+    }
+    if (address == 0xfff0) {
+      bank_control_ = value; // (and the RAM under it is written as well)
+    }
+  }
+
+  template <class Self>
+  static auto expansion_at(Self& self, std::uint16_t address) -> decltype(self.ram_.data()) {
+    const auto bank = address < 0xc000 ? ((self.bank_control_ >> 2) & 1) : (2 + ((self.bank_control_ >> 3) & 1));
+    return &self.expansion_[bank * 0x4000 + (address & 0x3fff)];
+  }
+  [[nodiscard]] const std::uint8_t* expansion_byte(std::uint16_t address) const { return expansion_at(*this, address); }
+  [[nodiscard]] std::uint8_t* expansion_byte(std::uint16_t address) { return expansion_at(*this, address); }
+
   [[nodiscard]] bool is_io(std::uint16_t address) const {
+    if (config_.model.pla) {
+      return io_8296(address);
+    }
     return address >= 0xe800 && address < 0xf000 && !expansion_mapped(address);
   }
 
@@ -747,11 +1072,16 @@ private:
 
   template <class Self>
   static auto ram_pointer(Self& self, std::uint16_t address) -> decltype(self.ram_.data()) {
+    if (self.config_.model.pla) {
+      return self.io_8296(address) || self.rom_8296(address) ? nullptr : ram_8296(self, address);
+    }
+    if (self.superpet_ && self.superpet_->is_window(address)) {
+      return &self.superpet_->ram[self.superpet_->window(address)];
+    }
     if (address < self.ram_.size())
       return &self.ram_[address];
     if (self.expansion_mapped(address)) {
-      const auto bank = address < 0xc000 ? ((self.bank_control_ >> 2) & 1) : (2 + ((self.bank_control_ >> 3) & 1));
-      return &self.expansion_[bank * 0x4000 + (address & 0x3fff)];
+      return self.expansion_byte(address);
     }
     if (address >= 0x8000 && address < 0x8800)
       return &self.screen_[address & (self.config_.screen_bytes() - 1)];
@@ -770,9 +1100,12 @@ private:
   void pins(bool sync) {
     const auto row = key_row();
     pia1_.b.in_sink = row < keys_.size() ? static_cast<std::uint8_t>(~keys_[row]) : 0xff;
-    const auto& bus = ieee_.lines();
-    pia1_.a.in_sink = static_cast<std::uint8_t>((tape_key_ ? 0xef : 0xff) & (bus.eoi ? 0xff : 0xbf));
-    pia2_.a.in_sink = bus.data;
+    const auto& bus = bus_lines();
+    pia1_.a.in_sink = static_cast<std::uint8_t>((tape_key_ ? 0xef : 0xff) & (bus.eoi && pia1_.ca2() ? 0xff : 0xbf));
+    // (the bus's receivers hear the computer's own drivers too: Commodore's diagnostics test the bus by it)
+    if (superpet_ && superpet_->diagnostic())
+      pia1_.a.in_sink &= 0x7f;
+    pia2_.a.in_sink = static_cast<std::uint8_t>(bus.data & data_out());
     pia1_.set_cx1(pia1_.a, tape_level_, cycles_);
     pia1_.set_cx1(pia1_.b, sync, cycles_);
     pia2_.set_cx1(pia2_.a, (via_.b.p & 4) != 0, cycles_);
@@ -787,19 +1120,36 @@ private:
       via_.b.p &= 0x7f;
   }
 
+  // The SuperPET's cycles are those of whichever processor has the bus. An instruction of the 6809's may end past the
+  // end of the frame, and the next frame is as much shorter.
+  void run_superpet() {
+    while (over_ < config_.frame_cycles()) {
+      if (running_6809_) {
+        cpu6809_.step();
+        cpu6809_.firq = cpu6809_.in_sync() && superpet_->waiting_in_sync();
+      } else {
+        clock(over_, render_);
+        ++over_;
+      }
+    }
+    over_ -= config_.frame_cycles();
+  }
+
+  // The one that takes over starts from its reset.
+  void choose_processor() {
+    if (superpet_->runs_6809() == running_6809_) {
+      return;
+    }
+    running_6809_ = !running_6809_;
+    if (running_6809_) {
+      cpu6809_.reset();
+    } else {
+      cpu_.reset_now();
+    }
+  }
+
   void clock(int time, bool render) {
-    const int column = config_.model.crtc ? crtc_.c0() : discrete_clock_ % 64;
-    const int line = config_.model.crtc ? crtc_.c4() * (crtc_.reg(9) + 1) + crtc_.ra() : discrete_clock_ / 64;
-    const bool sync =
-        config_.model.crtc ? crtc_.vsync() : discrete_clock_ >= 19 * 64 + 46 && discrete_clock_ < 219 * 64 + 46;
-    tape_tick();
-    update_ieee();
-    pins(sync);
-    if (pia1_.next_event() <= cycles_)
-      pia1_.run_events(cycles_);
-    if (pia2_.next_event() <= cycles_)
-      pia2_.run_events(cycles_);
-    cpu_.set_irq(pia1_.irqa() || pia1_.irqb() || pia2_.irqa() || pia2_.irqb() || via_.irq());
+    const auto beam = start_cycle();
     via_.phi2_leading();
     snow_write_ = false;
     const bool starting = cpu_.sync();
@@ -815,7 +1165,37 @@ private:
       }
     }
     cpu_.access();
+    end_cycle(time, render, beam);
+  }
+
+  // What the machine does before a processor's access: the lines as they stand, and the video's sync, which it gives
+  // back.
+  struct Beam {
+    int column, line;
+    bool sync;
+  };
+  Beam start_cycle() {
+    const int column = config_.model.crtc ? crtc_.c0() : discrete_clock_ % 64;
+    const int line = config_.model.crtc ? crtc_.c4() * (crtc_.reg(9) + 1) + crtc_.ra() : discrete_clock_ / 64;
+    const bool sync =
+        config_.model.crtc ? crtc_.vsync() : discrete_clock_ >= 19 * 64 + 46 && discrete_clock_ < 219 * 64 + 46;
+    tape_tick();
+    update_ieee();
     pins(sync);
+    if (pia1_.next_event() <= cycles_)
+      pia1_.run_events(cycles_);
+    if (pia2_.next_event() <= cycles_)
+      pia2_.run_events(cycles_);
+    const bool irq = pia1_.irqa() || pia1_.irqb() || pia2_.irqa() || pia2_.irqb() || via_.irq();
+    cpu_.set_irq(irq);
+    cpu6809_.irq = irq;
+    via_.phi2_leading();
+    snow_write_ = false;
+    return {column, line, sync};
+  }
+
+  void end_cycle(int time, bool render, const Beam& beam) {
+    pins(beam.sync);
     via_.phi2_trailing();
     record_tape_tick();
     const int level = (pia1_.a.out_sink & 0x80) && via_.b.c2 ? 2500 : 0;
@@ -824,7 +1204,7 @@ private:
       audio_level_ = level;
     }
     if (render || analog_)
-      draw(column, line, render);
+      draw(beam.column, beam.line, render);
     if (config_.model.crtc) {
       crtc_.clock();
     } else if (++discrete_clock_ == config_.frame_cycles()) {
@@ -847,12 +1227,13 @@ private:
     const bool invert_screen = crtc && (address & 0x1000) == 0;
     const int group = (upper_bank ? 0x800 : 0) + (via_.a.c2 ? 0x400 : 0);
     const int characters = config_.model.wide ? 2 : 1;
+    const auto memory = screen();
     const bool hs = crtc ? crtc_.hsync() : column >= 52 && column < 57;
     const bool vs = crtc ? crtc_.vsync() : line >= 224 && line < 228;
     for (int c = 0; c < characters; ++c) {
       int pattern = 0;
       if (active) {
-        const auto code = screen_[(address * characters + c) & (config_.screen_bytes() - 1)];
+        const auto code = memory[static_cast<std::size_t>((address * characters + c) & (config_.screen_bytes() - 1))];
         if (raster < 8) {
           pattern = chars_[group + (code & 0x7f) * 8 + raster];
           if ((code & 0x80) != 0)
@@ -879,8 +1260,14 @@ private:
       if (interrupt_entry_)
         trace_sink_({"====IRQ====", {}});
       char registers[96];
-      std::snprintf(registers, sizeof registers, "A:%02X X:%02X Y:%02X S:%02X P:%02X Cy:%llu", cpu_.A, cpu_.X, cpu_.Y,
-                    cpu_.S, cpu_.P, static_cast<unsigned long long>(cycles_));
+      if (running_6809_) {
+        std::snprintf(registers, sizeof registers, "A:%02X B:%02X X:%04X Y:%04X U:%04X S:%04X DP:%02X CC:%02X Cy:%llu",
+                      cpu6809_.A, cpu6809_.B, cpu6809_.X, cpu6809_.Y, cpu6809_.U, cpu6809_.S, cpu6809_.DP, cpu6809_.CC,
+                      static_cast<unsigned long long>(cycles_));
+      } else {
+        std::snprintf(registers, sizeof registers, "A:%02X X:%02X Y:%02X S:%02X P:%02X Cy:%llu", cpu_.A, cpu_.X, cpu_.Y,
+                      cpu_.S, cpu_.P, static_cast<unsigned long long>(cycles_));
+      }
       char at[8];
       std::snprintf(at, sizeof at, "$%04X", pc);
       trace_sink_({std::string(at) + "  " + disassemble(pc).text, registers});
@@ -888,16 +1275,42 @@ private:
     if (exec_hook_)
       exec_hook_(pc);
     if (step_hook_)
-      step_hook_({pc, 0x100u + cpu_.S, interrupt_entry_});
+      step_hook_({pc, running_6809_ ? cpu6809_.S : 0x100u + cpu_.S, interrupt_entry_});
   }
 
   [[nodiscard]] std::vector<RegisterValue> registers() const override {
+    if (running_6809_) {
+      const auto& c = cpu6809_;
+      return {{"A", c.A, 8},  {"B", c.B, 8},   {"X", c.X, 16},  {"Y", c.Y, 16},  {"U", c.U, 16},
+              {"S", c.S, 16}, {"DP", c.DP, 8}, {"CC", c.CC, 8}, {"PC", c.PC, 16}};
+    }
     return {{"A", cpu_.A, 8}, {"X", cpu_.X, 8}, {"Y", cpu_.Y, 8},
             {"S", cpu_.S, 8}, {"P", cpu_.P, 8}, {"PC", cpu_.PC, 16}};
   }
 
   bool set_register(std::string_view name, std::uint64_t value) override {
     auto v = static_cast<std::uint8_t>(value);
+    if (running_6809_) {
+      const auto word = static_cast<std::uint16_t>(value);
+      for (const auto& [id, at] :
+           {std::pair{"A", &cpu6809_.A}, {"B", &cpu6809_.B}, {"DP", &cpu6809_.DP}, {"CC", &cpu6809_.CC}}) {
+        if (name == id) {
+          *at = v;
+          return true;
+        }
+      }
+      for (const auto& [id, at] : {std::pair{"X", &cpu6809_.X},
+                                   {"Y", &cpu6809_.Y},
+                                   {"U", &cpu6809_.U},
+                                   {"S", &cpu6809_.S},
+                                   {"PC", &cpu6809_.PC}}) {
+        if (name == id) {
+          *at = word;
+          return true;
+        }
+      }
+      return false;
+    }
     if (name == "A")
       cpu_.A = v;
     else if (name == "X")
@@ -917,9 +1330,14 @@ private:
   }
 
   [[nodiscard]] std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(cycles_); }
-  [[nodiscard]] std::string cpu_name() const override { return "6502"; }
+  [[nodiscard]] std::string cpu_name() const override { return running_6809_ ? "6809" : "6502"; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] Disassembly disassemble(std::uint64_t address) const override {
+    if (running_6809_) {
+      auto d =
+          devices::disassemble_m6809(static_cast<std::uint16_t>(address), [this](std::uint16_t a) { return peek(a); });
+      return {std::move(d.text), d.length};
+    }
     auto d = devices::disassemble_m6502(
         static_cast<std::uint16_t>(address), [this](std::uint16_t a) { return peek(a); },
         devices::M6502Variant::Nmos6502);
@@ -988,7 +1406,9 @@ private:
     PetCore& core_;
   };
 
-  [[nodiscard]] std::span<MemoryDomain* const> domains() override { return domains_; }
+  [[nodiscard]] std::span<MemoryDomain* const> domains() override {
+    return std::span(domains_).first(config_.model.pla ? 5u : expansion_.empty() ? 3u : 4u);
+  }
   [[nodiscard]] MemoryDomain* main_memory() override { return &ram_domain_; }
   [[nodiscard]] void* query_service(ServiceId id) override {
     switch (id) {
@@ -1025,10 +1445,17 @@ private:
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> expansion_;
   std::array<std::uint8_t, 0x800> screen_{};
+  std::vector<std::uint8_t> upper_; // the 8296's second 32K, whose start is its screen
   std::array<std::uint8_t, 0x1000> chars_{};
   std::array<std::uint8_t, 0x7000> rom_{};
   CpuLink link_{*this};
   devices::M6502<CpuLink> cpu_{link_, devices::M6502Variant::Nmos6502};
+  std::unique_ptr<SuperPet> superpet_;
+  Link6809 link6809_{*this};
+  devices::M6809<Link6809> cpu6809_{link6809_};
+  bool running_6809_ = false;
+  bool render_ = true;
+  int over_ = 0; // the cycle of the frame, which an instruction of the 6809's can run past the end of
   devices::Pia6821 pia1_, pia2_;
   devices::Via6522 via_;
   using Crtc = devices::Crtc6845<PetCore>;
@@ -1053,20 +1480,25 @@ private:
   std::int64_t tape_record_last_edge_ = 0;
   std::array<bool, kTransport.size()> transport_held_{};
   IeeeDrive ieee_;
-  const std::array<MediaSlot, 3> slots_{{
+  const std::array<MediaSlot, 4> slots_{{
       {"tape", "Tape", {"tap", "t64", "wav", "csw"}},
       {"drive_8", "IEEE-488 Drive 8", {"d64", "d80", "d82"}},
       {"program", "Quick Load", {"prg"}},
+      {"drive_8b", "IEEE-488 Drive 8, unit 1", {"d64", "d80", "d82"}},
   }};
   MediaQueue<TapeImage> tapes_;
   MediaQueue<Disk> disks_;
+  MediaQueue<Disk> second_disks_;
+  std::array<std::unique_ptr<devices::CbmDualDrive>, 3> units_; // the 4040, 8050 and 8250
+  std::int32_t unit_ = -1;                                      // which is plugged in (-1: the quick one)
   MediaQueue<Program> programs_;
   bool quick_load_pending_ = false;
   int discrete_clock_ = 0, audio_level_ = 0;
   std::uint8_t crtc_index_ = 0, bank_control_ = 0;
-  ByteSpanDomain ram_domain_, screen_domain_;
+  ByteSpanDomain ram_domain_, screen_domain_, upper_domain_, expansion_domain_;
   BusDomain bus_domain_{*this};
-  std::array<MemoryDomain*, 3> domains_{&bus_domain_, &ram_domain_, &screen_domain_};
+  std::array<MemoryDomain*, 5> domains_{&bus_domain_, &ram_domain_, &screen_domain_, &expansion_domain_,
+                                        &upper_domain_};
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(const Step&)> step_hook_;
   std::function<void(std::uint64_t)> exec_hook_;
@@ -1076,6 +1508,10 @@ private:
 
 std::uint8_t CpuLink::read(std::uint16_t address) { return core.read(address); }
 void CpuLink::write(std::uint16_t address, std::uint8_t value) { core.write(address, value); }
+std::uint8_t Link6809::read(std::uint16_t address) { return core.read_6809(address); }
+void Link6809::write(std::uint16_t address, std::uint8_t value) { core.write_6809(address, value); }
+void Link6809::instruction_start(std::uint16_t pc) { core.start_6809(pc); }
+void Link6809::interrupt_taken(std::uint16_t) { core.interrupt_6809(); }
 
 class Factory final : public CoreFactory {
 public:
@@ -1089,6 +1525,15 @@ public:
         {"4032", "CBM 4032", "The 4032 with BASIC 4 and a 40-column screen.", {{"model", s("4032")}}},
         {"8032", "CBM 8032", "The 8032 with an 80-column screen.", {{"model", s("8032")}}},
         {"8096", "CBM 8096", "The 8096 with 96K.", {{"model", s("8096")}}},
+        {"8296", "CBM 8296", "The last of the line, with 128K, in a low rounded case.", {{"model", s("8296")}}},
+        {"superpet",
+         "SuperPET",
+         "An 8032 with a 6809 and the University of Waterloo's languages.",
+         {{"model", s("superpet")}}},
+        {"8296-execudesk",
+         "CBM 8296 ExecuDesk",
+         "The 8296 with its word processor and database in ROM.",
+         {{"model", s("8296")}, {"roms", s("ExecuDesk")}}},
     };
   }
 
@@ -1103,6 +1548,29 @@ public:
                    {{"auto", "Model default"}, {"50", "50 Hz"}, {"60", "60 Hz"}});
     sync_.add_enum("keyboard", "Keyboard", "Keyboard and editor on the 2001N, 3032 and 4032.", "auto",
                    {{"auto", "Model default"}, {"graphics", "Graphics"}, {"business", "Business"}});
+    sync_.add_enum("drive", "Disk drive",
+                   "Commodore's dual drives, each a computer of its own, or a quick stand-in that only loads and saves "
+                   "programs. The "
+                   "real ones need their ROMs; without them the quick one is used.",
+                   "Automatic",
+                   {{"Automatic", "To suit the disk"},
+                    {"4040", "CBM 4040"},
+                    {"8050", "CBM 8050"},
+                    {"8250", "CBM 8250"},
+                    {"Quick", "Quick"}});
+    sync_
+        .add_enum("processor", "Processor switch",
+                  "The SuperPET's own switch. By program: the 6809 starts, with Waterloo's menu.", "Program",
+                  {{"Program", "By program"}, {"6809", "6809"}, {"6502", "6502"}})
+        .for_models({"superpet"});
+    sync_
+        .add_enum("window_ram", "Memory switch", "Whether the 64K behind &9000 can be written.", "On",
+                  {{"On", "Read and write"}, {"Off", "Read only"}, {"Program", "By program"}})
+        .for_models({"superpet"});
+    sync_
+        .add_enum("roms", "ROM sockets", "What the 8296 was sold with in its two spare sockets, and the editor for it.",
+                  "None", {{"None", "Empty"}, {"ExecuDesk", "ExecuDesk: PaperClip and The Oracle"}})
+        .for_models({"8296"});
     settings_.add_enum("display", "Display", "The raster drawn directly (white on the 2001, green on the later models), or an analog monitor with horizontal and vertical sync.",
                        "Clean", {{"Clean", "Raster"}, {"CRT", "CRT"}});
     sync_.add_bool("accelerate_loaders", "Accelerate tape loaders", "Shorten long pilot tones on standard ROM tapes.",
@@ -1126,6 +1594,8 @@ public:
         {"4032", "", "Motorola 6845 CRTC, 40 columns", "beeper", "32K", ""},
         {"8032", "", "Motorola 6845 CRTC, 80 columns", "beeper", "32K", ""},
         {"8096", "", "Motorola 6845 CRTC, 80 columns", "beeper", "96K", ""},
+        {"superpet", "MOS 6502 and Motorola 6809, 1 MHz", "Motorola 6845 CRTC, 80 columns", "beeper", "96K", ""},
+        {"8296", "", "Motorola 6845 CRTC, 80 columns", "beeper", "128K", ""},
     };
     return kParts;
   }
@@ -1133,7 +1603,7 @@ public:
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_; }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override { return firmware_; }
   [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override {
-    return {"ram", "video", "keyboard", "snow"};
+    return {"ram", "video", "keyboard", "snow", "roms", "processor", "window_ram"};
   }
 
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
@@ -1184,13 +1654,15 @@ public:
   }
 
 private:
-  CoreInfo info_{"pet",
-                 "PET",
-                 "Commodore PET / CBM",
-                 "Commodore PET / CBM",
-                 "Vitrine contributors",
-                 "Commodore's PET 2001, 2001N, CBM 3032, 4032, 8032 and 8096 with their built-in screens.",
-                 "Commodore", 1977};
+  CoreInfo info_{
+      "pet",
+      "PET",
+      "Commodore PET / CBM",
+      "Commodore PET / CBM",
+      "Vitrine contributors",
+      "Commodore's PET 2001, 2001N, CBM 3032, 4032, 8032, 8096, 8296 and SuperPET with their built-in screens.",
+      "Commodore",
+      1977};
   SettingsSchema sync_, settings_;
   std::vector<FirmwareRequirement> firmware_;
 };

@@ -34,6 +34,7 @@ Shared input, output and bus-controller devices.
 | `mc6850/` | Motorola MC6850 asynchronous communications interface adapter |
 | `mos6525/` | MOS 6525 tri-port interface |
 | `mos6551/` | MOS 6551 ACIA |
+| `mos6702/` | MOS 6702, the SuperPET's key |
 | `e0516/` | Microelectronic-Marin E050-16 real-time clock |
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |

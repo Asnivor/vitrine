@@ -125,6 +125,8 @@ constexpr FolderWord kFolders[] = {
     {"plus-4", "c16"},
     {"plus4", "c16"},
     {"c16", "c16"},
+    {"superpet", "pet", "superpet"},
+    {"cbm 8296", "pet", "8296"},
     {"commodore pet", "pet"},
     {"pet", "pet"},
     {"cbm-ii", "cbm2"},
@@ -428,6 +430,7 @@ constexpr FolderWord kFolders[] = {
     {"abc 800", "abc800", "abc800m"},
     {"abc800", "abc800", "abc800m"},
     {"abc800c", "abc800", "abc800c"},
+    {"facit dtc", "abc800", "dtc"},
     {"abc 802", "abc800", "abc802"},
     {"abc802", "abc800", "abc802"},
     {"abc 806", "abc800", "abc806"},
@@ -1589,7 +1592,11 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "lisa" && devices::is_twiggy_image(start, size)) { // only the first Lisa has drives for it
     return "1";
   }
-  if (core == "pet") { // the first PETs' BASIC can't load from a disk
+  if (core == "pet") {
+    if (const auto folder = folder_core(path); folder.core == core && !folder.preset.empty()) {
+      return std::string(folder.preset);
+    }
+    // The first PETs' BASIC can't load from a disk.
     return ext == "d64" || ext == "d80" || ext == "d82" ? "4032" : "";
   }
   if (core == "trs80") {

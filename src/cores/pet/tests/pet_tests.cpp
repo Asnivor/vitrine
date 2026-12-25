@@ -14,6 +14,7 @@
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <array>
@@ -244,7 +245,12 @@ TEST_CASE("PET quick loads a TOSEC PRG and updates BASIC pointers (local)", "[pe
 }
 
 TEST_CASE("PET ROM LOAD transfers a TOSEC program from IEEE-488 device 8 (local)", "[pet]") {
-  auto core = session(settings("2001n"));
+  // the quick drive unit, then the 4040 that runs its own ROMs
+  const bool quick = GENERATE(true, false);
+  CAPTURE(quick);
+  auto options = settings("2001n");
+  options.set("drive", std::string(quick ? "Quick" : "Automatic"));
+  auto core = session(options);
   auto* bay = core->core().service<emu::MediaBay>();
   auto files = host::read_media_files(archive("PET Games Disk 01 "), *bay, 1);
   REQUIRE(files.size() == 1);
@@ -256,7 +262,7 @@ TEST_CASE("PET ROM LOAD transfers a TOSEC program from IEEE-488 device 8 (local)
   core->insert_media(1, std::move(files[0].data), files[0].name, files[0].path);
   run(*core, 145);
   type(*core, {"L", "O", "A", "D", "\"", "*", "\"", ",", "8", "Return"});
-  run(*core, 120);
+  run(*core, quick ? 120 : 1500);
   const auto after = screen(*core, 40);
   INFO(after);
   CHECK(after.find("LOADING") != std::string::npos);
@@ -430,6 +436,8 @@ std::vector<std::uint8_t> blank_d64() {
   }
   std::fill_n(bam + 0x90, 16, std::uint8_t{0xA0});
   std::copy_n("BLANK", 5, bam + 0x90);
+  // an identity: a 4040 that has just been switched on takes a disk whose identity is 0, 0 for one it knows
+  std::copy_n("42", 2, bam + 0xA2);
   d[offset(18, 1) + 1] = 0xFF;
   return d;
 }
@@ -494,12 +502,17 @@ TEST_CASE("PET records a BASIC SAVE and loads it again (local)", "[pet]") {
 }
 
 TEST_CASE("PET saves a program to a D64 and loads it back (local)", "[pet]") {
-  auto core = session(settings("4032", "50"));
+  const bool quick = GENERATE(true, false);
+  CAPTURE(quick);
+  auto options = settings("4032", "50");
+  options.set("drive", std::string(quick ? "Quick" : "4040"));
+  auto core = session(options);
+  const int disk_time = quick ? 200 : 700;
   core->insert_media(1, blank_d64(), "blank.d64", {});
   run(*core, 150);
   type(*core, {"1", "0", "Space", "P", "R", "I", "N", "T", "Space", "4", "2", "Return"});
   type(*core, {"S", "A", "V", "E", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
-  run(*core, 200);
+  run(*core, disk_time);
   auto* bay = core->core().service<emu::MediaBay>();
   const auto written = bay->written(1, 0);
   REQUIRE(written.has_value());
@@ -510,7 +523,7 @@ TEST_CASE("PET saves a program to a D64 and loads it back (local)", "[pet]") {
   // gone from memory, then back from the disk
   type(*core, {"N", "E", "W", "Return"});
   type(*core, {"L", "O", "A", "D", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
-  run(*core, 200);
+  run(*core, disk_time);
   type(*core, {"R", "U", "N", "Return"});
   run(*core, 20);
   const auto after = screen(*core, 40);
@@ -518,6 +531,6 @@ TEST_CASE("PET saves a program to a D64 and loads it back (local)", "[pet]") {
   CHECK(after.find("\n 42") != std::string::npos);
   // a second save of the same name is refused (63, FILE EXISTS); "@0:" replaces it
   type(*core, {"S", "A", "V", "E", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
-  run(*core, 200);
+  run(*core, disk_time);
   CHECK(cores::pet::read_disk(bay->written(1, 0)->image, "saved.d64").files.size() == 1);
 }

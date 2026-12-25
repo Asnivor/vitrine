@@ -131,6 +131,8 @@ px4 capsule1 * : itself
 px4 capsule2 * : itself
 px4 disk1 * : by its contents
 px4 disk2 * : never, it is the second drive
+pet drive_8b * : never, it is the second drive
+pet drive_8 d64 d80 d82 : by its contents
 px4 tape * : never, no program on one is known: what is on it says how it is read
 
 # A card or a disk with the ROM's mark for a program gets its keys. Others hold documents, as does the serial port's file
@@ -300,7 +302,7 @@ apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
 basicmaster tape csw wav : open
-bbcmicro drive_0 ads hfe ipf raw scp td0 : open
+bbcmicro drive_0 hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
 bk tape bin csw wav : open
 bml3 disk1 88d d77 d88 : open

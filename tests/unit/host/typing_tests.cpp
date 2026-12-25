@@ -130,6 +130,11 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   Keyboard pad{"Key =", "Key +", "Key 2", "Key 4", "Key CE", "Key 8"};
   CHECK(typed(pad, "astrocade", "print 0") == "4:Key = 4: 4:Key + 28: 4:Key 2 4:");
   CHECK(typed(pad, "astrocade", "PP") == "4:Key CE 4: 4:Key 8 4: 4:Key CE 4: 4:Key 8 4:");
+  // a PET's graphics keyboard has the signs on keys of their own, its business one above the digits
+  Keyboard graphics{"Key Left Shift", "Key 2", "Key \""};
+  CHECK(typed(graphics, "pet", "\"") == "4:Key \" 4:");
+  Keyboard business{"Key Left Shift", "Key 2"};
+  CHECK(typed(business, "pet", "\"") == "2:Key Left Shift 4:Key Left Shift,Key 2 1:Key Left Shift 4:");
   // the COMX-35 has its brackets on < and >, the TMC-600 its equals sign on -
   Keyboard rca{"Key Shift", "Key <", "Key 8", "Key -"};
   CHECK(typed(rca, "comx35", "(") == "2:Key Shift 4:Key Shift,Key < 1:Key Shift 4:");
@@ -145,6 +150,7 @@ TEST_CASE("A tape or disk's kind decides its command", "[typing]") {
   CHECK(loading("svi", "a.wav", {}) == "~200CLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("c128", "a.d64", {}) == "~200RUN\"*\"\n");
   CHECK(loading("pet", "a.d64", {}) == "~200LOAD\"*\",8\n~300RUN\n");
+  CHECK(loading("pet", "a.d64", {}, {{"model", "superpet"}}).empty()); // its menu needs a name it knows
   CHECK(loading("zxspectrum", "a.mdr", {}, {{"machine", "ZXSpectrum48"}}) == "~120R\n");
 }
 

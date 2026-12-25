@@ -3,10 +3,12 @@
 
 #pragma once
 
+#include "devices/storage/drives/cbm_dual/cbm_dual.h"
 #include "devices/storage/tape/tape_block.h"
 #include "emu/state_archive.h"
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -62,6 +64,7 @@ private:
 };
 
 struct Disk {
+  std::shared_ptr<devices::GcrDisk> tracks; // as a real drive reads it (null: the quick drive, which uses the rest)
   struct File {
     std::array<std::uint8_t, 16> name;
     std::vector<std::uint8_t> bytes;
@@ -82,13 +85,14 @@ struct Disk {
 // unchanged then.
 bool save_file(Disk& disk, std::span<const std::uint8_t> name, std::span<const std::uint8_t> data, bool replace);
 
+// The disk as a real drive has it.
+[[nodiscard]] Disk read_tracks(std::span<const std::uint8_t> bytes, std::string_view name);
+[[nodiscard]] std::vector<std::uint8_t> write_tracks(const Disk& disk);
+
 // Device 8 with read-only Commodore DOS file channels. Bus levels are true when released.
 class IeeeDrive {
 public:
-  struct Lines {
-    bool atn = true, dav = true, nrfd = true, ndac = true, eoi = true;
-    std::uint8_t data = 0xff;
-  };
+  using Lines = devices::Ieee488Lines;
 
   void mount(Disk* disk);
   void rebind(Disk* disk) { disk_ = disk; }

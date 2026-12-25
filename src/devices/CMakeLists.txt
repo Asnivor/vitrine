@@ -563,6 +563,11 @@ add_library(vitrine_devices STATIC
   storage/drives/cbm1571/cbm1571.h
   storage/drives/cbm1581/cbm1581.cpp
   storage/drives/cbm1581/cbm1581.h
+  storage/drives/cbm_dual/cbm_dual.cpp
+  storage/drives/cbm_dual/cbm_dual.h
+  storage/floppy/formats/d80/d80.cpp
+  storage/floppy/formats/d80/d80.h
+  io/mos6702/mos6702.h
   storage/drives/hx5102/hx5102.cpp
   storage/drives/hx5102/hx5102.h
   bus/hexbus/hexbus.h

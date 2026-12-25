@@ -1033,6 +1033,34 @@ std::string commodore_disk(Bytes data, std::string_view name, bool c128) {
   return c128 ? "~200RUN\"*\"\n" : "~200LOAD\"*\",8\n~300RUN\n";
 }
 
+// The SuperPET's menu takes a program's name with its drive: one of Waterloo's languages, whose names are in capitals, or
+// the loader of Super-OS/9, which is in small letters (that a PET shows as other signs).
+std::string superpet_disk(Bytes data, std::string_view name) {
+  constexpr auto kLanguages =
+      std::to_array<std::string_view>({"BASIC", "APL", "FORTRAN", "PASCAL", "COBOL", "EDIT", "DEVELOPMENT"});
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return {};
+    }
+    for (const auto& file : medium.volumes.front().files->list()) {
+      if (file.name == "{6F}{73}9") {
+        return "~200disk/0.os9\n";
+      }
+      if (std::ranges::find(kLanguages, file.name) != kLanguages.end()) {
+        std::string keys = "~200disk/0.";
+        for (const char letter : file.name) {
+          keys += std::string("{Shift+") + letter + "}";
+        }
+        return keys + "\n";
+      }
+    }
+  } catch (const std::exception&) {
+    return {};
+  }
+  return {};
+}
+
 // An SVI tape's first block is named after a leader and a sync byte, by ten of its kind: as on the MSX, a program in
 // BASIC, one in machine code, or a listing.
 std::string svi_tape(Bytes data) {
@@ -1392,7 +1420,7 @@ constexpr Loading kLoading[] = {
     {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
     {"amstradcpc", "Aleste520EX", kTapes, "{SHIFT*150}~20|TAPE\nRUN\"\n~30 "}, // SHIFT: Amstrad's BASIC
     {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "}, // away from its disk drive
-    {"bbcmicro", "", "adf adl adm fsd", "~60{Shift+Break+}"},
+    {"bbcmicro", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
     {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
     {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
     {"electron", "", kTapes, "~100CHAIN\"\"\n"},
@@ -1622,7 +1650,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return pc_disk(data, name, sync, model);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
-    return commodore_disk(data, name, false);
+    return model == "superpet" ? superpet_disk(data, name) : commodore_disk(data, name, false);
   }
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);

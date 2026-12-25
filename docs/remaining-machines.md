@@ -43,14 +43,14 @@ Those built since are taken out of the lists below. Queued, with their groups in
   Advantage, Vector Graphic, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
   **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, **SuperBrain**,
   **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
-  **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, SuperPET, ICON, MCM/70.
+  **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, ICON, MCM/70.
 - **Japan:** Canon AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200 and MBC-55x**, **Oki if800**,
   **NEC TK-80 and TK-80BS**, **PC-8500**, **Fujitsu FM-16 beta**, FM R, LKIT-16, **Sharp MZ-3500, MZ-5500 and MZ-6500**,
   MZ-2800, Sord M23, M68 and M100, Mitsubishi Multi 16, National JR-300, JR-800 and Mybrain, Hitachi B16, Family BASIC.
 - **Germany, Benelux, France, Italy:** Robotron PC 1715, **A 7150**, **MC 80**, NDR-Klein-Computer, Triumph-Adler P2 and P3, **Olympia Boss** and
   People, Genie III, Philips P2000C, Holborn 6100, **Tulip System I**, **Goupil G1 and G2**, G3, **Squale**, **Micral 80-22G**, Thomson TO16,
-  Prodest PC128S, **VCS-80**, **Elektor SC/MP**, **Kramer MC**, **Homebuilt Z80**.
-- **Nordic:** **Luxor ABC 1600**, **RC759 Piccoline**, Facit DTC, Mycron.
+  **VCS-80**, **Elektor SC/MP**, **Kramer MC**, **Homebuilt Z80**.
+- **Nordic:** **Luxor ABC 1600**, **RC759 Piccoline**, Mycron.
 - **Eastern Europe:** Mazovia, Bosman 8, **SAPI-1**, **PP 01**, **Cvicny**, aMIC, PRAE, HC-85 to HC-91,
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Pyldin **601**, Microkey.
 - **USSR:** **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
@@ -58,7 +58,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
 - **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150,
   **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK95,
   Dismac D8000.
-- **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; CBM 8296; Amstrad
+- **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; Amstrad
   CPC 472; Timex TC3256; PC-9821s; the makers' own MSX machines; QX-16.
 - **Pocket computers:** Sharp PC-1211 and PC-1500, Casio PB-100, PB-700 and FX-702P, HP-71B and HP-75, TI CC-40 and TI-74.
 - **Workstations, if they count:** **NeXT**, **Sun 2 and 3**, **AT&T UNIX PC**, SGI Indy, HP 9000/300, Apollo, PERQ, Xerox Alto and Star,

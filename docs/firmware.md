@@ -131,6 +131,7 @@ file can also be chosen by hand for any id.
 | `bbc.compact_utils` | Master Compact utilities | optional | no | `Utilities`, 16384, `8134476d88509b024fbc81cba1b4e89cb8e3d655`, ideal |
 | `bbc.compact_basic4` | Master Compact BASIC IV | optional | no | `BASIC IV`, 16384, `2278018884c65ef7b4edd174505ac1138e4dc2db`, ideal |
 | `bbc.compact_adfs` | Master Compact ADFS | optional | no | `ADFS`, 16384, `a080fff109e19d189c324eb8537e1764b6fb0a01`, ideal |
+| `bbc.pc128s` | Olivetti PC 128 S ROM (MOS I5.10C, ADFS, BASIC, utilities) | optional | no | `MOS I5.10C`, 65536, `ad231ed21a55e493b553703285530d1cacd3de7a`, ideal |
 
 ## Commodore 64 (`c64`)
 
@@ -488,10 +489,22 @@ file can also be chosen by hand for any id.
 | `pet.edit440b60` | edit-4-40-b-60Hz.ts.bin | optional | no | `edit-4-40-b-60Hz.ts.bin`, 2048, `f672bb7155c9a90f1d40ff442b8883b2620d0623`, ideal |
 | `pet.edit480b50` | edit-4-80-b-50Hz.901474-04.bin | optional | no | `edit-4-80-b-50Hz.901474-04.bin`, 2048, `66887061b6c4ebef7d6efb90af9afd5e2c3b08ba`, ideal |
 | `pet.edit480b60` | edit-4-80-b-60Hz.901474-03.bin | optional | no | `edit-4-80-b-60Hz.901474-03.bin`, 2048, `c605fa343fd77c73cbe1e0e9567e2f014f6e7e30`, ideal |
+| `pet.edit8296` | edit-8296.ue8 | optional | no | `edit-8296.ue8`, 2048, `b715db83fd26458dfd254bef5c4aae636753f7f5`, ideal |
+| `pet.edit8296ed` | edit-8296-execudesk.ue8 | optional | no | `edit-8296-execudesk.ue8`, 4096, `7ea63a2d651f516e96b8725195c13542ea495ebd`, ideal |
+| `pet.oracle` | oracle-3.03.ue10 | optional | no | `oracle-3.03.ue10`, 4096, `f876933087c9633b0fafff4d1dc198017f250267`, ideal |
+| `pet.paperclip` | paperclip-2.84.ue9 | optional | no | `paperclip-2.84.ue9`, 4096, `1c0f883cd3b8ded42ec00d83f7e7f0887f91fec0`, ideal |
+| `pet.waterloo_a` | superpet-901898-01.u17 | optional | no | `superpet-901898-01.u17`, 4096, `0414b3ab847c8977eb05c2fcc72efcf2f9d92871`, ideal |
+| `pet.waterloo_b` | superpet-901898-02.u18 | optional | no | `superpet-901898-02.u18`, 4096, `df154939b934d0aeeb376813ec1ba0d43c2a3378`, ideal |
+| `pet.waterloo_c` | superpet-901898-03.u19 | optional | no | `superpet-901898-03.u19`, 4096, `6c5b0cce97068f8841112ba6d5cd8e568b562fa3`, ideal |
+| `pet.waterloo_d` | superpet-901898-04.u20 | optional | no | `superpet-901898-04.u20`, 4096, `b42a2050a319a1ffca7868a8d8d635fadd37ec37`, ideal |
+| `pet.waterloo_e` | superpet-901897-01.u21 | optional | no | `superpet-901897-01.u21`, 2048, `e8ce8347451a001214a5e71a13081b38b4be23bc`, ideal |
+| `pet.waterloo_f` | superpet-901898-05.u22 | optional | no | `superpet-901898-05.u22`, 4096, `9b4a5134d20345171e7303445f87c4e0b9addc96`, ideal |
 | `pet.edit4bnocrtc` | edit-4-b-noCRTC.901474-02.bin | optional | no | `edit-4-b-noCRTC.901474-02.bin`, 2048, `0ca5c4e8f532f914cb0bf86ea9900f20f0a655ce`, ideal |
 | `pet.dos2031` | dos2031-901484-03+05.bin | optional | no | `dos2031-901484-03+05.bin`, 16384, `c53e180a96649ceb3f421739e8dc66faba7cba44`, ideal |
 | `pet.dos2040` | dos2040-901468-06+07.bin | optional | no | `dos2040-901468-06+07.bin`, 8192, `e37b3bfd801eb19dea50cf8b4a6af8613c3520d3`, ideal |
 | `pet.dos3040` | dos3040-901468-11-13.bin | optional | no | `dos3040-901468-11-13.bin`, 12288, `02bd4b0c8508b3874b95799a9a63caf369c837de`, ideal |
+| `pet.fdc4040` | fdc4040-901466-04.uk3 | optional | no | `fdc4040-901466-04.uk3`, 1024, `6645fa40b81be1ff7d1384e9b52df06a26ab0bfb`, ideal |
+| `pet.fdc8050` | fdc8050-901869-01.uk3 | optional | no | `fdc8050-901869-01.uk3`, 1024, `3a9a80f72ce76e5f5c72513f8ef7553212912ae3`, ideal |
 | `pet.dos4040` | dos4040-901468-14-16.bin | optional | no | `dos4040-901468-14-16.bin`, 12288, `245abbe76581558d270cdbb6fe55f56748403d8e`, ideal |
 | `pet.dos8050_8250` | dos1001-901887+8-01.bin | optional | no | `dos1001-901887+8-01.bin`, 16384, `d50b093828888146596f17ae0df9ef3dfde71b05`, ideal |
 | `pet.char_de` | chargen.de | optional | no | `chargen.de`, 2048, `a4f0df13473d7f9cd31fd62cfcab11318e2fb1dc`, ideal |
@@ -2095,6 +2108,7 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `abc800.m1` | ABC 800 M BASIC, &1000 | optional | no | `ABC 800 M BASIC, &1000`, 4096, `ec6210686dd9d03a5ed8c4a4e30e25834aeef71d`, ideal |
 | `abc800.m2` | ABC 800 M BASIC, &2000 | optional | no | `ABC 800 M BASIC, &2000`, 4096, `64fcc0f03fbc78e4c8056e1fa22aee12b3084ef5`, ideal |
 | `abc800.m3` | ABC 800 M BASIC, &3000 | optional | no | `ABC 800 M BASIC, &3000`, 4096, `5a51ac4a34443e14112a6bae16c92b5eb636603f`, ideal |
+| `abc800.facit3` | Facit DTC BASIC, &3000 | optional | no | `Facit DTC BASIC, &3000`, 4096, `f7c33906cd3a9b6ebfb4faa6c49e9813d610b0a1`, ideal |
 | `abc800.m4` | ABC 800 M BASIC, &4000 | optional | no | `ABC 800 M BASIC, &4000`, 4096, `9603ce2a7b2d7b1cbeb525f5493de7e5c1e5a803`, ideal |
 | `abc800.m5` | ABC 800 M BASIC, &5000 | optional | no | `ABC 800 M BASIC, &5000`, 4096, `95338efa3b64b2a602a03bffc79f9df297e9534a`, ideal |
 | `abc800.dos` | ABC 800 UFD-DOS 20, &6000 | optional | no | `ABC 800 UFD-DOS 20, &6000`, 4096, `4bd2a541314e53955a0d53ef2f9822a202daa485`, ideal |

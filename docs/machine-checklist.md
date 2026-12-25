@@ -116,7 +116,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Poly-88 and 8813 | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [x] | Geneve 9640 | **done** ([geneve.md](geneve.md)) | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
 | [x] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | done: the `apple2` core ([apple2.md](apple2.md)) |
-| [ ] | SuperPET | **ready** | yes (`superpet`) | yes: 21 disks (MAME `superpet`), OS-9 | yes: schematics, reference and [disassemblies](https://mikenaberezny.com/hardware/superpet/) | the `pet` core and the 6809 |
+| [x] | SuperPET | **ready** | yes (`superpet`) | yes: 21 disks (MAME `superpet`), OS-9 | yes: schematics, reference and [disassemblies](https://mikenaberezny.com/hardware/superpet/) | the `pet` core and the 6809 |
 | [ ] | MITS 680 | **ready** | yes (`mits680b`) | some: BASIC, assembler, monitor ([deramp.com](https://deramp.com/downloads/altair/software/altair_680/)) | yes: there | the 6800; needs a terminal |
 | [ ] | North Star Advantage | good, with a gap | not in MAME under that name; not found elsewhere yet | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
 | [ ] | Vector Graphic | good, with a gap | yes (`vector1`, `vector3`, `vector4`) | part: disk images on Bitsavers (7 files), not opened | yes: 83 on Bitsavers | the S-100 parts |
@@ -189,7 +189,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | Prodest PC128S | **ready** | yes, imperfect in MAME (`pro128s`) | yes: 35 disks (MAME), and the Compact's | yes: Welcome guide, magazine on archive.org | the `bbcmicro` core's Master Compact: a new model |
+| [x] | Prodest PC128S | **ready** | yes, imperfect in MAME (`pro128s`) | yes: 35 disks (MAME), and the Compact's | yes: Welcome guide, magazine on archive.org | the `bbcmicro` core's Master Compact: a new model |
 | [ ] | Z80NE | **ready** | yes, works (`z80ne`) | yes: 27 tapes and 34 disks (MAME) | yes: z80ne.com and [GitHub](https://github.com/pbetti/ZDS) | the Z80, 6847, 1771 |
 | [ ] | Robotron A 7150 | **ready** | yes, preliminary (`a7150`) | yes: 75 TOSEC files, DCP on archive.org | yes: ["Rechner und Geräte"](https://www.tiffe.de/Robotron/MMS16/Doku/A7150/) and more | the 8086 |
 | [ ] | Genie III | **ready** | yes (`genie3de`) | yes: Holte CP/M and G-DOS, at oldcomputers.dyndns.org | yes: user's manual and utilities; schematics not found | the `trs80` core |
@@ -217,7 +217,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [ ] | Luxor ABC 1600 | **ready** | yes, imperfect (`abc1600`) | yes: 23 TOSEC files, ABCenix (MAME, [Bitsavers](http://bitsavers.org/bits/DIAB/)) | yes: archive at abc80.net | the 68008; its own memory unit |
-| [ ] | Facit DTC | **ready** | yes, works (`dtc`) | yes: the ABC 800's 45 disks (MAME) | yes: the ABC 800's | the `abc800` core: a new model |
+| [x] | Facit DTC | **ready** | yes, works (`dtc`) | yes: the ABC 800's 45 disks (MAME) | yes: the ABC 800's | the `abc800` core: a new model |
 | [ ] | RC759 Piccoline | **ready** | yes, preliminary (`rc759`) | yes: 74 disk and ROM images at [Datamuseum](https://datamuseum.dk/wiki/Bits:Keyword/RC/RC759) | yes: there | the 80186 of the Nimbus and Compis, the 82730 |
 | [x] | RC702 Piccolo | **ready** | yes, preliminary (`rc702`) | yes: many disks at [Datamuseum](https://datamuseum.dk/wiki/Bits:Keyword/RC/RC700) | yes: there, and its [BIOS on GitHub](https://github.com/ravn/rc702-bios) | the Z80, 8275, uPD765 |
 | [ ] | Mycron | blocked | not found | one item on archive.org | not found | the Z80 |
@@ -288,7 +288,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | CBM 8296 | **ready** | yes, work (`cbm8296`...) | yes: 2 disks (MAME) and the PET's 260 | yes: [service manual](https://bio.nic.funet.fi/pub/cbm/schematics/computers/pet/8296/CBM8296_ServiceManual_DinA4_alle.pdf) | the `pet` core |
+| [x] | CBM 8296 | **ready** | yes, work (`cbm8296`...) | yes: 2 disks (MAME) and the PET's 260 | yes: [service manual](https://bio.nic.funet.fi/pub/cbm/schematics/computers/pet/8296/CBM8296_ServiceManual_DinA4_alle.pdf) | the `pet` core |
 | [ ] | PC-9821s | **ready** | yes (`pc9821`...), preliminary | yes: 47 CDs (MAME), 13 TOSEC files, 25 on archive.org | part: the PC-98's | the `pc98` core, the 80486 |
 | [ ] | Mac Portable | **ready** | yes, imperfect (`macprtb`) | yes: the Mac's | yes: owner's guide, service papers on Bitsavers | the `mac` core; its power chip is new |
 | [ ] | PowerBook 100 | **ready** | yes, imperfect (`macpb100`) | yes: the Mac's | yes: schematics | with the Portable |

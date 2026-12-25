@@ -90,6 +90,9 @@ public:
   // At an instruction boundary (the next step fetches an opcode or takes an interrupt).
   [[nodiscard]] bool at_boundary() const { return state_ == State::LabelA || state_ == State::LabelB; }
 
+  // Waiting in SYNC: the real one's pins say so (BA high, BS low).
+  [[nodiscard]] bool in_sync() const { return state_ == State::Sync || state_ == State::SyncCheckHalt; }
+
   // One pass of the flow chart: a whole instruction, an interrupt's entry, or one cycle of waiting (SYNC,
   // CWAI, HALT, a lock-up).
   void step();

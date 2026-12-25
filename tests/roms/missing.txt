@@ -1,6 +1,5 @@
 # The cores without a test ROM of our own yet (README.md). Only ever take lines out.
 abc80
-abc800
 adam
 agat
 amiga
@@ -13,7 +12,6 @@ atari030
 atari800
 atarist
 atom
-bbcmicro
 bk
 c128
 c16
@@ -69,7 +67,6 @@ pc98
 pcw
 pecom
 pegasus
-pet
 phc25
 pmd85
 poly1

@@ -35,12 +35,12 @@ and A/V dumps come with every system.
 
 | Maker | Machines |
 |---|---|
-| Acorn | Atom (and its disk pack), Electron, BBC Micro (A, B, B+, Master 128, Master Compact) |
+| Acorn | Atom (and its disk pack), Electron, BBC Micro (A, B, B+, Master 128, Master Compact, Olivetti PC 128 S) |
 | Amstrad | CPC 464, 664 and 6128, the 464 Plus, 6128 Plus and GX4000; PCW 8256, 8512, 9512, 9256 and 9512+; PcW16 |
 | Apple | Apple II, II+, IIe, enhanced IIe and IIc |
 | Atari | 400, 800, 600XL, 800XL, 1200XL, 65XE, 130XE, 800XE and XEGS |
 | Camputers | Lynx 48K, 96K and 128K |
-| Commodore | PET 2001 to 8096, VIC-20, C64 (PAL, NTSC, C64C, SX-64, C64GS), C16, C116 and Plus/4, C128 and C128D, C65 (the prototype) |
+| Commodore | PET 2001 to 8296, SuperPET, VIC-20, C64 (PAL, NTSC, C64C, SX-64, C64GS), C16, C116 and Plus/4, C128 and C128D, C65 (the prototype) |
 | Dragon Data and Tandy | Dragon 32 and 64; TRS-80 Color Computer and CoCo 3 |
 | EACA | Colour Genie EG2000 (European and New Zealand) |
 | Enterprise | Enterprise 64 and 128 |

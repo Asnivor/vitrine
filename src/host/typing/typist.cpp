@@ -751,6 +751,21 @@ constexpr Shifted kShifted[] = {
     {"rc702", '[', "Shift+Æ"},
     {"rc702", '\\', "Shift+Ø"},
     {"rc702", ']', "Shift+Å"},
+    {"pet", '!', "Shift+1"},
+    {"pet", '"', "Shift+2"},
+    {"pet", '#', "Shift+3"},
+    {"pet", '$', "Shift+4"},
+    {"pet", '%', "Shift+5"},
+    {"pet", '&', "Shift+6"},
+    {"pet", '\'', "Shift+7"},
+    {"pet", '(', "Shift+8"},
+    {"pet", ')', "Shift+9"},
+    {"pet", '=', "Shift+-"},
+    {"pet", '+', "Shift+;"},
+    {"pet", '*', "Shift+:"},
+    {"pet", '<', "Shift+,"},
+    {"pet", '>', "Shift+."},
+    {"pet", '?', "Shift+/"},
     {"attache", '@', "Shift+2"},
     {"attache", '#', "Shift+3"},
     {"attache", '$', "Shift+4"},
@@ -994,6 +1009,9 @@ std::vector<std::size_t> Typist::keys_for(char c) const {
   }
   for (const auto& s : kShifted) {
     if (s.c == c && s.core == system_) {
+      if (const auto i = find(std::string_view(&c, 1)); system_ == "pet" && i != kNone) {
+        return {i}; // the graphics keyboard has a key for each sign
+      }
       return chord(s.keys);
     }
   }
