@@ -132,7 +132,7 @@ private:
 class DiskSlot final : public QueuedSlot<ti99::DiskMedium> {
 public:
   DiskSlot(std::string id, std::string label, devices::FloppyDrive& drive)
-      : QueuedSlot({std::move(id), std::move(label), {"dsk", "v9t9", "pc99"}}), drive_(drive) {}
+      : QueuedSlot({std::move(id), std::move(label), {"dsk"}}), drive_(drive) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
