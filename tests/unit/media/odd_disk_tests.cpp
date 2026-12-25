@@ -121,8 +121,9 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     if (format.id == "robotron-800") {
       continue; // it has no plain images: small_dos_tests has a dump of one
     }
-    if (format.id == "xerox-820" || format.id == "ibm-3740" || format.id == "osborne-vixen") {
-      continue; // sector for sector the Tiki's 90K disk, the IQ 151's and the Tiki's 400K one: taken for those
+    if (format.id == "xerox-820" || format.id == "ibm-3740" || format.id == "osborne-vixen" ||
+        format.machines == "v1050") {
+      continue; // sector for sector the Tiki's 90K disk, the IQ 151's, and the Tiki's of 400K and 800K: taken for those
     }
     // some machines' images have no ending of their own
     const bool plain = format.machines == "tiki100" || format.machines == "rm380z" || format.machines == "alphatronic";
@@ -148,7 +149,7 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     CHECK((files_of(again).read(both[0]).bytes == program));
     CHECK((files_of(again).read(both[1]).bytes == letter));
 
-    if (!format.fm) { // an Extended DSK has every sector's own number and size
+    if (!format.fm && !format.boot_fm) { // an Extended DSK has every sector's own number and size
       const auto saved = devices::write_disk_image(disk, "a.dsk", "dsk");
       REQUIRE(saved.has_value());
       const auto recorded = media::open_medium(saved->image, "a." + saved->extension);
