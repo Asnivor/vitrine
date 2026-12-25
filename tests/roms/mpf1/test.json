@@ -1,0 +1,332 @@
+{
+  "core": "mpf1",
+  "firmware": {
+    "mpf1.monitor": {
+      "file": "mpf1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "mpf1.basic": {
+      "file": "mpf1.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "mpf1.monitor_b": {
+      "file": "mpf1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "mpf1.printer": {
+      "file": "mpf1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "mpf1.speech": {
+      "file": "mpf1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "mpf1.sound": {
+      "file": "mpf1.bin",
+      "offset": 0,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "an MPF-IB with every board",
+      "sync": {
+        "model": "mpf1b",
+        "socket": "empty",
+        "printer": "true",
+        "speech": "true",
+        "sound_board": "true"
+      },
+      "frames": 620,
+      "keys": [
+        {
+          "from": 430,
+          "to": 433,
+          "press": [
+            "Key MOVE"
+          ]
+        },
+        {
+          "from": 435,
+          "to": 438,
+          "press": [
+            "Key INS"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 443,
+          "press": [
+            "Key SBR"
+          ]
+        },
+        {
+          "from": 445,
+          "to": 448,
+          "press": [
+            "Key PC"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 453,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 455,
+          "to": 458,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 465,
+          "to": 468,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 470,
+          "to": 473,
+          "press": [
+            "Key RELA"
+          ]
+        },
+        {
+          "from": 475,
+          "to": 478,
+          "press": [
+            "Key DEL"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 483,
+          "press": [
+            "Key CBR"
+          ]
+        },
+        {
+          "from": 485,
+          "to": 488,
+          "press": [
+            "Key REG"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 493,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 495,
+          "to": 498,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 503,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 505,
+          "to": 508,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 510,
+          "to": 513,
+          "press": [
+            "Key TAPE WR"
+          ]
+        },
+        {
+          "from": 515,
+          "to": 518,
+          "press": [
+            "Key STEP"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 525,
+          "to": 528,
+          "press": [
+            "Key DATA"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 533,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 535,
+          "to": 538,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 540,
+          "to": 543,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 545,
+          "to": 548,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key USER"
+          ]
+        },
+        {
+          "from": 555,
+          "to": 558,
+          "press": [
+            "Key TAPE RD"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 563,
+          "press": [
+            "Key GO"
+          ]
+        },
+        {
+          "from": 565,
+          "to": 568,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 570,
+          "to": 573,
+          "press": [
+            "Key ADDR"
+          ]
+        },
+        {
+          "from": 575,
+          "to": 578,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 585,
+          "to": 588,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 590,
+          "to": 593,
+          "press": [
+            "Key 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 02",
+          "STEP 04",
+          "HALT GOOD",
+          "AY GOOD",
+          "PRINTER 0138",
+          "SPEECH GOOD",
+          "KEYS 3F3F3F3F0F0F40",
+          "DONE"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "3de1b6c4ca3e7c55",
+        "audio": "e1bc9c4d3d94c28c",
+        "memory": "935da2aeeef9981d",
+        "lag_frames": 319
+      }
+    },
+    {
+      "name": "an MPF-I with memory in its socket",
+      "sync": {
+        "model": "mpf1",
+        "socket": "ram",
+        "printer": "false",
+        "speech": "false",
+        "sound_board": "false"
+      },
+      "frames": 200,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  K 04",
+          "STEP 04",
+          "HALT GOOD",
+          "AY NONE",
+          "PRINTER NONE",
+          "SPEECH NONE",
+          "DONE"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "29665b3f48ef4160",
+        "audio": "e158a8a52a12302c",
+        "memory": "28494ba7b44b121a",
+        "lag_frames": 58
+      }
+    }
+  ]
+}

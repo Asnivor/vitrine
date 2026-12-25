@@ -2464,6 +2464,9 @@ add_library(vitrine_boards STATIC
   boards/pmi80.h
   boards/lc80.cpp
   boards/lc80.h
+  boards/mpf1.cpp
+  boards/mpf1.h
+  boards/mtp_printer.h
   boards/mk14.cpp
   boards/mk14.h
   boards/instructor50.cpp

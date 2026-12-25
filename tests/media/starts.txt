@@ -44,6 +44,7 @@ aim65 tape * : open
 tec1 tape * : open
 pmi80 tape * : open
 lc80 tape * : open
+mpf1 tape * : never, the monitor asks for the recording's four-figure number
 mk14 tape * : open
 instructor50 tape * : open
 # The monitor starts what is in a socket with a key of its own (5, 6 or N), and only the ROM's owner knows which

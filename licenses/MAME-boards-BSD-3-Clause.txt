@@ -5,6 +5,7 @@ MAME files for the single-board computers:
   src/devices/video/dl1416.cpp (Dirk Best, Vas Crabb)
   src/lib/formats/kim1_cas.cpp (Wilbert Pol)
   src/mame/ddr/lc80.cpp (Curt Coder, hap)
+  src/mame/multitech/mpf1.cpp (Wilbert Pol, Curt Coder), src/devices/bus/multitech/mpf1/{prt,sgb,ssb}.cpp (Nigel Barnes)
   src/mame/homebrew/tec1.cpp, src/mame/signetics/instruct.cpp, src/mame/tesla/pmi80.cpp (Robbbert)
   src/mame/sinclair/mk14.cpp (Miodrag Milanovic, Robbbert)
 license:BSD-3-Clause

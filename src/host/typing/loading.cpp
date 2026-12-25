@@ -108,6 +108,7 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"tec1", "hex txt bin", "~150{GO}"},
       {"pmi80", "hex txt bin", "~60{EX}{=}"},
       {"lc80", "hex txt bin", "~200{EX}"},
+      {"mpf1", "hex txt bin", "~100{PC}{GO}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
   };

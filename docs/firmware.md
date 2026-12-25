@@ -2065,6 +2065,15 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `lc80.chess_1000` | Chess board's monitor, 1000 | optional | no | `chess, 1000`, 4096, `0ea019b0944736ae5b842bf9aa3537300f259b98`, ideal |
 | `lc80.chess_c000` | Chess program, C000 | optional | no | `chess, C000`, 4096, `2f7b3fd046c965185606253f6cd9372da289ca6f`, ideal |
 
+## Micro-Professor MPF-I (`mpf1`)
+
+| `mpf1.monitor` | MPF-I monitor | optional | no | `mpf1.u6`, 2048, `f618e2044b8f6e055e4d9a4c719b53bf16e22330`, ideal |
+| `mpf1.monitor_b` | MPF-IB monitor and BASIC | **required** | no | `mpf1b.u6`, 4096, `99cfbab739d71a914c39302d384d77bddc4b705b`, ideal |
+| `mpf1.basic` | BASIC-MPF | optional | no | `basic-mpf.bin`, 2048, `36271201266ee7f6435c46cf41bc2ef9f77505b6`, ideal |
+| `mpf1.printer` | PRT-MPF | optional | no | `prt-ib.u5`, 4096, `f31536ee9dbb9babb9ce16a7490db654ca0b5749`, ideal |
+| `mpf1.speech` | SSB-MPF | optional | no | `ssb-mpf.bin`, 4096, `35847f8164eed4c0794a8b74e5d7fa972b10eb90`, ideal |
+| `mpf1.sound` | SGB-MPF | optional | no | `sgb-mpf.bin`, 4096, `13f3c7243d691b66ad5f0dcbbc16488c8905a394`, ideal |
+
 ## Science of Cambridge MK14 (`mk14`)
 
 | `mk14.scios2` | SCIOS V2 monitor | **required** | no | `V2`, 512, `802dc637ce5391a2a6627f76f919b12a869b56ef`, ideal |

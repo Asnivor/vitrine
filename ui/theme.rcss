@@ -4296,6 +4296,21 @@ body .dropdown-sheet {
 .osk.lc80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
 .osk.lc80 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
 
+/* The Micro-Professor (cores/boards/mpf1.cpp): white and grey keys on a black plate. */
+.osk.mpf1 { background-color: #1a1a1cf2; border-color: #e2dece; }
+.osk.mpf1 .osk-row { height: 56dp; }
+.osk.mpf1 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #18181a;
+  background-color: #f0eee4; border: 1dp #ffffff; border-bottom-color: #908e88; border-right-color: #908e88;
+}
+.osk.mpf1 .osk-key:hover { background-color: #ffffff; }
+.osk.mpf1 .osk-key.modifier { background-color: #b2b8bc; color: #141416; border-bottom-color: #6c7074; border-right-color: #6c7074; }
+.osk.mpf1 .osk-key.accent { background-color: #e86028; color: #ffffff; border-bottom-color: #8c3a16; border-right-color: #8c3a16; }
+.osk.mpf1 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.mpf1 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.mpf1 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.mpf1 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
 /* The MK14 (cores/boards/mk14.cpp): white keys through a black plate. */
 .osk.mk14 { background-color: #1e1e20f2; border-color: #dededa; }
 .osk.mk14 .osk-row { height: 56dp; }
