@@ -108,6 +108,9 @@ TEST_CASE("Media: a disk of plain sectors is laid out by its name and its size",
 TEST_CASE("Media: the portable CP/M machines' disks are told by their directories", "[media][disk]") {
   for (const auto& format : devices::cpm_disk_formats()) {
     INFO(format.id);
+    if (format.hc_basic) {
+      continue; // its files aren't CP/M's: below
+    }
     const auto program = numbers(40'064); // more than one directory entry holds
     const auto disk = devices::cpm_disk_with_file(format, "game.com", program);
     auto image = devices::cpm_sectors_from_flux(disk, format);
@@ -126,7 +129,8 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       continue; // sector for sector the Tiki's 90K disk, the IQ 151's, and the Tiki's of 200K to 800K: taken for those
     }
     // some machines' images have no ending of their own
-    const bool plain = format.machines == "tiki100" || format.machines == "rm380z" || format.machines == "alphatronic";
+    const bool plain = format.machines == "tiki100" || format.machines == "rm380z" ||
+                       format.machines == "alphatronic" || format.machines == "hc";
     const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : plain ? "sectors" : "cpmdisk";
     const std::string name = kind == "cpmdisk" ? "a.cpm" : plain ? "a.img" : "a." + kind;
     const auto medium = open(*image, name, kind);
@@ -159,6 +163,33 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       CHECK(recorded.problem.empty());
     }
   }
+}
+
+TEST_CASE("Media: an HC's BASIC disks list their files as BASIC names them", "[media][disk]") {
+  int disks = 0;
+  for (const auto& format : devices::cpm_disk_formats()) {
+    if (!format.hc_basic) {
+      continue;
+    }
+    INFO(format.id);
+    ++disks;
+    // the Interface 1's header: a program of 300 bytes that starts at line 10
+    auto program = numbers(309);
+    put(program, 0, Bytes{0, 0x2C, 0x01, 0xCB, 0x5C, 0x2C, 0x01, 0x0A, 0x00});
+    const auto image = devices::cpm_sectors_from_flux(devices::cpm_disk_with_file(format, "three.wee", program), format);
+    REQUIRE(image.has_value());
+    const auto medium = open(*image, "a.img", "sectors");
+    const auto& files = files_of(medium);
+    CHECK(files.name() == format.name);
+    CHECK_FALSE(files.can_change());
+    const auto list = files.list();
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "THREE   WEE"); // eleven characters, no full stop
+    CHECK(list[0].kind == "BASIC LINE 10");
+    CHECK(list[0].size == program.size());
+    CHECK(files.read(list[0]).bytes == program);
+  }
+  CHECK(disks == 2);
 }
 
 TEST_CASE("Media: a Colour Genie's CGD gives its sectors", "[media][disk]") {

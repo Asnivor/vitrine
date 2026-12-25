@@ -131,6 +131,11 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
   }
   if (layout) {
     if (auto cpm = open_cpm(source, *layout)) {
+      if (cpm->list().empty()) { // one without a system may be laid out as another machine's
+        if (auto other = open_portable_cpm(source); other != nullptr && !other->list().empty()) {
+          return other;
+        }
+      }
       return cpm;
     }
     if (auto trs = open_trs_dos(source, *layout)) {
