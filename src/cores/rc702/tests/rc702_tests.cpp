@@ -131,7 +131,8 @@ TEST_CASE("RC702: the maker's test program passes the parts that need no plugs (
   auto* memory = domain(*session, "RAM");
   std::string text;
   for (std::uint64_t at = 0xF000; at < 0xF7D0; ++at) {
-    text += static_cast<char>(memory->peek(at));
+    const auto character = memory->peek(at);
+    text += character >= ' ' && character < 0x7F ? static_cast<char>(character) : ' ';
   }
   INFO(text);
   for (const char* line : {"MEM refresh test :  OK", "DMA-test ch 0 - 1 :  OK", "CTC-test :  OK", "FDC_test :  OK"}) {

@@ -115,6 +115,8 @@ public:
     has_printer_ = printer_channel_ >= 0;
     fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     fdc_.clock_8mhz = maxi_;
+    fdc_.ready_all_units = !maxi_; // the 5.25-inch drives have no line for it
+    fdc_.ready_change_irq = false; // the ROM would take it for its first command's interrupt, and find no disk
     fdc_.configure_timing(kCpuHz);
     serial_.set_transmit_listener(&Rc702::serial_sent, this);
     timers_.set_zero_count_listener(&Rc702::timer_ended, this);

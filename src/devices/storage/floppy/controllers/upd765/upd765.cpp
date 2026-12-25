@@ -576,13 +576,16 @@ void Upd765::clock_seeks(int cpu_cycles) {
         done = pcn_[u] == seek_target_[u];
       }
       if (done) {
-        if (settle_cycles(u) <= 0 || !moved) {
+        if (settle_cycles(u) <= 0) {
           complete_seek(u);
         } else {
           // settle, carrying the cycles left over past the final step
           seek_settling_[u] = true;
           seek_settle_timer_[u] = seek_step_timer_[u];
           seek_step_timer_[u] = 0;
+          if (!moved) { // nothing to settle, but it isn't over before a step's time: programs count on being ready first
+            seek_settle_timer_[u] += std::max(0, settle_cycles(u) - step_cycles);
+          }
           if (seek_settle_timer_[u] >= settle_cycles(u)) {
             complete_seek(u);
           }

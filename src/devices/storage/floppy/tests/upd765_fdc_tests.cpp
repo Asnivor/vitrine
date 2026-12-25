@@ -736,7 +736,7 @@ TEST_CASE("FloppyDrive: the PC's 360K drive has a stop, the others go on", "[flo
   CHECK(other.current_cylinder() == 48);
 }
 
-TEST_CASE("uPD765: a seek that moves nothing ends without settling", "[floppy][upd765]") {
+TEST_CASE("uPD765: a seek that moves nothing takes a step's time and doesn't settle", "[floppy][upd765]") {
   Rig rig({sector(1, 0x11)}, false, false, FloppyDriveProfile::kEme150);
   rig.send({0x03, 0xDF, 0x03});
   const auto cycles_to = [&](std::uint8_t cylinder) {
@@ -753,9 +753,10 @@ TEST_CASE("uPD765: a seek that moves nothing ends without settling", "[floppy][u
     return cycles;
   };
   constexpr int kStep = kHz / 1000 * 12;
-  const int there = cycles_to(1);
-  CHECK(there > kStep);
-  CHECK(cycles_to(1) <= kStep);
+  CHECK(cycles_to(1) > kStep + 64 * 4);
+  const int nowhere = cycles_to(1);
+  CHECK(nowhere >= kStep); // not at once: programs count on being ready for the interrupt
+  CHECK(nowhere <= kStep + 64 * 4);
 }
 
 TEST_CASE("uPD765: without DMA the INT pin rises for each byte", "[floppy][upd765]") {

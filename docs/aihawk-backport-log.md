@@ -1001,9 +1001,11 @@ and CLI let one more instruction pass before an interrupt" and `[hx20]` "HX-20: 
 ## 2026-12-25 02:40 +0000: uPD765: a seek that doesn't move the head has nothing to settle
 
 A SEEK to the cylinder where the head already is, or a RECALIBRATE at track 0, waited for the drive's settling time (15 ms) before
-its interrupt, as if the head had moved. It ends at once now.
+its interrupt, as if the head had moved. It ends after a step's time now. (At once is too soon: the M5's FD-5, the alphaTronic PC
+and the PC-6601 aren't ready for the interrupt yet, and find no disk.)
 
 **Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `clock_seeks`.
 
 **Evidence:** the Bondwell 12's BIOS seeks before every sector and its disks' interleave leaves about 11 ms between two: with the
-wait each sector took a turn of the disk. `[upd765]` "uPD765: a seek that moves nothing ends without settling".
+wait each sector took a turn of the disk. `[upd765]` "uPD765: a seek that moves nothing takes a step's
+time and doesn't settle".

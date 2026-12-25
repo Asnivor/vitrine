@@ -147,5 +147,6 @@ done. A state holds them only for a machine that sets the option.
 Without DMA the INT pin also rises for each byte of a transfer. `int_pending()` is only the interrupts that Sense Interrupt
 or a result ends; a machine whose program waits for bytes by the pin (the Bondwell 12 and 14) reads `int_line()`.
 
-A seek to the cylinder where the head already is, or a recalibrate at track 0, ends without the head's settling time
-(2026-12-25): there is no movement to settle from.
+A seek to the cylinder where the head already is, or a recalibrate at track 0, takes a step's time and not the head's
+settling time (2026-12-25): there is no movement to settle from. Ended at once, its interrupt came before the programs of the
+M5's FD-5, the alphaTronic PC and the PC-6601 were ready for it.
