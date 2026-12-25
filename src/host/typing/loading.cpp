@@ -1687,6 +1687,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "ti99" && ext == "dsk") {
     return "~200 ~100{2}"; // past the title, and Extended BASIC, which runs the disk's LOAD
   }
+  if (core == "ti992" && tape) { // which leaves the recorder to its user
+    return "~60 ~40{1}~60 OLD CS1\n~60{Rewind Tape}~30\n~60{Play}\n{Tape}~60\n~60RUN\n";
+  }
   if (core == "ti998" && tape) { // Extended BASIC II, whose recorder's motor has been running since the title
     return "~250 ~100{A}~450OLD CS1\n~60{Rewind Tape}~30\n~60{Play}\n{Tape}~60\n~60\n~60RUN\n";
   }

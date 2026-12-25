@@ -31,6 +31,7 @@ public:
 
 private:
   void drive();
+  void let_go_of_data();
 
   Hexbus& bus_;
   std::size_t device_;

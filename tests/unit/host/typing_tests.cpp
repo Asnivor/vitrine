@@ -677,6 +677,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("ti99", "a.dsk", {}) == "~200 ~100{2}");
   CHECK(loading("ti99", "a.wav", {}).starts_with("~200 ~100{1}~120\nOLD {Shift+C}{Shift+S}1\n"));
   CHECK(loading("geneve", "a.dsk", {}).empty());
+  CHECK(loading("ti992", "a.csw", {}).starts_with("~60 ~40{1}~60 OLD CS1\n"));
   CHECK(loading("ti998", "a.dsk", {}) == "~250 ~100{A}");
   CHECK(loading("ti998", "a.g", {}) == "~250 ~100{D}");
   CHECK(loading("ti998", "a.csw", {}).starts_with("~250 ~100{A}~450OLD CS1\n"));

@@ -1,0 +1,12 @@
+MAME's TI-99/2 driver
+=====================
+
+The memory map, the wait and the serial bus's switches of the TI-99/2 are derived from MAME:
+
+  src/mame/ti/ti99_2.cpp
+      license:GPL-2.0+
+      copyright-holders:Raphael Nabet, Michael Zapf
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

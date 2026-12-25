@@ -22,6 +22,14 @@ void Tp0370::drive() {
   handshake_ = lines.handshake;
 }
 
+// The data stay until the last device has let go of the handshake line.
+void Tp0370::let_go_of_data() {
+  if (!handshake_) {
+    own_.data = 15;
+    bus_.restore(device_, own_);
+  }
+}
+
 std::uint8_t Tp0370::read(int reg) {
   if (reg == 0) {
     return static_cast<std::uint8_t>(data_ << 4);
@@ -57,9 +65,12 @@ void Tp0370::write(int reg, std::uint8_t value) {
   }
   own_.available = (value & kPullAvailable) != 0;
   own_.handshake = (value & kPullHandshake) != 0;
-  own_.data = own_.handshake ? transmit_ >> 4 : 15; // the data go with the handshake
+  if (own_.handshake) {
+    own_.data = transmit_ >> 4;
+  }
   answering_ = answering_ || own_.handshake;
   drive();
+  let_go_of_data();
 }
 
 void Tp0370::hexbus_changed(const Hexbus::Lines& lines) {
@@ -67,10 +78,7 @@ void Tp0370::hexbus_changed(const Hexbus::Lines& lines) {
   const bool was_handshake = handshake_;
   available_ = lines.available;
   handshake_ = lines.handshake;
-  if (!handshake_) {
-    own_.data = 15; // the end of a handshake lets go of the data lines
-    bus_.restore(device_, own_);
-  }
+  let_go_of_data();
   if (ignores_messages_) {
     return;
   }

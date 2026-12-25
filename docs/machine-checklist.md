@@ -126,7 +126,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | MCM/70 | good, with a gap | yes, preliminary (`mcm70`) | three tapes ([York University](https://museum.eecs.yorku.ca/)) | yes: manuals and a free emulator's guide | nothing: the 8008 is new; APL |
 | [ ] | Sphere 1 | good, with a gap | not in MAME; its emulator's site has them | some: BASIC and tapes ([sphere.computer](https://sphere.computer/)) | yes: 34 on Bitsavers with schematics | the 6800 |
 | [ ] | Laser 3000 | good, with a gap | one ROM of the set undumped (`laser3k`) | two of its own; it runs part of the Apple II's | part: user's and BASIC manuals | the `apple2` core |
-| [ ] | TI-99/2 | thin | yes (`ti99_224`, `ti99_232`) | very few: it never went on sale | yes: [documents](http://www.99er.net/992.html) | the TI-99's TMS9995 |
+| [x] | TI-99/2 | **done** ([ti992.md](ti992.md)) | yes (`ti99_224`, `ti99_232`) | none found: it never went on sale | yes: [documents](http://www.99er.net/992.html) | the TI-99's TMS9995 |
 | [ ] | H11 | thin | none needed, or DEC's | HT-11 and RT-11 | yes: on Bitsavers | the PDP-11 processor; needs a terminal |
 | [ ] | Unistar | blocked | yes (`unistar`) | none: it is a terminal | user's manual only | nothing |
 | [ ] | ICON | blocked | not found | not found | part | the 80186 |

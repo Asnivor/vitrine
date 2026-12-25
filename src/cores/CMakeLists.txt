@@ -2446,6 +2446,15 @@ add_library(vitrine_ti998 STATIC
 target_link_libraries(vitrine_ti998 PUBLIC vitrine::emu PRIVATE vitrine_ti99 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_ti998)
 target_link_libraries(vitrine_cores PRIVATE vitrine_ti998)
+add_library(vitrine_ti992 STATIC
+  ti992/keyboard.cpp
+  ti992/keyboard.h
+  ti992/picture.h
+  ti992/ti992.cpp
+  ti992/ti992.h)
+target_link_libraries(vitrine_ti992 PUBLIC vitrine::emu PRIVATE vitrine_ti99 vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_ti992)
+target_link_libraries(vitrine_cores PRIVATE vitrine_ti992)
 target_link_libraries(vitrine_cores PRIVATE vitrine_geneve vitrine_ti99 vitrine_exl100 vitrine_mz2500)
 add_library(vitrine_mz2500 STATIC
   mz2500/keyboard.cpp

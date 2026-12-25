@@ -108,6 +108,8 @@ thomson cartridge * : itself
 ti99 cart * : itself
 triton rom1 * : itself
 tutor cartridge * : itself
+ti992 disk1 * : never, a program is loaded by its name: OLD HEXBUS.101.NAME
+ti992 disk2 * : never, a program is loaded by its name: OLD HEXBUS.102.NAME
 ti998 disk2 * : never, the machine starts from its first drive
 geneve dsk1 * : itself
 geneve dsk2 * : never, the machine starts from its first drive

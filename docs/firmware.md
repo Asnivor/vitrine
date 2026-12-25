@@ -1928,6 +1928,22 @@ The characters' file was drawn from the screen for MAME; the kanji ROM is marked
 | `geneve.speech1` | Speech vocabulary, lower | optional | no | `ti99_speech_cd2325a.u2a`, 16384, `0ef4f178716b575a1c0c970c56af8a8d97561ffe`, ideal |
 | `geneve.speech2` | Speech vocabulary, upper | optional | no | `ti99_speech_cd2326a.u2b`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, ideal |
 
+## Texas Instruments TI-99/2 (`ti992`)
+
+The files are MAME's `ti99_232`, `ti99_224` and `ti_hx5102` sets under other names: a file is known by its SHA-1.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ti992.24k_0` | TI-99/2 24K ROM 0 | for the 24K version | no | `ti992_24k_0.bin`, 8192, `71d9048fed0317cfcc4cd966dcbc3bc163080cf9`, ideal |
+| `ti992.24k_1` | TI-99/2 24K ROM 1 | for the 24K version | no | `ti992_24k_1.bin`, 8192, `931931d61732bacdab1da227c01b8045ca860f0b`, ideal |
+| `ti992.24k_2` | TI-99/2 24K ROM 2 | for the 24K version | no | `ti992_24k_2.bin`, 8192, `91624a16aa2c62c7ebc23128308709efdebddca3`, ideal |
+| `ti992.32k_0` | TI-99/2 32K ROM 0 | **required** | no | `ti992_32k_0.bin`, 8192, `ef2e0c5f0492d7d024ebfe3fad29c2b57ea849e1`, ideal |
+| `ti992.32k_1` | TI-99/2 32K ROM 1 | **required** | no | `ti992_32k_1.bin`, 8192, `32ed98481998be295e637eaa2117337cfa4a7984`, ideal |
+| `ti992.32k_2` | TI-99/2 32K ROM 2 | **required** | no | `ti992_32k_2.bin`, 8192, `d43e0952538e66e2cedc307b71b65cb388cbe8e3`, ideal |
+| `ti992.32k_3` | TI-99/2 32K ROM 3 | **required** | no | `ti992_32k_3.bin`, 8192, `e01892b1b110d7d592a7e7f1f39f9f46ea0818db`, ideal |
+| `ti992.hx5102_1` | HX5102 disk drive ROM 1 | needed with the drive (the default) | no | `ti992_hx5102_1.bin`, 8192, `1532f6f23e0104326c21909cb0ec46936242a12a`, ideal |
+| `ti992.hx5102_2` | HX5102 disk drive ROM 2 | needed with the drive (the default) | no | `ti992_hx5102_2.bin`, 8192, `2f1d01378943436f0abd5b20710f6c8c175fde13`, ideal |
+
 ## Texas Instruments TI-99/8 (`ti998`)
 
 The files are MAME's `ti99_8` and `ti_hx5102` sets under other names: a file is known by its SHA-1.

@@ -252,7 +252,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // Commodore 1702, the monitor Atari owners used (Atari never sold one for its 8-bit computers)
     return find_bezel(settings.get_string("display") == "Monitor" ? "c1702" : "silvertv");
   }
-  if (core == "zx80" || core == "zx81" || core == "jupace") {
+  if (core == "zx80" || core == "zx81" || core == "jupace" || core == "ti992") {
     // a black-and-white portable TV: the picture was black and white, and so were most of the sets
     return find_bezel("bwtv");
   }

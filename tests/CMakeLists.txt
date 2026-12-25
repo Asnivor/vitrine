@@ -293,6 +293,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mpf2/tests/mpf2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/orao/tests/orao_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/geneve/tests/geneve_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ti992/tests/ti992_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ti998/tests/ti998_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/tms9901/tests/tms9901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/mm58274/tests/mm58274_tests.cpp
