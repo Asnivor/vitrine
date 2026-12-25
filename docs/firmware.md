@@ -2555,6 +2555,14 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
 
+## Ampro Little Board (`ampro`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ampro.scsi` | Little Board SCSI Boot ROM 1.2 | **required** | no | `scsi`, 4096, `0ab1ff65cf6d3c1a713a8ac5c1ee4c662ac3da0c`, ideal |
+| `ampro.boot` | Little Board Boot ROM 2.0 | for the first Little Board | no | `boot`, 4096, `5466f7d28c1a04cfbf328095cb35ad1525e91f44`, ideal |
+| `ampro.monitor` | Little Board Monitor 2.1 | optional | no | `mntr`, 4096, `936410f414b1e71445253840eea0045545e4ff0b`, ideal |
+
 ## Iskra Delta Partner (`idpartner`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -7,7 +7,8 @@ Xerox's office computers for CP/M, and the Ferguson Big Board, the kit whose des
 
 ## 1. Status
 
-Written on 2026-12-24 and not run yet. This section will say what was seen to work.
+Seen to work with local ROMs and disks (2026-12-25): the Xerox 820, the 820-II and the Big Board start CP/M 2.2 from their own system
+disks. Of Dunfield's Big Board disks, `BB1.IMD` works; `BBCPM.IMD` has lost its header and isn't recognised.
 
 ## 2. The machines
 

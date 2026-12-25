@@ -122,8 +122,8 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
       continue; // it has no plain images: small_dos_tests has a dump of one
     }
     if (format.id == "xerox-820" || format.id == "ibm-3740" || format.id == "osborne-vixen" ||
-        format.machines == "v1050") {
-      continue; // sector for sector the Tiki's 90K disk, the IQ 151's, and the Tiki's of 400K and 800K: taken for those
+        format.machines == "v1050" || format.machines == "ampro") {
+      continue; // sector for sector the Tiki's 90K disk, the IQ 151's, and the Tiki's of 200K to 800K: taken for those
     }
     // some machines' images have no ending of their own
     const bool plain = format.machines == "tiki100" || format.machines == "rm380z" || format.machines == "alphatronic";

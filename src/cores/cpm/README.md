@@ -1,6 +1,7 @@
 # What the CP/M machines share
 
-The Osborne, the Kaypro, the Epson QX-10 and the Xerox 820 are each a Z80 with two floppy drives and a screen. This
+The Osborne, the Kaypro, the Epson QX-10, the Xerox 820, the Zorba, the Bondwell, the Attache, the Visual 1050, the Piccolo, the
+Partner and the Ampro are each a Z80 with floppy drives and a screen or a terminal. This
 folder has what their cores have in common; it isn't a core.
 
 - `cpm_machine.h`: `CpmMachine<Derived>`, the part of a core that is the same for all of them: the CPU and its link,
@@ -9,6 +10,7 @@ folder has what their cores have in common; it isn't a core.
   bus without virtual calls.
 - `floppy_board.{h,cpp}`: `FloppyBoard`, a WD1793 with READY tied and its drives' motors run by latches, as in the
   Osborne and the Kaypro. It can be a WD1797 or an FD1771, take READY from the drives, and run at the 8-inch rate. The chip is the shared `devices/storage/floppy/controllers/wd1772` in its WD1793 mode.
+- `hard_disk_machine.h`: `HardDiskMachine<Derived, Image>`, the same with a slot for a hard disk's images.
 - `daisy_chain.h`: the Z80's interrupt chain over the machine's Zilog chips, and the RETI that ends an interrupt.
 - `raster_clock.h`: when each line of the picture starts, for dots with a crystal of their own.
 - `serial_clock.h`: a COM8116 baud rate generator for the two channels of an SIO.

@@ -70,6 +70,7 @@ attache
 v1050
 rc702
 idpartner
+ampro
 osi
 p2000t
 pasopia

@@ -132,7 +132,7 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
                                                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
 // The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
-constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10 zorba bondwell attache v1050 rc702 rc703 rc702maxi idpartner";
+constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10 zorba bondwell attache v1050 rc702 rc703 rc702maxi idpartner ampro";
 bool cpm_sectors(Data d) {
   const auto* format = devices::identify_cpm_sectors(d); // of all, or another machine's disk could pass for one of these
   return format != nullptr && (kCpmDiskMachines.find(format->machines) != std::string_view::npos ||
@@ -533,7 +533,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"microbeedisk", "sectors (Microbee)", Kind::Disk, "ss80 ds40 ds80", "microbee", nullptr, ""},
     Format{"hectordisk", "sectors (Hector)", Kind::Disk, "he2 he7 he8 hmd", "hector", nullptr, ""},
     Format{"mtxdisk", "sectors (Memotech MTX)", Kind::Disk, "mfloppy mfl", "mtx", nullptr, ""},
-    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10, Zorba, Bondwell, Attache, Visual 1050, Piccolo, Partner)", Kind::Disk, "cpm", kCpmDiskMachines,
+    Format{"cpmdisk", "sectors (Osborne, Kaypro, Epson QX-10, Zorba, Bondwell, Attache, Visual 1050, Piccolo, Partner, Ampro)", Kind::Disk, "cpm", kCpmDiskMachines,
            whole<cpm_sectors, kContents>, "it has a CP/M directory where the machine's disks have theirs"},
     Format{"x12d", "2D (Sharp X1)", Kind::Disk, "2d", "x1", nullptr, ""},
     Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},

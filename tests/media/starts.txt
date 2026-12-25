@@ -167,6 +167,9 @@ attache disk1 com : never, CP/M runs it from drive B with a system disk in drive
 bondwell disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 v1050 disk1 dsk hfe imd img scp td0 : itself, from a system disk in drive A
 v1050 disk1 com : never, CP/M runs it from drive B with a system disk in drive A
+ampro disk1 dsk hfe imd img scp td0 : itself, from a system disk
+ampro disk1 com : never, CP/M runs it from drive B with a system disk in drive A
+ampro hard_disk * : itself
 idpartner disk1 dsk hfe imd img scp td0 : itself, from a system disk
 idpartner disk1 com : never, CP/M runs it from the drive its disk is in
 idpartner hard_disk * : itself

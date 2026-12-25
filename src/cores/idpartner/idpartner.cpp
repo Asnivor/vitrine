@@ -11,8 +11,8 @@
 
 #include "cores/idpartner/idpartner.h"
 
-#include "cores/cpm/cpm_machine.h"
 #include "cores/cpm/daisy_chain.h"
+#include "cores/cpm/hard_disk_machine.h"
 #include "cores/idpartner/graphics_card.h"
 #include "cores/idpartner/keyboard.h"
 #include "devices/io/z80ctc/z80ctc.h"
@@ -105,8 +105,8 @@ struct FloppyInterrupt {
   void reti() { in_service = false; }
 };
 
-class Partner final : public cpm::CpmMachine<Partner> {
-  using Base = cpm::CpmMachine<Partner>;
+class Partner final : public cpm::HardDiskMachine<Partner, devices::DiskImage> {
+  using Base = cpm::HardDiskMachine<Partner, devices::DiskImage>;
 
 public:
   explicit Partner(const CoreCreateParams& params)
@@ -119,7 +119,7 @@ public:
     add_power_buttons();
     add_floppy_slots(winchester_ ? 1 : 2, {"imd", "td0", "dsk", "img", "hfe", "scp", "com"});
     if (winchester_) {
-      media_slots_.push_back({"hard_disk", "Hard disk", {"hdd", "chd", "img"}});
+      add_hard_disk_slot({"hdd", "chd", "img"});
     }
     has_printer_ = params.sync_settings.get_bool("printer");
     fdc_.drives = {&drives_[0], winchester_ ? nullptr : &drives_[1], nullptr, nullptr};
@@ -185,13 +185,7 @@ public:
       fdc_.sync_state(ar);
       sync_disks(ar);
       ar.section("hard_disk", 1, [&] {
-        hard_disks_.sync_state(ar, "Hard disk");
-        for (auto& entry : hard_disks_.entries()) {
-          entry.value->sync_writes(ar);
-        }
-        if (ar.is_reading()) {
-          controller_.attach(hard_disk());
-        }
+        sync_hard_disks(ar);
         controller_.sync_state(ar);
       });
     });
@@ -547,63 +541,14 @@ private:
     }
     return Written{std::move(file->image), std::move(file->extension), file->converted, std::move(file->note)};
   }
-  [[nodiscard]] bool hard_disk_slot(std::size_t slot) const { return winchester_ && slot == 1; }
-  [[nodiscard]] devices::DiskImage* hard_disk() const {
-    const auto* entry = hard_disks_.current_entry();
-    return entry != nullptr ? entry->value.get() : nullptr;
-  }
-  std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
-    if (!hard_disk_slot(slot)) {
-      return Base::add(slot, std::move(image), std::move(name));
-    }
-    const auto hash = fnv1a64(std::as_bytes(std::span(image)));
+  [[nodiscard]] std::shared_ptr<devices::DiskImage> open_hard_disk(std::vector<std::uint8_t> image) const override {
     // A new image is all zeroes. CP/M's directory is empty only where it holds E5h.
     if (std::ranges::all_of(image, [](std::uint8_t value) { return value == 0; })) {
       std::ranges::fill(image, std::uint8_t{0xE5});
     }
-    const auto index = hard_disks_.add(std::move(name), hash, devices::DiskImage::open(std::move(image)));
-    if (!hard_disks_.current()) {
-      select(slot, index);
-    }
-    return index;
+    return devices::DiskImage::open(std::move(image));
   }
-  void select(std::size_t slot, std::optional<std::size_t> index) override {
-    if (!hard_disk_slot(slot)) {
-      Base::select(slot, index);
-      return;
-    }
-    catch_up_disks();
-    hard_disks_.set_current(index);
-    controller_.attach(hard_disk());
-  }
-  void remove(std::size_t slot, std::size_t index) override {
-    if (!hard_disk_slot(slot)) {
-      Base::remove(slot, index);
-      return;
-    }
-    if (hard_disks_.current() == index) {
-      select(slot, std::nullopt);
-    }
-    hard_disks_.remove(index);
-  }
-  [[nodiscard]] std::vector<std::string> queue(std::size_t slot) const override {
-    return hard_disk_slot(slot) ? hard_disks_.names() : Base::queue(slot);
-  }
-  [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
-    return hard_disk_slot(slot) ? hard_disks_.current() : Base::current(slot);
-  }
-  [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
-    if (!hard_disk_slot(slot)) {
-      return Base::written(slot, index);
-    }
-    if (index >= hard_disks_.size() || !hard_disks_.entries()[index].value->has_writes()) {
-      return std::nullopt;
-    }
-    const auto& entry = hard_disks_.entries()[index];
-    const bool compressed = entry.name.ends_with(".chd") || entry.name.ends_with(".CHD");
-    return Written{entry.value->contents(), "img", compressed,
-                   compressed ? "saved as a plain image: a CHD can't be written" : ""};
-  }
+  void hard_disk_changed(devices::DiskImage* image) override { controller_.attach(image); }
   [[nodiscard]] bool light_on() const override { return Base::light_on() || controller_.busy(); }
 
   // ---- what the host sees ----
@@ -633,7 +578,6 @@ private:
   devices::Mm58167 clock_;
   devices::Upd765 fdc_;
   devices::XebecS1410 controller_{kCpuHz};
-  emu::MediaQueue<std::shared_ptr<devices::DiskImage>> hard_disks_;
   devices::OneBitBeeper beeper_{"beeper"};
   FloppyInterrupt floppy_interrupt_;
   cpm::RetiWatch reti_;

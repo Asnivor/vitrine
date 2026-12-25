@@ -11,7 +11,7 @@ MC6803 timing. The keyboard supplies the ROM and port wiring.
 with Motorola's data sheet for its cycles, `CPX` taking N and V from the high bytes and leaving C, bits 6 and 7 of the
 condition codes always set, and nothing inside the chip, so all 64K are the machine's. `instruction_cycles()` tells a
 machine when an access falls. The codes without an instruction do nothing for 2 cycles (9Dh and DDh stop a real one);
-the delay after `CLI`, TSC, DBE and HALT are not modelled.
+an instruction more runs after `CLI` or `TAP` lets interrupts in. TSC, DBE and HALT are not modelled.
 
 `Hd6303x<Link>` is Hitachi's **HD6303X**, and the HD6301X0 with its ROM outside (the Psion Organisers', `cores/psion2`):
 the HD6301's instructions, 192 bytes of RAM from &0040, a second output compare, the 8-bit timer with its interrupt and

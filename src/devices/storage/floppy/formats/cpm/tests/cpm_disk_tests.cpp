@@ -68,10 +68,10 @@ TEST_CASE("CP/M disks: the Juku's files have side 0 before side 1", "[cpm-disk]"
   constexpr std::size_t kTrack = 10 * 512;
   const auto& format = cpm_disk_format("juku");
   const auto order = cpm_sector_order(format);
-  CHECK(cpm_sector_place(format, order, 0) == 4 * kTrack);            // cylinder 2, side 0, after two reserved tracks
-  CHECK(cpm_sector_place(format, order, 1) == 4 * kTrack + 2 * 512);  // files skip every other sector
-  CHECK(cpm_sector_place(format, order, 77 * 10) == 158 * kTrack);    // the last of side 0
-  CHECK(cpm_sector_place(format, order, 78 * 10) == kTrack);          // the first of side 1
+  CHECK(cpm_sector_place(format, order, 0) == 4 * kTrack);           // cylinder 2, side 0, after two reserved tracks
+  CHECK(cpm_sector_place(format, order, 1) == 4 * kTrack + 2 * 512); // files skip every other sector
+  CHECK(cpm_sector_place(format, order, 77 * 10) == 158 * kTrack);   // the last of side 0
+  CHECK(cpm_sector_place(format, order, 78 * 10) == kTrack);         // the first of side 1
 }
 
 TEST_CASE("CP/M disks: a program on a disk of its own", "[cpm-disk]") {
@@ -82,10 +82,11 @@ TEST_CASE("CP/M disks: a program on a disk of its own", "[cpm-disk]") {
     const auto found = read_cpm_disk(disk);
     REQUIRE(found.has_value());
     // the same disk, sector for sector, has more than one maker: the first in the table is found
-    const std::string_view first = format.id == "xerox-820"  ? "tiki-90k"
-                                   : format.id == "ibm-3740" ? "iq151"
-                                   : format.id == "v1050-ds" ? "tiki-800k"
-                                                             : format.id;
+    const std::string_view first = format.id == "xerox-820"    ? "tiki-90k"
+                                   : format.id == "ibm-3740"   ? "iq151"
+                                   : format.id == "ampro-200k" ? "tiki-200k"
+                                   : format.id == "v1050-ds"   ? "tiki-800k"
+                                                               : format.id;
     CHECK(found->format->id == first);
     const std::string name(found->data.begin() + 1, found->data.begin() + 12);
     CHECK(name == "MYGAME  COM");
