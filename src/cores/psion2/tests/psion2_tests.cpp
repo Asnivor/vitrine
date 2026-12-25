@@ -5,6 +5,8 @@
 
 #include "cores/psion2/control_chip.h"
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -21,7 +23,7 @@ using namespace vitrine;
 using cores::psion2::ControlChip;
 using cores::testing::TestMachine;
 
-const std::filesystem::path kPacks = cores::testing::kLocalData / "ukhand/work/sl2/psion2/x";
+const std::filesystem::path kPacks = cores::testing::kLocalData / "ukhand/psion-packs";
 
 // What the display says, by the dots of the character generator: cells of six by nine from four dots in.
 std::string screen(TestMachine& machine, const std::vector<std::uint8_t>& font) {
@@ -124,23 +126,46 @@ TEST_CASE("Psion Organiser: the battery keeps the machine as it was (local)", "[
   again.session().load_save_ram(*kept);
   CHECK((again.session().save_ram() == kept));
   again.run(1);
-  CHECK(again.rows_changed(picture) <= 9); // no more than a cursor
+  CHECK(again.rows_changed(picture) <= 9);                             // no more than a cursor
   again.session().load_save_ram(std::vector<std::uint8_t>(100, 0x55)); // not one of its own: it starts afresh
   again.run(100);
 }
 
-TEST_CASE("Psion Organiser: a Datapak goes in while the machine runs (local)", "[psion2][local]") {
-  TestMachine machine("psion2", "LZ");
-  if (!std::filesystem::exists(kPacks)) {
-    SKIP("Local software is missing: " << kPacks.string());
-  }
-  machine.run(300);
-  for (const auto& entry : std::filesystem::recursive_directory_iterator(kPacks)) {
-    if (entry.path().filename() == "travel20.opk") {
-      machine.insert_file("b", entry.path());
-      break;
+TEST_CASE("Psion Organiser: packs start by what is typed for them (local)", "[psion2][local]") {
+  struct Pack {
+    const char* model;
+    const char* file;
+    const char* shown;
+  };
+  for (const auto& pack : {Pack{"ORG1", "organiser1/mathspac/maths.op1", "PROG:"},
+                           Pack{"XP", "organiser2/gamesorg/hvgo02.opk", "MASH MUSIC EYE"},
+                           Pack{"LZ", "organiser2/gamesorg/hvgo02.opk", "MASH MUSIC EYE"},
+                           Pack{"XP", "organiser2/maths/maths.opk", "OLVE INTEGRATE"},
+                           Pack{"LZ64", "organiser2/maths/maths.opk", "OLVE INTEGRATE"}}) {
+    DYNAMIC_SECTION(pack.model << " " << pack.file) {
+      TestMachine machine("psion2", pack.model);
+      const auto font = font_of(pack.model);
+      const auto path = kPacks / pack.file;
+      if (!std::filesystem::exists(path)) {
+        SKIP("Local software is missing: " << path.string());
+      }
+      machine.insert_file("b", path);
+      emu::SettingsValues sync(machine.session().factory().sync_schema());
+      sync.set("model", std::string(pack.model));
+      const auto script = host::loading_script(machine.session().factory(), sync, path.filename().string(),
+                                               cores::testing::read_file(path));
+      host::Typist typist(machine.session().core(), "psion2");
+      typist.type(script);
+      constexpr int kMostFrames = 2000;
+      for (int frame = 0; frame < kMostFrames && typist.busy(); ++frame) {
+        auto input = machine.session().make_input();
+        typist.fill(input);
+        machine.session().run_frame(input);
+      }
+      const bool shown =
+          machine.run_until([&] { return screen(machine, font).find(pack.shown) != std::string::npos; }, 300);
+      INFO(screen(machine, font));
+      CHECK(shown);
     }
   }
-  machine.press({"Key On"}, 10, 300);
-  CHECK(machine.lit_pixels() > 20);
 }

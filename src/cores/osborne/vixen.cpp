@@ -119,7 +119,8 @@ public:
     const auto get = [&](const char* id, std::span<std::uint8_t> out) {
       const auto rom = params.firmware ? params.firmware(id) : std::nullopt;
       if (!rom || rom->size() != out.size()) {
-        throw std::runtime_error("The Osborne Vixen needs its ROM \"" + std::string(id) + "\": see the firmware manager");
+        throw std::runtime_error("The Osborne Vixen needs its ROM \"" + std::string(id) +
+                                 "\": see the firmware manager");
       }
       std::ranges::copy(*rom, out.begin());
     };
@@ -141,7 +142,8 @@ public:
   [[nodiscard]] VideoView video() const override {
     // 640 by 260 dots fill a 4:3 screen
     constexpr int kScreenHeight = kPictureWidth * 3 / 4;
-    return VideoView{pixels_.data(), kViewWidth, kViewHeight, kViewWidth, kViewWidth, kViewHeight * kScreenHeight / kPictureLines};
+    return VideoView{pixels_.data(), kViewWidth, kViewHeight,
+                     kViewWidth,     kViewWidth, kViewHeight * kScreenHeight / kPictureLines};
   }
   [[nodiscard]] Rational refresh_rate() const override {
     return Rational{static_cast<std::uint64_t>(kCpuHz), static_cast<std::uint64_t>(kLineCycles) * kLines};
@@ -193,29 +195,38 @@ public:
     const auto time = now();
     next_sync_ = time;
     switch ((port >> 2) & 0x3F) {
-    case 0: return floppy_.read(port & 3, time);
+    case 0:
+      return floppy_.read(port & 3, time);
     case 1: // status
       return static_cast<std::uint8_t>(0xF8 | (command_ & (kFrameInterrupt | kFloppyInterrupt)) |
                                        (frame_flag_ ? kFrameFlag : 0));
-    case 2: polled_ = true; return system_.read(time, {keyboard_.read(0xFF & ~system_.chip.port_b()), 0xFF, 0xFF});
+    case 2:
+      polled_ = true;
+      return system_.read(time, {keyboard_.read(0xFF & ~system_.chip.port_b()), 0xFF, 0xFF});
     case 4:
-    case 5: return ports_.chip.port_a(); // the IEEE-488 bus, with nothing on it but this machine
+    case 5:
+      return ports_.chip.port_a(); // the IEEE-488 bus, with nothing on it but this machine
     case 6:
-    case 7: return ports_.chip.port_b();
+    case 7:
+      return ports_.chip.port_b();
     case 10:
-    case 11: return ports_.read(time, {});
+    case 11:
+      return ports_.read(time, {});
     case 12:
     case 13:
       run_serial(time);
       return (port & 1) != 0 ? serial_.status() : serial_.read_data();
-    default: return 0xFF; // the modem's lines too, at rest
+    default:
+      return 0xFF; // the modem's lines too, at rest
     }
   }
   void out(std::uint16_t port, std::uint8_t value) {
     const auto time = now();
     next_sync_ = time;
     switch ((port >> 2) & 0x3F) {
-    case 0: floppy_.write(port & 3, value, time); break;
+    case 0:
+      floppy_.write(port & 3, value, time);
+      break;
     case 1:
       command_ = value;
       if ((command_ & kFrameInterrupt) == 0) {
@@ -226,9 +237,13 @@ public:
       system_.write(value, time);
       system_latches();
       break;
-    case 3: system_.latch((port & 1) != 0, value); break;
+    case 3:
+      system_.latch((port & 1) != 0, value);
+      break;
     case 8:
-    case 9: ports_.latch((port & 1) != 0, value); break;
+    case 9:
+      ports_.latch((port & 1) != 0, value);
+      break;
     case 10:
     case 11:
       run_serial(time);
@@ -243,7 +258,8 @@ public:
         serial_.write_data(value);
       }
       break;
-    default: break;
+    default:
+      break;
     }
   }
 
@@ -283,9 +299,7 @@ private:
     }
     update_beeper();
   }
-  void update_beeper() {
-    beeper_.set_level(synth_, audio_time(), beep_lines_ && (system_.chip.port_c() & kBeep) == 0);
-  }
+  void update_beeper() { beeper_.set_level(synth_, audio_time(), beep_lines_ && (system_.chip.port_c() & kBeep) == 0); }
 
   // The serial port, with a printer on it. Its clock is the second 8155's timer, or the modem's own, which isn't there.
   void run_serial(std::int64_t time) {

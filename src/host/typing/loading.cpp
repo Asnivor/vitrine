@@ -725,10 +725,10 @@ std::string vtech_disk(Bytes data) {
 }
 
 // A Datapak in an Organiser's slot B. A pack for the first model adds its work to those that MODE goes round, after the
-// clock, OFF and CALC. One for the II puts itself into the main menu, just before Off, or else has OPL programs to be run.
+// clock, ENTER, OFF and CALC. One for the II puts itself into the main menu, just before Off, or else has OPL programs to be run.
 std::string psion_pack(Bytes data, std::string_view model) {
   if (model == "ORG1") {
-    return "~150{Key On}~60{Key Mode}~60{Key Mode}~60{Key Mode}";
+    return "~150{Key On}~60{Key Mode}~60{Key Mode}~60{Key Mode}~60{Key Mode}";
   }
   const std::string menu = model.starts_with("LZ") ? "~150{Key Exe}~100" : "~150"; // past the choice of a language
   if (devices::psion_pack_installs(data)) {

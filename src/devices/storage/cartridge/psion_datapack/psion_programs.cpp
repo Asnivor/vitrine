@@ -24,15 +24,13 @@ struct Procedure {
 
 std::span<const std::uint8_t> pack_in(std::span<const std::uint8_t> file) {
   constexpr std::array<std::uint8_t, 3> kMagic = {'O', 'P', 'K'};
-  const bool good =
-      file.size() > kFileHeader + kPackHeader && std::equal(kMagic.begin(), kMagic.end(), file.begin());
+  const bool good = file.size() > kFileHeader + kPackHeader && std::equal(kMagic.begin(), kMagic.end(), file.begin());
   return good ? file.subspan(kFileHeader) : std::span<const std::uint8_t>{};
 }
 
 std::string capitals(std::span<const std::uint8_t> bytes) {
   std::string text(bytes.size(), '\0');
-  std::ranges::transform(bytes, text.begin(),
-                         [](std::uint8_t byte) { return static_cast<char>(std::toupper(byte)); });
+  std::ranges::transform(bytes, text.begin(), [](std::uint8_t byte) { return static_cast<char>(std::toupper(byte)); });
   return text;
 }
 

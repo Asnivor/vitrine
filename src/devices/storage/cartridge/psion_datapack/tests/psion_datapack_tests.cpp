@@ -20,8 +20,12 @@ constexpr std::uint8_t kIdle = PsionDatapack::kProgram | PsionDatapack::kSelect;
 
 // A file of `size` bytes whose data byte n is the low byte of n, with the page in every page's last.
 std::vector<std::uint8_t> file_of(std::uint8_t flags, std::size_t size) {
-  std::vector<std::uint8_t> file = {'O', 'P', 'K', static_cast<std::uint8_t>(size >> 16),
-                                    static_cast<std::uint8_t>(size >> 8), static_cast<std::uint8_t>(size)};
+  std::vector<std::uint8_t> file = {'O',
+                                    'P',
+                                    'K',
+                                    static_cast<std::uint8_t>(size >> 16),
+                                    static_cast<std::uint8_t>(size >> 8),
+                                    static_cast<std::uint8_t>(size)};
   for (std::size_t at = 0; at < size; ++at) {
     file.push_back(static_cast<std::uint8_t>((at & 0xFF) == 0xFF ? at >> 8 : at & 0xFF));
   }
@@ -143,9 +147,14 @@ TEST_CASE("Psion Datapak: the main program is the one that leads to the most oth
   };
   add("DRAW", "nothing");
   add("ALONE", "nothing");
-  add("GAMES", "..\x04" "DRAW..\x05" "score..");
-  add("SCORE", "\x04" "DRAW");
-  add("ASK$", "\x05" "GAMES\x05" "ALONE"); // gives a value, so nobody runs it
+  add("GAMES", "..\x04"
+               "DRAW..\x05"
+               "score..");
+  add("SCORE", "\x04"
+               "DRAW");
+  add("ASK$", "\x05"
+              "GAMES\x05"
+              "ALONE"); // gives a value, so nobody runs it
   file.insert(file.end(), {0xFF, 0xFF});
   CHECK_FALSE(vitrine::devices::psion_pack_installs(file));
   CHECK(vitrine::devices::psion_main_program(file) == "GAMES");
