@@ -36,8 +36,8 @@ Those built since are taken out of the lists below. Queued, with their groups in
 - **New machines with old ideas:** MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
   ZX Evolution (TS-Conf), ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
   RC2014, Uzebox, Vampire V4. Their ROMs' and emulators' licences are to be read first.
-- **UK:** Amstrad NC150 and **PcW16**, ICL One Per Desk, CST Thor,
-  Acorn ABC and Communicator, Tangerine Tiger, Gemini, Transam Tuscan, **LSI Octopus**, Psion
+- **UK:** Amstrad NC150, ICL One Per Desk, CST Thor,
+  Acorn ABC and Communicator, Tangerine Tiger, Gemini, Transam Tuscan, Psion
   Series 3 to 7, Torch, Positron 9000, Wren.
 - **USA and Canada:** **SWTPC 6800 and 6809**, **MITS 680**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
   Advantage, Vector Graphic, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,

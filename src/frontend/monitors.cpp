@@ -340,6 +340,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "z100") {
     return find_bezel("tv"); // Zenith's own ZVM-133 colour monitor isn't drawn
   }
+  if (core == "octopus") { // LSI sold it with either kind
+    return find_bezel(sync.get_string("display") == "mono" ? "ibm5151" : "cm8833");
+  }
   if (core == "nimbus") {
     return find_bezel("cm8833"); // an RGB monitor of the kind that schools had with it
   }

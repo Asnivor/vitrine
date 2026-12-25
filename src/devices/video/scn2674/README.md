@@ -2,7 +2,7 @@
 
 # Signetics SCN2674
 
-An advanced video display controller for text, used by the Iskra Delta Partner's graphics card.
+An advanced video display controller for text, used by the Iskra Delta Partner's graphics card and the LSI Octopus.
 
 ## Where it comes from
 
@@ -20,8 +20,10 @@ double height rows were added.
 - **Rows** follow one another in memory, or a table names each one's address. The table's start is taken again at the start
   of each frame. The data sheet has the software do that, but the Partner's system writes it only once.
 - **Double width and height** come from the row table or, by the split registers, for part of the screen.
+- **Smooth scrolling** of the rows between the two splits: the first row starts so many lines down, and a partial row of as many
+  lines follows the last. The new row can be shown blank, as its scan line zero.
 - **Interrupts and status:** vertical blank, line zero, the two splits and ready.
 
 ## Not done
 
-Smooth scrolling, the light pen and the memory's other modes.
+The light pen and the memory's other modes.

@@ -2,7 +2,7 @@
 
 # Xebec S1410
 
-A disk controller board between a SASI bus and ST-506 drives, used by the Iskra Delta Partner.
+A disk controller board between a SASI bus and ST-506 drives, used by the Iskra Delta Partner and the LSI Octopus.
 
 ## Where it comes from
 
@@ -10,8 +10,8 @@ Our own, written from Xebec's *S1410 5.25 Inch Winchester Disk Controller Owner'
 
 ## The model
 
-- **One drive** on the board, with sectors of 256 bytes, 32 to a track. Its image is a plain one or a CHD, whose 512-byte
-  sectors each hold two.
+- **One drive** on the board, with 32 sectors of 256 bytes on a track or, by the board's jumper, 17 of 512. Its image is a plain one or a
+  CHD, whose 512-byte sectors each hold two of the small ones.
 - **The bus** is the computer's side: a request for each byte, answered by an acknowledgement. The machine's own card connects it.
 - **Commands:** test, recalibrate, sense, format the drive or a track, verify, read, write, seek, set the drive's shape, and
   the sector buffer's and the board's own tests.
@@ -19,4 +19,4 @@ Our own, written from Xebec's *S1410 5.25 Inch Winchester Disk Controller Owner'
 
 ## Not done
 
-A second drive, sectors of 512 bytes and the correction of errors: an image has none.
+A second drive and the correction of errors: an image has none.

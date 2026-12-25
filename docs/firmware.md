@@ -2995,6 +2995,12 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `poly1.systemdev` | Poly system ROM of the development Poly (slrt15_00f9.bin) | optional | no | `Poly system ROM of the development Poly (slrt15_00f9.bin)`, 4096, `c5c74b0f66e8969c12db03899244e18228be38eb`, ideal |
 | `poly1.proteus` | Proteus ROM, version 3.0 (proteusv30) | **required** | no | `Proteus ROM, version 3.0 (proteusv30)`, 4096, `b00a4c13cb3bb5b1a7b5eabdc0cb0415de001d4d`, ideal<br>`the same, as read from the chip`, 4096, `f73aff8b3d85448f603a2fe807e3a7e02550db27`, ideal |
 
+## LSI Octopus (`octopus`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `octopus.rom` | LSI Octopus: system PROM 18B | **required** | no | `LSI Octopus: system PROM 18B`, 16384, `41b8729c4c9074914fd4ea181c8b6d4805ee2b93`, ideal |
+
 ## RM Nimbus (`nimbus`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

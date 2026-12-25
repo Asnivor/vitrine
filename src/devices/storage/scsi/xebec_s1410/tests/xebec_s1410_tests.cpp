@@ -15,17 +15,19 @@ using vitrine::devices::XebecS1410;
 namespace {
 
 constexpr std::int64_t kSecond = 4'000'000;
+constexpr std::size_t kSector = 256;
 
 struct Bus {
   std::shared_ptr<DiskImage> disk;
-  XebecS1410 board{kSecond};
+  XebecS1410 board;
   std::int64_t time = 0;
 
-  explicit Bus(bool with_disk = true) {
+  explicit Bus(bool with_disk = true, XebecS1410::Sectors sectors = XebecS1410::Sectors::k256)
+      : board(kSecond, sectors) {
     if (with_disk) {
-      std::vector<std::uint8_t> bytes(std::size_t{306} * 4 * 32 * XebecS1410::kSector);
+      std::vector<std::uint8_t> bytes(std::size_t{306} * 4 * 32 * kSector);
       for (std::size_t n = 0; n < bytes.size(); ++n) {
-        bytes[n] = static_cast<std::uint8_t>(n / XebecS1410::kSector);
+        bytes[n] = static_cast<std::uint8_t>(n / kSector);
       }
       disk = DiskImage::open(std::move(bytes));
     }
@@ -94,6 +96,15 @@ TEST_CASE("Xebec S1410: a written sector is kept and its neighbour is whole", "[
   CHECK(contents[0x101FF] == 0);
   CHECK(contents[0x10000] == 0x00);
   CHECK(contents[0x10200] == 0x02);
+}
+
+TEST_CASE("Xebec S1410: the jumper for sectors of 512 bytes", "[xebec_s1410]") {
+  Bus bus(true, XebecS1410::Sectors::k512);
+  bus.command({0x08, 0, 0, 5, 2, 0});
+  for (int n = 0; n < 1024; ++n) {
+    REQUIRE(bus.take() == n / 256 + 10); // the image counts in halves
+  }
+  CHECK(bus.status() == 0);
 }
 
 TEST_CASE("Xebec S1410: errors are told by the status and the sense bytes", "[xebec_s1410]") {

@@ -168,6 +168,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   victor[27] = 2;
   CHECK(first("g/x.img", victor) == "victor9000");
   CHECK(first("Zenith Z-100/x.imd", bytes("IMD 1.18")) == "z100");
+  CHECK(first("LSI Octopus/x.imd", bytes("IMD 1.18")) == "octopus");
   // machines that run MS-DOS without being a PC: by their maker's mark, or by the folder
   boot[1] = 0x34;
   CHECK(first("Mindset/x.img", boot) == "mindset");

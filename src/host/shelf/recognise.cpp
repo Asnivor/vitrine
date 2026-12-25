@@ -589,6 +589,7 @@ constexpr FolderWord kFolders[] = {
     {"z-100", "z100"},
     {"z100", "z100"},
     {"h-100", "z100"},
+    {"octopus", "octopus"},
     {"nimbus", "nimbus"},
     {"mindset", "mindset"},
     {"compis", "compis"},

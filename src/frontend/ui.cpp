@@ -200,6 +200,7 @@ constexpr KeySize kKeySizes[] = {
     {"victor9000", 36.0f, 4.0f},
     {"z100", 38.0f, 4.0f},
     {"nimbus", 38.0f, 4.0f},
+    {"octopus", 40.0f, 4.0f},
     {"mindset", 40.0f, 4.0f},
     {"compis", 36.0f, 4.0f},
     {"yes", 40.0f, 4.0f},

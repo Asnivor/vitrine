@@ -19,9 +19,12 @@ namespace vitrine::devices {
 // Time is in clocks of the caller's. The disk is lent to it, and null means that no drive is connected.
 class XebecS1410 {
 public:
-  static constexpr std::size_t kSector = 256; // as the board's jumper has it
+  // A jumper on the board chooses the sectors: 32 of 256 bytes on a track, or 17 of 512.
+  enum class Sectors : std::uint8_t { k256, k512 };
 
-  explicit XebecS1410(std::int64_t clocks_per_second) : second_(clocks_per_second) {}
+  explicit XebecS1410(std::int64_t clocks_per_second, Sectors sectors = Sectors::k256)
+      : second_(clocks_per_second), sector_(sectors == Sectors::k512 ? 512 : 256),
+        per_track_(sectors == Sectors::k512 ? 17 : 32) {}
 
   void attach(DiskImage* disk) { disk_ = disk; }
   void reset(); // the bus's RESET line, or the power
@@ -56,15 +59,19 @@ private:
   bool format(std::uint32_t blocks);
   [[nodiscard]] std::uint32_t disk_blocks() const;
 
+  static constexpr std::size_t kCheckBytes = 4;
+
   std::int64_t second_;
+  std::size_t sector_;
+  int per_track_;
   DiskImage* disk_ = nullptr;
 
   Phase phase_ = Phase::kFree;
   bool request_ = false;
   std::int64_t next_event_ = INT64_MAX;
   std::array<std::uint8_t, 6> command_{};
-  std::array<std::uint8_t, kSector + 4> buffer_{}; // a sector, and its check bytes
-  std::array<std::uint8_t, 8> drive_{};            // the drive's shape, as the computer gave it
+  std::array<std::uint8_t, 512 + kCheckBytes> buffer_{}; // a sector, and its check bytes
+  std::array<std::uint8_t, 8> drive_{};                  // the drive's shape, as the computer gave it
   std::array<std::uint8_t, 4> sense_{};
   std::int32_t position_ = 0;
   std::int32_t length_ = 0;

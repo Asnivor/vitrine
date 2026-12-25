@@ -1884,6 +1884,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lisa" && model == "1" && devices::is_twiggy_image(data, data.size())) {
     return "~1600{Key Command+Key 1}"; // the boot ROM's menu, whose first entry is the upper drive
   }
+  if (core == "octopus" && sync.get_string("hard_disk") != "none") {
+    // with a hard disk its ROM asks which to load from, once it has tested the memory
+    const std::string wait = std::format("~{}", 450 + std::stoi(sync.get_string("memory")) / 2);
+    constexpr std::size_t kLargestFloppy = 2 * 1024 * 1024;
+    const bool hard_disk = one_of(ext, "hdd hdi vhd chd") || data.size() > kLargestFloppy;
+    return wait + (hard_disk ? "W" : "F");
+  }
   if (core == "m20" && !tape && sync.get_bool("card8086") && devices::is_m20_dos_image(data)) {
     // "Select Alternate CPU (y/n)?": the 8086, whose ROM starts the disk. The memory's test comes first.
     return std::format("~{}y", 100 + 2 * std::stoi(sync.get_string("memory")));

@@ -66,10 +66,10 @@ int Scn2674::total_lines() const {
   return active_lines() + front_porch + kSync[ir_[7] >> 6] + back_porch;
 }
 
-bool Scn2674::last_scan() const { return display_ && line() >= 0 && line_ % scans_per_row() == scans_per_row() - 1; }
+bool Scn2674::last_scan() const { return display_ && line() >= 0 && scan_ >= row_end(); }
 
 void Scn2674::sync_state(emu::StateArchive& archive) {
-  archive.section("scn2674", 1, [&] {
+  archive.section("scn2674", 2, [&] {
     archive.sync_array("registers", std::span(ir_));
     archive.sync("register", register_);
     archive.sync("interrupts", interrupts_);
@@ -95,6 +95,15 @@ void Scn2674::sync_state(emu::StateArchive& archive) {
     archive.sync("delayed", delayed_);
     archive.sync("line", line_);
     archive.sync("fields", fields_);
+    if (archive.section_version() >= 2) {
+      archive.sync("row_number", row_number_);
+      archive.sync("scan", scan_);
+      archive.sync("partial", partial_);
+    } else {
+      row_number_ = line_ / scans_per_row();
+      scan_ = line_ % scans_per_row();
+      partial_ = 0;
+    }
   });
 }
 

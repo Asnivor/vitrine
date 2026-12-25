@@ -7,6 +7,7 @@
 
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -66,6 +67,8 @@ public:
   [[nodiscard]] int scans_per_row() const { return (ir_[0] >> 3 & 15) + 1; }
   [[nodiscard]] int active_lines() const { return set_up_ ? ((ir_[4] & 0x7F) + 1) * scans_per_row() : 0; }
   [[nodiscard]] int total_lines() const;
+  // A line with its blanking: twice the equalizing constant and four times the sync's width (IR1 and IR2).
+  [[nodiscard]] int characters_per_line() const { return 2 * (ir_[1] & 0x7F) + 2 + 4 * (2 * (ir_[2] >> 3 & 15) + 2); }
   [[nodiscard]] bool displaying() const { return display_; }
   // The last scan line of a row: the row table is about to be read, and the processor should keep off.
   [[nodiscard]] bool last_scan() const;
@@ -90,6 +93,8 @@ private:
   [[nodiscard]] std::uint16_t pointer() const { return static_cast<std::uint16_t>((ir_[11] & 0x3F) << 8 | ir_[10]); }
   [[nodiscard]] std::uint16_t next_address(std::uint16_t address) const;
   [[nodiscard]] bool blanked() const { return in_blank_ || !display_ || line() < 0; }
+  // A row's last scan line: a partial row is a smooth scroll's last one, which shows only so many lines.
+  [[nodiscard]] int row_end() const { return (partial_ != 0 ? partial_ : scans_per_row()) - 1; }
 
   std::array<std::uint8_t, kRegisters> ir_{};
   std::uint8_t register_ = 0;
@@ -118,6 +123,9 @@ private:
   bool external_frame_ = false;
   std::uint8_t delayed_ = 0; // the command that waits, or 0
   std::int32_t line_ = 0;
+  std::int32_t row_number_ = 0;
+  std::int32_t scan_ = 0;    // of the present row
+  std::int32_t partial_ = 0; // the lines that the present row has, or 0: all of them
   std::uint32_t fields_ = 0;
 };
 
@@ -276,9 +284,16 @@ void Scn2674::start_line(Board& board) {
   }
 
   const int scans = scans_per_row();
-  const int scan = line_ % scans;
-  const int row = line_ / scans;
-  if (scan == 0) {
+  const bool starts_row = line_ == 0 || scan_ >= row_end();
+  ++scan_;
+  if (starts_row) {
+    row_number_ = line_ == 0 ? 0 : row_number_ + 1;
+    const int row = row_number_;
+    // A smooth scroll: the first row of the region starts so many lines down, and as many of a further row follow the
+    // region's last.
+    const int offset = (ir_[12] & ir_[13] & 0x80) != 0 ? ir_[14] & 15 : 0;
+    scan_ = offset != 0 && row == (ir_[12] & 0x7F) ? std::min(offset, scans - 1) : 0;
+    partial_ = row == (ir_[13] & 0x7F) + 1 ? offset : 0;
     raise(kLineZero);
     fetch_row(board);
     if (start1_changed_) {
@@ -293,10 +308,13 @@ void Scn2674::start_line(Board& board) {
         continue;
       }
       raise(split == 0 ? kSplit1 : kSplit2);
-      if ((start2_ & (split == 0 ? 0x4000 : 0x8000)) != 0 && (ir_[2] & 0x80) == 0) {
+      if ((start2_ & (split == 0 ? 0x4000 : 0x8000)) != 0 && (ir_[2] & 0x80) == 0 && partial_ == 0) {
         next_ = start2_ & kAddressMask;
       }
       size_ = by_row ? size_ : ir_[14] >> (split == 0 ? 6 : 4) & 3;
+    }
+    if (offset != 0 && row == (ir_[13] & 0x7F) + 2 && (start2_ & 0x8000) != 0 && (ir_[2] & 0x80) == 0) {
+      next_ = start2_ & kAddressMask; // the split comes after the partial row
     }
     row_ = next_;
   }
@@ -304,6 +322,10 @@ void Scn2674::start_line(Board& board) {
     return;
   }
 
+  // The row that comes in can be shown as its scan line zero throughout, which is blank in most shapes.
+  const bool first = (ir_[12] & ir_[13] & 0x80) != 0 && (ir_[14] & 15) != 0 && row_number_ == (ir_[12] & 0x7F);
+  const bool hidden = (partial_ != 0 && (ir_[11] & 0x40) != 0) || (first && (ir_[11] & 0x80) != 0);
+  const int scan = hidden ? 0 : scan_;
   Scn2674Character character;
   character.scan = size_ == 2 ? scan / 2 : size_ == 3 ? (scan + scans) / 2 : scan;
   character.double_width = size_ != 0;
@@ -329,8 +351,7 @@ void Scn2674::start_line(Board& board) {
 template <class Board>
 void Scn2674::end_line(Board& board) {
   in_blank_ = true;
-  // The line less what it shows: twice the equalizing constant and four times the sync's width (IR1).
-  const int whole = 2 * (ir_[1] & 0x7F) + 2 + 4 * (2 * (ir_[2] >> 3 & 15) + 2);
+  const int whole = characters_per_line();
   const int free = line() < 0 || !display_ ? whole : whole - columns();
   run_delayed(free > 1 ? free : 1, board);
 }

@@ -2379,6 +2379,17 @@ target_link_libraries(vitrine_z100 PUBLIC vitrine::emu PRIVATE vitrine_cores_sha
 vitrine_target_defaults(vitrine_z100)
 target_link_libraries(vitrine_cores PRIVATE vitrine_z100)
 
+add_library(vitrine_octopus STATIC
+  octopus/keyboard.cpp
+  octopus/keyboard.h
+  octopus/octopus.cpp
+  octopus/octopus.h
+  octopus/video.cpp
+  octopus/video.h)
+target_link_libraries(vitrine_octopus PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_octopus)
+target_link_libraries(vitrine_cores PRIVATE vitrine_octopus)
+
 add_library(vitrine_nimbus STATIC
   nimbus/keyboard.cpp
   nimbus/keyboard.h

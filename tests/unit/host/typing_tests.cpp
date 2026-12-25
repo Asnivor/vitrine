@@ -93,6 +93,12 @@ std::string loading(const char* core, std::string_view name, const std::vector<s
 
 } // namespace
 
+TEST_CASE("The Octopus's ROM is told where to load from when it has a hard disk", "[typing]") {
+  CHECK(loading("octopus", "system.imd", bytes("IMD 1.18")).empty());
+  CHECK(loading("octopus", "system.imd", bytes("IMD 1.18"), {{"hard_disk", "10"}}) == "~578F");
+  CHECK(loading("octopus", "disk.img", std::vector<std::uint8_t>(3 << 20), {{"hard_disk", "10"}, {"memory", "768"}}) == "~834W");
+}
+
 TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   Keyboard keys{"Key A", "Key 2", "Key Left SHIFT", "Key RETURN", "Key Colon", "Play Tape", "Key Quote"};
   CHECK(typed(keys, "", "a") == "4:Key A 4:");

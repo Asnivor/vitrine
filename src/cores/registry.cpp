@@ -18,6 +18,7 @@
 #include "cores/dai/dai.h"
 #include "cores/idpartner/idpartner.h"
 #include "cores/nc100/nc100.h"
+#include "cores/octopus/octopus.h"
 #include "cores/pcw16/pcw16.h"
 #include "cores/pegasus/pegasus.h"
 #include "cores/poly1/poly1.h"
@@ -237,7 +238,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
       &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(),
-      &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &zorba_factory(), &bondwell_factory(), &attache_factory(), &v1050_factory(), &rc702_factory(), &idpartner_factory(), &ampro_factory(), &pcw16_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
+      &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &zorba_factory(), &bondwell_factory(), &attache_factory(), &v1050_factory(), &rc702_factory(), &idpartner_factory(), &ampro_factory(), &pcw16_factory(), &octopus_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
       &victor9000_factory(), &z100_factory(),
       &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
       &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &mpf1_factory(), &mpf1p_factory(),

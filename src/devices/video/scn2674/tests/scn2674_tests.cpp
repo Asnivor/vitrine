@@ -173,3 +173,25 @@ TEST_CASE("SCN2674: the vertical blanking's interrupt, by the mask", "[scn2674]"
   screen.command(0x50);
   CHECK_FALSE(screen.chip.interrupt());
 }
+
+TEST_CASE("SCN2674: a smooth scroll starts a region's first row lower, and ends it with part of a further one",
+          "[scn2674]") {
+  Screen screen;
+  screen.text(0x00, "A       B       C       D       ");
+  screen.text(0x80, "STATUS          ");
+  screen.address(6, 0x8080); // the second split goes to the status line
+  screen.command(0x1C);
+  screen.chip.write(0, 0x80, screen.board);     // the region is rows 0
+  screen.chip.write(0, 0x80 | 1, screen.board); // and 1
+  screen.chip.write(0, 0x03, screen.board);     // three lines up
+  screen.command(0x29);
+  screen.frame();
+  std::string rows;
+  std::string scans;
+  for (int line = 0; line < screen.chip.active_lines(); ++line) {
+    rows += screen.line().front();
+    scans += static_cast<char>('0' + screen.board.last.scan);
+  }
+  CHECK(rows == "ABBBBCCCSSSS    ");
+  CHECK(scans == "3012301201230123");
+}

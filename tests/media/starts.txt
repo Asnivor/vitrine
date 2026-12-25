@@ -25,6 +25,7 @@ rm380z tape * : never, COS's L wants the file's name, and only puts it into memo
 rm480z tape * : never, BASIC's LOAD wants the program's name
 
 a5105 disk1 * : itself
+octopus drive_a * : itself
 nimbus drive_a * : itself
 compis drive_a * : itself
 yes drive_a * : itself
