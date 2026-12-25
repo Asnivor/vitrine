@@ -79,7 +79,6 @@ phc25
 pmd85
 poly1
 primo
-psion2
 pv2000
 ql
 qx10
