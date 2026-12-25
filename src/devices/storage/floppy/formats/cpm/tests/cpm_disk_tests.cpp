@@ -51,6 +51,7 @@ TEST_CASE("CP/M disks: their sizes", "[cpm-disk]") {
   CHECK(cpm_disk_format("kaypro-2").image_bytes() == 204800);
   CHECK(cpm_disk_format("kaypro-4").image_bytes() == 409600);
   CHECK(cpm_disk_format("qx10").image_bytes() == 405504);
+  CHECK(cpm_disk_format("qx16").image_bytes() == 818176);
   CHECK(cpm_disk_format("tiki-90k").image_bytes() == 92160);
   CHECK(cpm_disk_format("tiki-200k").image_bytes() == 204800);
   CHECK(cpm_disk_format("tiki-400k").image_bytes() == 409600);

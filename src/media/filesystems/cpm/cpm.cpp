@@ -34,6 +34,7 @@ struct Shape {
   std::uint32_t entries = 0;   // that the machine uses of it; 0: all
   bool words = false;          // a block's number has two bytes, few as they are
   bool hc_basic = false;       // CpmDiskFormat::hc_basic
+  bool tpm_dates = false;      // entries that hold the dates of others (E1)
   std::string name;
 };
 
@@ -151,7 +152,7 @@ public:
     for (std::size_t i = 0; i + 32 <= d.size(); i += 32) {
       Entry e;
       std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(i), 32, e.begin());
-      if (e[0] == 0xE5) {
+      if (e[0] == 0xE5 || (s_.tpm_dates && e[0] == 0xE1)) {
         continue;
       }
       if (e[0] > 0x21) {
@@ -582,6 +583,7 @@ std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> so
   shape.name = "CP/M (" + std::string(format->name) + ")";
   shape.words = format->wide;
   shape.hc_basic = format->hc_basic;
+  shape.tpm_dates = format->tpm_dates;
   if (shape.hc_basic) {
     shape.name = std::string(format->name);
   }

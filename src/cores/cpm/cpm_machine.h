@@ -10,6 +10,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "emu/core.h"
 #include "emu/media_queue.h"
@@ -281,6 +282,25 @@ protected:
       select(slot, index);
     }
     return index;
+  }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override {
+    if (!floppy_slot(slot)) {
+      return std::nullopt;
+    }
+    std::vector<devices::FluxStreamTrack> tracks;
+    for (const auto& file : files) {
+      int cylinder = 0;
+      int side = 0;
+      if (devices::parse_flux_stream_name(file.name, file.data, cylinder, side)) {
+        tracks.push_back({cylinder, side, {file.data.begin(), file.data.end()}});
+      }
+    }
+    if (tracks.empty()) {
+      return std::nullopt;
+    }
+    return devices::pack_flux_stream_set(std::move(tracks));
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (!floppy_slot(slot)) {

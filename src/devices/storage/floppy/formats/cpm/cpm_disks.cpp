@@ -47,6 +47,9 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .directory_blocks = 4},
     {.id = "qx10", .name = "Epson QX-10", .machines = "qx10", .sides = 2, .order = kQx10Order, .boot_cylinders = 2,
      .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
+    {.id = "qx16", .name = "Epson QX-16", .machines = "qx10", .cylinders = 80, .sides = 2, .order = kQx10Order,
+     .boot_cylinders = 1, .boot_sides = 1, .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4,
+     .tpm_dates = true, .block = 2048, .directory_blocks = 6, .entries = 384},
     {.id = "tiki-400k", .name = "Tiki 100, 400K", .machines = "tiki100", .sides = 2, .order = kTikiOrder,
      .reserved_tracks = 2, .block = 2048, .entries = 128},
     {.id = "tiki-200k", .name = "Tiki 100, 200K", .machines = "tiki100", .order = kTikiOrder, .reserved_tracks = 2},
@@ -150,7 +153,7 @@ TrackShape shape_of(const CpmDiskFormat& f, int cylinder, int side) {
   if (side == 1 && f.second_side_head_0) {
     shape.head = 0;
   }
-  if (cylinder < f.boot_cylinders) {
+  if (cylinder < f.boot_cylinders && side < f.boot_sides) {
     shape.sectors = f.boot_sectors;
     shape.sector_size = f.boot_sector_size;
     shape.order = kQx10BootOrder;
@@ -214,13 +217,14 @@ bool is_name_byte(std::uint8_t value) {
 } // namespace
 
 std::size_t CpmDiskFormat::boot_bytes() const {
-  const int sides_of_single = boot_fm ? sides * (sides + 1) / 2 : sides; // the second has twice as much
-  return static_cast<std::size_t>(boot_cylinders) * static_cast<std::size_t>(sides_of_single) *
-         static_cast<std::size_t>(boot_sectors) * static_cast<std::size_t>(boot_sector_size);
+  // in single density, the second side has twice as much
+  const int tracks = boot_fm ? boot_cylinders * sides * (sides + 1) / 2 : boot_tracks();
+  return static_cast<std::size_t>(tracks) * static_cast<std::size_t>(boot_sectors) *
+         static_cast<std::size_t>(boot_sector_size);
 }
 
 std::size_t CpmDiskFormat::data_bytes() const {
-  return static_cast<std::size_t>(cylinders - boot_cylinders) * static_cast<std::size_t>(sides) * track_bytes();
+  return static_cast<std::size_t>(cylinders * sides - boot_tracks()) * track_bytes();
 }
 
 std::span<const CpmDiskFormat> cpm_disk_formats() { return kFormats; }
@@ -310,7 +314,7 @@ std::optional<std::vector<std::uint8_t>> cpm_sectors_from_flux(const FluxDisk& d
 
 std::size_t cpm_data_start(const CpmDiskFormat& format) {
   // the reserved tracks that aren't boot tracks of another shape
-  const auto reserved = static_cast<std::size_t>(format.reserved_tracks - format.boot_cylinders * format.sides);
+  const auto reserved = static_cast<std::size_t>(format.reserved_tracks - format.boot_tracks());
   return format.boot_bytes() + reserved * format.track_bytes();
 }
 
@@ -375,6 +379,9 @@ bool is_cpm_directory(std::span<const std::uint8_t> data_area, const CpmDiskForm
     }
     const auto entry = data_area.subspan(at, kEntryBytes);
     if (entry[0] == kErased) {
+      continue;
+    }
+    if (format.tpm_dates && entry[0] == 0xE1) {
       continue;
     }
     // a user number, or CP/M Plus's label, date stamps and passwords

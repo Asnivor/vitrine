@@ -1,8 +1,9 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
 ;
-; Vitrine's own test ROM for the Epson QX-10, 2K in the place of either version of the start-up ROM, and behind it the letters
-; for the character ROM. It tests the 8K of RAM that is always there and moves itself into them, then tests the four banks and
+; Vitrine's own test ROM for the Epson QX-10, 2K in the place of either version of the start-up ROM. The QX-16's takes 4K:
+; behind the QX-10's come the tests of its other memory, and the 8088 takes over from there (bios.asm). The letters for the
+; character ROM are at the end. It tests the 8K of RAM that is always there and moves itself into them, then tests the four banks and
 ; whether they are four, and the battery's memory. It counts the fast timer's interrupts in a second of the slow one's, reads a
 ; DMA register and the clock, seeks on a drive with nothing in it, prints a line, and draws figures and bars; then it sounds the
 ; loudspeaker and writes what the keyboard sends. The interrupts are CALLs from the two 8259s.
@@ -10,6 +11,7 @@
         cpu z80
 HOME    equ $E000
 TABLE   equ $F000               ; the interrupts' jumps: eight, and the second controller's eight from $20 on
+QX16    equ HOME+$800           ; there: $16, and then the program for the QX-16
 CARD    equ $F100               ; 1 for the colour card
 ROW     equ $F101
 COLUMN  equ $F102
@@ -39,7 +41,7 @@ FONT    equ 32
 moved:  ex af,af'
         ld hl,0
         ld de,HOME
-        ld bc,$800
+        ld bc,$1000             ; the QX-10 has nothing more to give: its ROM again, or RAM
         ldir
         jp main
         include "../common/z80_ram.asm"
@@ -286,7 +288,10 @@ main:   ld sp,STACK
         ld a,2                  ; green again, for the text
         call plane
 
-        ld a,$13                ; the loudspeaker's timer starts
+        ld a,(QX16)
+        cp $16
+        jp z,QX16+1
+listen: ld a,$13                ; the loudspeaker's timer starts
         out ($18),a
         ld a,$5A                ; which the keyboard answers
         out ($10),a
@@ -635,7 +640,74 @@ t_printer: db 10,"PRINTER ",0
 t_line: db "A LINE FOR THE PRINTER",13,10,0
 t_keys: db 10,"KEYS ",0
 letters: font 8, mirror
-        ds HOME+$800-$,$FF
+        ds QX16-$,$FF
+
+; ---- the QX-16: its other 256K, and on to the 8088 ----
+        db $16
+        ld hl,t_other
+        call print
+        ld a,1
+        out ($28),a             ; the other four banks
+        ld hl,$4000
+        ld a,$10
+        out ($18),a
+        ld (hl),$5A
+        ld a,(hl)
+        cp $5A
+        jr nz,.none
+        ld c,0
+        ld a,$10
+.bank:  out ($18),a
+        push af
+        push bc
+        ld hl,0
+        ld de,HOME
+        exx
+        ld hl,0
+        ld de,HOME
+        ld ix,.tested
+        jp ramtest
+.tested:
+        pop bc
+        or c
+        ld c,a
+        pop af
+        ld b,a
+        cpl
+        ld ($4000),a            ; and the first four have kept what they were given
+        xor a
+        out ($28),a
+        ld a,($4000)
+        cp b
+        jr z,.kept
+        ld c,1
+.kept:  ld a,1
+        out ($28),a
+        ld a,b
+        add a,a
+        jr nc,.bank
+        ld a,c
+        or a
+        call verdict
+        jr .over
+.none:  ld hl,t_none
+        call print
+.over:  xor a
+        out ($28),a
+        ld a,$12                ; and the fast timer goes on
+        out ($18),a
+        ld hl,t_8088
+        call print
+        di
+        ld a,1
+        out ($24),a             ; the 8088 has the machine now
+        nop
+        ei
+        jp listen
+t_other: db 10,"OTHER 256K ",0
+t_none: db "NONE",0
+t_8088: db 10,"8088 HAS THE MACHINE",0
+        ds HOME+$1000-$,$FF
 
 ; ---- the character ROM: 256 characters of 16 lines ----
         ds $200,0

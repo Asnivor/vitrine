@@ -44,7 +44,7 @@ and A/V dumps come with every system.
 | Dragon Data and Tandy | Dragon 32 and 64; TRS-80 Color Computer and CoCo 3 |
 | EACA | Colour Genie EG2000 (European and New Zealand) |
 | Enterprise | Enterprise 64 and 128 |
-| Epson | QX-10 |
+| Epson | QX-10 and QX-16 |
 | Exidy | Sorcerer and Sorcerer II |
 | Jupiter Cantab | Jupiter Ace, with its RAM packs |
 | Kaypro | Kaypro II, 4, 10 and 2X |

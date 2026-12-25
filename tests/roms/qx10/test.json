@@ -13,13 +13,31 @@
     },
     "qx10.font": {
       "file": "qx10.bin",
-      "offset": 2048,
+      "offset": 4096,
       "size": 4096
     },
     "qx10.keyboard": {
       "file": "keyboard.bin",
       "offset": 0,
       "size": 2048
+    },
+    "qx16.ipl": [
+      {
+        "file": "qx10.bin",
+        "offset": 0,
+        "size": 4096,
+        "times": 2
+      }
+    ],
+    "qx16.bios": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "qx16.font": {
+      "file": "bios.bin",
+      "offset": 16384,
+      "size": 8192
     }
   },
   "cases": [
@@ -775,9 +793,9 @@
         "unwanted": []
       },
       "digests": {
-        "video": "b44daf9c8f5da1f6",
-        "audio": "c80fa6c9c32cb678",
-        "memory": "ea1275dfe6ad117b",
+        "video": "1cbe48d7b6393ac0",
+        "audio": "ff200cb320e7467b",
+        "memory": "491799a6d9880d3e",
         "lag_frames": 1659
       }
     },
@@ -814,10 +832,332 @@
         "unwanted": []
       },
       "digests": {
-        "video": "f0c7c6e80dab1abd",
-        "audio": "19268e4a10c8d0b5",
-        "memory": "058a5d2ae2eaf228",
+        "video": "e70759b5b4b90125",
+        "audio": "a059f8df3767b546",
+        "memory": "3d1797744055c853",
         "lag_frames": 637
+      }
+    },
+    {
+      "name": "QX-16",
+      "sync": {
+        "model": "qx16",
+        "dos_screen": "colour80"
+      },
+      "frames": 1822,
+      "keys": [
+        {
+          "from": 1750,
+          "to": 1756,
+          "press": [
+            "Key Tab Rel"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - QX-10",
+          "RAM GOOD",
+          "BANKS GOOD",
+          "BATTERY RAM GOOD",
+          "TIMERS 0064",
+          "DMA AA55",
+          "DISK",
+          "OTHER 256K GOOD",
+          "8088 HAS THE MACHINE",
+          "TEST ROM - QX-16, 8088",
+          "SCREEN RAM GOOD",
+          "RAM K 00512 GOOD",
+          "LOOPS A TICK",
+          "KEYS 5A"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "e25b50506bbe877f",
+        "audio": "7c14d905a326481a",
+        "memory": "9bdc1645510520be",
+        "lag_frames": 1153
+      }
+    },
+    {
+      "name": "QX-16 with 256K, 40 columns, four colours",
+      "sync": {
+        "model": "qx16",
+        "dos_screen": "colour40",
+        "memory": "256"
+      },
+      "frames": 1834,
+      "keys": [
+        {
+          "from": 1750,
+          "to": 1756,
+          "press": [
+            "Key Tab Rel"
+          ]
+        },
+        {
+          "from": 1762,
+          "to": 1768,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - QX-10",
+          "RAM GOOD",
+          "BANKS GOOD",
+          "BATTERY RAM GOOD",
+          "TIMERS 0064",
+          "DMA AA55",
+          "DISK",
+          "OTHER 256K NONE",
+          "8088 HAS THE MACHINE",
+          "TEST ROM - QX-16, 8088",
+          "SCREEN RAM GOOD",
+          "RAM K 00256 GOOD",
+          "LOOPS A TICK",
+          "KEYS 5A"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "d23645dfdb5d6ec2",
+        "audio": "ea4e5fb417314281",
+        "memory": "835a383be2a9b991",
+        "lag_frames": 624
+      }
+    },
+    {
+      "name": "QX-16, two colours",
+      "sync": {
+        "model": "qx16",
+        "dos_screen": "colour80"
+      },
+      "frames": 1906,
+      "keys": [
+        {
+          "from": 1750,
+          "to": 1756,
+          "press": [
+            "Key Tab Rel"
+          ]
+        },
+        {
+          "from": 1762,
+          "to": 1768,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 1774,
+          "to": 1780,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 1786,
+          "to": 1792,
+          "press": [
+            "Key Copy Disk"
+          ]
+        },
+        {
+          "from": 1798,
+          "to": 1804,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 1810,
+          "to": 1816,
+          "press": [
+            "Key Shift Lock"
+          ]
+        },
+        {
+          "from": 1822,
+          "to": 1828,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 1834,
+          "to": 1840,
+          "press": [
+            "Key 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - QX-10",
+          "RAM GOOD",
+          "BANKS GOOD",
+          "BATTERY RAM GOOD",
+          "TIMERS 0064",
+          "DMA AA55",
+          "DISK",
+          "OTHER 256K GOOD",
+          "8088 HAS THE MACHINE",
+          "TEST ROM - QX-16, 8088",
+          "SCREEN RAM GOOD",
+          "RAM K 00512 GOOD",
+          "LOOPS A TICK",
+          "KEYS 5A"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "f4757315c18c418c",
+        "audio": "b296375ba18ab05f",
+        "memory": "1608cabfc73d5f20",
+        "lag_frames": 1177
+      }
+    },
+    {
+      "name": "QX-16, monochrome card",
+      "sync": {
+        "model": "qx16",
+        "dos_screen": "mono"
+      },
+      "frames": 1822,
+      "keys": [
+        {
+          "from": 1750,
+          "to": 1756,
+          "press": [
+            "Key Tab Rel"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - QX-10",
+          "RAM GOOD",
+          "BANKS GOOD",
+          "BATTERY RAM GOOD",
+          "TIMERS 0064",
+          "DMA AA55",
+          "DISK",
+          "OTHER 256K GOOD",
+          "8088 HAS THE MACHINE",
+          "TEST ROM - QX-16, 8088",
+          "SCREEN RAM GOOD",
+          "RAM K 00512 GOOD",
+          "LOOPS A TICK",
+          "KEYS 5A"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "b4d7ca192009bebd",
+        "audio": "27293e2dfb034f28",
+        "memory": "592b5d1bb3a081f4",
+        "lag_frames": 1153
+      }
+    },
+    {
+      "name": "QX-16 on IBM's monitor",
+      "sync": {
+        "model": "qx16",
+        "dos_screen": "monitor80"
+      },
+      "frames": 1834,
+      "keys": [
+        {
+          "from": 1750,
+          "to": 1756,
+          "press": [
+            "Key Tab Rel"
+          ]
+        },
+        {
+          "from": 1762,
+          "to": 1768,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - QX-10",
+          "RAM GOOD",
+          "BANKS GOOD",
+          "BATTERY RAM GOOD",
+          "TIMERS 0064",
+          "DMA AA55",
+          "DISK",
+          "OTHER 256K GOOD",
+          "8088 HAS THE MACHINE",
+          "TEST ROM - QX-16, 8088",
+          "SCREEN RAM GOOD",
+          "RAM K 00512 GOOD",
+          "LOOPS A TICK",
+          "KEYS 5A"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "e832d4778b520530",
+        "audio": "72b00d31663896eb",
+        "memory": "5bcff1cb3de1d12e",
+        "lag_frames": 1224
+      }
+    },
+    {
+      "name": "QX-16 on IBM's monitor, 40 columns",
+      "sync": {
+        "model": "qx16",
+        "dos_screen": "monitor40"
+      },
+      "frames": 1822,
+      "keys": [
+        {
+          "from": 1750,
+          "to": 1756,
+          "press": [
+            "Key Tab Rel"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - QX-10",
+          "RAM GOOD",
+          "BANKS GOOD",
+          "BATTERY RAM GOOD",
+          "TIMERS 0064",
+          "DMA AA55",
+          "DISK",
+          "OTHER 256K GOOD",
+          "8088 HAS THE MACHINE",
+          "TEST ROM - QX-16, 8088",
+          "SCREEN RAM GOOD",
+          "RAM K 00512 GOOD",
+          "LOOPS A TICK",
+          "KEYS 5A"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "22dac62aa9d4791b",
+        "audio": "d5a09dcbf12de55d",
+        "memory": "74f2724478665688",
+        "lag_frames": 1208
       }
     }
   ]

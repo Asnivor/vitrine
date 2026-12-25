@@ -3,6 +3,8 @@
 ## Holds
 
 - `floppy_drive.h`: `FloppyDriveProfile` and `FloppyDrive`, including motor, spin-up, rotation, index, head and step state.
+  `tracks_per_pulse` is for a board that makes two steps of each pulse, so that software for 40 tracks finds them in a
+  drive of 80 (the Epson QX-16's).
 - `floppy_drive.cpp`: drive timing, clocking, stepping and state synchronisation.
 
 - [`sony35/`](sony35/README.md): Apple's variable-speed 400K and 800K Sony drives.

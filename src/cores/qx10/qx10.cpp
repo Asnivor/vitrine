@@ -7,12 +7,17 @@
 // the screen, two disk drives behind a uPD765A and a DMA controller, and a clock and 2K of memory on a battery.
 // docs/qx10.md has the details.
 //
+// And the QX-16 of 1985, which is the same with an 8088 that the Z80 hands the machine to when a disk isn't one of its
+// own, up to 512K, drives of 80 tracks, and a second video board like IBM's.
+//
 // Its interrupts are the 8080's: the Z80 stays in mode 0, and the interrupt controllers put a CALL on the bus.
 
 #include "cores/qx10/qx10.h"
 
-#include "cores/cpm/cpm_machine.h"
+#include "cores/cpm/hard_disk_machine.h"
+#include "cores/qx10/card8088.h"
 #include "cores/qx10/graphics.h"
+#include "cores/qx10/icrt.h"
 #include "cores/qx10/keyboard.h"
 #include "devices/io/i8237/i8237.h"
 #include "devices/io/i8253/i8253.h"
@@ -22,6 +27,10 @@
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+#include "devices/storage/floppy/formats/pc/pc_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+#include "devices/storage/hard_disk/disk_image.h"
+#include "devices/storage/hard_disk/wd1002/wd1002.h"
 
 #include <algorithm>
 #include <array>
@@ -43,12 +52,14 @@ namespace {
 
 using namespace vitrine::emu;
 
-constexpr std::int64_t kCpuHz = 3'993'600; // 15.9744 MHz / 4
-constexpr std::int64_t kTimerCycles = 2;   // of the CPU, in one of the timers' fast clock (1.9968 MHz)
-constexpr std::int64_t kSlowTicks = 1664;  // of the fast clock, in one of the slow (1200 Hz)
+constexpr std::int64_t kLongestFrame = 3'993'600 / 25; // the most a frame's sound has room for
+constexpr std::int64_t kCpuHz = 3'993'600;             // 15.9744 MHz / 4
+constexpr std::int64_t kTimerCycles = 2;               // of the CPU, in one of the timers' fast clock (1.9968 MHz)
+constexpr std::int64_t kSlowTicks = 1664;              // of the fast clock, in one of the slow (1200 Hz)
 
 constexpr std::size_t kBankSize = 0x10000;
 constexpr std::size_t kRamSize = 4 * kBankSize;
+constexpr std::size_t kQx16RomSize = 0x2000;
 constexpr std::size_t kCmosSize = 0x800;
 constexpr std::size_t kRomSize = 0x800;
 constexpr std::uint16_t kUpperStart = 0x8000;    // where the battery's memory comes in
@@ -62,13 +73,30 @@ constexpr int kViewHeight = qx10::GraphicsCard::kHeight + 2 * kBorderY;
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("model", "Model", "The machine.", "qx10", {{"qx10", "Epson QX-10"}});
+    s.add_enum("model", "Model", "The machine.", "qx10", {{"qx10", "Epson QX-10"}, {"qx16", "Epson QX-16"}});
     s.add_enum("video", "Video card",
                "The card and its monitor. The monochrome card mixes text and graphics; the colour card has eight "
                "colours. A program is made for one of them.",
-               "mono", {{"mono", "Monochrome (Q10GMS)"}, {"colour", "Colour (Q10CMS)"}});
+               "mono", {{"mono", "Monochrome (Q10GMS)"}, {"colour", "Colour (Q10CMS)"}})
+        .for_models({"qx10"});
     s.add_enum("rom", "ROM", "The version of the ROM that starts the machine.", "006",
-               {{"006", "Version 006"}, {"003", "Version 003"}});
+               {{"006", "Version 006"}, {"003", "Version 003"}})
+        .for_models({"qx10"});
+    s.add_enum("memory", "Memory", "The memory on the board. In Europe the QX-16 came with half of it.", "512",
+               {{"256", "256K"}, {"512", "512K"}})
+        .for_models({"qx16"});
+    s.add_enum("dos_screen", "MS-DOS screen",
+               "What the switches at the back tell MS-DOS: which of IBM's cards the video board should be. The colour "
+               "monitor is IBM's, with 200 lines; Epson's own shows colours as shades, with sharper letters. CP/M and "
+               "Valdocs have their own picture, the QX-10's.",
+               "colour80",
+               {{"colour80", "Colour card, 80 columns, on Epson's monitor"},
+                {"colour40", "Colour card, 40 columns, on Epson's monitor"},
+                {"mono", "Monochrome card, on Epson's monitor"},
+                {"monitor80", "Colour card, 80 columns, on a colour monitor"},
+                {"monitor40", "Colour card, 40 columns, on a colour monitor"},
+                {"none", "None: Epson's own picture"}})
+        .for_models({"qx16"});
     s.add_bool("printer", "Printer", "A printer on the parallel port. What it prints is kept in a file.", true);
     s.add_string("clock_start", "Clock start",
                  "The date and time the clock starts at, as YYYY-MM-DD HH:MM:SS. It counts emulated time from there, "
@@ -101,10 +129,64 @@ std::uint32_t shade(std::uint32_t colour, int percent) {
   return out;
 }
 
+// The QX-16's drives hold 720K: 80 tracks a side.
+constexpr devices::FloppyDriveProfile kDrive40{40, 2, 300, 400, 6, 15};
+constexpr devices::FloppyDriveProfile kDrive80{80, 2, 300, 400, 3, 15};
+
+// MS-DOS's disks: 360K or 720K, with nine sectors on a track.
+constexpr int kDosSectors = 9;
+constexpr std::size_t kDosCylinder = 2 * kDosSectors * 512;
+constexpr devices::DiskGeometry dos_geometry(int cylinders) { return {cylinders, 2, kDosSectors, 512, 1, 80}; }
+[[nodiscard]] bool is_dos_size(std::size_t size) { return size == 40 * kDosCylinder || size == 80 * kDosCylinder; }
+
+// The image of such a disk; nothing if a track has other sectors, or one that can't be read.
+std::optional<std::vector<std::uint8_t>> dos_image(const devices::FluxDisk& disk) {
+  const int cylinders = disk.cylinders() <= 42 ? 40 : 80;
+  devices::WeakBitRng rng(1);
+  for (int cylinder = 0; cylinder < cylinders; ++cylinder) {
+    for (int side = 0; side < 2; ++side) {
+      const auto track = disk.track(cylinder, side);
+      if (!track) {
+        return std::nullopt;
+      }
+      const auto sectors = devices::mfm_format::decode_sectors(*track, rng);
+      if (sectors.size() != kDosSectors || !std::ranges::all_of(sectors, [](const devices::DecodedSector& s) {
+            return s.r >= 1 && s.r <= kDosSectors && s.n == 2 && s.has_data && s.data_crc_ok;
+          })) {
+        return std::nullopt;
+      }
+    }
+  }
+  return devices::pc_sectors_from_flux(disk, dos_geometry(cylinders));
+}
+
+[[nodiscard]] bool is_qx16(const SettingsValues& settings) { return settings.get_string("model") == "qx16"; }
+
+// The switches as port 18 reads them: 5 to 7 choose the video board's card and monitor, and Valdocs wants 1 on.
+[[nodiscard]] std::uint8_t switches(const SettingsValues& settings) {
+  if (!is_qx16(settings)) {
+    return 0xE0; // 256K, and 128K on the video card
+  }
+  const auto& screen = settings.get_string("dos_screen");
+  constexpr std::uint8_t kValdocs = 0x01;
+  constexpr std::uint8_t kColourMonitor = 0x10;
+  constexpr std::uint8_t kColour40 = 0x20;
+  constexpr std::uint8_t kColour80 = 0x40;
+  std::uint8_t out = kValdocs;
+  if (screen == "colour80" || screen == "monitor80") {
+    out |= kColour80;
+  } else if (screen == "colour40" || screen == "monitor40") {
+    out |= kColour40;
+  } else if (screen == "mono") {
+    out |= kColour40 | kColour80;
+  }
+  return screen.starts_with("monitor") ? out | kColourMonitor : out;
+}
+
 std::vector<std::uint8_t> required_rom(const CoreCreateParams& params, const std::string& id, std::size_t size) {
   auto rom = params.firmware ? params.firmware(id) : std::nullopt;
   if (!rom || rom->size() != size) {
-    throw std::runtime_error("The QX-10 needs its ROM \"" + id + "\": see the firmware manager");
+    throw std::runtime_error("The machine needs its ROM \"" + id + "\": see the firmware manager");
   }
   return std::vector<std::uint8_t>(rom->begin(), rom->end());
 }
@@ -137,19 +219,30 @@ std::optional<DateTime> parse_date_time(std::string_view text) {
   return out;
 }
 
-class Qx10 final : public cpm::CpmMachine<Qx10>, private SaveRam {
-  using Base = cpm::CpmMachine<Qx10>;
+class Qx10 final : public cpm::HardDiskMachine<Qx10, devices::DiskImage>, private SaveRam {
+  using Base = cpm::HardDiskMachine<Qx10, devices::DiskImage>;
 
 public:
   explicit Qx10(const CoreCreateParams& params)
       // Epson's SD-320 and its like: 40 tracks, two sides
-      : Base("QX-10 Controller", static_cast<double>(kCpuHz), {40, 2, 300, 400, 6, 15}),
-        rom_(required_rom(params, params.sync_settings.get_string("rom") == "003" ? "qx10.ipl003" : "qx10.ipl006",
-                          kRomSize)),
-        graphics_(params.sync_settings.get_string("video") == "colour" ? qx10::GraphicsCard::Kind::kColour
-                                                                      : qx10::GraphicsCard::Kind::kMonochrome,
+      : Base("QX-10 Controller", static_cast<double>(kCpuHz), is_qx16(params.sync_settings) ? kDrive80 : kDrive40),
+        qx16_(is_qx16(params.sync_settings)),
+        rom_(qx16_
+                 ? required_rom(params, "qx16.ipl", kQx16RomSize)
+                 : required_rom(params, params.sync_settings.get_string("rom") == "003" ? "qx10.ipl003" : "qx10.ipl006",
+                                kRomSize)),
+        graphics_(!qx16_ && params.sync_settings.get_string("video") == "colour"
+                      ? qx10::GraphicsCard::Kind::kColour
+                      : qx10::GraphicsCard::Kind::kMonochrome,
                   required_rom(params, "qx10.font", qx10::GraphicsCard::kFontSize)),
-        keyboard_(required_rom(params, "qx10.keyboard", qx10::HasciKeyboard::kRomSize)) {
+        keyboard_(required_rom(params, "qx10.keyboard", qx10::HasciKeyboard::kRomSize)),
+        switches_(switches(params.sync_settings)) {
+    ram_.resize(qx16_ && params.sync_settings.get_string("memory") == "512" ? 2 * kRamSize : kRamSize);
+    if (qx16_) {
+      card_ = std::make_unique<Card>(*this, required_rom(params, "qx16.bios", Card::kRomSize));
+      board_ = std::make_unique<qx10::EmulationBoard>(
+          (switches_ & 0x10) != 0, required_rom(params, "qx16.font", qx10::EmulationBoard::kFontSize));
+    }
     pixels_.assign(static_cast<std::size_t>(kViewWidth) * kViewHeight, kOpaque);
     for (std::size_t row = 0; row < qx10::kRows; ++row) {
       for (std::size_t bit = 0; bit < 8; ++bit) {
@@ -158,7 +251,10 @@ public:
       }
     }
     add_power_buttons();
-    add_floppy_slots(2, {"imd", "td0", "d88", "dsk", "cpm", "img", "hfe", "scp", "com"});
+    add_floppy_slots(2, {"imd", "td0", "d88", "dsk", "cpm", "img", "hfe", "scp", "raw", "com"});
+    if (qx16_) {
+      add_hard_disk_slot({"hdd", "chd", "img"});
+    }
     has_printer_ = params.sync_settings.get_bool("printer");
 
     fdc_.configure_timing(kCpuHz);
@@ -187,7 +283,9 @@ public:
     constexpr int kShownHeight = kViewHeight * 480 / qx10::GraphicsCard::kHeight;
     return VideoView{pixels_.data(), kViewWidth, kViewHeight, kViewWidth, kViewWidth, kShownHeight};
   }
-  [[nodiscard]] Rational refresh_rate() const override { return graphics_.refresh_rate(); }
+  [[nodiscard]] Rational refresh_rate() const override {
+    return board_shown() ? board_->refresh_rate() : graphics_.refresh_rate();
+  }
   void put_settings(const SettingsValues& settings) override {
     constexpr std::uint32_t kGreen = 0x40FF60;
     constexpr std::uint32_t kWhite = 0xE8F0FF;
@@ -195,6 +293,9 @@ public:
     const auto& phosphor = settings.get_string("phosphor");
     const auto colour = phosphor == "White" ? kWhite : phosphor == "Amber" ? kAmber : kGreen;
     graphics_.set_phosphor(shade(colour, 62), shade(colour, 100));
+    if (board_) {
+      board_->set_phosphor(shade(colour, 100));
+    }
     speaker_.set_volume(static_cast<int>(settings.get_int("speaker_volume")));
   }
   void sync_state(StateArchive& ar) override {
@@ -235,7 +336,17 @@ public:
       sio_.sync_state(ar);
       clock_.sync_state(ar);
       fdc_.sync_state(ar);
+      if (card_) {
+        ar.sync("upper_bank_port", upper_bank_port_);
+        card_->sync_state(ar);
+        board_->sync_state(ar);
+        ar.section("hard_disk", 1, [&] {
+          sync_hard_disks(ar);
+          hard_disk_.sync_state(ar);
+        });
+      }
       sync_disks(ar);
+      set_track_mode();
     });
   }
 
@@ -257,7 +368,7 @@ public:
     } else if (cmos_in_ && address >= kUpperStart) {
       cmos_[address & (kCmosSize - 1)] = value;
     } else if (rom_out_ && !external_memory()) {
-      ram_[bank() + address] = value;
+      bank_byte(address) = value;
     }
   }
   [[nodiscard]] std::uint8_t peek_bus(std::uint16_t address) const {
@@ -268,9 +379,9 @@ public:
       return cmos_[address & (kCmosSize - 1)];
     }
     if (!rom_out_) {
-      return rom_[address & (kRomSize - 1)];
+      return rom_[address & (rom_.size() - 1)];
     }
-    return external_memory() ? std::uint8_t{0xFF} : ram_[bank() + address];
+    return external_memory() ? std::uint8_t{0xFF} : bank_byte(address);
   }
   void poke_bus(std::uint16_t address, std::uint8_t value) { write(address, value); }
 
@@ -305,8 +416,22 @@ public:
     return 0xFF;
   }
 
-  [[nodiscard]] bool bus_taken() const { return bus_held_; }
-  void catch_up_disks() { run_floppy(now()); }
+  // Whether the Z80 stands still for this cycle. While the 8088 runs, its next instruction runs here.
+  [[nodiscard]] bool bus_taken() {
+    if (card_ && card_->running()) {
+      const auto end = std::max(card_->step(), now() + 1);
+      cpu_.TotalExecutedCycles += end - now() - 1; // the caller counts one
+      if (frame_done_) {
+        next_sync_ = now();
+      }
+      return true;
+    }
+    return bus_held_;
+  }
+  void catch_up_disks() {
+    run_floppy(now());
+    hard_disk_.run_to(microseconds(now()));
+  }
 
   // Everything beside the CPU up to now.
   void sync() {
@@ -316,9 +441,46 @@ public:
     next_sync_ = next_event(time);
   }
 
+  // ---- the 8088 (cores/qx10/card8088.h) ----
+  [[nodiscard]] std::span<std::uint8_t> memory() { return ram_; }
+  [[nodiscard]] std::span<std::uint8_t> picture_memory() { return board_->memory(); }
+  std::uint8_t card_in(std::uint16_t port) {
+    if (port >= qx10::EmulationBoard::kFirstPort && port <= qx10::EmulationBoard::kLastPort) {
+      return board_->read(port, now());
+    }
+    return port < 0x100 ? in(port) : std::uint8_t{0xFF};
+  }
+  void card_out(std::uint16_t port, std::uint8_t value) {
+    if (port >= qx10::EmulationBoard::kFirstPort && port <= qx10::EmulationBoard::kLastPort) {
+      board_->write(port, value);
+    } else if (port < 0x100) {
+      out(port, value);
+    }
+  }
+  std::uint8_t interrupt_byte() {
+    const auto value = master_.inta();
+    next_sync_ = now();
+    return master_.cascade() == kSlaveLine ? slave_.inta() : value;
+  }
+  [[nodiscard]] bool bus_held() const { return bus_held_; }
+  void run_devices(std::int64_t time) {
+    cpu_.TotalExecutedCycles += std::max<std::int64_t>(time - now(), 0);
+    sync();
+  }
+  [[nodiscard]] std::int64_t next_device_event() const { return next_sync_; }
+
   // ---- the DMA controller's bus (devices/io/i8237/i8237.h) ----
-  std::uint8_t dma_memory_read(int /*channel*/, std::uint16_t address) { return peek_bus(address); }
-  void dma_memory_write(int /*channel*/, std::uint16_t address, std::uint8_t value) { write(address, value); }
+  // The 8088 has every bank whole.
+  std::uint8_t dma_memory_read(int /*channel*/, std::uint16_t address) {
+    return card_ && card_->running() ? bank_byte(address) : peek_bus(address);
+  }
+  void dma_memory_write(int /*channel*/, std::uint16_t address, std::uint8_t value) {
+    if (card_ && card_->running()) {
+      bank_byte(address) = value;
+    } else {
+      write(address, value);
+    }
+  }
   std::uint8_t dma_device_read(int channel) {
     if (channel != kFloppyChannel) {
       return 0xFF;
@@ -339,45 +501,65 @@ public:
   void dma_end(int /*channel*/) { fdc_.terminal_count(); }
 
 private:
+  using Card = qx10::Card8088<Qx10>;
+
   static constexpr int kFloppyChannel = 0;
   // The timers' outputs.
-  static constexpr int kSpeakerLength = 0;   // of timer_: how long the speaker sounds
-  static constexpr int kSlowInterrupt = 1;   // of timer_
-  static constexpr int kFastInterrupt = 2;   // of timer_
-  static constexpr int kSpeakerPitch = 0;    // of fast_timer_
-  static constexpr int kKeyboardClock = 1;   // of fast_timer_
-  static constexpr int kSerialClock = 2;     // of fast_timer_
-  static constexpr int kMotorsOff = 0x800;   // the count that stops the drives
+  static constexpr int kSpeakerLength = 0; // of timer_: how long the speaker sounds
+  static constexpr int kSlowInterrupt = 1; // of timer_
+  static constexpr int kFastInterrupt = 2; // of timer_
+  static constexpr int kSpeakerPitch = 0;  // of fast_timer_
+  static constexpr int kKeyboardClock = 1; // of fast_timer_
+  static constexpr int kSerialClock = 2;   // of fast_timer_
+  static constexpr int kMotorsOff = 0x800; // the count that stops the drives
 
   // ---- memory ----
-  // The bank port's bits 4 to 7 each choose a bank of 64K; the lowest wins.
+  // The bank port's bits 4 to 7 each choose a bank of 64K; the lowest wins. The QX-16 has a second port, whose bit 0
+  // chooses the other 256K; its programs write the bank's bits there too, but count on this one's.
   [[nodiscard]] std::size_t bank() const {
+    const bool upper = (upper_bank_port_ & 1) != 0 && ram_.size() > kRamSize;
     for (std::size_t i = 0; i < 4; ++i) {
       if ((bank_port_ >> (4 + i) & 1) != 0) {
-        return i * kBankSize;
+        return i * kBankSize + (upper ? kRamSize : 0);
       }
     }
     return 0;
   }
-  [[nodiscard]] bool external_memory() const { return (bank_port_ & 0x08) != 0; } // an option card's, and there is none
+  [[nodiscard]] std::uint8_t bank_byte(std::uint16_t address) const { return ram_[bank() + address]; }
+  [[nodiscard]] std::uint8_t& bank_byte(std::uint16_t address) { return ram_[bank() + address]; }
+  [[nodiscard]] bool external_memory() const {
+    return (bank_port_ & 0x08) != 0 || ((upper_bank_port_ & 1) != 0 && ram_.size() == kRamSize);
+  } // an option card's, and there is none
 
   // ---- ports ----
   std::uint8_t read_port(int port, std::int64_t time) {
     switch (port >> 2) {
-    case 0x00 >> 2: return timer_.read(port & 3);
-    case 0x04 >> 2: return fast_timer_.read(port & 3);
-    case 0x08 >> 2: return (port & 2) == 0 ? master_.read(port & 1) : 0xFF;
-    case 0x0C >> 2: return (port & 2) == 0 ? slave_.read(port & 1) : 0xFF;
+    case 0x00 >> 2:
+      return timer_.read(port & 3);
+    case 0x04 >> 2:
+      return fast_timer_.read(port & 3);
+    case 0x08 >> 2:
+      return (port & 2) == 0 ? master_.read(port & 1) : 0xFF;
+    case 0x0C >> 2:
+      return (port & 2) == 0 ? slave_.read(port & 1) : 0xFF;
     case 0x10 >> 2:
       if ((port & 1) == 0) {
         polled_ = true; // the keyboard's channel
       }
+      if ((port & 2) == 0) {
+        // Taking a character drops the chip's request until the next one has moved up. The interrupt controller sees
+        // edges only: without this one, characters left waiting (the keyboard's answer to Valdocs' start) would keep
+        // the keyboard silent for good.
+        master_.set_request(4, false);
+      }
       return sio_.read(port & 1, (port & 2) != 0);
-    case 0x14 >> 2: return read_printer(port & 3);
-    // The switches: 256K, and 128K on the video card.
-    case 0x18 >> 2: return 0xE0;
+    case 0x14 >> 2:
+      return read_printer(port & 3);
+    case 0x18 >> 2:
+      return switches_;
     case 0x2C >> 2:
-    case 0x38 >> 2: return graphics_.read(port, time);
+    case 0x38 >> 2:
+      return graphics_.read(port, time);
     case 0x30 >> 2:
       return static_cast<std::uint8_t>((fdc_.int_pending() ? 0x01 : 0) | ((motor_count_ & kMotorsOff) != 0 ? 0x02 : 0) |
                                        0x08 | (bank_port_ & 0xF0)); // bit 3: there are drives
@@ -386,16 +568,23 @@ private:
         return 0xFF;
       }
       return (port & 1) == 0 ? fdc_.read_status() : fdc_.read_data();
-    case 0x3C >> 2: return (port & 3) == 0 ? clock_.read() : 0xFF;
+    case 0x3C >> 2:
+      return (port & 3) == 0 ? clock_.read() : 0xFF;
     case 0x40 >> 2:
     case 0x44 >> 2:
     case 0x48 >> 2:
-    case 0x4C >> 2: return dma_.read(port & 15);
+    case 0x4C >> 2:
+      return dma_.read(port & 15);
     case 0x50 >> 2:
     case 0x54 >> 2:
     case 0x58 >> 2:
-    case 0x5C >> 2: return option_dma_.read(port & 15);
-    default: return 0xFF;
+    case 0x5C >> 2:
+      return option_dma_.read(port & 15);
+    case 0x80 >> 2:
+    case 0x84 >> 2:
+      return has_hard_disk_ ? hard_disk_.read(port & 7, microseconds(time)) : std::uint8_t{0xFF};
+    default:
+      return 0xFF;
     }
   }
 
@@ -419,18 +608,40 @@ private:
         slave_.write(port & 1, value);
       }
       break;
-    case 0x10 >> 2: sio_.write(port & 1, (port & 2) != 0, value); break;
-    case 0x14 >> 2: write_printer(port & 3, value); break;
+    case 0x10 >> 2:
+      sio_.write(port & 1, (port & 2) != 0, value);
+      break;
+    case 0x14 >> 2:
+      write_printer(port & 3, value);
+      break;
     case 0x18 >> 2:
       bank_port_ = value;
       timer_.gate(kSpeakerLength, (value & 0x01) != 0);
       timer_.gate(kFastInterrupt, (value & 0x02) != 0);
       timer_outputs(time);
       break;
-    case 0x1C >> 2: rom_out_ = (value & 1) != 0; break;
-    case 0x20 >> 2: cmos_in_ = (value & 1) != 0; break;
+    case 0x1C >> 2:
+      rom_out_ = (value & 1) != 0;
+      break;
+    case 0x20 >> 2:
+      cmos_in_ = (value & 1) != 0;
+      break;
+    case 0x24 >> 2:
+      if (card_ && (value & 1) != 0) {
+        card_->start(time);
+      } else if (card_) {
+        card_->stop();
+      }
+      break;
+    case 0x28 >> 2:
+      if (qx16_) {
+        upper_bank_port_ = value;
+      }
+      break;
     case 0x2C >> 2:
-    case 0x38 >> 2: graphics_.write(port, value, time); break;
+    case 0x38 >> 2:
+      graphics_.write(port, value, time);
+      break;
     case 0x30 >> 2: // any write starts the motors
       motor_count_ = 0;
       set_motors(true);
@@ -450,19 +661,37 @@ private:
     case 0x40 >> 2:
     case 0x44 >> 2:
     case 0x48 >> 2:
-    case 0x4C >> 2: dma_.write(port & 15, value); break;
+    case 0x4C >> 2:
+      dma_.write(port & 15, value);
+      break;
     case 0x50 >> 2:
     case 0x54 >> 2:
     case 0x58 >> 2:
-    case 0x5C >> 2: option_dma_.write(port & 15, value); break;
-    default: break;
+    case 0x5C >> 2:
+      option_dma_.write(port & 15, value);
+      break;
+    case 0x80 >> 2:
+    case 0x84 >> 2:
+      if (has_hard_disk_) {
+        hard_disk_.write(port & 7, value, microseconds(time));
+      }
+      break;
+    default:
+      break;
     }
   }
 
   // ---- time ----
   void catch_up(std::int64_t time) {
-    if (graphics_.run_to(time)) {
-      finish_picture();
+    // The monitor shows one of the two boards, and that one's picture makes the frames.
+    if (graphics_.run_to(time) && !board_shown()) {
+      finish_picture(graphics_.pixels(), kOpaque);
+    }
+    if (board_ && board_->run_to(time) && board_->shown()) {
+      finish_picture(board_->pixels(), board_->border());
+    }
+    if (!frame_done_ && time - frame_base_ > kLongestFrame) {
+      finish_picture(board_shown() ? board_->pixels() : graphics_.pixels(), kOpaque);
     }
     run_timers(time);
     run_clock(time);
@@ -474,6 +703,9 @@ private:
       return time + 1;
     }
     auto next = std::min(graphics_.next_line_at(), (ticks_ + ticks_to_change()) * kTimerCycles);
+    if (board_) {
+      next = std::min(next, board_->next_line_at());
+    }
     if (drives_[0].motor_on) {
       next = std::min(next, time + kDiskStep);
     }
@@ -481,10 +713,6 @@ private:
   }
 
   // ---- interrupts ----
-  std::uint8_t interrupt_byte() {
-    const auto value = master_.inta();
-    return master_.cascade() == kSlaveLine ? slave_.inta() : value;
-  }
   static constexpr int kSlaveLine = 7;
   void update_interrupts() {
     slave_.set_request(0, printer_interrupts_ && !printer_full_);
@@ -494,7 +722,11 @@ private:
     master_.set_request(4, sio_.interrupt_request());
     master_.set_request(6, fdc_.int_pending());
     master_.set_request(kSlaveLine, slave_.interrupt());
-    cpu_.FlagI = master_.interrupt();
+    const bool to_card = card_ && card_->running();
+    cpu_.FlagI = master_.interrupt() && !to_card;
+    if (to_card) {
+      card_->unit().cpu().set_intr(master_.interrupt());
+    }
   }
 
   // ---- the timers ----
@@ -582,6 +814,17 @@ private:
     bus_held_ = dma_.active() && dma_.hrq();
   }
 
+  // The QX-16's hard disk: the machine shows its controller only with one connected.
+  [[nodiscard]] static std::int64_t microseconds(std::int64_t time) { return time * 625 / 2496; }
+  [[nodiscard]] std::shared_ptr<devices::DiskImage> open_hard_disk(std::vector<std::uint8_t> image) const override {
+    return devices::DiskImage::open(std::move(image));
+  }
+  void hard_disk_changed(devices::DiskImage* image) override {
+    has_hard_disk_ = image != nullptr;
+    hard_disk_.attach(image);
+  }
+  [[nodiscard]] bool light_on() const override { return Base::light_on() || hard_disk_.busy(); }
+
   // ---- the clock ----
   void write_clock(std::uint8_t value) {
     if (clock_.address() == 10) {
@@ -592,7 +835,7 @@ private:
     clock_.write(value);
   }
   void run_clock(std::int64_t time) {
-    const auto elapsed = time * 625 / 2496 - clock_time_; // microseconds
+    const auto elapsed = microseconds(time) - clock_time_;
     clock_time_ += elapsed;
     clock_.advance(static_cast<int>(elapsed));
 
@@ -627,13 +870,17 @@ private:
   // the ones to it.
   std::uint8_t read_printer(int reg) const {
     switch (reg) {
-    case 0: return printer_data_;
+    case 0:
+      return printer_data_;
     // Bit 3 no fault, 4 no paper, 5 busy, 6 connected, 7 on line; all high with nothing there.
-    case 1: return has_printer_ ? 0xC8 : 0xF8;
+    // On the QX-16 bit 1 says which half of the memory port 28 has chosen: Valdocs' system knows the machine by it.
+    case 1:
+      return static_cast<std::uint8_t>((has_printer_ ? 0xC8 : 0xF8) | (upper_bank_port_ & 1) << 1);
     case 2:
       return static_cast<std::uint8_t>((printer_control_ & 0x37) | (printer_interrupts_ && !printer_full_ ? 0x08 : 0) |
                                        (printer_interrupts_ ? 0x40 : 0) | (printer_full_ ? 0 : 0x80));
-    default: return 0xFF;
+    default:
+      return 0xFF;
     }
   }
   void write_printer(int reg, std::uint8_t value) {
@@ -647,6 +894,7 @@ private:
         printer_full_ = false;
         printer_interrupts_ = false;
         printer_control_ = 0;
+        set_track_mode();
         return;
       }
       const auto bit = static_cast<std::uint8_t>(1U << (value >> 1 & 7));
@@ -661,18 +909,28 @@ private:
   void set_printer_control(std::uint8_t value) {
     const bool strobe = (printer_control_ & 0x01) != 0 && (value & 0x01) == 0;
     printer_control_ = value;
+    set_track_mode();
     if (strobe && has_printer_) {
       print(printer_data_);
       printer_full_ = false; // its acknowledgement
     }
   }
 
+  // Bit 1 of the port is the QX-16's for its drives: while it is low, the board makes two steps of each, and the
+  // QX-10's programs find 40 tracks.
+  void set_track_mode() {
+    for (auto& drive : drives_) {
+      drive.tracks_per_pulse = qx16_ && (printer_control_ & 0x02) == 0 ? 2 : 1;
+    }
+  }
+
   // ---- the picture ----
-  void finish_picture() {
-    const auto picture = graphics_.pixels();
+  [[nodiscard]] bool board_shown() const { return board_ && board_->shown(); }
+  void finish_picture(std::span<const std::uint32_t> picture, std::uint32_t border) {
+    std::ranges::fill(pixels_, border);
     for (int y = 0; y < qx10::GraphicsCard::kHeight; ++y) {
-      const auto row = picture.subspan(static_cast<std::size_t>(y) * qx10::GraphicsCard::kWidth,
-                                       qx10::GraphicsCard::kWidth);
+      const auto row =
+          picture.subspan(static_cast<std::size_t>(y) * qx10::GraphicsCard::kWidth, qx10::GraphicsCard::kWidth);
       std::ranges::copy(row, pixels_.begin() + static_cast<std::ptrdiff_t>(y + kBorderY) * kViewWidth + kBorderX);
     }
     frame_done_ = true;
@@ -684,6 +942,10 @@ private:
       ram_[i] = (i & 0x80) == 0 ? 0x00 : 0xFF;
     }
     std::ranges::fill(graphics_.memory(), std::uint8_t{0});
+    if (board_) {
+      std::ranges::fill(board_->memory(), std::uint8_t{0});
+      card_->power_on();
+    }
     keyboard_.reset();
     timer_.reset();
     fast_timer_.reset();
@@ -702,6 +964,11 @@ private:
     cpu_.TotalExecutedCycles = cycles;
     operands_left_ = 0;
     bank_port_ = 0;
+    upper_bank_port_ = 0;
+    if (card_) {
+      card_->stop();
+      board_->reset();
+    }
     rom_out_ = false;
     cmos_in_ = false;
     timer_.gate(kSpeakerLength, false);
@@ -722,11 +989,13 @@ private:
     sio_.set_dcd(1, false);
     graphics_.reset();
     fdc_.reset();
+    hard_disk_.reset();
     motor_count_ = 0;
     set_motors(true);
     printer_full_ = false;
     printer_interrupts_ = false;
     printer_control_ = 0;
+    set_track_mode();
     next_sync_ = time;
   }
 
@@ -745,10 +1014,24 @@ private:
 
   [[nodiscard]] devices::FluxDisk load_floppy(std::span<const std::uint8_t> image,
                                               const std::string& name) const override {
+    if (qx16_ && is_dos_size(image.size())) {
+      return devices::flux_from_pc_sectors(image, dos_geometry(static_cast<int>(image.size() / kDosCylinder)));
+    }
     return devices::load_cpm_disk(image, name, "qx10", "qx10");
+  }
+  // A disk of 40 tracks in the QX-16's drives has them two steps apart.
+  void disk_changed(std::size_t drive) override {
+    constexpr int kMost40TrackCylinders = 42; // a few disks have a track or two more
+    const auto& disk = drives_[drive].disk;
+    drives_[drive].steps_per_track = qx16_ && disk && disk->cylinders() <= kMost40TrackCylinders ? 2 : 1;
   }
   [[nodiscard]] std::optional<Written> write_floppy(const devices::FluxDisk& disk,
                                                     const std::string& name) const override {
+    if (qx16_ && name.ends_with(".img")) {
+      if (auto image = dos_image(disk)) {
+        return Written{std::move(*image), "img", false, {}};
+      }
+    }
     auto file = devices::write_cpm_disk(disk, name, "qx10", "img cpm");
     if (!file) {
       return std::nullopt;
@@ -756,23 +1039,42 @@ private:
     return Written{std::move(file->image), std::move(file->extension), file->converted, std::move(file->note)};
   }
 
-  void more_registers(std::vector<RegisterValue>& out) const override {
-    out.push_back({"Bank port", bank_port_, 8});
-  }
+  void more_registers(std::vector<RegisterValue>& out) const override { out.push_back({"Bank port", bank_port_, 8}); }
   void list_domains(std::vector<MemoryDomain*>& out) override {
     ram_domain_.rebind(ram_);
     video_domain_.rebind(graphics_.memory());
     cmos_domain_.rebind(cmos_);
     rom_domain_.rebind(rom_);
     out.insert(out.end(), {&ram_domain_, &video_domain_, &cmos_domain_, &rom_domain_});
+    if (card_) {
+      board_domain_.rebind(board_->memory());
+      out.insert(out.end(), {&board_domain_, &card_->unit().bus_domain()});
+    }
   }
 
   [[nodiscard]] void* query_service(ServiceId id) override {
-    return id == ServiceId::SaveRam ? static_cast<SaveRam*>(this) : Base::query_service(id);
+    if (id == ServiceId::SaveRam) {
+      return static_cast<SaveRam*>(this);
+    }
+    if (card_ && card_->running()) { // the debugger gets the processor that runs as it opens
+      switch (id) {
+      case ServiceId::Debuggable:
+        return static_cast<Debuggable*>(&card_->unit());
+      case ServiceId::Disassembler:
+        return static_cast<Disassembler*>(&card_->unit());
+      case ServiceId::Tracer:
+        return static_cast<Tracer*>(&card_->unit());
+      case ServiceId::ExecHooks:
+        return static_cast<ExecHooks*>(&card_->unit());
+      default:
+        break;
+      }
+    }
+    return Base::query_service(id);
   }
 
   // ---- SaveRam: what the battery keeps, the 2K and the clock's 50 bytes ----
-  [[nodiscard]] std::string save_ram_name() const override { return "QX-10-cmos"; }
+  [[nodiscard]] std::string save_ram_name() const override { return qx16_ ? "QX-16-cmos" : "QX-10-cmos"; }
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
     std::vector<std::uint8_t> out(cmos_.begin(), cmos_.end());
     const auto clock = clock_.ram();
@@ -792,9 +1094,13 @@ private:
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return qx10::keyboard_rows(); }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"qx10"}; }
 
+  bool qx16_;
   std::vector<std::uint8_t> rom_;
   qx10::GraphicsCard graphics_;
   qx10::HasciKeyboard keyboard_;
+  std::uint8_t switches_;
+  std::unique_ptr<Card> card_;                  // the QX-16's 8088
+  std::unique_ptr<qx10::EmulationBoard> board_; // and its second video board
   devices::OneBitBeeper speaker_{"speaker"};
   devices::I8253 timer_;      // the speaker's length and the two interrupts
   devices::I8253 fast_timer_; // the speaker's pitch and the serial clocks
@@ -805,11 +1111,14 @@ private:
   devices::Z80Dart sio_;         // a uPD7201, the same but for modes that nothing here uses: A the keyboard, B RS-232
   devices::Mc146818 clock_;
   devices::Upd765 fdc_;
+  devices::Wd1002 hard_disk_{0};
+  bool has_hard_disk_ = false;
 
-  std::array<std::uint8_t, kRamSize> ram_{};
+  std::vector<std::uint8_t> ram_;
   std::array<std::uint8_t, kCmosSize> cmos_{};
 
   std::uint8_t bank_port_ = 0;
+  std::uint8_t upper_bank_port_ = 0;
   bool rom_out_ = false;
   bool cmos_in_ = false;
   int operands_left_ = 0; // of an interrupt's CALL
@@ -838,16 +1147,25 @@ private:
   ByteSpanDomain video_domain_{"Video RAM", {}};
   ByteSpanDomain cmos_domain_{"CMOS RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};
+  ByteSpanDomain board_domain_{"Video board RAM", {}};
 };
 
 class Qx10Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     std::vector<MachinePreset> presets;
-    presets.push_back({"qx10", "Epson QX-10", "The monochrome QX-10 (1983), with the HASCI keyboard.",
+    presets.push_back({"qx10",
+                       "Epson QX-10",
+                       "The monochrome QX-10 (1983), with the HASCI keyboard.",
                        {{"model", SettingValue(std::string("qx10"))}, {"video", SettingValue(std::string("mono"))}}});
-    presets.push_back({"qx10-colour", "Epson QX-10 (colour)", "The QX-10 with the colour graphics card.",
+    presets.push_back({"qx10-colour",
+                       "Epson QX-10 (colour)",
+                       "The QX-10 with the colour graphics card.",
                        {{"model", SettingValue(std::string("qx10"))}, {"video", SettingValue(std::string("colour"))}}});
+    presets.push_back({"qx16",
+                       "Epson QX-16",
+                       "The QX-10 with an 8088 beside the Z80 (1985): CP/M and MS-DOS.",
+                       {{"model", SettingValue(std::string("qx16"))}}});
     return presets;
   }
   [[nodiscard]] const CoreInfo& info() const override {
@@ -866,6 +1184,8 @@ public:
     static constexpr ModelParts kParts[] = {
         {"qx10", "Zilog Z80A, 4 MHz", "NEC uPD7220, 640 by 400", "Speaker", "256K",
          "Two 5.25-inch disk drives (uPD765A)"},
+        {"qx16", "Zilog Z80A, 4 MHz, and Intel 8088-2, 5.3 MHz", "NEC uPD7220, 640 by 400, and a board like IBM's",
+         "Speaker", "512K", "Two 5.25-inch disk drives of 720K (uPD765A)"},
     };
     return kParts;
   }
@@ -890,6 +1210,18 @@ public:
          "QX-10 ROM, version 003",
          false,
          {{"cc8c7d1aa0cca8f9753d40698b2dc6802fd5f890", 2048, "ipl003.bin", S::Ideal}}},
+        {"qx16.ipl",
+         "QX-16 ROM for its Z80, version 3.1H",
+         false,
+         {{"a1439c0cd1b1c5a30ae08ed3d439acbfc1b0759b", 8192, "IPL3.1H.BIN", S::Ideal}}},
+        {"qx16.bios",
+         "QX-16 BIOS for its 8088, version 2.26H",
+         false,
+         {{"2999423882bd4b6e33fa2f40e1c2677bc103a79b", 16384, "BIOS.2.26H.BIN", S::Ideal}}},
+        {"qx16.font",
+         "QX-16 video emulation board, characters",
+         false,
+         {{"0e1663eedd50d4990dbc2a7c6497b27180b49582", 8192, "ICRT-CHARGEN.BIN", S::Ideal}}},
     };
     return kFirmware;
   }

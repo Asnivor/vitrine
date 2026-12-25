@@ -312,13 +312,16 @@ target_link_libraries(vitrine_kaypro PUBLIC vitrine::emu PRIVATE vitrine_cpm)
 vitrine_target_defaults(vitrine_kaypro)
 
 add_library(vitrine_qx10 STATIC
+  qx10/card8088.h
   qx10/graphics.cpp
   qx10/graphics.h
+  qx10/icrt.cpp
+  qx10/icrt.h
   qx10/keyboard.cpp
   qx10/keyboard.h
   qx10/qx10.cpp
   qx10/qx10.h)
-target_link_libraries(vitrine_qx10 PUBLIC vitrine::emu PRIVATE vitrine_cpm)
+target_link_libraries(vitrine_qx10 PUBLIC vitrine::emu PRIVATE vitrine_cpm vitrine_cores_shared)
 vitrine_target_defaults(vitrine_qx10)
 
 add_library(vitrine_m20 STATIC

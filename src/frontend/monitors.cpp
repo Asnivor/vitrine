@@ -579,7 +579,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel(model == "kaypro4" ? "kaypro2" : model.c_str()); // the 4 has the II's front
   }
   if (core == "qx10") {
-    return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "qx10");
+    const bool colour = sync.get_string("model") == "qx16" ? sync.get_string("dos_screen").starts_with("monitor")
+                                                           : sync.get_string("video") == "colour";
+    return find_bezel(colour ? "cm8833" : "qx10");
   }
   if (core == "m20") {
     return find_bezel("m20");

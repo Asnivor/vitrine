@@ -33,9 +33,11 @@ struct CpmDiskFormat {
   std::span<const std::uint8_t> order = {}; // the sectors as they pass the head, from 0
   // the boot tracks' own shape, where they have one (the QX-10's 16 sectors of 256)
   int boot_cylinders = 0;
+  int boot_sides = 2; // how many sides of them
   int boot_sectors = 0;
   int boot_sector_size = 0;
   bool boot_fm = false; // single density on side 0 of them, and double with twice the bytes on side 1 (Regnecentralen)
+  [[nodiscard]] int boot_tracks() const { return boot_cylinders * (boot_sides < sides ? boot_sides : sides); }
   // the filing system
   int reserved_tracks = 1;  // before the directory, both sides counted
   int skew = 1;             // logical sectors to physical ones
@@ -43,6 +45,7 @@ struct CpmDiskFormat {
   std::uint32_t block = 1024;
   std::uint32_t directory_blocks = 2; // kept for the directory
   std::uint32_t entries = 64;         // it uses
+  bool tpm_dates = false;  // TPM-III's: each fourth directory entry may hold the dates of the three before it (E1)
   bool wide = false;       // block numbers of two bytes, however few there are
   bool hc_basic = false;   // names of eleven letters of any case, and the Interface 1's header before each file
 

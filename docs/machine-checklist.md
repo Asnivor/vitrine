@@ -72,7 +72,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|
 | 1. Apple II relatives | Franklin Ace, Unitron, Dynacom, CEC-I, Microdigital's TK3000, MPF-III | new models of a core we have, with the Apple's software |
 | 2. Spectrum relatives | HC-85 to HC-91, TK90X and TK95, Leningrad, Byte, Profi, KAY, TS-Conf | the same, with the Spectrum's |
-| 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | the same, one core at a time |
+| 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | all done but the Genie III, which waits for its disks |
 | 4. Later Macs and PC-98s | 68040 Macs, Portable, PowerBook 100; PC-9821s | large libraries on cores we have |
 | 5. PC relatives | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
 | 6. Other 8086 machines | MZ-5500 and 6500, A 7150, RC759, Tandy 2000, Decision Mate V | the 8086, 80186 and uPD7220 |
@@ -296,7 +296,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | 68040 Macs | **ready** | yes, imperfect (`macqd700`...) | yes: the Mac's | yes: schematics of the Quadra 700 and 660AV | the `mac` core, the Amiga's 68040 |
 | [ ] | Amiga 4000T | **ready** | yes (`a4000t`), preliminary | yes: the Amiga's | part | the `amiga` core; its SCSI chip is new |
 | [ ] | More makers' MSX machines | **ready** | yes: hundreds of sets | yes: the MSX's | yes | the `msx` core |
-| [ ] | QX-16 | **ready** | yes: on [archive.org](https://archive.org/details/qx-16-qx-10-roms) and [electrickery.nl](https://electrickery.nl/comp/qx10/diskimages) | yes: MS-DOS and Valdocs, the QX-10's | part: said to be online, not found | the `qx10` core, the 8088 |
+| [x] | QX-16 | **ready** | yes: on [archive.org](https://archive.org/details/qx-16-qx-10-roms) and [electrickery.nl](https://electrickery.nl/comp/qx10/diskimages) | yes: MS-DOS and Valdocs, the QX-10's | part: said to be online, not found | done: the `qx10` core ([qx10.md](qx10.md)) |
 | [ ] | Atari ST Book | good, with a gap | [listed with comments](https://github.com/sarnau/AtariSTRomListings); no dump found | yes: the ST's | yes: that listing | the `atarist` core |
 | [ ] | Timex TC3256 | thin | [a page of it](https://loadzx.com/timexcomputerworld/tc3256); no dump found | yes: the Spectrum's | part | the `zxspectrum` core |
 | [ ] | CPC 472 | thin | not found; a 464 with an idle memory chip | yes: the CPC's | part | the `amstradcpc` core |

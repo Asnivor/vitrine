@@ -67,6 +67,23 @@ file can also be chosen by hand for any id.
 | `zx.mf3` | Multiface 3 ROM (for the Multiface 3) | optional | no | `Multiface 3 3C v50`, 8192, `5d74d2e2e5a537639da92ff120f8a6d86f474495`, ideal |
 | `zx.currah` | Currah MicroSpeech ROM (for the Currah MicroSpeech) | optional | no | `MicroSpeech (Currah)`, 2048, `90dbba5afbf07949df9cbdcb0a8ec0b106340422`, ideal |
 | `zx.sp0256al2` | SP0256-AL2 speech ROM (for the Currah MicroSpeech) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
+| `zx.romhc85` | ICE Felix HC-85 ROM (for the HC-85 model) | optional | no | `HC-85 ROM`, 16384, `a4189db0bcdf8b39ed782b398828efb408fc4817`, ideal |
+| `zx.romhc90` | ICE Felix HC-90 ROM (for the HC-90 model) | optional | no | `HC-90 ROM`, 16384, `25ef81905bed90497a749770170c24632efb2039`, ideal |
+| `zx.romhc91` | ICE Felix HC-91 ROM (for the HC-91 model) | optional | no | `HC-91 BASIC ROM, of a machine with CP/M`, 16384, `14a01d406e0124fae74cfe9267375c8217b7352f`, ideal<br>`HC-91 ROM`, 16384, `967d5179ba2823e9c8dd9ddfb0430465aaddb554`, acceptable |
+| `zx.romhc91cpm` | ICE Felix HC-91 CP/M ROM (for the HC-91 model's CP/M) | optional | no | `HC-91 CP/M ROM`, 16384, `89cc653840717091f8e769c3f2c5ca55e880b77e`, ideal |
+| `zx.rombyte` | PEVM Byte ROM (for the Byte model) | optional | no | `PEVM Byte ROM, from Prusak (DD72 and DD73)`, 16384, `75757521340e212a40fc4b06eb0f24540dcd8ba9`, ideal<br>`PEVM Byte ROM, first version`, 16384, `99f40727185abbb2413f218d69df021ae2e99e45`, acceptable |
+| `zx.bytedd66` | PEVM Byte PROM DD66: where the ROM is corrected | optional | no | `PEVM Byte DD66`, 512, `3f5345763a30e5370199c454301de655e7f1a1da`, ideal |
+| `zx.bytedd71` | PEVM Byte PROM DD71: the corrections | optional | no | `PEVM Byte DD71`, 2048, `2365d45b028b1e91dffb5bcdc87bd26ca9a7c26f`, ideal |
+| `zx.romprofi` | Profi ROM (for the Profi model) | optional | no | `Profi ROM v1`, 65536, `2b33ab3561e7bc5997da7f0d3a2a906fe7ea960f`, ideal<br>`Profi ROM v2`, 65536, `1b74a3251358c5f102bb87654f47b02281e15e9c`, acceptable<br>`Profi ROM v4`, 65536, `b29c81a94658a4d50274ba953775a49e855534de`, acceptable<br>`Profi ROM, JV Kramis V0.2`, 65536, `019bd00cc7939741d99b99beac6ae1298652e652`, acceptable<br>`Profi ROM, Power Of Sound Group`, 65536, `907ac56219f325949a7c2fe8168799d9cdd5ba6c`, acceptable |
+| `zx.rompqdos` | PQ-DOS ROM (for the Profi's later board) | optional | no | `PQ-DOS 0.41h1`, 65536, `0e37b509642fedcbb01f76025ba23852ca15abb1`, ideal |
+| `zx.romkay1024` | KAY-1024 ROM (for the KAY-1024 model) | optional | no | `KAY-1024 ROM, Kramis 0.3 (2000)`, 65536, `1d9c0606b380c000ca1dfa33f90a122ecf9df1f1`, ideal<br>`KAY-1024 ROM, Kramis 0.2 (1998)`, 65536, `cfa9e6553aea72956fce4f0130c007981d684734`, ideal<br>`KAY-1024 ROM, version 2.1, corrected`, 65536, `62dff832fe61943481a796e8029139d7d29819ea`, acceptable<br>`KAY-1024 ROM, version 2.1`, 65536, `8a0477dbee3599990e1dfb4f4d48035cc8f04756`, acceptable<br>`KAY-1024 ROM, version 2.1p`, 65536, `6b1e120ad4dae84f0860a8c88c64e5a20b710279`, acceptable |
+| `zx.romhc128` | ICE Felix HC-91+ BASIC ROM (for the HC-91+ model, with the 128's ROM) | optional | no | `HC-91+ BASIC ROM`, 16384, `cea0d14391b9e571460a816088a1c00ecb24afa3`, ideal |
+| `zx.cobraboot` | CoBra boot EPROM (for the CoBra model) | optional | no | `CoBra boot EPROM for disks, 80K`, 2048, `8776b6422e215f00f238c0e9eae29c553f57f280`, ideal<br>`CoBra boot EPROM, 80K, version 3`, 2048, `91af3f3fa50f2071f8ff081536bdf7e21e9823d9`, acceptable<br>`CoBra boot EPROM, 80K, version 2`, 2048, `5b858b59e697d0368ea631ead14f5b2aa7954ccd`, acceptable<br>`CoBra boot EPROM, 80K, version 1`, 2048, `8aa1b3b056e311674a051ffc6a49af60cae409f3`, acceptable |
+| `zx.romcobra` | CoBra BASIC with disk commands (for the CoBra model) | optional | no | `CoBra BASIC with disk commands (Devil)`, 16384, `de8f075f2f137b1f53c32e6d5cdce16f53ce2f88`, ideal |
+| `zx.cobraopus` | OPUS 3.2, monitor and assembler (for the CoBra model) | optional | no | `OPUS 3.2`, 16384, `89b9b7b408bcf53d02059dc958b9fea8d8c098ac`, ideal |
+| `zx.romhc2000` | ICE Felix HC-2000 BASIC ROM (for the HC-2000 model) | optional | no | `HC-2000 BASIC ROM, version 2`, 16384, `5e2096e6460ff2120c8ada97579fdf82c1199c09`, ideal<br>`HC-2000 BASIC ROM, version 1`, 16384, `f8139fc38478691cf44944dc83fd6e70b0f002fb`, acceptable |
+| `zx.romhc2000cpm` | ICE Felix HC-2000 CP/M ROM (for the HC-2000 model) | optional | no | `HC-2000 CP/M ROM, version 2`, 8192, `f4712571f16ef6011e8bf46ad1cb8b0f26ed1b14`, ideal<br>`HC-2000 CP/M ROM, version 2, misread`, 8192, `c2bcab2398fb493a31cf6c18ff1e4e9f55690d41`, bad<br>`HC-2000 CP/M ROM, version 1`, 16384, `55a30d99c37c86c55ce6c8ecbe593b81d9819e90`, acceptable |
+| `zx.hcif1` | ICE Felix disk interface ROM (for the HC computers) | optional | no | `Disk interface ROM, 640K disks (19 August 1992)`, 16384, `b76d2bebcd938238f790e395859d0d237637d33e`, ideal<br>`Disk interface ROM, of an HC-91`, 16384, `8a3d3654ee98bcd12f9e27ddda7587e21290c794`, acceptable<br>`Disk interface ROM (22 November 1991)`, 16384, `e190001ae318982ed31f6c02b4201ca9126a739a`, acceptable |
 
 ## SAM Coupé (`samcoupe`)
 
@@ -352,6 +369,8 @@ file can also be chosen by hand for any id.
 | `zx81.larken` | Larken LDOS 2 KB EPROM (required for the Larken disk system) | optional | no | `Larken LDOS (larken81.rom)`, 2048, `94320d9a265730a74de8f360d2cb66a4c851c45d`, ideal |
 | `zx81.lambda` | Lambda 8300 BASIC ROM (required for the Lambda 8300) | optional | no | `Lambda 8300 (lambda.rom)`, 8192, `9b22daf2f3a991aa6a358ef95b091654c3ca1bdf`, ideal |
 | `zx81.lambdafont` | Lambda 8300 character generator (required for the Lambda 8300) | optional | no | `Lambda 8300 (8300_fnt.bin)`, 512, `34a7a5afee511dc8bba28eccf305c873d80a557a`, ideal |
+| `zx81.tk85` | Microdigital TK85 BASIC ROM, 10K (required for the TK85) | optional | no | `TK85 (tk85.rom)`, 10240, `7b961a1733fc047eb682150a32e17bca10a018d2`, ideal |
+| `zx81.ringo470` | Ringo R-470 BASIC ROM (required for the Ringo) | optional | no | `Ringo R-470 (ringo470.rom)`, 8192, `191c4994adfffe4f83b98dc3959dde2724b1dbac`, ideal |
 
 ## Apple II (`apple2`)
 
@@ -1887,6 +1906,8 @@ The COP420's only dump has lost a bit in two bytes: the core mends them, as MAME
 | `newbrain.e415` | NewBrain expansion ROM E415, issue 3 | optional | no | `NewBrain expansion ROM E415, issue 3`, 8192, `04e03f230f4b368027442a7c2084dae877f53713`, ideal |
 | `newbrain.e416` | NewBrain expansion ROM E416, issue 3 | optional | no | `NewBrain expansion ROM E416, issue 3`, 8192, `19b0cfce4c8b220eb1648b467f94113bafcb14e0`, ideal |
 | `newbrain.e417` | NewBrain expansion ROM E417, issue 2 | optional | no | `NewBrain expansion ROM E417, issue 2`, 8192, `f90db4f8318777313a862b3d5bab83c2fd260010`, ideal |
+| `newbrain.d413` | NewBrain CP/M ROM D413, issue 2 | optional | no | `NewBrain CP/M ROM D413, issue 2`, 8192, `9b994db05e79b70e283bb379972778ce39b3c2e1`, ideal |
+| `newbrain.d417` | NewBrain disk controller ROM D417, issue 2 | optional | no | `NewBrain disk controller ROM D417, issue 2`, 8192, `c85a76a5ff7054f4ef4a472ce99ebaed1abd269c`, ideal |
 
 ## UT-88 and Micro-80 (`ut88`)
 
@@ -2819,6 +2840,9 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `qx10.font` | QX-10 character ROM | **required** | no | `qga.2e`, 4096, `9b96f6d78cfd402f8aec7c063ffb70a21b78eff0`, ideal |
 | `qx10.keyboard` | QX-10 keyboard ROM (8049) | **required** | no | `mbl8049h.5a`, 2048, `26b7f447acfe2c605dbe0fc98e6c777f0fa8a94d`, ideal |
 | `qx10.ipl003` | QX-10 ROM, version 003 | optional | no | `ipl003.bin`, 2048, `cc8c7d1aa0cca8f9753d40698b2dc6802fd5f890`, ideal |
+| `qx16.ipl` | QX-16 ROM (Z80) | optional | no | `QX-16 ROM (Z80)`, 8192, `a1439c0cd1b1c5a30ae08ed3d439acbfc1b0759b`, ideal |
+| `qx16.bios` | QX-16 ROM BIOS 2.26H (8088) | optional | no | `ROM BIOS 2.26H (8088)`, 16384, `2999423882bd4b6e33fa2f40e1c2677bc103a79b`, ideal |
+| `qx16.font` | QX-16 video emulation board's characters | optional | no | `video emulation board`, 8192, `0e1663eedd50d4990dbc2a7c6497b27180b49582`, ideal |
 
 ## ACT Apricot (`apricot`)
 
@@ -3158,3 +3182,15 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `a5105.k1505_80` | A 5105 system ROM, &8000 | **required** | no | `A 5105 system ROM, &8000`, 8192, `7e5b587c59676e8549561117ea0b70234f439a94`, ideal |
 | `a5105.k5651_40` | K 5651 disk unit ROM, &4000 | **required** | no | `K 5651 disk unit ROM, &4000`, 8192, `9a7bbe6f0d180dd513c7854f441cee986c8d9765`, ideal |
 | `a5105.k5651_60` | K 5651 disk unit ROM, &6000 | **required** | no | `K 5651 disk unit ROM, &6000`, 8192, `7c16226be6c4c71013e8008fba9d2e9c5640b6a7`, ideal |
+
+## Peters Plus Sprinter (`sprinter`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sprinter.v213` | Sprinter BIOS 2.13 (23 January 2002) | optional | no | `BIOS 2.13 (23 January 2002)`, 262144, `a9ca06b27e7c5b2b5b9ff8fc2d19ee24ed64c258`, ideal |
+| `sprinter.v217` | Sprinter BIOS 2.17 (3 March 2002) | optional | no | `BIOS 2.17 (3 March 2002)`, 262144, `d5c3d10b3b67f9ef87d3ce8a52ae3c33b95b9171`, ideal |
+| `sprinter.v300` | Sprinter BIOS 3.00 (7 April 2002) | optional | no | `BIOS 3.00 (7 April 2002)`, 262144, `428dcb1253a88e7b5aedcd68b5bf6d2487592e10`, ideal |
+| `sprinter.v303` | Sprinter BIOS 3.03 (13 May 2003) | optional | no | `BIOS 3.03 (13 May 2003)`, 262144, `ef6d0fe4ec1bae7bda572a4fb3b9497a8910b885`, ideal |
+| `sprinter.v304` | Sprinter BIOS 3.04 (17 June 2003) | **required** | no | `BIOS 3.04 (17 June 2003)`, 262144, `fb4c9f80651aa87526f141839fb4d6cb86b654c7`, ideal |
+| `sprinter.v305` | Sprinter BIOS 3.05 (1 September 2022) | optional | no | `BIOS 3.05 (1 September 2022)`, 262144, `10e4e29bdc058cd4380837fb8831ce4f5977f6b8`, ideal |
+| `sprinter.v306` | Sprinter BIOS 3.06 (25 June 2025) | optional | no | `BIOS 3.06 (25 June 2025)`, 262144, `717ed28c59f9533a9b3f9d24098b536a0d3c1573`, ideal |

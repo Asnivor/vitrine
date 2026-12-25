@@ -11,6 +11,7 @@ their sectors, and the filing system's shape on them. The cores and the media to
 | Kaypro II | 40, one side | 10 of 512, from 0 | 1 track | 1K |
 | Kaypro 4 and 10 | 40, two sides | 10 of 512, from 0 on side 0 and 10 on side 1, whose IDs also say side 0 | 1 track | 2K |
 | Epson QX-10 | 40, two sides | 10 of 512, from 1; the first two cylinders have 16 of 256 | 2 cylinders | 2K |
+| Epson QX-16, TPM-III | 80, two sides | 10 of 512, from 1; the first track has 16 of 256 | 4 tracks | 2K, with six for the directory; each fourth entry has the dates of three |
 | Osborne Vixen | 40, two sides | 5 of 1024, from 1 | 2 tracks | 2K |
 | Zorba | 40, two sides | 10 of 512, from 1, and from 11 on side 1, whose IDs say side 0 | 2 tracks | 2K |
 | Tiki 100, 400K | 40, two sides | 10 of 512, from 1 | 2 tracks | 2K |

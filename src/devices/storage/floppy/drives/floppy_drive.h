@@ -52,6 +52,9 @@ public:
   // How many steps of the head there are from one of the disk's tracks to the next: 2 for a disk of 40 tracks in a
   // drive of 80, whose head finds nothing in between. The machine sets it with the disk.
   int steps_per_track = 1;
+  // How many tracks the head moves for a step pulse of the controller's: 2 where the board makes two of each, so that
+  // programs for drives of 40 tracks find their disks in one of 80.
+  int tracks_per_pulse = 1;
 
   bool motor_on = false;
   // Tracks the head has moved, ever: for drive sounds. Not machine state (savestates leave it be).
@@ -75,6 +78,11 @@ public:
   // The head can go a little past the nominal cylinder count (disks are often formatted to 42
   // tracks on a 40-track 3" drive), so stepping in is not clamped, unless the profile has a stop.
   void step(bool toward_higher_cylinder) {
+    for (int i = 0; i < tracks_per_pulse; ++i) {
+      step_once(toward_higher_cylinder);
+    }
+  }
+  void step_once(bool toward_higher_cylinder) {
     if (toward_higher_cylinder) {
       if (profile_.last_cylinder > 0 && cylinder_ >= profile_.last_cylinder) {
         return;

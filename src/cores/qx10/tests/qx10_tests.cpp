@@ -212,3 +212,108 @@ TEST_CASE("QX-10: the battery keeps the memory (local)", "[qx10][local]") {
   CHECK(session->save_ram() == kept);
   CHECK(domain(*session, "CMOS RAM")->peek(5) == 0xA5);
 }
+
+// ---- the QX-16 ----
+
+namespace {
+
+const std::filesystem::path kQx16 = kLocal / "qx16";
+const std::filesystem::path kDosDisk = kQx16 / "msdos211.img";
+const std::filesystem::path kDosHardDisk = kQx16 / "harddisk.img";
+const std::filesystem::path kEditorDisk = kQx16 / "editor.hfe";
+constexpr std::size_t kHardDiskSlot = 2;
+
+bool qx16_ready(const std::filesystem::path& disk) {
+  return have_firmware(kCore, true) && std::filesystem::exists(disk);
+}
+
+std::unique_ptr<host::Session> start_qx16(std::size_t slot, const std::filesystem::path& disk, const char* screen) {
+  auto session = boot(kCore, {{"model", "qx16"}, {"dos_screen", screen}});
+  insert(*session, slot, disk);
+  return session;
+}
+
+// The second video board's text: a character and its colours in each word.
+bool board_shows(host::Session& session, std::string_view text) {
+  auto* video = domain(session, "Video board RAM");
+  std::string all;
+  for (std::uint64_t place = 0; place + 1 < video->size(); place += 2) {
+    all += static_cast<char>(video->peek(place));
+  }
+  return all.find(text) != std::string::npos;
+}
+
+// Past MS-DOS's questions for the date and the time.
+bool dos_prompts(host::Session& session, std::string_view prompt) {
+  if (!run_until(session, 90, [&] { return board_shows(session, "Enter new date:"); })) {
+    return false;
+  }
+  type(session, kCore, "\n~60\n", 60);
+  return run_until(session, 10, [&] { return board_shows(session, prompt); });
+}
+
+} // namespace
+
+TEST_CASE("QX-16: MS-DOS starts and writes its disk (local)", "[qx10][qx16][disk][local]") {
+  if (!qx16_ready(kDosDisk)) {
+    SKIP("the QX-16's ROMs or MS-DOS are not in tests/data/local");
+  }
+  const auto session = start_qx16(0, kDosDisk, "colour80");
+  REQUIRE(dos_prompts(*session, "A>"));
+  type(*session, kCore, "COPY CON KEPT.TXT\nHELLO{Left Ctrl+Z}\n", 300);
+  CHECK(board_shows(*session, "1 File(s) copied"));
+  const auto written = session->core().service<emu::MediaBay>()->written(0, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "img");
+  CHECK(written->image.size() == 368'640);
+  constexpr std::string_view kEntry = "KEPT    TXT";
+  CHECK_FALSE(
+      std::ranges::search(written->image, kEntry, {}, [](std::uint8_t c) { return static_cast<char>(c); }).empty());
+}
+
+TEST_CASE("QX-16: MS-DOS starts from the hard disk with no floppy in (local)", "[qx10][qx16][hard-disk][local]") {
+  if (!qx16_ready(kDosHardDisk)) {
+    SKIP("the QX-16's ROMs or its hard disk are not in tests/data/local");
+  }
+  const auto session = start_qx16(kHardDiskSlot, kDosHardDisk, "monitor80");
+  CHECK(dos_prompts(*session, "C>"));
+}
+
+TEST_CASE("QX-16: Valdocs starts from its disk of 80 tracks (local)", "[qx10][qx16][disk][local]") {
+  if (!qx16_ready(kEditorDisk)) {
+    SKIP("the QX-16's ROMs or Valdocs are not in tests/data/local");
+  }
+  const auto session = start_qx16(0, kEditorDisk, "colour80");
+  // its operating system's title; Valdocs draws its own
+  const bool started = run_until(*session, 60, [&] { return shows(*session, "TPM-III for QX-16"); });
+  INFO(screen(*session));
+  REQUIRE(started);
+  const auto lit = [&] { // Valdocs' name is drawn in dots across the screen, in a frame
+    const auto view = session->core().video();
+    int lines = 0;
+    for (int y = 0; y < view.height; ++y) {
+      lines += std::ranges::count_if(view.row(y), [](std::uint32_t p) { return (p & 0xFFFFFF) != 0; }) != 0 ? 1 : 0;
+    }
+    return lines;
+  };
+  CHECK(run_until(*session, 20, [&] { return lit() > 300; }));
+}
+
+TEST_CASE("QX-16: a QX-10's CP/M starts on it (local)", "[qx10][qx16][disk][local]") {
+  if (!qx16_ready(kCpmDisk)) {
+    SKIP("the QX-16's ROMs or the QX-10's system disks are not in tests/data/local");
+  }
+  const auto session = start_qx16(0, kCpmDisk, "colour80");
+  REQUIRE(prompts(*session));
+  type(*session, kCore, "DIR\n", 300);
+  CHECK(shows(*session, "COM"));
+}
+
+TEST_CASE("QX-16: a run is deterministic and a savestate halfway replays it (local)", "[qx10][qx16][local]") {
+  if (!qx16_ready(kDosDisk) || !qx16_ready(kDosHardDisk) || !qx16_ready(kEditorDisk)) {
+    SKIP("the QX-16's ROMs or its software are not in tests/data/local");
+  }
+  check_deterministic([] { return start_qx16(0, kDosDisk, "colour80"); }, 1800);
+  check_deterministic([] { return start_qx16(kHardDiskSlot, kDosHardDisk, "monitor40"); }, 1400);
+  check_deterministic([] { return start_qx16(0, kEditorDisk, "none"); }, 1000);
+}
