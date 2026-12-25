@@ -26,6 +26,9 @@ the counters until the next command and then sets the scanline to the VRTC's DMA
 - **Row buffers**: two 80-character buffers. A row's characters are fetched through DMA into one
   while the previous row is displayed from the other; the last line of the frame starts the fetch
   for row 0. A row whose fetch did not finish sets DU and ends the display.
+- **No requests** before the first Start Display, nor from a Reset until the next one: they begin with the next
+  frame's first row. (MAME's begin again with the next frame after a Reset, which cost the Zorba's DMA controller,
+  started before the display, one byte of every frame.)
 - **DMA** requests one byte (or a burst, by the Start Display command's burst count and space);
   `dack_write()` takes the 8257's byte, with the FIFO for field attributes.
 - **Attributes**: field attributes, character attributes (`C4`/`C5`/`C6`/`C7`), line attributes

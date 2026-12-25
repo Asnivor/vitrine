@@ -51,7 +51,8 @@ void I8275::reset() {
   line_pos_ = 0;
   char_time_ = 0;
   started_ = false;
-  dma_stop_ = false;
+  dma_stop_ = true;
+  dma_begun_ = false;
   end_of_screen_ = false;
   preset_ = false;
   cursor_blink_ = 0;
@@ -134,7 +135,7 @@ void I8275::tick_char() {
 void I8275::vrtc_start() {
   field_attr_ = 0;
   buffer_index_ = characters_per_row();
-  dma_stop_ = false;
+  dma_stop_ = !dma_begun_;
   end_of_screen_ = (status_ & kStVe) == 0;
   cursor_blink_ = (cursor_blink_ + 1) & 0x1F;
   char_blink_ = (char_blink_ + 1) & 0x3F;
@@ -343,12 +344,13 @@ void I8275::write(int offset, std::uint8_t data) {
       set_drq_line(false);
       drq_delay_ = -1;
       dma_stop_ = true;
+      dma_begun_ = false;
       param_index_ = kRegScn1;
       param_end_ = kRegScn4;
       break;
     case kCmdStartDisplay:
       params_[kRegDma] = data;
-      dma_stop_ = false;
+      dma_begun_ = true; // the requests come with the next frame's first row
       status_ |= kStIe | kStVe;
       break;
     case kCmdStopDisplay: status_ = static_cast<std::uint8_t>(status_ & ~kStVe); break;
@@ -435,7 +437,7 @@ void I8275::set_light_pen(bool state) {
 }
 
 void I8275::sync_state(emu::StateArchive& ar) {
-  ar.section("I8275", 1, [&] {
+  ar.section("I8275", 2, [&] {
     ar.sync("status", status_);
     ar.sync_array("params", std::span(params_));
     ar.sync("param_index", param_index_);
@@ -466,6 +468,11 @@ void I8275::sync_state(emu::StateArchive& ar) {
     ar.sync("vrtc_scanline", vrtc_scanline_);
     ar.sync("vrtc_drq_scanline", vrtc_drq_scanline_);
     ar.sync("dma_stop", dma_stop_);
+    if (ar.section_version() >= 2) {
+      ar.sync("dma_begun", dma_begun_);
+    } else {
+      dma_begun_ = true;
+    }
     ar.sync("end_of_screen", end_of_screen_);
     ar.sync("preset", preset_);
     ar.sync("cursor_blink", cursor_blink_);

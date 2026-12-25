@@ -142,7 +142,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Ampro | **ready** | yes, works (`ampro`) | yes: 4 disks (MAME), 6 TOSEC files, any CP/M program | yes: 22 on Bitsavers | the Z80, SIO, 1772; needs a terminal |
 | [x] | Osborne Vixen | **ready** | yes, works (`vixen`) | yes: 14 disks (MAME) | yes: schematics on Bitsavers | the `osborne` core's parts |
 | [ ] | NCR Decision Mate V | **ready** | yes, works (`dmv`) | yes: 81 disks (MAME `dmv`) | yes: [hardware manual with schematics](https://oldcomputers.dyndns.org/public/pub/rechner/ncr/dmv/manuals/index.html) | the Z80, 8088 and the uPD7220 |
-| [ ] | Zorba | **ready** | yes, preliminary (`zorba`) | yes: 33 disks (MAME), 43 TOSEC files | yes: on Bitsavers | the Z80 and a CRT controller |
+| [x] | Zorba | **ready** | yes, preliminary (`zorba`) | yes: 33 disks (MAME), 43 TOSEC files | yes: on Bitsavers | the Z80 and a CRT controller |
 | [ ] | Otrona Attache | **ready** | yes, imperfect (`attache`) | yes: 9 TOSEC files and MAME's CP/M | yes: service guides and theory on Bitsavers | the Z80, AMD's chips |
 | [ ] | Visual 1050 | **ready** | yes, preliminary (`v1050`) | yes: 5 disks (MAME), 36 TOSEC files | yes: programmer's technical document | the Z80, 6502 and 6845 |
 | [ ] | Dimension 68000 | **ready** | yes, preliminary (`dim68k`) | yes: 9 disks (MAME) | yes: 63 on Bitsavers | the 68000 |

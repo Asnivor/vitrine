@@ -54,6 +54,8 @@ TEST_CASE("CP/M disks: their sizes", "[cpm-disk]") {
   CHECK(cpm_disk_format("tiki-90k").image_bytes() == 92160);
   CHECK(cpm_disk_format("tiki-200k").image_bytes() == 204800);
   CHECK(cpm_disk_format("tiki-400k").image_bytes() == 409600);
+  CHECK(cpm_disk_format("osborne-vixen").image_bytes() == 409600);
+  CHECK(cpm_disk_format("zorba").image_bytes() == 409600);
   CHECK(cpm_disk_format("tiki-800k").image_bytes() == 819200);
   CHECK(cpm_disk_format("rm380z-sd").image_bytes() == 81920);
   CHECK(cpm_disk_format("alphatronic").image_bytes() == 327680);
@@ -79,7 +81,9 @@ TEST_CASE("CP/M disks: a program on a disk of its own", "[cpm-disk]") {
     const auto disk = cpm_disk_with_file(format, "folder/My Game (1983).com", program);
     const auto found = read_cpm_disk(disk);
     REQUIRE(found.has_value());
-    CHECK(found->format == &format);
+    // the same disk, sector for sector, has more than one maker: the first in the table is found
+    const std::string_view first = format.id == "xerox-820" ? "tiki-90k" : format.id == "ibm-3740" ? "iq151" : format.id;
+    CHECK(found->format->id == first);
     const std::string name(found->data.begin() + 1, found->data.begin() + 12);
     CHECK(name == "MYGAME  COM");
     const auto start = static_cast<std::ptrdiff_t>(format.directory_blocks * format.block);

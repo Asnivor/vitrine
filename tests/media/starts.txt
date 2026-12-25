@@ -162,6 +162,7 @@ ibmpc drive_a * : itself
 ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself
+zorba disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 xerox820 disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 mac drive_a * : itself
 mac hard_disk * : itself

@@ -2555,6 +2555,13 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
 
+## Zorba (`zorba`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `zorba.rom` | Zorba start-up ROM (U47) | **required** | no | `780000.u47`, 4096, `7763f08c801cd36e5a761c6dc9f30a50b3bc482d`, ideal |
+| `zorba.font` | Zorba character ROM (U5) | **required** | no | `773000.u5`, 4096, `29aee7ee657778c46e9800abd4955e6d4b33ef68`, ideal |
+
 ## Epson QX-10 (`qx10`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

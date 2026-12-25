@@ -197,7 +197,8 @@ private:
   int irq_scanline_ = 0;
   int vrtc_scanline_ = 0;
   int vrtc_drq_scanline_ = 0;
-  bool dma_stop_ = false;
+  bool dma_stop_ = true;
+  bool dma_begun_ = false; // Start Display has been given since the last Reset
   bool end_of_screen_ = false;
   bool preset_ = false;
 

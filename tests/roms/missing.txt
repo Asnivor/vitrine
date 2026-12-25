@@ -64,6 +64,7 @@ newbrain
 oric
 orion128
 osborne
+zorba
 osi
 p2000t
 pasopia

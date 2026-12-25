@@ -94,14 +94,35 @@ TEST_CASE("8275: registers, commands and geometry", "[i8275]") {
   CHECK(crtc.read(0) == 0x0A);
 }
 
+TEST_CASE("8275: no data is asked for before Start Display, nor after Reset", "[i8275]") {
+  constexpr int kFrames = 18 * 5;
+  Host host;
+  I8275 crtc(host);
+  crtc.run_to(kFrames);
+  CHECK_FALSE(host.drq);
+  small_display(crtc);
+  bool asked = false;
+  for (int clock = kFrames; clock < 2 * kFrames; ++clock) {
+    crtc.run_to(clock);
+    asked = asked || host.drq;
+  }
+  CHECK(asked);
+  crtc.write(1, 0x00); // Reset
+  CHECK_FALSE(host.drq);
+  crtc.run_to(3 * kFrames);
+  CHECK_FALSE(host.drq);
+}
+
 TEST_CASE("8275: row-buffer DMA, display characters and status", "[i8275]") {
   Host host;
   I8275 crtc(host);
   small_display(crtc);
 
-  // The first frame starts mid-row: the row underruns, and the status says so.
+  // Nothing is asked for in the frame in which the display starts, nor missed.
+  crtc.run_to(11);
+  CHECK_FALSE(host.drq);
   crtc.run_to(12);
-  CHECK((crtc.status() & 0x02) != 0); // DU
+  CHECK((crtc.status() & 0x02) == 0); // DU
   CHECK(crtc.scanline() == 0);
   CHECK(host.drq); // VRTC's DMA preload for row 0
 
