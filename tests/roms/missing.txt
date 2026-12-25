@@ -79,7 +79,6 @@ poly1
 primo
 pv2000
 ql
-qx10
 radio86rk
 rx78
 samcoupe
