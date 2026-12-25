@@ -23,7 +23,7 @@ using cores::testing::TestMachine;
 using Sync = TestMachine::Sync;
 
 const std::filesystem::path kSoftware = cores::testing::kLocalData / "abc";
-constexpr std::array<const char*, 4> kModels = {"abc800c", "abc800m", "abc802", "abc806"};
+constexpr std::array<const char*, 5> kModels = {"abc800c", "abc800m", "abc802", "abc806", "dtc"};
 constexpr int kStartFrames = 200;
 
 std::string control_of(char character) {
@@ -75,7 +75,7 @@ TEST_CASE("ABC 800 models keep a 50 Hz frame and say what they are made of (loca
   const auto* factory = cores::find_core("abc800");
   REQUIRE(factory != nullptr);
   CHECK(factory->info().year == 1981);
-  CHECK(factory->presets().size() == 16);
+  CHECK(factory->presets().size() == 20);
   for (const char* model : kModels) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("abc800", model);
@@ -100,6 +100,10 @@ TEST_CASE("ABC 800 models boot BASIC II and work a sum out (local)", "[abc800]")
         machine.run(20);
         INFO(screen(machine));
         CHECK(shows(machine, "1234"));
+        if (model == kModels.back()) { // Facit's own ROM
+          CHECK(shows(machine, "READY"));
+          CHECK_FALSE(shows(machine, "ABC800"));
+        }
         CHECK(machine.lit_pixels() > before);
       }
     }

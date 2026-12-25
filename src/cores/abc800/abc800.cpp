@@ -109,13 +109,16 @@ Model model_named(const std::string& name) {
   if (name == "abc800c") {
     return Model::Abc800C;
   }
-  if (name == "abc800m") {
+  if (name == "abc800m" || name == "dtc") { // (Facit's DTC is an ABC 800 M with its own name in the ROM)
     return Model::Abc800M;
   }
   return name == "abc802" ? Model::Abc802 : Model::Abc806;
 }
 
-const char* model_label(Model model) {
+const char* model_label(Model model, const std::string& name) {
+  if (name == "dtc") {
+    return "Facit DTC";
+  }
   switch (model) {
   case Model::Abc800C:
     return "Luxor ABC 800 C";
@@ -301,8 +304,9 @@ public:
 
 private:
   Abc800(const CoreCreateParams& params, Model model)
-      : MachineBase(model_label(model), kClockHz, kLineCycles * abc800::Video::frame_lines(model)), model_(model),
-        cpu_(Link{this}), keyboard_(make_keyboard(model, controller_, params)),
+      : MachineBase(model_label(model, params.sync_settings.get_string("model")), kClockHz,
+                    kLineCycles * abc800::Video::frame_lines(model)),
+        model_(model), cpu_(Link{this}), keyboard_(make_keyboard(model, controller_, params)),
         cassette_({}, no_other_tapes, clock_, kClockHz), drives_(make_drives(params)), light_(cassette_, *drives_),
         program_slot_(
             {"program", "Program (straight into memory)", {"bac"}, false},
@@ -368,7 +372,8 @@ private:
     case Model::Abc800C:
     case Model::Abc800M:
       for (int part = 0; part < 6; ++part) {
-        add((model_ == Model::Abc800C ? "c" : "m") + std::to_string(part), kPart4K);
+        const bool facit = part == 3 && params.sync_settings.get_string("model") == "dtc";
+        add(facit ? "facit3" : (model_ == Model::Abc800C ? "c" : "m") + std::to_string(part), kPart4K);
       }
       add("dos", kPart4K);
       add("options", kPart4K);
@@ -1141,6 +1146,7 @@ constexpr FirmwareFile kFirmwareFiles[] = {
     {"abc800.m1", "ABC 800 M BASIC, &1000", kPart4K, "ec6210686dd9d03a5ed8c4a4e30e25834aeef71d"},
     {"abc800.m2", "ABC 800 M BASIC, &2000", kPart4K, "64fcc0f03fbc78e4c8056e1fa22aee12b3084ef5"},
     {"abc800.m3", "ABC 800 M BASIC, &3000", kPart4K, "5a51ac4a34443e14112a6bae16c92b5eb636603f"},
+    {"abc800.facit3", "Facit DTC BASIC, &3000", kPart4K, "f7c33906cd3a9b6ebfb4faa6c49e9813d610b0a1"},
     {"abc800.m4", "ABC 800 M BASIC, &4000", kPart4K, "9603ce2a7b2d7b1cbeb525f5493de7e5c1e5a803"},
     {"abc800.m5", "ABC 800 M BASIC, &5000", kPart4K, "95338efa3b64b2a602a03bffc79f9df297e9534a"},
     {"abc800.dos", "ABC 800 UFD-DOS 20, &6000", kPart4K, "4bd2a541314e53955a0d53ef2f9822a202daa485"},
@@ -1174,10 +1180,16 @@ class Abc800Factory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
     auto presets = model_presets(sync_schema(), "model", "Luxor ");
-    const std::array<std::pair<const char*, const char*>, 4> kModels = {{{"abc800c", "Luxor ABC 800 C"},
+    for (auto& preset : presets) {
+      if (preset.id == "dtc") {
+        preset.label = "Facit DTC";
+      }
+    }
+    const std::array<std::pair<const char*, const char*>, 5> kModels = {{{"abc800c", "Luxor ABC 800 C"},
                                                                          {"abc800m", "Luxor ABC 800 M"},
                                                                          {"abc802", "Luxor ABC 802"},
-                                                                         {"abc806", "Luxor ABC 806"}}};
+                                                                         {"abc806", "Luxor ABC 806"},
+                                                                         {"dtc", "Facit DTC"}}};
     const auto with_drives = [&](const char* model, const std::string& label, LuxorDrives::Unit unit,
                                  const char* drives, const char* description) {
       const std::string name = LuxorDrives::unit_name(unit);
@@ -1198,7 +1210,7 @@ public:
     static const CoreInfo kInfo{"abc800",
                                 "",
                                 "ABC 800",
-                                "Luxor ABC 800, 802 and 806",
+                                "Luxor ABC 800, 802 and 806, Facit DTC",
                                 "Vitrine contributors",
                                 "The successors of the ABC 80 in Swedish schools and offices: a Z80 with BASIC II, 80 "
                                 "columns or teletext colours, high resolution graphics, tape and disk.",
@@ -1212,6 +1224,7 @@ public:
         {"", "Zilog Z80A, 3 MHz; Intel 8048 in the keyboard", "Mullard SAA5052 teletext, 256x240 graphics",
          "1-bit speaker", "32K, 16K video, 1K characters", "cassette, floppy disk (Luxor ABC 830, 832, 838)"},
         {"abc800m", "", "Motorola MC6845, 80x24; 256x240 graphics", "", "32K, 16K video, 2K characters", ""},
+        {"dtc", "", "Motorola MC6845, 80x24; 256x240 graphics", "", "32K, 16K video, 2K characters", ""},
         {"abc802", "Zilog Z80A, 3 MHz; Intel 8035 in the keyboard", "Motorola MC6845, 80x24", "", "64K, 2K characters",
          ""},
         {"abc806", "Zilog Z80A, 3 MHz; Intel 8035 in the keyboard",
@@ -1224,9 +1237,12 @@ public:
   [[nodiscard]] const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum(
-          "model", "Model", "The machine.", "abc800c",
-          {{"abc800c", "ABC 800 C"}, {"abc800m", "ABC 800 M"}, {"abc802", "ABC 802"}, {"abc806", "ABC 806"}});
+      schema.add_enum("model", "Model", "The machine.", "abc800c",
+                      {{"abc800c", "ABC 800 C"},
+                       {"abc800m", "ABC 800 M"},
+                       {"abc802", "ABC 802"},
+                       {"abc806", "ABC 806"},
+                       {"dtc", "Facit DTC"}});
       schema.add_enum("disk", "Disk drives", "Luxor's unit of two drives on the ABC bus.", "none",
                       {{"none", "None"},
                        {"abc830", "ABC 830 (160K)"},
