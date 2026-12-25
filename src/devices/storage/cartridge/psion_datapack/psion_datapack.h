@@ -26,8 +26,8 @@ public:
   static constexpr std::uint8_t kSelect = 0x10;
   static constexpr std::uint8_t kPower = 0x80;
 
-  // Reads an .opk file, or an Organiser I's .op1 file, whose packs are always counted through in one line. Throws
-  // std::runtime_error for anything else.
+  // Reads an .opk file, or an Organiser I's .op1 file, whose first byte says something else. Throws std::runtime_error for
+  // anything else.
   [[nodiscard]] static PsionDatapack from_file(std::span<const std::uint8_t> file, std::string_view name);
   // An unused one: "eprom16", "eprom32", "eprom128" or "ram32", as a setting has it.
   [[nodiscard]] static PsionDatapack from_setting(std::string_view kind);

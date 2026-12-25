@@ -229,6 +229,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/ibm_pcjr/jr_cartridge.h
   storage/cartridge/psion_datapack/psion_datapack.cpp
   storage/cartridge/psion_datapack/psion_datapack.h
+  storage/cartridge/psion_datapack/psion_programs.cpp
+  storage/cartridge/psion_datapack/psion_programs.h
   storage/cartridge/ti99_rpk/rpk.cpp
   storage/cartridge/ti99_rpk/rpk.h
   storage/cartridge/timex_dck/dck.cpp

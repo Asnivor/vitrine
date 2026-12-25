@@ -3,6 +3,7 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/cartridge/psion_datapack/psion_programs.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
@@ -720,6 +721,20 @@ std::string vtech_disk(Bytes data) {
     }
   }
   return "~250DIR\n";
+}
+
+// A Datapak in an Organiser's slot B. A pack for the first model adds its work to those that MODE goes round, after the
+// clock, OFF and CALC. One for the II puts itself into the main menu, just before Off, or else has OPL programs to be run.
+std::string psion_pack(Bytes data, std::string_view model) {
+  if (model == "ORG1") {
+    return "~150{Key On}~60{Key Mode}~60{Key Mode}~60{Key Mode}";
+  }
+  const std::string menu = model.starts_with("LZ") ? "~150{Key Exe}~100" : "~150"; // past the choice of a language
+  if (devices::psion_pack_installs(data)) {
+    return menu + "{Key Left}~5{Key Left}~10{Key Exe}";
+  }
+  const auto program = devices::psion_main_program(data);
+  return program ? menu + "{Key P}~40{Key R}~40{Key Mode}~20" + *program + "~10{Key Exe}" : std::string{};
 }
 
 // A disc for the Torch Z80 Communicator: *CPN starts its CP/M, at whose prompt the one program, or the one of the disc's
@@ -1502,6 +1517,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "c65" && one_of(ext, "d64 g64")) {
     return c65_serial_disk(data, name, sync.get_string("drive_unit"));
+  }
+  if (core == "psion2") {
+    return psion_pack(data, model);
   }
   if (core == "bbcmicro" && sync.get_string("second_processor") == "TorchZ80" && devices::is_torch_cpn_disc(data)) {
     return torch_disc(data, name);

@@ -24,6 +24,7 @@ constexpr std::uint8_t kBlank = 0xFF;
 // The pack's own first byte.
 constexpr std::uint8_t kEpromFlag = 0x02;
 constexpr std::uint8_t kPagedFlag = 0x04;
+constexpr std::uint8_t kFirstPaged = 0x03; // on the Organiser I, by the loaders in its packs, which look for it
 
 // What a RAM pack answers to a look for its kind.
 constexpr std::uint8_t kRamIdentity = 0x01;
@@ -67,7 +68,7 @@ PsionDatapack PsionDatapack::from_file(std::span<const std::uint8_t> file, std::
   std::vector<std::uint8_t> data(size, kBlank);
   std::copy(contents.begin(), contents.end(), data.begin());
   const bool ram = !first_organiser && (flags & kEpromFlag) == 0;
-  const bool paged = !first_organiser && (flags & kPagedFlag) != 0;
+  const bool paged = first_organiser ? flags == kFirstPaged : (flags & kPagedFlag) != 0;
   return {std::move(data), ram, paged};
 }
 

@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/cartridge/psion_datapack/psion_datapack.h"
+#include "devices/storage/cartridge/psion_datapack/psion_programs.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace {
@@ -127,4 +129,53 @@ TEST_CASE("Psion Datapak: a file goes there and back", "[psion_datapack]") {
   CHECK(PsionDatapack::from_file(saved, "saved.opk").data().size() == 32768);
 
   CHECK_THROWS_AS(PsionDatapack::from_file(std::vector<std::uint8_t>(100, 0), "zeros.opk"), std::runtime_error);
+}
+
+TEST_CASE("Psion Datapak: the main program is the one that leads to the most others", "[psion_datapack]") {
+  std::vector<std::uint8_t> file{'O', 'P', 'K', 0, 0, 0, 0x56, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+  const auto add = [&](std::string name, const std::string& code) {
+    name.resize(8, ' ');
+    file.insert(file.end(), {9, 0x83});
+    file.insert(file.end(), name.begin(), name.end());
+    file.push_back(0);
+    file.insert(file.end(), {2, 0x80, 0, static_cast<std::uint8_t>(code.size())});
+    file.insert(file.end(), code.begin(), code.end());
+  };
+  add("DRAW", "nothing");
+  add("ALONE", "nothing");
+  add("GAMES", "..\x04" "DRAW..\x05" "score..");
+  add("SCORE", "\x04" "DRAW");
+  add("ASK$", "\x05" "GAMES\x05" "ALONE"); // gives a value, so nobody runs it
+  file.insert(file.end(), {0xFF, 0xFF});
+  CHECK_FALSE(vitrine::devices::psion_pack_installs(file));
+  CHECK(vitrine::devices::psion_main_program(file) == "GAMES");
+  file[6] = 0x46;
+  CHECK(vitrine::devices::psion_pack_installs(file));
+  file.resize(18);
+  CHECK_FALSE(vitrine::devices::psion_main_program(file).has_value());
+  CHECK_FALSE(vitrine::devices::psion_main_program(std::vector<std::uint8_t>(40, 0)).has_value());
+}
+
+TEST_CASE("Psion Datapak: the first Organiser's have pages when their first byte is 3", "[psion_datapack]") {
+  std::vector<std::uint8_t> file(6 + 1024, 0);
+  file[0] = 'O';
+  file[1] = 'P';
+  file[2] = 'K';
+  file[6] = 3;
+  file[6 + 0x201] = 0x77; // on page 2
+  const auto read = [&] {
+    auto pack = PsionDatapack::from_file(file, "a.op1");
+    constexpr std::uint8_t kRest = PsionDatapack::kProgram;
+    pack.set_control(kRest | PsionDatapack::kReset);
+    pack.set_control(kRest);
+    for (int page = 0; page < 2; ++page) {
+      pack.set_control(0);
+      pack.set_control(kRest);
+    }
+    pack.set_control(kRest | PsionDatapack::kClock);
+    return pack.output();
+  };
+  CHECK(read() == 0x77);
+  file[6] = 0xFC;
+  CHECK(read() == 0);
 }
