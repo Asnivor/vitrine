@@ -15,7 +15,8 @@ disagree, Vitrine follows the hardware; movies need not sync with AIHawk's.
 **Models** (`machine`): the 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256 (decision 13),
 Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK95, Inves Spectrum+ and Didaktik
 Gama ([below](#the-48k-clones)), the [Didaktik M and Kompakt](#the-didaktik-m-and-kompakt), the [Hobbit](#the-hobbit), the
-[ATM Turbo, Turbo 2 and 2+](#the-atm-turbos) and the [Elwro 800 Junior](#the-elwro-800-junior).
+[ATM Turbo, Turbo 2 and 2+](#the-atm-turbos) and the [Elwro 800 Junior](#the-elwro-800-junior), and ICE Felix's
+[HC-85, HC-90, HC-91, HC-2000 and HC-91+](#the-hcs).
 The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion, Timex, clones' and TR-DOS ROMs come
 from the user.
 
@@ -121,6 +122,39 @@ CP/J, its CP/M 2.2.
   program from the disk, and `LOAD ""` a Spectrum's tape.
 - **Firmware**: one file of 24K, `zx.romelwro800`: BASIC's two ROMs and the boot ROM in that order.
 - **Not modelled**: JUNET, the network. Its 8251 answers with nothing connected, and it raises no NMI.
+
+## The HCs
+
+`machine/hc.*` and `hardware/hc_disk.*`, from Alex Badea's HC-2000 for Fuse, the machines' ROMs and the documents that
+[George Chirtoaca](https://sites.google.com/site/georgechirtoaca/documentation) has collected. ICE Felix (Bucharest)
+made Romania's Spectrums from 1985 to 1994, in discrete logic.
+
+| Model | What it adds |
+|---|---|
+| HC-85, HC-90 | A 48K with ICE Felix's BASIC. The HC-90 has fewer chips |
+| HC-91 | 64K and CP/M's logic; the Spectrum+'s keys |
+| HC-2000 | An HC-91 with the disk interface and a 3.5-inch drive inside, and CP/M in ROM |
+| HC-91+ (HC-128) | A Spectrum 128's memory, ports and AY, with ICE Felix's 48K BASIC. The AY was an extra |
+
+- **Timing**: nothing delays the processor and there is no floating bus. The frame is taken to be a 48K's, of 69888
+  T-states, for the HC-91+ too: no measurement is known.
+- **Port &7E** (A7 and A0 low; the HC-91 and HC-2000): bit 0 chooses BASIC's or CP/M's half of the EPROM; bit 1 puts RAM at
+  &0000 and the EPROM's upper 8K at &E000; bit 2 locks the port until a reset; bit 3 shows the screen at &C000.
+- **Ports &C5 and &C7**: a write to &C7 shows the RAM of &E000 at &C000 and takes the ROM away from &0000, so that CP/M can
+  reach the RAM under the EPROM; a write to &C5 puts both back.
+- **The disk interface** (`hc_interface`; an HC-2000 has it always) is an Interface 1 with a floppy controller for its
+  Microdrives: an 8272 at &85 and &87, and a latch at &07 (TC, drive 1, drive 2, hold, run). Drives let go stay on for 1.7
+  seconds. Its ROM has 1K of RAM at &2800, seen again at &3800. Its serial port prints (`printer`).
+- **BASIC's disks**: 16 sectors of 256 bytes, 40 or 80 tracks, two sides. `CAT 1` lists one, `RUN` loads the program "run",
+  `LOAD *"d";1;"name"` any other. The media tools list and extract their files; only the machine writes them.
+- **CP/M 2.2** starts from BASIC with `RANDOMIZE USR 14446`. The HC-91's takes 40-track disks and the HC-2000's 80-track
+  ones: each disk's loader expects its own ROM, and the other shows an empty screen.
+- **Starting by itself**: a disk with "run" gets `RUN`, another its first program by name, and a CP/M disk the line above.
+  The shelf gives 40-track CP/M disks to the HC-91 and the rest to the HC-2000.
+- **Firmware**: `zx.romhc85`, `zx.romhc90`, `zx.romhc91`, `zx.romhc2000` (BASIC, 16K), `zx.romhc91cpm` and
+  `zx.romhc2000cpm` (CP/M), `zx.hcif1` (the interface) and `zx.romhc128` (used with Sinclair's 128 ROM). MAME's version 2 of
+  the HC-2000's CP/M ROM (`c2bcab23...`) is misread: it has a byte too many at the start and lacks one at the end.
+- **Not modelled**: the interface's network, and the HC-88, a CP/M machine of its own.
 
 ## The ATM Turbos
 

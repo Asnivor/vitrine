@@ -15,6 +15,46 @@
       "file": "zxspectrum.bin",
       "offset": 0,
       "size": 24576
+    },
+    "zx.romhc85": {
+      "file": "hc.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "zx.romhc90": {
+      "file": "hc.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "zx.romhc91": {
+      "file": "hc.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "zx.romhc2000": {
+      "file": "hc.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "zx.romhc91cpm": {
+      "file": "hc.bin",
+      "offset": 16384,
+      "size": 16384
+    },
+    "zx.romhc2000cpm": {
+      "file": "hc.bin",
+      "offset": 16384,
+      "size": 16384
+    },
+    "zx.hcif1": {
+      "file": "hc.bin",
+      "offset": 32768,
+      "size": 16384
+    },
+    "zx.romhc128": {
+      "file": "zxspectrum.bin",
+      "offset": 16384,
+      "size": 16384
     }
   },
   "cases": [
@@ -903,6 +943,156 @@
         "audio": "3176547c96979cca",
         "memory": "6b76747c2d33bd7e",
         "lag_frames": 166
+      }
+    },
+    {
+      "name": "the HC-85, without its disk interface",
+      "sync": {
+        "machine": "HC85"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "PORT 7E NOT THERE",
+          "INTERFACE RAM NOT THERE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "a508507fb88d1965",
+        "audio": "c30d0ceb71e6c546",
+        "memory": "a86b94192ac8186c",
+        "lag_frames": 400
+      }
+    },
+    {
+      "name": "the HC-90, with its disk interface",
+      "sync": {
+        "machine": "HC90",
+        "hc_interface": "true"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "PORT 7E NOT THERE",
+          "INTERFACE RAM GOOD",
+          "DRIVE TIMER GOOD",
+          "CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "84e71da10386df26",
+        "audio": "c30d0ceb71e6c546",
+        "memory": "3c2592c2b8648ce0",
+        "lag_frames": 400
+      }
+    },
+    {
+      "name": "the HC-91, with its disk interface: CP/M's logic",
+      "sync": {
+        "machine": "HC91",
+        "hc_interface": "true"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "PORT 7E IS THERE",
+          "EPROM AT E000 GOOD",
+          "RAM FROM 0000 GOOD",
+          "RAM MOVED GOOD",
+          "INTERFACE RAM GOOD",
+          "DRIVE TIMER GOOD",
+          "CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "253091b2584fd42c",
+        "audio": "c30d0ceb71e6c546",
+        "memory": "d7b185a85b0bd89f",
+        "lag_frames": 400
+      }
+    },
+    {
+      "name": "the HC-2000: CP/M's logic, and its screen at C000",
+      "sync": {
+        "machine": "HC2000"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "DONE",
+          "PORT 7E IS THERE",
+          "EPROM AT E000 GOOD",
+          "RAM FROM 0000 GOOD",
+          "RAM MOVED GOOD",
+          "INTERFACE RAM GOOD",
+          "DRIVE TIMER GOOD",
+          "CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "253091b2584fd42c",
+        "audio": "c30d0ceb71e6c546",
+        "memory": "d7b185a85b0bd89f",
+        "lag_frames": 400
+      }
+    },
+    {
+      "name": "the HC-91+: its banks and its AY",
+      "sync": {
+        "machine": "HC128"
+      },
+      "frames": 440,
+      "keys": [],
+      "text": {
+        "domain": "RAM - BANK 2",
+        "mask": 127,
+        "wanted": [
+          "RAM FROM 4000 GOOD",
+          "RAM FROM 8000 GOOD",
+          "DONE",
+          "MACHINE: 128",
+          "BANKS GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b8faf9a80b0634c8",
+        "audio": "513e1d2f4d1a767a",
+        "memory": "e5ad15a8d8284eac",
+        "lag_frames": 169
       }
     }
   ]

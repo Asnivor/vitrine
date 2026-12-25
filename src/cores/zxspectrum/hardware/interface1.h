@@ -73,14 +73,16 @@ private:
 // - **The RS232 port**, with a printer on it (`printer`): DTR reads high (ready), and the bits the ROM puts out on
 //   &F7 while COMMS DATA is high (a start bit, eight data bits and two stop bits, an OUT each, the line inverted) are
 //   framed into bytes, as Fuse's decoder frames them; a byte badly framed is dropped. Without one DTR reads low.
+// - **ICE Felix's** (Romania; HC computers): a 16K ROM with 1K of RAM over it, and a floppy controller (HcDisk) in the
+//   Microdrives' place. Its RS232 and network ports are Sinclair's.
 // - **Not modelled:** the RS232's input and the network (no one else on it: the lines idle).
 class Interface1 {
 public:
   static constexpr int kDrives = 8;
 
-  Interface1(std::vector<std::uint8_t> rom, bool printer);
+  Interface1(std::vector<std::uint8_t> rom, bool printer, bool ice_felix = false);
 
-  [[nodiscard]] bool paged() const { return paged_; }
+  [[nodiscard]] bool paged() const { return paged_ && !shut_out_; }
   void set_paged(bool paged) {  // (a snapshot's)
     paged_ = paged;
     unpage_after_fetch_ = false;
@@ -90,23 +92,42 @@ public:
     if (addr == 0x0008 || addr == 0x1708) {
       paged_ = true;
     } else if (addr == 0x0700 && paged_) {
-      unpage_after_fetch_ = true;
+      paged_ = !shut_out_;
+      unpage_after_fetch_ = paged_;
     }
   }
   // &0000-&3FFF while paged in (a fetch from &0700 pages it out after its read).
   [[nodiscard]] std::uint8_t read(std::uint16_t addr) {
-    const auto v = rom_[addr & (rom_.size() - 1)];
+    const auto v = peek(addr);
     if (unpage_after_fetch_) {
       unpage_after_fetch_ = false;
       paged_ = false;
     }
     return v;
   }
-  [[nodiscard]] std::uint8_t peek(std::uint16_t addr) const { return rom_[addr & (rom_.size() - 1)]; }
+  [[nodiscard]] std::uint8_t peek(std::uint16_t addr) const {
+    return is_ram(addr) ? ram_[addr & (kRamSize - 1)] : rom_[addr & (rom_.size() - 1)];
+  }
+  void write(std::uint16_t addr, std::uint8_t value) {
+    if (is_ram(addr)) {
+      ram_[addr & (kRamSize - 1)] = value;
+    }
+  }
+  // An HC with its EPROM out of the way of CP/M's RAM: the interface doesn't hold that off.
+  void shut_out(bool out) { shut_out_ = out; }
   [[nodiscard]] std::span<const std::uint8_t> rom() const { return rom_; }
 
   // Whether a port is the Interface 1's (A3 and A4 not both high).
   [[nodiscard]] static bool decodes(std::uint16_t port) { return (port & 0x18) != 0x18; }
+  // Those of ICE Felix's: with no Microdrives, and the ports with A4 to A6 low left to its floppy controller.
+  [[nodiscard]] static bool decodes_hc(std::uint16_t port, bool writing) {
+    const bool chosen = (port & 0x01) != 0 || (!writing && (port & 0x80) == 0);
+    const bool line = (port & 0x08) == 0 && (port & 0x70) != 0;
+    const bool control = (port & 0x10) == 0 && (port & 0x60) != 0;
+    return chosen && (line || control);
+  }
+  // Whether the machine's bus gives it the port before the machine's own logic does (an HC asks for itself).
+  [[nodiscard]] bool takes(std::uint16_t port) const { return !ice_felix_ && decodes(port); }
   [[nodiscard]] std::uint8_t read_port(std::uint16_t port);
   void write_port(std::uint16_t port, std::uint8_t value);
 
@@ -139,6 +160,12 @@ private:
     std::array<std::uint8_t, 512> preamble{};  // per block and record: SYNC_OK once formatted
   };
   static constexpr std::uint8_t kSyncOk = 0xFF;
+  static constexpr std::size_t kRamSize = 0x400;
+
+  // ICE Felix's 1K, at &2800-&2FFF and &3800-&3FFF.
+  [[nodiscard]] bool is_ram(std::uint16_t addr) const { return ice_felix_ && (addr & 0x2800) == 0x2800; }
+  [[nodiscard]] std::uint8_t read_hc_port(std::uint16_t port) const;
+  void write_hc_port(std::uint16_t port, std::uint8_t value);
 
   std::uint8_t mdr_in();
   std::uint8_t control_in();
@@ -151,6 +178,9 @@ private:
   std::vector<std::uint8_t> rom_;
   bool paged_ = false;
   bool unpage_after_fetch_ = false;
+  bool ice_felix_ = false;
+  bool shut_out_ = false; // (follows the machine's configuration)
+  std::array<std::uint8_t, kRamSize> ram_{};
   std::array<Drive, kDrives> drives_;
   bool comms_clk_ = false;
   bool comms_data_ = false;

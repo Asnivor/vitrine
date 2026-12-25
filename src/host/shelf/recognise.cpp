@@ -65,6 +65,12 @@ constexpr FolderWord kFolders[] = {
     {"didaktik m", "zxspectrum", "didaktikm-80"},
     {"intercompex hobbit", "zxspectrum", "hobbit"},
     {"elwro 800", "zxspectrum", "elwro"},
+    {"hc-85", "zxspectrum", "hc85"},
+    {"hc-90", "zxspectrum", "hc90"},
+    {"hc-91+", "zxspectrum", "hc128"},
+    {"hc-91", "zxspectrum", "hc91"},
+    {"hc-128", "zxspectrum", "hc128"},
+    {"hc-2000", "zxspectrum", "hc2000"},
     {"elwro", "zxspectrum", "elwro"},
     {"atm turbo 2+", "zxspectrum", "atm2plus"},
     {"atm turbo 2", "zxspectrum", "atm2"},
@@ -760,6 +766,34 @@ bool is_elwro_disk(std::span<const std::uint8_t> d) {
   return true;
 }
 
+// The disks of ICE Felix's HC computers, both in the order of the format they were described by: BASIC's, of 16 sectors
+// of 256 bytes, and CP/M's, whose first sector drives the interface's controller at &85 and &87.
+enum class HcDisk { No, Basic, Cpm40, Cpm80 };
+HcDisk hc_disk(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kFirstSector = 0x200;
+  constexpr int kIn = 0xDB;
+  constexpr int kOut = 0xD3;
+  if ((!starts(d, "MV - CPC") && !starts(d, "EXTENDED CPC DSK")) || !starts(d, "Track-Info", 0x100) ||
+      d.size() < kFirstSector + 512 || d[0x31] != 2 || dsk_first_sector(d) != 1) {
+    return HcDisk::No;
+  }
+  const int sectors = d[0x115];
+  const int size = d[0x11B];
+  if (sectors == 16 && size == 1) {
+    return HcDisk::Basic;
+  }
+  if (sectors != 9 || size != 2) {
+    return HcDisk::No;
+  }
+  bool out = false;
+  bool in = false;
+  for (std::size_t i = kFirstSector; i + 1 < kFirstSector + 512; ++i) {
+    out = out || (d[i] == kOut && d[i + 1] == 0x87);
+    in = in || (d[i] == kIn && d[i + 1] == 0x85);
+  }
+  return !out || !in ? HcDisk::No : d[0x30] < 80 ? HcDisk::Cpm40 : HcDisk::Cpm80;
+}
+
 // An MSX's CAS that is a PK8000's: BASIC and machine code go to the memory from &4000, where an MSX has its ROM. A
 // program in BASIC is at &4001 and starts with the address of its second line, and code starts with its own.
 bool is_pk8000_tape(std::span<const std::uint8_t> d) {
@@ -1155,7 +1189,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "T98FDDIMAGE.R")) { // NFD
     return {"pc98"};
   }
-  if (is_elwro_disk(d)) {
+  if (is_elwro_disk(d) || hc_disk(d) != HcDisk::No) {
     return {"zxspectrum"};
   }
   if (const auto first = dsk_first_sector(d)) {
@@ -1501,7 +1535,11 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {
-      return is_elwro_disk(start) ? "elwro" : "plus3";
+      const auto hc = hc_disk(start);
+      return is_elwro_disk(start) ? "elwro"
+             : hc == HcDisk::Cpm40 ? "hc91-disk" // (whose CP/M ROM these need)
+             : hc != HcDisk::No    ? "hc2000"
+                                   : "plus3";
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";

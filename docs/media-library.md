@@ -223,7 +223,7 @@ to 64 MB. They have been tried so:
 | PFS3 | Amiga partitions, with superindexes, links and large files ([pfs3.md](pfs3.md)) | no |
 | FAT12, FAT16, FAT32 | with long names; Atari ST, MSX, Enterprise and PC, floppies and partitions; the MS-DOS disks of the RM Nimbus, the Mindset and the Compis, and the Philips :YES's DOS Plus ones | yes |
 | Human68k | the X68000's disks (DIM, XDF), with their longer names; kana as they are, a kanji by its number | yes |
-| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Elwro 800 Junior's (CP/J), the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's and the alphaTronic PC's, told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
+| CP/M | the CPC's data and system formats, the +3's and the PCW's, the Lynx's 200 KB disks, the Elwro 800 Junior's (CP/J), the Korvet's (KDI), the Tatung Einstein's (Xtal DOS, one side), and the Osborne 1's (both densities), the Kaypros', the Epson QX-10's, the IQ 151's, the Juku's and the Robotron A 5105's 800K, the Tiki 100's, the 380Z's, the alphaTronic PC's and the HCs', told by a directory in the place where theirs is; +3DOS and AMSDOS headers are explained | yes |
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |

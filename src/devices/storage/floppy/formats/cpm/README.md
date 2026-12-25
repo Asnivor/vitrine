@@ -22,6 +22,12 @@ their sectors, and the filing system's shape on them. The cores and the media to
 | IQ 151 (FM) | 77, one side | 26 of 128, from 1; files take every sixth | 2 tracks | 1K |
 | Robotron A 5105, 800K | 80, two sides | 5 of 1024, from 1 | 2 cylinders | 2K |
 | Juku | 80, two sides: files have all of side 0 before side 1 | 10 of 512, from 1; files skip every other sector | 2 tracks | 4K |
+| HC, CP/M 720K | 80, two sides | 9 of 512, from 1; files take every other | 4 tracks | 2K |
+| HC, CP/M 360K | 40, two sides | 9 of 512, from 1; files take every other | 2 tracks | 2K |
+| HC BASIC, 640K and 320K | 80 or 40, two sides | 16 of 256, from 1; files take every other | none | 2K, always two-byte numbers |
+
+- **HC BASIC's files** (`hc_basic`) have names of eleven letters of any case and start with the nine-byte header of
+  Sinclair's Interface 1. The description of all four is George Chirtoaca's (HCDisk).
 
 - **Where it was read from**: the machines' own system disks (ImageDisk images of Osborne's CP/M 2.2, Kaypro's CP/M 2.2F
   and 2.2G, Epson's CP/M 2.2 of 1983, the IQ 151's system disks, the A 5105's of Ulrich Zander's and the Juku's program

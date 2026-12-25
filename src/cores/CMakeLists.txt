@@ -37,6 +37,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/loader_accel.cpp
   zxspectrum/hardware/datacorder.h
   zxspectrum/hardware/disk_controllers.cpp
+  zxspectrum/hardware/hc_disk.cpp
+  zxspectrum/hardware/hc_disk.h
   zxspectrum/hardware/mgt_interfaces.cpp
   zxspectrum/hardware/mgt_interfaces.h
   zxspectrum/hardware/interface1.cpp
@@ -76,6 +78,8 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/machine/didaktik_m.h
   zxspectrum/machine/elwro.cpp
   zxspectrum/machine/elwro.h
+  zxspectrum/machine/hc.cpp
+  zxspectrum/machine/hc.h
   zxspectrum/machine/hobbit.cpp
   zxspectrum/machine/hobbit.h
   zxspectrum/machine/timex.cpp

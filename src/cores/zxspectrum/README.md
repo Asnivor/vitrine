@@ -2,7 +2,7 @@
 
 The Sinclair ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion
 ZS-256, Timex's TC2048, TC2068 and TS2068, and the 48K clones (Microdigital's TK90X and TK95, the Inves Spectrum+ and
-the Didaktik Gama), the Didaktik M and Kompakt, the Hobbit, the ATM Turbos and the Elwro 800 Junior: a port of ZXHawk
+the Didaktik Gama), the Didaktik M and Kompakt, the Hobbit, the ATM Turbos, the Elwro 800 Junior and ICE Felix's HCs: a port of ZXHawk
 (BizHawk's Spectrum core, `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/`) onto Vitrine's
 shared devices (`src/devices/`). MIT (BizHawk team) for the original; GPL-3.0-or-later for the
 changes.
@@ -19,6 +19,8 @@ changes.
 | `machine/hobbit.*` | The Hobbit: its ROM banks, shadow system, extra keys and second screen | new; ported from ajfa's Hobbit driver for MAME (BSD-3-Clause) |
 | `machine/atm_turbo.*` | MicroART's ATM Turbo, Turbo 2 and 2+: memory manager, pictures, palette, IDE, the 2+'s keyboard controller | new; the Turbo 2 ported from MAME's `sinclair/atm.cpp` (BSD-3-Clause) |
 | `machine/elwro.*` | The Elwro 800 Junior: its ROMs and RAM below &4000, second screen, 74 keys, 8255 and 8251 | new; ported from MAME's `sinclair/elwro800.cpp` (BSD-3-Clause) |
+| `machine/hc.*` | ICE Felix's HC-85, HC-90, HC-91 and HC-2000: CP/M's configuration port and memory (docs/zxspectrum.md). The HC-91+ is in `models.cpp` | new; ported from Alex Badea's `machines/hc2000.c` for Fuse (GPL-2.0-or-later) |
+| `hardware/hc_disk.*` | the 8272 and two drives of the HCs' disk interface | new; after `peripherals/if1_fdc.c` of the same (GPL-2.0-or-later) |
 | `hardware/timex_dock.*` | `.dck` images of Timex Command Cartridges | new |
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |
 | `hardware/datacorder.*` | the tape connection: EAR/MIC, tape noise, auto play/stop | `Hardware/Datacorder/DatacorderDevice.cs` |

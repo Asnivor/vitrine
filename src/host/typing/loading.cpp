@@ -1365,7 +1365,8 @@ constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
     {"zxspectrum",
-     "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt Elwro800Junior", kTapes,
+     "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt Elwro800Junior "
+     "HC85 HC90 HC91 HC2000", kTapes,
      "~250J\"\"\n"},
     // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
     {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
@@ -1526,6 +1527,29 @@ std::string bally_tape(Bytes data, bool program) {
 
 // The Elwro 800 Junior's: a system disk starts CP/J (CTRL gives BASIC's E cursor, where ALT and DOS are its word for it);
 // from another, BASIC loads the first program.
+// ICE Felix's HC computers: RUN loads BASIC's program "run", if the disk has one. CP/M starts from BASIC, by the
+// address that its manual gives: RANDOMIZE USR 14446.
+std::string hc_disk(Bytes data, std::string_view name) {
+  const auto files = disk_files(data, name);
+  const DiskFile* first = nullptr;
+  for (const auto& file : files) {
+    if (file.name == "run") {
+      return "~130R\n";
+    }
+    if (first == nullptr && file.kind.starts_with("basic")) {
+      first = &file;
+    }
+  }
+  if (first == nullptr) {
+    return "~130T~5{Extend Mode}~8L~8{1}{4}{4}{4}{6}\n";
+  }
+  std::string typed;
+  for (const char c : first->name + (first->extension.empty() ? "" : "." + first->extension)) {
+    typed += c >= 'A' && c <= 'Z' ? "{Caps Shift+" + std::string(1, c) + "}" : std::string(1, c);
+  }
+  return "~130J{Symbol Shift+B}\"d\"{Symbol Shift+O}{1}{Symbol Shift+O}\"" + typed + "\"\n";
+}
+
 std::string elwro_disk(Bytes data, std::string_view name) {
   for (const auto& file : disk_files(data, name)) {
     if (file.extension == "prg" && file.name != "cp/j") {
@@ -1561,6 +1585,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "zxspectrum" && model == "Elwro800Junior" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
     return elwro_disk(data, name);
+  }
+  if (core == "zxspectrum" && one_of(model, "HC85 HC90 HC91 HC2000") &&
+      one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
+    return hc_disk(data, name);
   }
   if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
     return "~250R\n"; // MDOS runs the program that the disk names

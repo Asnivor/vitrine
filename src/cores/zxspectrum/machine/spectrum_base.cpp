@@ -6,6 +6,8 @@
 
 #include "cores/zxspectrum/machine/spectrum_base.h"
 
+#include "cores/zxspectrum/hardware/hc_disk.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -57,6 +59,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     disk_ = std::make_unique<Plus3Disk>(cycles, ula_->clock_speed, config.plus3_35_drive);
   } else if (config.type == MachineType::Elwro800) {
     disk_ = std::make_unique<ElwroDisk>(cycles, ula_->clock_speed);
+  } else if (config.hc_interface) {
+    disk_ = std::make_unique<HcDisk>(cycles, ula_->clock_speed);
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
              config.type == MachineType::Hobbit || is_atm(config.type)) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
@@ -81,7 +85,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
   }
   if (!config.interface1_rom.empty()) {
     // (with the Interface 1 the printer hangs off its RS232 port)
-    if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer);
+    if1_ = std::make_unique<Interface1>(config.interface1_rom, config.printer, config.hc_interface);
   }
   if (!config.multiface_rom.empty()) {
     mf_ = std::make_unique<Multiface>(config.multiface, config.multiface_rom);
@@ -869,11 +873,16 @@ void SpectrumBase::request_capture() {
   case MachineType::DidaktikKompakt:
   case MachineType::Hobbit:
   case MachineType::Elwro800:
+  case MachineType::HC85:
+  case MachineType::HC90:
+  case MachineType::HC91:
+  case MachineType::HC2000:
   case MachineType::DidaktikGama: s.machine = Snapshot::Machine::K48; break;  // (a Gama's: the 48K it had paged in)
   case MachineType::TimexTC2048: s.timex = Snapshot::Timex::TC2048; break;  // (over a 48K's memory)
   case MachineType::TimexTC2068: s.timex = Snapshot::Timex::TC2068; break;
   case MachineType::TimexTS2068: s.timex = Snapshot::Timex::TS2068; break;
   case MachineType::ZX128:
+  case MachineType::HC128:
   case MachineType::Pentagon128:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:

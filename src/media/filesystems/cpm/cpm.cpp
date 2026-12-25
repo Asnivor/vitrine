@@ -33,6 +33,7 @@ struct Shape {
   std::uint32_t directory = 2; // blocks
   std::uint32_t entries = 0;   // that the machine uses of it; 0: all
   bool words = false;          // a block's number has two bytes, few as they are
+  bool hc_basic = false;       // CpmDiskFormat::hc_basic
   std::string name;
 };
 
@@ -140,6 +141,8 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
   return s;
 }
 
+constexpr std::uint32_t kHcHeader = 9; // on ICE Felix's BASIC disks, before a file's own bytes
+
 class Cpm : public FilingSystem {
 public:
   Cpm(std::shared_ptr<const Source> source, const Shape& shape) : source_(std::move(source)), s_(shape) {
@@ -205,6 +208,10 @@ public:
       name.erase(name.find_last_not_of(' ') + 1);
       extension.erase(extension.find_last_not_of(' ') + 1);
       f.name = extension.empty() ? name : name + "." + extension;
+      if (s_.hc_basic) {
+        f.name = key.substr(1, 11);
+        f.name.erase(f.name.find_last_not_of(' ') + 1);
+      }
       if (key[0] != 0) {
         f.comment = std::format("user {}", static_cast<int>(key[0]));
       }
@@ -258,7 +265,8 @@ public:
     return data;
   }
 
-  [[nodiscard]] bool can_change() const override { return true; }
+  // (a file that HC BASIC takes needs its header, which only the machine writes)
+  [[nodiscard]] bool can_change() const override { return !s_.hc_basic; }
 
   std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
     const auto name = new_name(file.name);
@@ -466,6 +474,21 @@ private:
       return;
     }
     const auto h = source_->bytes(s_.start + std::uint64_t{first} * s_.block, 128);
+    if (s_.hc_basic) {
+      // the Interface 1's header: the type, the length, where from, the program's length and the line it starts at
+      static constexpr std::array<const char*, 4> kKinds = {"BASIC", "number array", "character array", "CODE"};
+      if (h[0] >= kKinds.size()) {
+        return;
+      }
+      f.kind = kKinds[h[0]];
+      if (h[0] == 0 && le16(h, 7) < 10000) {
+        f.kind += std::format(" LINE {}", le16(h, 7));
+      } else if (h[0] == 3) {
+        f.kind += std::format(" {},{}", le16(h, 3), le16(h, 1));
+      }
+      f.size = std::min<std::uint64_t>(f.size, le16(h, 1) + std::uint64_t{kHcHeader});
+      return;
+    }
     const auto sum = [&](std::size_t count) {
       return std::accumulate(h.begin(), h.begin() + static_cast<std::ptrdiff_t>(count), 0u);
     };
@@ -557,6 +580,11 @@ std::unique_ptr<FilingSystem> open_portable_cpm(std::shared_ptr<const Source> so
   shape.directory = format->directory_blocks;
   shape.entries = format->entries; // a Kaypro's has old sectors after them
   shape.name = "CP/M (" + std::string(format->name) + ")";
+  shape.words = format->wide;
+  shape.hc_basic = format->hc_basic;
+  if (shape.hc_basic) {
+    shape.name = std::string(format->name);
+  }
   auto cpm = std::make_unique<Cpm>(std::move(area), shape);
   return cpm->plausible() ? std::move(cpm) : nullptr;
 }

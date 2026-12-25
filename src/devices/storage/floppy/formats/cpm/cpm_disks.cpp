@@ -108,6 +108,16 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
     {.id = "bondwell-2", .name = "Bondwell 2", .machines = "bondwell2", .cylinders = 80, .sectors = 18,
      .sector_size = 256, .first_sector = 0, .order = kBondwell12Order, .reserved_tracks = 2, .block = 2048,
      .entries = 128},
+    // ICE Felix's HC computers, from George Chirtoaca's description of them: BASIC's disks and CP/M's.
+    {.id = "hc-basic", .name = "HC BASIC, 640K", .machines = "hc", .cylinders = 80, .sides = 2, .sectors = 16,
+     .sector_size = 256, .reserved_tracks = 0, .skew = 2, .block = 2048, .entries = 128, .wide = true,
+     .hc_basic = true},
+    {.id = "hc-basic-320k", .name = "HC BASIC, 320K", .machines = "hc", .sides = 2, .sectors = 16, .sector_size = 256,
+     .reserved_tracks = 0, .skew = 2, .block = 2048, .entries = 128, .wide = true, .hc_basic = true},
+    {.id = "hc-cpm", .name = "HC, 720K", .machines = "hc", .cylinders = 80, .sides = 2, .sectors = 9,
+     .reserved_tracks = 4, .skew = 2, .block = 2048, .entries = 128},
+    {.id = "hc-cpm-360k", .name = "HC, 360K", .machines = "hc", .sides = 2, .sectors = 9, .reserved_tracks = 2,
+     .skew = 2, .block = 2048, .directory_blocks = 1},
 });
 
 // One track's shape.
@@ -339,7 +349,7 @@ std::vector<std::uint8_t> cpm_data_area(std::span<const std::uint8_t> image, con
 
 bool is_cpm_directory(std::span<const std::uint8_t> data_area, const CpmDiskFormat& format) {
   const auto blocks = format.data_bytes() / format.block;
-  const bool wide = blocks > 256;
+  const bool wide = format.wide || blocks > 256;
   // an entry has room for this many times 16K; its extent number counts them in its low bits
   const std::size_t extents = std::max<std::size_t>((wide ? 8 : 16) * std::size_t{format.block} / 16384, 1);
   int files = 0;
@@ -464,7 +474,7 @@ FluxDisk cpm_disk_with_file(const CpmDiskFormat& format, std::string_view file_n
                             std::span<const std::uint8_t> file) {
   const std::size_t block = format.block;
   const std::size_t blocks = format.data_bytes() / block;
-  const bool wide = blocks > 256;
+  const bool wide = format.wide || blocks > 256;
   const std::size_t reserved = cpm_data_start(format) - format.boot_bytes();
   const std::size_t needed = (file.size() + block - 1) / block;
   if (file.size() > cpm_file_room(format)) {

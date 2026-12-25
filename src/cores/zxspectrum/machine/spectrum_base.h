@@ -95,6 +95,7 @@ struct MachineConfig {
   DiskInterface disk_interface = DiskInterface::None;
   std::vector<std::uint8_t> disk_interface_rom;  // its 8K ROM
   std::vector<std::uint8_t> interface1_rom;      // Sinclair's Interface 1, fitted when its ROM is given
+  bool hc_interface = false;                     // ...or, with this, ICE Felix's, with its floppy controller
   // Technology Research's Beta 128 disk interface on a 48K, 128 or +2 (the Pentagon and Scorpion have their own): its
   // 16K TR-DOS ROM, fitted when given
   std::vector<std::uint8_t> beta128_rom;
@@ -270,7 +271,8 @@ public:
       return;
     }
     if (if1_ != nullptr && addr < 0x4000 && if1_->paged()) [[unlikely]] {
-      return;  // (its ROM)
+      if1_->write(addr, value);  // (ICE Felix's has RAM; ROM ignores it)
+      return;
     }
     if (mgt_ != nullptr && addr < 0x4000 && mgt_->paged()) [[unlikely]] {
       mgt_->write(addr, value);
@@ -670,7 +672,7 @@ inline std::uint8_t SpectrumBase::read_hardware(std::uint16_t a) {
       return static_cast<std::uint8_t>(result);
     }
   }
-  if (m->if1_ != nullptr && Interface1::decodes(a)) [[unlikely]] {
+  if (m->if1_ != nullptr && m->if1_->takes(a)) [[unlikely]] {
     // its ULA's ports (with A0 low the Spectrum's ULA answers too: both drive the bus)
     const auto value = m->if1_->read_port(a);
     return (a & 1) == 0 ? static_cast<std::uint8_t>(value & m->read_port(a)) : value;
@@ -710,7 +712,7 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
   if (m->beta128_ && m->trdos_paged && m->disk_->write_port(a, v)) [[unlikely]] {
     return;
   }
-  if (m->if1_ != nullptr && Interface1::decodes(a)) [[unlikely]] {
+  if (m->if1_ != nullptr && m->if1_->takes(a)) [[unlikely]] {
     m->if1_->write_port(a, v);
     if ((a & 1) != 0) {
       return;  // (A0 low: the Spectrum's ULA takes it as well)

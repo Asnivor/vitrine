@@ -220,6 +220,11 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     border_left_ = 80;
     border_right_ = 80;
     break;
+  case MachineType::HC85:
+  case MachineType::HC90:
+  case MachineType::HC91:
+  case MachineType::HC2000:
+  case MachineType::HC128:
   case MachineType::Hobbit:
     // Discrete logic at the 48K's frame, without contention.
     interrupt_start_time = 3;
@@ -389,6 +394,11 @@ void Ula::create_contention() {
   case MachineType::Pentagon128:
   case MachineType::Scorpion256:
   case MachineType::InvesPlus:
+  case MachineType::HC85:
+  case MachineType::HC90:
+  case MachineType::HC91:
+  case MachineType::HC2000:
+  case MachineType::HC128:
   case MachineType::Hobbit:
   case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
@@ -427,7 +437,7 @@ int Ula::fetch_phase(int t) const {
   if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
       type_ == MachineType::ZX128Plus3 || is_timex(type_) || is_microdigital(type_) || is_didaktik_m(type_) ||
       is_atm(type_) || type_ == MachineType::InvesPlus || type_ == MachineType::Hobbit ||
-      type_ == MachineType::Elwro800) {
+      type_ == MachineType::Elwro800 || is_hc(type_) || type_ == MachineType::HC128) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -857,6 +867,11 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::Scorpion256: break;  // ZXHawk gives none: the port reads &FF
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt:
+  case MachineType::HC85:
+  case MachineType::HC90:
+  case MachineType::HC91:
+  case MachineType::HC2000:
+  case MachineType::HC128:
   case MachineType::Hobbit:
   case MachineType::Elwro800:
   case MachineType::AtmTurbo1:

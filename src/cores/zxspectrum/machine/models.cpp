@@ -7,6 +7,7 @@
 #include "cores/zxspectrum/machine/atm_turbo.h"
 #include "cores/zxspectrum/machine/clones.h"
 #include "cores/zxspectrum/machine/elwro.h"
+#include "cores/zxspectrum/machine/hc.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/net_random.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
@@ -124,7 +125,7 @@ private:
 // ======================================================================================
 // 128K / +2: port &7FFD (A15 = 0, A1 = 0) pages bank 0-7 at C000, the screen (5 or 7) and the ROM.
 // ======================================================================================
-class Zx128 final : public SpectrumBase {
+class Zx128 : public SpectrumBase {
 public:
   explicit Zx128(const MachineConfig& c) : SpectrumBase(c) {}
 
@@ -649,6 +650,20 @@ private:
   }
 };
 
+// ICE Felix's HC-91+, sold as the HC-128 too: the HC-91's logic, which doesn't hold the processor, with a 128's memory,
+// ports and sound chip. (How long its frame is isn't written anywhere that we know of: the HC-91's is taken.)
+class Hc128 final : public Zx128 {
+public:
+  explicit Hc128(const MachineConfig& c) : Zx128(c) {}
+
+  bool is_contended(std::uint16_t) const override { return false; }
+  bool contended_bank_paged() const override { return false; }
+  std::uint8_t read_port(std::uint16_t port) override {
+    // (the 128's fault, where a read of &7FFD writes to it, is its gate array's)
+    return port == 0x3FFD || port == 0x7FFD ? std::uint8_t{0xFF} : Zx128::read_port(port);
+  }
+};
+
 } // namespace
 
 std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
@@ -672,6 +687,11 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::DidaktikKompakt: return make_clone_machine(config);
   case MachineType::Hobbit: return std::make_unique<Hobbit>(config);
   case MachineType::Elwro800: return std::make_unique<Elwro800>(config);
+  case MachineType::HC85:
+  case MachineType::HC90:
+  case MachineType::HC91:
+  case MachineType::HC2000: return std::make_unique<HcMachine>(config);
+  case MachineType::HC128: return std::make_unique<Hc128>(config);
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus: return make_atm_machine(config);

@@ -42,6 +42,8 @@ struct CpmDiskFormat {
   std::uint32_t block = 1024;
   std::uint32_t directory_blocks = 2; // kept for the directory
   std::uint32_t entries = 64;         // it uses
+  bool wide = false;       // block numbers of two bytes, however few there are
+  bool hc_basic = false;   // names of eleven letters of any case, and the Interface 1's header before each file
 
   [[nodiscard]] std::size_t track_bytes() const {
     return static_cast<std::size_t>(sectors) * static_cast<std::size_t>(sector_size);

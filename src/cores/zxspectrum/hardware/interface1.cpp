@@ -51,7 +51,8 @@ void MicrodriveCartridge::sync_writes(emu::StateArchive& ar) {
 
 // ---- the interface ----
 
-Interface1::Interface1(std::vector<std::uint8_t> rom, bool printer) : rom_(std::move(rom)), printer_(printer) {
+Interface1::Interface1(std::vector<std::uint8_t> rom, bool printer, bool ice_felix)
+    : rom_(std::move(rom)), ice_felix_(ice_felix), printer_(printer) {
   printed_.reserve(32768);
   if (rom_.size() != 0x2000 && rom_.size() != 0x4000) {
     throw std::runtime_error("the Interface 1 ROM is 8K (or 16K)");
@@ -208,6 +209,9 @@ void Interface1::control_out(std::uint8_t value) {
 }
 
 std::uint8_t Interface1::read_port(std::uint16_t port) {
+  if (ice_felix_) {
+    return read_hc_port(port);
+  }
   switch (port & 0x18) {
   case 0x00: return mdr_in();
   case 0x08: return control_in();
@@ -219,6 +223,10 @@ std::uint8_t Interface1::read_port(std::uint16_t port) {
 }
 
 void Interface1::write_port(std::uint16_t port, std::uint8_t value) {
+  if (ice_felix_) {
+    write_hc_port(port, value);
+    return;
+  }
   switch (port & 0x18) {
   case 0x00: mdr_out(value); break;
   case 0x08: control_out(value); break;
@@ -229,6 +237,33 @@ void Interface1::write_port(std::uint16_t port, std::uint8_t value) {
     restart();  // (the network: no one listening)
     break;
   default: break;
+  }
+}
+
+// ICE Felix's: &F7 the lines (bit 7 the RS232's, bit 0 the network's) and &EF the state of the RS232 (bit 3 DTR); at
+// &E7 both.
+std::uint8_t Interface1::read_hc_port(std::uint16_t port) const {
+  std::uint8_t value = 0xFF;
+  if ((port & 0x08) == 0) {
+    value &= 0x7E;
+  }
+  if ((port & 0x10) == 0 && !printer_) {
+    value &= 0xF7;
+  }
+  return value;
+}
+
+void Interface1::write_hc_port(std::uint16_t port, std::uint8_t value) {
+  if ((port & 0x10) == 0) {
+    const bool serial = (value & 0x01) != 0;
+    if (serial && !comms_data_) {
+      rs232_count_ = 0;
+      rs232_data_ = 0;
+    }
+    comms_data_ = serial;
+    cts_ = (value & 0x10) != 0;
+  } else if (comms_data_ && printer_) {
+    rs232_out((value & 0x01) != 0);
   }
 }
 
@@ -264,6 +299,9 @@ void Interface1::rs232_out(bool line) {
 
 void Interface1::sync_state(emu::StateArchive& ar) {
   ar.section("Interface1", 1, [&] {
+    if (ice_felix_) {
+      ar.sync_array("ram", std::span(ram_));
+    }
     ar.sync("paged", paged_);
     ar.sync("unpage_after_fetch", unpage_after_fetch_);
     ar.sync("comms_clk", comms_clk_);

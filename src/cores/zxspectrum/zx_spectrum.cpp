@@ -11,6 +11,7 @@
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "cores/zxspectrum/machine/elwro.h"
+#include "cores/zxspectrum/machine/hc.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/spectrum_base.h"
 #include "cores/zxspectrum/media/mdr_catalogue.h"
@@ -44,7 +45,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 22> kModels{{
+constexpr std::array<ModelInfo, 27> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -67,6 +68,11 @@ constexpr std::array<ModelInfo, 22> kModels{{
     {"AtmTurbo2", "ATM Turbo 2", MachineType::AtmTurbo2, "zx.romatm2"},
     {"AtmTurbo2Plus", "ATM Turbo 2+", MachineType::AtmTurbo2Plus, "zx.romatm2plus"},
     {"Elwro800Junior", "Elwro 800 Junior", MachineType::Elwro800, "zx.romelwro800"},
+    {"HC85", "ICE Felix HC-85", MachineType::HC85, "zx.romhc85"},
+    {"HC90", "ICE Felix HC-90", MachineType::HC90, "zx.romhc90"},
+    {"HC91", "ICE Felix HC-91", MachineType::HC91, "zx.romhc91"},
+    {"HC2000", "ICE Felix HC-2000", MachineType::HC2000, "zx.romhc2000"},
+    {"HC128", "ICE Felix HC-91+", MachineType::HC128, "zx.romhc128"},
 }};
 
 const ModelInfo& model_info(const std::string& value) {
@@ -119,6 +125,12 @@ bool takes_multiface(const std::string& kind, MachineType t) {
     return takes_interface1(t);
   }
   return kind == "M3" && (t == MachineType::ZX128Plus2a || t == MachineType::ZX128Plus3);
+}
+
+// ICE Felix's disk interface: an HC-2000's own, and an option for the others.
+bool has_hc_interface(const SettingsValues& sync) {
+  const auto type = model_info(sync.get_string("machine")).type;
+  return type == MachineType::HC2000 || (zx::is_hc(type) && sync.get_bool("hc_interface"));
 }
 
 std::vector<SettingOption> joystick_options() {
@@ -209,6 +221,12 @@ const SettingsSchema& sync_schema_instance() {
                "the same place. The Printer setting puts a printer on its RS232 port; its network is not connected.",
                "None",
                {{"None", "None"}, {"Edition2", "Interface 1 (ROM edition 2)"}, {"Edition1", "Interface 1 (ROM edition 1)"}});
+    s.add_bool("hc_interface", "Disk interface",
+               "ICE Felix's disk interface for the HC-85, HC-90 and HC-91 (an HC-2000 has it inside): two disk drives, "
+               "with the Interface 1's commands (CAT 1, LOAD *\"d\";1;\"name\"), and a serial port. It needs its ROM "
+               "(Firmware).",
+               false)
+        .for_models({"HC85", "HC90", "HC91"});
     s.add_enum("multiface", "Multiface",
                "Romantic Robot's Multiface: its red button stops the program and opens its menu, to save it to tape "
                "(or disk, Microdrive), poke it, print or copy the screen, and return. The Multiface One and 128 fit "
@@ -509,12 +527,13 @@ public:
     // (in the socket of Sinclair's ULA: the SCLD, Microdigital's and Investronica's chips are others)
     config.ulaplus = sync.get_bool("ulaplus") && !zx::is_timex(config.type) && !zx::is_microdigital(config.type) &&
                      config.type != MachineType::InvesPlus && !zx::is_didaktik_m(config.type) &&
-                     config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 &&
+                     config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 && !zx::is_hc(config.type) &&
+                     config.type != MachineType::HC128 &&
                      !zx::is_atm(config.type);
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
                       config.type == MachineType::ZX128Plus2a || config.type == MachineType::ZX128Plus3 ||
-                      config.type == MachineType::Elwro800 || zx::is_atm(config.type) ||
+                      config.type == MachineType::Elwro800 || zx::is_atm(config.type) || has_hc_interface(sync) ||
                       (sync.get_string("interface1") != "None" && takes_interface1(config.type)));
     config.turbo = sync.get_bool("atm_turbo");
     config.flash_load = sync.get_bool("flash_load");
@@ -562,6 +581,10 @@ public:
       }
       config.interface1_rom = need(params, if1 == "Edition1" ? "zx.if1.ed1" : "zx.if1");
     }
+    if (has_hc_interface(sync)) {
+      config.hc_interface = true;
+      config.interface1_rom = need(params, "zx.hcif1");
+    }
     if (const auto& mf = sync.get_string("multiface"); takes_multiface(mf, model.type)) {
       config.multiface = mf == "One" ? zx::Multiface::Kind::One : mf == "M128" ? zx::Multiface::Kind::M128 : zx::Multiface::Kind::M3;
       config.multiface_rom = need(params, mf == "One" ? "zx.mf1" : mf == "M128" ? "zx.mf128" : "zx.mf3");
@@ -597,6 +620,22 @@ public:
       rom.insert(rom.end(), characters.begin(), characters.end());
     }
 
+    if (model.type == MachineType::HC128) {
+      // Sinclair's editor, and the maker's own BASIC
+      const auto editor = need(params, "zx.rom128");
+      rom.insert(rom.begin(), editor.begin(), editor.begin() + 0x4000);
+    }
+
+    if (model.type == MachineType::HC2000) {
+      const auto cpm = need(params, "zx.romhc2000cpm");
+      rom.insert(rom.end(), cpm.begin(), cpm.end());
+    } else if (model.type == MachineType::HC91 && params.firmware) {
+      // (BASIC and its games do without)
+      if (const auto cpm = params.firmware("zx.romhc91cpm")) {
+        rom.insert(rom.end(), cpm->begin(), cpm->end());
+      }
+    }
+
     machine_ = zx::make_machine(config);
     machine_->kempston_mouse = sync.get_bool("kempston_mouse");
     machine_->init_rom(rom);
@@ -607,7 +646,8 @@ public:
     machine_->hard_reset();
     mgt_ = machine_->mgt();
     beta_ = is_beta(model.type) || !machine_->config().beta128_rom.empty();
-    has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Elwro800 || beta_ || mgt_ != nullptr;
+    has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Elwro800 || config.hc_interface || beta_ ||
+                mgt_ != nullptr;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
@@ -615,6 +655,8 @@ public:
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
     } else if (model.type == MachineType::Elwro800) {
       media_slots_.push_back({"disk", "Disk (A)", elwro_disk_extensions()});
+    } else if (config.hc_interface) {
+      media_slots_.push_back({"disk", "Disk (drive 1)", elwro_disk_extensions()});
     } else if (beta_) {
       media_slots_.push_back({"disk", "Disk", {"trd", "scl", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
       if (has_cpm()) {
@@ -629,8 +671,8 @@ public:
       // the +D's and the DISCiPLE's second drive (after the other slots, so their numbers stay as they were)
       media_slots_.push_back({"disk2", "Disk (D2)", interface_disk_extensions()});
       d2_slot_ = media_slots_.size() - 1;
-    } else if (model.type == MachineType::Elwro800) {
-      media_slots_.push_back({"disk2", "Disk (B)", elwro_disk_extensions()});
+    } else if (model.type == MachineType::Elwro800 || config.hc_interface) {
+      media_slots_.push_back({"disk2", config.hc_interface ? "Disk (drive 2)" : "Disk (B)", elwro_disk_extensions()});
       d2_slot_ = media_slots_.size() - 1;
     }
     if (model.type == MachineType::ZX16 || model.type == MachineType::ZX48 || model.type == MachineType::ZX128 ||
@@ -648,7 +690,7 @@ public:
       hdd_slot_ = media_slots_.size() - 1;
     }
     if1_ = machine_->interface1();
-    if (if1_ != nullptr) {
+    if (if1_ != nullptr && !config.hc_interface) {
       // the Interface 1's Microdrives (after the other slots, so their numbers stay as they were)
       mdr_count_ = static_cast<std::size_t>(sync.get_int("microdrives"));
       for (std::size_t i = 0; i < mdr_count_; ++i) {
@@ -1024,6 +1066,19 @@ private:
         add("RAM - 4000-7FFF (Screen)", m.ram[0]);
         add("RAM - 8000-BFFF", m.ram[1]);
         add("RAM - C000-FFFF (CP/J's screen at E000)", m.ram[2]);
+        break;
+      case MachineType::HC85:
+      case MachineType::HC90:
+      case MachineType::HC91:
+      case MachineType::HC2000:
+        add("ROM - BASIC", m.rom[0], false);
+        add("RAM - 4000-7FFF (Screen)", m.ram[0]);
+        add("RAM - 8000-BFFF", m.ram[1]);
+        add("RAM - C000-FFFF", m.ram[2]);
+        if (m.type() == MachineType::HC91 || m.type() == MachineType::HC2000) {
+          add("ROM - CP/M", m.rom[1], false);
+          add("RAM - 0000-3FFF", m.ram[zx::HcMachine::kLowBank]);
+        }
         break;
       case MachineType::AtmTurbo1:
       case MachineType::AtmTurbo2:
@@ -1853,6 +1908,9 @@ private:
     case MachineType::AtmTurbo2:
     case MachineType::AtmTurbo2Plus: return zx::KeyboardModel::AtmPc;
     case MachineType::Elwro800: return zx::KeyboardModel::Elwro;
+    case MachineType::HC91:
+    case MachineType::HC2000:
+    case MachineType::HC128: return zx::KeyboardModel::Plus;
     case MachineType::TK90X: return zx::KeyboardModel::TK90X;
     case MachineType::TK95: return zx::KeyboardModel::TK95;
     case MachineType::InvesPlus: return zx::KeyboardModel::Inves;
@@ -2725,8 +2783,8 @@ public:
         "Asnivor, Alyosha (BizHawk); Vitrine contributors",
         "The ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, the Pentagon 128 and the Scorpion ZS-256, and "
         "Timex's TC2048, TC2068 and Timex Sinclair 2068. The clones: Microdigital's TK90X and TK95, the Inves "
-        "Spectrum+, the Didaktik Gama, M and Kompakt, the Hobbit, MicroART's ATM Turbo, Turbo 2 and 2+, and the "
-        "Elwro 800 Junior.",
+        "Spectrum+, the Didaktik Gama, M and Kompakt, the Hobbit, MicroART's ATM Turbo, Turbo 2 and 2+, the "
+        "Elwro 800 Junior, and ICE Felix's HC-85, HC-90, HC-91 and HC-2000.",
         "Sinclair", 1982};
     return kInfo;
   }
@@ -2760,6 +2818,10 @@ public:
          "beeper, General Instrument AY-3-8910, DAC", "1M", "cassette, disk (KR1818VG93, Beta 128), IDE hard disk"},
         {"Elwro800Junior", "", "discrete logic", "", "64K",
          "cassette, two 5.25-inch disks (NEC uPD765A), network (Intel 8251), joystick and printer port (Intel 8255)"},
+        {"HC85|HC90", "", "discrete logic", "", "48K", "cassette, disk interface (Intel 8272)"},
+        {"HC91", "", "discrete logic", "", "64K", "cassette, disk interface (Intel 8272)"},
+        {"HC2000", "", "discrete logic", "", "64K", "cassette, 3.5-inch disk (Intel 8272), serial port"},
+        {"HC128", "", "discrete logic", "beeper, General Instrument AY-3-8912", "128K", "cassette"},
     };
     return kParts;
   }
@@ -2850,6 +2912,36 @@ public:
          "Elwro 800 Junior ROM (for the Elwro 800 Junior model)",
          false,
          {{"959e6f479d3f8e733c89de0a1c4403acdcf88532", 24576, "Elwro 800 Junior BASIC 04 and 14 with the boot ROM", KnownDump::Status::Ideal}}},
+        {"zx.romhc85", "ICE Felix HC-85 ROM (for the HC-85 model)", false,
+         {{"a4189db0bcdf8b39ed782b398828efb408fc4817", 16384, "HC-85 ROM", KnownDump::Status::Ideal}}},
+        {"zx.romhc90", "ICE Felix HC-90 ROM (for the HC-90 model)", false,
+         {{"25ef81905bed90497a749770170c24632efb2039", 16384, "HC-90 ROM", KnownDump::Status::Ideal}}},
+        {"zx.romhc91", "ICE Felix HC-91 ROM (for the HC-91 model)", false,
+         {{"14a01d406e0124fae74cfe9267375c8217b7352f", 16384, "HC-91 BASIC ROM, of a machine with CP/M",
+           KnownDump::Status::Ideal},
+          {"967d5179ba2823e9c8dd9ddfb0430465aaddb554", 16384, "HC-91 ROM", KnownDump::Status::Acceptable}}},
+        {"zx.romhc91cpm", "ICE Felix HC-91 CP/M ROM (for the HC-91 model's CP/M)", false,
+         {{"89cc653840717091f8e769c3f2c5ca55e880b77e", 16384, "HC-91 CP/M ROM", KnownDump::Status::Ideal}}},
+        {"zx.romhc128", "ICE Felix HC-91+ BASIC ROM (for the HC-91+ model, with the 128's ROM)", false,
+         {{"cea0d14391b9e571460a816088a1c00ecb24afa3", 16384, "HC-91+ BASIC ROM", KnownDump::Status::Ideal}}},
+        {"zx.romhc2000", "ICE Felix HC-2000 BASIC ROM (for the HC-2000 model)", false,
+         {{"5e2096e6460ff2120c8ada97579fdf82c1199c09", 16384, "HC-2000 BASIC ROM, version 2", KnownDump::Status::Ideal},
+          {"f8139fc38478691cf44944dc83fd6e70b0f002fb", 16384, "HC-2000 BASIC ROM, version 1",
+           KnownDump::Status::Acceptable}}},
+        {"zx.romhc2000cpm", "ICE Felix HC-2000 CP/M ROM (for the HC-2000 model)", false,
+         {{"f4712571f16ef6011e8bf46ad1cb8b0f26ed1b14", 8192, "HC-2000 CP/M ROM, version 2", KnownDump::Status::Ideal},
+          // the same with a byte too many at its start, and one lost
+          {"c2bcab2398fb493a31cf6c18ff1e4e9f55690d41", 8192, "HC-2000 CP/M ROM, version 2, misread",
+           KnownDump::Status::Bad},
+          {"55a30d99c37c86c55ce6c8ecbe593b81d9819e90", 16384, "HC-2000 CP/M ROM, version 1",
+           KnownDump::Status::Acceptable}}},
+        {"zx.hcif1", "ICE Felix disk interface ROM (for the HC computers)", false,
+         {{"b76d2bebcd938238f790e395859d0d237637d33e", 16384, "Disk interface ROM, 640K disks (19 August 1992)",
+           KnownDump::Status::Ideal},
+          {"8a3d3654ee98bcd12f9e27ddda7587e21290c794", 16384, "Disk interface ROM, of an HC-91",
+           KnownDump::Status::Acceptable},
+          {"e190001ae318982ed31f6c02b4201ca9126a739a", 16384, "Disk interface ROM (22 November 1991)",
+           KnownDump::Status::Acceptable}}},
         // the Hobbit's four 16K banks: BASIC, its DOS, Forth, and the shadow system's two halves
         {"zx.romhobbit",
          "Hobbit ROM (for the Hobbit model)",
@@ -3082,6 +3174,19 @@ public:
          "Elwro 800 Junior",
          "Poland's school computer of 1986: a Spectrum with Polish letters, two disk drives and CP/J.",
          {{"machine", s("Elwro800Junior")}}},
+        {"hc85", "HC-85", "Romania's Spectrum of 1985, by ICE Felix, in discrete logic.", {{"machine", s("HC85")}}},
+        {"hc90", "HC-90", "The HC-85 made again in 1990, with fewer chips.", {{"machine", s("HC90")}}},
+        {"hc91", "HC-91", "The HC-90 with 64K for CP/M and the Spectrum+'s keys.", {{"machine", s("HC91")}}},
+        {"hc91-disk",
+         "HC-91 with disks",
+         "The HC-91 with ICE Felix's disk interface, for BASIC's disks and CP/M's.",
+         {{"machine", s("HC91")}, {"hc_interface", true}}},
+        {"hc2000",
+         "HC-2000",
+         "ICE Felix's last, of 1992: the HC-91 with a 3.5-inch disk drive in its case, and CP/M in ROM.",
+         {{"machine", s("HC2000")}}},
+        {"hc128", "HC-91+", "The HC-91 with a Spectrum 128's memory and sound chip, sold as the HC-128 too.",
+         {{"machine", s("HC128")}}},
     };
   }
 
