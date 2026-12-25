@@ -116,6 +116,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/qx10/tests/qx10_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/xerox820/tests/xerox820_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zorba/tests/zorba_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/attache/tests/attache_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/v1050/tests/v1050_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bondwell/tests/bondwell_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_board_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/m20/tests/m20_tests.cpp

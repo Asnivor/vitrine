@@ -162,7 +162,11 @@ ibmpc drive_a * : itself
 ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself
+attache disk1 : itself, from a system disk in drive A
+attache disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 bondwell disk1 com : never, CP/M runs it from drive B with a system disk in drive A
+v1050 disk1 : itself, from a system disk in drive A
+v1050 disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 zorba disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 xerox820 disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 mac drive_a * : itself

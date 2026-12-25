@@ -63,6 +63,8 @@ and A/V dumps come with every system.
 | Tatung | Einstein TC-01 |
 | Telcon | Zorba |
 | Bondwell | Bondwell 2, 12, 14 |
+| Otrona | Attache |
+| Visual Technology | Visual 1050 |
 | Texas Instruments | TI-99/4A (and the QI) |
 | Thomson | TO7, TO7/70, MO5 and MO5E |
 | VTech and Dick Smith | Laser 110, 200, 210 and 310, VZ-200 |

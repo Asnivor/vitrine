@@ -488,6 +488,23 @@ constexpr Shifted kShifted[] = {
     {"dvk", '#', "Shift+3"},
     {"dvk", '$', "Shift+4"},
     {"dvk", '%', "Shift+5"},
+    {"attache", '@', "Shift+2"},
+    {"attache", '#', "Shift+3"},
+    {"attache", '$', "Shift+4"},
+    {"attache", '%', "Shift+5"},
+    {"attache", '&', "Shift+6"},
+    {"attache", '*', "Shift+7"},
+    {"attache", '(', "Shift+8"},
+    {"attache", ')', "Shift+9"},
+    {"attache", '^', "Shift+0"},
+    {"attache", ':', "Shift+;"},
+    {"attache", '"', "Shift+'"},
+    {"attache", '<', "Shift+,"},
+    {"attache", '>', "Shift+."},
+    {"attache", '?', "Shift+/"},
+    {"attache", '+', "Shift+="},
+    {"attache", '_', "Shift+-"},
+    {"attache", '|', "Shift+\\"},
     {"jis", '+', "Shift+;"},
     {"jis", '<', "Shift+,"},
     {"jis", '>', "Shift+."},
@@ -608,7 +625,7 @@ constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLin
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"applix", "husky", "pegasus", "smc777", "trs80m2", "x16", "xerox820", "zorba"};
+constexpr std::string_view kPcLayouts[] = {"applix", "husky", "pegasus", "smc777", "trs80m2", "x16", "xerox820", "zorba", "v1050"};
 // Those with the Japanese one, whose marks have those names too.
 constexpr std::string_view kJapaneseLayouts[] = {"bondwell", "phc25", "rx78", "fp1100", "multi8", "x07"};
 

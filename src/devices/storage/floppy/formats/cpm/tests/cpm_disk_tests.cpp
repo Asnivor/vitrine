@@ -82,7 +82,10 @@ TEST_CASE("CP/M disks: a program on a disk of its own", "[cpm-disk]") {
     const auto found = read_cpm_disk(disk);
     REQUIRE(found.has_value());
     // the same disk, sector for sector, has more than one maker: the first in the table is found
-    const std::string_view first = format.id == "xerox-820" ? "tiki-90k" : format.id == "ibm-3740" ? "iq151" : format.id;
+    const std::string_view first = format.id == "xerox-820"  ? "tiki-90k"
+                                   : format.id == "ibm-3740" ? "iq151"
+                                   : format.id == "v1050-ds" ? "tiki-800k"
+                                                             : format.id;
     CHECK(found->format->id == first);
     const std::string name(found->data.begin() + 1, found->data.begin() + 12);
     CHECK(name == "MYGAME  COM");

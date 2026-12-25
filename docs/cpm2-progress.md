@@ -9,6 +9,7 @@ To be removed when the group is done.
 - [ ] `xerox820`: written; to be seen running. Cards, a drawn monitor and test ROMs to come
 - [x] The Osborne Vixen, as a model of `osborne`
 - [x] `zorba`
-- [ ] `attache`, `visual1050`
+- [x] `attache`
+- [x] `visual1050` (core id `v1050`)
 - [x] `bondwell`
 - [ ] `rc702`, `partner`, `ampro`

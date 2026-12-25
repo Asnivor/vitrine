@@ -2555,6 +2555,23 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
 
+## Visual 1050 (`v1050`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `v1050.rom` | Visual 1050 start-up ROM, 1.2 | **required** | no | `e244-032.u86`, 8192, `374db7a38a9e9230834ce015006e2f1996b9609a`, ideal |
+| `v1050.display` | Visual 1050 display ROM, 1.1 | **required** | no | `e244-033.u77`, 8192, `bc0015f5b14f98110e652eef9f7c57c614683be5`, ideal |
+
+## Otrona Attache (`attache`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `attache.rom` | Attache start-up ROM, revision H | **required** | no | `u252revh.bin`, 4096, `d526cf23bfe0f8f9bcde812cd864a2a4cbc8b673`, ideal |
+| `attache.font` | Attache character ROM | **required** | no | `u416vid.bin`, 4096, `7b9e9db575e77ce2f479eb9ae913528e4f0d125d`, ideal |
+| `attache.attributes` | Attache attribute PROM | **required** | no | `u413.bin`, 256, `43450c747db1394466eabe5c26a61bf75a4f3b52`, ideal |
+| `attache.romg` | Attache start-up ROM, revision G | optional | no | `u252revg.bin`, 4096, `845afd9ed2fd2b28c39921d8f2ba99e5295e0330`, ideal |
+| `attache.romf` | Attache start-up ROM, revision F | optional | no | `u252revf.bin`, 4096, `5b1b348301b2f76b1f250ba68bb8733fc15d18c2`, ideal |
+
 ## Bondwell 2, 12 and 14 (`bondwell`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
