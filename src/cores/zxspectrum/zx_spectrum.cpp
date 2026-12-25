@@ -10,6 +10,7 @@
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 #include "cores/zxspectrum/hardware/keyboards.h"
 #include "cores/zxspectrum/machine/elwro.h"
+#include "cores/zxspectrum/machine/cobra.h"
 #include "cores/zxspectrum/machine/hc.h"
 #include "cores/zxspectrum/machine/hobbit.h"
 #include "cores/zxspectrum/machine/pevm_byte.h"
@@ -48,7 +49,7 @@ struct ModelInfo {
   const char* firmware;
 };
 
-constexpr std::array<ModelInfo, 31> kModels{{
+constexpr std::array<ModelInfo, 32> kModels{{
     {"ZXSpectrum16", "ZX Spectrum 16K", MachineType::ZX16, "zx.rom48"},
     {"ZXSpectrum48", "ZX Spectrum 48K / 48K+", MachineType::ZX48, "zx.rom48"},
     {"ZXSpectrum128", "ZX Spectrum 128", MachineType::ZX128, "zx.rom128"},
@@ -75,6 +76,7 @@ constexpr std::array<ModelInfo, 31> kModels{{
     {"HC90", "ICE Felix HC-90", MachineType::HC90, "zx.romhc90"},
     {"HC91", "ICE Felix HC-91", MachineType::HC91, "zx.romhc91"},
     {"HC2000", "ICE Felix HC-2000", MachineType::HC2000, "zx.romhc2000"},
+    {"Cobra", "CoBra", MachineType::Cobra, "zx.cobraboot"},
     {"Byte", "PEVM Byte", MachineType::PevmByte, "zx.rombyte"},
     {"Leningrad", "Leningrad", MachineType::Leningrad, "zx.rom48"},
     {"Kay1024", "KAY-1024", MachineType::Kay1024, "zx.romkay1024"},
@@ -240,6 +242,11 @@ const SettingsSchema& sync_schema_instance() {
                  "ROM of PQ-DOS, a system that writes a PC's disks.",
                  "Condor", {{"Condor", "Condor's, 1994"}, {"PQ-DOS", "Later board, PQ-DOS 0.41"}})
         .for_models({"Profi"});
+    s.add_enum("cobra_rom", "BASIC (CoBra)",
+               "What is in the CoBra's second EPROM: Sinclair's BASIC with the commands for its own disks, or OPUS, a "
+               "Z80 monitor, assembler and tape copier.",
+               "Disk", {{"Disk", "BASIC with disks"}, {"Sinclair", "Sinclair's BASIC"}, {"OPUS", "OPUS 3.2"}})
+        .for_models({"Cobra"});
     s.add_bool("hc_interface", "Disk interface",
                "ICE Felix's disk interface for the HC-85, HC-90 and HC-91 (an HC-2000 has it inside): two disk drives, "
                "with the Interface 1's commands (CAT 1, LOAD *\"d\";1;\"name\"), and a serial port. It needs its ROM "
@@ -560,7 +567,7 @@ public:
     config.ulaplus = sync.get_bool("ulaplus") && !zx::is_timex(config.type) && !zx::is_microdigital(config.type) &&
                      config.type != MachineType::InvesPlus && !zx::is_didaktik_m(config.type) &&
                      config.type != MachineType::Hobbit && config.type != MachineType::Elwro800 && !zx::is_hc(config.type) &&
-                     config.type != MachineType::HC128 &&
+                     config.type != MachineType::HC128 && config.type != MachineType::Cobra &&
                      config.type != MachineType::Profi && !zx::is_atm(config.type);
     config.printer = sync.get_bool("printer") &&
                      (config.type == MachineType::ZX128 || config.type == MachineType::ZX128Plus2 ||
@@ -670,6 +677,13 @@ public:
       }
     }
 
+    if (model.type == MachineType::Cobra) {
+      const auto& kind = sync.get_string("cobra_rom");
+      const auto second = need(params, kind == "OPUS" ? "zx.cobraopus" : kind == "Sinclair" ? "zx.rom48" : "zx.romcobra");
+      rom.resize(0x800, 0xFF);
+      rom.insert(rom.end(), second.begin(), second.end());
+    }
+
     if (model.type == MachineType::HC2000) {
       const auto cpm = need(params, "zx.romhc2000cpm");
       rom.insert(rom.end(), cpm.begin(), cpm.end());
@@ -690,13 +704,17 @@ public:
     machine_->hard_reset();
     mgt_ = machine_->mgt();
     beta_ = is_beta(model.type) || !machine_->config().beta128_rom.empty();
-    has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Elwro800 || config.hc_interface || beta_ ||
+    const bool cobra = model.type == MachineType::Cobra;
+    has_disk_ = model.type == MachineType::ZX128Plus3 || model.type == MachineType::Elwro800 || cobra || config.hc_interface ||
+                beta_ ||
                 mgt_ != nullptr;
     media_slots_.push_back({"tape", "Tape", {"tzx", "tap", "pzx", "csw", "wav", "cdt"}});
     if (mgt_ != nullptr) {
       media_slots_.push_back({"disk", "Disk (D1)", interface_disk_extensions()});
     } else if (model.type == MachineType::ZX128Plus3) {
       media_slots_.push_back({"disk", "Disk", {"dsk", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"}});
+    } else if (cobra) {
+      media_slots_.push_back({"disk", "Disk (A)", cobra_disk_extensions()});
     } else if (model.type == MachineType::Elwro800) {
       media_slots_.push_back({"disk", "Disk (A)", elwro_disk_extensions()});
     } else if (config.hc_interface) {
@@ -717,6 +735,9 @@ public:
     if (mgt_ != nullptr) {
       // the +D's and the DISCiPLE's second drive (after the other slots, so their numbers stay as they were)
       media_slots_.push_back({"disk2", "Disk (D2)", interface_disk_extensions()});
+      d2_slot_ = media_slots_.size() - 1;
+    } else if (cobra) {
+      media_slots_.push_back({"disk2", "Disk (D)", cobra_disk_extensions()}); // (CP/M's name for it)
       d2_slot_ = media_slots_.size() - 1;
     } else if (model.type == MachineType::Elwro800 || config.hc_interface) {
       media_slots_.push_back({"disk2", config.hc_interface ? "Disk (drive 2)" : "Disk (B)", elwro_disk_extensions()});
@@ -1114,6 +1135,15 @@ private:
         add("RAM - 8000-BFFF", m.ram[1]);
         add("RAM - C000-FFFF (CP/J's screen at E000)", m.ram[2]);
         break;
+      case MachineType::Cobra:
+        add("ROM - Boot", m.rom[0], false);
+        add("ROM - BASIC", m.rom[1], false);
+        add("RAM - 0000-3FFF", m.ram[zx::Cobra::kLowBank]);
+        add("RAM - 4000-7FFF (Screen)", m.ram[0]);
+        add("RAM - 8000-BFFF", m.ram[1]);
+        add("RAM - C000-FFFF", m.ram[2]);
+        add("RAM - 4000-7FFF (behind the screen's)", m.ram[zx::Cobra::kSpareBank]);
+        break;
       case MachineType::PevmByte:
       case MachineType::Leningrad:
       case MachineType::HC85:
@@ -1405,7 +1435,8 @@ private:
         geometry = kCpm800;
       }
       if (constexpr devices::DiskGeometry kCpj720{80, 2, 9, 512, 1, 80};
-          machine_->type() == MachineType::Elwro800 && image.size() == std::size_t{80} * 2 * 9 * 512) {
+          (machine_->type() == MachineType::Elwro800 || machine_->type() == MachineType::Cobra) &&
+          image.size() == std::size_t{80} * 2 * 9 * 512) {
         geometry = kCpj720;
       }
       if (const auto& profi = devices::cpm_disk_format("profi");
@@ -1696,6 +1727,12 @@ private:
   // drive takes.
   [[nodiscard]] static std::vector<std::string> elwro_disk_extensions() {
     return {"dsk", "img", "ima", "udi", "fdi", "ipf", "scp", "hfe", "raw", "hxcstream", "ctr"};
+  }
+  // (most of the CoBra's disks were kept as TeleDisk's)
+  [[nodiscard]] static std::vector<std::string> cobra_disk_extensions() {
+    auto extensions = elwro_disk_extensions();
+    extensions.push_back("td0");
+    return extensions;
   }
   // The Elwro's second drive, or null.
   [[nodiscard]] devices::FloppyDrive* second_drive() const {
@@ -2901,6 +2938,7 @@ public:
         {"HC85|HC90", "", "discrete logic", "", "48K", "cassette, disk interface (Intel 8272)"},
         {"HC91", "", "discrete logic", "", "64K", "cassette, disk interface (Intel 8272)"},
         {"HC2000", "", "discrete logic", "", "64K", "cassette, 3.5-inch disk (Intel 8272), serial port"},
+        {"Cobra", "", "discrete logic", "", "80K", "cassette, two disks (Intel 8272)"},
         {"Byte", "", "discrete logic", "beeper, KR580VI53", "48K", "cassette"},
         {"Leningrad", "", "discrete logic", "", "48K", "cassette"},
         {"Profi", "", "discrete logic: 512x240 dots, 16 colours from 256", "beeper, Yamaha YM2149F", "1M",
@@ -3057,6 +3095,25 @@ public:
          "ICE Felix HC-91+ BASIC ROM (for the HC-91+ model, with the 128's ROM)",
          false,
          {{"cea0d14391b9e571460a816088a1c00ecb24afa3", 16384, "HC-91+ BASIC ROM", KnownDump::Status::Ideal}}},
+        {"zx.cobraboot",
+         "CoBra boot EPROM (for the CoBra model)",
+         false,
+         {{"8776b6422e215f00f238c0e9eae29c553f57f280", 2048, "CoBra boot EPROM for disks, 80K", KnownDump::Status::Ideal},
+          {"91af3f3fa50f2071f8ff081536bdf7e21e9823d9", 2048, "CoBra boot EPROM, 80K, version 3",
+           KnownDump::Status::Acceptable},
+          {"5b858b59e697d0368ea631ead14f5b2aa7954ccd", 2048, "CoBra boot EPROM, 80K, version 2",
+           KnownDump::Status::Acceptable},
+          {"8aa1b3b056e311674a051ffc6a49af60cae409f3", 2048, "CoBra boot EPROM, 80K, version 1",
+           KnownDump::Status::Acceptable}}},
+        {"zx.romcobra",
+         "CoBra BASIC with disk commands (for the CoBra model)",
+         false,
+         {{"de8f075f2f137b1f53c32e6d5cdce16f53ce2f88", 16384, "CoBra BASIC with disk commands (Devil)",
+           KnownDump::Status::Ideal}}},
+        {"zx.cobraopus",
+         "OPUS 3.2, monitor and assembler (for the CoBra model)",
+         false,
+         {{"89b9b7b408bcf53d02059dc958b9fea8d8c098ac", 16384, "OPUS 3.2", KnownDump::Status::Ideal}}},
         {"zx.romhc2000",
          "ICE Felix HC-2000 BASIC ROM (for the HC-2000 model)",
          false,
@@ -3319,6 +3376,10 @@ public:
          "HC-2000",
          "ICE Felix's last, of 1992: the HC-91 with a 3.5-inch disk drive in its case, and CP/M in ROM.",
          {{"machine", s("HC2000")}}},
+        {"cobra",
+         "CoBra",
+         "Brasov's Spectrum of the late 1980s, whose start-up picture offers BASIC, tapes, disks and CP/M.",
+         {{"machine", s("Cobra")}}},
         {"byte", "PEVM Byte", "Brest's Spectrum of 1989, with Cyrillic and a synthesizer.", {{"machine", s("Byte")}}},
         {"leningrad",
          "Leningrad",

@@ -80,6 +80,16 @@
       "file": "profi.bin",
       "offset": 0,
       "size": 65536
+    },
+    "zx.cobraboot": {
+      "file": "cobra_boot.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "zx.romcobra": {
+      "file": "cobra.bin",
+      "offset": 0,
+      "size": 16384
     }
   },
   "cases": [
@@ -1688,6 +1698,37 @@
         "audio": "16127ea55244f25c",
         "memory": "4a0638b735e2f71b",
         "lag_frames": 271
+      }
+    },
+    {
+      "name": "the CoBra: its three memory maps, the CTC's and the video's interrupts, the disk controller, and the wide picture",
+      "sync": {
+        "machine": "Cobra"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM - 8000-BFFF",
+        "mask": 127,
+        "wanted": [
+          "RAM GOOD",
+          "RAM BEHIND THE SCREEN GOOD",
+          "APART GOOD",
+          "RAM AT 0000 GOOD",
+          "DISK CONTROLLER 80",
+          "RECALIBRATED 01",
+          "ROM AT 0000 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "597b4dff4a837a67",
+        "audio": "c30d0ceb71e6c546",
+        "memory": "e4d9f17b66a6204b",
+        "lag_frames": 400
       }
     }
   ]

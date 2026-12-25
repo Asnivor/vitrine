@@ -5,7 +5,7 @@ Core id `homelab`: the computers that József and Endre Lukács designed for Hun
 
 ## 1. Status
 
-Written (2026-12-24); not built yet. What is to be checked is in [eastb-progress.md](eastb-progress.md).
+Built and merged (2026-12-24).
 - **Processor.** A Z80, at 4 MHz in the HomeLab 2 and at 3 MHz in the others.
 - **Picture.** The HomeLab 2's 40x25 characters or 320x200 dots, made by the processor; the others' 64x32 characters. Black
   and white.

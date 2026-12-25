@@ -1372,6 +1372,7 @@ constexpr Loading kLoading[] = {
      "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt Elwro800Junior "
      "HC85 HC90 HC91 HC2000 Byte Leningrad", kTapes,
      "~250J\"\"\n"},
+    {"zxspectrum", "Cobra", kTapes, "~60{Key B*10}~600J\"\"\n"}, // (B: BASIC, once its EPROMs are checked)
     // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
     {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
     // the KAY's menu goes round: up from its first line is the last, the 48K's BASIC
@@ -1541,6 +1542,12 @@ std::string bally_tape(Bytes data, bool program) {
 // from another, BASIC loads the first program.
 // ICE Felix's HC computers: RUN loads BASIC's program "run", if the disk has one. CP/M starts from BASIC, by the
 // address that its manual gives: RANDOMIZE USR 14446.
+// The CoBra's boot program takes a letter: D starts CP/M from the disk. BASIC's disks, which hold no filing system that is
+// known here, need B, and then LOAD "" loads the first program on them.
+std::string cobra_disk(Bytes data, std::string_view name) {
+  return disk_files(data, name).empty() ? "~60{Key B*10}~600J\"\"\n" : "~60{Key D*10}";
+}
+
 std::string hc_disk(Bytes data, std::string_view name) {
   const auto files = disk_files(data, name);
   const DiskFile* first = nullptr;
@@ -1600,6 +1607,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "zxspectrum" && model == "Elwro800Junior" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
     return elwro_disk(data, name);
+  }
+  if (core == "zxspectrum" && model == "Cobra" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr td0")) {
+    return cobra_disk(data, name);
   }
   if (core == "zxspectrum" && one_of(model, "HC85 HC90 HC91 HC2000") &&
       one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {

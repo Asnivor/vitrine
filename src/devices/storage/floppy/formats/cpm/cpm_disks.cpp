@@ -118,7 +118,7 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .hc_basic = true},
     {.id = "hc-basic-320k", .name = "HC BASIC, 320K", .machines = "hc", .sides = 2, .sectors = 16, .sector_size = 256,
      .reserved_tracks = 0, .skew = 2, .block = 2048, .entries = 128, .wide = true, .hc_basic = true},
-    {.id = "hc-cpm", .name = "HC, 720K", .machines = "hc", .cylinders = 80, .sides = 2, .sectors = 9,
+    {.id = "hc-cpm", .name = "HC and CoBra, 720K", .machines = "hc cobra", .cylinders = 80, .sides = 2, .sectors = 9,
      .reserved_tracks = 4, .skew = 2, .block = 2048, .entries = 128},
     {.id = "hc-cpm-360k", .name = "HC, 360K", .machines = "hc", .sides = 2, .sectors = 9, .reserved_tracks = 2,
      .skew = 2, .block = 2048, .directory_blocks = 1},

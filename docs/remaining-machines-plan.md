@@ -29,7 +29,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 16 | [Epson HX-20 and Sega AI Computer](#epsonsega) | Epson HX-20; Sega AI Computer | merged |
 | 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | merged |
 | 18 | [Soviet machines, second part](#ussr3) | DVK-1 to DVK-3; UT-88; Micro-80; Partner 01.01 | done; the Irisha is left out |
-| 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | merged, but for the CoBra (no system ROM) |
+| 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | merged; the CoBra after it, once its ROMs were found |
 | 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh SE FDHD and Classic; Apple IIc Plus; Ivel Ultra | done 2026-12-25 |
 | 21 | [Olivetti M20](#m20) | Olivetti M20 | merged, see [m20.md](m20.md) |
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | merged, see [sprinter.md](sprinter.md) |

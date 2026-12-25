@@ -18,7 +18,7 @@ enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3,
                          TimexTC2048, TimexTC2068, TimexTS2068, TK90X, TK95, InvesPlus, DidaktikGama,
                          DidaktikM, DidaktikKompakt, Hobbit, AtmTurbo1, AtmTurbo2, AtmTurbo2Plus, Elwro800,
                          HC85, HC90, HC91, HC2000, HC128, Kay1024,
-                         PevmByte, Leningrad, Profi };
+                         PevmByte, Leningrad, Profi, Cobra };
 
 // Timex's machines (machine/timex.h).
 [[nodiscard]] constexpr bool is_timex(MachineType type) {
@@ -40,7 +40,8 @@ enum class MachineType { ZX16, ZX48, ZX128, ZX128Plus2, ZX128Plus2a, ZX128Plus3,
 [[nodiscard]] constexpr bool is_clone48(MachineType type) {
   return is_microdigital(type) || is_didaktik_m(type) || type == MachineType::InvesPlus ||
          type == MachineType::DidaktikGama || type == MachineType::Hobbit || type == MachineType::Elwro800 ||
-         is_hc(type) || type == MachineType::PevmByte || type == MachineType::Leningrad;
+         is_hc(type) || type == MachineType::PevmByte || type == MachineType::Leningrad ||
+         type == MachineType::Cobra;
 }
 // MicroART's ATM Turbos (machine/atm_turbo.h).
 [[nodiscard]] constexpr bool is_atm(MachineType type) {
@@ -187,6 +188,10 @@ public:
   [[nodiscard]] static constexpr std::uint32_t rgb(std::uint32_t red, std::uint32_t green, std::uint32_t blue) {
     return 0xFF000000U | (red << 16) | (green << 8) | blue;
   }
+  // One of the Spectrum's own: 0 to 7, and 8 to 15 the bright ones.
+  [[nodiscard]] static std::uint32_t colour(int number);
+  // The interrupt is asked for now, whether or not it reaches the processor.
+  [[nodiscard]] bool interrupt_raised() const { return interrupt_raised_; }
   // The interrupt's acknowledge ends it, on a machine whose /INT is a latch the CPU clears.
   void end_interrupt();
 

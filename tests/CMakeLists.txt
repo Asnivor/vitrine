@@ -100,6 +100,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/elwro_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/hc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/clones3_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/cobra_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/profi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/timex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zxspectrum/tests/multiload_tests.cpp

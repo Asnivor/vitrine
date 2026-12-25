@@ -17,7 +17,7 @@ Timex's TC2048, TC2068 and TS2068 ([below](#the-timex-machines)), the TK90X, TK9
 Gama ([below](#the-48k-clones)), the [Didaktik M and Kompakt](#the-didaktik-m-and-kompakt), the [Hobbit](#the-hobbit), the
 [ATM Turbo, Turbo 2 and 2+](#the-atm-turbos) and the [Elwro 800 Junior](#the-elwro-800-junior), and ICE Felix's
 [HC-85, HC-90, HC-91, HC-2000 and HC-91+](#the-hcs), the [Byte](#the-byte), the [Leningrad](#the-leningrad), the
-[KAY-1024](#the-kay-1024) and the [Profi](#the-profi).
+[KAY-1024](#the-kay-1024), the [Profi](#the-profi) and the [CoBra](#the-cobra).
 The Amstrad ROMs ship in `firmware/zxspectrum/`; the Pentagon, Scorpion, Timex, clones' and TR-DOS ROMs come
 from the user.
 
@@ -207,6 +207,30 @@ one (`zx.rom48` in the user's folder overrides it; the Spektr BK-001's starts).
   BASICs and a calculator. In TR-DOS 5.04T, drive C is a RAM disk: `*"C:"`, then `FORMAT "RAM"`.
 - **Not modelled**: the 7 MHz turbo (&1FFD's bit 2), the IDE interface and the printer port. The interrupt's length is
   taken from the 128.
+
+## The CoBra
+
+`machine/cobra.*` and `hardware/cobra_disk.*`, `Cobra`. Brașov's Spectrum of the late 1980s, in discrete logic: 80K of RAM,
+a board for floppies, and CP/M. From Alex Badea's work on it in his fork of Fuse, and its own programs. (The boards with
+64K, whose picture is drawn from elsewhere, are not modelled.)
+
+- **Memory**: there is no port for it. Bit 7 of the processor's R register, which a refresh puts on the bus, chooses the
+  map. Up: the boot EPROM at &0000 (2K), BASIC's 16K at &4000, the RAM of &0000 at &8000 and the screen at &C000. As it
+  falls, bit 6 of port &FE says what comes: high for CP/M (RAM everywhere), low for BASIC, where &0000 can't be written.
+  So the boot program copies BASIC, or CP/M's loader, and lets the bit fall. Out of BASIC, bit 6 low puts another 16K of
+  RAM in the screen's place, behind it.
+- **The start**: a picture with a cobra, and a letter: B for BASIC (it checks eight chips and shows a square for each),
+  D for the disk, C, N or F for a tape. `cobra_rom` chooses the BASIC: the disk one of 1991 ("B.DOS. by DEVIL's 13":
+  `CAT`, `LOAD`, `SAVE`), Sinclair's, or OPUS 3.2 (1988: monitor, assembler, tape copier).
+- **Disks**: an 8272 and a Z80 CTC. The controller's interrupt, which without DMA rises for every byte, clocks the CTC's
+  channel 0, and the channels after it count the bytes and give the controller its terminal count, which ends the transfer
+  once the last byte has been taken. Channel 3 counts frames, for CP/M's clock. The two drives are the controller's units 2
+  and 3; the CP/Ms here take units 0 and 1 for drives of single density, so the second drive is their **D:**.
+- **CP/M's disks** are laid out as the HC-2000's (80 by 2 by 9 by 512), as `.img` or TeleDisk's `.td0`. The media tools list
+  them. The system draws 80 columns of four dots, in a picture 320 dots wide.
+- **The wide picture** (bit 5 of port &FE, out of BASIC) is a modification of the machine that a text on the CP/M disks
+  describes. The counters run on past the 256 dots, and the parts at the sides come from the screen's second 8K.
+- **Not modelled**: a frame's length of its own (the 48K's is taken; nobody has written down another).
 
 ## The Profi
 

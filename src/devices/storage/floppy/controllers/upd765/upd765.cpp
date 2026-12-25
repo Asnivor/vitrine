@@ -784,6 +784,7 @@ void Upd765::write_data(std::uint8_t data) {
     }
     exec_[static_cast<std::size_t>(exec_ptr_++)] = data;
     second_side_ = false;
+    const auto waited = exec_idle_cycles_;
     exec_idle_cycles_ = 0;
     std::uint8_t next_r = 0;
     if (exec_ptr_ >= static_cast<int>(exec_.size())) {
@@ -795,6 +796,9 @@ void Upd765::write_data(std::uint8_t data) {
       exec_byte_ready_ = false;
       write_next_r_ = next_r;
       write_gap_cycles_ = chip_time((2 + write_gpl_ + 62) * 32);
+    } else if (paced_writes) {
+      exec_byte_ready_ = false;
+      write_gap_cycles_ = std::max<std::int64_t>(1, chip_time(32) - waited);
     }
     break;
   }

@@ -145,7 +145,8 @@ given back by DUMPREG, and change nothing in this model: it has no FIFO, and imp
 done. A state holds them only for a machine that sets the option.
 
 Without DMA the INT pin also rises for each byte of a transfer. `int_pending()` is only the interrupts that Sense Interrupt
-or a result ends; a machine whose program waits for bytes by the pin (the Bondwell 12 and 14) reads `int_line()`.
+or a result ends; a machine whose program waits for bytes by the pin (the Bondwell 12 and 14) reads `int_line()`, and one that counts its edges (the CoBra, whose CTC
+does) sets `paced_writes` as well, so that the line falls between a write's bytes.
 
 A seek to the cylinder where the head already is, or a recalibrate at track 0, takes a step's time and not the head's
 settling time (2026-12-25): there is no movement to settle from. Ended at once, its interrupt came before the programs of the

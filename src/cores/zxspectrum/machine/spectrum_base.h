@@ -318,6 +318,10 @@ public:
   virtual void prepare_for_snapshot() {}
   // As the CPU accepts an interrupt (called on the Inves and the ATM Turbos only).
   virtual void on_interrupt() {}
+  // An M1 cycle has read `opcode`; R isn't stepped yet.
+  virtual void on_opcode(std::uint8_t /*opcode*/) {}
+  // Before the interrupt is sampled.
+  virtual void on_instruction_end() {}
 
   // ---- ports ----
   [[nodiscard]] virtual std::uint8_t read_port(std::uint16_t port) = 0;
@@ -534,6 +538,8 @@ protected:
   std::uint32_t even_fetches_from_ = 0x10000; // the address from which instructions start on even T-states
   bool traps_fetches_ = false;     // trap_trdos sees each instruction's first fetch
   bool hears_interrupts_ = false;  // on_interrupt is called
+  bool hears_opcodes_ = false;     // on_opcode is called
+  bool hears_instructions_ = false;  // on_instruction_end is called
 
   void zero_ram();
   void reset_cpu(bool full);
@@ -633,7 +639,11 @@ struct SpectrumBase::Controls {
 
 inline std::uint8_t CpuLink::FetchMemory(std::uint16_t a) {
   m->on_opcode_fetch();
-  return m->read_memory_mapped(a);
+  const std::uint8_t opcode = m->read_memory_mapped(a);
+  if (m->hears_opcodes_) [[unlikely]] {
+    m->on_opcode(opcode);
+  }
+  return opcode;
 }
 inline std::uint8_t CpuLink::ReadMemory(std::uint16_t a) {
   if (m->mem_access_hook) [[unlikely]] {
@@ -730,6 +740,9 @@ inline void CpuLink::WriteHardware(std::uint16_t a, std::uint8_t v) {
 }
 inline std::uint8_t CpuLink::FetchDB() { return m->push_bus(); }
 inline void CpuLink::OnInstructionEnd() {
+  if (m->hears_instructions_) [[unlikely]] {
+    m->on_instruction_end();
+  }
   if (m->rzx_mode != SpectrumBase::RzxMode::Off) [[unlikely]] {
     m->rzx_boundary();
   }

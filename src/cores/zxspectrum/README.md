@@ -22,8 +22,10 @@ changes.
 | `machine/hc.*` | ICE Felix's HC-85, HC-90, HC-91 and HC-2000: CP/M's configuration port and memory (docs/zxspectrum.md). The HC-91+ is in `models.cpp` | new; ported from Alex Badea's `machines/hc2000.c` for Fuse (GPL-2.0-or-later) |
 | `machine/pevm_byte.*` | The Byte: its synthesizer, correcting PROMs, extra keys and video timing (docs/zxspectrum.md) | new; the synthesizer's and PROMs' places ported from MAME's `sinclair/byte.cpp` (BSD-3-Clause) |
 | `machine/leningrad.*` | The Leningrad: its port decoding and waits | new |
+| `machine/cobra.*` | The CoBra: its memory maps by the R register, its wide picture and its interrupts (docs/zxspectrum.md) | new; after Alex Badea's `machines/cobra.c` for Fuse (GPL-2.0-or-later) |
 | `machine/profi.*` | The Profi: its wide picture, palette, memory, clock and hard disk, and the PC's keyboard | Xpeccy, Karabas-Pro (MIT) |
 | `machine/kay.*` | The KAY-1024: its 1 MB, ports and ROM pages | new |
+| `hardware/cobra_disk.*` | the CoBra's 8272, two drives and Z80 CTC | new; after `peripherals/cobra_fdc.c` of Alex Badea's Fuse (GPL-2.0-or-later) |
 | `hardware/hc_disk.*` | the 8272 and two drives of the HCs' disk interface | new; after `peripherals/if1_fdc.c` of the same (GPL-2.0-or-later) |
 | `hardware/timex_dock.*` | `.dck` images of Timex Command Cartridges | new |
 | `hardware/input.h` | keyboard matrix, Kempston, Sinclair and Cursor joysticks; the Fuller Box's joystick (port &7F, active low, bits as Fuse's `joystick.c`) | `Hardware/Input/` (Fuller: new) |

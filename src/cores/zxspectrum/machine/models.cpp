@@ -6,6 +6,7 @@
 
 #include "cores/zxspectrum/machine/atm_turbo.h"
 #include "cores/zxspectrum/machine/clones.h"
+#include "cores/zxspectrum/machine/cobra.h"
 #include "cores/zxspectrum/machine/elwro.h"
 #include "cores/zxspectrum/machine/hc.h"
 #include "cores/zxspectrum/machine/kay.h"
@@ -695,6 +696,7 @@ std::unique_ptr<SpectrumBase> make_machine(const MachineConfig& config) {
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000: return std::make_unique<HcMachine>(config);
+  case MachineType::Cobra: return std::make_unique<Cobra>(config);
   case MachineType::Kay1024: return std::make_unique<Kay1024>(config);
   case MachineType::Profi: return std::make_unique<Profi>(config);
   case MachineType::PevmByte: return std::make_unique<PevmByte>(config);

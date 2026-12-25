@@ -225,6 +225,7 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000:
+  case MachineType::Cobra:
   case MachineType::HC128:
   case MachineType::Hobbit:
     // Discrete logic at the 48K's frame, without contention.
@@ -240,6 +241,7 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     first_paper_tstate = 64;
     border_4t = false;
     border_4t_stage = 0;
+    own_picture_ = type_ == MachineType::Cobra;
     break;
   case MachineType::Leningrad:
     // From its drawing (docs/zxspectrum.md, "The Leningrad"): the interrupt is at the end of the picture, 120 lines
@@ -449,6 +451,7 @@ void Ula::create_contention() {
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000:
+  case MachineType::Cobra:
   case MachineType::HC128:
   case MachineType::Hobbit:
   case MachineType::Leningrad:
@@ -506,7 +509,7 @@ int Ula::fetch_phase(int t) const {
       type_ == MachineType::ZX128Plus2a || type_ == MachineType::ZX128Plus3 || is_timex(type_) ||
       is_microdigital(type_) || is_didaktik_m(type_) || is_atm(type_) || type_ == MachineType::Profi || type_ == MachineType::InvesPlus ||
       type_ == MachineType::Hobbit || type_ == MachineType::Elwro800 || is_hc(type_) || type_ == MachineType::HC128 ||
-      type_ == MachineType::PevmByte || type_ == MachineType::Leningrad) {
+      type_ == MachineType::PevmByte || type_ == MachineType::Leningrad || type_ == MachineType::Cobra) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -544,6 +547,8 @@ std::uint8_t Ula::snow_read(std::uint16_t addr) const {
   }
   return machine_.fetch_screen_memory(a);
 }
+
+std::uint32_t Ula::colour(int number) { return kPalette[static_cast<std::size_t>(number)]; }
 
 void Ula::end_interrupt() {
   interrupt_raised_ = false;
@@ -942,6 +947,7 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000:
+  case MachineType::Cobra:
   case MachineType::HC128:
   case MachineType::Hobbit:
   case MachineType::Leningrad:

@@ -516,6 +516,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.nex", bytes("NextV1.2")) == "specnext");
   CHECK(first("g/x.spg", std::vector<std::uint8_t>(0x600)) == "tsconf");
   CHECK(first("ZX Evolution/x.trd", std::vector<std::uint8_t>(655360)) == "tsconf");
+  CHECK(first("CoBra/x.td0", bytes("")) == "zxspectrum");
   CHECK(first("Tiki Data Kontiki-100 & Tiki-100/Games/x.dsk", bytes("")) == "tiki100");
   CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
   CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");

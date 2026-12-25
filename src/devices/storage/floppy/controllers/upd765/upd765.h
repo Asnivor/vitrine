@@ -31,6 +31,9 @@ public:
 
   std::array<FloppyDrive*, 4> drives{};
   FdcHost* host = nullptr;
+  // A write asks for its bytes one at a time, at the disk's pace, and the INT line falls between them. Off, the line
+  // stays up and the chip takes bytes as fast as they come, which only a machine that counts the line's edges can tell.
+  bool paced_writes = false;
   // Wiring: the READY input tied high (a WD37C65 board that doesn't connect it, as the Didaktik 80's MDOS 2 board):
   // every fitted drive is ready to seek and to Sense Drive Status, with or without a disk or its motor (a drive's
   // track 0 sensor works regardless), and no ready change ever interrupts. A read or write still needs the disk

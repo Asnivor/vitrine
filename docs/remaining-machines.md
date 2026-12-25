@@ -11,7 +11,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 | UK | Apricot F1 and kin; Acorn System 1 to 5; PSI Comp 80; Interak |
 | Scandinavia, Benelux, Germany | MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
 | Yugoslavia | PEL Galeb (its ROMs are dumped, but no software was found, not even in TOSEC or MAME's lists) |
-| Romania, Poland, Estonia | CoBra; ComPAN 8 |
+| Poland | ComPAN 8 |
 | USSR | Irisha (no software found) |
 | USA | Altair 8800, IMSAI 8080, Sol-20; Heathkit H8 |
 | Japan | Sony SMC-70 (no ROMs found); Casio FP-1000 (its main ROM isn't dumped); NEC PC-100; Epson HX-20; Sega AI Computer |

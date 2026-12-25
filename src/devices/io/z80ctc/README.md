@@ -1,7 +1,7 @@
 # Z80 CTC
 
 The Zilog Z80 CTC (Z8430): four counter/timer channels with one interrupt vector, for a Z80 interrupt
-daisy chain. First used by the Memotech MTX (`src/cores/mtx`), where it is the machine's only interrupt
+daisy chain. Also in the CoBra's floppy board, where it counts the disk's bytes. First used by the Memotech MTX (`src/cores/mtx`), where it is the machine's only interrupt
 source: channel 0 counts the video chip's frame interrupt, channels 1 and 2 time the serial ports and the
 cassette's output from a 4 MHz / 13 clock, and channel 3 counts the cassette's edges.
 

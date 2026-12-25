@@ -6,6 +6,7 @@
 
 #include "cores/zxspectrum/machine/spectrum_base.h"
 
+#include "cores/zxspectrum/hardware/cobra_disk.h"
 #include "cores/zxspectrum/hardware/hc_disk.h"
 
 #include <algorithm>
@@ -62,6 +63,8 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     disk_ = std::make_unique<ElwroDisk>(cycles, ula_->clock_speed);
   } else if (config.hc_interface) {
     disk_ = std::make_unique<HcDisk>(cycles, ula_->clock_speed);
+  } else if (config.type == MachineType::Cobra) {
+    disk_ = std::make_unique<CobraDisk>(cycles, ula_->clock_speed);
   } else if (config.type == MachineType::Pentagon128 || config.type == MachineType::Scorpion256 ||
              config.type == MachineType::Kay1024 || config.type == MachineType::Profi || config.type == MachineType::Hobbit || is_atm(config.type)) {
     disk_ = std::make_unique<BetaDisk>(cycles, ula_->clock_speed, config.pentagon_525_drive);
@@ -882,6 +885,7 @@ void SpectrumBase::request_capture() {
   case MachineType::HC90:
   case MachineType::HC91:
   case MachineType::HC2000:
+  case MachineType::Cobra:
   case MachineType::PevmByte:
   case MachineType::Leningrad:
   case MachineType::DidaktikGama: s.machine = Snapshot::Machine::K48; break;  // (a Gama's: the 48K it had paged in)
