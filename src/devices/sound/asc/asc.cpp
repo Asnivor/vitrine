@@ -93,10 +93,12 @@ void AppleSoundChip::tick() {
   }
 }
 
-// The V8's status always tells how the FIFO stands.
+// The V8's status always tells how the FIFO stands: the LC's ROM fills it for the start-up chime until it is full.
 void AppleSoundChip::update_v8_status() {
-  regs_[kFifoStatus] = static_cast<std::uint8_t>((fifos_[0].count < kHalf ? kHalfEmpty : 0) |
-                                                 (fifos_[0].count == 0 ? kEmptyOrFull : 0));
+  const int count = fifos_[0].count;
+  const bool empty_or_full = count == 0 || count >= kNearlyFull;
+  regs_[kFifoStatus] =
+      static_cast<std::uint8_t>((count < kHalf ? kHalfEmpty : 0) | (empty_or_full ? kEmptyOrFull : 0));
 }
 
 void AppleSoundChip::tick_fifo() {

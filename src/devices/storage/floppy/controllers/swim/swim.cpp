@@ -126,7 +126,13 @@ void Swim::write(int address, std::uint8_t value, std::uint64_t now) {
   // Bit 6 of the mode as 1, 0, 1, 1, with nothing between.
   const bool wanted = switch_step_ != 1;
   const bool given = (value & kSwitchBit) != 0;
-  switch_step_ = address == kModeRegister && wanted == given ? static_cast<std::uint8_t>(switch_step_ + 1) : std::uint8_t{0};
+  if (address != kModeRegister) {
+    switch_step_ = 0;
+  } else if (wanted == given) {
+    ++switch_step_;
+  } else {  // what has been written may still be how the four begin
+    switch_step_ = given ? 1 : switch_step_ == 3 ? 2 : 0;
+  }
   if (switch_step_ == kSwitchSteps) {
     switch_step_ = 0;
     phases_ = static_cast<std::uint8_t>((phases_ & 0xf0) | iwm_.phases());

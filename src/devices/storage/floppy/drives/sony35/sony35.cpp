@@ -222,9 +222,12 @@ void Sony35Drive::write_flux(std::uint64_t time) {
     disk_->write_cell(cylinder_, side(), static_cast<std::uint32_t>(flux_cell_), true);
     return;
   }
-  // by whole revolutions and the rest, as the product would not fit
-  const std::uint64_t angle = angle_at(time) - flux_angle_;
-  const std::uint64_t cell = (angle >> kAngleBits) * count +
+  // From the reversal before, not the first: a controller's clock is never quite the disk's, and over a sector the
+  // difference would make some intervals a cell longer. By whole revolutions and the rest, as the product would not fit.
+  const std::uint64_t now = angle_at(time);
+  const std::uint64_t angle = now - flux_angle_;
+  flux_angle_ = now;
+  const std::uint64_t cell = written_cells_ - 1 + (angle >> kAngleBits) * count +
                              (((angle & (kRevolution - 1)) * count + kRevolution / 2) >> kAngleBits);
   clear_to(cell);
   disk_->write_cell(cylinder_, side(), static_cast<std::uint32_t>((flux_cell_ + cell) % count), true);

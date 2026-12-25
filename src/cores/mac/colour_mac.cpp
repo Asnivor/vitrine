@@ -55,6 +55,7 @@ constexpr std::uint32_t kSound = 0xa;
 constexpr std::uint32_t kIwm = 0xb;
 constexpr std::uint32_t kPalette = 0x12;   // the IIci's
 constexpr std::uint32_t kPseudoVia = 0x13; // and its second VIA
+constexpr std::uint32_t kNoDevice = 0x7f;
 
 // VIA1's port A.
 constexpr int kOverlayBit = 0x10;
@@ -280,13 +281,21 @@ public:
     if (address < kIoEnd) {
       std::uint32_t value = 0;
       for (std::uint32_t i = 0; i < kBytes; ++i) {
-        value = (value << 8) | io_read(address + i);
+        value = (value << 8) | io_read(address + i, logical + i);
       }
       return value;
     }
-    check_slot(address);
+    check_slot(address, logical);
     cpu_.add_wait(kSlotWait);
-    return display_.read(address & (devices::kNubusSlotSize - 1), kBytes, beam());
+    const std::uint32_t place = address & (devices::kNubusSlotSize - 1);
+    if (crosses_longword(place, kBytes)) {
+      std::uint32_t value = 0;
+      for (std::uint32_t i = 0; i < kBytes; ++i) {
+        value = (value << 8) | display_.read(place + i, 1, beam());
+      }
+      return value;
+    }
+    return display_.read(place, kBytes, beam());
   }
 
   template <int kBytes>
@@ -329,20 +338,33 @@ public:
     }
     if (address < kIoEnd) {
       for (std::uint32_t i = 0; i < kBytes; ++i) {
-        io_write(address + i, static_cast<std::uint8_t>(value >> (8 * (kBytes - 1 - i))));
+        io_write(address + i, static_cast<std::uint8_t>(value >> (8 * (kBytes - 1 - i))), logical + i);
       }
       return;
     }
-    check_slot(address);
+    check_slot(address, logical);
     cpu_.add_wait(kSlotWait);
-    display_.write(address & (devices::kNubusSlotSize - 1), value, kBytes);
+    const std::uint32_t place = address & (devices::kNubusSlotSize - 1);
+    if (crosses_longword(place, kBytes)) {
+      for (std::uint32_t i = 0; i < kBytes; ++i) {
+        display_.write(place + i, (value >> (8 * (kBytes - 1 - i))) & 0xff, 1);
+      }
+    } else {
+      display_.write(place, value, kBytes);
+    }
     update_interrupts();
   }
+  // The bus carries a longword: what lies in two of them takes two cycles, and each register sees its own bytes. The
+  // Display Card 8*24's driver reads a bit field out of its beam register's last byte so.
+  static constexpr bool crosses_longword(std::uint32_t address, int bytes) {
+    return static_cast<int>(address & 3) + bytes > 4;
+  }
 
-  // Nothing answers in an empty slot, and the bus gives up: the Slot Manager finds the cards by it.
-  void check_slot(std::uint32_t address) const {
+  // Nothing answers in an empty slot, and the bus gives up: the Slot Manager finds the cards by it. The processor's
+  // fault has the address as it gave it.
+  void check_slot(std::uint32_t address, std::uint32_t logical) const {
     if (address < kSlotStart || ((address >> 24) & 0x0f) != display_.slot()) {
-      throw BusError(address);
+      throw BusError(logical);
     }
   }
 
@@ -366,21 +388,30 @@ public:
     hold(kViaShortestWait + (kViaAccess - phase + kViaClocks) % kViaClocks);
   }
   // Whether an access to the SCSI chip is one of data under its handshake, for which it waits at two of the addresses.
-  bool scsi_transfers(std::uint32_t device, std::uint32_t address) {
+  bool scsi_transfers(std::uint32_t device, std::uint32_t address, std::uint32_t logical) {
     storage_.scsi().advance(time());
     if (device != kScsi) {
       if (!wait_for_scsi()) {
-        throw BusError(address);
+        throw BusError(logical);
       }
       return true;
     }
     return (address & 0x200) != 0 && storage_.scsi().data_request();
   }
 
-  // Which device: the IIci has the RBV's two after the rest, where the others' boards only repeat.
+  // Which device: the older boards repeat theirs through the whole space. The IIci's has the RBV's two after the rest,
+  // no second VIA, and VIA1 again 256 KB on but not at 128 KB: that is how the ROM tells the boards apart.
   [[nodiscard]] std::uint32_t device_at(std::uint32_t address) const {
-    const std::uint32_t device = (address >> 13) & 0x1f;
-    return model_ == Model::kIici && (device == kPalette || device == kPseudoVia) ? device : device & 0x0f;
+    if (model_ != Model::kIici) {
+      return (address >> 13) & 0x0f;
+    }
+    constexpr std::uint32_t kVia1Again = 0x20;
+    const std::uint32_t device = (address >> 13) & 0x7f;
+    if (device == kVia1Again) {
+      return kVia1;
+    }
+    const bool fitted = device < 0x10 ? device != kVia2 : device == kPalette || device == kPseudoVia;
+    return fitted ? device : kNoDevice;
   }
   // The palette chip's third address is for reading.
   static int palette_register(std::uint32_t address) {
@@ -388,7 +419,7 @@ public:
     return reg == 3 ? 0 : reg;
   }
 
-  std::uint8_t io_read(std::uint32_t address) {
+  std::uint8_t io_read(std::uint32_t address, std::uint32_t logical) {
     const std::uint32_t device = device_at(address);
     std::uint8_t value = 0xff;
     switch (device) {
@@ -405,7 +436,7 @@ public:
     case kScsiHandshake:
     case kScsiHandshake2:
     case kScsi:
-      value = scsi_transfers(device, address) ? storage_.scsi().dma_read(time())
+      value = scsi_transfers(device, address, logical) ? storage_.scsi().dma_read(time())
                                               : storage_.scsi().read(scsi_register(address), time());
       break;
     case kSound:
@@ -429,7 +460,7 @@ public:
     return value;
   }
 
-  void io_write(std::uint32_t address, std::uint8_t value) {
+  void io_write(std::uint32_t address, std::uint8_t value, std::uint32_t logical) {
     const std::uint32_t device = device_at(address);
     switch (device) {
     case kVia1:
@@ -444,7 +475,7 @@ public:
     case kScsiHandshake:
     case kScsiHandshake2:
     case kScsi:
-      if (scsi_transfers(device, address)) {
+      if (scsi_transfers(device, address, logical)) {
         storage_.scsi().dma_write(value, time());
       } else {
         storage_.scsi().write(scsi_register(address), value, time());

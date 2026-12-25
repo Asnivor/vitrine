@@ -224,6 +224,7 @@ TEST_CASE("SWIM: reads and writes a 1.44 MB disk's sectors, and a state repeats 
   REQUIRE(board.find_header(5));
   board.now += static_cast<std::uint64_t>(kClock) * 16 / 1000000 * 20; // into the gap
   board.write(kClear, kAction);
+  board.read(kError); // the bytes that nobody took
   board.write(kSet, kFifo | kWriteMode);
   board.write(kClear, kFifo);
   board.write(kData, 0);

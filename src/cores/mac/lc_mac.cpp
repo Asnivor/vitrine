@@ -204,8 +204,17 @@ public:
     }
   }
 
+  // The ROM finds a floating point chip by reading its register in the processor's own space, where nothing answers.
+  void check_space(std::uint32_t logical) const {
+    constexpr int kProcessorSpace = 7;
+    if (cpu_.getFC() == kProcessorSpace) {
+      throw BusError(logical);
+    }
+  }
+
   template <int kBytes>
   std::uint32_t read(std::uint32_t logical) {
+    check_space(logical);
     const std::uint32_t address = translate(logical);
     if (address < kRomEnd) {
       cpu_.add_wait(kMemoryWait);
@@ -217,7 +226,7 @@ public:
     }
     std::uint32_t value = 0;
     for (std::uint32_t i = 0; i < kBytes; ++i) {
-      value = (value << 8) | io_read(address + i);
+      value = (value << 8) | io_read(address + i, logical + i);
     }
     return value;
   }
@@ -270,7 +279,7 @@ public:
       return;
     }
     for (std::uint32_t i = 0; i < kBytes; ++i) {
-      io_write(address + i, static_cast<std::uint8_t>(value >> (8 * (kBytes - 1 - i))));
+      io_write(address + i, static_cast<std::uint8_t>(value >> (8 * (kBytes - 1 - i))), logical + i);
     }
   }
 
@@ -294,25 +303,26 @@ public:
     hold(kViaShortestWait + (kViaAccess - phase + kViaClocks) % kViaClocks);
   }
   // Nothing answers in the empty expansion slot, and the bus gives up: the Slot Manager finds a card by it.
-  static void check_slot(std::uint32_t address) {
+  // The processor's fault has the address as it gave it: the ROM's handler looks at its top byte.
+  static void check_slot(std::uint32_t address, std::uint32_t logical) {
     if (address >= kAddressEnd || (address >= kSlotStart && address < kIoStart)) {
-      throw BusError(address);
+      throw BusError(logical);
     }
   }
   // Whether an access to the SCSI chip is one of data under its handshake, for which it waits at two of the addresses.
-  bool scsi_transfers(std::uint32_t device, std::uint32_t address) {
+  bool scsi_transfers(std::uint32_t device, std::uint32_t address, std::uint32_t logical) {
     storage_.scsi().advance(time());
     if (device != kScsi) {
       if (!wait_for_scsi()) {
-        throw BusError(address);
+        throw BusError(logical);
       }
       return true;
     }
     return (address & 0x200) != 0 && storage_.scsi().data_request();
   }
 
-  std::uint8_t io_read(std::uint32_t address) {
-    check_slot(address);
+  std::uint8_t io_read(std::uint32_t address, std::uint32_t logical) {
+    check_slot(address, logical);
     if (address < kIoStart || address >= kVideoStart) {
       return 0xff;
     }
@@ -331,7 +341,7 @@ public:
     case kScsiHandshake:
     case kScsiHandshake2:
     case kScsi:
-      value = scsi_transfers(device, address) ? storage_.scsi().dma_read(time())
+      value = scsi_transfers(device, address, logical) ? storage_.scsi().dma_read(time())
                                               : storage_.scsi().read(scsi_register(address), time());
       break;
     case kSound:
@@ -355,8 +365,8 @@ public:
     return value;
   }
 
-  void io_write(std::uint32_t address, std::uint8_t value) {
-    check_slot(address);
+  void io_write(std::uint32_t address, std::uint8_t value, std::uint32_t logical) {
+    check_slot(address, logical);
     if (address < kIoStart || address >= kVideoStart) {
       return;
     }
@@ -373,7 +383,7 @@ public:
     case kScsiHandshake:
     case kScsiHandshake2:
     case kScsi:
-      if (scsi_transfers(device, address)) {
+      if (scsi_transfers(device, address, logical)) {
         storage_.scsi().dma_write(value, time());
       } else {
         storage_.scsi().write(scsi_register(address), value, time());
