@@ -5,8 +5,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
 #include <initializer_list>
 #include <utility>
+#include <vector>
 
 using vitrine::devices::Hd61830;
 
@@ -45,4 +47,22 @@ TEST_CASE("HD61830: single dots, a read one behind, and the cursor's carry", "[h
   instruct(lcd, {{10, 0x80}, {11, 0}, {10, 0x00}, {12, 0x55}, {10, 0x00}, {11, 1}});
   static_cast<void>(lcd.read_data());
   CHECK(lcd.read_data() == 0x55);
+}
+
+TEST_CASE("HD61830: characters, seven rows of the machine's font and the cursor", "[hd61830]") {
+  std::vector<std::uint8_t> font(Hd61830::kFontCharacters * Hd61830::kFontRows, 0);
+  font[('A' - ' ') * Hd61830::kFontRows + 2] = 0x11;
+  Hd61830 lcd;
+  lcd.reset();
+  lcd.set_font(font);
+  // On, characters; six dots by eight; 40 in a row; an A at the start of the second row
+  instruct(lcd, {{0, 0x30}, {1, 0x75}, {2, 39}, {8, 0}, {9, 0}, {10, 40}, {11, 0}, {12, 'A'}});
+  CHECK(lcd.lit(0, 10));
+  CHECK(lcd.lit(4, 10));
+  CHECK_FALSE(lcd.lit(1, 10));
+  CHECK_FALSE(lcd.lit(0, 2));
+  CHECK_FALSE(lcd.lit(6, 15));
+  instruct(lcd, {{4, 7}, {0, 0x34}}); // a cursor on the last row, after the A
+  CHECK(lcd.lit(6, 15));
+  CHECK_FALSE(lcd.lit(0, 15));
 }

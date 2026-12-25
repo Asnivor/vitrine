@@ -3164,6 +3164,39 @@ body .dropdown-sheet {
 .osk.z1013-keys .osk-key.modifier .osk-label, .osk.z1013-keys .osk-key.accent .osk-label,
 .osk.z1013-keys .osk-key.shift .osk-label, .osk.z1013-keys .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Psion Organisers (cores/psion2/keyboard.cpp): the first's grey keys and the second's black ones, white and yellow. */
+.osk.psion1, .osk.psion2 { background-color: #26272af2; border-color: #45464a; }
+.osk.psion1 .osk-row, .osk.psion2 .osk-row { height: 48dp; }
+.osk.psion1 .osk-key, .osk.psion2 .osk-key {
+  height: 42dp; border-radius: 4dp; color: #f2f2f0;
+  background-color: #3a3b40; border: 1dp #55565c; border-bottom-color: #131315; border-right-color: #131315;
+}
+.osk.psion1 .osk-key { background-color: #55585c; border-color: #74777b; }
+.osk.psion1 .osk-key:hover, .osk.psion2 .osk-key:hover { background-color: #63656b; }
+.osk.psion1 .osk-key.down, .osk.psion2 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.psion1 .osk-key.accent, .osk.psion2 .osk-key.accent { background-color: #a8322c; }
+.osk.psion1 .lg-main1, .osk.psion2 .lg-main1 { left: 8dp; bottom: 4dp; font-size: 15dp; color: #f2f2f0; }
+.osk.psion1 .lg-top1, .osk.psion2 .lg-top1 { left: auto; right: 8dp; top: 4dp; font-size: 12dp; color: #f0c348; }
+.osk.psion1 .osk-label, .osk.psion2 .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.psion1 .osk-key.modifier .osk-label, .osk.psion1 .osk-key.shift .osk-label,
+.osk.psion2 .osk-key.modifier .osk-label, .osk.psion2 .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
+/* The Husky and its Hunters (cores/husky/keyboard.cpp): rubber keys in a sealed case, white and yellow. */
+.osk.husky, .osk.hunter { background-color: #30353af2; border-color: #596067; }
+.osk.husky .osk-row, .osk.hunter .osk-row { height: 48dp; }
+.osk.husky .osk-key, .osk.hunter .osk-key {
+  height: 42dp; border-radius: 5dp; color: #f2f2f0;
+  background-color: #17191b; border: 1dp #3d4146; border-bottom-color: #08090a; border-right-color: #08090a;
+}
+.osk.husky .osk-key:hover, .osk.hunter .osk-key:hover { background-color: #34383c; }
+.osk.husky .osk-key.down, .osk.hunter .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; }
+.osk.husky .osk-key.accent, .osk.hunter .osk-key.accent { background-color: #a8322c; }
+.osk.husky .lg-main1, .osk.hunter .lg-main1 { left: 7dp; bottom: 4dp; font-size: 14dp; color: #f2f2f0; }
+.osk.husky .lg-top1, .osk.hunter .lg-top1 { left: auto; right: 7dp; top: 4dp; font-size: 11dp; color: #f0c348; }
+.osk.husky .osk-label, .osk.hunter .osk-label { color: #f2f2f0; font-size: 14dp; line-height: 14dp; }
+.osk.husky .osk-key.modifier .osk-label, .osk.husky .osk-key.shift .osk-label,
+.osk.hunter .osk-key.modifier .osk-label, .osk.hunter .osk-key.shift .osk-label { font-size: 10dp; line-height: 11dp; }
+
 /* The Cambridge Z88 (cores/z88/keyboard.cpp): one black sheet of rubber, white legends, red ones for the square key. */
 .osk.z88 { background-color: #1d1e20f2; border-color: #3a3b3e; }
 .osk.z88 .osk-row { height: 46dp; }

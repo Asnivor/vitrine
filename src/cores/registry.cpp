@@ -73,6 +73,7 @@
 #include "cores/galaksija/galaksija.h"
 #include "cores/heathkit/heathkit.h"
 #include "cores/hector/hector.h"
+#include "cores/husky/husky.h"
 #include "cores/hx20/hx20.h"
 #include "cores/segaai/segaai.h"
 #include "cores/ibmpc/ibmpc.h"
@@ -127,6 +128,7 @@
 #include "cores/pk8000/pk8000.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
+#include "cores/psion2/psion2.h"
 #include "cores/pv2000/pv2000.h"
 #include "cores/ql/ql.h"
 #include "cores/qx10/qx10.h"
@@ -221,7 +223,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
       &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(),
-      &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &apricot_factory(), &victor9000_factory(), &z100_factory(),
+      &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
+      &victor9000_factory(), &z100_factory(),
       &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
       &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(),
       &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),

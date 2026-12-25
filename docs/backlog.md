@@ -119,6 +119,8 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |
 | Robotron Z 9001, KC 87 | [kc87.md](kc87.md) Left out | The printer modules, the 80-column board, other character sets, the plotter pen's polarity unmeasured |
 | Cambridge Z88 | [z88.md](z88.md) Left out | The keyboard read's delay, the battery-low line, serial speeds unmeasured |
+| Husky and Hunters | [husky.md](husky.md) Left out | The Hunter 16 and its kin (an NEC V25), the bar code reader, the parallel ports and converter |
+| Psion Organisers | [psion.md](psion.md) Left out | Comms Link and the other top slot devices, flash packs |
 | TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
 | Epson HX-20 | [hx20.md](hx20.md) | The TF-20 disk drive, the display controller, the bar code wand; a test ROM of our own |
 | Sega AI Computer | [segaai.md](segaai.md) | Recording on tape, the Sound Box, the Japanese keyboard; a free photograph for its card |

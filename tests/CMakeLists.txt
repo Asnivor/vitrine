@@ -238,6 +238,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/x1/tests/x1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z1013/tests/z1013_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kc87/tests/kc87_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/husky/tests/husky_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/psion2/tests/psion2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/z88/tests/z88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/nc100/tests/nc100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/px8/tests/px8_tests.cpp

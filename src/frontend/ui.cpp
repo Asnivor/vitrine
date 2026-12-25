@@ -162,6 +162,7 @@ constexpr KeySize kKeySizes[] = {
     {"pegasus", 42.0f, 4.0f},
     {"dai", 44.0f, 4.0f},
     {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f}, {"kc87", 42.0f, 4.0f},
+    {"psion1", 60.0f, 6.0f}, {"psion2", 60.0f, 6.0f}, {"husky", 52.0f, 6.0f}, {"hunter", 44.0f, 4.0f},
     {"hx20", 42.0f, 4.0f},
     {"nc100", 42.0f, 4.0f},
     {"px8", 42.0f, 4.0f},

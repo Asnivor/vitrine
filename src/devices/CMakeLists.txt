@@ -227,6 +227,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/cpc/cpc_cartridge.h
   storage/cartridge/ibm_pcjr/jr_cartridge.cpp
   storage/cartridge/ibm_pcjr/jr_cartridge.h
+  storage/cartridge/psion_datapack/psion_datapack.cpp
+  storage/cartridge/psion_datapack/psion_datapack.h
   storage/cartridge/ti99_rpk/rpk.cpp
   storage/cartridge/ti99_rpk/rpk.h
   storage/cartridge/timex_dck/dck.cpp
@@ -798,6 +800,10 @@ target_sources(vitrine_devices PRIVATE
 target_sources(vitrine_devices PRIVATE
   video/hd44102/hd44102.cpp
   video/hd44102/hd44102.h
+  io/nsc810/nsc810.cpp
+  io/nsc810/nsc810.h
+  video/hd44780/hd44780.cpp
+  video/hd44780/hd44780.h
   video/hd61830/hd61830.cpp
   video/hd61830/hd61830.h
   sound/upd7759/upd7759.cpp
@@ -1095,6 +1101,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm5832/tests/msm5832_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/psion_datapack/tests/psion_datapack_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44780/tests/hd44780_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/nsc810/tests/nsc810_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/cbm_serial_printer/tests/cbm_serial_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/luxor_55_21046/tests/luxor_55_21046_tests.cpp

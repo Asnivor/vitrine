@@ -660,6 +660,32 @@ add_library(vitrine_tmc600 STATIC
   tmc600/tmc600.h)
 target_link_libraries(vitrine_tmc600 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_tmc600)
+add_library(vitrine_husky STATIC
+  husky/husky.cpp
+  husky/husky.h
+  husky/keyboard.cpp
+  husky/keyboard.h
+  husky/models.cpp
+  husky/models.h
+  husky/serial.cpp
+  husky/serial.h)
+target_link_libraries(vitrine_husky PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_husky)
+
+add_library(vitrine_psion2 STATIC
+  psion2/control_chip.cpp
+  psion2/control_chip.h
+  psion2/keyboard.cpp
+  psion2/keyboard.h
+  psion2/models.cpp
+  psion2/models.h
+  psion2/pack_slot.cpp
+  psion2/pack_slot.h
+  psion2/psion2.cpp
+  psion2/psion2.h)
+target_link_libraries(vitrine_psion2 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_psion2)
+
 add_library(vitrine_z88 STATIC
   z88/blink.cpp
   z88/blink.h
@@ -2212,6 +2238,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_phc25 vitrine_rx78 vitrine_s
 target_link_libraries(vitrine_cores PRIVATE vitrine_xerox820)
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
+target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
 target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_laser500 vitrine_excalibur64)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)

@@ -142,6 +142,8 @@ Cards: model cards missing ("all": every model has one; "-": no model setting).
 | x1 | yes | yes | yes | - | 2 missing | Debuggable, Disassembler, DiskInfo, DriveActivity, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | z1013 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, TapeDeck, Tracer |
 | z88 | yes | yes | yes | yes | all | Debuggable, Disassembler, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, Tracer |
+| husky | yes | yes | yes | yes | all | Debuggable, Disassembler, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, Tracer |
+| psion2 | yes | yes | yes | yes | all | Debuggable, Disassembler, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, SaveRam, Tracer |
 | m100 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, TapeDeck, Tracer |
 | hx20 | yes | yes | yes | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, OnScreenKeyboard, Printer, SaveRam, TapeDeck, Tracer |
 | segaai | yes | yes | - | yes | all | Debuggable, Disassembler, DriveLight, ExecHooks, MediaBay, MemoryDomains, Tracer |

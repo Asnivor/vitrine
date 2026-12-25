@@ -17,6 +17,7 @@ Shared video chips, timing devices and CRT presentation.
 | `gime/` | Tandy TCC1014 GIME |
 | `gtia/` | CTIA and GTIA (C012295) |
 | `hd44102/` | Hitachi HD44102 LCD column driver |
+| `hd44780/` | Hitachi HD44780 character LCD controller |
 | `hd61830/` | Hitachi HD61830 LCD controller |
 | `upd7227/` | NEC uPD7227 LCD controller and driver |
 | `i8275/` | Intel 8275 CRT controller |

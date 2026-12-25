@@ -211,6 +211,9 @@ into that repo and will drift.
 | [z1013.md](z1013.md) | The Robotron Z 1013 core (status first): the four boards, seven monitors with their keyboards, the picture from the schematic's counters, Headersave tapes, programs straight into memory, joysticks, firmware and compatibility |
 | [kc87.md](kc87.md) | The Robotron Z 9001, KC 85/1 and KC 87 core (status first): the four models, the picture from the schematic's counters, the colour card and graphics boards, the interrupt chain, tapes, ROM modules, the 64K and floppy modules with CP/M, the plotter, firmware and compatibility |
 | [z88.md](z88.md) | The Cambridge Z88 core (status first): the Blink gate array with its sleep, clock and interrupts, the LCD, thirteen versions of OZ, RAM, EPROM and flash cards, what the batteries keep, and files over the serial port |
+| [husky.md](husky.md) | The Husky and Husky Hunter core (status first): the NSC800 and NSC810, banks, displays, the serial cable that brings files in, power, what is left out |
+| [psion.md](psion.md) | The Psion Organiser core (status first): the Organiser I and five of the II, the gate array, Datapaks and how they are written, power and memory, what is left out |
+| [ukhand-progress.md](ukhand-progress.md) | The worker's log for the Psion Organiser and Husky cores |
 | [x07.md](x07.md) | The Canon X-07 core (status first): the NSC800's interrupts, the gate array, what its T6834 is made to do, tapes, cards, the printer, keeping memory |
 | [px4.md](px4.md) | The Epson PX-4 and PX-4+ core (status first): the gate arrays, capsules in memory, the display, the serial unit and TF-20 disks by Epson's protocol, cassettes, the RAM disk |
 | [px8.md](px8.md) | The Epson PX-8 core (status first): the gate array, what its HD6303 and uPD7508 are made to do, ROM capsules, TF-20 disks by messages, the power switch, the keyboard |

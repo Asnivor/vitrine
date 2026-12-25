@@ -361,6 +361,32 @@ constexpr Shifted kShifted[] = {
     {"m100", '*', "Shift+8"},
     {"m100", '(', "Shift+9"},
     {"m100", ')', "Shift+0"},
+    {"psion2", '1', "Shift+U"}, // the Organiser II's
+    {"psion2", '2', "Shift+V"},
+    {"psion2", '3', "Shift+W"},
+    {"psion2", '4', "Shift+O"},
+    {"psion2", '5', "Shift+P"},
+    {"psion2", '6', "Shift+Q"},
+    {"psion2", '7', "Shift+I"},
+    {"psion2", '8', "Shift+J"},
+    {"psion2", '9', "Shift+K"},
+    {"psion2", '0', "Shift+Y"},
+    {"psion2", '<', "Shift+A"},
+    {"psion2", '>', "Shift+B"},
+    {"psion2", '(', "Shift+C"},
+    {"psion2", ')', "Shift+D"},
+    {"psion2", '%', "Shift+E"},
+    {"psion2", '/', "Shift+F"},
+    {"psion2", '=', "Shift+G"},
+    {"psion2", '"', "Shift+H"},
+    {"psion2", '*', "Shift+L"},
+    {"psion2", ',', "Shift+M"},
+    {"psion2", '$', "Shift+N"},
+    {"psion2", '-', "Shift+R"},
+    {"psion2", ';', "Shift+S"},
+    {"psion2", ':', "Shift+T"},
+    {"psion2", '+', "Shift+X"},
+    {"psion2", '.', "Shift+Z"},
     {"px4", '"', "Shift+2"},
     {"px4", '&', "Shift+6"},
     {"px4", '\'', "Shift+7"},
@@ -574,11 +600,11 @@ const Word* word_at(std::string_view script, std::size_t at) {
   });
 }
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"applix", "pegasus", "smc777", "trs80m2", "x16", "xerox820"};
+constexpr std::string_view kPcLayouts[] = {"applix", "husky", "pegasus", "smc777", "trs80m2", "x16", "xerox820"};
 // Those with the Japanese one, whose marks have those names too.
 constexpr std::string_view kJapaneseLayouts[] = {"phc25", "rx78", "fp1100", "multi8", "x07"};
 
@@ -596,7 +622,8 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(layout_of(system)), hold_(system == "m100" || system == "ut88" || system == "ondra" ? kHoldSlow : kHold),
+    : system_(layout_of(system)),
+      hold_(system == "m100" || system == "ut88" || system == "ondra" || system == "psion2" ? kHoldSlow : kHold),
       deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
