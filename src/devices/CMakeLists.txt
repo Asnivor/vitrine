@@ -972,6 +972,8 @@ target_sources(vitrine_devices PRIVATE
 
 # The NEC PC-98's own chips.
 target_sources(vitrine_devices PRIVATE
+  terminal/ascii_terminal/ascii_terminal.cpp
+  terminal/ascii_terminal/ascii_terminal.h
   io/i8155/i8155.cpp
   io/i8155/i8155.h
   io/i8251/i8251.cpp
@@ -1237,6 +1239,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vdm1/tests/vdm1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/scn2661/tests/scn2661_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/terminal/ascii_terminal/tests/ascii_terminal_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/im6402/tests/im6402_tests.cpp

@@ -2470,6 +2470,22 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `kaypro.rom188` | Kaypro 10 ROM 1.9 (81-188) | optional | no | `81-188.u42`, 4096, `47004f8c6e17407e4f8d613c9520f9316716d9e2`, ideal |
 | `kaypro.rom292a` | Kaypro 2X ROM (81-292A) | optional | no | `81-292a.u34`, 4096, `82711289d19e9b165e35324da010466d225e503a`, ideal |
 
+## Xerox 820 (`xerox820`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `xerox820.u64` | Xerox 820 monitor 2.0, first half (U64) | **required** | no | `x820v20.u64`, 2048, `b4ea0ae23d281a687956e8a514cb364a1372678e`, ideal |
+| `xerox820.u63` | Xerox 820 monitor 2.0, second half (U63) | **required** | no | `x820v20.u63`, 2048, `4fd2b209a6e6ff9b0c41800eb5228c34a0d7f7ef`, ideal |
+| `xerox820.u92` | Xerox 820 character ROM (U92) | **required** | no | `x820.u92`, 2048, `ad0ea346aa257a53ad5701f4201896a2b3a0f928`, ideal |
+| `xerox820.keyboard` | Xerox 820 and 820-II keyboard ROM (8748) | **required** | no | `820iikey.bin`, 1024, `3f05959f54a558b273567b1b4f0c7cdf46d8d9bf`, ideal |
+| `xerox820.u33` | Xerox 820-II monitor 4.01, first part (U33) | optional | no | `v401.u33`, 2048, `194162b3d063b2d1bcad03d0bee51dabce2d1985`, ideal |
+| `xerox820.u34` | Xerox 820-II monitor 4.01, second part (U34) | optional | no | `v401.u34`, 2048, `d1de4e11f29799b2024af0412415a07984e58f3a`, ideal |
+| `xerox820.u35` | Xerox 820-II monitor 4.01, third part (U35) | optional | no | `v401.u35`, 2048, `136f6b1cf2cd93f0b908688394675ef69883f47b`, ideal |
+| `xerox820.u57` | Xerox 820-II character ROM (U57) | optional | no | `x820ii.u57`, 2048, `df4470c80611c14fa7ea8591f741fbbecdfe4fd9`, ideal |
+| `xerox820.u58` | Xerox 820-II character ROM (U58) | optional | no | `x820ii.u58`, 2048, `77f41470b0151945b8d3c3a935fc66409e9157b3`, ideal |
+| `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
+| `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
+
 ## Epson QX-10 (`qx10`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
