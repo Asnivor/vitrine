@@ -125,6 +125,8 @@ add_library(vitrine_devices STATIC
   storage/scsi/cdrom/scsi_cdrom.h
   storage/scsi/chain/scsi_chain.cpp
   storage/scsi/chain/scsi_chain.h
+  storage/scsi/controllers/ncr53c96/ncr53c96.cpp
+  storage/scsi/controllers/ncr53c96/ncr53c96.h
   storage/scsi/controllers/wd33c93/wd33c93.cpp
   storage/scsi/controllers/wd33c93/wd33c93.h
   storage/scsi/disk/scsi_disk.cpp
@@ -353,6 +355,8 @@ add_library(vitrine_devices STATIC
   cpu/m68hc05/m68hc05.h
   sound/dfac/dfac.h
   sound/asc/asc.cpp
+  sound/easc/easc.cpp
+  sound/easc/easc.h
   sound/asc/asc.h
   sound/dave/dave.cpp
   sound/dave/dave.h
@@ -389,6 +393,8 @@ add_library(vitrine_devices STATIC
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp
   rtc/rp5c01/rp5c01.h
+  video/dafb/dafb.cpp
+  video/dafb/dafb.h
   video/mdc824/mdc824.cpp
   video/mdc824/mdc824.h
   video/ariel/ariel.cpp
@@ -1105,6 +1111,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dfac/tests/dfac_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/easc/tests/easc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/scsi/controllers/ncr53c96/tests/ncr53c96_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/dafb/tests/dafb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/toby/tests/toby_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dave/tests/dave_tests.cpp

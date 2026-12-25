@@ -810,7 +810,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("c64", "a.d64", {}).empty());
   CHECK(loading("atari030", "a.st", {}).empty()); // its AUTO folder, or the desktop
   CHECK(loading("falcon030", "a.prg", {}).empty());
-  for (const char* model : {"plus", "se30", "ii", "lc", "portable", "pb100"}) { // a startup disk starts, and its programs are clicked
+  for (const char* model : {"plus", "se30", "ii", "lc", "portable", "pb100", "q700"}) { // a startup disk starts, and its programs are clicked
     CHECK(loading("mac", "a.img", {}, {{"model", model}}).empty());
   }
 }

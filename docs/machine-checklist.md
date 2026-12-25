@@ -293,7 +293,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | PC-9821s | **ready** | yes (`pc9821`...), preliminary | yes: 47 CDs (MAME), 13 TOSEC files, 25 on archive.org | part: the PC-98's | the `pc98` core, the 80486 |
 | [x] | Mac Portable | **done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macprtb`) | yes: the Mac's | yes: owner's guide, service papers on Bitsavers | the `mac` core |
 | [x] | PowerBook 100 | **done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macpb100`) | yes: the Mac's | yes: schematics | with the Portable |
-| [ ] | 68040 Macs | **ready** | yes, imperfect (`macqd700`...) | yes: the Mac's | yes: schematics of the Quadra 700 and 660AV | the `mac` core, the Amiga's 68040 |
+| [x] | 68040 Macs | **the Quadra 700 done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macqd700`...) | yes: the Mac's | yes: schematics of the Quadra 700 and 660AV | the `mac` core, the Amiga's 68040 |
 | [ ] | Amiga 4000T | **ready** | yes (`a4000t`), preliminary | yes: the Amiga's | part | the `amiga` core; its SCSI chip is new |
 | [ ] | More makers' MSX machines | **ready** | yes: hundreds of sets | yes: the MSX's | yes | the `msx` core |
 | [x] | QX-16 | **ready** | yes: on [archive.org](https://archive.org/details/qx-16-qx-10-roms) and [electrickery.nl](https://electrickery.nl/comp/qx10/diskimages) | yes: MS-DOS and Valdocs, the QX-10's | part: said to be online, not found | done: the `qx10` core ([qx10.md](qx10.md)) |

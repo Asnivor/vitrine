@@ -101,7 +101,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "mac") {
     // the screen is built into the machine: its own face
     const auto& model = sync.get_string("model");
-    if (model == "ii" || model == "iix" || model == "iicx" || model == "iici" || model == "lc" || model == "lc2") {
+    if (model == "ii" || model == "iix" || model == "iicx" || model == "iici" || model == "lc" || model == "lc2" ||
+        model == "q700") {
       return find_bezel("applergb"); // the AppleColor High-Resolution RGB Monitor, in the IIGS monitor's style
     }
     if (model == "classic") {

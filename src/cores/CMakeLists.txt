@@ -2192,6 +2192,8 @@ vitrine_add_moira(vitrine_moira_maclc vitrine::cores::maclc
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_macportable vitrine::cores::macportable
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_macquadra vitrine::cores::macquadra
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_mac_parts STATIC
   mac/colour_roms.cpp
   mac/colour_roms.h
@@ -2222,13 +2224,19 @@ add_library(vitrine_mac_portable STATIC
   mac/portable_mac.h)
 target_link_libraries(vitrine_mac_portable PUBLIC vitrine::emu PRIVATE vitrine_mac_parts vitrine_moira_macportable)
 vitrine_target_defaults(vitrine_mac_portable)
+add_library(vitrine_mac_quadra STATIC
+  mac/board.h
+  mac/quadra_mac.cpp
+  mac/quadra_mac.h)
+target_link_libraries(vitrine_mac_quadra PUBLIC vitrine::emu PRIVATE vitrine_mac_parts vitrine_moira_macquadra)
+vitrine_target_defaults(vitrine_mac_quadra)
 add_library(vitrine_mac STATIC
   mac/mac.cpp
   mac/mac.h
   mac/sound.cpp
   mac/sound.h)
 target_link_libraries(vitrine_mac PUBLIC vitrine::emu PRIVATE vitrine_mac_parts vitrine_mac_colour vitrine_mac_lc
-                      vitrine_mac_portable
+                      vitrine_mac_portable vitrine_mac_quadra
   vitrine_moira_mac)
 vitrine_target_defaults(vitrine_mac)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mac)

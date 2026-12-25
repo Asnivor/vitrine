@@ -4,7 +4,7 @@
 
 The `mac` core: the first Macintoshes, built round one 68000 and a handful of chips that software drives directly, and
 the first in colour, with a 68020 or 68030. The later ones are in [their own part](#the-colour-macintoshes), and so are
-[the two portable ones](#the-portable-and-the-powerbook-100).
+[the two portable ones](#the-portable-and-the-powerbook-100) and [the Quadra 700](#the-quadra-700), with a 68040.
 
 **Status:** all these seven models start to the Finder from floppy, the ones from the Plus on from a SCSI hard disk too. Typing,
 the mouse, sound, writing to disk and original protected disks work. What is missing is under
@@ -274,6 +274,42 @@ RAM, keyboard and trackball (`devices/io/mac_pmu`), with Apple's program in it. 
 - **Left out:** the modem slot, the PowerBook as another Macintosh's SCSI disk, the battery running down, the panel's
   slow response.
 
+## The Quadra 700
+
+`q700`: a 25 MHz 68040 with its own mathematics unit and MMU, 4 to 68 MB of RAM (20 as standard here), a 1 MB ROM
+("420dbff3"), a SuperDrive inside and one outside, a SCSI hard disk behind a 53C96, sound at 44.1 kHz and a picture of up
+to 1152 x 870, or 640 x 480 in millions of colours. The code is `quadra_mac.cpp`, over `cores/mac/board.h`, with its own
+copy of Moira. It needs System 7.0.1 or later.
+
+| Address | What |
+|---|---|
+| 00000000-3FFFFFFF | RAM; the ROM while the overlay is on |
+| 40000000-4FFFFFFF | ROM. The first access ends the overlay |
+| 50000000 | VIA1, then each 8 KB: VIA2, then at 50008000 the Ethernet address's PROM, 5000A000 the Ethernet chip, 5000C000 the SCC, 5000E000 the memory controller, 5000F000 SCSI (and its DMA at 5000F100), 50014000 sound, 5001E000 SWIM. All of it again every 256 KB |
+| F9000000 | the picture's 2 MB |
+| F9800000 | the DAFB's registers: the picture, the "Swatch" timing, the palette |
+
+- **The memory controller** has the starts of the second to fourth banks of memory, in units of 4 MB, six registers of
+  one bit for each bank. The ROM puts them 64 MB apart, writes to find their sizes, and then moves them together. On this
+  model it looks for two: the 4 MB on the board and the four SIMMs, so double-sided 8 MB SIMMs don't work. MAME
+  leaves this out and has the memory in one piece, with which the ROM's own search never ends here.
+- **Speed:** Moira counts a 68020's clocks. A 68040 does a DBRA in 3 where a 68020 takes 6, and programs measured by
+  speed tests of the time ran about two and a half times as fast on a Quadra 700 as on a IIci at the same 25 MHz, which
+  waits for its memory. So the processor's clock is taken as 2.25 times the real one. It is an estimate; the caches are
+  not modelled. On the development PC (a Ryzen 7 5800X) it runs at about 1.45 times real time while starting and twice in
+  the Finder: the slowest of these models.
+- **The SWIM's access** has to take about half a microsecond: the ROM looks 32 times for a byte that comes after 16.
+- **White is a little yellow** on the 16- and 21-inch monitors: Apple's "Page-White Gamma" (`devices/video/dafb`).
+- **Left out:** the network (its chip is a set of registers with no cable), NuBus and the processor's own slot (empty), a second SCSI
+  device, the 16-bit picture that only the Quadra 950 has.
+
+| Tried | Disk | Result |
+|---|---|---|
+| System 7.1 Disk Tools and Install, 7.5 Disk Tools | 1.44 MB sectors | The Finder; the installer; the start-up bar |
+| System 7.5.5 with *Macintosh Demo Games* | hard disk | The Finder, About This Macintosh, the Monitors control panel, 256 and millions of colours |
+| Lemmings 1.5.2 | hard disk | Its title |
+| Maelstrom, Marathon Demo | hard disk | The Finder rebuilds their desktop files |
+
 ## Tests
 
 `src/cores/mac/tests/mac_tests.cpp`, tag `[mac]`: every model started, typed at through its own buttons (the name typed is
@@ -304,7 +340,7 @@ program from the second drive; starting from a hard disk. The devices have their
 
 - Apple: *Inside Macintosh* volumes I to IV; *Guide to the Macintosh Family Hardware*, second edition.
 - Apple: *PowerBook 100 Developer Note* (1991).
-- MAME (`macii.cpp`, `macprtb.cpp`, `maciici.cpp`, `maclc.cpp`, `v8.cpp`, `rbv.cpp`, `egret.cpp`, `pseudovia.cpp`, `ariel.cpp`,
+- MAME (`macii.cpp`, `macprtb.cpp`, `macquadra700.cpp`, `dafb.cpp`, `ncr53c90.cpp`, `maciici.cpp`, `maclc.cpp`, `v8.cpp`, `rbv.cpp`, `egret.cpp`, `pseudovia.cpp`, `ariel.cpp`,
   `dfac.cpp`, `swim1.cpp`, `asc.cpp`, `nubus*.cpp`, `m68hc05e1.cpp`; `mac128.cpp`, `macrtc.cpp`, `iwm.cpp`, `floppy.cpp`, `ap_dsk35.cpp`, `as_dsk.cpp`, `ncr5380.cpp`,
   `bus/mackbd`, `bus/adb`, and `macadb.cpp` of MAME 0.200): BSD-3-Clause, ported with their notices (`THIRD-PARTY-NOTICES.md`).
 - Zilog: *SCC/ESCC User's Manual*. ANSI X3.131-1986 (SCSI-1).

@@ -62,20 +62,21 @@ void AppleSoundChip::push(std::size_t bank, std::uint8_t value) {
   }
 }
 
-// The next sample. An empty FIFO gives the place it stopped at, again and again.
-int AppleSoundChip::pop(std::size_t bank) {
+// The next sample, or the present level again if the FIFO is empty.
+int AppleSoundChip::pop(std::size_t bank, int level) {
   Fifo& fifo = fifos_[bank];
-  const int sample = signed_sample(banks_[bank][fifo.read]);
-  if (fifo.count != 0) {
-    fifo.read = static_cast<std::uint16_t>((fifo.read + 1) & kFifoMask);
-    --fifo.count;
+  if (fifo.count == 0) {
+    return level;
   }
+  const int sample = signed_sample(banks_[bank][fifo.read]);
+  fifo.read = static_cast<std::uint16_t>((fifo.read + 1) & kFifoMask);
+  --fifo.count;
   return sample;
 }
 
 void AppleSoundChip::tick() {
   if (model_ == Model::kV8) {
-    const int sample = pop(0);
+    const int sample = pop(0, levels_.left);
     levels_ = {sample, sample};
     update_v8_status();
     interrupt_ = interrupt_ || (regs_[kFifoStatus] & kHalfEmpty) != 0;
@@ -105,7 +106,7 @@ void AppleSoundChip::tick_fifo() {
   const std::size_t banks = stereo() ? 2 : 1;
   for (std::size_t bank = 0; bank < banks; ++bank) {
     const int count = fifos_[bank].count;
-    const int sample = pop(bank);
+    const int sample = pop(bank, bank == 0 ? levels_.left : levels_.right);
     if (bank == 0) {
       levels_.left = sample;
     }

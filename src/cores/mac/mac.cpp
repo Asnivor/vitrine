@@ -9,9 +9,10 @@
 #include "Moira.h"
 #include "cores/mac/colour_mac.h"
 #include "cores/mac/colour_roms.h"
+#include "cores/mac/keyboard.h"
 #include "cores/mac/lc_mac.h"
 #include "cores/mac/portable_mac.h"
-#include "cores/mac/keyboard.h"
+#include "cores/mac/quadra_mac.h"
 #include "cores/mac/sound.h"
 #include "cores/mac/storage.h"
 #include "devices/io/adb/adb_transceiver.h"
@@ -1138,7 +1139,8 @@ public:
         "Macintosh",
         "Vitrine contributors",
         "The first Macintoshes, from the 128K to the SE and the Classic, and the first in colour: the II, IIx, "
-        "IIcx, IIci, LC and LC II, with the SE/30; and the first to carry, the Portable and the PowerBook 100.",
+        "IIcx, IIci, LC and LC II, with the SE/30; the first to carry, the Portable and the PowerBook 100; and the "
+        "first with a 68040, the Quadra 700.",
         "Apple",
         1984};
     return kInfo;
@@ -1168,6 +1170,8 @@ public:
          "Apple Sound Chip, in the V8", "2 MB to 10 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"lc2", "Motorola 68030, 15.7 MHz", "Colour, 640 x 480 or 512 x 384 (Apple V8, Ariel)",
          "Apple Sound Chip, in the V8", "4 MB to 10 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"q700", "Motorola 68040, 25 MHz", "Colour, 640 x 480 to 1152 x 870 (Apple DAFB)", "Apple Enhanced Sound Chip",
+         "4 MB to 68 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 53C96)"},
     };
     return kParts;
   }
@@ -1190,7 +1194,8 @@ public:
                        {"iicx", "Macintosh IIcx"},
                        {"iici", "Macintosh IIci"},
                        {"lc", "Macintosh LC"},
-                       {"lc2", "Macintosh LC II"}});
+                       {"lc2", "Macintosh LC II"},
+                       {"q700", "Macintosh Quadra 700"}});
       schema
           .add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                     {{"1024", "1 MB"}, {"2048", "2 MB"}, {"2560", "2.5 MB"}, {"4096", "4 MB"}})
@@ -1250,6 +1255,17 @@ public:
           .add_enum("monitor_lc", "Monitor", "Choose the monitor plugged in.", "rgb13",
                     {{"rgb13", "13-inch, 640 x 480"}, {"rgb12", "12-inch, 512 x 384"}})
           .for_models({"lc", "lc2", "iici"});
+      schema
+          .add_enum("ram_quadra", "Memory", "Choose the memory fitted.", "20",
+                    {{"4", "4 MB"}, {"8", "8 MB"}, {"20", "20 MB"}, {"68", "68 MB"}})
+          .for_models({"q700"});
+      schema
+          .add_enum("monitor_quadra", "Monitor", "Choose the monitor plugged in.", "rgb13",
+                    {{"rgb13", "13-inch, 640 x 480"},
+                     {"rgb16", "16-inch, 832 x 624"},
+                     {"rgb21", "21-inch, 1152 x 870"},
+                     {"portrait", "Portrait, 640 x 870"}})
+          .for_models({"q700"});
       schema
           .add_enum("rom_ii", "System ROM", "Choose the revision of the ROM. The first supports fewer NuBus cards.",
                     "b", {{"b", "Second (1987)"}, {"a", "First (1987)"}})
@@ -1329,6 +1345,9 @@ public:
     }
     if (macportable::has_model(params.sync_settings.get_string("model"))) {
       return macportable::create(params);
+    }
+    if (macquadra::has_model(params.sync_settings.get_string("model"))) {
+      return macquadra::create(params);
     }
     return std::make_unique<Machine>(params);
   }

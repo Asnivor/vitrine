@@ -32,6 +32,7 @@ constexpr RomFile kRomFiles[] = {
     {kRomPowerBook100, "PowerBook 100 ROM", "7f3acf40b1f63612de2314a2e9fcfeafca0711fc", 256 * kKilobyte},
     {kRomPmu, "Macintosh Portable and PowerBook 100 power manager ROM", "29d2fca7426c31f2b9334832ed3d257974a61bb1",
      0x1800},
+    {kRomQuadra700, "Macintosh Quadra 700 ROM", "7a8ee468d16e64f2ad10cb8d1a45e6f07cc9e212", 1024 * kKilobyte},
     {kRomLc2[0], "Macintosh LC II ROM, first byte", "e4e8c883d7f2e002a3f7b7aefaa3840991e57025", 128 * kKilobyte},
     {kRomLc2[1], "Macintosh LC II ROM, second byte", "0b82d8fac570270db9774f6254017d28611ae756", 128 * kKilobyte},
     {kRomLc2[2], "Macintosh LC II ROM, third byte", "876850df61d0233c1dd3c00d48d8d6690186b164", 128 * kKilobyte},

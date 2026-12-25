@@ -4,6 +4,7 @@
 #include "devices/sound/asc/asc.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 namespace vitrine::devices {
 namespace {
@@ -42,6 +43,17 @@ TEST_CASE("The Apple Sound Chip plays its FIFOs and tells when they are half emp
   CHECK(chip.read(kStatus) == 0x05);
   CHECK(chip.read(kStatus) == 0);
   CHECK_FALSE(chip.interrupt());
+}
+
+TEST_CASE("The Apple Sound Chip stays at its last level once a FIFO is empty", "[asc][mac]") {
+  AppleSoundChip chip(GENERATE(AppleSoundChip::Model::kAsc, AppleSoundChip::Model::kV8));
+  chip.write(kMode, 1);
+  fill(chip, 0, 3, 0x90);
+  for (int i = 0; i < 10; ++i) {
+    chip.tick();
+    CHECK(chip.levels().left == 0x10);
+    CHECK(chip.levels().right == 0x10);
+  }
 }
 
 TEST_CASE("The Apple Sound Chip's FIFO fills, and is emptied by its mode register", "[asc][mac]") {

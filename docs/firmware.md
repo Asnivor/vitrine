@@ -1588,6 +1588,7 @@ Its EmuTOS images are the TT030's, `atari030.etos512*.img`.
 | `mac.342-0342-a.u8d` | Macintosh Plus and 512Ke (second) ROM, low byte | optional | no | `342-0342-a.u8d`, 65536, `679f529fbfc05f9cc98924c53457d2996dfcb1a7`, ideal |
 | `mac.342-0341-a.u6d` | Macintosh Plus and 512Ke (first) ROM, high byte | optional | no | `342-0341-a.u6d`, 65536, `be780580033d914b5035d60b5ebbd66bd1d28a9b`, ideal |
 | `mac.9779d2c4.rom` | Macintosh II ROM (second) | optional | no | `9779d2c4.rom`, 262144, `db6b504744281369794e26ba71a6e385cf6227fa`, ideal |
+| `mac.420dbff3.rom` | Macintosh Quadra 700 ROM | optional | no | `420dbff3.rom`, 1048576, `7a8ee468d16e64f2ad10cb8d1a45e6f07cc9e212`, ideal |
 | `mac.93ca3846.rom` | Macintosh Portable ROM | optional | no | `93ca3846.rom`, 262144, `79b468b33fc53f11e87e2e4b195aac981bf0c0a6`, ideal |
 | `mac.96645f9c.rom` | PowerBook 100 ROM | optional | no | `96645f9c.rom`, 262144, `7f3acf40b1f63612de2314a2e9fcfeafca0711fc`, ideal |
 | `mac.pmuv1.bin` | Macintosh Portable and PowerBook 100 power manager ROM | optional | no | `pmuv1.bin`, 6144, `29d2fca7426c31f2b9334832ed3d257974a61bb1`, ideal |

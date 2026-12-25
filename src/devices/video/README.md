@@ -12,6 +12,7 @@ Shared video chips, timing devices and CRT presentation.
 | `uv201/` | The VideoBrain's UV201 video chip |
 | `crt5027/` | SMC CRT 5027 (TMS9927) video timer |
 | `crtc6845/` | 6845 CRTC |
+| `dafb/` | Apple's DAFB, the picture of the Macintosh Quadra 700 |
 | `ega_vga/` | IBM's EGA and VGA, and the Tseng ET4000 |
 | `ef9345/` | Thomson EF9345 / TS9347 video controller |
 | `gime/` | Tandy TCC1014 GIME |

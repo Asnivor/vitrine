@@ -16,8 +16,10 @@ three bits that go to the amplifiers on the board.
 
 **Ported from** MAME's `src/devices/sound/asc.cpp` (BSD-3-Clause, R. Belmont and Tim Douglas), whose status and
 interrupt behaviour follows Apple's ASCTester on a IIci and an LC. Two differences, both from its register comments:
-writes to the mode register empty the queues when the mode changes, and bit 7 of the FIFO mode register empties them.
+writes to the mode register empty the queues when the mode changes, and bit 7 of the FIFO mode register empties them. A
+third is our own judgement: an empty queue leaves the output at its last level, where MAME plays the old byte that comes
+next, a click after each sound.
 
-**Not modelled:** the clock rate register's 22,050 and 44,100 Hz, and the later chips (EASC, Sonora, IOSB).
+**Not modelled:** the clock rate register's 22,050 and 44,100 Hz, and the later chips (Sonora, IOSB; the EASC is in `sound/easc/`).
 
 **Tests:** `tests/asc_tests.cpp`.

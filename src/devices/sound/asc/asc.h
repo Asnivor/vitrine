@@ -82,7 +82,7 @@ private:
 
   [[nodiscard]] bool stereo() const { return (regs_[kControl] & 0x02) != 0; }
   void push(std::size_t bank, std::uint8_t value);
-  int pop(std::size_t bank);
+  int pop(std::size_t bank, int level);
   void tick_fifo();
   void tick_wavetable();
   void update_v8_status();

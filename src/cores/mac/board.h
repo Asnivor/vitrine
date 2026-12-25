@@ -74,7 +74,7 @@ public:
   // The time, in the board's clocks, whatever the processor's.
   [[nodiscard]] std::uint64_t time() const {
     const auto clocks = static_cast<std::uint64_t>(cpu_.getClock());
-    return fast_ ? clocks * kFastBoardPart / kFastCpuPart : clocks;
+    return clocks * board_part_ / cpu_part_;
   }
 
   // ---- Core ----
@@ -188,12 +188,16 @@ protected:
   // A 25 MHz processor's clocks to the board's.
   static constexpr std::uint64_t kFastCpuPart = 15625;
   static constexpr std::uint64_t kFastBoardPart = 9792;
-  void set_fast_processor() { fast_ = true; }
+  void set_fast_processor() { set_processor_rate(kFastCpuPart, kFastBoardPart); }
+  void set_processor_rate(std::uint64_t cpu_part, std::uint64_t board_part) {
+    cpu_part_ = cpu_part;
+    board_part_ = board_part;
+  }
   // Holds the processor for so many of the board's clocks.
   void hold(int clocks) {
-    constexpr int kCpuPart = static_cast<int>(kFastCpuPart);
-    constexpr int kBoardPart = static_cast<int>(kFastBoardPart);
-    cpu_.sync(fast_ ? (clocks * kCpuPart + kBoardPart - 1) / kBoardPart : clocks);
+    const int cpu_part = static_cast<int>(cpu_part_);
+    const int board_part = static_cast<int>(board_part_);
+    cpu_.sync((clocks * cpu_part + board_part - 1) / board_part);
   }
 
   Machine& machine() { return static_cast<Machine&>(*this); }
@@ -381,7 +385,8 @@ protected:
   devices::Z8530 scc_{{kBoardClock, 1, kBoardSccClock, kBoardSccClock}};
   devices::StereoSynth synth_;
   bool polled_ = false;
-  bool fast_ = false;
+  std::uint64_t cpu_part_ = 1; // the processor's clock over the board's
+  std::uint64_t board_part_ = 1;
 
   std::uint32_t fields_ = 0;
   int line_ = 0; // from the picture's first

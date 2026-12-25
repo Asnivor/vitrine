@@ -13,7 +13,7 @@
 
 namespace vitrine::cores::mac {
 
-// A ROM that the Macintoshes with a 68020 or 68030 ask the host for, as the firmware "mac.<file>".
+// A ROM that the later Macintoshes ask the host for, as the firmware "mac.<file>".
 struct RomFile {
   const char* file;
   const char* description;
@@ -30,6 +30,7 @@ inline constexpr const char* kRomMdc824 = "3410868.bin";
 inline constexpr const char* kRomLc = "350eacf0.rom";
 inline constexpr const char* kRomPortable = "93ca3846.rom";
 inline constexpr const char* kRomPowerBook100 = "96645f9c.rom";
+inline constexpr const char* kRomQuadra700 = "420dbff3.rom";
 inline constexpr const char* kRomPmu = "pmuv1.bin";
 inline constexpr const char* kRomEgret = "341s0850.bin";
 // Four chips side by side on the bus, the highest byte's first.

@@ -34,6 +34,18 @@ MAME src/devices/machine/macrtc.cpp
 license:BSD-3-Clause
 copyright-holders:R. Belmont
 
+MAME src/mame/apple/macprtb.cpp, macquadra700.cpp, dafb.cpp
+license:BSD-3-Clause
+copyright-holders:R. Belmont
+
+MAME src/devices/sound/asc.cpp, asc.h
+license:BSD-3-Clause
+copyright-holders:R. Belmont, Tim Douglas
+
+MAME src/devices/machine/ncr53c90.cpp
+license:BSD-3-Clause
+copyright-holders:Olivier Galibert
+
 MAME src/devices/machine/ncr5380.cpp
 license:BSD-3-Clause
 copyright-holders:Patrick Mackinlay

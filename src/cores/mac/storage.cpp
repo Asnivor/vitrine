@@ -11,6 +11,7 @@ namespace vitrine::cores::mac {
 namespace {
 
 constexpr int kHardDiskId = 0;
+constexpr std::uint32_t kFastScsiClock = 25000000;
 constexpr int kLightLines = 1500;  // about a fifteenth of a second
 
 } // namespace
@@ -33,7 +34,12 @@ Storage::Storage(int clock, const Fittings& fittings)
   }
   if (fittings.scsi) {
     slots_.push_back({"hard_disk", "Hard disk", {"hda", "img"}});
-    scsi_.connect(kHardDiskId, &hard_disk_);
+    if (fittings.fast_scsi) {
+      fast_scsi_.emplace(static_cast<std::uint32_t>(clock), kFastScsiClock);
+      fast_scsi_->connect(kHardDiskId, &hard_disk_);
+    } else {
+      scsi_.connect(kHardDiskId, &hard_disk_);
+    }
   }
   for (std::size_t i = 0; i < drive_count_; ++i) {
     connect(i, &drives_[i], 0);
@@ -63,6 +69,9 @@ void Storage::reset(std::uint64_t now) {
     iwm_.reset(now * scale_);
   }
   scsi_.reset(now);
+  if (fast_scsi_) {
+    fast_scsi_->reset(now);
+  }
 }
 
 void Storage::tick(std::uint64_t now) {
@@ -74,7 +83,11 @@ void Storage::tick(std::uint64_t now) {
     }
   }
   if (has_scsi_) {
-    scsi_.advance(now);
+    if (fast_scsi_) {
+      fast_scsi_->advance(now);
+    } else {
+      scsi_.advance(now);
+    }
     if (hard_disk_.accesses() != last_accesses_) {
       last_accesses_ = hard_disk_.accesses();
       hard_disk_light_ = kLightLines;
@@ -266,7 +279,11 @@ void Storage::sync_state(emu::StateArchive& archive) {
         entry.value->sync_state(archive);
       }
       hard_disk_.sync_state(archive);
-      scsi_.sync_state(archive);
+      if (fast_scsi_) {
+        fast_scsi_->sync_state(archive);
+      } else {
+        scsi_.sync_state(archive);
+      }
     }
   });
 }

@@ -9,6 +9,7 @@
 #include "devices/storage/floppy/drives/sony35/sony35.h"
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
 #include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
+#include "devices/storage/scsi/controllers/ncr53c96/ncr53c96.h"
 #include "devices/storage/scsi/ncr5380/ncr5380.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
@@ -30,6 +31,7 @@ public:
     bool both_inside;  // the SE's two drives, one above the other in its case
     int iwm_scale;     // the IWM's clock over the CPU's
     bool outside_only = false; // the one drive is outside the case, where the second would be
+    bool fast_scsi = false;    // a 53C96 in the 5380's place
   };
   Storage(int clock, const Fittings& fittings);
 
@@ -54,6 +56,9 @@ public:
 
   [[nodiscard]] devices::Ncr5380& scsi() { return scsi_; }
   [[nodiscard]] const devices::Ncr5380& scsi() const { return scsi_; }
+
+  [[nodiscard]] devices::Ncr53c96& fast_scsi() { return *fast_scsi_; }
+  [[nodiscard]] const devices::Ncr53c96& fast_scsi() const { return *fast_scsi_; }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -96,6 +101,7 @@ private:
   std::optional<devices::Swim> swim_; // in its place, where the drives are SuperDrives
   devices::ScsiBusDisk hard_disk_;
   devices::Ncr5380 scsi_;
+  std::optional<devices::Ncr53c96> fast_scsi_;
   std::uint64_t last_accesses_ = 0;
   int hard_disk_light_ = 0;  // scan lines the light stays on for. Not state.
 };
