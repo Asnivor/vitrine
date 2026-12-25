@@ -177,6 +177,7 @@ attache disk1 com : never, CP/M runs it from drive B with a system disk in drive
 bondwell disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 v1050 disk1 dsk hfe imd img scp td0 : itself, from a system disk in drive A
 v1050 disk1 com : never, CP/M runs it from drive B with a system disk in drive A
+pcw16 disk1 * : itself, from the rescue disk; other disks' programs run from Tasks, Run External Program
 ampro disk1 dsk hfe imd img scp td0 : itself, from a system disk
 ampro disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 ampro hard_disk * : itself

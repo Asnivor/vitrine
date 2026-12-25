@@ -47,7 +47,7 @@ new shared MCS-48 CPU (`src/devices/cpu/mcs48/`).
 | PCW9256 | 256K | 3.5" DS 80-track | - | paper-white | parallel port (stub) | 40026 |
 | PCW9512+ | 512K | 3.5" DS 80-track | - | paper-white | parallel port (stub) | 40103 |
 
-The PCW10 is a 9512+ in another case. The PcW16 is a different machine, and is not emulated.
+The PCW10 is a 9512+ in another case. The PcW16 is a different machine, with a core of its own ([pcw16.md](pcw16.md)).
 
 ## The hardware as emulated
 

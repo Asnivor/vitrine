@@ -1,0 +1,12 @@
+MAME's Amstrad PcW16 driver
+===========================
+
+The ports of the Super I/O chip, the mouse and the power switch are derived from MAME:
+
+  src/mame/amstrad/pcw16.cpp
+      license:GPL-2.0+
+      copyright-holders:Kevin Thacker
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

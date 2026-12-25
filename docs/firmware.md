@@ -559,6 +559,12 @@ file can also be chosen by hand for any id.
 | `enterprise.exdos13` | EXDOS 1.3 ROM for the WD1770 interface (32K) | optional | no | `Disk Controller v1.3 (Intelligent Software)`, 32768, `31c8be089526aa8aa019c380cdf51ddd3ee76454`, ideal |
 | `enterprise.exdos` | EX-DOS ROM for the WD1770 interface (16K) | optional | no | `EX-DOS EPROM (Enterprise)`, 16384, `05ba161aa8796c04f227eb2d52496943ada814f2`, ideal |
 
+## Amstrad PcW16 (`pcw16`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | no | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, ideal |
+
 ## Amstrad PCW (`pcw`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

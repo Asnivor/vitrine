@@ -3,7 +3,11 @@
 
 #include "cores/ibmpc/keyboard_layouts.h"
 
+#include <algorithm>
+#include <array>
+#include <span>
 #include <utility>
+#include <vector>
 
 namespace vitrine::cores::ibmpc {
 namespace {
@@ -591,6 +595,39 @@ constexpr Key kEnhancedKeys[] = {
     {0x53, 5, "Pad .", ".", "Del", "Keypad .", 1, false},
 };
 
+// Amstrad's PcW16 came with a British one: the PC's keys and one more beside Z, five of them named for what they do.
+std::span<const Key> pcw16_keys() {
+  static const std::vector<Key> keys = [] {
+    struct Cap {
+      int code;
+      const char* legend;
+      const char* shifted;
+    };
+    constexpr std::array kCaps{Cap{0x01, "Stop", ""},  Cap{0x43, "Blue", ""},    Cap{0x44, "Yellow", ""},
+                               Cap{0x57, "Green", ""}, Cap{0x58, "Red", ""},     Cap{0x29, "`", ""},
+                               Cap{0x03, "2", "\""},   Cap{0x04, "3", "\u00A3"}, Cap{0x28, "'", "@"},
+                               Cap{0x2B, "#", "~"}};
+    constexpr int kLeftShift = 0x2A;
+    std::vector<Key> made;
+    for (Key key : kEnhancedKeys) {
+      const auto cap = std::ranges::find(kCaps, key.code, &Cap::code);
+      if (cap != kCaps.end()) {
+        key.legend = cap->legend;
+        key.shifted = cap->shifted;
+      }
+      if (key.code == kLeftShift) {
+        key.width = 1.25F;
+      }
+      made.push_back(key);
+      if (key.code == kLeftShift) {
+        made.push_back({0x56, key.row, "Beside Z", "\\", "|", "", 1, false});
+      }
+    }
+    return made;
+  }();
+  return keys;
+}
+
 // The PCjr's Fn is 54h, which on the Tandy is Break.
 bool is_shift(KeyboardKind kind, int code) {
   const int plain = code & 0xFF;
@@ -612,6 +649,8 @@ KeyboardKeys keyboard_keys(KeyboardKind kind) {
     return {kAtKeys, 5};
   case KeyboardKind::kEnhanced101:
     return {kEnhancedKeys, 6};
+  case KeyboardKind::kPcw16:
+    return {pcw16_keys(), 6};
   default:
     return {kPcKeys, 5};
   }

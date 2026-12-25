@@ -223,6 +223,7 @@ into that repo and will drift.
 | [x07.md](x07.md) | The Canon X-07 core (status first): the NSC800's interrupts, the gate array, what its T6834 is made to do, tapes, cards, the printer, keeping memory |
 | [px4.md](px4.md) | The Epson PX-4 and PX-4+ core (status first): the gate arrays, capsules in memory, the display, the serial unit and TF-20 disks by Epson's protocol, cassettes, the RAM disk |
 | [px8.md](px8.md) | The Epson PX-8 core (status first): the gate array, what its HD6303 and uPD7508 are made to do, ROM capsules, TF-20 disks by messages, the power switch, the keyboard |
+| [pcw16.md](pcw16.md) | The Amstrad PcW16 core (status first): setting it up from the rescue disk, the coloured keys, CP/M, Anne's waits, settings, media and open items |
 | [nc100.md](nc100.md) | The Amstrad NC100, NC150 and NC200 core (status first): the memory pages and ports, the interrupts of both gate arrays, the LCD, memory cards and programs on them, the NC200's disk drive, XMODEM over the serial port, what the batteries keep |
 | [z80lcd-progress.md](z80lcd-progress.md) | The worker's log for the Z80 portables with an LCD: Amstrad NC100 to NC200, Epson PX-8 and PX-4, Canon X-07 |
 | [m100.md](m100.md) | The TRS-80 Model 100, Tandy 102 and Tandy 200 core (status first): the 80C85, the LCDs and their drivers, the clock, tape, listings over the serial port, option ROMs, the switch and what the battery keeps |

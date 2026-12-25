@@ -314,6 +314,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& model = sync.get_string("model");
     return find_bezel(model == "PCW8256" ? "pcw8256" : model == "PCW8512" ? "pcw8512" : "pcw9512");
   }
+  if (core == "pcw16") {
+    return find_bezel("vga14"); // its own monitor was a paper white one of that size and kind
+  }
   if (core == "abc80") {
     return find_bezel("bwtv"); // its monitor was one of Luxor's black-and-white televisions without the tuner
   }

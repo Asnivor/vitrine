@@ -36,7 +36,7 @@ and A/V dumps come with every system.
 | Maker | Machines |
 |---|---|
 | Acorn | Atom (and its disk pack), Electron, BBC Micro (A, B, B+, Master 128, Master Compact) |
-| Amstrad | CPC 464, 664 and 6128, the 464 Plus, 6128 Plus and GX4000; PCW 8256, 8512, 9512, 9256 and 9512+ |
+| Amstrad | CPC 464, 664 and 6128, the 464 Plus, 6128 Plus and GX4000; PCW 8256, 8512, 9512, 9256 and 9512+; PcW16 |
 | Apple | Apple II, II+, IIe, enhanced IIe and IIc |
 | Atari | 400, 800, 600XL, 800XL, 1200XL, 65XE, 130XE, 800XE and XEGS |
 | Camputers | Lynx 48K, 96K and 128K |
