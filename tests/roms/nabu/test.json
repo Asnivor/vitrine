@@ -498,6 +498,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "a5c99d433b927b92",
+        "audio": "30ceffe17612ab77",
+        "memory": "57849f0d0900434d",
+        "lag_frames": 0
       }
     }
   ]

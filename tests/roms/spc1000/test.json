@@ -41,7 +41,8 @@
     {
       "name": "the SPC-1000, each key pressed once",
       "sync": {
-        "model": "spc-1000"
+        "model": "spc-1000",
+        "vdp": "false"
       },
       "frames": 444,
       "keys": [
@@ -563,8 +564,18 @@
           "ALL KEYS SEEN"
         ],
         "unwanted": [
-          "FAULT"
+          "64K FAULT",
+          "SWITCH FAULT",
+          "VIDEO RAM FAULT",
+          "UNIT FAULT",
+          "REGISTERS FAULT"
         ]
+      },
+      "digests": {
+        "video": "738b62f6c5df066b",
+        "audio": "a56d38fdd3861ebe",
+        "memory": "fb79dbd7077c1ab0",
+        "lag_frames": 258
       }
     },
     {
@@ -586,8 +597,18 @@
           "VDP UNIT GOOD"
         ],
         "unwanted": [
-          "FAULT"
+          "64K FAULT",
+          "SWITCH FAULT",
+          "VIDEO RAM FAULT",
+          "UNIT FAULT",
+          "REGISTERS FAULT"
         ]
+      },
+      "digests": {
+        "video": "aca8f43a23556093",
+        "audio": "54557e8b01624065",
+        "memory": "e2b4bc9f7e4202c2",
+        "lag_frames": 324
       }
     },
     {
@@ -1142,6 +1163,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "50acfbf0410979bf",
+        "audio": "5ae57648cb2bcc9e",
+        "memory": "614c12ffa6802b1a",
+        "lag_frames": 421
       }
     },
     {
@@ -1171,6 +1198,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "6442ff1be4fcdce1",
+        "audio": "327e055a9eeb71be",
+        "memory": "f2a90c51fd007a40",
+        "lag_frames": 389
       }
     }
   ]

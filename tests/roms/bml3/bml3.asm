@@ -17,6 +17,7 @@
 ;   rows 15-21  all 256 characters
 ; The kanji ROM is not tested.
         cpu 6809
+        include "../common/names6809.asm"
 RAMSTART equ $0000
 RAMEND  equ $0400
 SCREEN  equ $0400

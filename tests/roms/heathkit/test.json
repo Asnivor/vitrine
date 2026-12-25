@@ -636,6 +636,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "ae29cb6f1ac0a5bf",
+        "audio": "23307adf26ba2a3c",
+        "memory": "bd037778b85754d7",
+        "lag_frames": 0
       }
     },
     {
@@ -689,6 +695,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "10265df0e8518b49",
+        "audio": "523d0adf4b9fccdd",
+        "memory": "16d284a3150e8dd4",
+        "lag_frames": 0
       }
     },
     {
@@ -856,6 +868,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "c4dcb3c539033bdd",
+        "audio": "a94933a11f3837d6",
+        "memory": "021d64791b93ee51",
+        "lag_frames": 0
       }
     },
     {
@@ -913,6 +931,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "6de0b3a532a4f666",
+        "audio": "73338daa0cb59692",
+        "memory": "1fdee24ff026975a",
+        "lag_frames": 0
       }
     }
   ]

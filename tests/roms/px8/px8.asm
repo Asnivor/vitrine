@@ -271,12 +271,12 @@ RAM_END equ 0
         ld b,5
         call send
         call answer
-        ld hl,line
-        ld b,12
+        ld hl,graphics          ; the display changes to them, and clears them
+        ld b,2
         call send
         call answer
-        ld hl,graphics
-        ld b,2
+        ld hl,line
+        ld b,12
         call send
         call answer
         ld b,20

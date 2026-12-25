@@ -517,6 +517,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "cab1ee7882609874",
+        "audio": "82d58f119b74f2a0",
+        "memory": "566e066f7f31ae5b",
+        "lag_frames": 176
       }
     },
     {
@@ -543,6 +549,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "954812c849128977",
+        "audio": "7d91156d09e04356",
+        "memory": "95bacfc9a314bc28",
+        "lag_frames": 88
       }
     },
     {
@@ -1032,6 +1044,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "8e6c56c0d0f59b93",
+        "audio": "82d58f119b74f2a0",
+        "memory": "b8ec6d8c40c915a5",
+        "lag_frames": 175
       }
     }
   ]

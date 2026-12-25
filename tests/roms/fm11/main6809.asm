@@ -2,6 +2,7 @@
 ; Copyright (C) 2026 Vitrine contributors
 ; The FM-11's test ROM for its 6809 card. What it finds, it has display.asm show.
         cpu 6809
+        include "../common/names6809.asm"
 RAMSTART equ $0000
 RAMEND  equ $5000
 STACK   equ $1000
@@ -94,6 +95,7 @@ start:
 .break: lda SEEN
         bita #2
         beq .break
+        orcc #$10               ; polled: a key that waits holds the interrupt line
         lda #$80                ; and now to this side
         sta MASK
         ldx #t_mine
@@ -309,7 +311,7 @@ vectors: dwbe other,other,other,firq,irq,other,other
 colours: db 0,9,10,3,12,5,14,7   ; bright and dim
 
 t_ram:  db "MAIN RAM ",0
-t_pages: db "PAGES MORE THAN 64K: ",0
+t_pages: db "PAGES OF 4K: ",0
 t_contexts: db "CONTEXTS AND WINDOW ",0
 t_dma:  db "MC6844 ",0
 t_disk: db "DISK CONTROLLER ",0

@@ -415,6 +415,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "03d1bde56129c40d",
+        "audio": "604aa25391507b9c",
+        "memory": "878d5fb111fa9e4d",
+        "lag_frames": 107
       }
     },
     {
@@ -434,6 +440,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "7f5863fb2e80a52a",
+        "audio": "fa50293d6450c6fc",
+        "memory": "803165d0c979309a",
+        "lag_frames": 107
       }
     }
   ]

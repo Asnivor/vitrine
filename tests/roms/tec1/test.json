@@ -200,6 +200,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "ba08f4ced10c1f52",
+        "audio": "b194e32ceabaa19f",
+        "memory": "f5b823a4936576ed",
+        "lag_frames": 234
       }
     },
     {
@@ -247,6 +253,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "a59d78e01affbbe3",
+        "audio": "8e7d7a60c487222c",
+        "memory": "79aeee72cfeaac3b",
+        "lag_frames": 176
       }
     }
   ]

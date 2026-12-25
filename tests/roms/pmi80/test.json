@@ -194,6 +194,12 @@
           "FAIL",
           "NONE"
         ]
+      },
+      "digests": {
+        "video": "e6073b8e8662c261",
+        "audio": "cdcd7bb4a8d7dd7e",
+        "memory": "cea77659b9fdd61f",
+        "lag_frames": 28
       }
     }
   ]

@@ -341,7 +341,7 @@ read_line:
         include "../common/z80_report.asm"
         include "../common/z80_wait.asm"
 
-keys_500: db $7F,$7F,$7F,$7F,$3F,$4F,$5F,$7F,$3C,$3F,$7F,$3F,$1F,$1F
+keys_500: db $7F,$7F,$7F,$7F,$3F,$4F,$5F,$7F,$3F,$7F,$3F,$3C,$1F,$1F
 keys_350: db $7F,$7F,$3F,$3F,$3F,$0F,$5F,$3F,$00,$00,$00,$00,$1F,$1F
 
 t_title: db "VITRINE TEST ROM - LASER 350, 500, 700",13,0

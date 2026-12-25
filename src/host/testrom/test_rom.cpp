@@ -83,6 +83,19 @@ std::string contents(const emu::MemoryDomain& domain, std::uint8_t mask) {
   return all;
 }
 
+// What is there where a missing text begins, to go with the fault.
+std::string instead(const std::string& all, const std::string& want) {
+  constexpr std::size_t kMore = 12;
+  const auto word = want.substr(0, want.find(' '));
+  const auto at = word.size() < 2 ? std::string::npos : all.rfind(word);
+  if (at == std::string::npos) {
+    return {};
+  }
+  std::string found = all.substr(at, want.size() + kMore);
+  std::ranges::replace_if(found, [](char c) { return c < ' ' || c > '~'; }, '.');
+  return std::format("; there is \"{}\"", found);
+}
+
 void check_text(const TestRomCase::Text& text, emu::MemoryDomains* memory, std::vector<std::string>& faults) {
   const auto* domain = memory == nullptr ? nullptr : memory->find(text.domain);
   if (domain == nullptr) {
@@ -92,7 +105,7 @@ void check_text(const TestRomCase::Text& text, emu::MemoryDomains* memory, std::
   const auto all = contents(*domain, text.mask);
   for (const auto& want : text.wanted) {
     if (all.find(want) == std::string::npos) {
-      faults.push_back(std::format("\"{}\" isn't in {}", want, text.domain));
+      faults.push_back(std::format("\"{}\" isn't in {}{}", want, text.domain, instead(all, want)));
     }
   }
   for (const auto& bad : text.unwanted) {

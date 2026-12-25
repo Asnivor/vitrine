@@ -29,7 +29,7 @@
           "from": 420,
           "to": 422,
           "press": [
-            "Key Shift"
+            "Key Caps Shift"
           ]
         },
         {
@@ -319,6 +319,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "7cef76bc6a69b473",
+        "audio": "72059cbafe5de15c",
+        "memory": "48a40d162c411e04",
+        "lag_frames": 145
       }
     },
     {
@@ -341,6 +347,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "d2f36d4ace64bcae",
+        "audio": "606c02ecc9a66828",
+        "memory": "ef30a4d92c2e404a",
+        "lag_frames": 168
       }
     },
     {
@@ -354,7 +366,7 @@
           "from": 420,
           "to": 422,
           "press": [
-            "Key Shift"
+            "Key Caps Shift"
           ]
         },
         {
@@ -885,6 +897,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "840d49054792b11b",
+        "audio": "3176547c96979cca",
+        "memory": "6b76747c2d33bd7e",
+        "lag_frames": 166
       }
     }
   ]

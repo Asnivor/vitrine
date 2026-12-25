@@ -10,6 +10,7 @@ calls   equ $408
 stack   equ $600
 log     equ $600
 tick_vector equ $08             ; the interrupt controller's first
+key_vector equ $09              ; the keyboard's and BREAK's
 call_vector equ $0B
 
 requests equ $00                ; the 8259
@@ -52,10 +53,12 @@ tested:
         out requests+1,al
         mov al,9
         out requests+1,al
-        mov al,$F6              ; the timer and the display
+        mov al,$F4              ; the timer, BREAK and the display
         out requests+1,al
         mov word [call_vector*4],called
         mov [call_vector*4+2],cs
+        mov word [key_vector*4],called
+        mov [key_vector*4+2],cs
 
         mov si,colours
         mov dx,palette
@@ -123,6 +126,7 @@ tested:
 .break:
         test byte [seen],2
         jz .break
+        cli                     ; polled: a key that waits holds the interrupt line
         mov al,$80              ; and now to this side
         mov dx,mask
         out dx,al

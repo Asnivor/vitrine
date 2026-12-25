@@ -93,6 +93,12 @@
           "VRAM FAULT",
           "TRAPS FAULT"
         ]
+      },
+      "digests": {
+        "video": "41609f16945d77e8",
+        "audio": "b4d860a2730b516f",
+        "memory": "6e6c77baeb6094c8",
+        "lag_frames": 315
       }
     },
     {
@@ -155,6 +161,12 @@
           "VRAM FAULT",
           "TRAPS FAULT"
         ]
+      },
+      "digests": {
+        "video": "ff4788a54b7db872",
+        "audio": "88a259719dce89d7",
+        "memory": "63254b49d163708e",
+        "lag_frames": 315
       }
     },
     {
@@ -217,6 +229,12 @@
           "VRAM FAULT",
           "TRAPS FAULT"
         ]
+      },
+      "digests": {
+        "video": "7af07178e5593d4a",
+        "audio": "2466673ab9aabe16",
+        "memory": "2e69fc9c8de7b371",
+        "lag_frames": 315
       }
     },
     {
@@ -279,6 +297,12 @@
           "VRAM FAULT",
           "TRAPS FAULT"
         ]
+      },
+      "digests": {
+        "video": "7d94413642748df2",
+        "audio": "6088e7484c7e9c07",
+        "memory": "aab0b11aa334d349",
+        "lag_frames": 314
       }
     }
   ]

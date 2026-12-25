@@ -98,6 +98,9 @@ def address(asm, args, direct, by_index, extended):
     if choose(asm, text, [("byte", 0, 255)]) and not long:
         return prefixed(direct) + [asm.byte(text)]
     w = asm.word(text)
+    if not long and w < 256 and known(asm, text):
+        # with the direct page elsewhere, the long form is another place
+        raise ValueError(f"{text} is defined after it is used: define it first, or write abs: before it")
     return prefixed(extended) + [w >> 8, w & 0xFF]
 
 

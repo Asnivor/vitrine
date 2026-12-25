@@ -18,6 +18,7 @@
 ;   rows 15-21  all 256 characters
 ;   row 23      dots under the last word, in the darker colours
         cpu 6809
+        include "../common/names6809.asm"
 RAMSTART equ $E000
 RAMEND  equ $F000
 VARIABLES equ $E000

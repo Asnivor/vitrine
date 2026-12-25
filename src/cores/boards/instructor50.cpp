@@ -326,6 +326,9 @@ public:
       }
       advance_clock(clocks);
     }
+    if (mains_interrupts_ && !stopped) { // the first comes a cycle of the mains after the reset
+      interrupt_ = true;
+    }
     return finish_frame(flags);
   }
 
@@ -456,7 +459,7 @@ private:
     monitor_key_held_ = monitor;
     // The key, or the 60 Hz of the mains, once a frame.
     const bool interrupt = keyboard_.pressed(interrupt_key_);
-    if (mains_interrupts_ || (interrupt && !interrupt_key_held_)) {
+    if (interrupt && !interrupt_key_held_) {
       interrupt_ = true;
     }
     interrupt_key_held_ = interrupt;

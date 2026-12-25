@@ -100,6 +100,20 @@ console:
 
 ; ---- memory ----
 start:
+; the 8251 first, for the terminal may be ready before the memory is tested, and it holds the character that says so
+        ld a,USART
+        or a
+        jp z,.tested
+        out (CONSOLE+1),a       ; whatever it was waiting for: three characters and a reset
+        out (CONSOLE+1),a
+        out (CONSOLE+1),a
+        ld a,$40
+        out (CONSOLE+1),a
+        ld a,$4E                ; eight bits, one stop bit, sixteen clocks to a bit
+        out (CONSOLE+1),a
+        ld a,$37
+        out (CONSOLE+1),a
+.tested:
         include "../common/ram8080.asm"
 found:
         ld sp,STACK
@@ -124,18 +138,8 @@ found:
 ; ---- the serial line, at the speed the switches say ----
         ld a,USART
         or a
-        jp z,.uart
-        out (CONSOLE+1),a       ; whatever it was waiting for: three characters and a reset
-        out (CONSOLE+1),a
-        out (CONSOLE+1),a
-        ld a,$40
-        out (CONSOLE+1),a
-        ld a,$4E                ; eight bits, one stop bit, sixteen clocks to a bit
-        out (CONSOLE+1),a
-        ld a,$37
-        out (CONSOLE+1),a
-        jp .open
-.uart:  ld a,$83
+        jp nz,.open
+        ld a,$83
         out (SERIAL+3),a
         in a,(GENERAL)
         and $40

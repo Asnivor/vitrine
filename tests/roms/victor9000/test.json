@@ -744,6 +744,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "e94a61d1a00b5760",
+        "audio": "f6fb953e4c384548",
+        "memory": "d6a01aee698facb8",
+        "lag_frames": 490
       }
     },
     {
@@ -765,6 +771,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "e9ff1b0d53319584",
+        "audio": "5ae5d3a645817147",
+        "memory": "524c246f3cfccfe4",
+        "lag_frames": 420
       }
     }
   ]

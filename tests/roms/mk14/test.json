@@ -174,6 +174,12 @@
           "END"
         ],
         "unwanted": []
+      },
+      "digests": {
+        "video": "46e8ff828bd13f79",
+        "audio": "ef5917a13651ca79",
+        "memory": "a0032bead0c1d81c",
+        "lag_frames": 52
       }
     },
     {
@@ -198,6 +204,12 @@
           "END"
         ],
         "unwanted": []
+      },
+      "digests": {
+        "video": "9dca3605b202df78",
+        "audio": "d01bb91e2e1b776d",
+        "memory": "52e1b710493cd395",
+        "lag_frames": 49
       }
     },
     {
@@ -223,6 +235,12 @@
           "END"
         ],
         "unwanted": []
+      },
+      "digests": {
+        "video": "ac031876c1abc926",
+        "audio": "6cd071827c500d6c",
+        "memory": "4873b037934af78c",
+        "lag_frames": 58
       }
     }
   ]

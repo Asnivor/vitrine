@@ -2,9 +2,7 @@
 ; Copyright (C) 2026 Vitrine contributors
 ; Words on a screen of COLUMNS at SCREEN, for the test ROMs of the 6809's machines whose codes are ASCII. Each has its
 ; own `put`, which writes the character A at CURSOR, moves that on, and keeps B, X, Y and U.
-CURSOR  equ $80
-LIMIT   equ $82
-NUMBER  equ $84
+; Its variables are names6809.asm's, which goes before anything that uses them.
 
 ; X's text, up to a 0, on row A
 line:   ldb #COLUMNS

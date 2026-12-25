@@ -6,6 +6,7 @@
 ;   FC81 / 9F81  the text, up to a 0: 10 is a new line, 7 lets the timer's tone through and 6 stops it
 ; What is shown is kept as plain text from 9100 on as well.
         cpu 6809
+        include "../common/names6809.asm"
 COLUMNS equ 160                 ; bytes: a character and its attribute
 SCREEN  equ $8000
 SCREENEND equ SCREEN+25*COLUMNS

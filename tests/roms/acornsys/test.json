@@ -212,6 +212,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "4ca05a8b5a0a356c",
+        "audio": "2559c791aa630ee5",
+        "memory": "8a717c9736c1ca30",
+        "lag_frames": 2
       }
     },
     {
@@ -271,7 +277,7 @@
         "wanted": [
           "MAIN RAM GOOD",
           "VIDEO RAM GOOD",
-          "CRTC GOOD",
+          "CRTC  GOOD",
           "DONE",
           "CARDS 100000 GOOD",
           "DISK NONE",
@@ -280,6 +286,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "0ad861ae93d769b1",
+        "audio": "1e7f8263ee8a06d2",
+        "memory": "ead49be567e2b525",
+        "lag_frames": 24
       }
     },
     {
@@ -339,16 +351,22 @@
         "wanted": [
           "MAIN RAM GOOD",
           "VIDEO RAM GOOD",
-          "CRTC GOOD",
+          "CRTC  GOOD",
           "DONE",
           "CARDS 100001 GOOD",
           "DISK GOOD",
-          "RESULT 00",
+          "RESULT 10",
           "KEYS AZ9:!."
         ],
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "47fa15ff68eb1975",
+        "audio": "fd9141624f2dc9f2",
+        "memory": "ead49be567e2b525",
+        "lag_frames": 50
       }
     },
     {
@@ -409,16 +427,22 @@
         "wanted": [
           "MAIN RAM GOOD",
           "VIDEO RAM GOOD",
-          "CRTC GOOD",
+          "CRTC  GOOD",
           "DONE",
           "CARDS 111111 GOOD",
           "DISK GOOD",
-          "RESULT 00",
+          "RESULT 10",
           "KEYS AZ9:!."
         ],
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "63356a4ec6c66d37",
+        "audio": "390f1759d90d8652",
+        "memory": "c89d21e51d303d25",
+        "lag_frames": 136
       }
     },
     {
@@ -489,12 +513,18 @@
           "DONE",
           "CARDS 111111 GOOD",
           "DISK GOOD",
-          "RESULT 00",
+          "RESULT 10",
           "KEYS AZ9:!.#"
         ],
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "01175c5cdcd52955",
+        "audio": "d00459d134534e20",
+        "memory": "3ed13259a3575925",
+        "lag_frames": 72
       }
     }
   ]

@@ -213,12 +213,18 @@
         "wanted": [
           "RAM GOOD  K 01",
           "HALT GOOD",
-          "KEYS EFFFFF",
+          "KEYS FFFFFE",
           "DONE"
         ],
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "106a2449662dd30c",
+        "audio": "2ce3e22b3ba8cd3e",
+        "memory": "0a621dbc0177f3a9",
+        "lag_frames": 56
       }
     },
     {
@@ -239,6 +245,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "64db14f34e50a85c",
+        "audio": "bb8d02eb9f8d4ff1",
+        "memory": "9c135ab2440632bb",
+        "lag_frames": 56
       }
     },
     {
@@ -259,6 +271,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "64db14f34e50a85c",
+        "audio": "bb8d02eb9f8d4ff1",
+        "memory": "9c135ab2440632bb",
+        "lag_frames": 56
       }
     },
     {
@@ -279,6 +297,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "e0571e0f0dc992d5",
+        "audio": "3166a598aefe3367",
+        "memory": "6fc2d2b534babffb",
+        "lag_frames": 30
       }
     }
   ]

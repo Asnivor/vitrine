@@ -440,10 +440,10 @@
         ]
       },
       "digests": {
-        "video": "ea224fce8a184e0c",
-        "audio": "a2b200c1311ae0c2",
-        "memory": "ef37ad0ca9968481",
-        "lag_frames": 518
+        "video": "4733a8ce9c4087be",
+        "audio": "d7319a647732a137",
+        "memory": "3ba4db813f963498",
+        "lag_frames": 516
       }
     },
     {
@@ -470,10 +470,10 @@
         ]
       },
       "digests": {
-        "video": "b13ad4a49692169c",
-        "audio": "5f6c00653f53a01b",
-        "memory": "8ad2f290ecb8eaf8",
-        "lag_frames": 234
+        "video": "4c081fe697c6e91f",
+        "audio": "710b4f3e0d876b9e",
+        "memory": "b9bbff90de63d91d",
+        "lag_frames": 232
       }
     }
   ]

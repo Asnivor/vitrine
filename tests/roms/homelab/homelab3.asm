@@ -22,6 +22,7 @@ COLUMNS equ 64
 VAR     equ $4100
 CURSOR  equ VAR
 LINE    equ VAR+2               ; where the cursor's line starts
+KEYSAT  equ VAR+6               ; where the keys are shown
 SEEN    equ VAR+8               ; the keyboard's lines
 
         org $0000
@@ -197,7 +198,7 @@ characters:
         ld hl,t_keys
         call print
         ld hl,(CURSOR)
-        ld (LINE),hl
+        ld (KEYSAT),hl
         ld hl,t_done
         call print
 
@@ -207,7 +208,7 @@ keys:   ld a,(BLANK)            ; once a picture
 .wait:  ld a,(BLANK)
         rra
         jr nc,.wait
-        ld hl,(LINE)
+        ld hl,(KEYSAT)
         ld (CURSOR),hl
         ld ix,SEEN
         ld de,KEYS

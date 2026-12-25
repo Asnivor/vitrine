@@ -19,6 +19,7 @@ END     equ $09                 ; the page after the RAM
 LAST    equ $0A                 ; the page a test ends before
 COUNT   equ $0B
 COPY    equ $0C                 ; where the text goes in RAM as well, from page 3 on, for the test to read; page 0 is no copy
+DRAWN   equ $0E                 ; the picture's RAM, at fault or not
 SEEN    equ $10                 ; the keyboard's lines
 PICTURE equ $60                 ; pages
 EXPANSION equ $A0
@@ -87,12 +88,12 @@ drawn:  lda FAULT
         pla
         tax                     ; the picture's
         pla
-        stx COUNT
+        stx DRAWN
         jsr verdict
         lda #lo(t_picture)
         ldy #hi(t_picture)
         jsr print
-        lda COUNT
+        lda DRAWN
         jsr verdict
 
         lda #lo(t_expansion)

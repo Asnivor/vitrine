@@ -251,6 +251,8 @@ instructions:
 
 ; ---- the DMA copies 256 bytes of this ROM ----
 dma_copy:
+        xor a                   ; the RAM's test left something here
+        ld (COPY+256),a
         ld hl,.program
         ld b,.end-.program
         ld c,DMA

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -38,7 +39,7 @@ void type(TestMachine& machine, std::string_view text) {
     } else if (character == '\n') {
       machine.press({"Key Return"});
     } else {
-      machine.type(std::string(1, character));
+      machine.type(std::string(1, static_cast<char>(std::toupper(static_cast<unsigned char>(character)))));
     }
   }
 }
@@ -125,7 +126,7 @@ TEST_CASE("Laser 500 keys give their characters (local)", "[laser500][local]") {
   TestMachine machine("laser500", "laser-500");
   machine.run(kBoot);
   constexpr std::array<std::string_view, 3> kLines = {"1234567890-=\\[];'`,./", "!@#$%^&*()_+|{}:\"~<>?",
-                                                      "qwertyuiopasdfghjklzxcvbnm"};
+                                                      "QWERTYUIOPASDFGHJKLZXCVBNM"};
   for (const std::string_view line : kLines) {
     type(machine, line);
     machine.run(5);
@@ -134,6 +135,11 @@ TEST_CASE("Laser 500 keys give their characters (local)", "[laser500][local]") {
     machine.press({"Key Return"});
     machine.run(20);
   }
+  machine.press({"Key Caps Lock"}); // it starts in capitals
+  type(machine, "qwerty");
+  machine.run(5);
+  CHECK(shows(machine, "qwerty"));
+  machine.press({"Key Return"});
   machine.press({"Key Reset"});
   machine.run(30);
   type(machine, "print 3*5\n");
@@ -146,7 +152,8 @@ TEST_CASE("Laser 500 with other countries' keys (local)", "[laser500][local]") {
   machine.run(kBoot);
   type(machine, "QWA");
   machine.run(5);
-  CHECK(shows(machine, "azq"));
+  INFO(screen(machine, true));
+  CHECK(shows(machine, "AZQ"));
 }
 
 TEST_CASE("Laser 500 tapes load the same in real time and accelerated (local)", "[laser500][local]") {
