@@ -11,36 +11,36 @@ Within a group the order is easiest and best supplied first, so that whatever is
 
 | # | Group | Machines | Waits for |
 |---|---|---|---|
-| 1 | [American games computers](#usgames) | Bally Astrocade; APF M-1000 and Imagination Machine; VideoBrain; Interact; Compucolor II | a free place |
-| 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | written, see [lisa.md](lisa.md) |
-| 3 | [Luxor ABC family](#abc) | ABC 80; ABC 800 C and M; ABC 802; ABC 806 | a free place |
+| 1 | [American games computers](#usgames) | Bally Astrocade; APF M-1000 and Imagination Machine; VideoBrain; Interact; Compucolor II | merged |
+| 2 | [Apple Lisa](#lisa) | Lisa 1, Lisa 2 and 2/10, Macintosh XL | merged, see [lisa.md](lisa.md) |
+| 3 | [Luxor ABC family](#abc) | ABC 80; ABC 800 C and M; ABC 802; ABC 806 | merged |
 | 4 | [Apple III and Apple I](#apple3) | Apple III and III Plus; Apple I | merged |
 | 5 | [RCA 1802 machines](#cdp1802) | COSMAC VIP; Netronics ELF II; COMX-35; Pecom 32 and 64; Telmac 1800, 2000 and TMC-600 | merged |
-| 6 | [Portable CP/M machines](#cpm) | Osborne 1 and Executive; Kaypro II, 4 and 10; Epson QX-10 | written, see [osborne.md](osborne.md), [kaypro.md](kaypro.md) and [qx10.md](qx10.md) |
+| 6 | [Portable CP/M machines](#cpm) | Osborne 1 and Executive; Kaypro II, 4 and 10; Epson QX-10 | merged, see [osborne.md](osborne.md), [kaypro.md](kaypro.md) and [qx10.md](qx10.md) |
 | 7 | [80186 machines](#i186) | RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES | merged: [nimbus.md](nimbus.md), [compis.md](compis.md), [mindset.md](mindset.md), [philips-yes.md](philips-yes.md) |
 | 8 | [Japanese Z80 machines](#japanz80) | Sony SMC-777 (and SMC-70 if its ROMs turn up); Casio FP-1000 and FP-1100; Sanyo PHC-25; Bandai RX-78; Mitsubishi Multi 8 | merged |
 | 9 | [One-offs from Belgium, the UK, Australia and New Zealand](#oddities) | DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1 | merged |
-| 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | written, see [spc1000.md](spc1000.md), [mc1000.md](mc1000.md), [laser500.md](laser500.md) and [excalibur64.md](excalibur64.md) |
-| 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | a free place |
+| 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | merged, see [spc1000.md](spc1000.md), [mc1000.md](mc1000.md), [laser500.md](laser500.md) and [excalibur64.md](excalibur64.md) |
+| 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | merged, but for the NEC PC-100 (no software) |
 | 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | merged |
 | 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | done |
-| 14 | [S-100 and Heathkit machines](#s100) | Processor Technology Sol-20; MITS Altair 8800; IMSAI 8080; Heathkit H8 and H89 | a free place |
+| 14 | [S-100 and Heathkit machines](#s100) | Processor Technology Sol-20; MITS Altair 8800; IMSAI 8080; Heathkit H8 and H89 | merged |
 | 15 | [European Z80 school and office machines](#z80eu) | Research Machines 380Z and 480Z; Tiki 100 (Kontiki); Triumph-Adler alphaTronic PC; MUPID II | done, but for the MUPID (no software) |
-| 16 | [Epson HX-20 and Sega AI Computer](#epsonsega) | Epson HX-20; Sega AI Computer | a free place |
-| 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | a free place |
+| 16 | [Epson HX-20 and Sega AI Computer](#epsonsega) | Epson HX-20; Sega AI Computer | merged |
+| 17 | [Single-board computers](#boards) | KIM-1, SYM-1, AIM-65; MK14; TEC-1; PMI-80; LC 80; Signetics Instructor 50 | merged |
 | 18 | [Soviet machines, second part](#ussr3) | DVK-1 to DVK-3; UT-88; Micro-80; Partner 01.01 | done; the Irisha is left out |
-| 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | zxclones2 merged, for the CoBra only |
-| 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | falcon, colourmac merged (they change those cores) |
-| 21 | [Olivetti M20](#m20) | Olivetti M20 | written, see [m20.md](m20.md) |
-| 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | zxclones2 merged |
+| 19 | [Hungary, Yugoslavia and Romania](#eastb) | HomeLab 2, 3 and 4 with BraiLab; Galeb; Orao; CoBra | merged, but for the CoBra (no system ROM) |
+| 20 | [Last models of existing cores](#models3) | Atari STacy; Macintosh Classic; Apple IIc Plus; Ivel Ultra | open |
+| 21 | [Olivetti M20](#m20) | Olivetti M20 | merged, see [m20.md](m20.md) |
+| 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | merged, see [sprinter.md](sprinter.md) |
 | 23 | [Commander X16](#x16) | Commander X16 | merged, see [x16.md](x16.md) |
-| 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | zxclones2 merged (it changes the Spectrum core) |
-| 25 | [MEGA65](#mega65) | MEGA65 | c65 merged (it is built on that core) |
-| 26 | [More Tandy relatives](#tandy2) | Olivetti M10; NEC PC-8201; Meritum I and II; Prologica CP-500 | trs80b merged, for the Meritums and the CP-500 |
-| 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | boards merged, for the MPF-I; models3 after it, for the Laser 128 (both change apple2) |
-| 28 | [Z80 portables with an LCD](#z80lcd) | Epson PX-8 and PX-4; Amstrad NC100 and NC200; Canon X-07 | a free place |
-| 29 | [Machines round a TMS9918-like picture](#vdp3) | NABU PC; PK8000 (Vesta, Hobby); TI-99/8 | a free place |
-| 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | built, see [fm11.md](fm11.md) |
+| 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | merged |
+| 25 | [MEGA65](#mega65) | MEGA65 | open: its groundwork, the C65, is merged |
+| 26 | [More Tandy relatives](#tandy2) | Olivetti M10; NEC PC-8201; Meritum I and II; Prologica CP-500 | merged |
+| 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | open |
+| 28 | [Z80 portables with an LCD](#z80lcd) | Epson PX-8 and PX-4; Amstrad NC100 and NC200; Canon X-07 | merged |
+| 29 | [Machines round a TMS9918-like picture](#vdp3) | NABU PC; PK8000 (Vesta, Hobby); TI-99/8 | merged, but for the TI-99/8 |
+| 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | merged, see [fm11.md](fm11.md) |
 
 Rows 23 to 30 were asked for on 2026-12-24.
 
