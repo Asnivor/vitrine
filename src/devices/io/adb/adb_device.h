@@ -20,7 +20,8 @@ class AdbDevice {
 public:
   using Reply = std::array<std::uint8_t, 2>;
 
-  AdbDevice(std::uint8_t address, std::uint8_t handler) : first_address_(address), first_handler_(handler) { reset(); }
+  AdbDevice(std::uint8_t address, std::uint8_t handler)
+      : first_address_(address), first_handler_(handler), address_(address), handler_(handler) {}
   virtual ~AdbDevice() = default;
 
   // The bus's reset pulse, and the SendReset command.
@@ -43,13 +44,14 @@ protected:
   virtual void listen_register(int /*reg*/, Reply /*data*/) {}
   virtual bool accepts_handler(std::uint8_t handler) const { return handler == first_handler_; }
   virtual void clear() = 0;
+  virtual void restart() {} // what a reset does besides
   virtual void sync_report(emu::StateArchive& archive) = 0;
 
 private:
   std::uint8_t first_address_;
   std::uint8_t first_handler_;
-  std::uint8_t address_ = 0;
-  std::uint8_t handler_ = 0;
+  std::uint8_t address_;
+  std::uint8_t handler_;
   bool requests_ = true;
 };
 
@@ -93,6 +95,7 @@ private:
   std::optional<Reply> talk_register(int reg) override;
   void listen_register(int reg, Reply data) override;
   void clear() override;
+  void restart() override;
   void sync_report(emu::StateArchive& archive) override;
   void note(std::size_t code, bool down);
   std::uint8_t take();

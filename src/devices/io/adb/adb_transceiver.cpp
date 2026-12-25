@@ -23,6 +23,7 @@ constexpr std::int32_t kPollTime = 11000;
 constexpr int kListen = 2;
 constexpr int kTalk = 3;
 constexpr std::uint8_t kBits = 8;
+constexpr bool is_talk(std::uint8_t command) { return ((command >> 2) & 3) == kTalk; }
 
 } // namespace
 
@@ -96,6 +97,10 @@ void AdbTransceiver::set_state(std::uint8_t state) {
     wanted_ = false;
     listening_ = false;
     poll_ = kPollTime;
+    if (is_talk(command_) && size_ != 0 && position_ == 0) { // an answer not fetched comes as a poll's does
+      start_shift(Shift::kToComputer, command_);
+      wait_ += bus_;
+    }
     break;
   }
 }

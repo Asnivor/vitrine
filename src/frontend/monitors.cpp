@@ -101,7 +101,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     if (model == "ii" || model == "iix" || model == "iicx" || model == "iici" || model == "lc" || model == "lc2") {
       return find_bezel("applergb"); // the AppleColor High-Resolution RGB Monitor, in the IIGS monitor's style
     }
-    return find_bezel(model == "se" || model == "se30" ? "macse" : model == "plus" ? "macplus" : "macintosh");
+    if (model == "classic") {
+      return find_bezel("macclassic");
+    }
+    return find_bezel(model == "se" || model == "sefdhd" || model == "se30" ? "macse"
+                      : model == "plus"                                     ? "macplus"
+                                                                            : "macintosh");
   }
   if (core == "lisa") {
     return find_bezel("lisa"); // built in too

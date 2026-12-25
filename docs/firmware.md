@@ -1544,6 +1544,8 @@ Its EmuTOS images are the TT030's, `atari030.etos512*.img`.
 | `mac.342-0221-b.u8d` | Macintosh 512K ROM, low byte | optional | no | `342-0221-b.u8d`, 32768, `575586109e876cffa4a4d472cb38771aa21b70cb`, ideal |
 | `mac.m0110` | Macintosh keyboard (M0110) | optional | no | `ip8021h_2173.bin`, 1024, `32a3b58afb445a8675b12a4de3aec2fa00c99222`, ideal |
 | `mac.macse.rom` | Macintosh SE ROM | optional | no | `macse.rom`, 262144, `58532b7d0d49659fd5228ac334a1b094f0241968`, ideal |
+| `mac.be06e171.rom` | Macintosh SE FDHD ROM | optional | no | `be06e171.rom`, 262144, `d3670a90273d12e53d86d1228c068cb660b8c9d1`, ideal |
+| `mac.341-0813__=c=1983-90_apple__japan__910d_d.27c4096_be.ue1` | Macintosh Classic ROM | optional | no | `341-0813__=c=1983-90_apple__japan__910d_d.27c4096_be.ue1`, 524288, `ccd10904ddc0fb6a1d216b2e9effd5ec6cf5a83d`, ideal |
 | `mac.342-0341-b.u6d` | Macintosh Plus and 512Ke (second) ROM, high byte | optional | no | `342-0341-b.u6d`, 65536, `bf43fa4f5a3dcbbac20f1fe1deedee0895454379`, ideal |
 | `mac.342-0342-a.u8d` | Macintosh Plus and 512Ke (second) ROM, low byte | optional | no | `342-0342-a.u8d`, 65536, `679f529fbfc05f9cc98924c53457d2996dfcb1a7`, ideal |
 | `mac.342-0341-a.u6d` | Macintosh Plus and 512Ke (first) ROM, high byte | optional | no | `342-0341-a.u6d`, 65536, `be780580033d914b5035d60b5ebbd66bd1d28a9b`, ideal |

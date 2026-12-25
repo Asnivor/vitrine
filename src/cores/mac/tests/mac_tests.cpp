@@ -61,7 +61,7 @@ TEST_CASE("Macintosh: every model starts to the Finder, takes typing and repeats
     const char* system;
   };
   const Case machine = GENERATE(Case{"128k", kSystem11}, Case{"512k", kSystem11}, Case{"512ke", kSystem30},
-                                Case{"plus", kSystem603}, Case{"se", kSystem603});
+                                Case{"plus", kSystem603}, Case{"se", kSystem603}, Case{"classic", kSystem603});
   CAPTURE(machine.model);
   auto session = make_session(machine.model);
   session->insert_media(kDriveA, local_file(std::string("sl/") + machine.system), "system.img");
@@ -91,7 +91,7 @@ TEST_CASE("Macintosh: every model starts to the Finder, takes typing and repeats
 }
 
 TEST_CASE("Macintosh: a frame is 130,240 clocks, and the sound is as long as the picture (local)", "[mac]") {
-  for (const char* model : {"128k", "plus", "se"}) {
+  for (const char* model : {"128k", "plus", "se", "sefdhd", "classic"}) {
     CAPTURE(model);
     auto session = make_session(model);
     const auto* debug = session->core().service<emu::Debuggable>();
@@ -152,8 +152,33 @@ TEST_CASE("Macintosh Plus: a program starts from the second drive (local)", "[ma
   CHECK(session->core().service<emu::MediaBay>()->inserted(kDriveB));
 }
 
-TEST_CASE("Macintosh: the Plus and the SE start from a SCSI hard disk (local)", "[mac]") {
-  const std::string model = GENERATE("plus", "se");
+TEST_CASE("Macintosh: the SuperDrives take a 1.44 MB disk (local)", "[mac]") {
+  const std::string model = GENERATE("sefdhd", "classic");
+  CAPTURE(model);
+  auto session = make_session(model);
+  session->insert_media(kDriveA, local_file("hdflop/sys608/System Startup.img"), "system.img");
+  User user(*session);
+  REQUIRE(user.wait_for("Finder", 4000));
+  check_desktop(*session);
+}
+
+TEST_CASE("Macintosh Classic: Command, Option, X and O start the disk in its ROM (local)", "[mac]") {
+  auto session = make_session("classic", {{"ram", "1024"}});
+  User user(*session);
+  const auto hold = [&](bool down) {
+    for (const char* key : {"Key Command", "Key Option", "Key X", "Key O"}) {
+      user.hold(key, down);
+    }
+  };
+  hold(true);
+  user.wait(900);
+  hold(false);
+  CHECK(user.wait_for("Finder", 1500));
+  CHECK_FALSE(session->core().service<emu::MediaBay>()->inserted(kDriveA));
+}
+
+TEST_CASE("Macintosh: the Plus and later start from a SCSI hard disk (local)", "[mac]") {
+  const std::string model = GENERATE("plus", "se", "sefdhd", "classic");
   CAPTURE(model);
   auto session = make_session(model);
   session->insert_media(kHardDisk, local_file("vitrine-hd/system603.hda"), "system603.hda");

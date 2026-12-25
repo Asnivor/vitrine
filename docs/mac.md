@@ -5,7 +5,7 @@
 The `mac` core: the first Macintoshes, built round one 68000 and a handful of chips that software drives directly, and
 the first in colour, with a 68020 or 68030. The later ones are in [their own part](#the-colour-macintoshes).
 
-**Status:** all five models start to the Finder from floppy, the Plus and the SE from a SCSI hard disk too. Typing,
+**Status:** all seven models start to the Finder from floppy, the ones from the Plus on from a SCSI hard disk too. Typing,
 the mouse, sound, writing to disk and original protected disks work. What is missing is under
 [Left out](#left-out).
 
@@ -16,6 +16,8 @@ the mouse, sound, writing to disk and original protected disks work. What is mis
 | `512ke` | 512 KB | 128 KB | 800K | M0110 | no |
 | `plus` | 1, 2, 2.5 or 4 MB | 128 KB (three revisions) | 800K | M0110A | yes |
 | `se` | 1, 2, 2.5 or 4 MB | 256 KB | two 800K, both inside | M0116 (Desktop Bus) | yes |
+| `sefdhd` | 1, 2, 2.5 or 4 MB | 256 KB | two 1.44 MB SuperDrives, both inside | M0116 | yes |
+| `classic` | 1, 2, 2.5 or 4 MB | 512 KB, half of it a disk | one 1.44 MB SuperDrive inside, one outside | M0116 | yes |
 
 ## Memory map
 
@@ -44,6 +46,11 @@ At the end of RAM are the screen (its end less 5900 hex, or D900 for the other) 
 | B00000-BFFFFF | SCC, writes |
 | D00000-DFFFFF | IWM |
 | E80000-EFFFFF | VIA |
+
+The SE FDHD (sold in the SE's case, later as the SE SuperDrive) is the same with a SWIM and SuperDrives. So is the
+Classic, whose ROM knows it by port A's bit 3 being low. The second half of that ROM is a disk with System 6.0.3:
+**hold Command, Option, X and O from the start, or from a reset**, and the machine starts from it (Left Ctrl, Left Alt,
+X and O on the PC's keyboard).
 
 There is one sound buffer. PA4 chooses between the drives inside and the port outside (nothing is offered there), PB3
 is the Desktop Bus transceiver's /INT, PB4 and PB5 its state, PB6 the mask of the SCSI interrupt.
@@ -124,7 +131,7 @@ the *Utilities* and *System Tools* disks.
 
 - **Keyboard:** the PC's letters, digits and signs in their own places. Command is Left Ctrl and Option is Left Alt;
   the M0116's Control is Right Ctrl. **Mouse** with its one button; **Reset** and **Interrupt**, the programmer's switch.
-- **Sync settings:** the model; the Plus's and SE's memory; the Plus's ROM revision; the keyboard, before the SE; the
+- **Sync settings:** the model; the memory, from the Plus on; the Plus's ROM revision; the keyboard, before the SE; the
   second drive; the clock's starting time.
 
 ## Firmware
@@ -139,6 +146,8 @@ models' are listed in [firmware.md](firmware.md).
 | 342-0220-b.u6d | 101ca6570f5a273e400d1a8bc63e15ee0e94153e | 512K, high |
 | 342-0221-b.u8d | 575586109e876cffa4a4d472cb38771aa21b70cb | 512K, low |
 | macse.rom | 58532b7d0d49659fd5228ac334a1b094f0241968 | SE |
+| be06e171.rom | d3670a90273d12e53d86d1228c068cb660b8c9d1 | SE FDHD |
+| 341-0813\_\_=c=1983-90\_apple\_\_japan\_\_910d\_d.27c4096\_be.ue1 | ccd10904ddc0fb6a1d216b2e9effd5ec6cf5a83d | Classic |
 | 342-0341-c.u6d | 41317614ac71eb94941e9952f6ea37407e21ffff | 512Ke and Plus, third revision, high |
 | 342-0342-b.u8d | 72f658c02bae265e8845899582575fb7c784ee87 | the same, low |
 | 342-0341-b.u6d | bf43fa4f5a3dcbbac20f1fe1deedee0895454379 | second revision, high |
@@ -170,6 +179,7 @@ not startup disks, and eight of them were opened from the second drive (Fontogra
 | Rambo | original, second drive | Plus | Its first question |
 | Temple of Apshai Trilogy, Winter Games, Transylvania, Shadowgate, Falcon, SimCity 1.2 | original | Plus | Title or first picture |
 | System 1.1, 3.0, 6.0.3 | sectors | 128K and 512K; 512Ke; Plus and SE | The Finder: windows, menus, renaming, ejecting; copying to a hard disk with 6.0.3 on the Plus |
+| System 6.0.8 | 1.44 MB sectors | SE FDHD, Classic | The Finder |
 | Apple HD SC Setup 2.0 | sectors | Plus, SE | Initialises a blank disk |
 
 MacPaint and MacWrite are not in the local sets, so they are untried. So are the System versions 2, 3.2, 4, 5 and 7.
@@ -243,7 +253,7 @@ program from the second drive; starting from a hard disk. The devices have their
 
 ## Left out
 
-- The SE's external drive, its expansion slot, and the SE FDHD (the 1.4 MB drive and its SWIM).
+- The SE's external drive and its expansion slot.
 - LocalTalk, printers and modems: the SCC runs, with nothing on its ports.
 - The HD 20, the hard disk on the disk drive port.
 - More than one SCSI device, and a SCSI CD-ROM.

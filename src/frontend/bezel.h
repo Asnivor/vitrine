@@ -635,6 +635,19 @@ inline constexpr BezelLabel kMacintoshSeLabels[] = {
     {"VITRINE", 0.110f, 0.830f, 0.014f, 0x4A4843, BezelLabel::Plate, true},
     {"Macintosh SE", 0.860f, 0.830f, 0.013f, 0x4A4843, BezelLabel::Small, true},
 };
+// The Classic, from "Mac Classic.jpg" (Wikimedia Commons): one drive in a shallow step across the face, the badge and the
+// name below it. The photograph's keyboard hides the foot, whose height is an estimate.
+inline constexpr BezelShape kMacintoshClassicShapes[] = {
+    {0.010f, 0.728f, 0.990f, 0.732f, BezelShape::Groove, 0},
+    {0.010f, 0.752f, 0.990f, 0.756f, BezelShape::Groove, 0},
+    {0.490f, 0.733f, 0.878f, 0.751f, BezelShape::Plate, 0x1C1B19}, // the drive
+    {0.899f, 0.739f, 0.907f, 0.745f, BezelShape::Socket, 0},       // its emergency eject hole
+    {0.020f, 0.896f, 0.980f, 0.900f, BezelShape::Groove, 0},       // the foot
+};
+inline constexpr BezelLabel kMacintoshClassicLabels[] = {
+    {"VITRINE", 0.130f, 0.828f, 0.014f, 0x4A4843, BezelLabel::Plate, true},
+    {"Macintosh Classic", 0.330f, 0.828f, 0.014f, 0x4A4843, BezelLabel::Small, true},
+};
 inline constexpr BezelLabel kMacintoshLabels[] = {
     {"VITRINE", 0.210f, 0.765f, 0.014f, 0x55503F, BezelLabel::Plate, true},
 };
@@ -1494,6 +1507,8 @@ inline constexpr BezelModel kBezelModels[] = {
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshPlusShapes, bezel_detail::kMacintoshPlusLabels, 0.07f},
     {"macse", "Apple Macintosh SE", 0.19f, 0.19f, 0.43f, 1.36f, 0.110f, 0.110f, 0.540f, 0.012f, 0.05f,
      0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshSeShapes, bezel_detail::kMacintoshSeLabels, 0.07f},
+    {"macclassic", "Apple Macintosh Classic", 0.19f, 0.19f, 0.42f, 1.24f, 0.127f, 0.136f, 0.559f, 0.012f, 0.05f,
+     0xD2CEC4, 0x1D1C1A, bezel_detail::kMacintoshClassicShapes, bezel_detail::kMacintoshClassicLabels, 0.07f},
     {"lisa", "Apple Lisa 2", 0.157f, 0.810f, 0.170f, 0.190f, 0.052f, 0.085f, 0.940f, 0.030f, 0.05f,
      0xD6CFB6, 0xB5AD93, bezel_detail::kLisaShapes, bezel_detail::kLisaLabels, 0.07f, {}, 0.390f},
     {"cm8", "Tandy CM-8 colour monitor", 0.145f, 0.155f, 0.185f, 0.21f, 0.030f, 0.048f, 0.905f, 0.02f, 0.06f,

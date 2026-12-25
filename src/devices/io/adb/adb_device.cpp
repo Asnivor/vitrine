@@ -13,6 +13,7 @@ void AdbDevice::reset() {
   address_ = first_address_;
   handler_ = first_handler_;
   requests_ = true;
+  restart();
 }
 
 std::optional<AdbDevice::Reply> AdbDevice::talk(int reg) {
@@ -168,6 +169,12 @@ void AdbKeyboard::listen_register(int reg, Reply data) {
 void AdbKeyboard::clear() {
   first_ = 0;
   count_ = 0;
+}
+
+// Keys that are still held count as pressed again: the Macintosh Classic looks for four of them after its reset.
+void AdbKeyboard::restart() {
+  clear();
+  keys_ = {};
 }
 
 void AdbKeyboard::sync_report(emu::StateArchive& archive) {

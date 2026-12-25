@@ -26,6 +26,13 @@ addresses about and types. The bus itself is not a signal here: a transaction ta
 - The clock's low half is short (40 of 200 microseconds). The SE's ROM turns the 6522 round soon after the eighth fall,
   so a longer one loses the last bit. The real chip's own figure is not known.
 
+## Held keys
+
+A reset makes the keyboard forget what it reported, so a key held through one is reported again: the Macintosh Classic
+looks for four of them soon after its ROM has reset the bus. That ROM goes back to idle after its Talk without fetching
+the answer, and the transceiver then sends it as it sends a poll's. The SE's ROM never does that, so this part is
+inferred from the Classic's.
+
 ## Not modelled
 
 - Collisions between two devices at one address, and activators.

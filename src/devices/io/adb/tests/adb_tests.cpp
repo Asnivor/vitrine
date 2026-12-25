@@ -112,6 +112,33 @@ TEST_CASE("ADB: a device changes its address by register 3, and back at a reset"
   CHECK(mouse.address() == 3);
 }
 
+TEST_CASE("ADB: a key held through a reset is reported again", "[adb]") {
+  AdbKeyboard keyboard;
+  AdbKeyboard::Keys keys{};
+  constexpr std::size_t kKeyX = 0x07;
+  keys[kKeyX] = true;
+  keyboard.set_keys(keys);
+  CHECK(keyboard.talk(0) == AdbDevice::Reply{kKeyX, 0xff});
+  keyboard.set_keys(keys);
+  CHECK_FALSE(keyboard.talk(0));
+  keyboard.reset();
+  CHECK_FALSE(keyboard.talk(0));
+  keyboard.set_keys(keys);
+  CHECK(keyboard.talk(0) == AdbDevice::Reply{kKeyX, 0xff});
+}
+
+TEST_CASE("ADB transceiver: an answer that wasn't fetched is sent when the bus goes idle", "[adb]") {
+  Bench bench;
+  AdbKeyboard::Keys keys{};
+  constexpr std::size_t kKeyX = 0x07;
+  keys[kKeyX] = true;
+  bench.keyboard.set_keys(keys);
+  bench.send(AdbTransceiver::kCommand, kTalkKeyboard);
+  CHECK(bench.receive(AdbTransceiver::kIdle) == kTalkKeyboard);
+  CHECK(bench.receive(AdbTransceiver::kEven) == kKeyX);
+  CHECK(bench.receive(AdbTransceiver::kOdd) == 0xff);
+}
+
 TEST_CASE("ADB transceiver: a command and its answer, a byte for each state", "[adb]") {
   Bench bench;
   bench.mouse.move(2, 1);

@@ -85,6 +85,7 @@ constexpr int kOutsideBit = 0x10;
 constexpr int kAdbInterruptBit = 0x08;
 constexpr int kAdbStateShift = 4;
 constexpr int kScsiMaskBit = 0x40;
+constexpr int kClassicBit = 0x08; // of port A: low on the Classic, by which its ROM knows it
 
 // The VIA runs from the 68000's E clock: six CPU clocks low, four high.
 constexpr int kEClock = 10;
@@ -120,21 +121,36 @@ constexpr RomSet kRomPlus[] = {
     {"v1", "342-0341-a.u6d", "be780580033d914b5035d60b5ebbd66bd1d28a9b", "342-0342-a.u8d",
      "679f529fbfc05f9cc98924c53457d2996dfcb1a7", kLargeHalf},
 };
-constexpr const char* kRomSeFile = "macse.rom";
-constexpr const char* kRomSeHash = "58532b7d0d49659fd5228ac334a1b094f0241968";
-constexpr std::size_t kRomSeSize = 256 * 1024;
+struct SeRom {
+  const char* file;
+  const char* hash;
+  std::size_t size;
+  const char* description;
+};
+constexpr SeRom kSeRoms[] = {
+    {"macse.rom", "58532b7d0d49659fd5228ac334a1b094f0241968", 256 * 1024, "Macintosh SE ROM"},
+    {"be06e171.rom", "d3670a90273d12e53d86d1228c068cb660b8c9d1", 256 * 1024, "Macintosh SE FDHD ROM"},
+    // Its second half is a disk with System 6.0.3, which Command, Option, X and O start.
+    {"341-0813__=c=1983-90_apple__japan__910d_d.27c4096_be.ue1", "ccd10904ddc0fb6a1d216b2e9effd5ec6cf5a83d", 512 * 1024,
+     "Macintosh Classic ROM"},
+};
 constexpr const char* kM0110Hash = "32a3b58afb445a8675b12a4de3aec2fa00c99222";
 constexpr const char* kM0110AHash = "a80404a122d74721cda13b285c412057c2c78bd7";
 
-enum class Model : std::uint8_t { k128K, k512K, k512Ke, kPlus, kSe };
+enum class Model : std::uint8_t { k128K, k512K, k512Ke, kPlus, kSe, kSeFdhd, kClassic };
+
+// The SE's board, with the Desktop Bus: the SE itself, with SuperDrives or without, and the Classic.
+constexpr bool has_se_board(Model model) { return model >= Model::kSe; }
 
 Model model_of(const SettingsValues& sync) {
   const auto name = sync.get_string("model");
-  return name == "128k"    ? Model::k128K
-         : name == "512k"  ? Model::k512K
-         : name == "512ke" ? Model::k512Ke
-         : name == "se"    ? Model::kSe
-                           : Model::kPlus;
+  return name == "128k"      ? Model::k128K
+         : name == "512k"    ? Model::k512K
+         : name == "512ke"   ? Model::k512Ke
+         : name == "se"      ? Model::kSe
+         : name == "sefdhd"  ? Model::kSeFdhd
+         : name == "classic" ? Model::kClassic
+                             : Model::kPlus;
 }
 
 std::size_t ram_size(Model model, const SettingsValues& sync) {
@@ -165,7 +181,7 @@ const RomSet& rom_set(Model model, const SettingsValues& sync) {
 }
 
 Keyboard::Model keyboard_model(Model model, const SettingsValues& sync) {
-  if (model == Model::kSe) {
+  if (has_se_board(model)) {
     return Keyboard::Model::kM0116;
   }
   return sync.get_string("keyboard") == "m0110a" ? Keyboard::Model::kM0110A : Keyboard::Model::kM0110;
@@ -210,16 +226,16 @@ class Machine final : public emu::Core,
                       public SaveRam {
 public:
   explicit Machine(const CoreCreateParams& params)
-      : model_(model_of(params.sync_settings)),
-        model_name_(params.sync_settings.get_string("model")),
+      : model_(model_of(params.sync_settings)), model_name_(params.sync_settings.get_string("model")),
         ram_(ram_size(model_, params.sync_settings)),
         keyboard_(keyboard_model(model_, params.sync_settings), controller_, params),
-        storage_(kClock, {.drives = model_ < Model::k512Ke ? devices::Sony35Drive::Model::k400K
-                                                           : devices::Sony35Drive::Model::k800K,
+        storage_(kClock, {.drives = model_ < Model::k512Ke    ? devices::Sony35Drive::Model::k400K
+                                    : model_ < Model::kSeFdhd ? devices::Sony35Drive::Model::k800K
+                                                              : devices::Sony35Drive::Model::kSuperDrive,
                           .second_drive = params.sync_settings.get_bool("external_drive"),
                           .scsi = model_ >= Model::kPlus,
-                          .both_inside = model_ == Model::kSe,
-                          .iwm_scale = model_ == Model::kSe ? 2 : 1}),
+                          .both_inside = model_ == Model::kSe || model_ == Model::kSeFdhd,
+                          .iwm_scale = has_se_board(model_) ? 2 : 1}),
         rtc_(model_ >= Model::kPlus ? devices::MacRtc::Model::k3430042 : devices::MacRtc::Model::k3430040),
         rtc_start_(params.sync_settings.get_string("rtc_start")) {
     const auto load = [&](const char* file, std::size_t size) {
@@ -229,8 +245,9 @@ public:
       }
       return std::move(*bytes);
     };
-    if (model_ == Model::kSe) {
-      rom_ = load(kRomSeFile, kRomSeSize);
+    if (has_se_board(model_)) {
+      const auto& rom = kSeRoms[static_cast<std::size_t>(model_) - static_cast<std::size_t>(Model::kSe)];
+      rom_ = load(rom.file, rom.size);
       adb_.connect(0, &adb_keyboard_);
       adb_.connect(1, &adb_mouse_);
     } else {
@@ -254,7 +271,7 @@ public:
 
   void power_on() {
     std::ranges::fill(ram_, std::uint8_t{0});
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       adb_keyboard_.reset();
       adb_mouse_.reset();
     } else {
@@ -278,7 +295,7 @@ public:
     speed_total_ = 0;
     speed_count_ = 0;
     speed_index_ = {-1, -1};
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       overlay_ = true;
       adb_.reset();
     }
@@ -306,7 +323,7 @@ public:
     if (address < kRomStart) {
       return !overlay_;
     }
-    return model_ != Model::kSe && address >= kHighRam && address < kSccRead;
+    return !has_se_board(model_) && address >= kHighRam && address < kSccRead;
   }
   // The ROM also shows at 0 while the overlay is on. On the Plus, A17 high turns it off, by which the ROM's own
   // program tells a board with SCSI.
@@ -320,7 +337,7 @@ public:
 
   // The SE's overlay ends at the first access to the ROM's own addresses, or a write to the RAM's.
   void end_overlay() {
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       overlay_ = false;
     }
   }
@@ -334,7 +351,7 @@ public:
       return;  // (it began before the line did)
     }
     if (position < kVisibleClocks && line_ >= kBlankLines) {
-      if (model_ == Model::kSe) {
+      if (has_se_board(model_)) {
         // its memory gives the picture two words at a time, in one of every four cycles
         constexpr int kLongClocks = 16;
         constexpr int kCycle = 4;
@@ -376,15 +393,15 @@ public:
   }
 
   [[nodiscard]] bool in_iwm(std::uint32_t address) const {
-    return address >= (model_ == Model::kSe ? kSeIwm : kIwm) && address < kViaGap;
+    return address >= (has_se_board(model_) ? kSeIwm : kIwm) && address < kViaGap;
   }
   [[nodiscard]] bool in_scc_read(std::uint32_t address) const {
-    const std::uint32_t start = model_ == Model::kSe ? kSeSccRead : kSccRead;
-    return address >= start && address < start + (model_ == Model::kSe ? kMegabyte : 2 * kMegabyte);
+    const std::uint32_t start = has_se_board(model_) ? kSeSccRead : kSccRead;
+    return address >= start && address < start + (has_se_board(model_) ? kMegabyte : 2 * kMegabyte);
   }
   [[nodiscard]] bool in_scc_write(std::uint32_t address) const {
-    const std::uint32_t start = model_ == Model::kSe ? kSeSccWrite : kSccWrite;
-    return address >= start && address < start + (model_ == Model::kSe ? kMegabyte : 2 * kMegabyte);
+    const std::uint32_t start = has_se_board(model_) ? kSeSccWrite : kSccWrite;
+    return address >= start && address < start + (has_se_board(model_) ? kMegabyte : 2 * kMegabyte);
   }
   [[nodiscard]] bool in_scsi(std::uint32_t address) const {
     return model_ >= Model::kPlus && address >= kScsiStart && address < kHighRam;
@@ -445,7 +462,7 @@ public:
     if (in_scsi(address)) {
       const int reg = static_cast<int>(address >> 4) & 7;
       storage_.scsi().advance(time());
-      if (model_ == Model::kSe && (address & 0x200) != 0) {
+      if (has_se_board(model_) && (address & 0x200) != 0) {
         wait_for_scsi(address);
       }
       const std::uint64_t now = time();
@@ -502,7 +519,7 @@ public:
     if (in_scsi(address)) {
       const int reg = static_cast<int>(address >> 4) & 7;
       storage_.scsi().advance(time());
-      if (model_ == Model::kSe && (address & 0x200) != 0) {
+      if (has_se_board(model_) && (address & 0x200) != 0) {
         wait_for_scsi(address);
       }
       const std::uint64_t now = time();
@@ -521,7 +538,7 @@ public:
   [[nodiscard]] std::uint8_t port_b_inputs() const {
     int pins = 0xff;
     pins &= rtc_.sending() && !rtc_.data_out() ? ~kRtcDataBit : 0xff;
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       pins &= adb_.interrupt() ? ~kAdbInterruptBit : 0xff;
       return static_cast<std::uint8_t>(pins);
     }
@@ -541,8 +558,10 @@ public:
   // The outputs' effects, after a write to the VIA or when T1 turns PB7 over.
   void apply_ports(std::uint64_t now) {
     const auto port_a = static_cast<std::uint8_t>(~via_.a.ddr | (via_.a.or_ & via_.a.ddr));
-    if (model_ == Model::kSe) {
-      storage_.set_inside((port_a & kOutsideBit) == 0, now);
+    if (has_se_board(model_)) {
+      if (model_ != Model::kClassic) { // its ROM leaves the line alone: one drive is inside and the other outside
+        storage_.set_inside((port_a & kOutsideBit) == 0, now);
+      }
     } else {
       overlay_ = (port_a & kOverlayBit) != 0;
       main_sound_ = (port_a & kMainSoundBit) != 0;
@@ -556,7 +575,7 @@ public:
     sound_.set_volume(port_a & kVolumeMask, now);
     const auto port_b = static_cast<std::uint8_t>(~via_.b.ddr | (via_.b.or_ & via_.b.ddr));
     rtc_.set_lines((port_b & kRtcEnableBit) != 0, (port_b & kRtcClockBit) != 0, (port_b & kRtcDataBit) != 0);
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       adb_.set_state(static_cast<std::uint8_t>((port_b >> kAdbStateShift) & 3));
       scsi_masked_ = (port_b & kScsiMaskBit) != 0;
     }
@@ -580,7 +599,7 @@ public:
     } else {
       refresh_via_inputs();
       via_.phi2_trailing();
-      if (model_ == Model::kSe) {
+      if (has_se_board(model_)) {
         adb_.advance(kEClock, kClock, via_.b.c2 != 0);
       } else {
         keyboard_.advance(kEClock, kClock, via_.b.c2 != 0);
@@ -597,13 +616,16 @@ public:
     } else {
       via_.a.c2 = 0;
     }
-    const bool bus = model_ == Model::kSe;
+    const bool bus = has_se_board(model_);
     via_.b.c1 = (bus ? adb_.clock_line() : keyboard_.clock_line()) ? 1 : 0;
     if (!(bus ? adb_.data_line() : keyboard_.data_line())) {
       via_.b.c2 = 0;
     }
     if (scc_.request()) {
       via_.a.p = static_cast<std::uint8_t>(via_.a.p & (~kSccRequestBit | via_.a.ddr));
+    }
+    if (model_ == Model::kClassic) {
+      via_.a.p = static_cast<std::uint8_t>(via_.a.p & (~kClassicBit | via_.a.ddr));
     }
     refresh_port_b();
   }
@@ -614,7 +636,7 @@ public:
       level = 4;
     } else if (scc_.irq()) {
       level = 2;
-    } else if (via_.irq() || (model_ == Model::kSe && !scsi_masked_ && storage_.scsi().interrupt())) {
+    } else if (via_.irq() || (has_se_board(model_) && !scsi_masked_ && storage_.scsi().interrupt())) {
       level = 1;
     }
     if (level != level_) {
@@ -727,7 +749,7 @@ public:
       ++fields_;
     }
     storage_.tick(line_start_);
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       update_interrupts();
       return tick_clock();
     }
@@ -778,7 +800,7 @@ public:
     update_interrupts();
     keyboard_.update(input);
     mouse_button_ = input.pressed(mouse_left_);
-    if (model_ == Model::kSe) {
+    if (has_se_board(model_)) {
       adb_keyboard_.set_keys(keyboard_.bus_keys());
       adb_mouse_.set_button(mouse_button_);
       adb_mouse_.move(input.axis(mouse_x_), input.axis(mouse_y_));
@@ -859,7 +881,7 @@ public:
       via_.sync_state(archive);
       scc_.sync_state(archive);
       rtc_.sync_state(archive);
-      if (model_ == Model::kSe) {
+      if (has_se_board(model_)) {
         archive.sync("ScsiMasked", scsi_masked_);
         adb_.sync_state(archive);
       } else {
@@ -951,7 +973,7 @@ public:
 private:
 public:
   // Whether TAS may write its byte back: only the SE's board has the read-modify-write cycle that it needs.
-  [[nodiscard]] bool writes_after_test() const { return model_ == Model::kSe; }
+  [[nodiscard]] bool writes_after_test() const { return has_se_board(model_); }
 
 private:
   static constexpr std::uint32_t kAddressMask = 0xffffff;  // the 68000 puts out 24 bits; programs use the rest
@@ -1108,15 +1130,16 @@ bool Moira::acceptsTasWrite(std::uint32_t) const { return board(*this).writes_af
 class Factory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"mac",
-                                "Mac",
-                                "Macintosh",
-                                "Macintosh",
-                                "Vitrine contributors",
-                                "The first Macintoshes, from the 128K to the SE, and the first in colour: the II, IIx, "
-                                "IIcx, IIci, LC and LC II, with the SE/30.",
-                                "Apple",
-                                1984};
+    static const CoreInfo kInfo{
+        "mac",
+        "Mac",
+        "Macintosh",
+        "Macintosh",
+        "Vitrine contributors",
+        "The first Macintoshes, from the 128K to the SE and the Classic, and the first in colour: the II, IIx, "
+        "IIcx, IIci, LC and LC II, with the SE/30.",
+        "Apple",
+        1984};
     return kInfo;
   }
   std::span<const ModelParts> parts() const override {
@@ -1126,6 +1149,8 @@ public:
         {"512k|512ke", "", "", "", "512K", ""},
         {"plus", "", "", "", "1 MB to 4 MB", "3.5-inch disk drive, SCSI hard disk (NCR 5380)"},
         {"se", "", "", "", "1 MB to 4 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
+        {"sefdhd", "", "", "", "1 MB to 4 MB", "Two 1.44 MB disk drives, SCSI hard disk (NCR 5380)"},
+        {"classic", "", "", "", "1 MB to 4 MB", "1.44 MB disk drive, SCSI hard disk (NCR 5380)"},
         {"ii", "Motorola 68020 with a 68881, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
          "1 MB to 8 MB", "Two 3.5-inch disk drives, SCSI hard disk (NCR 5380)"},
         {"iix|iicx", "Motorola 68030 with a 68882, 15.7 MHz", "Colour, 640 x 480, on a NuBus card", "Apple Sound Chip",
@@ -1150,6 +1175,8 @@ public:
                        {"512ke", "Macintosh 512K enhanced"},
                        {"plus", "Macintosh Plus"},
                        {"se", "Macintosh SE"},
+                       {"sefdhd", "Macintosh SE FDHD"},
+                       {"classic", "Macintosh Classic"},
                        {"se30", "Macintosh SE/30"},
                        {"ii", "Macintosh II"},
                        {"iix", "Macintosh IIx"},
@@ -1160,7 +1187,7 @@ public:
       schema
           .add_enum("ram", "Memory", "Choose the memory fitted.", "1024",
                     {{"1024", "1 MB"}, {"2048", "2 MB"}, {"2560", "2.5 MB"}, {"4096", "4 MB"}})
-          .for_models({"plus", "se"});
+          .for_models({"plus", "se", "sefdhd", "classic"});
       schema
           .add_enum("ram_ii", "Memory", "Choose the memory fitted.", "5",
                     {{"1", "1 MB"}, {"2", "2 MB"}, {"4", "4 MB"}, {"5", "5 MB"}, {"8", "8 MB"}})
@@ -1266,8 +1293,9 @@ public:
       add(kRom128, "Macintosh 128K", false);
       add(kRom512, "Macintosh 512K", false);
       files.push_back({"mac.m0110", "Macintosh keyboard (M0110)", false, {{kM0110Hash, 1024, "ip8021h_2173.bin"}}});
-      files.push_back({std::string("mac.") + kRomSeFile, "Macintosh SE ROM", false, {{kRomSeHash, kRomSeSize,
-                       kRomSeFile}}});
+      for (const auto& rom : kSeRoms) {
+        files.push_back({std::string("mac.") + rom.file, rom.description, false, {{rom.hash, rom.size, rom.file}}});
+      }
       add(kRomPlus[1], "Macintosh Plus and 512Ke (second)", false);
       add(kRomPlus[2], "Macintosh Plus and 512Ke (first)", false);
       for (const auto& rom : colour_rom_files()) {
