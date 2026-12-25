@@ -1,0 +1,501 @@
+{
+  "core": "acornsys",
+  "firmware": {
+    "acornsys.monitor": {
+      "file": "system1.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "acornsys.cos": {
+      "file": "acornsys.bin",
+      "offset": 2048,
+      "size": 2048
+    },
+    "acornsys.dos": {
+      "file": "acornsys.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "acornsys.dos5": {
+      "file": "system5.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "System 1, each key of the pad pressed once",
+      "sync": {
+        "model": "system1"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 32,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 33,
+          "to": 35,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 38,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 39,
+          "to": 41,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 42,
+          "to": 44,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 45,
+          "to": 47,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 51,
+          "to": 53,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 54,
+          "to": 56,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 57,
+          "to": 59,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 62,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 63,
+          "to": 65,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 68,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 69,
+          "to": 71,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 74,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 75,
+          "to": 77,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 78,
+          "to": 80,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 81,
+          "to": 83,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 86,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 89,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 92,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 93,
+          "to": 95,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 98,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 99,
+          "to": 101,
+          "press": [
+            "Key Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "mask": 255,
+        "wanted": [
+          "RAM GOOD",
+          "CHIP RAM GOOD",
+          "PORT GOOD",
+          "ROM GOOD",
+          "KEYS 111111111111111111111111"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "System 2",
+      "sync": {
+        "model": "system2"
+      },
+      "frames": 180,
+      "keys": [
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 109,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 115,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 121,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 127,
+          "press": [
+            "Key Left SHIFT",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key RETURN"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "mask": 127,
+        "wanted": [
+          "MAIN RAM GOOD",
+          "VIDEO RAM GOOD",
+          "CRTC GOOD",
+          "DONE",
+          "CARDS 100000 GOOD",
+          "DISK NONE",
+          "KEYS AZ9:!."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "System 3",
+      "sync": {
+        "model": "system3"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 129,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 135,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 141,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 147,
+          "press": [
+            "Key Left SHIFT",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "Key RETURN"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "mask": 127,
+        "wanted": [
+          "MAIN RAM GOOD",
+          "VIDEO RAM GOOD",
+          "CRTC GOOD",
+          "DONE",
+          "CARDS 100001 GOOD",
+          "DISK GOOD",
+          "RESULT 00",
+          "KEYS AZ9:!."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "System 4 with 48K",
+      "sync": {
+        "model": "system4",
+        "memory": "48"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 209,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 215,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 221,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 227,
+          "press": [
+            "Key Left SHIFT",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "Key RETURN"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "mask": 127,
+        "wanted": [
+          "MAIN RAM GOOD",
+          "VIDEO RAM GOOD",
+          "CRTC GOOD",
+          "DONE",
+          "CARDS 111111 GOOD",
+          "DISK GOOD",
+          "RESULT 00",
+          "KEYS AZ9:!."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "System 5",
+      "sync": {
+        "model": "system5"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 139,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 145,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 151,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 157,
+          "press": [
+            "Key Left SHIFT",
+            "Key 1"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "Key RETURN"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 169,
+          "press": [
+            "Key BLANK"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Video RAM",
+        "mask": 127,
+        "wanted": [
+          "MAIN RAM GOOD",
+          "VIDEO RAM GOOD",
+          "CRTC GOOD",
+          "DONE",
+          "CARDS 111111 GOOD",
+          "DISK GOOD",
+          "RESULT 00",
+          "KEYS AZ9:!.#"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

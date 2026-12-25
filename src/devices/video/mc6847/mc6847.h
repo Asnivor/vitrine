@@ -47,7 +47,8 @@ inline constexpr int kFrameDuration = 262;
 // Host provides:
 //   void vdg_hs(bool level);                      // HS changed (the host's time is the event's)
 //   void vdg_fs(bool level);
-//   void vdg_fetch(int nbytes, std::uint16_t* dest);  // the next bytes: bits 0-7 data, 8 INV, 9 A/S, 10 INT/EXT
+//   void vdg_fetch(int nbytes, std::uint16_t* dest);  // the next bytes: bits 0-7 data, 8 INV, 9 A/S, 10 INT/EXT;
+//                                                     // 11 the byte has a CSS of its own, 12 that CSS
 //   void vdg_render_line(unsigned burst, const std::uint8_t* colours);  // a whole line of kLineDuration
 //
 // A machine whose CSS pin comes from the byte fetched declares `static constexpr bool kFetchesCss = true;` in its host,
@@ -292,6 +293,9 @@ private:
         }
         CSSb_ = CSSa_;
         CSSa_ = CSS_;
+        if ((vdata & 0x800) != 0) {
+          CSSb_ = (vdata & 0x1000) != 0;
+        }
         cg_colours_ = !CSSb_ ? colour(Vdg6847Colour::Green) : colour(Vdg6847Colour::White);
         if (!nA_G_ && !nA_S_) {
           const bool inv = (vdata & 0x100) != 0;

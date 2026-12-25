@@ -153,6 +153,18 @@ TEST_CASE("V9938 bitmap modes and line interrupt", "[v9938]") {
   }
 }
 
+TEST_CASE("V9938 line interrupt below the picture", "[v9938]") {
+  constexpr int kLine = 224; // the picture has 192
+  constexpr int kTopBorder = 24;
+  Rig rig;
+  rig.write_register(0, 6 | 0x10); // IE1
+  rig.write_register(19, kLine);
+  rig.chip.run_to(rig.dot = V9938::kLineDots * (kTopBorder + kLine));
+  CHECK_FALSE(rig.chip.interrupt());
+  rig.chip.run_to(rig.dot += V9938::kLineDots * 2);
+  CHECK(rig.chip.interrupt());
+}
+
 TEST_CASE("V9938 ports, read-ahead and VRAM bank carry", "[v9938]") {
   Rig rig;
   // a write across the 64K boundary: R14 counts on

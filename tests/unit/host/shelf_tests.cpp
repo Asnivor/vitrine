@@ -63,9 +63,36 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/kickstart.adf", bytes("KICKSUP0")) == "amiga"); // the A3000's SuperKickstart disk
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
   CHECK(first("g/x.st", bytes("")) == "atarist");
+  CHECK(first("g/x.msa", bytes("\x0E\x0F")) == "atarist");
+  // the TT's and the Falcon's disks are an ST's by all but the name or the folder
+  CHECK(first("g/x (1994)(-)(Falcon030).st", bytes("")) == "falcon030");
+  CHECK(first("Atari Falcon/x.st", bytes("")) == "falcon030");
+  CHECK(first("Atari Falcon/x.msa", bytes("\x0E\x0F")) == "falcon030");
+  auto program = bytes("\x60\x1A", 128);
+  program[5] = 100;
+  CHECK(first("g/x.prg", program) == "atarist");
+  CHECK(first("Atari Falcon030/x.prg", program) == "falcon030");
+  CHECK(first("g/x (1994)(-)(Falcon030).prg", program) == "falcon030");
+  CHECK(first("g/x.tos", program) == "atarist");
+  CHECK(first("Commodore C64/x.prg", program) == "atarist");
+  program[5] = 101; // longer than the file: a Commodore's, loaded at 1A60h
+  CHECK(first("g/x.prg", program) == "c64?");
+  CHECK(first("Commodore C64/x.prg", program) == "c64");
+  CHECK(first("Commodore VIC-20/x.prg", program) == "vic20");
+  program[5] = 100;
+  program[9] = 1; // the same with its data's length
+  CHECK(first("Commodore C64/x.prg", program) == "c64");
+  CHECK(first("Commodore C64/x.prg", bytes("\x01\x08\x0B\x08")) == "c64"); // a BASIC program
+  CHECK(first("Commodore C16/x.prg", bytes("\x01\x10\x0B\x10")) == "c16");
+  CHECK(first("Atari TT030/x.st", bytes("")) == "atari030");
+  CHECK(first("Atari ST/x (1991)(-)(TT).st", bytes("")) == "atari030");
+  CHECK(first("Atari ST/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.txt", bytes("")).empty());
   CHECK(first("g/x.imd", bytes("IMD 1.18: BOOT and then DIAG")) == "trs80m2");
   CHECK(first("g/x.phc", bytes("")) == "phc25");
+  const std::string basic_tape = std::string(10, '\xD3') + "GAME  12345678"; // NEC's and Canon's have the same mark
+  CHECK(first("g/x.cas", bytes(basic_tape)) == "pc88?");
+  CHECK(first("Canon X-07/x.cas", bytes(basic_tape)) == "x07");
   CHECK(first("g/x.1dd", bytes("")) == "smc777");
   CHECK(first("Bandai RX-78/x.bin", bytes("\x01")) == "rx78");
   CHECK(first("Casio FP-1100/x.d88", bytes("DISK")) == "fp1100");
@@ -115,6 +142,18 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
+  // MS-DOS machines that aren't PCs: by their images' header or size, or by the folder
+  CHECK(first("g/x.dsk", bytes("ACT Apricot disk image\x1A\x04")) == "apricot");
+  auto apridisk = bytes("ACT Apricot disk image\x1A\x04", 4096);
+  const std::vector<std::uint8_t> record = {0x01, 0x00, 0x1D, 0xE3, 0x90, 0x9E, 18, 0};
+  std::ranges::copy(record, apridisk.begin() + 128);
+  CHECK(recognise("g/x.dsk", "x.dsk", apridisk, apridisk.size()).machines.front().preset.empty());
+  apridisk[128 + 18 + 11] = 2; // the label: for the later models
+  CHECK(recognise("g/x.dsk", "x.dsk", apridisk, apridisk.size()).machines.front().preset == "portable");
+  auto victor = bytes("", 626688);
+  victor[27] = 2;
+  CHECK(first("g/x.img", victor) == "victor9000");
+  CHECK(first("Zenith Z-100/x.imd", bytes("IMD 1.18")) == "z100");
   // machines that run MS-DOS without being a PC: by their maker's mark, or by the folder
   boot[1] = 0x34;
   CHECK(first("Mindset/x.img", boot) == "mindset");
@@ -131,6 +170,9 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   std::ranges::copy(std::string_view("\x34\x90PCDOS"), boot.begin() + 1);
   // the nearest folder that names a machine; not a word inside another
   CHECK(first("Amstrad CPC/Commodore C64/x.d64", bytes("")) == "c64");
+  CHECK(first("Commodore C65/Demos/x.d81", bytes("")) == "c65");
+  CHECK(first("g/x.d81", bytes("")) == "c64?"); // no folder names it: the C64 first, as before the C65
+  CHECK(first("g/x.prg", bytes("")) == "c64?");
   CHECK(first("ABCPC/x.dsk", bytes("")) == "amstradcpc?");
   // a folder doesn't overrule what is in the file
   CHECK(first("Commodore Amiga/x.sna", bytes("MV - SNA", 0x10100)) == "amstradcpc");
@@ -168,7 +210,7 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
 }
 
 TEST_CASE("The shelf knows the smaller machines, by their folders and their files", "[shelf]") {
-  CHECK(first("g/x.d77", bytes("")) == "fm7");
+  CHECK(first("g/x.d77", bytes("")) == "fm7?");
   CHECK(first("g/x.kdi", bytes("")) == "korvet");
   CHECK(first("g/x.aim", bytes("")) == "agat");
   const auto agat = recognise("g/x[a9].dsk", "x[a9].dsk", bytes(""), 860164);
@@ -193,6 +235,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(dx.machines.front().core == "dvk");
   CHECK(dx.machines.front().preset == "dvk-2");
   CHECK(first("USSR/Korvet/x.cas", bytes("")) == "korvet");
+  CHECK(first("USSR/PK8000/x.cas", bytes("")) == "pk8000");
+  const std::string mark = "\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74";
+  const std::string listing = mark + std::string(10, '\xD3') + "GAME  " + mark;
+  CHECK(first("g/x.cas", bytes(listing + "\x18\x40\x01")) == "pk8000"); // BASIC's program from &4001
+  CHECK(first("g/x.cas", bytes(listing + "\x18\x80\x01")) == "msx");    // and from &8001
+  CHECK(first("g/x.cas", bytes(listing + "\xDA\x7D\x01")) == "msx");    // no line is as long as that
+  CHECK(first("USSR/PK8000/x.fdd", bytes("")) == "pk8000");
+  CHECK(first("Peters Plus/Sprinter/x.img", bytes("")) == "sprinter");
+  CHECK(first("g/x.exe", bytes(std::string("EXE\0\0\2\0\0", 8) + std::string(0x300, 'x'))) == "sprinter");
   CHECK(first("g/x.81", bytes("")) == "zx81");
   CHECK(first("g/x.cas", bytes("SORDM5")) == "m5");
   CHECK(first("g/x.cas", bytes(std::string(16, 'U') + "\x7F\xD3")) == "svi");
@@ -214,6 +265,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("RCA/COSMAC VIP/x.bin", bytes("")) == "vip");
   CHECK(first("Telercas/Telmac 1800/x.ch8", bytes("")) == "telmac");
   CHECK(first("g/x.pecom", bytes("")) == "pecom");
+  CHECK(first("g/x.kim", bytes("KIM1")) == "kim1?"); // or a SYM-1's or an AIM 65's
+  CHECK(first("MOS/KIM-1/x.hex", bytes("")) == "kim1");
+  CHECK(first("Synertek/SYM-1/x.kim", bytes("KIM1")) == "sym1");
+  CHECK(first("g/x.z26", bytes("")) == "aim65");
+  CHECK(first("Talking Electronics/TEC-1/x.bin", bytes("")) == "tec1");
+  CHECK(first("Tesla/PMI-80/x.hex", bytes("")) == "pmi80");
+  CHECK(first("Science of Cambridge/MK14/x.bin", bytes("")) == "mk14");
+  CHECK(first("g/x.pgm", bytes("\xC5")) == "instructor50");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");
   CHECK(first("Enterprise/64 & 128/x.dsk", bytes("")) == "enterprise");
@@ -228,6 +287,17 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.com", bytes("")).empty());
   // a game's own folder names no machine
   CHECK(first("Fujitsu/FM-7/Dragon Buster (1987)(Dempa)/x.d88", bytes("")) == "fm7");
+  // an FM-11's disk by its folder or its size, with the drives and the processor that it is for
+  const auto fm11 = [](std::uint8_t kind, std::uint8_t jump) {
+    std::vector<std::uint8_t> image(0x400);
+    image[0x1B] = kind;
+    image[0x2C0] = jump;
+    return recognise("Fujitsu FM-11/x.d88", "x.d88", image, image.size()).machines.front();
+  };
+  CHECK(fm11(0x20, 0x20).core == "fm11");
+  CHECK(fm11(0x20, 0x20).preset == "ad2");
+  CHECK(fm11(0x00, 0xEB).preset == "ex-2d");
+  CHECK(recognise("g/x.img", "x.img", bytes(" 7"), 1'021'696).machines.front().core == "fm11");
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
   CHECK(first("g/x.fdd", bytes("")) == "vector06");
   CHECK(first("g/x.r0m", bytes("")) == "vector06");
@@ -235,6 +305,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rkp", bytes("")) == "radio86rk");
   CHECK(first("Mikro-80/Games/x.rk8", bytes("")) == "ut88");
   CHECK(first("USSR Vector-06C/Games/x.rom", bytes("")) == "vector06");
+  CHECK(first("Processor Technology/Sol-20/x.ent", bytes("")) == "sol20");
+  CHECK(first("g/x.svt", bytes("")) == "sol20");
+  CHECK(first("Heathkit/HDOS 2.0.h8d", bytes("")) == "heathkit");
+  CHECK(first("g/x.h8t", bytes("")) == "heathkit");
+  CHECK(first("MITS Altair 8800/CPM 2.2.dsk", bytes("")) == "altair");
+  CHECK(first("MITS Altair 8800/4K BASIC.hex", bytes(":0100000000FF\r\n")) == "altair");
+  const auto imsai = recognise("IMSAI 8080/IMDOS.dsk", "IMDOS.dsk", {}, 0);
+  CHECK(imsai.machines.front().core == "altair");
+  CHECK(imsai.machines.front().preset == "imsai8080");
   CHECK(first("g/x.rmm", bytes("")) == "pmd85");
   CHECK(first("Tesla PMD 85/x.ptp", bytes("")) == "pmd85");
   // the IQ 151's disks by their name, an Ondra's program by its contents
@@ -275,6 +354,26 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.rom", bytes("AB")) == "msx");
   CHECK(first("g/x.rom", bytes("\xF3")).empty());
   CHECK(first("Coleco Adam/x.rom", bytes("\xF3")) == "adam");
+  // a Macintosh's disks, by their file systems
+  auto hfs = bytes("LK", 819200);
+  hfs[0x400] = 0x42;
+  hfs[0x401] = 0x44;
+  CHECK(first("g/x.img", hfs) == "mac");
+  CHECK(first("g/x.dsk", hfs) == "mac");
+  CHECK(first("Apple Macintosh/x.dsk", hfs) == "mac");
+  hfs.resize(1474560);
+  const auto high_density = recognise("g/x.img", "x.img", hfs, hfs.size());
+  REQUIRE(high_density.machines.size() == 1);
+  CHECK(high_density.machines.front().preset == "iicx");
+  CHECK(first("g/x.moof", bytes("MOOF", 100)) == "mac");
+  CHECK(first("g/x.hda", bytes("ER", 512)) == "mac");
+  CHECK(first("g/x.dc42", bytes("")) == "mac?"); // or an Apple IIGS's
+  CHECK(first("g/x.image", bytes("")) == "mac?");
+  auto flux = bytes("A2R2", 100); // of a 5.25-inch disk, then of a 3.5-inch one
+  flux[49] = 1;
+  CHECK(first("g/x.a2r", flux).empty());
+  flux[49] = 2;
+  CHECK(first("g/x.a2r", flux) == "mac");
   // a Lisa's disks: the Office System's, MacWorks', one that doesn't start, and a ProFile's
   auto lisa = bytes("\x16-not a Macintosh disk-", 419284);
   lisa[0x52] = 0x01;
@@ -303,6 +402,20 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   woz[21] = 2;
   CHECK(first("g/x.woz", woz) == "apple2gs?");
   CHECK(first("Apple II/x.woz", woz) == "apple2");
+  // a Bally BASIC program among the Commodores' .prg files
+  CHECK(first("g/x.prg", bytes("10 i\r20 t\"HELLO\"\r")) == "astrocade");
+  CHECK(first("g/x.prg", bytes("\x01\x08")) == "c64?");
+  CHECK(first("Bally Professional Arcade & Astrocade - Games/x.prg", bytes("i\r")) == "astrocade");
+  // the cartridges of three consoles, by their folders alone
+  CHECK(first("astrocde/muncher/muncher.bin", bytes("")) == "astrocade");
+  CHECK(first("vidbrain/tennis/tennis.bin", bytes("")) == "videobrain");
+  CHECK(first("muncher/muncher.bin", bytes("")).empty());
+  const auto console = recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0);
+  REQUIRE_FALSE(console.machines.empty());
+  CHECK(console.machines.front().preset == "m1000");
+  const auto imagination = recognise("APF Imagination Machine - Games/x.cpf", "x.cpf", {}, 0);
+  REQUIRE_FALSE(imagination.machines.empty());
+  CHECK(imagination.machines.front().preset == "imagination");
   // SOS's first block, which an Apple II's disks haven't
   auto sos = bytes("\x4C\x6E\xA0SOS BOOT  1.1", 143'360);
   CHECK(first("g/x.dsk", sos) == "apple3");
@@ -318,6 +431,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // a TRS-80 program, and a Windows script of the same extension
   CHECK(first("g/x.cmd", bytes("\x05\x06")) == "trs80");
   CHECK(first("g/x.cmd", bytes("@echo off")).empty());
+  // Acorn's others
+  CHECK(first("Acorn/System 3/x.ssd", bytes("")) == "bbcmicro?");
+  CHECK(first("Acorn System 3/x.ssd", bytes("")) == "acornsys");
+  CHECK(first("Acorn/Risc PC/x.adf", bytes("")) == "riscpc");
   // the two East German families share their tape files; a program's first record tells them apart
   auto kc_tape = bytes("\xC3KC-TAPE by AF. ", 145);
   CHECK(first("g/x.tap", kc_tape) == "kc87");
@@ -332,6 +449,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.ba", bytes("10 REM")) == "m100");
   CHECK(first("Tandy Radio Shack TRS-80 Model 100 - Games/x.do", bytes("10 REM")) == "m100");
   CHECK(recognise("Tandy 200/x.co", "x.co", {}, 0).machines.front().preset == "t200");
+  CHECK(first("g/x.asc", bytes("10 REM")) == "hx20");
+  CHECK(first("Epson HX-20 - Games/x.bas", bytes("10 REM")) == "hx20");
+  auto card = bytes("", 0x18000); // a Sega AI Card, by its mark
+  card[2] = 0x55;
+  card[3] = 0xAA;
+  CHECK(first("g/x.bin", card) == "segaai");
+  CHECK(recognise("Olivetti M10/x.co", "x.co", {}, 0).machines.front().preset == "m10");
+  CHECK(recognise("NEC PC-8201A/x.ba", "x.ba", {}, 0).machines.front().preset == "pc8201a");
+  CHECK(recognise("NEC PC-8201/x.ba", "x.ba", {}, 0).machines.front().preset == "pc8201");
   CHECK(first("Tandy TRS-80 Model III/x.cas", bytes("")) == "trs80");
   CHECK(first("Tomy Tutor & Pyuuta - Games/x.bin", bytes("")) == "tutor");
   CHECK(recognise("Tomy Pyuuta/x.bin", "x.bin", {}, 0).machines.front().preset == "pyuuta");
@@ -340,6 +466,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(recognise("Psion Organiser I/x.op1", "x.op1", {}, 0).machines.front().preset == "org1");
   CHECK(first("g/x.hba", bytes("\xF1")) == "husky");
   CHECK(recognise("Husky Hunter 2/x.hba", "x.hba", {}, 0).machines.front().preset == "hunter2");
+  // an NC100's cards and an NC200's disks
+  CHECK(first("g/x.rom", bytes(std::string(0x200, ' ') + "NC100PRG")) == "nc100");
+  CHECK(first("g/x.img", bytes("abcdNCBOOT")) == "nc100");
+  CHECK(first("g/x.rom", bytes(std::string("\xE5\x37") + "H80BASIC")) == "px8?"); // an Epson capsule, or a PX-4's
+  CHECK(first("Epson PX-4/x.rom", bytes(std::string("\xE5\x37") + "H80BASIC")) == "px4");
+  CHECK(recognise("Amstrad NC-200 - Games/x.rom", "x.rom", {}, 0).machines.front().preset == "nc200");
   // a Z88's cards
   CHECK(first("g/x.epr", bytes("")) == "z88");
   CHECK(first("Cambridge Z88/x.bin", bytes("")) == "z88");
@@ -356,10 +488,16 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   const std::vector<std::uint8_t> tape{0x00, 0x01, 0x00, 'a', 0x81, 0x1E, 0x01};
   CHECK(first("g/x.bas", tape) == "newbrain");
   CHECK(first("Grundy NewBrain/x.bas", bytes("10 PRINT")).empty());
+  CHECK(first("g/x.nex", bytes("NextV1.2")) == "specnext");
   CHECK(first("Tiki Data Kontiki-100 & Tiki-100/Games/x.dsk", bytes("")) == "tiki100");
   CHECK(first("Triumph-Adler Alphatronic PC/x.td0", bytes("")) == "alphatronic");
   CHECK(first("Research Machines 380Z/x.imd", bytes("")) == "rm380z");
   CHECK(first("Research Machines 480Z/x.wav", bytes("")).empty()); // a sound recording says nothing of its machine
+  CHECK(first("g/x.htp", bytes("")) == "homelab");
+  CHECK(first("HomeLab BraiLab/Games/x.htp", bytes("")) == "homelab");
+  std::vector<std::uint8_t> orao(400, 0xFF); // a tape as it was heard
+  orao[0] = 0x4F;
+  CHECK(first("g/x.tap", orao) == "orao");
   CHECK(first("g/x.prg", bytes(std::string_view("PROG\1\0\0\0", 8))) == "jr100");
   CHECK(first("g/x.s", bytes("S107100001020304DE\r\n")) == "basicmaster");
   CHECK(first("g/x.s", bytes("main: movl %eax,%ebx")).empty());
@@ -439,6 +577,8 @@ TEST_CASE("The shelf tells the machines that share DMK images by the disk's shap
   CHECK(preset("Tandy TRS-80 Model III", dmk(40, 0x1900)) == "modeliii");
   CHECK(preset("Aster CT-80", dmk(80, 0x1900)) == "ct80");
   CHECK(preset("Lobo MAX-80", dmk(77, 0x2940)) == "max80");
+  CHECK(preset("Prologica CP-500", dmk(40, 0x1900)) == "cp500");
+  CHECK(preset("Mera-Elzab Meritum II", dmk(40, 0x1900)) == "meritumii");
 }
 
 TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
@@ -480,11 +620,16 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Laser 310/a.vz", "a.vz"},
       {"Laser 110/a.vz", "a.vz"},
       {"Hector/2HR/a.k7", "a.k7"},
+      {"Interact/a.cin", "a.cin"},
+      {"APF M-1000/a.bin", "a.bin"},
+      {"APF Imagination Machine/a.cas", "a.cas"},
       {"g/a_mo5.k7", "a_mo5.k7"},
       {"Thomson/TO8/a.fd", "a.fd"},
       {"Thomson/TO7/a.k7", "a.k7"},
       {"Thomson/TO9/a.fd", "a.fd"},
       {"Thomson/MO6/a.k7", "a.k7"},
+      {"Acorn A7000/a.adf", "a.adf"},
+      {"Risc PC/a.adf", "a.adf"},
   };
   for (const auto& [path, name] : names) {
     for (const auto& machine : recognise(path, name, {}, 0).machines) {
@@ -523,6 +668,30 @@ TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   CHECK(start(true) == "BASIC-I");
   CHECK(start(false).empty()); // without the ROM the tape goes in alone
   std::filesystem::remove(file);
+}
+
+TEST_CASE("A Bally tape has the BASIC of its speed put in", "[shelf]") {
+  const auto dir = std::filesystem::temp_directory_path() / "vitrine-shelf-bally";
+  std::filesystem::create_directories(dir);
+  const auto& factory = *cores::find_core("astrocade");
+  SessionOptions options;
+  options.firmware = [](std::string_view id) {
+    return std::optional(std::vector<std::uint8_t>(id.ends_with("basic") ? 4096 : 8192));
+  };
+  std::vector<std::uint8_t> wav(44 + 8000, 0x80);
+  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
+                    wav.begin());
+  const auto put_in = [&](const char* name, std::span<const std::uint8_t> data) {
+    const auto file = dir / name;
+    write(file, std::as_bytes(data));
+    Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
+                    options);
+    return insert_game(session, std::span(&file, 1)).companion;
+  };
+  CHECK(put_in("a.wav", wav) == "AstroBASIC");
+  CHECK(put_in("a [300 baud].wav", wav) == "Bally BASIC");
+  CHECK(put_in("a.prg", bytes("10 t1\r:p;j\r")) == "Bally BASIC");
+  std::filesystem::remove_all(dir);
 }
 
 TEST_CASE("A machine that can't take a game is fitted for it", "[shelf]") {

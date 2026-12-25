@@ -20,7 +20,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 7 | [80186 machines](#i186) | RM Nimbus PC-186; TeleNova Compis; Mindset; Philips :YES | merged: [nimbus.md](nimbus.md), [compis.md](compis.md), [mindset.md](mindset.md), [philips-yes.md](philips-yes.md) |
 | 8 | [Japanese Z80 machines](#japanz80) | Sony SMC-777 (and SMC-70 if its ROMs turn up); Casio FP-1000 and FP-1100; Sanyo PHC-25; Bandai RX-78; Mitsubishi Multi 8 | merged |
 | 9 | [One-offs from Belgium, the UK, Australia and New Zealand](#oddities) | DAI; Applix 1616; Powertran Cortex; Transam Triton; Aamber Pegasus; Poly-1 | merged |
-| 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | a free place |
+| 10 | [Korea, Hong Kong and Brazil](#asia) | Samsung SPC-1000 and SPC-1500; CCE MC-1000 (the GEM 1000); VTech Laser 350, 500 and 700; Excalibur 64 | written, see [spc1000.md](spc1000.md), [mc1000.md](mc1000.md), [laser500.md](laser500.md) and [excalibur64.md](excalibur64.md) |
 | 11 | [MS-DOS machines that aren't PC compatible](#dos8088) | ACT Apricot PC, Xi, F1 and Portable; Victor 9000 (Sirius 1); Zenith Z-100; NEC PC-100 | a free place |
 | 12 | [Japanese 6800 and 6809 machines](#japan68) | Hitachi Basic Master Jr and Level 3 and S1; National JR-100 and JR-200 | merged |
 | 13 | [Czechoslovakia, East Germany and Estonia](#easta) | IQ 151; Ondra; Robotron A 5105; Juku E5101 | done |
@@ -40,7 +40,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | boards merged, for the MPF-I; models3 after it, for the Laser 128 (both change apple2) |
 | 28 | [Z80 portables with an LCD](#z80lcd) | Epson PX-8 and PX-4; Amstrad NC100 and NC200; Canon X-07 | a free place |
 | 29 | [Machines round a TMS9918-like picture](#vdp3) | NABU PC; PK8000 (Vesta, Hobby); TI-99/8 | a free place |
-| 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | a free place |
+| 30 | [Fujitsu FM-11](#fm11) | Fujitsu FM-11 (EX, AD2) | built, see [fm11.md](fm11.md) |
 
 Rows 23 to 30 were asked for on 2026-12-24.
 
@@ -244,8 +244,7 @@ A model that doesn't run real software isn't offered; the machine's document say
 
 - **Machines:** Fujitsu FM-11 (EX, AD2).
 - **Hardware:** The FM-7's business sister: two 6809s (OS-9), an 8088 card (CP/M-86), 640 by 400 colour and big floppies.
-- **Order and risks:** Extends the FM-7 family's sub-CPU and drives. Boot to F-BASIC, OS-9, then the 8088. Look for software first: offer it only if something real runs.
-- **Waits for:** a free place.
+- **Built**, a core of its own: [fm11.md](fm11.md). An F-BASIC disk is still wanted.
 
 ## Parked: no ROM found
 

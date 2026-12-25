@@ -15,6 +15,9 @@ microbee quickload * : itself
 super80 quickload * : itself
 orion128 program * : itself
 sorcerer snapshot * : itself
+specnext program * : itself
+# NextZXOS, from a card with its files
+specnext sd * : itself
 tiki100 disk1 dsk img td0 imd hfe scp : itself
 tiki100 disk1 com : never, KP/M runs it from drive B with a system disk in drive A
 rm380z disk1 com : never, CP/M runs it from drive B with a system disk in drive A
@@ -31,14 +34,37 @@ x16 cart * : itself
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
 iq151 tape bas txt : by its contents
 
+# The monitors' tape commands are in the machines' documents; none has been tried with a real tape yet
+sym1 tape * : open
+aim65 tape * : open
+tec1 tape * : open
+pmi80 tape * : open
+lc80 tape * : open
+mk14 tape * : open
+instructor50 tape * : open
+# The monitor starts what is in a socket with a key of its own (5, 6 or N), and only the ROM's owner knows which
+aim65 z26 * : open
+aim65 z25 * : open
+aim65 z24 * : open
+aim65 module * : open
+
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 nimbus hard_disk * : itself
 adam cartridge * : itself
 alphatronic cartridge * : itself
+apf cartridge * : itself
+astrocade cartridge * : itself
+nabu network * : itself
+pk8000 tape cas : by its contents
+pk8000 tape wav csw : never, BASIC wants the name of what is on the tape
+# its BASIC has no command for disks: they and the cards start it with CP/M
+pk8000 disk1 * : itself
+pk8000 hdd * : itself
 amstradcpc cartridge * : itself
 amstradcpc rom * : itself
 aquarius cartridge * : itself
 atari800 cartridge * : itself
+atari030 cartridge * : itself
 atarist cartridge * : itself
 c128 cartridge * : itself
 c128 function_rom * : itself
@@ -49,6 +75,7 @@ dragon cartridge * : itself
 electron cartridge * : itself
 enterprise cart * : itself
 exl100 cart * : itself
+falcon030 cartridge * : itself
 ibmpc cartridge * : itself
 kc85 cartridge * : itself
 kc87 rom * : itself
@@ -66,6 +93,9 @@ pv2000 cart * : itself
 ql rom * : itself
 rx78 cartridge * : itself
 sc3000 cartridge * : itself
+segaai card * : itself
+# With its card, which plays it
+segaai tape * : itself
 sorcerer rom * : itself
 svi cart * : itself
 thomson cartridge * : itself
@@ -75,13 +105,27 @@ tutor cartridge * : itself
 tvc cart * : itself
 vector06 rommodule * : itself
 vic20 cartridge * : itself
+videobrain cartridge * : itself
 x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself
+
+x07 card * : itself
+px4 capsule1 * : itself
+px4 capsule2 * : itself
+px4 disk1 * : by its contents
+px4 disk2 * : never, it is the second drive
+px4 tape * : never, no program on one is known: what is on it says how it is read
+
+# A card or a disk with the ROM's mark for a program gets its keys. Others hold documents, as does the serial port's file
+nc100 card * : by its contents
+nc100 disk1 * : by its contents
+nc100 serial bas txt : never, it is a document: List, then Menu and the transfer by XMODEM take it
 zxspectrum cartridge * : itself
 
 # These machines start a disk, a hard disk or a CD that is in at power-on. (By their kind: not each tried.)
 adam disk1 * : itself
+altair disk1 * : itself
 amiga cd * : itself
 amiga df0 * : itself
 amiga dh0 * : itself
@@ -93,9 +137,18 @@ apple3 disk1 * : itself
 applix disk1 * : itself
 archimedes drive_0 * : itself
 atari800 disk * : itself
+# EmuTOS and TOS run a program disk's or an AUTO folder's program, and a hard disk's by its desktop file
+atari030 drive_a * : itself
+atari030 drive_b * : itself
+atari030 hard_disk * : itself
+atari030 scsi_disk * : itself
 atarist drive_a * : itself
 atarist drive_b * : itself
 atarist hard_disk * : itself
+falcon030 drive_a * : itself
+falcon030 drive_b * : itself
+falcon030 ide_disk * : itself
+falcon030 scsi_disk * : itself
 fm7 drive_0 * : itself
 fmtowns cd * : itself
 fmtowns drive_0 * : itself
@@ -124,15 +177,25 @@ x1 drive_0 * : itself
 x68000 drive_0 * : itself
 x68000 hard_disk * : itself
 
+# The Excalibur's needs CP/M on it; without, its BASIC asks for another disk. The Laser's drives are connected if a disk is in
+# at power-on, and the 350 hasn't the memory for VT-DOS.
+excalibur64 disk1 * : itself
+laser500 disk1 * : itself
+
 # Put into memory at once, running. (By their kind: not each tried.)
+altair program * : itself
 amstradcpc snapshot * : itself
 jukebox ay * : itself
 jupace snapshot * : itself
+sol20 program * : itself
 vtech snapshot * : itself
 zxspectrum snapshot * : itself
 
 # Tried with real files.
 c128 program p00 prg : itself
+# (The C65's by its document: not each tried with a real file. A cartridge starts C64 mode; a program runs where it loads.)
+c65 cartridge * : itself
+c65 program p00 prg : itself
 atom program atm : itself
 z1013 tape tap z13 z80 : itself
 exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script
@@ -140,6 +203,8 @@ z1013 tape csw wav : never, the monitor wants the addresses typed that only the 
 trs80 disk dmk dsk jv1 jv3 : itself
 trs80 disk1 dmk dsk hfe imd jv1 jv3 td0 : itself
 trs80m2 disk1 dmk dsk hfe imd td0 : itself
+
+apf disk1 dsk : never, BASIC's RUN wants the program's name
 
 # The core has a setting for it, on by default, or its document says that they start.
 atari800 program * : itself
@@ -163,10 +228,17 @@ z1013 program * : itself
 zxspectrum rzx * : itself
 
 # loading.cpp goes by what is in the file; the test asks with an empty one.
+# (an ABC's disk: its one BASIC program, or the one named START, MENY, MENU or LIB. A CP/M disk starts itself on an ABC 806)
+abc80 disk0 dsk imd img td0 : by its contents
+abc800 disk0 dsk imd img td0 : by its contents
 apple1 program hex mon snp txt : by its contents
 basicmaster tape bin s : by its contents
+c65 disk d81 : by its contents
 bml3 tape l3 : by its contents
+homelab tape htp : by its contents
 jr100 tape prg : by its contents
+orao tape tap : by its contents
+orao tape csw wav : open
 jr200 tape cjr : by its contents
 kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
 korvet disk1 kdi : by its contents
@@ -269,3 +341,21 @@ dvk disk1 * : itself
 ut88 tape * : by its contents
 ut88 romdisk * : by its contents
 ut88 quasidisk * : never, it holds CP/M's files but not CP/M, which four tapes load
+
+# The Acorn Systems' and the Risc PC's: the scripts are written from the ROMs, and nothing has been tried yet
+acornsys drive_0 * : by its contents
+acornsys rom * : open
+riscpc drive_0 * : open
+riscpc hard_disk * : open
+riscpc cdrom * : open
+# The ROMs read drive A by themselves. Seen: the Apricot PC, Xi and Portable, and the Z-100, whose ROM goes to its monitor
+# instead if "At power on" says so. An Apricot disk of files only shows Error 99
+apricot drive_a * : itself
+apricot hard_disk * : open
+z100 drive_a * : itself
+victor9000 drive_a * : open
+sprinter disk1 * : open
+sprinter hdd1 * : open
+sprinter cdrom * : open
+sprinter tape * : open
+fm11 disk1 * : open

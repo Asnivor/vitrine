@@ -3,24 +3,43 @@
 
 #include "cores/a5105/a5105.h"
 #include "cores/applix/applix.h"
+#include "cores/boards/aim65.h"
+#include "cores/boards/instructor50.h"
+#include "cores/boards/kim1.h"
+#include "cores/boards/lc80.h"
+#include "cores/boards/mk14.h"
+#include "cores/boards/pmi80.h"
+#include "cores/boards/sym1.h"
+#include "cores/boards/tec1.h"
 #include "cores/cortex/cortex.h"
 #include "cores/dai/dai.h"
+#include "cores/nc100/nc100.h"
 #include "cores/pegasus/pegasus.h"
 #include "cores/poly1/poly1.h"
+#include "cores/px4/px4.h"
+#include "cores/px8/px8.h"
 #include "cores/registry.h"
 
+#include "cores/abc80/abc80.h"
+#include "cores/abc800/abc800.h"
+#include "cores/acornsys/acornsys.h"
 #include "cores/adam/adam.h"
 #include "cores/alphatronic/alphatronic.h"
 #include "cores/agat/agat.h"
+#include "cores/altair/altair.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
+#include "cores/apf/apf.h"
 #include "cores/apple1/apple1.h"
 #include "cores/apple2/apple2.h"
 #include "cores/apple2gs/apple2gs.h"
+#include "cores/apricot/apricot.h"
 #include "cores/apple3/apple3.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/archimedes/archimedes.h"
+#include "cores/astrocade/astrocade.h"
 #include "cores/atari800/atari800.h"
+#include "cores/atari030/atari030.h"
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/bbcmicro/bbc_micro.h"
@@ -30,9 +49,11 @@
 #include "cores/c128/c128.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
+#include "cores/c65/c65.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cgenie/cgenie.h"
 #include "cores/compis/compis.h"
+#include "cores/compucolor/compucolor.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dragon/dragon.h"
 #include "cores/dragonbeta/dragonbeta.h"
@@ -44,12 +65,17 @@
 #include "cores/pecom/pecom.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/exl100/exl100.h"
+#include "cores/fm11/fm11.h"
+#include "cores/falcon030/falcon030.h"
 #include "cores/fm7/fm7.h"
 #include "cores/fp1100/fp1100.h"
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/galaksija/galaksija.h"
+#include "cores/heathkit/heathkit.h"
 #include "cores/hector/hector.h"
 #include "cores/husky/husky.h"
+#include "cores/hx20/hx20.h"
+#include "cores/segaai/segaai.h"
 #include "cores/ibmpc/ibmpc.h"
 #include "cores/iq151/iq151.h"
 #include "cores/jukebox/jukebox.h"
@@ -63,8 +89,11 @@
 #include "cores/lynx/lynx.h"
 #include "cores/m20/m20.h"
 #include "cores/m5/m5.h"
+#include "cores/excalibur64/excalibur64.h"
+#include "cores/laser500/laser500.h"
 #include "cores/mac/mac.h"
 #include "cores/mc10/mc10.h"
+#include "cores/mc1000/mc1000.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/mindset/mindset.h"
@@ -74,8 +103,11 @@
 #include "cores/mz/mz.h"
 #include "cores/mz2500/mz2500.h"
 #include "cores/mz80b/mz80b.h"
+#include "cores/nabu/nabu.h"
 #include "cores/nascom/nascom.h"
+#include "cores/homelab/homelab.h"
 #include "cores/jr100/jr100.h"
+#include "cores/orao/orao.h"
 #include "cores/jr200/jr200.h"
 #include "cores/nimbus/nimbus.h"
 #include "cores/newbrain/newbrain.h"
@@ -93,6 +125,7 @@
 #include "cores/pcw/pcw.h"
 #include "cores/pet/pet.h"
 #include "cores/phc25/phc25.h"
+#include "cores/pk8000/pk8000.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/primo/primo.h"
 #include "cores/psion2/psion2.h"
@@ -100,14 +133,19 @@
 #include "cores/ql/ql.h"
 #include "cores/qx10/qx10.h"
 #include "cores/radio86rk/radio86rk.h"
+#include "cores/riscpc/riscpc.h"
 #include "cores/rm380z/rm380z.h"
 #include "cores/rm480z/rm480z.h"
 #include "cores/rx78/rx78.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
+#include "cores/sol20/sol20.h"
 #include "cores/smc777/smc777.h"
 #include "cores/sorcerer/sorcerer.h"
+#include "cores/spc1000/spc1000.h"
 #include "cores/specialist/specialist.h"
+#include "cores/specnext/specnext.h"
+#include "cores/sprinter/sprinter.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/testcore/testcore.h"
@@ -125,8 +163,12 @@
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
+#include "cores/videobrain/videobrain.h"
+#include "cores/victor9000/victor9000.h"
+#include "cores/z100/z100.h"
 #include "cores/vip/vip.h"
 #include "cores/vtech/vtech.h"
+#include "cores/x07/x07.h"
 #include "cores/x1/x1.h"
 #include "cores/x16/x16.h"
 #include "cores/x68000/x68000.h"
@@ -161,23 +203,31 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sc3000_factory(),     &radio86rk_factory(),  &pv2000_factory(),     &nascom_factory(),   &exl100_factory(),
       &cbm2_factory(),       &crvision_factory(),   &x1_factory(),         &mz80b_factory(),    &pc88_factory(),
       &adam_factory(),       &fm7_factory(),        &tvc_factory(),        &mz2500_factory(),   &kc85_factory(),
+      &fm11_factory(),
       &amiga_factory(),      &pc6001_factory(),     &microtan_factory(),   &osi_factory(),      &hector_factory(),
       &archimedes_factory(), &atarist_factory(),    &x68000_factory(),     &ql_factory(),       &mac_factory(),
       &apple2gs_factory(),   &z1013_factory(),      &specialist_factory(), &lviv_factory(),     &primo_factory(),
       &orion128_factory(), &pc98_factory(), &pc88va_factory(), &fmtowns_factory(), &ibmpc_factory(),
-      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(), &dvk_factory(),
+      &bk_factory(), &newbrain_factory(), &korvet_factory(), &agat_factory(), &uknc_factory(),
       &vector06_factory(), &pmd85_factory(), &pasopia_factory(), &kc87_factory(), &z88_factory(),
+      &nc100_factory(), &px8_factory(), &px4_factory(), &x07_factory(), &dvk_factory(),
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
-      &poly1_factory(), &nimbus_factory(), &mindset_factory(), &compis_factory(), &yes_factory(),
-      &tiki100_factory(), &alphatronic_factory(), &rm380z_factory(), &rm480z_factory(),
+      &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &nabu_factory(), &rm380z_factory(),
+      &rm480z_factory(), &pk8000_factory(), &specnext_factory(), &spc1000_factory(), &mc1000_factory(),
+      &laser500_factory(), &excalibur64_factory(), &hx20_factory(), &segaai_factory(), &nimbus_factory(),
+      &mindset_factory(), &compis_factory(), &yes_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),
       &vip_factory(), &elf2_factory(), &telmac_factory(), &comx35_factory(), &pecom_factory(),
       &tmc600_factory(), &phc25_factory(), &rx78_factory(), &smc777_factory(), &fp1100_factory(),
       &multi8_factory(), &iq151_factory(), &ondra_factory(), &juku_factory(), &a5105_factory(),
-      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &trs80m2_factory(), &x16_factory(),
-      &husky_factory(), &psion2_factory(),
-      &jukebox_factory(),
+      &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(),
+      &trs80m2_factory(), &x16_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(), &victor9000_factory(), &z100_factory(),
+      &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
+      &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(),
+      &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),
+      &altair_factory(), &homelab_factory(), &orao_factory(), &abc80_factory(), &abc800_factory(),
+      &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

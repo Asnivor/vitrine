@@ -95,9 +95,10 @@ constexpr KeySize kKeySizes[] = {
     {"zx-plus3", 46.0f, 4.0f}, {"timex-2068", 52.0f, 12.0f}, {"timex-2048", 52.0f, 12.0f}, {"sam", 44.0f, 4.0f},
     {"cpc", 44.0f, 4.0f}, {"cpc464", 44.0f, 4.0f},
     {"tk95", 52.0f, 4.0f},       {"didaktik-gama", 58.0f, 4.0f},
-    {"didaktik-m", 56.0f, 4.0f}, {"hobbit", 44.0f, 3.0f},      {"atm", 42.0f, 4.0f},
+    {"didaktik-m", 56.0f, 4.0f}, {"hobbit", 44.0f, 3.0f},      {"atm", 42.0f, 4.0f},       {"elwro", 42.0f, 4.0f},
     {"kccompact", 44.0f, 4.0f}, {"aleste", 44.0f, 4.0f},
     {"cpc664", 44.0f, 4.0f},     {"bbc", 44.0f, 4.0f},         {"master", 44.0f, 4.0f},     {"compact", 44.0f, 4.0f},
+    {"c65", 42.0f, 4.0f},
     {"c64", 44.0f, 4.0f},        {"c64c", 44.0f, 4.0f},        {"cmax", 44.0f, 6.0f},
     {"vic20", 44.0f, 4.0f},      {"pet", 38.0f, 6.0f},
     {"pet-travel", 42.0f, 4.0f}, {"cbm2", 40.0f, 4.0f},        {"c128", 38.0f, 4.0f},       {"atari400", 44.0f, 4.0f},
@@ -112,7 +113,9 @@ constexpr KeySize kKeySizes[] = {
     {"lisa", 42.0f, 4.0f},
     {"mac-m0110", 46.0f, 4.0f},  {"mac-m0110a", 42.0f, 4.0f}, {"mac-m0116", 42.0f, 4.0f},
     {"archimedes", 40.0f, 4.0f},
-    {"pc6001", 44.0f, 4.0f},     {"pc88", 44.0f, 4.0f},        {"fm7", 44.0f, 4.0f},        {"adam", 46.0f, 4.0f},
+    {"riscpc", 40.0f, 4.0f},
+    {"acornsys", 42.0f, 4.0f},   {"acornsys1", 52.0f, 6.0f},
+    {"pc6001", 44.0f, 4.0f},     {"pc88", 44.0f, 4.0f},        {"fm7", 44.0f, 4.0f}, {"fm11", 46.0f, 4.0f},        {"adam", 46.0f, 4.0f},
     {"atmos", 44.0f, 4.0f},      {"to7", 44.0f, 4.0f},         {"mo5", 44.0f, 4.0f},        {"x1", 44.0f, 4.0f},
     {"mz80b", 42.0f, 4.0f}, {"mz2500", 44.0f, 4.0f}, {"mz700", 44.0f, 4.0f}, {"mz1500", 46.0f, 4.0f},
     {"mz80k", 44.0f, 4.0f},
@@ -132,8 +135,22 @@ constexpr KeySize kKeySizes[] = {
     {"p2000t", 44.0f, 4.0f},     {"galaksija", 44.0f, 4.0f},   {"super80", 44.0f, 4.0f},    {"radio86rk", 44.0f, 4.0f},
     {"pv2000", 44.0f, 4.0f},     {"nascom", 44.0f, 4.0f},      {"tvc", 44.0f, 4.0f},        {"kc85", 44.0f, 4.0f},
     {"amiga", 36.0f, 4.0f},      {"microtan", 40.0f, 4.0f},    {"osi", 44.0f, 4.0f},        {"hector", 44.0f, 4.0f},
+    {"astrocade", 62.0f, 6.0f},
+    {"apf", 58.0f, 6.0f},
+    {"apfimag", 44.0f, 4.0f},
+    {"compucolor", 38.0f, 4.0f},
+    {"videobrain", 50.0f, 5.0f},
+    {"abc80", 44.0f, 4.0f},
+    {"abc800", 40.0f, 4.0f},
+    {"spc1000", 44.0f, 4.0f},
+    {"mc1000", 48.0f, 4.0f},
+    {"laser350", 48.0f, 4.0f},
+    {"laser500", 38.0f, 4.0f},
+    {"excalibur64", 42.0f, 4.0f},
     {"vip", 48.0f, 4.0f},
     {"elf2", 52.0f, 5.0f},
+    {"kim1", 52.0f, 5.0f},       {"sym1", 52.0f, 5.0f},        {"aim65", 44.0f, 4.0f},     {"tec1", 52.0f, 5.0f},
+    {"pmi80", 52.0f, 5.0f},      {"lc80", 52.0f, 5.0f},        {"mk14", 56.0f, 6.0f},      {"instructor50", 52.0f, 5.0f},
     {"nano", 52.0f, 5.0f},
     {"telmac", 48.0f, 4.0f},
     {"comx35", 42.0f, 4.0f},
@@ -146,8 +163,17 @@ constexpr KeySize kKeySizes[] = {
     {"dai", 44.0f, 4.0f},
     {"z1013-membrane", 48.0f, 4.0f}, {"z1013-keys", 42.0f, 4.0f}, {"kc87", 42.0f, 4.0f},
     {"psion1", 60.0f, 6.0f}, {"psion2", 60.0f, 6.0f}, {"husky", 52.0f, 6.0f}, {"hunter", 44.0f, 4.0f},
-    {"z88", 42.0f, 4.0f},        {"m100", 42.0f, 4.0f},       {"tutor", 42.0f, 6.0f},
+    {"hx20", 42.0f, 4.0f},
+    {"nc100", 42.0f, 4.0f},
+    {"px8", 42.0f, 4.0f},
+    {"x07", 42.0f, 6.0f},
+    {"z88", 42.0f, 4.0f},        {"m100", 42.0f, 4.0f},       {"m10", 42.0f, 4.0f},
+    {"pc8201", 42.0f, 4.0f},    {"tutor", 42.0f, 6.0f},
     {"specialist", 44.0f, 4.0f},     {"lviv", 42.0f, 4.0f},
+    {"sol20", 40.0f, 4.0f},
+    {"heathkit", 40.0f, 4.0f},
+    {"heathkit-h8", 36.0f, 4.0f},
+    {"altair", 40.0f, 4.0f},
     {"vector06", 42.0f, 4.0f},
     {"iq151", 42.0f, 4.0f},          {"ondra", 48.0f, 6.0f},
     {"x16", 40.0f, 4.0f},           {"juku", 42.0f, 4.0f},          {"a5105", 42.0f, 4.0f},
@@ -159,14 +185,19 @@ constexpr KeySize kKeySizes[] = {
     {"multi8", 40.0f, 4.0f},
     {"pmd85", 42.0f, 4.0f},          {"didaktik-alfa", 42.0f, 4.0f},  {"pasopia", 40.0f, 4.0f},
     {"bk0010", 42.0f, 4.0f},         {"bk001001", 44.0f, 4.0f},
-    {"newbrain", 44.0f, 4.0f},       {"tiki100", 38.0f, 4.0f},
+    {"newbrain", 44.0f, 4.0f},       {"tiki100", 38.0f, 4.0f},     {"specnext", 48.0f, 4.0f},
     {"alphatronic", 40.0f, 4.0f},    {"rm380z", 42.0f, 4.0f},
-    {"rm480z", 40.0f, 4.0f},
+    {"rm480z", 40.0f, 4.0f},         {"nabu", 42.0f, 4.0f},
+    {"pk8000", 40.0f, 4.0f},
     {"ut88", 42.0f, 4.0f},
+    {"homelab", 44.0f, 4.0f},        {"orao", 44.0f, 4.0f},
     {"jr100", 46.0f, 6.0f},          {"jr200", 42.0f, 4.0f},          {"basicmaster", 44.0f, 4.0f},
     {"bml3", 42.0f, 4.0f},
     {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},
     {"orion", 44.0f, 4.0f},          {"ms7007", 42.0f, 4.0f},
+    {"apricot", 38.0f, 4.0f},
+    {"victor9000", 36.0f, 4.0f},
+    {"z100", 38.0f, 4.0f},
     {"nimbus", 38.0f, 4.0f},
     {"mindset", 40.0f, 4.0f},
     {"compis", 36.0f, 4.0f},
@@ -436,7 +467,10 @@ struct Ui::Impl {
   std::vector<FirmwareLink> firmware_links;
   std::vector<FirmwareRow> firmware_rows;
   Rml::String firmware_query;
+  bool firmware_all = true; // every machine's, or the selected one's alone
   Rml::String firmware_summary;
+  Rml::String firmware_check;              // what is still being read, or empty
+  Rml::String firmware_check_width = "0%";
   Rml::String firmware_message;
   Uint64 firmware_message_until = 0;
   Rml::String firmware_title;
@@ -487,6 +521,16 @@ struct Ui::Impl {
     }
     firmware_summary = std::to_string(complete) + " of " + std::to_string(systems.size()) +
                        " machines have all required ROMs";
+    if (!firmware_all) {
+      firmware_summary.clear();
+      if (systems.size() == 1 && !systems[0].rows.empty()) {
+        const auto& rows = systems[0].rows;
+        const auto have = std::ranges::count_if(rows, [](const FirmwareRow& r) { return r.state == "ok" || r.state == "warn"; });
+        const auto missing = std::ranges::count_if(rows, [](const FirmwareRow& r) { return r.state == "missing"; });
+        firmware_summary = std::to_string(have) + " of " + std::to_string(rows.size()) + " ROMs installed" +
+                           (missing > 0 ? "  /  " + std::to_string(missing) + " required missing" : "  /  ready to start");
+      }
+    }
     for (auto& link : firmware_links) {
       link.selected = link.index == firmware_index;
     }
@@ -800,7 +844,10 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.RegisterArray<std::vector<FirmwareLink>>();
     ctor.Bind("firmware_links", &s.firmware_links);
     ctor.Bind("firmware_rows", &s.firmware_rows);
+    ctor.Bind("firmware_all", &s.firmware_all);
     ctor.Bind("firmware_summary", &s.firmware_summary);
+    ctor.Bind("firmware_check", &s.firmware_check);
+    ctor.Bind("firmware_check_width", &s.firmware_check_width);
     ctor.Bind("firmware_message", &s.firmware_message);
     ctor.Bind("firmware_title", &s.firmware_title);
     ctor.Bind("firmware_maker", &s.firmware_maker);
@@ -822,8 +869,8 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
       s.callbacks.choose_firmware(args[0].Get<Rml::String>(), args[1].Get<bool>());
     });
     ctor.Bind("firmware_open", &s.firmware_open);
-    ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
-      s.callbacks.open_firmware();
+    ctor.BindEventCallback("open_firmware", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+      s.callbacks.open_firmware(!args.empty() && args[0].Get<bool>());
     });
     ctor.BindEventCallback("open_media_tool", [&s](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
       s.callbacks.open_media_tool();
@@ -1153,7 +1200,7 @@ Ui::~Ui() {
   impl_->render_interface.Shutdown();
 }
 
-void Ui::process_event(SDL_Event& event) { RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
+bool Ui::process_event(SDL_Event& event) { return RmlSDL::InputEventHandler(impl_->context, impl_->window, event); }
 
 void Ui::update() {
   auto& s = *impl_;
@@ -1918,8 +1965,30 @@ void Ui::show_machine_screen(const std::filesystem::path& picture, const std::st
   s.launcher_model.DirtyVariable("screen_note");
 }
 
-void Ui::show_firmware(std::vector<FirmwareSystem> systems) {
+void Ui::show_firmware_check(int files, int total) {
   auto& s = *impl_;
+  const Rml::String text = total == 0 ? "Looking for ROM files…"
+                                      : "Checking ROM files: " + std::to_string(files) + " of " + std::to_string(total);
+  if (text == s.firmware_check) {
+    return;
+  }
+  s.firmware_check = text;
+  s.firmware_check_width = std::to_string(total == 0 ? 0 : files * 100 / total) + "%";
+  s.launcher_model.DirtyVariable("firmware_check");
+  s.launcher_model.DirtyVariable("firmware_check_width");
+}
+
+void Ui::show_firmware(std::vector<FirmwareSystem> systems, bool all) {
+  auto& s = *impl_;
+  if (s.firmware_all != all) {
+    s.firmware_all = all;
+    s.firmware_query.clear();
+    s.missing_only = false;
+    s.firmware_index = -1;
+    s.launcher_model.DirtyVariable("firmware_all");
+  }
+  s.firmware_check.clear();
+  s.launcher_model.DirtyVariable("firmware_check");
   std::sort(systems.begin(), systems.end(), [](const FirmwareSystem& left, const FirmwareSystem& right) {
     return lower(left.system) < lower(right.system);
   });

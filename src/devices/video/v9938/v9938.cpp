@@ -526,8 +526,10 @@ void V9938::end_line() {
     status_[0] |= 0x80; // F: the frame flag
     status_[2] |= 0x40; // VR
   }
-  // the line interrupt (FH) at the line R19 names, counted with the vertical scroll (R23)
-  if (row >= 0 && row <= height && static_cast<std::uint8_t>(row + regs_[23]) == regs_[19]) {
+  // the line interrupt (FH) at the line R19 names, counted with the vertical scroll (R23). The
+  // count goes on below the picture, through the border and into the retrace.
+  constexpr int kLastRow = 255;
+  if (row >= 0 && row <= kLastRow && static_cast<std::uint8_t>(row + regs_[23]) == regs_[19]) {
     status_[1] |= 0x01;
   } else if ((regs_[0] & 0x10) == 0) {
     status_[1] &= 0xFE;

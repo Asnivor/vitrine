@@ -14,6 +14,7 @@ and the media library (`src/media/contents/snapshots.cpp`) shows it. `z80_regist
 | `sorcerer/` | the Exidy Sorcerer's `.snp` | MAME `sorcerer_m.cpp` (GPL-2.0-or-later); was in the core |
 | `nascom/` | `.nas`, memory as text | Vitrine's own; was in the core |
 | `microtan/` | `.m65`, `.dmp`, and `.hex` in Intel's and the Zillion emulator's forms | MAME `microtan_m.cpp` (GPL-2.0-or-later); was in the core |
+| `nex/` | the ZX Spectrum Next's `.nex` programs, V1.0 to V1.3 | Vitrine's own, from the SpecNext wiki's description |
 | `primo/` | `.pss` snapshots and `.pp` programs | Vitrine's own; was `src/cores/primo/program_files` |
 
 The tests are the cores' own and `tests/unit/media/snapshot_tests.cpp`.

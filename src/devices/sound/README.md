@@ -14,6 +14,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `synth/` | `BandLimitedSynth` (48-tap windowed-sinc band-limited steps), `StereoSynth` (two of them plus the output DC blocker) | BizHawk `Sound/BandLimitedSynth.cs`; the DC blocker from `Sound/AY391x.cs` (MIT) |
 | `beeper/` | `OneBitBeeper`: a one-bit speaker line (the Spectrum beeper, the tape's EAR signal) | BizHawk `Sound/OneBitBeeper.cs` (MIT) |
 | `ay3891x/` | `Ay3891x`: AY-3-8910/8912/8913 and YM2149 | BizHawk `Sound/AY391x.cs` (MIT), itself based on Unreal Speccy's sndchip (SMT, public domain); the YM's DAC levels from ayumi (MIT) |
+| `asc/` | `AppleSoundChip`: the Apple Sound Chip (the Macintosh II, SE/30 and LC) | MAME `asc.cpp` (BSD-3); see its README |
 | `saa1099/` | `Saa1099`: the Philips SAA 1099 (the SAM Coupé) | see its README |
 | `es5503/` | `Es5503`: the Ensoniq 5503 DOC (the Apple IIGS) | MAME `es5503.cpp` (BSD-3); see its README |
 | `sn76489/` | `Sn76489`: the TI SN76489AN (the BBC Micro) | see its README |
@@ -21,6 +22,8 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `gf1/` | `GravisUltrasound`: the GF1 and the Gravis UltraSound round it | Vitrine's own, from Gravis' SDK; see its README |
 | `sp0256/` | `Sp0256`: the SP0256-AL2 speech chip | see its README |
 | `sn76477/` | `Sn76477`: the TI SN76477 complex sound generator (the Micronique Hector) | MAME `sn76477.cpp` (BSD-3); see its README |
+| `astrocade_io/` | `AstrocadeSound`: the Bally Astrocade's I/O chip | MAME `astrocde.cpp` (BSD-3); see its README |
+| `upd7759/` | `Upd7759`: the NEC uPD7759 ADPCM speech chip (the Sega AI Computer) | MAME `upd7759.cpp` (BSD-3); see its README |
 | `htmusic/` | `HtMusic`: Hybrid's Music 500/5000 synthesiser DSP (the BBC Micro) | MAME `m5000.cpp` (BSD-3); see its README |
 | `tms5220/` | `Tms5220`: the TI TMS5220 speech processor (the BBC Micro's speech system) | MAME `tms5220.cpp` (BSD-3); see its README |
 | `tms6100/` | `Tms6100`: the TI TMS6100 speech ROM's serial interface (the BBC's PHROM) | MAME `tms6100.cpp` (BSD-3); see its README |

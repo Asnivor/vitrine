@@ -6,7 +6,29 @@
 # naming where it came from.
 
 add_library(vitrine_devices STATIC
+  video/astrocade/astrocade_video.cpp
+  video/astrocade/astrocade_video.h
+  sound/astrocade_io/astrocade_sound.cpp
+  sound/astrocade_io/astrocade_sound.h
+  io/ins8154/ins8154.cpp
+  io/ins8154/ins8154.h
+  storage/tape/formats/apf_tape/apf_tape.cpp
+  storage/tape/formats/apf_tape/apf_tape.h
+  storage/tape/formats/bally_prg/bally_prg.cpp
+  storage/tape/formats/bally_prg/bally_prg.h
+  storage/floppy/formats/apf/apf_disk.cpp
+  storage/floppy/formats/apf/apf_disk.h
+  storage/floppy/formats/ccvf/ccvf.cpp
+  storage/floppy/formats/ccvf/ccvf.h
+  video/crt5027/crt5027.h
+  cpu/f8/f8.h
+  cpu/f8/f8_disassembler.cpp
+  cpu/f8/f8_disassembler.h
+  io/f3853/f3853.h
+  video/uv201/uv201.h
   cpu/arm/arm.cpp
+  cpu/arm/arm32.cpp
+  cpu/arm/arm32_disasm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cd_image/cd_bundle.cpp
@@ -46,6 +68,9 @@ add_library(vitrine_devices STATIC
   cpu/m6502/m6502_disassembler.cpp
   cpu/m6502/m6502_disassembler.h
   cpu/m6502/m6502_nmos.inl
+  cpu/csg4510/csg4510.h
+  cpu/csg4510/csg4510_disassembler.cpp
+  cpu/csg4510/csg4510_disassembler.h
   cpu/w65816/w65816.h
   cpu/w65816/w65816.inl
   cpu/w65816/w65816_disassembler.cpp
@@ -54,12 +79,24 @@ add_library(vitrine_devices STATIC
   cpu/tms9900/tms9900.cpp
   cpu/tms9900/tms9900.h
   cpu/tms9900/execute.inl
+  cpu/dsp56001/dsp56001.cpp
+  cpu/dsp56001/dsp56001.h
+  cpu/dsp56001/dsp56001_disassembler.cpp
+  cpu/dsp56001/dsp56001_rom.cpp
   cpu/tms9900/tms9995.cpp
   cpu/tms9900/tms9995.h
   cpu/z80/z80.h
   cpu/z80/z80_disassembler.cpp
   cpu/z80/z80_disassembler.h
   io/cia6526/cia6526.cpp
+  io/f018/f018.cpp
+  io/f018/f018.h
+  io/uart4510/uart4510.cpp
+  io/uart4510/uart4510.h
+  video/vic3/vic3.cpp
+  video/vic3/vic3.h
+  storage/floppy/controllers/f011/f011.cpp
+  storage/floppy/controllers/f011/f011.h
   io/cia6526/cia6526.h
   io/mc6850/mc6850.cpp
   io/mc6850/mc6850.h
@@ -76,6 +113,8 @@ add_library(vitrine_devices STATIC
   storage/harddisk/image/hard_disk_image.h
   storage/harddisk/image/image_store.cpp
   storage/harddisk/image/image_store.h
+  io/e0516/e0516.cpp
+  io/e0516/e0516.h
   io/msm58321/msm58321.cpp
   io/msm58321/msm58321.h
   io/upd71071/upd71071.cpp
@@ -111,6 +150,8 @@ add_library(vitrine_devices STATIC
   io/tms9911/tms9911.h
   io/mc6840/mc6840.cpp
   io/mc6840/mc6840.h
+  io/mc6844/mc6844.cpp
+  io/mc6844/mc6844.h
   io/mc6854/mc6854.cpp
   io/mc6854/mc6854.h
   io/tms5501/tms5501.h
@@ -130,6 +171,10 @@ add_library(vitrine_devices STATIC
   io/i8256/i8256.h
   io/i80186_peripherals/i80186_peripherals.cpp
   io/i80186_peripherals/i80186_peripherals.h
+  io/egret/egret.cpp
+  io/egret/egret.h
+  io/pseudovia/pseudovia.cpp
+  io/pseudovia/pseudovia.h
   io/via6522/via6522.cpp
   io/via6522/via6522.h
   logic/pal16l8/pal16l8.h
@@ -144,14 +189,14 @@ add_library(vitrine_devices STATIC
   nvram/pcd8572/pcd8572.h
   printer/cbm_serial_printer/cbm_serial_printer.cpp
   printer/cbm_serial_printer/cbm_serial_printer.h
+  printer/epson_m160/epson_m160.cpp
+  printer/epson_m160/epson_m160.h
   printer/serial_printer/serial_printer.cpp
   printer/serial_printer/serial_printer.h
   rtc/mm58174/mm58174.cpp
   rtc/mm58174/mm58174.h
   rtc/mm58167/mm58167.cpp
   rtc/mm58167/mm58167.h
-  rtc/mm58174/mm58174.cpp
-  rtc/mm58174/mm58174.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
   rtc/msm5832/msm5832.cpp
@@ -191,6 +236,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/x16_crt/x16_cartridge.h
   storage/sd_card/fat32_card.cpp
   storage/sd_card/fat32_card.h
+  storage/sd_card/fat32_files.cpp
+  storage/sd_card/fat32_files.h
   storage/sd_card/sd_card.cpp
   storage/sd_card/sd_card.h
   rtc/mcp7940n/mcp7940n.cpp
@@ -205,9 +252,15 @@ add_library(vitrine_devices STATIC
   storage/program/atom_atm/atm.h
   storage/program/headersave/headersave.cpp
   storage/program/headersave/headersave.h
+  storage/program/intel_hex/intel_hex.cpp
+  storage/program/intel_hex/intel_hex.h
   storage/program/mtx_run/mtx_run.h
   storage/program/ordos/ordos.cpp
   storage/program/ordos/ordos.h
+  storage/program/solos_ent/solos_ent.cpp
+  storage/program/solos_ent/solos_ent.h
+  storage/program/sprinter_exe/sprinter_exe.cpp
+  storage/program/sprinter_exe/sprinter_exe.h
   storage/program/super80_ql/super80_ql.cpp
   storage/program/super80_ql/super80_ql.h
   storage/program/trs80_cmd/trs80_cmd.cpp
@@ -216,6 +269,8 @@ add_library(vitrine_devices STATIC
   storage/program/vz/vz.h
   storage/snapshot/ace/ace_snapshot.cpp
   storage/snapshot/ace/ace_snapshot.h
+  storage/snapshot/nex/nex.cpp
+  storage/snapshot/nex/nex.h
   storage/snapshot/cpc/cpc_snapshot.cpp
   storage/snapshot/cpc/cpc_snapshot.h
   storage/snapshot/galaksija/galaksija_snapshot.cpp
@@ -247,6 +302,8 @@ add_library(vitrine_devices STATIC
   storage/scsi/bus_disk/scsi_bus_disk.h
   storage/scsi/ncr5380/ncr5380.cpp
   storage/scsi/ncr5380/ncr5380.h
+  storage/floppy/media/hard_sector_disk.cpp
+  storage/floppy/media/hard_sector_disk.h
   storage/floppy/media/sony_disk.cpp
   storage/floppy/media/sony_disk.h
   storage/floppy/media/twiggy_disk.cpp
@@ -259,14 +316,30 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/mac/mac_disk.h
   storage/floppy/drives/sony35/sony35.cpp
   storage/floppy/drives/sony35/sony35.h
+  storage/floppy/controllers/h17/h17.cpp
+  storage/floppy/controllers/h17/h17.h
+  storage/floppy/controllers/imsai_fif/imsai_fif.cpp
+  storage/floppy/controllers/imsai_fif/imsai_fif.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
+  storage/floppy/controllers/mits_dcdd/mits_dcdd.cpp
+  storage/floppy/controllers/mits_dcdd/mits_dcdd.h
   storage/floppy/controllers/lisa_fdc/lisa_fdc.cpp
   storage/floppy/controllers/lisa_fdc/lisa_fdc.h
+  storage/floppy/controllers/swim/swim.cpp
+  storage/floppy/controllers/swim/swim.h
+  storage/floppy/formats/a2r/a2r.cpp
+  storage/floppy/formats/a2r/a2r.h
   rtc/macrtc/macrtc.cpp
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
+  bus/nubus/nubus.cpp
+  bus/nubus/nubus.h
+  cpu/m68hc05/m68hc05.h
+  sound/dfac/dfac.h
+  sound/asc/asc.cpp
+  sound/asc/asc.h
   sound/dave/dave.cpp
   sound/dave/dave.h
   sound/saa1099/saa1099.cpp
@@ -302,6 +375,12 @@ add_library(vitrine_devices STATIC
   video/v9938/v9938.h
   rtc/rp5c01/rp5c01.cpp
   rtc/rp5c01/rp5c01.h
+  video/mdc824/mdc824.cpp
+  video/mdc824/mdc824.h
+  video/ariel/ariel.cpp
+  video/ariel/ariel.h
+  video/toby/toby.cpp
+  video/toby/toby.h
   video/nick/nick.cpp
   video/nick/nick.h
   sound/sn76489/sn76489.h
@@ -309,6 +388,10 @@ add_library(vitrine_devices STATIC
   sound/scc/scc.h
   storage/tape/formats/msx_cas/msx_cas_format.cpp
   storage/tape/formats/svi_cas/svi_cas_format.cpp
+  storage/tape/formats/h8t/h8t.cpp
+  storage/tape/formats/h8t/h8t.h
+  storage/tape/formats/cuts_tape/cuts_tape.cpp
+  storage/tape/formats/cuts_tape/cuts_tape.h
   storage/tape/formats/phc_tape/phc_tape.cpp
   storage/tape/formats/phc_tape/phc_tape.h
   storage/tape/formats/dai_tape/dai_tape.cpp
@@ -378,6 +461,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/vtech/vtech_disk.h
   storage/floppy/formats/d88/d88.cpp
   storage/floppy/formats/d88/d88.h
+  storage/floppy/formats/fm11/fm11_raw.cpp
+  storage/floppy/formats/fm11/fm11_raw.h
   storage/floppy/formats/cpm/cpm_disks.cpp
   storage/floppy/formats/cpm/cpm_disks.h
   storage/floppy/formats/disk_formats.h
@@ -413,8 +498,22 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/p64/p64.h
   storage/floppy/formats/atari8/disk_image.cpp
   storage/floppy/formats/atari8/disk_image.h
+  storage/floppy/formats/h8d/h8d.cpp
+  storage/floppy/formats/h8d/h8d.h
+  storage/floppy/formats/luxor/abc_disk.cpp
+  storage/floppy/formats/luxor/abc_disk.h
+  storage/floppy/formats/luxor/abc_dos.cpp
+  storage/floppy/formats/luxor/abc_dos.h
+  storage/floppy/formats/apridisk/apridisk.cpp
+  storage/floppy/formats/apridisk/apridisk.h
   storage/floppy/formats/imd/imd.cpp
+  storage/floppy/formats/victor9000/victor_disk.cpp
+  storage/floppy/formats/victor9000/victor_disk.h
   storage/floppy/formats/imd/imd.h
+  storage/floppy/formats/imsai_dsk/imsai_dsk.cpp
+  storage/floppy/formats/imsai_dsk/imsai_dsk.h
+  storage/floppy/formats/mits_dsk/mits_dsk.cpp
+  storage/floppy/formats/mits_dsk/mits_dsk.h
   storage/floppy/formats/anadisk/anadisk.cpp
   storage/floppy/formats/anadisk/anadisk.h
   storage/floppy/formats/td0/td0_format.cpp
@@ -440,6 +539,8 @@ add_library(vitrine_devices STATIC
   storage/tape/formats/c64tap/c64tap_format.cpp
   storage/floppy/media/gcr_disk.cpp
   storage/floppy/media/gcr_disk.h
+  storage/drives/luxor_55_21046/luxor_55_21046.cpp
+  storage/drives/luxor_55_21046/luxor_55_21046.h
   storage/drives/cbm1541/cbm1541.cpp
   storage/drives/cbm1541/cbm1541.h
   storage/drives/cbm1541/gcr_head.cpp
@@ -518,6 +619,8 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/flex_dsk/flex_dsk.h
   storage/floppy/formats/jvc_vdk/jvc_vdk.cpp
   storage/floppy/formats/jvc_vdk/jvc_vdk.h
+  storage/floppy/formats/nabu/nabu_disk.cpp
+  storage/floppy/formats/nabu/nabu_disk.h
   storage/tape/formats/cas/cas_format.cpp
   video/mc6847/mc6847.h
   video/mc6847/mc6847_font.inl
@@ -565,6 +668,10 @@ target_sources(vitrine_devices PRIVATE
 
 # The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
 target_sources(vitrine_devices PRIVATE
+  terminal/h19/h19.cpp
+  terminal/h19/h19.h
+  video/vdm1/vdm1.cpp
+  video/vdm1/vdm1.h
   video/vic6560/vic6560.cpp
   video/vic6560/vic6560.h
   video/vic6560/vic6560_palette.cpp
@@ -633,6 +740,23 @@ endif()
 target_link_libraries(vitrine_sid PUBLIC vitrine::emu)
 target_link_libraries(vitrine_devices PUBLIC vitrine_sid)
 
+# The Samsung SPC-1000's tapes.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/spc1000_tape/spc1000_tape.cpp
+  storage/tape/formats/spc1000_tape/spc1000_tape.h)
+
+# The CCE MC-1000's tapes.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/mc1000_tape/mc1000_tape.cpp
+  storage/tape/formats/mc1000_tape/mc1000_tape.h)
+
+# The VTech Laser 350/500/700's tapes and disks.
+target_sources(vitrine_devices PRIVATE
+  storage/tape/formats/laser500_tape/laser500_tape.cpp
+  storage/tape/formats/laser500_tape/laser500_tape.h
+  storage/floppy/formats/laser_nic/laser_nic.cpp
+  storage/floppy/formats/laser_nic/laser_nic.h)
+
 # The Radio-86RK family's RK cassette tape format.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/rk_cas/rk_cas_format.cpp)
@@ -664,6 +788,8 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/hector_tape/hector_tape.cpp
   storage/tape/formats/nascom_cas/nascom_cas.cpp
   storage/tape/formats/nascom_cas/nascom_cas.h
+  storage/tape/formats/x07_tape/x07_tape.cpp
+  storage/tape/formats/x07_tape/x07_tape.h
   storage/tape/formats/x1_tape/x1_tape.cpp
   storage/tape/formats/x1_tape/x1_tape.h
   storage/tape/formats/hector_tape/hector_tape.h
@@ -680,6 +806,14 @@ target_sources(vitrine_devices PRIVATE
   video/hd44780/hd44780.h
   video/hd61830/hd61830.cpp
   video/hd61830/hd61830.h
+  sound/upd7759/upd7759.cpp
+  sound/upd7759/upd7759.h
+  storage/tape/recording/flac.cpp
+  storage/tape/recording/flac.h
+  storage/tape/recording/tape_recording.cpp
+  storage/tape/recording/tape_recording.h
+  video/upd7227/upd7227.cpp
+  video/upd7227/upd7227.h
   video/i8275/i8275.cpp
   video/i8275/i8275.h
   io/i8257/i8257.cpp
@@ -724,6 +858,15 @@ target_sources(vitrine_devices PRIVATE
 target_sources(vitrine_devices PRIVATE
   io/mn1271/mn1271.cpp
   io/mn1271/mn1271.h)
+
+# The BraiLab's speech chip, and the cassette files of the HomeLab and the Orao.
+target_sources(vitrine_devices PRIVATE
+  sound/mea8000/mea8000.cpp
+  sound/mea8000/mea8000.h
+  storage/tape/formats/homelab_htp/homelab_htp.cpp
+  storage/tape/formats/homelab_htp/homelab_htp.h
+  storage/tape/formats/orao_tap/orao_tap.cpp
+  storage/tape/formats/orao_tap/orao_tap.h)
 
 # The cassette files of the National JR-100 and JR-200, the Hitachi Basic Master Jr and the Basic Master Level 3.
 target_sources(vitrine_devices PRIVATE
@@ -804,6 +947,11 @@ target_sources(vitrine_devices PRIVATE
   cpu/i8086/i8086.h
   cpu/i8086/i8086_bus.inl
   cpu/i8086/i8086_execute.inl
+  cpu/i8089/i8089.h
+  io/mc6852/mc6852.cpp
+  io/mc6852/mc6852.h
+  sound/hc55516/hc55516.cpp
+  sound/hc55516/hc55516.h
   cpu/v30/v30.h
   cpu/v30/v30_8080.inl
   cpu/v30/v30_bus.inl
@@ -819,8 +967,14 @@ target_sources(vitrine_devices PRIVATE
   io/i8237/i8237.h
   io/i8259/i8259.cpp
   io/i8259/i8259.h
+  io/cuts/cuts_interface.cpp
+  io/cuts/cuts_interface.h
+  io/im6402/im6402.cpp
+  io/im6402/im6402.h
   io/ins8250/ins8250.cpp
-  io/ins8250/ins8250.h)
+  io/ins8250/ins8250.h
+  io/scn2661/scn2661.cpp
+  io/scn2661/scn2661.h)
 
 # The NEC PC-98's own chips.
 target_sources(vitrine_devices PRIVATE
@@ -828,8 +982,6 @@ target_sources(vitrine_devices PRIVATE
   io/i8155/i8155.h
   io/i8251/i8251.cpp
   io/i8251/i8251.h
-  io/im6402/im6402.cpp
-  io/im6402/im6402.h
   io/mpu401/mpu401.cpp
   io/mpu401/mpu401.h
   io/upd4990a/upd4990a.cpp
@@ -849,8 +1001,32 @@ target_sources(vitrine_devices PRIVATE
   video/tms3556/tms3556.cpp
   video/tms3556/tms3556.h)
 
+# The single-board computers' parts: their processors, ports and display, and the files their programs come in.
+target_sources(vitrine_devices PRIVATE
+  cpu/s2650/s2650.h
+  cpu/s2650/s2650_disassembler.cpp
+  cpu/s2650/s2650_disassembler.h
+  cpu/scmp/scmp.h
+  cpu/scmp/scmp_disassembler.cpp
+  cpu/scmp/scmp_disassembler.h
+  io/mos6530/mos6530.cpp
+  io/mos6530/mos6530.h
+  storage/program/memory_image/memory_image.cpp
+  storage/program/memory_image/memory_image.h
+  storage/tape/formats/kim_tape/kim_tape.cpp
+  storage/tape/formats/kim_tape/kim_tape.h
+  video/dl1416/dl1416.cpp
+  video/dl1416/dl1416.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6530/tests/mos6530_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/memory_image/tests/memory_image_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kim_tape/tests/kim_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
@@ -876,9 +1052,21 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_fuse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2413/tests/ym2413_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_interrupt_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80n_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_exerciser_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z80/tests/z80_disassembler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tests/sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/pseudovia/tests/pseudovia_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/dfac/tests/dfac_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/toby/tests/toby_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dave/tests/dave_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ay3891x/tests/ay3891x_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/nick/tests/nick_tests.cpp
@@ -916,14 +1104,22 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/nsc810/tests/nsc810_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/cbm_serial_printer/tests/cbm_serial_printer_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/luxor_55_21046/tests/luxor_55_21046_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/luxor/tests/abc_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1541/tests/cbm1541_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1551/tests/cbm1551_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1571/tests/cbm1571_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1581/tests/cbm1581_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/printer/epson_m160/tests/epson_m160_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/serial_printer/tests/serial_printer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/csg4510/tests/csg4510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/f018/tests/f018_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/uart4510/tests/uart4510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vic3/tests/vic3_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/f011/tests/f011_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/d81_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/hxc_stream_tests.cpp
@@ -992,6 +1188,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mn1271/tests/mn1271_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bmjr_tape/tests/bmjr_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cjr/tests/cjr_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/mea8000/tests/mea8000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/homelab_htp/tests/homelab_htp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/orao_tap/tests/orao_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/s1_tape/tests/s1_tape_tests.cpp
@@ -1010,7 +1209,6 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i80130/tests/i80130_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8256/tests/i8256_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i80186_peripherals/tests/i80186_peripherals_tests.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58174/tests/mm58174_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/msm5205/tests/msm5205_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80286/tests/i80286_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/i80386_sst_tests.cpp
@@ -1018,17 +1216,35 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i80386/tests/test386_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8086/tests/i8086_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/i8089/tests/i8089_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6852/tests/mc6852_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/hc55516/tests/hc55516_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/victor9000/tests/victor_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apridisk/tests/apridisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ps2_mouse/tests/ps2_mouse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/e0516/tests/e0516_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/imsai_fif/tests/imsai_fif_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/mits_dcdd/tests/mits_dcdd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/intel_hex/tests/intel_hex_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/h8d/tests/h8d_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cuts_tape/tests/cuts_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/h8t/tests/h8t_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/terminal/h19/tests/h19_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vdm1/tests/vdm1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/scn2661/tests/scn2661_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/harddisk/image/tests/image_store_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp
@@ -1040,10 +1256,17 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44102/tests/hd44102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd61830/tests/hd61830_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7227/tests/upd7227_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd7759/tests/upd7759_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/recording/tests/tape_recording_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/spc1000_tape/tests/spc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/mc1000_tape/tests/mc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/laser500_tape/tests/laser500_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/laser_nic/tests/laser_nic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/a5105_tape/tests/a5105_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/anadisk_tests.cpp
@@ -1054,6 +1277,17 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms9900/tests/tms9995_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/m100_co/tests/m100_co_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hector_tape/tests/hector_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/astrocade/tests/astrocade_video_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/astrocade_io/tests/astrocade_sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apf_tape/tests/apf_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/bally_prg/tests/bally_prg_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apf/tests/apf_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/ccvf/tests/ccvf_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/tms5501/tests/tms5501_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/crt5027/tests/crt5027_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/f8/tests/f8_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/f3853/tests/f3853_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 

@@ -6,6 +6,8 @@
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
+#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
@@ -645,6 +647,37 @@ void jr100(View d, TapeFiles& out) {
   }
 }
 
+void homelab(View d, TapeFiles& out) {
+  constexpr std::uint16_t kBasicStart = 0x4016;
+  try {
+    for (auto& file : devices::read_homelab_htp(d)) {
+      FileEntry entry;
+      entry.name = file.name;
+      entry.kind = file.address == kBasicStart ? std::string("BASIC") : at_address("code", file.address, file.address);
+      const std::string problem = file.whole ? "" : "its bytes don't add up to its sum";
+      out.add(std::move(entry), {std::move(file.data), {}, problem});
+    }
+  } catch (const devices::TapeFormatError&) { // it stays without files
+  }
+}
+
+// The files as the tape has them, with their leaders and headings: a BASIC program is in pieces.
+void orao(View d, TapeFiles& out) {
+  try {
+    const auto blocks = devices::orao_tape_blocks(d);
+    const auto files = devices::read_orao_tap(d);
+    for (std::size_t index = 0; index < files.size(); ++index) {
+      FileEntry entry;
+      entry.name = files[index].name;
+      const auto start = static_cast<unsigned>(files[index].address);
+      entry.kind = files[index].basic ? std::string("BASIC")
+                                      : at_address("code", start, start);
+      out.add(std::move(entry), {blocks[index].data, {}, {}});
+    }
+  } catch (const devices::TapeFormatError&) { // it stays without files
+  }
+}
+
 void basic_master(View d, TapeFiles& out) {
   for (auto& found : devices::bmjr_tape_files(d)) {
     FileEntry entry;
@@ -753,6 +786,12 @@ bool is_machine_tape(std::string_view format, View d) {
   }
   if (format == "pmdtape") {
     return devices::is_pmd85_tape(d);
+  }
+  if (format == "htp") {
+    return devices::is_homelab_htp(d);
+  }
+  if (format == "oraotap") {
+    return devices::is_orao_tap(d);
   }
   if (format == "jr100prg") {
     return devices::is_jr100_prg(d);
@@ -932,6 +971,10 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     phc25(d, make("PHC-25 tape"));
   } else if (format == "pmdtape") {
     pmd85(d, make("PMD 85 tape"));
+  } else if (format == "htp") {
+    homelab(d, make("HomeLab tape"));
+  } else if (format == "oraotap") {
+    orao(d, make("Orao tape"));
   } else if (format == "jr100prg") {
     jr100(d, make("JR-100 program"));
   } else if (format == "bmjrtape") {

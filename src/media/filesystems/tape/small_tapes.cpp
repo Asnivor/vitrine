@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
 #include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x1_tape/x1_tape.h"
 #include "media/filesystems/tape/tape_list.h"
 
@@ -120,7 +124,7 @@ bool vtech(View d, TapeFiles& out) {
   const auto length = static_cast<std::size_t>(std::ranges::find(name, std::uint8_t{0}) - name.begin());
   const auto at = leader + 6 + length + 1;
   const auto start = word(d, at), end = word(d, at + 2);
-  if (length == name.size() || end < start) {
+  if (length == name.size() || end <= start) { // the Laser 500 has a second leader here
     return false;
   }
   File file{tape_text(name.first(length)),
@@ -695,6 +699,91 @@ bool exelvision(View d, TapeFiles& out) {
   return true;
 }
 
+// APF Imagination Machine: one block with the screen, the memory from A400h and a sum. An .apt has a leader before it.
+bool apf(View d, TapeFiles& out) {
+  constexpr std::size_t kScreen = 0x200;
+  constexpr std::size_t kBlock8K = 0x1E00;
+  constexpr std::size_t kBlock16K = 0x3E00;
+  const auto leader = run_of(d, 0, 0xFF);
+  if (leader != 0 && byte(d, leader) == 0xFE) {
+    d = part(d, leader + 1, d.size() - leader - 1 >= kBlock16K ? kBlock16K : kBlock8K);
+  }
+  if (d.size() != kBlock8K && d.size() != kBlock16K) {
+    return false;
+  }
+  const auto body = part(d, 0, d.size() - 1);
+  const bool good = (sum_of(body) & 0xFF) == d.back() && run_of(d, 0, d.front()) < d.size();
+  File screen{"screen", "the text screen", {}, 0};
+  screen.append(part(body, 0, kScreen));
+  add(out, std::move(screen));
+  File memory{"memory-A400", "BASIC and its program, &A400", {}, 0};
+  memory.append(part(body, kScreen, body.size()));
+  memory.bad_sum = !good;
+  add(out, std::move(memory));
+  return good;
+}
+
+// Bally BASIC: the characters of a 300 baud tape.
+bool bally(View d, TapeFiles& out) {
+  const auto text = devices::bally_listing(d);
+  File listing{"listing.txt", "BASIC as text", {text.begin(), text.end()}, 0};
+  add(out, std::move(listing));
+  return devices::is_bally_prg(d);
+}
+
+// Samsung SPC-1000: the tape's bits, as text or packed, or one program with the ROM's heading.
+bool spc1000(View d, devices::Spc1000TapeForm form, TapeFiles& out) {
+  if (devices::spc1000_tape_form(d) != form) {
+    return false;
+  }
+  for (auto& found : devices::spc1000_tape_files(devices::spc1000_tape_bits(d))) {
+    File file;
+    file.name = tape_text(View(reinterpret_cast<const std::uint8_t*>(found.name.data()), found.name.size()));
+    file.kind = found.type == devices::Spc1000TapeFile::kBasic ? "BASIC" : at_address("code", found.load, found.start);
+    file.expected = found.size;
+    file.bad_sum = !found.sum_right;
+    file.append(found.data);
+    add(out, std::move(file));
+  }
+  return true;
+}
+bool spc1000_tap(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Text, out); }
+bool spc1000_cas(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Packed, out); }
+bool spc1000_spc(View d, TapeFiles& out) { return spc1000(d, devices::Spc1000TapeForm::Program, out); }
+
+// CCE MC-1000: one program.
+bool mc1000(View d, TapeFiles& out) {
+  if (!devices::is_mc1000_cas(d)) {
+    return false;
+  }
+  const auto found = devices::read_mc1000_cas(d);
+  File file;
+  const std::string name = found.name();
+  file.name = tape_text(View(reinterpret_cast<const std::uint8_t*>(name.data()), name.size()));
+  file.kind = found.is_basic() ? "BASIC" : "code (TLOAD)";
+  file.append(found.data);
+  add(out, std::move(file));
+  return true;
+}
+
+// VTech Laser 350, 500 and 700: the tape's bytes.
+bool laser500(View d, TapeFiles& out) {
+  if (!devices::is_laser500_cas(d)) {
+    return false;
+  }
+  for (auto& found : devices::laser500_tape_files(d)) {
+    File file;
+    file.name = tape_text(View(reinterpret_cast<const std::uint8_t*>(found.name.data()), found.name.size()));
+    file.kind = found.type == devices::Laser500TapeFile::kBasic ? "BASIC" : at_address("memory", found.start, found.start);
+    if (!found.sum_right) {
+      file.kind += ", damaged";
+    }
+    file.append(found.data);
+    add(out, std::move(file));
+  }
+  return true;
+}
+
 struct Reader {
   std::string_view format;
   const char* name;
@@ -718,6 +807,13 @@ constexpr auto kReaders = std::to_array<Reader>({
     {"x1cas", "Sharp X1 tape", x1_cas},
     {"sc3000bit", "SC-3000 tape", sc3000_bits},
     {"exl100k7", "EXL 100 tape", exelvision},
+    {"apfcas", "APF tape", apf},
+    {"ballyprg", "Bally BASIC program", bally},
+    {"spc1000tap", "SPC-1000 tape", spc1000_tap},
+    {"spc1000cas", "SPC-1000 tape", spc1000_cas},
+    {"spc", "SPC-1000 program", spc1000_spc},
+    {"mc1000cas", "MC-1000 tape", mc1000},
+    {"laser500cas", "Laser 500 tape", laser500},
 });
 
 const Reader* reader_for(std::string_view format) {

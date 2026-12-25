@@ -85,6 +85,9 @@ public:
   // which only the timers count, as long as nobody uses the registers or moves a line. skip() passes that many at once,
   // or fewer.
   [[nodiscard]] int quiet_cycles() const;
+  // The same for a machine that holds CA1, CA2, CB1 and CB2 as it drove them for the edge before, low ones too: for as
+  // many cycles, if none of the four moves.
+  [[nodiscard]] int held_cycles() const;
   void skip(int cycles) {
     t1_ = static_cast<std::uint16_t>(t1_ - cycles);
     t2_ = static_cast<std::uint16_t>(t2_ - cycles);

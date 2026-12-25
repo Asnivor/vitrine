@@ -6,6 +6,7 @@
 #include "emu/core.h"
 
 #include <cstdint>
+#include <atomic>
 #include <filesystem>
 #include <map>
 #include <mutex>
@@ -40,6 +41,16 @@ public:
   [[nodiscard]] const std::map<std::string, std::filesystem::path>& overrides() const { return overrides_; }
 
   [[nodiscard]] FirmwareResolution resolve(const emu::FirmwareRequirement& requirement);
+  // Many at once, in their order: the folders are walked once for them all (every machine's ROMs one by one walk
+  // thousands of files hundreds of times, which froze the firmware page). Any thread may call it, and any thread may
+  // watch the progress or set `stop`, which gives it up part done.
+  struct Progress {
+    std::atomic<int> files{0};  // read so far
+    std::atomic<int> total{0};  // to read; 0 until the folders have been walked
+    std::atomic<bool> stop{false};
+  };
+  [[nodiscard]] std::vector<FirmwareResolution> resolve_all(std::span<const emu::FirmwareRequirement> requirements,
+                                                            Progress* progress = nullptr);
   // The bytes of a resolved requirement, or nullopt.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> load(const emu::FirmwareRequirement& requirement);
   // A provider for one core's CoreCreateParams.
@@ -76,7 +87,7 @@ private:
   std::filesystem::path bundled_dir_;
   std::map<std::string, std::filesystem::path> overrides_;
   std::map<std::filesystem::path, CachedHash> cache_;
-  std::mutex cache_mutex_;  // (sessions on several threads share a manager: the tests' surveys)
+  mutable std::mutex cache_mutex_;  // (sessions on several threads share a manager: the tests' surveys)
 };
 
 // The bundled firmware directory: `firmware/` beside the executable (Windows, portable) or in

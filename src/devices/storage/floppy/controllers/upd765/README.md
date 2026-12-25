@@ -135,3 +135,11 @@ and receive no DRQ callbacks. Tests: the Hector disk tests in `src/cores/hector/
 - **`waits_for_disk`** (off unless a machine sets it): on a PC READY is tied high, so with no disk, or the motor off, a
   command that reads or writes finds no index pulses and never ends. The BIOS gives up by its own clock and resets the
   chip ("drive not ready", 80h). The Tandy 1000 SX's BIOS takes the NR this model gave before for success.
+
+## The 82077's commands (2026-12-24)
+
+`i82077` (off unless a machine sets it) adds the commands that Intel's 82077 and the combined I/O chips after it have:
+DUMPREG, PERPENDICULAR MODE, CONFIGURE and LOCK, with 90h as VERSION's answer. RISC OS 3.5's ADFS sends CONFIGURE first
+of all; refused, it left a result byte unread and RISC OS jumped through zero as it started. The settings are kept and
+given back by DUMPREG, and change nothing in this model: it has no FIFO, and implied seeks (CONFIGURE's EIS) aren't
+done. A state holds them only for a machine that sets the option.

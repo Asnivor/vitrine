@@ -1,0 +1,329 @@
+{
+  "core": "videobrain",
+  "firmware": {
+    "videobrain.resident1": {
+      "file": "videobrain.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "videobrain.resident2": {
+      "file": "videobrain.bin",
+      "offset": 8192,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "each key and button once, then two sticks",
+      "sync": {
+        "model": "101"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 204,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 208,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 212,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 216,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 218,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 220,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 224,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 228,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 230,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 234,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 236,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 238,
+          "to": 240,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 244,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 246,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 246,
+          "to": 248,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 252,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 254,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 258,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 260,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key Back"
+          ]
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "press": [
+            "Key Previous"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "Key Next"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key Special"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "Key Erase"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "P3 Button"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "P4 Button"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 292,
+          "press": [
+            "P1 Left",
+            "P1 Up",
+            "P2 Right",
+            "P2 Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE VIDEOBRAIN",
+          "RAM GOOD PAD GOOD",
+          "KEYS FFFFFFFFF BUT F",
+          "POTS 11663334",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

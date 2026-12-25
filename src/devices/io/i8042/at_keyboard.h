@@ -41,6 +41,7 @@ public:
   // A byte from the system.
   void receive(std::uint8_t value);
 
+  [[nodiscard]] bool self_testing() const { return self_test_ > 0; }
   // Caps Lock, Num Lock and Scroll Lock in bits 2, 1 and 0.
   [[nodiscard]] int leds() const { return leds_; }
 

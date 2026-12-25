@@ -30,6 +30,11 @@ b2 by Tom Seddon (github.com/tom-seddon/b2), `src/beeb/src/teletext.cpp`, GPL-3.
 - **`saa5050_font.inl` is b2's character table:** hand-drawn from the datasheet, one `ROW()` per line.
   It is **not a dump of the chip's ROM** (Philips' data), which docs/bbcmicro.md rules out.
 
+## The other chips of the family
+
+The SAA5051 to SAA5057 have other nations' letters. `Saa5050(characters)` takes such a chip's character generator, dumped
+(960 bytes: 96 characters of ten rows of five dots). The Luxor ABC 800 C has an SAA5052, with Sweden's.
+
 ## In the BBC core
 
 - The machine latches the teletext byte (IC15) a microsecond before the chip takes it, as b2 does.

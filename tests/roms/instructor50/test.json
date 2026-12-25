@@ -1,0 +1,304 @@
+{
+  "core": "instructor50",
+  "firmware": {
+    "instructor50.use": {
+      "file": "instructor50.bin",
+      "offset": 0,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "each key pressed once, interrupts from INT",
+      "sync": {
+        "ram": "4096",
+        "interrupt": "key"
+      },
+      "frames": 295,
+      "keys": [
+        {
+          "from": 70,
+          "to": 73,
+          "press": [
+            "Key INT"
+          ]
+        },
+        {
+          "from": 75,
+          "to": 78,
+          "press": [
+            "Key INT"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "Key INT"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "Key WCAS"
+          ]
+        },
+        {
+          "from": 105,
+          "to": 108,
+          "press": [
+            "Key BKPT"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 113,
+          "press": [
+            "Key RCAS"
+          ]
+        },
+        {
+          "from": 115,
+          "to": 118,
+          "press": [
+            "Key REG"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 123,
+          "press": [
+            "Key STEP"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 128,
+          "press": [
+            "Key MEM"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 133,
+          "press": [
+            "Key RUN"
+          ]
+        },
+        {
+          "from": 135,
+          "to": 138,
+          "press": [
+            "Key ENT/NXT"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 143,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 145,
+          "to": 148,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 153,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 158,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 163,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 165,
+          "to": 168,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 173,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 175,
+          "to": 178,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 185,
+          "to": 188,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 193,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 205,
+          "to": 208,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 218,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 223,
+          "press": [
+            "Key SENS"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "Switch 0"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "Switch 1"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 238,
+          "press": [
+            "Switch 2"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 243,
+          "press": [
+            "Switch 3"
+          ]
+        },
+        {
+          "from": 245,
+          "to": 248,
+          "press": [
+            "Switch 4"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 253,
+          "press": [
+            "Switch 5"
+          ]
+        },
+        {
+          "from": 255,
+          "to": 258,
+          "press": [
+            "Switch 6"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 263,
+          "press": [
+            "Switch 7"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  PAGES 10",
+          "KEYS FFFFFF",
+          "SENS 1  SWITCHES FF  DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    },
+    {
+      "name": "512 bytes, interrupts from the mains",
+      "sync": {
+        "ram": "512",
+        "interrupt": "mains"
+      },
+      "frames": 130,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD  PAGES 02",
+          "SWITCHES 00  DONE"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      }
+    }
+  ]
+}

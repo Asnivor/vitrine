@@ -3,6 +3,7 @@
 
 #include "cores/registry.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "emu/core.h"
 #include "host/session.h"
 #include "host/typing/loading.h"
@@ -114,6 +115,14 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   // on a Japanese machine it is the plus, and only there is that typed so
   CHECK(typed(pc, "multi8", "+") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");
   CHECK(typed(pc, "", "+").empty());
+  // the VideoBrain's SHIFT is a lock, off again at the end
+  Keyboard brain{"Key Shift", "Key D", "Key Next"};
+  CHECK(typed(brain, "videobrain", "D5\n") ==
+        "4:Key D 4: 4:Key Shift 4: 4:Key D 4: 4:Key Next 4: 4:Key Shift 4:");
+  // the Astrocade's words are a key each, and its letters two; a word waits until it is printed
+  Keyboard pad{"Key =", "Key +", "Key 2", "Key 4", "Key CE", "Key 8"};
+  CHECK(typed(pad, "astrocade", "print 0") == "4:Key = 4: 4:Key + 28: 4:Key 2 4:");
+  CHECK(typed(pad, "astrocade", "PP") == "4:Key CE 4: 4:Key 8 4: 4:Key CE 4: 4:Key 8 4:");
   // the COMX-35 has its brackets on < and >, the TMC-600 its equals sign on -
   Keyboard rca{"Key Shift", "Key <", "Key 8", "Key -"};
   CHECK(typed(rca, "comx35", "(") == "2:Key Shift 4:Key Shift,Key < 1:Key Shift 4:");
@@ -171,6 +180,51 @@ TEST_CASE("A BBC disk's program is found in its catalogue", "[typing]") {
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x8023, 0, code)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("STOCK", 0x1900, 0, basic)) == "~100CHAIN\"STOCK\"\n");
   CHECK(loading("bbcmicro", "a.ssd", disk("ALIEN-I", 0x1900, 0, code)) == "~100*RUN ALIEN-I\n");
+}
+
+TEST_CASE("An Acorn System's disk starts itself, or its BASIC is run", "[typing]") {
+  std::vector<std::uint8_t> disk(100 * 256);
+  disk[0x105] = 2 * 8;
+  std::ranges::copy(std::string_view("INFO    FPBASIC "), disk.begin() + 8);
+  CHECK(loading("acornsys", "a.ssd", disk) == "~100FPBASIC\n");
+  disk[0x105] = 8;
+  CHECK(loading("acornsys", "a.dsk", disk) == "~100CAT\n");
+  disk[0x106] = 3 << 4;
+  CHECK(loading("acornsys", "a.ssd", disk) == "~60{Break}");
+  CHECK(loading("acornsys", "a.uef", {}) == "~100RUN \"\"\n~30{Play} ");
+  CHECK(loading("riscpc", "a.adf", {}).empty()); // the desktop needs nothing typed
+}
+
+TEST_CASE("A C65 disk runs its first program, unless it starts by itself", "[typing][c65]") {
+  const auto disk = [](std::string_view file) {
+    auto d = media::make_blank(*media::find_blank("1581"), {"Demo", 65});
+    constexpr std::size_t kDirectory = (39 * 40 + 3) * 256;  // track 40, sector 3
+    constexpr std::uint8_t kPrg = 0x82, kPadding = 0xA0;
+    d[kDirectory + 2] = kPrg;
+    d[kDirectory + 3] = 1;
+    std::fill_n(d.begin() + kDirectory + 5, 16, kPadding);
+    std::ranges::copy(file, d.begin() + kDirectory + 5);
+    d[kDirectory + 30] = 1;
+    return d;
+  };
+  CHECK(loading("c65", "a.d81", disk("SLIDESHOW")) == "~400RUN\"SLIDESHOW\"\n");
+  CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C65")).empty());
+  CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C64DX")).empty());
+  CHECK(loading("c65", "a.d81", {}).empty());
+  CHECK(loading("c65", "a.prg", {}).empty());  // the core puts it in memory and runs it
+  // the serial drive's are the C64's
+  CHECK(loading("c65", "a.d64", {}) == "~400GO64\n~60Y\n~200LOAD\"*\",10,1\n~300RUN\n");
+  // ...except for a program at BASIC 10's address
+  auto d64 = media::make_blank(*media::find_blank("c64"), {"Demo", 65});
+  constexpr std::size_t kDirectory = (17 * 21 + 1) * 256;  // track 18, sector 1
+  constexpr std::uint8_t kPrg = 0x82, kPadding = 0xA0;
+  d64[kDirectory + 2] = kPrg;
+  d64[kDirectory + 3] = 1;  // track 1, sector 0
+  std::fill_n(d64.begin() + kDirectory + 5, 16, kPadding);
+  d64[kDirectory + 5] = 'A';
+  d64[kDirectory + 30] = 1;
+  std::ranges::copy(std::string_view("\x00\x09\x01\x20\x00\x00\x00\x00\x00\x00", 10), d64.begin());
+  CHECK(loading("c65", "a.d64", d64, {{"drive_unit", "10"}}) == "~400RUN\"*\",U10\n");
 }
 
 TEST_CASE("An Apple 1's tapes load by the addresses in their names", "[typing][apple1]") {
@@ -243,7 +297,7 @@ TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
   const std::vector<std::uint8_t> tape(100);
   CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum48"}}) == "~110J\"\"\n{Play}");
   CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
-  for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt"}) {
+  for (const char* model : {"DidaktikGama", "DidaktikM", "DidaktikKompakt", "Elwro800Junior"}) {
     CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", model}}) == "~250J\"\"\n{Play}");
   }
   CHECK(loading("zxspectrum", "a.tap", tape, {{"machine", "Hobbit"}}) == "~350Y\n~50A\n~250J\"\"\n{Play}");
@@ -255,6 +309,12 @@ TEST_CASE("A Spectrum's clone gets its own way to load", "[typing]") {
   for (const char* model : {"DidaktikM", "DidaktikKompakt"}) {
     CHECK(loading("zxspectrum", "a.d80", tape, {{"machine", model}}) == "~250R\n");
   }
+}
+
+TEST_CASE("An Elwro 800 Junior starts CP/J, or its BASIC loads a disk's first program", "[typing]") {
+  const std::vector<std::pair<std::string, std::string>> elwro{{"machine", "Elwro800Junior"}};
+  const std::vector<std::uint8_t> blank(100);
+  CHECK(loading("zxspectrum", "a.dsk", blank, elwro) == "~250{Control}~10{Symbol Shift+Dos}~10\n");
 }
 
 TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT held", "[typing]") {
@@ -375,6 +435,31 @@ TEST_CASE("A Korvet's disk names its one program", "[typing]") {
   CHECK(loading("korvet", "a.kdi", disk).empty());
 }
 
+TEST_CASE("A Luxor ABC's disk runs its one program, or the one that starts it", "[typing]") {
+  std::vector<std::uint8_t> disk(80 * 2 * 16 * 256, 0xE5);
+  const auto add = [&](std::size_t index, std::string_view name) {
+    // the directory is at sector 16, and each file has a cluster of its own from sector 36 on
+    const std::size_t entry = 16 * 256 + 16 * (index + 1);
+    const auto number = static_cast<std::uint8_t>(16 * (index + 1));
+    const auto place = static_cast<std::uint8_t>(0x20 * (index + 1));
+    const std::vector<std::uint8_t> where{1, place, 1, 0};
+    const std::vector<std::uint8_t> parts{number, 0, 0, 0xFF, 1, place, 0xFF};
+    std::ranges::copy(where, disk.begin() + static_cast<std::ptrdiff_t>(entry));
+    std::ranges::copy(name, disk.begin() + static_cast<std::ptrdiff_t>(entry + 4));
+    disk[entry + 15] = 0xFF;
+    std::ranges::copy(parts, disk.begin() + static_cast<std::ptrdiff_t>((36 + 4 * index) * 256));
+  };
+  CHECK(loading("abc800", "a.img", disk).empty()); // CP/M's, perhaps
+  add(0, "SKOLBAS BAC");
+  add(1, "CMDINT  SYS");
+  CHECK(loading("abc800", "a.img", disk) == "~300RUN SKOLBAS\n");
+  add(2, "LIB     BAC");
+  CHECK(loading("abc800", "a.img", disk) == "~300RUN LIB\n");
+  add(3, "START   BAC");
+  CHECK(loading("abc80", "a.img", disk) == "~200RUN \"START\"\n");
+  CHECK(loading("abc80", "a.wav", {}) == "~150RUN CAS:\n{Play}");
+}
+
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Dragon's machine code and BASIC
   const auto code = bytes(std::string_view("\x55\x3C\x00\x0FGAME    \x02\x00\x00\x00\x00\x00\x00", 19));
@@ -414,6 +499,8 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("multi8", "a.cas", saved_basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
   CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // CLOAD needs the file's name
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
+  CHECK(loading("trs80", "a.cas", system, {{"model", "CP500"}}).starts_with("~1{Break*150}~150S~90B~60\n~60SYSTEM\n"));
+  CHECK(loading("trs80", "a.cas", system, {{"model", "MeritumI"}}).starts_with("~150\n~60SYSTEM\n"));
   // a NewBrain's tape stands still for longer; its expansion has a menu first
   CHECK(loading("newbrain", "a.bas", {}) == "~450LOAD\n{Play}{Tape*400}RUN\n");
   CHECK(loading("newbrain", "a.nbb", {}, {{"expansion", "true"}}).starts_with("~450\n~150LOAD\n"));
@@ -422,6 +509,21 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("alphatronic", "a.td0", {}) == "~450\n");
   CHECK(loading("rm380z", "a.imd", {}) == "~100B");
   CHECK(loading("rm380z", "a.com", {}).empty());
+  // a HomeLab's BASIC starts at 4016; machine code is called where the file's name says, or where it begins
+  std::vector<std::uint8_t> htp = {0, 0xA5, 'A', 0, 0x16, 0x40, 1, 0, 7, 7, 0};
+  CHECK(loading("homelab", "a.htp", htp) == "~200LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("homelab", "a (1984)[CALL $5000].htp", htp) == "~200LOAD\n{Play}{Tape}CALL $5000\n");
+  htp[5] = 0x43;
+  CHECK(loading("homelab", "a.htp", htp) == "~200LOAD\n{Play}{Tape}CALL $4316\n");
+  // an Orao's BASIC is run, and its memory starts itself
+  std::vector<std::uint8_t> orao(400, 0);
+  orao[0] = 0x68;
+  orao[1] = 0x01;
+  orao[13] = 'B';
+  orao[360] = 0xFF;
+  CHECK(loading("orao", "a.tap", orao).ends_with("LOAD\"\"\n{Play}{Tape}RUN\n"));
+  orao[13] = 'O';
+  CHECK(loading("orao", "a.tap", orao).ends_with("LMEM\"\"\n{Play}"));
   // a JR-100's machine code is called where it begins, and a Basic Master's S-records where they say
   const std::vector<std::uint8_t> prg = {'P', 'R', 'O', 'G', 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0x39};
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
@@ -470,6 +572,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // a Vector's boot ROM reads its disk and waits; a program in memory runs
   CHECK(loading("vector06", "a.fdd", {}) == "~100{Lock+Load}~200{Lock+Reset}");
   CHECK(loading("vector06", "a.rom", {}).empty());
+  CHECK(loading("heathkit", "a.h8d", {}) == "~150B\n");
+  CHECK(loading("heathkit", "a.h8d", {}, {{"model", "h8"}}) == "~150{Panel 1}");
+  CHECK(loading("heathkit", "a.h8d", bytes("HDOS 2.0")) == "~150B\n~400 ~100\n");
+  CHECK(loading("heathkit", "a.h8t", {}, {{"model", "h88"}}) == "~150L\n{Play}{Tape}G\n");
+  CHECK(loading("heathkit", "a.wav", {}, {{"model", "h8"}}) == "~150{Panel 8}{Play}{Tape}{Panel 4}");
+  CHECK(loading("altair", "a.dsk", {}).empty()); // its boot loader starts the disk
+  CHECK(loading("sol20", "a.svt", {}) == "~100XE\n{Play}");
+  CHECK(loading("sol20", "a.ent", {}).empty());
   // an IQ 151's machine code is the monitor's, its texts are BASIC's
   CHECK(loading("juku", "a.juk", {}) == "~100T~20D~20D");
   CHECK(loading("a5105", "a.bas", {}) == "~340CLOAD\n{Play}{Tape}RUN\n");
@@ -501,6 +611,13 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("cortex", "a.dsk", {}) == "~150BOOT\n");
   CHECK(loading("poly1", "a.dsk", {}) == "~600A\n~200\n");
   CHECK(loading("poly1", "a.dsk", {}, {{"model", "poly2"}}) == "~600A");
+  CHECK(loading("apf", "a.wav", {}) == "~60{P1 Enter}~60CLOAD\n~90\n{Play}{Tape}RUN\n");
+  CHECK(loading("compucolor", "a.ccvf", {}) == "~120\n~90{Auto}");
+  CHECK(loading("hector", "a.cin", {}, {{"model", "interact"}}) == "~150{L}{Play}");
+  CHECK(loading("hector", "a.k7", {}, {{"model", "hec2hrp"}}) == "~150{1}{Play}");
+  CHECK(loading("astrocade", "a.wav", {}) == "~120:INPUT\n~20{Play}");
+  CHECK(loading("astrocade", "a.prg", bytes("10 t1\r:p;j\r")) == "~120:INPUT\n~20{Play}");
+  CHECK(loading("astrocade", "a.prg", bytes("10 t1\r:p\r")) == "~120:INPUT\n~20{Play}{Tape}RUN\n");
   // the first Lisa's boot ROM asks which drive to start from; the others start by themselves
   std::vector<std::uint8_t> twiggy(891932);
   std::ranges::copy(std::vector<std::uint8_t>{0x00, 0x0D, 0x4C, 0x00, 0x00, 0x00, 0x4F, 0xC8}, twiggy.begin() + 0x40);
@@ -533,6 +650,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("lynx", "a.tap", bytes("\"PENGO\"M..")).find("MLOAD\"PENGO\"") != std::string::npos);
   // a CDP1802 machine's program file is in memory by itself, and a tape has to end before RUN
   CHECK(loading("comx35", "a.comx", {}) == "~230\n~120RUN\n");
+  CHECK(loading("kim1", "a.hex", {}) == "~60{GO}");
+  CHECK(loading("kim1", "a.kim", {'K', 'I', 'M', '1', 0xA0, 0x02, 1, 0, 1, 0xEA}).ends_with("{Play}{Tape}{AD}{0}{2}{A}{0}{GO}"));
+  CHECK(loading("mk14", "a.bin", {}) == "~60{GO}{TERM}");
+  CHECK(loading("instructor50", "a.pgm", {}) == "~60{RUN}");
   CHECK(loading("pecom", "a.wav", {}) == "~100PLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("tmc600", "a.tmc600", {}) == "~110C~120RUN\n");
   // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system
@@ -552,6 +673,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("radio86rk", "a.rkr", {0xE6, 0x01, 0x00, 0x02, 0x00}) == "~150I\n{Play}{Tape}G0100\n");
   CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD0")) == "~400BLOAD\"\",R\n{Play}");
   CHECK(loading("lviv", "a.lvt", bytes("LVOV/2.0/\xD3")) == "~400CLOAD\"\"\n{Play}{Tape}RUN\n");
+  const auto cas = [](char type, const std::string& name) {
+    return bytes("\x1F\xA6\xDE\xBA\xCC\x13\x7D\x74" + std::string(10, type) + name);
+  };
+  CHECK(loading("pk8000", "a.cas", cas('\xD3', "KLAD2 ")) ==
+        "~150CLOAD\"{Shift+K}{Shift+L}{Shift+A}{Shift+D}2\"\n{Play}{Tape}RUN\n");
+  CHECK(loading("pk8000", "a.cas", cas('\xD0', "\xF0\xC9    ")) == "~150BLOAD\"{Alf+Shift+P}{Alf+I}\",R\n{Play}");
+  CHECK(loading("pk8000", "a.cas", cas('\xEA', "a     ")) == "~150LOAD\"a\"\n{Play}{Tape*300}RUN\n");
+  CHECK(loading("pk8000", "a.wav", {}).empty()); // its name isn't known
   CHECK(loading("nascom", "a.nas", bytes("1000 21 00")) == "~150E1000\n");
   CHECK(loading("nascom", "a.nas", bytes("D000 21 00")).empty()); // BASIC's place
   CHECK(loading("pc6001", "a [Mode 1, Page 2].cas", {}) == "~150{2}\n~60CLOAD\n{Tape}RUN\n");
@@ -575,6 +704,28 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
         "~120\n~60CLEAR 256,50000\n~30RUNM\"CAS:\"\n{Play}");
   CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}) ==
         "~120\n~60CLEAR 256,50000\n~30CLOADM\n{Play}{Tape}~30CALL 50000\n");
+  // an NC100's card with a program that says so
+  std::vector<std::uint8_t> nc_card(0x400, 0);
+  constexpr std::string_view kMark = "NC100PRG";
+  std::copy(kMark.begin(), kMark.end(), nc_card.begin() + 0x200);
+  CHECK(loading("nc100", "a.rom", nc_card) == "~300{Function+X}");
+  nc_card[0x200] = 0;
+  CHECK(loading("nc100", "a.rom", nc_card).empty());
+  // a PX-8's capsule is in the menu, and its disk is a drive to change to
+  CHECK(loading("px8", "a.rom", {}) == "~1400\n");
+  CHECK(loading("px8", "a.d88", {}) == "~1400{Esc}~100D:\n~200DIR\n");
+  CHECK(loading("m100", "a.ba", {}, {{"model", "M10"}}) == "~120\n~60RUN\"COM:98N1E\"\n");
+  // a PC-8201's: N82-BASIC's words, and an option ROM that starts itself or doesn't
+  CHECK(loading("m100", "a.ba", {}, {{"model", "PC8201A"}}) == "~120\n~60RUN\"COM:9N81XN\"\n");
+  CHECK(loading("m100", "a.wav", {}, {{"model", "PC8201"}}) == "~120\n~60CLOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("m100", "a.co", {0x50, 0xC3, 1, 0, 0, 0, 0xC9}, {{"model", "PC8201A"}}) ==
+        "~120\n~60CLEAR 256,50000\n~30BLOAD\"CAS:\"\n{Play}{Tape}EXEC 50000\n");
+  std::vector<std::uint8_t> option(0x100, 0);
+  CHECK(loading("m100", "a.rom", option, {{"model", "PC8201A"}}) == "~120\n~60POKE 63911,1:EXEC 62394\n");
+  option[0x40] = 'A';
+  option[0x41] = 'B';
+  CHECK(loading("m100", "a.rom", option, {{"model", "PC8201A"}}).empty());
+  CHECK(loading("m100", "a.rom", option).empty());
   // a Z88's card: the letter of its first application, after a Z if a built-in one has it
   std::vector<std::uint8_t> card(2 * 0x4000, 0xFF);
   card[0x7FFE] = 'O';
@@ -589,6 +740,37 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("z88", "a.epr", card) == "~300{Square}ZB");
   card[0x7FFE] = 'o'; // files, not programs
   CHECK(loading("z88", "a.epr", card).empty());
+  // an SPC-1000's BASIC program alone, one with machine code after it, and one that loads its code itself
+  const auto spc1000 = [](std::uint8_t type, std::uint16_t load, std::vector<std::uint8_t> data) {
+    std::vector<std::uint8_t> image(128);
+    image[0] = type;
+    image[1] = 'A';
+    image[0x12] = static_cast<std::uint8_t>(data.size());
+    image[0x14] = static_cast<std::uint8_t>(load & 0xFF);
+    image[0x15] = static_cast<std::uint8_t>(load >> 8);
+    image.insert(image.end(), data.begin(), data.end());
+    std::vector<std::uint8_t> text;
+    for (const auto bit : devices::spc1000_tape_bits(image)) {
+      text.push_back(static_cast<std::uint8_t>('0' + bit));
+    }
+    return text;
+  };
+  const auto together = [](std::vector<std::uint8_t> first, const std::vector<std::uint8_t>& second) {
+    first.insert(first.end(), second.begin(), second.end());
+    return first;
+  };
+  const auto plain = spc1000(2, 0x7C9D, {6, 0, 10, 0, 0x81, 0, 0, 0});
+  const auto loader = spc1000(2, 0x7C9D, {8, 0, 10, 0, 0x81, ':', 0xAB, 0, 0, 0});
+  const auto caller = spc1000(2, 0x7C9D, {14, 0, 10, 0, 0xB9, 0x11, 0x27, 0, ':', 0xB9, 0x11, 0x2A, 0, 0, 0, 0});
+  const auto own_code = spc1000(1, 0xC000, {0xC9});
+  CHECK(loading("spc1000", "a.tap", plain) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(plain, own_code)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(own_code, plain)) == "~60B~150LOAD\n{Play}{Tape}LOAD\n{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(loader, own_code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(caller, own_code)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(plain, plain)) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
+  CHECK(loading("spc1000", "a.tap", together(spc1000(1, 0x1462, {0xC3, 0, 0xA0}), own_code)) == "~60B~150LOAD\n{Play}");
+  CHECK(loading("spc1000", "a.wav", {}) == "~60B~150LOAD\n{Play}{Tape}RUN\n");
   // the model decides on a Spectrum
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum48"}}).find("J\"\"\n") != std::string::npos);
   CHECK(loading("zxspectrum", "a.tzx", {}, {{"machine", "ZXSpectrum128"}}) == "~160\n{Play}");
@@ -599,6 +781,11 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   // and those that start by themselves are left alone
   CHECK(loading("amiga", "a.adf", {}).empty());
   CHECK(loading("c64", "a.d64", {}).empty());
+  CHECK(loading("atari030", "a.st", {}).empty()); // its AUTO folder, or the desktop
+  CHECK(loading("falcon030", "a.prg", {}).empty());
+  for (const char* model : {"plus", "se30", "ii", "lc"}) { // a startup disk starts, and its programs are clicked
+    CHECK(loading("mac", "a.img", {}, {{"model", model}}).empty());
+  }
 }
 
 } // namespace vitrine::host

@@ -235,6 +235,23 @@ Ula::Ula(SpectrumBase& machine, MachineType type, BorderType border, bool sixty_
     border_4t = false;
     border_4t_stage = 0;
     break;
+  case MachineType::Elwro800:
+    // The picture's PROM (tv_2716.e11) has a line's 28 steps of eight T-states, and a frame's lines four at a time: the
+    // interrupt with the vertical sync, 244 lines after the picture's first and for four lines, at the T-state where a
+    // line of the picture begins. The PROM can't say how many lines there are; 312 is a television's.
+    interrupt_start_time = 3;
+    interrupt_length = 4 * 224;  // (/INT goes when the Z80 takes it: Elwro800::on_interrupt)
+    render_table_offset = 56;
+    contention_offset = 6;
+    floating_bus_offset = 1;
+    clock_speed = 3'500'000;
+    frame_cycle_length = 69888;
+    scanline_time = 224;
+    first_paper_line = 312 - 244;
+    first_paper_tstate = 64;
+    border_4t = false;
+    border_4t_stage = 0;
+    break;
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus:
@@ -373,6 +390,7 @@ void Ula::create_contention() {
   case MachineType::Scorpion256:
   case MachineType::InvesPlus:
   case MachineType::Hobbit:
+  case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus: break;  // none
@@ -408,7 +426,8 @@ void Ula::create_contention() {
 int Ula::fetch_phase(int t) const {
   if (type_ == MachineType::Pentagon128 || type_ == MachineType::Scorpion256 || type_ == MachineType::ZX128Plus2a ||
       type_ == MachineType::ZX128Plus3 || is_timex(type_) || is_microdigital(type_) || is_didaktik_m(type_) ||
-      is_atm(type_) || type_ == MachineType::InvesPlus || type_ == MachineType::Hobbit) {
+      is_atm(type_) || type_ == MachineType::InvesPlus || type_ == MachineType::Hobbit ||
+      type_ == MachineType::Elwro800) {
     return -1;
   }
   int shifted = (t + render_table_offset + contention_offset) % frame_cycle_length;
@@ -839,6 +858,7 @@ void Ula::read_floating_bus(int tstate, int& result, std::uint16_t port) const {
   case MachineType::DidaktikM:
   case MachineType::DidaktikKompakt:
   case MachineType::Hobbit:
+  case MachineType::Elwro800:
   case MachineType::AtmTurbo1:
   case MachineType::AtmTurbo2:
   case MachineType::AtmTurbo2Plus: break;  // (the ATM's port &FF is its own: AtmTurbo)

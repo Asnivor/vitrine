@@ -127,7 +127,7 @@ FileMeaning meaning_of(const FileEntry& entry, std::span<const std::uint8_t> byt
     m.machine = Machine::Commodore;
     if (entry.kind.starts_with("PRG") && bytes.size() >= 2) {
       const auto load = le16(bytes, 0);
-      constexpr std::array<std::uint32_t, 5> kBasic = {0x0801, 0x0401, 0x1001, 0x1201, 0x1C01};
+      constexpr std::array<std::uint32_t, 6> kBasic = {0x0801, 0x0401, 0x1001, 0x1201, 0x1C01, 0x2001};
       code(load);
       m.sort = std::ranges::find(kBasic, load) != kBasic.end() ? FileSort::Basic : FileSort::Code;
       m.heading = 2;

@@ -33,6 +33,8 @@ constexpr int CmdReadData = 0x06, CmdReadId = 0x0A, CmdSpecify = 0x03, CmdSeek =
               CmdSenseInt = 0x08, CmdSenseDrive = 0x04, CmdWriteData = 0x05, CmdWriteDeleted = 0x09, CmdFormat = 0x0D,
               CmdReadDeleted = 0x0C, CmdVersion = 0x10, CmdReadDiagnostic = 0x02, CmdScanEqual = 0x11,
               CmdScanLow = 0x19, CmdScanHigh = 0x1D;
+// The 82077's own.
+constexpr int CmdDumpreg = 0x0E, CmdPerpendicular = 0x12, CmdConfigure = 0x13, CmdLock = 0x14;
 
 std::uint8_t u8(int v) { return static_cast<std::uint8_t>(v); }
 
@@ -878,10 +880,69 @@ void Upd765::begin_command(std::uint8_t cmd) {
     phase_ = Phase::Idle;
     return;
   }
+  if (i82077 && begin_82077(cmd)) {
+    return;
+  }
   phase_ = Phase::Command;
   if (param_needed_ == 0) {
     execute();
   }
+}
+
+bool Upd765::begin_82077(std::uint8_t cmd) {
+  switch (cmd) {
+  case CmdDumpreg:
+  case CmdLock:
+  case CmdLock | 0x80:
+    param_needed_ = 0;
+    break;
+  case CmdPerpendicular:
+    param_needed_ = 1;
+    break;
+  case CmdConfigure:
+    param_needed_ = 3;
+    break;
+  default:
+    return false;
+  }
+  opcode_ = cmd & 0x1F;
+  phase_ = Phase::Command;
+  if (param_needed_ == 0) {
+    do_82077();
+  }
+  return true;
+}
+
+void Upd765::do_82077() {
+  switch (opcode_) {
+  case CmdConfigure:
+    std::copy_n(params_.begin(), 3, configure_.begin());
+    phase_ = Phase::Idle;
+    return;
+  case CmdPerpendicular:
+    // The drives' bits change only with the overwrite bit set.
+    perpendicular_ = (params_[0] & 0x80) != 0 ? u8(params_[0] & 0x3F) : u8((perpendicular_ & 0x3C) | (params_[0] & 3));
+    phase_ = Phase::Idle;
+    return;
+  case CmdLock:
+    lock_ = mt_;
+    result_[0] = lock_ ? 0x10 : 0x00;
+    res_len_ = 1;
+    break;
+  default: // DUMPREG
+    for (std::size_t u = 0; u < 4; ++u) {
+      result_[u] = u8(pcn_[u]);
+    }
+    result_[4] = specify_[0];
+    result_[5] = specify_[1];
+    result_[6] = params_[5]; // the last command's EOT
+    result_[7] = u8((lock_ ? 0x80 : 0) | perpendicular_);
+    result_[8] = configure_[1];
+    result_[9] = configure_[2];
+    res_len_ = 10;
+    break;
+  }
+  enter_result_prepared(false);
 }
 
 bool Upd765::must_wait_for_disk() const {
@@ -908,6 +969,10 @@ void Upd765::execute() {
   waiting_for_disk_ = must_wait_for_disk();
   if (waiting_for_disk_) {
     begin_search(INT64_MAX / 2, 0, false);
+    return;
+  }
+  if (i82077 && (opcode_ == CmdConfigure || opcode_ == CmdPerpendicular)) {
+    do_82077();
     return;
   }
   switch (opcode_) {
@@ -971,6 +1036,7 @@ void Upd765::do_specify() {
   // which doubles them: SRT 2-32 ms, HUT 32-512 ms, HLT 4-508 ms. Kevin Thacker's fdc_seek "specify (step
   // rate time)" on a 6128 confirms it: 20 steps at SRT 0 take 655 ms (32 ms each, 15 ms settle).
   const int scale = clock_8mhz ? 1 : 2;
+  std::copy_n(params_.begin(), 2, specify_.begin());
   srt_ms_ = (16 - (params_[0] >> 4)) * scale;
   hlt_ms_ = (params_[1] & 0xFE) * scale;
   hut_ms_ = ((params_[0] & 0x0F) == 0 ? 16 : (params_[0] & 0x0F)) * 16 * scale;
@@ -1262,7 +1328,7 @@ void Upd765::do_read_data(bool read_deleted) {
 
 // The +3's uPD765A reports &80.
 void Upd765::do_version() {
-  result_[0] = 0x80;
+  result_[0] = i82077 ? 0x90 : 0x80;
   res_len_ = 1;
   enter_result_prepared(false);
 }
@@ -1930,7 +1996,7 @@ void Upd765::sync_state(emu::StateArchive& ar) {
     ar.sync_array("params", std::span(params_));
     ar.sync("param_count", param_count_);
     ar.sync("param_needed", param_needed_);
-    ar.sync_array("result", std::span(result_));
+    ar.sync_array("result", std::span(result_).first(7));
     ar.sync("res_ptr", res_ptr_);
     ar.sync("res_len", res_len_);
     ar.sync_vector("exec", exec_);
@@ -2045,6 +2111,13 @@ void Upd765::sync_state(emu::StateArchive& ar) {
       ar.sync("second_side", second_side_);
     } else {
       second_side_ = false;
+    }
+    if (i82077) {
+      ar.sync_array("specify", std::span(specify_));
+      ar.sync_array("configure", std::span(configure_));
+      ar.sync("perpendicular", perpendicular_);
+      ar.sync("lock", lock_);
+      ar.sync_array("result_rest", std::span(result_).last(3));
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);

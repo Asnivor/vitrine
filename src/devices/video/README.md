@@ -7,7 +7,10 @@ Shared video chips, timing devices and CRT presentation.
 | Folder | What |
 |---|---|
 | `antic/` | ANTIC (C012296) |
+| `astrocade/` | The Bally Astrocade's Data and Address chips |
 | `crt_monitor/` | CRT monitor |
+| `uv201/` | The VideoBrain's UV201 video chip |
+| `crt5027/` | SMC CRT 5027 (TMS9927) video timer |
 | `crtc6845/` | 6845 CRTC |
 | `ega_vga/` | IBM's EGA and VGA, and the Tseng ET4000 |
 | `ef9345/` | Thomson EF9345 / TS9347 video controller |
@@ -16,15 +19,18 @@ Shared video chips, timing devices and CRT presentation.
 | `hd44102/` | Hitachi HD44102 LCD column driver |
 | `hd44780/` | Hitachi HD44780 character LCD controller |
 | `hd61830/` | Hitachi HD61830 LCD controller |
+| `upd7227/` | NEC uPD7227 LCD controller and driver |
 | `i8275/` | Intel 8275 CRT controller |
 | `k1801vp037/` | 1801VP1-037, the Elektronika BK's video and memory controller |
 | `mc6847/` | MC6847 VDG |
+| `mdc824/` | Apple's Macintosh Display Card 8*24 |
 | `nick/` | Nick, the Enterprise's video chip |
 | `saa5050/` | SAA5050 |
 | `tea1002/` | TEA1002 PAL colour encoder |
 | `ted7360/` | TED (MOS 7360/8360) |
 | `tms3556/` | TI TMS3556 video display processor |
 | `tms9918/` | TMS9918A video display processor |
+| `toby/` | Apple's Macintosh II Video Card |
 | `tv_decoder/` | TV decoder |
 | `upd7220/` | NEC uPD7220 graphics display controller |
 | `v9938/` | Yamaha V9938 and V9958 video display processors |
@@ -32,6 +38,8 @@ Shared video chips, timing devices and CRT presentation.
 | `sff96364/` | Thomson SF.F96364 / EF9364 text controller |
 | `vdc8563/` | MOS 8563 / 8568 VDC |
 | `vic2/` | VIC-II |
+| `vic3/` | VIC-III (CSG 4567), the Commodore 65's |
 | `vic6560/` | VIC (6560 / 6561) |
 | `cdp1861/` | RCA CDP1861, CDP1864 and CDP1862: bit-mapped video through the CPU's DMA, and colour |
 | `cdp1869/` | RCA CDP1869 and CDP1870 video system, with its sound |
+| `dl1416/` | Litronix DL1416: four characters of sixteen segments |

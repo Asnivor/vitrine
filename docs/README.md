@@ -44,7 +44,8 @@ into that repo and will drift.
 | [aihawk-backport-log.md](aihawk-backport-log.md) | Running log of fixes Vitrine has made to behaviour AIHawk shares (uPD765 polling, the +3 FDC suite patches...), written for AIHawk's maintainer to backport |
 | [disciple.md](disciple.md) | The MGT DISCiPLE: history, machines (48K, +, 128K, +2), the hardware from the PAL equations (paging at &0001/&0008/&0066/&028E, the boot flip-flop, ports, a WD1772 like the +D's), what it shares with the +D, and the recommendation to build both on one WD1772 and MGT-format implementation |
 | [zxclones2-progress.md](zxclones2-progress.md) | Progress of the Didaktik M, Hobbit, ATM Turbo and Aleste work (temporary) |
-| [zxspectrum.md](zxspectrum.md) | The ZX Spectrum core's map: the models (Timex's TC2048, TC2068 and TS2068 and the TK90X, TK95, Inves Spectrum+, Didaktik Gama, M and Kompakt, Hobbit and ATM Turbos among them), and which document covers each topic (the ULA, ULAplus, tape loading, the disk interfaces, Interface 1, Multiface, the printer, speech, RZX, the jukebox) |
+| [specnext-progress.md](specnext-progress.md) | Progress of the Elwro 800 Junior and ZX Spectrum Next work (temporary) |
+| [zxspectrum.md](zxspectrum.md) | The ZX Spectrum core's map: the models (Timex's TC2048, TC2068 and TS2068 and the TK90X, TK95, Inves Spectrum+, Didaktik Gama, M and Kompakt, Hobbit, ATM Turbos and Elwro 800 Junior among them), and which document covers each topic (the ULA, ULAplus, tape loading, the disk interfaces, Interface 1, Multiface, the printer, speech, RZX, the jukebox) |
 | [plusd.md](plusd.md) | The MGT +D disk and printer interface: its history and who used it on which machines (48K, 128K, +2; +2A/+3 with Datel's Fixer), the hardware (WD1772, paging, ports, from the PAL equations), G+DOS and the system tape, the MGT disk format and images, the ROM's licence (Datel's permission), test media and the plan |
 | [opus.md](opus.md) | The Opus Discovery disk interface: the setting, firmware and OPD disks, the hardware as built (paging after the fetch, the memory-mapped WD1770 and 6821 PIA, DRQ on the NMI), tests |
 | [zxc-cartridges.md](zxc-cartridges.md) | Paul Farrow's ZXC2/ZXC3/ZXC4 banked Interface 2 cartridges: the board setting, their paging control (the top 64 bytes; the ZXC4's lower area, bank sets and Interface 1/cassette traps), the flash, what isn't modelled, tests |
@@ -61,6 +62,7 @@ into that repo and will drift.
 | [re-shoot.md](re-shoot.md) | A recording filmed again in other looks: the machine's monitor, sizes up to 4K, vertical; the off-screen drawing shared by the window and `vitrine-cli --film` |
 | [remaining-machines.md](remaining-machines.md) | Home and personal computers Vitrine has no core for, and models missing from the cores it has: a list to choose from. |
 | [remaining-machines-plan.md](remaining-machines-plan.md) | Those machines researched and grouped: 22 groups, one agent each, in order, with what each needs and its risks. |
+| [machine-checklist.md](machine-checklist.md) | Machines not scheduled yet, to tick off, with the firmware, software and documents found for each, a verdict, and the order to take them in |
 | [game-shelf.md](game-shelf.md) | The game shelf (backlog 41): games from the user's folders on the start screen, how each one's machine is told, what is kept for a game, the command line. |
 | [crt-motion.md](crt-motion.md) | CRT-like motion (backlog 42): each display refresh shows what a tube's beam lights in that time; the sum, the clock, what is untested. |
 | [media-library.md](media-library.md) | The media library and `vitrine-cli media` (backlog 45): what an image is, the files on it, changing them, converting and making images. |
@@ -82,6 +84,8 @@ into that repo and will drift.
 | [pc88va.md](pc88va.md) | The NEC PC-88VA core: V3 mode, sources and licences, memory and ports, the picture, the graphics processor, disks, guesses, compatibility and open items |
 | [fmtowns.md](fmtowns.md) | The Fujitsu FM Towns core (model 1/2, FM Towns II UX and HR, Marty): the models, memory map, devices, sources, tests, compatibility and open items |
 | [x68000.md](x68000.md) | The Sharp X68000 core (X68000, SUPER, XVI and X68030): the models, memory map, interrupts, clocks and waits (from *Inside X68000* and *X68030 Inside/Out*), firmware and its release terms, tests, compatibility and open items |
+| [c65.md](c65.md) | The Commodore 65 core (C64DX prototype, NTSC and PAL): the board modelled, every ROM version, the 4510, VIC-III, DMAgic and F011, timing, settings, media, tests, decisions and open items |
+| [c65-progress.md](c65-progress.md) | The C65 worker's progress log |
 | [c128.md](c128.md) | Commodore 128, 128D and 128DCR emulation, firmware and verification |
 | [c64.md](c64.md) | The Commodore 64 core's design: the models (breadbin, C64C, NTSC, Drean, SX-64, MAX Machine), the VIC-II (cycle-exact, per revision; the 1702 monitor and PAL's delay line), SID, CIAs (old and new), the PLA and open bus, the datasette, the 1541 as a true drive (GCR on flux tracks, the IEC bus in lockstep), cartridges, ROMs, references and licences (VICE, Denise, VirtualC64), test suites (Lorenz, VICE's testprogs), phases and open questions |
 | [c16.md](c16.md) | The Commodore 16, C116 and Plus/4 core (built overnight 2026-12-12; status first): the models, the TED (cycle-exact, ported from plus4emu, GPL-2.0-or-later), the memory map and ROM banking, the datasette (C16 TAP, the KERNAL's wave reader accelerated), the 1541 on the serial bus, cartridges, firmware, controls, settings, tests and results, open items. |
@@ -127,12 +131,17 @@ into that repo and will drift.
 | [hector-progress.md](hector-progress.md) | The Micronique Hector core work log: the machine, CPU and shared device planning, firmware inventory, media and implementation checkpoints |
 | [kc85-progress.md](kc85-progress.md) | The Robotron KC 85 worker's progress log (2026-12-18) |
 | [archimedes.md](archimedes.md) | The Acorn Archimedes core (status first): the A305 to A440/1, A3000, A540, A5000 and the ARM250 A3010, A3020 and A4000; ARM2/ARM3/ARM250, MEMC, VIDC, IOC, the keyboard, ADF, JFD, APD, SCP and IPF discs, the A5000's 82C710 floppy, open items; sources and licences (MAME, ArcEm's ARMulator, not Arculator), [implementation progress](archimedes-progress.md) |
-| [mac.md](mac.md) | The Macintosh core: the 128K, 512K, 512Ke, Plus and SE: the memory maps, the shared memory's timing, every chip and where it lives, the sound and the drives' speed, disk formats, firmware, software tried and sources |
+| [riscpc.md](riscpc.md) | The Risc PC 600 and 700, A7000 and A7000+: machines, settings, media (with a hard disk that is formatted already), tests, what is left out |
+| [acornsys.md](acornsys.md) | The Acorn System 1 to 5: machines, settings, media, what to type for each, tests, what is left out |
+| [atari030.md](atari030.md) | The Atari TT030 core (status first): the 68030, the two memories, the TT's shifter, SCSI and ACSI, firmware, media, open items, sources |
+| [falcon030.md](falcon030.md) | The Atari Falcon030 core (status first): the 68030 on its 16-bit bus, the Videl, the DSP56001, the crossbar and codec, IDE and SCSI, firmware, media, open items, sources |
+| [mac.md](mac.md) | The Macintosh core: the 128K, 512K, 512Ke, Plus and SE, and the II, IIx, IIcx, IIci, SE/30, LC and LC II: the memory maps, the shared memory's timing, every chip and where it lives, the sound and the drives' speed, disk formats, firmware, software tried and sources |
 | [lisa.md](lisa.md) | The Lisa core: the first Lisa, the 2/5, the 2/10 and the Macintosh XL: the memory management, the I/O space, the four processors, timing, the disk controller and the ProFile, controls, software tried and sources |
 | [atarist.md](atarist.md) | The Atari ST core (status first): the 520 and 1040 STFM, Mega ST, 520 and 1040 STE and Mega STE; Moira at precise timing, the GLUE, MMU and Shifter from Hatari's timings, the MC68901 MFP, the HD6301 keyboard ROM, the blitter, DMA sound and the LMC1992, ST, MSA, DIM and STX (Pasti) discs, firmware, tests, open items, [progress](atarist-progress.md) |
 | [pc6001.md](pc6001.md) | NEC PC-6001, Trek, mkII and mkIISR, [progress](pc6001-progress.md) |
 | [amiga.md](amiga.md) | The Commodore Amiga core (status first): the A500, A500 Plus, A600, A2000, A1000, A3000, A1200, A4000, CD32 and CDTV on vAmiga's emulation, vendored (MPL-2.0); ADF, DMS, extended ADF and IPF floppies (IPF through Vitrine's decoder), an HDF hard disk, savestates that restore byte for byte (vAmiga's audio, input and clock state patched in); the models, the chips, sources and licences (WinUAE GPL-2.0 only, not portable), vAmigaTS and SingleStepTests as test data, the design in Vitrine, open items |
 | [microtan.md](microtan.md) | Tangerine Microtan 65 and Micron, TANEX, snapshots, `.hex` programs and cassettes, [progress](microtan-progress.md) |
+| [fm11.md](fm11.md) | The Fujitsu FM-11 core (status first): the EX and AD2, their 6809 and 8088, the display processor, disks and what isn't known |
 | [fm7.md](fm7.md) | Fujitsu FM-7, FM-NEW7, FM-77AV and FM-8, [progress](fm7-progress.md) |
 | [pc88-accuracy.md](pc88-accuracy.md) | PC-88 timing review: measured real-hardware figures against the core |
 | [x1.md](x1.md) | Sharp X1 and X1 turbo models 40 and 10, IPL, cassette and floppy software, firmware and compatibility |
@@ -193,29 +202,60 @@ into that repo and will drift.
 | [pv2000-progress.md](pv2000-progress.md) | The Casio PV-2000 core worker's progress log (2026-12-14): study, ROM analysis, cassette timing findings, checkpoints, commands and results |
 | [pv2000.md](pv2000.md) | The Casio PV-2000 ("Rakuga Kids") core (status first): the Z80 at 3.58 MHz, the memory map and memory-mapped TMS9928A, the SN76489A, the keyboard and game controls, the 8K/16K cartridge slot and the cassette interface, firmware, controls, settings, media, tests and open items |
 | [ti99.md](ti99.md) | Texas Instruments TI-99/4A models, firmware, bus, input, command modules, disk, speech, cassette, results and [progress log](ti99-progress.md) |
+| [apricot.md](apricot.md) | The ACT Apricot core (status first): the PC, Xi, F1, F2 and Portable, their displays, the 8089, the Xi's hard disk, the F1's infra-red keyboard, disks, firmware and what isn't known |
+| [victor9000.md](victor9000.md) | The Victor 9000 / Sirius 1 core (status first): the 8088, the cell display, the GCR drives of varying speed with their 8048, the codec, disks and firmware |
+| [z100.md](z100.md) | The Zenith Z-100 / Heathkit H-100 core (status first): the 8085 and the 8088 on one bus, the colour planes behind their PROM, disks, firmware and what isn't done |
+| [dos8088-progress.md](dos8088-progress.md) | The progress log of the MS-DOS machines that aren't PC compatible |
 | [z1013.md](z1013.md) | The Robotron Z 1013 core (status first): the four boards, seven monitors with their keyboards, the picture from the schematic's counters, Headersave tapes, programs straight into memory, joysticks, firmware and compatibility |
 | [kc87.md](kc87.md) | The Robotron Z 9001, KC 85/1 and KC 87 core (status first): the four models, the picture from the schematic's counters, the colour card and graphics boards, the interrupt chain, tapes, ROM modules, the 64K and floppy modules with CP/M, the plotter, firmware and compatibility |
 | [z88.md](z88.md) | The Cambridge Z88 core (status first): the Blink gate array with its sleep, clock and interrupts, the LCD, thirteen versions of OZ, RAM, EPROM and flash cards, what the batteries keep, and files over the serial port |
 | [husky.md](husky.md) | The Husky and Husky Hunter core (status first): the NSC800 and NSC810, banks, displays, the serial cable that brings files in, power, what is left out |
 | [psion.md](psion.md) | The Psion Organiser core (status first): the Organiser I and five of the II, the gate array, Datapaks and how they are written, power and memory, what is left out |
 | [ukhand-progress.md](ukhand-progress.md) | The worker's log for the Psion Organiser and Husky cores |
+| [x07.md](x07.md) | The Canon X-07 core (status first): the NSC800's interrupts, the gate array, what its T6834 is made to do, tapes, cards, the printer, keeping memory |
+| [px4.md](px4.md) | The Epson PX-4 and PX-4+ core (status first): the gate arrays, capsules in memory, the display, the serial unit and TF-20 disks by Epson's protocol, cassettes, the RAM disk |
+| [px8.md](px8.md) | The Epson PX-8 core (status first): the gate array, what its HD6303 and uPD7508 are made to do, ROM capsules, TF-20 disks by messages, the power switch, the keyboard |
+| [nc100.md](nc100.md) | The Amstrad NC100, NC150 and NC200 core (status first): the memory pages and ports, the interrupts of both gate arrays, the LCD, memory cards and programs on them, the NC200's disk drive, XMODEM over the serial port, what the batteries keep |
+| [z80lcd-progress.md](z80lcd-progress.md) | The worker's log for the Z80 portables with an LCD: Amstrad NC100 to NC200, Epson PX-8 and PX-4, Canon X-07 |
 | [m100.md](m100.md) | The TRS-80 Model 100, Tandy 102 and Tandy 200 core (status first): the 80C85, the LCDs and their drivers, the clock, tape, listings over the serial port, option ROMs, the switch and what the battery keeps |
+| [hx20.md](hx20.md) | The Epson HX-20 core (status first): its two processors, display, printer, microcassette drive, listings over the serial port, option ROMs, and what the battery keeps |
+| [segaai.md](segaai.md) | The Sega AI Computer core (status first): its ports and interrupts, the touch panel, the speech chip, and the tape: its signal, its reel counter and how the recordings are placed on it |
 | [tutor.md](tutor.md) | The Tomy Tutor, Pyuuta and Pyuuta Jr core (status first): the TMS9995, the memory map and ports, cartridges, tape, the controllers, firmware and compatibility |
 | [smallmix-progress.md](smallmix-progress.md) | The worker's log for the KC 87, Cambridge Z88, TRS-80 Model 100 and Tomy Tutor cores |
 | [specialist.md](specialist.md) | The Specialist core (status first): the Specialist, Lik, Specialist M and Specialist MX, eleven ROM sets, the 384 x 256 picture and its colour boards, the keyboard read from both sides, tapes, the MX's pages, timer and disks, firmware and compatibility |
 | [bk.md](bk.md) | The Elektronika BK core (status first): BK-0010, BK-0010-01 and BK-0011M, the 1801VM1 and its timing, FOCAL and BASIC, the pages, palettes and frame interrupt, tapes and .bin files, the floppy controller, the AY and the Covox, firmware and compatibility |
 | [newbrain.md](newbrain.md) | The Grundy NewBrain core (status first): models A and AD, the Z80A and the COP420 running their own ROMs, the picture that takes the bus, the fluorescent display, two cassettes, the printer, firmware and compatibility |
+| [specnext.md](specnext.md) | The ZX Spectrum Next core (status first): the Z80N at up to 28 MHz, the MMU, the layers of the picture, copper, DMA, three AYs, the SD card with divMMC and NextZXOS, `.nex` programs, and the terms of the software to try |
 | [tiki100.md](tiki100.md) | The Tiki 100 core (status first): Kontiki 100 and Tiki 100, the picture of 1024 dots, KP/M and TIKO disks of every size, sound, firmware and compatibility |
 | [alphatronic.md](alphatronic.md) | The Triumph-Adler alphaTronic PC core (status first): European, American and BiCom graphics models, cassettes, cartridges, the floppy unit, firmware and compatibility |
+| [nabu.md](nabu.md) | The NABU Personal Computer core (status first): programs of its cable network from files, the floppy unit, the keyboard's own processor, firmware and compatibility |
+| [pk8000.md](pk8000.md) | The PK8000 core (status first): the Hobby and the Vesta, their tapes, floppy disks and IDE cards, the picture's timing, firmware and compatibility |
 | [rm380z.md](rm380z.md) | The Research Machines 380Z core (status first): COS 4.0 with 80 columns and COS 3.4 with 40, the graphics board, single-density disks, cassettes, firmware and compatibility |
 | [rm480z.md](rm480z.md) | The Research Machines LINK 480Z core (status first): both marks, BASIC in ROM, colour graphics, cassettes, why it has no disk unit, firmware and compatibility |
 | [basicmaster.md](basicmaster.md) | The Hitachi Basic Master Jr core (status first): the 6800, its colour adapter and monitor, tapes, firmware and what was checked |
 | [bml3.md](bml3.md) | The Hitachi Basic Master Level 3 and S1 core (status first): the Mark 5, its picture with the CRTC, tapes, the MP-1802's disks and firmware |
+| [homelab.md](homelab.md) | The HomeLab 2, 3 and 4 and BraiLab 4 core (status first): the picture that the processor makes, the banks, the MEA 8000's speech, `.htp` tapes and firmware |
+| [orao.md](orao.md) | The PEL Orao core (status first): the 102 and 103, `.tap` tapes, how programs load and firmware |
+| [eastb-progress.md](eastb-progress.md) | The state of the HomeLab and Orao work (removed when it is done) |
 | [jr100.md](jr100.md) | The National JR-100 and Panasonic JR-100U core (status first): the MB8861, the 6522, `.prg` tapes and firmware |
 | [jr200.md](jr200.md) | The National JR-200 and Panasonic JR-200U core (status first): the MN1271, the keyboard's processor by what it does, `.cjr` tapes and firmware |
 | [lviv.md](lviv.md) | The PK-01 Lviv core (status first): the production machine and the prototype, three ROMs, the four-colour picture, the waits in RAM, the keyboard, the joystick from a game's own drawing, tapes, firmware and compatibility |
+| [astrocade.md](astrocade.md) | The Bally Astrocade core (status first): three names and ROMs, the custom video and sound chips, banked cartridges, memory boxes, 300 and 2000 baud tapes and how a tape is loaded |
+| [apf.md](apf.md) | The APF M-1000 and Imagination Machine core (status first): the 6800, the MC6847 changed as it draws, the hand controllers and keyboard, cartridges, tapes, disks and what to type |
+| [compucolor.md](compucolor.md) | The Compucolor II core (status first): two ROMs, the character and block picture, the TMS5501 that reads the disks bit by bit, the File Control System and what to type |
+| [videobrain.md](videobrain.md) | The VideoBrain core (status first): the F8 on its own crystal, the UV201's objects, the joysticks' potentiometers, the cartridge boards |
+| [abc80.md](abc80.md) | The Luxor ABC 80 core (status first): three BASIC versions, the picture from its PROMs, the SN76477, tapes, the ABC 830, 832 and 838 disk units with their own processor, the TKN80 card, firmware and open items |
+| [abc800.md](abc800.md) | The Luxor ABC 800 core (status first): the ABC 800 C and M, 802 and 806, their four pictures, the keyboards' own processors, tapes, the same disk units, the ABC 806's paged memory and clock, firmware and open items |
 | [vip.md](vip.md) | The COSMAC VIP core (status first): the VP-711 and VP-111, CHIP-8 and CHIP-8X programs, the colour, sound, BASIC and keyboard boards, tapes, firmware and what was checked |
 | [elf2.md](elf2.md) | The Netronics ELF II core (status first): programs keyed in with the switches, the Giant Board, Tiny BASIC, CHIP-8, tapes |
+| [kim1.md](kim1.md) | The MOS KIM-1 core: the drawn board, keying in, single steps, tapes |
+| [sym1.md](sym1.md) | The Synertek SYM-1 core: SUPERMON, files, write protection |
+| [aim65.md](aim65.md) | The Rockwell AIM 65 and Siemens PC 100 core: the display, the printer, the languages |
+| [tec1.md](tec1.md) | The TEC-1 and TEC-1A core: five monitors, their programs, JMON |
+| [pmi80.md](pmi80.md) | The Tesla PMI-80 core |
+| [lc80.md](lc80.md) | The LC 80 core: four versions, the chess board |
+| [mk14.md](mk14.md) | The Science of Cambridge MK14 core: SCIOS, the VDU |
+| [instructor50.md](instructor50.md) | The Signetics Instructor 50 core: USE, the ports, breakpoints and steps |
 | [telmac.md](telmac.md) | The Telmac 1800, Telmac 2000 and Oscom Nano core (status first): the CDP1861 and CDP1864 pictures, colour, monitors, CHIP-8, tapes, what is guessed |
 | [comx35.md](comx35.md) | The COMX-35 core (status first): PAL and NTSC, the CDP1869 video system, the keyboard encoder, the expansion box with disks and joysticks, tapes |
 | [pecom.md](pecom.md) | The Pecom 32 and 64 core (status first): the ROMs, the refresh that sets the CPU's speed, the keyboard, real tapes |
@@ -231,7 +271,15 @@ into that repo and will drift.
 | [mindset.md](mindset.md) | The Mindset core (status first): the graphics coprocessor, the watched PC ports, the three microcontrollers, firmware and open items |
 | [compis.md](compis.md) | The TeleNova Compis and Compis II core (status first): three ROM versions, the uPD7220 boards, the keyboard's 8748, firmware and software tried |
 | [philips-yes.md](philips-yes.md) | The Philips :YES core (status first): the hardware as worked out from its BIOS, the 8256, the picture modes, DOS Plus, firmware |
+| [spc1000.md](spc1000.md) | The Samsung SPC-1000 and SPC-1500 core (status first): Korea's first home computer, HuBASIC, the MC6847 with characters of its own, the VDP unit, tapes and their three formats; the SPC-1500's picture like the X1's, its Korean characters and its tapes; firmware and compatibility |
+| [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
+| [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |
+| [laser500.md](laser500.md) | The VTech Laser 350, 500 and 700 core (status first): the memory banks, six kinds of picture, the wait states, tapes and programs from memory, the disk interface with VT-DOS and CP/M, joysticks, firmware and compatibility |
+| [sprinter.md](sprinter.md) | The Peters Plus Sprinter core (status first): the Z84C15, the port table, the picture's squares, the accelerator, Covox Blaster, Estex DSS from floppy and hard disk |
 | [korvet.md](korvet.md) | The Korvet core (status first): the PK8020 and PK8010, seven ROM sets, 32 memory maps, the picture's colour writes under a text screen, CP/M disks, tapes |
+| [sol20.md](sol20.md) | The Sol-20 core (status first): the personality modules, the VDM-1 picture, the restart logic, CUTS cassettes, programs as text, firmware |
+| [heathkit.md](heathkit.md) | The Heathkit core (status first): the H8 with its front panel, the H88 and H89, the H19 terminal on its own Z80, hard-sectored disks, 300-baud cassettes, firmware |
+| [altair.md](altair.md) | The Altair 8800 and IMSAI 8080 core (status first): the front panel, the serial terminal, hard-sectored and FIF disks, HEX programs, firmware |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [dvk.md](dvk.md) | The DVK core (status first): the DVK-3's 1801VM2 board and its HALT mode, the KSM terminal run from its own ROMs, the KMD disks and the KGD graphics; the DVK-1 and DVK-2's 1801VM1 board, the 15IE terminal, BASIC and FOCAL in ROM and the RX01 |
@@ -319,3 +367,5 @@ into that repo and will drift.
 | 55 | 2026-12-22 | **No link-time optimisation in Windows releases.** With `/GL` (MSVC 19.52.37029) the ARM barrel shifter's carry came out false for shifts of 32 in the linked test program; the same source is right without it, and so is the same object linked on its own. Whether the compiler or something in the whole program is to blame wasn't settled. Emulation speed is about the same (seven cores, best of three, on a busy machine: from 17% slower to 9% faster), and links are much quicker. **The full suite is to be run on the release build too, before a release:** it also found the MC-10 crashing at start, which debug memory hid. | [ci.md](ci.md) |
 | 56 | 2026-12-22 | **The start screen is one list of every machine** (the user, from three drafts), with the selected machine beside it: its screen and photograph, both following the model, its models and Start. Replaces decision 25's makers' panels and the model picker. The screens are pictures Vitrine takes on the user's own machine, never shipped. | [start-screen.md](start-screen.md) |
 | 57 | 2026-12-22 | **The [Sinclair QL](ql.md) core**: the models are the national machines, with the ROM versions a setting; 50 or 60 Hz follows the ZX8301's register, not the model; the 8049 runs its own ROM. The Danish QL (an undumped ROM) and the Gold Card (an undocumented gate array) are left out. | [ql.md](ql.md) |
+| 58 | 2026-12-23 | **The Atari TT030 and Falcon030 are cores of their own**, `atari030` and `falcon030`, not models of `atarist`: the ST core is built round a 68000's bus cycles against its shifter. They use the ST core's parts, and the ST models are unchanged. No hard disk driver of ours and no host folder as a drive. | [atari030.md](atari030.md) |
+| 59 | 2026-12-23 | **The Risc PC and the A7000 are a core of their own, `riscpc`**, and not models of `archimedes`: IOMD, VIDC20 and the 32-bit ARMs share nothing with MEMC, VIDC1 and IOC but their purpose. No StrongARM: an interpreter can't run it at the machine's speed. | [riscpc.md](riscpc.md) |

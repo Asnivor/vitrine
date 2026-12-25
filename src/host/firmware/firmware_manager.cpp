@@ -43,6 +43,7 @@ FirmwareManager::FirmwareManager(std::filesystem::path user_dir, std::filesystem
     : user_dir_(std::move(user_dir)), bundled_dir_(std::move(bundled_dir)) {}
 
 void FirmwareManager::set_override(const std::string& firmware_id, std::filesystem::path path) {
+  const std::lock_guard lock(cache_mutex_);
   if (path.empty()) {
     overrides_.erase(firmware_id);
   } else {
@@ -71,23 +72,48 @@ std::string FirmwareManager::hash_of(const std::filesystem::path& path) {
 }
 
 FirmwareResolution FirmwareManager::resolve(const emu::FirmwareRequirement& req) {
-  // An explicit choice wins whatever its hash (it may be a modified ROM).
-  if (const auto it = overrides_.find(req.id); it != overrides_.end()) {
-    std::error_code ec;
-    if (std::filesystem::is_regular_file(it->second, ec)) {
-      FirmwareResolution r{FirmwareResolution::Source::Override, it->second, hash_of(it->second), std::nullopt};
-      if (const auto* d = known(req, r.sha1)) {
-        r.dump = *d;
+  return resolve_all(std::span(&req, 1)).front();
+}
+
+std::vector<FirmwareResolution> FirmwareManager::resolve_all(std::span<const emu::FirmwareRequirement> requirements,
+                                                             Progress* progress) {
+  std::map<std::string, std::filesystem::path> overrides;
+  {
+    const std::lock_guard lock(cache_mutex_);
+    overrides = overrides_;
+  }
+  std::vector<FirmwareResolution> results(requirements.size());
+  std::vector<std::size_t> wanted;
+  std::set<std::uintmax_t> sizes;
+  for (std::size_t i = 0; i < requirements.size(); ++i) {
+    const auto& req = requirements[i];
+    // An explicit choice wins whatever its hash (it may be a modified ROM).
+    if (const auto it = overrides.find(req.id); it != overrides.end()) {
+      std::error_code ec;
+      if (std::filesystem::is_regular_file(it->second, ec)) {
+        auto& r = results[i];
+        r = {FirmwareResolution::Source::Override, it->second, hash_of(it->second), std::nullopt};
+        if (const auto* d = known(req, r.sha1)) {
+          r.dump = *d;
+        }
+        continue;
       }
-      return r;
+    }
+    wanted.push_back(i);
+    for (const auto& d : req.known_dumps) {
+      sizes.insert(d.size);
     }
   }
-  std::set<std::uintmax_t> sizes;
-  for (const auto& d : req.known_dumps) {
-    sizes.insert(d.size);
+  if (sizes.empty()) {
+    return results;
   }
-  FirmwareResolution best;
-  int best_rank = 0;
+
+  // The files that could be one of them; the user directory's come first.
+  struct Found {
+    FirmwareResolution::Source source;
+    std::filesystem::path path;
+  };
+  std::vector<Found> candidates;
   const std::pair<FirmwareResolution::Source, const std::filesystem::path*> dirs[] = {
       {FirmwareResolution::Source::User, &user_dir_},
       {FirmwareResolution::Source::Bundled, &bundled_dir_},
@@ -97,21 +123,47 @@ FirmwareResolution FirmwareManager::resolve(const emu::FirmwareRequirement& req)
     if (dir->empty() || !std::filesystem::is_directory(*dir, ec)) {
       continue;
     }
-    for (auto it = std::filesystem::recursive_directory_iterator(*dir, ec); !ec && it != std::filesystem::recursive_directory_iterator();
-         it.increment(ec)) {
-      if (!it->is_regular_file(ec) || !sizes.contains(it->file_size(ec))) {
+    for (auto it = std::filesystem::recursive_directory_iterator(*dir, ec);
+         !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+      std::error_code file_error;
+      if (!it->is_regular_file(file_error) || !sizes.contains(it->file_size(file_error))) {
         continue;
       }
-      const auto sha = hash_of(it->path());
-      const auto* d = known(req, sha);
-      // Strictly better only: the user directory is scanned first, so it wins ties.
-      if (d != nullptr && rank(d->status) > best_rank) {
-        best = {source, it->path(), sha, *d};
-        best_rank = rank(d->status);
+      candidates.push_back({source, it->path()});
+    }
+  }
+  if (progress != nullptr) {
+    progress->total = static_cast<int>(candidates.size());
+  }
+  std::map<std::string, Found> files; // by SHA-1
+  for (auto& candidate : candidates) {
+    if (progress != nullptr) {
+      if (progress->stop) {
+        return results;
+      }
+      ++progress->files;
+    }
+    files.try_emplace(hash_of(candidate.path), std::move(candidate));
+  }
+
+  for (const auto i : wanted) {
+    int best_rank = 0;
+    bool from_user = false;
+    for (const auto& d : requirements[i].known_dumps) {
+      const auto it = files.find(d.sha1);
+      if (it == files.end()) {
+        continue;
+      }
+      // The best status, and a user file before a bundled one of the same status.
+      const bool user = it->second.source == FirmwareResolution::Source::User;
+      if (rank(d.status) > best_rank || (rank(d.status) == best_rank && user && !from_user)) {
+        results[i] = {it->second.source, it->second.path, d.sha1, d};
+        best_rank = rank(d.status);
+        from_user = user;
       }
     }
   }
-  return best;
+  return results;
 }
 
 std::optional<std::vector<std::uint8_t>> FirmwareManager::load(const emu::FirmwareRequirement& req) {

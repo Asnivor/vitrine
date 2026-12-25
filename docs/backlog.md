@@ -57,6 +57,7 @@ it is scheduled.
 | 50 | 2026-12-24 | **A macOS build** (the user's request), beside Windows and Linux. The groundwork is there: the `macos-release` preset, shaders compiled to Metal's MSL, SDL3 for window, sound and pads. It has never been built: there was no Mac. | Open. In order: (1) a Mac or a macOS runner to build on (GitHub's are dear while the repository is private, free once it is public, [ci.md](ci.md)); (2) the round of compile fixes AppleClang's library will want, and the files with Windows and Linux code only (file associations, single instance, window chrome, program files, sparse files, the ffmpeg download); (3) the full suite, whose digests must be the same on ARM; (4) an app bundle with `ui/`, `sounds/` and `firmware/` inside, `userdata` in Application Support, the command keys; (5) signing and notarisation, which need an Apple developer account; without them users must allow the app by hand; (6) a job in `tests.yml` and in the releases. |
 | 51 | 2026-12-24 | **Tests of every machine without anyone's ROMs.** 1,198 of the 3,360 tests need local firmware or media, which GitHub's runners can never have (and the borrowed Mac has not). For each core a tiny program of our own in the ROM's place, run for some hundred frames: the digests of picture, sound and memory must be the same with MSVC, GCC, Clang and AppleClang. | Agreed with the user on 2026-12-24, and from then on part of adding or updating any core (CLAUDE.md, "Test ROMs"; `docs/ci.md`). First the shared harness and one core as the pattern, then the cores with no test that runs without local files (about 30). The full suite with the local files stays on the user's machines, before each release. |
 | 52 | 2026-12-24 | **Any media starts by itself, in any core** (the user's request, after a Sorcerer tape opened from the media tool started nothing). Every kind of file a core takes should have a known way to start, used from the shelf, the media tool, the command line and in Vitrine itself. | In progress. Done: (1), (2), (4) and (5) of the list below, and the BASIC cartridges that four machines' media need ([game-shelf.md](game-shelf.md)). Left: the "open" lines of `tests/media/starts.txt`. The list was: (1) the shelf asks the media tool's formats where its own tables have no answer; (2) a report and a test that go through every core, slot and extension: the machine starts it, `loading.cpp` has a script for it, or it is on a list of those that can't be started, with the reason (as `tests/roms/missing.txt` is for test ROMs); (3) the missing scripts, each tried with a real file: the cores with no script at all first; (4) in Vitrine, an option for media put into a running machine: insert only, or restart the machine and run it; (5) part of adding or updating a core from then on. |
+| 53 | 2026-12-24 | **Fixed 2026-12-24 (priority).** **The launcher's Firmware button froze Vitrine** (the user). For every ROM of every machine the page walked both firmware folders again, on the window's own thread. Now `FirmwareManager::resolve_all` walks them once, on a thread of its own, and the page opens at once with a progress bar. The button beside Start lists the selected machine's ROMs only; "All firmware" at the foot of the list has every machine's (both the user's requests). | The first look after a start reads every ROM once; its sums are then kept until Vitrine closes. |
 
 ## Core open items (refreshed 2026-12-21, item 26)
 
@@ -121,8 +122,14 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Husky and Hunters | [husky.md](husky.md) Left out | The Hunter 16 and its kin (an NEC V25), the bar code reader, the parallel ports and converter |
 | Psion Organisers | [psion.md](psion.md) Left out | Comms Link and the other top slot devices, flash packs |
 | TRS-80 Model 100 | [m100.md](m100.md) | The modem and dialler, the bar code reader, the disk/video interface; the Olivetti M10, Kyotronic 85 and PC-8201 need their ROMs |
+| Epson HX-20 | [hx20.md](hx20.md) | The TF-20 disk drive, the display controller, the bar code wand; a test ROM of our own |
+| Sega AI Computer | [segaai.md](segaai.md) | Recording on tape, the Sound Box, the Japanese keyboard; a free photograph for its card |
 | Tomy Tutor | [tutor.md](tutor.md) | The Pyuuta Mk II; the device at &E600; software on tape to try |
 | Specialist | [specialist.md](specialist.md) §9 | A ROM disk (no dump), the MX's later controllers, the Lik's own keyboard rows, Pango on the Lik |
+| Bally Astrocade | [astrocade.md](astrocade.md) §9 | The ZGRASS keyboard, the light pen, the rest of the R&L board |
+| APF M-1000 and Imagination Machine | [apf.md](apf.md) §9 | The serial box, the files on a disk in the media tool |
+| Compucolor II | [compucolor.md](compucolor.md) §9 | The serial printer, the add-on sound boxes |
+| VideoBrain | [videobrain.md](videobrain.md) §9 | Expander 1 |
 | PK-01 Lviv | [lviv.md](lviv.md) §9 | Snapshots (none here), the printer, five programs that stop with a BASIC error, seven whose second part doesn't end |
 | UT-88, Micro-80 | [ut88.md](ut88.md) §9 | The Micro-80's vertical blanking, the UT-88's cursor on a real one, the PROM programmer |
 | CDP1802 machines | [vip.md](vip.md) §8, [elf2.md](elf2.md) §8, [telmac.md](telmac.md) §8, [comx35.md](comx35.md) §8, [pecom.md](pecom.md) §8, [tmc600.md](tmc600.md) §8 | The COMX-35's 80-column, printer and F&M cards, the Telmac 1800's own ROM (no dump), the TMC-600's sound filter and clock chip, period tapes for the TMC-600, a free photograph of the ELF II, a closed Pecom and the Nano |
@@ -146,6 +153,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
 | Toshiba Pasopia | [pasopia.md](pasopia.md) §9 | The LCD version of the 7 (its character ROM is a bad dump), the printer, the PAC expander, a photograph for the model cards, the keyboards' real rows |
 | Primo | [primo.md](primo.md) §9 | The A series' add-on disk interface and the port &FD memory (no description), the printer, Hammm's joystick |
+| ZX Spectrum Next | [specnext.md](specnext.md) §7 | The clock chip, the UARTs, port contention |
 | Tiki 100 | [tiki100.md](tiki100.md) §9 | The 8088 card, the hard disk, the serial ports |
 | alphaTronic PC | [alphatronic.md](alphatronic.md) §9 | The serial line, CP/M programs without a disk |
 | Research Machines 380Z | [rm380z.md](rm380z.md) §9 | 8-inch and double-density drives (no disks or ROM), the VDU-40's character generator (no dump) |
@@ -154,6 +162,9 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Radio-86RK / Mikrosha / Apogey | [radio86rk.md](radio86rk.md) §10 | The 8276's differences, the Mikrosha's ROM-disk port as a media slot, the CPU's DMA freeze granularity, the 8275 interrupt not wired |
 | SAM Coupé | [samcoupe.md](samcoupe.md) Status | The S6 accuracy pass, light pen, the S7 peripherals not yet built |
 | Sega SC-3000 / SF-7000 | [sc3000.md](sc3000.md) §10 | The SF-7000's USART and printer, Othello Multivision, the katakana legends, the SN76489A's ready line |
+| Sol-20 | [sol20.md](sol20.md) §1 | The Helios II disks and PTDOS, the display's memory conflicts |
+| Heathkit H8 / H88 / H89 | [heathkit.md](heathkit.md) §1 | The Z37 controller and Z-90, the Z47, serial cards, the H8's Z80 board |
+| Altair 8800 / IMSAI 8080 | [altair.md](altair.md) §1 | Cassette boards, the Dazzler, VDM-1 and VIO, the Tarbell controller, interrupts, the files on the Altair's disks in the media tool |
 | Sorcerer | [sorcerer.md](sorcerer.md) Open items | The video/disk unit's own disks (no local image), monitor variants, Word Processor PAC, tape SAVE, mid-line video |
 | Spectravideo | [svi.md](svi.md) §10 | SV-806 80-column card, FM track 0 / disk format, ZCPR3 image, printer and RS-232 cards, flash loading |
 | Super-80 | [super80.md](super80.md) §10 | Disks (the R and V's WD2793 and Z80DMA), the original's frame rate, a loader acceleration for other loaders |

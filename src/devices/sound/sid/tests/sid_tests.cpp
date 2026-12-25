@@ -125,6 +125,21 @@ TEST_CASE("SID: the 6581's filter and the 8580's differ", "[sid]") {
   CHECK(ratio[0] > 2.0 * ratio[1]);
 }
 
+TEST_CASE("SID: twenty seconds of cycles make twenty seconds of sound", "[sid]") {
+  for (const double clock : {985'248.0, 1'022'727.0, 1'013'399.0}) {
+    Sid::Config settings = config(Sid::Chip::Mos6581);
+    settings.clock_hz = clock;
+    Sid sid(settings);
+    std::size_t samples = 0;
+    for (int part = 0; part < 200; ++part) {
+      samples += run(sid, static_cast<unsigned>(clock) / 10).size();
+    }
+    constexpr std::size_t kExpected = 20 * 48'000;
+    CHECK(samples >= kExpected - 10);
+    CHECK(samples <= kExpected + 10);
+  }
+}
+
 TEST_CASE("SID: a state taken mid-note carries on exactly", "[sid]") {
   for (const auto chip : {Sid::Chip::Mos6581, Sid::Chip::Csg8580}) {
     Sid a(config(chip));

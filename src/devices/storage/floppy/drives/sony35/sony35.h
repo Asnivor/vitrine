@@ -14,11 +14,12 @@
 namespace vitrine::devices {
 
 // Apple's 3.5" drives with a Sony mechanism (README.md): the 400K one of the first Macintoshes (OA-D34V), whose speed
-// the computer sets, and the 800K one (MP-F51W), which sets its own by the cylinder. The computer talks to them
+// the computer sets, and the 800K one (MP-F51W), which sets its own by the cylinder; and the SuperDrive (MP-F75W), an 800K one that turns
+// steadily too, for MFM disks of 720K and 1.44 MB. The computer talks to them
 // through sixteen one-bit registers, addressed by three of the IWM's phase lines and a head select line.
 class Sony35Drive final : public IwmDrive {
 public:
-  enum class Model : std::uint8_t { k400K, k800K };
+  enum class Model : std::uint8_t { k400K, k800K, kSuperDrive };
 
   // `clock`: what the times count, in hertz.
   Sony35Drive(Model model, std::uint32_t clock);
@@ -46,6 +47,7 @@ public:
   std::uint64_t next_flux(std::uint64_t time, std::uint64_t limit) override;
   void begin_write(std::uint64_t time) override;
   void write_cell(std::uint64_t time, bool flux) override;
+  void write_flux(std::uint64_t time) override;
   void end_write(std::uint64_t time) override;
   bool sense(std::uint64_t time) override;
   void set_phases(std::uint64_t time, std::uint8_t phases) override;
@@ -64,7 +66,9 @@ private:
   void apply_speed(std::uint32_t milli_rpm, std::uint64_t now);
   void apply_zone(std::uint64_t now);
   [[nodiscard]] std::uint64_t angle_at(std::uint64_t time) const;
-  [[nodiscard]] int side() const { return model_ == Model::k800K && select_ ? 1 : 0; }
+  [[nodiscard]] int side() const { return model_ != Model::k400K && select_ ? 1 : 0; }
+  [[nodiscard]] std::uint32_t own_speed() const;
+  void clear_to(std::uint64_t cell);
   [[nodiscard]] bool noise(std::uint32_t cell, std::uint64_t revolution) const;
 
   Model model_;
@@ -86,6 +90,12 @@ private:
   std::uint64_t base_angle_ = 0;
   std::uint64_t ready_time_ = 0;  // when the motor has come up
   std::uint32_t write_position_ = 0;
+  // the SuperDrive's
+  bool mfm_ = false;
+  bool flux_seen_ = false;           // since the write began: the cells are counted from its first reversal
+  std::uint64_t flux_angle_ = 0;
+  std::uint64_t flux_cell_ = 0;      // of the first reversal
+  std::uint64_t written_cells_ = 0;  // since the first reversal, and it
   std::uint64_t steps_taken_ = 0;
 };
 

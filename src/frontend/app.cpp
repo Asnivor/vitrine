@@ -495,7 +495,7 @@ App::App(Options options)
               start_model(id, model);
             }
           },
-          [this] { show_firmware(); },
+          [this](bool all) { show_firmware(all ? std::string() : selected_core()); },
           [this](const std::string& id, bool clear) { choose_firmware(id, clear); },
           [this] {
             std::filesystem::create_directories(firmware().user_dir());
@@ -828,13 +828,10 @@ App::App(Options options)
     save_config();
   });
   if (options_.show_firmware) {
-    show_firmware();
+    show_firmware(options_.firmware_one ? selected_core() : std::string());
   }
   if (!options_.search.empty()) {
     ui_->search_launcher(options_.search);
-  }
-  if (options_.firmware_end) {
-    ui_->scroll_firmware_to_end();
   }
   if (!options_.drop.empty()) {
     handle_dropped_files(options_.drop);  // --drop given several times: one drop of them all
@@ -1009,6 +1006,7 @@ int App::run() {
     }
     update_startup_screen();
     update_shelf();
+    update_firmware();
     ui_->update();
     debug_->build(state_ != State::Running, data_dir("paths/traces", "traces"));
     render();
@@ -1136,7 +1134,11 @@ void App::handle_event(SDL_Event& event) {
   if ((state_ == State::Running || state_ == State::Halted) && keyboard_event) {
     return;
   }
-  ui_->process_event(event);
+  const bool free = ui_->process_event(event);
+  if (free && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
+      state_ == State::Running) {
+    press_picture_key(event.button);
+  }
 }
 
 // Shift+F7, or a click on the datacorder: the tape panel off, or back where it was.
@@ -1466,12 +1468,67 @@ host::FirmwareManager& App::firmware() {
   return *firmware_;
 }
 
-void App::show_firmware() {
-  std::vector<Ui::FirmwareSystem> systems;
+// The cores the firmware page is about: the one it was opened for, or them all.
+std::vector<const emu::CoreFactory*> App::firmware_cores() const {
+  std::vector<const emu::CoreFactory*> cores;
   for (const auto* factory : cores::all_cores()) {
+    if (firmware_core_.empty() || factory->info().id == firmware_core_) {
+      cores.push_back(factory);
+    }
+  }
+  return cores;
+}
+
+// Opens the page for one core, or for all (or, open already, reads it anew). The files are read on a thread of their own, since the first time
+// every ROM is read whole: update_firmware() shows how far that is, then the list.
+void App::show_firmware(const std::string& core) {
+  firmware_core_ = core;
+  firmware_check_.reset(); // (gives up one under way)
+  firmware_check_ = std::make_unique<FirmwareCheck>();
+  auto& check = *firmware_check_;
+  for (const auto* factory : firmware_cores()) {
+    const auto requirements = factory->firmware();
+    check.requirements.insert(check.requirements.end(), requirements.begin(), requirements.end());
+  }
+  check.results = std::async(std::launch::async, [&check, &manager = firmware()] {
+    return manager.resolve_all(check.requirements, &check.progress);
+  });
+  if (!ui_->firmware_open()) {
+    ui_->show_firmware({}, firmware_core_.empty());
+  }
+  ui_->show_firmware_check(0, 0);
+}
+
+// Once a loop, while the firmware page's files are being read.
+void App::update_firmware() {
+  if (!firmware_check_) {
+    return;
+  }
+  if (!ui_->firmware_open()) {
+    firmware_check_.reset(); // closed before the end
+    return;
+  }
+  auto& check = *firmware_check_;
+  if (check.results.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+    ui_->show_firmware_check(check.progress.files, check.progress.total);
+    return;
+  }
+  const auto results = check.results.get();
+  firmware_check_.reset();
+  list_firmware(results);
+  if (options_.firmware_end) {
+    ui_->scroll_firmware_to_end();
+  }
+}
+
+// `results` are in the order of the cores and of their requirements.
+void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
+  std::vector<Ui::FirmwareSystem> systems;
+  std::size_t next = 0;
+  for (const auto* factory : firmware_cores()) {
     Ui::FirmwareSystem system{factory->info().maker, factory->info().system, {}};
     for (const auto& req : factory->firmware()) {
-      const auto result = firmware().resolve(req);
+      const auto& result = results.at(next++);
       Ui::FirmwareRow row;
       row.id = req.id;
       row.description = req.description;
@@ -1518,11 +1575,11 @@ void App::show_firmware() {
       }
       system.rows.push_back(std::move(row));
     }
-    if (!system.rows.empty()) {
+    if (!system.rows.empty() || !firmware_core_.empty()) {
       systems.push_back(std::move(system));
     }
   }
-  ui_->show_firmware(std::move(systems));
+  ui_->show_firmware(std::move(systems), firmware_core_.empty());
 }
 
 void App::choose_firmware(const std::string& id, bool clear) {
@@ -1539,7 +1596,7 @@ void App::choose_firmware(const std::string& id, bool clear) {
     firmware().set_override(id, path);
     config_.set_string_map("firmware/overrides", overrides);
     save_config();
-    show_firmware();
+    show_firmware(firmware_core_);
   };
   if (clear) {
     apply({});
@@ -1581,7 +1638,7 @@ bool App::install_firmware(const std::filesystem::path& path) {
     notify(std::string("Could not install the ROM: ") + e.what());
   }
   if (ui_->firmware_open()) {
-    show_firmware();
+    show_firmware(firmware_core_);
   }
   return true;
 }
@@ -3138,8 +3195,51 @@ const emu::InputFrame& App::latch_input() {
       }
     }
   }
+  hold_picture_key();
   pointer_axes();
   return input_chain_.latch(host_state_);
+}
+
+void App::press_picture_key(const SDL_MouseButtonEvent& click) {
+  auto* keyboard = session_ ? session_->core().service<emu::OnScreenKeyboard>() : nullptr;
+  if (keyboard == nullptr) {
+    return;
+  }
+  const auto keys = keyboard->picture_keys();
+  if (keys.empty()) {
+    return;
+  }
+  int w = 0, h = 0;
+  SDL_GetWindowSizeInPixels(window_, &w, &h);
+  const auto& layout = presenter_->bezel_layout();
+  const Rect pic = layout ? layout->screen : presenter_->content_rect(w, h);
+  if (pic.w <= 0 || pic.h <= 0) {
+    return;
+  }
+  const float density = SDL_GetWindowPixelDensity(window_);
+  const float x = (click.x * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w);
+  const float y = (click.y * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
+  for (const auto& key : keys) {
+    if (x >= key.x && x < key.x + key.width && y >= key.y && y < key.y + key.height) {
+      constexpr int kLeastFrames = 4;  // a quick click still has to be seen by the machine's keyboard scan
+      picture_key_ = session_->controller().find_button(key.control);
+      picture_key_frames_ = kLeastFrames;
+      return;
+    }
+  }
+}
+
+void App::hold_picture_key() {
+  if (!picture_key_) {
+    return;
+  }
+  const bool held = (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK) != 0;
+  if (*picture_key_ >= session_->controller().buttons().size() || (!held && picture_key_frames_ <= 0)) {
+    picture_key_.reset();  // let go, or another machine is running
+    return;
+  }
+  picture_key_frames_ = std::max(0, picture_key_frames_ - 1);
+  input_chain_.override_button(*picture_key_, true);
 }
 
 void App::pointer_axes() {

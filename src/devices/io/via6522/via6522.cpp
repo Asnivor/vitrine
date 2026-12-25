@@ -197,6 +197,27 @@ int Via6522::quiet_cycles() const {
   return t1_ < t2_ ? t1_ : t2_;
 }
 
+int Via6522::held_cycles() const {
+  constexpr int kCountPulses = 0x20;
+  constexpr int kDrivesCx2 = 8;
+  const auto still = [](const Port& port, int control) {
+    return port.pulse == 0 && ((control & kDrivesCx2) == 0 || port.c2 == port.old_c2);
+  };
+  if (t1_reload_ || t1_timeout_ || t2_reload_ || t2_timeout_ || (acr_ & kCountPulses) != 0 || !still(a, pcr_) ||
+      !still(b, pcr_ >> 4)) {
+    return 0;
+  }
+  if (shift_register_) {
+    // off, or waiting for CB1: the other modes shift by themselves
+    const int mode = (acr_ >> 2) & 7;
+    const bool waits = mode == 0 || mode == 3 || mode == 7;
+    if (!waits || sr_t2_shift_ || t2_reload_low_) {
+      return 0;
+    }
+  }
+  return t1_ < t2_ ? t1_ : t2_;
+}
+
 bool Via6522::phi2_leading() {
   if (t1_timeout_) {
     t1_pending_ = (acr_ & 0x40) != 0;

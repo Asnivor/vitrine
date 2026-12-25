@@ -77,13 +77,31 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "atarist") {
     return find_bezel(sync.get_string("monitor") == "mono" ? "sm124" : "sc1224");
   }
+  if (core == "atari030") {
+    return find_bezel("vga14"); // Atari's PTC1426 was a 14-inch VGA monitor from another maker
+  }
+  if (core == "falcon030") {
+    // Atari's colour monitor of the time was the SC1435, the SC1224's successor
+    const auto& monitor = sync.get_string("monitor");
+    return find_bezel(monitor == "vga" ? "vga14" : monitor == "mono" ? "sm124" : monitor == "tv" ? "tv" : "sc1224");
+  }
   if (core == "archimedes") {
     return find_bezel("akf12");
+  }
+  if (core == "acornsys") {
+    // the System 1's picture is its own front; the others had whatever monitor was to hand
+    return find_bezel(sync.get_string("model") == "system1" ? "off" : "cub");
+  }
+  if (core == "riscpc") {
+    return find_bezel("vga14"); // the later AKF monitors were other makers' VGA ones
   }
   if (core == "mac") {
     // the screen is built into the machine: its own face
     const auto& model = sync.get_string("model");
-    return find_bezel(model == "se" ? "macse" : model == "plus" ? "macplus" : "macintosh");
+    if (model == "ii" || model == "iix" || model == "iicx" || model == "iici" || model == "lc" || model == "lc2") {
+      return find_bezel("applergb"); // the AppleColor High-Resolution RGB Monitor, in the IIGS monitor's style
+    }
+    return find_bezel(model == "se" || model == "se30" ? "macse" : model == "plus" ? "macplus" : "macintosh");
   }
   if (core == "lisa") {
     return find_bezel("lisa"); // built in too
@@ -169,7 +187,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // its RGB socket could drive a monitor as well
     return find_bezel("tv");
   }
-  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "kc85" || core == "bml3") {
+  if (core == "pc6001" || core == "pc88" || core == "fm7" || core == "fm11" || core == "kc85" || core == "bml3") {
     return find_bezel("cm8833"); // RGB monitor
   }
   if (core == "microtan") {
@@ -208,7 +226,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // a TV, as most were; Philips' MSX computers came with its colour monitor in Europe
     return find_bezel(settings.get_string("display") == "Monitor" ? "cm8833" : "tv");
   }
-  if (core == "sc3000" || core == "crvision") {
+  if (core == "sc3000" || core == "crvision" || core == "nabu") {
     // Sega's computer and consoles, and the CreatiVision family, went through the aerial socket to the family
     // television
     return find_bezel("tv");
@@ -273,14 +291,38 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the 1084S, sold for the C128's 80 columns as well as its 40 (as the 1902, of which no free photograph was found)
     return find_bezel("c1084s");
   }
+  if (core == "c65") {
+    // its RGBA socket's cable went to Commodore's own monitors: the 1084S
+    return find_bezel("c1084s");
+  }
   if (core == "pcw") {
     // the monitor unit with the drives beside the tube: one drive (the 8256), two (the 8512), or the paper-white
     // 9000 series' (one drive)
     const auto& model = sync.get_string("model");
     return find_bezel(model == "PCW8256" ? "pcw8256" : model == "PCW8512" ? "pcw8512" : "pcw9512");
   }
+  if (core == "abc80") {
+    return find_bezel("bwtv"); // its monitor was one of Luxor's black-and-white televisions without the tuner
+  }
+  if (core == "abc800") {
+    // Luxor's own monitors, the colour ABC 812 and the yellow ABC 815, have no drawing: the nearest cases stand in
+    const auto& model = sync.get_string("model");
+    return find_bezel(model == "abc800c" || model == "abc806" ? "cm8833" : "ibm5151");
+  }
   if (core == "atom") {
     return find_bezel("bwtv"); // sold for a black-and-white TV
+  }
+  if (core == "apricot" && sync.get_string("model").starts_with("f")) {
+    return find_bezel("tv"); // colour, on ACT's monitor or a TV
+  }
+  if (core == "apricot" && sync.get_string("model") == "portable") {
+    return nullptr; // its own flat display, which hasn't been drawn yet
+  }
+  if (core == "apricot" || core == "victor9000") {
+    return find_bezel("ibm5151"); // their own monitors were green ones too
+  }
+  if (core == "z100") {
+    return find_bezel("tv"); // Zenith's own ZVM-133 colour monitor isn't drawn
   }
   if (core == "nimbus") {
     return find_bezel("cm8833"); // an RGB monitor of the kind that schools had with it
@@ -299,6 +341,18 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // built for a black-and-white TV; the colour boards and the MX need a colour one
     const bool colour = sync.get_string("model") == "specialist-mx" || sync.get_string("colour") != "none";
     return find_bezel(colour ? "tv" : "bwtv");
+  }
+  if (core == "videobrain") {
+    return find_bezel("tv"); // an aerial lead
+  }
+  if (core == "compucolor") {
+    return find_bezel("tv"); // built into a 13-inch colour television
+  }
+  if (core == "apf") {
+    return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
+  }
+  if (core == "astrocade") {
+    return find_bezel("tv"); // it had an aerial lead only
   }
   if (core == "vip") {
     // a black-and-white monitor or television, unless the colour board is in
@@ -339,6 +393,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "tiki100") {
     return find_bezel("cm8833"); // it was sold with a colour monitor of the Philips family
   }
+  if (core == "homelab" || core == "orao") {
+    return find_bezel("bwtv"); // black and white, through a television or a monitor
+  }
+  if (core == "specnext") {
+    return find_bezel("off"); // a machine of 2020, for a flat screen by its HDMI or VGA socket
+  }
   if (core == "jr100") {
     return find_bezel("bwtv"); // black and white, through its modulator
   }
@@ -349,7 +409,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // green or white on a monitor or a television; the colour adapter needs a colour television
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv");
   }
-  if (core == "lviv") {
+  if (core == "lviv" || core == "pk8000") {
     return find_bezel("tv"); // its own RGB lead went to a colour television
   }
   if (core == "ut88") {
@@ -407,6 +467,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "dvk") {
     return find_bezel("bwtv"); // its own monochrome monitor, the Elektronika MS 6105, isn't drawn: a plain set is
   }
+  if (core == "sprinter") {
+    return find_bezel("cm8833"); // it has an RGB socket for a television or a CGA-rate monitor
+  }
   if (core == "korvet") {
     return find_bezel("cm8833"); // it was sold with a colour or monochrome monitor of its own
   }
@@ -414,15 +477,33 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the A and B series have a black-and-white modulator; the C-64's colour adapter needs a colour television
     return find_bezel(sync.get_string("model") == "c-64" ? "tv" : "bwtv");
   }
+  if (core == "spc1000" || core == "mc1000" || core == "laser500" || core == "excalibur64") {
+    return find_bezel("tv"); // they went to a colour television
+  }
   if (core == "kc87") {
     return find_bezel(sync.get_bool("colour") ? "tv" : "bwtv"); // on a television, through its modulator or RGB
   }
   if (core == "z88") {
     return find_bezel("z88"); // its own display, in the lid
   }
+  if (core == "nc100") { // its own display; the NC200's is in the lid
+    return find_bezel(sync.get_string("model") == "NC200" ? "nc200" : "nc100");
+  }
+  if (core == "px8" || core == "px4" || core == "x07") { // their own displays
+    return find_bezel(core);
+  }
   if (core == "m100") { // their own displays
     const auto model = sync.get_string("model");
-    return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : "m100");
+    if (model.starts_with("PC8201")) {
+      return find_bezel("pc8201");
+    }
+    return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : model == "M10" ? "m10" : "m100");
+  }
+  if (core == "hx20") {
+    return find_bezel("hx20"); // its own display
+  }
+  if (core == "segaai") {
+    return find_bezel("tv"); // a home's or a class's television, by its video or RGB socket
   }
   if (core == "tutor") {
     return find_bezel("tv"); // a toy for the family's television
@@ -440,6 +521,15 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "nascom") {
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
+  }
+  if (core == "altair") {
+    return nullptr; // the terminal's screen is built into it
+  }
+  if (core == "heathkit") {
+    return nullptr; // the screen is built into the machine
+  }
+  if (core == "sol20") {
+    return find_bezel("bwtv"); // a small black-and-white video monitor stood on its case
   }
   if (core == "sorcerer") {
     // Exidy's own monochrome monitor; the nearest case drawn is the period black-and-white set

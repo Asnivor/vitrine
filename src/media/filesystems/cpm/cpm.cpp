@@ -96,6 +96,20 @@ std::optional<Shape> shape_of(const Source& source, const FluxLayout& layout) {
       s.blocks = static_cast<std::uint32_t>((size - s.start) / s.block);
       return s;
     }
+    // the Elwro 800 Junior's CP/J: the system starts with two jumps, or its tracks are as FORMAT left them
+    if (layout.sectors == 9 && layout.sides == 2 && layout.cylinders >= 80) {
+      constexpr std::uint8_t kJump = 0xC3;
+      const bool system = d[0] == kJump && d[2] == 0xBA && d[3] == kJump && d[5] == 0xBA;
+      if (system || std::ranges::all_of(d, [](std::uint8_t b) { return b == 0xE5; })) {
+        s.name = "CP/J (Elwro 800 Junior)";
+        s.start = 2 * track;
+        s.block = 2048;
+        s.directory = 4;
+        s.words = true;
+        s.blocks = static_cast<std::uint32_t>((size - s.start) / s.block);
+        return s;
+      }
+    }
     const bool described = d[0] <= 3 && (d[1] & 0x7F) <= 2 && d[2] >= 35 && d[2] <= 85 && d[3] == layout.sectors &&
                            d[4] == 2 && d[5] <= 8 && d[6] >= 3 && d[6] <= 6 && d[7] >= 1 && d[7] <= 16;
     // the +3's own format may be left undescribed: its first ten bytes are then all the same
@@ -484,6 +498,14 @@ private:
   int wrong_ = 0;
 };
 
+// Its source isn't the disk itself, so nothing may be written to it.
+class CpmCopy final : public Cpm {
+public:
+  using Cpm::Cpm;
+  [[nodiscard]] bool can_change() const override { return false; }
+  [[nodiscard]] bool can_check() const override { return false; }
+};
+
 // A disk's data area with each track's sectors in the filing system's order.
 class SkewedSource : public Source {
 public:
@@ -546,6 +568,18 @@ std::unique_ptr<FilingSystem> open_cpm(std::shared_ptr<const Source> source, con
   }
   auto cpm = std::make_unique<Cpm>(std::move(source), *shape);
   return cpm->plausible() ? std::move(cpm) : nullptr;
+}
+
+std::unique_ptr<FilingSystem> open_cpm_copy(std::shared_ptr<const Source> source, std::uint64_t start) {
+  Shape shape;
+  shape.name = "CP/M";
+  shape.start = start;
+  if (source->size() <= start + std::uint64_t{shape.directory} * shape.block) {
+    return nullptr;
+  }
+  shape.blocks = static_cast<std::uint32_t>((source->size() - start) / shape.block);
+  auto cpm = std::make_unique<CpmCopy>(std::move(source), shape);
+  return cpm->plausible() && !cpm->list(nullptr).empty() ? std::move(cpm) : nullptr;
 }
 
 } // namespace vitrine::media

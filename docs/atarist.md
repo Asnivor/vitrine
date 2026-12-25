@@ -17,7 +17,8 @@ See the [progress log](atarist-progress.md) for the individual checks.
 | `1040ste` | 1 MB | same | same |
 | `megaste` | 2 MB | 2.06 or 2.05 | the STE's without its joystick ports, RP5C15, 8 or 16 MHz with a 16K cache, Z8530, 1.44 MB floppies |
 
-A host folder as a drive is omitted. TT, Falcon, ST Book and STacy are outside the scope.
+A host folder as a drive is omitted. The TT030 and the
+Falcon030 are [cores](atari030.md) [of their own](falcon030.md). The ST Book and STacy are outside the scope.
 
 ## Running the machine
 
@@ -36,7 +37,8 @@ buttons, Option and Pause, and the Jaguar pad's keypad (nothing is bound to its 
 Media slot 4 is the **cartridge** port (`.rom`, `.bin` or `.stc`, up to 128 KB): reset the machine after putting one
 in, as it had to be switched off for that. Slots 2 and 3 are the hard disks.
 
-Use media slot 0 for A and 1 for B. Both are 3.5-inch drives. ST and MSA can
+Use media slot 0 for A and 1 for B. Both are 3.5-inch drives. A also takes a program alone (`.prg`, `.tos`), on a
+disc made for it with the program in its AUTO folder. ST and MSA can
 be saved back as sectors. The MSA writer emits uncompressed tracks. DIM,
 STX, IPF, SCP and HFE are read-only. Pasti v3 uses the recorded sector positions,
 track lengths, CRC status and individual fuzzy bits. The WD1772 follows recorded

@@ -4,6 +4,7 @@
 #include "media/medium/odd_disks.h"
 
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/ccvf/ccvf.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/dti/dti.h"
@@ -109,9 +110,20 @@ OddDisk one_track(std::shared_ptr<const devices::MfmTrack> track) {
   return disk;
 }
 
-// A Macintosh's 400K or 800K: the outer tracks hold more sectors than the inner ones.
+// A Macintosh's 400K or 800K: the outer tracks hold more sectors than the inner ones. A SuperDrive's 720K or 1.44 MB has
+// a PC's sectors.
 OddDisk macintosh(View data) {
-  const auto image = devices::load_mac_disk(data);
+  auto image = devices::load_mac_disk(data, true);
+  if (image.disk.kind() != devices::SonyDisk::Kind::kGcr) {
+    image.format = devices::MacDiskFormat::kRaw;
+    auto written = devices::write_mac_disk(image);
+    if (written.extension != "dsk") {
+      throw std::runtime_error("some of its sectors can't be read");
+    }
+    OddDisk disk;
+    disk.sectors = std::make_shared<MemorySource>(std::move(written.bytes));
+    return disk;
+  }
   Bytes bytes;
   std::vector<Range> bad;
   bool second_side = false;
@@ -214,6 +226,50 @@ OddDisk deep_thought(View data) {
   return disk;
 }
 
+// A Compucolor II's: the File Control System's files. Without its directory, the sectors.
+OddDisk compucolor(View data) {
+  constexpr std::size_t kSize = devices::kFcsSectorBytes;
+  auto sectors = devices::read_fcs_sectors(devices::read_ccvf(data));
+  OddDisk disk;
+  if (const auto directory = devices::read_fcs_directory(sectors)) {
+    auto files = std::make_unique<TapeFiles>(directory->volume);
+    for (const auto& f : directory->files) {
+      FileData contents;
+      const auto body = View(sectors.bytes).subspan(f.first_block * kSize, std::min(f.bytes, f.blocks * kSize));
+      contents.bytes.assign(body.begin(), body.end());
+      for (std::size_t block = 0; block < f.blocks; ++block) {
+        if (!sectors.good[f.first_block + block]) {
+          contents.bad.push_back({block * kSize, kSize});
+          contents.problem = "some of its sectors can't be read";
+        }
+      }
+      FileEntry entry;
+      entry.name = f.name;
+      entry.kind = "loads at " + address(f.load_address);
+      files->add(std::move(entry), std::move(contents));
+    }
+    disk.files = std::move(files);
+    return disk;
+  }
+  std::vector<Range> bad;
+  for (std::size_t block = 0; block < devices::kFcsBlocks; ++block) {
+    if (!sectors.good[block]) {
+      bad.push_back({block * kSize, kSize});
+    }
+  }
+  if (bad.size() == devices::kFcsBlocks) {
+    throw std::runtime_error("no sector on it can be read");
+  }
+  if (!bad.empty()) {
+    disk.problem = kDamaged;
+  }
+  disk.sectors = std::make_shared<MemorySource>(std::move(sectors.bytes), std::move(bad));
+  constexpr int kTracks = static_cast<int>(devices::kCcvfTracks) - 1;
+  disk.layout =
+      FluxLayout{kTracks, 1, static_cast<int>(devices::kFcsSectorsPerTrack), static_cast<int>(kSize), 0};
+  return disk;
+}
+
 OddDisk larken(View data) {
   constexpr std::size_t kTrack = devices::kLarkenTrackBytes, kHeading = 24, kLengthAt = 14;
   if (!devices::is_larken_image(data)) {
@@ -236,6 +292,65 @@ OddDisk larken(View data) {
     files->add(std::move(entry), std::move(contents));
   }
   disk.files = std::move(files);
+  return disk;
+}
+
+// ---- the Heathkit's and the IMSAI's: sectors as they lie on the disk, which their CP/Ms number in another order
+
+// The sectors of each track from `reserved` on put into CP/M's order, `apart` sectors from one to the next.
+Bytes in_cpm_order(View data, std::size_t sectors, std::size_t sector_size, std::size_t apart, std::size_t reserved) {
+  Bytes ordered(data.begin(), data.end());
+  const std::size_t track_size = sectors * sector_size;
+  for (std::size_t track = reserved; (track + 1) * track_size <= data.size(); ++track) {
+    std::vector<bool> taken(sectors);
+    std::size_t place = 0;
+    for (std::size_t number = 0; number < sectors; ++number) {
+      while (taken[place]) {
+        place = (place + 1) % sectors;
+      }
+      taken[place] = true;
+      const auto from = data.subspan(track * track_size + place * sector_size, sector_size);
+      std::ranges::copy(from, ordered.begin() + static_cast<std::ptrdiff_t>(track * track_size + number * sector_size));
+      place = (place + apart) % sectors;
+    }
+  }
+  return ordered;
+}
+
+OddDisk heathkit(View data) {
+  constexpr std::size_t kSectors = 10;
+  constexpr std::size_t kSectorSize = 256;
+  constexpr std::size_t kApart = 4;
+  constexpr std::size_t kReserved = 3;
+  OddDisk disk;
+  auto sectors = std::make_shared<MemorySource>(Bytes(data.begin(), data.end()));
+  disk.files = open_hdos(sectors);
+  constexpr std::size_t kOneSide = std::size_t{40} * 10 * 256;
+  if (disk.files == nullptr && data.size() == kOneSide) {
+    disk.files = open_cpm_copy(
+        std::make_shared<MemorySource>(in_cpm_order(data, kSectors, kSectorSize, kApart, kReserved)),
+        kReserved * kSectors * kSectorSize);
+  }
+  if (disk.files == nullptr) {
+    disk.sectors = std::move(sectors);
+    disk.problem = "it has no files that Vitrine can read";
+  }
+  return disk;
+}
+
+OddDisk imsai(View data) {
+  constexpr std::size_t kSectors = 26;
+  constexpr std::size_t kSectorSize = 128;
+  constexpr std::size_t kApart = 6;
+  constexpr std::size_t kReserved = 2;
+  OddDisk disk;
+  disk.files = open_cpm_copy(
+      std::make_shared<MemorySource>(in_cpm_order(data, kSectors, kSectorSize, kApart, kReserved)),
+      kReserved * kSectors * kSectorSize);
+  if (disk.files == nullptr) {
+    // others have disks of this size too, such as a DVK-2's, and the sectors are looked at for their systems next
+    disk.sectors = std::make_shared<MemorySource>(Bytes(data.begin(), data.end()));
+  }
   return disk;
 }
 
@@ -329,9 +444,10 @@ OddDisk quick_disk(View data, std::string_view name) {
 } // namespace
 
 bool is_odd_disk(std::string_view format) {
-  static constexpr std::array<std::string_view, 12> kOthers = {"fsd",         "moof",     "cgd",       "vtechdsk",
-                                                               "sorcererdsk", "dti",      "lark",      "hxcstream",
-                                                               "kfstream",    "pc98disk", "quickdisk", "odi"};
+  static constexpr std::array<std::string_view, 16> kOthers = {"fsd", "moof", "cgd", "vtechdsk",
+                                                               "sorcererdsk", "dti", "lark", "hxcstream",
+                                                               "kfstream", "pc98disk", "quickdisk", "odi",
+                                                               "ccvf", "h8d", "imsaidsk", "a2r"};
   return std::ranges::find(kOthers, format) != kOthers.end() ||
          std::ranges::find(kPlain, format, &Plain::format) != kPlain.end();
 }
@@ -340,7 +456,7 @@ OddDisk open_odd_disk(std::string_view format, View data, std::string_view name)
   if (format == "fsd") {
     return from_flux(devices::load_acorn_disc("disk.fsd", data));
   }
-  if (format == "moof") {
+  if (format == "moof" || format == "a2r") {
     return macintosh(data);
   }
   if (format == "cgd") {
@@ -352,11 +468,20 @@ OddDisk open_odd_disk(std::string_view format, View data, std::string_view name)
   if (format == "sorcererdsk") {
     return from_flux(devices::flux_from_sorcerer_disk(data));
   }
+  if (format == "ccvf") {
+    return compucolor(data);
+  }
   if (format == "dti") {
     return deep_thought(data);
   }
   if (format == "lark") {
     return larken(data);
+  }
+  if (format == "h8d") {
+    return heathkit(data);
+  }
+  if (format == "imsaidsk") {
+    return imsai(data);
   }
   if (format == "hxcstream") {
     return one_track(devices::decode_hxc_stream_track(data));

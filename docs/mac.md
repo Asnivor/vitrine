@@ -2,7 +2,8 @@
 
 # Apple Macintosh
 
-The `mac` core: the first Macintoshes, built round one 68000 and a handful of chips that software drives directly.
+The `mac` core: the first Macintoshes, built round one 68000 and a handful of chips that software drives directly, and
+the first in colour, with a 68020 or 68030. The later ones are in [their own part](#the-colour-macintoshes).
 
 **Status:** all five models start to the Finder from floppy, the Plus and the SE from a SCSI hard disk too. Typing,
 the mouse, sound, writing to disk and original protected disks work. What is missing is under
@@ -107,13 +108,13 @@ The ROM then measures the tachometer, as it does on the real machine. The 800K d
 
 | Slot | Takes |
 |---|---|
-| `drive_a`, `drive_b` | `.dc42`, `.image` (DiskCopy 4.2), `.dsk`, `.img` (raw 400K, 800K), `.moof` |
-| `hard_disk` (Plus, SE) | `.hda`, `.img`: a whole SCSI disk with its driver and partition map, at ID 0 |
+| `drive_a`, `drive_b` | `.dc42`, `.image` (DiskCopy 4.2), `.dsk`, `.img` (raw 400K, 800K; 720K and 1.44 MB in a SuperDrive), `.moof`, `.a2r` (Applesauce flux) |
+| `hard_disk` (Plus and later) | `.hda`, `.img`: a whole SCSI disk with its driver and partition map, at ID 0 |
 
 A disk leaves the drive when the Macintosh ejects it, as on the machine: there is no button. The host's eject is the
 paperclip, and the system won't have been told.
 
-`.dc42`, `.image`, `.dsk` and `.img` disks and hard disks are written back in their own format. A `.moof` is an original
+`.dc42`, `.image`, `.dsk` and `.img` disks and hard disks are written back in their own format. A `.moof` or `.a2r` is an original
 and stays write-protected, as its file says.
 
 A blank hard disk image (any size a SCSI disk may have; 20 MB was used here) is initialised by Apple HD SC Setup, on
@@ -128,7 +129,8 @@ the *Utilities* and *System Tools* disks.
 
 ## Firmware
 
-None may be distributed: each is Apple's. Local files are in `tests/data/local/firmware/mac/`.
+None may be distributed: each is Apple's. Local files are in `tests/data/local/firmware/mac/`. The colour
+models' are listed in [firmware.md](firmware.md).
 
 | File | SHA-1 | For |
 |---|---|---|
@@ -172,6 +174,59 @@ not startup disks, and eight of them were opened from the second drive (Fontogra
 
 MacPaint and MacWrite are not in the local sets, so they are untried. So are the System versions 2, 3.2, 4, 5 and 7.
 
+## The colour Macintoshes
+
+| Model | Processor | RAM | Picture | Drives | ROM |
+|---|---|---|---|---|---|
+| `ii` | 68020, 68881, 15.7 MHz | 1 to 8 MB | a NuBus card: 8*24 or the first, "Toby" | two 800K (IWM) | 256 KB, two revisions |
+| `iix` | 68030, 68882, 15.7 MHz | 1 to 128 MB | the same cards | two SuperDrives (SWIM) | 256 KB, "97221136" |
+| `iicx` | the same | the same | the same | the same | the same |
+| `se30` | the same | the same | 512 x 342, black and white, from its own 64 KB | the same | the same, and 8 KB for the picture |
+| `iici` | 68030, 68882, 25 MHz | 1 to 128 MB | the RBV: 1 to 8 bits a pixel, from RAM | the same | 512 KB |
+| `lc` | 68020, 15.7 MHz, 16-bit bus | 2 to 10 MB | the V8: 1 to 16 bits a pixel, from 512 KB of its own | the same | 512 KB |
+| `lc2` | 68030, the same bus | 4 to 10 MB | the same | the same | 512 KB |
+
+They are three boards in the code, over `cores/mac/board.h`: `colour_mac.cpp` (the II family and the IIci) and
+`lc_mac.cpp`. Each has its own copy of Moira.
+
+### Their memory maps
+
+The II family and the IIci, in 32 bits:
+
+| Address | What |
+|---|---|
+| 00000000-3FFFFFFF | RAM; the ROM while the overlay is on. The second bank starts where VIA2's PA6 and PA7 say, or at 64 MB on the IIci |
+| 40000000-4FFFFFFF | ROM |
+| 50000000 | VIA1. Then each 8 KB: VIA2, SCC, SCSI with its handshake; at 50010000 SCSI, its handshake again, the sound chip, IWM or SWIM; and on the IIci the palette (50024000) and the pseudo-VIA (50026000) |
+| Fs000000 | NuBus slot *s*. An empty one is a bus error. The card is in slot 9; the SE/30's picture is slot E |
+
+On the II a chip in the 68851's socket translates 24-bit addresses to these, when VIA2's PB3 is low. The 68030s' own
+MMU does it on the others.
+
+The LC and LC II (the V8 decodes 24 bits and bit 31):
+
+| Address | What |
+|---|---|
+| 000000-7FFFFF | the SIMMs, then the board's own RAM |
+| 800000-9FFFFF | the board's first 2 MB, always |
+| A00000-AFFFFF | ROM. The first access ends the overlay |
+| E00000, FE000000 | the expansion slot: empty, a bus error |
+| F00000 | VIA1; F04000 SCC; F06000, F12000 SCSI with its handshake; F10000 SCSI; F14000 sound; F16000 SWIM; F24000 Ariel; F26000 the pseudo-VIA |
+| F40000-FBFFFF | the picture, 1024 bytes to a line |
+
+### Their chips
+
+| Chip | Where | Notes |
+|---|---|---|
+| 68020, 68030, 68881, 68882 | Moira | Run an instruction at a time; the bus's waits are estimates. Its caches and the 68030's MMU are on |
+| Apple Sound Chip | `devices/sound/asc` | Four waveforms, or two FIFOs. The V8 has one FIFO |
+| NuBus, display cards | `devices/bus/nubus`, `devices/video/toby`, `devices/video/mdc824` | With Apple's own declaration ROMs |
+| SWIM, SuperDrive | `devices/storage/floppy/controllers/swim`, `drives/sony35` | |
+| Egret | `devices/io/egret` | LC, LC II. Apple's own program on its 68HC05 (`devices/cpu/m68hc05`); keyboard and mouse on the wire |
+| Pseudo-VIA, Ariel, DFAC | `devices/io/pseudovia`, `devices/video/ariel`, `devices/sound/dfac` | |
+
+The IIci's processor runs at 25 MHz and its chips by the 15.67 MHz clock; the core counts time in the latter.
+
 ## Tests
 
 `src/cores/mac/tests/mac_tests.cpp`, tag `[mac]`: every model started, typed at through its own buttons (the name typed is
@@ -201,7 +256,8 @@ program from the second drive; starting from a hard disk. The devices have their
 ## Sources
 
 - Apple: *Inside Macintosh* volumes I to IV; *Guide to the Macintosh Family Hardware*, second edition.
-- MAME (`mac128.cpp`, `macrtc.cpp`, `iwm.cpp`, `floppy.cpp`, `ap_dsk35.cpp`, `as_dsk.cpp`, `ncr5380.cpp`,
+- MAME (`macii.cpp`, `maciici.cpp`, `maclc.cpp`, `v8.cpp`, `rbv.cpp`, `egret.cpp`, `pseudovia.cpp`, `ariel.cpp`,
+  `dfac.cpp`, `swim1.cpp`, `asc.cpp`, `nubus*.cpp`, `m68hc05e1.cpp`; `mac128.cpp`, `macrtc.cpp`, `iwm.cpp`, `floppy.cpp`, `ap_dsk35.cpp`, `as_dsk.cpp`, `ncr5380.cpp`,
   `bus/mackbd`, `bus/adb`, and `macadb.cpp` of MAME 0.200): BSD-3-Clause, ported with their notices (`THIRD-PARTY-NOTICES.md`).
 - Zilog: *SCC/ESCC User's Manual*. ANSI X3.131-1986 (SCSI-1).
 - Mini vMac is GPL-2.0-only, so it was neither read nor used.

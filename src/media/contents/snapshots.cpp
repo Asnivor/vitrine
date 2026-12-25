@@ -6,6 +6,7 @@
 #include "devices/storage/snapshot/galaksija/galaksija_snapshot.h"
 #include "devices/storage/snapshot/microtan/microtan_snapshot.h"
 #include "devices/storage/snapshot/nascom/nas.h"
+#include "devices/storage/snapshot/nex/nex.h"
 #include "devices/storage/snapshot/primo/primo_program.h"
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
 #include "devices/storage/snapshot/zx_spectrum/rzx.h"
@@ -264,6 +265,37 @@ Contents microtan(View data) {
   return c;
 }
 
+// A ZX Spectrum Next program: its banks of 16K, as they lie in the file.
+Contents nex(View data) {
+  const auto program = devices::read_nex(data);
+  Contents c;
+  c.facts.push_back({"version", program.version});
+  c.facts.push_back({"needs", program.needs_2mb ? "2 MB" : "1 MB"});
+  if (program.program_counter != 0) {
+    c.facts.push_back({"starts at", std::format("&{:04X}, bank {} at &C000", program.program_counter,
+                                                program.entry_bank)});
+  }
+  c.facts.push_back({"stack", std::format("&{:04X}", program.stack_pointer)});
+  c.facts.push_back({"border", std::to_string(program.border)});
+  if (program.appended != 0) {
+    c.facts.push_back({"more after its banks", std::format("{} bytes", program.appended)});
+  }
+  auto files = std::make_unique<TapeFiles>("program");
+  const std::size_t screens = program.blocks.size() - static_cast<std::size_t>(program.banks);
+  for (std::size_t n = 0; n < program.blocks.size(); ++n) {
+    const auto& block = program.blocks[n];
+    if (n < screens) {
+      const std::string from = address(static_cast<std::uint32_t>(block.offset));
+      add_part(*files, std::format("screen-{}.bin", n + 1),
+               std::format("loading screen, bank {} from {}", block.bank, from), block.data);
+    } else {
+      add_part(*files, std::format("bank-{}.bin", block.bank), std::format("bank {}", block.bank), block.data);
+    }
+  }
+  c.files = std::move(files);
+  return c;
+}
+
 } // namespace
 
 Contents open_snapshot(const Format& format, View data) {
@@ -271,6 +303,7 @@ Contents open_snapshot(const Format& format, View data) {
   return id == "z80"      ? spectrum(zx::read_z80(data))
          : id == "sna"    ? spectrum(zx::read_sna(data))
          : id == "szx"    ? spectrum(zx::read_szx(data))
+         : id == "nex"    ? nex(data)
          : id == "scr"    ? screen(data)
          : id == "rzx"    ? recording(data)
          : id == "cpcsna" ? cpc(data)

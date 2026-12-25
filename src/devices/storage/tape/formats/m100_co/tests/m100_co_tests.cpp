@@ -53,6 +53,33 @@ TEST_CASE("Model 100 .co: a tape as CSAVEM makes it", "[m100_co]") {
         std::vector<std::uint8_t>{0x8D, 0xC9, 0x01, 0x02, 0x34});
 }
 
+TEST_CASE("PC-8201 .co: a tape as BSAVE makes it", "[m100_co]") {
+  const std::vector<std::uint8_t> file = {0x50, 0xC3, 0x01, 0x00, 0x50, 0xC3, 0xC9};
+  const auto blocks = read_m100_co(file, "a.co", M100Tape::Nec);
+  REQUIRE(blocks.size() == 2);
+  // A 0 is two long cycles and a 1 four short ones. After the pilots, each byte has a start bit, its bits from the
+  // lowest, and two stop bits.
+  constexpr int kLong = 1000;
+  const auto& periods = blocks[1].periods;
+  std::vector<bool> bits;
+  for (std::size_t at = 1; at + 8 <= periods.size();) {
+    const bool one = periods[at] < kLong;
+    bits.push_back(one);
+    at += one ? 8 : 4;
+  }
+  std::size_t at = 0;
+  while (!bits[at]) {
+    ++at;
+  }
+  CHECK(at == 3000);
+  while (bits[at]) {
+    ++at;
+  }
+  CHECK(at == 3600);
+  const std::vector<bool> first(bits.begin() + 3600, bits.begin() + 3611);
+  CHECK(first == std::vector<bool>{false, true, false, true, true, false, false, false, true, true, true}); // &8D
+}
+
 TEST_CASE("Model 100 .co: a file that isn't one is refused", "[m100_co]") {
   CHECK_FALSE(read_m100_program(std::vector<std::uint8_t>{'1', '0', ' ', 'R', 'E', 'M', ' '}).has_value());
   CHECK_THROWS_AS(read_m100_co(std::vector<std::uint8_t>{0, 0x80, 9, 0, 0, 0, 1}, "x.co"), TapeFormatError);

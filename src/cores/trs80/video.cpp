@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Juergen Buchmueller, Robbbert
 // Derived from: MAME src/mame/trs/trs80_v.cpp and trs80m3_v.cpp (the cell sizes, block graphics and
-//               the Model I's dropped descenders)
+//               the Model I's dropped descenders), and meritum.cpp (the Meritum's characters)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The display, from MAME's trs80_v.cpp and trs80m3_v.cpp (BSD-3-Clause, Juergen Buchmueller and
 // Robbbert): the same cell sizes, block graphics and the Model I's dropped descenders.
@@ -18,6 +18,26 @@ constexpr std::uint32_t kWhite = 0xFFFFFFFF;
 bool has_descender(std::uint8_t code) {
   return code == 0x2C || code == 0x3B || code == 0x67 || code == 0x6A || code == 0x70 || code == 0x71 ||
          code == 0x79;
+}
+
+// Where a line of a character is in the Meritum's ROM, sixteen lines to each.
+std::size_t meritum_glyph(std::uint8_t code, int line, bool small) {
+  const auto at = static_cast<std::size_t>(line);
+  if (!small) {
+    return static_cast<std::size_t>(code) << 4 | at;
+  }
+  // MAME's guess: the comma and the semicolon hang below the line, as the TRS-80's circuit has them.
+  constexpr std::size_t kComma = 0x2BE;
+  constexpr std::size_t kSemicolon = 0x3AF;
+  const int glyph = code & 0xBF;
+  if (glyph == ',' && line >= 2) {
+    return kComma + at;
+  }
+  if (glyph == ';' && line >= 1) {
+    return kSemicolon + at;
+  }
+  const std::size_t address = static_cast<std::size_t>(glyph) << 4 | at;
+  return (address & 0x800) >> 1 | (address & 0x3FF);
 }
 
 } // namespace
@@ -77,6 +97,27 @@ void Video::render(const std::uint8_t* video_ram, bool wide, bool seven_bit, std
           for (int bit = 7; bit >= 0; --bit) {
             *pixel++ = (glyph & (1u << bit)) != 0 ? kWhite : 0;
           }
+        }
+      }
+    }
+  }
+}
+
+// From MAME's meritum.cpp, screen_update_meritum1 and screen_update_meritum2. The Meritum I's ROM is half the size of
+// the II's: address line 10 isn't there, and bit 6 of the code is ignored; the comma and the semicolon come from
+// elsewhere.
+void Video::render_meritum(const std::uint8_t* video_ram, bool wide, std::uint32_t* out) const {
+  constexpr std::size_t kSmallRom = 0x800;
+  const bool small = chargen_.size() <= kSmallRom;
+  const int columns = wide ? 32 : 64;
+  const int stride = wide ? 2 : 1;
+  for (int row = 0; row < 16; ++row) {
+    for (int line = 0; line < 12; ++line) {
+      for (int column = 0; column < columns; ++column) {
+        const std::uint8_t code = video_ram[row * 64 + column * stride];
+        const auto glyph = static_cast<std::uint8_t>(~chargen_[meritum_glyph(code, line, small)]);
+        for (int bit = 5; bit >= 0; --bit) {
+          *out++ = (glyph & (1u << bit)) != 0 ? kWhite : 0;
         }
       }
     }

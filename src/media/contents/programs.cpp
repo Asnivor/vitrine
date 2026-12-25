@@ -6,6 +6,8 @@
 #include "devices/storage/program/atari_dos/atari_program.h"
 #include "devices/storage/program/atom_atm/atm.h"
 #include "devices/storage/program/comx/comx_program.h"
+#include "devices/storage/program/memory_image/memory_image.h"
+#include "devices/storage/tape/formats/kim_tape/kim_tape.h"
 #include "devices/storage/program/headersave/headersave.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
@@ -191,6 +193,30 @@ Contents comx(View data, const devices::ComxFormat& format) {
   Memory memory;
   for (const auto& b : p.blocks) {
     memory.add(b.address, b.data);
+  }
+  c.files = memory.files();
+  return c;
+}
+
+Contents kim(View data) {
+  const auto tape = devices::read_kim_file(data);
+  auto c = one_block(tape.address, tape.data);
+  c.facts.push_back({"ID", address(tape.id)});
+  return c;
+}
+
+Contents board_text(View data) {
+  Contents c;
+  if (!devices::is_memory_image(data)) {
+    return c; // text, or another machine's
+  }
+  const auto image = devices::read_memory_image(data);
+  if (image.start) {
+    c.facts.push_back({"starts at", address(*image.start)});
+  }
+  Memory memory;
+  for (const auto& block : image.blocks) {
+    memory.add(block.address, block.data);
   }
   c.files = memory.files();
   return c;
@@ -501,6 +527,8 @@ Contents open_program(const Format& format, View data, std::string_view name) {
          : id == "super80ql"   ? super80(data)
          : id == "trs80cmd"    ? trs80(data)
          : id == "comx"        ? comx(data, devices::kComxFormat)
+         : id == "kim"         ? kim(data)
+         : id == "boardtext"   ? board_text(data)
          : id == "pecom"       ? comx(data, devices::kPecomFormat)
          : id == "tmc600"      ? comx(data, devices::kTmc600Format)
          : id == "atm"         ? atm(data)

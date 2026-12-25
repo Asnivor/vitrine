@@ -20,10 +20,14 @@ CALL.
 
 The UPI-41 (`Variant::Upi41`, from Intel's *UPI-41A/41AH/42/42AH User's Manual*): the host interface
 (`host_read`/`host_write`: the data bus buffer in and out with IBF and OBF, the status register with F0, F1 set from
-A0 on a host write, and its own four bits from MOV STS,A), OUT DBB,A, IN A,DBB, JOBF, JNIBF, EN DMA and EN FLAGS (no
-effect here), and the IBF interrupt (vector 3) in place of /INT.
+A0 on a host write, and its own four bits from MOV STS,A), OUT DBB,A, IN A,DBB, JOBF, JNIBF, EN DMA (no
+effect here), EN FLAGS (P24 and P25 as `p2_pins()` gives them), and the IBF interrupt (vector 3) in place of /INT.
 
-Not modelled: the 8243 port expander (MOVD reads 0), the UPI's DMA and flag outputs, the 8042's larger memories, the
+The 8243 port expander's instructions put the operation, port and data on P2's low half with the PROG strobe when the
+machine's Link has a `prog()` (Luxor's ABC 55 and 77 keyboards latch their matrix row with it); without one, MOVD reads 0.
+
+Not modelled: the 8243 itself, the UPI's DMA and flag outputs, the 8042's larger memories, the
+Not modelled: the 8243 port expander (MOVD reads 0), the UPI's DMA, the 8042's larger memories, the
 single-step and external-access pins, power-down.
 
 `set_timer_read_late` lets MOV A,T see the timer after its own cycle, so that a program can read the 0 of an overflow.
@@ -32,8 +36,9 @@ The Kaypro's keyboard needs it (it waits for a value that isn't FF); the other m
 ## Tests
 
 `tests/mcs48_tests.cpp`: arithmetic and DA, CALL/DJNZ/RET and the stack, the cycle counts of a few instructions,
-the timer's overflow interrupt and RETR, the late read of the timer, the ports read through their latches, BUS and the test pins, register bank
-1 with @R indirection, the external interrupt. The PCW's keyboard tests (`cores/pcw/tests`) run the real 40027
+the timer's overflow interrupt and RETR, the late read of the timer, the ports read through their latches, BUS and the
+test pins, register bank 1 with @R indirection, the external interrupt, MOVD's order of P2 and PROG. The PCW's keyboard
+tests (`cores/pcw/tests`) run the real 40027
 ROM through it.
 
 A machine whose timing hangs on it can give `irq_sampled()`, the /INT pin as the last instruction's last cycle found it;

@@ -1,0 +1,1175 @@
+{
+  "core": "hector",
+  "firmware": {
+    "hector.interact_interact.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "hector.hector1_hector1.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "hector.hec2hr_2hr.bin": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "hector.victor_victor.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "hector.hec2hrp_hector2hrp.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2hrx_hector2hrx.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2hrx_d800k.bin": {
+      "file": "disc2.bin"
+    },
+    "hector.hec2mdhrx_mdic1.bin": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "hector.hec2mdhrx_mdic3.bin": {
+      "file": "page2.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "hector.hec2mdhrx_mdicmb.bin": {
+      "file": "page0.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "hector.hec2mx40_mx40c_page0.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2mx40_mx40c_page1.rom": {
+      "file": "page1.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2mx40_mx40c_page2.rom": {
+      "file": "page2.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2mx40_d800k.bin": {
+      "file": "disc2.bin"
+    },
+    "hector.hec2mx80_mx80c_page0.rom": {
+      "file": "page0.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2mx80_mx80c_page1.rom": {
+      "file": "page1.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2mx80_mx80c_page2.rom": {
+      "file": "page2.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "hector.hec2mx80_d800k.bin": {
+      "file": "disc2.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "the Interact, each key and contact once",
+      "sync": {
+        "model": "interact"
+      },
+      "frames": 428,
+      "keys": [
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 392,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 396,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 396,
+          "to": 398,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 400,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 404,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 406,
+          "to": 408,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 412,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 416,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 418,
+          "to": 420,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "P2 Fire"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 312,
+          "press": [
+            "P1 Pot +",
+            "P2 Pot -"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "FFFFFEABFFFFFF",
+          "FF 03 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector 1",
+      "sync": {
+        "model": "hector1"
+      },
+      "frames": 424,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK NONE",
+          "DISC NONE",
+          "MINI NONE",
+          "PAGES ------"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector 2HR, each key and contact once",
+      "sync": {
+        "model": "hec2hr"
+      },
+      "frames": 388,
+      "keys": [
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 262,
+          "to": 264,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 272,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 276,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 284,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 290,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 294,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 294,
+          "to": 296,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 300,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 308,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 312,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 318,
+          "to": 320,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 324,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 332,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 334,
+          "to": 336,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 344,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 348,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 380,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 382,
+          "to": 384,
+          "press": [
+            "P2 Fire"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 272,
+          "press": [
+            "P1 Pot +",
+            "P2 Pot -"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK NONE",
+          "DISC NONE",
+          "MINI NONE",
+          "PAGES ------",
+          "FFFFFEABFFFFFF",
+          "FF 03 "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Victor",
+      "sync": {
+        "model": "victor"
+      },
+      "frames": 264,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK NONE",
+          "DISC NONE",
+          "MINI NONE",
+          "PAGES ------"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector 2HR+",
+      "sync": {
+        "model": "hec2hrp"
+      },
+      "frames": 264,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK NONE",
+          "DISC NONE",
+          "MINI NONE",
+          "PAGES 000000"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector HRX with the Disc II",
+      "sync": {
+        "model": "hec2hrx"
+      },
+      "frames": 304,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK GOOD",
+          "DISC GOOD",
+          "MINI NONE",
+          "PAGES 000000"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector HRX with the mini disc",
+      "sync": {
+        "model": "hec2mdhrx"
+      },
+      "frames": 304,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK GOOD",
+          "DISC NONE",
+          "MINI GOOD",
+          "PAGES 000020"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector MX 40c",
+      "sync": {
+        "model": "hec2mx40"
+      },
+      "frames": 304,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK GOOD",
+          "DISC GOOD",
+          "MINI NONE",
+          "PAGES 011222"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Hector MX 80c",
+      "sync": {
+        "model": "hec2mx80"
+      },
+      "frames": 304,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE HECTOR",
+          "RAM TO C0 GOOD",
+          "BANK GOOD",
+          "DISC GOOD",
+          "MINI NONE",
+          "PAGES 012222"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

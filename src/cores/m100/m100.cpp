@@ -4,7 +4,8 @@
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The TRS-80 Model 100 (1983), Kyocera's notebook computer as Tandy sold it, the Tandy 102 (1986) and the Tandy 200
-// (1984): an 80C85 at 2.4576 MHz, an 8155, an LCD, a clock chip, and memory that a battery keeps.
+// (1984), with Kyocera's other customers' machines of 1983, Olivetti's M10 and NEC's PC-8201: an 80C85 at 2.4576 MHz,
+// an 8155, an LCD, a clock chip, and memory that a battery keeps.
 //
 //   Model 100, Tandy 102               Tandy 200
 //   &0000  ROM, 32K, or the option ROM   ROM, 32K, or Multiplan's, or the option ROM
@@ -16,6 +17,13 @@
 //   port E0 keyboard; ROM, tape motor, printer and clock strobes
 //   port F0 the LCD: ten HD44102         one HD61830
 //   port 90                              an RP5C01 clock
+//
+// The M10 is a Model 100 with its keys wired otherwise. The PC-8201 has 32K banks of RAM, which can also take the ROM's
+// place at &0000, and its ports are its own below &B0:
+//
+//   port 80 to 8F the 128K ROM cartridge (not fitted)
+//   port 90       tape motor, clock and printer strobes, which serial connector
+//   port A0       the banks: bits 0-1 at &0000 (ROM, option ROM, second and third RAM), 2-3 at &8000
 //
 // What the ROM does was read from the ROM. See docs/m100.md.
 
@@ -92,6 +100,11 @@ constexpr std::uint8_t kMotor = 0x08;
 constexpr std::uint8_t kPrinterStrobe200 = 0x01;
 constexpr std::uint8_t kMotor200 = 0x02;
 
+// The PC-8201's port 90. Its port A0 reads back the banks with the two bits of the serial connector above them.
+constexpr std::uint8_t kClockStrobeNec = 0x10;
+constexpr std::uint8_t kPrinterStrobeNec = 0x20;
+constexpr int kConnectorShift = 6;
+
 // How long the capacitors keep the machine going once its switch is off.
 // The pulses that interrupt the processor to look at the keys, in a second. The Tandy 200's are the processor's clock
 // divided: its ROM counts 150 to a second (&1CC1).
@@ -108,15 +121,29 @@ struct ModelInfo {
   KnownDump dump;
   int rows; // of the LCD
   bool tandy200;
+  bool nec;
+  m100::Layout keyboard;
 };
 const std::vector<ModelInfo>& models() {
   static const std::vector<ModelInfo> kModels = {
       {"M100", "m100.rom", "TRS-80 Model 100",
-       {"094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d", kBankSize, "Model 100 (m100rom.m12)"}, 64, false},
+       {"094dbc4ac5a4ea5cdf51a1ac581a40a9622bb25d", kBankSize, "Model 100 (m100rom.m12)"}, 64, false, false,
+       m100::Layout::Tandy},
       {"T102", "m100.rom102", "Tandy 102",
-       {"b6ede7735a361c80419f4c9c0e36e7d480c36d11", kBankSize, "Tandy 102 (m102rom.m12)"}, 64, false},
+       {"b6ede7735a361c80419f4c9c0e36e7d480c36d11", kBankSize, "Tandy 102 (m102rom.m12)"}, 64, false, false,
+       m100::Layout::Tandy},
       {"T200", "m100.rom200", "Tandy 200",
-       {"35d4e6a5fb8fc584419f57ec12b423f6021c0991", 2 * kBankSize + kRomBlock, "Tandy 200 (t200rom.bin)"}, 128, true},
+       {"35d4e6a5fb8fc584419f57ec12b423f6021c0991", 2 * kBankSize + kRomBlock, "Tandy 200 (t200rom.bin)"}, 128, true,
+       false, m100::Layout::Tandy},
+      {"M10", "m100.rom_m10", "Olivetti M10",
+       {"d58867276213116a79f7074109b7d7ce02e8a3af", kBankSize, "Olivetti M10 (m10rom.m12)"}, 64, false, false,
+       m100::Layout::M10},
+      {"PC8201A", "m100.rom_pc8201a", "NEC PC-8201A",
+       {"96f33ff235db3028bf5296052acedbc94437c596", kBankSize, "NEC PC-8201A (pc8201rom.rom)"}, 64, false, true,
+       m100::Layout::Pc8201a},
+      {"PC8201", "m100.rom_pc8201", "NEC PC-8201",
+       {"9886a973faa639ca9e0ba478790bab20e5163495", kBankSize, "NEC PC-8201 (3256a41-3b1 n 82 basic.rom0)"}, 64, false,
+       true, m100::Layout::Pc8201},
   };
   return kModels;
 }
@@ -127,6 +154,42 @@ const ModelInfo& find_model(const std::string& id) {
   }
   return *it;
 }
+
+// The PC-8201's tape output: a divider on the board makes the tone, 2400 Hz while the processor's serial output is high
+// and 1200 Hz while it is low.
+class NecTapeTone {
+public:
+  // One tick is half a cycle of 9600 Hz. True when the level has changed.
+  bool tick(bool one) {
+    constexpr int kPhases = 8;
+    phase_ = (phase_ + 1) % kPhases;
+    bool level = level_;
+    if ((phase_ & 1) == 0) {
+      held_ = one;
+    } else if (phase_ == 1) {
+      level = !level;
+    } else if (phase_ == 5 && held_) {
+      level = true;
+    }
+    const bool changed = level != level_;
+    level_ = level;
+    return changed;
+  }
+  [[nodiscard]] bool level() const { return level_; }
+
+  void sync_state(StateArchive& archive) {
+    archive.section("nec_tape_tone", 1, [&] {
+      archive.sync("phase", phase_);
+      archive.sync("held", held_);
+      archive.sync("level", level_);
+    });
+  }
+
+private:
+  int phase_ = 0;
+  bool held_ = false;
+  bool level_ = false;
+};
 
 class M100;
 
@@ -149,7 +212,9 @@ class M100 final : public MachineBase, private OnScreenKeyboard, private Printer
 public:
   explicit M100(const CoreCreateParams& params)
       : MachineBase("TRS-80 Model 100", kClockHz, kFrameCycles),
-        model_(find_model(params.sync_settings.get_string("model"))), link_{this}, cpu_(link_), keyboard_(controller_),
+        model_(find_model(params.sync_settings.get_string("model"))), link_{this}, cpu_(link_),
+        national_(m100::national_of(params.sync_settings.get_string("m10_keyboard"))),
+        keyboard_(controller_, model_.keyboard, national_),
         option_slot_(
             {"option", "Option ROM", {"rom", "bin", "bx"}, true},
             [](std::span<const std::uint8_t> image, const std::string&) {
@@ -164,8 +229,16 @@ public:
         serial_slot_(
             {"serial", "Serial port (a computer)", {"ba", "do", "txt", "bas"}, true},
             [](std::span<const std::uint8_t>, const std::string&) {},
-            [this](std::span<const std::uint8_t> file, const std::string&, bool) { computer_.insert(file, rom_); }),
-        cassette_({"co"}, [](auto image, auto name) { return devices::read_m100_co(image, name); }, clock_, kClockHz),
+            [this](std::span<const std::uint8_t> file, const std::string&, bool) {
+              computer_.insert(file, rom_, model_.nec);
+            }),
+        cassette_(
+            {"co"},
+            [this](auto image, auto name) {
+              return devices::read_m100_co(image, name,
+                                           model_.nec ? devices::M100Tape::Nec : devices::M100Tape::Tandy);
+            },
+            clock_, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -251,6 +324,10 @@ public:
       serial_slot_.sync_state(archive);
       computer_.sync_state(archive);
       cassette_.sync_state(archive);
+      if (model_.nec) {
+        archive.sync("tape_part", tape_part_);
+        tape_tone_.sync_state(archive);
+      }
     });
   }
 
@@ -263,12 +340,18 @@ private:
   static constexpr std::size_t kPrintedRoom = 4096;
   static constexpr std::size_t kCalendarBytes = 5;
 
-  // What a model can hold of what was asked for: the Tandy 200 has 24K or more, by banks, and the others up to 32K.
+  // What a model can hold of what was asked for: the Tandy 200 has 24K or more, by banks, the PC-8201 16K, or up to
+  // three banks of 32K, and the others up to 32K.
   [[nodiscard]] int ram_fitted(int kilobytes) const {
     constexpr int kBank = 24;
     constexpr int kMost = 32;
     if (model_.tandy200) {
       return std::max(kilobytes / kBank, 1) * kBank;
+    }
+    if (model_.nec) {
+      constexpr int kLeast = 16;
+      constexpr int kBanks = 3;
+      return kilobytes < kMost ? kLeast : std::min(kilobytes / kMost, kBanks) * kMost;
     }
     return std::min(kilobytes, kMost);
   }
@@ -310,6 +393,7 @@ private:
     hold_up_ = 0;
     banks_ = 0;
     control_ = 0;
+    connector_ = 0;
     port_b_ = 0;
     ports_.reset(clock_);
     uart_.reset();
@@ -360,12 +444,26 @@ private:
       turn_off();
       return;
     }
+    if (model_.nec) {
+      run_tape_tone(cycles);
+    }
     cpu_.set_rst75(((clock_ / pulse_half_) & 1) != 0);
     run_timer(cycles);
     run_serial();
   }
 
   [[nodiscard]] static int pulse_half(int hz) { return kClockHz / (2 * hz); }
+
+  void run_tape_tone(int cycles) {
+    constexpr int kTick = 128;
+    tape_part_ += cycles;
+    while (tape_part_ >= kTick) {
+      tape_part_ -= kTick;
+      if (tape_tone_.tick(sod_)) {
+        cassette_.output(tape_tone_.level());
+      }
+    }
+  }
 
   void run_timer(int cycles) {
     const bool timed = (port_b_ & (kToneOff | kBell)) == kBell;
@@ -420,6 +518,12 @@ private:
   // ---- memory ----
   // Where an address is in the ROM's file or the option's, or null.
   [[nodiscard]] const std::uint8_t* rom_at(std::uint16_t address) const {
+    if (model_.nec) {
+      if (address >= kRamBase || (banks_ & 2) != 0) {
+        return nullptr;
+      }
+      return ((banks_ & 1) != 0 ? option_rom_ : rom_).data() + address;
+    }
     if (!model_.tandy200) {
       return address < kRamBase ? ((control_ & kOptionRom) != 0 ? option_rom_ : rom_).data() + address : nullptr;
     }
@@ -438,6 +542,9 @@ private:
   }
   // Or in the RAM, or past its end.
   [[nodiscard]] std::size_t ram_at(std::uint16_t address) const {
+    if (model_.nec) {
+      return nec_ram_at(address);
+    }
     if (model_.tandy200) {
       if (address < kUpperRamBase) {
         return ram_.size();
@@ -447,6 +554,19 @@ private:
     }
     const std::size_t base = 0x10000 - ram_.size();
     return address < base ? ram_.size() : address - base;
+  }
+
+  // The PC-8201's first bank of RAM is always at &8000 (16K of it at &C000); the second and third can be at &0000 too.
+  [[nodiscard]] std::size_t nec_ram_at(std::uint16_t address) const {
+    const int chosen = address < kRamBase ? banks_ & 3 : (banks_ >> 2) & 3;
+    if (chosen == 1 || (address < kRamBase && chosen == 0)) {
+      return ram_.size();
+    }
+    if (chosen == 0) {
+      const std::size_t base = 0x10000 - std::min(ram_.size(), kBankSize);
+      return address < base ? ram_.size() : address - base;
+    }
+    return std::min(static_cast<std::size_t>(chosen - 1) * kBankSize + (address & (kBankSize - 1)), ram_.size());
   }
 
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
@@ -469,6 +589,9 @@ private:
   }
 
   std::uint8_t read_port(std::uint8_t port) {
+    if (model_.nec && port < 0xB0) {
+      return (port >> 4) == 0xA ? static_cast<std::uint8_t>(banks_ | (connector_ << kConnectorShift)) : 0xFF;
+    }
     switch (port >> 4) {
     case 0x9:
       if (model_.tandy200) {
@@ -481,6 +604,11 @@ private:
         inputs.c = static_cast<std::uint8_t>(hold_up_ == 0 ? kPrinterReady | kPowerGood : kPrinterReady);
       } else {
         inputs.c = static_cast<std::uint8_t>(calendar_.output() ? kPrinterReady | kClockData : kPrinterReady);
+        if (model_.keyboard == m100::Layout::M10 && (port_b_ & (kNotDtr | kNotRts)) == (kNotDtr | kNotRts)) {
+          // The ROM reads which keyboard is fitted from CTS and DSR while the serial port is shut (&6A03).
+          constexpr int kKeyboardShift = 4;
+          inputs.c = static_cast<std::uint8_t>(inputs.c | (static_cast<int>(national_) << kKeyboardShift));
+        }
       }
       return ports_.read(port & 7, clock_, inputs);
     }
@@ -507,6 +635,10 @@ private:
   }
 
   void write_port(std::uint8_t port, std::uint8_t value) {
+    if (model_.nec && (port < 0xB0 || (port >> 4) == 0xE)) {
+      write_nec_port(port, value);
+      return;
+    }
     switch (port >> 4) {
     case 0x9:
       if (model_.tandy200) {
@@ -539,6 +671,24 @@ private:
     }
   }
 
+  void write_nec_port(std::uint8_t port, std::uint8_t value) {
+    if ((port >> 4) == 0xA) {
+      banks_ = value & 15;
+      return;
+    }
+    if ((port >> 4) != 0x9) {
+      return;
+    }
+    const auto rising = static_cast<std::uint8_t>(value & ~control_);
+    control_ = value;
+    connector_ = static_cast<std::uint8_t>(value >> kConnectorShift);
+    cassette_.motor((value & kMotor) != 0);
+    if ((rising & kPrinterStrobeNec) != 0) {
+      print(ports_.port_a());
+    }
+    calendar_strobe((rising & kClockStrobeNec) != 0);
+  }
+
   void ports_changed() {
     constexpr std::uint8_t kUndriven = kNotDtr | kNotRts; // an input until the system sets the 8155 up
     const std::uint8_t before = port_b_;
@@ -556,7 +706,8 @@ private:
   void calendar_pins(std::uint8_t lines) {
     constexpr std::uint8_t kShiftClock = 0x08;
     constexpr std::uint8_t kDataIn = 0x10;
-    calendar_.pins((lines & 7) | ((lines & kDataIn) != 0 ? 8 : 0), (control_ & kClockStrobe) != 0,
+    const std::uint8_t strobe = model_.nec ? kClockStrobeNec : kClockStrobe;
+    calendar_.pins((lines & 7) | ((lines & kDataIn) != 0 ? 8 : 0), (control_ & strobe) != 0,
                    (lines & kShiftClock) != 0);
   }
 
@@ -574,8 +725,12 @@ private:
     if ((rising & kPrinterStrobe) != 0) {
       print(ports_.port_a());
     }
+    calendar_strobe((rising & kClockStrobe) != 0);
+  }
+
+  void calendar_strobe(bool rising) {
     calendar_pins(ports_.port_a());
-    if ((rising & kClockStrobe) != 0) {
+    if (rising) {
       // Commands 4 to 6 choose the pulses that interrupt the processor.
       constexpr int kPulses[] = {64, 256, 2048};
       const int command = ports_.port_a() & 7;
@@ -669,7 +824,7 @@ private:
 
   // ---- services ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
-  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"m100"}; }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {m100::keyboard_style(model_.keyboard)}; }
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return printed_; }
 
   // What the battery keeps: the memory and the clock.
@@ -719,6 +874,7 @@ private:
   bool sod_ = false; // the tape's output; before the processor, which sets it at once
   Link link_;
   Cpu cpu_;
+  m100::National national_; // the M10's keyboard
   devices::I8155 ports_;
   devices::Im6402 uart_;
   devices::I8251 uart_8251_;
@@ -743,8 +899,11 @@ private:
   std::string save_name_;
   std::size_t switch_button_ = 0;
 
-  std::uint8_t banks_ = 0;   // the Tandy 200's port D0
-  std::uint8_t control_ = 0; // port E0
+  std::uint8_t banks_ = 0;     // the Tandy 200's port D0, the PC-8201's port A0
+  std::uint8_t control_ = 0;   // port E0, the PC-8201's port 90
+  std::uint8_t connector_ = 0; // and the serial connector in its top bits
+  NecTapeTone tape_tone_;
+  int tape_part_ = 0; // cycles towards its next tick
   std::uint8_t port_b_ = 0;  // the 8155's, as last driven
   bool powered_ = true;
   bool switch_held_ = false;
@@ -774,10 +933,15 @@ void Link::output(std::uint8_t port, std::uint8_t value) {
   machine_->write_port(port, value);
 }
 void Link::instruction_start(std::uint16_t pc, bool interrupt) { machine_->debug_.instruction(pc, interrupt); }
-// The tape's input inverts. The ROMs rely on it: they find which way up a tape is from how alike its cycles are, and the
-// right way round the leader looks the same to them for ever.
-bool Link::serial_in() { return !machine_->cassette_.ear(); }
+// The tape's input inverts. The ROMs rely on it: they find which way up a tape is from how alike its cycles are, and
+// the right way round the leader looks the same to them for ever.
+// The PC-8201's does not, and its board makes the tone it writes: the pin says only which.
+bool Link::serial_in() { return machine_->cassette_.ear() == machine_->model_.nec; }
 void Link::serial_out(bool level) {
+  if (machine_->model_.nec) {
+    machine_->sod_ = level;
+    return;
+  }
   if (level != machine_->sod_) {
     machine_->sod_ = level;
     machine_->cassette_.output(level);
@@ -798,6 +962,22 @@ public:
          "Tandy 200",
          "Sixteen lines that fold up, Multiplan in ROM, and three banks of 24K.",
          {{"model", std::string("T200")}, {"ram", std::string("72")}}},
+        {"m10",
+         "Olivetti M10",
+         "Olivetti's, with a display that tilts.",
+         {{"model", std::string("M10")}}},
+        {"pc8201a",
+         "NEC PC-8201A",
+         "NEC's, with a cursor pad and N82-BASIC.",
+         {{"model", std::string("PC8201A")}}},
+        {"pc8201a-64k",
+         "NEC PC-8201A, 64K",
+         "With its second bank of 32K.",
+         {{"model", std::string("PC8201A")}, {"ram", std::string("64")}}},
+        {"pc8201",
+         "NEC PC-8201",
+         "As sold in Japan, with kana.",
+         {{"model", std::string("PC8201")}}},
     };
   }
 
@@ -809,7 +989,8 @@ public:
         "Tandy TRS-80 Model 100",
         "Vitrine contributors",
         "The reporters' notebook computer: Microsoft BASIC, a text editor and a terminal in ROM, eight lines of forty "
-        "characters, and files that stay when it is off. With its successors, the Tandy 102 and 200.",
+        "characters, and files that stay when it is off. With its successors, the Tandy 102 and 200, and its sisters "
+        "from the same factory, the Olivetti M10 and the NEC PC-8201.",
         "Tandy",
         1983};
     return kInfo;
@@ -823,6 +1004,12 @@ public:
          "Cassettes, option ROM, serial port"},
         {"T200", "80C85, 2.46 MHz", "Hitachi HD61830, 240x128 LCD", "beeper", "24K to 72K",
          "Cassettes, option ROM, serial port"},
+        {"M10", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "8K to 32K",
+         "Cassettes, option ROM, serial port"},
+        {"PC8201A", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "16K to 96K",
+         "Cassettes, option ROM, serial port"},
+        {"PC8201", "80C85, 2.46 MHz", "Hitachi HD44102, 240x64 LCD", "beeper", "16K to 96K",
+         "Cassettes, option ROM, serial port"},
     };
     return kParts;
   }
@@ -833,15 +1020,31 @@ public:
       schema.add_enum("model", "Model", "The machine.", "M100",
                       {{"M100", "TRS-80 Model 100 (1983)"},
                        {"T102", "Tandy 102 (1986)"},
-                       {"T200", "Tandy 200 (1984)"}});
+                       {"T200", "Tandy 200 (1984)"},
+                       {"M10", "Olivetti M10 (1983)"},
+                       {"PC8201A", "NEC PC-8201A (1983)"},
+                       {"PC8201", "NEC PC-8201, Japan (1983)"}});
       schema.add_enum("ram", "RAM",
-                      "Kept by the battery. The Model 100 and 102 take up to 32K; the 200 has banks of 24K.", "32",
+                      "Kept by the battery. The Model 100, 102 and M10 take up to 32K; the 200 has banks of 24K, and "
+                      "the PC-8201 16K or banks of 32K.",
+                      "32",
                       {{"8", "8K"},
                        {"16", "16K"},
                        {"24", "24K"},
                        {"32", "32K"},
                        {"48", "48K, two banks"},
-                       {"72", "72K, three banks"}});
+                       {"64", "64K, two banks (PC-8201)"},
+                       {"72", "72K, three banks"},
+                       {"96", "96K, three banks (PC-8201)"}});
+      schema
+          .add_enum("m10_keyboard", "M10 keyboard",
+                    "Which keyboard the Olivetti M10 has: they were sold with four, and the ROM knows them all.",
+                    "qwerty",
+                    {{"qwerty", "QWERTY"},
+                     {"qwertz", "QWERTZ (Germany)"},
+                     {"qzerty", "QZERTY (Italy)"},
+                     {"azerty", "AZERTY (France)"}})
+          .for_models({"M10"});
       return schema;
     }();
     return kSync;

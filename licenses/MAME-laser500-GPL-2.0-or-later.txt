@@ -1,0 +1,13 @@
+MAME's VTech Laser 350/500/700 driver
+=====================================
+
+The Laser 350/500/700 core's memory banks, ports, keyboard matrix, colours and the
+layout of its picture are derived from MAME:
+
+  src/mame/vtech/vtech2.cpp, vtech2.h, vtech2_m.cpp, vtech2_v.cpp
+      license:GPL-2.0+
+      copyright-holders:Juergen Buchmueller
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

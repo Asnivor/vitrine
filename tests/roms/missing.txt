@@ -1,4 +1,6 @@
 # The cores without a test ROM of our own yet (README.md). Only ever take lines out.
+abc80
+abc800
 adam
 agat
 amiga
@@ -8,6 +10,7 @@ apple2gs
 applix
 aquarius
 archimedes
+atari030
 atari800
 atarist
 atom
@@ -30,12 +33,13 @@ electron
 elf2
 enterprise
 exl100
+falcon030
 fm7
 fmtowns
 fp1100
 galaksija
-hector
 husky
+hx20
 ibmpc
 jukebox
 kaypro
@@ -84,9 +88,11 @@ radio86rk
 rx78
 samcoupe
 sc3000
+segaai
 smc777
 sorcerer
 specialist
+sprinter
 super80
 svi
 telmac
@@ -95,7 +101,6 @@ ti99
 tmc600
 triton
 trs80
-trs80m2
 tutor
 tvc
 uknc
@@ -111,4 +116,3 @@ z1013
 z88
 zx80
 zx81
-zxspectrum

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Written from the Model 100's ROM (&6F46 to &7042, which write and read a bit, and &2610 and &2667, the header).
+// Written from the Model 100's ROM (&6F46 to &7042, which write and read a bit, and &2610 and &2667, the header), and
+// the PC-8201's.
 
 #include "devices/storage/tape/formats/m100_co/m100_co_format.h"
 
@@ -19,6 +20,13 @@ constexpr int kOneHalf = 3'500'000 / 4800;
 constexpr int kZeroHalf = 3'500'000 / 2400;
 constexpr int kGap = 3'500'000 / 2; // the motor gets up to speed before each block
 
+// The PC-8201's: a 0 is two cycles of 1200 Hz and a 1 four of 2400 Hz, after a pilot of each tone.
+constexpr int kNecZeroCycles = 2;
+constexpr int kNecOneCycles = 4;
+constexpr int kNecZeroPilot = 3000; // bits
+constexpr int kNecOnePilot = 600;
+constexpr int kNecStopBits = 2;
+
 constexpr int kLeaderBytes = 512;
 constexpr std::uint8_t kLeader = 0x55;
 constexpr std::uint8_t kSync = 0x7F;
@@ -30,9 +38,18 @@ constexpr std::size_t kHeaderSize = 6;
 
 class Signal {
 public:
-  explicit Signal(TapeBlock& block) : block_(block) {
+  Signal(TapeBlock& block, M100Tape tape) : block_(block), nec_(tape == M100Tape::Nec) {
     block_.type = TapeBlockType::CasData;
     block_.add_period(kGap, false);
+    if (nec_) {
+      for (int index = 0; index < kNecZeroPilot; ++index) {
+        bit(false);
+      }
+      for (int index = 0; index < kNecOnePilot; ++index) {
+        bit(true);
+      }
+      return;
+    }
     for (int index = 0; index < kLeaderBytes; ++index) {
       bits(kLeader);
     }
@@ -41,6 +58,15 @@ public:
 
   void byte(std::uint8_t value) {
     bit(false); // a start bit
+    if (nec_) {
+      for (int mask = 1; mask <= 0x80; mask <<= 1) {
+        bit((value & mask) != 0);
+      }
+      for (int index = 0; index < kNecStopBits; ++index) {
+        bit(true);
+      }
+      return;
+    }
     bits(value);
   }
   void end(std::uint8_t sum) {
@@ -53,8 +79,11 @@ public:
 private:
   void bit(bool one) {
     const int half = one ? kOneHalf : kZeroHalf;
-    block_.add_period(half, false);
-    block_.add_period(half, true);
+    const int cycles = nec_ ? (one ? kNecOneCycles : kNecZeroCycles) : 1;
+    for (int cycle = 0; cycle < cycles; ++cycle) {
+      block_.add_period(half, false);
+      block_.add_period(half, true);
+    }
   }
   void bits(std::uint8_t value) {
     for (int mask = 0x80; mask != 0; mask >>= 1) {
@@ -63,6 +92,7 @@ private:
   }
 
   TapeBlock& block_;
+  bool nec_;
 };
 
 // The six characters the machine keeps of a name, without the folders or the extension.
@@ -98,7 +128,7 @@ std::optional<M100Program> read_m100_program(std::span<const std::uint8_t> file)
   return M100Program{word(0), word(4), file.subspan(kHeaderSize, length)};
 }
 
-std::vector<TapeBlock> read_m100_co(std::span<const std::uint8_t> file, std::string_view name) {
+std::vector<TapeBlock> read_m100_co(std::span<const std::uint8_t> file, std::string_view name, M100Tape tape) {
   const auto program = read_m100_program(file);
   if (!program) {
     throw TapeFormatError("This isn't a Model 100 machine-code file: its length doesn't match its header");
@@ -108,7 +138,7 @@ std::vector<TapeBlock> read_m100_co(std::span<const std::uint8_t> file, std::str
   std::vector<TapeBlock> blocks(2);
   TapeBlock& header = blocks[0];
   header.add_info(TapeInfo::Program, std::string(title.begin(), title.end()));
-  Signal header_signal(header);
+  Signal header_signal(header, tape);
   header_signal.byte(kMachineCode);
   std::uint8_t sum = 0;
   const auto put = [&](std::uint8_t value) {
@@ -128,7 +158,7 @@ std::vector<TapeBlock> read_m100_co(std::span<const std::uint8_t> file, std::str
   TapeBlock& data = blocks[1];
   data.data.assign(program->bytes.begin(), program->bytes.end());
   data.add_info(TapeInfo::DataBytes, std::to_string(program->bytes.size()) + " bytes");
-  Signal data_signal(data);
+  Signal data_signal(data, tape);
   data_signal.byte(kDataBlock);
   sum = 0;
   for (const std::uint8_t value : program->bytes) {

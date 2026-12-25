@@ -1,0 +1,13 @@
+MAME's Epson PX-8 driver
+========================
+
+The gate array, the commands of the two other processors, the display, the keys and the firmware set are derived from MAME:
+
+  src/mame/epson/px8.cpp
+  src/mame/epson/px8_m.cpp
+      license:GPL-2.0+
+      copyright-holders:Curt Coder, Dirk Best
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

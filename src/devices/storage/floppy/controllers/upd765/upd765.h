@@ -81,6 +81,10 @@ public:
   // The chip is a uPD72065, a uPD765A with three commands more: 34 (leave standby), 35 (standby) and 36 (software
   // reset). None has a result.
   bool upd72065 = false;
+  // The chip has the Intel 82077's further commands, as the PC's later combined I/O chips do (the Risc PC's 37C665):
+  // DUMPREG (0E), PERPENDICULAR MODE (12), CONFIGURE (13), LOCK (14, 94), and VERSION answers 90. Their settings are
+  // kept and given back; none changes how this model works.
+  bool i82077 = false;
   WeakBitRng weak_rng{0};
 
   void configure_timing(std::int64_t cpu_clock_hz);
@@ -164,6 +168,8 @@ private:
   void do_read_id();
   void do_read_data(bool read_deleted);
   void do_version();
+  bool begin_82077(std::uint8_t cmd);
+  void do_82077();
   void do_write_data(bool deleted);
   void do_format();
   void begin_write_execution(int expected_bytes, bool format);
@@ -194,7 +200,11 @@ private:
   bool mt_ = false, mf_ = false, sk_ = false;
   std::array<std::uint8_t, 9> params_{};
   int param_count_ = 0, param_needed_ = 0;
-  std::array<std::uint8_t, 7> result_{};
+  std::array<std::uint8_t, 10> result_{}; // the 82077's DUMPREG alone gives more than seven
+  std::array<std::uint8_t, 2> specify_{};   // as last given, for DUMPREG
+  std::array<std::uint8_t, 3> configure_{0, 0x20, 0};
+  std::uint8_t perpendicular_ = 0;
+  bool lock_ = false;
   int res_ptr_ = 0, res_len_ = 0;
   std::vector<std::uint8_t> exec_;
   int exec_ptr_ = 0;

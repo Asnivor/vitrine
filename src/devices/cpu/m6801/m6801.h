@@ -180,6 +180,7 @@ public:
     tin_level_ = false;
     waiting_ = false;
     sleeping_ = false;
+    unmasked_late_ = false;
     CC = 0xD0;  // MAME's m6800 reset: 0xC0 then SEI
     link_.interrupt_taken(kVecReset);
     PC = read16(kVecReset);
@@ -235,7 +236,9 @@ public:
       advance_cycles(1);
       return 1;
     }
-    if (take_pending_interrupt(false)) {
+    if (unmasked_late_) {
+      unmasked_late_ = false;
+    } else if (take_pending_interrupt(false)) {
       advance_cycles(12);
       return 12;
     }
@@ -254,7 +257,7 @@ public:
 
   void sync_state(emu::StateArchive& ar) {
     if constexpr (Mc6800) {
-      ar.section("M6800", 1, [&] {
+      ar.section("M6800", 2, [&] {
         ar.sync("a", A);
         ar.sync("b", B);
         ar.sync("cc", CC);
@@ -266,6 +269,9 @@ public:
         ar.sync("nmi_level", nmi_level_);
         ar.sync("nmi_pending", nmi_pending_);
         ar.sync("cycles_total", cycles_total_);
+        if (ar.section_version() >= 2) {
+          ar.sync("unmasked_late", unmasked_late_);
+        }
       });
     } else {
       sync_family_state(ar);
@@ -274,7 +280,7 @@ public:
 
 private:
   void sync_family_state(emu::StateArchive& ar) {
-    ar.section("M6801", 1, [&] {
+    ar.section("M6801", 2, [&] {
       ar.sync("a", A);
       ar.sync("b", B);
       ar.sync("cc", CC);
@@ -353,6 +359,9 @@ private:
             rx_queue_[static_cast<std::size_t>((head + i) % kRxQueueSize)] = pending[static_cast<std::size_t>(i)];
           }
         }
+      }
+      if (ar.section_version() >= 2) {
+        ar.sync("unmasked_late", unmasked_late_);
       }
     });
   }
@@ -1641,7 +1650,12 @@ private:
       set_d(static_cast<std::uint16_t>(r));
       break;
     }
-    case 0x06: CC = static_cast<std::uint8_t>(A | kCcAlwaysSet); break;  // TAP
+    case 0x06: {  // TAP
+      const bool masked = (CC & CC_I) != 0;
+      CC = static_cast<std::uint8_t>(A | kCcAlwaysSet);
+      unmasked_late_ = masked && (CC & CC_I) == 0;
+      break;
+    }
     case 0x07: A = CC; break;  // TPA
     case 0x08: {               // INX
       ++X;
@@ -1659,7 +1673,10 @@ private:
     case 0x0B: CC |= CC_V; break;  // SEV
     case 0x0C: clr(CC_C); break;   // CLC
     case 0x0D: CC |= CC_C; break;  // SEC
-    case 0x0E: clr(CC_I); break;   // CLI
+    case 0x0E:  // CLI
+      unmasked_late_ = (CC & CC_I) != 0;
+      clr(CC_I);
+      break;
     case 0x0F: CC |= CC_I; break;  // SEI
     case 0x10: A = op_sub8(A, B, false); break;  // SBA
     case 0x11: op_cmp8(A, B); break;             // CBA
@@ -1931,6 +1948,7 @@ private:
   Link& link_;
   std::array<std::uint8_t, 0x100 - kRamStart> internal_ram_{};
   bool waiting_ = false;
+  bool unmasked_late_ = false;  // TAP or CLI has just let interrupts in: one more instruction comes first
   bool sleeping_ = false;
   bool opcode_fetch_ = false;
   bool irq_ = false;

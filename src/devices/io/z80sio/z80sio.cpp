@@ -12,6 +12,7 @@ void Z80Sio::reset() {
     c = Channel{};
     channel_reset(c);
   }
+  in_service_ = false;
 }
 
 // WR0's channel reset (UM0081): the receiver and transmitter disabled and back in their reset states, DTR and RTS
@@ -35,6 +36,9 @@ void Z80Sio::channel_reset(Channel& c) {
   c.tx_crc_bytes = 0;
   c.tx_underrun = true;
   c.all_sent = true;
+  c.rx_interrupt = false;
+  c.rx_first = true;
+  c.tx_interrupt = false;
 }
 
 std::uint16_t Z80Sio::crc_step(std::uint16_t crc, std::uint8_t value, bool crc16) {
@@ -101,8 +105,8 @@ std::uint8_t Z80Sio::peek(int channel, bool control) const {
   case 1:
     return rr1(c);
   case 2:
-    // RR2 is channel B's interrupt vector; channel A reads WR2 back as well here (no interrupts are built).
-    return ch_[1].wr[2];
+    // RR2 is channel B's interrupt vector; channel A reads it as well here.
+    return vector_peek();
   default:
     return 0xFF;
   }
@@ -120,6 +124,7 @@ std::uint8_t Z80Sio::read(int channel, bool control) {
       c.rx_crc_error[static_cast<std::size_t>(i - 1)] = c.rx_crc_error[static_cast<std::size_t>(i)];
     }
     --c.rx_count;
+    c.rx_interrupt = c.rx_interrupt && c.rx_count > 0;
     return value;
   }
   const std::uint8_t value = peek(channel, true);
@@ -135,12 +140,18 @@ void Z80Sio::command(Channel& c, std::uint8_t value) {
   case kErrorReset:
     c.rx_overrun = false;
     break;
+  case kEnableIntNextRx:
+    c.rx_first = true;
+    break;
+  case kResetTxIntPending:
+    c.tx_interrupt = false;
+    break;
+  case kReturnFromInt:
+    reti();
+    break;
   case kNullCommand:
   case kSendAbort:
-  case kResetExtStatus:  // nothing is latched without interrupts (WR1 = 0), so there's nothing to release
-  case kEnableIntNextRx:
-  case kResetTxIntPending:
-  case kReturnFromInt:
+  case kResetExtStatus: // the status bits aren't latched, so there's nothing to release
     break;
   }
   switch (static_cast<CrcReset>(value >> 6)) {
@@ -164,6 +175,7 @@ void Z80Sio::write(int channel, bool control, std::uint8_t value) {
   if (!control) {
     c.tx_buffer = value;
     c.tx_full = true;
+    c.tx_interrupt = false;
     c.all_sent = false;
     return;
   }
@@ -197,6 +209,11 @@ void Z80Sio::receive_character(Channel& c, std::uint8_t value) {
   }
   c.rx_delayed = value;
   c.rx_delayed_valid = true;
+  const auto mode = static_cast<std::uint8_t>(c.wr[1] & kWr1RxInterruptMask);
+  if (mode != 0 && (mode != kWr1RxFirstOnly || c.rx_first)) {
+    c.rx_interrupt = true;
+    c.rx_first = false;
+  }
   if (c.rx_count == kRxFifoSize) {
     c.rx_overrun = true;
     c.rx_fifo[static_cast<std::size_t>(kRxFifoSize - 1)] = value;
@@ -245,6 +262,7 @@ void Z80Sio::load_tx(Channel& c) {
   } else if (c.tx_full) {
     c.tx_shift = c.tx_buffer;
     c.tx_full = false;
+    c.tx_interrupt = true;
     if ((c.wr[5] & kWr5TxCrcEnable) != 0) {
       c.tx_crc = crc_step(c.tx_crc, c.tx_shift, crc16);
     }
@@ -293,8 +311,43 @@ bool Z80Sio::transmit_bit(int channel) {
   return bit;
 }
 
+// Channel A before channel B, and in each the receiver before the transmitter.
+int Z80Sio::highest() const {
+  for (std::size_t channel = 0; channel < ch_.size(); ++channel) {
+    const Channel& c = ch_[channel];
+    const int base = channel == 0 ? 0 : -kChannelB;
+    if (c.rx_interrupt && (c.wr[1] & kWr1RxInterruptMask) != 0) {
+      return base + (c.rx_overrun ? kRxSpecial : kRxCharacter);
+    }
+    if (c.tx_interrupt && (c.wr[1] & kWr1TxInterrupt) != 0) {
+      return base + kTxEmpty;
+    }
+  }
+  return kNothing;
+}
+
+std::uint8_t Z80Sio::vector_peek() const {
+  const std::uint8_t vector = ch_[1].wr[2];
+  if ((ch_[1].wr[1] & kWr1StatusAffectsVector) == 0) {
+    return vector;
+  }
+  const int source = highest();
+  const int code = source == kNothing ? kRxSpecial - kChannelB : source; // nothing reads as B's special condition
+  return static_cast<std::uint8_t>((vector & 0xF1) | (code << 1));
+}
+
+std::uint8_t Z80Sio::acknowledge() {
+  const std::uint8_t vector = vector_peek();
+  in_service_ = true;
+  return vector;
+}
+
 void Z80Sio::sync_state(emu::StateArchive& ar) {
-  ar.section("z80sio", 1, [&] {
+  ar.section("z80sio", 2, [&] {
+    const bool interrupts = ar.section_version() >= 2;
+    if (interrupts) {
+      ar.sync("in_service", in_service_);
+    }
     for (std::size_t i = 0; i < ch_.size(); ++i) {
       auto& c = ch_[i];
       ar.section(i == 0 ? "a" : "b", 1, [&] {
@@ -326,6 +379,11 @@ void Z80Sio::sync_state(emu::StateArchive& ar) {
         ar.sync("all_sent", c.all_sent);
         ar.sync("dcd", c.dcd);
         ar.sync("cts", c.cts);
+        if (interrupts) {
+          ar.sync("rx_interrupt", c.rx_interrupt);
+          ar.sync("rx_first", c.rx_first);
+          ar.sync("tx_interrupt", c.tx_interrupt);
+        }
       });
     }
   });
