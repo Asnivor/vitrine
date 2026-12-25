@@ -1,0 +1,662 @@
+{
+  "core": "ti998",
+  "firmware": {
+    "ti998.rom0": {
+      "file": "ti998.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "ti998.rom1": {
+      "file": "rom1.bin",
+      "offset": 0,
+      "size": 32768
+    },
+    "ti998.pascal": {
+      "file": "rom1.bin",
+      "offset": 32768,
+      "size": 16384
+    },
+    "ti998.hx5102_1": {
+      "file": "drive.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "ti998.hx5102_2": {
+      "file": "drive.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "ti998.sys0": {
+      "file": "grom.bin",
+      "offset": 0,
+      "size": 6144
+    },
+    "ti998.pas2_0": {
+      "file": "grom.bin",
+      "offset": 43008,
+      "size": 6144
+    },
+    "ti998.sys1": {
+      "file": "grom.bin",
+      "offset": 6144,
+      "size": 6144
+    },
+    "ti998.pas2_1": {
+      "file": "grom.bin",
+      "offset": 36864,
+      "size": 6144
+    },
+    "ti998.sys2": {
+      "file": "grom.bin",
+      "offset": 12288,
+      "size": 6144
+    },
+    "ti998.pas2_2": {
+      "file": "grom.bin",
+      "offset": 30720,
+      "size": 6144
+    },
+    "ti998.tts0": {
+      "file": "grom.bin",
+      "offset": 0,
+      "size": 6144
+    },
+    "ti998.pas1_0": {
+      "file": "grom.bin",
+      "offset": 43008,
+      "size": 6144
+    },
+    "ti998.tts1": {
+      "file": "grom.bin",
+      "offset": 6144,
+      "size": 6144
+    },
+    "ti998.pas1_1": {
+      "file": "grom.bin",
+      "offset": 36864,
+      "size": 6144
+    },
+    "ti998.tts2": {
+      "file": "grom.bin",
+      "offset": 12288,
+      "size": 6144
+    },
+    "ti998.pas1_2": {
+      "file": "grom.bin",
+      "offset": 30720,
+      "size": 6144
+    },
+    "ti998.tts3": {
+      "file": "grom.bin",
+      "offset": 18432,
+      "size": 6144
+    },
+    "ti998.pas1_3": {
+      "file": "grom.bin",
+      "offset": 24576,
+      "size": 6144
+    },
+    "ti998.tts4": {
+      "file": "grom.bin",
+      "offset": 24576,
+      "size": 6144
+    },
+    "ti998.pas1_4": {
+      "file": "grom.bin",
+      "offset": 18432,
+      "size": 6144
+    },
+    "ti998.tts5": {
+      "file": "grom.bin",
+      "offset": 30720,
+      "size": 6144
+    },
+    "ti998.pas1_5": {
+      "file": "grom.bin",
+      "offset": 12288,
+      "size": 6144
+    },
+    "ti998.tts6": {
+      "file": "grom.bin",
+      "offset": 36864,
+      "size": 6144
+    },
+    "ti998.pas1_6": {
+      "file": "grom.bin",
+      "offset": 6144,
+      "size": 6144
+    },
+    "ti998.tts7": {
+      "file": "grom.bin",
+      "offset": 43008,
+      "size": 6144
+    },
+    "ti998.pas1_7": {
+      "file": "grom.bin",
+      "offset": 0,
+      "size": 6144
+    }
+  },
+  "cases": [
+    {
+      "name": "the disk drive answers, every key",
+      "sync": {
+        "disk_drive": "HX5102"
+      },
+      "frames": 904,
+      "keys": [
+        {
+          "from": 500,
+          "to": 503,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 506,
+          "to": 509,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 515,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 518,
+          "to": 521,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 527,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 530,
+          "to": 533,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 539,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 542,
+          "to": 545,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 551,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 554,
+          "to": 557,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 563,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 566,
+          "to": 569,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 575,
+          "press": [
+            "Key `"
+          ]
+        },
+        {
+          "from": 578,
+          "to": 581,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 587,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 590,
+          "to": 593,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 599,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 602,
+          "to": 605,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 611,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 614,
+          "to": 617,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 620,
+          "to": 623,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 626,
+          "to": 629,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 632,
+          "to": 635,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 638,
+          "to": 641,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 644,
+          "to": 647,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 650,
+          "to": 653,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 656,
+          "to": 659,
+          "press": [
+            "Key Alpha Lock"
+          ]
+        },
+        {
+          "from": 662,
+          "to": 665,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 668,
+          "to": 671,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 674,
+          "to": 677,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 680,
+          "to": 683,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 686,
+          "to": 689,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 692,
+          "to": 695,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 698,
+          "to": 701,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 707,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 710,
+          "to": 713,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 719,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 722,
+          "to": 725,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 731,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 734,
+          "to": 737,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 743,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 746,
+          "to": 749,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 752,
+          "to": 755,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 758,
+          "to": 761,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 767,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 770,
+          "to": 773,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 779,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 782,
+          "to": 785,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 791,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 794,
+          "to": 797,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 803,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 806,
+          "to": 809,
+          "press": [
+            "Key CTRL"
+          ]
+        },
+        {
+          "from": 812,
+          "to": 815,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 818,
+          "to": 821,
+          "press": [
+            "Key FCTN"
+          ]
+        },
+        {
+          "from": 824,
+          "to": 827,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 830,
+          "to": 833,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 836,
+          "to": 839,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 842,
+          "to": 845,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 848,
+          "to": 851,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 854,
+          "to": 857,
+          "press": [
+            "P2 Fire"
+          ]
+        },
+        {
+          "from": 860,
+          "to": 863,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 866,
+          "to": 869,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 872,
+          "to": 875,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 878,
+          "to": 881,
+          "press": [
+            "P2 Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "VITRINE TEST ROM - TI-99/8",
+          "STATIC RAM   GOOD",
+          "MAIN MEMORY  GOOD",
+          "VIDEO MEMORY GOOD",
+          "OTHER PLACES GOOD",
+          "ROMS   8101 8102 8103 8104 8201",
+          "SOUND, TAPE  GOOD",
+          "KEYS",
+          "HEXBUS       CA"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "98daa0ab453c1d7d",
+        "audio": "a000ced91a9df07d",
+        "memory": "2cf06b102fc6b192",
+        "lag_frames": 441
+      }
+    },
+    {
+      "name": "without the drive",
+      "sync": {
+        "disk_drive": "None"
+      },
+      "frames": 520,
+      "keys": [
+        {
+          "from": 500,
+          "to": 508,
+          "press": [
+            "Key Shift",
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "VITRINE TEST ROM - TI-99/8",
+          "STATIC RAM   GOOD",
+          "MAIN MEMORY  GOOD",
+          "VIDEO MEMORY GOOD",
+          "OTHER PLACES GOOD",
+          "ROMS   8101 8102 8103 8104 8201",
+          "SOUND, TAPE  GOOD",
+          "KEYS",
+          "HEXBUS       NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4bf9b33a5160857e",
+        "audio": "f234b29fef0d55ad",
+        "memory": "2cf06b102fc6b192",
+        "lag_frames": 470
+      }
+    }
+  ]
+}

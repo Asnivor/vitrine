@@ -6,6 +6,7 @@
 #include "cores/ti99/cartridge.h"
 #include "cores/ti99/cassette.h"
 #include "cores/ti99/disk.h"
+#include "cores/ti99/grom.h"
 #include "cores/ti99/speech.h"
 #include "devices/cpu/tms9900/tms9900.h"
 #include "devices/sound/sn76489/sn76489.h"
@@ -56,7 +57,6 @@ public:
 
 private:
   void wait(std::uint16_t address);
-  void prefetch();
   void timer_to_now();
   bool interrupt_request() const;
   bool expanded(std::uint16_t address) const;
@@ -64,11 +64,7 @@ private:
   bool expansion_;
   std::array<std::uint8_t, 8192> monitor_{};
   std::array<std::uint8_t, 32768> ram_{};
-  std::array<std::uint8_t, 65536> grom_{};
-  std::uint16_t grom_address_ = 0;
-  std::uint8_t buffer_ = 0;
-  bool second_write_ = false;
-  std::uint16_t grom_select_ = 0;
+  GromPort groms_;
   void grom_wait(int edges);
 
   devices::Sn76489 sound_;

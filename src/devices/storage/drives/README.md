@@ -10,3 +10,4 @@ Machine-specific drive models and controller interfaces.
 | `cbm1551/` | Commodore 1551 |
 | `cbm1571/` | Commodore 1571 |
 | `cbm1581/` | Commodore 1581 |
+| `hx5102/` | Texas Instruments HX5102, on the Hexbus |

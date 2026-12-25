@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/ti99/disk_image.h"
 #include "devices/io/tms9901/tms9901.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "emu/core.h"
@@ -18,15 +19,6 @@
 #include <vector>
 
 namespace vitrine::cores::ti99 {
-
-// A disk in a drive: the written-tracks view and the geometry its image came from, for writing it back.
-struct DiskMedium {
-  std::shared_ptr<devices::FluxDisk> disk;
-  int tracks = 40;
-  int sectors = 9;
-  int sides = 1;
-  bool mfm = false;  // double density, MFM tracks rather than FM
-};
 
 // A TI peripheral-expansion-box disk card. The card selected by the disk_card sync setting:
 // - TI: the original TI disk controller, three single-density drives and its 2 x 4K DSR ROMs;
@@ -68,7 +60,6 @@ public:
 
 private:
   enum Control { kSelect = 1, kMotor = 2, kWait = 4, kHead = 8, kDrive1 = 16, kDrive2 = 32, kDrive3 = 64, kSide = 128 };
-  DiskMedium decode(std::span<const std::uint8_t> image) const;
   void connect();
   void share_motor();
   void hold();

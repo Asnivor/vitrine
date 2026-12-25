@@ -561,6 +561,13 @@ add_library(vitrine_devices STATIC
   storage/drives/cbm1571/cbm1571.h
   storage/drives/cbm1581/cbm1581.cpp
   storage/drives/cbm1581/cbm1581.h
+  storage/drives/hx5102/hx5102.cpp
+  storage/drives/hx5102/hx5102.h
+  bus/hexbus/hexbus.h
+  bus/hexbus/oso.cpp
+  bus/hexbus/oso.h
+  bus/hexbus/tp0370.cpp
+  bus/hexbus/tp0370.h
   storage/tape/analysis/tape_protection.cpp
   storage/tape/analysis/tape_protection.h
   storage/tape/formats/c64tap/cbm_tape.cpp
@@ -1048,6 +1055,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kim_tape/tests/kim_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/hexbus/tests/hexbus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6510_tests.cpp

@@ -261,6 +261,19 @@ TEST_CASE("uPD765 READ A TRACK on an unformatted track reports a missing address
   CHECK((r[1] & 0x01) != 0);  // MA
 }
 
+TEST_CASE("uPD765: a track of the other density has no address mark (MA); one without the sector has no data (ND)",
+          "[floppy][upd765]") {
+  constexpr std::uint8_t kSt1Ma = 0x01;
+  Rig rig;
+  constexpr std::uint8_t kReadFm = 0x06, kReadMfm = 0x46, kWriteFm = 0x05;
+  for (const std::uint8_t command : {kReadFm, kWriteFm}) {
+    rig.send({command, 0x00, 0, 0, 0x41, 2, 0x41, 0x2A, 0xFF});
+    CHECK((rig.result()[1] & (kSt1Ma | kSt1Nd)) == kSt1Ma);
+  }
+  rig.send({kReadMfm, 0x00, 0, 0, 0x7F, 2, 0x7F, 0x2A, 0xFF});
+  CHECK((rig.result()[1] & (kSt1Ma | kSt1Nd)) == kSt1Nd);
+}
+
 TEST_CASE("uPD765 FORMAT leaves the gap it is asked for, where the machine uses it", "[floppy][upd765]") {
   for (const bool uses_gap : {false, true}) {
     INFO(uses_gap);

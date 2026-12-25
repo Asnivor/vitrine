@@ -1687,6 +1687,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "ti99" && ext == "dsk") {
     return "~200 ~100{2}"; // past the title, and Extended BASIC, which runs the disk's LOAD
   }
+  if (core == "ti998" && tape) { // Extended BASIC II, whose recorder's motor has been running since the title
+    return "~250 ~100{A}~450OLD CS1\n~60{Rewind Tape}~30\n~60{Play}\n{Tape}~60\n~60\n~60RUN\n";
+  }
+  if (core == "ti998" && ext == "dsk") {
+    return "~250 ~100{A}"; // Extended BASIC II runs the disk's LOAD
+  }
+  if (core == "ti998") {
+    return "~250 ~100{D}"; // the menu lists a module after the machine's own three
+  }
   if (core == "exl100" && model == "EXL100" && tape) {
     return "~200LOAD{SHIFT}{3}1{SHIFT}{3}\n~30{ESC}{Play}{Tape}RUN\n"; // its Shift stays until the next key
   }

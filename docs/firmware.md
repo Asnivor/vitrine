@@ -1928,6 +1928,42 @@ The characters' file was drawn from the screen for MAME; the kanji ROM is marked
 | `geneve.speech1` | Speech vocabulary, lower | optional | no | `ti99_speech_cd2325a.u2a`, 16384, `0ef4f178716b575a1c0c970c56af8a8d97561ffe`, ideal |
 | `geneve.speech2` | Speech vocabulary, upper | optional | no | `ti99_speech_cd2326a.u2b`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, ideal |
 
+## Texas Instruments TI-99/8 (`ti998`)
+
+The files are MAME's `ti99_8` and `ti_hx5102` sets under other names: a file is known by its SHA-1.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ti998.rom0` | ROM 0: the 4A's, changed | **required** | no | `ti998_rom0.bin`, 8192, `13190c5e834baa9c0a70066b566cfcef438ed88a`, ideal |
+| `ti998.rom1` | ROM 1: BASIC, text-to-speech and the Hexbus | **required** | no | `ti998_rom1.bin`, 32768, `42c6aed44802cfabdd26b565d6e5ddfcd689f11e`, ideal |
+| `ti998.pascal` | Pascal ROM | **required** | no | `ti998_pascal.bin`, 16384, `32212ce6426ceccbff73d342d4a3ef699c0ae1e4`, ideal |
+| `ti998.sys0` | System GROM 0 | **required** | no | `ti998_sys0.bin`, 6144, `7327095bf4f390476e69d9fd8424e98ea1f2325a`, ideal |
+| `ti998.sys1` | System GROM 1 | **required** | no | `ti998_sys1.bin`, 6144, `19be8a07d674bc7554c2bc9c7a5725d81e888e6e`, ideal |
+| `ti998.sys2` | System GROM 2 | **required** | no | `ti998_sys2.bin`, 6144, `f65e0fcb2c63e230b4a9563c72f91259b94ce955`, ideal |
+| `ti998.tts0` | Text-to-speech GROM 0 | **required** | no | `ti998_tts0.bin`, 6144, `4b5ef7f1aa43a87e7ae4f02090944be5c39b1f26`, ideal |
+| `ti998.tts1` | Text-to-speech GROM 1 | **required** | no | `ti998_tts1.bin`, 6144, `bb95befa2ffba2cc17ac437386e069e8ff621248`, ideal |
+| `ti998.tts2` | Text-to-speech GROM 2 | **required** | no | `ti998_tts2.bin`, 6144, `17063e33ee8709d0df8030f38bb92c4322d55e1e`, ideal |
+| `ti998.tts3` | Text-to-speech GROM 3 | **required** | no | `ti998_tts3.bin`, 6144, `119b6df9211b5399245e017721fc51b88b60879f`, ideal |
+| `ti998.tts4` | Text-to-speech GROM 4 | **required** | no | `ti998_tts4.bin`, 6144, `dcb044f71d7f8a165b41f39e35a368d8f2d63b67`, ideal |
+| `ti998.tts5` | Text-to-speech GROM 5 | **required** | no | `ti998_tts5.bin`, 6144, `dff714da68de352db93fba309db8e5a8ae7cab1a`, ideal |
+| `ti998.tts6` | Text-to-speech GROM 6 | **required** | no | `ti998_tts6.bin`, 6144, `e927d8b3f8b32aa4fb9f7d080d5262c566a77fc7`, ideal |
+| `ti998.tts7` | Text-to-speech GROM 7 | **required** | no | `ti998_tts7.bin`, 6144, `1e6f9f8ec7df4b997a7579be742d0a7d54bc8763`, ideal |
+| `ti998.pas1_0` | First Pascal GROM 0 | **required** | no | `ti998_pas1_0.bin`, 6144, `cf15912d6dae5a450e0cfd796aa36ea5e521dc56`, ideal |
+| `ti998.pas1_1` | First Pascal GROM 1 | **required** | no | `ti998_pas1_1.bin`, 6144, `d5884bb2af21c8027311478ee506beac6f46203d`, ideal |
+| `ti998.pas1_2` | First Pascal GROM 2 | **required** | no | `ti998_pas1_2.bin`, 6144, `03826882ce10fb5a6b3a9ccc85d3d1fe51979d0b`, ideal |
+| `ti998.pas1_3` | First Pascal GROM 3 | **required** | no | `ti998_pas1_3.bin`, 6144, `fdbe163773b8a30fa6b9508e679be6fa4f99bf7a`, ideal |
+| `ti998.pas1_4` | First Pascal GROM 4 | **required** | no | `ti998_pas1_4.bin`, 6144, `5ab06aa75ca694b1035ce5ac0bebacc928721388`, ideal |
+| `ti998.pas1_5` | First Pascal GROM 5 | **required** | no | `ti998_pas1_5.bin`, 6144, `44b2cef29c2d5304a0dcfedbdcdf9f21f2201bf9`, ideal |
+| `ti998.pas1_6` | First Pascal GROM 6 | **required** | no | `ti998_pas1_6.bin`, 6144, `e29049f0597d5de0bfd5c9c7bfea902abe858010`, ideal |
+| `ti998.pas1_7` | First Pascal GROM 7 | **required** | no | `ti998_pas1_7.bin`, 6144, `75e87123efde885e27dd749e07cb189eb2cc45a8`, ideal |
+| `ti998.pas2_0` | Second Pascal GROM 0 | **required** | no | `ti998_pas2_0.bin`, 6144, `b89957fbff094b758746391a69dea6907c66b950`, ideal |
+| `ti998.pas2_1` | Second Pascal GROM 1 | **required** | no | `ti998_pas2_1.bin`, 6144, `4695b7f979f59a01ec16c55e4587c3379482b658`, ideal |
+| `ti998.pas2_2` | Second Pascal GROM 2 | **required** | no | `ti998_pas2_2.bin`, 6144, `6ffe501981a1112be1af596a489d96e287fc6be5`, ideal |
+| `ti998.speech1` | Speech vocabulary, lower | optional | no | `ti998_speech1.bin`, 16384, `0ef4f178716b575a1c0c970c56af8a8d97561ffe`, ideal |
+| `ti998.speech2` | Speech vocabulary, upper | optional | no | `ti998_speech2.bin`, 16384, `a367242c2c96cebf0e2bf21862f3f6734b2b3020`, ideal |
+| `ti998.hx5102_1` | HX5102 disk drive ROM 1 | needed with the drive (the default) | no | `ti998_hx5102_1.bin`, 8192, `1532f6f23e0104326c21909cb0ec46936242a12a`, ideal |
+| `ti998.hx5102_2` | HX5102 disk drive ROM 2 | needed with the drive (the default) | no | `ti998_hx5102_2.bin`, 8192, `2f1d01378943436f0abd5b20710f6c8c175fde13`, ideal |
+
 ## National JR-100 (`jr100`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

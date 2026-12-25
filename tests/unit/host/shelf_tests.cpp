@@ -525,6 +525,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   std::ranges::copy(std::string_view("SYSTEM/SYS"), geneve.begin() + 0x200);
   CHECK(first("g/x.dsk", geneve) == "geneve");
   CHECK(first("Myarc Geneve 9640/x.dsk", bytes("")) == "geneve");
+  CHECK(first("Texas Instruments TI-99-8/x.dsk", bytes("")) == "ti998");
   std::vector<std::uint8_t> orao(400, 0xFF); // a tape as it was heard
   orao[0] = 0x4F;
   CHECK(first("g/x.tap", orao) == "orao");

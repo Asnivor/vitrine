@@ -1009,3 +1009,14 @@ and the PC-6601 aren't ready for the interrupt yet, and find no disk.)
 **Evidence:** the Bondwell 12's BIOS seeks before every sector and its disks' interleave leaves about 11 ms between two: with the
 wait each sector took a turn of the disk. `[upd765]` "uPD765: a seek that moves nothing takes a step's
 time and doesn't settle".
+
+## 2026-12-25 09:17 +0000: the uPD765 says MA, not ND, for a track of the other density
+
+READ DATA and WRITE DATA on a track with no ID address mark that the command's density can read (an FM command on an MFM track, or the
+other way about) ended with ND, "no data". The chip never sees a mark, so it is MA, "cannot detect the ID address mark within
+two turns" (NEC's data sheet, ST1 bit 0). A track with marks but not the sector stays ND.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/upd765/upd765.cpp`, `not_found`.
+
+**Evidence:** TI's HX5102 disk drive tries FM first, and goes to MFM only when it gets MA; with ND it tried FM for ever. `[upd765]`
+"uPD765: a track of the other density has no address mark (MA); one without the sector has no data (ND)".

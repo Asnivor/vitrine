@@ -160,6 +160,7 @@
 #include "cores/tmc600/tmc600.h"
 #include "cores/thomson/thomson.h"
 #include "cores/ti99/ti99.h"
+#include "cores/ti998/ti998.h"
 #include "cores/tiki100/tiki100.h"
 #include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
@@ -239,7 +240,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
       &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &mpf1_factory(), &mpf1p_factory(),
       &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),
-      &altair_factory(), &homelab_factory(), &mpf2_factory(), &orao_factory(), &geneve_factory(), &abc80_factory(), &abc800_factory(),
+      &altair_factory(), &homelab_factory(), &mpf2_factory(), &orao_factory(), &geneve_factory(), &ti998_factory(), &abc80_factory(), &abc800_factory(),
       &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),
       &testcore_factory(),
   });

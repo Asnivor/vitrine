@@ -87,7 +87,8 @@ protected:
   bool line4_ = false;
 };
 
-template <class Link>
+// Without `kOwnMemory` it is the MP9537, a TMS9995 with neither RAM nor decrementer on the chip, for the TI-99/8.
+template <class Link, bool kOwnMemory = true>
 class Tms9995 final : public Tms9995State {
 public:
   explicit Tms9995(Link& link) : link_(link) {}
@@ -104,7 +105,9 @@ public:
   int step() {
     clocks_ = 0;
     run_one();
-    run_decrementer(clocks_);
+    if constexpr (kOwnMemory) {
+      run_decrementer(clocks_);
+    }
     return clocks_;
   }
   // The cycles the instruction in hand has taken so far.
@@ -113,6 +116,8 @@ public:
   void stall(int cycles) { clocks_ += cycles; }
 
 private:
+  static constexpr bool inside(std::uint16_t address) { return kOwnMemory && on_chip(address); }
+
   static constexpr int kContextCycles = 8; // an interrupt's own, besides its memory accesses
 
   void run_one();
@@ -142,7 +147,7 @@ private:
 
   std::uint16_t read(std::uint16_t address) {
     address &= 0xFFFE;
-    if (on_chip(address)) {
+    if (inside(address)) {
       ++clocks_;
       return static_cast<std::uint16_t>((peek_on_chip(address) << 8) | peek_on_chip(next(address)));
     }
@@ -152,10 +157,10 @@ private:
   void write(std::uint16_t address, int value) {
     address &= 0xFFFE;
     const auto word = static_cast<std::uint16_t>(value);
-    if (address == kDecrementer) {
+    if (kOwnMemory && address == kDecrementer) {
       ++clocks_;
       write_decrementer(word);
-    } else if (on_chip(address)) {
+    } else if (inside(address)) {
       ++clocks_;
       poke_on_chip(address, static_cast<std::uint8_t>(word >> 8));
       poke_on_chip(next(address), static_cast<std::uint8_t>(word & 0xFF));
@@ -165,7 +170,7 @@ private:
     }
   }
   int read_byte(std::uint16_t address) {
-    if (on_chip(address)) {
+    if (inside(address)) {
       ++clocks_;
       return peek_on_chip(address);
     }
@@ -173,7 +178,7 @@ private:
   }
   void write_byte(std::uint16_t address, int value) {
     const auto byte = static_cast<std::uint8_t>(value);
-    if (on_chip(address)) {
+    if (inside(address)) {
       ++clocks_;
       poke_on_chip(address, byte);
     } else {
@@ -209,8 +214,8 @@ private:
   int clocks_ = 0;
 };
 
-template <class Link>
-void Tms9995<Link>::run_one() {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::run_one() {
   if (!inhibit_) {
     if (const int level = pending_level(); level > 0) {
       acknowledge(level);
@@ -234,8 +239,8 @@ void Tms9995<Link>::run_one() {
   execute(instruction);
 }
 
-template <class Link>
-std::uint16_t Tms9995<Link>::operand(int field, bool byte) {
+template <class Link, bool kOwnMemory>
+std::uint16_t Tms9995<Link, kOwnMemory>::operand(int field, bool byte) {
   const int number = field & 15;
   const std::uint16_t address = reg_at(number);
   switch ((field >> 4) & 3) {
@@ -260,8 +265,8 @@ std::uint16_t Tms9995<Link>::operand(int field, bool byte) {
   }
 }
 
-template <class Link>
-void Tms9995<Link>::context(std::uint16_t vector, int extended_address) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::context(std::uint16_t vector, int extended_address) {
   const std::uint16_t previous = workspace_pointer_;
   workspace_pointer_ = read(vector) & 0xFFFE;
   if (extended_address >= 0) {
@@ -275,8 +280,8 @@ void Tms9995<Link>::context(std::uint16_t vector, int extended_address) {
   inhibit_ = true;
 }
 
-template <class Link>
-void Tms9995<Link>::execute(std::uint16_t instruction) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::execute(std::uint16_t instruction) {
   const int number = instruction & 15;
   switch (instruction & 0xFFF0) {
   case kLst:
@@ -344,8 +349,8 @@ void Tms9995<Link>::execute(std::uint16_t instruction) {
   immediate(opcode, number);
 }
 
-template <class Link>
-void Tms9995<Link>::immediate(Opcode opcode, int number) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::immediate(Opcode opcode, int number) {
   const std::uint16_t address = reg_at(number);
   switch (opcode) {
   case kStwp:
@@ -398,8 +403,8 @@ void Tms9995<Link>::immediate(Opcode opcode, int number) {
   write(address, result);
 }
 
-template <class Link>
-void Tms9995<Link>::single(Opcode opcode, std::uint16_t address) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::single(Opcode opcode, std::uint16_t address) {
   switch (opcode) {
   case kBlwp:
     context(address);
@@ -448,8 +453,8 @@ void Tms9995<Link>::single(Opcode opcode, std::uint16_t address) {
   write(address, result);
 }
 
-template <class Link>
-void Tms9995<Link>::shift(Opcode opcode, std::uint16_t address, int count) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::shift(Opcode opcode, std::uint16_t address, int count) {
   int value = read(address);
   clocks_ += 2;
   if (count == 0) {
@@ -483,8 +488,8 @@ void Tms9995<Link>::shift(Opcode opcode, std::uint16_t address, int count) {
   write(address, value);
 }
 
-template <class Link>
-void Tms9995<Link>::general(Opcode opcode, std::uint16_t instruction) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::general(Opcode opcode, std::uint16_t instruction) {
   const int field = (instruction >> 6) & 15;
   if (opcode == kLdcr || opcode == kStcr) {
     transfer(opcode, instruction);
@@ -515,8 +520,8 @@ void Tms9995<Link>::general(Opcode opcode, std::uint16_t instruction) {
   ++clocks_;
 }
 
-template <class Link>
-void Tms9995<Link>::transfer(Opcode opcode, std::uint16_t instruction) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::transfer(Opcode opcode, std::uint16_t instruction) {
   const int field = (instruction >> 6) & 15;
   const int count = field == 0 ? 16 : field;
   const bool byte = count <= 8;
@@ -548,8 +553,8 @@ void Tms9995<Link>::transfer(Opcode opcode, std::uint16_t instruction) {
   }
 }
 
-template <class Link>
-void Tms9995<Link>::multiply(std::uint16_t address, std::uint16_t reg, bool is_signed) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::multiply(std::uint16_t address, std::uint16_t reg, bool is_signed) {
   const std::uint16_t source = read(address);
   const std::uint16_t value = read(reg);
   std::uint32_t product = static_cast<std::uint32_t>(source) * value;
@@ -565,8 +570,8 @@ void Tms9995<Link>::multiply(std::uint16_t address, std::uint16_t reg, bool is_s
   write(static_cast<std::uint16_t>(reg + 2), static_cast<int>(product & 0xFFFF));
 }
 
-template <class Link>
-void Tms9995<Link>::divide(std::uint16_t address, std::uint16_t reg) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::divide(std::uint16_t address, std::uint16_t reg) {
   const std::uint32_t divisor = read(address);
   const std::uint32_t high = read(reg);
   clocks_ += 2;
@@ -581,8 +586,8 @@ void Tms9995<Link>::divide(std::uint16_t address, std::uint16_t reg) {
   write(static_cast<std::uint16_t>(reg + 2), static_cast<int>(remainder));
 }
 
-template <class Link>
-void Tms9995<Link>::divide_signed(std::uint16_t address) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::divide_signed(std::uint16_t address) {
   const std::int64_t divisor = static_cast<std::int16_t>(read(address));
   const std::uint32_t high = read(reg_at(0));
   const std::uint32_t low = read(reg_at(1));
@@ -603,8 +608,8 @@ void Tms9995<Link>::divide_signed(std::uint16_t address) {
   write(reg_at(1), remainder);
 }
 
-template <class Link>
-void Tms9995<Link>::dual(Opcode opcode, std::uint16_t instruction) {
+template <class Link, bool kOwnMemory>
+void Tms9995<Link, kOwnMemory>::dual(Opcode opcode, std::uint16_t instruction) {
   const bool byte = (instruction & 0x1000) != 0;
   const std::uint16_t source_address = operand(instruction, byte);
   const int source = byte ? read_byte(source_address) : read(source_address);

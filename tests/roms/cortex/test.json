@@ -517,8 +517,8 @@
         ]
       },
       "digests": {
-        "video": "4573888798f41848",
-        "audio": "34b9b8ebac1fdefb",
+        "video": "f7f8c20946622b5e",
+        "audio": "cfae6dd3d05e11a2",
         "memory": "f1852ba14151c7af",
         "lag_frames": 206
       }
@@ -557,8 +557,8 @@
         ]
       },
       "digests": {
-        "video": "48dcedf634725e39",
-        "audio": "b4ca091a645a0eea",
+        "video": "626ef406c7256620",
+        "audio": "8ed3e830879ac136",
         "memory": "f1852ba14151c7af",
         "lag_frames": 206
       }

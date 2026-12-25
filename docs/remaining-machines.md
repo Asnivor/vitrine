@@ -31,7 +31,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 Drawn up on 2026-12-24 from memory and checked against every core and every branch waiting to be merged. **Bold** means that
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
-Those built since are taken out of the lists below. Queued, with their groups in [the plan](remaining-machines-plan.md): MEGA65 and TI-99/8.
+Those built since are taken out of the lists below. Queued, with their groups in [the plan](remaining-machines-plan.md): MEGA65.
 
 - **New machines with old ideas:** MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
   ZX Evolution (TS-Conf), ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
@@ -40,7 +40,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
   Acorn ABC and Communicator, Tangerine Tiger, Gemini, Transam Tuscan, **LSI Octopus**, Psion
   Series 3 to 7, Torch, Positron 9000, Wren.
 - **USA and Canada:** **SWTPC 6800 and 6809**, **MITS 680**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
-  Advantage, Vector Graphic, **TI-99/8 and 99/2**, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
+  Advantage, Vector Graphic, **TI-99/2**, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
   **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, Franklin Ace, **SuperBrain**,
   **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, SuperPET, ICON, MCM/70.

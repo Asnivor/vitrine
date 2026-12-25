@@ -16,6 +16,7 @@ Run vitrine_tests "[tms9900]" for instruction, status, timing, bus and listing t
 status bits and listings. Each instruction's machine cycles, and how the interrupts are latched, are from MAME's
 `tms9995.cpp` (Michael Zapf, BSD-3-Clause, `licenses/MAME-tms9995-BSD-3-Clause.txt`). NMI, HOLD and the
 arithmetic overflow interrupt are left out: the machines here don't use them. A machine with wait states calls `stall` from
-within the access, as the Myarc Geneve does. How long a division takes is a guess.
+within the access, as the Myarc Geneve does. `Tms9995<Link, false>` is the MP9537 of the TI-99/8, a TMS9995 without the RAM
+and decrementer. How long a division takes is a guess.
 
 Tests: `[tms9995]`.

@@ -573,7 +573,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
 
   // a TV of the period where the machine had no monitor of its own in common use
-  return find_bezel(core == "thomson" || core == "ti99" || core == "zxspectrum" || core == "mtx" || core == "m5" ||
+  return find_bezel(core == "thomson" || core == "ti99" || core == "ti998" || core == "zxspectrum" || core == "mtx" || core == "m5" ||
                             core == "enterprise" || core == "pv2000"
                         ? "tv"
                     : core == "samcoupe" ? "whitetv"

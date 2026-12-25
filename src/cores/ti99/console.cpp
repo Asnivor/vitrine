@@ -45,8 +45,6 @@ enum Pin {
 };
 constexpr int kTimerDivider = 64;
 constexpr int kMultiplexerWait = 4;
-constexpr int kGromSlot = 8192;
-constexpr int kGromSize = 6144;
 constexpr int kSoundHz = 3579545;
 constexpr int kSoundDivider = 16;
 
@@ -71,14 +69,7 @@ Console::Console(const emu::CoreCreateParams& params)
   const bool qi = params.sync_settings.get_string("model") == "QI";
   const char* ids[] = {qi ? "ti99.qi" : "ti99.grom0", video_.pal() ? "ti99.eu" : "ti99.grom1", "ti99.grom2"};
   for (int i = 0; i < 3; ++i) {
-    const auto data = firmware(params, ids[i], kGromSize);
-    std::copy(data.begin(), data.end(), grom_.begin() + i * kGromSlot);
-    // The fourth 2K selects both upper banks (TMC0430 behaviour
-    // described in tmc0430.cpp). Their outputs combine on the bus.
-    constexpr int kBank = 2048;
-    for (int offset = 0; offset < kBank; ++offset) {
-      grom_[i * kGromSlot + kGromSize + offset] = data[kBank + offset] | data[2 * kBank + offset];
-    }
+    groms_.load(static_cast<std::size_t>(i), firmware(params, ids[i], GromPort::kChipBytes));
   }
   if (params.sync_settings.get_bool("speech")) {
     speech_.emplace(kCpuHz, params, "ti99.speech");
@@ -128,10 +119,7 @@ void Console::reset(bool power) {
   counter_ = 0;
   latch_ = 0;
   timer_tick_ = cycles_ / kTimerDivider;
-  grom_select_ = 0;
-  second_write_ = false;
-  grom_address_ = 0;
-  buffer_ = 0;
+  groms_.reset();
   const int elapsed = cpu_.reset();
   cycles_ += elapsed;
 }
@@ -223,14 +211,6 @@ void Console::grom_wait(int edges) {
   cycles_ = (release * 2 * kCpuHz + crystal - 1) / crystal;
 }
 
-void Console::prefetch() {
-  // TMC0430: only the low 13 counter bits advance within one chip.
-  buffer_ =
-      cartridge_ && grom_address_ >= kCartridge ? cartridge_->grom_[grom_address_ - kCartridge] : grom_[grom_address_];
-  grom_address_ = static_cast<std::uint16_t>(grom_select_ | ((grom_address_ + 1) & 0x1fff));
-  second_write_ = false;
-}
-
 std::uint16_t Console::read(std::uint16_t address, bool fetch) {
   wait(address);
   if (disk_ && disk_->selected() && address >= disk_->first_register() && address < kCartridge) {
@@ -250,16 +230,7 @@ std::uint16_t Console::read(std::uint16_t address, bool fetch) {
     return static_cast<std::uint16_t>((second ? video_.read_status(dots()) : video_.read_data(dots())) << 8);
   case kGromRead: {
     grom_wait(4);
-    if (second) {
-      // The visible address is already one byte beyond the buffered byte.
-      second_write_ = false;
-      // Destructive read (Bunyard, Hardware Manual section 2.5.3).
-      const auto high = static_cast<std::uint16_t>(grom_address_ & 0xff00);
-      grom_address_ = static_cast<std::uint16_t>((grom_address_ & 0xff) * 0x101);
-      return high;
-    }
-    const auto data = buffer_;
-    prefetch();
+    const std::uint8_t data = second ? groms_.read_address() : groms_.read_data(cartridge_);
     return static_cast<std::uint16_t>(data << 8);
   }
   default:
@@ -299,17 +270,11 @@ void Console::write(std::uint16_t address, std::uint16_t value) {
     }
     break;
   case kGromWrite:
-    grom_wait(second && second_write_ ? 3 : 4);
-    // Address pairs arrive high first. A data write still clocks the ROM.
+    grom_wait(second && groms_.half_written() ? 3 : 4);
     if (second) {
-      grom_address_ = static_cast<std::uint16_t>((grom_address_ << 8) | data);
-      grom_select_ = grom_address_ & 0xe000;
-      second_write_ = !second_write_;
-      if (!second_write_) {
-        prefetch();
-      }
+      groms_.write_address(data, cartridge_);
     } else {
-      prefetch();
+      groms_.write_data(cartridge_);
     }
     break;
   default:
@@ -474,10 +439,7 @@ void Console::sync_state(emu::StateArchive& archive) {
   archive.sync("frame_base", frame_base_);
   archive.sync("frame_end", frame_end_);
   archive.sync("sound_tick", sound_tick_);
-  archive.sync("grom_address", grom_address_);
-  archive.sync("buffer", buffer_);
-  archive.sync("second_write", second_write_);
-  archive.sync("grom_select", grom_select_);
+  groms_.sync_state(archive);
   archive.sync("pins", pins_);
   archive.sync("enabled", enabled_);
   archive.sync("clock_mode", clock_mode_);

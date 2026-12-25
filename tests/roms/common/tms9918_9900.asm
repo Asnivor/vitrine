@@ -139,9 +139,11 @@ seekread: swpb r1
         rt
 
 nextframe: li r3,1
-; the ends of R3 frames; the flag of one that ended before is cleared first
+; the ends of R3 frames; the flag of one that ended before is cleared first. Without the empty instruction a turn is 36 dots on the
+; TI-99/8, a frame is a whole number of them, and every look can come in the dot that loses the flag.
 wait:   movb @VSTATUS,r0
-.look:  movb @VSTATUS,r0
+.look:  nop
+        movb @VSTATUS,r0
         jgt .look
         jeq .look
         dec r3

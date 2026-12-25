@@ -94,6 +94,10 @@ int locate_sector_index(const std::vector<TrackSector>& sectors, std::uint8_t c,
   return -1;
 }
 
+// ST1 when a sector isn't found: a track with no ID mark that this density can read is MA, "cannot detect the ID address
+// mark" (the data sheet).
+std::uint8_t not_found(bool no_marks) { return no_marks ? ST1_MA : ST1_ND; }
+
 // The command's MF bit picks the density: MFM (the +3's and the CPC's discs) or FM. The other density's
 // marks aren't seen, so an FM command on an MFM track finds no address mark, as on the chip.
 // `fm_reads` false (an MFM-only data separator): nothing is read in FM.
@@ -1242,7 +1246,7 @@ void Upd765::do_read_data(bool read_deleted) {
   for (;;) {
     const auto* s = locate_sector(sectors, cyl, head, cur_r, n, st2);
     if (s == nullptr) {
-      st1 |= ST1_ND;
+      st1 |= not_found(sectors.empty());
       st0 |= ST0_IC_ABTERM;
       break;
     }
@@ -1320,7 +1324,7 @@ void Upd765::do_read_data(bool read_deleted) {
     exec_ptr_ = 0;
     const auto hlt = head_load_cycles();
     begin_search(cycles_until_cell(track.get(), first_cell, hlt), hlt, false);
-  } else if ((st1 & ST1_ND) != 0 && (st2 & (ST2_WC | ST2_BC)) == 0) {
+  } else if ((st1 & (ST1_ND | ST1_MA)) != 0 && (st2 & (ST2_WC | ST2_BC)) == 0) {
     // Not on the track at all: the chip gives up after the index hole passes twice.
     const auto hlt = head_load_cycles();
     begin_search(cycles_until_second_index(hlt), hlt, true);
@@ -1383,7 +1387,7 @@ void Upd765::do_write_data(bool deleted) {
     ++cur_r;
   }
   if (missing && write_targets_.empty()) {
-    prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), ST1_ND, miss_st2, cyl, head, cur_r, n);
+    prepare_result_chrn(u8(st0 | ST0_IC_ABTERM), not_found(write_list_->empty()), miss_st2, cyl, head, cur_r, n);
     enter_result_prepared();
     return;
   }

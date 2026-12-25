@@ -677,7 +677,8 @@ public:
     static constexpr emu::ModelParts kParts[] = {
         {"geneve", "TI TMS9995, 12 MHz", "Yamaha V9938, 512x424, 256 colours, sprites", "TI SN76496, TMS5200 speech",
          "512K and 64K fast, 128K video", "5.25-inch disks"},
-        {"genmod", "", "", "", "1920K, 128K video", ""},
+        {"genmod", "TI TMS9995, 12 MHz", "Yamaha V9938, 512x424, 256 colours, sprites", "TI SN76496, TMS5200 speech",
+         "1920K, 128K video", "5.25-inch disks"},
     };
     return kParts;
   }

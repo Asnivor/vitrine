@@ -108,6 +108,7 @@ thomson cartridge * : itself
 ti99 cart * : itself
 triton rom1 * : itself
 tutor cartridge * : itself
+ti998 disk2 * : never, the machine starts from its first drive
 geneve dsk1 * : itself
 geneve dsk2 * : never, the machine starts from its first drive
 geneve dsk3 * : never, the machine starts from its first drive

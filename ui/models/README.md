@@ -359,9 +359,9 @@ its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 an
 Applix 1616, the Transam Triton, the Powertran Cortex, the Polycorp Poly, the Aleste 520EX (a board that its buyer cased),
 the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Lobo MAX-80 (nor another machine in
 its case), and the Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the
-picker. Also the Fujitsu FM-11EX and FM-11AD2 and the Myarc Geneve 9640 (2026-12-25), of which Commons has no photograph.
-Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph,
-the APF Imagination Machine (only the console that plugs into it), and the Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the picker.
+picker. Also the Fujitsu FM-11EX and FM-11AD2 and the Myarc Geneve 9640 (2026-12-25), of which Commons has no photograph,
+and the APF Imagination Machine (only the console that plugs into it). The TI-99/8 has one model and starts without the
+picker.
 Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph, and the
 Mk 1 of the LINK 480Z, whose metal case none shows, and the HomeLabs and the BraiLab. The Coleco Adam has one model and starts without the picker.
 Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the picker. Nor is there a
