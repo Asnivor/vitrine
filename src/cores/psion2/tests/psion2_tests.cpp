@@ -137,7 +137,7 @@ TEST_CASE("Psion Organiser: a Datapak goes in while the machine runs (local)", "
   machine.run(300);
   for (const auto& entry : std::filesystem::recursive_directory_iterator(kPacks)) {
     if (entry.path().filename() == "travel20.opk") {
-      machine.insert_file("packb", entry.path());
+      machine.insert_file("b", entry.path());
       break;
     }
   }

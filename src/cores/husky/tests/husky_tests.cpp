@@ -52,7 +52,7 @@ TEST_CASE("Husky: every version of the system starts (local)", "[husky][local]")
     const char* rom;
   };
   constexpr Version kVersions[] = {{"HUSKY", "HC19JUL"}, {"HUSKY", "HS19JUL"}, {"HUSKY", "HC03JUN"}, {"HUNTER", "9G06h"},
-                                   {"HUNTER", "9G+"},    {"HUNTER", "V08C"},   {"HUNTER2", "9G08h"}};
+                                   {"HUNTER", "9G+"},   {"HUNTER2", "9G08h"}};
   for (const auto& [model, rom] : kVersions) {
     DYNAMIC_SECTION(model << " " << rom) {
       TestMachine machine("husky", model, {{"rom", std::string(rom)}});
@@ -86,6 +86,7 @@ TEST_CASE("Husky: the batteries keep the memory, and PWR turns it off and on (lo
   TestMachine again("husky", "HUNTER2");
   again.session().load_save_ram(*kept);
   CHECK((again.session().save_ram() == kept));
+  machine.press({"Key Enter"}, 6, 100); // the menu: the first picture, which is graphics, goes with the power
   machine.press({"Key Power"}, 25, 100);
   CHECK(machine.lit_pixels() == 0);
   machine.press({"Key Power"}, 25, 300);

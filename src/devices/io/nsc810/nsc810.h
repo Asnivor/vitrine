@@ -54,6 +54,7 @@ private:
     std::uint8_t mode = 0;
     std::uint16_t modulus = 0;
     std::int32_t left = 0; // clocks to the count's end
+    bool fresh = true;     // the modulus was written since it last started, or nothing was counted yet
     bool running = false;
     bool output = false;
 
@@ -62,6 +63,8 @@ private:
     [[nodiscard]] int period() const { return (modulus == 0 ? 0x10000 : modulus) * prescale(); }
     [[nodiscard]] std::uint16_t count() const;
     void start();
+    void stop();
+    void set_modulus(std::uint16_t value);
     bool finish(); // the count's end; true if the output rose
   };
 

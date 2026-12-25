@@ -1578,12 +1578,6 @@ The chips of the version chosen in the settings are needed.
 | `husky.hunter.9g06h.1` | Husky Hunter: DEMOS 2.2, 9G06h, chip 1 | optional | no | `Husky Hunter: DEMOS 2.2, 9G06h, chip 1`, 32768, `734d37505cf4c3c8effc75dedd129311a9b20a38`, ideal |
 | `husky.hunter.9gplus.0` | Husky Hunter: DEMOS 2.2, 9G+, chip 0 | optional | no | `Husky Hunter: DEMOS 2.2, 9G+, chip 0`, 32768, `b0240ecfc95d32e960179af2bfa97fe5b38f7440`, ideal |
 | `husky.hunter.9gplus.1` | Husky Hunter: DEMOS 2.2, 9G+, chip 1 | optional | no | `Husky Hunter: DEMOS 2.2, 9G+, chip 1`, 32768, `5debc00037259be0d017c34e54ef4992cd6c0b38`, ideal |
-| `husky.hunter.v08c.0` | Husky Hunter: DEMOS 2.2, V08C, chip 0 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 0`, 8192, `1679e1aa78d822da57f59f1eb5560c96794a199f`, ideal |
-| `husky.hunter.v08c.1` | Husky Hunter: DEMOS 2.2, V08C, chip 1 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 1`, 8192, `f9a197bfc9e5800910ba71b5c4e8d810320a7a43`, ideal |
-| `husky.hunter.v08c.2` | Husky Hunter: DEMOS 2.2, V08C, chip 2 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 2`, 8192, `79e49d37ae710790c29bc49e2ec7c9c113a36561`, ideal |
-| `husky.hunter.v08c.3` | Husky Hunter: DEMOS 2.2, V08C, chip 3 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 3`, 8192, `e3d3364b4083f312031e96b340fbda763b310d28`, ideal |
-| `husky.hunter.v08c.4` | Husky Hunter: DEMOS 2.2, V08C, chip 4 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 4`, 8192, `7d5d5297ee9db348566b8f717942bde0eb67d058`, ideal |
-| `husky.hunter.v08c.5` | Husky Hunter: DEMOS 2.2, V08C, chip 5 | optional | no | `Husky Hunter: DEMOS 2.2, V08C, chip 5`, 8192, `b9f3ce9a172ab29672026912e96c4a838cbddb46`, ideal |
 | `husky.hunter2.9g08h.0` | Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 0 | optional | no | `Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 0`, 32768, `b11dbf24faf648596d92b1823e25a8e4fb7f542c`, ideal |
 | `husky.hunter2.9g08h.1` | Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 1 | optional | no | `Husky Hunter 2: DEMOS 2.21, 9G08h V4, chip 1`, 32768, `d84f2bbd2e9e052bd161a313c240a67918f774ad`, ideal |
 

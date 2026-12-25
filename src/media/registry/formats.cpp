@@ -893,7 +893,6 @@ const auto kFormats = std::to_array<Format>({
            "it is what the monitor is given: addresses and bytes"},
     Format{"m100prg", "Model 100, M10 or PC-8201 program or text", Kind::Program, "ba co do", "m100", nullptr, ""},
     Format{"z88file", "File for the Z88 by its serial port", Kind::Program, "txt bas pdd pd cli", "z88 m100 nc100", nullptr, ""},
-    Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     Format{"vectorprg", "Vector-06C program", Kind::Program, "r0m vec", "vector06", nullptr, ""},
     Format{"bkbin", "BIN program (Elektronika BK)", Kind::Program, "bin", "bk", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kLongestTail = 512; // of the last sector it was read from
@@ -966,6 +965,7 @@ const auto kFormats = std::to_array<Format>({
              return size >= 0x100 && size <= 0x8000 && d.size() >= 3 && d[0] == 0xC5 &&
                             std::uint64_t{d[1]} * 256 + d[2] < size ? kSize : kNo; }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
+    Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {
              return starts(d, "ZXAYEMUL") ? kSignature : kNo; }, kHeader},

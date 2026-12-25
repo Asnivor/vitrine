@@ -46,9 +46,25 @@ void Nsc810::Timer::start() {
   if (kind() == kStopped || kind() == kStoppedToo) {
     return;
   }
-  left = period();
+  if (fresh || kind() == kOneShot) {
+    left = period();
+    fresh = false;
+  }
   running = kind() != kOneShot; // which waits for its gate
   output = false;
+}
+
+// The count stays where it is, and the next start goes on from there: only a count's end loads the modulus again
+// ("Timer Modes" in National's handbook; the Hunter 2 stops timer 1 around each short sleep, and never saw its end
+// otherwise). The output goes off.
+void Nsc810::Timer::stop() {
+  running = false;
+  output = false;
+}
+
+void Nsc810::Timer::set_modulus(std::uint16_t value) {
+  modulus = value;
+  fresh = true;
 }
 
 bool Nsc810::Timer::finish() {
@@ -135,15 +151,15 @@ void Nsc810::write(int index, std::uint8_t value) {
     break;
   case kTimer0Low:
   case kTimer1Low:
-    timers_[timer].modulus = static_cast<std::uint16_t>((timers_[timer].modulus & 0xFF00) | value);
+    timers_[timer].set_modulus(static_cast<std::uint16_t>((timers_[timer].modulus & 0xFF00) | value));
     break;
   case kTimer0High:
   case kTimer1High:
-    timers_[timer].modulus = static_cast<std::uint16_t>((timers_[timer].modulus & 0x00FF) | (value << 8));
+    timers_[timer].set_modulus(static_cast<std::uint16_t>((timers_[timer].modulus & 0x00FF) | (value << 8)));
     break;
   case kTimer0Stop:
   case kTimer1Stop:
-    timers_[timer].running = false;
+    timers_[timer].stop();
     break;
   case kTimer0Start:
   case kTimer1Start:
@@ -203,6 +219,7 @@ void Nsc810::sync_state(emu::StateArchive& archive, const std::string& name) {
       archive.sync("mode", timer.mode);
       archive.sync("modulus", timer.modulus);
       archive.sync("left", timer.left);
+      archive.sync("fresh", timer.fresh);
       archive.sync("running", timer.running);
       archive.sync("output", timer.output);
     }

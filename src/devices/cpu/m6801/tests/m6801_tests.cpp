@@ -206,6 +206,7 @@ TEST_CASE("HD6303X: an interrupt pin needs its enable, and wakes it from sleep",
   // LDS #2000; LDAA #42; STAA <14; CLI
   run_hd6303x(bus, cpu, {0x8E, 0x20, 0x00, 0x86, 0x42, 0x97, 0x14, 0x0E});
   cpu.set_irq2(true);
+  cpu.step(); // CLI lets one more instruction pass
   cpu.step();
   CHECK(bus.last_vector == 0xFFEA);
 }

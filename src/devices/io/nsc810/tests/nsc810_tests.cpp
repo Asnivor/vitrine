@@ -37,9 +37,18 @@ TEST_CASE("NSC810: a timer counts, tells and starts again", "[nsc810]") {
   CHECK(chip.read(0x12, 0xFF) == 100);
   CHECK_FALSE(chip.output(1));
   CHECK(chip.advance(200) == 2);
-  chip.write(0x16, 0);
-  static_cast<void>(chip.read(0x13, 0xFF));
+  CHECK(chip.advance(150) == 0);
+  chip.write(0x16, 0); // stopped
+  CHECK_FALSE(chip.output(1));
   CHECK(chip.advance(1000) == 0);
+  chip.write(0x17, 0); // it goes on where it was
+  CHECK(chip.advance(49) == 0);
+  CHECK(chip.advance(1) == 2);
+  chip.write(0x16, 0);
+  chip.write(0x12, 10); // unless it has something new to count
+  chip.write(0x17, 0);
+  CHECK(chip.advance(19) == 0);
+  CHECK(chip.advance(1) == 2);
 }
 
 TEST_CASE("NSC810: the one-shot waits for its gate", "[nsc810]") {

@@ -537,7 +537,6 @@ constexpr Shifted kShifted[] = {
     {"", '=', "Shift+-"},
 };
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe"};
 // The Astrocade's 24 keys type a character of BASIC's overlay each, and three more after a green, red or blue one.
 struct AfterKey {
   char c;
@@ -601,7 +600,7 @@ const Word* word_at(std::string_view script, std::size_t at) {
   });
 }
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line"};
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
