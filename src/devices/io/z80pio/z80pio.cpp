@@ -338,7 +338,7 @@ bool Z80Pio::ieo(bool iei) const {
 
 std::uint8_t Z80Pio::acknowledge() {
   for (auto& p : port_) {
-    if (p.ip) {
+    if (p.ie && p.ip) {
       p.ip = false;
       p.ius = true;
       check_interrupts();

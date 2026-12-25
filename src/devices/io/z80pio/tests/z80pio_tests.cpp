@@ -122,3 +122,19 @@ TEST_CASE("Z80 PIO: strobes in output mode without new data interrupt only where
     CHECK(pio.interrupt_request() == always);
   }
 }
+
+TEST_CASE("Z80 PIO: a port whose interrupts are off doesn't answer for the other", "[z80pio]") {
+  Z80Pio pio;
+  pio.strobes_without_ready = true;
+  pio.write_alt(1, 0x0F); // both are outputs
+  pio.write_alt(3, 0x0F);
+  pio.write_alt(3, 0x10); // port B's vector
+  pio.write_alt(3, 0x87); // and its interrupts on
+  pio.strobe_a(false);
+  pio.strobe_a(true);
+  CHECK_FALSE(pio.interrupt_request());
+  pio.strobe_b(false);
+  pio.strobe_b(true);
+  REQUIRE(pio.interrupt_request());
+  CHECK(pio.acknowledge() == 0x10);
+}
