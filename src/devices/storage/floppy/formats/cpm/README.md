@@ -6,6 +6,7 @@ their sectors, and the filing system's shape on them. The cores and the media to
 | Format | Tracks | Sectors | Before the directory | Blocks |
 |---|---|---|---|---|
 | Osborne, double density | 40, one side | 5 of 1024, from 1 | 3 tracks | 1K |
+| Osborne Vixen | 40, two sides | 5 of 1024, from 1 | 2 tracks | 2K |
 | Osborne, single density (FM) | 40, one side | 10 of 256, from 1; files skip every other sector | 3 tracks | 2K |
 | Kaypro II | 40, one side | 10 of 512, from 0 | 1 track | 1K |
 | Kaypro 4 and 10 | 40, two sides | 10 of 512, from 0 on side 0 and 10 on side 1, whose IDs also say side 0 | 1 track | 2K |

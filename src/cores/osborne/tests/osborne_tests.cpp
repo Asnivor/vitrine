@@ -108,9 +108,9 @@ TEST_CASE("Osborne: every key reaches the matrix (local)", "[osborne][local]") {
   const auto session = boot(kCore);
   run(*session, 30);
   auto* bus = domain(*session, "System Bus");
-  for (std::size_t line = 0; line < cores::osborne::kMatrix.size(); ++line) {
+  for (std::size_t line = 0; line < cores::osborne::kMatrix.keys.size(); ++line) {
     for (std::size_t bit = 0; bit < 8; ++bit) {
-      const char* name = cores::osborne::kMatrix[line][bit];
+      const char* name = cores::osborne::kMatrix.keys[line][bit];
       if (name == nullptr) {
         continue;
       }
@@ -137,7 +137,7 @@ TEST_CASE("Osborne: every key of the matrix is on the on-screen keyboard (local)
       shown.insert(key.control);
     }
   }
-  for (const auto& line : cores::osborne::kMatrix) {
+  for (const auto& line : cores::osborne::kMatrix.keys) {
     for (const char* name : line) {
       if (name != nullptr) {
         INFO(name);

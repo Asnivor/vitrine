@@ -37,6 +37,8 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .reserved_tracks = 3},
     {.id = "osborne-sd", .name = "Osborne, single density", .machines = "osborne", .sectors = 10, .sector_size = 256,
      .fm = true, .reserved_tracks = 3, .skew = 2, .block = 2048, .directory_blocks = 1},
+    {.id = "osborne-vixen", .name = "Osborne Vixen", .machines = "osborne", .sides = 2, .sectors = 5,
+     .sector_size = 1024, .reserved_tracks = 2, .block = 2048, .entries = 128},
     {.id = "kaypro-4", .name = "Kaypro 4 and 10, two sides", .machines = "kaypro", .sides = 2, .first_sector = 0,
      .second_side_first = 10, .second_side_head_0 = true, .order = kKayproOrder, .block = 2048},
     {.id = "kaypro-2", .name = "Kaypro II, one side", .machines = "kaypro", .first_sector = 0, .order = kKayproOrder,

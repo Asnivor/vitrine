@@ -52,7 +52,7 @@ and A/V dumps come with every system.
 | Memotech | MTX500, MTX512 and RS128 |
 | MSX | MSX (European, US and Japanese) and MSX2 machines (Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 and FS-A1WX), and C-BIOS |
 | Olivetti | M20, with or without its 8086 card |
-| Osborne | Osborne 1, Executive |
+| Osborne | Osborne 1, Executive, Vixen |
 | Oric | Oric-1, Atmos and the Pravetz 8D |
 | SAM | SAM Coupé (256K, 512K and the Elite) |
 | Sharp | MZ-80K, MZ-80A and MZ-700 |

@@ -17,6 +17,7 @@
 #include "cores/osborne/executive.h"
 #include "cores/osborne/keyboard.h"
 #include "cores/osborne/phosphor.h"
+#include "cores/osborne/vixen.h"
 #include "devices/io/mc6821/pia6821.h"
 #include "devices/io/mc6850/mc6850.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -66,7 +67,7 @@ const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("model", "Model", "The machine.", "osborne1",
-               {{"osborne1", "Osborne 1"}, {"executive", "Osborne Executive"}});
+               {{"osborne1", "Osborne 1"}, {"executive", "Osborne Executive"}, {"vixen", "Osborne Vixen"}});
     s.add_enum("rom", "Monitor ROM",
                "The version of the Osborne 1's ROM. 1.4 and later read double-density disks. 1.4 has the first "
                "character set.",
@@ -87,7 +88,7 @@ const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
     s.add_enum("phosphor", "Screen",
-               "The colour of the screen's phosphor. The Osborne 1's is green and the Executive's amber.", "Own",
+               "The colour of the screen's phosphor. The Osborne 1's is green, the Executive's and the Vixen's amber.", "Own",
                {{"Own", "The machine's own"}, {"Green", "Green"}, {"White", "White"}, {"Amber", "Amber"}});
     s.add_int("beeper_volume", "Beeper volume", "The volume of the loudspeaker.", 60, 0, 100);
     return s;
@@ -552,6 +553,8 @@ public:
     presets.push_back({"executive", "Osborne Executive",
                        "The Executive: 128K, a 7-inch screen of 80 columns and CP/M Plus.",
                        {{"model", SettingValue(std::string("executive"))}}});
+    presets.push_back({"vixen", "Osborne Vixen", "The Vixen: lighter, with 80 columns and two 400K drives.",
+                       {{"model", SettingValue(std::string("vixen"))}}});
     return presets;
   }
   [[nodiscard]] const CoreInfo& info() const override {
@@ -561,8 +564,8 @@ public:
                                 "Osborne",
                                 "Vitrine contributors",
                                 "The Osborne 1, the first portable computer to sell in numbers: a Z80 with 64K, a "
-                                "5-inch screen and two disk drives, for CP/M; and the Executive, with 128K and 80 "
-                                "columns.",
+                                "5-inch screen and two disk drives, for CP/M; the Executive, with 128K and 80 "
+                                "columns; and the lighter Vixen.",
                                 "Osborne",
                                 1981};
     return kInfo;
@@ -573,6 +576,8 @@ public:
          "Two 5.25-inch disk drives (WD1793)"},
         {"executive", "Zilog Z80A, 4 MHz", "80 columns by 24, characters in RAM (discrete logic)", "Beeper", "128K",
          "Two 5.25-inch disk drives (MB8877)"},
+        {"vixen", "Zilog Z80A, 4 MHz", "80 columns by 26 (discrete logic)", "Beeper", "64K",
+         "Two 5.25-inch disk drives of 400K (FD1797)"},
     };
     return kParts;
   }
@@ -605,12 +610,23 @@ public:
          "Osborne Executive ROM 1.2",
          false,
          {{"2145a72da563bed1d6d455c77e48cc011a5f1153", 8192, "execv12.ud18", S::Ideal}}},
+        {"osborne.vixen",
+         "Osborne Vixen monitor ROM 1.04",
+         false,
+         {{"e6809fac23650bbb4689e58edc768d917d80a2df", 4096, "osborne 4 mon rom v1.04 3p40082-03 a0a9.4c", S::Ideal}}},
+        {"osborne.vixen.font",
+         "Osborne Vixen character ROM",
+         false,
+         {{"39f73afad68508c4b8a4d241c064f9978098d8f2", 4096, "v1.00 l.1j", S::Ideal}}},
     };
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     if (params.sync_settings.get_string("model") == "executive") {
       return osborne::make_executive(params);
+    }
+    if (params.sync_settings.get_string("model") == "vixen") {
+      return osborne::make_vixen(params);
     }
     return std::make_unique<Osborne>(params);
   }
@@ -636,6 +652,9 @@ public:
         {"Key Right", "Right"},
         {"Key Up", "Up"},
         {"Key Down", "Down"},
+        {"Key Left Brace", "]"}, // from here the Vixen's own
+        {"Key Del", "Delete"},
+        {"Key Func", "End"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       bindings[std::string("Key ") + c] = std::string(1, c);

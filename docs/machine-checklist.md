@@ -140,7 +140,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Xerox 820 | **ready** | yes, work (`x820`, `x820ii`, `x168`) | yes: 16 disks (MAME), 52 TOSEC files | yes: 72 on Bitsavers | the Z80, SIO, 1771 |
 | [ ] | Big Board | **ready** | yes, work (`bigboard`, `bigbord2`) | yes: 13 TOSEC files, and the Xerox 820's | yes: schematics on Bitsavers | as the Xerox 820: one group |
 | [ ] | Ampro | **ready** | yes, works (`ampro`) | yes: 4 disks (MAME), 6 TOSEC files, any CP/M program | yes: 22 on Bitsavers | the Z80, SIO, 1772; needs a terminal |
-| [ ] | Osborne Vixen | **ready** | yes, works (`vixen`) | yes: 14 disks (MAME) | yes: schematics on Bitsavers | the `osborne` core's parts |
+| [x] | Osborne Vixen | **ready** | yes, works (`vixen`) | yes: 14 disks (MAME) | yes: schematics on Bitsavers | the `osborne` core's parts |
 | [ ] | NCR Decision Mate V | **ready** | yes, works (`dmv`) | yes: 81 disks (MAME `dmv`) | yes: [hardware manual with schematics](https://oldcomputers.dyndns.org/public/pub/rechner/ncr/dmv/manuals/index.html) | the Z80, 8088 and the uPD7220 |
 | [ ] | Zorba | **ready** | yes, preliminary (`zorba`) | yes: 33 disks (MAME), 43 TOSEC files | yes: on Bitsavers | the Z80 and a CRT controller |
 | [ ] | Otrona Attache | **ready** | yes, imperfect (`attache`) | yes: 9 TOSEC files and MAME's CP/M | yes: service guides and theory on Bitsavers | the Z80, AMD's chips |

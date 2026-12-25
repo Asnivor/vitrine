@@ -2524,6 +2524,8 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `osborne.rom140` | Osborne 1 monitor ROM 1.4 | optional | no | `rev1.40.ud11`, 4096, `0c60b97a3154a75868efc6370d26995eadc7d927`, ideal |
 | `osborne.font140` | Osborne 1 character ROM (ROM 1.4) | optional | no | `char.ua15`, 2048, `e1a59d87edd66e6c226102cb0688e9cb74dbb594`, ideal |
 | `osborne.executive` | Osborne Executive ROM 1.2 | optional (the Executive needs it) | no | `execv12.ud18`, 8192, `2145a72da563bed1d6d455c77e48cc011a5f1153`, ideal |
+| `osborne.vixen` | Osborne Vixen monitor ROM 1.04 | optional (the Vixen needs it) | no | `osborne 4 mon rom v1.04 3p40082-03 a0a9.4c`, 4096, `e6809fac23650bbb4689e58edc768d917d80a2df`, ideal |
+| `osborne.vixen.font` | Osborne Vixen character ROM | optional (the Vixen needs it) | no | `v1.00 l.1j`, 4096, `39f73afad68508c4b8a4d241c064f9978098d8f2`, ideal |
 
 ## Kaypro (`kaypro`)
 

@@ -110,6 +110,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/galaksija/tests/galaksija_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/einstein/tests/einstein_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/executive_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/vixen_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/osborne/tests/osborne_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/kaypro/tests/kaypro_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/qx10/tests/qx10_tests.cpp

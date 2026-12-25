@@ -284,7 +284,9 @@ add_library(vitrine_osborne STATIC
   osborne/keyboard.h
   osborne/osborne.cpp
   osborne/osborne.h
-  osborne/phosphor.h)
+  osborne/phosphor.h
+  osborne/vixen.cpp
+  osborne/vixen.h)
 target_link_libraries(vitrine_osborne PUBLIC vitrine::emu PRIVATE vitrine_cpm)
 vitrine_target_defaults(vitrine_osborne)
 

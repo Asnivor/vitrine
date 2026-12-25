@@ -1,19 +1,20 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Osborne 1 and Executive
+# Osborne 1, Executive and Vixen
 
-Osborne Computer Corporation's portable CP/M computers of 1981 and 1983: core id `osborne`. What it shares with the
+Osborne Computer Corporation's portable CP/M computers of 1981 to 1984: core id `osborne`. What it shares with the
 Kaypro and the QX-10 is in `src/cores/cpm/`.
 
 ## 1. Status
 
-Both models start their system disks and run real software (2026-12-24). The tests are in `src/cores/osborne/tests/`.
+All three models start their system disks and run real software (2026-12-24). The tests are in `src/cores/osborne/tests/`.
 Looked at by hand:
 
 - **Osborne 1:** CP/M 2.2 from single and double-density disks, WordStar, Microsoft BASIC, Cross Chase and Hibernated.
   Osborne's own diagnostic disk (X2.04) passes its memory and parallel port tests, and its drive test (format, move,
   write and read, seek) finds no error in either density; its serial test waits for a plug that isn't there.
 - **Executive:** CP/M Plus, the UCSD p-System (its first screen) and Blorp!.
+- **Vixen** (2026-12-25): CP/M 2.2, the menu of its system disk 1.2, and from it WordStar and SuperCalc2.
 
 Letters typed while a disk is being read can be lost: on the Executive, `STORY` typed one second after `B:` arrived as
 `ORY`. Whether the real machine loses as many hasn't been compared. Typed scripts should wait for the prompt.
@@ -24,6 +25,7 @@ Letters typed while a disk is being read can be lost: on the Executive, `STORY` 
 |---|---|
 | Osborne 1 (`osborne1`) | A Z80A at 4 MHz, 64K, 4K of ROM, a 5-inch screen of 52 columns by 24 on a page of 128, two single-sided drives, 100K or 200K a disk |
 | Osborne Executive (`executive`) | A Z80A at 4 MHz, 128K, 8K of ROM, a 7-inch amber screen of 80 columns by 24, two half-height single-sided drives, for CP/M Plus |
+| Osborne 4 Vixen (`vixen`) | A Z80A at 4 MHz, 64K, 4K of ROM, a 7-inch amber screen of 80 columns by 26, two half-height drives of 400K, for CP/M 2.2 |
 
 The Osborne 1's ROM version is a setting (`rom`), because each was sold in the same machine: 1.44 (the default) and 1.43
 read double-density disks; 1.4 goes with the first character set.
@@ -33,7 +35,7 @@ columns. A program asks for it: SETUP on a version 1.4 system disk turns it on.
 
 Left out:
 - **The Nuevo Video board**, another maker's 80 columns: no disk that needs it was found.
-- **The Osborne 4 (Vixen)**: a different machine, not looked at.
+- **The Vixen's hard disk**: no ROM, driver or description of it was found.
 
 ## 3. The hardware, as emulated
 
@@ -77,26 +79,42 @@ MAME's driver is marked as not working, so the ROM was read beside it.
 - **Interrupts:** mode 2. The SIO gives its vector; anything else reads &FE.
 - **Printing** works through the Centronics port and through the serial printer port: whatever is sent is the host's.
 
+### The Vixen
+
+- **Clock:** as the Executive's, with frames of 270 lines, as the PROM that makes the picture's timing has them: 57.8 Hz.
+- **Memory:** 64K of RAM, whose last 4K are the screen's. An opcode fetched there comes from the ROM instead, and the
+  CPU's reads of data follow its last fetch: a program in the ROM reads the ROM, and one in RAM the screen. A write
+  goes to the screen always. The CPU starts at &F000.
+- **The picture:** 80 characters by 26 rows of 10 lines, a row every 128 bytes, and one brightness. Bit 7 of a character
+  makes it inverse; or a program has 256 characters, and one bit makes the whole screen inverse.
+- **The devices:** the FD1797 (ports &00-&03), which chooses the side by itself; the command and status port (&04) with the
+  frame's and the floppy's interrupts; an 8155 (&08, &0C) for the keyboard, the drives, the character set and the
+  beeper; a second one (&20, &28) for the IEEE-488 port and the clock and interrupts of the serial port, an 8251 (&30).
+- **Sound:** a tone of 1560 Hz, a pulse for each row of characters.
+- **Interrupts:** the bus reads &FE.
+- **Printing** works through the serial port. Nothing is on the IEEE-488 port, and its two interrupts aren't modelled.
+
 ## 4. Controls
 
-Both machines have the same keys: `Key 0` to `Key 9`, `Key A` to `Key Z` and the rest by their legends, plus `Reset`
-(the RESET button: an NMI on the Osborne 1, a reset on the Executive) and `Power`. The on-screen keyboard (shape
-`osborne`) has the machine's rows and its number pad.
+All have these keys: `Key 0` to `Key 9`, `Key A` to `Key Z` and the rest by their legends, plus `Reset`
+(the RESET button: an NMI on the Osborne 1, a reset on the others) and `Power`. The on-screen keyboard (shape
+`osborne`) has the machine's rows and its number pad. The Vixen has `Key Del`, `Key Left Brace` and `Key Func` too, and
+no pad; where those three keys sit is a guess, as no usable photograph was found.
 
 ## 5. Settings
 
 | Setting | Kind | What it does |
 |---|---|---|
-| `model` | sync | `osborne1` or `executive` |
+| `model` | sync | `osborne1`, `executive` or `vixen` |
 | `rom` | sync | 1.44, 1.43 or 1.4 (the Osborne 1) |
 | `screen_pac` | sync | the SCREEN-PAC (the Osborne 1) |
-| `phosphor` | cosmetic | the machine's own (green, and the Executive's amber), green, white or amber |
+| `phosphor` | cosmetic | the machine's own (green, or the others' amber), green, white or amber |
 | `beeper_volume` | cosmetic | 0 to 100 |
 
 ## 6. Media
 
 Two disk drives. IMD, Teledisk (TD0), DSK and Extended DSK, HFE and SCP; and CPM, IMG and DSK files that hold the
-sectors alone (102,400 bytes in single density, 204,800 in double). The layouts are in
+sectors alone (102,400 bytes in single density, 204,800 in double, and 409,600 on the Vixen's two sides). The layouts are in
 `src/devices/storage/floppy/formats/cpm/`, and the media tool lists and changes the files on such disks.
 
 A `.com` file gets a disk of its own in the drive it is put in. That disk has no system on it, so put a system disk in
@@ -109,14 +127,15 @@ DSK.
 
 ## 7. Firmware
 
-Local only; the SHA-1s are in [firmware.md](firmware.md#osborne-osborne). MAME's sets are `osborne1` and `osbexec`. The
-Executive needs only `osborne.executive`.
+Local only; the SHA-1s are in [firmware.md](firmware.md#osborne-osborne). MAME's sets are `osborne1`, `osbexec` and `vixen`.
+The Executive needs only `osborne.executive`, and the Vixen `osborne.vixen` and `osborne.vixen.font`.
 
 ## 8. References
 
 - MAME `src/mame/osborne/osborne1.cpp` (BSD-3-Clause, Wilbert Pol and Vas Crabb): the wiring, the flip-flops that switch
   the ROM in, and the keyboard's matrix. Notices in `THIRD-PARTY-NOTICES.md`.
 - MAME `src/mame/osborne/osbexec.cpp` (BSD-3-Clause, Wilbert Pol): the Executive's wiring.
+- MAME `src/mame/osborne/vixen.cpp` (BSD-3-Clause, Curt Coder and Robbbert): the Vixen's wiring and keyboard.
 - The ROMs themselves, read for the way it drives the beeper, the disks and the banks.
 
 ## 9. Open items

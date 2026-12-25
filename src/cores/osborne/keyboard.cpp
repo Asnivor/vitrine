@@ -5,14 +5,15 @@
 
 #include "cores/cpm/key_caps.h"
 
+#include <algorithm>
 #include <span>
 
 namespace vitrine::cores::osborne {
 
 void Keyboard::add_buttons(emu::ControllerDefinition& controller) {
-  for (std::size_t line = 0; line < kMatrix.size(); ++line) {
+  for (std::size_t line = 0; line < layout_.keys.size(); ++line) {
     for (std::size_t bit = 0; bit < 8; ++bit) {
-      const char* name = kMatrix[line][bit];
+      const char* name = layout_.keys[line][bit];
       buttons_[line][bit] = name != nullptr ? static_cast<int>(controller.add_button(name, "Keyboard")) : -1;
     }
   }
@@ -23,18 +24,24 @@ void Keyboard::press(const emu::InputFrame& input) {
     std::uint8_t bits = 0xFF;
     for (std::size_t bit = 0; bit < 8; ++bit) {
       const int button = buttons_[line][bit];
+      if (line == layout_.lock_line && bit == layout_.lock_bit) {
+        continue; // below
+      }
       if (button >= 0 && input.pressed(static_cast<std::size_t>(button))) {
         bits = static_cast<std::uint8_t>(bits & ~(1u << bit));
       }
     }
     matrix_[line] = bits;
   }
-  const bool lock = input.pressed(static_cast<std::size_t>(buttons_[kLockLine][kLockBit]));
+  const bool lock = input.pressed(static_cast<std::size_t>(buttons_[layout_.lock_line][layout_.lock_bit]));
   if (lock && !lock_held_) {
     lock_ = !lock_;
   }
   lock_held_ = lock;
-  matrix_[kLockLine] = lock_ ? static_cast<std::uint8_t>(0xFF & ~(1u << kLockBit)) : 0xFF;
+  if (lock_) {
+    auto& bits = matrix_[layout_.lock_line];
+    bits = static_cast<std::uint8_t>(bits & ~(1u << layout_.lock_bit));
+  }
 }
 
 std::uint8_t Keyboard::read(int lines) const {
@@ -146,6 +153,19 @@ std::vector<emu::KeyboardRow> keyboard_rows() {
       cap.modifier = false; // every key is the same grey
     }
   }
+  return rows;
+}
+
+// The Vixen's, without a pad: the row of figures ends with DEL, and FUNC is beside the space bar.
+std::vector<emu::KeyboardRow> vixen_keyboard_rows() {
+  auto rows = keyboard_rows();
+  for (auto& row : rows) {
+    const auto pad = std::ranges::find_if(row.keys, [](const emu::KeyCap& cap) { return cap.control.empty(); });
+    row.keys.erase(pad, row.keys.end());
+  }
+  rows[0].keys.push_back(cpm::key("Key Del", "DEL"));
+  rows[1].keys.insert(rows[1].keys.end() - 2, cpm::key("Key Left Brace", "{", "}"));
+  rows[4].keys.push_back(cpm::key("Key Func", "FUNC", "", 1.5f));
   return rows;
 }
 
