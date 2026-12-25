@@ -28,7 +28,7 @@ namespace vitrine::cores {
 //   void write_io(std::uint16_t port, std::uint16_t value, bool word);
 //   std::uint8_t acknowledge_interrupt();                       // both cycles; the second's value is the vector
 //   int memory_wait(std::uint32_t address);                     // wait states
-//   int io_wait(std::uint16_t port);
+//   int io_wait(std::uint16_t port);                            // or io_wait(port, bool write)
 //   void run_to(std::int64_t now);                              // brings the machine's devices up to a time
 //   std::int64_t next_event() const;                            // when run_to() must be called next, at the latest
 //
@@ -87,7 +87,13 @@ public:
   void bus_start(BusCycle kind, std::uint32_t address, bool /*word*/) {
     switch (kind) {
     case BusCycle::kIoRead:
-    case BusCycle::kIoWrite: waits_ = board_.io_wait(static_cast<std::uint16_t>(address)); break;
+    case BusCycle::kIoWrite:
+      if constexpr (requires { board_.io_wait(std::uint16_t{}, true); }) {
+        waits_ = board_.io_wait(static_cast<std::uint16_t>(address), kind == BusCycle::kIoWrite);
+      } else {
+        waits_ = board_.io_wait(static_cast<std::uint16_t>(address));
+      }
+      break;
     case BusCycle::kInterruptAcknowledge: waits_ = 0; break;
     default: waits_ = board_.memory_wait(address); break;
     }

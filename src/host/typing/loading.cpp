@@ -20,6 +20,7 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
 #include "devices/storage/tape/formats/kc_cas/kc_cas_format.h"
+#include "devices/storage/tape/formats/pc_tape/pc_tape.h"
 #include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
@@ -1075,6 +1076,28 @@ std::string svi_tape(Bytes data) {
   return kind == kText ? "~200RUN\"CAS:\"\n{Play}" : "~200CLOAD\n{Play}{Tape}RUN\n";
 }
 
+// The Poisk's ROM loads the file whose name is typed, and offers to start it. It can't start one of BASIC, which isn't in
+// the machine: the name isn't typed then.
+std::string poisk_tape(Bytes d, std::string_view ext) {
+  std::string script = "~700{F1}";
+  try {
+    const auto file = devices::decode_pc_tape(ext == "wav"   ? devices::read_wav(d)
+                                              : ext == "csw" ? devices::read_csw(d)
+                                                             : devices::read_tzx(d));
+    if (file && !file->is_basic()) {
+      script += "~50";
+      for (const char letter : file->name) {
+        const bool capital = letter >= 'A' && letter <= 'Z';
+        script += capital ? std::string("{Left Shift+") + letter + "}" : std::string(1, letter);
+      }
+      script += "\n~50\n{Play}{Tape}\n"; // the recorder is on; and the program may start
+    }
+  } catch (const std::exception&) {
+    return script;
+  }
+  return script;
+}
+
 // The MC-1000 has a command for BASIC and one for the games, which start themselves.
 std::string mc1000_tape(Bytes d) {
   std::optional<devices::Mc1000TapeFile> file;
@@ -1481,6 +1504,10 @@ constexpr Loading kLoading[] = {
     {"nabu", "", "img dsk td0 imd hfe", "~300{2}~100{Go}"}, // the ROM's menu: from the floppy disk, which is in
     {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
+    {"ibmpc", "pcjr", kTapes, "~1600LOAD \"CAS1:\",R\n"}, // a program in BASIC
+    {"ibmpc", "5150", kTapes, "~4600LOAD \"CAS1:\",R\n"}, // after the test of 640K
+    {"poisk", "ms1502", kTapes, "~2500B\n~200LOAD \"CAS1:\",R\n"}, // no disk; its BASIC cartridge
+    {"poisk", "", kTapes, "~700{F1}"},                             // poisk_tape
     {"x07", "", "cas k7 wav csw", "~200CLOAD\n"},
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
@@ -1704,6 +1731,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if ((core == "dragon" || core == "mc10") && tape) {
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (core == "poisk" && model != "ms1502" && tape) {
+    return poisk_tape(data, ext);
   }
   if (core == "mc1000" && tape) {
     return mc1000_tape(data);

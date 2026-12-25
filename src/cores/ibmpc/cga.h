@@ -30,7 +30,16 @@ public:
   using Output = ColorMonitor::Output;
 
   static constexpr std::uint32_t kMemoryBytes = 0x4000;
-  Cga(Output output, std::span<const std::uint8_t> font);
+  // What another maker's board has otherwise.
+  struct Variant {
+    std::uint32_t memory_bytes = kMemoryBytes; // a power of two
+    std::size_t font = 0x1800;                 // in the ROM: the thick one, which IBM's card is strapped for
+    int first_line = ColorMonitor::kFirstLine; // the first shown, counted from the vertical sync
+    int sync_dots = 16; // the CRTC's sync pulses are passed on at multiples of this: on IBM's card with wide characters
+  };
+
+  Cga(Output output, std::span<const std::uint8_t> font) : Cga(output, font, Variant{}) {}
+  Cga(Output output, std::span<const std::uint8_t> font, const Variant& variant);
 
   void reset();
   void run_to(std::int64_t time);
@@ -48,7 +57,7 @@ public:
   [[nodiscard]] std::uint32_t fields() const { return monitor_.fields(); }
   [[nodiscard]] emu::VideoView video() const { return monitor_.video(); }
   std::span<std::uint8_t> memory() { return memory_; }
-  [[nodiscard]] std::uint8_t peek_memory(std::uint32_t address) const { return memory_[address & (kMemoryBytes - 1)]; }
+  [[nodiscard]] std::uint8_t peek_memory(std::uint32_t address) const { return memory_[address & (memory_.size() - 1)]; }
   void set_light_pen(bool level);
   // Whether the display finds the colour burst in 80 columns wherever the sync pulse leaves it.
   void set_text_burst(bool found) { text_burst_ = found; }
@@ -83,6 +92,7 @@ private:
 
   ColorMonitor monitor_;
   bool text_burst_ = true; // not state
+  std::int64_t sync_mask_; // not state
   bool snows_ = true;
   std::vector<std::uint8_t> font_;
   std::vector<std::uint8_t> memory_;

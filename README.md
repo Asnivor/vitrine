@@ -49,6 +49,7 @@ and A/V dumps come with every system.
 | Jupiter Cantab | Jupiter Ace, with its RAM packs |
 | Kaypro | Kaypro II, 4, 10 and 2X |
 | Bit Corporation | Bit 90 |
+| Elektronmash, NPO Mikroprotsessor (Kiev) | Poisk, Elektronika MS 1502 |
 | Frank van den Hoef | Aquarius+ and Aquarius+ Mini |
 | Mattel | Aquarius and Aquarius II |
 | Memotech | MTX500, MTX512 and RS128 |

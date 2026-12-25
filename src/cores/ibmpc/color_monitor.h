@@ -12,6 +12,11 @@
 
 namespace vitrine::cores::ibmpc {
 
+// The IBM 5153's colours. Its brown is made in the monitor: dark yellow with the green halved.
+inline constexpr std::array<std::uint32_t, 16> kRgbiColors{
+    0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
+    0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF};
+
 // The 15.7 kHz colour display of the CGA and of the machines with a CGA's picture: a beam that follows the sync pulses
 // when they come near enough to where it expects them, and an RGBI or a composite input. The card writes its dots, 912
 // to a line, at the beam.
@@ -23,7 +28,9 @@ public:
   static constexpr int kWidth = 720;
   static constexpr int kHeight = 240;
 
-  explicit ColorMonitor(Output output);
+  static constexpr int kFirstLine = 18; // the first line shown, counted from the vertical sync
+
+  explicit ColorMonitor(Output output, int first_line = kFirstLine);
 
   // Where the beam is, with room for a character on; nothing when it is below the screen.
   [[nodiscard]] std::uint8_t* beam();
@@ -45,6 +52,7 @@ private:
   void end_field();
 
   Output output_;
+  int first_line_;
   int x_ = 0;
   int y_ = 0;
   bool horizontal_ = false;

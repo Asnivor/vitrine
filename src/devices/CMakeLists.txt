@@ -782,6 +782,8 @@ target_sources(vitrine_devices PRIVATE
 # The CCE MC-1000's tapes.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/mc1000_tape/mc1000_tape.cpp
+  storage/tape/formats/pc_tape/pc_tape.cpp
+  storage/tape/formats/pc_tape/pc_tape.h
   storage/tape/formats/mc1000_tape/mc1000_tape.h)
 
 # The VTech Laser 350/500/700's tapes and disks.
@@ -1320,6 +1322,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/spc1000_tape/tests/spc1000_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/mc1000_tape/tests/mc1000_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/pc_tape/tests/pc_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/laser500_tape/tests/laser500_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/laser_nic/tests/laser_nic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp

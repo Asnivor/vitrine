@@ -2196,6 +2196,25 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `bit90.30_u3` | Bit 90 U3 (BASIC 3.0, first part) | optional | no | `Bit 90 U3 (BASIC 3.0, first part)`, 8192, `25cac13627c0916d3ed2b92f0b2218b405de5be4`, ideal |
 | `bit90.30_u2` | Bit 90 U2 (BASIC 3.0, second part) | optional | no | `Bit 90 U2 (BASIC 3.0, second part)`, 8192, `c7dd96a1944fac40cbae20630f303a69de7e6313`, ideal |
 
+## Elektronmash Poisk and Elektronika MS 1502 (`poisk`)
+
+| `poisk.bios-1991` | Poisk: ROM of 1991 | **required** | no | `Poisk: ROM of 1991`, 8192, `de202e1f7422d585a1385a002a4fcf9d756236e5`, ideal |
+| `poisk.bios-1991-2` | Poisk: ROM of 1991, second | optional | no | `Poisk: ROM of 1991, second`, 8192, `3e477962be3cea09662cb2e3ad9966ad01c7455d`, ideal |
+| `poisk.disk-3.02` | Poisk: disk card ROM 3.02 (Moscow, 1991) | **required** | no | `Poisk: disk card ROM 3.02 (Moscow, 1991)`, 2048, `50876fe4f5f4f32a242faa70f9154574cd315ec4`, ideal |
+| `poisk.disk-b504` | Poisk: disk card ROM, the maker's (B504) | optional | no | `Poisk: disk card ROM, the maker's (B504)`, 2048, `95117c40fd9f624fee08ccf37f615b16ff249688`, ideal |
+| `poisk.disk-3.04` | Poisk: disk card ROM 3.04 (V. Rusakov, 1992) | optional | no | `Poisk: disk card ROM 3.04 (V. Rusakov, 1992)`, 2048, `9fe7e0ab2242e50394d1162cf1a619b6f2994bfb`, ideal |
+| `poisk.test-ram` | Poisk: memory test cartridge | optional | no | `Poisk: memory test cartridge`, 8192, `ce2554eae8f0d2b6d482890dd198cf7e2d29c655`, ideal |
+| `poisk.test-io` | Poisk: input and output test cartridge | optional | no | `Poisk: input and output test cartridge`, 8192, `7267970ee27e3ea1d972bee8e74b17bac1051619`, ideal |
+| `poisk.test-board` | Poisk: main board test cartridge | optional | no | `Poisk: main board test cartridge`, 8192, `f2d1a6c90e4708bcc56186b2fb906fa852667084`, ideal |
+| `poisk.ms1502-5.2` | MS 1502: ROM 5.2 (22 March 1991) | optional | no | `MS 1502: ROM 5.2 (22 March 1991)`, 16384, `8a4d556473b5e0e59b05fab77c79c29f4d562412`, ideal |
+| `poisk.ms1502-characters` | MS 1502: characters | optional | no | `MS 1502: characters`, 8192, `6766d275467672436e91ac2997ac6b77700eba1e`, ideal |
+| `poisk.ms1502-basic` | MS 1502: BASIC cartridge | optional | no | `MS 1502: BASIC cartridge`, 32768, `003f872e12f00800e22ab6bbc009d36bfde67b9d`, ideal |
+| `poisk.ms1502-5.0` | MS 1502: ROM 5.0 (5 October 1989) | optional | no | `MS 1502: ROM 5.0 (5 October 1989)`, 16384, `16a304e8de69ec4d8b92acda6bf28454c361a24f`, ideal |
+| `poisk.ms1502-5.21` | MS 1502: ROM 5.21 (12 October 1992) | optional | no | `MS 1502: ROM 5.21 (12 October 1992)`, 16384, `04b0b09e0b86d9648a83352cc1590eb8963833e0`, ideal |
+| `poisk.ms1502-5.31` | MS 1502: ROM 5.31 (12 October 1992) | optional | no | `MS 1502: ROM 5.31 (12 October 1992)`, 16384, `6f38977c22f9cc6c2bc6f6e53edc4048ca6b6721`, ideal |
+| `poisk.ms1502-5.33-low` | MS 1502: ROM 5.33 (1 August 1993), first half | optional | no | `MS 1502: ROM 5.33 (1 August 1993), first half`, 8192, `81da44eec2e52cf04b1fc7053502270f51270590`, ideal |
+| `poisk.ms1502-5.33-high` | MS 1502: ROM 5.33 (1 August 1993), second half | optional | no | `MS 1502: ROM 5.33 (1 August 1993), second half`, 8192, `d6f6d7cc2183abc77fbd9cd59132de5766f7c458`, ideal |
+
 ## CCE MC-1000 (`mc1000`)
 
 | `mc1000.ic17` | MC-1000 ROM, &C000 | **required** | no | `MC-1000 ROM, &C000`, 8192, `9480270e67a5db2e7de8bc5c8b9e0bb210d4142b`, ideal |

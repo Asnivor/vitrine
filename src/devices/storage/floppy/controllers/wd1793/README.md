@@ -8,7 +8,7 @@ commands, with separate track, sector and data registers and host-polled DRQ/IRQ
 It is used for the Beta Disk interface and shares the MFM track, drive and CRC machinery in
 `src/devices/storage/floppy`.
 
-Used by the MSX, Microbee, Sharp X1 and ZX Spectrum cores, and also wired into the
+Used by the MSX, Microbee, Sharp X1, Poisk and ZX Spectrum cores, and also wired into the
 Colour Genie, Lynx, MTX and Spectravideo disk hardware. It has no third-party origin in
 this folder; Vitrine writes it against the Western Digital controller behaviour.
 

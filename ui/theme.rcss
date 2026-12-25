@@ -3764,6 +3764,26 @@ body .dropdown-sheet {
 .osk.dvk .osk-key.modifier .osk-label, .osk.dvk .osk-key.shift .osk-label { color: #17171a; font-size: 9dp; line-height: 11dp; }
 .osk.dvk .osk-key.down .osk-label { color: #ffffff; }
 
+/* The Poisk and the MS 1502 (cores/poisk/keyboard.cpp): the latter's cream keys and blue ones. */
+.osk.poisk { background-color: #d9d6c4f2; border-color: #f3f1e4; }
+.osk.poisk .osk-row { height: 40dp; }
+.osk.poisk .osk-key {
+  height: 36dp; border-radius: 3dp; color: #1d1c18;
+  background-color: #e6d9b0; border: 1dp #ffffff; border-bottom-color: #a89e7c; border-right-color: #a89e7c;
+}
+.osk.poisk .osk-key:hover { background-color: #fbf9f2; }
+.osk.poisk .osk-key.modifier, .osk.poisk .osk-key.shift {
+  background-color: #8197b8; border-color: #a9a7a0; border-bottom-color: #5d5b56; border-right-color: #5d5b56;
+}
+.osk.poisk .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.poisk .lg-main1 { left: 5dp; bottom: 2dp; font-size: 13dp; font-weight: 700; }
+.osk.poisk .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 12dp; font-size: 9dp; text-align: center; }
+.osk.poisk .lg-top1 { left: 5dp; top: 2dp; font-size: 9dp; color: #3b382e; }
+.osk.poisk .lg-topright1 { right: 4dp; top: 2dp; font-size: 11dp; color: #2b4d8c; }
+.osk.poisk .osk-label { color: #1d1c18; font-size: 13dp; line-height: 13dp; }
+.osk.poisk .osk-key.modifier .osk-label, .osk.poisk .osk-key.shift .osk-label { color: #17171a; font-size: 9dp; line-height: 11dp; }
+.osk.poisk .osk-key.down .osk-label { color: #ffffff; }
+
 /* The DVK-1 and DVK-2's terminal (cores/dvk/ie15_keyboard.cpp): white and grey keys in a light case. */
 .osk.ie15 { background-color: #b9b3a2f2; border-color: #d8d3c4; }
 .osk.ie15 .osk-row { height: 40dp; }

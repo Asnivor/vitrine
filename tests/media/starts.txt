@@ -178,6 +178,7 @@ fmtowns drive_0 * : itself
 fmtowns hard_disk * : itself
 ibmpc cdrom * : itself
 ibmpc drive_a * : itself
+poisk drive_a * : itself
 ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself
@@ -324,7 +325,6 @@ elf2 tape csw wav : open
 fp1100 disk1 d88 dsk imd td0 : open
 hector drive_0 he2 he7 he8 hmd img : open
 hector program bin : open
-ibmpc cassette csw tzx wav : open
 jr100 tape csw wav : open
 jr200 tape csw wav : open
 jupace tape csw tap wav : open

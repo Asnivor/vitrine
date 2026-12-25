@@ -12,7 +12,6 @@ namespace {
 // The window of the raster that is shown, counted from the sync pulses. The pulse of the 40-column modes, which blanks
 // the beam, is 160 dots long; the display is adjusted to keep it off the screen.
 constexpr int kFirstDot = 160;
-constexpr int kFirstLine = 18;
 constexpr int kVirtualHeight = 576; // a dot is 2.4 times as high as wide
 
 // The display follows a sync pulse that comes about when it expects one, and goes on by itself when none does.
@@ -21,15 +20,10 @@ constexpr int kLatestLineEnd = 976;
 constexpr int kEarliestFieldEnd = 200;
 constexpr int kLatestFieldEnd = 310;
 
-// The IBM 5153's colours. Its brown is made in the monitor: dark yellow with the green halved.
-constexpr std::array<std::uint32_t, 16> kRgbiColors{
-    0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
-    0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF};
-
 } // namespace
 
-ColorMonitor::ColorMonitor(Output output)
-    : output_(output), screen_(static_cast<std::size_t>(kLineDots) * kLines),
+ColorMonitor::ColorMonitor(Output output, int first_line)
+    : output_(output), first_line_(first_line), screen_(static_cast<std::size_t>(kLineDots) * kLines),
       pixels_(static_cast<std::size_t>(kWidth) * kHeight, 0xFF000000), decoder_(output == Output::kCompositeNew) {}
 
 std::uint8_t* ColorMonitor::beam() {
@@ -66,7 +60,7 @@ void ColorMonitor::end_line(CompositeDecoder::Mode mode) {
 
 void ColorMonitor::end_field() {
   for (int y = 0; y < kHeight; ++y) {
-    const auto line = static_cast<std::size_t>(y + kFirstLine);
+    const auto line = static_cast<std::size_t>(y + first_line_);
     const std::uint8_t* dots = screen_.data() + line * kLineDots + kFirstDot;
     std::uint32_t* target = pixels_.data() + static_cast<std::size_t>(y) * kWidth;
     if (output_ != Output::kRgb) {

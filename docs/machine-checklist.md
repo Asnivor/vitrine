@@ -246,8 +246,8 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | Poisk | **ready** | yes, works (`poisk1`) | yes: 2 disks (MAME) and the PC's | part: MAME's wiki | the `ibmpc` core: a new model |
-| [ ] | Elektronika MS 1502 | **ready** | yes, imperfect (`mc1502`) | yes: 2 disks (MAME) and the PC's | part: MAME's wiki | the `ibmpc` core: a new model |
+| [x] | Poisk | **ready** | yes, works (`poisk1`) | yes: 2 disks (MAME) and the PC's | part: MAME's wiki | done: the `poisk` core ([poisk.md](poisk.md)) |
+| [x] | Elektronika MS 1502 | **ready** | yes, imperfect (`mc1502`) | yes: 2 disks (MAME) and the PC's | part: MAME's wiki | done: the `poisk` core ([poisk.md](poisk.md)) |
 | [ ] | ES-1840 to 1849 | **ready** | yes, work (`ec1840`...) | yes: 11 disks (MAME `ec1841`) and the PC's | part: MAME's wiki | the `ibmpc` core: new models |
 | [x] | Leningrad | **ready** | the Spectrum's, or `spektrbk` | yes: the Spectrum's | yes: [schematic](https://alex-j-lowry.github.io/leningrd.html) | the `zxspectrum` core |
 | [x] | Byte | **ready** | yes, works (`byte`), and better dumps on zxbyte.ru | yes: the factory's tapes and the Spectrum's | yes: [zxbyte.ru](https://zxbyte.ru), with drawings and PROMs | the `zxspectrum` core |
@@ -290,7 +290,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [x] | CBM 8296 | **ready** | yes, work (`cbm8296`...) | yes: 2 disks (MAME) and the PET's 260 | yes: [service manual](https://bio.nic.funet.fi/pub/cbm/schematics/computers/pet/8296/CBM8296_ServiceManual_DinA4_alle.pdf) | the `pet` core |
-| [ ] | PC-9821s | **ready** | yes (`pc9821`...), preliminary | yes: 47 CDs (MAME), 13 TOSEC files, 25 on archive.org | part: the PC-98's | the `pc98` core, the 80486 |
+| [x] | PC-9821s | **the As and Ce2 done**; no more for now, see [pc98.md](pc98.md), section 10 | yes (`pc9821`...), preliminary | yes: 47 CDs (MAME), 13 TOSEC files, 25 on archive.org | part: the PC-98's | the `pc98` core, the 80486 |
 | [x] | Mac Portable | **done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macprtb`) | yes: the Mac's | yes: owner's guide, service papers on Bitsavers | the `mac` core |
 | [x] | PowerBook 100 | **done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macpb100`) | yes: the Mac's | yes: schematics | with the Portable |
 | [x] | 68040 Macs | **the Quadra 700 done 2026-12-25**, see [mac.md](mac.md) | yes, imperfect (`macqd700`...) | yes: the Mac's | yes: schematics of the Quadra 700 and 660AV | the `mac` core, the Amiga's 68040 |

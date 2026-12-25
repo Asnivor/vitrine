@@ -13,8 +13,6 @@
 namespace vitrine::cores::ibmpc {
 namespace {
 
-// The CGA's half of the character generator ROM: the thick font at 1800h, which the card is strapped for.
-constexpr std::size_t kFont = 0x1800;
 constexpr std::size_t kFontBytes = 0x800;
 
 constexpr int kVsyncLines = 3; // the card cuts the CRTC's pulse of 16 lines short
@@ -27,10 +25,11 @@ constexpr std::array<int, 16> kWaitDots{14, 13, 12, 11, 10, 9, 24, 23, 22, 21, 2
 
 } // namespace
 
-Cga::Cga(Output output, std::span<const std::uint8_t> font)
-    : monitor_(output), font_(kFontBytes), memory_(kMemoryBytes), crtc_(devices::Crtc6845<Cga>::Type::Type2, *this) {
-  if (font.size() >= kFont + kFontBytes) {
-    std::copy_n(font.begin() + kFont, kFontBytes, font_.begin());
+Cga::Cga(Output output, std::span<const std::uint8_t> font, const Variant& variant)
+    : monitor_(output, variant.first_line), font_(kFontBytes), memory_(variant.memory_bytes), crtc_(devices::Crtc6845<Cga>::Type::Type2, *this),
+      sync_mask_(variant.sync_dots - 1) {
+  if (font.size() >= variant.font + kFontBytes) {
+    std::copy_n(font.begin() + static_cast<std::ptrdiff_t>(variant.font), kFontBytes, font_.begin());
   }
   crtc_.hard_reset();
 }
@@ -81,8 +80,10 @@ void Cga::next_character() {
     vsync_lines_ = 0;
   }
   crtc_vsync_ = crtc_.vsync();
-  if ((character_start_ & 15) == 0) {
+  if ((character_start_ & sync_mask_) == 0) {
     update_syncs();
+  }
+  if ((character_start_ & 15) == 0) {
     character_width_ = text_80() ? 8 : 16;
   }
   fetch();
@@ -107,13 +108,13 @@ CompositeDecoder::Mode Cga::line_mode() const {
 
 void Cga::fetch() {
   if (graphics() && !text_80()) {
-    const auto address = static_cast<std::size_t>(((crtc_.vma() & 0x0FFF) | (crtc_.ra() & 1) << 12) << 1);
+    const auto address = static_cast<std::size_t>(((crtc_.vma() & 0x2FFF) | (crtc_.ra() & 1) << 12) << 1) & (memory_.size() - 1);
     character_ = memory_[address];
     attribute_ = memory_[address + 1];
     snow_ = false;
     return;
   }
-  const auto address = static_cast<std::size_t>((crtc_.vma() & 0x1FFF) << 1);
+  const auto address = static_cast<std::size_t>((crtc_.vma() & 0x3FFF) << 1) & (memory_.size() - 1);
   if (snow_ && snows_ && text_80() && (character_start_ & 8) != 0) {
     character_ = snow_character_;
     attribute_ = snow_attribute_;
@@ -274,7 +275,7 @@ void Cga::set_light_pen(bool level) { light_pen_level_ = level; }
 
 std::uint8_t Cga::read_memory(std::uint32_t address, std::int64_t time) {
   run_to(time);
-  const std::uint8_t value = memory_[address & (kMemoryBytes - 1)];
+  const std::uint8_t value = memory_[address & (memory_.size() - 1)];
   if ((time / kDotTicks & 8) == 0) {
     snow_ = true;
     snow_character_ = value;
@@ -285,7 +286,7 @@ std::uint8_t Cga::read_memory(std::uint32_t address, std::int64_t time) {
 
 void Cga::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t time) {
   run_to(time);
-  std::uint8_t& cell = memory_[address & (kMemoryBytes - 1)];
+  std::uint8_t& cell = memory_[address & (memory_.size() - 1)];
   snow_ = true;
   snow_character_ = cell;
   snow_attribute_ = value;
