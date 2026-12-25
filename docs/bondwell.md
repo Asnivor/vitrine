@@ -84,7 +84,7 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#bondwell-2-12-and-14-bon
 ## 9. Open items
 
 - Nothing is on the serial ports, nor in the 2's expansion slot (memory cards of up to 512K, a modem).
-- Drawn fronts, cards (no free photographs were found) and test ROMs of our own.
+- Drawn fronts, cards (no free photographs were found).
 - The 2's service manual exists and wasn't read: it may give the LCD's rate.
 
 ## 10. Decisions

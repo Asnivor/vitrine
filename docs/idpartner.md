@@ -77,4 +77,4 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#iskra-delta-partner-idpa
 
 - The first Partner of 1984, whose screen is a serial terminal's, and the 1F/G.
 - The mouse and the keyboard's own lamps other than Caps Lock.
-- A drawn front, a card (no free photograph was found) and test ROMs of our own.
+- A drawn front, a card (no free photograph was found).

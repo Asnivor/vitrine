@@ -64,7 +64,6 @@ newbrain
 oric
 orion128
 osborne
-bondwell
 v1050
 idpartner
 osi
