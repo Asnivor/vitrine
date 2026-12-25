@@ -370,7 +370,7 @@ brochure, so its public domain claim is doubtful) and SPC-1500; and the VTech La
 the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Mk 1 of the LINK 480Z, whose metal
 case none shows, and the Acorn Systems 4 and 5, whose rack is twice as high
 as the System 3's. The Coleco Adam has one model and starts without the picker.
-Mk 1 of the LINK 480Z, whose metal case none shows. Of the single-board computers: the Micro-Professor MPF-I (none), the SYM-1 (only one
+Mk 1 of the LINK 480Z, whose metal case none shows. Of the single-board computers: the Micro-Professor MPF-I and MPF-IP (none), the SYM-1 (only one
 without its keypad, under cables), the Instructor 50 (none), and the Siemens PC 100, the TEC-1A, the LC 80.2 and the LC 80 chess
 board, whose cases or boards are not those of the ones pictured. The Coleco Adam has one model and starts without the picker.
 its case), and the Mk 1 of the LINK 480Z, whose metal case none shows.

@@ -4311,6 +4311,16 @@ body .dropdown-sheet {
 .osk.mpf1 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
 .osk.mpf1 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
 
+/* The Micro-Professor Plus (cores/boards/mpf1p.cpp): small cream keys on a grey plate. */
+.osk.mpf1p { background-color: #464854f2; border-color: #22865e; }
+.osk.mpf1p .osk-key {
+  border-radius: 3dp; color: #221f22;
+  background-color: #eece8e; border: 1dp #fae6be; border-bottom-color: #a08450; border-right-color: #a08450;
+}
+.osk.mpf1p .osk-key:hover { background-color: #fbe4b4; }
+.osk.mpf1p .osk-key.accent { background-color: #a44a1a; color: #ffffff; border-bottom-color: #6a2e10; border-right-color: #6a2e10; }
+.osk.mpf1p .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+
 /* The MK14 (cores/boards/mk14.cpp): white keys through a black plate. */
 .osk.mk14 { background-color: #1e1e20f2; border-color: #dededa; }
 .osk.mk14 .osk-row { height: 56dp; }

@@ -283,7 +283,7 @@
           "STEP 04",
           "HALT GOOD",
           "AY GOOD",
-          "PRINTER 0138",
+          "PRINTER 011C",
           "SPEECH GOOD",
           "KEYS 3F3F3F3F0F0F40",
           "DONE"
@@ -291,10 +291,10 @@
         "unwanted": []
       },
       "digests": {
-        "video": "3de1b6c4ca3e7c55",
-        "audio": "e1bc9c4d3d94c28c",
-        "memory": "935da2aeeef9981d",
-        "lag_frames": 319
+        "video": "5c17460294ce430b",
+        "audio": "0633f6bf2ab394ce",
+        "memory": "9eba86d9887ecf6f",
+        "lag_frames": 318
       }
     },
     {

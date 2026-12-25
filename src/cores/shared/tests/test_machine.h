@@ -49,7 +49,9 @@ public:
     host::SessionOptions options;
     options.firmware = firmware.provider(factory->firmware());
     emu::SettingsValues values(factory->sync_schema());
-    values.set("model", model);
+    if (!model.empty()) { // a core of one model has no such setting
+      values.set("model", model);
+    }
     for (const auto& [key, value] : factory->model_sync_defaults(model)) {
       values.set(key, value);
     }

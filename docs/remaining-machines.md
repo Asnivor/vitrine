@@ -57,7 +57,7 @@ Micro-Professors, TI-99/8 and Canon X-07.
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Partner (Iskra Delta, **ROM**), Pyldin **601**, Microkey.
 - **USSR:** **PK8000** (Vesta, Hobby), **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrums: KAY, Profi, Leningrad, Byte, Dubna 48K.
-- **Asia, Australia, Brazil:** **Micro-Professor MPF-I and MPF-II**, MPF-III, **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150, **Bondwell 2 and 12**,
+- **Asia, Australia, Brazil:** **Micro-Professor MPF-II**, MPF-III, **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150, **Bondwell 2 and 12**,
   CEC-I, **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK3000,
   Unitron, Dismac D8000.
 - **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; CBM 8296; Amstrad

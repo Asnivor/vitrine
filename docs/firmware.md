@@ -2074,6 +2074,14 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `mpf1.speech` | SSB-MPF | optional | no | `ssb-mpf.bin`, 4096, `35847f8164eed4c0794a8b74e5d7fa972b10eb90`, ideal |
 | `mpf1.sound` | SGB-MPF | optional | no | `sgb-mpf.bin`, 4096, `13f3c7243d691b66ad5f0dcbbc16488c8905a394`, ideal |
 
+## Micro-Professor MPF-I Plus (`mpf1p`)
+
+| `mpf1p.monitor` | Monitor 1.1 | **required** | no | `mpf-1p_v1.1.u2`, 8192, `a05cf397452fe6a03e1ea9320985654f5910b20f`, ideal |
+| `mpf1p.basic` | BASIC-MPF-IP | optional | no | `basic-ip.bin`, 8192, `62a15b020be2e95b7b465f96bd63dd6bb1655094`, ideal |
+| `mpf1p.forth` | FORTH-MPF-IP | optional | no | `forth-ip.bin`, 8192, `4e62817885cb7262557c5da4765e75c371ee81b8`, ideal |
+| `mpf1p.printer` | PRT-MPF-IP | optional | no | `prt-ip_v1.1.u5`, 4096, `6a3e7daa7834d67fd572261ed4a9a62c4594fe3f`, ideal |
+| `mpf1p.speech` | SSB-MPF-IP | optional | no | `ssb-mpf_ip.bin`, 4096, `42a1ce714fe9017cc9c2838757bf072414c752d0`, ideal |
+
 ## Science of Cambridge MK14 (`mk14`)
 
 | `mk14.scios2` | SCIOS V2 monitor | **required** | no | `V2`, 512, `802dc637ce5391a2a6627f76f919b12a869b56ef`, ideal |

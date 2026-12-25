@@ -220,6 +220,20 @@ TEST_CASE("TMS5220 Speak from the speech ROM: a frame, then the stop code", "[so
   CHECK(stopped);
 }
 
+TEST_CASE("TMS5220 Speak without a speech ROM ends at the first frame", "[sound][tms5220]") {
+  Tms5220 chip({});
+  (void)read_status(chip);
+  write_byte(chip, 0x50);
+  CHECK((read_status(chip) & kTalk) == kTalk);
+  int samples = 0;
+  while (samples < 8000 && (read_status(chip) & kTalk) != 0) {
+    (void)chip.sample();
+    ++samples;
+  }
+  constexpr int kFrame = 200;
+  CHECK(samples <= 3 * kFrame);
+}
+
 TEST_CASE("TMS5220 and TMS5200/CD2501E decode the same frames with their own pitch and K tables",
           "[sound][tms5220]") {
   FrameBits bits;

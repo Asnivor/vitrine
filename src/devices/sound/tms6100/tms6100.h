@@ -19,7 +19,7 @@ namespace vitrine::devices {
 // time (five nibbles: 14 address bits and the chip-select bits above them), Read Bit shifts the current byte
 // out on ADD8 a bit at a time (least significant first), and Read and Branch replaces the address with the
 // 14-bit pointer stored at it. The image holds every chip select's 16K (`rom`, a power of two in size): a
-// chip that isn't fitted reads as zeros.
+// chip that isn't fitted reads as zeros. With no image at all there is nothing on the pin, which reads as ones.
 class Tms6100 {
 public:
   explicit Tms6100(std::vector<std::uint8_t> rom) : rom_(std::move(rom)) {
@@ -40,7 +40,7 @@ public:
   void m0(bool state) { m0_ = state ? 1 : 0; }
   void m1(bool state) { m1_ = state ? 1 : 0; }
   void add(std::uint8_t nibble) { add_ = static_cast<std::uint8_t>(nibble & 0x0F); }
-  [[nodiscard]] bool data_line() const { return (data_ & 8) != 0; }
+  [[nodiscard]] bool data_line() const { return rom_.empty() || (data_ & 8) != 0; }
   void clk(bool state) {
     if (clk_ != 0 && rck_ == 0 && !state) {
       const auto m = static_cast<std::uint8_t>(m1_ << 1 | m0_);

@@ -68,8 +68,9 @@ private:
 class BoardPanel {
 public:
   enum class Shape {
-    Seven,   // bits 0 to 6 are segments a to g, bit 7 the point
-    Sixteen, // the DL1416's: see build_sixteen() in panel.cpp
+    Seven,    // bits 0 to 6 are segments a to g, bit 7 the point
+    Sixteen,  // the DL1416's: see build_sixteen() in panel.cpp
+    Fourteen, // a to f, the middle's halves, the upright's, the slopes and the point: see build_fourteen()
   };
   struct Digit {
     Point centre;
@@ -142,6 +143,7 @@ private:
   void draw_key(Drawing& target, const Key& key, bool down) const;
   void build_seven(const Digit& digit, std::array<LitPixels, LightMeter::kSegments>& segments);
   void build_sixteen(const Digit& digit, std::array<LitPixels, LightMeter::kSegments>& segments);
+  void build_fourteen(const Digit& digit, std::array<LitPixels, LightMeter::kSegments>& segments);
   void build_stroke(LitPixels& pixels, Point from, Point to, double thickness, double reach);
   void light(const LitPixels& pixels, const Colour& colour, int level);
 

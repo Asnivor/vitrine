@@ -117,6 +117,8 @@ void BoardPanel::finish() {
   for (std::size_t digit = 0; digit < digits_.size(); ++digit) {
     if (digits_[digit].shape == Shape::Seven) {
       build_seven(digits_[digit], segments_[digit]);
+    } else if (digits_[digit].shape == Shape::Fourteen) {
+      build_fourteen(digits_[digit], segments_[digit]);
     } else {
       build_sixteen(digits_[digit], segments_[digit]);
     }
@@ -237,6 +239,44 @@ void BoardPanel::build_seven(const Digit& digit, std::array<LitPixels, LightMete
     const Point to = slanted(shape[segment].to);
     base_.line(from, to, weight, unlit);
     build_stroke(segments[segment], from, to, weight, digit.height * 0.24);
+  }
+}
+
+//    0000000
+//  5A   8   C1
+//  5 A  8  C 1
+//   666 777
+//  4 B  9  D 2
+//  4B   9   D2
+//    3333333   E
+void BoardPanel::build_fourteen(const Digit& digit, std::array<LitPixels, LightMeter::kSegments>& segments) {
+  const double tall = digit.height / 2;
+  const double wide = digit.height * 0.3;
+  const double gap = digit.height * 0.06;
+  const double thickness = digit.height * 0.07;
+  const Point point{wide + gap * 2, tall};
+  constexpr std::size_t kPoint = 14;
+  const std::array<Segment, kPoint + 1> shape = {{
+      {{-wide + gap, -tall}, {wide - gap, -tall}},
+      {{wide, -tall + gap}, {wide, -gap}},
+      {{wide, gap}, {wide, tall - gap}},
+      {{-wide + gap, tall}, {wide - gap, tall}},
+      {{-wide, gap}, {-wide, tall - gap}},
+      {{-wide, -tall + gap}, {-wide, -gap}},
+      {{-wide + gap, 0}, {-gap, 0}},
+      {{gap, 0}, {wide - gap, 0}},
+      {{0, -tall + gap}, {0, -gap}},
+      {{0, gap}, {0, tall - gap}},
+      {{-wide + gap, -tall + gap}, {-gap, -gap}},
+      {{-gap, gap}, {-wide + gap, tall - gap}},
+      {{wide - gap, -tall + gap}, {gap, -gap}},
+      {{gap, gap}, {wide - gap, tall - gap}},
+      {point, point},
+  }};
+  for (std::size_t segment = 0; segment < shape.size(); ++segment) {
+    const auto slanted = [&](Point at) { return Point{digit.centre.x + at.x - at.y * kSlant, digit.centre.y + at.y}; };
+    build_stroke(segments[segment], slanted(shape[segment].from), slanted(shape[segment].to),
+                 segment == kPoint ? thickness * 1.5 : thickness, digit.height * 0.16);
   }
 }
 

@@ -17,10 +17,10 @@ printer, its paper lies beside it. The memory domain `Display` holds what each d
 - **Digits and keys.** Port C bits 0 to 5 choose a digit when high and a column of keys when low; port B has the segments, port A
   the rows.
 - **Single steps.** While port C bit 6 is low, a counter pulls NMI at the fifth instruction fetch. The monitor's return from a step
-  takes four. MONI pulls the same line.
+  takes four. A halted processor goes on fetching, so a HALT can be stepped over as well. MONI pulls the same line.
 - **Interrupts.** INTR, the CTC, then the PIO, both of which are there for the user.
 - **Printer.** A head of seven elements swept over 144 columns by a motor that brings it back too. The program watches a pulse for
-  every column (4 ms) and the switch at the left; a line takes 1.25 s.
+  every column (4.4 ms) and the switch at the left; a line takes 1.25 s.
 - **Speech.** A TMS5200 at 640 kHz. It holds the processor while its buffer is full.
 - **Sound.** An AY-3-8910 at the processor's clock.
 

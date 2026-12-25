@@ -36,6 +36,9 @@ level is 7/16 of the chip's range: MAME mixes the BBC's speech at half scale bes
   has its row.
 - **The /READY timing** is MAME's: 16 clocks for every command. The chip's real time differs by command (Read Byte
   and Reset take 60 to 140), which isn't modelled.
+- **No speech ROM.** On a board without one the data pin reads as ones, where MAME reads zeros. The Micro-Professors'
+  programs write a few bytes too many after a word; when one of them is a Speak command, zeros would be silent frames
+  without end, and ones are a stop frame. It is worked out from those programs, not from a data sheet.
 - **Tests:** `tests/tms5220_tests.cpp`. They need no speech ROM: Load Address and Read Byte use a synthetic VSM
   image, Speak External uses hand-made frames, and one test decodes the same two frames and stop frame with both
   variants' pitch and K tables.

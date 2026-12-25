@@ -313,6 +313,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/pmi80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/lc80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mpf1_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mpf1p_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mk14_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/instructor50_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/telmac/tests/telmac_tests.cpp

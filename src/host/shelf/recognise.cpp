@@ -458,6 +458,10 @@ constexpr FolderWord kFolders[] = {
     {"lc 80", "lc80"},
     {"lc-80", "lc80"},
     {"lc80", "lc80"},
+    {"mpf-ip", "mpf1p"},
+    {"mpf-1p", "mpf1p"},
+    {"mpf1p", "mpf1p"},
+    {"micro-professor i plus", "mpf1p"},
     {"micro-professor", "mpf1"},
     {"microprofessor", "mpf1"},
     {"mpf-i", "mpf1"},
@@ -1717,8 +1721,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                                 "astrocade", "apf", "videobrain", "nc100", "px8", "px4",
                                                                 "x07"};
   // The single-board computers' programs are bytes or hex.
-  constexpr std::array<std::string_view, 9> kBoards = {"kim1",  "sym1", "aim65", "tec1",
-                                                      "pmi80", "lc80", "mpf1", "mk14",  "instructor50"};
+  constexpr std::array<std::string_view, 10> kBoards = {"kim1",  "sym1", "aim65", "tec1",
+                                                      "pmi80", "lc80", "mpf1", "mpf1p", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
   // An A 5105's BASIC program is as an MSX's, an HX-20's is text, and hex with short lines is anyone's.

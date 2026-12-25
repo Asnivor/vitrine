@@ -19,7 +19,9 @@ namespace vitrine::cores::boards {
 // computer turns the motor on and off, sees a pulse for each column of dots from a generator on its shaft, and a switch
 // that says the head is at home.
 //
-// The times are the PRT-MPF manual's: a pulse every 4 ms and about 0.8 lines a second.
+// About 0.8 lines a second, says the PRT-MPF's manual, and pulses of about 4 ms. With 4.0 ms the MPF-IP's program,
+// which heats a dot for 3.1 ms and then looks for the pulse's edges, would miss one in each character; 4.4 ms gives the
+// manual's 20 characters of seven columns.
 class MtpPrinter {
 public:
   static constexpr int kColumns = 144;
@@ -28,7 +30,7 @@ public:
   static constexpr int kDotRows = 7;
   using Row = std::array<std::uint8_t, kBytes>;
 
-  explicit MtpPrinter(int clock_hz) : pulse_cycles_(clock_hz / kPulsesASecond) {}
+  explicit MtpPrinter(int clock_hz) : pulse_cycles_(clock_hz / 10'000 * kPulseTenths) {}
 
   // Port CA: bit 7 the motor, bits 6 to 0 the elements from the top.
   void write(std::uint8_t value) { port_ = value; }
@@ -83,14 +85,14 @@ public:
   }
 
 private:
-  static constexpr int kPulsesASecond = 250;
+  static constexpr int kPulseTenths = 44; // of a millisecond
   static constexpr std::uint8_t kMotor = 0x80;
   static constexpr std::uint8_t kElements = 0x7F;
   // Where the head is, counted in pulses: at home, over the paper, and on its way back.
   static constexpr int kHomePulses = 8; // "more than 8 cycles"
   static constexpr int kFirstColumn = 12;
   static constexpr int kForwardPulses = kFirstColumn + kColumns;
-  static constexpr int kRoundPulses = 312;
+  static constexpr int kRoundPulses = 284;
   static constexpr int kGapRows = 7; // 1.8 mm between lines of characters 1.7 mm high
 
   // An element marks the paper once it has been hot for a quarter of a column's time. The board's program leaves the

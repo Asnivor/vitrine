@@ -961,7 +961,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"kim", "KIM tape file (KIM-1, SYM-1, AIM 65)", Kind::Program, "kim", "kim1 sym1 aim65",
            probe<devices::is_kim_tape>, kHeader},
     Format{"boardtext", "Memory as text (single-board computers)", Kind::Program, "hex ptp txt",
-           "kim1 sym1 aim65 tec1 pmi80 lc80 mpf1 mk14 instructor50", nullptr, ""},
+           "kim1 sym1 aim65 tec1 pmi80 lc80 mpf1 mpf1p mk14 instructor50", nullptr, ""},
     // One byte says so, and an address that fits: other files can have those too.
     Format{"instructorpgm", "PGM program (Instructor 50)", Kind::Program, "pgm", "instructor50",
            [](Data d, std::uint64_t size) {

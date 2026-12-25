@@ -9,6 +9,7 @@
 #include "cores/boards/kim1.h"
 #include "cores/boards/lc80.h"
 #include "cores/boards/mpf1.h"
+#include "cores/boards/mpf1p.h"
 #include "cores/boards/mk14.h"
 #include "cores/boards/pmi80.h"
 #include "cores/boards/sym1.h"
@@ -234,7 +235,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &zorba_factory(), &bondwell_factory(), &attache_factory(), &v1050_factory(), &rc702_factory(), &idpartner_factory(), &ampro_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
       &victor9000_factory(), &z100_factory(),
       &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
-      &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &mpf1_factory(),
+      &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &mpf1_factory(), &mpf1p_factory(),
       &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),
       &altair_factory(), &homelab_factory(), &orao_factory(), &abc80_factory(), &abc800_factory(),
       &astrocade_factory(), &apf_factory(), &compucolor_factory(), &videobrain_factory(), &jukebox_factory(),

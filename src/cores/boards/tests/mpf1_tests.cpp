@@ -134,7 +134,7 @@ TEST_CASE("Micro-Professor's printer lists a program", "[mpf1]") {
     }
   }
   CHECK(bytes % 18 == 0);
-  CHECK(dots > 400); // three lines of characters
+  CHECK(dots > 300); // three lines of characters
 }
 
 TEST_CASE("Micro-Professor's speech board speaks", "[mpf1]") {

@@ -26,7 +26,7 @@
 #include "cores/boards/mpf1.h"
 
 #include "cores/boards/board_machine.h"
-#include "cores/boards/mtp_printer.h"
+#include "cores/boards/mpf_add_ons.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
 #include "cores/shared/z80_debug.h"
@@ -34,9 +34,7 @@
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/io/z80ctc/z80ctc.h"
 #include "devices/io/z80pio/z80pio.h"
-#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
-#include "devices/sound/tms5220/tms5220_clocked.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
@@ -45,7 +43,6 @@
 #include <cstdint>
 #include <map>
 #include <memory>
-#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -60,13 +57,13 @@ using boards::BoardMachine;
 using boards::BoardPanel;
 using boards::Colour;
 using boards::Drawing;
+using boards::MpfAddOns;
 using boards::MtpPrinter;
 using boards::Point;
 
 constexpr int kFramesASecond = 60;
 constexpr int kClockHz = 1'789'773; // half of a television's 3.58 MHz crystal
 constexpr int kFrameCycles = kClockHz / kFramesASecond;
-constexpr int kSpeechHz = 640'000;
 
 constexpr std::size_t kMonitorSize = 0x1000;
 constexpr std::size_t kBoardRomSize = 0x1000;
@@ -317,7 +314,7 @@ struct Link {
   void IRQACKCallback();
 };
 
-class Mpf1 final : public BoardMachine, private Printer {
+class Mpf1 final : public BoardMachine {
   using Cpu = devices::Z80<Link>;
   friend Link;
 
@@ -360,23 +357,20 @@ public:
     more_ram_ = socket == "ram";
     if (sync.get_bool("speech")) {
       add_rom(read_rom(params, "mpf1.speech", kBoardRomSize, "speech board's ROM"), kSpeechRom);
-      speech_.emplace(std::vector<std::uint8_t>{}, kSpeechHz, kClockHz, devices::Tms5220::Variant::kTms5200);
+      add_ons_.add_speech(devices::Tms5220::Variant::kTms5200, kClockHz);
     }
     if (sync.get_bool("printer")) {
       add_rom(read_rom(params, "mpf1.printer", kBoardRomSize, "printer's ROM"), kPrinterRom);
-      printer_.emplace(kClockHz);
+      add_ons_.add_printer(kClockHz);
     }
     if (sync.get_bool("sound_board")) {
       add_rom(read_rom(params, "mpf1.sound", kBoardRomSize, "sound board's ROM"), kSoundRom);
-      psg_.emplace();
-      psg_->set_variant(devices::Ay3891x::Variant::AY_3_8910);
-      psg_->init_variable(kClockHz, kClockHz);
-      psg_->set_pan(devices::Ay3891x::Pan::Mono);
+      add_ons_.add_sound(kClockHz);
     }
 
     cassette_.add_buttons(controller_);
     add_power_buttons();
-    draw_board(panel_, version_b, printer_.has_value());
+    draw_board(panel_, version_b, add_ons_.has_printer());
     finish_panel();
     cassette_.set_slot_number(bay_.attach(cassette_));
     attach_program_slot();
@@ -387,8 +381,8 @@ public:
     add_domain(display_domain_);
     offer<TapeDeckStatus>(cassette_);
     offer<DriveLight>(cassette_);
-    if (printer_) {
-      offer<Printer>(*this);
+    if (add_ons_.has_printer()) {
+      offer<Printer>(add_ons_);
     }
     offer_debugger(debug_);
     put_settings(params.settings);
@@ -399,9 +393,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_board_frame(input);
     cassette_.sample(input);
-    if (printer_) {
-      printer_->begin_frame();
-    }
+    add_ons_.begin_frame();
     const bool reset = keyboard_.pressed(reset_key_);
     if (reset && !reset_key_held_) {
       reset_line();
@@ -417,24 +409,16 @@ public:
       if (clock_ >= ctc_.next_event()) {
         ctc_.run_to(clock_);
       }
-      if (speech_busy_) {
-        wait_for_speech();
-      } else if (!stopped) {
+      const bool held = add_ons_.tick(synth_, static_cast<int>(sound_time()));
+      if (!held && !stopped) {
         cpu_.FlagI = interrupt_request();
         cpu_.SetNonMaskableInterrupt(break_ || monitor_held_);
         cpu_.ExecuteOne();
-      }
-      if (printer_) {
-        printer_->tick();
+        count_halted_fetches();
       }
       advance_clock(1);
     }
-    if (speech_) {
-      speech_->end_frame(frame_cycles_, synth_);
-    }
-    if (psg_) {
-      psg_->end_frame(synth_, frame_cycles_);
-    }
+    add_ons_.end_frame(synth_, frame_cycles_);
     tone_lamp_.end_frame(clock_, frame_cycles_);
     std::array<std::uint8_t, 2> lamps{};
     lamps[kToneLamp] = tone_lamp_.level(0, 0);
@@ -445,9 +429,7 @@ public:
   void put_settings(const SettingsValues& settings) override {
     const int volume = static_cast<int>(settings.get_int("volume"));
     speaker_.set_volume(volume);
-    if (psg_) {
-      psg_->set_volume(volume);
-    }
+    add_ons_.set_volume(volume);
   }
 
   void sync_state(StateArchive& archive) override {
@@ -462,19 +444,11 @@ public:
       cassette_.sync_state(archive);
       speaker_.sync_state(archive);
       tone_lamp_.sync_state(archive, "tone_lamp");
-      if (speech_) {
-        archive.section("speech", 1, [&] { speech_->sync_fields(archive); });
-      }
-      if (psg_) {
-        psg_->sync_state(archive);
-      }
-      if (printer_) {
-        printer_->sync_state(archive);
-      }
-      archive.sync("speech_busy", speech_busy_);
+      add_ons_.sync_state(archive);
       archive.sync("last_fetch", last_fetch_);
       archive.sync("vector", vector_);
       archive.sync("fetches", fetches_);
+      archive.sync("halted_cycles", halted_cycles_);
       archive.sync("break", break_);
       archive.sync("reset_key_held", reset_key_held_);
     });
@@ -491,14 +465,9 @@ private:
     std::copy(rom.begin(), rom.end(), rom_.begin() + address);
   }
 
-  // ---- emu::Printer ----
-  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return {}; }
-  [[nodiscard]] int dot_width() const override { return MtpPrinter::kColumns; }
-  [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override { return printer_->printed(); }
-
   void draw_rasters(BoardPanel& panel) override {
-    if (printer_) {
-      panel.draw_raster(0, printer_->paper());
+    if (add_ons_.has_printer()) {
+      panel.draw_raster(0, add_ons_.paper());
     }
   }
 
@@ -509,12 +478,7 @@ private:
     monitor_held_ = false;
     interrupt_held_ = false;
     cpu_.SetNonMaskableInterrupt(false);
-    if (speech_) {
-      speech_->reset();
-    }
-    if (printer_) {
-      printer_->clear();
-    }
+    add_ons_.power_on();
     restart_board();
     reset_line();
   }
@@ -524,14 +488,7 @@ private:
     ctc_.reset();
     cpu_.ResetLine();
     cpu_.FlagI = false;
-    if (psg_) {
-      psg_->update(synth_, static_cast<int>(sound_time()));
-      psg_->reset();
-    }
-    if (printer_) {
-      printer_->write(0);
-    }
-    speech_busy_ = false;
+    add_ons_.reset(synth_, static_cast<int>(sound_time()));
     update_outputs();
   }
 
@@ -573,16 +530,8 @@ private:
     case 2:
       return pio_.read(port & 3);
     default:
-      break;
+      return add_ons_.read(port, synth_, static_cast<int>(sound_time()));
     }
-    if (port == 0xC1 && psg_) {
-      psg_->update(synth_, static_cast<int>(sound_time()));
-      return static_cast<std::uint8_t>(psg_->read());
-    }
-    if (port == 0xCB && printer_) {
-      return printer_->read();
-    }
-    return port == 0xFE && speech_ ? read_speech() : 0xFF;
   }
   void write_port(std::uint8_t port, std::uint8_t value) {
     debug_.port_write(port, value);
@@ -598,20 +547,8 @@ private:
       pio_.write(port & 3, value);
       return;
     default:
-      break;
-    }
-    if (psg_ && port == 0xC3) {
-      psg_->select_register(value & 0x0F);
-    } else if (psg_ && port == 0xC2) {
-      psg_->update(synth_, static_cast<int>(sound_time()));
-      psg_->write(value);
-    } else if (printer_ && port == 0xCA) {
-      printer_->write(value);
-    } else if (speech_ && port == 0xFE) {
-      auto& chip = speech_->at(static_cast<int>(sound_time()), synth_);
-      chip.set_lines(kSpeechWrite);
-      chip.data_w(value);
-      speech_busy_ = true;
+      add_ons_.write(port, value, synth_, static_cast<int>(sound_time()));
+      return;
     }
   }
 
@@ -657,32 +594,18 @@ private:
       break_ = false;
     }
   }
+  // A halted processor goes on fetching, every four cycles, and the counter goes on counting.
+  void count_halted_fetches() {
+    if (!cpu_.halted) {
+      halted_cycles_ = 0;
+    } else if (++halted_cycles_ % 4 == 0) {
+      halted_cycles_ = 0;
+      count_fetch();
+    }
+  }
   void count_fetch() {
     if ((port_c() & kNoBreak) == 0 && !break_ && ++fetches_ == kStepFetches) {
       break_ = true;
-    }
-  }
-
-  // ---- the speech board: the chip holds WAIT until it has taken or given the byte ----
-  static constexpr std::uint8_t kSpeechWrite = 0x02; // /WS low
-  static constexpr std::uint8_t kSpeechRead = 0x01;  // /RS low
-  static constexpr std::uint8_t kSpeechIdle = 0x03;
-
-  std::uint8_t read_speech() {
-    auto& chip = speech_->at(static_cast<int>(sound_time()), synth_);
-    chip.set_lines(kSpeechRead);
-    while (chip.io_pending()) { // about 20 microseconds
-      chip.io_clock();
-    }
-    const std::uint8_t status = chip.status_r();
-    chip.set_lines(kSpeechIdle);
-    return status;
-  }
-  void wait_for_speech() {
-    auto& chip = speech_->at(static_cast<int>(sound_time()), synth_);
-    if (!chip.ready_low()) {
-      chip.set_lines(kSpeechIdle);
-      speech_busy_ = false;
     }
   }
 
@@ -723,9 +646,7 @@ private:
   Cassette cassette_;
   devices::OneBitBeeper speaker_{"speaker"};
   boards::LightMeter tone_lamp_{1, 1};
-  std::optional<devices::Tms5220Clocked> speech_;
-  std::optional<devices::Ay3891x> psg_;
-  std::optional<MtpPrinter> printer_;
+  MpfAddOns add_ons_;
   Z80Debug<Cpu> debug_;
   BusDomain bus_;
   ByteSpanDomain ram_domain_{"RAM", std::span(ram_)};
@@ -737,9 +658,9 @@ private:
   const std::size_t user_key_;
   bool monitor_held_ = false; // from the frame's input, not state
   bool interrupt_held_ = false;
-  bool speech_busy_ = false; // the processor waits
   std::uint8_t last_fetch_ = 0;
   std::uint8_t vector_ = 0xFF;
+  int halted_cycles_ = 0;
   int fetches_ = 0; // U4, a 74LS90
   bool break_ = false;
   bool reset_key_held_ = false;
