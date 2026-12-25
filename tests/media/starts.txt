@@ -143,6 +143,7 @@ amiga cd * : itself
 amiga df0 * : itself
 amiga dh0 * : itself
 apple2 disk1 * : itself
+apple2 disk35_1 * : itself
 apple2gs disk1 * : itself
 apple2gs disk525_1 * : itself
 apple2gs hard1 * : itself

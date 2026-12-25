@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -56,9 +57,9 @@ struct Clone {
   const char* title;
 };
 constexpr Clone kClones[] = {
-    {"Ace100", "ACE 100"},   {"Ace1000", "ACE 1000"},    {"Unitron", "UNITRON"},
-    {"CEC1", "VERSION1.21"}, {"CECE", "CEC-E"},          {"CECG", "CEC-G"},
-    {"CECM", "VERSION 1.0"}, {"CEC2000", "VERSION 3.0"}, {"TK3000", "TK3000//e"},
+    {"Ace100", "ACE 100"},   {"Ace1000", "ACE 1000"}, {"Unitron", "UNITRON"},  {"CEC1", "VERSION1.21"},
+    {"CECE", "CEC-E"},       {"CECG", "CEC-G"},       {"CECM", "VERSION 1.0"}, {"CEC2000", "VERSION 3.0"},
+    {"TK3000", "TK3000//e"}, {"IvelUltra", "Ultra"},
 };
 
 // To BASIC, with capitals.
@@ -67,6 +68,9 @@ void start_basic(TestMachine& machine, const Clone& clone) {
   machine.run(250); // the CECs beep a tune first
   if (std::string_view(clone.model) == "TK3000") {
     machine.press({"Key Caps Lock"});
+  } else if (std::string_view(clone.model) == "IvelUltra") { // its monitor comes first where there is no disk
+    machine.press({"Key Ctrl", "Reset"});
+    machine.run(30);
   }
 }
 
@@ -150,6 +154,18 @@ TEST_CASE("The TK3000's Mode key changes its letters (local)", "[apple2][clones]
   CHECK(machine.rows_changed(english) > 0); // the brackets are accented letters in Portuguese
 }
 
+TEST_CASE("The Ivel Ultra's TTY Lock key chooses its letters and types commands (local)", "[apple2][clones]") {
+  TestMachine machine("apple2", "IvelUltra", {{"disk_card", false}});
+  machine.run(300);
+  enter(machine, "[]~30");
+  const auto yugoslav = machine.picture();
+  const auto same = [&] { return machine.rows_changed(yugoslav) == 0; }; // when the cursor is as it was, too
+  enter(machine, "{TTY Lock+Slash}~10");
+  CHECK_FALSE(machine.run_until(same, 120));
+  enter(machine, "{TTY Lock+0}~10");
+  CHECK(machine.run_until(same, 120));
+}
+
 TEST_CASE("The CEC-I finds Chinese characters by their sound (local)", "[apple2][clones]") {
   TestMachine machine("apple2", "CEC1", {{"disk_card", false}});
   start_basic(machine, kClones[3]);
@@ -182,7 +198,7 @@ TEST_CASE("The later Franklins look for a disk and print (local)", "[apple2][clo
 }
 
 TEST_CASE("The Apple II's relatives play back from a state (local)", "[apple2][clones]") {
-  for (const char* model : {"Ace1000", "Unitron", "CEC1", "CECM", "TK3000", "Ace2200", "Ace500"}) {
+  for (const char* model : {"Ace1000", "Unitron", "CEC1", "CECM", "TK3000", "Ace2200", "Ace500", "IvelUltra"}) {
     INFO(model);
     TestMachine machine("apple2", model);
     machine.run(60);
@@ -191,4 +207,59 @@ TEST_CASE("The Apple II's relatives play back from a state (local)", "[apple2][c
     });
     cores::testing::check_controls(machine);
   }
+}
+
+TEST_CASE("The IIc Plus starts from its built-in drive and uses the one outside (local)", "[apple2][clones]") {
+  // The start block writes itself to block 5 of slot 5's drive 2, reads that back at 2000, and puts D at the top left
+  // of the screen, or E for an error.
+  const std::vector<std::uint8_t> program{
+      0x01, 0xA9, 0x02, 0x85, 0x42, 0xA9, 0xD0, 0x85, 0x43, 0xA9, 0x00, 0x85, 0x44, 0x85, 0x47, 0xA9,
+      0x08, 0x85, 0x45, 0xA9, 0x05, 0x85, 0x46, 0x20, 0x47, 0x08, 0xB0, 0x23, 0xA9, 0x01, 0x85, 0x42,
+      0xA9, 0xD0, 0x85, 0x43, 0xA9, 0x00, 0x85, 0x44, 0x85, 0x47, 0xA9, 0x20, 0x85, 0x45, 0xA9, 0x05,
+      0x85, 0x46, 0x20, 0x47, 0x08, 0xB0, 0x08, 0xA9, 0xC4, 0x8D, 0x00, 0x04, 0x4C, 0x3C, 0x08, 0xA9,
+      0xC5, 0x8D, 0x00, 0x04, 0x4C, 0x3C, 0x08, 0xAD, 0xFF, 0xC5, 0x8D, 0x4E, 0x08, 0x4C, 0x00, 0xC5};
+  std::vector<std::uint8_t> disk(819'200);
+  const std::vector<std::uint8_t> empty = disk;
+  std::ranges::copy(program, disk.begin());
+  TestMachine machine("apple2", "IIc Plus");
+  machine.insert("disk35_1", disk, "start.po");
+  machine.insert("disk35_2", empty, "empty.po");
+  REQUIRE(machine.run_until([&] { return machine.peek(0x400, "Main RAM") == 0xC4; }, 1500));
+  bool same = true;
+  for (std::uint16_t i = 0; i < program.size(); ++i) {
+    same = same && machine.peek(static_cast<std::uint16_t>(0x2000 + i), "Main RAM") ==
+                       machine.peek(static_cast<std::uint16_t>(0x800 + i), "Main RAM");
+  }
+  CHECK(same);
+}
+
+TEST_CASE("The IIc Plus is four times as fast unless Esc is held (local)", "[apple2][clones]") {
+  int frames[2] = {};
+  for (const bool held : {false, true}) {
+    TestMachine machine("apple2", "IIc Plus");
+    machine.run(500);
+    if (!held) {
+      machine.press({"Key Ctrl", "Reset"});
+    } else {
+      machine.press({"Key Ctrl", "Reset", "Key Esc"});
+      machine.press({"Key Esc"}, 60, 1);
+      enter(machine, "\n");
+    }
+    machine.run(60);
+    INFO(screen(machine));
+    REQUIRE(shows(machine, "]"));
+    enter(machine, "FOR I=1 TO 4000:NEXT:PRINT 6*7\n");
+    REQUIRE(machine.run_until([&] { return ++frames[held ? 1 : 0], shows(machine, "\n42"); }, 800));
+  }
+  CHECK(frames[1] - frames[0] > 150);
+}
+
+TEST_CASE("The IIc Plus plays back from a state (local)", "[apple2][clones]") {
+  TestMachine machine("apple2", "IIc Plus");
+  machine.insert("disk35_1", std::vector<std::uint8_t>(819'200), "blank.po");
+  machine.run(60);
+  cores::testing::check_replay(machine, 300, [](int frame) {
+    return frame % 40 < 4 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+  cores::testing::check_controls(machine);
 }

@@ -7,6 +7,7 @@
 ;   the processor; where the RAM ends and whether it is good, the language card's, the auxiliary RAM's;
 ;   the IIe's switches, read back; the loops counted in a frame, at each speed of the Laser 128EX; two paddles;
 ;   what is in each slot's page and in the 2K that the slots share; the IIc's second bank;
+;   the IIc Plus's MIG, built-in drive and accelerator;
 ;   the interrupts of the vertical blanking, the serial chip, the memory expansion, the EX/2's clock and drive bank;
 ;   letters inverse, flashing and plain; the three push buttons; and the code of each key.
         cpu 6502
@@ -29,6 +30,7 @@ KEYROW  equ $13
 CLONE   equ $14                 ; 0 none, 1 a China Education Computer, 2 a Franklin Ace 2200, 3 an Ace 500
 STUBS   equ $0200               ; what must run from RAM
 RESULT  equ $02F0
+PLUS    equ $0900               ; and what does on a IIc Plus
 
 MARK    equ $A5                 ; after the letter that names a part of the ROM
 
@@ -480,9 +482,37 @@ clone:  lda CLONE
         dex
         beq .cec
         dex
-        beq ace2200
-        jmp ace500
-.none:  rts
+        bne .other
+        jmp ace2200
+.other: jmp ace500
+.none:  lda KIND
+        cmp #2
+        bne .done
+        ldx #0
+.copy:  lda plus,x
+        sta PLUS,x
+        inx
+        cpx #plus_end-plus
+        bne .copy
+        jsr PLUS
+        cmp #$FF
+        beq .done
+        pha
+        ldx #13
+        lda #lo(t_disks)
+        ldy #hi(t_disks)
+        jsr line
+        lda RESULT              ; the built-in drive's answers
+        jsr hex
+        lda RESULT+1            ; and an empty place's
+        jsr hex
+        pla
+        jsr verdict
+        lda #lo(t_fast)
+        ldy #hi(t_fast)
+        jsr print
+        jmp fast
+.done:  rts
 .cec:   ldx #0                  ; the characters, a quarter at a time
 .bank:  txa
         ora #$10
@@ -515,6 +545,52 @@ clone:  lda CLONE
         lda #$10                ; in colour
 bank:   sta $C0B0
         sta $C600               ; the CEC-M's is here
+        rts
+; The IIc Plus's accelerator, which its own bit times: that changes every 512 cycles of 1 MHz.
+fast:   lda #$5A
+        sta $C05A
+        sta $C05A
+        sta $C05A
+        sta $C05A
+        lda #$80                ; no delays
+        sta $C05E
+        sta $C05B
+        jsr .count
+        txa
+        pha
+        lda #0
+        sta $C05A
+        jsr .count
+        stx SAVE
+        lda #0
+        sta $C05E
+        sta $C05B
+        lda #$A5
+        sta $C05A
+        sta $C05B               ; the blanking's interrupt again, which the writes at $C05A turned off
+        pla
+        sec                     ; three times as many, or more
+        sbc SAVE
+        bcc .slow
+        sbc SAVE
+        bcc .slow
+        sbc SAVE
+        bcc .slow
+        lda #0
+        jmp verdict
+.slow:  lda #1
+        jmp verdict
+.count: ldx #0
+.high:  bit $C05B
+        bmi .high
+.low:   bit $C05B
+        bpl .low
+.more:  ldy #8
+.delay: dey
+        bne .delay
+        inx
+        bit $C05B
+        bmi .more
         rts
 ace2200:
         sta $C079
@@ -789,6 +865,16 @@ ports:  lda KIND
         ldy #hi(t_irq)
         jsr line
         jsr frame
+        lda #$5A                ; a IIc Plus at the normal speed
+        sta $C05A
+        sta $C05A
+        sta $C05A
+        sta $C05A
+        lda #0
+        sta $C05A
+        lda #$A5
+        sta $C05A
+        sta $C05B
         lda #0
         sta TICKS
         sta $C0C7               ; the Laser's switch for it; the IIc's is on already
@@ -1084,6 +1170,98 @@ lc:     lda #2                  ; the language card's 16K, or its part of the au
         rts
 stubs_end:
 
+; The IIc Plus's MIG: its 2K, 32 bytes at a time, and the drive it puts on the second line. A comes back with 0 for good
+; memory, 1 for bad and $FF where there is no MIG. RESULT gets the drive's register 15 (an 800K drive: bit 7 set) with
+; its register 7 (a drive: bit 7 clear) in bit 6, and RESULT+1 the same with the drive outside.
+plus:   sta $C028
+        sta $CEA0
+        lda #$5C
+        sta $CE00
+        eor $CE00
+        bne plus_none
+        tay                     ; Y: 0 for good
+        ldx #64
+.fill:  tya
+        pha
+        ldy #31
+.byte:  jsr PLUS+value-plus
+        sta $CE00,y
+        dey
+        bne .byte
+        jsr PLUS+value-plus
+        sta $CE20               ; the last, and on to the next
+        pla
+        tay
+        dex
+        bne .fill
+        sta $CEA0
+        ldx #64
+        stx SAVE                ; (nothing yet)
+.check: ldy #31
+.cell:  jsr PLUS+value-plus
+        eor $CE00,y
+        beq .good
+        lda #0
+        sta SAVE
+.good:  dey
+        bne .cell
+        jsr PLUS+value-plus
+        eor $CE20
+        beq .good2
+        lda #0
+        sta SAVE
+.good2: dex
+        bne .check
+        sta $CE60               ; not the 3.5-inch drives outside
+        sta $CC80
+        jsr PLUS+sense-plus
+        sta RESULT
+        sta $CCC0
+        jsr PLUS+sense-plus
+        sta RESULT+1
+        bit $CE40
+        lda SAVE
+        eor #64
+        beq plus_out
+        lda #1
+        bne plus_out
+plus_none:
+        lda #$FF
+plus_out:
+        sta $C028
+        rts
+value:  tya                     ; for page X and place Y
+        asl a
+        asl a
+        asl a
+        sta KEYAT
+        txa
+        eor KEYAT
+        rts
+sense:  bit $C0EB
+        bit $C0E9
+        bit $C0E1               ; the register's number: 7
+        bit $C0E3
+        bit $C0E5
+        bit $CE40
+        bit $C0ED
+        lda $C0EE
+        and #$80
+        lsr a
+        sta KEYAT
+        bit $CE60               ; and 15
+        lda $C0EE
+        and #$80
+        ora KEYAT
+        bit $C0E8
+        bit $C0EC
+        bit $C0E0
+        bit $C0E2
+        bit $C0E4
+        bit $C0EA
+        rts
+plus_end:
+
 clear:  ldx #0
         lda #$A0
 .clear: sta $0400,x
@@ -1246,6 +1424,9 @@ t_drive:
         db " DRIVE BANK",0
 t_clone:
         db "PARTS ",0
+t_disks:
+        db "MIG 2K, DRIVES ",0
+t_fast: db ", FAST",0
 t_buttons:
         db "BUTTONS ",0
 t_keys: db "KEYS",0

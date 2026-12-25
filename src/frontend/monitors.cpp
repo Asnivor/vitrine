@@ -178,13 +178,14 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
       return find_bezel("tv");
     }
     const auto& model = sync.get_string("model");
-    if (model != "II" && model != "II+" && model != "IIe" && model != "Enhanced IIe" && model != "IIc") {
+    if (model != "II" && model != "II+" && model != "IIe" && model != "Enhanced IIe" && model != "IIc" &&
+        model != "IIc Plus") {
       return find_bezel(colour ? "cm8833" : "gt65"); // the other makers' machines had other makers' monitors
     }
     if (colour) {
       return find_bezel("applecolor");
     }
-    return find_bezel(model == "IIc" ? "applemonitor2c" : "applemonitor2");
+    return find_bezel(model.starts_with("IIc") ? "applemonitor2c" : "applemonitor2");
   }
   if (core == "tvc") {
     // the Videoton TV-Computer was sold as a TV computer (its modulator fed the family television);

@@ -36,6 +36,15 @@ inline constexpr CloneRom kCloneSystem[] = {
      {"unitron_pt", "unitron_pt.d0", "f6379aba9ac982850edc314c93a393844a3349ef", 4096}},
     {Model::Unitron, nullptr, 0x2000, {"unitron_e0", "unitron.e0", "a2fd1223a3ca0cfee24a6afe66ea3c4c144dd98e", 4096}},
     {Model::Unitron, nullptr, 0x3000, {"unitron_f0", "unitron.f0", "78c57c0e00dfce7fdec9437fe2b4c25def447e5d", 4096}},
+    // (the first chip has its halves the other way round: IvelUltra's E000 comes first)
+    {Model::IvelUltra,
+     nullptr,
+     0x1000,
+     {"ivelultra_1", "ultra1.bin", "b41da28a40c3a22bc10a954a86716a1a2bae04a4", 8192}},
+    {Model::IvelUltra,
+     nullptr,
+     0x3000,
+     {"ivelultra_2", "ultra2.bin", "a5b8adec37da91970c303905b5e2c4d1b715ee4e", 4096}},
     {Model::Cec1, "1.21", 0x0000, {"cec1_121_low", "ceci_u7.alt", "ff9673f628390e9b0fb60732acc72b580200b5ae", 0x8000}},
     {Model::Cec1,
      "1.21",
@@ -129,6 +138,10 @@ inline constexpr Rom kFranklinCharacter{"franklin_character", "franklin_ace2000_
 
 inline constexpr Rom kUnitronKeyboard{"unitron_keyboard", "unitron_apii+_keyboard.ic3",
                                       "220cc21d86f1ab63a301ae7a9c5ff0f3f6cddb70", 2048};
+inline constexpr Rom kIvelCharacter{"ivelultra_character", "ultra.chr", "479fb3f38a3f7332cef2e8c4856871afe8dc6017",
+                                    4096};
+inline constexpr Rom kIvelKeyboard{"ivelultra_keyboard", "ultra4.bin", "676b6e775d5159049cae5b6143398ec7b2bf437a",
+                                   2048};
 inline constexpr Rom kTk3000KeyboardRom{"tk3000_keyboard", "tk3000.e13", "6a127f1458f43a00199d3dde94569b8928f05a53",
                                         8192};
 

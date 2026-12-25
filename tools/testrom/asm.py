@@ -6,7 +6,7 @@
 
 One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
 Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font.
-`font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
+`font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed][, raised]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
 inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice;
 ruled: the last of the bytes full, for an underline;
 packed: eight rows of five dots run together, in five bytes.
@@ -155,8 +155,8 @@ class Assembler:
 
     def font(self, args):
         stride, marks = self.value(args[0]), {a.lower() for a in args[1:]}
-        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines"}:
-            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed and lines")
+        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines", "raised"}:
+            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed, raised and lines")
         letters, out = our_letters(), []
         if "lines" in marks:
             for line in range(8):
@@ -181,6 +181,8 @@ class Assembler:
             if "mirror" in marks:
                 width = 5 if "narrow" in marks else 8
                 rows = [int(f"{row:0{width}b}"[::-1], 2) for row in rows]
+            if "raised" in marks:  # two bits further up
+                rows = [row << 2 & 0xFF for row in rows]
             out += [row ^ 0xFF for row in rows] if "inverse" in marks else rows
         return out
 

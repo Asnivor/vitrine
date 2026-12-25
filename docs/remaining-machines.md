@@ -10,7 +10,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 | --- | --- |
 | UK | Apricot F1 and kin; Acorn System 1 to 5; PSI Comp 80; Interak |
 | Scandinavia, Benelux, Germany | MUPID (its ROMs are dumped, but it is a terminal for the Austrian videotex service: its programs came over the line, and none was found) |
-| Yugoslavia | PEL Galeb (its ROMs are dumped, but no software was found, not even in TOSEC or MAME's lists); Ivel Ultra |
+| Yugoslavia | PEL Galeb (its ROMs are dumped, but no software was found, not even in TOSEC or MAME's lists) |
 | Romania, Poland, Estonia | CoBra; ComPAN 8 |
 | USSR | Irisha (no software found) |
 | USA | Altair 8800, IMSAI 8080, Sol-20; Heathkit H8 |
@@ -21,7 +21,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 ## Models missing from the cores there are
 
 - **Atari:** TT030, Falcon030, STacy. **Archimedes:** Risc PC, A7000.
-- **Macintosh:** SE/30, Classic, II, LC and later. **Apple II:** IIc Plus, and clones beyond the Pravetz.
+- **Macintosh:** SE/30, Classic, II, LC and later. **Apple II:** done but for the MPF-III, whose ROMs weren't found.
 - **MSX:** more makers' MSX2 machines. **NEC:** more PC-98s.
 - **Commodore:** C65 (a prototype).
 - **TRS-80:** Model 16 (its 68000 and Xenix).

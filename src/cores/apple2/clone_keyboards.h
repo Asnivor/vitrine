@@ -2,11 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: MAME src/mame/apple/apple2e.cpp and src/devices/bus/a2kbd/videnh2.cpp
 // (BSD-3-Clause, copyright-holders R. Belmont and AJR)
+// Derived from: MAME src/devices/bus/a2kbd/ivelultrkb.cpp (BSD-3-Clause, copyright-holders AJR)
 
 #pragma once
 
 #include "devices/cpu/m6502/m6502.h"
+#include "devices/cpu/m6801/m6801.h"
 #include "devices/cpu/z80/z80.h"
+#include "devices/io/mc6821/mc6821.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -251,6 +254,110 @@ private:
   unsigned owed_ = 0;
   Link link_;
   devices::M6502<Link> cpu_;
+};
+
+// The Ivel Ultra's: a 6802 whose address lines scan the keys while it reads a 6821's port. CTRL is on the 6821 and
+// SHIFT and TTY LOCK are keys of the matrix; CA2 chooses the machine's character set.
+class IvelKeyboard {
+public:
+  static constexpr std::size_t kRomSize = 0x800;
+
+  explicit IvelKeyboard(std::vector<std::uint8_t> rom) : rom_(std::move(rom)), link_{this}, cpu_(link_) { reset(); }
+
+  void reset() {
+    ram_.fill(0);
+    pia_.reset();
+    strobe_ = pia_.cb2();
+    pending_ = false;
+    owed_ = 0;
+    cpu_.power_on();
+  }
+  bool run_line(const KeyMatrix& keys, unsigned clocks) {
+    keys_ = &keys;
+    owed_ += static_cast<int>(clocks);
+    while (owed_ > 0) {
+      owed_ -= cpu_.step() * kClocksPerCycle;
+    }
+    keys_ = nullptr;
+    return std::exchange(pending_, false);
+  }
+  [[nodiscard]] std::uint8_t code() const { return code_; }
+  [[nodiscard]] bool any_key() const { return false; }
+  // The ASCII characters rather than the Yugoslav ones.
+  [[nodiscard]] bool ascii() const { return pia_.ca2(); }
+
+  void sync_state(emu::StateArchive& ar) {
+    ar.section("IvelKeyboard", 1, [&] {
+      cpu_.sync_state(ar);
+      pia_.sync_state(ar);
+      ar.sync_array("Ram", std::span(ram_));
+      ar.sync("Code", code_);
+      ar.sync("Strobe", strobe_);
+      ar.sync("Pending", pending_);
+      ar.sync("Owed", owed_);
+    });
+  }
+
+private:
+  static constexpr int kClocksPerCycle = 14; // MAME's guess of a 4 MHz crystal, which the chip divides by four
+  static constexpr std::size_t kScanLines = 10, kTtyLock = 8, kShift = 9;
+
+  struct Link {
+    IvelKeyboard* keyboard;
+    std::uint8_t read(std::uint16_t address) { return keyboard->read(address); }
+    void write(std::uint16_t address, std::uint8_t value) { keyboard->write(address, value); }
+    void instruction_start(std::uint16_t /*pc*/) {}
+    void interrupt_taken(std::uint16_t /*vector*/) {}
+  };
+
+  std::uint8_t read(unsigned address) {
+    if (address < ram_.size()) {
+      return ram_[address];
+    }
+    if (address >= 0x10000 - kRomSize) {
+      return rom_[address & (kRomSize - 1)];
+    }
+    if (address < 0x4000 || address >= 0x8000) {
+      return 0xFF;
+    }
+    if (keys_ != nullptr) {
+      pia_.input_a = static_cast<std::uint8_t>(~held(~address));
+      pia_.input_b = keys_->control ? 0x7F : 0xFF;
+    }
+    return pia_.read_access(address >> 12 & 3);
+  }
+  [[nodiscard]] unsigned held(unsigned lines) const {
+    unsigned found = 0;
+    for (std::size_t line = 0; line < kScanLines; ++line) {
+      if ((lines >> line & 1) == 0) {
+        continue;
+      }
+      found |= line == kShift     ? (keys_->shift ? 0x80u : 0u)
+               : line == kTtyLock ? (keys_->caps ? 0x80u : 0u)
+                                  : keys_->lines[line];
+    }
+    return found;
+  }
+  void write(unsigned address, std::uint8_t value) {
+    if (address < ram_.size()) {
+      ram_[address] = value;
+    } else if (address >= 0x4000 && address < 0x8000) {
+      pia_.write(address >> 12 & 3, value);
+      code_ = pia_.b_output() & 0x7F;
+      pending_ = pending_ || (pia_.cb2() && !strobe_);
+      strobe_ = pia_.cb2();
+    }
+  }
+
+  std::vector<std::uint8_t> rom_;
+  std::array<std::uint8_t, 0x80> ram_{};
+  const KeyMatrix* keys_ = nullptr;
+  devices::Mc6821 pia_;
+  std::uint8_t code_ = 0;
+  bool strobe_ = true, pending_ = false;
+  int owed_ = 0;
+  Link link_;
+  devices::M6800<Link> cpu_;
 };
 
 } // namespace vitrine::cores::apple2

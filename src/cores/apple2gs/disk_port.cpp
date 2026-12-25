@@ -29,6 +29,9 @@ void DiskPort::route(std::uint64_t time) {
   if (auto* drive = current_525()) {
     drive->set_phases(phases_);
   }
+  if (auto* drive = current_35()) {
+    drive->follow_phases(phases_);
+  }
   if (selects_35()) {
     hard_disks_.set_phases(0, time);
   } else {

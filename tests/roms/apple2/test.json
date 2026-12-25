@@ -146,6 +146,11 @@
       "offset": 0,
       "size": 32768
     },
+    "apple2.iic_plus": {
+      "file": "apple2.bin",
+      "offset": 0,
+      "size": 32768
+    },
     "apple2.laser128_860801": {
       "file": "apple2.bin",
       "offset": 0,
@@ -312,6 +317,33 @@
         "size": 2048
       }
     ],
+    "apple2.ivelultra_1": [
+      {
+        "file": "apple2.bin",
+        "offset": 8192,
+        "size": 4096
+      },
+      {
+        "file": "apple2.bin",
+        "offset": 4096,
+        "size": 4096
+      }
+    ],
+    "apple2.ivelultra_2": {
+      "file": "apple2.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "apple2.ivelultra_character": {
+      "file": "letters_ivel.bin",
+      "offset": 256,
+      "size": 4096
+    },
+    "apple2.ivelultra_keyboard": {
+      "file": "keys_ivel.bin",
+      "offset": 0,
+      "size": 2048
+    },
     "apple2.unitron_keyboard": {
       "file": "keys_unitron.bin",
       "offset": 0,
@@ -984,9 +1016,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "760949c5167919cc",
-        "audio": "26293f7044adfe0e",
-        "memory": "01dfbd2b11178b1f",
+        "video": "0e8d11a0320addaf",
+        "audio": "fb42772224b081af",
+        "memory": "ce864f029f963ae8",
         "lag_frames": 268
       }
     },
@@ -1020,9 +1052,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "c274f0d35af5df3d",
-        "audio": "921cee6a026646e1",
-        "memory": "233ea58d30b89d2f",
+        "video": "dac1f9a4e9ec69ac",
+        "audio": "41bcf41425136e12",
+        "memory": "7c4803857550fc5c",
         "lag_frames": 141
       }
     },
@@ -1055,9 +1087,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "3be0f1ce0d4d275d",
-        "audio": "eb32bc718726f9d4",
-        "memory": "c2669ee0012305ff",
+        "video": "42c5e65593305e29",
+        "audio": "28f249dd331a9af4",
+        "memory": "09c8ca2d1103a62b",
         "lag_frames": 236
       }
     },
@@ -1403,9 +1435,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "30ae194ce2492df1",
-        "audio": "611e41a0643fc8bc",
-        "memory": "b85cab4f97ca3df5",
+        "video": "36e78600c74f92bd",
+        "audio": "57405ae136adf3dc",
+        "memory": "cada79066440b01a",
         "lag_frames": 236
       }
     },
@@ -1436,9 +1468,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "0bb0525e70e67718",
-        "audio": "7f7bc1eea00a40d2",
-        "memory": "9bc35c2218de9b72",
+        "video": "b43a8aa1709fd663",
+        "audio": "45f359d73d06142b",
+        "memory": "308209b379a4e855",
         "lag_frames": 268
       }
     },
@@ -1852,9 +1884,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "0aea4cabe8a08041",
-        "audio": "04914784479674f9",
-        "memory": "73e1fb533228fd73",
+        "video": "dd16273e1be3a311",
+        "audio": "62494c0934f8d01b",
+        "memory": "259913e7acd57e87",
         "lag_frames": 516
       }
     },
@@ -1888,9 +1920,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "149869ef8676ba27",
-        "audio": "06902d570152ed8d",
-        "memory": "fe23721c44000d4e",
+        "video": "1f8f1d862190bb5a",
+        "audio": "153f145b698df8e9",
+        "memory": "1d51a373e5bf2fd1",
         "lag_frames": 304
       }
     },
@@ -1926,9 +1958,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "c4aedf5ddc66f189",
-        "audio": "5c2499fcddb5e789",
-        "memory": "8345ff6efc658aa9",
+        "video": "8a5b26451992f43c",
+        "audio": "9c8ecc433bbdc09b",
+        "memory": "cbb1cda015800909",
         "lag_frames": 517
       }
     },
@@ -2345,9 +2377,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "e5ceed0f67798917",
-        "audio": "6b44bf86f0eeb59b",
-        "memory": "485dd8352d3016fd",
+        "video": "5ebecda911af8c3b",
+        "audio": "76a204e988c22464",
+        "memory": "74efe1011ad669e5",
         "lag_frames": 522
       }
     },
@@ -2386,9 +2418,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "97d825e9528f5f87",
-        "audio": "c88e958daec02e7c",
-        "memory": "1da5ab92dca9ff3f",
+        "video": "511cfce1e703eb13",
+        "audio": "9fc4d404aa8dd4ec",
+        "memory": "45159a7610e20920",
         "lag_frames": 522
       }
     },
@@ -2996,9 +3028,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "02ca713e9af46cc7",
-        "audio": "a26c98b7c1b925e9",
-        "memory": "38056130b83c341a",
+        "video": "698b933aa9a4ba48",
+        "audio": "02871b29bbf27a64",
+        "memory": "91d59a94ae228fdc",
         "lag_frames": 526
       }
     },
@@ -3417,9 +3449,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "325f1a09373f9f0b",
-        "audio": "56609adf839d5fc9",
-        "memory": "3b350f1adef3f395",
+        "video": "f537349897a7f65f",
+        "audio": "bc8b602934c721ce",
+        "memory": "8284bfcbac4f4937",
         "lag_frames": 526
       }
     },
@@ -3458,9 +3490,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "78a965ced521ad83",
-        "audio": "e486036e3803f4e9",
-        "memory": "6a11cee7e1124c24",
+        "video": "5b1917a100ebebc3",
+        "audio": "fee5d30e278562ea",
+        "memory": "a182219ab102c1d2",
         "lag_frames": 526
       }
     },
@@ -3501,9 +3533,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "927d2462816b1404",
-        "audio": "c135a5c94547572e",
-        "memory": "b31ab737309112f0",
+        "video": "31830d17c9c0fa93",
+        "audio": "1cf3fb2b9d5920ff",
+        "memory": "8f90828ad7599ba3",
         "lag_frames": 526
       }
     },
@@ -4005,9 +4037,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "a6d290f037b1e585",
-        "audio": "fba3c897a0cfae82",
-        "memory": "0ae980476ab7fcc9",
+        "video": "b4cc576abc9b32c4",
+        "audio": "7292bb70993f914b",
+        "memory": "a7afcb288a5b3e94",
         "lag_frames": 268
       }
     },
@@ -4040,9 +4072,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "86669706237fb0bd",
-        "audio": "7f29380165f881ce",
-        "memory": "bc60b9aad200549e",
+        "video": "5effccc4d6f1e21c",
+        "audio": "60d441708a52d8cf",
+        "memory": "728798ba53cbb91d",
         "lag_frames": 268
       }
     },
@@ -4537,9 +4569,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "988cfb0244986415",
-        "audio": "0a9b0998f2e63d1e",
-        "memory": "a56e7ce884bb16c2",
+        "video": "45e7a14f4656e8c4",
+        "audio": "3d7b33c391311d1f",
+        "memory": "faa022d3900b46da",
         "lag_frames": 268
       }
     },
@@ -4572,9 +4604,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1bc07d7739ae0dd4",
-        "audio": "7f29380165f881ce",
-        "memory": "19f528a75f519bf6",
+        "video": "bc704340b6167e27",
+        "audio": "60d441708a52d8cf",
+        "memory": "1396350a787b1595",
         "lag_frames": 268
       }
     },
@@ -5052,9 +5084,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "d99a131f7a0ceed8",
-        "audio": "15ca4f07e3d282d1",
-        "memory": "4d4a1280b095a274",
+        "video": "639d1e68c5cac292",
+        "audio": "b49c18c03e2824e5",
+        "memory": "ef2c5d1bbe586c11",
         "lag_frames": 300
       }
     },
@@ -5092,9 +5124,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "cd5ef9e0c1121c28",
-        "audio": "26a60628334d3689",
-        "memory": "224945080d12c4c5",
+        "video": "1dfecefc9fb64e92",
+        "audio": "08015718eec884fd",
+        "memory": "e52c31d6bf5c8b70",
         "lag_frames": 300
       }
     },
@@ -5132,9 +5164,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "cd5ef9e0c1121c28",
-        "audio": "26a60628334d3689",
-        "memory": "224945080d12c4c5",
+        "video": "1dfecefc9fb64e92",
+        "audio": "08015718eec884fd",
+        "memory": "e52c31d6bf5c8b70",
         "lag_frames": 300
       }
     },
@@ -5171,9 +5203,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "cd5ef9e0c1121c28",
-        "audio": "26a60628334d3689",
-        "memory": "224945080d12c4c5",
+        "video": "1dfecefc9fb64e92",
+        "audio": "08015718eec884fd",
+        "memory": "e52c31d6bf5c8b70",
         "lag_frames": 300
       }
     },
@@ -5210,9 +5242,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "cd5ef9e0c1121c28",
-        "audio": "26a60628334d3689",
-        "memory": "224945080d12c4c5",
+        "video": "1dfecefc9fb64e92",
+        "audio": "08015718eec884fd",
+        "memory": "e52c31d6bf5c8b70",
         "lag_frames": 300
       }
     },
@@ -5249,9 +5281,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "6b4cd513d00be029",
-        "audio": "26a60628334d3689",
-        "memory": "224945080d12c4c5",
+        "video": "84d43f272e839968",
+        "audio": "08015718eec884fd",
+        "memory": "e52c31d6bf5c8b70",
         "lag_frames": 300
       }
     },
@@ -5288,9 +5320,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "cd5ef9e0c1121c28",
-        "audio": "26a60628334d3689",
-        "memory": "224945080d12c4c5",
+        "video": "1dfecefc9fb64e92",
+        "audio": "08015718eec884fd",
+        "memory": "e52c31d6bf5c8b70",
         "lag_frames": 300
       }
     },
@@ -5809,9 +5841,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "7f520c8def6a75f9",
-        "audio": "495ec85f22c19a21",
-        "memory": "a5f366a4f6823927",
+        "video": "9307500a931b42d4",
+        "audio": "e2fcbacb7e9b9987",
+        "memory": "e54afdebbec21847",
         "lag_frames": 517
       }
     },
@@ -6226,9 +6258,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "974971a249a4a468",
-        "audio": "03f4728dc822d0e9",
-        "memory": "f97b8ec9f1a23f85",
+        "video": "23edf2e19dd25151",
+        "audio": "1aaf5c54fce7d1ca",
+        "memory": "e9d64ec8491d4de1",
         "lag_frames": 517
       }
     },
@@ -6266,10 +6298,493 @@
         "mask": 127
       },
       "digests": {
-        "video": "8e72f65ceb899253",
-        "audio": "b46bc7f075eeca08",
-        "memory": "5866976581b55880",
+        "video": "b81272cf6a61e557",
+        "audio": "cb7cb56180dec125",
+        "memory": "42b5c12e76a82f78",
         "lag_frames": 522
+      }
+    },
+    {
+      "name": "the IIc Plus",
+      "sync": {
+        "model": "IIc Plus",
+        "expansion": "256"
+      },
+      "frames": 724,
+      "keys": [
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "VITRINE TEST ROM - APPLE II",
+          "RAM 0000 TO C000 GOOD",
+          "IIC 65C02",
+          "SECOND BANK GOOD",
+          "EXPANSION 04",
+          "MIG 2K, DRIVES 80C0 GOOD, FAST GOOD",
+          "AUXILIARY RAM 64K GOOD",
+          "LANGUAGE CARD GOOD",
+          "SWITCHES GOOD",
+          "ROM AT D000 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "mask": 127
+      },
+      "digests": {
+        "video": "d08cbfb3403e2fe6",
+        "audio": "f66df8eee8bf597c",
+        "memory": "11ef34da4126f900",
+        "lag_frames": 245
+      }
+    },
+    {
+      "name": "the Ivel Ultra, each key",
+      "sync": {
+        "model": "IvelUltra"
+      },
+      "frames": 956,
+      "keys": [
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 706,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 710,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 714,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 718,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 720,
+          "to": 722,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 726,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 730,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 732,
+          "to": 734,
+          "press": [
+            "Key Backslash"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 738,
+          "press": [
+            "Key Home"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 742,
+          "press": [
+            "Key Plus"
+          ]
+        },
+        {
+          "from": 744,
+          "to": 746,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 750,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 752,
+          "to": 754,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 758,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key Left Bracket"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 766,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 768,
+          "to": 770,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 774,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 778,
+          "press": [
+            "Key Right Bracket"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 782,
+          "press": [
+            "Key Caret"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 786,
+          "press": [
+            "Key Less"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 790,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 792,
+          "to": 794,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 798,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 806,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 810,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 812,
+          "to": 814,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 816,
+          "to": 818,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 822,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 824,
+          "to": 826,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 828,
+          "to": 830,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 832,
+          "to": 834,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 836,
+          "to": 838,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 840,
+          "to": 842,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 844,
+          "to": 846,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 848,
+          "to": 850,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 852,
+          "to": 854,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 856,
+          "to": 858,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 860,
+          "to": 862,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 864,
+          "to": 866,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 868,
+          "to": 870,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 872,
+          "to": 874,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 876,
+          "to": 878,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 880,
+          "to": 882,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 884,
+          "to": 886,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 888,
+          "to": 890,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 892,
+          "to": 894,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 896,
+          "to": 898,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 900,
+          "to": 902,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 904,
+          "to": 906,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 908,
+          "to": 910,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 912,
+          "to": 914,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 916,
+          "to": 918,
+          "press": [
+            "Key Break"
+          ]
+        },
+        {
+          "from": 920,
+          "to": 922,
+          "press": [
+            "Key Stop List"
+          ]
+        },
+        {
+          "from": 924,
+          "to": 926,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 928,
+          "to": 930,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 932,
+          "to": 934,
+          "press": [
+            "Key TTY Lock"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "VITRINE TEST ROM - APPLE II",
+          "RAM 0000 TO C000 GOOD",
+          "ROM AT D000 GOOD",
+          "LANGUAGE CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ],
+        "mask": 127
+      },
+      "digests": {
+        "video": "d1e8872225b4db32",
+        "audio": "b2af0b3aa31d47db",
+        "memory": "82e0b5071e4a9ee1",
+        "lag_frames": 268
       }
     }
   ]

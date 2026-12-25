@@ -4,7 +4,7 @@
 
 - `AppleDrive525`: the 5.25" drive, whose four stepper phases the computer drives. The head moves in quarter tracks.
 - `AppleDrive35`: the 800K 3.5" drive, with its sixteen status bits on the sense line and its commands (step, motor,
-  eject, clear the disk-changed flag).
+  eject, clear the disk-changed flag). `follow_phases()` gives it the lines as they already are when it is selected.
 - `CellHead`: a track turning under the head. It gives a controller the time of each transition, keeps the head's angle
   between tracks of different length, and makes noise where a track has more than two empty cells in a row, as the read
   amplifier does. The noise is a hash of the place and the turn, so it repeats exactly.

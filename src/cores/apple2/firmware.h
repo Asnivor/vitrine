@@ -56,6 +56,7 @@ inline constexpr Rom kIIc[] = {
     {"iic_0", "apple2c_apple2c0_3420033a.256", "10767e96cc17bad0970afda3a4146564e6272ba1", 32768},
     {"iic_3", "apple2c_apple2c3_342-0445-a.256", "5338d9baa7ae202457b6500fde5883dbdc86e5d3", 32768},
     {"iic_4", "apple2c_apple2c4_3410445b.256", "015061597c4cda7755aeb88b735994ffd2f235ca", 32768},
+    {"iic_plus", "341-0625-a.256", "1a27ae26966bbafd825d08ad1a24742d3e33557c", 32768},
 };
 // VTech's 32K: the system's 16K, then the ports'. The first five are of the first hardware, which hasn't the memory
 // expansion and has its keyboard's encoder in place of the 8048.
@@ -67,29 +68,50 @@ struct LaserRom {
 };
 inline constexpr std::size_t kLaserRomSize = 0x8000;
 inline constexpr LaserRom kLaser[] = {
-    {"860801", Model::Laser128, true,
+    {"860801",
+     Model::Laser128,
+     true,
      {"laser128_860801", "laser 128 860801.bin", "ec163bb6e7e07cb256e0ed0f8d148cf85313e9f9", kLaserRomSize}},
-    {"860915", Model::Laser128, true,
+    {"860915",
+     Model::Laser128,
+     true,
      {"laser128_860915", "laser 128 860915.bin", "8fae95776c3d8a581c621cd258e118b8dfdb0cfd", kLaserRomSize}},
-    {"2.9", Model::Laser128, true,
+    {"2.9",
+     Model::Laser128,
+     true,
      {"laser128_29", "laser 128 v2.9 870203.bin", "d7be7ba05725111354e4bdbaaef620a2a8ea65f7", kLaserRomSize}},
-    {"3.0", Model::Laser128, true,
+    {"3.0",
+     Model::Laser128,
+     true,
      {"laser128_30", "laser 128 v3.0 870320.bin", "087e992548c2e9849d4262a0eb505548f846c7f5", kLaserRomSize}},
-    {"3.3", Model::Laser128, true,
+    {"3.3",
+     Model::Laser128,
+     true,
      {"laser128_33", "laser 128 v3.3 871212.bin", "4e7195b941c51ba83d5ef16e1f78e3f62bccd8cd", kLaserRomSize}},
-    {"4.1", Model::Laser128, false,
+    {"4.1",
+     Model::Laser128,
+     false,
      {"laser128_41", "laser 128 v4.1 870724.bin", "f6dba711f0d727f1d13b0256f10ba62bde6d7f5b", kLaserRomSize}},
-    {"4.2", Model::Laser128, false,
+    {"4.2",
+     Model::Laser128,
+     false,
      {"laser128_42", "laser 128 v4.2 870917.bin", "cbd2f45c923725bfd57f8548e65cc80b13bc18da", kLaserRomSize}},
-    {"4.3", Model::Laser128, false,
+    {"4.3",
+     Model::Laser128,
+     false,
      {"laser128_43", "laser 128 v4.3 871222.bin", "3232f7036a68b996fd4126d5e19e855c4d5c64df", kLaserRomSize}},
-    {"4.5", Model::Laser128Ex, false,
+    {"4.5",
+     Model::Laser128Ex,
+     false,
      {"laser128ex_45", "laser 128ex v4.5 880301.bin", "8bd5f82a501b1cf9d988c7207da81e514ca254b0", kLaserRomSize}},
-    {"6.0", Model::Laser128Ex, false,
+    {"6.0",
+     Model::Laser128Ex,
+     false,
      {"laser128ex_60", "laser 128ex v6.0 890214.bin", "64063485fc7bb8c169a84536aad10b5e3cb775a8", kLaserRomSize}},
-    {"6.1", Model::Laser128Ex2, false,
-     {"laser128ex2_61", "laser 128ex2 rom version 6.1.bin", "125754c1bd777d4c510f5239b96178c6f2e3236b",
-      kLaserRomSize}},
+    {"6.1",
+     Model::Laser128Ex2,
+     false,
+     {"laser128ex2_61", "laser 128ex2 rom version 6.1.bin", "125754c1bd777d4c510f5239b96178c6f2e3236b", kLaserRomSize}},
 };
 inline constexpr Rom kLaserCharacter{"laser128_character", "laser 128 video rom vt27-0706-0.bin",
                                      "693a0a66191465825b8f7b5e746b463f3000e9cc", 8192};
@@ -212,6 +234,9 @@ struct Firmware {
       system = load(params, kIIc[rev == "255" ? 0 : rev == "0" ? 1 : rev == "3" ? 2 : 3]);
       break;
     }
+    case Model::IIcPlus:
+      system = load(params, kIIc[4]);
+      break;
     case Model::Laser128:
     case Model::Laser128Ex:
     case Model::Laser128Ex2:
@@ -272,6 +297,9 @@ private:
         std::ranges::copy(bytes, system.begin() + static_cast<std::ptrdiff_t>(part.offset));
       }
     }
+    if (model == Model::IvelUltra) { // the chip that begins with E000 to EFFF
+      std::rotate(system.begin() + 0x1000, system.begin() + 0x2000, system.begin() + 0x3000);
+    }
     if (model == Model::Ace500) {
       std::ranges::rotate(system, system.begin() + 0x4000); // the system's own half is the second
     }
@@ -292,9 +320,10 @@ private:
       }
     }
     load_clone_characters(params, model);
-    const auto* own = model == Model::Unitron  ? &kUnitronKeyboard
-                      : model == Model::Tk3000 ? &kTk3000KeyboardRom
-                                               : nullptr;
+    const auto* own = model == Model::Unitron     ? &kUnitronKeyboard
+                      : model == Model::Tk3000    ? &kTk3000KeyboardRom
+                      : model == Model::IvelUltra ? &kIvelKeyboard
+                                                  : nullptr;
     if (own != nullptr) {
       keyboard = load(params, *own, false);
       if (keyboard.empty() && params.message) {
@@ -306,16 +335,20 @@ private:
 
   void load_clone_characters(const emu::CoreCreateParams& params, Model model) {
     constexpr std::size_t kSetSize = 0x800;
-    character = load(params, is_early_ace(model)       ? kAceCharacter
-                             : model == Model::Unitron ? kUnitronCharacter
-                             : model == Model::Tk3000  ? kTk3000Character
-                             : is_cec(model)           ? kCecCharacter
-                                                       : kFranklinCharacter);
+    character = load(params, is_early_ace(model)         ? kAceCharacter
+                             : model == Model::Unitron   ? kUnitronCharacter
+                             : model == Model::IvelUltra ? kIvelCharacter
+                             : model == Model::Tk3000    ? kTk3000Character
+                             : is_cec(model)             ? kCecCharacter
+                                                         : kFranklinCharacter);
     if (is_early_ace(model)) {
       character.resize(kSetSize);
     } else if (model == Model::Unitron) {
       const bool english = params.sync_settings.get_string("unitron_language") == "English";
       character = {character.begin() + (english ? kSetSize : 0), character.begin() + (english ? 2 : 1) * kSetSize};
+    } else if (model == Model::IvelUltra) { // each row's first six dots are from bit 2 up, the last in bit 1
+      std::ranges::transform(character, character.begin(),
+                             [](std::uint8_t row) { return static_cast<std::uint8_t>(row >> 2 | (row & 2) << 5); });
     } else if (is_late_ace(model)) {
       const bool mouse_text = params.sync_settings.get_string("ace_characters") == "MouseText";
       const auto first = character.begin() + (mouse_text ? 0 : 0x1000);
@@ -323,7 +356,7 @@ private:
       std::ranges::transform(character, character.begin(),
                              [](std::uint8_t row) { return static_cast<std::uint8_t>(~row); });
     }
-    if (model < Model::IIe || is_late_ace(model)) {
+    if ((model < Model::IIe && model != Model::IvelUltra) || is_late_ace(model)) {
       turn_rows(character);
     }
   }

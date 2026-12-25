@@ -243,6 +243,69 @@ inline constexpr CloneKey kUnitronKeys[] = {
     {"Pad 0", "Keypad 0", '0', '0', 8, 4},
 };
 
+// The Ivel Ultra: eight lines of the 6802's address bus, eight keys on each. The keys with five Croatian letters send
+// the brackets, @, ^ and \\ that stand for them. HOME sends two codes, which its program makes.
+inline constexpr CloneKey kIvelKeys[] = {
+    {"Q", "Q", 'Q', 'Q', 0, 0},
+    {"Esc", "Escape", 27, 27, 0, 1},
+    {"2", "2", '2', '"', 0, 2},
+    {"1", "1", '1', '!', 0, 3},
+    {"A", "A", 'A', 'A', 0, 4},
+    {"Space", "Space", 32, 32, 0, 6},
+    {"Z", "Z", 'Z', 'Z', 0, 7},
+    {"Return", "Return", 13, 13, 1, 0},
+    {"Backslash", "\\", '\\', '|', 1, 1},
+    {"Home", "Home", 0, 0, 1, 2},
+    {"Plus", "=", '+', '*', 1, 3},
+    {"Tab", "Tab", 9, 9, 1, 4},
+    {"At", "`", '@', '`', 1, 5},
+    {"Right", "Right", 21, 21, 1, 6},
+    {"Left", "Left, Backspace", 8, 8, 1, 7},
+    {"Left Bracket", "[", '[', '{', 2, 0},
+    {"P", "P", 'P', 'P', 2, 1},
+    {"Slash", "-", '/', '?', 2, 2},
+    {"0", "0", '0', '=', 2, 3},
+    {"Right Bracket", "]", ']', '}', 2, 4},
+    {"Caret", "'", '^', '~', 2, 5},
+    {"Less", "F10", '<', '>', 2, 6},
+    {"Minus", "/", '-', '_', 2, 7},
+    {"O", "O", 'O', 'O', 3, 0},
+    {"I", "I", 'I', 'I', 3, 1},
+    {"9", "9", '9', ')', 3, 2},
+    {"8", "8", '8', '(', 3, 3},
+    {"L", "L", 'L', 'L', 3, 4},
+    {"K", "K", 'K', 'K', 3, 5},
+    {"Period", ".", '.', ':', 3, 6},
+    {"Comma", ",", ',', ';', 3, 7},
+    {"U", "U", 'U', 'U', 4, 0},
+    {"Y", "Y", 'Y', 'Y', 4, 1},
+    {"7", "7", '7', '\'', 4, 2},
+    {"6", "6", '6', '&', 4, 3},
+    {"J", "J", 'J', 'J', 4, 4},
+    {"H", "H", 'H', 'H', 4, 5},
+    {"M", "M", 'M', 'M', 4, 6},
+    {"N", "N", 'N', 'N', 4, 7},
+    {"T", "T", 'T', 'T', 5, 0},
+    {"R", "R", 'R', 'R', 5, 1},
+    {"5", "5", '5', '%', 5, 3},
+    {"G", "G", 'G', 'G', 5, 4},
+    {"F", "F", 'F', 'F', 5, 5},
+    {"B", "B", 'B', 'B', 5, 6},
+    {"V", "V", 'V', 'V', 5, 7},
+    {"E", "E", 'E', 'E', 6, 0},
+    {"W", "W", 'W', 'W', 6, 1},
+    {"3", "3", '3', '#', 6, 2},
+    {"4", "4", '4', '$', 6, 3},
+    {"D", "D", 'D', 'D', 6, 4},
+    {"S", "S", 'S', 'S', 6, 5},
+    {"C", "C", 'C', 'C', 6, 6},
+    {"X", "X", 'X', 'X', 6, 7},
+    {"Break", "End", 3, 3, 7, 1},
+    {"Stop List", "Pause", 19, 19, 7, 5},
+    {"Up", "Up", 11, 11, 7, 6},
+    {"Down", "Down", 10, 10, 7, 7},
+};
+
 // The TK3000: twelve lines of the Z80's address bus (`bit`), eight of its data bus (`line`).
 inline constexpr CloneKey kTk3000Keys[] = {
     {"Esc", "Escape", 27, 27, 0, 0},
@@ -324,6 +387,8 @@ inline std::span<const CloneKey> clone_keys(Model model) {
     return kAceKeys;
   case Model::Unitron:
     return kUnitronKeys;
+  case Model::IvelUltra:
+    return kIvelKeys;
   case Model::Tk3000:
     return kTk3000Keys;
   default:
@@ -362,6 +427,12 @@ inline std::vector<emu::KeyboardRow> clone_keyboard_rows(Model model) {
       {"Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash", "Shift", "Pad 1", "Pad 2", "Pad 3",
        "Pad +"},
       {"Space", "Pad 0", "Pad .", "Pad Space", "Pad Enter"}};
+  static const Names kIvel[] = {
+      {"Break", "Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Slash", "Plus", "Home", "Reset"},
+      {"Tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Left Bracket", "Backslash", "Return"},
+      {"Stop List", "Ctrl", "A", "S", "D", "F", "G", "H", "J", "K", "L", "Caret", "Right Bracket", "At"},
+      {"TTY Lock", "Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Minus", "Less", "Shift"},
+      {"Space", "Left", "Right", "Up", "Down"}};
   static const Names kTk3000[] = {
       {"Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Minus", "Equals", "Delete", "Reset", "Prog", "Mode"},
       {"Tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Left Bracket", "Right Bracket", "Backslash", "Pad 7",
@@ -370,10 +441,11 @@ inline std::vector<emu::KeyboardRow> clone_keyboard_rows(Model model) {
       {"Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash", "Shift", "Pad 1", "Pad 2", "Pad 3"},
       {"Caps Lock", "Backquote", "Open Apple", "Space", "Closed Apple", "Left", "Right", "Down", "Up", "Pad 0",
        "Pad 00", "Pad ."}};
-  const auto rows = model == Model::Unitron  ? std::span<const Names>(kUnitron)
-                    : model == Model::Tk3000 ? std::span<const Names>(kTk3000)
-                    : is_cec(model)          ? std::span<const Names>(kCec)
-                                             : std::span<const Names>(kAce);
+  const auto rows = model == Model::Unitron     ? std::span<const Names>(kUnitron)
+                    : model == Model::IvelUltra ? std::span<const Names>(kIvel)
+                    : model == Model::Tk3000    ? std::span<const Names>(kTk3000)
+                    : is_cec(model)             ? std::span<const Names>(kCec)
+                                                : std::span<const Names>(kAce);
   constexpr std::string_view kPad = "Pad ";
   std::vector<emu::KeyboardRow> out;
   for (const auto& names : rows) {
@@ -383,8 +455,8 @@ inline std::vector<emu::KeyboardRow> clone_keyboard_rows(Model model) {
       key.control = name == "Reset" ? "Reset" : "Key " + std::string(name);
       key.label = name.starts_with(kPad) ? name.substr(kPad.size()) : name;
       key.sticky = name == "Shift" || name == "Ctrl" || name.ends_with("Apple");
-      key.modifier =
-          key.sticky || name == "Caps Lock" || name == "Repeat" || name == "Mode" || name == "Prog" || name == "Reset";
+      key.modifier = key.sticky || name == "Caps Lock" || name == "TTY Lock" || name == "Repeat" || name == "Mode" ||
+                     name == "Prog" || name == "Reset";
       if (name == "Space") {
         key.width = 6;
       } else if (name == "Return" || name == "Caps Lock") {

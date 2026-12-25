@@ -56,6 +56,9 @@ public:
   [[nodiscard]] apple_disk::Image* image() const { return image_; }
 
   void set_head_select(bool selected) { head_select_ = selected; }
+  // The lines as they are when the drive is selected: it addresses its registers with them, but makes no command of
+  // them.
+  void follow_phases(std::uint8_t phases) { phases_ = phases & 15; }
   // True if the command was to eject the disk: it is out from now on, and the machine lets go of the image.
   bool set_phases(std::uint8_t phases, std::uint64_t time);
   [[nodiscard]] bool sense(std::uint64_t time);

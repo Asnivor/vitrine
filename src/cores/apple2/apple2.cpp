@@ -11,6 +11,7 @@
 #include "cores/apple2/firmware.h"
 #include "cores/apple2/keyboard.h"
 #include "cores/apple2/laser128.h"
+#include "cores/apple2/plus.h"
 #include "cores/apple2/ports.h"
 #include "cores/apple2/video.h"
 #include "devices/cpu/m6502/m6502.h"
@@ -47,6 +48,7 @@ const SettingsSchema& sync_schema_instance() {
                 {"Ace100", "Franklin Ace 100"},
                 {"Ace1000", "Franklin Ace 1000"},
                 {"Unitron", "Unitron AP II"},
+                {"IvelUltra", "Ivasim Ivel Ultra"},
                 {"Pravetz82", "Pravetz 82"},
                 {"Pravetz8M", "Pravetz 8M"},
                 {"IIe", "Apple IIe"},
@@ -59,12 +61,14 @@ const SettingsSchema& sync_schema_instance() {
                 {"TK3000", "Microdigital TK3000 //e"},
                 {"Ace2200", "Franklin Ace 2200"},
                 {"IIc", "Apple IIc"},
+                {"IIc Plus", "Apple IIc Plus"},
                 {"Ace500", "Franklin Ace 500"},
                 {"Laser128", "VTech Laser 128"},
                 {"Laser128EX", "VTech Laser 128EX"},
                 {"Laser128EX2", "VTech Laser 128EX/2"}});
     s.add_enum(
-        "ram", "Memory", "Automatic selects the model's usual memory. The IIc and the Laser 128 have 128K.", "Automatic",
+        "ram", "Memory", "Automatic selects the model's usual memory. The IIc and the Laser 128 have 128K.",
+        "Automatic",
         {{"Automatic", "Automatic"}, {"16", "16K"}, {"32", "32K"}, {"48", "48K"}, {"64", "64K"}, {"128", "128K"}});
     s.add_enum("iic_rom", "IIc ROM revision", "The IIc's system and built-in peripheral firmware.", "255",
                {{"255", "255"}, {"0", "0"}, {"3", "3"}, {"4", "4"}})
@@ -106,11 +110,11 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("ace_characters", "Character set", "The switch for the Franklin's second character set.", "Standard",
                {{"Standard", "Standard"}, {"MouseText", "MouseText"}})
         .for_models({"Ace2200", "Ace500"});
-    s.add_enum("expansion", "Memory expansion",
-               "More memory, which ProDOS uses as a disk. The IIc needs ROM 3 or 4, and the Laser 128 ROM 4.1 or later.",
-               "None",
-               {{"None", "None"}, {"256", "256K"}, {"512", "512K"}, {"768", "768K"}, {"1024", "1024K"}})
-        .for_models({"IIc", "Laser128", "Laser128EX", "Laser128EX2"});
+    s.add_enum(
+         "expansion", "Memory expansion",
+         "More memory, which ProDOS uses as a disk. The IIc needs ROM 3 or 4, and the Laser 128 ROM 4.1 or later.",
+         "None", {{"None", "None"}, {"256", "256K"}, {"512", "512K"}, {"768", "768K"}, {"1024", "1024K"}})
+        .for_models({"IIc", "IIc Plus", "Laser128", "Laser128EX", "Laser128EX2"});
     s.add_bool("disk_card", "Disk II card", "Install a Disk II card in slot 6 on the Apple II through IIe.", true);
     s.add_bool("programmers_aid", "Programmer's Aid #1", "Install the optional $D000 ROM on the original Apple II.",
                false);
@@ -160,10 +164,10 @@ std::size_t expansion_size(const Firmware& firmware, Model model, const Settings
 }
 
 LaserBoard::Kind laser_kind(const Firmware& firmware, Model model) {
-  return firmware.first_laser           ? LaserBoard::Kind::First
-         : model == Model::Laser128Ex   ? LaserBoard::Kind::Ex
-         : model == Model::Laser128Ex2  ? LaserBoard::Kind::Ex2
-                                        : LaserBoard::Kind::Later;
+  return firmware.first_laser          ? LaserBoard::Kind::First
+         : model == Model::Laser128Ex  ? LaserBoard::Kind::Ex
+         : model == Model::Laser128Ex2 ? LaserBoard::Kind::Ex2
+                                       : LaserBoard::Kind::Later;
 }
 
 struct Switches {
@@ -225,10 +229,11 @@ public:
       : model_(model(params.sync_settings.get_string("model"))), later_(model_ >= Model::IIe),
         pravetz_(is_pravetz(model_)),
         variant_(model_ >= Model::Enhanced ? devices::M6502Variant::Cmos65C12 : devices::M6502Variant::Nmos6502),
-        iic_(model_ == Model::IIc || model_ == Model::Ace500), firmware_(params, model_),
+        iic_(is_iic(model_) || model_ == Model::Ace500), firmware_(params, model_),
         ram_bytes_(ram_size(model_, params.sync_settings)), bus_{*this}, cpu_(bus_, variant_),
         compact_(is_compact(model_)), ports_(expansion_size(firmware_, model_, params.sync_settings)),
-        disk_installed_(compact_ || (is_cec(model_) && model_ != Model::CecM) || model_ == Model::Ace2200 ||
+        disk_installed_((compact_ && model_ != Model::IIcPlus) || (is_cec(model_) && model_ != Model::CecM) ||
+                        model_ == Model::Ace2200 ||
                         (params.sync_settings.get_bool("disk_card") && !firmware_.disk.empty())),
         disk_(compact_ || model_ == Model::Ace2200), tape_clock_(*this), deck_(tape_clock_, kCpuHz / 3'500'000),
         bus_domain_(*this) {
@@ -241,6 +246,14 @@ public:
       }
     }
     fit_clone();
+    if (model_ == Model::IIcPlus) {
+      plus_.emplace();
+      const std::vector<std::string> images{"2mg", "po", "dsk", "do", "woz", "dc42", "image", "img"};
+      media_slots_[0].label = "5.25\" drive 1";
+      media_slots_[1].label = "5.25\" drive 2";
+      media_slots_.push_back({"disk35_1", "Built-in 3.5\" drive", images});
+      media_slots_.push_back({"disk35_2", "External 3.5\" drive", images});
+    }
     if (compact_ || prints_in_parallel()) {
       printed_.reserve(devices::Mos6551::kSentRoom);
     }
@@ -277,13 +290,15 @@ public:
     }
     shift_ = add_key("Shift");
     ctrl_ = add_key("Ctrl");
-    if (is_cec(model_) || is_early_ace(model_)) {
+    if (model_ == Model::IvelUltra) {
+      caps_ = add_key("TTY Lock");
+    } else if (is_cec(model_) || is_early_ace(model_)) {
       caps_ = add_key("Caps Lock");
     } else if (later_) {
       caps_ = add_key("Caps Lock");
       open_ = add_key("Open Apple");
       closed_ = add_key("Closed Apple");
-      if (compact_ && model_ != Model::Ace500)
+      if (compact_ && model_ != Model::Ace500 && !plus_)
         columns_ = add_key("80/40");
     } else if (pravetz_) {
       caps_ = add_key("Shift Lock");
@@ -355,7 +370,7 @@ public:
       power_on();
     if (!reset && reset_held_) {
       switches_ = {};
-      disk_.reset();
+      reset_disks();
       reset_ports();
       cpu_.reset_now();
     }
@@ -377,7 +392,9 @@ public:
       for (cycle_ = 0; cycle_ < kCyclesPerLine; ++cycle_) {
         scan(flags.render_video);
         const unsigned clocks = cycle_ == 0 ? 16 : 14;
-        if (laser_) {
+        if (plus_) {
+          tick_plus(clocks);
+        } else if (laser_) {
           tick_laser(clocks);
         } else {
           tick_cpu();
@@ -387,6 +404,9 @@ public:
         ++cycles_;
         master_ += clocks;
       }
+    }
+    if (plus_) {
+      end_plus_frame();
     }
     if (deck_.playing())
       deck_.ear_bit(static_cast<std::int64_t>(cycles_));
@@ -458,6 +478,10 @@ public:
         laser_->sync_state(ar);
         ar.sync("FastClocks", fast_clocks_);
       }
+      if (plus_) {
+        plus_->accelerator.sync_state(ar);
+        ar.sync("FastClocks", fast_clocks_);
+      }
       if (laser_keyboard_) {
         laser_keyboard_->sync_state(ar);
       }
@@ -482,7 +506,7 @@ public:
       ar.sync("Frame", counters_.frame);
       ar.sync("Lag", counters_.lag_count);
       ar.sync("IsLag", counters_.is_lag);
-      for (unsigned drive = 0; drive < disks_.size(); ++drive) {
+      for (unsigned drive = 0; drive < drive_count(); ++drive) {
         auto& queue = disks_[drive];
         queue.sync_state(ar, "Disk II");
         for (auto& entry : queue.entries())
@@ -491,6 +515,9 @@ public:
           mount_disk(drive);
       }
       disk_.sync_state(ar);
+      if (plus_) {
+        plus_->disks.sync_state(ar);
+      }
       ar.sync_array("TapeHeld", std::span(tape_held_));
       ar.sync("TapeRecording", tape_recording_);
       const auto recorded = [this] { return tapes_.current_entry() && !tapes_.current_entry()->value.periods.empty(); };
@@ -555,7 +582,7 @@ private:
     aux_.fill(0);
     switches_ = {};
     cpu_.power_on();
-    disk_.reset();
+    reset_disks();
     reset_ports();
     ports_.expansion.power_on();
     if (laser_keyboard_) {
@@ -602,6 +629,8 @@ private:
     if (!firmware_.keyboard.empty()) {
       if (model_ == Model::Unitron) {
         clone_keyboard_.emplace<UnitronKeyboard>(firmware_.keyboard);
+      } else if (model_ == Model::IvelUltra) {
+        clone_keyboard_.emplace<IvelKeyboard>(firmware_.keyboard);
       } else if (model_ == Model::Tk3000) {
         clone_keyboard_.emplace<Tk3000Keyboard>(firmware_.keyboard);
       }
@@ -700,6 +729,70 @@ private:
     }
     into_cycle_ = 0;
   }
+
+  // ---- the IIc Plus's own ----
+  struct Plus {
+    PlusDisks disks;
+    Accelerator accelerator;
+  };
+  // The 14 MHz clock, within a cycle of the video's too.
+  [[nodiscard]] std::uint64_t now() const { return master_ + into_cycle_; }
+  [[nodiscard]] std::size_t drive_count() const { return plus_ ? PlusDisks::kDrives : PlusDisks::kDrives525; }
+  void reset_disks() {
+    disk_.reset();
+    if (plus_) {
+      plus_->disks.reset(master_);
+      plus_->accelerator.reset();
+    }
+  }
+  void tick_plus(unsigned clocks) {
+    if (!plus_->accelerator.fast(master_)) {
+      fast_clocks_ = 0;
+      tick_cpu();
+      return;
+    }
+    // both clocks' common factor taken out
+    constexpr unsigned kPerClock = Accelerator::kHz / 2, kPerCycle = kMasterNumerator / kMasterDenominator / 2;
+    fast_clocks_ += clocks * kPerClock;
+    while (fast_clocks_ >= kPerCycle) {
+      fast_clocks_ -= kPerCycle;
+      into_cycle_ = clocks - std::min(clocks, fast_clocks_ / kPerClock);
+      tick_cpu();
+    }
+    into_cycle_ = 0;
+  }
+  // Brings the disks up to now, and takes out what the machine ejected.
+  void end_plus_frame() {
+    plus_->disks.run_to(master_);
+    for (unsigned drive = PlusDisks::kDrives525; drive < PlusDisks::kDrives; ++drive) {
+      if (plus_->disks.take_ejected(drive)) {
+        disks_[drive].set_current(std::nullopt);
+        mount_disk(drive);
+      }
+    }
+  }
+  // The I/O page runs at the ordinary speed: the processor waits for the video's next cycle.
+  void access_plus(unsigned port, bool writing, std::uint8_t value) {
+    auto& accelerator = plus_->accelerator;
+    fast_clocks_ = 0;
+    if (writing) {
+      accelerator.write(port, value);
+    }
+    if (port >= 0x90) {
+      accelerator.slot((port >> 4) - 8, now());
+    } else if ((port & 0xF0) == 0x30) {
+      accelerator.speaker(now());
+    } else if ((port & 0xF0) == 0x70) {
+      accelerator.paddles(now());
+    }
+  }
+  [[nodiscard]] std::uint8_t plus_switches() const {
+    const auto bit = [](bool on, unsigned number) { return on ? 1u << number : 0u; };
+    return static_cast<std::uint8_t>(bit(switches_.altzp, 7) | bit(switches_.ramrd, 6) | bit(switches_.ramwrt, 5) |
+                                     bit(switches_.store80, 4) | bit(switches_.hires, 3) | bit(switches_.page2, 2) |
+                                     bit(!switches_.lc_bank2, 1) | bit(!switches_.lc_read, 0));
+  }
+  [[nodiscard]] bool shows_mig(std::uint16_t a) const { return plus_ && switches_.rom_bank && PlusDisks::is_mig(a); }
 
   void read_mouse(const InputFrame& input) {
     ports_.mouse.move(input.axis(mouse_x_), input.axis(mouse_y_));
@@ -917,8 +1010,7 @@ private:
     if (newest != kNoKey) {
       repeat_key_ = newest;
       repeat_delay_ = 30;
-    } else if (repeat_key_ != kNoKey && key_held_[repeat_key_] &&
-               (repeat_ == kNoButton || pressed(input, repeat_))) {
+    } else if (repeat_key_ != kNoKey && key_held_[repeat_key_] && (repeat_ == kNoButton || pressed(input, repeat_))) {
       if (repeat_delay_ > 0)
         --repeat_delay_;
       if (repeat_delay_ == 0 && (key_ & 0x80) == 0) {
@@ -978,7 +1070,7 @@ private:
     if (draw && line_ < kVisibleLines && cycle_ >= 25) {
       const bool wide = switches_.col80 && (text || switches_.double_res);
       video_.cell(line_, cycle_ - 25, data, wide ? second_page(address) : 0, text, hires, wide, switches_.altchar,
-                  later_, (flash_count_ & 16) != 0, characters(), all_codes_);
+                  later_, (flash_count_ & 16) != 0 || model_ == Model::IvelUltra, characters(), all_codes_);
     }
   }
 
@@ -987,6 +1079,9 @@ private:
   }
   std::span<const std::uint8_t> characters() const {
     constexpr std::size_t kSetSize = 0x800;
+    if (const auto* ivel = std::get_if<IvelKeyboard>(&clone_keyboard_)) {
+      return std::span(firmware_.character).subspan(ivel->ascii() ? kSetSize : 0, kSetSize);
+    }
     const auto* keyboard = std::get_if<Tk3000Keyboard>(&clone_keyboard_);
     return std::span(firmware_.character).subspan(keyboard != nullptr && keyboard->english() ? kSetSize : 0);
   }
@@ -1017,6 +1112,12 @@ private:
 
   std::uint8_t status(bool on) const { return static_cast<std::uint8_t>((floating_ & 127) | (on ? 128 : 0)); }
   std::uint8_t io_peek(unsigned port) const {
+    if (plus_) {
+      if (port >= 0xe0 && port <= 0xef)
+        return plus_->disks.peek(port & 15);
+      if (const int value = plus_->accelerator.peek(port, now(), plus_switches()); value >= 0)
+        return static_cast<std::uint8_t>(value);
+    }
     if (compact_) {
       if (const int value = peek_ports(port); value >= 0)
         return static_cast<std::uint8_t>(value);
@@ -1096,6 +1197,11 @@ private:
   }
 
   void io(unsigned port, bool writing, std::uint8_t value = 0) {
+    if (plus_) {
+      access_plus(port, writing, value);
+      if (plus_->accelerator.takes(port))
+        return;
+    }
     if (compact_)
       access_ports(port, writing, value);
     if (board_)
@@ -1140,8 +1246,10 @@ private:
         switches_.altchar = on;
         break;
       }
-    } else if (port == 0x28 && model_ == Model::IIc && firmware_.system.size() > 0x4000) {
+    } else if (port == 0x28 && is_iic(model_) && firmware_.system.size() > 0x4000) {
       switches_.rom_bank = !switches_.rom_bank;
+      if (plus_ && !switches_.rom_bank)
+        plus_->disks.leave_bank(now());
     } else if (tape_slot_ && (port == 0x20 || (!later_ && (port & 0xf0) == 0x20))) {
       toggle_cassette();
     } else if ((port & 0xf0) == 0x30) {
@@ -1198,7 +1306,11 @@ private:
       return floating_;
     if (a < 0xc100)
       return io_peek(a & 255);
-    if (a >= 0xd000 || model_ == Model::IIc)
+    if (shows_mig(a)) {
+      const int value = plus_->disks.peek_mig(a);
+      return value >= 0 ? static_cast<std::uint8_t>(value) : floating_;
+    }
+    if (a >= 0xd000 || is_iic(model_))
       return rom(a);
     if (shows_laser_slot(a)) {
       constexpr std::uint16_t kPrinterBusy = 0xc1c1; // the parallel port's line, in its firmware's page
@@ -1244,6 +1356,14 @@ private:
     if (!cpu_.sync() && ram_hook_ && ram(a, false)) {
       ram_hook_(a, false);
     }
+    if (plus_ && (a >> 4) == 0xc0e) {
+      access_plus(a & 255, false, 0);
+      return plus_->disks.read(a & 15, now());
+    }
+    if (shows_mig(a)) {
+      const int value = plus_->disks.read_mig(a, now());
+      return value >= 0 ? static_cast<std::uint8_t>(value) : floating_;
+    }
     if ((a >> 4) == 0xc0e && disk_installed_) {
       if (laser_)
         access_ports(a & 255, false, 0);
@@ -1267,6 +1387,20 @@ private:
   }
 
   void write(std::uint16_t a, std::uint8_t value) {
+    if (plus_) {
+      plus_->accelerator.watch(a, value);
+      if (shows_mig(a)) {
+        plus_->disks.write_mig(a, value, now());
+        return;
+      }
+      if ((a >> 4) == 0xc0e) {
+        if (port_hook_)
+          port_hook_(a, value);
+        access_plus(a & 255, true, value);
+        plus_->disks.write(a & 15, value, now());
+        return;
+      }
+    }
     if (auto* data = ram(a, true)) {
       if (ram_hook_)
         ram_hook_(a, true);
@@ -1299,7 +1433,12 @@ private:
 
   void mount_disk(unsigned drive) {
     auto* entry = disks_[drive].current_entry();
-    disk_.mount(drive, entry ? entry->value.get() : nullptr);
+    auto* image = entry ? entry->value.get() : nullptr;
+    if (plus_) {
+      plus_->disks.set_image(drive, image, now());
+    } else {
+      disk_.mount(drive, image);
+    }
   }
 
   void mount_tape() {
@@ -1316,10 +1455,13 @@ private:
     auto extension = dot == std::string::npos ? std::string() : name.substr(dot + 1);
     for (auto& c : extension)
       c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    if (slot < disks_.size()) {
-      if (!disk_installed_)
+    if (slot < drive_count()) {
+      if (!disk_installed_ && !plus_)
         throw std::runtime_error("Apple II disk controller is disabled or its boot PROM is missing");
-      auto disk = std::make_unique<devices::apple_disk::Image>(devices::apple_disk::Image::load(image, extension));
+      const auto medium =
+          slot < PlusDisks::kDrives525 ? devices::apple_disk::Medium::Inch525 : devices::apple_disk::Medium::Inch35;
+      auto disk =
+          std::make_unique<devices::apple_disk::Image>(devices::apple_disk::Image::load(image, extension, medium));
       const auto index = disks_[slot].add(std::move(name), hash, std::move(disk));
       if (!disks_[slot].current())
         select(slot, index);
@@ -1336,7 +1478,7 @@ private:
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
-    if (slot < disks_.size()) {
+    if (slot < drive_count()) {
       disks_[slot].set_current(index);
       mount_disk(static_cast<unsigned>(slot));
     } else if (slot == tape_slot_ && tapes_.current() != index) {
@@ -1349,24 +1491,24 @@ private:
   void remove(std::size_t slot, std::size_t index) override {
     if (current(slot) == index)
       select(slot, std::nullopt);
-    if (slot < disks_.size())
+    if (slot < drive_count())
       disks_[slot].remove(index);
     else if (slot == tape_slot_)
       tapes_.remove(index);
   }
 
   std::vector<std::string> queue(std::size_t slot) const override {
-    if (slot < disks_.size())
+    if (slot < drive_count())
       return disks_[slot].names();
     return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
   }
   std::optional<std::size_t> current(std::size_t slot) const override {
-    if (slot < disks_.size())
+    if (slot < drive_count())
       return disks_[slot].current();
     return slot == tape_slot_ ? tapes_.current() : std::nullopt;
   }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
-    if (slot < disks_.size() && index < disks_[slot].size()) {
+    if (slot < drive_count() && index < disks_[slot].size()) {
       const auto& image = *disks_[slot].entries()[index].value;
       if (auto data = image.export_image())
         return Written{std::move(*data), image.extension()};
@@ -1379,20 +1521,36 @@ private:
     return std::nullopt;
   }
   std::optional<bool> write_protected(std::size_t slot) const override {
-    const auto* entry = slot < disks_.size() ? disks_[slot].current_entry() : nullptr;
+    const auto* entry = slot < drive_count() ? disks_[slot].current_entry() : nullptr;
     return entry ? std::optional<bool>(entry->value->write_protected()) : std::nullopt;
   }
   bool set_write_protected(std::size_t slot, bool protect) override {
-    auto* entry = slot < disks_.size() ? disks_[slot].current_entry() : nullptr;
+    auto* entry = slot < drive_count() ? disks_[slot].current_entry() : nullptr;
     if (!entry)
       return false;
     entry->value->set_write_protected(protect);
     return true;
   }
 
-  bool light_on() const override { return disk_.motor(0) || disk_.motor(1); }
+  [[nodiscard]] bool turning(unsigned drive) const { return plus_ ? plus_->disks.turning(drive) : disk_.motor(drive); }
+  bool light_on() const override {
+    for (unsigned drive = 0; drive < drive_count(); ++drive) {
+      if (turning(drive))
+        return true;
+    }
+    return false;
+  }
   std::string light_label() const override { return "Disk"; }
   std::vector<DriveActivity::Drive> drives() const override {
+    if (plus_) {
+      std::vector<DriveActivity::Drive> list;
+      for (unsigned drive = 0; drive < PlusDisks::kDrives; ++drive) {
+        const bool small = drive >= PlusDisks::kDrives525;
+        list.push_back({small ? "3.5inch" : "5.25inch", turning(drive), disks_[drive].current().has_value(),
+                        plus_->disks.steps(drive), small ? 12 : 6, 0});
+      }
+      return list;
+    }
     if (!disk_installed_)
       return {};
     const auto report = [&](unsigned index) -> DriveActivity::Drive {
@@ -1402,7 +1560,7 @@ private:
     return {report(0), report(1)};
   }
 
-  int disk_drives() const override { return disk_installed_ ? 2 : 0; }
+  int disk_drives() const override { return plus_ || disk_installed_ ? static_cast<int>(drive_count()) : 0; }
   std::string drive_slot_id(int drive) const override {
     return drive >= 0 && drive < disk_drives() ? media_slots_[drive].id : std::string{};
   }
@@ -1410,6 +1568,8 @@ private:
     if (drive < 0 || drive >= disk_drives())
       return {};
     const auto index = static_cast<unsigned>(drive);
+    if (plus_)
+      return {static_cast<int>(plus_->disks.cylinder(index)), turning(index)};
     return {static_cast<int>(disk_.drive(index).quarter_track / 4), disk_.motor(index)};
   }
   std::optional<DiskInfo::Report> disk_report(int drive) const override {
@@ -1422,10 +1582,11 @@ private:
     DiskInfo::Report report;
     report.name = entry->name;
     report.cylinders = static_cast<int>(entry->value->cylinders());
-    report.sides = 1;
-    report.layout = extension == "woz"   ? "WOZ bitstream"
-                    : extension == "nib" ? "Raw nibbles"
-                                         : "16 sectors of 256 bytes";
+    report.sides = static_cast<int>(entry->value->sides());
+    report.layout = extension == "woz"                                 ? "WOZ bitstream"
+                    : extension == "nib"                               ? "Raw nibbles"
+                    : drive >= static_cast<int>(PlusDisks::kDrives525) ? "512-byte sectors, 12 to 8 a track"
+                                                                       : "16 sectors of 256 bytes";
     return report;
   }
 
@@ -1621,15 +1782,16 @@ private:
   bool compact_;
   Ports ports_;
   std::optional<LaserBoard> laser_;
+  std::optional<Plus> plus_;
   std::optional<LaserKeyboard> laser_keyboard_;
   std::optional<CloneBoard> board_;
   std::span<const CloneKey> clone_keys_;
-  std::variant<std::monostate, UnitronKeyboard, Tk3000Keyboard> clone_keyboard_;
+  std::variant<std::monostate, UnitronKeyboard, Tk3000Keyboard, IvelKeyboard> clone_keyboard_;
   KeyMatrix clone_matrix_;
   std::uint8_t annunciators_ = 0; // the game port's outputs, which two keyboards see
   std::array<std::size_t, 12> function_keys_{};
   std::uint16_t function_held_ = 0;
-  bool all_codes_ = pravetz_ || model_ == Model::Unitron || is_early_ace(model_);
+  bool all_codes_ = pravetz_ || model_ == Model::Unitron || model_ == Model::IvelUltra || is_early_ace(model_);
   // the kKeys index of each key of the matrix
   std::array<std::array<unsigned, kLaserColumns>, kLaserMatrix.size()> laser_matrix_ = [] {
     std::array<std::array<unsigned, kLaserColumns>, kLaserMatrix.size()> matrix{};
@@ -1651,7 +1813,7 @@ private:
   std::size_t mouse_x_ = 0, mouse_y_ = 0, mouse_button_ = 0;
   bool disk_installed_;
   devices::Disk2 disk_;
-  std::array<MediaQueue<std::unique_ptr<devices::apple_disk::Image>>, 2> disks_;
+  std::array<MediaQueue<std::unique_ptr<devices::apple_disk::Image>>, PlusDisks::kDrives> disks_;
   std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"dsk", "do", "po", "nib", "woz"}},
                                       {"disk2", "Drive 2", {"dsk", "do", "po", "nib", "woz"}}};
   struct TapeClock final : devices::TapeHost {
@@ -1721,7 +1883,7 @@ public:
         "Apple II",
         "Vitrine contributors",
         "Apple II, II+, IIe, enhanced IIe and IIc home computers, the Bulgarian Pravetz 82 and 8M, VTech's Laser "
-        "128, and compatibles from Franklin, Unitron, Microdigital and China.",
+        "128, and compatibles from Franklin, Unitron, Ivasim, Microdigital and China.",
         "Apple",
         1977};
     return info;
@@ -1732,6 +1894,7 @@ public:
         {"II", "", "", "", "48K", ""},
         {"II+|Pravetz82|Pravetz8M", "", "", "", "64K", ""},
         {"Ace100|Ace1000", "", "", "", "", "5.25-inch disk (Disk II)"},
+        {"IvelUltra", "MOS 6502, 1.02 MHz; Motorola 6802 for the keyboard", "", "", "", "5.25-inch disk (Disk II)"},
         {"IIe", "", "Apple IOU and MMU", "", "128K", ""},
         {"CEC1|CECE|CECG|CECM|CEC2000", "", "gate arrays, Chinese character ROM", "", "64K", ""},
         {"CECM", "", "", "", "", "cassette"},
@@ -1740,6 +1903,8 @@ public:
         {"Ace2200|Ace500", "65C02 (a CMOS 6502), 1.02 MHz", "Franklin's gate arrays", "", "128K", "5.25-inch disk"},
         {"Enhanced IIe|IIc", "65C02 (a CMOS 6502), 1.02 MHz", "Apple IOU and MMU", "", "128K", ""},
         {"IIc", "", "", "", "", "5.25-inch disk (IWM)"},
+        {"IIc Plus", "65C02 (a CMOS 6502), 4 MHz or 1.02 MHz", "Apple IOU and MMU", "", "128K",
+         "3.5-inch and 5.25-inch disk (IWM)"},
         {"Laser128|Laser128EX|Laser128EX2", "65C02 (a CMOS 6502), 1.02 MHz", "VTech gate arrays", "", "128K",
          "5.25-inch disk"},
         {"Laser128EX|Laser128EX2", "65C02 (a CMOS 6502), 1.02, 2.39 or 3.58 MHz", "", "", "", ""},
@@ -1779,8 +1944,9 @@ public:
       for (const auto& chips : kCecCharacters) {
         add(chips);
       }
-      for (const auto* rom : {&kAceCharacter, &kUnitronCharacter, &kCecCharacter, &kTk3000Character,
-                              &kFranklinCharacter, &kUnitronKeyboard, &kTk3000KeyboardRom}) {
+      for (const auto* rom :
+           {&kAceCharacter, &kUnitronCharacter, &kCecCharacter, &kTk3000Character, &kFranklinCharacter, &kIvelCharacter,
+            &kUnitronKeyboard, &kIvelKeyboard, &kTk3000KeyboardRom}) {
         add(std::span(rom, 1));
       }
       add(kCharacter);
@@ -1794,7 +1960,7 @@ public:
   }
   std::vector<std::string> per_model_sync_keys() const override {
     return {"ram",       "iic_rom",          "programmers_aid", "disk_card",     "laser_rom",
-            "expansion", "unitron_language", "cec_rom", "ace_characters"};
+            "expansion", "unitron_language", "cec_rom",         "ace_characters"};
   }
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Apple2>(params);

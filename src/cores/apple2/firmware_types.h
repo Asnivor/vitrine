@@ -18,6 +18,7 @@ enum class Model {
   Ace100,
   Ace1000,
   Unitron,
+  IvelUltra,
   Pravetz82,
   Pravetz8M,
   IIe,
@@ -30,6 +31,7 @@ enum class Model {
   Tk3000,
   Ace2200,
   IIc,
+  IIcPlus,
   Ace500,
   Laser128,
   Laser128Ex,
@@ -38,12 +40,16 @@ enum class Model {
 inline bool is_laser(Model model) { return model >= Model::Laser128; }
 // Made as the IIc is, with its ports and a disk drive built in, and no cassette.
 inline bool is_compact(Model model) { return model >= Model::IIc; }
+// Apple's own two of them.
+inline bool is_iic(Model model) { return model == Model::IIc || model == Model::IIcPlus; }
 inline bool is_pravetz(Model model) { return model == Model::Pravetz82 || model == Model::Pravetz8M; }
 inline bool is_cec(Model model) { return model >= Model::Cec1 && model <= Model::Cec2000; }
 // The Franklins with F keys.
 inline bool is_late_ace(Model model) { return model == Model::Ace2200 || model == Model::Ace500; }
 inline bool is_early_ace(Model model) { return model == Model::Ace100 || model == Model::Ace1000; }
-inline bool has_cassette(Model model) { return !is_compact(model) && !is_early_ace(model) && model != Model::Ace2200; }
+inline bool has_cassette(Model model) {
+  return !is_compact(model) && !is_early_ace(model) && model != Model::Ace2200 && model != Model::IvelUltra;
+}
 
 struct ModelKey {
   std::string_view key;
@@ -55,6 +61,7 @@ inline constexpr ModelKey kModelKeys[] = {
     {"Ace100", Model::Ace100},
     {"Ace1000", Model::Ace1000},
     {"Unitron", Model::Unitron},
+    {"IvelUltra", Model::IvelUltra},
     {"Pravetz82", Model::Pravetz82},
     {"Pravetz8M", Model::Pravetz8M},
     {"IIe", Model::IIe},
@@ -67,6 +74,7 @@ inline constexpr ModelKey kModelKeys[] = {
     {"TK3000", Model::Tk3000},
     {"Ace2200", Model::Ace2200},
     {"IIc", Model::IIc},
+    {"IIc Plus", Model::IIcPlus},
     {"Ace500", Model::Ace500},
     {"Laser128", Model::Laser128},
     {"Laser128EX", Model::Laser128Ex},
