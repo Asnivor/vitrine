@@ -31,6 +31,10 @@ yes drive_a * : itself
 # A program or a listing is put on a card with an AUTOBOOT.X16 that starts it (src/cores/x16/programs.h)
 x16 sd * : itself
 x16 cart * : itself
+# A pack that puts itself into the menu, or that has OPL programs of which one is the main one
+psion2 b op1 opk : by its contents
+# loading.cpp has the Hunters' script; no program for the first Husky has been found
+husky serial * : never, the first Husky keeps one BASIC program, which its LOAD takes from another computer
 # A listing needs BASIC in the module slot, and then loading.cpp types MLOAD; the disk unit's machine comes without
 iq151 tape bas txt : by its contents
 
