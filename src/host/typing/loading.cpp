@@ -33,6 +33,7 @@
 #include <charconv>
 #include <exception>
 #include <format>
+#include <map>
 #include <optional>
 #include <vector>
 
@@ -735,6 +736,46 @@ std::string psion_pack(Bytes data, std::string_view model) {
   }
   const auto program = devices::psion_main_program(data);
   return program ? menu + "{Key P}~40{Key R}~40{Key Mode}~20" + *program + "~10{Key Exe}" : std::string{};
+}
+
+// A file for a Hunter comes by its serial port: its memory is made ready for files, the page of what it receives set to the
+// other computer's speed and to eight bits, and then the file is asked for. BRK ends it, as nothing in the file does.
+std::string hunter_file(Bytes data, std::string_view name, std::string_view rate) {
+  constexpr std::size_t kLongestName = 8;
+  constexpr std::size_t kBitsSent = 10; // to a byte
+  const auto dot = name.rfind('.');
+  const auto cleaned = [](std::string_view text, std::size_t longest) {
+    std::string out;
+    for (const char c : text) {
+      if (std::isalnum(static_cast<unsigned char>(c)) != 0 && out.size() < longest) {
+        out += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+      }
+    }
+    return out;
+  };
+  const std::string stem = cleaned(name.substr(0, dot), kLongestName);
+  const std::string ext = dot == std::string_view::npos ? std::string{} : cleaned(name.substr(dot + 1), 3);
+  const std::map<std::string_view, std::string_view> kFrom1200{
+      {"300", "{Key Down}~30{Key Down}~30"},
+      {"600", "{Key Down}~30"},
+      {"1200", ""},
+      {"2400", "{Key Up}~30{Key Up}~30"},
+      {"4800", "{Key Up}~30{Key Up}~30{Key Up}~30"},
+  };
+  const auto speed = kFrom1200.find(rate);
+  if (stem.empty() || speed == kFrom1200.end()) {
+    return {};
+  }
+  const std::size_t frames = 150 + data.size() * kBitsSent * 50 / std::stoul(std::string(rate));
+  std::string script = "~400{Key Enter}~100FORMAT\n~60Y\n~150COMS\n~60\n~60" + std::string(speed->second) +
+                       "{Key Right}~20{Key Right}~20{Key Up}~30{Key Up}~30{Key Up}~30\n~60INP 999 " + stem + "." + ext +
+                       "\n~100{Send File}~" + std::to_string(frames) + "{Key Shift+Key Esc}~50";
+  if (ext == "HBA") {
+    script += "BAS\n~50LOAD \"" + stem + "\"\n~" + std::to_string(50 + data.size() / 20) + "RUN\n";
+  } else if (ext == "COM") {
+    script += stem + "\n";
+  }
+  return script;
 }
 
 // A disc for the Torch Z80 Communicator: *CPN starts its CP/M, at whose prompt the one program, or the one of the disc's
@@ -1517,6 +1558,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "c65" && one_of(ext, "d64 g64")) {
     return c65_serial_disk(data, name, sync.get_string("drive_unit"));
+  }
+  if (core == "husky" && model != "HUSKY") {
+    return hunter_file(data, name, sync.get_string("rate"));
   }
   if (core == "psion2") {
     return psion_pack(data, model);

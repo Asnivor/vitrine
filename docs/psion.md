@@ -4,7 +4,9 @@ The core `psion2` (`src/cores/psion2`): Psion's Organiser of 1984 and the Organi
 
 ## Status
 
-Written, with its tests; not yet built or run.
+Works, with every version of the ROM. Psion's own packs for the first model and the packs in the second software library
+start by themselves: one that puts itself into the menu is chosen there, and of one with only OPL programs, the program
+that leads to most of the others is run.
 
 ## The machines
 

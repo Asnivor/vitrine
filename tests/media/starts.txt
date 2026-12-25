@@ -322,7 +322,6 @@ vector06 program r0m rom vec : open
 vector06 ramdisk edd : open
 vector06 tape bas cas csw r0m rom vec wav : open
 vip tape csw wav : open
-husky serial * : open
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open

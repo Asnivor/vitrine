@@ -5,7 +5,8 @@ The core `husky` (`src/cores/husky`): DVW Microelectronics' Husky of 1981 and Hu
 
 ## Status
 
-Written, with its tests; not yet built or run.
+Works. Hunter BASIC programs and CP/M's come in and start by themselves on both Hunters; for the first Husky no software
+has been found.
 
 ## The machines
 
@@ -23,7 +24,8 @@ Written, with its tests; not yet built or run.
   programs have a file's name there.
 - **Displays:** the first Husky shows the start of its RAM. The Hunters' HD61830 has a character generator that nobody has
   dumped: the system's own copy of the characters, in its ROM, stands in for it.
-- **Clock:** an MM58174A, set at first switching on from the setting *Clock set to*, never from the PC.
+- **Clock:** an MM58174A, set at first switching on from the setting *Clock set to*, never from the PC. A Hunter doesn't
+  believe it then: it says 1 January 1900 until the time is set with `CLCK`.
 - **V08C**, a third version for the Hunter that MAME lists, isn't offered: it was made for one customer's program, jumps to it
   at C233h in the RAM as soon as it is on, and crashes, for no dump has that program.
 
@@ -40,10 +42,13 @@ The Hunter's memory is also its disk: a new machine wants `FORMAT` first, answer
 There was no other way in, so a file in the serial slot belongs to another computer at the end of an RS-232 cable. It sends
 the file, as it is, when its user presses a key: the control **Send File** (Page Down). On a Hunter:
 
-1. `COMS`: set the receiving rate to 4800, or the setting *The other computer's speed* to the machine's own, with 8 bits and no
-   protocol.
+1. `COMS`: set the receiving rate to 4800, or the setting *The other computer's speed* to the machine's own, with no
+   protocol, and the parity to `8bit`: with `none` the top bit of every byte is lost.
 2. `INP 999 NAME.HBA`, and Send File when it waits.
-3. Shift and ESC (BRK) once it is all in. The file is then in the memory's disk; its name starts it.
+3. Shift and ESC (BRK) once it is all in. The file is then in the memory's disk. A `.COM` file starts by its name, a
+   BASIC one with `BAS`, `LOAD "NAME"` and `RUN`.
+
+The shelf types all this, `FORMAT` too, on a machine without a memory of its own yet.
 
 `.HBA` files are Hunter BASIC programs; `.COM` files are CP/M's. What the machine sends goes to the printer's file.
 
