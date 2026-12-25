@@ -65,7 +65,6 @@ oric
 orion128
 osborne
 bondwell
-attache
 v1050
 idpartner
 osi

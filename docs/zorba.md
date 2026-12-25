@@ -75,7 +75,7 @@ haven't been dumped.
 
 - Nothing is on the IEEE-488 port or the modem's.
 - The parallel printer's busy line: the BIOS prints there once `SETUP` says so, which wasn't tried.
-- A drawn front, a card (no free photograph was found) and test ROMs of our own.
+- A drawn front, a card (no free photograph was found).
 
 ## 10. Decisions
 

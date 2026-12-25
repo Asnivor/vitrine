@@ -75,4 +75,4 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#otrona-attache-attache).
 - The cursor is a reversed block, which is a guess, as is what it does beside the attributes.
 - The keyboard doesn't repeat a key that is held.
 - `SQ.COM` on MAME's system disk is blank in the dump.
-- A drawn front, a card (no free photograph was found) and test ROMs of our own.
+- A drawn front, a card (no free photograph was found).

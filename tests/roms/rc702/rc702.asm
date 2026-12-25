@@ -131,7 +131,7 @@ STACK   equ $FF00
         jr z,.edge
         ld b,a
         ld hl,0
-.count: inc hl                  ; loops of 25 cycles in a picture, less what the DMA takes
+.count: inc hl                  ; loops of 29 cycles in a picture, less what the DMA takes
         ld a,(de)
         cp b
         jr z,.count
