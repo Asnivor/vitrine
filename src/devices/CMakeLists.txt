@@ -877,6 +877,8 @@ target_sources(vitrine_devices PRIVATE
   sound/mea8000/mea8000.h
   storage/tape/formats/homelab_htp/homelab_htp.cpp
   storage/tape/formats/homelab_htp/homelab_htp.h
+  storage/tape/formats/ct2_tape/ct2_tape.cpp
+  storage/tape/formats/ct2_tape/ct2_tape.h
   storage/tape/formats/orao_tap/orao_tap.cpp
   storage/tape/formats/orao_tap/orao_tap.h)
 
@@ -1204,6 +1206,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/cjr/tests/cjr_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/mea8000/tests/mea8000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/homelab_htp/tests/homelab_htp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/ct2_tape/tests/ct2_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/orao_tap/tests/orao_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp

@@ -6,6 +6,7 @@
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
 #include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
 #include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
@@ -462,6 +463,11 @@ constexpr FolderWord kFolders[] = {
     {"lc 80", "lc80"},
     {"lc-80", "lc80"},
     {"lc80", "lc80"},
+    {"tk2000", "mpf2", "tk2000"},
+    {"tk 2000", "mpf2", "tk2000"},
+    {"tkdos", "mpf2", "tk2000"},
+    {"mpf-ii", "mpf2", "mpf-ii"},
+    {"mpf2", "mpf2", "mpf-ii"},
     {"mpf-ip", "mpf1p"},
     {"mpf-1p", "mpf1p"},
     {"mpf1p", "mpf1p"},
@@ -832,6 +838,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bas" && devices::is_newbrain_tape(d)) {
     return {"newbrain"};
+  }
+  if (ext == "ct2" && starts(d, "CTK2")) {
+    return {"mpf2"};
   }
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};

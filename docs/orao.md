@@ -4,7 +4,8 @@ Core id `orao`: the computer that PEL of Varaždin made from 1984 for the school
 
 ## 1. Status
 
-Written (2026-12-24); not built yet. What is to be checked is in [eastb-progress.md](eastb-progress.md).
+Built 2026-12-24. Both models start, calculate, load memory and BASIC from tapes and read back what they write; a game from a TOSEC
+tape plays.
 - **Processor.** A 6502 at 1 MHz.
 - **Picture.** 256x256 dots in black and white.
 - **Sound.** The speaker, turned over by the program.

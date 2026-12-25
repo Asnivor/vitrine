@@ -191,6 +191,7 @@ constexpr KeySize kKeySizes[] = {
     {"pk8000", 40.0f, 4.0f},
     {"ut88", 42.0f, 4.0f},
     {"homelab", 44.0f, 4.0f},        {"orao", 44.0f, 4.0f},
+    {"mpf2", 46.0f, 4.0f},           {"tk2000", 40.0f, 4.0f},
     {"jr100", 46.0f, 6.0f},          {"jr200", 42.0f, 4.0f},          {"basicmaster", 44.0f, 4.0f},
     {"bml3", 42.0f, 4.0f},
     {"primo-a", 44.0f, 4.0f},        {"primo-b", 44.0f, 4.0f},

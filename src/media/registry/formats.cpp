@@ -58,6 +58,7 @@
 #include "devices/storage/program/comx/comx_program.h"
 #include "devices/storage/program/headersave/headersave.h"
 #include "devices/storage/program/intel_hex/intel_hex.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
 #include "devices/storage/tape/formats/kim_tape/kim_tape.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/program/ordos/ordos.h"
@@ -737,6 +738,8 @@ const auto kFormats = std::to_array<Format>({
            "it is a BASIC program's lines with their end mark"},
     Format{"htp", "HTP (HomeLab)", Kind::Tape, "htp", "homelab", probe<devices::is_homelab_htp, kContents>,
            "its first file's sum is right"},
+    Format{"ct2", "CT2 (Microdigital TK2000)", Kind::Tape, "ct2", "mpf2", [](Data d, std::uint64_t) {
+             return starts(d, "CTK2") ? kSignature : kNo; }, kHeader},
     Format{"oraotap", "TAP (Orao)", Kind::Tape, "tap", "orao", probe<devices::is_orao_tap, kContents>,
            "it starts with a list of files or a leader"},
     Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {

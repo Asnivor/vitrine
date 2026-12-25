@@ -95,11 +95,11 @@ public:
       const bool delay = (main & 0x80) != 0;
       for (unsigned dot = 0; dot < 14; ++dot) {
         const bool high = delay && dot == 0 ? delayed_ : ((main >> ((dot - delay) / 2)) & 1) != 0;
-        put(start + dot, high, true);
+        put(start + dot, high, colour_burst_);
       }
       delayed_ = (main & 0xc0) == 0xc0;
       if (column == 39 && delayed_)
-        put(start + 14, true, true);
+        put(start + 14, true, colour_burst_);
       return;
     }
 
@@ -121,6 +121,8 @@ public:
   }
 
   void start_line() { delayed_ = false; }
+  // Whether high resolution comes with the colour burst: the MPF-II has a switch for it.
+  void burst(bool on) { colour_burst_ = on; }
 
   void render() {
     const bool composite = colour_ && std::ranges::any_of(burst_, [](bool burst) { return burst; });
@@ -154,7 +156,7 @@ private:
     burst_[index] = burst;
   }
 
-  bool delayed_ = false, colour_ = true;
+  bool delayed_ = false, colour_ = true, colour_burst_ = true;
   std::uint32_t phosphor_ = 0xffffffff;
   std::array<float, kWidth * kHeight> signal_{}, zero_{};
   std::array<bool, kWidth * kHeight> burst_{};

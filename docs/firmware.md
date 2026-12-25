@@ -1900,6 +1900,15 @@ The characters' file was drawn from the screen for MAME; the kanji ROM is marked
 | `orao.basic103` | Orao 103 BASIC | **required** | no | `bas13.ic5`, 8192, `499c5a4bd930c26ec6226623c2793b4c7f771658`, ideal |
 | `orao.monitor103` | Orao 103 monitor | **required** | no | `crt13.ic6`, 8192, `0e213287b0b520440af6a2a6297788a9356818c2`, ideal |
 
+## Multitech MPF-II and Microdigital TK2000 (`mpf2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mpf2.rom` | MPF-II BASIC and monitor | **required** | no | `mpf_ii.rom`, 16384, `92378b0db561632b58a9b36a85f8fb00796198bb`, ideal |
+| `mpf2.tk2000` | TK2000 BASIC and monitor | needed by the TK2000 | no | `tk2000.rom`, 16384, `bb37844c31616046630868a4399ee3d55d6df277`, ideal |
+| `mpf2.disk2` | Disk card's start-up program (Apple 341-0027) | needed by the disk card | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
+| `mpf2.disk2_sequencer` | Disk card's sequencer (Apple 341-0028) | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
+
 ## National JR-100 (`jr100`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

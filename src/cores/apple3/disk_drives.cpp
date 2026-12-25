@@ -93,9 +93,9 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 }
 
 // ---- the drives ----
-DiskDrives::DiskDrives(unsigned fitted) : fitted_(std::clamp(fitted, 1u, kMostDrives)) {
+DiskDrives::DiskDrives(unsigned fitted, const std::string& first) : fitted_(std::clamp(fitted, 1u, kMostDrives)) {
   for (unsigned drive = 0; drive < fitted_; ++drive) {
-    const std::string label = drive == 0 ? "Disk drive (built in)" : "Disk drive " + std::to_string(drive + 1);
+    const std::string label = drive == 0 ? first : "Disk drive " + std::to_string(drive + 1);
     slots_[drive] = std::make_unique<DiskSlot>(emu::MediaSlot{slot_id(drive), label, {"dsk", "do", "po", "nib", "woz"}},
                                                controller_, drive);
   }

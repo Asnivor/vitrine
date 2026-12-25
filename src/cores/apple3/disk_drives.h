@@ -47,7 +47,8 @@ public:
   static constexpr unsigned kMostDrives = devices::Disk2::kMostDrives;
   static constexpr std::size_t kSequencerSize = 256;
 
-  explicit DiskDrives(unsigned fitted);
+  // `first` is what the first drive's slot is called.
+  explicit DiskDrives(unsigned fitted, const std::string& first = "Disk drive (built in)");
 
   void attach(SlotBay& bay);
   void set_sequencer(std::span<const std::uint8_t, kSequencerSize> prom) { controller_.set_sequencer(prom); }
@@ -68,6 +69,7 @@ public:
   [[nodiscard]] std::optional<Report> disk_report(int drive) const override;
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return slot_id(static_cast<unsigned>(drive)); }
   [[nodiscard]] bool light_on() const override;
+  [[nodiscard]] bool holds_disk(unsigned drive) const { return controller_.drive(drive).image != nullptr; }
   [[nodiscard]] std::string light_label() const override { return "Disk"; }
 
 private:

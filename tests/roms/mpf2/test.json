@@ -1,0 +1,569 @@
+{
+  "core": "mpf2",
+  "firmware": {
+    "mpf2.rom": {
+      "file": "mpf2.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "mpf2.tk2000": {
+      "file": "mpf2.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "mpf2.disk2": {
+      "file": "mpf2.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "mpf2.disk2_sequencer": {
+      "file": "mpf2.bin",
+      "offset": 256,
+      "size": 256
+    }
+  },
+  "cases": [
+    {
+      "name": "the MPF-II, each key",
+      "sync": {
+        "model": "MPF-II"
+      },
+      "frames": 632,
+      "keys": [
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 456,
+          "to": 458,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 462,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 468,
+          "to": 470,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 474,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 528,
+          "to": 530,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 534,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 538,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 540,
+          "to": 542,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 546,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 550,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 552,
+          "to": 554,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 558,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 564,
+          "to": 566,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 570,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 574,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 576,
+          "to": 578,
+          "press": [
+            "Key ?"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 582,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 586,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 588,
+          "to": 590,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 594,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 598,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 600,
+          "to": 602,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 606,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 610,
+          "press": [
+            "Key Control"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - MPF-II AND TK2000",
+          "RAM 0000 TO C000 GOOD",
+          "RAM UNDER THE ROM GOOD",
+          "C010 WITHOUT A KEY 00",
+          "EXTRA RAM NONE",
+          "DISK CARD NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "6a8c499754ebd1c6",
+        "audio": "70223f7b4a0187b5",
+        "memory": "15e97f6584876d05",
+        "lag_frames": 222
+      }
+    },
+    {
+      "name": "the MPF-II with 16K",
+      "sync": {
+        "model": "MPF-II",
+        "ram": "16"
+      },
+      "frames": 444,
+      "keys": [
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - MPF-II AND TK2000",
+          "RAM 0000 TO 4000 GOOD",
+          "RAM UNDER THE ROM NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e17aca11c41d18ec",
+        "audio": "c6cdbd68b375a594",
+        "memory": "ec0d07ece2416c6d",
+        "lag_frames": 83
+      }
+    },
+    {
+      "name": "the TK2000 with its disk card, and the joystick",
+      "sync": {
+        "model": "TK2000",
+        "disk_card": "fitted"
+      },
+      "frames": 464,
+      "keys": [
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key Fire"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "P1 Fire"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - MPF-II AND TK2000",
+          "RAM 0000 TO C000 GOOD",
+          "RAM UNDER THE ROM GOOD",
+          "C010 WITHOUT A KEY 00",
+          "EXTRA RAM NONE",
+          "DISK CARD GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8df752ba6bbd0de0",
+        "audio": "d0d181b410b28a64",
+        "memory": "a257d822e375163c",
+        "lag_frames": 222
+      }
+    },
+    {
+      "name": "the TK2000 with 128K, its second page",
+      "sync": {
+        "model": "TK2000",
+        "ram": "128"
+      },
+      "frames": 440,
+      "keys": [
+        {
+          "from": 420,
+          "to": 460,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - MPF-II AND TK2000",
+          "RAM 0000 TO C000 GOOD",
+          "RAM UNDER THE ROM GOOD",
+          "C010 WITHOUT A KEY 00",
+          "EXTRA RAM GOOD",
+          "DISK CARD NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "143d4c5dffe7fe28",
+        "audio": "3608471a6e4267c2",
+        "memory": "81345a2ff8575e65",
+        "lag_frames": 222
+      }
+    },
+    {
+      "name": "the TK2000 without colour",
+      "sync": {
+        "model": "TK2000"
+      },
+      "frames": 440,
+      "keys": [
+        {
+          "from": 420,
+          "to": 460,
+          "press": [
+            "Key Control"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE TEST ROM - MPF-II AND TK2000",
+          "RAM 0000 TO C000 GOOD",
+          "RAM UNDER THE ROM GOOD",
+          "C010 WITHOUT A KEY 00"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9861f7f02eb30c9f",
+        "audio": "1b7dc782cf4da3e5",
+        "memory": "0f8656ebc83d864d",
+        "lag_frames": 222
+      }
+    }
+  ]
+}

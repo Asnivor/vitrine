@@ -70,7 +70,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Group | Machines | Why here |
 |---|---|---|
-| 1. Apple II relatives | Franklin Ace, Unitron, Dynacom, CEC-I, Microdigital's TK2000 and TK3000, MPF-III | new models of a core we have, with the Apple's software |
+| 1. Apple II relatives | Franklin Ace, Unitron, Dynacom, CEC-I, Microdigital's TK3000, MPF-III | new models of a core we have, with the Apple's software |
 | 2. Spectrum relatives | HC-85 to HC-91, TK90X and TK95, Leningrad, Byte, Profi, KAY, TS-Conf | the same, with the Spectrum's |
 | 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | the same, one core at a time |
 | 4. Later Macs and PC-98s | 68040 Macs, Portable, PowerBook 100; PC-9821s | large libraries on cores we have |
@@ -272,7 +272,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Bit 90 | **ready** | yes, works (`bit90`) | yes: the ColecoVision's 331 cartridges (MAME) | yes: [technical notes and programs](https://github.com/b3rendsh/bit90) | the `coleco` and `adam` cores |
 | [ ] | CEC-I | **ready** | yes, work (`cec2000`...) | yes: 17 disks (MAME), tapes and disks on archive.org | part: 29 texts on archive.org, few of them technical | the `apple2` core: new models |
 | [ ] | DREAM 6800 | **ready** | yes, works (`d6800`); public domain by its author, may ship | yes: 5 TOSEC files and CHIP-8's 71 (MAME) | yes: its designer's archive | the 6800 |
-| [ ] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`, `tk2000`...) | yes: the ZX81's 472 (MAME) and the Spectrum's; the TK2000's not found | part | the `zx81`, `zxspectrum` and `apple2` cores: new models |
+| [ ] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's. The TK2000 is done ([mpf2.md](mpf2.md)) | part | the `zx81`, `zxspectrum` and `apple2` cores: new models |
 | [ ] | Unitron | **ready** | yes, works (`unitron`...) | yes: the Apple II's | not found, and hardly needed | the `apple2` core: new models |
 | [ ] | Dynacom and Microdigital Apple II clones | **ready** | yes, work | yes: the Apple II's | not found, and hardly needed | the `apple2` core: new models |
 | [ ] | VTech Socrates | good, with a gap | one ROM undumped (`socrates`) | yes: 8 cartridges (MAME) | part: MAME's driver only | the Z80 |

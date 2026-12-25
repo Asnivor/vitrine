@@ -4,6 +4,7 @@
 #include "media/filesystems/tape/tape_list.h"
 
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
@@ -661,6 +662,17 @@ void homelab(View d, TapeFiles& out) {
   }
 }
 
+void ct2(View d, TapeFiles& out) {
+  constexpr std::uint16_t kBasicStart = 0x801;
+  for (auto& file : devices::ct2_files(d)) {
+    FileEntry entry;
+    entry.name = file.name;
+    entry.kind = file.start == kBasicStart ? std::string("BASIC") : at_address("code", file.start, file.start);
+    const bool whole = file.data.size() == static_cast<std::size_t>(file.end - file.start + 1);
+    out.add(std::move(entry), {std::move(file.data), {}, whole ? "" : "part of it is missing"});
+  }
+}
+
 // The files as the tape has them, with their leaders and headings: a BASIC program is in pieces.
 void orao(View d, TapeFiles& out) {
   try {
@@ -789,6 +801,9 @@ bool is_machine_tape(std::string_view format, View d) {
   }
   if (format == "htp") {
     return devices::is_homelab_htp(d);
+  }
+  if (format == "ct2") {
+    return devices::is_ct2(d);
   }
   if (format == "oraotap") {
     return devices::is_orao_tap(d);
@@ -973,6 +988,8 @@ std::unique_ptr<TapeFiles> open_machine_tape(std::string_view format, View d) {
     pmd85(d, make("PMD 85 tape"));
   } else if (format == "htp") {
     homelab(d, make("HomeLab tape"));
+  } else if (format == "ct2") {
+    ct2(d, make("TK2000 tape"));
   } else if (format == "oraotap") {
     orao(d, make("Orao tape"));
   } else if (format == "jr100prg") {

@@ -515,6 +515,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("homelab", "a (1984)[CALL $5000].htp", htp) == "~200LOAD\n{Play}{Tape}CALL $5000\n");
   htp[5] = 0x43;
   CHECK(loading("homelab", "a.htp", htp) == "~200LOAD\n{Play}{Tape}CALL $4316\n");
+  // a TK2000's BASIC is run and its machine code called, unless it is loaded low, where it starts itself
+  std::vector<std::uint8_t> ct2 = {'C', 'T', 'K', '2', 'D', 'A', 13, 0, 0xD4, 0xA0, 0xA0, 0xA0, 0xA0, 0xA0, 1, 0, 0x01, 0x08, 0x02,
+                                   0x08, 0};
+  CHECK(loading("mpf2", "a.ct2", ct2) == "~120LOADT\n{Play}{Tape}RUN\n");
+  ct2[17] = 0x60;
+  CHECK(loading("mpf2", "a.ct2", ct2) == "~120LOADT\n{Play}{Tape}CALL 24577\n");
+  ct2[17] = 0x01;
+  CHECK(loading("mpf2", "a.ct2", ct2) == "~120LOADT\n{Play}");
   // an Orao's BASIC is run, and its memory starts itself
   std::vector<std::uint8_t> orao(400, 0);
   orao[0] = 0x68;

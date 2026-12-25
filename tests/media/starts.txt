@@ -258,6 +258,10 @@ c65 disk d81 : by its contents
 bml3 tape l3 : by its contents
 homelab tape htp : by its contents
 jr100 tape prg : by its contents
+mpf2 tape ct2 : by its contents
+mpf2 tape csw wav : open
+mpf2 disk1 * : itself
+mpf2 disk2 * : never, the machine starts from its first drive
 orao tape tap : by its contents
 orao tape csw wav : open
 jr200 tape cjr : by its contents

@@ -10,6 +10,7 @@
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
 #include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
@@ -284,6 +285,28 @@ std::string orao_loading(Bytes data, bool second_model) {
   } catch (const devices::TapeFormatError&) {
     return {};
   }
+}
+
+// A TK2000's or MPF-II's: the ROM's LOADT reads a whole tape. One in several files starts itself from the first of them,
+// which is loaded over BASIC's own variables; BASIC is run, and the rest is called where it begins, but for two games
+// whose instructions give another address.
+std::string mpf2_loading(Bytes data) {
+  constexpr std::uint16_t kLowMemory = 0x200;
+  constexpr std::uint16_t kBasicStart = 0x801;
+  const auto files = devices::ct2_files(data);
+  if (files.empty()) {
+    return {};
+  }
+  const std::string load = "~120LOADT\n{Play}";
+  const auto& first = files.front();
+  if (first.start < kLowMemory) {
+    return load;
+  }
+  if (first.start == kBasicStart) {
+    return load + "{Tape}RUN\n";
+  }
+  const int start = first.name == "FATAL" ? 0x8700 : first.name == "PERIGO" ? 0x9880 : first.start;
+  return load + "{Tape}CALL " + std::to_string(start) + "\n";
 }
 
 // A JR-100's program: MLOAD and a call for machine code.
@@ -1752,6 +1775,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "homelab" && (ext == "htp" || tape)) {
     return homelab_loading(data, name, model == "brailab4", tape);
+  }
+  if (core == "mpf2" && (ext == "ct2" || tape)) {
+    return tape ? "~120LOADT\n{Play}" : mpf2_loading(data);
   }
   if (core == "orao" && ext == "tap") {
     return orao_loading(data, model == "103");

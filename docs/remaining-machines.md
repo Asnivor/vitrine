@@ -31,7 +31,7 @@ left out. Who does what, and what is parked, is in [remaining-machines-plan.md](
 
 Drawn up on 2026-12-24 from memory and checked against every core and every branch waiting to be merged. **Bold** means that
 MAME's sets of 2026-12 have ROMs under the name tried; for the others nobody has looked further. Consoles are left out.
-Those built since are taken out of the lists below. Queued, with their groups in [the plan](remaining-machines-plan.md): MEGA65, MPF-II and TI-99/8.
+Those built since are taken out of the lists below. Queued, with their groups in [the plan](remaining-machines-plan.md): MEGA65 and TI-99/8.
 
 - **New machines with old ideas:** MEGA65, Foenix (C256, F256K), Agon Light, Aquarius+,
   ZX Evolution (TS-Conf), ZX-Uno, eLeMeNt ZX, Cerberus 2080 and 2100, Gigatron, Neo6502, Zeal 8-bit, X65, Colour Maximite,
@@ -55,8 +55,8 @@ Those built since are taken out of the lists below. Queued, with their groups in
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Pyldin **601**, Microkey.
 - **USSR:** **Okean-240**, **Poisk**, **Elektronika MS 1502**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrums: KAY, Profi, Leningrad, Byte, Dubna 48K.
-- **Asia, Australia, Brazil:** **Micro-Professor MPF-II**, MPF-III, **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150,
-  CEC-I, **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK3000,
+- **Asia, Australia, Brazil:** MPF-III, **Bit 90**, **Goldstar FC-100**, FC-80 and FC-150,
+  CEC-I, **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 to TK3000 (but the TK2000),
   Unitron, Dismac D8000.
 - **More models of what is here:** Atari ST Book; Amiga 4000T; Mac SE/30, Portable, PowerBook 100 and the 68040s; CBM 8296; Amstrad
   CPC 472; Timex TC3256; PC-9821s; the makers' own MSX machines; QX-16.
