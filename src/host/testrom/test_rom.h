@@ -30,6 +30,7 @@ struct TestRomCase {
   struct Text {
     std::string domain;
     std::uint8_t mask = 0xFF; // on each byte first (the inverse video bit)
+    std::uint8_t add = 0;     // to each byte then (a machine whose space is 0 has 32)
     std::vector<std::string> wanted;
     std::vector<std::string> unwanted;
   };

@@ -4,11 +4,13 @@
 #include "cores/zx81/zx81.h"
 
 #include "common/hash.h"
+#include "cores/zx81/keyboard.h"
 #include "cores/zx81/lambda8300.h"
 #include "cores/zx81/zx81_disk.h"
 #include "cores/zx81/zx81_tape.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/tape/deck/tape_deck.h"
@@ -40,56 +42,15 @@ constexpr std::uint8_t kWhite = 0;
 constexpr std::uint8_t kBlack = 1;
 constexpr std::uint8_t kFirstColor = 2; // a field byte from here is one of the Lambda's eight colours
 constexpr int kLarkenLdosBytes = 2048;
+constexpr std::size_t kTk85RomBytes = 10240; // the ZX81's 8K, and 2K of tape and array routines at &2000
+constexpr int kPsgClock = kClock / 2;
 
-struct Key {
-  const char* name;
-  const char* main;
-  const char* keyword;
-  const char* shifted;
-};
-
-// Physical keyboard, left to right, with the printing on the membrane.
-constexpr Key kKeys[4][10] = {
-    {{"1", "1", "", "EDIT"},
-     {"2", "2", "", "<="},
-     {"3", "3", "", "TO"},
-     {"4", "4", "", "STEP"},
-     {"5", "5", "", "LEFT"},
-     {"6", "6", "", "DOWN"},
-     {"7", "7", "", "UP"},
-     {"8", "8", "", "RIGHT"},
-     {"9", "9", "", "GRAPHICS"},
-     {"0", "0", "", "RUBOUT"}},
-    {{"Q", "Q", "PLOT", "AT"},
-     {"W", "W", "UNPLOT", "AND"},
-     {"E", "E", "REM", "LPRINT"},
-     {"R", "R", "RUN", ">="},
-     {"T", "T", "RAND", "THEN"},
-     {"Y", "Y", "RETURN", "<>"},
-     {"U", "U", "IF", "$"},
-     {"I", "I", "INPUT", "("},
-     {"O", "O", "POKE", ")"},
-     {"P", "P", "PRINT", "\""}},
-    {{"A", "A", "NEW", "STOP"},
-     {"S", "S", "SAVE", "LLIST"},
-     {"D", "D", "DIM", "SLOW"},
-     {"F", "F", "FOR", "FAST"},
-     {"G", "G", "GOTO", "LIST"},
-     {"H", "H", "GOSUB", "OR"},
-     {"J", "J", "LOAD", "-"},
-     {"K", "K", "LIST", "+"},
-     {"L", "L", "LET", "="},
-     {"NewLine", "NEW LINE", "", "FUNCTION"}},
-    {{"Shift", "SHIFT", "", ""},
-     {"Z", "Z", "COPY", ":"},
-     {"X", "X", "CLEAR", ";"},
-     {"C", "C", "CONT", "?"},
-     {"V", "V", "CLS", "/"},
-     {"B", "B", "SCROLL", "*"},
-     {"N", "N", "NEXT", "<"},
-     {"M", "M", "PAUSE", ">"},
-     {"Period", ".", "", ","},
-     {"Space", "SPACE", "", "BREAK"}},
+// The forty keys, left to right and top to bottom.
+constexpr const char* kKeys[4][10] = {
+    {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+    {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
+    {"A", "S", "D", "F", "G", "H", "J", "K", "L", "NewLine"},
+    {"Shift", "Z", "X", "C", "V", "B", "N", "M", "Period", "Space"},
 };
 constexpr int kMatrixRow[4][2] = {{3, 4}, {2, 5}, {1, 6}, {0, 7}};
 constexpr TapeDeckStatus::Controls tape_controls() {
@@ -105,7 +66,9 @@ const SettingsSchema& zx81_sync_schema() {
                {{"zx81", "Sinclair ZX81 (50 Hz)"},
                 {"ts1000", "Timex Sinclair 1000 (60 Hz)"},
                 {"ts1500", "Timex Sinclair 1500 (60 Hz)"},
-                {"lambda8300", "Lambda 8300 (50 Hz)"}});
+                {"lambda8300", "Lambda 8300 (50 Hz)"},
+                {"tk85", "Microdigital TK85 (60 Hz)"},
+                {"ringo470", "Ritas do Brasil Ringo R-470 (60 Hz)"}});
     s.add_enum(
         "ram", "RAM", "Total installed RAM, including expansion packs.", "auto",
         {{"auto", "Model default"}, {"1", "1 KB"}, {"2", "2 KB"}, {"16", "16 KB"}, {"32", "32 KB"}, {"48", "48 KB"}});
@@ -114,6 +77,11 @@ const SettingsSchema& zx81_sync_schema() {
     s.add_bool("lambda_color", "Lambda colour module",
                "The Lambda 8300's plug-in colour module, for INK, PAPER and BORDER. The other machines ignore it.",
                false);
+    s.add_bool("sound", "Sound generator",
+               "An AY-3-8912 at ports &DF and &0F: Bi-Pak's ZonX-81 on the ZX81, and the chip that the TK85 has a "
+               "place for on its own board.",
+               false)
+        .for_models({"zx81", "ts1000", "ts1500", "tk85", "ringo470"});
     s.add_bool("flash_load", "Flash load", "Pass program image bytes to the ROM loader without cassette delays.",
                false);
     s.add_bool("accelerate", "Accelerate tape loader", "Shorten the ROM's wait for the next tape burst.", true);
@@ -167,11 +135,14 @@ public:
     const auto& sync = params.sync_settings;
     const auto& model = sync.get_string("model");
     lambda_ = model == "lambda8300";
+    tk85_ = model == "tk85";
+    ringo_ = model == "ringo470";
     ntsc_ = model != "zx81" && !lambda_;
+    sound_board_ = !lambda_ && sync.get_bool("sound");
     color_module_ = lambda_ && sync.get_bool("lambda_color");
     const auto& ram = sync.get_string("ram");
     const int kb = ram == "auto" ? default_ram(model) : std::stoi(ram);
-    if (((model == "ts1000" || lambda_) && kb < 2) || (model == "ts1500" && kb < 16)) {
+    if (((model == "ts1000" || lambda_) && kb < 2) || ((model == "ts1500" || tk85_ || ringo_) && kb < 16)) {
       throw SettingsError("The RAM setting is smaller than the machine's built-in RAM");
     }
     ram_.resize(static_cast<std::size_t>(kb) * 1024);
@@ -180,11 +151,13 @@ public:
     // other code there (see docs/zx81.md).
     const std::string id = lambda_             ? "zx81.lambda"
                            : model == "ts1500" ? "zx81.ts1500"
+                           : tk85_             ? "zx81.tk85"
+                           : ringo_            ? "zx81.ringo470"
                            : larken_           ? "zx81.rom_larken"
                                                : "zx81.rom";
     auto rom = params.firmware ? params.firmware(id) : std::nullopt;
-    if (!rom || rom->size() != 8192) {
-      throw std::runtime_error("Missing 8 KB ZX81 firmware (" + id + ")");
+    if (!rom || rom->size() != (tk85_ ? kTk85RomBytes : 8192)) {
+      throw std::runtime_error("Missing ZX81 firmware (" + id + ")");
     }
     rom_ = std::move(*rom);
     if (lambda_) {
@@ -199,7 +172,12 @@ public:
       field_.fill(paper_);
       completed_.fill(paper_);
       beeper_.set_volume(70);
+    }
+    if (lambda_ || sound_board_) {
       synth_.set_rates(kClock, kAudioSampleRate);
+      psg_.init_variable(kPsgClock, kClock);
+      psg_.set_variant(devices::Ay3891x::Variant::AY_3_8912);
+      psg_.set_pan(devices::Ay3891x::Pan::Mono);
     }
     flash_ = sync.get_bool("flash_load");
     accelerate_ = sync.get_bool("accelerate");
@@ -214,9 +192,15 @@ public:
     ram_domain_.rebind(ram_);
     rom_domain_.rebind(rom_);
     for (const auto& row : kKeys) {
-      for (const auto& key : row) {
-        controller_.add_button(std::string("Key ") + key.name, "Keyboard");
+      for (const auto* key : row) {
+        controller_.add_button(std::string("Key ") + key, "Keyboard");
       }
+    }
+    if (ringo_) {
+      for (std::size_t i = 0; i < zx81::kRingoKeys.size(); ++i) {
+        ringo_buttons_[i] = controller_.add_button(zx81::kRingoKeys[i].control, "Keyboard");
+      }
+      inverse_button_ = controller_.add_button(zx81::kRingoInverseKey, "Keyboard");
     }
     if (lambda_) {
       constexpr std::array kStick{"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Button"};
@@ -248,7 +232,7 @@ public:
   void reset_counters() override { counters_ = {}; }
   void put_settings(const SettingsValues&) override {}
   AudioView audio() const override {
-    return lambda_ ? AudioView{audio_} : AudioView{std::span(silence_).first(audio_samples_)};
+    return lambda_ || sound_board_ ? AudioView{audio_} : AudioView{std::span(silence_).first(audio_samples_)};
   }
   VideoView video() const override { return {pixels_.data(), kWidth, height(), kWidth, height() * 4 / 3, height()}; }
 
@@ -288,7 +272,10 @@ public:
     }
     const auto audio_start = (start % kClock) * kAudioSampleRate;
     const auto audio_end = audio_start + frame_cycles() * std::int64_t{kAudioSampleRate};
-    if (lambda_) {
+    if (lambda_ || sound_board_) {
+      if (sound_board_) {
+        psg_.end_frame(synth_, static_cast<int>(now() - start));
+      }
       const auto samples = synth_.end_frame(static_cast<std::uint32_t>(now() - start));
       audio_ = flags.render_audio ? samples : std::span<const std::int16_t>{};
     }
@@ -337,6 +324,16 @@ public:
           beeper_.sync_state(ar);
           synth_.sync_state(ar);
         });
+      }
+      if (sound_board_) {
+        ar.section("Sound board", 1, [&] {
+          psg_.sync_state(ar);
+          synth_.sync_state(ar);
+        });
+      }
+      if (ringo_) {
+        ar.sync("Inverse", inverse_);
+        ar.sync("Inverse held", inverse_held_);
       }
       if (larken_) {
         ar.sync_array("Larken RAM", std::span(larken_ram_));
@@ -419,7 +416,10 @@ private:
       return color_ram_[address % zx81::kLambdaColorBytes];
     }
     const int offset = ram_offset(address);
-    return offset < 0 ? rom_[address & 0x1FFF] : ram_[static_cast<std::size_t>(offset)];
+    if (offset >= 0) {
+      return ram_[static_cast<std::size_t>(offset)];
+    }
+    return tk85_ && (address & 0x2000) ? rom_[0x2000U + (address & 0x7FF)] : rom_[address & 0x1FFF];
   }
   void poke(std::uint16_t address, std::uint8_t value) {
     if (larken_ && address >= 0x3000 && address < 0x3800) {
@@ -447,7 +447,7 @@ private:
 
   void present(bool locked) {
     for (std::size_t i = 0; i < pixels_.size(); ++i) {
-      const auto shade = locked ? completed_[i] : paper_;
+      const auto shade = static_cast<std::uint8_t>((locked ? completed_[i] : paper_) ^ (inverse_ ? 1 : 0));
       pixels_[i] = shade >= kFirstColor ? zx81::kLambdaColors[shade - kFirstColor]
                    : shade == kBlack    ? 0xFF000000
                                         : 0xFFFFFFFF;
@@ -563,6 +563,14 @@ private:
       }
       return;
     }
+    if (sound_board_ && (port & 0x0F) == 0x0F) {
+      if (port & 0x80) {
+        psg_.select_register(value & 0x0F);
+      } else {
+        psg_.update(synth_, static_cast<int>(now() - frame_start_));
+        psg_.write(value);
+      }
+    }
     if (larken_ && (port & 1) != 0) {
       disk_controller_.write(port, value, now());
     }
@@ -593,6 +601,11 @@ private:
         // The colour module is off until the ROM turns it on; the reset key leaves it as it is.
         color_ram_.fill(0);
         color_on_ = false;
+        inverse_ = false;
+        if (sound_board_) {
+          psg_.update(synth_, static_cast<int>(now() - frame_start_));
+          psg_.reset();
+        }
       }
       cpu_.ResetLine();
       nmi_enabled_ = vsync_ = loading_ = false;
@@ -619,6 +632,21 @@ private:
           matrix_[static_cast<std::size_t>(kMatrixRow[row][col / 5])] &= static_cast<std::uint8_t>(~(1 << bit));
         }
       }
+    }
+    if (ringo_) {
+      const auto close = [this](int row, int col) {
+        const int bit = col < 5 ? col : 9 - col;
+        matrix_[static_cast<std::size_t>(kMatrixRow[row][col / 5])] &= static_cast<std::uint8_t>(~(1 << bit));
+      };
+      for (std::size_t i = 0; i < ringo_buttons_.size(); ++i) {
+        if (input.pressed(ringo_buttons_[i])) {
+          close(3, 0);
+          close(zx81::kRingoKeys[i].row, zx81::kRingoKeys[i].column);
+        }
+      }
+      const bool inverse = input.pressed(inverse_button_);
+      inverse_ ^= inverse && !inverse_held_;
+      inverse_held_ = inverse;
     }
     if (lambda_) {
       // The joystick socket joins keyboard bit 3 to A11 (up), A10 (down), A12 (left), A9 (right) and A13 (fire):
@@ -956,32 +984,14 @@ private:
     return report_[d];
   }
 
-  KeyboardStyle keyboard_style() const override { return {lambda_ ? "lambda8300" : "zx81"}; }
+  KeyboardStyle keyboard_style() const override {
+    return {lambda_ ? "lambda8300" : tk85_ ? "tk85" : ringo_ ? "ringo470" : "zx81"};
+  }
   std::vector<KeyboardRow> keyboard_layout() const override {
     if (lambda_) {
       return zx81::lambda_keyboard_rows();
     }
-    std::vector<KeyboardRow> rows;
-    for (const auto& keys : kKeys) {
-      KeyboardRow row;
-      for (const auto& key : keys) {
-        using P = KeyLegend::Place;
-        KeyCap cap;
-        cap.control = std::string("Key ") + key.name;
-        cap.label = key.main;
-        cap.sticky = cap.control == "Key Shift";
-        cap.legends.push_back({P::Main, key.main});
-        if (*key.keyword) {
-          cap.legends.push_back({P::Top, key.keyword});
-        }
-        if (*key.shifted) {
-          cap.legends.push_back({P::BottomRight, key.shifted});
-        }
-        row.keys.push_back(std::move(cap));
-      }
-      rows.push_back(std::move(row));
-    }
-    return rows;
+    return ringo_ ? zx81::ringo_keyboard_rows() : zx81::sinclair_keyboard_rows();
   }
 
   static constexpr Register kRegisters[] = {
@@ -1110,6 +1120,12 @@ private:
   std::span<const std::int16_t> audio_;
   std::int64_t frame_start_ = 0;
 
+  // The TK85's longer ROM, the Ringo's keyboard, and the sound board.
+  bool tk85_ = false, ringo_ = false, sound_board_ = false, inverse_ = false, inverse_held_ = false;
+  std::array<std::size_t, zx81::kRingoKeys.size()> ringo_buttons_{};
+  std::size_t inverse_button_ = 0;
+  devices::Ay3891x psg_;
+
   bool larken_ = false;
   std::vector<std::uint8_t> ldos_rom_, larken_ram_;
   zx81::LarkenController disk_controller_;
@@ -1211,17 +1227,24 @@ public:
                        "Lambda 8300 with the colour module",
                        "The Lambda 8300 with its plug-in colour module, which INK, PAPER and BORDER need.",
                        {{"model", emu::SettingValue(std::string("lambda8300"))}, {"lambda_color", true}}});
+    presets.push_back({"tk85-sound",
+                       "Microdigital TK85 with its sound generator",
+                       "The TK85 with the AY-3-8912 that Microdigital sold for the place on its board.",
+                       {{"model", emu::SettingValue(std::string("tk85"))}, {"sound", true}}});
     return presets;
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo info{"zx81",
-                               "ZX81",
-                               "Sinclair ZX81",
-                               "Sinclair ZX81",
-                               "Vitrine contributors",
-                               "Sinclair's ZX81, the Timex Sinclair 1000 and 1500, and the Lambda 8300.",
-                               "Sinclair / Timex / Lambda", 1981};
+    static const CoreInfo info{
+        "zx81",
+        "ZX81",
+        "Sinclair ZX81",
+        "Sinclair ZX81",
+        "Vitrine contributors",
+        "Sinclair's ZX81, the Timex Sinclair 1000 and 1500, the Lambda 8300, and Brazil's TK85 and "
+        "Ringo R-470.",
+        "Sinclair / Timex / Lambda / Microdigital / Ritas do Brasil",
+        1981};
     return info;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
@@ -1230,6 +1253,8 @@ public:
         {"ts1000", "", "", "", "2K", ""},
         {"ts1500", "", "", "", "16K", ""},
         {"lambda8300", "", "", "beeper", "2K", ""},
+        {"tk85", "", "", "AY-3-8912 (option)", "16K", ""},
+        {"ringo470", "", "", "", "16K", ""},
     };
     return kParts;
   }
@@ -1265,11 +1290,18 @@ public:
                             "Lambda 8300 BASIC ROM (required for the Lambda 8300)",
                             false,
                             {{"9b22daf2f3a991aa6a358ef95b091654c3ca1bdf", 8192, "Lambda 8300 (lambda.rom)"}}},
-        FirmwareRequirement{
-            "zx81.lambdafont",
-            "Lambda 8300 character generator (required for the Lambda 8300)",
-            false,
-            {{"34a7a5afee511dc8bba28eccf305c873d80a557a", 512, "Lambda 8300 (8300_fnt.bin)"}}},
+        FirmwareRequirement{"zx81.lambdafont",
+                            "Lambda 8300 character generator (required for the Lambda 8300)",
+                            false,
+                            {{"34a7a5afee511dc8bba28eccf305c873d80a557a", 512, "Lambda 8300 (8300_fnt.bin)"}}},
+        FirmwareRequirement{"zx81.tk85",
+                            "Microdigital TK85 BASIC ROM, 10K (required for the TK85)",
+                            false,
+                            {{"7b961a1733fc047eb682150a32e17bca10a018d2", 10240, "TK85 (tk85.rom)"}}},
+        FirmwareRequirement{"zx81.ringo470",
+                            "Ringo R-470 BASIC ROM (required for the Ringo)",
+                            false,
+                            {{"191c4994adfffe4f83b98dc3959dde2724b1dbac", 8192, "Ringo R-470 (ringo470.rom)"}}},
     };
     return requirements;
   }
@@ -1281,8 +1313,8 @@ public:
   std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> bindings;
     for (const auto& row : kKeys) {
-      for (const auto& key : row) {
-        const std::string name = key.name;
+      for (const auto* key : row) {
+        const std::string name = key;
         if (name.size() == 1) {
           bindings["Key " + name] = name;
         }
@@ -1292,6 +1324,15 @@ public:
     bindings["Key NewLine"] = "Return, Keypad Enter";
     bindings["Key Period"] = ".";
     bindings["Key Space"] = "Space";
+    // The Ringo's own.
+    bindings["Key Left"] = "Left";
+    bindings["Key Down"] = "Down";
+    bindings["Key Up"] = "Up";
+    bindings["Key Right"] = "Right";
+    bindings["Key Delete"] = "Backspace, Delete";
+    bindings["Key Graphics"] = "Tab";
+    bindings["Key Function"] = "Left Ctrl";
+    bindings["Key Inverse Video"] = "Home";
     // The Lambda 8300's joystick.
     bindings["P1 Up"] = "Pad1 Up, Pad1 LStickUp";
     bindings["P1 Down"] = "Pad1 Down, Pad1 LStickDown";

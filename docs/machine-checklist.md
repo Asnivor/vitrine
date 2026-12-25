@@ -192,7 +192,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Prodest PC128S | **ready** | yes, imperfect in MAME (`pro128s`) | yes: 35 disks (MAME), and the Compact's | yes: Welcome guide, magazine on archive.org | the `bbcmicro` core's Master Compact: a new model |
 | [ ] | Z80NE | **ready** | yes, works (`z80ne`) | yes: 27 tapes and 34 disks (MAME) | yes: z80ne.com and [GitHub](https://github.com/pbetti/ZDS) | the Z80, 6847, 1771 |
 | [ ] | Robotron A 7150 | **ready** | yes, preliminary (`a7150`) | yes: 75 TOSEC files, DCP on archive.org | yes: ["Rechner und Geräte"](https://www.tiffe.de/Robotron/MMS16/Doku/A7150/) and more | the 8086 |
-| [ ] | Genie III | **ready** | yes (`genie3de`) | yes: Holte CP/M and G-DOS, at oldcomputers.dyndns.org | yes: user's manual and utilities; schematics not found | the `trs80` core |
+| [ ] | Genie III | **waits for its disks** | yes (`genie3de`) | at oldcomputers.dyndns.org, behind a login; its ROM only starts disks, so nothing runs without them | yes: user's manual and utilities; schematics not found | the `trs80` core |
 | [ ] | Robotron PC 1715 | good, with a gap | yes (`rt1715`, `rt1715w`) | part: CP/M programs; its own disks not found, JKCEMU has some | yes: [manual](https://www.tiffe.de/robotron/PC1715/MANUAL_PC_1715.pdf) | the Z80 and the K 8915's kind of parts |
 | [ ] | Kramer MC | good, with a gap | yes, works (`kramermc`) | few: 2 TOSEC files; BASIC, assembler and editor in its ROMs | not found | the Z80 |
 | [ ] | Squale | good, with a gap | yes, works (`squale`); on archive.org | few: 2 cartridges (MAME), 5 items on archive.org, FLEX | part: a museum's sheets | the 6809, 1770, AY |
@@ -272,7 +272,8 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Bit 90 | **ready** | yes, works (`bit90`) | yes: the ColecoVision's 331 cartridges (MAME) | yes: [technical notes and programs](https://github.com/b3rendsh/bit90) | the `coleco` and `adam` cores |
 | [x] | CEC-I | **ready** | yes, work (`cec2000`...) | yes: 17 disks (MAME), tapes and disks on archive.org | part: 29 texts on archive.org, few of them technical | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [ ] | DREAM 6800 | **ready** | yes, works (`d6800`); public domain by its author, may ship | yes: 5 TOSEC files and CHIP-8's 71 (MAME) | yes: its designer's archive | the 6800 |
-| [ ] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's. The TK2000 ([mpf2.md](mpf2.md)) and TK3000 ([apple2.md](apple2.md)) are done | part | the `zx81`, `zxspectrum` and `apple2` cores: new models |
+| [x] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's | part | done: the TK85 ([zx81.md](zx81.md)), TK90X and TK95 ([zxspectrum.md](zxspectrum.md)), TK2000 ([mpf2.md](mpf2.md)) and TK3000 ([apple2.md](apple2.md)) |
+| [x] | Ritas do Brasil Ringo R-470 | **ready** | yes (`ringo470`) | yes: the ZX81's | part: manual | done: the `zx81` core ([zx81.md](zx81.md)) |
 | [x] | Unitron | **ready** | yes, works (`unitron`...) | yes: the Apple II's | not found, and hardly needed | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [ ] | Dynacom and Microdigital Apple II clones | **ready** | yes, work | yes: the Apple II's | not found, and hardly needed | the `apple2` core: new models |
 | [ ] | VTech Socrates | good, with a gap | one ROM undumped (`socrates`) | yes: 8 cartridges (MAME) | part: MAME's driver only | the Z80 |

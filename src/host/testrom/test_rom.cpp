@@ -62,6 +62,7 @@ TestRomCase read_case(const Json& j) {
     TestRomCase::Text text;
     text.domain = t.at("domain").get<std::string>();
     text.mask = t.value("mask", std::uint8_t{0xFF});
+    text.add = t.value("add", std::uint8_t{0});
     text.wanted = strings(t, "wanted");
     text.unwanted = strings(t, "unwanted");
     c.text = std::move(text);
@@ -74,11 +75,11 @@ TestRomCase read_case(const Json& j) {
   return c;
 }
 
-std::string contents(const emu::MemoryDomain& domain, std::uint8_t mask) {
+std::string contents(const emu::MemoryDomain& domain, const TestRomCase::Text& text) {
   std::string all;
   all.reserve(static_cast<std::size_t>(domain.size()));
   for (std::uint64_t a = 0; a < domain.size(); ++a) {
-    all.push_back(static_cast<char>(domain.peek(a) & mask));
+    all.push_back(static_cast<char>((domain.peek(a) & text.mask) + text.add));
   }
   return all;
 }
@@ -102,7 +103,7 @@ void check_text(const TestRomCase::Text& text, emu::MemoryDomains* memory, std::
     faults.push_back("no memory called " + text.domain);
     return;
   }
-  const auto all = contents(*domain, text.mask);
+  const auto all = contents(*domain, text);
   for (const auto& want : text.wanted) {
     if (all.find(want) == std::string::npos) {
       faults.push_back(std::format("\"{}\" isn't in {}{}", want, text.domain, instead(all, want)));
@@ -230,7 +231,7 @@ TestRomResult run_test_rom(const emu::CoreFactory& factory, const TestRom& rom, 
   auto* memory = session.core().service<emu::MemoryDomains>();
   Fnv1a64 ram;
   if (const auto* main = memory == nullptr ? nullptr : memory->main_memory(); main != nullptr) {
-    const auto all = contents(*main, 0xFF);
+    const auto all = contents(*main, {});
     ram.update(std::as_bytes(std::span(all)));
   }
   result.digests.memory = to_hex(ram.value());

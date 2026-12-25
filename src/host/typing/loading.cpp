@@ -1435,6 +1435,10 @@ constexpr Loading kLoading[] = {
     {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
+    {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
+    {"zx81", "tk85", "p 81", "~380J\"\"\n"},
+    {"zx81", "ringo470", kTapes, "~200A\"\"\n"}, // LOAD is on another key
+    {"zx81", "ringo470", "p 81", "~200A\"\"\n"},
     {"zx81", "", kTapes, "~200J\"\"\n"},
     {"zx81", "", "p 81", "~200J\"\"\n"},
     {"zx80", "", kTapes, "~150W\n"},

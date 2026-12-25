@@ -2751,14 +2751,38 @@ body .dropdown-sheet {
 .osk.osi .osk-key.down .lg-top1, .osk.osi .osk-key.down .osk-label { color: #ffffff; }
 
 .osk.zx81 { background-color: #17191df2; border-color: #54565b; }
-.osk.zx81 .osk-row { height: 39dp; }
-.osk.zx81 .osk-key { border-radius: 0; background-color: #101821; border-color: #5c849d; color: #edf9ff; }
+.osk.zx81 .osk-row { height: 51dp; }
+.osk.zx81 .osk-key { height: 38dp; border-radius: 0; background-color: #101821; border-color: #5c849d; color: #edf9ff; }
 .osk.zx81 .osk-key:hover { background-color: #223345; }
 .osk.zx81 .osk-key.down { background-color: #315d77; border-color: #b3e5ff; }
 .osk.zx81 .lg-main1 { left: 4dp; bottom: 9dp; font-size: 15dp; font-weight: bold; }
 .osk.zx81 .lg-main1.word { font-size: 8dp; bottom: 11dp; }
 .osk.zx81 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #b2d7ee; }
 .osk.zx81 .lg-bottomright1 { right: 3dp; bottom: 1dp; font-size: 7dp; color: #ed9d83; }
+.osk.zx81 .lg-below1 { left: 1dp; top: 38dp; font-size: 7.5dp; color: #e6edf2; }
+/* The TK85: raised black keys with yellow marks on a black case. */
+.osk.tk85 { background-color: #1b1a19f2; border-color: #4b4a47; }
+.osk.tk85 .osk-row { height: 54dp; }
+.osk.tk85 .osk-key { height: 40dp; border-radius: 4dp; background-color: #26272b; border-color: #3d3f45; color: #f1f1ee; }
+.osk.tk85 .osk-key:hover { background-color: #34363c; }
+.osk.tk85 .osk-key.down { background-color: #57552f; border-color: #e3d04a; }
+.osk.tk85 .lg-main1 { left: 5dp; bottom: 8dp; font-size: 16dp; font-weight: bold; }
+.osk.tk85 .lg-main1.word { font-size: 8dp; bottom: 12dp; }
+.osk.tk85 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #f1f1ee; }
+.osk.tk85 .lg-bottomright1 { right: 3dp; bottom: 2dp; font-size: 7.5dp; color: #e3d04a; }
+.osk.tk85 .lg-below1 { left: 2dp; top: 40dp; font-size: 7.5dp; color: #c9c9c4; }
+/* The Ringo R-470: grey keys with yellow and blue marks on a cream case. */
+.osk.ringo470 { background-color: #d8d4c6f2; border-color: #b5b09f; }
+.osk.ringo470 .osk-row { height: 54dp; }
+.osk.ringo470 .osk-key { height: 40dp; border-radius: 3dp; background-color: #55585c; border-color: #3e4043; color: #f4f4f0; }
+.osk.ringo470 .osk-key:hover { background-color: #666a6f; }
+.osk.ringo470 .osk-key.down { background-color: #2f5fa8; border-color: #8db7f0; }
+.osk.ringo470 .osk-key.spacer { background-color: transparent; border-color: transparent; }
+.osk.ringo470 .lg-main1 { left: 5dp; bottom: 7dp; font-size: 16dp; font-weight: bold; }
+.osk.ringo470 .lg-main1.word { left: 0; right: 0; bottom: 8dp; font-size: 8dp; white-space: normal; text-align: center; }
+.osk.ringo470 .lg-top1 { left: 4dp; top: 2dp; font-size: 8dp; color: #f4f4f0; }
+.osk.ringo470 .lg-bottomright1 { right: 3dp; bottom: 2dp; font-size: 7.5dp; color: #ecd94e; }
+.osk.ringo470 .lg-below1 { left: 2dp; top: 40dp; font-size: 7.5dp; color: #1f5fb4; }
 
 /* The Lambda 8300: green rubber keys on a dark panel in a cream case, SHIFT's words in the panel's green. */
 .osk.lambda8300 { background-color: #16292af2; border-color: #d8cba6; }

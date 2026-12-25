@@ -1872,6 +1872,8 @@ add_library(vitrine_cores STATIC
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
 add_library(vitrine_zx81 STATIC
+  zx81/keyboard.cpp
+  zx81/keyboard.h
   zx81/lambda8300.cpp
   zx81/lambda8300.h
   zx81/zx81.cpp
