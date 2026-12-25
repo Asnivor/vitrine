@@ -28,7 +28,7 @@ const Start kStarts[] = {
     {"820, 8-inch", "820", "cpm2/dunfield/x820/X820-1.IMD", "~120A\n"},
     {"820-II, 5.25-inch", "820ii", "cpm2/unpacked/xerox820ii/cpm/820-ii_cpm22.imd", "~120L\n"},
     {"820-II, 8-inch", "820ii", "cpm2/dunfield/x820iicp/X820IICP.IMD", "~120L\n"},
-    {"Big Board, 8-inch", "bigboard", "cpm2/dunfield/bigboard/BBCPM.IMD", "~60\n~60B\n"},
+    {"Big Board, 8-inch", "bigboard", "cpm2/dunfield/bigboard/BB1.IMD", "~60\n~60B\n"},
 };
 
 // The screen's memory, rows of 128 with 80 characters shown.
@@ -60,7 +60,7 @@ TEST_CASE("Xerox 820: every monitor starts and takes a key (local)", "[xerox820]
     SKIP("the Xerox 820's ROMs are not in tests/data/local/firmware");
   }
   const std::pair<const char*, const char*> greetings[] = {
-      {"820", "BOOT SYSTEM"}, {"820ii", "Load System"}, {"bigboard", "MONITOR"}};
+      {"820", "BOOT SYSTEM"}, {"820ii", "Load System"}, {"bigboard", "system monitor"}};
   for (const auto& [model, greeting] : greetings) {
     INFO(model);
     const auto session = boot(kCore, {{"model", model}});

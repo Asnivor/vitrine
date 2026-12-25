@@ -121,6 +121,9 @@ TEST_CASE("Media: the portable CP/M machines' disks are told by their directorie
     if (format.id == "robotron-800") {
       continue; // it has no plain images: small_dos_tests has a dump of one
     }
+    if (format.id == "xerox-820" || format.id == "ibm-3740") {
+      continue; // sector for sector the Tiki's 90K disk and the IQ 151's: an image alone is taken for one of those
+    }
     // some machines' images have no ending of their own
     const bool plain = format.machines == "tiki100" || format.machines == "rm380z" || format.machines == "alphatronic";
     const std::string kind = format.id == "iq151" ? "iqd" : format.id == "juku" ? "juk" : plain ? "sectors" : "cpmdisk";
