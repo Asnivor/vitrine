@@ -94,7 +94,7 @@ struct User {
     }
   }
   [[nodiscard]] std::uint8_t peek(std::uint32_t address) const {
-    return session.core().service<emu::MemoryDomains>()->main_memory()->peek(address);
+    return session.core().service<emu::MemoryDomains>()->find("System Bus")->peek(address);
   }
   [[nodiscard]] int word(std::uint32_t address) const {
     return static_cast<std::int16_t>((peek(address) << 8) | peek(address + 1));

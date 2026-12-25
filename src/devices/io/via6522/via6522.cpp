@@ -346,6 +346,7 @@ void Via6522::shift() {
 
 // Modes 011 and 111: CB1 is the clock (Rockwell's R6522 data sheet, "Shift in/out under control of external clock").
 // The counter only says when eight have gone by: the register keeps shifting.
+// It counts whole clocks, so the interrupt comes as CB1 rises for the eighth time, whichever way the bits go.
 void Via6522::shift_on_cb1(bool falling, bool rising, bool cb2) {
   const int mode = (acr_ >> 2) & 7;
   if (mode == 7 && falling) {
@@ -354,7 +355,8 @@ void Via6522::shift_on_cb1(bool falling, bool rising, bool cb2) {
     sr_cb2_ = bit;
   } else if (mode == 3 && rising) {
     sr_ = static_cast<std::uint8_t>((sr_ << 1) | (cb2 ? 1 : 0));
-  } else {
+  }
+  if (!rising || (mode != 3 && mode != 7)) {
     return;
   }
   if (sr_state_ >= 16) {

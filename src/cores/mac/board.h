@@ -339,15 +339,25 @@ private:
     std::uint64_t size() const override { return std::uint64_t{1} << 32; }
     int word_size() const override { return 4; }
     std::uint8_t peek(std::uint64_t address) const override {
-      return board_.machine().peek(static_cast<std::uint32_t>(address));
+      const auto place = mapped(static_cast<std::uint32_t>(address));
+      return place ? board_.machine().peek(*place) : std::uint8_t{0xff};
     }
     void poke(std::uint64_t address, std::uint8_t value) override {
-      if (std::uint8_t* place = board_.machine().ram_at(static_cast<std::uint32_t>(address)); place != nullptr) {
+      const auto at = mapped(static_cast<std::uint32_t>(address));
+      if (std::uint8_t* place = at ? board_.machine().ram_at(*at) : nullptr; place != nullptr) {
         *place = value;
       }
     }
 
   private:
+    [[nodiscard]] std::optional<std::uint32_t> mapped(std::uint32_t address) const {
+      if constexpr (requires { board_.machine().mapped(address); }) {
+        return board_.machine().mapped(address);
+      } else {
+        return address;
+      }
+    }
+
     Board& board_;
   };
 

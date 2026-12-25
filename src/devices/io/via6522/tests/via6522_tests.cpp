@@ -318,6 +318,24 @@ TEST_CASE("Via6522: the shift register under a clock on CB1 takes and sends a by
   }
   CHECK(sent == kByte);
   CHECK((via.ifr & Via6522::kSr) != 0);
+
+  // The flag comes with the last clock's rise: a program that then turns the register round misses no bit and gets none
+  // too many.
+  const auto level = [&](bool high) {
+    for (int cycle = 0; cycle < kHalfBit; ++cycle) {
+      via.phi2_leading();
+      via.b.c1 = high ? 1 : 0;
+      via.phi2_trailing();
+    }
+  };
+  via.write(10, kByte);
+  for (int bit = 0; bit < 7; ++bit) {
+    pulse(true);
+  }
+  level(false);
+  CHECK((via.ifr & Via6522::kSr) == 0);
+  level(true);
+  CHECK((via.ifr & Via6522::kSr) != 0);
 }
 
 TEST_CASE("Via6522: the handshake output ends at CA1's active edge when asked to", "[via6522]") {

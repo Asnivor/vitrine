@@ -27,7 +27,8 @@ VIC-20 VIA tests (`via_sr` 32, `via_pb7` 2, `viavarious` 15, `via_wrap` 4 and th
 
 **Shifting under CB1 (2026-12-22, the Macintosh), opt-in:** `set_external_shift_clock(true)`, with the shifting on, gives
 the two modes whose clock comes in on CB1 (011 and 111): a bit in from CB2 as CB1 rises, or out as it falls, the SR
-flag after each eight, the count started again by an access to SR (Rockwell's R6522 data sheet). In mode 111 CB2
+flag as the eighth clock rises (a fast Mac turns the register round at once), the count started again by an access to SR
+(Rockwell's R6522 data sheet). In mode 111 CB2
 keeps the last bit shifted out, by whichever mode did it: the Macintosh's ROM pulls the keyboard's data line low with
 a zero shifted out under phi2, then lets the keyboard clock the command. Off by default, so no other machine changes.
 

@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -773,6 +774,13 @@ public:
   }
 
   // ---- debugging ----
+
+  // Where a program's address is once the 68030's own map has been applied, for the tools: a IIci's low memory is not at
+  // the start of its RAM.
+  [[nodiscard]] std::optional<std::uint32_t> mapped(std::uint32_t logical) const {
+    constexpr std::uint8_t kSupervisorData = 5;
+    return cpu_.mmu.peek(logical, kSupervisorData);
+  }
 
   std::string cpu_name() const override { return model_ == Model::kIi ? "68020" : "68030"; }
   std::uint8_t* ram_at(std::uint32_t logical) {
