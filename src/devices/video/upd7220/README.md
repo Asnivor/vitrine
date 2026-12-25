@@ -7,6 +7,8 @@ the 1980s.
 
 **Sources**
 - The figures' steps and the layout of the parameters come from MAME's `src/devices/video/upd7220.cpp` (BSD-3-Clause).
+- NEC, *uPD7220 GDC Design Manual*, version 3 (1982), for the mixed mode: a line of an image partition is shown once,
+  whatever the height of a row of characters.
 - NEC, *uPD7220/7220A User's Manual* (1985), for the FIFO, the drawing cycle and the drawing-in-blanking mode.
 - Neko Project II (`io/gdc.c`, `vram/makegrph.c`), for what the PC-98's software sees.
 

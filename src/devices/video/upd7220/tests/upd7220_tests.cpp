@@ -245,6 +245,24 @@ TEST_CASE("The uPD7220 shows its partitions from the next field", "[devices][upd
   CHECK(bench.gdc.next_line().address == 0x1000 + 40);
 }
 
+TEST_CASE("The uPD7220 gives rows to characters only, in its mixed mode", "[devices][upd7220]") {
+  Bench bench;
+  bench.start(0x04);
+  bench.send(0x47, {80});
+  bench.send(0x4B, {0x01, 0x00, 0x00}); // two lines to a row
+  // two lines of characters from 0, then an image from 1000h
+  bench.send(0x70, {0x00, 0x00, 0x20, 0x00, 0x00, 0x10, 0x00, 0x40 | 0x19});
+  bench.gdc.begin_field();
+  CHECK(bench.gdc.next_line().address == 0);
+  const auto second = bench.gdc.next_line();
+  CHECK(second.address == 0);
+  CHECK(second.raster == 1);
+  CHECK(bench.gdc.next_line().address == 0x1000);
+  const auto fourth = bench.gdc.next_line();
+  CHECK(fourth.address == 0x1000 + 40);
+  CHECK(fourth.raster == 0);
+}
+
 TEST_CASE("A uPD7220's state can be taken in the middle of a figure", "[devices][upd7220]") {
   Bench bench;
   bench.start();

@@ -393,7 +393,9 @@ void Upd7220<Memory>::set_partition(int index) {
 template <class Memory>
 typename Upd7220<Memory>::Line Upd7220<Memory>::next_line() {
   const Line line{row_address_, raster_, image_};
-  if (++raster_ >= lines_per_row_) {
+  // In the mixed mode only characters have rows: a line of an image partition is shown once.
+  const bool mixed = (timing_.mode & 0x22) == 0;
+  if (++raster_ >= (mixed && image_ ? 1 : lines_per_row_)) {
     raster_ = 0;
     // The address advances every second display cycle of an image partition, and so by half as much a line.
     row_address_ = (row_address_ + static_cast<std::uint32_t>(pitch_ >> (image_ ? 1 : 0))) & kAddressMask;
