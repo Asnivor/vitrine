@@ -57,6 +57,8 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Machine | Note |
 |---|---|
 | MEGA65 | the one on Wikimedia Commons has a doubtful authorship claim; the C65's card stands in |
+| Sage II | none on Wikimedia Commons (searched 2026-12-26); it is under "Not pictured" |
+| Cromemco MCB-216, CB-308; TI-95 PROCALC | none on Wikimedia Commons; under "Not pictured" |
 
 ## Decisions that are the user's
 
