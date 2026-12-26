@@ -98,6 +98,5 @@ vip
 vtech
 x1
 x68000
-z1013
 z88
 zx80
