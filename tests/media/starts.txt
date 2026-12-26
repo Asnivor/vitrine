@@ -419,3 +419,4 @@ sprinter tape * : open
 fm11 disk1 * : open
 dmv disk1 * : itself, from a system disk
 tandy2000 drive_a * : itself, from a disk with MS-DOS
+sage2 disk1 dsk imd img td0 : itself, from a system disk (the p-System or CP/M-68K) in the left drive (docs/sage2.md)
