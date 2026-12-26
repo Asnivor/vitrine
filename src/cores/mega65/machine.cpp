@@ -40,6 +40,12 @@ constexpr unsigned kDmaLow = 0x00, kDmaMiddle = 0x01, kDmaBank = 0x02, kDmaRevis
                    kMultiplyA = 0x70, kMultiplyB = 0x74, kMultiplyOut = 0x78, kFrameCount = 0xFA,
                    kCartridgeLines = 0xFD;
 constexpr std::uint8_t kNoCartridge = 0xC0;  // $D7FD: EXROM and GAME both high
+// the audio DMA: $D711, and sixteen registers a channel from $D720
+constexpr unsigned kAudioControl = 0x11, kAudioChannels = 0x20;
+constexpr std::uint8_t kAudioEnable = 0x80;
+constexpr unsigned kChannelBase = 1, kChannelFrequency = 4, kChannelTop = 7, kChannelVolume = 9, kChannelCurrent = 10;
+constexpr std::uint8_t kChannelOn = 0x80, kChannelLoop = 0x40, kChannelUnsigned = 0x20, kChannelStopped = 0x08,
+                       kChannelBits = 0x03;
 
 // ---- the hypervisor's calls: trap, then the function in A ----
 constexpr unsigned kTrapDos = 0x00, kTrapMachine = 0x01;
@@ -178,6 +184,8 @@ void Machine::reset() {
   trap_error_ = 0;
   typed_count_ = 0;
   sid_used_.fill(false);
+  audio_counter_.fill(0);
+  audio_value_.fill(0);
   std::copy(config_.rom.begin(), config_.rom.end(), ram.begin() + kRomStart);
   std::copy_n(ram.begin() + kCharacterSet, characters.size(), characters.begin());
   vic.reset();
@@ -218,9 +226,16 @@ void Machine::frame() {
   for (std::size_t i = 0; i < static_cast<std::size_t>(samples); ++i) {
     const int right_pair = sid_samples_[0][i] + sid_samples_[1][i];
     const int left_pair = sid_samples_[2][i] + sid_samples_[3][i];
-    right[i] = static_cast<std::int16_t>(std::clamp((2 * right_pair + left_pair) / 3, -32768, 32767));
-    left[i] = static_cast<std::int16_t>(std::clamp((2 * left_pair + right_pair) / 3, -32768, 32767));
+    int from_right = (2 * right_pair + left_pair) / 3, from_left = (2 * left_pair + right_pair) / 3;
+    if (audio_samples_ != 0) {  // the audio DMA's samples: there may be one fewer than the SIDs'
+      const auto at = std::min(i, static_cast<std::size_t>(audio_samples_ - 1));
+      from_left += audio_left_[at];
+      from_right += audio_right_[at];
+    }
+    right[i] = static_cast<std::int16_t>(std::clamp(from_right, -32768, 32767));
+    left[i] = static_cast<std::int16_t>(std::clamp(from_left, -32768, 32767));
   }
+  audio_samples_ = 0;
 }
 
 void Machine::run_events() {
@@ -252,7 +267,71 @@ void Machine::cycle_1mhz() {
   }
   uart_.clock(kUartPeriodsPer1Mhz);
   fdc.clock();
+  if ((cpu_registers_[kAudioControl] & kAudioEnable) != 0 || audio_samples_ != 0) {
+    clock_audio_dma();
+  }
   ++cycles;
+}
+
+// The audio DMA, a C64 cycle's worth: each channel adds its frequency to 24 bits every clock and takes its next
+// sample from the chip RAM when they overflow. Channels 0 and 1 are the left side, 2 and 3 the right. (The Book,
+// "Audio DMA". The real one fetches in the processor's idle cycles; the sine wave and the cross volumes aren't done.)
+void Machine::clock_audio_dma() {
+  constexpr std::uint64_t kOverflow = std::uint64_t{1} << 24;
+  const bool enabled = (cpu_registers_[kAudioControl] & kAudioEnable) != 0;
+  int sides[2] = {0, 0};
+  for (unsigned channel = 0; channel < 4; ++channel) {
+    std::uint8_t* const reg = cpu_registers_.data() + kAudioChannels + 16 * channel;
+    const auto three = [&](unsigned at) {
+      return static_cast<std::uint32_t>(reg[at]) | static_cast<std::uint32_t>(reg[at + 1]) << 8 |
+             static_cast<std::uint32_t>(reg[at + 2]) << 16;
+    };
+    if (enabled && (reg[0] & kChannelOn) != 0 && (reg[0] & kChannelStopped) == 0) {
+      // the counter is kept in parts of a clock, so that a C64 cycle is a whole number of steps
+      audio_counter_[channel] += static_cast<std::uint64_t>(three(kChannelFrequency)) * slow_cycle_parts();
+      const std::uint64_t limit = kOverflow * parts_per_clock();
+      while (audio_counter_[channel] >= limit && (reg[0] & kChannelStopped) == 0) {
+        audio_counter_[channel] -= limit;
+        std::uint32_t address = three(kChannelCurrent);
+        const std::uint8_t low = ram[address & (kChipRamSpace - 1)];
+        int sample = 0;
+        switch (reg[0] & kChannelBits) {
+        case 3:  // sixteen bits, the low byte first
+          ++address;
+          sample = low | ram[address & (kChipRamSpace - 1)] << 8;
+          break;
+        case 2: sample = low << 8; break;
+        case 1: sample = (low & 0xF0) << 8; break;
+        default: sample = (low & 0x0F) << 12; break;
+        }
+        ++address;
+        sample = (reg[0] & kChannelUnsigned) != 0 ? sample - 0x8000 : static_cast<std::int16_t>(sample);
+        audio_value_[channel] = static_cast<std::int16_t>(sample * reg[kChannelVolume] / 256);
+        // the end is known by the address's low sixteen bits alone
+        if ((address & 0xFFFF) == (reg[kChannelTop] | static_cast<std::uint32_t>(reg[kChannelTop + 1]) << 8)) {
+          if ((reg[0] & kChannelLoop) != 0) {
+            address = three(kChannelBase);
+          } else {
+            reg[0] |= kChannelStopped;
+            audio_value_[channel] = 0;
+          }
+        }
+        reg[kChannelCurrent] = static_cast<std::uint8_t>(address);
+        reg[kChannelCurrent + 1] = static_cast<std::uint8_t>(address >> 8);
+        reg[kChannelCurrent + 2] = static_cast<std::uint8_t>(address >> 16);
+      }
+      sides[channel / 2] += audio_value_[channel];
+    }
+  }
+  audio_phase_ += 48'000;
+  if (audio_phase_ >= clock_hz()) {
+    audio_phase_ -= clock_hz();
+    if (audio_samples_ < kMaxSamples) {
+      const auto at = static_cast<std::size_t>(audio_samples_++);
+      audio_left_[at] = static_cast<std::int16_t>(std::clamp(sides[0] / 2, -32768, 32767));
+      audio_right_[at] = static_cast<std::int16_t>(std::clamp(sides[1] / 2, -32768, 32767));
+    }
+  }
 }
 
 void Machine::update_interrupts() {
@@ -704,6 +783,8 @@ std::uint8_t Machine::io_read(int personality, unsigned address) {
     return fdc.read(static_cast<int>(reg & 0x1F));
   } else if (!c64 && page == 0x6 && reg < kExtraPort) {
     return uart_.read(static_cast<int>(reg));
+  } else if (!c64 && page == 0x6 && (reg == kTypedAscii || reg == kMatrixPeek)) {
+    input_read = true;  // the keyboard has been asked, without the CIA
   }
   return io_peek(personality, address);
 }
@@ -1044,6 +1125,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("Mains", mains_);
     ar.sync("Drive clocks", drive_clocks_);
     ar.sync("SID cycles", sid_cycles_);
+    ar.sync_array("Audio counters", std::span(audio_counter_));
+    ar.sync_array("Audio values", std::span(audio_value_));
+    ar.sync("Audio phase", audio_phase_);
     ar.sync("Cycles", cycles);
     ar.sync("CPU cycles", cpu_cycles);
     ar.sync("NMI line", nmi_line_);

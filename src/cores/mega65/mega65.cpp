@@ -298,8 +298,22 @@ public:
 
   // ---- the keyboard ----
 
-  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"c65"}; }
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return c65::keyboard_rows(); }
+  // The C65's keyboard, key for key, in the MEGA65's colours and with its MEGA key where Commodore's is.
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"mega65"}; }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    auto rows = c65::keyboard_rows();
+    for (auto& row : rows) {
+      for (auto& key : row.keys) {
+        if (key.control == "Key Commodore") {
+          key.label = "MEGA";
+          for (auto& legend : key.legends) {
+            legend.text = "MEGA";
+          }
+        }
+      }
+    }
+    return rows;
+  }
 
   // ---- media ----
 

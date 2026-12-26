@@ -17,6 +17,12 @@ Local files, in `G:\Repos\vitrine\tests\data\local\mega65\`:
 - `programs/`: 22 free programs from files.mega65.org (D81, PRG); `system/`: BASIC65.D81, the SD card's programs.
 - `filehost/catalogue.json`: what the file host lists without a login (423 files, with their paths).
 
+## Done since
+
+Builds 1 and 2 passed all but the test ROM's digests. The Open ROMs ship (`firmware/mega65`). Sprites, bitplanes and the
+audio DMA are in. The test ROM's digests are from build 2; **after build 3 run `test-rom --update` again** (the lag
+count changed: reads of $D610 and $D613 now count as input) and look at the pictures first.
+
 ## Next
 
 1. Mend what the first build finds. Look at the pictures of the test ROM and of the Open ROMs' start.

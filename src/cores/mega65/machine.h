@@ -178,6 +178,7 @@ private:
   std::uint8_t dma_read(const DmaEnd& end);
   void dma_write(const DmaEnd& end, std::uint8_t value);
   void update_arithmetic();
+  void clock_audio_dma();
 
   Config config_;
   devices::Cia6526 cia1_{devices::Cia6526::Model::Mos8521}, cia2_{devices::Cia6526::Model::Mos8521};
@@ -209,6 +210,12 @@ private:
   bool frame_done_ = false;
   std::uint32_t mains_ = 0, drive_clocks_ = 0;
   std::uint64_t sid_cycles_ = 0;  // how far the SIDs have run
+  // ---- the four channels that play samples out of the RAM ----
+  std::array<std::uint64_t, 4> audio_counter_{};  // each channel's 24 bits, in parts of a clock
+  std::array<std::int16_t, 4> audio_value_{};     // the sample that each is playing
+  std::uint32_t audio_phase_ = 0;                 // towards the next sample given out
+  int audio_samples_ = 0;                         // given out this frame
+  std::array<std::int16_t, kMaxSamples> audio_left_{}, audio_right_{};
   bool nmi_line_ = false;
 };
 

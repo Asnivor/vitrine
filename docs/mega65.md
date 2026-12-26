@@ -8,7 +8,7 @@ core is `src/cores/mega65` (id `mega65`); its processor and video chip are in `s
 ## Status
 
 The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD (first build,
-2026-12-26). Sprites and bitplanes are written and not yet built. The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
+2026-12-26). Sprites and bitplanes show in the test ROM's pictures (second build). The audio DMA is written and not yet built. The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
 built-in drive nor the SD card; the MEGA65's own ROM (BASIC 65), which every program on the file host expects, needs a
 login. **Until that ROM is here and starts, the MEGA65 isn't a machine to offer.**
 
@@ -88,7 +88,7 @@ getversion, geterrorcode and the two that protect the ROM or not are answered; e
 (PAL) or 480 (NTSC), for a 4:3 screen. A raster is drawn from the registers as they are when it ends. The monitor is
 a VGA one.
 
-**Keyboard.** The C65's, read through CIA 1 as the C64's with the ninth column, or by column at $D613, or as
+**Keyboard.** The C65's with a MEGA key for Commodore's (the on-screen one has its own style, `mega65`), read through CIA 1 as the C64's with the ninth column, or by column at $D613, or as
 characters from the queue at $D610.
 
 ## Media and what to type
@@ -134,15 +134,19 @@ characters from the queue at $D610.
 - **The SIDs' mix is ours**: each side its own two in full and the other side's at half. The real mixer's levels are
   the user's to set.
 - **A SID that has never been written to isn't run**, to save its time.
+- **Lag**: a frame in which neither CIA 1's ports nor $D610 or $D613 were read.
 
 ## Open
 
 - The MEGA65's own ROM, without which nothing of the file host's runs.
 - The VIC-IV: the raster rewrite buffer at double height, alpha blending, changes inside a raster. A sprite's Y is
   counted from the text's first raster (Y 50), not through Xemu's NTSC correction.
-- The DMA controller's modulo, line drawing and "spiral" mode; the audio DMA channels ($D720-$D75F).
+- The DMA controller's modulo, line drawing and "spiral" mode. The audio DMA's sine wave and cross volumes; its
+  samples are fetched by the clock, not in the processor's idle cycles.
 - The typing queue: no repeat of a held key; the characters of ALT and MEGA with a key; the PETSCII register.
 - The clock at $FFD7110, the SD card, Ethernet, the 16-bit digital audio registers.
 - The cycle counts at 40.5 MHz are the 4510's plus one for each read of data.
-- The on-screen keyboard is the C65's, with its legends. The launcher card is still to be made.
+- The launcher card is the C65's, standing in: the one photograph of a MEGA65 on Commons has a doubtful claim of
+  authorship (`ui/models/README.md`).
+- `docs/media-library.md` is by format, and Commodore's rows there (D81, D64, G64, PRG, P00) are the MEGA65's too.
 - The hypervisor's DOS calls, the freezer.
