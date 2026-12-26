@@ -107,6 +107,7 @@
 #include "cores/mbc55x/mbc55x.h"
 #include "cores/mc10/mc10.h"
 #include "cores/mc1000/mc1000.h"
+#include "cores/mega65/mega65.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/mindset/mindset.h"
@@ -263,7 +264,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &zorba_factory(),        &bondwell_factory(),    &attache_factory(),      &v1050_factory(),
       &rc702_factory(),        &idpartner_factory(),   &ampro_factory(),        &pcw16_factory(),
       &octopus_factory(),      &tsconf_factory(),      &husky_factory(),        &psion2_factory(),
-      &apricot_factory(),      &victor9000_factory(),  &z100_factory(),         &c65_factory(),
+      &apricot_factory(),      &victor9000_factory(),  &z100_factory(),         &c65_factory(), &mega65_factory(),
       &atari030_factory(),     &falcon030_factory(),   &kim1_factory(),         &sym1_factory(),
       &aim65_factory(),        &mk14_factory(),        &tec1_factory(),         &pmi80_factory(),
       &et3400_factory(),       &pyldin_factory(),      &horizon_factory(),      &dmv_factory(),

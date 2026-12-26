@@ -396,7 +396,7 @@ const auto kFormats = std::to_array<Format>({
            "its label and its length agree"},
     Format{"nfd", "NFD (T98-Next)", Kind::Disk, "nfd", "pc98", probe<devices::is_nfd>, kHeader},
     Format{"scl", "SCL (TR-DOS files)", Kind::Disk, "scl", "zxspectrum sprinter", probe<devices::is_scl>, kHeader},
-    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 c65 vic20 c16", probe<devices::is_g64>, kHeader},
+    Format{"g64", "G64", Kind::Disk, "g64", "c64 c128 c65 mega65 vic20 c16", probe<devices::is_g64>, kHeader},
     Format{"g71", "G71", Kind::Disk, "g71", "c128", probe<devices::is_g71>, kHeader},
     Format{"p64", "P64 flux", Kind::Disk, "p64", "c64 c128", [](Data d, std::uint64_t) {
              return devices::is_p64(d) ? kSignature : kNo; }, kHeader},
@@ -454,9 +454,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"2mg", "2IMG", Kind::Disk, "2mg 2img", "apple2 apple2gs", [](Data d, std::uint64_t) {
              return d.size() > 64 && starts(d, "2IMG") ? kSignature : kNo; }, kHeader},
     // ---- floppies that are only sectors
-    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 c65 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
+    Format{"d64", "D64", Kind::Disk, "d64", "c64 c128 c65 mega65 vic20 c16 pet cbm2", whole<devices::is_d64>, kBySize},
     Format{"d71", "D71", Kind::Disk, "d71", "c128", whole<devices::is_d71>, kBySize},
-    Format{"d81", "D81", Kind::Disk, "d81", "c64 c128 c65", whole<devices::is_d81>, kBySize},
+    Format{"d81", "D81", Kind::Disk, "d81", "c64 c128 c65 mega65", whole<devices::is_d81>, kBySize},
     Format{"d80", "D80", Kind::Disk, "d80", "pet cbm2", sized<533248>, kBySize},
     Format{"d82", "D82", Kind::Disk, "d82", "pet cbm2", sized<1066496>, kBySize},
     Format{"xfd", "XFD", Kind::Disk, "xfd", "atari800", sized<92160, 133120, 183936, 184320>, kBySize},
@@ -712,7 +712,7 @@ const auto kFormats = std::to_array<Format>({
            "it starts with one of the machine's headers"},
     Format{"t64", "T64", Kind::Tape, "t64", "c64 c128 vic20 c16 pet", [](Data d, std::uint64_t) {
              return (starts(d, "C64S") || starts(d, "C64 tape")) && d.size() >= 128 ? kSignature : kNo; }, kHeader},
-    Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 c65 vic20 c16", [](Data d, std::uint64_t) {
+    Format{"p00", "P00", Kind::Tape, "p00 p01 p02", "c64 c128 c65 mega65 vic20 c16", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("C64File\0", 8)) && d.size() > 26 ? kSignature : kNo; }, kHeader},
     Format{"t88", "T88", Kind::Tape, "t88", "pc88", [](Data d, std::uint64_t) {
              return starts(d, "PC-8801 Tape Image(T88)") ? kSignature : kNo; }, kHeader},
@@ -968,7 +968,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2 dream6800", nullptr, ""},
     Format{"srecord", "Motorola S-records (Altair 680)", Kind::Program, "s19", "altair680", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65", nullptr, ""},
+    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65", nullptr, ""},
     Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
     Format{"aqx", "program (Aquarius+)", Kind::Program, "aqx", "aquariusplus", nullptr, ""},
     Format{"baq", "plusBASIC program (Aquarius+)", Kind::Program, "baq", "aquariusplus", nullptr, ""},

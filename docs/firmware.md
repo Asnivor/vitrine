@@ -546,6 +546,14 @@ file can also be chosen by hand for any id.
 | `c65.1541ii` | 1541-II DOS ROM | optional | no | `251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
 | `c65.1581` | 1581 DOS ROM | optional | no | `318045-02`, 32768, `01228eae6f066bd9b7b2b6a7fa3f667e41dad393`, ideal |
 
+## MEGA65 (`mega65`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mega65.rom.open` | MEGA65 Open ROMs | **required** | yes | `mega65_orfont.rom`, 131072, `0be99b0a499b52856c67caa8b6ad0f189edcfee3`, ideal<br>`mega65.rom (PXLfont)`, 131072, `bbdfca752a6e7b81fbbf70c5555444d82fad8af7`, ideal<br>`mega65.rom of 23.08.2021`, 131072, `caee5a94479704b3aee6369f7f4469198a136df2`, ideal |
+| `mega65.1541ii` | 1541-II DOS ROM | optional | no | `251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
+| `mega65.1581` | 1581 DOS ROM | optional | no | `318045-02`, 32768, `01228eae6f066bd9b7b2b6a7fa3f667e41dad393`, ideal |
+
 ## Commodore 128 (`c128`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

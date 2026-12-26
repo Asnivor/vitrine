@@ -46,6 +46,8 @@ iq151 tape bas txt : by its contents
 
 # The monitors' tape commands are in the machines' documents; none has been tried with a real tape yet
 sym1 tape * : open
+mega65 disk d81 : open
+mega65 serial d64 d81 g64 : open
 aim65 tape * : open
 tec1 tape * : open
 pmi80 tape * : open
@@ -238,6 +240,8 @@ c128 program p00 prg : itself
 # (The C65's by its document: not each tried with a real file. A cartridge starts C64 mode; a program runs where it loads.)
 c65 cartridge * : itself
 c65 program p00 prg : itself
+# (The MEGA65's program is put into memory at READY and run, as the C65's.)
+mega65 program p00 prg : itself
 atom program atm : itself
 z1013 tape tap z13 z80 : itself
 exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script

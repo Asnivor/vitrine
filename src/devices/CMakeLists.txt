@@ -71,6 +71,7 @@ add_library(vitrine_devices STATIC
   cpu/csg4510/csg4510.h
   cpu/csg4510/csg4510_disassembler.cpp
   cpu/csg4510/csg4510_disassembler.h
+  cpu/m45gs02/m45gs02.h
   cpu/w65816/w65816.h
   cpu/w65816/w65816.inl
   cpu/w65816/w65816_disassembler.cpp
@@ -95,6 +96,8 @@ add_library(vitrine_devices STATIC
   io/uart4510/uart4510.h
   video/vic3/vic3.cpp
   video/vic3/vic3.h
+  video/vic4/vic4.cpp
+  video/vic4/vic4.h
   storage/floppy/controllers/f011/f011.cpp
   storage/floppy/controllers/f011/f011.h
   io/cia6526/cia6526.h
@@ -1171,9 +1174,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/csg4510/tests/csg4510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m45gs02/tests/m45gs02_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/f018/tests/f018_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/uart4510/tests/uart4510_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic3/tests/vic3_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vic4/tests/vic4_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/f011/tests/f011_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/d81_tests.cpp

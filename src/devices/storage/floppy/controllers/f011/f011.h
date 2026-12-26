@@ -44,6 +44,9 @@ public:
   [[nodiscard]] bool led() const;
   // The disk in the drive is another one, or gone.
   void disk_changed();
+  // The 512-byte buffer itself: the MEGA65 shows it in its memory as well as through the data register.
+  [[nodiscard]] std::array<std::uint8_t, 512>& buffer() { return buffer_; }
+  [[nodiscard]] const std::array<std::uint8_t, 512>& buffer() const { return buffer_; }
 
   void sync_state(emu::StateArchive& ar);
 
