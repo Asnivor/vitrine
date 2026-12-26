@@ -303,7 +303,6 @@ into that repo and will drift.
 | [swtpc.md](swtpc.md) | The SWTPC 6800 core (status first): SWTBUG on a terminal, FLEX 2 and TSC BASIC from disks, the boot sector that is numbered 0, what is open (MIKBUG, the 6809) |
 | [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |
 | [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, what is not there (the HP-86 and 87, disks) |
-| [hp80-progress.md](hp80-progress.md) | Working notes of the Series 80 group: what is written, what the next build is to show, what comes after |
 | [sage2.md](sage2.md) | The Sage II core (status first): the 68000 board with its terminal, the p-System and CP/M-68K from floppies, decisions and what is not there |
 | [m68kbox-progress.md](m68kbox-progress.md) | Working notes of the 68000 machines' group (Sage II, Corvus Concept, Dimension 68000, ABC 1600): where the work stands, for whoever resumes it |
 | [dream6800.md](dream6800.md) | The DREAM 6800 core (status first): CHIPOS and the Dreamsoft ROMs, CHIP-8 and machine code programs, the monitor and its tapes, the halted processor |
