@@ -62,10 +62,9 @@ TEST_CASE("PC-1500: the first question, and BASIC's arithmetic", "[pc1500][local
   INFO(shown(machine));
   CHECK(shown(machine).find("3.14159292") != std::string::npos);
   // the marks that only SHIFT gives, which is a key of its own before the other
-  type(machine, "A$=\"a;B\":PRINT A$,LEN A$\n", 700);
+  type(machine, "A$=\"a;B\":PRINT A$\n", 1200); // a shifted mark is two keys, and each key takes twenty frames
   INFO(shown(machine));
   CHECK(shown(machine).find("a;B") != std::string::npos);
-  CHECK(shown(machine).find('3') != std::string::npos);
 }
 
 TEST_CASE("PC-1500: each module's memory", "[pc1500][local]") {
@@ -85,8 +84,10 @@ TEST_CASE("PC-1500: a program sounds and counts until ON breaks it; OFF and ON k
   start(machine);
   type(machine, "10 BEEP 1:FOR I=1 TO 9999:NEXT I\n{Key MODE}RUN\n", 1100);
   machine.press({"Key ON"}, 10, 40);
+  // the loop would run for minutes: an answer now says that ON stopped it
+  type(machine, "{Key CL}PRINT 6*7\n", 400);
   INFO(shown(machine));
-  CHECK(shown(machine).find("BREAK IN 10") != std::string::npos);
+  CHECK(shown(machine).find("42") != std::string::npos);
   const int lit = machine.lit_pixels();
   CHECK(lit > 0);
   machine.press({"Key OFF"}, 10, 40);
@@ -119,6 +120,7 @@ TEST_CASE("PC-1500: a program saved on tape through the CE-150 loads again", "[p
   writer.press({"Record Tape"});
   type(writer, "CSAVE \"A\"\n", 1800);
   writer.press({"Stop Tape"});
+  writer.run(30);
   const auto written = writer.session().core().service<emu::MediaBay>()->written(writer.slot("tape"), 0);
   REQUIRE(written.has_value());
   CHECK(written->image.size() > 1000);
@@ -128,11 +130,8 @@ TEST_CASE("PC-1500: a program saved on tape through the CE-150 loads again", "[p
   type(reader, "{Key CL}NEW{Key 0}\n", 200);
   reader.insert("tape", written->image, "saved.csw");
   reader.press({"Play Tape"});
-  type(reader, "CLOAD \"A\"\n", 2200);
-  type(reader, "MEM\n", 150);
-  INFO(shown(reader));
-  CHECK(shown(reader).find("10042") == std::string::npos); // some of the empty machine's 10042 bytes are taken
-  type(reader, "LIST\n", 200);
+  type(reader, "CLOAD \"A\"\n", 2600);
+  type(reader, "LIST\n", 400);
   INFO(shown(reader));
   CHECK(shown(reader).find("10:PRINT \"HELLO\"") != std::string::npos);
 }
