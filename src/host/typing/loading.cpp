@@ -1695,6 +1695,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);
   }
+  if (core == "dream6800" && one_of(ext, "c8 ch8 bin")) {
+    // CHIPOS wants an address and FN 3: its CHIP-8 interpreter's, or the program's own where it is machine code.
+    return std::string("~30") + (ext == "bin" ? "{Key 0}{Key 2}{Key 0}{Key 0}" : "C000") + "{Key FN}~6{Key 3}";
+  }
   if (core == "rainbow") { // the menu that follows the self-test, whose W is the hard disk
     const std::string wait = model == "100a" ? "~950" : model == "190" ? "~1750" : "~1550";
     constexpr std::size_t kFloppiesEnd = 1'000'000;

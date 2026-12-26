@@ -1,0 +1,246 @@
+{
+  "core": "dream6800",
+  "firmware": {
+    "dream6800.chipos": {
+      "file": "dream6800.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "dream6800.dreamsoft2": [
+      {
+        "file": "dream6800.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 2
+      }
+    ],
+    "dream6800.dreamsoft2m": [
+      {
+        "file": "dream6800.bin",
+        "offset": 0,
+        "size": 1024,
+        "times": 2
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "CHIPOS, 4K, every key",
+      "sync": {
+        "model": "chipos"
+      },
+      "frames": 210,
+      "keys": [
+        {
+          "from": 30,
+          "to": 35,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 40,
+          "to": 45,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 55,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 65,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 75,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 85,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 95,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 105,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 115,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 125,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 135,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 145,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 155,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 165,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 175,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 185,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 195,
+          "press": [
+            "Key FN"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DREAM",
+          "RAM 4K",
+          "GOOD",
+          "01234567",
+          "89ABCDEF",
+          "."
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "a6d1c2eea2d03760",
+        "audio": "f88d01628644cb6b",
+        "memory": "6f1ffa952e6747a1",
+        "lag_frames": 47
+      }
+    },
+    {
+      "name": "CHIPOS, 1K",
+      "sync": {
+        "model": "chipos",
+        "ram": "1"
+      },
+      "frames": 30,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DREAM",
+          "RAM 1K",
+          "GOOD"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "d1b170a46c7f39d9",
+        "audio": "61f94567e443b4f2",
+        "memory": "16a2018bbe002cf3",
+        "lag_frames": 13
+      }
+    },
+    {
+      "name": "Dreamsoft 2, 6K",
+      "sync": {
+        "model": "dreamsoft2",
+        "ram": "6"
+      },
+      "frames": 30,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DREAM",
+          "RAM 6K",
+          "GOOD"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "cb75ed308bd7e3cf",
+        "audio": "61f94567e443b4f2",
+        "memory": "44b9c51f9c7b97e0",
+        "lag_frames": 13
+      }
+    },
+    {
+      "name": "Dreamsoft 2M, 2K",
+      "sync": {
+        "model": "dreamsoft2m",
+        "ram": "2"
+      },
+      "frames": 30,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DREAM",
+          "RAM 2K",
+          "GOOD"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "c1b80ce020cb69fb",
+        "audio": "61f94567e443b4f2",
+        "memory": "08311877766991c8",
+        "lag_frames": 13
+      }
+    }
+  ]
+}

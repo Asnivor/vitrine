@@ -4337,6 +4337,22 @@ body .dropdown-sheet {
 .osk.vip .lg-topright1 { right: 4dp; top: 3dp; font-size: 9dp; }
 .osk.vip .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 8dp; text-align: center; }
 
+/* The DREAM 6800 (cores/dream6800/dream6800.cpp): a keypad of calculator keys on the bare board. */
+.osk.dream6800 { background-color: #20402af2; border-color: #3f6a4b; }
+.osk.dream6800 .osk-row { height: 52dp; }
+.osk.dream6800 .osk-key {
+  height: 48dp; border-radius: 3dp; color: #202020;
+  background-color: #ecebe4; border: 1dp #ffffff; border-bottom-color: #a5a49c; border-right-color: #a5a49c;
+}
+.osk.dream6800 .osk-key:hover { background-color: #ffffff; }
+.osk.dream6800 .osk-key.modifier { background-color: #ecebe4; color: #202020; border-bottom-color: #8a8982; border-right-color: #8a8982; }
+.osk.dream6800 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.dream6800 .lg-main1 { left: 0; right: 0; bottom: 10dp; font-size: 17dp; font-weight: 700; text-align: center; }
+.osk.dream6800 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 18dp; font-size: 8dp; text-align: center; }
+.osk.dream6800 .lg-top1 { left: 5dp; top: 3dp; font-size: 10dp; }
+.osk.dream6800 .lg-topright1 { right: 4dp; top: 3dp; font-size: 9dp; }
+.osk.dream6800 .lg-below1 { left: 0; right: 0; bottom: 2dp; font-size: 8dp; text-align: center; }
+
 /* The Netronics ELF II (cores/elf2/elf2.cpp): dark hexadecimal keys and the control keys, on the green board. */
 .osk.elf2 { background-color: #1f4a34f2; border-color: #7fa890; }
 .osk.elf2 .osk-row { height: 56dp; }
