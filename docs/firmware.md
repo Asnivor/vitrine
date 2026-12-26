@@ -2651,6 +2651,49 @@ has not been found; the PC-8801MA's stands in, with one command added in memory 
 | `ibmpc.ega-bios` | Enhanced Graphics Adapter BIOS (6277356) | optional | no | `6277356.u44`, 16384, `dc0794499b3e499c5777b3aa39554bbf0f2cc19b`, ideal |
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
+| `ibmpc.es1840-4-0` | ES-1840 BIOS, version 4, ROM 1 | optional | no | `000-04-971b.bin`, 2048, `9f954e4c48156d573a8e0109e7ca652be9e6036a`, ideal |
+| `ibmpc.es1840-4-1` | ES-1840 BIOS, version 4, ROM 2 | optional | no | `002-04-9e17.bin`, 2048, `02ea1b3ae9662f5c64c58920a32ca9db0f6fbd12`, ideal |
+| `ibmpc.es1840-4-2` | ES-1840 BIOS, version 4, ROM 3 | optional | no | `001-04-92b7.bin`, 2048, `c98b777fdeceadd72d6eb9465b3501b9ead55a08`, ideal |
+| `ibmpc.es1840-4-3` | ES-1840 BIOS, version 4, ROM 4 | optional | no | `003-04-3ccb.bin`, 2048, `538e13639ad2b4c30bd72582e323181e63513306`, ideal |
+| `ibmpc.es1840-1-0` | ES-1840 BIOS, version 1, ROM 1 | optional | no | `000-01.bin`, 2048, `8168bdee30698f4f9aa7bbb6dfabe62dd723cec5`, ideal |
+| `ibmpc.es1840-1-1` | ES-1840 BIOS, version 1, ROM 2 | optional | no | `002-01.bin`, 2048, `f9b1da60c848e68ff1c154d695a36a0833de4804`, ideal |
+| `ibmpc.es1840-1-2` | ES-1840 BIOS, version 1, ROM 3 | optional | no | `001-01.bin`, 2048, `9684d33b92743749704587a48e679ef7a3b20f9c`, ideal |
+| `ibmpc.es1840-1-3` | ES-1840 BIOS, version 1, ROM 4 | optional | no | `003-01.bin`, 2048, `ce7fffa41897405ee64fd4e86015e774f8bd108a`, ideal |
+| `ibmpc.es1841-2-0` | ES-1841 BIOS, version 2, ROM 1 | optional | no | `012-02-37f6.bin`, 2048, `874b62f9cee8d3b974f33732f94eff10fc002c44`, ideal |
+| `ibmpc.es1841-2-1` | ES-1841 BIOS, version 2, ROM 2 | optional | no | `013-02-2552.bin`, 2048, `d6ed743ebe9c130925c9f17aad1a45db9194c967`, ideal |
+| `ibmpc.es1841-2-2` | ES-1841 BIOS, version 2, ROM 3 | optional | no | `014-02-0fbe.bin`, 2048, `8034cd6ff5778365dc9daa494524f1753a74f1ed`, ideal |
+| `ibmpc.es1841-2-3` | ES-1841 BIOS, version 2, ROM 4 | optional | no | `015-02-d736.bin`, 2048, `ee981ce90870b6546a18f2a2e64d71b0038ce0dd`, ideal |
+| `ibmpc.es1841-2-4` | ES-1841 BIOS, version 2, ROM 5 | optional | no | `016-02-5b2c.bin`, 2048, `c527e29796537787c0f6c329f3c203f6131ca77f`, ideal |
+| `ibmpc.es1841-2-5` | ES-1841 BIOS, version 2, ROM 6 | optional | no | `017-02-4b9d.bin`, 2048, `5ddcb9c13564be208c5068c105444a87159c67ee`, ideal |
+| `ibmpc.es1841-2-6` | ES-1841 BIOS, version 2, ROM 7 | optional | no | `018-02-7090.bin`, 2048, `6356426820c5326a7893a437d54b02f250ef8609`, ideal |
+| `ibmpc.es1841-2-7` | ES-1841 BIOS, version 2, ROM 8 | optional | no | `019-02-0493.bin`, 2048, `7b3aa24a63ee31b194297eb1e61c3827edfcb95a`, ideal |
+| `ibmpc.es1841-1-0` | ES-1841 BIOS, version 1, ROM 1 | optional | no | `012-01-3107.bin`, 2048, `785f1dceb6e2b4618f5c5f0af15eb74a8c951448`, ideal |
+| `ibmpc.es1841-1-1` | ES-1841 BIOS, version 1, ROM 2 | optional | no | `013-01-203f.bin`, 2048, `2e948f2ad262de306d889b7964c3f1aad45ff5bc`, ideal |
+| `ibmpc.es1841-1-2` | ES-1841 BIOS, version 1, ROM 3 | optional | no | `014-01-fa40.bin`, 2048, `a6339ee8af516f834826b7828a5cf79cb650480c`, ideal |
+| `ibmpc.es1841-1-3` | ES-1841 BIOS, version 1, ROM 4 | optional | no | `015-01-bf1d.bin`, 2048, `d0ebed586eb13031477c2e071c50416682f80489`, ideal |
+| `ibmpc.es1841-1-4` | ES-1841 BIOS, version 1, ROM 5 | optional | no | `016-01-65f7.bin`, 2048, `17fbcd60dacd1d3f8d8355db429f97e4d1d1ac88`, ideal |
+| `ibmpc.es1841-1-5` | ES-1841 BIOS, version 1, ROM 6 | optional | no | `017-01-5be1.bin`, 2048, `ee889184067e2680b29a8ef1c3a76cf5afd4c78d`, ideal |
+| `ibmpc.es1841-1-6` | ES-1841 BIOS, version 1, ROM 7 | optional | no | `018-01-7090.bin`, 2048, `6356426820c5326a7893a437d54b02f250ef8609`, ideal |
+| `ibmpc.es1841-1-7` | ES-1841 BIOS, version 1, ROM 8 | optional | no | `019-01-0492.bin`, 2048, `f3936d2cb4e6d130dd732973f126c3aa20612463`, ideal |
+| `ibmpc.es1841-3-0` | ES-1841 BIOS, version 3, ROM 1 | optional | no | `012-03-37e7.bin`, 2048, `119121e1b4af1c44b9b8c2edabe7dc1d3019c4a6`, ideal |
+| `ibmpc.es1841-3-1` | ES-1841 BIOS, version 3, ROM 2 | optional | no | `013-03-2554.bin`, 2048, `e37514fc4cb8a5cbe68e7564e0e07d5116c4021a`, ideal |
+| `ibmpc.es1845-0` | ES-1845 BIOS, ROM 1 | optional | no | `184500.bin`, 2048, `3af53f27b49bbc731bf51f9300fbada23a1bfcfc`, ideal |
+| `ibmpc.es1845-1` | ES-1845 BIOS, ROM 2 | optional | no | `184501.bin`, 2048, `d7bb022213d09bbf2a8107fe4f1cd27b23939e18`, ideal |
+| `ibmpc.es1845-2` | ES-1845 BIOS, ROM 3 | optional | no | `184502.bin`, 2048, `7f2a297588fef1bc750c57e6ae0d5acf3d27c486`, ideal |
+| `ibmpc.es1845-3` | ES-1845 BIOS, ROM 4 | optional | no | `184503.bin`, 2048, `cf1fba4e67c8e1dd8cdda547118e84b704029b03`, ideal |
+| `ibmpc.es1845-4` | ES-1845 BIOS, ROM 5 | optional | no | `184504.bin`, 2048, `58f7abab08b9d2f0a1c1636e11bb72af2694c95f`, ideal |
+| `ibmpc.es1845-5` | ES-1845 BIOS, ROM 6 | optional | no | `184505.bin`, 2048, `08117e449f0d04f96041cff8d34893f500f3760d`, ideal |
+| `ibmpc.es1845-6` | ES-1845 BIOS, ROM 7 | optional | no | `184506.bin`, 2048, `7822dd7f715ef00ccf6d8408be8bbfe01c2eba20`, ideal |
+| `ibmpc.es1845-7` | ES-1845 BIOS, ROM 8 | optional | no | `184507.bin`, 2048, `7b0fbdf1315230633e39574ac7360163bc7361e1`, ideal |
+| `ibmpc.iskra1030-even` | Iskra 1030M BIOS, even bytes | optional | no | `iskra-1030m_0.rom`, 8192, `2fe117c9f4f8c4b59085d5a41f919d743c425fdd`, ideal |
+| `ibmpc.iskra1030-odd` | Iskra 1030M BIOS, odd bytes | optional | no | `iskra-1030m_1.rom`, 8192, `b0b7ebe14324ada8aa9a6926a82b18e80f78a257`, ideal |
+| `ibmpc.iskra1031-1-even` | Iskra 1031 BIOS, version 1, even bytes | optional | no | `150-02.bin`, 8192, `f5f3ece67c025c0033716ff516e1a34fbeb32749`, ideal |
+| `ibmpc.iskra1031-1-odd` | Iskra 1031 BIOS, version 1, odd bytes | optional | no | `150-03.bin`, 8192, `90ef48955e0df556dc06a000a797ef42ccf430c5`, ideal |
+| `ibmpc.iskra1031-2-even` | Iskra 1031 BIOS, version 2, even bytes | optional | no | `150-06.bin`, 8192, `08c0a0fc50a75e6207b1987bae389cca60893eac`, ideal |
+| `ibmpc.iskra1031-2-odd` | Iskra 1031 BIOS, version 2, odd bytes | optional | no | `150-07.bin`, 8192, `c96f066251a7343eac8113ea9dcb2cb12d0334d5`, ideal |
+| `ibmpc.to16-bios` | Thomson TO16 BIOS | optional | no | `to16_103.bin`, 32768, `fcc61bbfe49164c4b79c368fb782d1ecc17e0a42`, ideal |
+| `ibmpc.iskra1030-characters` | Iskra 1030M character generator | optional | no | `iskra-1030m.chr`, 8192, `5bd7cb1705a69bd16115a4c9ed1c2748a5c8ad51`, ideal |
+| `ibmpc.iskra1031-characters` | Iskra 1031 character generator | optional | no | `iskra-1031_font.bin`, 8192, `ad7e81a0c9abc224671422bbcf6f6262da92b510`, ideal |
 
 ## Sol-20 (`sol20`)
 

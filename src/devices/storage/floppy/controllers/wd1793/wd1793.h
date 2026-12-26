@@ -35,6 +35,10 @@ public:
   // the command ends two byte times after the last, once the CRC has passed. Off, they move as fast
   // as the host reads them. The X1 turns it on: XZR times its reads of a sector written slow.
   bool paced_reads = false;
+  // A Write Sector asks for its first byte as the sector comes round, and for each after that as the one before goes to
+  // the disk, with Lost Data when the host is late. Off, it asks at once and takes them as fast as they are written.
+  // Sanyo's MS-DOS waits to see the command run without a request before it answers one.
+  bool paced_writes = false;
   // Read Address gives the next ID that passes the head, as it passes, for a host that needs the time before it. Off, its
   // bytes are there at once, and successive commands take the track's IDs in turn.
   bool paced_addresses = false;
@@ -43,6 +47,10 @@ public:
   bool unread_address_ends = false;
   // The disk was recorded at another density than the machine has set, so nothing on it can be made out.
   bool unreadable = false;
+  // How long after HLD the HLT line answers, where HLD loads the heads or starts the motors (the Sanyo MBC-550's does,
+  // through a one-shot): a command waits for it, and HLD goes 15 turns after the last one. 0: they are always loaded.
+  int head_time_ms = 0;
+  [[nodiscard]] bool head_loaded() const { return head_time_ms == 0 || head_left_ > 0; }
 
   void configure_timing(std::int64_t cpu_clock_hz);
   // The Microbee's BIOS reads only a Read Address command's four ID bytes (C, H, R, N) and then
@@ -76,15 +84,16 @@ public:
 private:
   enum class State {
     Idle,
-    TypeISeek,     // stepping toward the target cylinder
-    TypeISettle,   // head settle after the last step
-    TypeIVerify,   // checking an ID's track against the track register
-    ReadSearch,    // finding the requested sector
-    ReadTransfer,  // its bytes going to the data register
-    WriteWait,
+    TypeISeek,    // stepping toward the target cylinder
+    TypeISettle,  // head settle after the last step
+    TypeIVerify,  // checking an ID's track against the track register
+    ReadSearch,   // finding the requested sector
+    ReadTransfer, // its bytes going to the data register
+    WriteWait,    // paced_writes: the sector coming round
     WriteTransfer,
-    ReadAddress,   // the 6-byte ID field
-    RnfWait,       // not found: the search runs out before Record Not Found
+    ReadAddress, // the 6-byte ID field
+    RnfWait,     // not found: the search runs out before Record Not Found
+    HeadWait,    // for HLT, before a command that reads or writes
   };
 
   [[nodiscard]] FluxDisk::Track readable_track(const FloppyDrive* drive) const {
@@ -93,6 +102,8 @@ private:
   FloppyDrive* active_drive() const { return drives[static_cast<std::size_t>(unit_ & 3)]; }
   [[nodiscard]] bool drive_ready(const FloppyDrive* d) const { return d != nullptr && (ready_tied || d->ready()); }
   void recompute_timing();
+  // HLD: how many cycles there are until HLT.
+  int load_head();
   void begin_type1(std::uint8_t cmd);
   void begin_type2(std::uint8_t cmd);
   void begin_type3(std::uint8_t cmd);
@@ -104,6 +115,7 @@ private:
   void do_read_search();
   void finish_read_sector();
   void tick_paced_read(int cpu_cycles);
+  void tick_paced_write(int cpu_cycles);
   // The transfer that begins `lead` cells before its first byte, once the head reaches that place.
   void plan_paced_read(const MfmTrack& track, int first_byte_cell, int lead, std::size_t bytes);
   [[nodiscard]] std::int64_t head_ns(const MfmTrack& track) const;
@@ -159,6 +171,8 @@ private:
   int read_addr_index_ = 0;
   bool index_interrupts_ = false; // a Force Interrupt asked for one at every index pulse
   bool index_before_ = false;
+  std::int64_t head_left_ = 0; // head_time_ms: until HLD goes, while no command runs
+  int head_wait_ = 0;          // and until HLT
 };
 
 } // namespace vitrine::devices

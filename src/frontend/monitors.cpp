@@ -131,6 +131,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "ql") {
     return find_bezel("cub"); // Microvitec made the QL its own version of the Cub, the 1451/DQ3
   }
+  if (core == "mbc55x") {
+    return find_bezel(settings.get_string("socket") == "monochrome" ? "ibm5151" : "ibm5153");
+  }
   if (core == "poisk") {
     return find_bezel("ibm5153"); // both have a CGA's socket
   }

@@ -179,6 +179,7 @@ fmtowns hard_disk * : itself
 ibmpc cdrom * : itself
 ibmpc drive_a * : itself
 poisk drive_a * : itself
+mbc55x drive_a * : itself
 ibmpc hard_disk * : itself
 kaypro disk1 * : itself
 kaypro hard_disk * : itself

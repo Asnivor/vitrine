@@ -58,6 +58,7 @@ and A/V dumps come with every system.
 | Osborne | Osborne 1, Executive, Vixen |
 | Oric | Oric-1, Atmos and the Pravetz 8D |
 | SAM | SAM Coupé (256K, 512K and the Elite) |
+| Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |
 | Sharp | MZ-80K, MZ-80A and MZ-700 |
 | Sinclair, Timex and clones | ZX80, ZX81 (and the Timex TS1000 and TS1500), ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, Pentagon 128, Scorpion ZS-256 |
 | Sord | M5 |

@@ -110,6 +110,8 @@ void Wd1793::reset() {
   drq_ = false;
   type1_status_ = true;
   index_interrupts_ = false;
+  head_left_ = 0;
+  head_wait_ = 0;
   xfer_.clear();
   xfer_ptr_ = 0;
   xfer_due_.clear();
@@ -153,6 +155,10 @@ void Wd1793::write_command(std::uint8_t value) {
   raise_intrq(false);
   if (value < 0x80) {
     begin_type1(value);
+  } else if (load_head() > 0) {
+    type1_status_ = false;
+    status_ = ST_BUSY;
+    state_ = State::HeadWait;
   } else if (value < 0xC0) {
     begin_type2(value);
   } else {
@@ -205,6 +211,11 @@ void Wd1793::write_data(std::uint8_t value) {
     }
     return;
   }
+  if (xfer_paced_) {
+    drq_ = false; // until this one goes to the disk
+    raise_drq(false);
+    return;
+  }
   xfer_[static_cast<std::size_t>(xfer_ptr_++)] = value;
   if (xfer_ptr_ >= static_cast<int>(xfer_.size())) {
     drq_ = false;
@@ -213,7 +224,25 @@ void Wd1793::write_data(std::uint8_t value) {
   }
 }
 
+int Wd1793::load_head() {
+  constexpr int kTurns = 15;
+  if (head_time_ms == 0) {
+    return 0;
+  }
+  if (head_left_ == 0) {
+    head_wait_ = static_cast<int>(cpu_hz_ * head_time_ms / 1000);
+  }
+  head_left_ = cpu_hz_ * 60 * kTurns / 300;
+  return head_wait_;
+}
+
 void Wd1793::begin_type1(std::uint8_t cmd) {
+  constexpr std::uint8_t kLoadHead = 0x08;
+  if ((cmd & kLoadHead) != 0) {
+    load_head();
+  } else {
+    head_left_ = 0;
+  }
   type1_status_ = true;
   status_ = ST_BUSY;
   raise_intrq(false);
@@ -320,7 +349,22 @@ void Wd1793::clock(int cpu_cycles) {
   if (index_interrupts_) {
     watch_index();
   }
+  if (head_left_ > 0) {
+    head_wait_ = std::max(0, head_wait_ - cpu_cycles);
+    if (state_ == State::Idle) {
+      head_left_ = std::max<std::int64_t>(0, head_left_ - cpu_cycles);
+    }
+  }
   switch (state_) {
+  case State::HeadWait:
+    if (head_wait_ == 0) {
+      if (command_ < 0xC0) {
+        begin_type2(command_);
+      } else {
+        begin_type3(command_);
+      }
+    }
+    break;
   case State::TypeISeek: tick_seek(cpu_cycles); break;
   case State::TypeISettle:
     if ((timer_ -= cpu_cycles) <= 0) {
@@ -357,7 +401,14 @@ void Wd1793::clock(int cpu_cycles) {
       finish_read_address();
     }
     break;
+  case State::WriteWait:
+    tick_paced_write(cpu_cycles);
+    break;
   case State::WriteTransfer:
+    if (xfer_paced_) {
+      tick_paced_write(cpu_cycles);
+      break;
+    }
     // Write Track: writing starts at the next index pulse. If the host hasn't put the first byte in the
     // data register by then, the command ends there with Lost Data (the datasheet), nothing written.
     if (format_mode_ && format_buf_.empty() && (timer_ -= cpu_cycles) <= 0) {
@@ -380,7 +431,7 @@ void Wd1793::tick_seek(int cpu_cycles) {
   if (cur == seek_target_cyl_) {
     // Arrived: a verify takes the 30 ms settle before checking the ID.
     if (verify_after_seek_ && verify_settle_cycles_ > 0) {
-      timer_ = verify_settle_cycles_;
+      timer_ = std::max(verify_settle_cycles_, load_head());
       state_ = State::TypeISettle;
     } else if (verify_after_seek_) {
       state_ = State::TypeIVerify;
@@ -524,6 +575,45 @@ void Wd1793::tick_paced_read(int cpu_cycles) {
   }
 }
 
+// The datasheet's Write Sector: the first request comes with the sector's ID, and must be met before the gate opens 12
+// bytes ahead of the data mark. Then each byte is asked for as the one before it goes into the shift register.
+void Wd1793::tick_paced_write(int cpu_cycles) {
+  constexpr int kAskBytes = 23;
+  constexpr int kGateBytes = 12;
+  xfer_elapsed_ += cpu_cycles;
+  const std::int64_t first = xfer_due_[0];
+  const std::int64_t byte_time = xfer_due_[1] - xfer_due_[0];
+  if (state_ == State::WriteWait) {
+    if (xfer_elapsed_ < first - byte_time * kAskBytes) {
+      return;
+    }
+    state_ = State::WriteTransfer;
+    drq_ = true;
+    raise_drq(true);
+  }
+  if (xfer_ptr_ == 0 && drq_ && xfer_elapsed_ >= first - byte_time * kGateBytes) {
+    xfer_paced_ = false;
+    drq_ = false;
+    raise_drq(false);
+    finish_type2_error(ST2_LOSTDATA); // nothing is written
+    return;
+  }
+  const auto bytes = static_cast<int>(xfer_.size());
+  while (xfer_ptr_ < bytes && xfer_elapsed_ >= xfer_due_[static_cast<std::size_t>(xfer_ptr_)] - byte_time) {
+    if (drq_) {
+      status_ |= ST2_LOSTDATA;
+    }
+    xfer_[static_cast<std::size_t>(xfer_ptr_)] = drq_ ? std::uint8_t{0} : data_reg_;
+    ++xfer_ptr_;
+    drq_ = xfer_ptr_ < bytes;
+    raise_drq(drq_);
+  }
+  if (xfer_ptr_ == bytes && xfer_elapsed_ >= xfer_due_.back()) {
+    xfer_paced_ = false;
+    finish_write_sector();
+  }
+}
+
 void Wd1793::finish_read_sector() {
   if (xfer_crc_error_) {
     status_ |= ST2_CRC;
@@ -653,6 +743,18 @@ void Wd1793::start_write_sector() {
   xfer_.assign(static_cast<std::size_t>(write_sectors_[static_cast<std::size_t>(write_index_)].size_bytes()), 0);
   xfer_ptr_ = 0;
   format_mode_ = false;
+  xfer_paced_ = false;
+  if (paced_writes) {
+    constexpr std::size_t kTail = 3; // the CRC and the byte after it
+    for (const auto& found : mfm_format::decode_sector_locations(*track, weak_rng)) {
+      if (found.sector.r == sector_reg_ && found.sector.c == track_reg_) {
+        plan_paced_read(*track, found.data_start_cell, kIdToDataCells, xfer_.size() + kTail);
+        xfer_paced_ = true;
+        state_ = State::WriteWait;
+        return;
+      }
+    }
+  }
   drq_ = true;
   raise_drq(true);
   state_ = State::WriteTransfer;
@@ -728,6 +830,7 @@ void Wd1793::start_write_track() {
   }
   format_buf_.clear();
   format_mode_ = true;
+  xfer_paced_ = false;
   timer_ = static_cast<int>(cpu_hz_ / 5);  // up to a revolution (300 rpm) to the index pulse
   drq_ = true;
   raise_drq(true);
@@ -869,6 +972,10 @@ void Wd1793::sync_state(emu::StateArchive& ar) {
     if (ar.section_version() >= 5) {
       ar.sync("index_interrupts", index_interrupts_);
       ar.sync("index_before", index_before_);
+    }
+    if (head_time_ms != 0) {
+      ar.sync("head_left", head_left_);
+      ar.sync("head_wait", head_wait_);
     }
     auto weak_state = weak_rng.state();
     ar.sync("weak_rng", weak_state);

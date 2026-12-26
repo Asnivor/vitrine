@@ -165,7 +165,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | Sanyo MBC-55x | **ready** | yes, works (`mbc55x`) | yes: 15 disks (MAME), 25 TOSEC files, [more on archive.org](https://archive.org/details/mbc-550-software-disks) | yes: user's guide with a technical part | the 8088, 6845, 1793 |
+| [x] | Sanyo MBC-55x | **ready** | yes, works (`mbc55x`) | yes: 15 disks (MAME), 25 TOSEC files, [more on archive.org](https://archive.org/details/mbc-550-software-disks) | yes: user's guide with a technical part | done: the `mbc55x` core ([mbc55x.md](mbc55x.md)) |
 | [ ] | Nintendo Family BASIC | **ready** | the cartridge; the machine is a Famicom | yes: 42 TOSEC tapes; the Famicom's games | yes: nesdev.org has the keyboard and recorder | the 6502; the Famicom's picture and sound chips are new and big |
 | [ ] | Sharp MZ-5500 | **ready** | yes, preliminary (`mz5500`) | yes: a MAME list, not counted | yes: [technical and service manuals](https://www.manualslib.com/manual/706126/Sharp-Mz-5500.html) | the 8086, uPD7220, AY |
 | [ ] | Sharp MZ-6500 | good, with a gap | yes, preliminary (`mz6500`) | not found of its own | part: data with the MZ-5500's | as the MZ-5500: a model of it |

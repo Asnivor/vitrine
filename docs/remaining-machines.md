@@ -44,7 +44,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
   **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, **SuperBrain**,
   **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, ICON, MCM/70.
-- **Japan:** Canon AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200 and MBC-55x**, **Oki if800**,
+- **Japan:** Canon AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200**, **Oki if800**,
   **NEC TK-80 and TK-80BS**, **PC-8500**, **Fujitsu FM-16 beta**, FM R, LKIT-16, **Sharp MZ-3500, MZ-5500 and MZ-6500**,
   MZ-2800, Sord M23, M68 and M100, Mitsubishi Multi 16, National JR-300, JR-800 and Mybrain, Hitachi B16, Family BASIC.
 - **Germany, Benelux, France, Italy:** Robotron PC 1715, **A 7150**, **MC 80**, NDR-Klein-Computer, Triumph-Adler P2 and P3, **Olympia Boss** and

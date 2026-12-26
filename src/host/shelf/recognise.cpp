@@ -730,6 +730,9 @@ constexpr FolderWord kFolders[] = {
     {"iskra 1030", "ibmpc", "iskra1030"},
     {"iskra 1031", "ibmpc", "iskra1031"},
     {"thomson to16", "ibmpc", "to16"},
+    {"mbc-55", "mbc55x", "mbc555-2"},
+    {"mbc55", "mbc55x", "mbc555-2"},
+    {"mbc 55", "mbc55x", "mbc555-2"},
     {"poisk", "poisk", "poisk1"},
     {"mc1502", "poisk", "ms1502"},
     {"ms1502", "poisk", "ms1502"},
@@ -1097,6 +1100,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (plain && jump && d[11] == 0 && d[12] == 2 && d[21] >= 0xF0 &&
       (size == 163840 || size == 184320 || size == 327680 || size == 368640 || size == 737280 || size == 1228800 ||
        size == 1474560)) {
+    // Sanyo's DOS for its MBC-550 signs what it formats.
+    if (std::string_view(reinterpret_cast<const char*>(d.data()) + 3, 5) == "Sanyo") {
+      return {"mbc55x"};
+    }
     return {"ibmpc"};
   }
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {

@@ -1196,6 +1196,16 @@ target_link_libraries(vitrine_aquariusplus PUBLIC vitrine::emu
   PRIVATE vitrine_cores_shared vitrine_aquarius vitrine::devices)
 vitrine_target_defaults(vitrine_aquariusplus)
 
+add_library(vitrine_mbc55x STATIC
+  mbc55x/keyboard.cpp
+  mbc55x/keyboard.h
+  mbc55x/machine.cpp
+  mbc55x/machine.h
+  mbc55x/mbc55x.cpp
+  mbc55x/mbc55x.h)
+target_link_libraries(vitrine_mbc55x PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_mbc55x)
+
 add_library(vitrine_poisk STATIC
   poisk/keyboard.cpp
   poisk/keyboard.h
@@ -2402,7 +2412,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_xerox820 vitrine_zorba vitri
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_laser500 vitrine_excalibur64)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_laser500 vitrine_excalibur64)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

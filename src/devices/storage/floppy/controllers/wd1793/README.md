@@ -8,7 +8,7 @@ commands, with separate track, sector and data registers and host-polled DRQ/IRQ
 It is used for the Beta Disk interface and shares the MFM track, drive and CRC machinery in
 `src/devices/storage/floppy`.
 
-Used by the MSX, Microbee, Sharp X1, Poisk and ZX Spectrum cores, and also wired into the
+Used by the MSX, Microbee, Sharp X1, Sanyo MBC-55x, Poisk and ZX Spectrum cores, and also wired into the
 Colour Genie, Lynx, MTX and Spectravideo disk hardware. It has no third-party origin in
 this folder; Vitrine writes it against the Western Digital controller behaviour.
 
@@ -26,6 +26,13 @@ cores' timing was written against; each can turn it on once its tests pass with 
 `set_rates` is for machines that change the chip's clock (1 or 2 MHz) and the data rate for high-density disks, as the FM
 Towns does, and `unreadable` for a disk that was recorded at another density than the machine has set: the drive is ready,
 but no sector is found.
+
+`paced_writes` (off by default; the Sanyo MBC-550 has it) does the same for Write Sector: the first request comes as the
+sector does, a byte that is late is written as zero with Lost Data, and one that never comes ends the command.
+
+`head_time_ms` (0 by default; the Sanyo MBC-550 has 1680) gives the chip its HLD and HLT lines: a command that reads or
+writes waits that long after the heads were let go, and `head_loaded()` says when they are down, which a machine whose
+motors HLD runs passes on to its drives. They stay down for 15 turns after the last command.
 
 `unread_address_ends` (off by default; the Korvet turns it on) ends a Read Address command with Lost Data within a
 revolution when the host leaves its bytes unread, as the chip does. The Korvet's CP/M tries the densities in turn and
