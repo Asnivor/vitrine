@@ -71,6 +71,7 @@ add_library(vitrine_devices STATIC
   cpu/csg4510/csg4510.h
   cpu/csg4510/csg4510_disassembler.cpp
   cpu/csg4510/csg4510_disassembler.h
+  cpu/m45gs02/m45gs02.h
   cpu/w65816/w65816.h
   cpu/w65816/w65816.inl
   cpu/w65816/w65816_disassembler.cpp
@@ -1167,6 +1168,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/csg4510/tests/csg4510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m45gs02/tests/m45gs02_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/f018/tests/f018_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/uart4510/tests/uart4510_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/vic3/tests/vic3_tests.cpp
