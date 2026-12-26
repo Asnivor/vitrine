@@ -121,7 +121,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | North Star Advantage | good, with a gap | not in MAME under that name; not found elsewhere yet | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
 | [ ] | Vector Graphic | good, with a gap | yes (`vector1`, `vector3`, `vector4`) | part: disk images on Bitsavers (7 files), not opened | yes: 83 on Bitsavers | the S-100 parts |
 | [ ] | Cromemco | good, with a gap | yes: `mcb216`, `cb308`, `c10` | yes: 39 TOSEC files, for the bigger System machines | yes: 44 on Bitsavers, over 100 on archive.org | the S-100 parts; no ROM set for the machines the disks need |
-| [ ] | Heathkit ET-3400 | good, with a gap | yes, works (`et3400`) | typed from its course books | yes: manuals on archive.org | the 6800 |
+| [x] | Heathkit ET-3400 (done: the `et3400` core, [et3400.md](et3400.md); the ETA-3400 accessory is not there) | good, with a gap | yes, works (`et3400`) | typed from its course books | yes: manuals on archive.org | the 6800 |
 | [ ] | MMD-1 | good, with a gap | yes, works (`mmd1`, `mmd2`) | typed from the Bugbooks | yes: 4 on Bitsavers | the 8080 |
 | [ ] | MCM/70 | good, with a gap | yes, preliminary (`mcm70`) | three tapes ([York University](https://museum.eecs.yorku.ca/)) | yes: manuals and a free emulator's guide | nothing: the 8008 is new; APL |
 | [ ] | Sphere 1 | good, with a gap | not in MAME; its emulator's site has them | some: BASIC and tapes ([sphere.computer](https://sphere.computer/)) | yes: 34 on Bitsavers with schematics | the 6800 |

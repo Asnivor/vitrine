@@ -2273,6 +2273,10 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `tec1.jmon` | JMON (TEC-1A) | optional | no | `JMON`, 2048, `701588ec5640d633d90d94b2ccd6f65422e19a70`, ideal |
 | `tec1.utilities` | JMON's utilities (TEC-1A) | optional | no | `JMON's utilities`, 2048, `dc5b3ade66bb11c54430056966ed99cdd299d82b`, ideal |
 
+## Heathkit ET-3400 (`et3400`)
+
+| `et3400.monitor` | Monitor | **required** | no | `ET-3400 monitor`, 1024, `38b655de7393d7a92b08276f7c14a99eaa2a4a9f`, ideal; `ET-3400A monitor (444-76)`, 2048, `e34cf4a92e3732ea7e6292762d96e880bbc86f22`, ideal |
+
 ## Tesla PMI-80 (`pmi80`)
 
 | `pmi80.monitor` | Monitor | **required** | no | `PMI-80 monitor`, 1024, `43153441070ed0572f33d2815635eb7bae878e38`, ideal |

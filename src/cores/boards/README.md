@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Single-board computers
 
-Eight machines whose screen is a row of digits and whose keyboard is a keypad: the KIM-1, SYM-1, AIM 65, TEC-1, PMI-80, LC 80, MK14 and
-Instructor 50. Each is a core of its own, with its document in `docs/`; what they share is here.
+Machines whose screen is a row of digits and whose keyboard is a keypad: the KIM-1, SYM-1, AIM 65, TEC-1, PMI-80, LC 80, MK14,
+Instructor 50 and ET-3400. Each is a core of its own, with its document in `docs/`; what they share is here.
 
 | File | |
 |---|---|

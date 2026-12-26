@@ -332,6 +332,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/aim65_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/tec1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/pmi80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/et3400_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/lc80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mpf1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mpf1p_tests.cpp

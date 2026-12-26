@@ -265,6 +265,7 @@ into that repo and will drift.
 | [aim65.md](aim65.md) | The Rockwell AIM 65 and Siemens PC 100 core: the display, the printer, the languages |
 | [tec1.md](tec1.md) | The TEC-1 and TEC-1A core: five monitors, their programs, JMON |
 | [pmi80.md](pmi80.md) | The Tesla PMI-80 core |
+| [et3400.md](et3400.md) | The Heathkit ET-3400 trainer |
 | [mpf1.md](mpf1.md) | The Micro-Professor MPF-I core: both models, the printer, speech and sound boards |
 | [mpf1p.md](mpf1p.md) | The Micro-Professor MPF-I Plus core: BASIC, Forth, the assembler, the printer and speech boards |
 | [lc80.md](lc80.md) | The LC 80 core: four versions, the chess board |

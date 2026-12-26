@@ -1,0 +1,320 @@
+{
+  "core": "et3400",
+  "firmware": {
+    "et3400.monitor": {
+      "file": "et3400.bin",
+      "offset": 0,
+      "size": 1024
+    }
+  },
+  "cases": [
+    {
+      "name": "ET-3400, 512 bytes, RESET and every key",
+      "sync": {
+        "model": "et3400",
+        "ram": "512"
+      },
+      "frames": 168,
+      "keys": [
+        {
+          "from": 4,
+          "to": 8,
+          "press": [
+            "Key RESET"
+          ]
+        },
+        {
+          "from": 20,
+          "to": 24,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 28,
+          "to": 32,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 48,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 56,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 72,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 88,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 96,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 104,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 112,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 120,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 128,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 136,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 144,
+          "press": [
+            "Key 0"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 512 GOOD",
+          "KEYS GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "2f686b6b272ba8a8",
+        "audio": "0fdc67efeecfa4f1",
+        "memory": "d755d229ab446f31",
+        "lag_frames": 22
+      }
+    },
+    {
+      "name": "ET-3400, 256 bytes",
+      "sync": {
+        "model": "et3400",
+        "ram": "256"
+      },
+      "frames": 20,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 256 GOOD"
+        ],
+        "unwanted": [
+          "FAIL",
+          "KEYS"
+        ]
+      },
+      "digests": {
+        "video": "a82aeed4d8610132",
+        "audio": "db416177dc98378c",
+        "memory": "9984bc7c9de93f6f",
+        "lag_frames": 15
+      }
+    },
+    {
+      "name": "ET-3400A, every key",
+      "sync": {
+        "model": "et3400a",
+        "ram": "256"
+      },
+      "frames": 168,
+      "keys": [
+        {
+          "from": 20,
+          "to": 24,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 28,
+          "to": 32,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 40,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 48,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 56,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 72,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 80,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 88,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 96,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 104,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 112,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 120,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 128,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 136,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 144,
+          "press": [
+            "Key 0"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 512 GOOD",
+          "KEYS GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "ef0963ec13d6cc1e",
+        "audio": "0fdc67efeecfa4f1",
+        "memory": "a7a790c513a55c22",
+        "lag_frames": 6
+      }
+    }
+  ]
+}

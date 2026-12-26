@@ -4445,6 +4445,21 @@ body .dropdown-sheet {
 .osk.pmi80 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
 .osk.pmi80 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
 
+/* The ET-3400 (cores/boards/et3400.cpp): black keys with white legends on a black block. */
+.osk.et3400 { background-color: #1c1c20f2; border-color: #2848a0; }
+.osk.et3400 .osk-row { height: 56dp; }
+.osk.et3400 .osk-key {
+  height: 52dp; border-radius: 3dp; color: #f0f0ec;
+  background-color: #36383e; border: 1dp #464850; border-bottom-color: #202125; border-right-color: #202125;
+}
+.osk.et3400 .osk-key:hover { background-color: #3c3e45; }
+.osk.et3400 .osk-key.modifier { background-color: #2e2e32; color: #ffffff; border-bottom-color: #141416; border-right-color: #141416; }
+.osk.et3400 .osk-key.accent { background-color: #2e2e32; color: #ffffff; border-bottom-color: #141416; border-right-color: #141416; }
+.osk.et3400 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.et3400 .lg-main1 { left: 0; right: 0; bottom: 14dp; font-size: 18dp; font-weight: 700; text-align: center; }
+.osk.et3400 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 20dp; font-size: 10dp; text-align: center; }
+.osk.et3400 .lg-top1 { left: 0; right: 0; top: 3dp; font-size: 8dp; text-align: center; }
+
 /* The LC 80 (cores/boards/lc80.cpp): the keypad of an East German calculator. */
 .osk.lc80 { background-color: #d2d2ccf2; border-color: #2c2c30; }
 .osk.lc80 .osk-row { height: 56dp; }

@@ -2651,6 +2651,8 @@ add_library(vitrine_boards STATIC
   boards/aim65.h
   boards/tec1.cpp
   boards/tec1.h
+  boards/et3400.cpp
+  boards/et3400.h
   boards/pmi80.cpp
   boards/pmi80.h
   boards/lc80.cpp
