@@ -2740,3 +2740,13 @@ add_library(vitrine_tandy2000 STATIC
 target_link_libraries(vitrine_tandy2000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine::devices)
 vitrine_target_defaults(vitrine_tandy2000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_dmv vitrine_tandy2000)
+
+vitrine_add_moira(vitrine_moira_sage2 vitrine::cores::sage2
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_sage2 STATIC
+  sage2/sage2.cpp
+  sage2/sage2.h)
+target_link_libraries(vitrine_sage2 PUBLIC vitrine::emu
+  PRIVATE vitrine_cpm vitrine_cores_shared vitrine::devices vitrine_moira_sage2)
+vitrine_target_defaults(vitrine_sage2)
+target_link_libraries(vitrine_cores PRIVATE vitrine_sage2)

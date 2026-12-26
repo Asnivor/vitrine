@@ -2306,6 +2306,13 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `horizon.prom` | Horizon: the disk controller's PROM | **required** | no | `MDS-A-D DPGM`, 256, `bf1552c4818f30473798af4f54e65e1957e0db48`, ideal |
 | `horizon.prom_single` | Horizon: the single density disk controller's PROM | optional | no | `MDS-A`, 256, `875e42942d639b972252b87d86c3dc2133304967`, ideal |
 
+## Sage II (`sage2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sage2.u17` | Sage II ROM 1.2, even bytes (U17) | **required** | no | `sage2.u17`, 4096, `041cd9d4617473d089f31f18cbb375046c3b61bb`, ideal |
+| `sage2.u18` | Sage II ROM 1.2, odd bytes (U18) | **required** | no | `sage2.u18`, 4096, `99436a6d166aa5280c3b2d28355c4d20528fe48c`, ideal |
+
 ## PolyMorphic Poly-88 (`poly88`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

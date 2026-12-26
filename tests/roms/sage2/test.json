@@ -1,0 +1,118 @@
+{
+ "core": "sage2",
+ "firmware": {
+  "sage2.u17": {
+   "file": "sage2.bin",
+   "size": 4096
+  },
+  "sage2.u18": {
+   "file": "sage2.bin",
+   "offset": 4096
+  }
+ },
+ "cases": [
+  {
+   "name": "512K: memory, timers, interrupts, the printer, the disk controller and four keys",
+   "sync": {
+    "model": "sage2"
+   },
+   "frames": 320,
+   "keys": [
+    {
+     "from": 240,
+     "to": 243,
+     "press": [
+      "Key A"
+     ]
+    },
+    {
+     "from": 250,
+     "to": 253,
+     "press": [
+      "Key B"
+     ]
+    },
+    {
+     "from": 260,
+     "to": 263,
+     "press": [
+      "Key 1"
+     ]
+    },
+    {
+     "from": 270,
+     "to": 273,
+     "press": [
+      "Key Return"
+     ]
+    }
+   ],
+   "text": {
+    "domain": "Terminal",
+    "wanted": [
+     "MEMORY 0200 KB HEX GOOD",
+     "SWITCHES E7 07",
+     "VITRINE SAGE II TEST",
+     "8255 INTERRUPT GOOD",
+     "PRINTER CE GOOD",
+     "OTHER INTERRUPTS 00"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  },
+  {
+   "name": "128K on an ADM-3A",
+   "sync": {
+    "model": "sage2",
+    "ram": "128",
+    "terminal": "adm3a"
+   },
+   "frames": 260,
+   "keys": [],
+   "text": {
+    "domain": "Terminal",
+    "wanted": [
+     "MEMORY 0080 KB HEX GOOD",
+     "SWITCHES E7 07",
+     "VITRINE SAGE II TEST",
+     "8255 INTERRUPT GOOD",
+     "PRINTER CE GOOD",
+     "OTHER INTERRUPTS 00"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  },
+  {
+   "name": "256K on a VT52, set to start in the debugger",
+   "sync": {
+    "model": "sage2",
+    "ram": "256",
+    "terminal": "vt52",
+    "boot": "debugger"
+   },
+   "frames": 260,
+   "keys": [],
+   "text": {
+    "domain": "Terminal",
+    "wanted": [
+     "MEMORY 0100 KB HEX GOOD",
+     "SWITCHES F7 07",
+     "VITRINE SAGE II TEST",
+     "8255 INTERRUPT GOOD",
+     "PRINTER CE GOOD",
+     "OTHER INTERRUPTS 00"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  }
+ ]
+}
