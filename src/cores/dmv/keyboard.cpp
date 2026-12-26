@@ -12,15 +12,17 @@ namespace vitrine::cores::dmv {
 
 namespace {
 
-constexpr auto kModifier = MatrixKey::kModifier;
-constexpr auto kAccent = MatrixKey::kAccent;
-constexpr auto kShift = MatrixKey::kShift;
+constexpr std::uint8_t kModifier = MatrixKey::kModifier; // the function keys, darker
+constexpr std::uint8_t kAccent = MatrixKey::kAccent;     // the keys around the letters, of the case's colour
+constexpr std::uint8_t kShift = MatrixKey::kSticky;
 
 MatrixKey gap(float width) { return {"", "", "", "", -1, 0, "", width}; }
 
-// The rows are the usual ones of NCR's keyboard: twenty function keys above, the typewriter's keys, and a numeric pad
-// with the cursor's keys over it. The contacts are those of MAME's table.
+// The rows are those of a photograph of the keyboard (Wikimedia Commons,
+// NCR-Decision-Mate-V--Museum-Enter-6094763.jpg): fifteen function keys over the typewriter's keys and five over the
+// numeric pad, whose top row moves the cursor. The contacts are those of MAME's table.
 std::vector<MatrixRow> make_rows() {
+  constexpr float kPadGap = 0.5f;
   std::vector<MatrixRow> rows(6);
   rows[0].keys = {
       {"Key F1", "F1", "", "", 1, 7, "", 1.0f, kModifier},    {"Key F2", "F2", "", "", 5, 7, "", 1.0f, kModifier},
@@ -30,13 +32,13 @@ std::vector<MatrixRow> make_rows() {
       {"Key F9", "F9", "", "", 12, 7, "", 1.0f, kModifier},   {"Key F10", "F10", "", "", 6, 7, "", 1.0f, kModifier},
       {"Key F11", "F11", "", "", 9, 7, "", 1.0f, kModifier},  {"Key F12", "F12", "", "", 11, 7, "", 1.0f, kModifier},
       {"Key F13", "F13", "", "", 7, 7, "", 1.0f, kModifier},  {"Key F14", "F14", "", "", 7, 0, "", 1.0f, kModifier},
-      {"Key F15", "F15", "", "", 11, 0, "", 1.0f, kModifier}, gap(0.5f),
-      {"Key F16", "F16", "", "", 9, 0, "", 1.0f, kAccent},    {"Key F17", "F17", "", "", 11, 3, "", 1.0f, kAccent},
-      {"Key F18", "F18", "", "", 9, 3, "", 1.0f, kAccent},    {"Key F19", "F19", "", "", 10, 3, "", 1.0f, kAccent},
-      {"Key F20", "F20", "", "", 12, 3, "", 1.0f, kAccent},
+      {"Key F15", "F15", "", "", 11, 0, "", 1.0f, kModifier}, gap(kPadGap),
+      {"Key F16", "F16", "", "", 9, 0, "", 1.0f, kModifier},  {"Key F17", "F17", "", "", 11, 3, "", 1.0f, kModifier},
+      {"Key F18", "F18", "", "", 9, 3, "", 1.0f, kModifier},  {"Key F19", "F19", "", "", 10, 3, "", 1.0f, kModifier},
+      {"Key F20", "F20", "", "", 12, 3, "", 1.0f, kModifier},
   };
   rows[1].keys = {
-      {"Key Esc", "ESC", "", "", 1, 6, "Escape", 1.0f, kModifier},
+      {"Key Esc", "ESC", "", "", 1, 6, "Escape", 1.0f, kAccent},
       {"Key 1", "1", "!", "", 5, 6, "1"},
       {"Key 2", "2", "@", "", 4, 6, "2"},
       {"Key 3", "3", "#", "", 2, 6, "3"},
@@ -49,17 +51,17 @@ std::vector<MatrixRow> make_rows() {
       {"Key 0", "0", ")", "", 9, 6, "0"},
       {"Key Minus", "-", "_", "", 11, 6, "-"},
       {"Key Equals", "=", "+", "", 7, 6, "="},
-      {"Key Grave", "`", "~", "", 7, 1, "`"},
-      {"Key Backspace", "BACK SPACE", "", "", 6, 0, "Backspace", 1.5f, kModifier},
-      gap(0.5f),
-      {"Key Clr", "CLR", "", "", 2, 0, "Delete", 1.0f, kModifier},
-      {"Key Home", "HOME", "", "", 12, 0, "Home", 1.0f, kModifier},
-      {"Key Pad Divide", "/", "", "", 2, 4, "Keypad /", 1.0f, kModifier},
-      {"Key Pad Multiply", "*", "", "", 8, 4, "Keypad *", 1.0f, kModifier},
-      {"Key Pad Minus", "-", "", "", 8, 0, "Keypad -", 1.0f, kModifier},
+      {"Key Backspace", "\xE2\x8C\xAB", "", "", 6, 0, "Backspace", 1.0f, kAccent},
+      {"Key Tab", "TAB", "", "", 10, 0, "Tab", 1.0f, kAccent},
+      gap(kPadGap),
+      {"Key Home", "\xE2\x86\x96", "", "", 12, 0, "Home", 1.0f, kAccent},
+      {"Key Left", "\xE2\x86\x90", "", "", 11, 4, "Left", 1.0f, kAccent},
+      {"Key Down", "\xE2\x86\x93", "", "", 9, 4, "Down", 1.0f, kAccent},
+      {"Key Up", "\xE2\x86\x91", "", "", 10, 4, "Up", 1.0f, kAccent},
+      {"Key Right", "\xE2\x86\x92", "", "", 12, 4, "Right", 1.0f, kAccent},
   };
   rows[2].keys = {
-      {"Key Tab", "TAB", "", "", 10, 0, "Tab", 1.5f, kModifier},
+      {"Key Left Ctrl", "CONTROL", "", "", 1, 5, "Left Ctrl", 1.5f, kShift | kAccent},
       {"Key Q", "Q", "", "", 5, 5, "Q"},
       {"Key W", "W", "", "", 4, 5, "W"},
       {"Key E", "E", "", "", 2, 5, "E"},
@@ -72,16 +74,16 @@ std::vector<MatrixRow> make_rows() {
       {"Key P", "P", "", "", 9, 5, "P"},
       {"Key Left Bracket", "[", "{", "", 11, 5, "["},
       {"Key Right Bracket", "]", "}", "", 7, 5, "]"},
-      {"Key Return", "RETURN", "", "", 7, 2, "Return", 2.0f, kModifier},
-      gap(0.5f),
-      {"Key Up", "\xE2\x86\x91", "", "", 10, 4, "Up", 1.0f, kModifier},
-      {"Key Down", "\xE2\x86\x93", "", "", 9, 4, "Down", 1.0f, kModifier},
+      {"Key Right Ctrl", "CONTROL", "", "", 0, 0, "Right Ctrl", 1.5f, kShift | kAccent},
+      gap(kPadGap),
+      {"Key Clr", "CLR", "", "", 2, 0, "Delete", 1.0f, kAccent},
       {"Key Pad 7", "7", "", "", 0, 3, "Keypad 7"},
       {"Key Pad 8", "8", "", "", 2, 3, "Keypad 8"},
       {"Key Pad 9", "9", "", "", 0, 4, "Keypad 9"},
+      {"Key Pad Divide", "/", "", "", 2, 4, "Keypad /", 1.0f, kAccent},
   };
   rows[3].keys = {
-      {"Key Left Ctrl", "CTRL", "", "", 1, 5, "Left Ctrl", 1.75f, kShift},
+      {"Key Caps Lock", "\xE2\x87\xA9", "", "", 1, 1, "CapsLock", 1.75f, kAccent},
       {"Key A", "A", "", "", 5, 1, "A"},
       {"Key S", "S", "", "", 4, 1, "S"},
       {"Key D", "D", "", "", 2, 1, "D"},
@@ -93,17 +95,18 @@ std::vector<MatrixRow> make_rows() {
       {"Key L", "L", "", "", 6, 1, "L"},
       {"Key Semicolon", ";", ":", "", 9, 1, ";"},
       {"Key Apostrophe", "'", "\"", "", 11, 1, "'"},
-      {"Key Backslash", "\\", "|", "", 1, 2, "\\"},
-      gap(1.75f),
-      gap(0.5f),
-      {"Key Left", "\xE2\x86\x90", "", "", 11, 4, "Left", 1.0f, kModifier},
-      {"Key Right", "\xE2\x86\x92", "", "", 12, 4, "Right", 1.0f, kModifier},
+      {"Key Grave", "`", "~", "", 7, 1, "`"},
+      {"Key Return", "\xE2\x86\xB5", "", "", 7, 2, "Return", 1.25f, kAccent},
+      gap(kPadGap),
+      {"Key Pad Minus", "-", "", "", 8, 0, "Keypad -", 1.0f, kAccent},
       {"Key Pad 4", "4", "", "", 3, 3, "Keypad 4"},
       {"Key Pad 5", "5", "", "", 8, 3, "Keypad 5"},
       {"Key Pad 6", "6", "", "", 3, 4, "Keypad 6"},
+      {"Key Pad Multiply", "*", "", "", 8, 4, "Keypad *", 1.0f, kAccent},
   };
   rows[4].keys = {
-      {"Key Left Shift", "SHIFT", "", "", 4, 0, "Left Shift", 2.25f, kShift},
+      {"Key Left Shift", "\xE2\x87\xA7", "", "", 4, 0, "Left Shift", 1.25f, kShift | kAccent},
+      {"Key Backslash", "\\", "|", "", 1, 2, "\\"},
       {"Key Z", "Z", "", "", 5, 2, "Z"},
       {"Key X", "X", "", "", 4, 2, "X"},
       {"Key C", "C", "", "", 2, 2, "C"},
@@ -114,23 +117,23 @@ std::vector<MatrixRow> make_rows() {
       {"Key Comma", ",", "<", "", 12, 2, ","},
       {"Key Period", ".", ">", "", 6, 2, "."},
       {"Key Slash", "/", "?", "", 9, 2, "/"},
-      {"Key Right Shift", "SHIFT", "", "", 11, 2, "Right Shift", 2.25f, kShift},
-      {"Key Right Ctrl", "CTRL", "", "", 0, 0, "Right Ctrl", 1.0f, kShift},
-      gap(2.5f),
+      {"Key Right Shift", "\xE2\x87\xA7", "", "", 11, 2, "Right Shift", 1.5f, kShift | kAccent},
+      gap(1.25f),
+      gap(kPadGap),
+      {"Key Pad Plus", "+", "", "", 5, 0, "Keypad +", 1.0f, kAccent},
       {"Key Pad 1", "1", "", "", 4, 3, "Keypad 1"},
       {"Key Pad 2", "2", "", "", 5, 3, "Keypad 2"},
       {"Key Pad 3", "3", "", "", 5, 4, "Keypad 3"},
-      {"Key Pad Plus", "+", "", "", 5, 0, "Keypad +", 1.0f, kModifier},
+      {"Key Pad Enter", "\xE2\x86\xB5", "", "", 4, 4, "Keypad Enter", 1.0f, kAccent},
   };
-  rows[5].indent = 1.0f;
+  rows[5].indent = 3.25f;
   rows[5].keys = {
-      {"Key Caps Lock", "CAPS LOCK", "", "", 1, 1, "CapsLock", 1.5f, kModifier},
-      {"Key Space", "", "", "", 3, 0, "Space", 9.0f},
-      gap(5.5f),
-      {"Key Pad 0", "0", "", "", 1, 0, "Keypad 0"},
+      {"Key Space", "", "", "", 3, 0, "Space", 8.0f},
+      gap(3.75f),
+      gap(kPadGap),
+      {"Key Pad 0", "0", "", "", 1, 0, "Keypad 0", 2.0f},
       {"Key Pad 00", "00", "", "", 1, 3, ""},
       {"Key Pad Period", ".", "", "", 1, 4, "Keypad ."},
-      {"Key Pad Enter", "ENTER", "", "", 4, 4, "Keypad Enter", 1.0f, kModifier},
   };
   return rows;
 }

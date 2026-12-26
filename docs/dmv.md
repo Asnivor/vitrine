@@ -41,7 +41,8 @@ The slots' ports are `30-3F`, `60-7F`, `B0-CF`.
   which sets how fast it draws, is taken as 2.5 MHz, as MAME has it.
 - **The uPD7220's DMA requests** (channel 2 of the 8237) aren't modelled: the shared chip has none.
 - **The index hole** on bit 7 of port 13 is driven; MAME leaves it low.
-- **The keyboard's rows** are the usual ones of the machine's keyboard, put down without a photograph to hand: to be checked.
+- **The keyboard's rows** are those of a photograph on Wikimedia Commons (`NCR-Decision-Mate-V--Museum-Enter-6094763.jpg`):
+  fifteen function keys over the typewriter's keys, five over the numeric pad, and the cursor's keys in the pad's top row.
 - Monochrome and colour boards each need their own ROM ("M" or "C" before the version), and the setting takes the right one.
 - **Function keys** have no keys of the PC's keyboard by default, since those are Vitrine's own; the on-screen keyboard has them.
 
@@ -86,7 +87,6 @@ prompt and DIR, every key at the prompt, a second system disk, determinism with 
 - The test ROM (`tests/roms/dmv`).
 - The other modules: K210 (printer), K211-K213 and K801 (RS-232), K803 (clock), K806 (mouse), K012 (hard disk), K235 (8088 or V20
   with an interrupt controller), K234 (68008, for CP/M-68K).
-- The launcher's card.
 
 ## References
 

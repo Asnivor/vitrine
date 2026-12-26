@@ -2371,8 +2371,8 @@ body .dropdown-sheet {
   border: 1dp #f8f5ea; border-bottom-color: #aaa28f; border-right-color: #c4bca8;
 }
 .osk.dmv .osk-key:hover { background-color: #f8f4e8; }
-.osk.dmv .osk-key.modifier { color: #f4f1e8; background-color: #7d7a72; border-color: #99958b; border-bottom-color: #55524b; }
-.osk.dmv .osk-key.accent { color: #ffffff; background-color: #4f6f94; border-color: #7391b4; border-bottom-color: #32475f; }
+.osk.dmv .osk-key.modifier { color: #2f2b24; background-color: #a39a86; border-color: #b9b09c; border-bottom-color: #746c5b; }
+.osk.dmv .osk-key.accent { color: #33302a; background-color: #ddd3b8; border-color: #ebe3cc; border-bottom-color: #a0967c; }
 .osk.dmv .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.dmv .osk-alt { height: 9dp; }
 .osk.qx10 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; }

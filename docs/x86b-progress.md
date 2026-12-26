@@ -26,6 +26,5 @@ Tandy 2000, A 7150. The worker never builds: it commits and asks the main sessio
 
 - Look at the pictures of both boards; check the frame is 50 Hz and the sound's length.
 - CP/M-80 from `cpm80/cpm80a_580sys.td0`; games; with the K230 ROM, CP/M-86 and MS-DOS 2.11.
-- The launcher's card (`ui/models/dmv/dmv.png`) and its rows in `ui/models/README.md` and THIRD-PARTY-NOTICES.
 - `docs/machine-checklist.md` and `docs/remaining-machines.md` once it runs software.
 - The media tool: the CP/M disk parameters of the machine.

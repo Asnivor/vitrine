@@ -301,56 +301,56 @@
      "from": 896,
      "to": 902,
      "press": [
-      "Key Grave"
+      "Key Backspace"
      ]
     },
     {
      "from": 908,
      "to": 914,
      "press": [
-      "Key Backspace"
+      "Key Tab"
      ]
     },
     {
      "from": 920,
      "to": 926,
      "press": [
-      "Key Clr"
+      "Key Home"
      ]
     },
     {
      "from": 932,
      "to": 938,
      "press": [
-      "Key Home"
+      "Key Left"
      ]
     },
     {
      "from": 944,
      "to": 950,
      "press": [
-      "Key Pad Divide"
+      "Key Down"
      ]
     },
     {
      "from": 956,
      "to": 962,
      "press": [
-      "Key Pad Multiply"
+      "Key Up"
      ]
     },
     {
      "from": 968,
      "to": 974,
      "press": [
-      "Key Pad Minus"
+      "Key Right"
      ]
     },
     {
      "from": 980,
      "to": 986,
      "press": [
-      "Key Tab"
+      "Key Left Ctrl"
      ]
     },
     {
@@ -441,49 +441,49 @@
      "from": 1136,
      "to": 1142,
      "press": [
-      "Key Return"
+      "Key Right Ctrl"
      ]
     },
     {
      "from": 1148,
      "to": 1154,
      "press": [
-      "Key Up"
+      "Key Clr"
      ]
     },
     {
      "from": 1160,
      "to": 1166,
      "press": [
-      "Key Down"
+      "Key Pad 7"
      ]
     },
     {
      "from": 1172,
      "to": 1178,
      "press": [
-      "Key Pad 7"
+      "Key Pad 8"
      ]
     },
     {
      "from": 1184,
      "to": 1190,
      "press": [
-      "Key Pad 8"
+      "Key Pad 9"
      ]
     },
     {
      "from": 1196,
      "to": 1202,
      "press": [
-      "Key Pad 9"
+      "Key Pad Divide"
      ]
     },
     {
      "from": 1208,
      "to": 1214,
      "press": [
-      "Key Left Ctrl"
+      "Key Caps Lock"
      ]
     },
     {
@@ -567,21 +567,21 @@
      "from": 1352,
      "to": 1358,
      "press": [
-      "Key Backslash"
+      "Key Grave"
      ]
     },
     {
      "from": 1364,
      "to": 1370,
      "press": [
-      "Key Left"
+      "Key Return"
      ]
     },
     {
      "from": 1376,
      "to": 1382,
      "press": [
-      "Key Right"
+      "Key Pad Minus"
      ]
     },
     {
@@ -609,161 +609,161 @@
      "from": 1424,
      "to": 1430,
      "press": [
-      "Key Left Shift"
+      "Key Pad Multiply"
      ]
     },
     {
      "from": 1436,
      "to": 1442,
      "press": [
-      "Key Z"
+      "Key Left Shift"
      ]
     },
     {
      "from": 1448,
      "to": 1454,
      "press": [
-      "Key X"
+      "Key Backslash"
      ]
     },
     {
      "from": 1460,
      "to": 1466,
      "press": [
-      "Key C"
+      "Key Z"
      ]
     },
     {
      "from": 1472,
      "to": 1478,
      "press": [
-      "Key V"
+      "Key X"
      ]
     },
     {
      "from": 1484,
      "to": 1490,
      "press": [
-      "Key B"
+      "Key C"
      ]
     },
     {
      "from": 1496,
      "to": 1502,
      "press": [
-      "Key N"
+      "Key V"
      ]
     },
     {
      "from": 1508,
      "to": 1514,
      "press": [
-      "Key M"
+      "Key B"
      ]
     },
     {
      "from": 1520,
      "to": 1526,
      "press": [
-      "Key Comma"
+      "Key N"
      ]
     },
     {
      "from": 1532,
      "to": 1538,
      "press": [
-      "Key Period"
+      "Key M"
      ]
     },
     {
      "from": 1544,
      "to": 1550,
      "press": [
-      "Key Slash"
+      "Key Comma"
      ]
     },
     {
      "from": 1556,
      "to": 1562,
      "press": [
-      "Key Right Shift"
+      "Key Period"
      ]
     },
     {
      "from": 1568,
      "to": 1574,
      "press": [
-      "Key Right Ctrl"
+      "Key Slash"
      ]
     },
     {
      "from": 1580,
      "to": 1586,
      "press": [
-      "Key Pad 1"
+      "Key Right Shift"
      ]
     },
     {
      "from": 1592,
      "to": 1598,
      "press": [
-      "Key Pad 2"
+      "Key Pad Plus"
      ]
     },
     {
      "from": 1604,
      "to": 1610,
      "press": [
-      "Key Pad 3"
+      "Key Pad 1"
      ]
     },
     {
      "from": 1616,
      "to": 1622,
      "press": [
-      "Key Pad Plus"
+      "Key Pad 2"
      ]
     },
     {
      "from": 1628,
      "to": 1634,
      "press": [
-      "Key Caps Lock"
+      "Key Pad 3"
      ]
     },
     {
      "from": 1640,
      "to": 1646,
      "press": [
-      "Key Space"
+      "Key Pad Enter"
      ]
     },
     {
      "from": 1652,
      "to": 1658,
      "press": [
-      "Key Pad 0"
+      "Key Space"
      ]
     },
     {
      "from": 1664,
      "to": 1670,
      "press": [
-      "Key Pad 00"
+      "Key Pad 0"
      ]
     },
     {
      "from": 1676,
      "to": 1682,
      "press": [
-      "Key Pad Period"
+      "Key Pad 00"
      ]
     },
     {
      "from": 1688,
      "to": 1694,
      "press": [
-      "Key Pad Enter"
+      "Key Pad Period"
      ]
     }
    ],
