@@ -1,0 +1,68 @@
+{
+  "core": "mega65",
+  "firmware": {
+    "mega65.rom.open": {
+      "file": "mega65.bin",
+      "offset": 0,
+      "size": 131072
+    }
+  },
+  "cases": [
+    {
+      "name": "PAL, a key typed",
+      "sync": {
+        "model": "Mega65Pal",
+        "rom": "open",
+        "drive": "none",
+        "drive_unit": "8"
+      },
+      "frames": 60,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Chip RAM",
+        "mask": 127,
+        "wanted": [
+          "VITRINE TEST ROM - MEGA65",
+          "DMA GOOD   Q GOOD   FLAT GOOD   MAP GOOD   MATHS GOOD   HYPPO GOOD   ROM GOOD",
+          "LAST LINE 37",
+          "DONE",
+          "KEYS 00 04 00 00 00 00 00 00 00"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "NTSC",
+      "sync": {
+        "model": "Mega65Ntsc",
+        "rom": "open",
+        "drive": "none",
+        "drive_unit": "8"
+      },
+      "frames": 60,
+      "keys": [],
+      "text": {
+        "domain": "Chip RAM",
+        "mask": 127,
+        "wanted": [
+          "DMA GOOD   Q GOOD   FLAT GOOD   MAP GOOD   MATHS GOOD   HYPPO GOOD   ROM GOOD",
+          "LAST LINE 06",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

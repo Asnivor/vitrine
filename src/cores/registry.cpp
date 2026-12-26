@@ -61,6 +61,7 @@
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/c65/c65.h"
+#include "cores/mega65/mega65.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cgenie/cgenie.h"
 #include "cores/compis/compis.h"
@@ -245,7 +246,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apple1_factory(), &apple3_factory(), &lisa_factory(), &m20_factory(), &sprinter_factory(),
       &trs80m2_factory(), &x16_factory(), &xerox820_factory(), &zorba_factory(), &bondwell_factory(), &attache_factory(), &v1050_factory(), &rc702_factory(), &idpartner_factory(), &ampro_factory(), &pcw16_factory(), &octopus_factory(), &tsconf_factory(), &husky_factory(), &psion2_factory(), &apricot_factory(),
       &victor9000_factory(), &z100_factory(),
-      &c65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
+      &c65_factory(), &mega65_factory(), &atari030_factory(), &falcon030_factory(), &kim1_factory(), &sym1_factory(),
       &aim65_factory(), &mk14_factory(), &tec1_factory(), &pmi80_factory(), &lc80_factory(), &mpf1_factory(), &mpf1p_factory(),
       &instructor50_factory(), &riscpc_factory(), &acornsys_factory(), &sol20_factory(), &heathkit_factory(),
       &altair_factory(), &homelab_factory(), &mpf2_factory(), &orao_factory(), &geneve_factory(), &ti998_factory(), &ti992_factory(), &abc80_factory(), &abc800_factory(),
