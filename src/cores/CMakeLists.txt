@@ -1049,8 +1049,6 @@ add_library(vitrine_hp85 STATIC
 target_link_libraries(vitrine_hp85 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_hp85)
 
-target_link_libraries(vitrine_cores PRIVATE vitrine_hp85)
-
 add_library(vitrine_horizon STATIC
   horizon/horizon.cpp
   horizon/horizon.h)
@@ -2753,3 +2751,4 @@ add_library(vitrine_tandy2000 STATIC
 target_link_libraries(vitrine_tandy2000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine::devices)
 vitrine_target_defaults(vitrine_tandy2000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_dmv vitrine_tandy2000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_hp85)
