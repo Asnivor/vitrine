@@ -77,7 +77,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | 5. PC relatives (done) | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
 | 6. Other 8086 machines | MZ-5500 and 6500, A 7150, RC759, Tandy 2000, Decision Mate V | the 8086, 80186 and uPD7220 |
 | 7. CP/M machines (done) | Xerox 820 and Big Board, Vixen, Zorba, Attache, Visual 1050, Bondwells, RC702, Partner, Ampro | one set of Z80 parts; most need no terminal |
-| 8. 6800 machines | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
+| 8. 6800 machines (done but for the SWTPC 6809, which wants a FLEX 9 system disk, and the Squale, which has two cartridges and no disks to hand) | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
 | 9. S-100 machines | North Star Horizon, Poly-88 and 8813, Vector Graphic, Cromemco | the Altair's core, and the terminal of group 8 |
 | 10. New machines | Agon Light, Neo6502, Cerberus, Gigatron, Uzebox | free firmware that may ship, and living software |
 | 11. Geneve 9640 | alone | the best of the TI-99's line |
@@ -111,7 +111,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | SWTPC 6800 and 6809 | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 is done: the `swtpc` core ([swtpc.md](swtpc.md)); the 6809 waits for a FLEX 9 system disk |
+| [ ] | SWTPC 6800 and 6809 (the 6800 is done with SWTBUG and MIKBUG: the `swtpc` core, [swtpc.md](swtpc.md); the 6809 is open) | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 is done: the `swtpc` core ([swtpc.md](swtpc.md)); the 6809 waits for a FLEX 9 system disk |
 | [ ] | North Star Horizon | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
 | [ ] | Poly-88 and 8813 | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [x] | Geneve 9640 | **done** ([geneve.md](geneve.md)) | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
