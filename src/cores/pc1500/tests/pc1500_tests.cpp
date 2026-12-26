@@ -61,10 +61,15 @@ TEST_CASE("PC-1500: the first question, and BASIC's arithmetic", "[pc1500][local
   type(machine, "PRINT 355/113\n", 400);
   INFO(shown(machine));
   CHECK(shown(machine).find("3.14159292") != std::string::npos);
-  // the marks that only SHIFT gives, which is a key of its own before the other
-  type(machine, "A$=\"a;B\":PRINT A$\n", 1200); // a shifted mark is two keys, and each key takes twenty frames
-  INFO(shown(machine));
-  CHECK(shown(machine).find("a;B") != std::string::npos);
+  // the marks that SHIFT gives, in the line being typed (the system keeps it at 7BB0): a shifted mark is two keys,
+  // and each key takes twenty frames
+  type(machine, "A$=\"X;Y\":?<>,@^", 700);
+  std::string line;
+  for (std::uint16_t at = 0x7BB0; at < 0x7BC0; ++at) {
+    line += static_cast<char>(machine.peek(at, "RAM"));
+  }
+  INFO(line);
+  CHECK(line.find("A$=\"X;Y\":?<>,@^") == 0);
 }
 
 TEST_CASE("PC-1500: each module's memory", "[pc1500][local]") {
