@@ -7,9 +7,8 @@ core is `src/cores/mega65` (id `mega65`); its processor and video chip are in `s
 
 ## Status
 
-**Not built yet: nothing below has run.** Written so far, and waiting for its first build: the 45GS02, the VIC-IV's
-text and bitmap modes, the board with its DMA controller, arithmetic unit and the hypervisor's calls, a test ROM of our
-own, and tests. The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
+The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD (first build,
+2026-12-26). Sprites and bitplanes are written and not yet built. The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
 built-in drive nor the SD card; the MEGA65's own ROM (BASIC 65), which every program on the file host expects, needs a
 login. **Until that ROM is here and starts, the MEGA65 isn't a machine to offer.**
 
@@ -47,7 +46,7 @@ Presets: each model, and the PAL one with a 1581.
 
 | Id | File | Licence | Ships? |
 |---|---|---|---|
-| `mega65.rom.open` | the Open ROMs' `bin/mega65.rom` (SHA-1 `bbdfca75...`), or the release of 23.08.2021 (`caee5a94...`) | LGPL-3.0-or-later, with some BASIC files MIT (Microsoft) | It may, by its licence: asked of the user, not added |
+| `mega65.rom.open` | the Open ROMs' `bin/mega65_orfont.rom` (SHA-1 `0be99b0a...`), in `firmware/mega65/open-roms`. Also taken: `mega65.rom` with Retrofan's PXLfont (`bbdfca75...`) and the release of 23.08.2021 (`caee5a94...`) | LGPL-3.0-or-later, with some BASIC files MIT (Microsoft) | yes, the first: the PXLfont has no licence file, so the builds with it stay local |
 | `mega65.1541ii`, `mega65.1581` | the C64's drive ROMs | Commodore's | no |
 | the MEGA65's own ROM (920xxx) | not here | Cloanto's licence to owners of a MEGA65 | no: local only |
 
@@ -139,7 +138,8 @@ characters from the queue at $D610.
 ## Open
 
 - The MEGA65's own ROM, without which nothing of the file host's runs.
-- The VIC-IV: sprites, bitplanes, the raster rewrite buffer at double height, changes inside a raster.
+- The VIC-IV: the raster rewrite buffer at double height, alpha blending, changes inside a raster. A sprite's Y is
+  counted from the text's first raster (Y 50), not through Xemu's NTSC correction.
 - The DMA controller's modulo, line drawing and "spiral" mode; the audio DMA channels ($D720-$D75F).
 - The typing queue: no repeat of a held key; the characters of ALT and MEGA with a key; the PETSCII register.
 - The clock at $FFD7110, the SD card, Ethernet, the 16-bit digital audio registers.

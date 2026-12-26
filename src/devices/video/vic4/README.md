@@ -17,11 +17,12 @@ What it does:
   the characters' and the sprites' pointers;
 - text in 40 and 80 columns and any CHRCOUNT, with the VIC-II's multicolour and extended colour, the VIC-III's
   attributes, 16-bit characters with their flips, trims and GOTOX, full colour and nibble colour characters;
-- the VIC-II's bitmaps;
+- the VIC-II's bitmaps, and the VIC-III's bitplanes;
+- sprites: the VIC-II's, 64 dots wide, of any height, of sixteen colours, tiled, at 640 dots, with both collisions;
 - four palettes of 256, with the C65's sixteen fixed colours;
 - the raster interrupt, by the VIC-II's raster or by the physical one.
 
-Not there yet: sprites and their collisions, bitplanes, alpha blending, the raster rewrite buffer's double height,
+Not there yet: alpha blending, the raster rewrite buffer's double height,
 V400 with CHRYSCL, the display address translator, the debug registers. PALNTSC ($D06F) can't be changed by a program.
 
 Tests: `tests/vic4_tests.cpp`. Used by [the MEGA65](../../../../docs/mega65.md).

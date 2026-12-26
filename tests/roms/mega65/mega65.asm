@@ -361,6 +361,8 @@ start:  sei
         sta $D702
         lda #lo(list_planes)
         sta $D705
+        lda #$D0                ; the planes in the first 128K
+        sta $D07C
         lda #$04                ; plane 0 at $4000, plane 2 at $8000
         sta $D033
         lda #$08

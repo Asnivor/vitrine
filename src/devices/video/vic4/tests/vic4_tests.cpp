@@ -194,6 +194,7 @@ TEST_CASE("VIC-IV: a sprite's place and size, and what it hits", "[mega65][vic4]
 TEST_CASE("VIC-IV: a bitplane's dots choose the colour", "[mega65][vic4]") {
   Bench bench;
   bench.vic.write(0x30, 0x00);
+  bench.vic.write(0x7C, 0xD0);  // the planes in the first 128K
   bench.vic.write(0x33, 0x04);  // plane 0 at $4000
   bench.vic.write(0x32, 0x01);
   bench.vic.write(0x31, 0xF0);
