@@ -1431,14 +1431,14 @@ constexpr Loading kLoading[] = {
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
     {"zxspectrum",
      "MicrodigitalTK90X MicrodigitalTK95 InvesSpectrumPlus DidaktikGama DidaktikM DidaktikKompakt Elwro800Junior "
-     "HC85 HC90 HC91 HC2000 Byte Leningrad", kTapes,
-     "~250J\"\"\n"},
+     "HC85 HC90 HC91 HC2000 Byte Leningrad",
+     kTapes, "~250J\"\"\n"},
     {"zxspectrum", "Cobra", kTapes, "~60{Key B*10}~600J\"\"\n"}, // (B: BASIC, once its EPROMs are checked)
-    // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their place
+    // from TR-DOS to BASIC, then NEW: TR-DOS's variables move BASIC's programs up, and loaders in them expect their
+    // place
     {"zxspectrum", "Hobbit", kTapes, "~350Y\n~50A\n~250J\"\"\n"},
     // the KAY's menu goes round: up from its first line is the last, the 48K's BASIC
-    {"zxspectrum", "Profi", kTapes,
-     "~1300{Caps Shift+7}~10{Caps Shift+7}~10{Caps Shift+7}~10\n~150J\"\"\n"},
+    {"zxspectrum", "Profi", kTapes, "~1300{Caps Shift+7}~10{Caps Shift+7}~10{Caps Shift+7}~10\n~150J\"\"\n"},
     {"zxspectrum", "Kay1024", kTapes, "~150{Caps Shift+7}~10\n~200J\"\"\n"},
     // the Turbos' menus: the 48K's BASIC is the last line
     {"zxspectrum", "AtmTurbo1", kTapes,
@@ -1446,13 +1446,13 @@ constexpr Loading kLoading[] = {
     {"zxspectrum", "AtmTurbo2 AtmTurbo2Plus", kTapes,
      "~250{Down Cursor}~10{Down Cursor}~10{Down Cursor}~10\n~250J\"\"\n"},
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", "mdr", "~120R\n"}, // RUN: the Interface 1 loads "run" from Microdrive 1
-    {"zxspectrum", "", kTapes, "~160\n"}, // the menu's first line: Tape Loader
+    {"zxspectrum", "", kTapes, "~160\n"},                          // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
     {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
     {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
     {"amstradcpc", "Aleste520EX", kTapes, "{SHIFT*150}~20|TAPE\nRUN\"\n~30 "}, // SHIFT: Amstrad's BASIC
-    {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "}, // away from its disk drive
+    {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "},                      // away from its disk drive
     {"bbcmicro", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
     {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
     {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
@@ -1460,7 +1460,7 @@ constexpr Loading kLoading[] = {
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
     {"aquariusplus", "", "img", "~200\n"}, // the same prompt; then a card's own "autoexec"
     {"aquariusplus", "", "caq wav csw", "~200\n~60CLOAD\n~30\n"},
-    {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"}, // Return for "Press RETURN key to start"
+    {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"},          // Return for "Press RETURN key to start"
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
     {"nascom", "Nascom 2", "cas wav csw", "~150R\n"},
@@ -1485,7 +1485,7 @@ constexpr Loading kLoading[] = {
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
-    {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"}, // the monitor, not the television; it then looks for BOOT
+    {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
     {"mc10", "", kTapes, "~100CLOAD\n"},
@@ -1501,8 +1501,8 @@ constexpr Loading kLoading[] = {
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
     {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
-    {"msx", "", "dsk", "~600\n"}, // to "Enter date", which a disk without AUTOEXEC asks
-    {"tvc", "", kTapes, "~500 ~100 LOAD\n"}, // the title waits for a key; a space before a command does no harm
+    {"msx", "", "dsk", "~600\n"},             // to "Enter date", which a disk without AUTOEXEC asks
+    {"tvc", "", kTapes, "~500 ~100 LOAD\n"},  // the title waits for a key; a space before a command does no harm
     {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"abc80", "", kTapes, "~150RUN CAS:\n"},
@@ -1510,16 +1510,18 @@ constexpr Loading kLoading[] = {
     {"abc800", "", kTapes, "~200RUN CAS:\n"},
     {"abc800", "", "bac", "~250RUN\n"},
     {"alphatronic", "", kTapes, "~150CLOAD\n"},
+    // the CE-150 tries its pens first; CL and NEW0 answer a new memory's question; RUN is a command of the RUN mode
+    {"pc1500", "", kTapes, "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n"},
     {"alphatronic", "", "dsk img td0 imd hfe", "~450\n"}, // Disk BASIC asks "How many files"; CP/M takes an empty line
     {"nabu", "", "img dsk td0 imd hfe", "~300{2}~100{Go}"}, // the ROM's menu: from the floppy disk, which is in
     {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
-    {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"}, // the monitor's load, for the first file on the tape
-    {"ibmpc", "pcjr", kTapes, "~1600LOAD \"CAS1:\",R\n"}, // a program in BASIC
-    {"ibmpc", "5150", kTapes, "~4600LOAD \"CAS1:\",R\n"}, // after the test of 640K
+    {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"},               // the monitor's load, for the first file on the tape
+    {"ibmpc", "pcjr", kTapes, "~1600LOAD \"CAS1:\",R\n"},          // a program in BASIC
+    {"ibmpc", "5150", kTapes, "~4600LOAD \"CAS1:\",R\n"},          // after the test of 640K
     {"poisk", "ms1502", kTapes, "~2500B\n~200LOAD \"CAS1:\",R\n"}, // no disk; its BASIC cartridge
     {"poisk", "", kTapes, "~700{F1}"},                             // poisk_tape
     {"x07", "", "cas k7 wav csw", "~200CLOAD\n"},
-    {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"}, // to "Screen ?" first
+    {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"},    // to "Screen ?" first
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
     // a program file is in memory soon after BASIC has started
     {"comx35", "", "comx hex", "~230\n~120RUN\n"}, // a key ends the title
@@ -1542,14 +1544,15 @@ constexpr Loading kLoading[] = {
     {"cortex", "", "dsk", "~150BOOT\n"},
     {"poly1", "poly1-34 polydev", "dsk", "~600A\n~200\n"}, // any initials and no password
     {"poly1", "", "dsk", "~600A"},
-    {"uknc", "", "dsk img", "~250{1}\n"}, // the start menu's disk
-    {"uknc", "", "bin rom", "~250{2}\n"}, // and its cartridge
+    {"uknc", "", "dsk img", "~250{1}\n"},    // the start menu's disk
+    {"uknc", "", "bin rom", "~250{2}\n"},    // and its cartridge
     {"uknc", "", "wav csw", "~250{5}\n~50"}, // and its tape
     // Enter answers the questions about disk drives and files
     {"pasopia", "pasopia7", kTapes, "~300\n~100\n~150CLOAD\n"},
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
     {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
-    {"bk", "bk-0010 bk-0010-01", "bkd img", "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
+    {"bk", "bk-0010 bk-0010-01", "bkd img",
+     "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
 // A Radio-86RK's tape file starts with its program's address, which is where it starts, after the monitor's I has read

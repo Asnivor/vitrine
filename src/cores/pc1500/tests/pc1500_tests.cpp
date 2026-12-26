@@ -50,7 +50,7 @@ void start(TestMachine& machine) {
 } // namespace
 
 TEST_CASE("PC-1500: the first question, and BASIC's arithmetic", "[pc1500][local]") {
-  TestMachine machine("pc1500", "");
+  TestMachine machine("pc1500", "", {{"ce150", "false"}});
   check_controls(machine);
   machine.run(100);
   CHECK(shown(machine).find("NEW0? :CHECK") != std::string::npos);
@@ -71,7 +71,7 @@ TEST_CASE("PC-1500: each module's memory", "[pc1500][local]") {
   const std::pair<const char*, const char*> kModules[] = {
       {"none", "1850"}, {"ce151", "5946"}, {"ce155", "10042"}, {"ce161", "18234"}};
   for (const auto& [module, bytes] : kModules) {
-    TestMachine machine("pc1500", "", {{"memory", module}});
+    TestMachine machine("pc1500", "", {{"memory", module}, {"ce150", "false"}});
     start(machine);
     type(machine, "MEM\n", 150);
     INFO(module << ": " << shown(machine));
@@ -80,7 +80,7 @@ TEST_CASE("PC-1500: each module's memory", "[pc1500][local]") {
 }
 
 TEST_CASE("PC-1500: a program sounds and counts until ON breaks it; OFF and ON keep it", "[pc1500][local]") {
-  TestMachine machine("pc1500", "");
+  TestMachine machine("pc1500", "", {{"ce150", "false"}});
   start(machine);
   type(machine, "10 BEEP 1:FOR I=1 TO 9999:NEXT I\n{Key MODE}RUN\n", 1100);
   machine.press({"Key ON"}, 10, 40);
@@ -102,4 +102,35 @@ TEST_CASE("PC-1500: a replay from a state", "[pc1500][local]") {
   cores::testing::check_replay(machine, 200, [](int frame) {
     return frame >= 20 && frame < 40 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
   });
+}
+
+TEST_CASE("PC-1500: a program saved on tape through the CE-150 loads again", "[pc1500][local]") {
+  TestMachine writer("pc1500", "");
+  auto* deck = writer.session().core().service<emu::TapeDeckStatus>();
+  if (deck == nullptr) {
+    SKIP("the CE-150's ROM is not to hand");
+  }
+  writer.run(250); // the CE-150 tries its pens first
+  type(writer, "{Key CL}NEW{Key 0}\n10 PRINT \"HELLO\"\n", 700);
+  const auto blank = deck->blank_tape();
+  REQUIRE(blank.has_value());
+  writer.insert("tape", blank->image, "blank.csw");
+  writer.press({"Record Tape"});
+  type(writer, "CSAVE \"A\"\n", 1800);
+  INFO(shown(writer));
+  CHECK(shown(writer)[0] == '>');
+  writer.press({"Stop Tape"});
+  const auto written = writer.session().core().service<emu::MediaBay>()->written(writer.slot("tape"), 0);
+  REQUIRE(written.has_value());
+  CHECK(written->image.size() > 1000);
+
+  TestMachine reader("pc1500", "");
+  reader.run(250);
+  type(reader, "{Key CL}NEW{Key 0}\n", 200);
+  reader.insert("tape", written->image, "saved.csw");
+  reader.press({"Play Tape"});
+  type(reader, "CLOAD \"A\"\n", 2200);
+  type(reader, "LIST\n", 200);
+  INFO(shown(reader));
+  CHECK(shown(reader).find("10:PRINT \"HELLO\"") != std::string::npos);
 }

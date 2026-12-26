@@ -13,6 +13,11 @@
 //   C000-FFFF  the system ROM
 //   second space (ME1): F000-F00F the LH5810
 //
+// With the CE-150 (the printer and cassette interface the computer sits in): its ROM at A000-BFFF in the first of the
+// two banks that the processor's PV flip-flop chooses, and its own LH5810 in the second space at B000. Its ROM brings
+// CSAVE and CLOAD: the tape is written by the computer's LH5810 as two tones and read at its port B, bit 2. The
+// plotter is not built: the ROM finds its pens in place and its motors turn nothing.
+//
 // The LH5810's port A chooses the keys' columns, which the processor reads at its own input pins. Port B: bit 7 the
 // ON key, bits 5-6 the clock chip, bit 3 the export model's link. Port C: the clock chip's lines, bit 6 the sounder.
 //
@@ -20,12 +25,15 @@
 
 #include "cores/pc1500/pc1500.h"
 
+#include "cores/shared/cassette.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
+#include "cores/shared/slot_bay.h"
 #include "devices/cpu/lh5801/lh5801.h"
 #include "devices/io/lh5810/lh5810.h"
 #include "devices/io/upd1990a/upd1990a.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 
 #include <algorithm>
 #include <array>
@@ -51,7 +59,10 @@ constexpr int kFrameCycles = kClockHz / kFramesASecond;
 
 constexpr std::size_t kRomSize = 0x4000;
 constexpr std::size_t kRamSize = 0x8000;
+constexpr std::size_t kInterfaceRomSize = 0x2000;
 constexpr std::uint16_t kRom = 0xC000, kDisplay = 0x7600, kPorts = 0xF000;
+constexpr std::uint16_t kInterfaceRom = 0xA000, kInterfacePorts = 0xB000; // the CE-150's
+constexpr std::uint8_t kPenAtBlack = 0x04; // of the CE-150's port B: what its ROM looks for as it tries the pens
 
 // The display: 156 columns of 7 dots, each dot `kDot` pixels; the indicators above.
 constexpr int kColumns = 156;
@@ -152,6 +163,10 @@ std::vector<std::uint8_t> rom_of(const CoreCreateParams& params, const char* id,
   return {data->begin(), data->end()};
 }
 
+std::vector<devices::TapeBlock> no_other_tapes(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
+  throw devices::TapeFormatError("The PC-1500's tapes are WAV and CSW recordings");
+}
+
 } // namespace
 
 class Pc1500 final : public MachineBase, private OnScreenKeyboard {
@@ -161,7 +176,15 @@ class Pc1500 final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit Pc1500(const CoreCreateParams& params)
       : MachineBase("PC-1500", kClockHz, kFrameCycles), rom_(rom_of(params, "pc1500.system", kRomSize)), cpu_(*this),
-        keyboard_(controller_, keyboard_rows()), on_key_(keyboard_.key_index("Key ON")) {
+        cassette_({}, no_other_tapes, clock_, kClockHz), keyboard_(controller_, keyboard_rows()),
+        on_key_(keyboard_.key_index("Key ON")) {
+    // The CE-150, where its ROM is to hand: without it the machine is the computer alone.
+    if (params.sync_settings.get_bool("ce150")) {
+      if (auto data = params.firmware ? params.firmware("pc1500.ce150") : std::nullopt;
+          data && data->size() == kInterfaceRomSize) {
+        interface_rom_.assign(data->begin(), data->end());
+      }
+    }
     const std::string memory = params.sync_settings.get_string("memory");
     const auto have = [&](std::uint16_t from, std::uint16_t to) {
       for (std::size_t page = from >> 11; page <= static_cast<std::size_t>(to >> 11); ++page) {
@@ -179,6 +202,13 @@ public:
       have(0x0000, 0x3FFF); // 16K
     }
     add_power_buttons();
+    if (!interface_rom_.empty()) {
+      cassette_.add_buttons(controller_);
+      cassette_.set_slot_number(bay_.attach(cassette_));
+      offer<TapeDeckStatus>(cassette_);
+      offer<DriveLight>(cassette_);
+      offer<MediaBay>(bay_);
+    }
     add_domain(ram_domain_);
     add_domain(display_domain_);
     offer<OnScreenKeyboard>(*this);
@@ -190,6 +220,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     keyboard_.sample(input);
+    cassette_.sample(input);
     const bool on = keyboard_.pressed(on_key_);
     if (on && !on_held_ && !powered_) {
       switch_on();
@@ -206,7 +237,12 @@ public:
         }
       }
       calendar_.advance(cycles, kClockHz);
+      ports_.advance(cycles);
       advance_clock(cycles);
+      if (const bool tone = ports_.serial_out(); tone != tape_out_) {
+        tape_out_ = tone;
+        cassette_.output(tone);
+      }
     }
     if (flags.render_video) {
       draw();
@@ -228,6 +264,9 @@ public:
       archive.sync_array("ram", std::span(ram_));
       cpu_.sync_state(archive);
       ports_.sync_state(archive);
+      interface_ports_.sync_state(archive);
+      cassette_.sync_state(archive);
+      archive.sync("tape_out", tape_out_);
       calendar_.sync_state(archive);
       sounder_.sync_state(archive);
       archive.sync("powered", powered_);
@@ -246,6 +285,7 @@ private:
   void switch_on() {
     powered_ = true;
     ports_.reset();
+    interface_ports_.reset();
     cpu_.set_bf();
     cpu_.reset();
   }
@@ -265,10 +305,17 @@ private:
       if ((address & 0xFFF0) == kPorts) {
         return ports_.read(address, 0xFF, port_b_in());
       }
+      if (!interface_rom_.empty() && (address & 0xFFF0) == kInterfacePorts) {
+        return interface_ports_.read(address, 0xFF, kPenAtBlack); // and the battery is good, no key is down
+      }
       return 0xFF;
     }
     if (address >= kRom) {
       return rom_[address - kRom];
+    }
+    if (address >= kInterfaceRom) {
+      // the PV flip-flop chooses between two banks of 8000-BFFF: the CE-150's ROM is in the first
+      return interface_rom_.empty() || cpu_.pv() ? std::uint8_t{0xFF} : interface_rom_[address - kInterfaceRom];
     }
     if (address < kRamSize && present_[address >> 11]) {
       return ram_[ram_at(address)];
@@ -280,6 +327,8 @@ private:
       if ((address & 0xFFF0) == kPorts) {
         ports_.write(address, value);
         ports_changed();
+      } else if (!interface_rom_.empty() && (address & 0xFFF0) == kInterfacePorts) {
+        interface_ports_.write(address, value); // the remote relays of port A are not followed: Play runs the tape
       }
       return;
     }
@@ -299,10 +348,14 @@ private:
     }
     return static_cast<std::uint8_t>(~pressed);
   }
+
   void instruction_start(std::uint16_t /*pc*/) {}
 
-  [[nodiscard]] std::uint8_t port_b_in() const {
+  [[nodiscard]] std::uint8_t port_b_in() {
     std::uint8_t value = 0x08; // the export model
+    if (cassette_.ear()) {
+      value |= 0x04;
+    }
     if ((frame_cycle_ / (kClockHz / 128)) % 2 != 0) {
       value |= 0x20; // the clock chip's 64 Hz
     }
@@ -383,10 +436,15 @@ private:
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"cc40"}; }
 
   std::vector<std::uint8_t> rom_;
+  std::vector<std::uint8_t> interface_rom_; // the CE-150's, empty without it
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<bool, 16> present_{}; // which 2K pages of 0000-7FFF hold RAM
   Cpu cpu_;
   devices::Lh5810 ports_;
+  devices::Lh5810 interface_ports_; // the CE-150's
+  Cassette cassette_;
+  SlotBay bay_;
+  bool tape_out_ = false;
   devices::Upd1990a calendar_;
   devices::OneBitBeeper sounder_{"sounder"};
   MatrixKeyboard keyboard_;
@@ -421,7 +479,7 @@ public:
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Sharp LH5801, 1.3 MHz", "liquid crystal: 156 by 7 dots", "a sounder", "2K, and 4K to 16K in a module",
-         "none"},
+         "cassettes (with the CE-150)"},
     };
     return kParts;
   }
@@ -434,6 +492,10 @@ public:
                        {"ce151", "CE-151: 4K more"},
                        {"ce155", "CE-155: 8K more"},
                        {"ce161", "CE-161: 16K more"}});
+      schema.add_bool("ce150", "CE-150 interface",
+                      "Sharp's printer and cassette interface, which the computer sits in: "
+                      "it brings CSAVE and CLOAD. It needs its own ROM.",
+                      true);
       return schema;
     }();
     return kSync;
@@ -454,6 +516,10 @@ public:
          "PC-1500: system ROM",
          true,
          {{"4bf748ba4d7c2b7cd7da7f3fdefcdd2e4cd41c4e", kRomSize, "sys1500.rom"}}},
+        {"pc1500.ce150",
+         "CE-150 printer and cassette interface: its ROM",
+         false,
+         {{"a3aa02a641a46c27c0d4c0dc025b0dbe9b5b79c8", kInterfaceRomSize, "ce-150.rom"}}},
     };
     return kFirmware;
   }

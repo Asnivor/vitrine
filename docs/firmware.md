@@ -2358,6 +2358,7 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `pc1500.system` | PC-1500: system ROM | **required** | no | `sys1500.rom`, 16384, `4bf748ba4d7c2b7cd7da7f3fdefcdd2e4cd41c4e`, ideal |
+| `pc1500.ce150` | CE-150 printer and cassette interface: its ROM | optional | no | `ce-150.rom`, 8192, `a3aa02a641a46c27c0d4c0dc025b0dbe9b5b79c8`, ideal |
 
 ## Heathkit ET-3400 (`et3400`)
 
