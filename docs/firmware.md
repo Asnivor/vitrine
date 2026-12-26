@@ -3302,3 +3302,44 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `mbc55x.rom-1.20` | Sanyo MBC-550: ROM 1.20 | **required** | no | `ROM 1.20`, 8192, `6e8df0f3868e3fd0229a5c2720d6c01e46815cab`, ideal |
+
+## DEC Rainbow (`rainbow`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rainbow.23-022e5` | DEC Rainbow 100-B: ROM at F0000 (23-022E5) | **required** | no | `DEC Rainbow 100-B: ROM at F0000 (23-022E5)`, 16384, `736306d2a36bd44f95a39b36ebbab211cc8fea6e`, ideal |
+| `rainbow.23-020e5` | DEC Rainbow 100-B: ROM at F8000 (23-020E5) | **required** | no | `DEC Rainbow 100-B: ROM at F8000 (23-020E5)`, 16384, `8269b0d95dc6efbe67d500dac3999df4838625d8`, ideal |
+| `rainbow.23-037e3` | DEC Rainbow 100-B and 190: characters (23-037E3) | **required** | no | `DEC Rainbow 100-B and 190: characters (23-037E3)`, 4096, `bc299ff1cb74afcededf1a7beb9001188fdcf02f`, ideal |
+| `rainbow.23-176e4` | DEC Rainbow 100-A: ROM at FA000 (23-176E4) | optional | no | `DEC Rainbow 100-A: ROM at FA000 (23-176E4)`, 8192, `86604dccea84b46e05d705abeda25b12f7cc8c59`, ideal |
+| `rainbow.23-177e4` | DEC Rainbow 100-A: ROM at FC000 (23-177E4) | optional | no | `DEC Rainbow 100-A: ROM at FC000 (23-177E4)`, 8192, `ed19944ae711e97d6bec34c885be04c4c3c95852`, ideal |
+| `rainbow.23-092e4` | DEC Rainbow 100-A: ROM at FE000 (23-092E4) | optional | no | `DEC Rainbow 100-A: ROM at FE000 (23-092E4)`, 8192, `e82cf69b811f1e376621277f81db28e299fe06f0`, ideal |
+| `rainbow.23-020e3` | DEC Rainbow 100-A: characters (23-020E3) | optional | no | `DEC Rainbow 100-A: characters (23-020E3)`, 4096, `8e940e32f39ec5c51cae0351ddd59ab06416d5c6`, ideal |
+| `rainbow.190-rom0` | DEC Rainbow 190: ROM at F0000 | optional | no | `DEC Rainbow 190: ROM at F0000`, 16384, `4aff5b1e031d3b5eafc568b23e68235270bb34de`, ideal |
+| `rainbow.190-rom1` | DEC Rainbow 190: ROM at F8000 | optional | no | `DEC Rainbow 190: ROM at F8000`, 16384, `d29793f7014c57a4e7cb77bbf6e84f9113635ed2`, ideal |
+
+## DREAM 6800 (`dream6800`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dream6800.chipos` | DREAM 6800: CHIPOS | **required** | no | `CHIPOS`, 1024, `60f26e57a058262b30befceceab4363a5d65d877`, ideal |
+| `dream6800.dreamsoft2` | DREAM 6800: Dreamsoft 2 | optional | no | `Dreamsoft 2`, 2048, `f594f313a74d7135c9fdd0bcb0093fc5771a9b7d`, ideal |
+| `dream6800.dreamsoft2m` | DREAM 6800: Dreamsoft 2M | optional | no | `Dreamsoft 2M`, 2048, `f587ccbc0872f2982d61120d033f481a862b902b`, ideal |
+
+## SWTPC 6800 (`swtpc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `swtpc.swtbug` | SWTPC 6800: SWTBUG monitor | **required** | no | `SWTBUG 1.00`, 1024, `089b2d2a56ce9526c3e78ce5d49ce368b9eabc0c`, ideal |
+| `swtpc.mikbug` | SWTPC 6800: MIKBUG monitor | optional | no | `MIKBUG 1.0`, 1024, `5ad585218f9c9c70f38b3c74e3ed5dfe0357621c`, ideal |
+
+## Altair 680b (`altair680`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `altair680.monitor` | Altair 680b: PROM monitor | **required** | no | `MITS 680b monitor`, 256, `257d3eb1343b8611dc05455aeed33615d581f29c`, ideal |
