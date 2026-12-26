@@ -6,4 +6,6 @@ loads from its server; with them the Poly's CP/M disks.
 
 - Origin: Vitrine's own. The sizes and the sectors' order are documented at the Poly Preservation Project.
 - 8-inch disks of 15 sectors a side and 5.25-inch ones of 10, all in FM.
+- A 6800's boot sector (it loads the stack pointer and branches) is numbered 0 on the disk, as SWTBUG wants it; the
+  sector after it is 2. MAME tells such a disk the same way.
 - Tests: `../../tests/flex_dsk_tests.cpp` (`[flexdsk]`).

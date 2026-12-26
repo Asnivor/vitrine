@@ -1699,6 +1699,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // CHIPOS wants an address and FN 3: its CHIP-8 interpreter's, or the program's own where it is machine code.
     return std::string("~30") + (ext == "bin" ? "{Key 0}{Key 2}{Key 0}{Key 0}" : "C000") + "{Key FN}~6{Key 3}";
   }
+  if (core == "swtpc") { // SWTBUG's D starts a disk; FLEX then asks for the date
+    return "~120D";
+  }
   if (core == "rainbow") { // the menu that follows the self-test, whose W is the hard disk
     const std::string wait = model == "100a" ? "~950" : model == "190" ? "~1750" : "~1550";
     constexpr std::size_t kFloppiesEnd = 1'000'000;

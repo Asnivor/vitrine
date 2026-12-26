@@ -1,0 +1,136 @@
+{
+  "core": "swtpc",
+  "firmware": {
+    "heathkit.h19_program": {
+      "file": "../heathkit/h19.bin"
+    },
+    "heathkit.h19_font": {
+      "file": "../heathkit/font.bin"
+    },
+    "heathkit.h19_keys": {
+      "file": "../heathkit/keys.bin"
+    },
+    "swtpc.swtbug": {
+      "file": "swtpc.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "32K, keys",
+      "sync": {
+        "ram": "32"
+      },
+      "frames": 230,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE SWTPC 6800 TEST",
+          "RAM TO 7FFF GOOD",
+          "RAM AT A000 GOOD",
+          "DISK CARD GOOD",
+          "LOOPS 0044",
+          "DONE",
+          "67 3D 0D 20"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b2b14205d727e0d7",
+        "audio": "83253975cbfda695",
+        "memory": "ea776d1c24a6f44b",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "16K",
+      "sync": {
+        "ram": "16"
+      },
+      "frames": 200,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE SWTPC 6800 TEST",
+          "RAM TO 3FFF GOOD",
+          "RAM AT A000 GOOD",
+          "DISK CARD GOOD",
+          "LOOPS 0044",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4be2185fb7df22e8",
+        "audio": "2ffd6964a027dd38",
+        "memory": "8dca9ee35d38e9dd",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "24K",
+      "sync": {
+        "ram": "24"
+      },
+      "frames": 200,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE SWTPC 6800 TEST",
+          "RAM TO 5FFF GOOD",
+          "RAM AT A000 GOOD",
+          "DISK CARD GOOD",
+          "LOOPS 0044",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c410015561b98d20",
+        "audio": "2ffd6964a027dd38",
+        "memory": "7b8cb57673387f47",
+        "lag_frames": 0
+      }
+    }
+  ]
+}
