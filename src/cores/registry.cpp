@@ -21,6 +21,7 @@
 #include "cores/idpartner/idpartner.h"
 #include "cores/dmv/dmv.h"
 #include "cores/mbc55x/mbc55x.h"
+#include "cores/tandy2000/tandy2000.h"
 #include "cores/nc100/nc100.h"
 #include "cores/octopus/octopus.h"
 #include "cores/pcw16/pcw16.h"
@@ -236,7 +237,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &m100_factory(), &tutor_factory(), &osborne_factory(), &kaypro_factory(), &qx10_factory(),
       &dai_factory(), &pegasus_factory(), &ut88_factory(), &applix_factory(), &triton_factory(), &cortex_factory(),
       &poly1_factory(), &tiki100_factory(), &alphatronic_factory(), &nabu_factory(), &rm380z_factory(),
-      &rm480z_factory(), &pk8000_factory(), &specnext_factory(), &spc1000_factory(), &mc1000_factory(), &bit90_factory(), &aquariusplus_factory(), &poisk_factory(), &mbc55x_factory(), &dmv_factory(),
+      &rm480z_factory(), &pk8000_factory(), &specnext_factory(), &spc1000_factory(), &mc1000_factory(), &bit90_factory(), &aquariusplus_factory(), &poisk_factory(), &mbc55x_factory(), &dmv_factory(), &tandy2000_factory(),
       &laser500_factory(), &excalibur64_factory(), &hx20_factory(), &segaai_factory(), &nimbus_factory(),
       &mindset_factory(), &compis_factory(), &yes_factory(),
       &jr100_factory(), &jr200_factory(), &basicmaster_factory(), &bml3_factory(),

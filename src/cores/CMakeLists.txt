@@ -2643,4 +2643,12 @@ add_library(vitrine_dmv STATIC
   dmv/video.h)
 target_link_libraries(vitrine_dmv PUBLIC vitrine::emu PRIVATE vitrine_cpm vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_dmv)
-target_link_libraries(vitrine_cores PRIVATE vitrine_dmv)
+
+add_library(vitrine_tandy2000 STATIC
+  tandy2000/tandy2000.cpp
+  tandy2000/tandy2000.h
+  tandy2000/video.cpp
+  tandy2000/video.h)
+target_link_libraries(vitrine_tandy2000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine::devices)
+vitrine_target_defaults(vitrine_tandy2000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_dmv vitrine_tandy2000)

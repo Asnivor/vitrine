@@ -3273,3 +3273,10 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `dmv.rom-m07` | Decision Mate V ROM for the monochrome board, M.07.00 | optional | no | `dmv_mb_rom_33609.bin`, 8192, `57bef9cc6379dea5730bc1477e8896508e00a349`, ideal |
 | `dmv.rom-m06` | Decision Mate V ROM for the monochrome board, M.06.00 | optional | no | `dmv_mb_rom_32676.bin`, 8192, `8d5dd9c1e66c96fcca271b6f673d6a0e784acb33`, ideal |
 | `dmv.k230` | K230 module's ROM for its 8088 | optional | no | `dmv_int_8088_32167.bin`, 4096, `4f50ef25008851ae6f0c670f19d63f4e61249581`, ideal |
+
+## Tandy 2000 (`tandy2000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tandy2000.u48` | Tandy 2000 ROM, even bytes (U48) | **required** | no | `484a00.u48`, 4096, `4b1f404a4337c67065dd272d62ff88dcdee5e34b`, ideal |
+| `tandy2000.u47` | Tandy 2000 ROM, odd bytes (U47) | **required** | no | `474600.u47`, 4096, `a775cbfa110b7a88f32834aaa2a9b868cbeed25b`, ideal |

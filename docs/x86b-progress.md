@@ -8,10 +8,10 @@ Tandy 2000, A 7150. The worker never builds: it commits and asks the main sessio
 | Machine | Core | State |
 |---|---|---|
 | NCR Decision Mate V | `dmv` | written with tests, documents and test ROM; **not built yet**. Needs `dmv_kbmcu.bin` and `dmv_int_8088_32167.bin` |
-| RC759 Piccoline | `rc759` | not started (needs an 82730, which the tree lacks) |
-| Sharp MZ-5500 | `mz5500` | not started |
-| Tandy 2000 | `tandy2000` | not started. The two BIOS ROMs are good dumps; the keyboard's 8048 is undumped (MAME has it as logic), the PLDs too |
-| Robotron A 7150 | `a7150` | not started |
+| RC759 Piccoline | `rc759` | not started (needs an 82730, which the tree lacks; MAME's driver doesn't run software) |
+| Sharp MZ-5500 | `mz5500` | not started: MAME's driver has no keyboard and no video registers, and the technical manual is on a site that refuses scripts. No software is here either |
+| Tandy 2000 | `tandy2000` | written with tests, documents, card and test ROM; **not built yet**. Its two ROMs are all it needs |
+| Robotron A 7150 | `a7150` | not started: needs the KGS video board's ROMs, which aren't in the set here |
 
 ## Where things are
 
@@ -28,3 +28,16 @@ Tandy 2000, A 7150. The worker never builds: it commits and asks the main sessio
 - CP/M-80 from `cpm80/cpm80a_580sys.td0`; games; with the K230 ROM, CP/M-86 and MS-DOS 2.11.
 - `docs/machine-checklist.md` and `docs/remaining-machines.md` once it runs software.
 - The media tool: the CP/M disk parameters of the machine.
+
+## Order (decided 2026-12-26)
+
+The brief's order was DMV, RC759, MZ-5500, Tandy 2000, A 7150. The Tandy 2000 was written second, because MAME's driver for it
+works and all its chips but the CRT9007 were here; the other three are "not working" in MAME and each lacks something that has
+to be fetched first.
+
+## To do for the Tandy 2000 after its first build
+
+- `vitrine-cli test-rom tests/roms/tandy2000 --pictures <dir>`: the text, the bars after four key bytes; pin the digests.
+- MS-DOS from `t2kdos/t2kdos.td0`: how many frames to the date prompt (`pc_frames_to_dos` in `src/host/typing/loading.cpp`
+  has a guess of 900); Lotus 1-2-3 and WordStar for the graphics board and the keys.
+- Speed: 1.5 times real time or better in a release build.

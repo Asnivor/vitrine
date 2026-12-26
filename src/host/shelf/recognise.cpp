@@ -192,6 +192,10 @@ constexpr FolderWord kFolders[] = {
     {"colour genie", "cgenie"},
     {"trs-80 model 100", "m100"},
     {"trs 80 model 100", "m100"},
+    // before "tandy 200", which it begins with
+    {"tandy 2000", "tandy2000"},
+    {"tandy2000", "tandy2000"},
+    {"tandy2k", "tandy2000"},
     {"tandy 102", "m100", "t102"},
     {"tandy 200", "m100", "t200"},
     {"hx-20", "hx20"},

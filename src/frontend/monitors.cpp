@@ -134,6 +134,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "dmv") { // its own case has the screen in it, and isn't drawn yet
     return find_bezel(sync.get_string("video") == "colour" ? "cm8833" : "bwtv");
   }
+  if (core == "tandy2000") {
+    return find_bezel("ibm5153"); // Tandy's CM-1 isn't drawn yet
+  }
   if (core == "mbc55x") {
     return find_bezel(settings.get_string("socket") == "monochrome" ? "ibm5151" : "ibm5153");
   }
