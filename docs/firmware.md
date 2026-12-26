@@ -2275,6 +2275,8 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 
 ## Mikroelektronika Pyldin-601 (`pyldin`)
 
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
 | `pyldin.bios` | BIOS (601) | **required** | no | `Pyldin-601 BIOS`, 4096, `d8ca92aea0eb283e8d7779cb976bcdfa03e81aea`, ideal |
 | `pyldin.video` | Characters (601) | **required** | no | `Pyldin-601 characters`, 2048, `eb1cfc139858abd0aedbbf3d523f8ba55d27a11d`, ideal |
 | `pyldin.keyboard` | Keys | **required** | no | `Pyldin-601 keys`, 2048, `875adaef53bc37e92ad0b6b6ee3d8fd28344d358`, ideal |
@@ -2288,6 +2290,8 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 
 ## Heathkit ET-3400 (`et3400`)
 
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
 | `et3400.monitor` | Monitor | **required** | no | `ET-3400 monitor`, 1024, `38b655de7393d7a92b08276f7c14a99eaa2a4a9f`, ideal; `ET-3400A monitor (444-76)`, 2048, `e34cf4a92e3732ea7e6292762d96e880bbc86f22`, ideal |
 
 ## Tesla PMI-80 (`pmi80`)
