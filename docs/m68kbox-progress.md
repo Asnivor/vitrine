@@ -7,15 +7,19 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
 
 ## Sage II (`sage2`)
 
-- 2026-12-26: core, tests, test ROM (no digests yet) and documents written; **first build asked for, nothing has run**.
+- 2026-12-26: first build (b43a590) compiled at once; `[allcores]` passed. The ROM runs (banner, memory, debugger, disk
+  reads). Both systems stopped in their BIOS; two fixes made and **waiting for the second build**:
+  `ready_changes_share_irq` on the uPD765, and TxRDY's edge at each character written (`write_serial`).
+- Test ROM: its words pass on the first build except "8251 INTERRUPT", which needs the second fix. Digests still to come
+  (`test-rom --update` with the second build, after looking at the pictures).
+- No card: Commons has no Sage II (see `ui/models/README.md`, "Not pictured").
+- Handy for looking: a Lua script that prints the "Terminal" domain's 24 rows after N frames
+  (`vitrine-cli run --core sage2 --firmware-dir ... --media 0=<disk> --script scr.lua`; `--media` takes the slot's number).
 - Local files: ROMs in `tests/data/local/firmware/sage2/`; disks unpacked to `tests/data/local/m68kbox/sage2-disks/`
   (`cpm68k/master-c.imd` boots CP/M-68K, `psysiv13/system.imd` the p-System IV.13, `psysiv21/dk0134b.imd` IV.21).
-- To check with the first build, in this order:
-  1. `vitrine-cli run --core sage2 --frames 600 --dump` pictures: the ROM's banner, "RAM Size = 512K", "Put in BOOT
-     disk". If nothing shows, trace the 8251 at `FFC071`.
-  2. Each disk to its prompt; what the p-System sends for cursor addressing decides the terminal's default type.
-  3. The tests' guessed words (the debugger's command, the filer's prompts) against what the screen shows.
-  4. `test-rom tests/roms/sage2 --pictures`, then the TIMERS, DISK and KEYS numbers into `test.json`, then `--update`.
+- To check with the second build: each disk to its prompt (CP/M-68K `A>`, the p-System `Command:`); what the p-System
+  sends for cursor addressing (decides the terminal's default type); the tests' guessed words for the p-System's filer;
+  the rename on the CP/M disk; then the digests.
 - Still to do after that: the card (`ui/models/sage2/sage2.png`; Commons' search was too busy on the first tries),
   `ui/models/README.md`, speed (at least 1.5 times real time), the full suite once, a debug build once.
 - Facts found in the ROM (addresses are the ROM's): memory sized by write and read at `01A2`; terminal set up at `02A0`

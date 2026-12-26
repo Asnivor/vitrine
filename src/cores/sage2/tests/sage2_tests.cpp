@@ -55,12 +55,13 @@ bool answers(TestMachine& machine, std::string_view script, std::string_view wor
 TEST_CASE("Sage II: the ROM tests the machine, counts its memory and asks for a disk (local)", "[sage2][local]") {
   TestMachine machine("sage2", "sage2");
   check_controls(machine);
-  REQUIRE(machine.run_until([&] { return shows(machine, "BOOT disk"); }, 1200));
+  REQUIRE(machine.run_until([&] { return shows(machine, "Booting from Floppy"); }, 1200));
   INFO(screen(machine));
   CHECK(shows(machine, "SAGE II"));
   CHECK(shows(machine, "Startup Test [1.2]"));
   CHECK(shows(machine, "RAM Size = 512K"));
-  CHECK(shows(machine, "Booting from Floppy"));
+  // with no disk in the drive it gives up and its debugger asks for a command
+  CHECK(machine.run_until([&] { return shows(machine, "Drive Error") || shows(machine, "BOOT disk"); }, 1200));
 }
 
 TEST_CASE("Sage II: 128K, and the ROM's debugger answers (local)", "[sage2][local]") {
@@ -68,8 +69,8 @@ TEST_CASE("Sage II: 128K, and the ROM's debugger answers (local)", "[sage2][loca
   REQUIRE(machine.run_until([&] { return shows(machine, "RAM Size = 128K"); }, 1200));
   machine.run(60);
   INFO(screen(machine));
-  // D shows memory: the ROM's own first words, at its own address
-  CHECK(answers(machine, "DFE0000\n", "0000 0400", 300));
+  // DM shows memory: the ROM's own first words, at its own address
+  CHECK(answers(machine, "DM FE0000 FE000F\n", "00FE0000: 0000 0400 0000 003C", 300));
 }
 
 TEST_CASE("Sage II: CP/M-68K starts, lists its disk and renames a file on it (local)", "[sage2][local]") {

@@ -55,7 +55,11 @@
      "VITRINE SAGE II TEST",
      "8255 INTERRUPT GOOD",
      "PRINTER CE GOOD",
-     "OTHER INTERRUPTS 00"
+     "OTHER INTERRUPTS 00",
+     "TIMERS 2E4C 02",
+     "8251 INTERRUPT GOOD",
+     "DISK 01 C0 C1 C2 C3 30 20 00",
+     "KEYS 61 62 31 0D"
     ],
     "unwanted": [
      "BAD",
@@ -80,7 +84,10 @@
      "VITRINE SAGE II TEST",
      "8255 INTERRUPT GOOD",
      "PRINTER CE GOOD",
-     "OTHER INTERRUPTS 00"
+     "OTHER INTERRUPTS 00",
+     "TIMERS 2E4C 02",
+     "8251 INTERRUPT GOOD",
+     "DISK 01 C0 C1 C2 C3 30 20 00"
     ],
     "unwanted": [
      "BAD",
@@ -106,7 +113,10 @@
      "VITRINE SAGE II TEST",
      "8255 INTERRUPT GOOD",
      "PRINTER CE GOOD",
-     "OTHER INTERRUPTS 00"
+     "OTHER INTERRUPTS 00",
+     "TIMERS 2E4D 02",
+     "8251 INTERRUPT GOOD",
+     "DISK 01 C0 C1 C2 C3 30 20 00"
     ],
     "unwanted": [
      "BAD",

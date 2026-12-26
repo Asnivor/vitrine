@@ -1,7 +1,11 @@
 # Sage II
 
-**Status (2026-12-26): written, not yet built.** The core `sage2` has the 68000, both 8253s, the 8259, both 8251s, both
-8255s and the uPD765 with two drives, on the ASCII terminal. This page is brought up to date after the first build.
+**Status (2026-12-26): the ROM runs and reads its disks; the systems wait for the second build.** With the first build
+the ROM printed its banner, counted the memory, answered its debugger's commands and loaded the first stage of both
+CP/M-68K and the p-System. Both then stopped in their BIOS, for two reasons that are mended but not yet built: the
+disk controller reported each of its four units' READY change with an interrupt of its own, and the 8251 gave the 8259
+no edge for a character sent while nothing else was being sent. Our own test ROM passes but for that edge. 9 times real
+time in the first build. No card: no free photograph was found.
 
 ## The machine
 
@@ -45,6 +49,13 @@ Decisions and assumptions:
   it and nothing comes back.
 - The printer on the second 8255 takes each byte at its strobe and acknowledges it as the strobe ends.
 - `SI+` of the second 8255 is taken to be low while the port is still an input after a reset.
+- **The disk controller's READY changes share one interrupt** (`ready_changes_share_irq`). Let go with READY up it finds
+  four units changed; the ROM (`17C4`) and the p-System's BIOS (`7E442`) take one Sense Interrupt Status and then wait for
+  the interrupt of their RECALIBRATE, which must not be one of the other three.
+- **TxRDY falls for a moment at each character written**, also when the 8251 can send it at once: the systems send each
+  character from the 8259's interrupt for the one before (the p-System's BIOS at `7D454`), and the 8259 wants an edge.
+- With no disk in the drive the ROM says "Drive Error" and its debugger asks for a command (`DM from to` shows memory,
+  `DR` the registers).
 
 ## References
 

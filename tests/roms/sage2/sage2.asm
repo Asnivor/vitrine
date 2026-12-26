@@ -1,9 +1,9 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
 ; A ROM of our own for the Sage II. It sets the terminal's line up, sizes and tests the memory before it has a stack, then
-; reads the switches, times a loop by both timers through the 8259, asks for the 8255's own interrupt, prints a character
-; and waits for the printer's acknowledge, lets the disk controller go and asks it about its drives, rings the terminal's
-; bell and shows every character that the terminal sends. All it finds is written on the terminal.
+; reads the switches, times a loop by both timers through the 8259, asks for the 8255's and the 8251's interrupts, prints
+; a character and waits for the printer's acknowledge, lets the disk controller go and asks it about its drives, rings
+; the terminal's bell and shows every character that the terminal sends. All it finds is written on the terminal.
 ;
 ; After a reset the ROM is at 0 too; the first instruction, at its own address, puts the RAM there.
         cpu 68000
@@ -25,6 +25,7 @@ softs equ vars+4        ; of its input 7
 acks equ vars+6         ; of its input 5
 disks equ vars+8        ; of the disk controller, at level 6
 others equ vars+10      ; of any other input
+sents equ vars+14       ; of its input 2
 key equ vars+12         ; the terminal's last character
 have equ vars+13
 stack equ $1000
@@ -38,6 +39,8 @@ start:  move.w #$2700,sr
         move.b #$B8,switches+4  ; the controller held in reset, no drive, the motors off
         move.b #$82,ports+6       ; the printer's data out, the status in
         move.b #$F1,ports+4     ; nothing asked of the printer or of the 8259
+        move.b #$0C,ports+6     ; and no acknowledge left from the strobe line's first moments
+        move.b #$0D,ports+6
 ; the terminal's line: 8 bits, no parity, 19200 baud from 615 kHz
         move.b #0,term+2
         move.b #0,term+2
@@ -155,6 +158,22 @@ start:  move.w #$2700,sr
         nop
         nop
         move.w softs,d0
+        bsr verdict
+
+; the terminal's 8251 asks at input 2 as each character leaves its buffer, though that is at once
+        lea t_serial,a0
+        bsr print
+.idle:  btst #2,term+2
+        beq .idle
+        move.b #$5B,pic+2
+        nop                     ; the 8259 remembers the characters before this one
+        nop
+        clr.w sents
+        move.b #32,term
+        nop
+        nop
+        move.b #$5F,pic+2
+        move.w sents,d0
         bsr verdict
 
 ; the printer: a character, a strobe, and its acknowledge at input 5
@@ -322,7 +341,11 @@ irq1:   move.l d0,-(sp)
         addq.w #1,softs
         move.b #$04,ports+6     ; the line down again
         bra .done
-.five:  cmp.w #5,d0
+.five:  cmp.w #2,d0
+        bne .ack
+        addq.w #1,sents
+        bra .done
+.ack:   cmp.w #5,d0
         bne .other
         addq.w #1,acks
         move.b #$0C,ports+6     ; the acknowledge cleared
@@ -356,6 +379,7 @@ t_switches: db "SWITCHES ",0
 t_timers: db "TIMERS ",0
 t_software: db "8255 INTERRUPT ",0
 t_printer: db "PRINTER ",0
+t_serial: db "8251 INTERRUPT ",0
 t_disk: db "DISK ",0
 t_others: db "OTHER INTERRUPTS ",0
 t_keys: db "KEYS ",0

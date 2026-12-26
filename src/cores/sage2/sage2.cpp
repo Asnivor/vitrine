@@ -218,6 +218,9 @@ public:
     disks_.attach(bay_);
     drive_units_ = {disks_.controller().drives[0], disks_.controller().drives[1]};
     disks_.controller().ready_tied = true; // READY is the 8255's to give
+    // Let go with READY up, the chip finds all four units changed and says so once: the ROM (&17C4) and the systems
+    // take one Sense Interrupt Status and then wait for their RECALIBRATE's interrupt.
+    disks_.controller().ready_changes_share_irq = true;
 
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -526,7 +529,7 @@ private:
       set_floppy_lines(port_c_pins(floppy_port_));
       break;
     case kModemPort:
-      write_serial(modem_port_, reg, value);
+      write_serial(modem_port_, kModemSent, reg, value);
       break;
     case kInterrupts:
       interrupts_.write(reg & 1, value);
@@ -545,7 +548,7 @@ private:
                             : port_c_pins(printer_port_));
       break;
     case kTerminalPort:
-      write_serial(terminal_port_, reg, value);
+      write_serial(terminal_port_, kTerminalSent, reg, value);
       break;
     case kIntervalTimers:
       interval_timers_.write(reg & 3, value);
@@ -556,9 +559,13 @@ private:
     refresh_requests();
   }
 
-  static void write_serial(devices::I8251& port, int reg, std::uint8_t value) {
+  // A character written takes TxRDY down until it has moved into the chip's shift register. That is at once when
+  // nothing is being sent, and the 8259 must still see the edge: the systems send each character from the interrupt
+  // of the one before (the p-System's BIOS, loaded at &7C330: its handler at &7D454).
+  void write_serial(devices::I8251& port, int sent_request, int reg, std::uint8_t value) {
     if ((reg & 1) == 0) {
       port.write_data(value);
+      interrupts_.set_request(sent_request, false);
     } else {
       port.write_control(value);
     }
