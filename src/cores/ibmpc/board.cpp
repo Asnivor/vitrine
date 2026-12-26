@@ -79,6 +79,18 @@ constexpr std::uint32_t kConventionalEnd = 0xA0000;
 constexpr std::uint32_t kAmstradRom = 0xFC000;
 constexpr std::uint32_t kAmstradMirror = 0xF0000; // the PC1640's answers from here on
 constexpr std::uint32_t kM24Rom = 0xF8000;
+constexpr std::uint32_t kSovietRom = 0xF0000;
+// The ES-1840's characters, at both halves of this.
+constexpr std::uint32_t kCharacterMemory = 0xDC000;
+constexpr std::uint32_t kCharacterMemoryEnd = 0xE0000;
+// The register on the ES-1841's memory board: which of its four banks the last one changes places with, the way the
+// BIOS puts a faulty one out of the way, and whether the board is read and written at all.
+constexpr std::uint16_t kMemoryBoard = 0x2B0;
+constexpr int kMemoryBanks = 0x03;
+constexpr int kMemoryReads = 0x04;
+constexpr int kMemoryWrites = 0x08;
+constexpr std::uint32_t kMemoryBoardBytes = 0x80000;
+constexpr int kMemoryBankShift = 17;
 constexpr std::ptrdiff_t kAmstradRomBytes = 0x4000;
 // What the PC1512's 8-bit bus adds to a cycle of the processor's, for memory and for ports, and to one for a word,
 // which goes over it in two (the PC1512 Technical Reference Manual, 1.1).
@@ -144,11 +156,26 @@ constexpr KnownDrives kWesternDigitalDrives{{{612, 4}, {615, 6}, {977, 5}, {615,
 constexpr KnownDrives kIbm1982Drives{{{306, 2}, {375, 8}, {306, 6}, {306, 4}}};
 constexpr KnownDrives kIbm1985Drives{{{306, 4}, {612, 4}, {615, 4}, {306, 8}}};
 
+constexpr KnownDrives kEsDrives{{{205, 6}, {615, 4}, {612, 4}, {306, 4}}};
+constexpr KnownDrives kIskra1030Drives{{{306, 4}, {820, 6}, {615, 6}, {615, 4}}};
+constexpr KnownDrives kIskra1031Drives{{{306, 4}, {820, 6}, {615, 4}, {615, 4}}};
+
+const KnownDrives& known_drives(FixedDiskAdapter adapter, Model model) {
+  switch (adapter) {
+  case FixedDiskAdapter::kIbm1982:
+    return kIbm1982Drives;
+  case FixedDiskAdapter::kIbm1985:
+    return kIbm1985Drives;
+  case FixedDiskAdapter::kInBios:
+    return is_es(model) ? kEsDrives : model == Model::kIskra1030 ? kIskra1030Drives : kIskra1031Drives;
+  default:
+    return kWesternDigitalDrives;
+  }
+}
+
 // The switches for a disk: its own type, or the largest that fits on it with its number of heads (the last if none).
-std::uint8_t drive_switches(FixedDiskAdapter adapter, devices::DiskShape shape) {
-  const KnownDrives& drives = adapter == FixedDiskAdapter::kIbm1982   ? kIbm1982Drives
-                              : adapter == FixedDiskAdapter::kIbm1985 ? kIbm1985Drives
-                                                                      : kWesternDigitalDrives;
+std::uint8_t drive_switches(FixedDiskAdapter adapter, Model model, devices::DiskShape shape) {
+  const KnownDrives& drives = known_drives(adapter, model);
   std::size_t best = drives.size() - 1;
   int most = 0;
   for (std::size_t i = 0; i < drives.size(); ++i) {
@@ -172,6 +199,8 @@ KeyboardKind keyboard_kind(Model model) {
          : is_tandy(model)       ? KeyboardKind::kTandy90
          : is_amstrad(model)     ? KeyboardKind::kAmstrad85
          : model == Model::kM24  ? KeyboardKind::kM24
+         : is_es(model)          ? KeyboardKind::kEs92
+         : is_soviet(model)      ? KeyboardKind::kIskra
                                  : KeyboardKind::kPc83;
 }
 
@@ -234,9 +263,11 @@ Board::Board(const BoardConfig& config, RomSet roms, emu::ControllerDefinition& 
     system.year = config.clock_year;
     m24_.emplace(controller, system, roms.controllers);
   } else if (config.monochrome) {
-    monochrome_.emplace(config.hercules, roms.characters);
+    monochrome_.emplace(config.hercules, roms.characters, is_es(config.model) && !config.hercules);
   } else {
-    color_.emplace(config.cga_output, roms.characters);
+    Cga::Variant variant;
+    variant.character_memory = is_es(config.model);
+    color_.emplace(config.cga_output, roms.characters, variant);
   }
   if (config.model == Model::kTandy1000Hx || later_tandy()) {
     eeprom_.emplace();
@@ -275,11 +306,18 @@ void Board::map_memory() {
   for (std::size_t page = 0; page < kPages; ++page) {
     const auto address = static_cast<std::uint32_t>(page) << kPageBits;
     // The slots of a 16-bit machine are 8 bits wide.
-    const std::uint32_t own_rom = iga_ ? kAmstradMirror : m24_ ? kM24Rom : kAmstradRom;
-    const bool in_slots = is_fast_8086(config_.model) && address >= kConventionalEnd && address < own_rom;
+    const std::uint32_t own_rom = iga_                       ? kAmstradMirror
+                                  : m24_                     ? kM24Rom
+                                  : is_soviet(config_.model) ? kSovietRom
+                                                             : kAmstradRom;
+    const bool in_slots = has_narrow_slots(config_.model) && address >= kConventionalEnd && address < own_rom;
     // What an SL's slots add is programmed.
     const bool programmed = config_.model == Model::kTandy1000Sl2;
     if (address >= kRomStart) {
+      if (has_characters_at(address)) {
+        shared_pages_[page] = true;
+        continue;
+      }
       const bool paged = later_tandy() && address >= kPagedRom && address < kPagedRomEnd;
       read_pages_[page] = paged ? paged_rom(address) : &rom_[address - kRomStart];
       shared_pages_[page] = in_slots || (programmed && address < kPagedRom);
@@ -297,6 +335,12 @@ void Board::map_memory() {
     const bool shown = jr_ && place >= video_base_ && place < video_base_ + kSharedBytes;
     write_pages_[page] = shown ? nullptr : &ram_[place];
     shared_pages_[page] = shown;
+    if (has_memory_register()) {
+      read_pages_[page] =
+          (memory_board_ & kMemoryReads) != 0 || address >= kMemoryBoardBytes ? read_pages_[page] : nullptr;
+      write_pages_[page] =
+          (memory_board_ & kMemoryWrites) != 0 || address >= kMemoryBoardBytes ? &ram_[place] : nullptr;
+    }
   }
 }
 
@@ -327,7 +371,16 @@ std::size_t Board::ram_place(std::uint32_t address) const {
     }
     return address < video_base_ - beneath ? address : kNowhere;
   }
+  if (is_es(config_.model) && address < kMemoryBoardBytes) {
+    const std::uint32_t place = address ^ static_cast<std::uint32_t>(memory_board_ & kMemoryBanks) << kMemoryBankShift;
+    return place < ram_.size() ? place : kNowhere;
+  }
   return address < ram_.size() ? address : kNowhere;
+}
+
+bool Board::has_characters_at(std::uint32_t address) const {
+  return monochrome_ && monochrome_->has_character_memory() && address >= kCharacterMemory &&
+         address < kCharacterMemoryEnd;
 }
 
 // On the PCjr and the Tandy, whose display is in their memory: there itself, or through the window at B8000h, which
@@ -382,6 +435,10 @@ void Board::reset(std::int64_t time) {
   system_controls_ = {tandy_control_, 0x80, 0, 0x06};
   processor_control_ = {};
   coprocessor_failed_ = false;
+  if (is_es(config_.model)) {
+    memory_board_ = kMemoryReads | kMemoryWrites;
+    map_memory();
+  }
   processor_ticks_ = is_fast_8086(config_.model) ? kProcessor8 : kProcessor477;
   update_waits();
   if (tandy()) {
@@ -649,7 +706,7 @@ void Board::attach_fixed_disks() {
     devices::DiskImage* disk = disks_.hard_disk(0);
     fixed_disk_->attach(0, disk);
     if (disk != nullptr) {
-      fixed_disk_->set_switches(drive_switches(config_.fixed_disk, disk->shape()));
+      fixed_disk_->set_switches(drive_switches(config_.fixed_disk, config_.model, disk->shape()));
     }
     fixed_disk_->attach(1, nullptr);
   }
@@ -760,6 +817,9 @@ std::uint8_t Board::read_memory(std::uint32_t address, std::int64_t time) {
   if (address - kKeyBufferPointers < 4) {
     polled_ = true;
   }
+  if (address < kMemoryBoardBytes && (memory_board_ & kMemoryReads) == 0) {
+    return kOpenBus;
+  }
   if (color_ && address >= kColorMemory && address < kVideoEnd) {
     return color_->read_memory(address, time);
   }
@@ -777,7 +837,12 @@ void Board::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t
       ram_[place] = value;
     }
   } else if (address < ram_.size()) {
-    ram_[address] = value;
+    const std::size_t place = ram_place(address);
+    if (place != kNowhere && (address >= kMemoryBoardBytes || (memory_board_ & kMemoryWrites) != 0)) {
+      ram_[place] = value;
+    }
+  } else if (has_characters_at(address)) {
+    monochrome_->write_character(address, value, time);
   } else if (amstrad_video_) {
     if (address >= kColorMemory && address < kColorMemory + AmstradVideo::kWindowBytes) {
       amstrad_video_->run_to(time);
@@ -802,6 +867,9 @@ void Board::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t
 std::uint8_t Board::peek(std::uint32_t address) const {
   address &= kAddressSpace - 1;
   if (address >= kRomStart) {
+    if (has_characters_at(address)) {
+      return monochrome_->read_character(address);
+    }
     if (later_tandy() && address >= kPagedRom && address < kPagedRomEnd) {
       return *paged_rom(address);
     }
@@ -812,7 +880,8 @@ std::uint8_t Board::peek(std::uint32_t address) const {
     return place != kNowhere ? ram_[place] : kOpenBus;
   }
   if (address < ram_.size()) {
-    return ram_[address];
+    const std::size_t place = ram_place(address);
+    return place != kNowhere ? ram_[place] : kOpenBus;
   }
   if (amstrad_video_) {
     const bool window = address >= kColorMemory && address < kColorMemory + AmstradVideo::kWindowBytes;
@@ -834,7 +903,28 @@ void Board::poke(std::uint32_t address, std::uint8_t value) {
   write_memory(address & (kAddressSpace - 1), value, now_);
 }
 
+// What the display adds to a cycle for one byte.
+std::int64_t Board::display_wait(std::uint32_t address, std::int64_t cycle_start) const {
+  if (color_) {
+    return address < kColorMemory || address >= kVideoEnd ? 0 : Cga::wait_dots(cycle_start) * kDotTicks;
+  }
+  const bool answers = address < kVideoEnd ? monochrome_->answers(address) : has_characters_at(address);
+  return answers ? Mda::wait_ticks(cycle_start) : 0;
+}
+
 int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const {
+  if (is_soviet(config_.model)) {
+    // A word goes over the slots' bus in two cycles.
+    const auto clocks = [&](std::int64_t start) {
+      return static_cast<int>((display_wait(address, start) + processor_ticks_ - 1) / processor_ticks_);
+    };
+    const int first = clocks(cycle_start);
+    if (!word) {
+      return first;
+    }
+    const std::int64_t second_start = cycle_start + (first + kCycleClocks) * processor_ticks_;
+    return first + kCycleClocks + clocks(second_start);
+  }
   if (is_fast_8086(config_.model)) {
     if (m24_video_ && address >= kColorMemory && address < kColorMemory + kM24VideoBytes) {
       return kM24VideoWaits;
@@ -874,12 +964,9 @@ int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool wor
     const std::int64_t turn = (period - seen % period) % period;
     ticks = std::max<std::int64_t>(0, turn + 5 - 6) * kDotTicks;
   } else if (color_) {
-    if (address < kColorMemory) {
-      return 0;
-    }
-    ticks = Cga::wait_dots(cycle_start) * kDotTicks;
-  } else if (monochrome_->answers(address)) {
-    ticks = Mda::wait_ticks(cycle_start);
+    ticks = display_wait(address, cycle_start);
+  } else {
+    ticks = display_wait(address, cycle_start);
   }
   return static_cast<int>((ticks + processor_ticks_ - 1) / processor_ticks_);
 }
@@ -887,6 +974,9 @@ int Board::shared_wait(std::uint32_t address, std::int64_t cycle_start, bool wor
 int Board::port_wait(std::uint32_t port, bool write, bool word) const {
   if (is_fast_8086(config_.model)) {
     return word ? kNarrowPortWordWaits : kNarrowPortWaits;
+  }
+  if (is_soviet(config_.model)) {
+    return word ? kCycleClocks + 2 : 1;
   }
   // The system board adds one, and the Tandy another at its higher speed to keep the slots' timing.
   int own = processor_ticks_ < kProcessor477 ? 2 : 1;
@@ -978,15 +1068,18 @@ int Board::switches() const {
   constexpr int kBoardMemory = 0x0C;
   constexpr int kColor80 = 0x20;
   constexpr int kMonochrome = 0x30;
-  return kAlwaysBoot | (config_.coprocessor ? kCoprocessor : 0) | kBoardMemory |
-         (config_.monochrome ? kMonochrome : kColor80) | (disks_.floppy_drives() - 1) << 6;
+  constexpr int kHardDisk = 0x08; // the ES-1841's BIOS only looks for the disk if this one says so
+  const bool says_no_disk = config_.model == Model::kEs1841 && !fixed_disk_;
+  return kAlwaysBoot | (config_.coprocessor ? kCoprocessor : 0) |
+         (says_no_disk ? kBoardMemory & ~kHardDisk : kBoardMemory) | (config_.monochrome ? kMonochrome : kColor80) |
+         (disks_.floppy_drives() - 1) << 6;
 }
 
 int Board::ppi_port_a_input() {
   if (pcjr()) {
     return kOpenBus; // an output
   }
-  if (config_.model == Model::kPc5150 && (port_b_ & kKeyboardClear) != 0) {
+  if ((config_.model == Model::kPc5150 || is_es(config_.model)) && (port_b_ & kKeyboardClear) != 0) {
     return switches();
   }
   polled_ = true;
@@ -1029,6 +1122,13 @@ int Board::ppi_port_c_pins() {
     // The second block of switches: memory on cards, in 32 KB pieces above the system board's 64 KB.
     const int pieces = static_cast<int>(ram_.size() >> 15) - 2;
     value |= (port_b_ & kMemorySwitches) != 0 ? pieces & 15 : pieces >> 4 & 1;
+  } else if (is_es(config_.model)) {
+    // The second block: on the ES-1840 how much memory there is, in 128 KB pieces, and on the later ones that no speech
+    // board is fitted.
+    constexpr int kNoSpeech = 0x04;
+    const int memory = static_cast<int>(ram_.size() >> kMemoryBankShift) - 1;
+    const int second = config_.model == Model::kEs1840 ? memory : kNoSpeech;
+    value |= (port_b_ & kMemorySwitches) != 0 ? second : switches() >> 4;
   } else {
     value |= (port_b_ & kHighSwitches) != 0 ? switches() >> 4 : switches() & 15;
   }
@@ -1397,6 +1497,9 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
   if (later_tandy() && !planar_answers(port)) {
     return kOpenBus;
   }
+  if (port == kMemoryBoard && has_memory_register()) {
+    return memory_board_;
+  }
   std::uint8_t value = kOpenBus;
   const int serial = pcjr() ? 0x2F8 : 0x3F8;
   if (port < 0x20 && !pcjr()) {
@@ -1429,6 +1532,8 @@ std::uint8_t Board::read_port(std::uint16_t port, std::int64_t time) {
     run_fixed_disk();
     value = fixed_disk_->read(port & 3, time / kMicrosecond);
     update_fixed_disk_lines();
+  } else if (is_soviet(config_.model) && !is_es(config_.model) && port >= 0x320 && port < 0x324) {
+    value = 0; // the Iskras' BIOSes select the adapter and take one that isn't busy then for none
   } else if (port >= 0x378 && port < 0x37C && !monochrome_) {
     value = read_parallel(port & 3);
   } else if (port >= 0x3B0 && port < 0x3C0 && monochrome_) {
@@ -1479,6 +1584,11 @@ void Board::write_port(std::uint16_t port, std::uint8_t value, std::int64_t time
   }
   port &= 0x3FF;
   if (later_tandy() && !planar_answers(port)) {
+    return;
+  }
+  if (port == kMemoryBoard && has_memory_register()) {
+    memory_board_ = value;
+    map_memory();
     return;
   }
   const int serial = pcjr() ? 0x2F8 : 0x3F8;
@@ -1680,6 +1790,9 @@ void Board::sync_state(emu::StateArchive& archive) {
       archive.sync("planar_control", planar_control_);
       archive.sync_array("system_controls", std::span(system_controls_));
       converter_->sync_state(archive);
+    }
+    if (is_es(config_.model)) {
+      archive.sync("memory_board", memory_board_);
     }
     if (is_tandy_286(config_.model)) {
       archive.sync_array("processor_control", std::span(processor_control_));

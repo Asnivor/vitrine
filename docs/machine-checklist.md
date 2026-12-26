@@ -199,7 +199,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Olympia People | good, with a gap | one ROM undumped (`olypeopl`) | listed, not opened | yes: hardware manual | the 8086 |
 | [ ] | Triumph-Adler P2 and P3 | good, with a gap | yes, preliminary (`alphatp1` to `alphatp30`) | listed at oldcomputers.dyndns.org, not opened | yes: there | the 8085 |
 | [ ] | Philips P2000C | good, with a gap | not found | yes: disks at [electrickery.nl](https://www.electrickery.nl/comp/p2000c/index.html) and z80.eu | yes: [system and service manual](https://electrickery.nl/comp/p2000c/doc/P2000C-SystemRefServiceManual.pdf) | two Z80s |
-| [ ] | Thomson TO16 | good, with a gap | yes, preliminary (`to16`) | the PC's | part: maintenance manual linked from Wikipedia, not opened | the `ibmpc` core: a new model |
+| [x] | Thomson TO16 | good, with a gap | yes, preliminary (`to16`) | the PC's | part: maintenance manual linked from Wikipedia, not opened | the `ibmpc` core: a new model |
 | [ ] | NDR-Klein-Computer | good, with a gap | listed in the books, not as files | part: a 68020 collection on archive.org | yes: the books, schematics and listings | the Z80, 68000, EF9366 |
 | [ ] | Elektor SC/MP | good, with a gap | yes (`elekscmp`), and [Elbug's listing](https://bitsavers.org/components/national/scmp/elektor/ELBUG-monitor-listing.txt) | typed from Elektor | yes: Elektor of 1978 | the SC/MP of the MK14 |
 | [ ] | Olympia Boss | thin | yes, preliminary (`bossa85`, `bossb85`, `olybossd`) | not found | yes: manuals at oldcomputers.dyndns.org | the 8085, the Z80, uPD765 |
@@ -248,14 +248,14 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | Poisk | **ready** | yes, works (`poisk1`) | yes: 2 disks (MAME) and the PC's | part: MAME's wiki | done: the `poisk` core ([poisk.md](poisk.md)) |
 | [x] | Elektronika MS 1502 | **ready** | yes, imperfect (`mc1502`) | yes: 2 disks (MAME) and the PC's | part: MAME's wiki | done: the `poisk` core ([poisk.md](poisk.md)) |
-| [ ] | ES-1840 to 1849 | **ready** | yes, work (`ec1840`...) | yes: 11 disks (MAME `ec1841`) and the PC's | part: MAME's wiki | the `ibmpc` core: new models |
+| [x] | ES-1840 to 1849 | **ready** | yes, work (`ec1840`...) | yes: 11 disks (MAME `ec1841`) and the PC's | part: MAME's wiki | the `ibmpc` core: new models |
 | [x] | Leningrad | **ready** | the Spectrum's, or `spektrbk` | yes: the Spectrum's | yes: [schematic](https://alex-j-lowry.github.io/leningrd.html) | the `zxspectrum` core |
 | [x] | Byte | **ready** | yes, works (`byte`), and better dumps on zxbyte.ru | yes: the factory's tapes and the Spectrum's | yes: [zxbyte.ru](https://zxbyte.ru), with drawings and PROMs | the `zxspectrum` core |
 | [x] | Profi | **ready** | yes, preliminary (`profi`) | yes: the Spectrum's and TR-DOS (32 in MAME), its CP/M | yes: articles on Habr and an [FPGA copy](https://github.com/andykarpov/karabas-pro) | the `zxspectrum` clones |
 | [x] | KAY | **ready** | yes, preliminary (`kay1024`) | yes: the Spectrum's and TR-DOS | yes: [GitHub](https://github.com/z00m128/kay1024) | the `zxspectrum` clones |
 | [ ] | MK-90 | **ready** | yes, preliminary (`mk90`) | yes: programs and cartridges ([Piatek's pages](https://mk.bs0dd.net/piotr433/mk90mc1e.htm)) | yes: hardware written up there | the BK's PDP-11 processor |
 | [ ] | MK-85 | **ready** | yes, preliminary (`mk85`) | some: BASIC listings | yes: there | the PDP-11 processor |
-| [ ] | Iskra 1030 | good, with a gap | yes, preliminary (`iskr1030m`, `iskr1031`) | the PC's | not found | the `ibmpc` core: a new model |
+| [x] | Iskra 1030 | good, with a gap | yes, preliminary (`iskr1030m`, `iskr1031`) | the PC's | not found | the `ibmpc` core: a new model |
 | [ ] | Dubna 48K | good, with a gap | not found, but it is said to be the Spectrum's | yes: the Spectrum's | part: Wikipedia has its clock and chips | the `zxspectrum` core |
 | [ ] | Krista | good, with a gap | yes, preliminary (`krista2`) | yes: the Vector-06C's 18 in MAME, if it is as close as its driver says | not found | the `vector06` core |
 | [ ] | Okean-240 | thin | yes, preliminary (`okean240`) | not found | not found | the 8080, CP/M |

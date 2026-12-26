@@ -35,7 +35,6 @@ fmtowns
 fp1100
 galaksija
 hx20
-ibmpc
 jukebox
 kc85
 kc87

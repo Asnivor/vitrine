@@ -25,7 +25,9 @@ public:
   static constexpr int kWidth = 736;
   static constexpr int kHeight = 358;
 
-  Mda(bool hercules, std::span<const std::uint8_t> font);
+  // With the characters in memory of its own, as the ES-1840's has them: 16 rows of 9 dots each, a word to a row.
+  static constexpr std::size_t kCharacterBytes = 0x2000;
+  Mda(bool hercules, std::span<const std::uint8_t> font, bool character_memory = false);
   void set_phosphor(Phosphor phosphor);
 
   void reset();
@@ -44,6 +46,11 @@ public:
     return memory_[address & (memory_.size() - 1)];
   }
   void write_memory(std::uint32_t address, std::uint8_t value, std::int64_t time);
+  [[nodiscard]] bool has_character_memory() const { return !characters_.empty(); }
+  [[nodiscard]] std::uint8_t read_character(std::uint32_t address) const {
+    return characters_[address & (kCharacterBytes - 1)];
+  }
+  void write_character(std::uint32_t address, std::uint8_t value, std::int64_t time);
   // How long the card holds the CPU for, in ticks, given the start of its bus cycle.
   [[nodiscard]] static std::int64_t wait_ticks(std::int64_t cycle_start);
 
@@ -75,6 +82,7 @@ private:
   bool hercules_;
   std::array<std::uint32_t, 3> shades_{};
   std::vector<std::uint8_t> font_;
+  std::vector<std::uint8_t> characters_; // instead of the font, where they are in memory
   std::vector<std::uint8_t> memory_;
   devices::Crtc6845<Mda> crtc_;
   std::uint8_t mode_ = 0;

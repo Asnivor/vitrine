@@ -45,10 +45,10 @@ std::array<std::uint32_t, 3> shades(Mda::Phosphor phosphor) {
 
 } // namespace
 
-Mda::Mda(bool hercules, std::span<const std::uint8_t> font)
+Mda::Mda(bool hercules, std::span<const std::uint8_t> font, bool character_memory)
     : hercules_(hercules), shades_(shades(Phosphor::kGreen)), font_(kFontBytes),
-      memory_(hercules ? kHerculesBytes : kMdaBytes), crtc_(devices::Crtc6845<Mda>::Type::Type2, *this),
-      screen_(static_cast<std::size_t>(kLineDots) * kLines),
+      characters_(character_memory ? kCharacterBytes : 0), memory_(hercules ? kHerculesBytes : kMdaBytes),
+      crtc_(devices::Crtc6845<Mda>::Type::Type2, *this), screen_(static_cast<std::size_t>(kLineDots) * kLines),
       pixels_(static_cast<std::size_t>(kWidth) * kHeight, 0xFF000000) {
   if (font.size() >= kFontBytes) {
     std::copy_n(font.begin(), kFontBytes, font_.begin());
@@ -140,6 +140,10 @@ void Mda::draw_character() {
   int row = font_[static_cast<std::size_t>((ra & 8) << 8 | character << 3 | (ra & 7))];
   // The box drawing characters go on into the ninth dot.
   row = row << 1 | ((character & 0xE0) == 0xC0 ? row & 1 : 0);
+  if (has_character_memory()) {
+    const auto at = static_cast<std::size_t>((character << 4 | ra) << 1);
+    row = characters_[at] << 1 | (characters_[at + 1] & 1);
+  }
   if ((attribute & 0x07) == 1 && ra == kUnderlineRow) {
     row = 0x1FF;
   }
@@ -197,6 +201,11 @@ void Mda::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t t
   memory_[address & (memory_.size() - 1)] = value;
 }
 
+void Mda::write_character(std::uint32_t address, std::uint8_t value, std::int64_t time) {
+  run_to(time);
+  characters_[address & (kCharacterBytes - 1)] = value;
+}
+
 void Mda::sync_state(emu::StateArchive& archive) {
   archive.section("MDA", 1, [&] {
     archive.sync_array("memory", std::span(memory_));
@@ -212,6 +221,9 @@ void Mda::sync_state(emu::StateArchive& archive) {
     archive.sync("lit", lit_);
     archive.sync("fields", fields_);
     archive.sync_array("screen", std::span(screen_));
+    if (has_character_memory()) {
+      archive.sync_array("characters", std::span(characters_));
+    }
   });
 }
 

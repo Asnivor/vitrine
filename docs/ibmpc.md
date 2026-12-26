@@ -1,7 +1,7 @@
 # IBM PC and compatibles
 
-**Status, 24 December 2026.** Core `ibmpc`. Fifteen machines: the PC, the XT, the PCjr, five Tandy 1000s, the
-Amstrad PC1512 and PC1640, the Olivetti M24, the AT, and clones with an 80286, an 80386 and an 80486. Section 9 says what has been seen working and
+**Status, 26 December 2026.** Core `ibmpc`. Twenty-one machines: the PC, the XT, the PCjr, five Tandy 1000s, the
+Amstrad PC1512 and PC1640, the Olivetti M24, the Thomson TO16, five Soviet ones (section 1.1), the AT, and clones with an 80286, an 80386 and an 80486. Section 9 says what has been seen working and
 section 11 what is open.
 
 ## 1. The machines
@@ -19,6 +19,12 @@ section 11 what is open.
 | `pc1512` | Amstrad PC1512 (1986) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1986 or 1987 |
 | `pc1640` | Amstrad PC1640 (1987) | 8086, 8 MHz | 512 or 640 KB | two diskette drives, a hard disk | Amstrad's of 1987 or 1988 (two) |
 | `m24` | Olivetti M24 (1984), in America the AT&T 6300 | 8086, 8 MHz | 128 to 640 KB | two diskette drives, a hard disk | Olivetti's 1.43, or AT&T's 1.1 |
+| `to16` | Thomson TO16 (1987) | 8088, 4.77 MHz | 64 to 640 KB | two diskette drives, a hard disk | Thomson's |
+| `es1840` | ES-1840 (Minsk, 1986) | K1810VM86 (8086), 4.77 MHz | 512 or 640 KB | two diskette drives | BIOS 4 or 1 |
+| `es1841` | ES-1841 (Minsk, 1987) | the same | 512 or 640 KB | two diskette drives, a hard disk | BIOS 2, 1 or 3 |
+| `es1845` | ES-1845 (Minsk, 1989) | the same | 512 or 640 KB | the same | one |
+| `iskra1030` | Iskra 1030M (1989) | the same | 64 to 640 KB | the same | one |
+| `iskra1031` | Iskra 1031 (1989) | the same | 64 to 640 KB | the same | version 2 or 1 |
 | `5170` | IBM PC AT (1984) | 80286, 6 MHz, or 8 MHz with the last BIOS | 512 KB to 3 MB | a 1.2 MB drive and a second drive, one or two hard disks | BIOS of 10 January 1984, 10 June 1985 or 15 November 1985, with BASIC C1.10 |
 | `at286` | A clone with AMI's D286-6061 BIOS | 80286, 10 or 12 MHz | 1 to 16 MB | as the AT, with IDE disks and CD-ROM | AMI, 9 April 1990 |
 | `at386` | A clone with AMI's BIOS of 1992 | 80386SX, 16 MHz, or DX, 25 or 33 MHz | 1 to 16 MB | a 1.44 MB drive and a second drive, one or two IDE disks, CD-ROM | AMI, 6 June 1992 |
@@ -30,6 +36,28 @@ joysticks, and the year at which a machine's clock starts. All are sync settings
 
 **Order of work.** 1: PC and XT. 2: PCjr, Tandy 1000, Amstrad PC1512 and PC1640, Olivetti M24. 3: AT, a 286 clone, EGA.
 4: 386 and 486 clones, VGA and SVGA, CD-ROM. 5: sound cards.
+
+### 1.1 The Soviet machines
+
+They are PCs with an 8086, so programs see a word of the ROM or of the system's memory in one access, and their own cards.
+
+- **Slots.** Words over the slots take two cycles of eight bits. That, and the waits there, are taken to be the PC's.
+- **ES-1840.** Its usual display card (`mda` in `video_es`) is an MDA whose characters are in memory: 8 KB at DC000h, a word for
+  each line of a character. The BIOS fills it. The ninth dot is taken to be bit 0 of the odd byte, as the card has nine
+  chips. It has no graphics.
+- **ES-1841 and ES-1845.** A CGA whose characters are in memory too: bit 0 of port 3DFh puts their 2 KB in the display memory's
+  place. The memory boards have a register at 2B0h that exchanges their banks and lets them be read and written.
+- **The ES keyboard** has 92 keys, of which nine have codes that no PC has. РУС (`Rus`) and ЛАТ (`Lat`) choose the alphabet and
+  Р/Л change it while held. Where the PC has only shifted marks it has keys of their own for `:`, `{`, `}` and `~`. The layout is that of a
+  drawing of the ES-1845's.
+- **The Iskras' keyboard** is a PC's to the BIOS, with one more key (code 5Ah, `Rus/Lat`) that changes between Russian and Latin. With the Iskra
+  1031's second BIOS it does so while held, and code 59h (`Rus/Lat Lock`) for good. It isn't known where they are; ours are beside Space. The letters are the phonetic ones: Q gives Я.
+- **The hard disk's program is in the BIOS**: IBM's of 1982 with drives of the maker's own. The ES-1841 only looks for it if a
+  switch (bit 3 of the first block) says that there is one. The Iskras select the adapter and look whether it is busy, so
+  nothing there must read as zero. `hard_disk_in_bios` fits the adapter.
+- **The Iskra 1031's second BIOS** keeps the tables of its keys at C8800h, so its ROMs are seen at C8000h too. That is worked out
+  from its program; MAME doesn't map them there.
+- Not there: the ES-1841's bus mouse (23Ch); the ES-1842, 1847 and 1849.
 
 ## 2. Sources
 
@@ -48,6 +76,9 @@ joysticks, and the year at which a machine's clock starts. All are sync settings
 | Tandy 1000 TX, TL and SL *Technical Reference Manual*s | The wait states, the ROM's pages, the ports at FFE8h, the EEPROM, the PSSJ | As above |
 | The PC1640's display ROM (40100), read | How its adapter is turned into a CGA or a Hercules card | - |
 | MAME `m24.cpp`, `m24_kbd.cpp` (Carl), `cga.cpp` (Wilbert Pol), `mm58174.cpp` | The M24's ports, key matrix, mouse, second mode register and clock | BSD-3-Clause |
+| MAME `ec184x.cpp`, `ec1841.cpp` (keyboard), `iskr103x.cpp`, `xsu_cards.cpp` (Sergey Svishchev), `mda.cpp`, `cga.cpp` (Wilbert Pol, Miodrag Milanovic) | The ES machines' memory register, characters in memory and keyboard codes; ROM names | BSD-3-Clause |
+| [oldpc.su](http://oldpc.su/pc/ec1840/ec1840.html); the machines' own BIOSes, read | The ES-1840's switches and clock; the hard disk's tables and tests, the keyboards' codes | Read as documentation |
+| [ES1845_keyboard.jpg](https://commons.wikimedia.org/wiki/File:ES1845_keyboard.jpg) | Where the ES keyboard's keys are | Public domain |
 | Gravis *UltraSound Software Development Kit*; IBM *PS/2 Mouse Technical Reference* | The two devices | Read as documentation |
 | IBM *Personal Computer AT Technical Reference* | The AT's ports, configuration memory, disk adapter and keyboard | Read as documentation |
 | IBM *Enhanced Graphics Adapter* and *PS/2 Hardware Interface Technical Reference* | The EGA's and VGA's registers | As above |
@@ -339,6 +370,12 @@ All in the release build, on the RGB monitor or the VGA's unless said. "In play"
   purpose, at its pitch and levels. The Covox has played only a sawtooth from a small program.
 - **ET4000**: 640 by 480, 800 by 600 and 1024 by 768 in 256 colours, set by its BIOS and filled through its banks.
 
+- **The Soviet machines**: Alfa-DOS 1.05 on the ES-1840, with letters typed in Russian and Latin; on the ES-1841 Alfa-DOS 2.01, M86 3.2 (a CP/M-86),
+  the maker's demonstration, the `voice41` disk as far as M86's prompt, and TPS as far as its list of printers; a hard disk partitioned by `ФДИСК`, formatted by
+  `ФОРМАТ C:/С` (answer `+`) and started with no diskette. Alfa-DOS on the ES-1845. MS-DOS 2.11 and PC DOS 3.3 on both Iskras, the first from a hard disk too; on the TO16
+  from a diskette. The BASIC and text-editor disks don't start by themselves. A disk image of 10,653,696 zeros (306 by 4 by 17) is one they all know.
+- **IBM's hard disk ROM of 1982** finds a disk; it had been refused, as our adapter asked for a command's data at once.
+
 What a title needs that isn't obvious:
 
 - *Alley Cat* takes the first key as the end of its title and asks about the joystick only then: press N, wait, and press N again.
@@ -360,6 +397,10 @@ What a title needs that isn't obvious:
 - Rick Dangerous 2 looks where DOS reads its key file from, so MS-DOS's SMARTDRV must not cache drive A (`smartdrv a-`).
 - The ATAPI driver used here (ATAPICD.SYS, 1998) has 386 instructions and hangs on the 286 clone. Its CD-ROM needs an older driver.
 - Xargon hangs if it is started while the low byte of the BIOS's tick count is about 7Bh to 7Fh. That is in the program.
+
+**Our own test ROM** (`tests/roms/ibmpc`) runs on the PC, the XT, the Soviet machines, the TO16, the PC1512 and the ATs, on a monochrome adapter, a colour adapter
+or a VGA. It tests the memory, the timers, the length of a picture, the DMA, floppy, keyboard, serial, printer and clock chips and every key of three
+keyboards. The PCjr, the Tandys, the PC1640 and the M24, an EGA and the sound cards have no part in it yet.
 
 ## 10. Timing tests and speed
 
@@ -423,6 +464,9 @@ one and a half times its own picture rate.
 
 ## 11. Open
 
+- The ES-1841's bus mouse, and whether the ES-1840's processor ran at 4.77 MHz (MAME has 4.1).
+- The TO16's faster speed (9.54 MHz), and its card's Hercules and Plantronics modes beside the CGA's (Wikipedia); the display setting has a
+  Hercules card instead.
 - *Arkanoid* and *Bubble Bobble* (Taito) say that their key disk isn't there. They read 8192 bytes across the index and look at how the
   track's end joins its beginning; in the `.mfm` images every track has been cut to the same 99904 cells, so the join is lost.
 - An area without flux reads as mostly ones (fifteen bits of sixteen), in both kinds of drive. *Lemmings* shows that most must be; the share is ours.

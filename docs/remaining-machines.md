@@ -48,12 +48,12 @@ Those built since are taken out of the lists below. Queued, with their groups in
   **NEC TK-80 and TK-80BS**, **PC-8500**, **Fujitsu FM-16 beta**, FM R, LKIT-16, **Sharp MZ-3500, MZ-5500 and MZ-6500**,
   MZ-2800, Sord M23, M68 and M100, Mitsubishi Multi 16, National JR-300, JR-800 and Mybrain, Hitachi B16, Family BASIC.
 - **Germany, Benelux, France, Italy:** Robotron PC 1715, **A 7150**, **MC 80**, NDR-Klein-Computer, Triumph-Adler P2 and P3, **Olympia Boss** and
-  People, Genie III, Philips P2000C, Holborn 6100, **Tulip System I**, **Goupil G1 and G2**, G3, **Squale**, **Micral 80-22G**, Thomson TO16,
+  People, Genie III, Philips P2000C, Holborn 6100, **Tulip System I**, **Goupil G1 and G2**, G3, **Squale**, **Micral 80-22G**,
   **VCS-80**, **Elektor SC/MP**, **Kramer MC**, **Homebuilt Z80**.
 - **Nordic:** **Luxor ABC 1600**, **RC759 Piccoline**, Mycron.
 - **Eastern Europe:** Mazovia, Bosman 8, **SAPI-1**, **PP 01**, **Cvicny**, aMIC, PRAE, HC-85 to HC-91,
   TIM-S, **TIM-011 and TIM-100**, Lola 8 (**its ROM**), Pyldin **601**, Microkey.
-- **USSR:** **Okean-240**, **ES-1840 to 1849**, **Iskra 1030**, Iskra-226, **Unior**, **SM-1800**,
+- **USSR:** **Okean-240**, ES-1842, 1847 and 1849, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrum Dubna 48K.
 - **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Goldstar FC-100**, FC-80 and FC-150,
   **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 and TK83,

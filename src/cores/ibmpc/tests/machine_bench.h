@@ -69,6 +69,7 @@ inline std::string screen(host::Session& session, int columns) {
   const std::string& model = settings.get_string("model");
   const std::string& display = settings.get_string(model == "5170"     ? "video_5170"
                                                    : model == "pc1640" ? "video_pc1640"
+                                                   : model == "es1840" ? "video_es"
                                                                        : "video");
   const bool monochrome = display == "mda" || display == "hercules";
   const std::uint64_t page = monochrome ? 0xB0000 : 0xB8000;

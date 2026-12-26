@@ -26,8 +26,9 @@ constexpr std::array<int, 16> kWaitDots{14, 13, 12, 11, 10, 9, 24, 23, 22, 21, 2
 } // namespace
 
 Cga::Cga(Output output, std::span<const std::uint8_t> font, const Variant& variant)
-    : monitor_(output, variant.first_line), font_(kFontBytes), memory_(variant.memory_bytes), crtc_(devices::Crtc6845<Cga>::Type::Type2, *this),
-      sync_mask_(variant.sync_dots - 1) {
+    : monitor_(output, variant.first_line), font_(kFontBytes), memory_(variant.memory_bytes),
+      crtc_(devices::Crtc6845<Cga>::Type::Type2, *this), sync_mask_(variant.sync_dots - 1),
+      character_memory_(variant.character_memory) {
   if (font.size() >= variant.font + kFontBytes) {
     std::copy_n(font.begin() + static_cast<std::ptrdiff_t>(variant.font), kFontBytes, font_.begin());
   }
@@ -39,6 +40,7 @@ void Cga::reset() {
   mode_register_ = 0;
   mode_ = 0;
   color_register_ = 0;
+  character_register_ = 0;
   mode_pending_ = false;
   update_colors();
 }
@@ -211,6 +213,9 @@ std::uint8_t Cga::peek_port(int port) const {
     return static_cast<std::uint8_t>(0xF0 | (crtc_vsync_ ? 8 : 0) | (light_pen_level_ ? 0 : 4) |
                                      (light_pen_latched_ ? 2 : 0) | (crtc_.disptmg() ? 0 : 1));
   }
+  if (character_memory_ && (port == 0x08 || port == 0x0F)) { // the BIOS puts the mode back after it loads characters
+    return port == 0x08 ? mode_register_ : character_register_;
+  }
   return 0xFF;
 }
 
@@ -255,6 +260,9 @@ void Cga::write_port(int port, std::uint8_t value) {
     color_register_ = value;
     update_colors();
     break;
+  case 0x0F:
+    character_register_ = character_memory_ ? value : std::uint8_t{0};
+    break;
   case 0x0B:
     light_pen_latched_ = false;
     break;
@@ -275,6 +283,9 @@ void Cga::set_light_pen(bool level) { light_pen_level_ = level; }
 
 std::uint8_t Cga::read_memory(std::uint32_t address, std::int64_t time) {
   run_to(time);
+  if (characters_open()) {
+    return peek_memory(address);
+  }
   const std::uint8_t value = memory_[address & (memory_.size() - 1)];
   if ((time / kDotTicks & 8) == 0) {
     snow_ = true;
@@ -286,6 +297,10 @@ std::uint8_t Cga::read_memory(std::uint32_t address, std::int64_t time) {
 
 void Cga::write_memory(std::uint32_t address, std::uint8_t value, std::int64_t time) {
   run_to(time);
+  if (characters_open()) {
+    font_[address & (font_.size() - 1)] = value;
+    return;
+  }
   std::uint8_t& cell = memory_[address & (memory_.size() - 1)];
   snow_ = true;
   snow_character_ = cell;
@@ -317,6 +332,10 @@ void Cga::sync_state(emu::StateArchive& archive) {
     archive.sync("crtc_vsync", crtc_vsync_);
     archive.sync("blink", blink_);
     monitor_.sync_state(archive);
+    if (character_memory_) {
+      archive.sync_array("characters", std::span(font_));
+      archive.sync("character_register", character_register_);
+    }
   });
   if (archive.is_reading()) {
     update_colors();

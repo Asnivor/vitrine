@@ -59,6 +59,7 @@ private:
   void next_sector();
   void finish_sector(std::int64_t time);
   void send_bytes(int count);
+  void offer_bytes(int count, std::int64_t time);
   void finish(std::uint8_t error, bool with_address);
   void finish_at(std::int64_t time);
   std::uint8_t take_data(std::int64_t time);
@@ -92,6 +93,7 @@ private:
   std::array<std::uint8_t, 4> sense_{};
   bool failed_ = false;
   bool pending_finish_ = false;
+  bool pending_data_ = false;
   bool interrupt_ = false;
   std::int64_t event_ = kNever;
   std::uint64_t steps_taken_ = 0;

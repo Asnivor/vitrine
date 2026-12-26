@@ -80,6 +80,45 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
       return {{0xFC000, "ibmpc.6300-bios-even", "ibmpc.6300-bios-odd"}};
     }
     return {{0xFC000, "ibmpc.m24-bios-even", "ibmpc.m24-bios-odd"}};
+  case Model::kEs1840:
+    if (settings.get_string("bios_es1840") == "1") {
+      return {{0xFE000, "ibmpc.es1840-1-0", "ibmpc.es1840-1-1"}, {0xFF000, "ibmpc.es1840-1-2", "ibmpc.es1840-1-3"}};
+    }
+    return {{0xFE000, "ibmpc.es1840-4-0", "ibmpc.es1840-4-1"}, {0xFF000, "ibmpc.es1840-4-2", "ibmpc.es1840-4-3"}};
+  case Model::kEs1841: {
+    const std::string& version = settings.get_string("bios_es1841");
+    if (version == "1") {
+      return {{0xFC000, "ibmpc.es1841-1-0", "ibmpc.es1841-1-1"},
+              {0xFD000, "ibmpc.es1841-1-2", "ibmpc.es1841-1-3"},
+              {0xFE000, "ibmpc.es1841-1-4", "ibmpc.es1841-1-5"},
+              {0xFF000, "ibmpc.es1841-1-6", "ibmpc.es1841-1-7"}};
+    }
+    std::vector<Part> parts{{0xFC000, "ibmpc.es1841-2-0", "ibmpc.es1841-2-1"},
+                            {0xFD000, "ibmpc.es1841-2-2", "ibmpc.es1841-2-3"},
+                            {0xFE000, "ibmpc.es1841-2-4", "ibmpc.es1841-2-5"},
+                            {0xFF000, "ibmpc.es1841-2-6", "ibmpc.es1841-2-7"}};
+    if (version == "3") { // which has only its first two otherwise
+      parts.front() = {0xFC000, "ibmpc.es1841-3-0", "ibmpc.es1841-3-1"};
+    }
+    return parts;
+  }
+  case Model::kEs1845:
+    return {{0xFC000, "ibmpc.es1845-0", "ibmpc.es1845-1"},
+            {0xFD000, "ibmpc.es1845-2", "ibmpc.es1845-3"},
+            {0xFE000, "ibmpc.es1845-4", "ibmpc.es1845-5"},
+            {0xFF000, "ibmpc.es1845-6", "ibmpc.es1845-7"}};
+  case Model::kIskra1030:
+    return {{0xFC000, "ibmpc.iskra1030-even", "ibmpc.iskra1030-odd"}};
+  case Model::kIskra1031:
+    if (settings.get_string("bios_iskra1031") == "1") {
+      return {{0xFC000, "ibmpc.iskra1031-1-even", "ibmpc.iskra1031-1-odd"}};
+    }
+    // This one's keyboard program has its tables at C8800h, where the hard disk's is looked for too: the ROMs must be
+    // there as well.
+    return {{0xFC000, "ibmpc.iskra1031-2-even", "ibmpc.iskra1031-2-odd"},
+            {0xC8000, "ibmpc.iskra1031-2-even", "ibmpc.iskra1031-2-odd"}};
+  case Model::kTo16:
+    return {{0xF8000, "ibmpc.to16-bios"}};
   case Model::kPc1512:
     if (settings.get_string("bios_pc1512") == "1986") {
       return {{0xFC000, "ibmpc.pc1512-bios-1986-even", "ibmpc.pc1512-bios-1986-odd"}};
@@ -125,21 +164,27 @@ std::vector<Part> system_roms(Model model, const emu::SettingsValues& settings) 
 } // namespace
 
 Model model_from(std::string_view name) {
-  return name == "5160"      ? Model::kXt5160
-         : name == "pcjr"    ? Model::kPcjr
-         : name == "1000sx"  ? Model::kTandy1000Sx
-         : name == "1000hx"  ? Model::kTandy1000Hx
-         : name == "1000tx"  ? Model::kTandy1000Tx
-         : name == "1000tl"  ? Model::kTandy1000Tl
-         : name == "1000sl2" ? Model::kTandy1000Sl2
-         : name == "pc1512"  ? Model::kPc1512
-         : name == "pc1640"  ? Model::kPc1640
-         : name == "m24"     ? Model::kM24
-         : name == "5170"    ? Model::kAt5170
-         : name == "at286"   ? Model::kAt286
-         : name == "at386"   ? Model::kAt386
-         : name == "at486"   ? Model::kAt486
-                             : Model::kPc5150;
+  return name == "5160"        ? Model::kXt5160
+         : name == "pcjr"      ? Model::kPcjr
+         : name == "1000sx"    ? Model::kTandy1000Sx
+         : name == "1000hx"    ? Model::kTandy1000Hx
+         : name == "1000tx"    ? Model::kTandy1000Tx
+         : name == "1000tl"    ? Model::kTandy1000Tl
+         : name == "1000sl2"   ? Model::kTandy1000Sl2
+         : name == "pc1512"    ? Model::kPc1512
+         : name == "pc1640"    ? Model::kPc1640
+         : name == "m24"       ? Model::kM24
+         : name == "es1840"    ? Model::kEs1840
+         : name == "es1841"    ? Model::kEs1841
+         : name == "es1845"    ? Model::kEs1845
+         : name == "iskra1030" ? Model::kIskra1030
+         : name == "iskra1031" ? Model::kIskra1031
+         : name == "to16"      ? Model::kTo16
+         : name == "5170"      ? Model::kAt5170
+         : name == "at286"     ? Model::kAt286
+         : name == "at386"     ? Model::kAt386
+         : name == "at486"     ? Model::kAt486
+                               : Model::kPc5150;
 }
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
@@ -377,6 +422,178 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Supersoft/Landmark diagnostics 1.2 for the AT, odd addresses",
        false,
        {{"97a0cf589b93551ed1d03bd622cbc8fd5634512f", 32768, "5170_ODD_HIGH_U47_27256.bin"}}},
+      {"ibmpc.es1840-4-0",
+       "ES-1840 BIOS, version 4, ROM 1",
+       false,
+       {{"9f954e4c48156d573a8e0109e7ca652be9e6036a", 2048, "000-04-971b.bin"}}},
+      {"ibmpc.es1840-4-1",
+       "ES-1840 BIOS, version 4, ROM 2",
+       false,
+       {{"02ea1b3ae9662f5c64c58920a32ca9db0f6fbd12", 2048, "002-04-9e17.bin"}}},
+      {"ibmpc.es1840-4-2",
+       "ES-1840 BIOS, version 4, ROM 3",
+       false,
+       {{"c98b777fdeceadd72d6eb9465b3501b9ead55a08", 2048, "001-04-92b7.bin"}}},
+      {"ibmpc.es1840-4-3",
+       "ES-1840 BIOS, version 4, ROM 4",
+       false,
+       {{"538e13639ad2b4c30bd72582e323181e63513306", 2048, "003-04-3ccb.bin"}}},
+      {"ibmpc.es1840-1-0",
+       "ES-1840 BIOS, version 1, ROM 1",
+       false,
+       {{"8168bdee30698f4f9aa7bbb6dfabe62dd723cec5", 2048, "000-01.bin"}}},
+      {"ibmpc.es1840-1-1",
+       "ES-1840 BIOS, version 1, ROM 2",
+       false,
+       {{"f9b1da60c848e68ff1c154d695a36a0833de4804", 2048, "002-01.bin"}}},
+      {"ibmpc.es1840-1-2",
+       "ES-1840 BIOS, version 1, ROM 3",
+       false,
+       {{"9684d33b92743749704587a48e679ef7a3b20f9c", 2048, "001-01.bin"}}},
+      {"ibmpc.es1840-1-3",
+       "ES-1840 BIOS, version 1, ROM 4",
+       false,
+       {{"ce7fffa41897405ee64fd4e86015e774f8bd108a", 2048, "003-01.bin"}}},
+      {"ibmpc.es1841-2-0",
+       "ES-1841 BIOS, version 2, ROM 1",
+       false,
+       {{"874b62f9cee8d3b974f33732f94eff10fc002c44", 2048, "012-02-37f6.bin"}}},
+      {"ibmpc.es1841-2-1",
+       "ES-1841 BIOS, version 2, ROM 2",
+       false,
+       {{"d6ed743ebe9c130925c9f17aad1a45db9194c967", 2048, "013-02-2552.bin"}}},
+      {"ibmpc.es1841-2-2",
+       "ES-1841 BIOS, version 2, ROM 3",
+       false,
+       {{"8034cd6ff5778365dc9daa494524f1753a74f1ed", 2048, "014-02-0fbe.bin"}}},
+      {"ibmpc.es1841-2-3",
+       "ES-1841 BIOS, version 2, ROM 4",
+       false,
+       {{"ee981ce90870b6546a18f2a2e64d71b0038ce0dd", 2048, "015-02-d736.bin"}}},
+      {"ibmpc.es1841-2-4",
+       "ES-1841 BIOS, version 2, ROM 5",
+       false,
+       {{"c527e29796537787c0f6c329f3c203f6131ca77f", 2048, "016-02-5b2c.bin"}}},
+      {"ibmpc.es1841-2-5",
+       "ES-1841 BIOS, version 2, ROM 6",
+       false,
+       {{"5ddcb9c13564be208c5068c105444a87159c67ee", 2048, "017-02-4b9d.bin"}}},
+      {"ibmpc.es1841-2-6",
+       "ES-1841 BIOS, version 2, ROM 7",
+       false,
+       {{"6356426820c5326a7893a437d54b02f250ef8609", 2048, "018-02-7090.bin"}}},
+      {"ibmpc.es1841-2-7",
+       "ES-1841 BIOS, version 2, ROM 8",
+       false,
+       {{"7b3aa24a63ee31b194297eb1e61c3827edfcb95a", 2048, "019-02-0493.bin"}}},
+      {"ibmpc.es1841-1-0",
+       "ES-1841 BIOS, version 1, ROM 1",
+       false,
+       {{"785f1dceb6e2b4618f5c5f0af15eb74a8c951448", 2048, "012-01-3107.bin"}}},
+      {"ibmpc.es1841-1-1",
+       "ES-1841 BIOS, version 1, ROM 2",
+       false,
+       {{"2e948f2ad262de306d889b7964c3f1aad45ff5bc", 2048, "013-01-203f.bin"}}},
+      {"ibmpc.es1841-1-2",
+       "ES-1841 BIOS, version 1, ROM 3",
+       false,
+       {{"a6339ee8af516f834826b7828a5cf79cb650480c", 2048, "014-01-fa40.bin"}}},
+      {"ibmpc.es1841-1-3",
+       "ES-1841 BIOS, version 1, ROM 4",
+       false,
+       {{"d0ebed586eb13031477c2e071c50416682f80489", 2048, "015-01-bf1d.bin"}}},
+      {"ibmpc.es1841-1-4",
+       "ES-1841 BIOS, version 1, ROM 5",
+       false,
+       {{"17fbcd60dacd1d3f8d8355db429f97e4d1d1ac88", 2048, "016-01-65f7.bin"}}},
+      {"ibmpc.es1841-1-5",
+       "ES-1841 BIOS, version 1, ROM 6",
+       false,
+       {{"ee889184067e2680b29a8ef1c3a76cf5afd4c78d", 2048, "017-01-5be1.bin"}}},
+      {"ibmpc.es1841-1-6",
+       "ES-1841 BIOS, version 1, ROM 7",
+       false,
+       {{"6356426820c5326a7893a437d54b02f250ef8609", 2048, "018-01-7090.bin"}}},
+      {"ibmpc.es1841-1-7",
+       "ES-1841 BIOS, version 1, ROM 8",
+       false,
+       {{"f3936d2cb4e6d130dd732973f126c3aa20612463", 2048, "019-01-0492.bin"}}},
+      {"ibmpc.es1841-3-0",
+       "ES-1841 BIOS, version 3, ROM 1",
+       false,
+       {{"119121e1b4af1c44b9b8c2edabe7dc1d3019c4a6", 2048, "012-03-37e7.bin"}}},
+      {"ibmpc.es1841-3-1",
+       "ES-1841 BIOS, version 3, ROM 2",
+       false,
+       {{"e37514fc4cb8a5cbe68e7564e0e07d5116c4021a", 2048, "013-03-2554.bin"}}},
+      {"ibmpc.es1845-0",
+       "ES-1845 BIOS, ROM 1",
+       false,
+       {{"3af53f27b49bbc731bf51f9300fbada23a1bfcfc", 2048, "184500.bin"}}},
+      {"ibmpc.es1845-1",
+       "ES-1845 BIOS, ROM 2",
+       false,
+       {{"d7bb022213d09bbf2a8107fe4f1cd27b23939e18", 2048, "184501.bin"}}},
+      {"ibmpc.es1845-2",
+       "ES-1845 BIOS, ROM 3",
+       false,
+       {{"7f2a297588fef1bc750c57e6ae0d5acf3d27c486", 2048, "184502.bin"}}},
+      {"ibmpc.es1845-3",
+       "ES-1845 BIOS, ROM 4",
+       false,
+       {{"cf1fba4e67c8e1dd8cdda547118e84b704029b03", 2048, "184503.bin"}}},
+      {"ibmpc.es1845-4",
+       "ES-1845 BIOS, ROM 5",
+       false,
+       {{"58f7abab08b9d2f0a1c1636e11bb72af2694c95f", 2048, "184504.bin"}}},
+      {"ibmpc.es1845-5",
+       "ES-1845 BIOS, ROM 6",
+       false,
+       {{"08117e449f0d04f96041cff8d34893f500f3760d", 2048, "184505.bin"}}},
+      {"ibmpc.es1845-6",
+       "ES-1845 BIOS, ROM 7",
+       false,
+       {{"7822dd7f715ef00ccf6d8408be8bbfe01c2eba20", 2048, "184506.bin"}}},
+      {"ibmpc.es1845-7",
+       "ES-1845 BIOS, ROM 8",
+       false,
+       {{"7b0fbdf1315230633e39574ac7360163bc7361e1", 2048, "184507.bin"}}},
+      {"ibmpc.iskra1030-even",
+       "Iskra 1030M BIOS, even bytes",
+       false,
+       {{"2fe117c9f4f8c4b59085d5a41f919d743c425fdd", 8192, "iskra-1030m_0.rom"}}},
+      {"ibmpc.iskra1030-odd",
+       "Iskra 1030M BIOS, odd bytes",
+       false,
+       {{"b0b7ebe14324ada8aa9a6926a82b18e80f78a257", 8192, "iskra-1030m_1.rom"}}},
+      {"ibmpc.iskra1031-1-even",
+       "Iskra 1031 BIOS, version 1, even bytes",
+       false,
+       {{"f5f3ece67c025c0033716ff516e1a34fbeb32749", 8192, "150-02.bin"}}},
+      {"ibmpc.iskra1031-1-odd",
+       "Iskra 1031 BIOS, version 1, odd bytes",
+       false,
+       {{"90ef48955e0df556dc06a000a797ef42ccf430c5", 8192, "150-03.bin"}}},
+      {"ibmpc.iskra1031-2-even",
+       "Iskra 1031 BIOS, version 2, even bytes",
+       false,
+       {{"08c0a0fc50a75e6207b1987bae389cca60893eac", 8192, "150-06.bin"}}},
+      {"ibmpc.iskra1031-2-odd",
+       "Iskra 1031 BIOS, version 2, odd bytes",
+       false,
+       {{"c96f066251a7343eac8113ea9dcb2cb12d0334d5", 8192, "150-07.bin"}}},
+      {"ibmpc.to16-bios",
+       "Thomson TO16 BIOS",
+       false,
+       {{"fcc61bbfe49164c4b79c368fb782d1ecc17e0a42", 32768, "to16_103.bin"}}},
+      {"ibmpc.iskra1030-characters",
+       "Iskra 1030M character generator",
+       false,
+       {{"5bd7cb1705a69bd16115a4c9ed1c2748a5c8ad51", 8192, "iskra-1030m.chr"}}},
+      {"ibmpc.iskra1031-characters",
+       "Iskra 1031 character generator",
+       false,
+       {{"ad7e81a0c9abc224671422bbcf6f6262da92b510", 8192, "iskra-1031_font.bin"}}},
       {"ibmpc.at286-bios",
        "AMI 286 BIOS of 9 April 1990 (D286-6061)",
        false,
@@ -413,12 +630,16 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
 
 RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
   RomSet roms;
-  roms.characters = load(params, model == Model::kPcjr     ? "ibmpc.pcjr-characters"
-                                 : is_tandy(model)         ? "ibmpc.tandy-characters"
-                                 : model == Model::kPc1512 ? "ibmpc.pc1512-characters"
-                                 : model == Model::kPc1640 ? "ibmpc.pc1640-iga-bios" // which has its own
-                                 : model == Model::kM24    ? "ibmpc.m24-characters"
-                                                           : "ibmpc.characters");
+  if (!is_es(model)) { // whose BIOS loads them
+    roms.characters = load(params, model == Model::kPcjr        ? "ibmpc.pcjr-characters"
+                                   : model == Model::kIskra1030 ? "ibmpc.iskra1030-characters"
+                                   : model == Model::kIskra1031 ? "ibmpc.iskra1031-characters"
+                                   : is_tandy(model)            ? "ibmpc.tandy-characters"
+                                   : model == Model::kPc1512    ? "ibmpc.pc1512-characters"
+                                   : model == Model::kPc1640    ? "ibmpc.pc1640-iga-bios" // which has its own
+                                   : model == Model::kM24       ? "ibmpc.m24-characters"
+                                                                : "ibmpc.characters");
+  }
   for (const Part& part : system_roms(model, params.sync_settings)) {
     std::vector<std::uint8_t> bytes = load(params, part.id);
     if (part.odd != nullptr) {
@@ -467,7 +688,8 @@ RomSet load_roms(Model model, const emu::CoreCreateParams& params) {
       }
     }
   }
-  const bool has_slots = model == Model::kPc5150 || model == Model::kXt5160 || is_fast_8086(model);
+  const bool has_slots = model == Model::kPc5150 || model == Model::kXt5160 || model == Model::kTo16 ||
+                         model == Model::kEs1840 || is_fast_8086(model);
   if (has_slots) {
     const std::string& adapter = params.sync_settings.get_string("hard_disk");
     if (adapter != "none") {

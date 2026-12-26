@@ -13,9 +13,9 @@
 
 namespace vitrine::cores::ibmpc {
 
-// The keyboards, by their number of keys: the PC's and XT's, the PCjr's, the Tandy 1000's, the Amstrads', the AT's
+// The keyboards, by their number of keys: the PC's and XT's, the PCjr's, the ES-1840's with Cyrillic letters, the Tandy 1000's, the Amstrads', the AT's
 // and the enhanced one that came after it. The Olivetti M24's has the PC's keys.
-enum class KeyboardKind : std::uint8_t { kPc83, kJr62, kTandy90, kAmstrad85, kAt84, kEnhanced101, kM24, kPcw16 };
+enum class KeyboardKind : std::uint8_t { kPc83, kJr62, kTandy90, kAmstrad85, kAt84, kEnhanced101, kM24, kPcw16, kEs92, kIskra };
 
 // Keys with codes of more than a byte: those that send E0h first, and three that are special cases.
 inline constexpr int kExtendedKey = 0x100;

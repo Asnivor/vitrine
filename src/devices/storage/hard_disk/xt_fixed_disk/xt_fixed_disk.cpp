@@ -48,6 +48,7 @@ constexpr std::uint8_t kAddressValid = 0x80;
 // An ST-412's: 3 ms a track with buffered steps bunched, 15 ms to settle, 3,600 rpm. A track laid out with an
 // interleave of three gives the computer time to take each sector.
 constexpr std::int64_t kCommandTime = 200;
+constexpr std::int64_t kDataWait = 50; // assumed: from a command to asking for its data, or offering it
 constexpr std::int64_t kSettleTime = 15'000;
 constexpr std::int64_t kStepTime = 100;
 constexpr std::int64_t kHalfTurn = 8'333;
@@ -65,6 +66,7 @@ void XtFixedDisk::reset() {
   interrupt_ = false;
   failed_ = false;
   pending_finish_ = false;
+  pending_data_ = false;
   sense_.fill(0);
   event_ = kNever;
 }
@@ -78,7 +80,8 @@ std::uint8_t XtFixedDisk::peek(int port) const {
       break;
     case Phase::kCommand:
       // A drive's shape, after the command's own six bytes, is data. The adapter's ROM of 1985 waits to see that.
-      status |= kBusyBit | kRequest | (received_ < kCommandBytes ? kCommandOrStatus : 0);
+      // IBM's of 1982, and the BIOSes that have its program, want no request at first.
+      status |= kBusyBit | (event_ == kNever ? kRequest : 0) | (received_ < kCommandBytes ? kCommandOrStatus : 0);
       break;
     case Phase::kBusy:
       status |= kBusyBit;
@@ -117,6 +120,9 @@ void XtFixedDisk::write(int port, std::uint8_t value, std::int64_t time) {
     reset();
     return;
   case 2:
+    if (phase_ == Phase::kCommand) {
+      event_ = kNever;
+    }
     phase_ = Phase::kCommand;
     received_ = 0;
     expected_ = kCommandBytes;
@@ -139,8 +145,11 @@ void XtFixedDisk::write(int port, std::uint8_t value, std::int64_t time) {
     expected_ = kCommandBytes + kParameterBytes;
   }
   if (++received_ == expected_) {
+    event_ = kNever;
     phase_ = Phase::kBusy;
     execute(time);
+  } else if (received_ == kCommandBytes) {
+    event_ = time + kDataWait;
   }
 }
 
@@ -174,7 +183,7 @@ void XtFixedDisk::execute(std::int64_t time) {
     writing_ = false;
     to_disk_ = false;
     sectors_left_ = 0;
-    send_bytes(static_cast<int>(sense_.size()));
+    offer_bytes(static_cast<int>(sense_.size()), time);
     return;
   }
   failed_ = false;
@@ -239,21 +248,21 @@ void XtFixedDisk::execute(std::int64_t time) {
   case kWrite:
     writing_ = command == kWrite;
     to_disk_ = true;
-    begin_transfer(time + kCommandTime + seek_time() + kHalfTurn);
+    begin_transfer(time);
     break;
   case kReadBurstLength:
     buffer_[0] = kBurstLength;
     writing_ = false;
     to_disk_ = false;
     sectors_left_ = 0;
-    send_bytes(1);
+    offer_bytes(1, time);
     break;
   case kReadBuffer:
   case kWriteBuffer:
     writing_ = command == kWriteBuffer;
     to_disk_ = false;
     sectors_left_ = 0;
-    send_bytes(static_cast<int>(buffer_.size()));
+    offer_bytes(static_cast<int>(buffer_.size()), time);
     break;
   default:
     finish(kBadCommand, false);
@@ -284,11 +293,18 @@ void XtFixedDisk::format(int tracks) {
 // The computer fills the buffer before the first sector is written; a read waits for it to come round.
 void XtFixedDisk::begin_transfer(std::int64_t time) {
   if (writing_) {
-    send_bytes(static_cast<int>(buffer_.size()));
+    offer_bytes(static_cast<int>(buffer_.size()), time);
     return;
   }
   phase_ = Phase::kBusy;
-  event_ = time;
+  event_ = time + kCommandTime + seek_time() + kHalfTurn;
+}
+
+void XtFixedDisk::offer_bytes(int count, std::int64_t time) {
+  phase_ = Phase::kBusy;
+  length_ = count;
+  pending_data_ = true;
+  event_ = time + kDataWait;
 }
 
 void XtFixedDisk::send_bytes(int count) {
@@ -315,6 +331,14 @@ void XtFixedDisk::run_to(std::int64_t time) {
     return;
   }
   event_ = kNever;
+  if (phase_ == Phase::kCommand) {
+    return; // the parameters may come
+  }
+  if (pending_data_) {
+    pending_data_ = false;
+    send_bytes(length_);
+    return;
+  }
   if (pending_finish_) {
     pending_finish_ = false;
     phase_ = Phase::kStatus;
@@ -392,7 +416,7 @@ void XtFixedDisk::finish_at(std::int64_t time) {
 }
 
 void XtFixedDisk::sync_state(emu::StateArchive& archive) {
-  archive.section("XtFixedDisk", 1, [&] {
+  archive.section("XtFixedDisk", 2, [&] {
     archive.sync("mask", mask_);
     archive.sync("phase", phase_);
     archive.sync_array("block", std::span(block_));
@@ -414,6 +438,7 @@ void XtFixedDisk::sync_state(emu::StateArchive& archive) {
     archive.sync_array("sense", std::span(sense_));
     archive.sync("failed", failed_);
     archive.sync("pending_finish", pending_finish_);
+    archive.sync("pending_data", pending_data_);
     archive.sync("interrupt", interrupt_);
     archive.sync("event", event_);
   });

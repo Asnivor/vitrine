@@ -36,6 +36,8 @@ public:
     std::size_t font = 0x1800;                 // in the ROM: the thick one, which IBM's card is strapped for
     int first_line = ColorMonitor::kFirstLine; // the first shown, counted from the vertical sync
     int sync_dots = 16; // the CRTC's sync pulses are passed on at multiples of this: on IBM's card with wide characters
+    // The characters are in memory, which the last port lets the processor have in the display's place (the ES-1841).
+    bool character_memory = false;
   };
 
   Cga(Output output, std::span<const std::uint8_t> font) : Cga(output, font, Variant{}) {}
@@ -57,7 +59,9 @@ public:
   [[nodiscard]] std::uint32_t fields() const { return monitor_.fields(); }
   [[nodiscard]] emu::VideoView video() const { return monitor_.video(); }
   std::span<std::uint8_t> memory() { return memory_; }
-  [[nodiscard]] std::uint8_t peek_memory(std::uint32_t address) const { return memory_[address & (memory_.size() - 1)]; }
+  [[nodiscard]] std::uint8_t peek_memory(std::uint32_t address) const {
+    return characters_open() ? font_[address & (font_.size() - 1)] : memory_[address & (memory_.size() - 1)];
+  }
   void set_light_pen(bool level);
   // Whether the display finds the colour burst in 80 columns wherever the sync pulse leaves it.
   void set_text_burst(bool found) { text_burst_ = found; }
@@ -80,6 +84,7 @@ private:
   [[nodiscard]] bool graphics() const { return (mode_ & 0x02) != 0; }
   [[nodiscard]] bool enabled() const { return (mode_ & 0x08) != 0; }
   [[nodiscard]] bool high_resolution() const { return (mode_ & 0x10) != 0; }
+  [[nodiscard]] bool characters_open() const { return (character_register_ & 1) != 0; }
   void apply_mode();
   void update_colors();
   void draw_to(int dot);
@@ -94,6 +99,8 @@ private:
   bool text_burst_ = true; // not state
   std::int64_t sync_mask_; // not state
   bool snows_ = true;
+  bool character_memory_;               // fixed
+  std::uint8_t character_register_ = 0; // its lowest bit gives the processor the characters
   std::vector<std::uint8_t> font_;
   std::vector<std::uint8_t> memory_;
   devices::Crtc6845<Cga> crtc_;

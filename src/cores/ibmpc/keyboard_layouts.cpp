@@ -107,6 +107,118 @@ constexpr Key kPcKeys[] = {
     {0x53, 4, "Num .", ".", "Del", "Keypad ., Delete", 1.75F, false},
 };
 
+// The ES-1840's and ES-1841's, whose later codes are of the keys that a PC doesn't have; three of the PC's own are at
+// letters. The keys are where a drawing of the ES-1845's layout has them (Wikimedia Commons, ES1845_keyboard.jpg, in
+// the public domain), the codes are MAME's (src/devices/bus/pc_kbd/ec1841.cpp).
+constexpr Key kEsKeys[] = {
+    {0x3B, 0, "F1", "F1", "", "", 1, true},
+    {0x3C, 0, "F2", "F2", "", "", 1, true},
+    {0, 0, "", "", "", "", 0.5F, false},
+    {0x01, 0, "Esc", "Esc", "", "Esc", 1.25F, true},
+    {0x02, 0, "1", "1", "!", "1", 1, false},
+    {0x03, 0, "2", "2", "@", "2", 1, false},
+    {0x04, 0, "3", "3", "#", "3", 1, false},
+    {0x05, 0, "4", "4", "$", "4", 1, false},
+    {0x06, 0, "5", "5", "%", "5", 1, false},
+    {0x07, 0, "6", "6", "^", "6", 1, false},
+    {0x08, 0, "7", "7", "&", "7", 1, false},
+    {0x09, 0, "8", "8", "*", "8", 1, false},
+    {0x0A, 0, "9", "9", "(", "9", 1, false},
+    {0x0B, 0, "0", "0", ")", "0", 1, false},
+    {0x0C, 0, "-", "-", "_", "-", 1, false},
+    {0x0D, 0, "=", "=", "+", "=", 1, false},
+    {0x2B, 0, "\\", "\\", "|", "\\", 1, false},
+    {0x0E, 0, "Backspace", "\u2190", "", "Backspace", 1.5F, true},
+    {0, 0, "", "", "", "", 0.5F, false},
+    {0x45, 0, "Num Lock", "Num Lock", "", "Numlock", 2, true},
+    {0x46, 0, "Scroll Lock", "Scroll Lock", "Break", "ScrollLock", 2, true},
+    {0x3D, 1, "F3", "F3", "", "", 1, true},
+    {0x3E, 1, "F4", "F4", "", "", 1, true},
+    {0, 1, "", "", "", "", 0.5F, false},
+    {0x0F, 1, "Tab", "Tab", "", "Tab", 1.25F, true},
+    {0x10, 1, "Q", "Q", "Й", "Q", 1, false},
+    {0x11, 1, "W", "W", "Ц", "W", 1, false},
+    {0x12, 1, "E", "E", "У", "E", 1, false},
+    {0x13, 1, "R", "R", "К", "R", 1, false},
+    {0x14, 1, "T", "T", "Е", "T", 1, false},
+    {0x15, 1, "Y", "Y", "Н", "Y", 1, false},
+    {0x16, 1, "U", "U", "Г", "U", 1, false},
+    {0x17, 1, "I", "I", "Ш", "I", 1, false},
+    {0x18, 1, "O", "O", "Щ", "O", 1, false},
+    {0x19, 1, "P", "P", "З", "P", 1, false},
+    {0x36, 1, "{", "{", "Х", "", 1, false},
+    {0x3A, 1, "}", "}", "Ъ", "", 1, false},
+    {0x35, 1, "/", "/", "?", "/", 1, false},
+    {0x37, 1, "PrtSc", "*", "ПЕЧ", "Keypad *", 1.5F, true},
+    {0, 1, "", "", "", "", 0.5F, false},
+    {0x47, 1, "Num 7", "7", "Home", "Keypad 7, Home", 1, false},
+    {0x48, 1, "Num 8", "8", "\u2191", "Keypad 8, Up", 1, false},
+    {0x49, 1, "Num 9", "9", "PgUp", "Keypad 9, PageUp", 1, false},
+    {0x4A, 1, "Num -", "-", "", "Keypad -", 1, true},
+    {0x3F, 2, "F5", "F5", "", "", 1, true},
+    {0x40, 2, "F6", "F6", "", "", 1, true},
+    {0, 2, "", "", "", "", 0.5F, false},
+    {0x1D, 2, "Ctrl", "УПР", "", "Left Ctrl, Right Ctrl", 1.5F, true},
+    {0x1E, 2, "A", "A", "Ф", "A", 1, false},
+    {0x1F, 2, "S", "S", "Ы", "S", 1, false},
+    {0x20, 2, "D", "D", "В", "D", 1, false},
+    {0x21, 2, "F", "F", "А", "F", 1, false},
+    {0x22, 2, "G", "G", "П", "G", 1, false},
+    {0x23, 2, "H", "H", "Р", "H", 1, false},
+    {0x24, 2, "J", "J", "О", "J", 1, false},
+    {0x25, 2, "K", "K", "Л", "K", 1, false},
+    {0x26, 2, "L", "L", "Д", "L", 1, false},
+    {0x1A, 2, "[", "[", "Ж", "[", 1, false},
+    {0x1B, 2, "]", "]", "Э", "]", 1, false},
+    {0x27, 2, ";", ";", "'", ";", 1, false},
+    {0x28, 2, ":", ":", "\"", "'", 1, false},
+    {0x1C, 2, "Enter", "ВВОД", "", "Return", 1.25F, true},
+    {0, 2, "", "", "", "", 0.5F, false},
+    {0x4B, 2, "Num 4", "4", "\u2190", "Keypad 4, Left", 1, false},
+    {0x4C, 2, "Num 5", "5", "", "Keypad 5", 1, false},
+    {0x4D, 2, "Num 6", "6", "\u2192", "Keypad 6, Right", 1, false},
+    {0x4E, 2, "Num +", "+", "", "Keypad +", 1, true},
+    {0x41, 3, "F7", "F7", "", "", 1, true},
+    {0x42, 3, "F8", "F8", "", "", 1, true},
+    {0, 3, "", "", "", "", 0.5F, false},
+    {0x38, 3, "Alt", "ДОП", "", "Left Alt", 1, true},
+    {0x54, 3, "Left Shift", "\u21E7", "", "Left Shift", 1, true},
+    {0x2C, 3, "Z", "Z", "Я", "Z", 1, false},
+    {0x2D, 3, "X", "X", "Ч", "X", 1, false},
+    {0x2E, 3, "C", "C", "С", "C", 1, false},
+    {0x2F, 3, "V", "V", "М", "V", 1, false},
+    {0x30, 3, "B", "B", "И", "B", 1, false},
+    {0x31, 3, "N", "N", "Т", "N", 1, false},
+    {0x32, 3, "M", "M", "Ь", "M", 1, false},
+    {0x29, 3, "`", "`", "Б", "`", 1, false},
+    {0x2A, 3, "~", "~", "Ю", "", 1, false},
+    {0x5C, 3, "Yo", "Ё", "", "", 1, false},
+    {0x33, 3, ",", ",", "<", ",", 1, false},
+    {0x34, 3, ".", ".", ">", ".", 1, false},
+    {0x55, 3, "Right Shift", "\u21E7", "", "Right Shift", 1, true},
+    {0x56, 3, "Caps Lock", "ФПБ", "", "CapsLock", 0.75F, true},
+    {0, 3, "", "", "", "", 0.5F, false},
+    {0x4F, 3, "Num 1", "1", "End", "Keypad 1, End", 1, false},
+    {0x50, 3, "Num 2", "2", "\u2193", "Keypad 2, Down", 1, false},
+    {0x51, 3, "Num 3", "3", "PgDn", "Keypad 3, PageDown", 1, false},
+    {0, 3, "", "", "", "", 1, false},
+    {0x43, 4, "F9", "F9", "", "", 1, true},
+    {0x44, 4, "F10", "F10", "", "", 1, true},
+    {0, 4, "", "", "", "", 0.5F, false},
+    {0, 4, "", "", "", "", 1.75F, false},
+    {0x57, 4, "Lat", "ЛАТ", "", "", 1, true},
+    {0x58, 4, "Left Rus/Lat", "Р/Л", "", "Right Alt", 1, true},
+    {0x59, 4, "Inf", "ИНФ", "", "", 1, true},
+    {0x39, 4, "Space", "", "", "Space", 6.5F, false},
+    {0x5A, 4, "Right Rus/Lat", "Р/Л", "", "", 1, true},
+    {0x5B, 4, "Rus", "РУС", "", "", 1, true},
+    {0, 4, "", "", "", "", 2.5F, false},
+    {0, 4, "", "", "", "", 0.5F, false},
+    {0x52, 4, "Num 0", "0", "Ins", "Keypad 0, Insert", 2, false},
+    {0x53, 4, "Num .", ".", "Del", "Keypad ., Delete", 1, false},
+    {0, 4, "", "", "", "", 1, false},
+};
+
 // The PCjr Technical Reference, "Cordless Keyboard". Its other keys' work is done with Fn: Fn and 1 is F1.
 constexpr Key kJrKeys[] = {
     {0x01, 0, "Esc", "Esc", "", "Esc", 1, true},
@@ -628,8 +740,33 @@ std::span<const Key> pcw16_keys() {
   return keys;
 }
 
+// The Iskras' BIOSes know the PC's codes and another, 5Ah, which changes between Russian and Latin letters. The Iskra
+// 1031's second one does so while that is held, and for good with 59h. Where those keys are on the real keyboard isn't
+// known.
+std::span<const Key> iskra_keys() {
+  static const std::vector<Key> keys = [] {
+    constexpr int kSpace = 0x39;
+    std::vector<Key> made;
+    for (Key key : kPcKeys) {
+      if (key.code == kSpace) {
+        key.width -= 3;
+      }
+      made.push_back(key);
+      if (key.code == kSpace) {
+        made.push_back({0x5A, key.row, "Rus/Lat", "Р/Л", "", "Right Alt", 1.5F, true});
+        made.push_back({0x59, key.row, "Rus/Lat Lock", "Р/Л", "\u21EA", "", 1.5F, true});
+      }
+    }
+    return made;
+  }();
+  return keys;
+}
+
 // The PCjr's Fn is 54h, which on the Tandy is Break.
 bool is_shift(KeyboardKind kind, int code) {
+  if (kind == KeyboardKind::kEs92) {
+    return code == 0x1D || code == 0x38 || code == 0x54 || code == 0x55;
+  }
   const int plain = code & 0xFF;
   return plain == 0x1D || plain == 0x2A || plain == 0x36 || plain == 0x38 ||
          (kind == KeyboardKind::kJr62 && code == 0x54);
@@ -649,8 +786,12 @@ KeyboardKeys keyboard_keys(KeyboardKind kind) {
     return {kAtKeys, 5};
   case KeyboardKind::kEnhanced101:
     return {kEnhancedKeys, 6};
+  case KeyboardKind::kEs92:
+    return {kEsKeys, 5};
   case KeyboardKind::kPcw16:
     return {pcw16_keys(), 6};
+  case KeyboardKind::kIskra:
+    return {iskra_keys(), 5};
   default:
     return {kPcKeys, 5};
   }

@@ -199,6 +199,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/ibmpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/jr_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/m24_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/soviet_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ibmpc/tests/tandy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/nvram/nmc93c46/tests/nmc93c46_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp

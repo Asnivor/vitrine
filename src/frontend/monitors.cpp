@@ -143,6 +143,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     if (model == "pc1512") {
       return find_bezel("ibm5153"); // the nearest there is to Amstrad's own PC-CM
     }
+    if (model.starts_with("es184") || model.starts_with("iskra")) {
+      const bool green = model == "es1840" && sync.get_string("video_es") == "mda";
+      return find_bezel(green ? "ibm5151" : "ibm5153"); // their own aren't modelled
+    }
     if (model == "m24") {
       return find_bezel("ibm5153"); // a colour monitor of 400 lines, whose case is not modelled
     }

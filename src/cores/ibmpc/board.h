@@ -41,8 +41,9 @@
 
 namespace vitrine::cores::ibmpc {
 
-// The XT's hard disk adapters. IBM's is Xebec's, with either of its two ROMs.
-enum class FixedDiskAdapter : std::uint8_t { kNone, kIbm1982, kIbm1985, kWesternDigital };
+// The XT's hard disk adapters. IBM's is Xebec's, with either of its two ROMs. Later Soviet machines have one like it,
+// and the 1982 ROM's program with drives of their own in the BIOS.
+enum class FixedDiskAdapter : std::uint8_t { kNone, kIbm1982, kIbm1985, kWesternDigital, kInBios };
 
 struct BoardConfig {
   Model model = Model::kPc5150;
@@ -201,6 +202,9 @@ protected:
   [[nodiscard]] bool tandy() const { return is_tandy(config_.model); }
   [[nodiscard]] bool later_tandy() const { return is_later_tandy(config_.model); }
   [[nodiscard]] int switches() const;
+  [[nodiscard]] std::int64_t display_wait(std::uint32_t address, std::int64_t cycle_start) const;
+  [[nodiscard]] bool has_memory_register() const { return is_es(config_.model) && config_.model != Model::kEs1840; }
+  [[nodiscard]] bool has_characters_at(std::uint32_t address) const;
   [[nodiscard]] int shared_wait(std::uint32_t address, std::int64_t cycle_start, bool word) const;
   [[nodiscard]] std::uint32_t dma_address(int channel, std::uint16_t address) const {
     return static_cast<std::uint32_t>(pages_[static_cast<std::size_t>(channel)]) << 16 | address;
@@ -272,6 +276,7 @@ protected:
   std::int64_t watchdog_event_ = kNever;
   std::int64_t processor_ticks_ = kProcessor477;
 
+  std::uint8_t memory_board_ = 0x0C; // the ES-1841's: read and written, with its banks in their places
   bool refresh_clock_ = false; // the timer's output 1 as the refresh flip-flop has it
   int dma_waits_ = 0;          // these two follow from the processor's speed
   int memory_waits_ = 0;

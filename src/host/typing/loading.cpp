@@ -1227,7 +1227,7 @@ std::string c65_serial_disk(Bytes data, std::string_view name, const std::string
 // takes the most of it. Each is somewhat more than was seen with vitrine-cli, since what is typed too early is lost.
 int pc_frames_to_dos(const emu::SettingsValues& sync, std::string_view model) {
   const auto number = [&](const char* key) { return std::stoi(sync.get_string(key)); };
-  const bool searches_disk = one_of(model, "5150 5160 pc1512 pc1640 m24") && sync.get_string("hard_disk") != "none";
+  const bool searches_disk = one_of(model, "5150 5160 pc1512 pc1640 m24 es1840 to16") && sync.get_string("hard_disk") != "none";
   const int disk_adapter = searches_disk ? 2000 : 0;
   if (model == "5150") {
     return 4500 + disk_adapter;
@@ -1264,6 +1264,9 @@ int pc_frames_to_dos(const emu::SettingsValues& sync, std::string_view model) {
   }
   if (model == "m24") {
     return 1400 + disk_adapter;
+  }
+  if (model.starts_with("es184") || model.starts_with("iskra")) {
+    return 4500 + (sync.get_string("hard_disk_in_bios") != "none" && model != "es1840" ? 1000 : 0);
   }
   return 4500 + disk_adapter; // the slowest of them
 }

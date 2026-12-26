@@ -124,6 +124,7 @@ TEST_CASE("The XT's fixed disk adapter reads, writes and reports errors", "[hard
   // By DMA, with the interrupt.
   computer.adapter.write(3, 3, computer.time);
   computer.command({0x0A, 2, 3, 7, 1, 5});
+  REQUIRE(computer.wait_for_request());
   REQUIRE(computer.adapter.data_request());
   for (int i = 0; i < 512; ++i) {
     computer.adapter.dma_write(0xC3, computer.time);
@@ -148,11 +149,25 @@ TEST_CASE("The XT's fixed disk adapter reads, writes and reports errors", "[hard
     computer.command(command);
     CHECK((computer.status() & 2) != 0);
     computer.command({0x03, 0, 0, 0, 0, 0});
+    REQUIRE(computer.wait_for_request());
     CHECK(computer.adapter.read(0, computer.time) == error);
     for (int i = 1; i < 4; ++i) {
       (void)computer.adapter.read(0, computer.time);
     }
     CHECK(computer.status() == 0);
+  }
+}
+
+TEST_CASE("The XT's adapter asks for a command's data only after a moment", "[hard_disk]") {
+  Computer computer(DiskImage::open(ten_megabytes()));
+  constexpr int kInitialize = 0x0C;
+  constexpr int kWriteBuffer = 0x0F;
+  for (const int command : {kInitialize, kWriteBuffer}) {
+    computer.command({command, 0, 0, 0, 0, 0});
+    CHECK((computer.adapter.read(1, computer.time) & 0x09) == 0x08); // busy, no request
+    REQUIRE(computer.wait_for_request());
+    CHECK((computer.adapter.read(1, computer.time) & 0x0F) == 0x09); // a request for data
+    computer.adapter.write(1, 0, computer.time);
   }
 }
 
