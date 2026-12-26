@@ -17,11 +17,9 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   (`vitrine-cli run --core sage2 --firmware-dir ... --media 0=<disk> --script scr.lua`; `--media` takes the slot's number).
 - Local files: ROMs in `tests/data/local/firmware/sage2/`; disks unpacked to `tests/data/local/m68kbox/sage2-disks/`
   (`cpm68k/master-c.imd` boots CP/M-68K, `psysiv13/system.imd` the p-System IV.13, `psysiv21/dk0134b.imd` IV.21).
-- To check with the second build: each disk to its prompt (CP/M-68K `A>`, the p-System `Command:`); what the p-System
-  sends for cursor addressing (decides the terminal's default type); the tests' guessed words for the p-System's filer;
-  the rename on the CP/M disk; then the digests.
-- Still to do after that: the card (`ui/models/sage2/sage2.png`; Commons' search was too busy on the first tries),
-  `ui/models/README.md`, speed (at least 1.5 times real time), the full suite once, a debug build once.
+- Second build (3d10548): both systems reach their prompts, the rename is written back, the test ROM's digests are
+  pinned, the tests' words are the screen's. **Full suite asked for.** After it: the Corvus Concept.
+- Left for the Sage II: a card if a free photograph turns up; nothing else known.
 - Facts found in the ROM (addresses are the ROM's): memory sized by write and read at `01A2`; terminal set up at `02A0`
   (U75 counter 1, mode 3, divisor from J7; 8251 mode 6E or 7E, command 25); disk bytes taken by polling FDI in the second
   8255 at `1672`, then TC pulsed; the controller is reset and let go at `1788`. The systems' BIOS programs the 8259

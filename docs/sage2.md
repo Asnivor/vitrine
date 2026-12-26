@@ -1,11 +1,9 @@
 # Sage II
 
-**Status (2026-12-26): the ROM runs and reads its disks; the systems wait for the second build.** With the first build
-the ROM printed its banner, counted the memory, answered its debugger's commands and loaded the first stage of both
-CP/M-68K and the p-System. Both then stopped in their BIOS, for two reasons that are mended but not yet built: the
-disk controller reported each of its four units' READY change with an interrupt of its own, and the 8251 gave the 8259
-no edge for a character sent while nothing else was being sent. Our own test ROM passes but for that edge. 9 times real
-time in the first build. No card: no free photograph was found.
+**Status (2026-12-26): works.** The ROM tests the machine and starts CP/M-68K 1.1 and the p-System (IV.13 and Stride's
+IV.21) from their disks, to their prompts; programs run, the filer lists the disk, and a file renamed under CP/M-68K is
+written back to the disk's image. The ROM's debugger answers. Runs at about 9 times real time. Our own test ROM
+passes with its digests pinned. No card: no free photograph of a Sage II was found.
 
 ## The machine
 
@@ -89,8 +87,23 @@ A system disk in the left drive starts by itself. Nothing is typed to load.
 
 ## Tests
 
-`src/cores/sage2/tests/sage2_tests.cpp` (`[sage2]`, local firmware and disks) and our own test ROM,
-`tests/roms/sage2/`.
+`src/cores/sage2/tests/sage2_tests.cpp` (`[sage2]`, local firmware and disks), five cases: the ROM's banner, memory
+count and "Drive Error 0A" without a disk; 128K and the debugger's `DM`; CP/M-68K with `DIR`, `REN` and the written
+image; the p-System's welcome, filer and directory; a replay from a state while the disk is read. All pass (second
+build, 2026-12-26). `vitrine-cli verify-determinism --core sage2` passes.
+
+Our own test ROM, `tests/roms/sage2/` (three cases: 512K with four keys, 128K on an ADM-3A, 256K on a VT52 set for
+the debugger): memory, switches, both timers through the 8259, the 8255's and the 8251's interrupts, the printer's
+acknowledge, the disk controller's answers, the bell and the keys.
+
+Looked at: the test ROM's pictures, and CP/M-68K's directory on the screen (`run --dump`).
+
+## What the systems show
+
+The disks as they come are set for no particular terminal: the p-System IV.13's `SYSTEM.MISCINFO` has no cursor codes,
+so its prompt lines follow one another down the screen instead of staying on the top line, and it clears the screen
+with a form feed. That is the disk's setting (its SETUP program changes it), and it looks the same with each of our
+three terminal types; TeleVideo stays the default.
 
 ## Open
 

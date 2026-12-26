@@ -61,7 +61,7 @@ TEST_CASE("Sage II: the ROM tests the machine, counts its memory and asks for a 
   CHECK(shows(machine, "Startup Test [1.2]"));
   CHECK(shows(machine, "RAM Size = 512K"));
   // with no disk in the drive it gives up and its debugger asks for a command
-  CHECK(machine.run_until([&] { return shows(machine, "Drive Error") || shows(machine, "BOOT disk"); }, 1200));
+  CHECK(machine.run_until([&] { return shows(machine, "Drive Error 0A on drive 0"); }, 1200));
 }
 
 TEST_CASE("Sage II: 128K, and the ROM's debugger answers (local)", "[sage2][local]") {
@@ -78,11 +78,12 @@ TEST_CASE("Sage II: CP/M-68K starts, lists its disk and renames a file on it (lo
   machine.insert_file("disk1", kDisks / "cpm68k/master-c.imd");
   REQUIRE(machine.run_until([&] { return shows(machine, "A>"); }, 3000));
   machine.run(30);
+  CHECK(shows(machine, "CP/M - 68k  1.1"));
   REQUIRE(answers(machine, "DIR\n", "SAGEBIOS", 900));
   machine.run(120);
   REQUIRE(answers(machine, "REN VITRINE.SUB=GENCPM.SUB\n", "A>", 900));
   machine.run(120);
-  CHECK(answers(machine, "DIR *.SUB\n", "VITRINE", 900));
+  CHECK(answers(machine, "DIR *.SUB\n", "VITRINE  SUB", 900));
   INFO(screen(machine));
   auto* bay = machine.session().core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
@@ -94,9 +95,10 @@ TEST_CASE("Sage II: the p-System starts and its filer lists the disk (local)", "
   machine.insert_file("disk1", kDisks / "psysiv13/system.imd");
   REQUIRE(machine.run_until([&] { return shows(machine, "Command:"); }, 3000));
   machine.run(30);
-  REQUIRE(answers(machine, "F", "Filer:", 900));
-  REQUIRE(answers(machine, "L", "?", 600));
-  CHECK(answers(machine, "*\n", "SYSTEM.PASCAL", 900));
+  CHECK(shows(machine, "U.C.S.D.  p-System  IV.13"));
+  REQUIRE(answers(machine, "F", "Filer: G(et, S(ave", 900));
+  REQUIRE(answers(machine, "L", "Dir listing of what vol ?", 600));
+  CHECK(answers(machine, "*\n", "SYSTEM.PASCAL    132  7-Nov-83", 900));
   INFO(screen(machine));
 }
 
