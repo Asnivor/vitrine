@@ -22,7 +22,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Epson QX-16 | the BIOS of the two-floppy model | not found |
 | NEC PC-9821 | the first model's true ROM | the common copies are of later models |
 | Sanyo MBC-555 | the keyboard's 8049 dump | the keyboard is modelled by behaviour |
-| Amstrad CPC | `cccp094.rom` | not found |
+| Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found |
 
 ## Media (disks, tapes, cartridges, programs)
 
@@ -43,7 +43,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Husky | software | none found |
 | Sharp MZ-5500 | software | none found |
 | Robotron A 7150 | the TOSEC disks | not in the copies we have |
-| Apple II | unprotected Mudpies and Major Motion | the copies found are protected in a way not yet handled |
+| Sanyo MBC-555 | unprotected Mudpies and Major Motion | the dumps found are marked `[cp]`, have an empty boot sector and can't start |
 
 ## Documents
 
