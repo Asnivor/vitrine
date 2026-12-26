@@ -1,0 +1,118 @@
+{
+  "core": "hp85",
+  "firmware": {
+    "hp85.sys1": {
+      "file": "hp85.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "hp85.sys2": {
+      "file": "hp85.bin",
+      "offset": 8192,
+      "size": 8192
+    },
+    "hp85.sys3": {
+      "file": "hp85.bin",
+      "offset": 16384,
+      "size": 8192
+    },
+    "hp85.rom000": {
+      "file": "hp85.bin",
+      "offset": 24576,
+      "size": 8192
+    },
+    "hp85.chargen": {
+      "file": "hp85.bin",
+      "offset": 32768,
+      "size": 1024
+    },
+    "hp85.printer_chargen": {
+      "file": "hp85.bin",
+      "offset": 33792,
+      "size": 1024
+    }
+  },
+  "cases": [
+    {
+      "name": "16K, and three keys",
+      "sync": {
+        "model": "hp85",
+        "memory": "16"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 230,
+          "to": 234,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 246,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 258,
+          "press": [
+            "Key Enter"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen text",
+        "mask": 127,
+        "wanted": [
+          "VITRINE HP-85 TEST ROM",
+          "ROM 0 GOOD",
+          "DRAWER EMPTY",
+          "TAPE OUT",
+          "TIMER GOOD, LOOPS: 01",
+          "PRINTED: TEST",
+          "RAM GOOD, K: 16",
+          "KEYS: 41 37 9A"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "32K, and the graphics",
+      "sync": {
+        "model": "hp85",
+        "memory": "32"
+      },
+      "frames": 360,
+      "keys": [
+        {
+          "from": 230,
+          "to": 234,
+          "press": [
+            "Key G"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen text",
+        "mask": 127,
+        "wanted": [
+          "VITRINE HP-85 TEST ROM",
+          "ROM 0 GOOD",
+          "DRAWER EMPTY",
+          "TAPE OUT",
+          "TIMER GOOD, LOOPS: 01",
+          "PRINTED: TEST",
+          "RAM GOOD, K: 32"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

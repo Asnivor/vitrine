@@ -296,6 +296,8 @@ into that repo and will drift.
 | [altair680.md](altair680.md) | The Altair 680b core (status first): the PROM monitor on a terminal, Altair 680 BASIC from a tape of S-records, what is open (the front panel, cassettes) |
 | [swtpc.md](swtpc.md) | The SWTPC 6800 core (status first): SWTBUG on a terminal, FLEX 2 and TSC BASIC from disks, the boot sector that is numbered 0, what is open (MIKBUG, the 6809) |
 | [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |
+| [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, what is not there (the HP-86 and 87, disks) |
+| [hp80-progress.md](hp80-progress.md) | Working notes of the Series 80 group: what is written, what the next build is to show, what comes after |
 | [dream6800.md](dream6800.md) | The DREAM 6800 core (status first): CHIPOS and the Dreamsoft ROMs, CHIP-8 and machine code programs, the monitor and its tapes, the halted processor |
 | [rainbow.md](rainbow.md) | The DEC Rainbow 100 core (status first): an 8088 and a Z80 side by side, the VT100 screen, the LK201, the graphics option, the hard disk, Windows 1.03, timings and open items |
 | [mbc55x.md](mbc55x.md) | The Sanyo MBC-550 and MBC-555 core (status first): an 8088 with a picture of dots, its own MS-DOS, the loudspeaker on the serial chip, joysticks, timings and open items |

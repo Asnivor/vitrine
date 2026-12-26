@@ -6,6 +6,8 @@ A cassette deck and the tape image formats, shared by the Spectrum, the CPC, the
 |---|---|---|
 | `tape_block.*` | `TapeBlock`: a block as pulse periods (3.5 MHz T-states) with levels, its payload and description | BizHawk `Tapes/TapeDataBlock.cs`, `TapeCommand.cs` |
 | `deck/` | `TapeDeck` (play, stop, rewind, skip; the EAR level from the CPU cycle count) and `TapeHost`, what it needs from the machine | BizHawk `Tapes/TapeDeck.cs`, `ITapeHost.cs` |
+| `hp1ma6/` | `Hp1ma6`: the HP-85's tape controller with its DC100 drive, which moves the tape itself and reads and writes it a bit at a time (not a `TapeDeck`) | MAME `src/devices/machine/1ma6.cpp`, `hp_dc100_tape.cpp` |
+| `formats/hti/` | `.hti`: a DC100 cartridge's two tracks of words | MAME `src/lib/formats/hti_tape.cpp` |
 | `formats/tap/` | `.tap` | BizHawk `Computers/SinclairSpectrum/Media/Tape/TAP/TapConverter.cs` |
 | `formats/tzx/` | `.tzx` and `.cdt`, every block type including generalized data, CSW and control flow (loops, jumps, calls) | BizHawk `.../Tape/TZX/TzxConverter.cs` |
 | `formats/pzx/` | `.pzx` | BizHawk `.../Tape/PZX/PzxConverter.cs` |

@@ -2281,6 +2281,20 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `tec1.jmon` | JMON (TEC-1A) | optional | no | `JMON`, 2048, `701588ec5640d633d90d94b2ccd6f65422e19a70`, ideal |
 | `tec1.utilities` | JMON's utilities (TEC-1A) | optional | no | `JMON's utilities`, 2048, `dc5b3ade66bb11c54430056966ed99cdd299d82b`, ideal |
 
+## Hewlett-Packard HP-85 (`hp85`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `hp85.sys1` | System ROM 1 (0000) | **required** | no | `HP-85A 0000`, 8192, `7836195389de2ac0eab7199835f5dc8f7dc41729`, ideal |
+| `hp85.sys2` | System ROM 2 (2000) | **required** | no | `HP-85A 2000`, 8192, `3cf1d08749103ee245d572550ba1b053ffc7ef57`, ideal |
+| `hp85.sys3` | System ROM 3 (4000) | **required** | no | `HP-85A 4000`, 8192, `4c5ce5afd28f6d776f16cabbbbcc09769ff306b7`, ideal |
+| `hp85.rom000` | System ROM 0 (switched at 6000) | **required** | no | `HP-85A ROM 0`, 8192, `2374618d25d1a000ddb534ae4f55ebd98ce0fff3`, ideal |
+| `hp85.chargen` | The screen's characters | **required** | no | `HP-85 characters`, 1024, `32634fc73c1544aeeefda62ebb10349c5b40729f`, ideal |
+| `hp85.printer_chargen` | The printer's characters | **required** | no | `HP-85 printer's characters`, 1024, `fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85`, ideal |
+
+MAME's `hp85` set. The ROMs for the drawer (Assembler, Matrix, I/O, Mass storage, Service) are media, not firmware:
+they go into the slots `rom1` to `rom6`.
+
 ## Mikroelektronika Pyldin-601 (`pyldin`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

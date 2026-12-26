@@ -81,6 +81,7 @@
 #include "cores/heathkit/heathkit.h"
 #include "cores/hector/hector.h"
 #include "cores/homelab/homelab.h"
+#include "cores/hp85/hp85.h"
 #include "cores/husky/husky.h"
 #include "cores/hx20/hx20.h"
 #include "cores/ibmpc/ibmpc.h"
@@ -271,7 +272,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sol20_factory(),      &heathkit_factory(),     &altair_factory(),       &homelab_factory(),
       &mpf2_factory(),       &orao_factory(),         &geneve_factory(),       &ti998_factory(),
       &ti992_factory(),      &abc80_factory(),        &abc800_factory(),       &astrocade_factory(),
-      &apf_factory(),        &compucolor_factory(),   &videobrain_factory(),   &jukebox_factory(),
+      &apf_factory(),        &compucolor_factory(),   &videobrain_factory(),   &hp85_factory(),
+      &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

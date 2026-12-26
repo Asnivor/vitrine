@@ -286,6 +286,7 @@ block is missing or its check is wrong. What a game's own loader reads has no he
 | IQ 151 | HEX and MON: the machine code in a text; its BASIC programs (BAS, TXT) are plain texts |
 | HomeLab | HTP |
 | Orao | TAP |
+| HP-85 | HTI: a DC100 cartridge is known by its header; the programs on it aren't listed yet |
 | National JR-100, JR-200 | PRG; CJR |
 | Hitachi Basic Master Jr, Level 3 | BIN and S-records (S); L3 |
 | Memotech MTX | MTX |

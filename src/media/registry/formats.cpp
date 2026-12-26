@@ -747,6 +747,8 @@ const auto kFormats = std::to_array<Format>({
            "its first file's sum is right"},
     Format{"ct2", "CT2 (Microdigital TK2000)", Kind::Tape, "ct2", "mpf2", [](Data d, std::uint64_t) {
              return starts(d, "CTK2") ? kSignature : kNo; }, kHeader},
+    Format{"hti", "HTI (HP DC100 cartridge)", Kind::Tape, "hti", "hp85", [](Data d, std::uint64_t) {
+             return starts(d, "HTI0") || starts(d, "TACO") ? kSignature : kNo; }, kHeader},
     Format{"oraotap", "TAP (Orao)", Kind::Tape, "tap", "orao", probe<devices::is_orao_tap, kContents>,
            "it starts with a list of files or a leader"},
     Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {

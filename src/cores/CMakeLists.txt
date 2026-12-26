@@ -523,6 +523,7 @@ add_library(vitrine_cores_shared STATIC
   shared/ascii_keyboard.cpp
   shared/ascii_keyboard.h
   shared/bus_domain.h
+  shared/capricorn_debug.h
   shared/calendar.cpp
   shared/calendar.h
   shared/cassette.cpp
@@ -1037,6 +1038,15 @@ add_library(vitrine_pyldin STATIC
   pyldin/pyldin.h)
 target_link_libraries(vitrine_pyldin PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_pyldin)
+
+# Hewlett-Packard's Series 80: the HP-85.
+add_library(vitrine_hp85 STATIC
+  hp85/hp85.cpp
+  hp85/hp85.h
+  hp85/printer.h
+  hp85/tape_slot.h)
+target_link_libraries(vitrine_hp85 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_hp85)
 
 add_library(vitrine_altair680 STATIC
   altair/acia_port.cpp
@@ -2466,6 +2476,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_hp85)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
 add_library(vitrine_apricot STATIC

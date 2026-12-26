@@ -36,6 +36,7 @@ made with them; older cores have their own copies of the same code.
 | `i8080_debug.h` | The same over a machine's 8080 |
 | `m6800_debug.h` | The same over a machine's MC6800 |
 | `f8_debug.h` | The same over a machine's F8 |
+| `capricorn_debug.h` | The same over a machine's HP Capricorn |
 | `cpu_debug.h` | What those have in common whatever the CPU, for a new one to add its registers and disassembler to |
 | `m6809_debug.h` | The same over a machine's 6809 |
 | `hd6301_debug.h` | The same over a machine's HD6301 or HD6303, or another of the 6801 family |

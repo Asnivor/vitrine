@@ -1069,8 +1069,21 @@ target_sources(vitrine_devices PRIVATE
   video/dl1416/dl1416.cpp
   video/dl1416/dl1416.h)
 
+# The HP Series 80's parts: HP's Capricorn processor, and the tape unit with the cartridge's image.
+target_sources(vitrine_devices PRIVATE
+  cpu/capricorn/capricorn.h
+  cpu/capricorn/capricorn_disassembler.cpp
+  cpu/capricorn/capricorn_disassembler.h
+  storage/tape/formats/hti/hti_tape.cpp
+  storage/tape/formats/hti/hti_tape.h
+  storage/tape/hp1ma6/hp1ma6.cpp
+  storage/tape/hp1ma6/hp1ma6.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/capricorn/tests/capricorn_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hti/tests/hti_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp

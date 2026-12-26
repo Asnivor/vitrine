@@ -555,6 +555,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     }
     return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : model == "M10" ? "m10" : "m100");
   }
+  if (core == "hp85") {
+    return find_bezel("bwtv"); // a white tube of its own, in the case
+  }
   if (core == "hx20") {
     return find_bezel("hx20"); // its own display
   }
