@@ -2291,6 +2291,7 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `hp85.rom000` | System ROM 0 (switched at 6000) | **required** | no | `HP-85A ROM 0`, 8192, `2374618d25d1a000ddb534ae4f55ebd98ce0fff3`, ideal |
 | `hp85.chargen` | The screen's characters | **required** | no | `HP-85 characters`, 1024, `32634fc73c1544aeeefda62ebb10349c5b40729f`, ideal |
 | `hp85.printer_chargen` | The printer's characters | **required** | no | `HP-85 printer's characters`, 1024, `fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85`, ideal |
+| `hp85.hpib` | HP-IB interface's 8049 (82937A, and the HP-86B) | optional | no | `1820-2437`, 2048, `44dfc8c3f431cd37a270b094f1db751214009214`, ideal |
 | `hp86b.sys1` | System ROM 1 (HP-86B) | optional | no | `HP-86B 0000`, 8192, `cc420742a5f03c466484a5063e0abcbc084bf298`, ideal |
 | `hp86b.sys2` | System ROM 2 (HP-86B) | optional | no | `HP-86B 2000`, 8192, `760bef9c482f562677f80b18d6163a19ee7aea1c`, ideal |
 | `hp86b.sys3` | System ROM 3 (HP-86B) | optional | no | `HP-86B 4000`, 8192, `209c91b9b972ab514c600752e2e4af68f984612e`, ideal |
@@ -2300,7 +2301,7 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `hp86b.rom321` | Electronic disk ROM (HP-86B) | optional | no | `HP-86B ROM 321`, 8192, `67711de228cc48a78d04b13f0a1c91dc26f7e87c`, ideal |
 | `hp86b.chargen` | Characters (HP-86B) | optional | no | `HP-86B characters`, 1280, `6b2ecef96906ead99cd688e54c507611747c8687`, ideal |
 
-MAME's `hp85` and `hp86b` sets; the HP-86B's are needed for that model only. The ROMs for the drawer (Assembler, Matrix, I/O, Mass storage, Service) are media, not firmware:
+MAME's `hp85`, `hp86b` and `hp82937` sets; the HP-86B's are needed for that model only, and `hp85.hpib` by the HP-86B and by an HP-85 with the HP-IB module. The ROMs for the drawer (Assembler, Matrix, I/O, Mass storage, Service) are media, not firmware:
 they go into the slots `rom1` to `rom6`.
 
 ## Mikroelektronika Pyldin-601 (`pyldin`)

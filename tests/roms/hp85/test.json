@@ -70,6 +70,11 @@
       "file": "hp86b.bin",
       "offset": 57344,
       "size": 1280
+    },
+    "hp85.hpib": {
+      "file": "hpib.bin",
+      "offset": 0,
+      "size": 2048
     }
   },
   "cases": [
@@ -204,7 +209,8 @@
           "MEMORY CONTROLLER GOOD, 128K",
           "ROMS 0, 1, 320 AND 321 GOOD",
           "TIMER GOOD, LOOPS: 01",
-          "KEYS: 41 37 9A"
+          "KEYS: 41 37 9A",
+          "HP-IB INTERFACE GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -234,7 +240,8 @@
           "RAM GOOD",
           "MEMORY CONTROLLER GOOD, 128K",
           "ROMS 0, 1, 320 AND 321 GOOD",
-          "TIMER GOOD, LOOPS: 01"
+          "TIMER GOOD, LOOPS: 01",
+          "HP-IB INTERFACE GOOD"
         ],
         "unwanted": [
           "FAULT"

@@ -35,6 +35,7 @@
 
 #include "cores/hp85/hp85.h"
 
+#include "cores/hp85/disk_slot.h"
 #include "cores/hp85/printer.h"
 #include "cores/hp85/tape_slot.h"
 #include "cores/shared/bus_domain.h"
@@ -43,7 +44,9 @@
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/capricorn/capricorn.h"
+#include "devices/io/hp82937/hp82937.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/drives/hp_amigo/amigo_drive.h"
 #include "devices/storage/tape/hp1ma6/hp1ma6.h"
 
 #include <algorithm>
@@ -85,6 +88,8 @@ constexpr std::uint16_t kRam = 0x8000;
 constexpr std::uint16_t kRamEnd16 = 0xC000;
 constexpr std::uint16_t kPorts = 0xFF00;
 constexpr std::size_t kDrawerRoms = 6;
+constexpr std::size_t kHpibRomSize = 0x800;
+constexpr std::uint8_t kDiskUnitAddress = 0; // ":D700": select code 7, HP-IB address 0, drive 0
 
 constexpr int kWidth = 256;
 constexpr int kHeight = 192;
@@ -152,6 +157,8 @@ enum PortAddress : std::uint8_t {
   kPrtdat = 0x0F,
   kRselec = 0x18,
   kIntrsc = 0x40,
+  kHpibStatus = 0x58, // the HP-IB interface at select code 7: its translator's two registers
+  kHpibData = 0x59,
   // the HP-86B's own
   kCrt86First = 0xC0,
   kCrtsad86 = 0xC0,
@@ -321,9 +328,12 @@ struct Roms {
   std::array<std::uint8_t, kBankSize> electronic_disk{};
   std::vector<std::uint8_t> characters;
   std::array<std::uint8_t, kCharactersSize> printer_characters{};
+  std::array<std::uint8_t, kHpibRomSize> hpib{}; // the interface's 8049
 };
 
 [[nodiscard]] bool is_86(const SettingsValues& sync) { return sync.get_string("model") == "hp86b"; }
+// The HP-86B has the HP-IB interface built in; the HP-85 takes it as a module.
+[[nodiscard]] bool has_hpib(const SettingsValues& sync) { return is_86(sync) || sync.get_string("hpib") == "82937"; }
 
 Roms load_roms(const CoreCreateParams& params) {
   const bool hp86 = is_86(params.sync_settings);
@@ -349,6 +359,9 @@ Roms load_roms(const CoreCreateParams& params) {
   } else {
     take("hp85.printer_chargen", roms.printer_characters);
   }
+  if (has_hpib(params.sync_settings)) {
+    take("hp85.hpib", roms.hpib);
+  }
   return roms;
 }
 
@@ -367,11 +380,12 @@ public:
   explicit Hp85(const CoreCreateParams& params)
       : MachineBase(is_86(params.sync_settings) ? "HP-86B" : "HP-85", kClockHz,
                     is_86(params.sync_settings) ? kFrameCycles86 : kFrameCycles),
-        is86_(is_86(params.sync_settings)),
+        is86_(is_86(params.sync_settings)), has_hpib_(has_hpib(params.sync_settings)),
         ram_end_(is86_ || params.sync_settings.get_string("memory") == "32" ? kPorts : kRamEnd16),
         roms_(load_roms(params)), ram_(is86_ ? kRamSize86 : kRamSize, 0), video_(is86_ ? kVideoSize86 : kVideoSize, 0),
         cpu_(*this), keyboard_(controller_, is86_ ? keyboard_rows86() : keyboard_rows()), tape_(kClockHz),
-        tape_slot_(tape_), printer_(roms_.printer_characters, kClockHz),
+        tape_slot_(tape_), disk_unit_(kDiskUnitAddress), hpib_(roms_.hpib, disk_unit_, kClockHz),
+        disk_slot1_(disk_unit_, 0, "1"), disk_slot2_(disk_unit_, 1, "2"), printer_(roms_.printer_characters, kClockHz),
         framebuffer_(static_cast<std::size_t>(is86_ ? kWidth86 * kHeight86 : kWidth * kHeight), kDark),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
@@ -398,10 +412,17 @@ public:
     add_domain(video_domain_);
     add_domain(screen_text_);
     add_domain(system_domain_);
+    if (has_hpib_) {
+      bay_.attach(disk_slot1_);
+      bay_.attach(disk_slot2_);
+      add_domain(hpib_log_);
+    }
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
-    if (!is86_) {
+    if (!is86_ || has_hpib_) {
       offer<DriveLight>(*this);
+    }
+    if (!is86_) {
       offer<emu::Printer>(printer_);
     }
     offer_debugger(debug_);
@@ -423,11 +444,13 @@ public:
     }
     scan_keys();
     while (frame_cycle_ < frame_cycles_) {
-      const int cycles = reset_held_ ? 2 : cpu_.step();
+      const int cycles = reset_held_ || halted_ ? 2 : cpu_.step();
       advance_clock(cycles);
       run_parts(cycles);
     }
     tape_slot_.note_changes();
+    disk_light_ = disk_unit_.transfers() != disk_transfers_;
+    disk_transfers_ = disk_unit_.transfers();
     return end_frame(flags);
   }
 
@@ -451,6 +474,13 @@ public:
       archive.sync_array("video", std::span(video_));
       cpu_.sync_state(archive);
       tape_slot_.sync_state(archive);
+      if (has_hpib_) {
+        disk_slot1_.sync_state(archive);
+        disk_slot2_.sync_state(archive);
+        disk_unit_.sync_state(archive);
+        hpib_.sync_state(archive);
+        archive.sync("halted", halted_);
+      }
       tape_.sync_state(archive);
       for (auto& slot : drawer_slots_) {
         slot->sync_state(archive);
@@ -530,6 +560,28 @@ private:
     const Hp85& machine_;
   };
 
+  // The last bytes on the HP-IB cable, for looking at what a ROM says to the disk unit: two bytes of how many
+  // there were, then each as two bytes (the byte, then 1 a command, 2 a message's end, 4 sent by the unit).
+  class HpibLog final : public MemoryDomain {
+  public:
+    explicit HpibLog(const devices::AmigoDrive& unit) : unit_(unit) {}
+    [[nodiscard]] std::string_view name() const override { return "HP-IB log"; }
+    [[nodiscard]] std::uint64_t size() const override { return 4 + 2 * devices::AmigoDrive::kLogSize; }
+    [[nodiscard]] bool writable() const override { return false; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
+      if (address < 4) {
+        return static_cast<std::uint8_t>(unit_.logged() >> (8 * address));
+      }
+      const std::uint64_t entry = (address - 4) / 2 % devices::AmigoDrive::kLogSize;
+      const std::uint16_t word = unit_.log()[entry];
+      return static_cast<std::uint8_t>((address & 1) != 0 ? word >> 8 : word);
+    }
+    void poke(std::uint64_t /*address*/, std::uint8_t /*value*/) override {}
+
+  private:
+    const devices::AmigoDrive& unit_;
+  };
+
   // ---- power and reset ----
   void power_on() override {
     std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
@@ -574,6 +626,9 @@ private:
     tone_on_ = false;
     tone_due_ = 0;
     tape_.reset();
+    disk_unit_.reset();
+    hpib_.reset();
+    halted_ = false;
     printer_.reset();
     cpu_.reset();
     update_irl();
@@ -1119,6 +1174,15 @@ private:
     }
   }
 
+  // ---- the HP-IB interface: its interrupt, and the halt that makes the processor wait for its 8049 ----
+  void follow_module() {
+    const bool asks = hpib_.service();
+    if (asks != ((requested_ >> kModule0Interrupt & 1) != 0)) {
+      request(kModule0Interrupt, asks);
+    }
+    halted_ = hpib_.halt();
+  }
+
   // ---- what runs beside the processor ----
   void run_parts(int cycles) {
     timer_busy_ = std::max(0, timer_busy_ - cycles);
@@ -1148,6 +1212,10 @@ private:
       }
     }
     tape_.advance(cycles);
+    if (has_hpib_) {
+      hpib_.run(cycles);
+      follow_module();
+    }
     printer_.advance(cycles);
     if (tone_on_) {
       tone_due_ -= cycles;
@@ -1206,8 +1274,22 @@ private:
       return printer_.read_character();
     case kPrtsts:
       return printer_.read_status();
-    case kIntrsc:
-      return 0xFF; // no I/O module asked
+    case kIntrsc: // which module asked: its address, and its request is answered
+      if (has_hpib_ && top_acknowledged_ == kModule0Interrupt) {
+        hpib_.clear_service();
+        follow_module();
+        return kHpibStatus;
+      }
+      return 0xFF;
+    case kHpibStatus:
+    case kHpibData: {
+      if (!has_hpib_) {
+        return 0xFF;
+      }
+      const std::uint8_t value = hpib_.read(port & 1u);
+      follow_module();
+      return value;
+    }
     default:
       return 0xFF;
     }
@@ -1275,7 +1357,17 @@ private:
     case kRselec:
       rom_selected_ = value;
       break;
+    case kHpibStatus:
+    case kHpibData:
+      if (has_hpib_) {
+        hpib_.write(port & 1u, value);
+        follow_module();
+      }
+      break;
     case kIntrsc: // the modules' interrupts are done with
+      if (has_hpib_) {
+        hpib_.interrupts_enabled();
+      }
       for (unsigned index = 0; index < kModules; ++index) {
         enabled_ = static_cast<std::uint16_t>(enabled_ | 1u << (kModule0Interrupt + index));
         acknowledged_ = static_cast<std::uint16_t>(acknowledged_ & ~(1u << (kModule0Interrupt + index)));
@@ -1338,10 +1430,11 @@ private:
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"hp85"}; }
 
   // ---- emu::DriveLight ----
-  [[nodiscard]] bool light_on() const override { return tape_.moving(); }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool light_on() const override { return tape_.moving() || disk_light_; }
+  [[nodiscard]] std::string light_label() const override { return is86_ || disk_light_ ? "Disk" : "Tape"; }
 
   const bool is86_;
+  const bool has_hpib_;
   const std::uint16_t ram_end_;
   Roms roms_;
   std::vector<std::uint8_t> ram_;
@@ -1353,6 +1446,10 @@ private:
   MatrixKeyboard keyboard_;
   devices::Hp1ma6 tape_;
   hp85::TapeSlot tape_slot_;
+  devices::AmigoDrive disk_unit_;
+  devices::Hp82937 hpib_;
+  hp85::DiskSlot disk_slot1_;
+  hp85::DiskSlot disk_slot2_;
   std::vector<std::unique_ptr<ImageSlot>> drawer_slots_;
   SlotBay bay_;
   hp85::Printer printer_;
@@ -1365,6 +1462,7 @@ private:
   ByteSpanDomain ram_domain_{"RAM", std::span(ram_)};
   ByteSpanDomain video_domain_{"Video RAM", std::span(video_)};
   ByteSpanDomain system_domain_{"System ROM", std::span(roms_.system), false};
+  HpibLog hpib_log_{disk_unit_};
   const std::size_t shift_key_;
   const std::size_t ctrl_key_;
   const std::size_t caps_key_;
@@ -1406,6 +1504,9 @@ private:
   bool address_read_ = false;     // the burst in hand fetches an address
   bool crt_read_request_ = false; // the byte that waits is to be read
   bool run_light_ = true;
+  bool halted_ = false;     // the HP-IB interface holds the processor
+  bool disk_light_ = false; // a sector moved in the last frame
+  std::uint64_t disk_transfers_ = 0;
   bool in_blanking_ = false; // within the frame; a state is always taken between frames
   bool render_ = true;
 };
@@ -1432,10 +1533,12 @@ public:
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"hp85", "HP Capricorn (1MB1), 613 kHz", "HP 1MA5: 32 by 16 characters, 256 by 192 dots, a 5-inch tube",
-         "beeper", "16K, 32K with the 82903A module", "DC100 tape cartridge, six ROMs in the drawer, thermal printer"},
+         "beeper", "16K, 32K with the 82903A module",
+         "DC100 tape cartridge, six ROMs in the drawer, thermal printer; disks with the 82937A module"},
         {"hp86b", "HP Capricorn (1MB1), 613 kHz",
          "80 by 16 or 24 characters, 400 or 544 by 240 dots, on the 82913A monitor", "beeper",
-         "128K through the extended memory controller", "six ROMs in the drawer, an electronic disk in memory"},
+         "128K through the extended memory controller",
+         "two 270K disk drives on the HP-IB (82901), six ROMs in the drawer, an electronic disk in memory"},
     };
     return kParts;
   }
@@ -1444,6 +1547,10 @@ public:
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "", "hp85", {{"hp85", "HP-85A"}, {"hp86b", "HP-86B"}});
+      schema.add_enum("hpib", "HP-IB interface",
+                      "The HP-85's 82937A module with an 82901 disk unit of two drives; the Mass Storage ROM must be "
+                      "in the drawer as well. The HP-86B has the interface built in.",
+                      "none", {{"none", "Not fitted"}, {"82937", "82937A and two disk drives"}});
       schema.add_enum("memory", "Memory", "The HP-85's: the 82903A module adds 16K. The HP-86B has 128K.", "16",
                       {{"16", "16K"}, {"32", "32K (82903A module)"}});
       return schema;
@@ -1471,6 +1578,10 @@ public:
          "Printer's characters",
          true,
          {{"fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85", 0x400, "HP-85 printer's characters"}}},
+        {"hp85.hpib",
+         "HP-IB interface's 8049 (82937A, and the HP-86B)",
+         false,
+         {{"44dfc8c3f431cd37a270b094f1db751214009214", 0x800, "1820-2437"}}},
         {"hp86b.sys1",
          "System ROM 1 (HP-86B)",
          false,

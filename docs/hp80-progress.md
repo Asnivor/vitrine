@@ -39,6 +39,20 @@ Branch `cl/hp80`, edit tree `G:\Repos\vitrine-wt\w-hp80`. Briefs: `G:\Repos\vitr
 - To do with the build: `my-cli test-rom tests/roms/hp85 --pictures`, look, `--update`; run BASIC on `--sync
   model=hp86b`; if the HP-86B doesn't reach BASIC without its HP-IB module, see what it waits for (`--trace`).
 
+## Fourth stage (written 2026-12-26, **not built**; the third stage's build hadn't come back either)
+
+- `src/devices/cpu/mcs48/mcs48.h`: MOVX may go to `external_in/out(address)` of a Link that has them (optional).
+- `src/devices/io/hp82937/`: the HP-IB interface (8049 + 1MB5 translator + the cable's drivers).
+- `src/devices/storage/drives/hp_amigo/`: `hpib_lines.h`, `AmigoDrive` (our own, Amigo commands), tests `[amigo]`.
+- `src/cores/hp85/disk_slot.h`, and in `hp85.cpp`: `has_hpib_`, ports FF58/FF59, INTRSC, the halt, slots `disk1` and
+  `disk2`, the "HP-IB log" domain, the sync setting `hpib`, firmware `hp85.hpib` (local:
+  `firmware/hp85/hp82937_1820-2437.bin`).
+- `tests/roms/hp85/hpib.asm`/`.bin` (our 8049 program) and the HP-86B test ROM's line "HP-IB INTERFACE GOOD".
+- A core test that initialises a disk, stores and loads a program on the HP-86B. **Expect it to fail at first**: it
+  prints the screen and the cable's bytes. Read them, compare with `amigo_drive.h`'s table, mend the unit
+  (`fill_status`, `run_command`, the poll), and say in its README what was seen to work.
+- If the HP-86B hangs at start with the interface: trace (`disassemble --trace`), look at FF58/FF59 and INTRSC.
+
 ## Next
 
 1. Third build: `filter="[hp85],[capricorn],[allcores],[typing]"`.

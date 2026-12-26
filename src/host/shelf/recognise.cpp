@@ -1413,6 +1413,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ba", {"m100"}},
       {"asc", {"hx20"}},
       {"hti", {"hp85"}},
+      {"lif", {"hp85"}},
+      {"hpi", {"hp85"}},
       {"co", {"m100"}},
       {"opk", {"psion2"}},
       {"op1", {"psion2"}},

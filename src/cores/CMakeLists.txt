@@ -1041,6 +1041,7 @@ vitrine_target_defaults(vitrine_pyldin)
 
 # Hewlett-Packard's Series 80: the HP-85.
 add_library(vitrine_hp85 STATIC
+  hp85/disk_slot.h
   hp85/hp85.cpp
   hp85/hp85.h
   hp85/printer.h

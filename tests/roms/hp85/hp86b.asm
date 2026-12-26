@@ -3,7 +3,8 @@
 ;
 ; Vitrine's test ROM for the HP-86B: it stands for the system ROMs, ROM 0 and the three ROMs built in beside it, and
 ; the character ROM. It tests the RAM that the processor sees before it uses any, then the memory beyond through
-; the extended memory controller's pointer, looks for the four ROMs through RSELEC, counts its loops between two of
+; the extended memory controller's pointer, looks for the four ROMs through RSELEC, sends a byte to the HP-IB
+; interface's processor and waits for its answer (see hpib.asm), counts its loops between two of
 ; a timer's interrupts, sounds the tone, and shows the code of every key pressed. The key G fills the graphics with
 ; a pattern and shows them.
 ;
@@ -24,6 +25,8 @@ CRTSTS  equ $FFC2               ; bit 0 busy, bits 1-2 dark, bit 3 24 lines, bit
 CRTDAT  equ $FFC3
 PTR1    equ $FFC8               ; the memory controller's first pointer: three bytes
 PTR1UP  equ $FFCA               ; memory through it, the pointer counting up
+HPIBCR  equ $FF58               ; the HP-IB interface's translator: its flags and control
+HPIBDT  equ $FF59               ; and its byte
 
 RAM     equ $8000
 RAM_END equ $FF00               ; of what the processor sees itself
@@ -145,6 +148,27 @@ start:  bin
         stbd r20,=RSELEC
         jsb =say
 
+; ---- the HP-IB interface: its processor gives a byte back one greater ----
+        ldm r24,=4*LINE
+        ldm r22,=hpib_fault
+        clb r20
+        stbd r20,=HPIBCR        ; bit 7 held the processor still
+        ldb r20,=$41
+        stbd r20,=HPIBDT
+        ldm r26,=$4000
+.hpib:  ldbd r21,=HPIBCR
+        jod .answer             ; bit 0: its byte is there
+        dcm r26
+        jnz .hpib
+        jmp .hpib_said
+.answer:
+        ldbd r21,=HPIBDT
+        cmb r21,=$42
+        jnz .hpib_said
+        ldm r22,=hpib_good
+.hpib_said:
+        jsb =say
+
         clb r20
         stbd r20,=CRTSTS        ; the picture on: sixteen lines
 
@@ -162,7 +186,7 @@ start:  bin
 .count: icm r34
         cmb r32,=2
         jnc .count
-        ldm r24,=4*LINE
+        ldm r24,=5*LINE
         ldm r22,=timer_good
         jsb =say
         ldb r20,r35
@@ -181,7 +205,7 @@ start:  bin
         stbd r20,=KEYSTS
 
 ; ---- the keys, for ever ----
-        ldm r24,=5*LINE
+        ldm r24,=6*LINE
         ldm r22,=keys
         jsb =say
 .keys:  tsb r33
@@ -283,6 +307,8 @@ emc_good:     db "MEMORY CONTROLLER GOOD, 128K",0
 emc_fault:    db "MEMORY CONTROLLER FAULT",0
 rom_good:     db "ROMS 0, 1, 320 AND 321 GOOD",0
 rom_fault:    db "ROM FAULT",0
+hpib_good:    db "HP-IB INTERFACE GOOD",0
+hpib_fault:   db "HP-IB INTERFACE FAULT",0
 timer_good:   db "TIMER GOOD, LOOPS: ",0
 keys:         db "KEYS: ",0
 

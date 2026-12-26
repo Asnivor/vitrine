@@ -34,6 +34,7 @@ Shared input, output and bus-controller devices.
 | `mc6846/` | Motorola MC6846 programmable communications interface |
 | `mc6850/` | Motorola MC6850 asynchronous communications interface adapter |
 | `mac_pmu/` | The Macintosh Portable's and PowerBook 100's power manager: Desktop Bus, clock, parameter RAM, power and sleep |
+| `hp82937/` | HP 82937A HP-IB interface of the Series 80: an 8049 and the 1MB5 translator |
 | `mos6525/` | MOS 6525 tri-port interface |
 | `mos6551/` | MOS 6551 ACIA |
 | `mos6702/` | MOS 6702, the SuperPET's key |

@@ -15,4 +15,7 @@ ROM drawer. See [docs/hp85.md](../../../docs/hp85.md) for its status and how to 
 
 The HP-86B is a second model in the same class (`is86_`): its memory controller, 80-column picture and key caps.
 
-Not here: the HP-87, the I/O modules (HP-IB) and disks.
+- `disk_slot.h`: a drive of the 82901 disk unit as a slot; the HP-IB interface and the unit are devices
+  (`devices/io/hp82937`, `devices/storage/drives/hp_amigo`).
+
+Not here: the HP-87, other I/O modules, bigger disk units.

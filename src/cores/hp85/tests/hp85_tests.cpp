@@ -87,6 +87,28 @@ bool tape_done(TestMachine& machine, int frames) {
   return still >= 150;
 }
 
+// The last bytes on the HP-IB cable, for a failure's report: "c" before a command, "<" before a byte that the
+// disk unit sent, "." after a message's last.
+std::string hpib_log(TestMachine& machine, std::uint32_t most = 160) {
+  static constexpr char kDigits[] = "0123456789ABCDEF";
+  std::uint32_t count = 0;
+  for (std::uint16_t byte = 0; byte < 4; ++byte) {
+    count |= static_cast<std::uint32_t>(machine.peek(byte, "HP-IB log")) << (8 * byte);
+  }
+  std::string text = std::to_string(count) + " bytes;";
+  for (std::uint32_t index = count > most ? count - most : 0; index < count; ++index) {
+    const auto at = static_cast<std::uint16_t>(4 + 2 * (index % 512));
+    const std::uint8_t byte = machine.peek(at, "HP-IB log");
+    const std::uint8_t flags = machine.peek(static_cast<std::uint16_t>(at + 1), "HP-IB log");
+    text += ' ';
+    text += (flags & 1) != 0 ? "c" : (flags & 4) != 0 ? "<" : "";
+    text += kDigits[byte >> 4];
+    text += kDigits[byte & 15];
+    text += (flags & 2) != 0 ? "." : "";
+  }
+  return text;
+}
+
 } // namespace
 
 TEST_CASE("HP-85: BASIC answers at the keyboard and runs a program", "[hp85][local]") {
@@ -185,6 +207,34 @@ TEST_CASE("HP-86B: BASIC on 80 columns, with 128K", "[hp85][hp86b][local]") {
   CHECK(answers(machine, "10 DIM A(5000)\n20 A(5000)=7\n30 DISP A(5000)*6;\"BIG\"\n40 END\nRUN\n", " 42 BIG", 600));
   INFO(screen(machine));
   CHECK(machine.session().core().video().width == 640);
+}
+
+TEST_CASE("HP-86B: a disk initialised, a program stored on it and loaded back", "[hp85][hp86b][local]") {
+  TestMachine machine("hp85", "hp86b");
+  machine.run(kStartFrames);
+  machine.insert("disk1", std::vector<std::uint8_t>(270336, 0xFF), "blank.lif");
+  machine.run(30);
+  // what the screen and the cable showed, if a step doesn't come through
+  const auto expect = [&](bool done, const char* step) {
+    if (!done) {
+      FAIL_CHECK(step << ": " << screen(machine) << "\n" << hpib_log(machine));
+    }
+  };
+  type(machine, "INITIALIZE \"V\",\":D700\"\n");
+  expect(tape_done(machine, 6000), "INITIALIZE");
+  type(machine, "10 DISP 6*7;\"FROM DISK\"\nSTORE \"T:D700\"\n");
+  expect(tape_done(machine, 6000), "STORE");
+  auto* bay = machine.session().core().service<emu::MediaBay>();
+  const auto written = bay->written(machine.slot("disk1"), 0);
+  REQUIRE(written.has_value());
+  CHECK(written->image.size() == 270336);
+  CHECK(written->image[0] == 0x80); // a LIF volume now
+
+  type(machine, "SCRATCH\n");
+  type(machine, "LOAD \"T:D700\"\n");
+  expect(tape_done(machine, 6000), "LOAD");
+  expect(answers(machine, "RUN\n", " 42 FROM DISK"), "RUN");
+  expect(answers(machine, "CAT \":D700\"\n", "PROG", 1500), "CAT");
 }
 
 TEST_CASE("HP-86B: a run played twice is the same", "[hp85][hp86b][local]") {

@@ -1,5 +1,6 @@
 MAME src/mame/hp/hp80.cpp, src/devices/cpu/capricorn/capricorn.cpp, src/devices/machine/1ma6.cpp,
-src/devices/machine/hp_dc100_tape.cpp, src/lib/formats/hti_tape.cpp
+src/devices/machine/hp_dc100_tape.cpp, src/lib/formats/hti_tape.cpp, src/devices/bus/hp80_io/82937.cpp,
+src/devices/machine/1mb5.cpp
 license:BSD-3-Clause
 copyright-holders:F. Ulivi
 
