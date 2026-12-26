@@ -14,6 +14,7 @@ enum Status : std::uint8_t {
   kReady = 0x40,
   kSeekDone = 0x10,
   kDataRequest = 0x08,
+  kInProgress = 0x02, // a WD1010 alone: also while it waits for the buffer
   kFailed = 0x01,
 };
 enum Error : std::uint8_t {
@@ -36,6 +37,10 @@ constexpr std::int64_t kCommandTime = 100;
 constexpr std::int64_t kSettle = 5'000;
 constexpr std::int64_t kStep = 800;
 constexpr std::int64_t kFullStroke = 205'000;
+
+// From "buffer ready" to the end of a read, which starts the buffer from its beginning again: the Rainbow's ROM looks
+// at a sector's first byte 15 us after it, and reads the sector from 26 us on.
+constexpr std::int64_t kEnding = 20;
 
 constexpr std::uint8_t kFormatFiller = 0xE5;
 
@@ -70,6 +75,8 @@ void Wd1002::reset() {
   phase_ = Phase::kIdle;
   data_request_ = false;
   failed_ = false;
+  interrupt_ = false;
+  ending_ = false;
   event_ = kNever;
 }
 
@@ -83,6 +90,9 @@ std::uint8_t Wd1002::status() const {
   }
   if (data_request_) {
     value |= kDataRequest;
+  }
+  if (by_hand_ && (data_request_ || ending_ || phase_ != Phase::kIdle)) {
+    value |= kInProgress;
   }
   if (failed_) {
     value |= kFailed;
@@ -107,10 +117,13 @@ std::uint8_t Wd1002::read(int port, std::int64_t time) {
   run_to(time);
   const auto value = peek(port);
   if ((port & 7) != 0) {
+    if ((port & 7) == 7) {
+      interrupt_ = false;
+    }
     return value;
   }
   position_ = (position_ + 1) % DiskImage::kSectorBytes;
-  if (position_ == 0 && data_request_ && phase_ == Phase::kIdle) {
+  if (!by_hand_ && position_ == 0 && data_request_ && phase_ == Phase::kIdle) {
     data_request_ = false;
     if ((command_ >> 4) == kRead && (command_ & kMultiple) != 0 && count_ != 0) {
       phase_ = Phase::kWorking; // on to the next one
@@ -126,14 +139,8 @@ void Wd1002::write(int port, std::uint8_t value, std::int64_t time) {
   case 0:
     buffer_[position_] = value;
     position_ = (position_ + 1) % DiskImage::kSectorBytes;
-    if (position_ == 0 && phase_ == Phase::kFilling) {
-      data_request_ = false;
-      phase_ = Phase::kWorking;
-      const int target = cylinder();
-      event_ = time + kCommandTime + seek_time(target) + kRevolution / 2 + sector_time();
-      if ((command_ >> 4) == kFormat) {
-        event_ += kRevolution;
-      }
+    if (!by_hand_ && position_ == 0 && phase_ == Phase::kFilling) {
+      begin_writing(time);
     }
     break;
   case 1: precompensation_ = value; break;
@@ -143,6 +150,27 @@ void Wd1002::write(int port, std::uint8_t value, std::int64_t time) {
   case 5: cylinder_high_ = value; break;
   case 6: size_drive_head_ = value; break;
   default: start(value, time); break;
+  }
+}
+
+void Wd1002::begin_writing(std::int64_t time) {
+  data_request_ = false;
+  phase_ = Phase::kWorking;
+  event_ = time + kCommandTime + seek_time(cylinder()) + kRevolution / 2 + sector_time();
+  if ((command_ >> 4) == kFormat) {
+    event_ += kRevolution;
+  }
+}
+
+void Wd1002::buffer_ready(std::int64_t time) {
+  run_to(time);
+  if (phase_ == Phase::kFilling) {
+    position_ = 0;
+    begin_writing(time);
+  } else if (data_request_) { // a read ends when the buffer is empty again
+    data_request_ = false;
+    ending_ = true;
+    event_ = time + kEnding;
   }
 }
 
@@ -180,6 +208,8 @@ void Wd1002::start(std::uint8_t command, std::int64_t time) {
   error_ = 0;
   failed_ = false;
   data_request_ = false;
+  interrupt_ = false;
+  ending_ = false;
   event_ = kNever;
   const int kind = command >> 4;
   if (disk_ == nullptr) {
@@ -191,6 +221,7 @@ void Wd1002::start(std::uint8_t command, std::int64_t time) {
   case kFormat:
     phase_ = Phase::kFilling;
     data_request_ = true;
+    interrupt_ = true;
     return;
   case kRestore:
     event_ = time + kCommandTime + seek_time(0);
@@ -212,6 +243,7 @@ void Wd1002::start(std::uint8_t command, std::int64_t time) {
 void Wd1002::finish(std::uint8_t error) {
   error_ = error;
   failed_ = error != 0;
+  interrupt_ = true;
   phase_ = Phase::kIdle;
   event_ = kNever;
 }
@@ -224,6 +256,14 @@ void Wd1002::run_to(std::int64_t time) {
 
 // What the drive was moving for is under its head.
 void Wd1002::work() {
+  if (ending_) {
+    constexpr int kInterruptAtEnd = 0x08; // in a read's command
+    ending_ = false;
+    event_ = kNever;
+    position_ = 0;
+    interrupt_ = interrupt_ || (command_ & kInterruptAtEnd) != 0;
+    return;
+  }
   const int kind = command_ >> 4;
   std::uint64_t sector = 0;
   switch (kind) {
@@ -308,6 +348,10 @@ void Wd1002::sync_state(emu::StateArchive& archive) {
     archive.sync("at_cylinder", at_cylinder_);
     archive.sync("event", event_);
     archive.sync("steps", steps_);
+    if (by_hand_) {
+      archive.sync("interrupt", interrupt_);
+      archive.sync("ending", ending_);
+    }
   });
 }
 

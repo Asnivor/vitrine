@@ -365,6 +365,8 @@ vector06 program r0m rom vec : open
 vector06 ramdisk edd : open
 vector06 tape bas cas csw r0m rom vec wav : open
 vip tape csw wav : open
+pyldin disk1 dsk imd img td0 : itself, from a UniDOS system disk in drive A; another disk's programs are run by name from A: (docs/pyldin.md)
+dream6800 tape csw wav : never, a tape has no header: the monitor wants its first and last address typed before FN 1 (docs/dream6800.md)
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open

@@ -18,7 +18,8 @@ class SerialMouse {
 public:
   static constexpr int kDivisor = 96; // the serial port's, for 1200 baud
 
-  explicit SerialMouse(emu::ControllerDefinition& controller);
+  // `pause` is a wait after each three characters, for a driver that loses them when they come without one.
+  explicit SerialMouse(emu::ControllerDefinition& controller, std::int64_t pause = 0);
 
   void update(const emu::InputFrame& input);
   void set_power(bool on, std::int64_t time);
@@ -30,6 +31,7 @@ public:
 private:
   [[nodiscard]] bool has_news() const { return x_ != 0 || y_ != 0 || buttons_ != reported_; }
 
+  std::int64_t pause_;
   std::size_t left_;
   std::size_t right_;
   std::size_t axis_x_;

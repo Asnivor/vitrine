@@ -340,9 +340,11 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         REQUIRE(d.available());
         d.stop_at_next_instruction();
         // the next frame, but for a NewBrain, which holds its processor in reset for two seconds, and an FP-1100, whose
-        // processor is halted for some frames while the second one starts; an Altair's RUN switch comes after a second
+        // processor is halted for some frames while the second one starts; an Altair's RUN switch comes after a second,
+        // and a SWTPC and an Altair 680 wait as long for their terminal to be ready
         const auto id = f->info().id;
-        const int frames = id == "newbrain" ? 150 : id == "altair" ? 60 : id == "fp1100" ? 10 : 1;
+        const bool waits = id == "altair" || id == "swtpc" || id == "altair680";
+        const int frames = id == "newbrain" ? 150 : waits ? 60 : id == "fp1100" ? 10 : 1;
         for (int frame = 0; frame < frames && !d.stopped(); ++frame) {
           plain->run_frame(idle);
           debugged->run_frame(idle);

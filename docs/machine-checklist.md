@@ -74,7 +74,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | 2. Spectrum relatives | HC-85 to HC-91, TK90X and TK95, Leningrad, Byte, Profi, KAY, TS-Conf | the same, with the Spectrum's |
 | 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | all done but the Genie III, which waits for its disks |
 | 4. Later Macs and PC-98s | 68040 Macs, Portable, PowerBook 100; PC-9821s | large libraries on cores we have |
-| 5. PC relatives | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
+| 5. PC relatives (done) | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
 | 6. Other 8086 machines | MZ-5500 and 6500, A 7150, RC759, Tandy 2000, Decision Mate V | the 8086, 80186 and uPD7220 |
 | 7. CP/M machines (done) | Xerox 820 and Big Board, Vixen, Zorba, Attache, Visual 1050, Bondwells, RC702, Partner, Ampro | one set of Z80 parts; most need no terminal |
 | 8. 6800 machines | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
@@ -111,17 +111,17 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | SWTPC 6800 and 6809 | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 and 6809; needs a terminal |
+| [ ] | SWTPC 6800 and 6809 | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 is done: the `swtpc` core ([swtpc.md](swtpc.md)); the 6809 waits for a FLEX 9 system disk |
 | [ ] | North Star Horizon | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
 | [ ] | Poly-88 and 8813 | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [x] | Geneve 9640 | **done** ([geneve.md](geneve.md)) | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
 | [x] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [x] | SuperPET | **ready** | yes (`superpet`) | yes: 21 disks (MAME `superpet`), OS-9 | yes: schematics, reference and [disassemblies](https://mikenaberezny.com/hardware/superpet/) | the `pet` core and the 6809 |
-| [ ] | MITS 680 | **ready** | yes (`mits680b`) | some: BASIC, assembler, monitor ([deramp.com](https://deramp.com/downloads/altair/software/altair_680/)) | yes: there | the 6800; needs a terminal |
+| [x] | MITS 680 | **ready** | yes (`mits680b`) | some: BASIC, assembler, monitor ([deramp.com](https://deramp.com/downloads/altair/software/altair_680/)) | yes: there | done: the `altair680` core ([altair680.md](altair680.md)) |
 | [ ] | North Star Advantage | good, with a gap | not in MAME under that name; not found elsewhere yet | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
 | [ ] | Vector Graphic | good, with a gap | yes (`vector1`, `vector3`, `vector4`) | part: disk images on Bitsavers (7 files), not opened | yes: 83 on Bitsavers | the S-100 parts |
 | [ ] | Cromemco | good, with a gap | yes: `mcb216`, `cb308`, `c10` | yes: 39 TOSEC files, for the bigger System machines | yes: 44 on Bitsavers, over 100 on archive.org | the S-100 parts; no ROM set for the machines the disks need |
-| [ ] | Heathkit ET-3400 | good, with a gap | yes, works (`et3400`) | typed from its course books | yes: manuals on archive.org | the 6800 |
+| [x] | Heathkit ET-3400 (done: the `et3400` core, [et3400.md](et3400.md); the ETA-3400 accessory is not there) | good, with a gap | yes, works (`et3400`) | typed from its course books | yes: manuals on archive.org | the 6800 |
 | [ ] | MMD-1 | good, with a gap | yes, works (`mmd1`, `mmd2`) | typed from the Bugbooks | yes: 4 on Bitsavers | the 8080 |
 | [ ] | MCM/70 | good, with a gap | yes, preliminary (`mcm70`) | three tapes ([York University](https://museum.eecs.yorku.ca/)) | yes: manuals and a free emulator's guide | nothing: the 8008 is new; APL |
 | [ ] | Sphere 1 | good, with a gap | not in MAME; its emulator's site has them | some: BASIC and tapes ([sphere.computer](https://sphere.computer/)) | yes: 34 on Bitsavers with schematics | the 6800 |
@@ -135,7 +135,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | DEC Rainbow | **ready** | yes, imperfect in MAME (`rainbow`) | yes: 18 disks (MAME) and 19 TOSEC files, Windows 1.03 among them | yes: 44 on Bitsavers, the technical set with them | the Z80, 8088 and their floppy chip |
+| [x] | DEC Rainbow | **ready** | yes, imperfect in MAME (`rainbow`) | yes: 18 disks (MAME) and 19 TOSEC files, Windows 1.03 among them | yes: 44 on Bitsavers, the technical set with them | done: the `rainbow` core ([rainbow.md](rainbow.md)) |
 | [ ] | HP-85, 86 and 87 | **ready** | yes, work: `hp85`, `hp86b`; the 87XM's not in MAME | yes: 17 ROM packs, tapes and disks at [series80.org](https://series80.org/) and [kaser.com](https://kaser.com/hp85.html) | yes: series80.org | nothing: HP's own processor is new |
 | [x] | Xerox 820 | **ready** | yes, work (`x820`, `x820ii`, `x168`) | yes: 16 disks (MAME), 52 TOSEC files | yes: 72 on Bitsavers | the Z80, SIO, 1771 |
 | [x] | Big Board | **ready** | yes, work (`bigboard`, `bigbord2`) | yes: 13 TOSEC files, and the Xerox 820's | yes: schematics on Bitsavers | as the Xerox 820: one group |
@@ -227,7 +227,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [x] | Iskra Delta Partner | **ready** | yes, preliminary (`partner1fg`, `partnerw`, `partnerwfg`), and on archive.org | yes: CP/M hard disk with applications ([Horvat](https://matejhorvat.si/en/slocomp/delta/partner/index.htm)), new games ([GitHub](https://github.com/tstih/idp-sw)) | yes: [a thesis on emulating it](https://www.matejhorvat.si/en/mhthesis.pdf) | the Z80, SIO, EF9367 |
-| [ ] | Pyldin 601 | **ready** | yes, works (`pyl601`) | yes: 15 disks (MAME) | yes: [technical text](https://jkfs.petrsu.ru/~yura/pyldin/document/pyl_tex.htm), [free emulator](https://github.com/pdaxrom/pyldin601) | the 6800, 6845, uPD765 |
+| [x] | Pyldin 601 (done: the `pyldin` core, [pyldin.md](pyldin.md)) | **ready** | yes, works (`pyl601`) | yes: 15 disks (MAME) | yes: [technical text](https://jkfs.petrsu.ru/~yura/pyldin/document/pyl_tex.htm), [free emulator](https://github.com/pdaxrom/pyldin601) | the 6800, 6845, uPD765 |
 | [x] | HC-85 to HC-91, HC-2000, HC-91+ | **ready** | yes, work (`hc85`...) | yes: the Spectrum's, and CP/M disks | yes: manuals and port lists ([Chirtoaca](https://sites.google.com/site/georgechirtoaca/documentation)) | the `zxspectrum` core: new models |
 | [ ] | TIM-011 | good, with a gap | yes, preliminary (`tim011`) | part: one system disk is said to survive, and newly built programs | yes: magazines, z88dk's page | the HD64180 (Z180) is new |
 | [ ] | SAPI-1 | thin | yes, works (`sapi1`, `sapizps2`, `sapizps3`) | not found; sapi.cz refuses scripts | yes: magazines, sapi.cz | the 8080 and Z80 |
@@ -271,7 +271,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Bondwell 2, 12 and 14 | **ready** | yes, work (`bw2`, `bw12`, `bw14`) | yes: 12 disks (MAME), 25 TOSEC files | yes: service manual of the 2; none of the 12 and 14 | the Z80, SIO, uPD765, 6845 |
 | [x] | Bit 90 | **ready** | yes, works (`bit90`) | yes: the ColecoVision's 331 cartridges (MAME) | yes: [technical notes and programs](https://github.com/b3rendsh/bit90) | done: the `bit90` core ([bit90.md](bit90.md)) |
 | [x] | CEC-I | **ready** | yes, work (`cec2000`...) | yes: 17 disks (MAME), tapes and disks on archive.org | part: 29 texts on archive.org, few of them technical | done: the `apple2` core ([apple2.md](apple2.md)) |
-| [ ] | DREAM 6800 | **ready** | yes, works (`d6800`); public domain by its author, may ship | yes: 5 TOSEC files and CHIP-8's 71 (MAME) | yes: its designer's archive | the 6800 |
+| [x] | DREAM 6800 | **ready** | yes, works (`d6800`); public domain by its author, may ship | yes: 5 TOSEC files and CHIP-8's 71 (MAME) | yes: its designer's archive | done: the `dream6800` core ([dream6800.md](dream6800.md)) |
 | [x] | Microdigital TK range | **ready** | yes, work (`tk85`, `tk90x`, `tk95`...) | yes: the ZX81's 472 (MAME) and the Spectrum's | part | done: the TK85 ([zx81.md](zx81.md)), TK90X and TK95 ([zxspectrum.md](zxspectrum.md)), TK2000 ([mpf2.md](mpf2.md)) and TK3000 ([apple2.md](apple2.md)) |
 | [x] | Ritas do Brasil Ringo R-470 | **ready** | yes (`ringo470`) | yes: the ZX81's | part: manual | done: the `zx81` core ([zx81.md](zx81.md)) |
 | [x] | Unitron | **ready** | yes, works (`unitron`...) | yes: the Apple II's | not found, and hardly needed | done: the `apple2` core ([apple2.md](apple2.md)) |

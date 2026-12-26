@@ -15,8 +15,9 @@ constexpr int kMost = 127;
 
 } // namespace
 
-SerialMouse::SerialMouse(emu::ControllerDefinition& controller)
-    : left_(controller.add_button("Mouse Left", "Mouse")), right_(controller.add_button("Mouse Right", "Mouse")),
+SerialMouse::SerialMouse(emu::ControllerDefinition& controller, std::int64_t pause)
+    : pause_(pause), left_(controller.add_button("Mouse Left", "Mouse")),
+      right_(controller.add_button("Mouse Right", "Mouse")),
       axis_x_(controller.add_axis("Mouse X", {-kMost, kMost, 0}, "Mouse")),
       axis_y_(controller.add_axis("Mouse Y", {-kMost, kMost, 0}, "Mouse")) {}
 
@@ -58,6 +59,7 @@ int SerialMouse::send(std::int64_t time) {
     value = packet_[packet_.size() - static_cast<std::size_t>(left_to_send_)];
     --left_to_send_;
   }
+  const bool ended = value >= 0 && left_to_send_ == 0;
   if (left_to_send_ == 0) {
     if (!has_news()) {
       next_event_ = kNever;
@@ -73,7 +75,7 @@ int SerialMouse::send(std::int64_t time) {
     packet_[2] = static_cast<std::uint8_t>(y & 0x3F);
     left_to_send_ = static_cast<int>(packet_.size());
   }
-  next_event_ = time + kCharacterTime;
+  next_event_ = time + kCharacterTime + (ended ? pause_ : 0);
   return value;
 }
 

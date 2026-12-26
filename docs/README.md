@@ -265,6 +265,7 @@ into that repo and will drift.
 | [aim65.md](aim65.md) | The Rockwell AIM 65 and Siemens PC 100 core: the display, the printer, the languages |
 | [tec1.md](tec1.md) | The TEC-1 and TEC-1A core: five monitors, their programs, JMON |
 | [pmi80.md](pmi80.md) | The Tesla PMI-80 core |
+| [et3400.md](et3400.md) | The Heathkit ET-3400 trainer |
 | [mpf1.md](mpf1.md) | The Micro-Professor MPF-I core: both models, the printer, speech and sound boards |
 | [mpf1p.md](mpf1p.md) | The Micro-Professor MPF-I Plus core: BASIC, Forth, the assembler, the printer and speech boards |
 | [lc80.md](lc80.md) | The LC 80 core: four versions, the chess board |
@@ -290,6 +291,11 @@ into that repo and will drift.
 | [spc1000.md](spc1000.md) | The Samsung SPC-1000 and SPC-1500 core (status first): Korea's first home computer, HuBASIC, the MC6847 with characters of its own, the VDP unit, tapes and their three formats; the SPC-1500's picture like the X1's, its Korean characters and its tapes; firmware and compatibility |
 | [aquariusplus.md](aquariusplus.md) | The Aquarius+ and Aquarius+ Mini core (status first): the FPGA's picture, the ESP32's commands and files, SD cards made for loose programs, plusBASIC, CP/M, tapes, timings, firmware and open items |
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
+| [altair680.md](altair680.md) | The Altair 680b core (status first): the PROM monitor on a terminal, Altair 680 BASIC from a tape of S-records, what is open (the front panel, cassettes) |
+| [swtpc.md](swtpc.md) | The SWTPC 6800 core (status first): SWTBUG on a terminal, FLEX 2 and TSC BASIC from disks, the boot sector that is numbered 0, what is open (MIKBUG, the 6809) |
+| [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |
+| [dream6800.md](dream6800.md) | The DREAM 6800 core (status first): CHIPOS and the Dreamsoft ROMs, CHIP-8 and machine code programs, the monitor and its tapes, the halted processor |
+| [rainbow.md](rainbow.md) | The DEC Rainbow 100 core (status first): an 8088 and a Z80 side by side, the VT100 screen, the LK201, the graphics option, the hard disk, Windows 1.03, timings and open items |
 | [mbc55x.md](mbc55x.md) | The Sanyo MBC-550 and MBC-555 core (status first): an 8088 with a picture of dots, its own MS-DOS, the loudspeaker on the serial chip, joysticks, timings and open items |
 | [dmv.md](dmv.md) | The NCR Decision Mate V core (status first): a Z80 and an 8088 module that take turns, the uPD7220's two boards, the keyboard's two 8741s, the disks, the ports, firmware, what isn't known and open items |
 | [tandy2000.md](tandy2000.md) | The Tandy 2000 core (status first): an 80186 with two 8259s, the CRT9007's text drawn a picture at a time, the graphics board, the keyboard as its bytes, the disks, what the ROM set lacks and why that doesn't matter, open items |

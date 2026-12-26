@@ -50,6 +50,11 @@ public:
   // How long after HLD the HLT line answers, where HLD loads the heads or starts the motors (the Sanyo MBC-550's does,
   // through a one-shot): a command waits for it, and HLD goes 15 turns after the last one. 0: they are always loaded.
   int head_time_ms = 0;
+  // A command ends as soon as the time of its last step is up, as the datasheet has it, and not one step's time later.
+  bool exact_steps = false;
+  // A recording that reaches the data separator from elsewhere than a drive, as the DEC Rainbow's self-test sends one:
+  // whether a read that is looking for its sector found it there.
+  bool read_signal(const MfmTrack& track);
   [[nodiscard]] bool head_loaded() const { return head_time_ms == 0 || head_left_ > 0; }
 
   void configure_timing(std::int64_t cpu_clock_hz);
@@ -113,6 +118,7 @@ private:
   void do_verify();
   void finish_type1();
   void do_read_search();
+  void start_transfer(const SectorLocation& found, const MfmTrack& track, bool at_once);
   void finish_read_sector();
   void tick_paced_read(int cpu_cycles);
   void tick_paced_write(int cpu_cycles);

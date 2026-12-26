@@ -1,0 +1,120 @@
+{
+  "core": "pyldin",
+  "firmware": {
+    "pyldin.bios": {
+      "file": "pyldin.bin"
+    },
+    "pyldin.bios_a": {
+      "file": "pyldin.bin"
+    },
+    "pyldin.video": {
+      "file": "chars.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "pyldin.video_a": {
+      "file": "chars.bin"
+    },
+    "pyldin.keyboard": {
+      "file": "keys.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "601: memory, paging, the tick and five keys",
+      "sync": {
+        "model": "pyl601"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 204,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 214,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 224,
+          "press": [
+            "Key Shift",
+            "Key A"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 234,
+          "press": [
+            "Key Ctrl",
+            "Key Return"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 244,
+          "press": [
+            "Key F1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PYLDIN TEST ROM",
+          "RAM GOOD",
+          "PAGE GOOD",
+          "RAM DISK GOOD",
+          "FDC 80",
+          "TICK GOOD",
+          "KEYS 05 4C"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "1c0a38832b79d091",
+        "audio": "8e79bad5eb88f75e",
+        "memory": "fd1c97292922db9e",
+        "lag_frames": 157
+      }
+    },
+    {
+      "name": "601A",
+      "sync": {
+        "model": "pyl601a"
+      },
+      "frames": 130,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PYLDIN TEST ROM",
+          "RAM GOOD",
+          "PAGE GOOD",
+          "RAM DISK GOOD",
+          "FDC 80",
+          "TICK GOOD",
+          "KEYS "
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "6acc956f804fa7f5",
+        "audio": "d524f3ac625f78b8",
+        "memory": "e7e6440433452a8c",
+        "lag_frames": 80
+      }
+    }
+  ]
+}

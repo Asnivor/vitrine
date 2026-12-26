@@ -1,0 +1,130 @@
+{
+  "core": "altair680",
+  "firmware": {
+    "heathkit.h19_program": {
+      "file": "../heathkit/h19.bin"
+    },
+    "heathkit.h19_font": {
+      "file": "../heathkit/font.bin"
+    },
+    "heathkit.h19_keys": {
+      "file": "../heathkit/keys.bin"
+    },
+    "altair680.monitor": {
+      "file": "altair680.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "16K, keys",
+      "sync": {
+        "ram": "16"
+      },
+      "frames": 290,
+      "keys": [
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE ALTAIR 680 TEST",
+          "RAM TO 3FFF GOOD",
+          "STRAPS 00",
+          "DONE",
+          "67 3D 0D 20"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "42479f98eacd8564",
+        "audio": "6661732359673c63",
+        "memory": "f54c67e2d774238d",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "1K",
+      "sync": {
+        "ram": "1"
+      },
+      "frames": 260,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE ALTAIR 680 TEST",
+          "RAM TO 03FF GOOD",
+          "STRAPS 00",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fed5c3da12030fc5",
+        "audio": "27f8983bb769d65a",
+        "memory": "7c09ca4155541ebe",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "32K",
+      "sync": {
+        "ram": "32"
+      },
+      "frames": 560,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE ALTAIR 680 TEST",
+          "RAM TO 7FFF GOOD",
+          "STRAPS 00",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "120edaf8d4657bb7",
+        "audio": "32dbb42b10272d73",
+        "memory": "19647cce608acbfa",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

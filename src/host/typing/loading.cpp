@@ -109,6 +109,7 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"aim65", "kim hex ptp txt bin prg", "~400{G}{RETURN}"},
       {"tec1", "hex txt bin", "~150{GO}"},
       {"pmi80", "hex txt bin", "~60{EX}{=}"},
+      {"et3400", "hex txt bin", "~60{D}{0}{0}{0}{0}"},
       {"lc80", "hex txt bin", "~200{EX}"},
       {"mpf1", "hex txt bin", "~100{PC}{GO}"},
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
@@ -1700,6 +1701,22 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);
+  }
+  if (core == "dream6800" && one_of(ext, "c8 ch8 bin")) {
+    // CHIPOS wants an address and FN 3: its CHIP-8 interpreter's, or the program's own where it is machine code.
+    return std::string("~30") + (ext == "bin" ? "{Key 0}{Key 2}{Key 0}{Key 0}" : "C000") + "{Key FN}~6{Key 3}";
+  }
+  if (core == "altair680") { // the monitor's J to where the tape begins; BASIC's three questions take a Return each
+    return "~120J0000~150\n~60\n~60\n";
+  }
+  if (core == "swtpc") { // SWTBUG's D starts a disk; FLEX then asks for the date
+    return "~120D";
+  }
+  if (core == "rainbow") { // the menu that follows the self-test, whose W is the hard disk
+    const std::string wait = model == "100a" ? "~950" : model == "190" ? "~1750" : "~1550";
+    constexpr std::size_t kFloppiesEnd = 1'000'000;
+    const bool hard_disk = one_of(ext, "hdd hdi vhd chd") || (ext == "img" && data.size() > kFloppiesEnd);
+    return wait + (hard_disk ? "w" : "a");
   }
   if (core == "mindset") {
     return "~350{Alt+Reset}"; // out of the settings, which come first since nothing remembers them

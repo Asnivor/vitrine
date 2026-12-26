@@ -28,6 +28,7 @@ Shared input, output and bus-controller devices.
 | `i8259/` | Intel 8259A interrupt controller |
 | `ins8154/` | National INS8154 RAM I/O: two ports with single-line access |
 | `im6402/` | Intersil IM6402 UART |
+| `lk201/` | Digital's LK201 keyboard |
 | `ins8250/` | National INS8250, 16450 and 16550A serial ports |
 | `mc6821/` | Motorola MC6821 peripheral interface adapter |
 | `mc6846/` | Motorola MC6846 programmable communications interface |

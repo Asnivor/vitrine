@@ -14,6 +14,9 @@ of one sector, on eight ports of a Z80. The CPU moves the data itself (`INIR`, `
   turn on average.
 - **Formatting** fills the track with E5h. The interleave in the buffer is not kept, nor are sectors marked bad: an image
   has no room for either.
+- **A WD1010 with a buffer that the program looks after** (`set_buffer_by_hand`), as on Digital's card for the Rainbow: it
+  waits for `buffer_ready` before it writes and at the end of a read, `interrupt()` says that a command ended, and status
+  bit 1 that one is in progress. `set_shape` is for a disk whose image doesn't tell how the machine divides it.
 - The error-correcting code has no errors to correct.
 
 Written for Vitrine from what the Kaypro 10's ROM (81-188) and its formatter do, and from Western Digital's

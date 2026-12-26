@@ -355,6 +355,12 @@ constexpr FolderWord kFolders[] = {
     {"aquarius-plus", "aquariusplus"},
     {"aquarius plus", "aquariusplus"},
     {"aquarius", "aquarius"},
+    {"swtpc", "swtpc"},
+    {"swtp", "swtpc"},
+    {"flex 2", "swtpc"},
+    {"altair 680", "altair680"},
+    {"altair680", "altair680"},
+    {"mits 680", "altair680"},
     {"altair", "altair"},
     {"imsai", "altair"},
     {"heathkit", "heathkit"},
@@ -502,6 +508,13 @@ constexpr FolderWord kFolders[] = {
     {"rx78", "rx78"},
     {"phc-25", "phc25"},
     {"phc25", "phc25"},
+    {"dream 6800", "dream6800"},
+    {"dream6800", "dream6800"},
+    {"pyldin", "pyldin"},
+    {"pyldin-601", "pyldin"},
+    {"pyldin 601", "pyldin"},
+    {"pyl601", "pyldin"},
+    {"dream-6800", "dream6800"},
     {"cosmac vip", "vip"},
     {"rca vip", "vip"},
     {"vip", "vip"},
@@ -519,6 +532,8 @@ constexpr FolderWord kFolders[] = {
     {"tec1", "tec1"},
     {"pmi-80", "pmi80"},
     {"pmi80", "pmi80"},
+    {"et-3400", "et3400"},
+    {"et3400", "et3400"},
     {"lc 80", "lc80"},
     {"lc-80", "lc80"},
     {"lc80", "lc80"},
@@ -662,7 +677,8 @@ constexpr FolderWord kFolders[] = {
     {"xerox 820-ii", "xerox820", "820ii"},
     {"xerox 820", "xerox820"},
     {"zorba", "zorba"},
-    {"otrona attache", "attache"}, {"visual 1050", "v1050"},
+    {"otrona attache", "attache"},
+    {"visual 1050", "v1050"},
     {"ampro", "ampro"},
     {"iskra delta", "idpartner"},
     {"idpartner", "idpartner"},
@@ -738,6 +754,9 @@ constexpr FolderWord kFolders[] = {
     {"decisionmate", "dmv"},
     {"ncr dmv", "dmv"},
     {"dmv", "dmv"},
+    {"dec rainbow", "rainbow", "100b"},
+    {"rainbow 100", "rainbow", "100b"},
+    {"rainbow100", "rainbow", "100b"},
     {"mbc-55", "mbc55x", "mbc555-2"},
     {"mbc55", "mbc55x", "mbc555-2"},
     {"mbc 55", "mbc55x", "mbc555-2"},
@@ -1887,8 +1906,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                                 "astrocade", "apf", "videobrain", "nc100", "px8", "px4",
                                                                 "x07"};
   // The single-board computers' programs are bytes or hex.
-  constexpr std::array<std::string_view, 10> kBoards = {"kim1",  "sym1", "aim65", "tec1",
-                                                      "pmi80", "lc80", "mpf1", "mpf1p", "mk14",  "instructor50"};
+  constexpr std::array<std::string_view, 11> kBoards = {"et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
+                                                        "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
   // An A 5105's BASIC program is as an MSX's, an HX-20's is text, and hex with short lines is anyone's.

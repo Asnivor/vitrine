@@ -26,6 +26,8 @@ public:
   void sample(const emu::InputFrame& input, devices::H19Terminal& terminal);
   // RESET with the right-hand SHIFT.
   [[nodiscard]] bool reset() const { return reset_; }
+  // CAPS LOCK as a machine's owner leaves it: a monitor that knows only capitals wants it down.
+  void set_caps_lock(bool down) { caps_lock_ = down; }
 
   [[nodiscard]] std::vector<emu::KeyboardRow> layout() const { return keys_.layout(); }
   [[nodiscard]] std::vector<std::string> lit() const;

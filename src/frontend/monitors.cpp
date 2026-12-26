@@ -136,6 +136,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "tandy2000") {
     return find_bezel("ibm5153"); // Tandy's CM-1 isn't drawn yet
+  if (core == "rainbow") {
+    // Digital's colour VR241 looked like the VR201, larger; no photograph of it was at hand.
+    const auto& monitor = settings.get_string("monitor");
+    return find_bezel(monitor == "colour" || monitor == "both" ? "vga14" : "vr201");
   }
   if (core == "mbc55x") {
     return find_bezel(settings.get_string("socket") == "monochrome" ? "ibm5151" : "ibm5153");
@@ -401,6 +405,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the CDP1861's picture has no colour; the Telmac 2000's CDP1864 has
     return find_bezel(core == "telmac" && sync.get_string("model") == "telmac2000" ? "tv" : "bwtv");
   }
+  if (core == "pyldin") {
+    return find_bezel("ibm5151"); // a green monitor
+  }
+  if (core == "dream6800") {
+    return find_bezel("bwtv");
+  }
   if (core == "comx35" || core == "pecom" || core == "tmc600") {
     return find_bezel("tv"); // through their modulators, on a colour television
   }
@@ -567,7 +577,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
   }
-  if (core == "altair") {
+  if (core == "altair" || core == "swtpc" || core == "altair680") {
     return nullptr; // the terminal's screen is built into it
   }
   if (core == "heathkit") {

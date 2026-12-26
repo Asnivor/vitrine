@@ -39,9 +39,9 @@ Those built since are taken out of the lists below. Queued, with their groups in
 - **UK:** Amstrad NC150, ICL One Per Desk, CST Thor,
   Acorn ABC and Communicator, Tangerine Tiger, Gemini, Transam Tuscan, Psion
   Series 3 to 7, Torch, Positron 9000, Wren.
-- **USA and Canada:** **SWTPC 6800 and 6809**, **MITS 680**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
+- **USA and Canada:** **SWTPC 6809**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
   Advantage, Vector Graphic, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
-  **DEC Rainbow** and **VT180**, Professional 350, **Laser 3000**, **SuperBrain**,
+  **DEC VT180**, Professional 350, **Laser 3000**, **SuperBrain**,
   Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, ICON, MCM/70.
 - **Japan:** Canon AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200**, **Oki if800**,
@@ -56,7 +56,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
 - **USSR:** **Okean-240**, ES-1842, 1847 and 1849, Iskra-226, **Unior**, **SM-1800**,
   Elektronika 85, **MK-85** and MK-90, Krista, and the Soviet Spectrum Dubna 48K.
 - **Asia, Australia, Brazil:** MPF-III (waits for its ROMs), **Goldstar FC-100**, FC-80 and FC-150,
-  **VTech Socrates**, **DREAM 6800**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 and TK83,
+  **VTech Socrates**, Dulmont Magnum, **Itautec I-7000**, **Prologica CP-500**, CP-200, Microdigital TK82 and TK83,
   Dismac D8000.
 - **More models of what is here:** Atari ST Book; Amiga 4000T; the other 68040 Macs; Amstrad
   CPC 472; Timex TC3256; PC-9821s; the makers' own MSX machines.

@@ -1030,3 +1030,14 @@ same lines as the computer's own drivers, so it reads its own byte and its own E
 
 **Evidence:** Commodore's "DIAGNOSTIC 8296 V2.0" says `BAD DIO1`, then `EOI BAD`, without them, and OK with both. The test ROM in
 `tests/roms/pet` checks the data lines on every model.
+
+## 2026-12-26 09:00 +0000: WD1793: a step out against track 0 doesn't turn the remembered direction
+
+**What:** a Step-out (`6xh`, `7xh`) with the head already on track 0 left the chip's remembered direction pointing
+inwards, so a plain Step (`2xh`, `3xh`) after it moved the head in. The chip keeps the direction of the last step command
+it was given, whether the head could move or not.
+
+**Vitrine:** `src/devices/storage/floppy/controllers/wd1793/wd1793.cpp`, where a Type I command starts.
+
+**Evidence:** the DEC Rainbow's ROM steps out past track 0 and then steps "the same way" in its drive test, which failed
+before. `wd1793_tests.cpp` has the case.

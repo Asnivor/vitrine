@@ -8,7 +8,7 @@ commands, with separate track, sector and data registers and host-polled DRQ/IRQ
 It is used for the Beta Disk interface and shares the MFM track, drive and CRC machinery in
 `src/devices/storage/floppy`.
 
-Used by the MSX, Microbee, Sharp X1, Sanyo MBC-55x, Poisk and ZX Spectrum cores, and also wired into the
+Used by the MSX, Microbee, Sharp X1, Sanyo MBC-55x, DEC Rainbow, Poisk and ZX Spectrum cores, and also wired into the
 Colour Genie, Lynx, MTX and Spectravideo disk hardware. It has no third-party origin in
 this folder; Vitrine writes it against the Western Digital controller behaviour.
 
@@ -40,3 +40,10 @@ takes the one at which the command ends.
 
 A Force Interrupt with bit 2 set (`&D4`) interrupts at every index pulse until the next command. The Zenith Z-100's CP/M
 finds out with it whether a disk is turning.
+
+`exact_steps` (off by default; the DEC Rainbow turns it on) ends a seek when the time of its last step is up, as the
+datasheet has it. Without it a seek takes one step's time more, which the other cores were tried with. The Rainbow's
+self-test times it.
+
+`read_signal` hands a read a recording that comes from elsewhere than a drive: the Rainbow's self-test sends the
+controller a track from its printer port.
