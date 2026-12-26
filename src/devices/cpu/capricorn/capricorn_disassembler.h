@@ -19,8 +19,7 @@ struct CapricornDisassembly {
 // long as the registers from DRP to their boundary, so its length isn't in the instruction either: give `drp` (the
 // pointer as it will be there) if it is known, or -1 for the two bytes of a register pair. Reads have no side
 // effects.
-[[nodiscard]] CapricornDisassembly disassemble_capricorn(std::uint16_t address,
-                                                         const std::function<std::uint8_t(std::uint16_t)>& read,
-                                                         int drp = -1);
+[[nodiscard]] CapricornDisassembly
+disassemble_capricorn(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& read, int drp = -1);
 
 } // namespace vitrine::devices

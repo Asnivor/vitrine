@@ -24,8 +24,8 @@ Hp1ma6::Hp1ma6(int clock_hz)
     : slow_((static_cast<std::int64_t>(kSlowSpeed) * HtiTape::kInch << kFraction) / clock_hz),
       fast_((static_cast<std::int64_t>(kFastSpeed) * HtiTape::kInch << kFraction) / clock_hz),
       go_((static_cast<std::int64_t>(kGoSpeed) * HtiTape::kInch << kFraction) / clock_hz),
-      acceleration_(std::max<std::int64_t>(
-          1, (kAcceleration * HtiTape::kInch << kFraction) / (static_cast<std::int64_t>(clock_hz) * clock_hz))) {}
+      acceleration_(std::max<std::int64_t>(1, (kAcceleration * HtiTape::kInch << kFraction) /
+                                                  (static_cast<std::int64_t>(clock_hz) * clock_hz))) {}
 
 void Hp1ma6::reset() {
   stop_tape();

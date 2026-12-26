@@ -109,8 +109,8 @@ private:
 
   // ---- the controller ----
   void start_command(std::uint8_t control);
-  void motion();             // the tape reached its speed, stopped, or crossed a speed that matters
-  void bit_read(bool bit);   // from the tape
+  void motion();           // the tape reached its speed, stopped, or crossed a speed that matters
+  void bit_read(bool bit); // from the tape
   [[nodiscard]] bool bit_to_write();
   void load_write_byte();
 

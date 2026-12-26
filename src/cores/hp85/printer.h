@@ -128,8 +128,8 @@ private:
   static constexpr std::size_t kRoom = 64; // rows a frame: more than the sweeps' time allows
   static constexpr int kHeadDots = 8;
   static constexpr int kCellWidth = 7;
-  static constexpr int kBlankRows = 2;    // after a line of characters
-  static constexpr int kDotsMargin = 16;  // a line of dots starts this far in
+  static constexpr int kBlankRows = 2;   // after a line of characters
+  static constexpr int kDotsMargin = 16; // a line of dots starts this far in
   static constexpr std::uint8_t kPaperIn = 0x80;
   static constexpr std::uint8_t kColumnReady = 0x40;
   static constexpr std::uint8_t kReady = 0x01;

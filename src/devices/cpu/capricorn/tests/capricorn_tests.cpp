@@ -109,15 +109,15 @@ TEST_CASE("Capricorn: a byte loaded and added, with its flags", "[capricorn]") {
 
 TEST_CASE("Capricorn: eight bytes at once from R40, in decimal", "[capricorn]") {
   // BCD; DRP R40; LDM =0999999999999999; ARP R50; DRP R50; LDM =1; DRP R40; ADM R40,R50
-  Machine machine({0x99, 0x60, 0xA9, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x09, 0x28, 0x68,
-                   0xA9, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0xC3});
+  Machine machine({0x99, 0x60, 0xA9, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x99, 0x09, 0x28,
+                   0x68, 0xA9, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0xC3});
   const int cycles = machine.run(8);
   CHECK(cycles == 4 + 2 + 12 + 2 + 2 + 12 + 2 + 12);
   const std::array<std::uint8_t, 8> sum{0, 0, 0, 0, 0, 0, 0, 0x10};
   CHECK(std::equal(sum.begin(), sum.end(), machine.cpu.R.begin() + 040));
   CHECK_FALSE(machine.flag(Cpu::kCarry));
   CHECK_FALSE(machine.flag(Cpu::kZero));
-  CHECK(machine.flag(Cpu::kRightZero)); // of the lowest byte
+  CHECK(machine.flag(Cpu::kRightZero));      // of the lowest byte
   CHECK_FALSE(machine.flag(Cpu::kLeftZero)); // of the highest
   CHECK(machine.cpu.pc() == kProgram + 24);
 }
@@ -154,8 +154,7 @@ TEST_CASE("Capricorn: JSB and RTN, on a stack that grows upwards", "[capricorn]"
 
 TEST_CASE("Capricorn: an indexed subroutine and an indexed load", "[capricorn]") {
   // DRP R6; LDM =8000; ARP R22; DRP R22; LDM =0010; JSB XR22,01F0; DRP R20; LDBD R20,XR22,02F0
-  Machine machine({0x46, 0xA9, 0x00, 0x80, 0x12, 0x52, 0xA9, 0x10, 0x00, 0xC6, 0xF0, 0x01,
-                   0x50, 0xB4, 0xF0, 0x02});
+  Machine machine({0x46, 0xA9, 0x00, 0x80, 0x12, 0x52, 0xA9, 0x10, 0x00, 0xC6, 0xF0, 0x01, 0x50, 0xB4, 0xF0, 0x02});
   machine.bus.memory[0x200] = 0x9E;
   machine.bus.memory[0x300] = 0x5A;
   machine.run(6);

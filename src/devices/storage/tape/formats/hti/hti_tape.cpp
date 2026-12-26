@@ -27,9 +27,9 @@ constexpr HtiTape::Position thousandths(int inches_by_1000) {
 // The holes: pairs 0.218 inch apart at 24, 36 and 48 inches, one at 72 where the tape to use begins; and at the far
 // end single holes at 72, 48, 36 and 24 inches from it.
 constexpr std::array<HtiTape::Position, 11> kHoles{
-    thousandths(23891),      thousandths(24109),      thousandths(35891),      thousandths(36109),
-    thousandths(47891),      thousandths(48109),      72 * HtiTape::kInch,     1752 * HtiTape::kInch,
-    1776 * HtiTape::kInch,   1788 * HtiTape::kInch,   1800 * HtiTape::kInch,
+    thousandths(23891),    thousandths(24109),    thousandths(35891),    thousandths(36109),
+    thousandths(47891),    thousandths(48109),    72 * HtiTape::kInch,   1752 * HtiTape::kInch,
+    1776 * HtiTape::kInch, 1788 * HtiTape::kInch, 1800 * HtiTape::kInch,
 };
 
 class Reader {
@@ -37,9 +37,9 @@ public:
   explicit Reader(std::span<const std::uint8_t> bytes) : bytes_(bytes) {}
   [[nodiscard]] bool has(std::size_t count) const { return bytes_.size() - at_ >= count; }
   [[nodiscard]] std::uint32_t u32() {
-    const std::uint32_t value = static_cast<std::uint32_t>(bytes_[at_]) | static_cast<std::uint32_t>(bytes_[at_ + 1]) << 8 |
-                                static_cast<std::uint32_t>(bytes_[at_ + 2]) << 16 |
-                                static_cast<std::uint32_t>(bytes_[at_ + 3]) << 24;
+    const std::uint32_t value =
+        static_cast<std::uint32_t>(bytes_[at_]) | static_cast<std::uint32_t>(bytes_[at_ + 1]) << 8 |
+        static_cast<std::uint32_t>(bytes_[at_ + 2]) << 16 | static_cast<std::uint32_t>(bytes_[at_ + 3]) << 24;
     at_ += 4;
     return value;
   }

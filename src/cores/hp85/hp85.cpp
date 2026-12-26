@@ -69,10 +69,10 @@ using namespace vitrine::emu;
 constexpr int kClockHz = 613'000;
 constexpr int kFrameCycles = 312 * 256 / 8;
 constexpr int kPictureCycles = 312 * 192 / 8;
-constexpr int kTimerCycles = kClockHz / 1000;         // the timers count milliseconds
+constexpr int kTimerCycles = kClockHz / 1000;                // the timers count milliseconds
 constexpr int kTimerBusyCycles = kClockHz * 128 / 1'000'000; // and can't be read for 128 microseconds as they do
-constexpr int kVideoAccessCycles = 6;                 // 96 of the crystal's cycles to move a byte of the picture
-constexpr int kToneHalfPeriod = 256;                  // the tone is the clock divided by 512
+constexpr int kVideoAccessCycles = 6;                        // 96 of the crystal's cycles to move a byte of the picture
+constexpr int kToneHalfPeriod = 256;                         // the tone is the clock divided by 512
 
 constexpr std::size_t kSystemSize = 0x6000;
 constexpr std::size_t kBankSize = 0x2000;
@@ -187,8 +187,7 @@ std::vector<MatrixRow> keyboard_rows() {
         key("Key K4", "k4", "k8", 0, 2, ""), key("Key Key Label", "KEY LABEL", "", 0, 6, "", 1.5f, kGrey), gap(0.5f),
         key("Key Roll", "ROLL", "", 9, 4, "Page Down", 1.0f, kGrey),
         key("Key Left", "←", "GRAPH", 9, 0, "Left", 1.0f, kGrey),
-        key("Key Right", "→", "COPY", 9, 1, "Right", 1.0f, kGrey),
-        key("Key Up", "↑", "HOME", 0, 1, "Up", 1.0f, kGrey),
+        key("Key Right", "→", "COPY", 9, 1, "Right", 1.0f, kGrey), key("Key Up", "↑", "HOME", 0, 1, "Up", 1.0f, kGrey),
         key("Key Down", "↓", "AUTO", 0, 0, "Down", 1.0f, kGrey), gap(0.5f),
         key("Key Rpl", "RPL", "INS", 9, 2, "Insert", 1.0f, kGrey),
         key("Key Del Char", "-CHAR", "DEL", 9, 3, "Delete", 1.0f, kGrey),
@@ -201,15 +200,16 @@ std::vector<MatrixRow> keyboard_rows() {
         key("Key 7", "7", "&", 1, 1, "7"), key("Key 8", "8", "*", 1, 0, "8"), key("Key 9", "9", "(", 8, 0, "9"),
         key("Key 0", "0", ")", 8, 1, "0"), key("Key -", "-", "_", 8, 2, "-"), key("Key =", "=", "+", 8, 3, "="),
         key("Key \\", "\\", "|", 8, 4, "\\"), key("Key Backspace", "BACK SPACE", "", 8, 5, "Backspace", 1.5f, kGrey),
-        gap(0.5f), key("Keypad (", "(", "RESET", 8, 6, "", 1.0f, kPad), key("Keypad )", ")", "INIT", 7, 6, "", 1.0f, kPad),
-        key("Keypad ^", "^", "RESLT", 8, 7, "", 1.0f, kPad), key("Keypad /", "/", "", 6, 7, "Keypad /", 1.0f, kPad)},
+        gap(0.5f), key("Keypad (", "(", "RESET", 8, 6, "", 1.0f, kPad),
+        key("Keypad )", ")", "INIT", 7, 6, "", 1.0f, kPad), key("Keypad ^", "^", "RESLT", 8, 7, "", 1.0f, kPad),
+        key("Keypad /", "/", "", 6, 7, "Keypad /", 1.0f, kPad)},
        0.0f},
       {{key("Key Ctrl", "CTRL", "", -1, 0, "Left Ctrl", 1.5f, kGrey), key("Key Q", "Q", "", 2, 7, "Q"),
         key("Key W", "W", "", 2, 6, "W"), key("Key E", "E", "", 2, 5, "E"), key("Key R", "R", "", 2, 4, "R"),
         key("Key T", "T", "", 2, 3, "T"), key("Key Y", "Y", "", 2, 2, "Y"), key("Key U", "U", "", 2, 1, "U"),
         key("Key I", "I", "", 2, 0, "I"), key("Key O", "O", "", 7, 0, "O"), key("Key P", "P", "", 7, 1, "P"),
-        key("Key (", "(", "[", 7, 2, "["), key("Key )", ")", "]", 7, 3, "]"), gap(1.5f), key("Key 7", "7", "", 1, 1, ""),
-        key("Key 8", "8", "", 1, 0, ""), key("Key 9", "9", "", 8, 0, ""),
+        key("Key (", "(", "[", 7, 2, "["), key("Key )", ")", "]", 7, 3, "]"), gap(1.5f),
+        key("Key 7", "7", "", 1, 1, ""), key("Key 8", "8", "", 1, 0, ""), key("Key 9", "9", "", 8, 0, ""),
         key("Keypad *", "*", "", 5, 7, "Keypad *", 1.0f, kPad)},
        0.0f},
       {{key("Key Caps Lock", "CAPS LOCK", "", -1, 1, "Caps Lock", 1.75f, kGrey), key("Key A", "A", "", 3, 7, "A"),
@@ -274,16 +274,15 @@ class Hp85 final : public MachineBase, private OnScreenKeyboard, private DriveLi
 
 public:
   explicit Hp85(const CoreCreateParams& params)
-      : MachineBase("HP-85", kClockHz, kFrameCycles), ram_end_(params.sync_settings.get_string("memory") == "32"
-                                                                   ? kPorts
-                                                                   : kRamEnd16),
-        roms_(load_roms(params)), cpu_(*this), keyboard_(controller_, keyboard_rows()), tape_(kClockHz),
-        tape_slot_(tape_), printer_(roms_.printer_characters, kClockHz),
+      : MachineBase("HP-85", kClockHz, kFrameCycles),
+        ram_end_(params.sync_settings.get_string("memory") == "32" ? kPorts : kRamEnd16), roms_(load_roms(params)),
+        cpu_(*this), keyboard_(controller_, keyboard_rows()), tape_(kClockHz), tape_slot_(tape_),
+        printer_(roms_.printer_characters, kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),
-        screen_text_(*this), shift_key_(keyboard_.key_index("Key Shift")),
-        ctrl_key_(keyboard_.key_index("Key Ctrl")), caps_key_(keyboard_.key_index("Key Caps Lock")) {
+        screen_text_(*this), shift_key_(keyboard_.key_index("Key Shift")), ctrl_key_(keyboard_.key_index("Key Ctrl")),
+        caps_key_(keyboard_.key_index("Key Caps Lock")) {
     add_power_buttons();
     bay_.attach(tape_slot_);
     for (std::size_t place = 0; place < kDrawerRoms; ++place) {
@@ -963,7 +962,7 @@ private:
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, kVideoSize> video_{};
   std::array<std::array<std::uint8_t, kBankSize>, kDrawerRoms> drawer_{};
-  std::array<std::uint8_t, kDrawerRoms> drawer_ids_{};  // each ROM's number; 0: the place is empty
+  std::array<std::uint8_t, kDrawerRoms> drawer_ids_{};   // each ROM's number; 0: the place is empty
   std::array<const std::uint8_t*, 256> banks_ = [this] { // the ROM of each number
     std::array<const std::uint8_t*, 256> banks{};
     banks[0] = roms_.bank0.data();
@@ -992,7 +991,7 @@ private:
 
   std::uint8_t rom_selected_ = 0xFF;
   bool interrupts_on_ = false;
-  std::uint16_t requested_ = 0;    // a bit for each interrupt asked for
+  std::uint16_t requested_ = 0; // a bit for each interrupt asked for
   std::uint16_t enabled_ = 0;
   std::uint16_t acknowledged_ = 0; // those whose routines are running
   std::uint32_t top_pending_ = kInterrupts;
@@ -1006,8 +1005,8 @@ private:
   bool caps_held_ = false;
   std::array<Timer, kTimers> timers_{};
   std::uint8_t timer_selected_ = 0;
-  std::int32_t timer_due_ = 0;  // cycles since the last millisecond
-  std::int32_t timer_busy_ = 0; // cycles until the timers may be read
+  std::int32_t timer_due_ = 0;    // cycles since the last millisecond
+  std::int32_t timer_busy_ = 0;   // cycles until the timers may be read
   std::uint16_t crt_start_ = 0;   // CRTSAD
   std::uint16_t crt_address_ = 0; // CRTBAD
   std::uint8_t crt_status_ = 0x7C;
@@ -1075,10 +1074,7 @@ public:
         {"hp85.sys2", "System ROM 2", true, {{"3cf1d08749103ee245d572550ba1b053ffc7ef57", 0x2000, "HP-85A 2000"}}},
         {"hp85.sys3", "System ROM 3", true, {{"4c5ce5afd28f6d776f16cabbbbcc09769ff306b7", 0x2000, "HP-85A 4000"}}},
         {"hp85.rom000", "System ROM 0", true, {{"2374618d25d1a000ddb534ae4f55ebd98ce0fff3", 0x2000, "HP-85A ROM 0"}}},
-        {"hp85.chargen",
-         "Characters",
-         true,
-         {{"32634fc73c1544aeeefda62ebb10349c5b40729f", 0x400, "HP-85 characters"}}},
+        {"hp85.chargen", "Characters", true, {{"32634fc73c1544aeeefda62ebb10349c5b40729f", 0x400, "HP-85 characters"}}},
         {"hp85.printer_chargen",
          "Printer's characters",
          true,
@@ -1091,9 +1087,7 @@ public:
     return MatrixKeyboard::bindings(keyboard_rows());
   }
 
-  std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
-    return std::make_unique<Hp85>(params);
-  }
+  std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return std::make_unique<Hp85>(params); }
 };
 
 } // namespace

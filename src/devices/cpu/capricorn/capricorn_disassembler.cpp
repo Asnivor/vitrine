@@ -109,7 +109,8 @@ CapricornDisassembly disassemble_capricorn(std::uint16_t address,
   }
 
   if (opcode >= 0xE0) { // the address register's stack
-    const std::string name = std::string((opcode & 0x04) != 0 ? "PU" : "PO") + size + ((opcode & 0x08) != 0 ? 'I' : 'D');
+    const std::string name =
+        std::string((opcode & 0x04) != 0 ? "PU" : "PO") + size + ((opcode & 0x08) != 0 ? 'I' : 'D');
     return {name + " DR," + ((opcode & 0x02) != 0 ? "-AR" : "+AR"), 1};
   }
 

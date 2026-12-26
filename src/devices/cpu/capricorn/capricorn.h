@@ -920,12 +920,12 @@ private:
 
   Link& link_;
   bool irl_ = false;
-  bool interrupted_ = false;       // the next instruction is an interrupt routine's first
-  bool flatten_ = false;           // the burst's address no longer counts
-  std::uint16_t burst_start_ = 0;  // the address the burst began at
-  std::uint16_t burst_now_ = 0;    // the address the memory would be at
+  bool interrupted_ = false;      // the next instruction is an interrupt routine's first
+  bool flatten_ = false;          // the burst's address no longer counts
+  std::uint16_t burst_start_ = 0; // the address the burst began at
+  std::uint16_t burst_now_ = 0;   // the address the memory would be at
   std::int64_t total_cycles_ = 0;
-  int spent_ = 0;                  // in this step
+  int spent_ = 0; // in this step
 };
 
 } // namespace vitrine::devices
