@@ -13,4 +13,6 @@ ROM drawer. See [docs/hp85.md](../../../docs/hp85.md) for its status and how to 
   a replay. They need HP's ROMs (`tests/data/local/firmware/hp85/`) and skip without them; `tests/roms/hp85/` runs
   anywhere.
 
-Not here: the HP-86 and 87, the I/O modules and disks.
+The HP-86B is a second model in the same class (`is86_`): its memory controller, 80-column picture and key caps.
+
+Not here: the HP-87, the I/O modules (HP-IB) and disks.

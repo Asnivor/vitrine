@@ -27,10 +27,10 @@ using cores::testing::TestMachine;
 const std::filesystem::path kDrawerRoms = kLocalData / "hp80/roms85";
 constexpr int kStartFrames = 240; // the ROM's own tests at power-on, and its look for a cartridge
 
-// The sixteen lines that the picture shows.
+// The lines that the picture shows (the HP-86B's 24 of 80; the HP-85's sixteen of 32 come round again).
 std::string screen(TestMachine& machine) {
   std::string text;
-  for (std::uint16_t at = 0; at < 512; ++at) {
+  for (std::uint16_t at = 0; at < 1920; ++at) {
     const auto character = static_cast<char>(machine.peek(at, "Screen text") & 0x7F);
     text += character >= ' ' && character < 0x7F ? character : ' ';
   }
@@ -174,6 +174,30 @@ TEST_CASE("HP-85: PRINT goes to the paper", "[hp85][local]") {
   auto* printer = machine.session().core().service<emu::Printer>();
   REQUIRE(printer != nullptr);
   CHECK(printer->dot_width() == 224);
+}
+
+TEST_CASE("HP-86B: BASIC on 80 columns, with 128K", "[hp85][hp86b][local]") {
+  TestMachine machine("hp85", "hp86b");
+  check_controls(machine);
+  machine.run(kStartFrames);
+  CHECK(answers(machine, "DISP 6*7\n", " 42 "));
+  // an array too big for the HP-85's memory: 5000 numbers of eight bytes
+  CHECK(answers(machine, "10 DIM A(5000)\n20 A(5000)=7\n30 DISP A(5000)*6;\"BIG\"\n40 END\nRUN\n", " 42 BIG", 600));
+  INFO(screen(machine));
+  CHECK(machine.session().core().video().width == 640);
+}
+
+TEST_CASE("HP-86B: a run played twice is the same", "[hp85][hp86b][local]") {
+  TestMachine machine("hp85", "hp86b");
+  check_replay(machine, 500, [](int frame) -> std::vector<std::string> {
+    if (frame >= 300 && frame < 306) {
+      return {"Key L"};
+    }
+    if (frame >= 320 && frame < 326) {
+      return {"Key Enter"};
+    }
+    return {};
+  });
 }
 
 TEST_CASE("HP-85: a run played twice is the same", "[hp85][local]") {

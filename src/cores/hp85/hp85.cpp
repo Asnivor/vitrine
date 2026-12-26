@@ -55,6 +55,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -95,6 +96,42 @@ constexpr unsigned kGraphicsMask = 0x1FFF; // the whole memory, for the dots
 constexpr std::uint32_t kDark = 0xFF0A0C0Du;
 constexpr std::uint32_t kLit = 0xFFE6F0F4u; // a white tube
 
+// ---- the HP-86B ----
+// Its crystal is 12.26 MHz, twenty times the processor's clock, and is the dot clock of the monitor: 784 dots to a
+// line of which 640 show, 261 lines of which 240 do.
+constexpr int kDotsACycle = 20;
+constexpr int kLineDots86 = 784;
+constexpr int kWidth86 = 640;
+constexpr int kHeight86 = 240;
+constexpr int kFrameCycles86 = kLineDots86 * 261 / kDotsACycle;
+constexpr int kPictureCycles86 = kLineDots86 * kHeight86 / kDotsACycle;
+constexpr int kVideoAccessCycles86 = 2;     // 24 of the crystal's cycles
+constexpr std::size_t kRamSize86 = 0x20000; // 128K, of which the processor sees 32K itself
+constexpr std::size_t kVideoSize86 = 0x4000;
+constexpr std::size_t kCharactersSize86 = 0x500; // ten rows for each of 128
+constexpr int kColumns86 = 80;
+constexpr int kCharacterRows86 = 10;
+constexpr std::uint16_t kAlphaNormalEnd = 0x10E0; // where the text wraps: 54 lines
+constexpr std::uint16_t kAlphaAllEnd = 0x3FC0;    // or 204, when the graphics' memory is text as well
+constexpr std::uint16_t kGraphicsStart86 = 0x10E0;
+constexpr std::uint32_t kLit86 = 0xFF30F060u; // the 82913A monitor's green
+constexpr std::uint8_t kRomGraphics = 0x01;   // the ROMs that are built in beside ROM 0
+constexpr std::uint8_t kRomMassStorage = 0xD0;
+constexpr std::uint8_t kRomElectronicDisk = 0xD1;
+
+// Of its CRTSTS (FFC2), which is read and written.
+constexpr std::uint8_t kCrt86Busy = 0x01;
+constexpr std::uint8_t kCrt86Blank = 0x06; // either bit darkens the picture
+constexpr std::uint8_t kCrt86Lines24 = 0x08;
+constexpr std::uint8_t kCrt86Blanking = 0x10;
+constexpr std::uint8_t kCrt86Inverse = 0x20;
+constexpr std::uint8_t kCrt86All = 0x40; // ALPHA ALL, GRAPH ALL
+constexpr std::uint8_t kCrt86Graphics = 0x80;
+
+// The extended memory controller's states: an address read from one of its registers arms it, and the burst after
+// that goes through the pointer.
+enum EmcState : std::uint8_t { kEmcIdle, kEmcArmed, kEmcThrough };
+
 // The ports, by the low byte of their address.
 enum PortAddress : std::uint8_t {
   kGinten = 0x00,
@@ -115,6 +152,15 @@ enum PortAddress : std::uint8_t {
   kPrtdat = 0x0F,
   kRselec = 0x18,
   kIntrsc = 0x40,
+  // the HP-86B's own
+  kCrt86First = 0xC0,
+  kCrtsad86 = 0xC0,
+  kCrtbad86 = 0xC1,
+  kCrtsts86 = 0xC2,
+  kCrtdat86 = 0xC3,
+  kRulite = 0xC4,
+  kEmcFirst = 0xC8, // PTR1, PTR1-, PTR1+, PTR1-+, and the same of PTR2
+  kEmcLast = 0xCF,
 };
 
 // Of CRTSTS and CRTCTL.
@@ -236,35 +282,80 @@ std::vector<MatrixRow> keyboard_rows() {
   };
 }
 
+// The HP-86B's keys: the same contacts and codes, other caps on some. Seven keys under the screen, and the cursor
+// keys where the HP-85 has its tape keys.
+std::vector<MatrixRow> keyboard_rows86() {
+  constexpr auto kGrey = MatrixKey::kModifier;
+  constexpr auto kPad = MatrixKey::kAccent;
+  std::vector<MatrixRow> rows = keyboard_rows();
+  rows[0] = {
+      {key("Key K1", "k1", "k8", 0, 5, ""), key("Key K2", "k2", "k9", 0, 4, ""), key("Key K3", "k3", "k10", 0, 3, ""),
+       key("Key K4", "k4", "k11", 0, 2, ""), key("Key K5", "k5", "k12", 0, 1, ""), key("Key K6", "k6", "k13", 0, 0, ""),
+       key("Key K7", "k7", "k14", 9, 0, ""), key("Key Key Label", "KEY LABEL", "", 0, 6, "", 1.5f, kGrey), gap(0.5f),
+       key("Key Roll", "ROLL", "", 9, 6, "Page Down", 1.0f, kGrey),
+       key("Key Left", "←", "I/R", 9, 4, "Left", 1.0f, kGrey),
+       key("Key Right", "→", "-CHAR", 9, 5, "Right", 1.0f, kGrey), key("Key Up", "↑", "HOME", 9, 2, "Up", 1.0f, kGrey),
+       key("Key Down", "↓", "A/G", 9, 3, "Down", 1.0f, kGrey),
+       key("Key Del Line", "-LINE", "CLEAR", 9, 1, "End", 1.0f, kGrey)},
+      0.0f};
+  // the number pad's * is on another contact, and E takes the place below it
+  for (MatrixRow& row : rows) {
+    for (MatrixKey& one : row.keys) {
+      if (std::string_view(one.control) == "Keypad *") {
+        one.line = 6;
+        one.bit = 6;
+      } else if (std::string_view(one.control) == "Key Cont") {
+        one.shifted = "TR/NORM";
+      }
+    }
+  }
+  rows[5].keys.push_back(key("Keypad E", "E", "TEST", 7, 5, "", 1.0f, kPad));
+  return rows;
+}
+
 struct Roms {
   std::array<std::uint8_t, kSystemSize> system{};
   std::array<std::uint8_t, kBankSize> bank0{};
-  std::array<std::uint8_t, kCharactersSize> characters{};
+  std::array<std::uint8_t, kBankSize> graphics{}; // the HP-86B's three built-in ROMs
+  std::array<std::uint8_t, kBankSize> mass_storage{};
+  std::array<std::uint8_t, kBankSize> electronic_disk{};
+  std::vector<std::uint8_t> characters;
   std::array<std::uint8_t, kCharactersSize> printer_characters{};
 };
 
+[[nodiscard]] bool is_86(const SettingsValues& sync) { return sync.get_string("model") == "hp86b"; }
+
 Roms load_roms(const CoreCreateParams& params) {
-  const auto take = [&params](const char* id, std::span<std::uint8_t> into) {
+  const bool hp86 = is_86(params.sync_settings);
+  const auto take = [&](const char* id, std::span<std::uint8_t> into) {
     const auto data = params.firmware ? params.firmware(id) : std::nullopt;
     if (!data || data->size() != into.size()) {
-      throw std::runtime_error(std::string("The HP-85 needs its ROMs (") + id + "): see the firmware manager.");
+      throw std::runtime_error(std::string(hp86 ? "The HP-86B" : "The HP-85") + " needs its ROMs (" + id +
+                               "): see the firmware manager.");
     }
     std::copy(data->begin(), data->end(), into.begin());
   };
   Roms roms;
-  take("hp85.sys1", std::span(roms.system).subspan(0x0000, kBankSize));
-  take("hp85.sys2", std::span(roms.system).subspan(0x2000, kBankSize));
-  take("hp85.sys3", std::span(roms.system).subspan(0x4000, kBankSize));
-  take("hp85.rom000", roms.bank0);
-  take("hp85.chargen", roms.characters);
-  take("hp85.printer_chargen", roms.printer_characters);
+  roms.characters.resize(hp86 ? kCharactersSize86 : kCharactersSize);
+  take(hp86 ? "hp86b.sys1" : "hp85.sys1", std::span(roms.system).subspan(0x0000, kBankSize));
+  take(hp86 ? "hp86b.sys2" : "hp85.sys2", std::span(roms.system).subspan(0x2000, kBankSize));
+  take(hp86 ? "hp86b.sys3" : "hp85.sys3", std::span(roms.system).subspan(0x4000, kBankSize));
+  take(hp86 ? "hp86b.rom000" : "hp85.rom000", roms.bank0);
+  take(hp86 ? "hp86b.chargen" : "hp85.chargen", roms.characters);
+  if (hp86) {
+    take("hp86b.rom001", roms.graphics);
+    take("hp86b.rom320", roms.mass_storage);
+    take("hp86b.rom321", roms.electronic_disk);
+  } else {
+    take("hp85.printer_chargen", roms.printer_characters);
+  }
   return roms;
 }
 
 // A ROM for the drawer says which it is in its first byte, and the same inverted in its second.
 void check_drawer_rom(std::span<const std::uint8_t> image, const std::string& name) {
   if (image.size() != kBankSize || image[0] == 0 || image[1] != static_cast<std::uint8_t>(~image[0])) {
-    throw std::runtime_error(name + " is not an HP-85 ROM for the drawer (8K, with its number in the first byte)");
+    throw std::runtime_error(name + " is not a Series 80 ROM for the drawer (8K, with its number in the first byte)");
   }
 }
 
@@ -274,17 +365,24 @@ class Hp85 final : public MachineBase, private OnScreenKeyboard, private DriveLi
 
 public:
   explicit Hp85(const CoreCreateParams& params)
-      : MachineBase("HP-85", kClockHz, kFrameCycles),
-        ram_end_(params.sync_settings.get_string("memory") == "32" ? kPorts : kRamEnd16), roms_(load_roms(params)),
-        cpu_(*this), keyboard_(controller_, keyboard_rows()), tape_(kClockHz), tape_slot_(tape_),
-        printer_(roms_.printer_characters, kClockHz),
+      : MachineBase(is_86(params.sync_settings) ? "HP-86B" : "HP-85", kClockHz,
+                    is_86(params.sync_settings) ? kFrameCycles86 : kFrameCycles),
+        is86_(is_86(params.sync_settings)),
+        ram_end_(is86_ || params.sync_settings.get_string("memory") == "32" ? kPorts : kRamEnd16),
+        roms_(load_roms(params)), ram_(is86_ ? kRamSize86 : kRamSize, 0), video_(is86_ ? kVideoSize86 : kVideoSize, 0),
+        cpu_(*this), keyboard_(controller_, is86_ ? keyboard_rows86() : keyboard_rows()), tape_(kClockHz),
+        tape_slot_(tape_), printer_(roms_.printer_characters, kClockHz),
+        framebuffer_(static_cast<std::size_t>(is86_ ? kWidth86 * kHeight86 : kWidth * kHeight), kDark),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }),
         screen_text_(*this), shift_key_(keyboard_.key_index("Key Shift")), ctrl_key_(keyboard_.key_index("Key Ctrl")),
         caps_key_(keyboard_.key_index("Key Caps Lock")) {
     add_power_buttons();
-    bay_.attach(tape_slot_);
+    number_roms();
+    if (!is86_) {
+      bay_.attach(tape_slot_);
+    }
     for (std::size_t place = 0; place < kDrawerRoms; ++place) {
       const std::string number = std::to_string(place + 1);
       drawer_slots_.push_back(std::make_unique<ImageSlot>(
@@ -302,8 +400,10 @@ public:
     add_domain(system_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
-    offer<DriveLight>(*this);
-    offer<emu::Printer>(printer_);
+    if (!is86_) {
+      offer<DriveLight>(*this);
+      offer<emu::Printer>(printer_);
+    }
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -316,9 +416,13 @@ public:
     printer_.begin_frame();
     render_ = flags.render_video;
     in_blanking_ = false;
-    crt_status_ |= kCrtDisplay;
+    if (is86_) {
+      crt_status_ &= static_cast<std::uint8_t>(~kCrt86Blanking);
+    } else {
+      crt_status_ |= kCrtDisplay;
+    }
     scan_keys();
-    while (frame_cycle_ < kFrameCycles) {
+    while (frame_cycle_ < frame_cycles_) {
       const int cycles = reset_held_ ? 2 : cpu_.step();
       advance_clock(cycles);
       run_parts(cycles);
@@ -327,7 +431,12 @@ public:
     return end_frame(flags);
   }
 
-  [[nodiscard]] VideoView video() const override { return {framebuffer_.data(), kWidth, kHeight, kWidth, 512, 384, 1}; }
+  [[nodiscard]] VideoView video() const override {
+    if (is86_) {
+      return {framebuffer_.data(), kWidth86, kHeight86, kWidth86, 640, 480, 1};
+    }
+    return {framebuffer_.data(), kWidth, kHeight, kWidth, 512, 384, 1};
+  }
 
   void put_settings(const SettingsValues& settings) override {
     const int volume = static_cast<int>(settings.get_int("volume"));
@@ -383,6 +492,16 @@ public:
       archive.sync("crt_due", crt_due_);
       archive.sync("tone_on", tone_on_);
       archive.sync("tone_due", tone_due_);
+      if (is86_) {
+        archive.sync_array("emc_pointers", std::span(emc_pointers_));
+        archive.sync("emc_span", emc_span_);
+        archive.sync("emc_multibyte", emc_multibyte_);
+        archive.sync("emc_mode", emc_mode_);
+        archive.sync("emc_state", emc_state_);
+        archive.sync("address_read", address_read_);
+        archive.sync("crt_read_request", crt_read_request_);
+        archive.sync("run_light", run_light_);
+      }
     });
   }
 
@@ -400,10 +519,10 @@ private:
   public:
     explicit ScreenText(const Hp85& machine) : machine_(machine) {}
     [[nodiscard]] std::string_view name() const override { return "Screen text"; }
-    [[nodiscard]] std::uint64_t size() const override { return kColumns * kLines; }
+    [[nodiscard]] std::uint64_t size() const override { return machine_.screen_characters(); }
     [[nodiscard]] bool writable() const override { return false; }
     [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
-      return machine_.video_byte(static_cast<std::uint16_t>(machine_.crt_start_ + 2 * (address % size())), kTextMask);
+      return machine_.screen_character(static_cast<unsigned>(address % size()));
     }
     void poke(std::uint64_t /*address*/, std::uint8_t /*value*/) override {}
 
@@ -413,8 +532,9 @@ private:
 
   // ---- power and reset ----
   void power_on() override {
-    ram_.fill(0);
-    video_.fill(0);
+    std::fill(ram_.begin(), ram_.end(), std::uint8_t{0});
+    std::fill(video_.begin(), video_.end(), std::uint8_t{0});
+    emc_pointers_.fill(0);
     std::fill(framebuffer_.begin(), framebuffer_.end(), kDark);
     reset_line();
   }
@@ -440,6 +560,13 @@ private:
     crt_address_ = 0;
     crt_status_ = 0x7C;
     crt_control_ = kCrtPowerDown | kCrtWipeOut;
+    if (is86_) {
+      crt_status_ = kCrt86Blank;
+    }
+    crt_read_request_ = false;
+    emc_state_ = kEmcIdle;
+    address_read_ = false;
+    run_light_ = true;
     crt_read_ = 0;
     crt_write_ = 0;
     crt_pending_ = false;
@@ -459,15 +586,24 @@ private:
       std::copy(image.begin(), image.end(), drawer_[place].begin());
       drawer_ids_[place] = image[0];
     }
+    number_roms();
+    if (!restored) { // the ROM looks for its ROMs when it starts: a drawer is filled with the power off
+      power_on();
+    }
+  }
+  // Which ROM answers to each number: the drawer's, and over them the ones that are built in.
+  void number_roms() {
     banks_.fill(nullptr);
-    banks_[0] = roms_.bank0.data();
     for (std::size_t index = 0; index < kDrawerRoms; ++index) {
       if (drawer_ids_[index] != 0) {
         banks_[drawer_ids_[index]] = drawer_[index].data();
       }
     }
-    if (!restored) { // the ROM looks for its ROMs when it starts: a drawer is filled with the power off
-      power_on();
+    banks_[0] = roms_.bank0.data();
+    if (is86_) {
+      banks_[kRomGraphics] = roms_.graphics.data();
+      banks_[kRomMassStorage] = roms_.mass_storage.data();
+      banks_[kRomElectronicDisk] = roms_.electronic_disk.data();
     }
   }
 
@@ -783,6 +919,206 @@ private:
     }
   }
 
+  // ---- the HP-86B's picture: 16K bytes of the CRT chip's own, reached as the HP-85's but a byte an address ----
+  [[nodiscard]] std::uint16_t video_limit86() const {
+    if ((crt_status_ & kCrt86Graphics) != 0) {
+      return static_cast<std::uint16_t>(kVideoSize86);
+    }
+    return (crt_status_ & kCrt86All) != 0 ? kAlphaAllEnd : kAlphaNormalEnd;
+  }
+  // A byte is moved at once while the picture is dark or the beam is flying back, else at the end of the line.
+  void start_video_access86(bool read) {
+    crt_status_ |= kCrt86Busy;
+    crt_read_request_ = read;
+    int wait = 0;
+    if ((crt_status_ & kCrt86Blank) == 0 && !in_blanking_) {
+      const int dot = frame_cycle_ * kDotsACycle % kLineDots86;
+      if (dot >= 0 && dot < kWidth86) {
+        wait = (kWidth86 - dot + kDotsACycle - 1) / kDotsACycle;
+      }
+    }
+    crt_due_ = clock_ + wait + kVideoAccessCycles86;
+    crt_pending_ = true;
+  }
+  void finish_video_access86() {
+    crt_pending_ = false;
+    const std::size_t at = crt_address_ % kVideoSize86;
+    if (crt_read_request_) {
+      crt_read_request_ = false;
+      crt_read_ = video_[at];
+    } else {
+      video_[at] = crt_read_;
+    }
+    crt_status_ &= static_cast<std::uint8_t>(~kCrt86Busy);
+    crt_address_ = static_cast<std::uint16_t>(crt_address_ + 1);
+    if (crt_address_ >= video_limit86()) {
+      crt_address_ = 0;
+    }
+  }
+  void draw86() {
+    if ((crt_status_ & kCrt86Blank) != 0) {
+      std::fill(framebuffer_.begin(), framebuffer_.end(), kDark);
+      return;
+    }
+    const bool inverse = (crt_status_ & kCrt86Inverse) != 0;
+    const std::uint32_t paper = inverse ? kLit86 : kDark;
+    const std::uint32_t ink = inverse ? kDark : kLit86;
+    const std::uint16_t limit = video_limit86();
+    if ((crt_status_ & kCrt86Graphics) != 0) {
+      // 400 dots across in the middle, or 544 with GRAPH ALL
+      const int across = (crt_status_ & kCrt86All) != 0 ? 544 : 400;
+      const int left = (kWidth86 - across) / 2;
+      std::fill(framebuffer_.begin(), framebuffer_.end(), paper);
+      std::size_t at = kGraphicsStart86;
+      for (int y = 0; y < kHeight86; ++y) {
+        std::uint32_t* out = &framebuffer_[static_cast<std::size_t>(y) * kWidth86 + static_cast<std::size_t>(left)];
+        for (int x = 0; x < across; x += 8) {
+          const std::uint8_t dots = video_[at];
+          at = at + 1 >= limit ? 0 : at + 1;
+          for (int dot = 0; dot < 8; ++dot) {
+            out[x + dot] = (dots & (0x80 >> dot)) != 0 ? ink : paper;
+          }
+        }
+      }
+      return;
+    }
+    // 16 lines of 15 rows, or 24 of 10; bit 7 of a character inverts it
+    const int lines = (crt_status_ & kCrt86Lines24) != 0 ? 24 : 16;
+    const int line_rows = kHeight86 / lines;
+    std::size_t at = crt_start_ % kVideoSize86;
+    for (int line = 0; line < lines; ++line) {
+      for (int column = 0; column < kColumns86; ++column) {
+        const std::uint8_t character = video_[at];
+        at = at + 1 >= limit ? 0 : at + 1;
+        for (int row = 0; row < line_rows; ++row) {
+          std::uint8_t dots = 0;
+          if (row < kCharacterRows86) {
+            dots = roms_.characters[static_cast<std::size_t>(character & 0x7F) * kCharacterRows86 +
+                                    static_cast<std::size_t>(row)];
+          }
+          if ((character & 0x80) != 0) {
+            dots = static_cast<std::uint8_t>(~dots);
+          }
+          std::uint32_t* out = &framebuffer_[static_cast<std::size_t>(line * line_rows + row) * kWidth86 +
+                                             static_cast<std::size_t>(column) * 8];
+          for (int dot = 0; dot < 8; ++dot) {
+            out[dot] = (dots & (0x80 >> dot)) != 0 ? ink : paper;
+          }
+        }
+      }
+    }
+  }
+
+  // What the picture shows as characters, for the "Screen text" domain.
+  [[nodiscard]] std::uint64_t screen_characters() const {
+    return is86_ ? static_cast<std::uint64_t>(kColumns86) * 24 : static_cast<std::uint64_t>(kColumns) * kLines;
+  }
+  [[nodiscard]] std::uint8_t screen_character(unsigned index) const {
+    if (!is86_) {
+      return video_byte(static_cast<std::uint16_t>(crt_start_ + 2 * index), kTextMask);
+    }
+    const unsigned limit = (crt_status_ & kCrt86All) != 0 ? kAlphaAllEnd : kAlphaNormalEnd;
+    return video_[(crt_start_ % limit + index) % limit];
+  }
+
+  // ---- the HP-86B's extended memory controller ----
+  // Two pointers of 24 bits into the 128K (which starts at 8000, as the processor's own view of it does). A pointer is
+  // read and written as three bytes at its register. To reach memory through it, a program names the register as
+  // the address of an address ("LDBI R20,=PTR1"): the controller answers that read with its own address and takes the
+  // burst that follows itself, counting the pointer up. The "-" registers count down first, by as many bytes as the
+  // instruction moves; the ones without "+" put the pointer back afterwards.
+  [[nodiscard]] std::uint32_t& emc_pointer() { return emc_pointers_[(emc_mode_ & 0x04) != 0 ? 1 : 0]; }
+  void emc_step_back() { emc_pointer() -= emc_multibyte_ ? emc_span_ : 1u; }
+  [[nodiscard]] std::uint8_t* emc_byte() {
+    const std::uint32_t pointer = emc_pointer();
+    return pointer >= kRam && pointer - kRam < ram_.size() ? &ram_[pointer - kRam] : nullptr;
+  }
+  [[nodiscard]] std::uint8_t read_emc(std::uint8_t mode) {
+    const std::uint8_t which = cpu_.flatten_burst();
+    if (emc_state_ == kEmcThrough) {
+      const std::uint8_t* byte = emc_byte();
+      ++emc_pointer();
+      return byte != nullptr ? *byte : std::uint8_t{0xFF};
+    }
+    emc_mode_ = mode;
+    if (address_read_) {
+      if (which == 0) {
+        return kEmcFirst; // the low byte of the address the burst is then made at
+      }
+      if (which == 1) {
+        emc_state_ = kEmcArmed;
+        if ((emc_mode_ & 0x01) != 0) {
+          emc_step_back();
+        }
+      }
+      return 0xFF;
+    }
+    return which < 3 ? static_cast<std::uint8_t>(emc_pointer() >> (8 * which)) : std::uint8_t{0xFF};
+  }
+  void write_emc(std::uint8_t mode, std::uint8_t value) {
+    const std::uint8_t which = cpu_.flatten_burst();
+    if (emc_state_ == kEmcThrough) {
+      if (std::uint8_t* byte = emc_byte()) {
+        *byte = value;
+      }
+      ++emc_pointer();
+      return;
+    }
+    emc_mode_ = mode;
+    if (which < 3) {
+      const std::uint32_t mask = 0xFFu << (8 * which);
+      emc_pointer() = (emc_pointer() & ~mask) | static_cast<std::uint32_t>(value) << (8 * which);
+    }
+  }
+
+  [[nodiscard]] std::uint8_t read_port86(std::uint8_t port) {
+    if (port >= kEmcFirst && port <= kEmcLast) {
+      return read_emc(static_cast<std::uint8_t>(port & 7));
+    }
+    switch (port) {
+    case kCrtsts86:
+      return crt_status_;
+    case kCrtdat86:
+      return crt_read_;
+    default:
+      return 0xFF;
+    }
+  }
+  void write_port86(std::uint8_t port, std::uint8_t value) {
+    if (port >= kEmcFirst && port <= kEmcLast) {
+      write_emc(static_cast<std::uint8_t>(port & 7), value);
+      return;
+    }
+    switch (port) {
+    case kCrtsad86:
+    case kCrtbad86: {
+      const std::uint8_t which = cpu_.flatten_burst();
+      std::uint16_t& address = port == kCrtsad86 ? crt_start_ : crt_address_;
+      if (which == 0) {
+        address = static_cast<std::uint16_t>((address & 0xFF00) | value);
+      } else if (which == 1) {
+        address = static_cast<std::uint16_t>(((address & 0x00FF) | value << 8) & (kVideoSize86 - 1));
+      }
+      break;
+    }
+    case kCrtsts86: // bits 0 and 4 are the chip's own; writing bit 0 asks for a byte
+      crt_status_ = static_cast<std::uint8_t>((crt_status_ & 0x11) | (value & ~0x11));
+      if ((value & kCrt86Busy) != 0) {
+        start_video_access86(true);
+      }
+      break;
+    case kCrtdat86:
+      crt_read_ = value;
+      start_video_access86(false);
+      break;
+    case kRulite:
+      run_light_ = (value & 0x01) == 0;
+      break;
+    default:
+      break;
+    }
+  }
+
   // ---- what runs beside the processor ----
   void run_parts(int cycles) {
     timer_busy_ = std::max(0, timer_busy_ - cycles);
@@ -791,15 +1127,25 @@ private:
       timer_due_ -= kTimerCycles;
       millisecond();
     }
-    if (!in_blanking_ && frame_cycle_ >= kPictureCycles) {
+    if (!in_blanking_ && frame_cycle_ >= (is86_ ? kPictureCycles86 : kPictureCycles)) {
       in_blanking_ = true;
-      crt_status_ &= static_cast<std::uint8_t>(~kCrtDisplay);
-      if (render_) {
+      if (is86_) {
+        crt_status_ |= kCrt86Blanking;
+      } else {
+        crt_status_ &= static_cast<std::uint8_t>(~kCrtDisplay);
+      }
+      if (render_ && is86_) {
+        draw86();
+      } else if (render_) {
         draw();
       }
     }
     if (crt_pending_ && clock_ >= crt_due_) {
-      finish_video_access();
+      if (is86_) {
+        finish_video_access86();
+      } else {
+        finish_video_access();
+      }
     }
     tape_.advance(cycles);
     printer_.advance(cycles);
@@ -830,6 +1176,12 @@ private:
   }
 
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port) {
+    if (is86_ && port >= kCrt86First) {
+      return read_port86(port);
+    }
+    if (is86_ && port >= kCrtsad && port <= kPrtdat) {
+      return 0xFF; // the HP-85's screen, tape and printer aren't there
+    }
     switch (port) {
     case kKeysts:
       return read_key_status();
@@ -861,6 +1213,13 @@ private:
     }
   }
   void write_port(std::uint8_t port, std::uint8_t value) {
+    if (is86_ && port >= kCrt86First) {
+      write_port86(port, value);
+      return;
+    }
+    if (is86_ && port >= kCrtsad && port <= kPrtdat) {
+      return;
+    }
     switch (port) {
     case kGinten:
       interrupts_on_ = true;
@@ -948,6 +1307,31 @@ private:
     poke(address, value);
   }
   void instruction_start(std::uint16_t address, bool interrupt) { debug_.instruction_start(address, interrupt); }
+  // The memory controller follows the processor: DRP says how many bytes a multi-byte instruction moves, and the
+  // opcode's lowest bit whether this one is such.
+  void opcode_fetched(std::uint8_t opcode) {
+    if (!is86_) {
+      return;
+    }
+    if ((opcode & 0xC0) == 0x40) {
+      emc_span_ = static_cast<std::uint8_t>((opcode & 0x20) != 0 ? 8 - (opcode & 7) : 2 - (opcode & 1));
+    }
+    emc_multibyte_ = (opcode & 0x01) != 0;
+  }
+  void burst_start(bool address_read) {
+    if (!is86_) {
+      return;
+    }
+    address_read_ = address_read;
+    if (emc_state_ == kEmcArmed) {
+      emc_state_ = kEmcThrough;
+    } else if (emc_state_ == kEmcThrough) {
+      if ((emc_mode_ & 0x02) == 0) { // not a "+" register: the pointer goes back to where it was
+        emc_step_back();
+      }
+      emc_state_ = kEmcIdle;
+    }
+  }
 
   // ---- emu::OnScreenKeyboard ----
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
@@ -957,17 +1341,14 @@ private:
   [[nodiscard]] bool light_on() const override { return tape_.moving(); }
   [[nodiscard]] std::string light_label() const override { return "Tape"; }
 
+  const bool is86_;
   const std::uint16_t ram_end_;
   Roms roms_;
-  std::array<std::uint8_t, kRamSize> ram_{};
-  std::array<std::uint8_t, kVideoSize> video_{};
+  std::vector<std::uint8_t> ram_;
+  std::vector<std::uint8_t> video_;
   std::array<std::array<std::uint8_t, kBankSize>, kDrawerRoms> drawer_{};
-  std::array<std::uint8_t, kDrawerRoms> drawer_ids_{};   // each ROM's number; 0: the place is empty
-  std::array<const std::uint8_t*, 256> banks_ = [this] { // the ROM of each number
-    std::array<const std::uint8_t*, 256> banks{};
-    banks[0] = roms_.bank0.data();
-    return banks;
-  }();
+  std::array<std::uint8_t, kDrawerRoms> drawer_ids_{}; // each ROM's number; 0: the place is empty
+  std::array<const std::uint8_t*, 256> banks_{};       // the ROM of each number
   Cpu cpu_;
   MatrixKeyboard keyboard_;
   devices::Hp1ma6 tape_;
@@ -977,8 +1358,7 @@ private:
   hp85::Printer printer_;
   devices::OneBitBeeper speaker_{"speaker"};
   devices::OneBitBeeper tone_{"tone"};
-  std::vector<std::uint32_t> framebuffer_ =
-      std::vector<std::uint32_t>(static_cast<std::size_t>(kWidth) * kHeight, kDark);
+  std::vector<std::uint32_t> framebuffer_;
   CapricornDebug<Cpu> debug_;
   BusDomain bus_;
   ScreenText screen_text_;
@@ -1017,6 +1397,15 @@ private:
   std::int64_t crt_due_ = 0;
   bool tone_on_ = false;
   std::int32_t tone_due_ = 0;
+  // the HP-86B's
+  std::array<std::uint32_t, 2> emc_pointers_{}; // PTR1 and PTR2
+  std::uint8_t emc_span_ = 1;                   // bytes that a multi-byte instruction on the present DRP moves
+  bool emc_multibyte_ = false;                  // the last opcode was one
+  std::uint8_t emc_mode_ = 0;                   // which of the eight registers was last named
+  EmcState emc_state_ = kEmcIdle;
+  bool address_read_ = false;     // the burst in hand fetches an address
+  bool crt_read_request_ = false; // the byte that waits is to be read
+  bool run_light_ = true;
   bool in_blanking_ = false; // within the frame; a state is always taken between frames
   bool render_ = true;
 };
@@ -1030,11 +1419,11 @@ public:
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"hp85",
                                 "",
-                                "HP-85",
+                                "HP Series 80",
                                 "HP Series 80",
                                 "Vitrine contributors",
-                                "Hewlett-Packard's desk-top computer for the laboratory: its own processor, BASIC, a "
-                                "small screen, a tape drive and a printer in one case.",
+                                "Hewlett-Packard's desk-top computers for the laboratory, with HP's own processor and "
+                                "BASIC: the HP-85 with its screen, tape drive and printer in one case, and the HP-86B.",
                                 "Hewlett-Packard",
                                 1980};
     return kInfo;
@@ -1044,6 +1433,9 @@ public:
     static constexpr emu::ModelParts kParts[] = {
         {"hp85", "HP Capricorn (1MB1), 613 kHz", "HP 1MA5: 32 by 16 characters, 256 by 192 dots, a 5-inch tube",
          "beeper", "16K, 32K with the 82903A module", "DC100 tape cartridge, six ROMs in the drawer, thermal printer"},
+        {"hp86b", "HP Capricorn (1MB1), 613 kHz",
+         "80 by 16 or 24 characters, 400 or 544 by 240 dots, on the 82913A monitor", "beeper",
+         "128K through the extended memory controller", "six ROMs in the drawer, an electronic disk in memory"},
     };
     return kParts;
   }
@@ -1051,8 +1443,8 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Model", "", "hp85", {{"hp85", "HP-85A"}});
-      schema.add_enum("memory", "Memory", "The 82903A module adds 16K.", "16",
+      schema.add_enum("model", "Model", "", "hp85", {{"hp85", "HP-85A"}, {"hp86b", "HP-86B"}});
+      schema.add_enum("memory", "Memory", "The HP-85's: the 82903A module adds 16K. The HP-86B has 128K.", "16",
                       {{"16", "16K"}, {"32", "32K (82903A module)"}});
       return schema;
     }();
@@ -1079,12 +1471,46 @@ public:
          "Printer's characters",
          true,
          {{"fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85", 0x400, "HP-85 printer's characters"}}},
+        {"hp86b.sys1",
+         "System ROM 1 (HP-86B)",
+         false,
+         {{"cc420742a5f03c466484a5063e0abcbc084bf298", 0x2000, "HP-86B 0000"}}},
+        {"hp86b.sys2",
+         "System ROM 2 (HP-86B)",
+         false,
+         {{"760bef9c482f562677f80b18d6163a19ee7aea1c", 0x2000, "HP-86B 2000"}}},
+        {"hp86b.sys3",
+         "System ROM 3 (HP-86B)",
+         false,
+         {{"209c91b9b972ab514c600752e2e4af68f984612e", 0x2000, "HP-86B 4000"}}},
+        {"hp86b.rom000",
+         "System ROM 0 (HP-86B)",
+         false,
+         {{"2b291607de101c7206bfae9520a18f1009929e9b", 0x2000, "HP-86B ROM 0"}}},
+        {"hp86b.rom001",
+         "Graphics ROM (HP-86B)",
+         false,
+         {{"e0fe840f9740bdb455fe1872869671f8712b7cff", 0x2000, "HP-86B ROM 1"}}},
+        {"hp86b.rom320",
+         "Mass storage ROM (HP-86B)",
+         false,
+         {{"e37ac61364830cfa214e6d1b9942cc1cde6ad01f", 0x2000, "HP-86B ROM 320"}}},
+        {"hp86b.rom321",
+         "Electronic disk ROM (HP-86B)",
+         false,
+         {{"67711de228cc48a78d04b13f0a1c91dc26f7e87c", 0x2000, "HP-86B ROM 321"}}},
+        {"hp86b.chargen",
+         "Characters (HP-86B)",
+         false,
+         {{"6b2ecef96906ead99cd688e54c507611747c8687", 0x500, "HP-86B characters"}}},
     };
     return kFirmware;
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    return MatrixKeyboard::bindings(keyboard_rows());
+    auto bindings = MatrixKeyboard::bindings(keyboard_rows());
+    bindings.merge(MatrixKeyboard::bindings(keyboard_rows86()));
+    return bindings;
   }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return std::make_unique<Hp85>(params); }

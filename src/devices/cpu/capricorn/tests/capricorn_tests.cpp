@@ -35,7 +35,16 @@ struct Bus {
   int interrupts = 0;
   std::vector<std::pair<int, std::uint8_t>> chip_writes; // which byte of its burst, and the byte
 
+  int address_reads = 0; // bursts that fetched an address
+  int bursts = 0;
+  std::uint8_t last_opcode = 0;
+
   void instruction_start(std::uint16_t /*pc*/, bool interrupt) { interrupts += interrupt ? 1 : 0; }
+  void opcode_fetched(std::uint8_t opcode) { last_opcode = opcode; }
+  void burst_start(bool address_read) {
+    ++bursts;
+    address_reads += address_read ? 1 : 0;
+  }
   std::uint8_t read(std::uint16_t address) { return memory[address]; }
   void write(std::uint16_t address, std::uint8_t value) {
     if (address == kChip) {
@@ -219,6 +228,27 @@ TEST_CASE("Capricorn: a burst counts up in memory and stays put in a chip", "[ca
     CHECK(machine.bus.chip_writes[static_cast<std::size_t>(index)].second == 0x11 * (index + 1));
     CHECK(machine.bus.memory[static_cast<std::size_t>(0x9000 + index)] == 0x11 * (index + 1));
   }
+}
+
+TEST_CASE("Capricorn: the bus hears the opcodes and which bursts fetch an address", "[capricorn]") {
+  // DRP R20; LDBI R20,=9000 (the pointer at 9000 is 9100); LDBD R20,XR22,0000
+  Machine machine({0x50, 0xB8, 0x00, 0x90, 0xB4, 0x00, 0x00});
+  machine.bus.memory[0x9001] = 0x91;
+  machine.bus.memory[0x9100] = 0x77;
+  machine.run(1);
+  CHECK(machine.bus.last_opcode == 0x50);
+  machine.bus.bursts = 0;
+  machine.bus.address_reads = 0;
+  machine.run(1);
+  CHECK(machine.cpu.R[020] == 0x77);
+  CHECK(machine.bus.last_opcode == 0xB8);
+  CHECK(machine.bus.bursts == 4); // the opcode, the literal, the pointer, the byte
+  CHECK(machine.bus.address_reads == 2);
+  machine.bus.bursts = 0;
+  machine.bus.address_reads = 0;
+  machine.run(1);
+  CHECK(machine.bus.bursts == 3);        // the opcode, the base, the byte
+  CHECK(machine.bus.address_reads == 0); // an index's base is no address read
 }
 
 TEST_CASE("Capricorn: decimal shifts pass a digit through E", "[capricorn]") {

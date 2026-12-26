@@ -27,13 +27,25 @@ Branch `cl/hp80`, edit tree `G:\Repos\vitrine-wt\w-hp80`. Briefs: `G:\Repos\vitr
   `src/devices/cpu/capricorn`, `src/devices/machine/1ma6.cpp`, `hp_dc100_tape.cpp`, `src/lib/formats/hti_tape.cpp`,
   `src/devices/bus/hp80_io/82937.cpp`).
 
+## Third stage (written 2026-12-26 after the second build, **not built**)
+
+- The second build (7610358) passed everything but one wrong test condition (CAT doesn't move the tape), mended.
+- `capricorn.h`: the bus now hears `opcode_fetched()` and `burst_start(address_read)`, for the HP-86B's memory
+  controller; a test for both.
+- `hp85.cpp`: the model `hp86b` in the same class (`is86_`): its ROMs, 128K, the controller (`read_emc`,
+  `write_emc`, `burst_start`), the picture (`draw86`, ports FFC0-FFC4), `keyboard_rows86()`.
+- `tests/roms/hp85/hp86b.asm`/`.bin` and two cases in `test.json` without digests; two `[hp86b]` test cases; the card
+  `ui/models/hp85/hp86b.png`; HP's ROMs as `tests/data/local/firmware/hp85/hp86b_*.bin`.
+- To do with the build: `my-cli test-rom tests/roms/hp85 --pictures`, look, `--update`; run BASIC on `--sync
+  model=hp86b`; if the HP-86B doesn't reach BASIC without its HP-IB module, see what it waits for (`--trace`).
+
 ## Next
 
-1. Second build: the same filter, to see `[hp85]` pass with the typist's change and the new track structure (the
-   test ROM's digests must not move).
-2. Find out whether `Error 48 on line 9999 : END` after a program without END is the real machine's.
-4. The HP-86B (MAME's `hp86b`: 64K ROMs in `mame-merged/hp86b.zip`, extended memory controller, 80-column video,
-   built-in HP-IB) as a second model, then the 82937 HP-IB module and a disk drive with LIF images (MAME:
-   `src/devices/bus/ieee488/hp9122c.cpp`, `hp9895.cpp`: check each header). `hp86_rom.zip` has its option ROMs.
+1. Third build: `filter="[hp85],[capricorn],[allcores],[typing]"`.
+4. The 82937 HP-IB module (MAME `src/devices/bus/hp80_io/82937.cpp` and `src/devices/machine/1mb5.cpp`, both in the
+   scratch folder's list; needs the set `hp82937`) and a disk drive with LIF images (MAME:
+   `src/devices/bus/ieee488/hp9122c.cpp`, `hp9895.cpp`: check each header; they need their ROM sets). The module
+   interrupts through INTRSC and may halt the processor: `hp85.cpp` has the interrupt lines 6 to 9 for it.
+   `hp86_rom.zip` has the HP-86's option ROMs.
 5. The tape's directory for the media tool and the shelf (so `starts.txt`'s open line can go).
 6. Ask the main session for tapes and disks from kaser.com and series80.org.

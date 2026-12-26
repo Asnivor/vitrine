@@ -28,10 +28,14 @@ namespace vitrine::devices {
 // A memory access begins with the address (the LMA cycle) and then moves bytes one after another, the address counting
 // up in the memory but not in the peripheral chips: a chip that is given several bytes at one address (a timer's
 // four, the CRT's two) calls flatten_burst() from its handler, which also says which byte of the burst this is.
+// The HP-86's memory controller listens to the bursts' starts and to the opcodes as well: an address read from its
+// own registers turns the next burst into one through its pointers.
 //
 // Link is the machine's bus, called directly (no virtual dispatch):
 //
 //   void instruction_start(std::uint16_t pc, bool interrupt);  // before each opcode's fetch
+//   void opcode_fetched(std::uint8_t opcode);                  // each instruction's first byte
+//   void burst_start(bool address_read);  // a burst begins in memory; true when it fetches an address (LMARD)
 //   std::uint8_t read(std::uint16_t address);
 //   void write(std::uint16_t address, std::uint8_t value);
 //   std::uint8_t interrupt_vector();  // the interrupt's acknowledge: the address of the vector to take
@@ -104,6 +108,7 @@ public:
       interrupted_ = false;
       start_burst(at);
       const std::uint8_t opcode = read_memory(at);
+      link_.opcode_fetched(opcode);
       execute(opcode);
       offset_pc(1);
     }
@@ -148,10 +153,11 @@ private:
   }
 
   // ---- the bus: a burst is an address and then bytes ----
-  void start_burst(Place place) {
+  void start_burst(Place place, bool address_read = false) {
     flatten_ = false;
     if ((place & kRegister) == 0) {
       burst_start_ = static_cast<std::uint16_t>(place);
+      link_.burst_start(address_read);
     }
   }
   [[nodiscard]] std::uint8_t read_memory(std::uint16_t address) {
@@ -177,8 +183,9 @@ private:
     }
     ++place;
   }
-  [[nodiscard]] std::uint16_t read_word(Place place) {
-    start_burst(place);
+  // A word read from memory is an address on its way to the address latch, but for an index's base.
+  [[nodiscard]] std::uint16_t read_word(Place place, bool address_read = true) {
+    start_burst(place, address_read);
     const std::uint8_t low = read_next(place);
     const std::uint8_t high = read_next(place);
     return static_cast<std::uint16_t>(low | high << 8);
@@ -240,7 +247,7 @@ private:
   // The base follows the opcode and the address register's word is added; the sum is left in R2/R3.
   [[nodiscard]] Place indexed_direct() {
     spent_ += 3;
-    const auto sum = static_cast<std::uint16_t>(read_word(offset_pc(1)) + read_word(register_immediate()));
+    const auto sum = static_cast<std::uint16_t>(read_word(offset_pc(1), false) + read_word(register_immediate()));
     offset_pc(1);
     set_word(kIndexScratch, sum);
     return sum;
@@ -260,7 +267,7 @@ private:
   }
   [[nodiscard]] Place indexed_indirect() {
     spent_ += 5;
-    const auto sum = static_cast<std::uint16_t>(read_word(offset_pc(1)) + read_word(register_immediate()));
+    const auto sum = static_cast<std::uint16_t>(read_word(offset_pc(1), false) + read_word(register_immediate()));
     offset_pc(1);
     set_word(kIndexScratch, sum);
     return read_word(sum);
