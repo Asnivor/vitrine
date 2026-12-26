@@ -50,7 +50,6 @@ constexpr std::uint8_t kNoSuchTrap = 0xFF;
 constexpr std::uint8_t kHyppoMajor = 1, kHyppoMinor = 16, kDosMajor = 1, kDosMinor = 2;
 
 constexpr int kUartPeriodsPer1Mhz = 7;
-constexpr std::uint32_t kStepOne = 0x100;  // the DMA's step of one byte
 
 // What a key gives at $D610, by its place in the matrix (column times eight, plus row): plain and with shift. Zero
 // for a key that types nothing. Worked out from the keyboard's legends; the keys with CTRL give the letter's low

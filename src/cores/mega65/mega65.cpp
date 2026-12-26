@@ -152,7 +152,7 @@ public:
     program_keys();
     // a key that has just gone down types its character into the queue at $D610
     for (unsigned column = 0; column < machine_.keyboard.size(); ++column) {
-      const unsigned fresh = machine_.keyboard[column] & ~held_before[column];
+      const auto fresh = static_cast<unsigned>(machine_.keyboard[column] & ~held_before[column]);
       for (unsigned row = 0; row < 8; ++row) {
         if ((fresh & (1u << row)) != 0) {
           machine_.key_pressed(column, row);
@@ -671,8 +671,8 @@ private:
     const auto& vic = machine_.vic;
     std::uint32_t* out = pixels_.data();
     for (int y = 0; y < vic.rows(); ++y) {
-      const auto row = vic.row(y).subspan(static_cast<std::size_t>(kPictureLeft), static_cast<std::size_t>(kPictureWidth));
-      out = std::copy(row.begin(), row.end(), out);
+      const auto shown = vic.row(y).subspan(static_cast<std::size_t>(kPictureLeft), static_cast<std::size_t>(kPictureWidth));
+      out = std::copy(shown.begin(), shown.end(), out);
     }
   }
 
