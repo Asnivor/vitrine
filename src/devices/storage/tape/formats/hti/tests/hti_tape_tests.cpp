@@ -32,25 +32,28 @@ TEST_CASE("HTI tape: words written, written over and erased", "[hti][capricorn]"
     tape.write_word(0, at, word, true);
     at += HtiTape::word_length(word);
   }
-  CHECK(tape.track(0).size() == 3);
-  CHECK(tape.track(1).empty());
+  CHECK(tape.words(0) == 3);
+  CHECK(tape.words(1) == 0);
   CHECK(tape.just_gap(0, kStart - 5000, kStart));
   CHECK_FALSE(tape.just_gap(0, kStart - 5000, kStart + 1));
-  CHECK(tape.next_word(0, kStart - 100, true)->second == 0x0001);
-  CHECK(tape.next_word(0, at, false)->second == 0xFFFF);
-  CHECK(tape.next_word(0, at, true) == tape.track(0).end());
-  CHECK(tape.next_word(0, kStart, false) == tape.track(0).end());
+  CHECK(tape.next_word(0, kStart - 100, true) == 0);
+  CHECK(tape.next_word(0, at, false) == 2);
+  CHECK(tape.next_word(0, at, true) == HtiTape::kNone);
+  CHECK(tape.next_word(0, kStart, false) == HtiTape::kNone);
+  CHECK(tape.word(0, 1).bits == 0xA55A);
 
   // a shorter word over the second leaves room, which a word of zeros takes if it fits (it doesn't here)
   const HtiTape::Position second = kStart + HtiTape::word_length(0x0001);
   tape.write_word(0, second, 0x0000, true);
-  CHECK(tape.track(0).size() == 3);
-  CHECK(tape.track(0).find(second)->second == 0x0000);
+  REQUIRE(tape.words(0) == 3);
+  CHECK(tape.find(0, second) == 1);
+  CHECK(tape.word(0, 1).bits == 0x0000);
+  CHECK(tape.find(0, second + 1) == HtiTape::kNone);
 
   // erasing from inside the first word takes all of it
   tape.write_gap(0, kStart + 10, second + 10);
-  CHECK(tape.track(0).size() == 1);
-  CHECK(tape.track(0).begin()->second == 0xFFFF);
+  REQUIRE(tape.words(0) == 1);
+  CHECK(tape.word(0, 0).bits == 0xFFFF);
 }
 
 TEST_CASE("HTI tape: the file there and back", "[hti][capricorn]") {
@@ -65,8 +68,8 @@ TEST_CASE("HTI tape: the file there and back", "[hti][capricorn]") {
   CHECK(image[3] == '0');
   const auto again = HtiTape::read(image);
   REQUIRE(again.has_value());
-  CHECK((again->track(0) == tape.track(0)));
-  CHECK((again->track(1) == tape.track(1)));
+  CHECK(again->same_words(tape));
+  CHECK(again->words(0) == 3);
 
   // a blank cartridge is the magic and two ends of track
   const std::vector<std::uint8_t> blank = HtiTape().write();

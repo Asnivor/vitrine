@@ -6,10 +6,10 @@
 
 #include "devices/storage/tape/formats/hti/hti_tape.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
-#include <iterator>
 #include <utility>
 
 namespace vitrine::devices {
@@ -88,6 +88,75 @@ std::optional<HtiTape::Position> HtiTape::next_hole(Position position, bool forw
   return std::nullopt;
 }
 
+// ---- a track ----
+
+HtiTape::Track::Track()
+    : store_(static_cast<std::size_t>(kLength / (kZeroBit * kWordBits)) + 2), after_(store_.size()) {}
+
+std::size_t HtiTape::Track::lower_bound(Position position) const {
+  std::size_t low = 0;
+  std::size_t high = size();
+  while (low < high) {
+    const std::size_t middle = low + (high - low) / 2;
+    if (at(middle).position < position) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+std::size_t HtiTape::Track::at_or_after(Position position) const {
+  const std::size_t index = lower_bound(position);
+  return index != 0 && word_end(at(index - 1)) > position ? index - 1 : index;
+}
+
+void HtiTape::Track::open_at(std::size_t index) {
+  if (index < before_) {
+    const std::size_t count = before_ - index;
+    std::copy_backward(store_.begin() + static_cast<std::ptrdiff_t>(index),
+                       store_.begin() + static_cast<std::ptrdiff_t>(before_),
+                       store_.begin() + static_cast<std::ptrdiff_t>(after_));
+    before_ -= count;
+    after_ -= count;
+  } else if (index > before_) {
+    const std::size_t count = index - before_;
+    std::copy(store_.begin() + static_cast<std::ptrdiff_t>(after_),
+              store_.begin() + static_cast<std::ptrdiff_t>(after_ + count),
+              store_.begin() + static_cast<std::ptrdiff_t>(before_));
+    before_ += count;
+    after_ += count;
+  }
+}
+
+void HtiTape::Track::erase(std::size_t first, std::size_t last) {
+  if (first >= last) {
+    return;
+  }
+  open_at(first);
+  after_ += last - first;
+}
+
+bool HtiTape::Track::insert(std::size_t index, WordAt word) {
+  if (before_ == after_) {
+    return false;
+  }
+  open_at(index);
+  store_[before_++] = word;
+  return true;
+}
+
+bool HtiTape::Track::put(WordAt word) {
+  const std::size_t index = lower_bound(word.position);
+  if (index < size() && at(index).position == word.position) {
+    erase(index, index + 1);
+  }
+  return insert(index, word);
+}
+
+// ---- the tape ----
+
 std::optional<HtiTape> HtiTape::read(std::span<const std::uint8_t> image) {
   Reader reader(image);
   if (!reader.has(4)) {
@@ -98,8 +167,8 @@ std::optional<HtiTape> HtiTape::read(std::span<const std::uint8_t> image) {
     return std::nullopt;
   }
   const bool old = magic == kOldMagic;
-  HtiTape tape;
-  for (Track& track : tape.tracks_) {
+  std::optional<HtiTape> tape(std::in_place);
+  for (Track& track : tape->tracks_) {
     // The older files left out a 1 that followed each word's sixteen bits: every word read moves what follows it
     // back by that bit.
     Position shift = 0;
@@ -125,10 +194,9 @@ std::optional<HtiTape> HtiTape::read(std::span<const std::uint8_t> image) {
           }
           shift -= kOneBit;
         }
-        if (position < 0 || position > kLength) {
+        if (position < 0 || position > kLength || !track.put({position, word})) {
           return std::nullopt;
         }
-        track.insert_or_assign(position, word);
         position += word_length(word);
         last_end = position;
       }
@@ -141,22 +209,20 @@ std::vector<std::uint8_t> HtiTape::write() const {
   std::vector<std::uint8_t> out;
   put_u32(out, byte_swapped(kMagic));
   for (const Track& track : tracks_) {
-    auto word = track.begin();
-    while (word != track.end()) {
+    std::size_t index = 0;
+    while (index < track.size()) {
       // a run of words that touch
-      auto run_end = word;
-      std::uint32_t count = 0;
-      Position next = word->first;
-      while (run_end != track.end() && run_end->first == next) {
-        next = word_end(run_end);
+      std::size_t run_end = index;
+      Position next = track.at(index).position;
+      while (run_end < track.size() && track.at(run_end).position == next) {
+        next = word_end(track.at(run_end));
         ++run_end;
-        ++count;
       }
-      put_u32(out, count);
-      put_u32(out, static_cast<std::uint32_t>(word->first));
-      for (; word != run_end; ++word) {
-        out.push_back(static_cast<std::uint8_t>(word->second));
-        out.push_back(static_cast<std::uint8_t>(word->second >> 8));
+      put_u32(out, static_cast<std::uint32_t>(run_end - index));
+      put_u32(out, static_cast<std::uint32_t>(track.at(index).position));
+      for (; index < run_end; ++index) {
+        out.push_back(static_cast<std::uint8_t>(track.at(index).bits));
+        out.push_back(static_cast<std::uint8_t>(track.at(index).bits >> 8));
       }
     }
     put_u32(out, kTrackEnd);
@@ -164,39 +230,36 @@ std::vector<std::uint8_t> HtiTape::write() const {
   return out;
 }
 
-HtiTape::Track::iterator HtiTape::word_at_or_after(Track& track, Position position) {
-  auto word = track.lower_bound(position);
-  if (word != track.begin()) {
-    const auto before = std::prev(word);
-    if (word_end(before) > position) {
-      return before;
+bool HtiTape::same_words(const HtiTape& other) const {
+  for (unsigned number = 0; number < kTracks; ++number) {
+    if (words(number) != other.words(number)) {
+      return false;
+    }
+    for (std::size_t index = 0; index < words(number); ++index) {
+      if (word(number, index) != other.word(number, index)) {
+        return false;
+      }
     }
   }
-  return word;
+  return true;
 }
 
-HtiTape::Track::const_iterator HtiTape::word_at_or_after(const Track& track, Position position) {
-  auto word = track.lower_bound(position);
-  if (word != track.begin()) {
-    const auto before = std::prev(word);
-    if (word_end(before) > position) {
-      return before;
-    }
-  }
-  return word;
+std::size_t HtiTape::find(unsigned track_number, Position position) const {
+  const Track& track = tracks_[track_number];
+  const std::size_t index = track.lower_bound(position);
+  return index < track.size() && track.at(index).position == position ? index : kNone;
 }
 
 void HtiTape::write_word(unsigned track_number, Position start, Word word, bool forward) {
   Track& track = tracks_[track_number];
-  const auto first = word_at_or_after(track, start);
   const Position end = start + word_length(word);
-  auto after = track.lower_bound(end);
-  track.erase(first, after);
-  after = track.lower_bound(end);
-  if (forward && after != track.end() && after->first - end >= kZeroBit * kWordBits) {
-    track.insert_or_assign(end, Word{0});
+  const std::size_t first = track.at_or_after(start);
+  track.erase(first, std::max(first, track.lower_bound(end)));
+  // `first` is now the word after the new one's end, if there is one
+  if (forward && first < track.size() && track.at(first).position - end >= kZeroBit * kWordBits) {
+    track.insert(first, {end, 0});
   }
-  track.insert_or_assign(start, word);
+  track.insert(first, {start, word});
 }
 
 void HtiTape::write_gap(unsigned track_number, Position from, Position to) {
@@ -204,7 +267,7 @@ void HtiTape::write_gap(unsigned track_number, Position from, Position to) {
     std::swap(from, to);
   }
   Track& track = tracks_[track_number];
-  track.erase(word_at_or_after(track, from), track.lower_bound(to));
+  track.erase(track.at_or_after(from), track.lower_bound(to));
 }
 
 bool HtiTape::just_gap(unsigned track_number, Position from, Position to) const {
@@ -212,22 +275,22 @@ bool HtiTape::just_gap(unsigned track_number, Position from, Position to) const 
     std::swap(from, to);
   }
   const Track& track = tracks_[track_number];
-  return word_at_or_after(track, from) == track.lower_bound(to);
+  return track.at_or_after(from) >= track.lower_bound(to);
 }
 
-HtiTape::Track::const_iterator HtiTape::next_word(unsigned track_number, Position position, bool forward) const {
+std::size_t HtiTape::next_word(unsigned track_number, Position position, bool forward) const {
   const Track& track = tracks_[track_number];
-  auto word = track.lower_bound(position);
+  std::size_t index = track.lower_bound(position);
   if (forward) {
-    return word;
+    return index < track.size() ? index : kNone;
   }
-  while (word != track.begin()) {
-    --word;
-    if (word_end(word) <= position) {
-      return word;
+  while (index != 0) {
+    --index;
+    if (word_end(track.at(index)) <= position) {
+      return index;
     }
   }
-  return track.end();
+  return kNone;
 }
 
 } // namespace vitrine::devices

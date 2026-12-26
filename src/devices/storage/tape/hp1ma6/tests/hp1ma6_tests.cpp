@@ -100,8 +100,8 @@ TEST_CASE("HP 1MA6: a record written and read back", "[hp1ma6][capricorn]") {
   deck.run(kClock / 20, {0xA5, 0x3C, 0xFF, 0xFF, 0xFF});
   deck.stop();
   CHECK(deck.unit.take_changed());
-  CHECK_FALSE(deck.tape.track(0).empty());
-  CHECK(deck.tape.track(1).empty());
+  CHECK(deck.tape.words(0) > 0);
+  CHECK(deck.tape.words(1) == 0);
 
   // back to before it, an inch at the slow speed
   deck.unit.write(0, kRun);

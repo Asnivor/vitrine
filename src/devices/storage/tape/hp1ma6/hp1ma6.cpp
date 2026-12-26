@@ -244,9 +244,9 @@ void Hp1ma6::set_operation(Operation operation) {
     gap_from_ = here;
     break;
   case Operation::Read: {
-    const auto word = tape_->next_word(track(), here, forward);
-    const bool found = word != tape_->track(track()).end();
-    read_word_ = found ? word->first : kNowhere;
+    const std::size_t word = tape_->next_word(track(), here, forward);
+    const bool found = word != HtiTape::kNone;
+    read_word_ = found ? tape_->word(track(), word).position : kNowhere;
     load_read_word(found);
     gap_from_ = here;
     break;
@@ -291,10 +291,10 @@ void Hp1ma6::stop_operation() {
 }
 
 bool Hp1ma6::word_valid() const {
-  return tape_ != nullptr && read_word_ != kNowhere && tape_->track(track()).contains(read_word_);
+  return tape_ != nullptr && read_word_ != kNowhere && tape_->find(track(), read_word_) != HtiTape::kNone;
 }
 
-HtiTape::Word Hp1ma6::word_being_read() const { return tape_->track(track()).find(read_word_)->second; }
+HtiTape::Word Hp1ma6::word_being_read() const { return tape_->word(track(), tape_->find(track(), read_word_)).bits; }
 
 // The word at read_word_ is the next to read, if `found`: its first bit ends one bit's length in.
 void Hp1ma6::load_read_word(bool found) {
@@ -325,20 +325,19 @@ void Hp1ma6::read_event() {
     return;
   }
   // the next word, wherever it is
-  const auto& words = tape_->track(track());
-  auto next = words.find(read_word_);
-  bool found = next != words.end();
+  std::size_t next = tape_->find(track(), read_word_);
+  bool found = next != HtiTape::kNone;
   if (found) {
     if (forward) {
       ++next;
-      found = next != words.end();
-    } else if (next == words.begin()) {
+      found = next < tape_->words(track());
+    } else if (next == 0) {
       found = false;
     } else {
       --next;
     }
   }
-  read_word_ = found ? next->first : kNowhere;
+  read_word_ = found ? tape_->word(track(), next).position : kNowhere;
   load_read_word(found);
 }
 

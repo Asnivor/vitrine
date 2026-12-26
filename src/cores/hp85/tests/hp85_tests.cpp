@@ -38,11 +38,19 @@ std::string screen(TestMachine& machine) {
 }
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
 
-// Types, and gives back everything the printer put on its paper meanwhile.
+// Types, and gives back everything the printer put on its paper meanwhile. The keyboard chip holds one key: what is
+// typed while BASIC takes a line in is lost, as on the machine, so each line is given a third of a second.
 std::string type(TestMachine& machine, std::string_view script, int after = 60) {
   auto& session = machine.session();
   host::Typist typist(session.core(), "hp85");
-  typist.type(script);
+  std::string paced;
+  for (const char character : script) {
+    paced += character;
+    if (character == '\n') {
+      paced += "~20{}";
+    }
+  }
+  typist.type(paced);
   std::string paper;
   const auto* printer = session.core().service<emu::Printer>();
   for (int frame = 0; typist.busy() || frame < after; frame += typist.busy() ? 0 : 1) {
@@ -59,10 +67,12 @@ std::string type(TestMachine& machine, std::string_view script, int after = 60) 
 // Types and waits until the screen shows the words.
 bool answers(TestMachine& machine, std::string_view script, std::string_view words, int frames = 300) {
   type(machine, script, 0);
-  return machine.run_until([&] { return shows(machine, words); }, frames);
+  const bool shown = machine.run_until([&] { return shows(machine, words); }, frames);
+  machine.run(40); // a key pressed while a program runs stops it: let it end
+  return shown;
 }
 
-// Lets the tape run until it has stood still for a second and a half.
+// Lets the tape run until it has stood still for two and a half seconds.
 bool tape_done(TestMachine& machine, int frames) {
   auto* light = machine.session().core().service<emu::DriveLight>();
   REQUIRE(light != nullptr);
@@ -70,11 +80,11 @@ bool tape_done(TestMachine& machine, int frames) {
     return false;
   }
   int still = 0;
-  for (int frame = 0; frame < frames && still < 90; ++frame) {
+  for (int frame = 0; frame < frames && still < 150; ++frame) {
     machine.run(1);
     still = light->light_on() ? 0 : still + 1;
   }
-  return still >= 90;
+  return still >= 150;
 }
 
 } // namespace
@@ -123,7 +133,7 @@ TEST_CASE("HP-85: a program stored on a blank cartridge and loaded back", "[hp85
   CHECK(written->extension == "hti");
   const auto tape = devices::HtiTape::read(written->image);
   REQUIRE(tape.has_value());
-  CHECK(tape->track(0).size() > 100);
+  CHECK(tape->words(0) > 100);
 
   type(machine, "SCRATCH\n");
   CHECK_FALSE(answers(machine, "RUN\n", " 42 FROM TAPE", 120));
