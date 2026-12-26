@@ -31,7 +31,7 @@ SEEN    equ $20                 ; nine bytes: keys seen, a column each
 SCREEN  equ $0800
 SCRATCH equ $1800
 WINDOW  equ $4000               ; MAP's block 2, through which the attic is seen
-SHAPES  equ $0E00               ; two sprites' pictures
+SHAPES  equ $1000               ; two sprites' pictures
 POINTERS equ $0FF8              ; the sprites' pointers, at the end of the screen's 2K
 
         org $0000               ; the ROM's first byte, which the protection test tries to change
