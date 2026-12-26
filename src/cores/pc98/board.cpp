@@ -183,6 +183,13 @@ bool Board::take_polled() {
   return sound_.take_polled() || looked || listening;
 }
 
+void Board::reset_processor() {
+  processor_reset_ = true;
+  if (options_.machine.address_mask != 0xFFFFF) {
+    set_a20(false);
+  }
+}
+
 bool Board::take_processor_reset() {
   const bool reset = processor_reset_;
   processor_reset_ = false;
@@ -1051,10 +1058,7 @@ void Board::out8(int port, std::uint8_t value) {
     processor_->stall(kMicrosecond * 6 / 10);
     break;
   case 0xF0:
-    processor_reset_ = true;
-    if (options_.machine.address_mask != 0xFFFFF) {
-      set_a20(false);
-    }
+    reset_processor();
     break;
   case 0xF2:
     set_a20(true);

@@ -80,7 +80,8 @@ public:
   [[nodiscard]] bool frame_over() const { return frame_over_; }
   std::span<const std::int16_t> end_frame();
   bool take_polled();
-  // Port F0, which resets the processor alone.
+  // By port F0 or the processor's own shutdown: it is reset alone, and address line 20 is held low, as its ROM expects.
+  void reset_processor();
   bool take_processor_reset();
 
   // ---- memory ----

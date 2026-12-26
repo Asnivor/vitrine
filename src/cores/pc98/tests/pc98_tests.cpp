@@ -333,6 +333,34 @@ TEST_CASE("Each PC-98 starts a disk, writes to it and reads the keyboard (local)
   }
 }
 
+TEST_CASE("A PC-98 whose processor gives up starts again (local)", "[pc98]") {
+  if (!has_firmware()) {
+    SKIP("Local PC-98 firmware unavailable");
+  }
+  constexpr std::uint8_t kCrash[] = {
+      0xE6, 0xF2,                   // out F2h,al: address line 20 on, which the ROM's test wants off again
+      0x0E, 0x1F,                   // push cs; pop ds
+      0x0F, 0x01, 0x1E, 0x00, 0x03, // lidt [300h], where there are only zeros
+      0xCC,                         // int 3, three faults in one
+  };
+  auto session = make({{"model", "as"}});
+  std::vector<std::uint8_t> image(77 * 2 * kTrackBytes);
+  std::ranges::copy(kCrash, image.begin());
+  session->insert_media(0, std::move(image), "crash.hdm");
+  int starts = 0;
+  bool counting = false;
+  for (int i = 0; i < 200 && starts < 3; ++i) {
+    run(*session, 20);
+    const std::string text = text_screen(*session);
+    INFO(text);
+    REQUIRE(text.find("LINE ERROR") == std::string::npos);
+    const bool now = text.find("MEMORY") != std::string::npos;
+    starts += now && !counting ? 1 : 0;
+    counting = now;
+  }
+  CHECK(starts == 3);
+}
+
 TEST_CASE("The later PC-98s write, read and verify their hard disks (local)", "[pc98]") {
   if (!has_firmware()) {
     SKIP("Local PC-98 ROMs unavailable");

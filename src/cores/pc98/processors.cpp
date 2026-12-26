@@ -291,7 +291,10 @@ public:
     (void)board_.acknowledge_interrupt();
     return board_.acknowledge_interrupt();
   }
-  void shutdown() { reset_ = true; }
+  void shutdown() {
+    reset_ = true;
+    board_.reset_processor();
+  }
 
   // ---- ProcessorUnit ----
   void set_interrupt(bool level) override { cpu_.set_intr(level); }
@@ -324,7 +327,7 @@ public:
       if (board_.dma_active()) {
         run_dma();
       }
-      if (reset_ || board_.take_processor_reset()) {
+      if (const bool asked = board_.take_processor_reset(); reset_ || asked) {
         board_.advance_to(time());
         reset();
       }
