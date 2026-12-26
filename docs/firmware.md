@@ -2343,6 +2343,16 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `cc40.system` | System ROM | **required** | no | `HN61256PC09`, 32768, `1b5c4052a53654363c458f75eac7a27f0752def6`, ideal |
 | `cc40.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
 
+## TI-74 and TI-95 (`ti74`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ti74.cpu` | TI-74: the processor's own ROM | **required** | no | `C70009`, 4096, `530e3de42f2e304c8f4805ad389f38a459ec4e33`, ideal |
+| `ti74.system` | TI-74: system ROM | **required** | no | `HN61256PC93`, 32768, `ba333959bd047ac18f461066816c4d56fe73de85`, ideal; `HN61256PD12`, 32768, `04a1e694a49d50602e45a7834846de4d9f7d587d`, ideal |
+| `ti74.cpu95` | TI-95: the processor's own ROM | optional | no | `C70011`, 4096, `3ff41946d014f72220a88803023b6a06d5086ce4`, ideal |
+| `ti74.system95` | TI-95: system ROM | optional | no | `HN61256PC95`, 32768, `c653f08590dbc28241a9f5a6c2541641bdb0208b`, ideal |
+| `ti74.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
