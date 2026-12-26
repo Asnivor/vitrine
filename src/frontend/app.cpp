@@ -1058,19 +1058,6 @@ void App::handle_event(SDL_Event& event) {
       }
     }
   }
-  // a click on the running picture gives a machine with a mouse the host's
-  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !mouse_captured_ && state_ == State::Running && machine_has_mouse()) {
-    int w = 0, h = 0;
-    SDL_GetWindowSizeInPixels(window_, &w, &h);
-    const auto& layout = presenter_->bezel_layout();
-    const Rect pic = layout ? layout->screen : presenter_->content_rect(w, h);
-    const float density = SDL_GetWindowPixelDensity(window_);
-    const float x = event.button.x * density, y = event.button.y * density;
-    if (x >= static_cast<float>(pic.x) && x < static_cast<float>(pic.x + pic.w) && y >= static_cast<float>(pic.y) &&
-        y < static_cast<float>(pic.y + pic.h)) {
-      set_mouse_captured(true);
-    }
-  }
   // the media tool's keys, while it is open over everything; Escape closes it once it has no use for it
   if (event.type == SDL_EVENT_KEY_DOWN && ui_->media_tool().is_open() && !capture_ && state_ != State::Running &&
       state_ != State::Halted) {
@@ -1138,6 +1125,21 @@ void App::handle_event(SDL_Event& event) {
   if (free && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
       state_ == State::Running) {
     press_picture_key(event.button);
+  }
+  // A click on the running picture gives a machine with a mouse the host's: but not one that landed on the menu bar
+  // or a window of ours, which lie over the picture (it took the mouse away from the very menu it was aimed at).
+  if (free && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !mouse_captured_ && state_ == State::Running &&
+      machine_has_mouse()) {
+    int w = 0, h = 0;
+    SDL_GetWindowSizeInPixels(window_, &w, &h);
+    const auto& layout = presenter_->bezel_layout();
+    const Rect pic = layout ? layout->screen : presenter_->content_rect(w, h);
+    const float density = SDL_GetWindowPixelDensity(window_);
+    const float x = event.button.x * density, y = event.button.y * density;
+    if (x >= static_cast<float>(pic.x) && x < static_cast<float>(pic.x + pic.w) && y >= static_cast<float>(pic.y) &&
+        y < static_cast<float>(pic.y + pic.h)) {
+      set_mouse_captured(true);
+    }
   }
 }
 
