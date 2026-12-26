@@ -12,6 +12,8 @@
 - **Our test ROM** passes on all four of its cases: memory, banks, the picture's time (2710h of the 500 kHz), DMA, the motors'
   timer, the disk controller, the seven bands, the 8088 and all hundred keys.
 - Sound: 100 frames give 2.000 s.
+- **Ladder** (Yahoo Software, from MAME's games disk) starts to its menu, set up for the Decision Mate V's terminal.
+  `tgdemo/80tgraf.td0` and `starbrst` are not system disks and want one in drive A first: not tried further.
 
 ## The machine
 

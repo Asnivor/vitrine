@@ -10,7 +10,8 @@
 - **Our test ROM** passes its four cases with pinned digests: memory of 128K, 256K and 896K, the pictures' interrupt, the
   processor's speed, the keyboard's bytes, and eight bars in the graphics board's planes.
 - 7 times real time; 120 frames give 1.999 s of sound.
-- WordStar's first disk is its installer; 1-2-3's worksheet and its graphs, Multiplan and pfs haven't been tried yet.
+- 1-2-3 itself opens its worksheet from the menu and takes what is typed. WordStar's first disk is its installer; 1-2-3's
+  graphs, Multiplan and pfs haven't been tried yet.
 - **The ROM set's doubt is settled:** the two ROMs of the machine itself (`484a00.u48` and `474600.u47`, 4K each) are good dumps,
   and they are all the firmware the machine has. What MAME lists as undumped besides are six PALs, whose logic the board's
   description stands for, and the 8048 in the keyboard, which nobody has read out.
