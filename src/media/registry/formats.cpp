@@ -841,6 +841,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_laser500_program(d) ? kSize : kNo; }, "it starts with a line of BASIC"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
+    Format{"ti256", "Cartridge (TI CC-40, TI-74, TI-95)", Kind::Cartridge, "256", "cc40 ti74", nullptr, ""},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
