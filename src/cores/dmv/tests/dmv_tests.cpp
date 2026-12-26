@@ -121,17 +121,19 @@ TEST_CASE("DMV: the 8088 module starts CP/M-86, which answers DIR (local)", "[dm
   CHECK(text.find("CMD") != std::string::npos);
 }
 
-TEST_CASE("DMV: the 8088 module starts MS-DOS, which answers DIR (local)", "[dmv][disk][local]") {
+// NCR's master disk doesn't go to a prompt: it greets its owner and leads through a backup copy.
+TEST_CASE("DMV: the 8088 module starts MS-DOS, whose first questions take the keys (local)", "[dmv][disk][local]") {
   if (!have_firmware(kCore, true) || !std::filesystem::exists(kDos)) {
     SKIP(kMissing);
   }
   const auto session = start(kDos, {{"processor", "k230"}, {"memory", "512"}});
-  REQUIRE(run_until(*session, 60, [&] { return screen(*session).find("Microsoft") != std::string::npos; }));
-  CHECK(screen(*session).find("MS-DOS for NCR") != std::string::npos);
-  type(*session, kCore, "~200\n~60\n~120DIR\n", 400);
+  REQUIRE(
+      run_until(*session, 90, [&] { return screen(*session).find("Press any key to begin") != std::string::npos; }));
+  CHECK(screen(*session).find("selection of the NCR DECISION MATE V and the MS-DOS operating") != std::string::npos);
+  type(*session, kCore, " ", 200);
   const auto text = screen(*session);
   INFO(text);
-  CHECK(text.find("COMMAND") != std::string::npos);
+  CHECK(text.find("Do you have 1 or 2 flexible disk drives ?") != std::string::npos);
 }
 
 TEST_CASE("DMV: a run is deterministic and a savestate halfway replays it (local)", "[dmv][local]") {
