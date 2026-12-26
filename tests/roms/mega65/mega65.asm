@@ -9,6 +9,8 @@
 ;   - the 45GS02: Q (NEG NEG), flat pointers (NOP), MAP with a megabyte
 ;   - the arithmetic unit, the hypervisor's getversion, and the ROM's write protection with the call that lifts it
 ;   - how many times a loop runs in a frame at 40 MHz and at 1 MHz, and the VIC-II's last raster line
+;   - two sprites, one over the text and one of two-bit dots over the first, and what they hit
+;   - two bitplanes of 640 dots, shown for 25 frames
 ; and writes what it found in 80 columns, each result GOOD or FAULT. Then, for as long as it runs, it shows the
 ; keyboard's nine columns as $D613 gives them (1 = pressed, each key kept once it has been seen) and the last
 ; character typed at $D610, with all four SIDs sounding.
@@ -29,6 +31,8 @@ SEEN    equ $20                 ; nine bytes: keys seen, a column each
 SCREEN  equ $0800
 SCRATCH equ $1800
 WINDOW  equ $4000               ; MAP's block 2, through which the attic is seen
+SHAPES  equ $0E00               ; two sprites' pictures
+POINTERS equ $0FF8              ; the sprites' pointers, at the end of the screen's 2K
 
         org $0000               ; the ROM's first byte, which the protection test tries to change
         db $20
@@ -297,7 +301,84 @@ start:  sei
         bra .line
 .wrapped: lda LAST
         jsr hex
+
+; ---- sprites: 0 over the title, 1 with two-bit dots over 0; then both where nothing is ----
+        lda #0
+        sta FAULT
+        ldx #63
+.shape: lda #$FF
+        sta SHAPES,x
+        lda #$AA                ; every pair "10": the sprite's own colour
+        sta SHAPES+64,x
+        dex
+        bpl .shape
+        lda #lo(SHAPES/64)
+        sta POINTERS
+        lda #lo(SHAPES/64+1)
+        sta POINTERS+1
+        lda #100
+        sta $D000
+        lda #104
+        sta $D002
+        lda #50
+        sta $D001
+        lda #54
+        sta $D003
+        lda #7
+        sta $D027
+        lda #5
+        sta $D028
+        lda #2
+        sta $D01C
+        lda #3
+        sta $D015
+        jsr frame
+        lda $D01E               ; what was hit before both were in place
+        lda $D01F
+        jsr frame
+        jsr frame
+        lda $D01E
+        cmp #3
+        beq .met
+        inc FAULT
+.met:   lda $D01F
+        and #1
+        bne .touched
+        inc FAULT
+.touched: lda #150
+        sta $D001
+        lda #154
+        sta $D003
+        lda #lo(t_sprites)
+        ldx #hi(t_sprites)
+        jsr result
         jsr newline
+
+; ---- two bitplanes of 640 dots: stripes of four colours, for 25 frames ----
+        lda #hi(list_planes)
+        sta $D701
+        lda #$02
+        sta $D702
+        lda #lo(list_planes)
+        sta $D705
+        lda #$04                ; plane 0 at $4000, plane 2 at $8000
+        sta $D033
+        lda #$08
+        sta $D035
+        lda #$05
+        sta $D032
+        lda #$00
+        sta $D03B
+        lda #$F0
+        sta $D031
+        ldx #25
+.shown: phx
+        jsr frame
+        plx
+        dex
+        bne .shown
+        lda #$E0
+        sta $D031
 
 ; ---- four SIDs, a note each ----
         ldx #3
@@ -461,6 +542,24 @@ list_clear:
         db $08
         db 0
         dw 0
+; 16000 bytes of plane 0 and of plane 2.
+list_planes:
+        db $0B,$00
+        db $07
+        dw 16000,$F0
+        db 0
+        dw $4000
+        db 0
+        db 0
+        dw 0
+        db $00
+        db $03
+        dw 16000,$CC
+        db 0
+        dw $8000
+        db 0
+        db 0
+        dw 0
 ; Eight bytes to the attic RAM at $8000000, and from there to SCRATCH+$20.
 list_attic:
         db $0B,$81,$80,$00
@@ -494,6 +593,7 @@ t_fault_end: db "T  ",0
 t_loops: db "LOOPS A FRAME AT 40 MHZ ",0
 t_slow: db " AT 1 MHZ ",0
 t_last: db "  LAST LINE ",0
+t_sprites: db "  SPRITES ",0
 t_done: db "DONE",0
 t_keys: db "KEYS",0
 

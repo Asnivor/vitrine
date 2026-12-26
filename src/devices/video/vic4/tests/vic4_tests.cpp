@@ -151,3 +151,55 @@ TEST_CASE("VIC-IV: a palette entry, its halves the other way round", "[mega65][v
   bench.frame();
   CHECK(bench.vic.row(0)[0] == 0xFF123456u);
 }
+
+TEST_CASE("VIC-IV: a sprite's place and size, and what it hits", "[mega65][vic4]") {
+  constexpr std::uint32_t kRed = 0xFFFE0000u;
+  constexpr int kSpriteLeft = 2 * 100 + 31;
+  Bench bench;
+  bench.vic.write(0x30, 0x00);
+  for (std::size_t i = 0; i < 64; ++i) {
+    bench.chip[0x0E00 + i] = 0xFF;
+  }
+  bench.chip[0x0FF8] = 0x38;  // the pointer, at the end of the screen's 2K
+  bench.vic.write(0x00, 100);
+  bench.vic.write(0x01, 50);  // the text's first line
+  bench.vic.write(0x27, 2);
+  bench.vic.write(0x15, 0x01);
+  bench.frame();
+  const auto line = bench.vic.row(kTextRowPal);
+  CHECK(line[kSpriteLeft - 1] != kRed);
+  CHECK(line[kSpriteLeft] == kRed);
+  CHECK(line[kSpriteLeft + 47] == kRed);  // 24 dots, two of the 800 each
+  CHECK(line[kSpriteLeft + 48] != kRed);
+  CHECK(bench.vic.row(kTextRowPal + 41)[kSpriteLeft] == kRed);  // 21 lines of two rasters
+  CHECK(bench.vic.row(kTextRowPal + 42)[kSpriteLeft] != kRed);
+  CHECK(bench.vic.read(0x1F) == 0);
+
+  for (std::size_t row = 0; row < 8; ++row) {
+    bench.characters[8 + row] = 0xFF;
+  }
+  bench.chip[0x0800 + 20] = 1;  // a character under the sprite
+  bench.colour[20] = 1;
+  bench.vic.write(0x1A, 0x02);
+  bench.frame();
+  CHECK(bench.vic.irq());
+  CHECK(bench.vic.read(0x1F) == 0x01);
+  CHECK(bench.vic.read(0x1F) == 0x00);
+  bench.vic.write(0x1B, 0x01);  // behind the text's dots
+  bench.frame();
+  CHECK(bench.vic.row(kTextRowPal)[kTextLeft + 20 * 8] != kRed);
+  CHECK(bench.vic.row(kTextRowPal)[kSpriteLeft] == kRed);
+}
+
+TEST_CASE("VIC-IV: a bitplane's dots choose the colour", "[mega65][vic4]") {
+  Bench bench;
+  bench.vic.write(0x30, 0x00);
+  bench.vic.write(0x33, 0x04);  // plane 0 at $4000
+  bench.vic.write(0x32, 0x01);
+  bench.vic.write(0x31, 0xF0);
+  bench.chip[0x4000] = 0x80;
+  bench.frame();
+  const auto line = bench.vic.row(kTextRowPal);
+  CHECK(line[kTextLeft] == 0xFFFEFFFFu);      // colour 1
+  CHECK(line[kTextLeft + 1] == 0xFF000000u);  // colour 0
+}

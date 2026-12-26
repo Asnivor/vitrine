@@ -16,11 +16,11 @@
         "drive": "none",
         "drive_unit": "8"
       },
-      "frames": 60,
+      "frames": 100,
       "keys": [
         {
-          "from": 30,
-          "to": 34,
+          "from": 70,
+          "to": 74,
           "press": [
             "Key A"
           ]
@@ -34,7 +34,8 @@
           "DMA GOOD   Q GOOD   FLAT GOOD   MAP GOOD   MATHS GOOD   HYPPO GOOD   ROM GOOD",
           "LAST LINE 37",
           "DONE",
-          "KEYS 00 04 00 00 00 00 00 00 00"
+          "KEYS 00 04 00 00 00 00 00 00 00",
+          "SPRITES GOOD"
         ],
         "unwanted": [
           "FAULT"
@@ -49,7 +50,7 @@
         "drive": "none",
         "drive_unit": "8"
       },
-      "frames": 60,
+      "frames": 100,
       "keys": [],
       "text": {
         "domain": "Chip RAM",
@@ -57,7 +58,8 @@
         "wanted": [
           "DMA GOOD   Q GOOD   FLAT GOOD   MAP GOOD   MATHS GOOD   HYPPO GOOD   ROM GOOD",
           "LAST LINE 06",
-          "DONE"
+          "DONE",
+          "SPRITES GOOD"
         ],
         "unwanted": [
           "FAULT"

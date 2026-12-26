@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <initializer_list>
 
 namespace vitrine::devices {
 
@@ -96,6 +97,8 @@ void Vic4::reset() {
   registers_.fill(0);
   personality_ = Personality::Mega65;
   interrupts_ = 0;
+  sprite_collision_ = 0;
+  data_collision_ = 0;
   c128_fast_ = false;
   compare_ = 0;
   compare_physical_ = false;
@@ -223,8 +226,8 @@ std::uint8_t Vic4::peek(int reg) const {
                                      ((registers_[kCharPointer + 1] >> 2) & 0x0F));
   case kInterrupts: return static_cast<std::uint8_t>(interrupts_ | 0x70 | (irq() ? 0x80 : 0));
   case kInterruptMask: return static_cast<std::uint8_t>(value | 0xF0);
-  case kSpriteCollision:
-  case kDataCollision: return 0;
+  case kSpriteCollision: return sprite_collision_;
+  case kDataCollision: return data_collision_;
   case kControlA:
     return personality_ == Personality::C64 ? static_cast<std::uint8_t>(0xFE | (c128_fast_ ? 1 : 0)) : value;
   case kXPosition: return 0;
@@ -241,7 +244,17 @@ std::uint8_t Vic4::peek(int reg) const {
   return value;
 }
 
-std::uint8_t Vic4::read(int reg) { return peek(reg); }
+std::uint8_t Vic4::read(int reg) {
+  const std::uint8_t value = peek(reg);
+  if (visible(reg & 0x7F)) {  // the collisions are forgotten once they have been read
+    if ((reg & 0x7F) == kSpriteCollision) {
+      sprite_collision_ = 0;
+    } else if ((reg & 0x7F) == kDataCollision) {
+      data_collision_ = 0;
+    }
+  }
+  return value;
+}
 
 void Vic4::write(int reg, std::uint8_t value) {
   reg &= 0x7F;
@@ -490,6 +503,7 @@ void Vic4::draw_text(std::uint32_t* out, bool counts) {
             value = chip[(data + static_cast<std::uint32_t>(flip ? width - 1 - dot : dot)) & kChipRamMask];
           }
           value &= mask;
+          foreground_[static_cast<std::size_t>(x)] = value;
           if (value == (nibbles ? 0x0F : 0xFF)) {
             out[x] = foreground;
           } else if (value != 0) {
@@ -520,6 +534,7 @@ void Vic4::draw_text(std::uint32_t* out, bool counts) {
         bits &= mask;
         for (std::uint32_t at = 0; static_cast<int>(at >> 16) < width && x < right; at += step, ++x) {
           const int pair = (bits >> (6 - (static_cast<int>(at >> 16) & 6))) & 3;
+          foreground_[static_cast<std::size_t>(x)] = static_cast<std::uint8_t>(pair & 2);
           if (pair != 0 || paint_background) {
             out[x] = colours[sources[static_cast<std::size_t>(pair)]];
           }
@@ -552,6 +567,7 @@ void Vic4::draw_text(std::uint32_t* out, bool counts) {
       const std::uint32_t on_colour = from[on], off_colour = from[off];
       for (std::uint32_t at = 0; static_cast<int>(at >> 16) < width && x < right; at += step, ++x) {
         if ((bits & (0x80 >> (at >> 16))) != 0) {
+          foreground_[static_cast<std::size_t>(x)] = 1;
           out[x] = on_colour;
         } else if (paint_background) {
           out[x] = off_colour;
@@ -585,16 +601,201 @@ void Vic4::draw_raster(std::uint32_t* out) {
     return;
   }
   const int left = std::clamp(border_left_, 0, kWidth), right = std::clamp(border_right_, left, kWidth);
+  foreground_.fill(0);
   if (in_text && !bitplanes) {
     draw_text(out, true);
+  } else if (in_text) {
+    draw_bitplanes(out);
   } else {
-    if (in_text) {
-      count_row();
-    }
     std::fill(out + left, out + right, colours[registers_[kBackground0]]);
   }
   std::fill(out, out + left, border);
   std::fill(out + right, out + kWidth, border);
+  draw_sprites(out);
+}
+
+// The raster where the text begins with the VIC-II's YSCROLL at 3: a sprite at Y 50 has its first line there.
+int Vic4::text_top() const {
+  const int display_height = rasters() - kFrameMargin;
+  return kRasterCorrection + (display_height - kTextHeight) / 2 - 2 * (pal_ ? 0 : kFirstRasterNtsc);
+}
+
+// The VIC-III's bitplanes: up to eight bits of colour for a dot, each from a plane of its own. A plane is laid out as
+// the VIC-II's bitmap is, eight bytes to a cell; the odd planes are in the bank's second 64K.
+void Vic4::draw_bitplanes(std::uint32_t* out) {
+  const bool wide = (registers_[kControlB] & kH640) != 0;
+  const bool v400 = effective_v400();
+  const std::uint32_t* const colours = palette(registers_[kPaletteSelect] >> 4 & 3);
+  // with 400 lines the odd rasters take a plane's address from the register's upper half
+  const bool upper = v400 && (raster_ & 1) != 0;
+  const unsigned address_mask = (wide ? 0x0Cu : 0x0Eu) << (upper ? 4 : 0);
+  const unsigned bank = std::min<unsigned>(registers_[kPlaneBank] & 7u, 2u) << 17;
+  std::array<std::uint32_t, 8> planes{};
+  for (std::size_t plane = 0; plane < planes.size(); ++plane) {
+    planes[plane] = bank + ((registers_[kPlaneAddress + plane] & address_mask) << (upper ? 8 : 12)) +
+                    ((plane & 1) != 0 ? 0x10000u : 0u);
+  }
+  const std::uint8_t enabled = registers_[kPlaneEnable], complement = registers_[kPlaneComplement];
+  const std::uint32_t step = (static_cast<std::uint32_t>(registers_[kCharXScale]) << 16) / 120u / (wide ? 1u : 2u);
+  const int count = columns();
+  const int right = border_right_;
+  std::uint32_t offset = static_cast<std::uint32_t>(display_row_ * count * 8 + char_row_);
+  int x = std::clamp(border_left_, 0, kWidth);
+  for (int column = 0; column < count; ++column, offset += 8) {
+    std::array<std::uint8_t, 8> bytes{};
+    for (std::size_t plane = 0; plane < planes.size(); ++plane) {
+      bytes[plane] = memory_.chip[(planes[plane] + offset) & kChipRamMask];
+    }
+    for (std::uint32_t at = 0; (at >> 16) < 8 && x < right; at += step, ++x) {
+      const unsigned bit = 7 - (at >> 16);
+      unsigned index = 0;
+      for (std::size_t plane = 0; plane < planes.size(); ++plane) {
+        index |= (bytes[plane] >> bit & 1u) << plane;
+      }
+      out[x] = colours[(index & enabled) ^ complement];
+      foreground_[static_cast<std::size_t>(x)] = static_cast<std::uint8_t>(bytes[2] >> bit & 1u);
+    }
+  }
+  if (!v400 || (raster_ & 1) != 0) {
+    count_row();
+  }
+  for (; x < right; ++x) {
+    out[x] = colours[registers_[kBackground0]];
+  }
+}
+
+// The eight sprites over the raster, the last first so that sprite 0 is on top. A sprite is the VIC-II's 24 by 21
+// dots, or 64 wide (SPRX64EN), of any height (SPRHGTEN), of sixteen colours with four bits a dot (SPR16EN), at the
+// 640's dots (SPR!H640); its picture is where the pointer says, in 64-byte steps over all the RAM with SPR!PTR16.
+void Vic4::draw_sprites(std::uint32_t* out) {
+  const std::uint8_t enabled = registers_[kSpriteEnable];
+  if (enabled == 0) {
+    return;
+  }
+  constexpr int kFirstX = 31, kVic2Height = 21, kVic2Top = 50;
+  sprite_dots_.fill(0);
+  const std::uint32_t* const colours = palette(registers_[kPaletteSelect] >> 2 & 3);
+  const std::uint8_t mask = colour_mask();
+  const bool fine = (registers_[kControlC] & 0x10) != 0;  // SPR!H640
+  const bool pointers16 = (registers_[kSpritePointer + 2] & 0x80) != 0;
+  const std::uint32_t pointers = static_cast<std::uint32_t>(registers_[kSpritePointer]) |
+                                 static_cast<std::uint32_t>(registers_[kSpritePointer + 1]) << 8 |
+                                 static_cast<std::uint32_t>(registers_[kSpritePointer + 2] & 0x7F) << 16;
+  const std::uint8_t planes_modified =
+      static_cast<std::uint8_t>(registers_[kTopBorder + 1] >> 4 | (registers_[kBottomBorder + 1] & 0xF0));
+  const int left = border_left_, right = std::min(border_right_, kWidth);
+  std::uint8_t sprite_hits = 0, data_hits = 0;
+  for (int number = 7; number >= 0; --number) {
+    const auto bit = static_cast<std::uint8_t>(1 << number);
+    if ((enabled & bit) == 0) {
+      continue;
+    }
+    const auto index = static_cast<std::size_t>(number);
+    const bool v400 = (registers_[kSpriteV400] & bit) != 0;
+    const bool sixteen = (registers_[kSprite16Colours] & bit) != 0;
+    const bool multicolour = (registers_[kSpriteMulticolour] & bit) != 0;
+    const bool behind = (registers_[kSpritePriority] & bit) != 0;
+    const int height = (registers_[kSpriteTall] & bit) != 0 ? registers_[kSpriteHeight] : kVic2Height;
+    const int width_bytes = sixteen || (registers_[kSpriteWide] & bit) != 0 ? 8 : 3;
+    const int y = registers_[2 * index + 1] | ((registers_[kSpriteYHigh] & bit) != 0 ? 0x100 : 0) |
+                  ((registers_[kSpriteYHigh + 1] & bit) != 0 ? 0x200 : 0);
+    const int top = v400 ? y : text_top() + 2 * (y - kVic2Top - registers_[kSpriteYAdjust]);
+    int sprite_row = raster_ - top;
+    if (sprite_row < 0) {
+      continue;
+    }
+    sprite_row >>= (v400 ? 0 : 1) + ((registers_[kSpriteExpandY] & bit) != 0 ? 1 : 0);
+    if (sprite_row >= height) {
+      continue;
+    }
+    const int x_register = registers_[2 * index] | ((registers_[0x10] & bit) != 0 ? 0x100 : 0) |
+                           ((registers_[kSpriteXHigh] & bit) != 0 ? 0x200 : 0);
+    int x = fine ? x_register + 1 : 2 * x_register + kFirstX;
+    const int scale = (fine ? 1 : 2) * ((registers_[kSpriteExpandX] & bit) != 0 ? 2 : 1);
+    const std::uint8_t* const chip = memory_.chip;
+    std::uint32_t data = 0;
+    if (pointers16) {
+      const std::uint32_t at = pointers + 2 * static_cast<std::uint32_t>(number);
+      data = 64u * (chip[at & kChipRamMask] | static_cast<std::uint32_t>(chip[(at + 1) & kChipRamMask]) << 8);
+    } else {
+      data = 64u * chip[(pointers + static_cast<std::uint32_t>(number)) & kChipRamMask] | (pointers & 0xC000);
+    }
+    data += static_cast<std::uint32_t>(width_bytes * sprite_row);
+    const bool tiled =
+        ((registers_[kTextX + 1] >> 4 | (registers_[kTextY + 1] & 0xF0)) & bit) != 0;  // SPRTILEN
+    // one dot of the sprite, `scale` dots of the raster wide; `solid` says whether it can collide
+    const auto put = [&](std::uint32_t colour, bool solid) {
+      for (int i = 0; i < scale && x < right; ++i, ++x) {
+        const auto place = static_cast<std::size_t>(x);
+        if (x < left || x < 0 || (behind && foreground_[place] != 0)) {
+          continue;
+        }
+        out[place] = colour;
+        if (solid) {
+          sprite_dots_[place] |= bit;
+          if (sprite_dots_[place] != bit) {
+            sprite_hits |= sprite_dots_[place];
+          }
+          if (foreground_[place] != 0) {
+            data_hits |= bit;
+          }
+        }
+      }
+    };
+    const auto skip = [&] { x += scale; };
+    const std::uint8_t own = registers_[kSpriteColour + index] & mask;
+    do {
+      for (int byte = 0; byte < width_bytes && x < right; ++byte) {
+        const std::uint8_t value = chip[(data + static_cast<std::uint32_t>(byte)) & kChipRamMask];
+        if (multicolour) {
+          const std::array<std::uint8_t, 4> sources{0, static_cast<std::uint8_t>(registers_[kSpriteMulticolour0] & mask),
+                                                    own,
+                                                    static_cast<std::uint8_t>(registers_[kSpriteMulticolour0 + 1] & mask)};
+          for (int shift = 6; shift >= 0; shift -= 2) {
+            const int pair = value >> shift & 3;
+            for (int half = 0; half < 2; ++half) {
+              if (pair != 0) {
+                put(colours[sources[static_cast<std::size_t>(pair)]], (pair & 2) != 0);
+              } else {
+                skip();
+              }
+            }
+          }
+        } else if (sixteen) {
+          // the sprite's own colour is the one that isn't drawn; the others come from its sixteen of the palette
+          const std::uint32_t* const sixteen_colours =
+              colours + ((number * 16 + ((planes_modified & bit) != 0 ? 128 : 0)) & 0xF0);
+          for (const int nibble : {value >> 4, value & 0x0F}) {
+            if (nibble != (own & 0x0F)) {
+              put(sixteen_colours[nibble], true);
+            } else {
+              skip();
+            }
+          }
+        } else {
+          for (int dot = 7; dot >= 0; --dot) {
+            if ((value >> dot & 1) != 0) {
+              put(colours[own], true);
+            } else {
+              skip();
+            }
+          }
+        }
+      }
+    } while (tiled && x < right && scale > 0);
+  }
+  if (sprite_hits != 0) {
+    if (sprite_collision_ == 0) {
+      interrupts_ |= kSpriteInterrupt;
+    }
+    sprite_collision_ |= sprite_hits;
+  }
+  if (data_hits != 0) {
+    if (data_collision_ == 0) {
+      interrupts_ |= kDataInterrupt;
+    }
+    data_collision_ |= data_hits;
+  }
 }
 
 bool Vic4::end_raster() {
@@ -628,6 +829,8 @@ void Vic4::sync_state(emu::StateArchive& ar) {
     ar.sync_array("Blue", std::span(palette_bytes_[2]));
     ar.sync("Personality", personality_);
     ar.sync("Interrupts", interrupts_);
+    ar.sync("Sprite collision", sprite_collision_);
+    ar.sync("Data collision", data_collision_);
     ar.sync("Screen nibble", screen_nibble_);
     ar.sync("C128 fast", c128_fast_);
     ar.sync("Compare", compare_);

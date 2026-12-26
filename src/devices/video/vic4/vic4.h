@@ -29,7 +29,7 @@ namespace vitrine::devices {
 //   bank, sets the VIC-IV's own registers to what a VIC-II or VIC-III would show.
 // - Which registers there are depends on the key written to $D02F: the C64's, the C65's or the MEGA65's.
 //
-// Not there yet: sprites, bitplanes, the raster rewrite buffer's double height, and the debug registers.
+// Not there yet: the raster rewrite buffer's double height, alpha blending, and the debug registers.
 class Vic4 {
 public:
   static constexpr int kWidth = 800;
@@ -96,17 +96,27 @@ private:
   enum Register {
     kControl1 = 0x11,
     kRaster = 0x12,
+    kSpriteEnable = 0x15,
     kControl2 = 0x16,
+    kSpriteExpandY = 0x17,
     kMemory = 0x18,
     kInterrupts = 0x19,
     kInterruptMask = 0x1A,
+    kSpritePriority = 0x1B,
+    kSpriteMulticolour = 0x1C,
+    kSpriteExpandX = 0x1D,
     kSpriteCollision = 0x1E,
     kDataCollision = 0x1F,
     kBorder = 0x20,
     kBackground0 = 0x21,
+    kSpriteMulticolour0 = 0x25,
+    kSpriteColour = 0x27,
     kKey = 0x2F,
     kControlA = 0x30,
     kControlB = 0x31,
+    kPlaneEnable = 0x32,
+    kPlaneAddress = 0x33,
+    kPlaneComplement = 0x3B,
     kTopBorder = 0x48,       // TBDRPOS, twelve bits
     kBottomBorder = 0x4A,    // BBDRPOS
     kTextX = 0x4C,           // TEXTXPOS
@@ -115,27 +125,36 @@ private:
     kRasterRewrite = 0x51,
     kPhysicalRaster = 0x52,
     kControlC = 0x54,
+    kSpriteTall = 0x55,      // SPRHGTEN
+    kSpriteHeight = 0x56,    // SPRHGHT
+    kSpriteWide = 0x57,      // SPRX64EN
     kLineStep = 0x58,        // LINESTEP, sixteen bits
     kCharXScale = 0x5A,      // CHRXSCL
     kCharYScale = 0x5B,      // CHRYSCL
     kSideBorder = 0x5C,      // SDBDRWD, fourteen bits, and HOTREG
     kCharCount = 0x5E,       // CHRCOUNT
+    kSpriteXHigh = 0x5F,     // SPRXSMSBS
     kScreenPointer = 0x60,   // SCRNPTR, 28 bits, with more of CHRCOUNT, FCOLMCM and EXGLYPH
     kColourPointer = 0x64,   // COLPTR
     kCharPointer = 0x68,     // CHARPTR, 24 bits
+    kSprite16Colours = 0x6B, // SPR16EN
     kSpritePointer = 0x6C,   // SPRPTRADR
     kStandard = 0x6F,        // RASLINE0 and PALNTSC
     kPaletteSelect = 0x70,
+    kSpriteYAdjust = 0x72,   // SPRYADJ
+    kSpriteV400 = 0x76,      // SPRENV400
+    kSpriteYHigh = 0x77,     // SPRYMSBS, and SPRYSMSBS after it
     kRasterCompare = 0x79,   // RASCMP
     kControlD = 0x7A,
     kDisplayRows = 0x7B,
+    kPlaneBank = 0x7C,       // BITPBANK
   };
   static constexpr std::uint8_t kDisplayEnable = 0x10, kBitmap = 0x20, kExtendedColour = 0x40, kMulticolour = 0x10,
                                 k25Rows = 0x08, k40Columns = 0x08;
   static constexpr std::uint8_t kH640 = 0x80, kAttributes = 0x20, kBitplanes = 0x10, kV400 = 0x08;
   static constexpr std::uint8_t kChar16 = 0x01, kFullColourLow = 0x02, kFullColourHigh = 0x04;  // control register C
   static constexpr std::uint8_t kHotRegisters = 0x80;                                          // $D05D
-  static constexpr std::uint8_t kRasterInterrupt = 0x01;
+  static constexpr std::uint8_t kRasterInterrupt = 0x01, kDataInterrupt = 0x02, kSpriteInterrupt = 0x04;
   static constexpr int kPaletteEntries = 0x400;  // four palettes of 256
 
   [[nodiscard]] int word(int reg, int high_mask) const {
@@ -159,6 +178,9 @@ private:
   [[nodiscard]] Glyphs glyph_source(bool second_half) const;
   void draw_raster(std::uint32_t* out);
   void draw_text(std::uint32_t* out, bool counts);
+  void draw_bitplanes(std::uint32_t* out);
+  void draw_sprites(std::uint32_t* out);
+  [[nodiscard]] int text_top() const;
   void count_row();
 
   const bool pal_;
@@ -171,6 +193,7 @@ private:
   std::array<std::uint32_t, 256> rom_colours_{};              // palette 0 with the C65's sixteen fixed colours
   Personality personality_ = Personality::C64;
   std::uint8_t interrupts_ = 0;
+  std::uint8_t sprite_collision_ = 0, data_collision_ = 0;  // $D01E and $D01F, until they are read
   std::uint8_t screen_nibble_ = 0;  // $D018's upper half, kept for the hot registers
   bool c128_fast_ = false;          // $D030 as the C64's registers have it
   int compare_ = 0;                 // the raster that interrupts
@@ -186,6 +209,8 @@ private:
 
   std::vector<std::uint32_t> frame_;
   std::array<std::uint32_t, kWidth> line_{};
+  std::array<std::uint8_t, kWidth> foreground_{};  // the raster's dots that sprites can be behind, and hit
+  std::array<std::uint8_t, kWidth> sprite_dots_{};  // which sprites have a dot there
 };
 
 } // namespace vitrine::devices
