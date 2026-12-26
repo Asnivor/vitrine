@@ -65,6 +65,7 @@ and A/V dumps come with every system.
 | North Star | Horizon |
 | Texas Instruments | Compact Computer 40 (CC-40) |
 | Texas Instruments | TI-74 BASICALC, TI-95 PROCALC |
+| Uzebox | Alec Bourque’s ATmega644 games console |
 | Gigatron | Gigatron TTL microcomputer |
 | Cromemco | Single Card Computers: MCB-216, CB-308 |
 | PolyMorphic Systems | Poly-88 |

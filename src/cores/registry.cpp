@@ -80,6 +80,7 @@
 #include "cores/fp1100/fp1100.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/geneve/geneve.h"
+#include "cores/uzebox/uzebox.h"
 #include "cores/gigatron/gigatron.h"
 #include "cores/heathkit/heathkit.h"
 #include "cores/hector/hector.h"
@@ -280,7 +281,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &homelab_factory(),    &mpf2_factory(),        &orao_factory(),         &geneve_factory(),
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &uzebox_factory(),     &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

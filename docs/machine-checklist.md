@@ -94,7 +94,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Neo6502 | **ready** | yes: MIT ([neo6502-firmware](https://github.com/paulscottrobson/neo6502-firmware)), may ship | yes: 182 TOSEC files, games with the firmware | yes: with the firmware | the 65C02; the rest is its firmware's calls |
 | [ ] | Cerberus 2080 and 2100 | **ready** | yes: the 2100's is MIT; the 2080's has other terms | few: 16 TOSEC files | yes: manual from Olimex | the Z80 and the 65C02 |
 | [x] | Gigatron (done: the `gigatron` core, [gigatron.md](gigatron.md)) | **ready** | yes: BSD-2 ([gigatron-rom](https://github.com/kervinck/gigatron-rom)), may ship; `gigatron` works | yes: applications with the ROM | yes: schematics and the instruction set as code | nothing, but it is small: a TTL processor |
-| [ ] | Uzebox | **ready** | none needed: a game is the program | yes: 105 (MAME `uzebox`) | yes: wiki and free source | nothing: the AVR is new |
+| [x] | [Uzebox](uzebox.md) | **ready** | none needed: a game is the program | yes: 105 (MAME `uzebox`) | yes: wiki and free source | nothing: the AVR is new |
 | [x] | ZX Evolution (TS-Conf) | **ready** | yes (`pentevo`, `tsconf`) | yes: demos and games on its site; MAME's list not counted | yes: [TS-Conf's papers](https://prods.tslabs.info/), manual on archive.org | `tsconf` core, 2026-12-25 |
 | [ ] | RC2014 | **ready** | yes: nine sets work; RomWBW is AGPL-3 | yes: any CP/M program | yes: modules' schematics | the Z80, SIO, CP/M; it needs a serial terminal |
 | [x] | Aquarius+ | **ready** | yes: MIT, may ship; `aquariusp` works | yes: with its firmware, and the Aquarius's 63 | yes: [wiki](https://github.com/fvdhoef/aquarius-plus/wiki) | done: the `aquariusplus` core ([aquariusplus.md](aquariusplus.md)) |

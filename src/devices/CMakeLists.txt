@@ -341,6 +341,11 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/imsai_fif/imsai_fif.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
+  cpu/avr8/avr8.cpp
+  cpu/avr8/avr8.h
+  cpu/avr8/avr8.inl
+  cpu/avr8/avr8_disassembler.cpp
+  cpu/avr8/avr8_disassembler.h
   cpu/gigatron/gigatron.h
   storage/floppy/controllers/mits_dcdd/mits_dcdd.cpp
   storage/floppy/controllers/northstar_mdsad/mdsad.cpp
@@ -1299,6 +1304,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/imsai_fif/tests/imsai_fif_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/avr8/tests/avr8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/gigatron/tests/gigatron_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/mits_dcdd/tests/mits_dcdd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/northstar_mdsad/tests/mdsad_tests.cpp
