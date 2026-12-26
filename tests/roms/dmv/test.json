@@ -772,7 +772,7 @@
         "wanted": [
           "TEST ROM - DECISION MATE V",
           "RAM GOOD",
-          "PICTURE 2710",
+          "PICTURE 27",
           "DMA AA55",
           "DISK 68006800",
           "BANKS 04 GOOD",
@@ -813,7 +813,7 @@
         "wanted": [
           "TEST ROM - DECISION MATE V",
           "RAM GOOD",
-          "PICTURE 270F",
+          "PICTURE 27",
           "DMA AA55",
           "DISK 68006800",
           "BANKS 04 GOOD",
@@ -854,7 +854,7 @@
         "wanted": [
           "TEST ROM - DECISION MATE V",
           "RAM GOOD",
-          "PICTURE 2710",
+          "PICTURE 27",
           "DMA AA55",
           "DISK 68006800",
           "BANKS 08 GOOD",
@@ -894,7 +894,7 @@
         "wanted": [
           "TEST ROM - DECISION MATE V",
           "RAM GOOD",
-          "PICTURE 2710",
+          "PICTURE 27",
           "DMA AA55",
           "DISK 68006800",
           "BANKS 01",
