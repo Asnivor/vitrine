@@ -21,6 +21,7 @@ made with them; older cores have their own copies of the same code.
 | `matrix_keyboard.h` | A keyboard from one table: buttons, matrix, on-screen keyboard and default bindings |
 | `i80186_unit.h` | An 80186 with its own peripherals and the debug services over it; the board gives memory, ports and interrupts |
 | `pc_drives.h` | Drives for PC disk images, and SCSI-sized hard disk images, with their slots and status |
+| `bit_serial_line.h` | a serial line that a program drives bit by bit from a port pin, with the terminal at the other end (MIKBUG on the MP-C card) |
 | `h19_console.h`, `h19_keyboard.h` | Heath's H19 terminal as a machine's console: picture, keyboard, beeper, switches, ROMs |
 | `panel_strip.h/.cpp` | A front panel's lamps and legends drawn below a terminal's picture (the Altair's, the H8's) |
 | `usart_port.h/.cpp` | An 8251 with the H19 on its line |

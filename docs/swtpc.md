@@ -16,10 +16,10 @@ Tried and working:
 - **SWTBUG**: its prompt, memory changed with `M`.
 - **FLEX 2.0** from `FLEX2-35.DSK`, `6800FLEX.DSK` and `FL2_0SWT.DSK`: the date, `CAT` of both drives.
 - **TSC BASIC** from `TSCBASF2.DSK`: a program runs, and `SAVE` puts it on the disk.
+- **MIKBUG** on the MP-C card (the `model` setting): its prompt, the memory command and the card's echo, at 300 baud.
 
 Open:
 
-- **MIKBUG**, the first monitor, sends its bits through a PIA by loops of its own. It is not offered.
 - **The 6809 machines** (MP-09 with SBUG, FLEX 9) are not written: no FLEX 9 system disk for them was found yet.
 - Programs on cassette or paper tape (S-records through the serial line, the AC-30) have no slot.
 - The games disks hold BASIC programs; with two drives, FLEX and BASIC must be on one disk to run them from the other.
@@ -34,6 +34,19 @@ Open:
 - Capitals only: the terminal starts with CAPS LOCK down.
 - `1.BASIC` starts BASIC from drive 1; `FLEX` in BASIC returns.
 - Disks are plain FLEX images (`.dsk`) of 35 or 40 tracks with ten sectors of 256 bytes a side.
+
+### MIKBUG
+
+The `model` setting's other choice is the first kits' computer: Motorola's MIKBUG in place of SWTBUG, and the MP-C
+serial card in place of the MP-S. MIKBUG has no UART to talk to: it makes each bit on a pin of the card's 6820 and
+times it by the card's counter of the 300 baud clock, so the terminal runs at 300 baud (30 characters a second) whatever
+its own setting says. Its prompt is `*`. `M` and four digits show a byte: a space and two digits change it, any other
+key goes on to the next. `G` runs from the address kept at A048; `L` loads a tape of S-records, `P` punches one, `R`
+prints the registers. MIKBUG knows nothing of disks: FLEX wants SWTBUG.
+
+The card passes what arrives straight back to the terminal (the echo), and MIKBUG answers a key before the key's own
+stop bit has ended; the terminal's UART takes such a character all the same, and so does the line here
+(`cores/shared/bit_serial_line.h`).
 
 ## 3. Hardware
 

@@ -12,6 +12,9 @@
     },
     "swtpc.swtbug": {
       "file": "swtpc.bin"
+    },
+    "swtpc.mikbug": {
+      "file": "mikbug.bin"
     }
   },
   "cases": [
@@ -129,6 +132,43 @@
         "video": "83009ce008b6582a",
         "audio": "2ffd6964a027dd38",
         "memory": "9f316a61aa14002b",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the MP-C card: a line made bit by bit, and two keys",
+      "sync": {
+        "model": "mikbug"
+      },
+      "frames": 520,
+      "keys": [
+        {
+          "from": 300,
+          "to": 304,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 384,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "MPC GOOD",
+          "abqr"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "3bd81fbdac12e749",
+        "audio": "8c048eeff69a5338",
+        "memory": "8f6955bf94ec2325",
         "lag_frames": 0
       }
     }
