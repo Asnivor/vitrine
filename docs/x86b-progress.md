@@ -41,3 +41,12 @@ to be fetched first.
 - MS-DOS from `t2kdos/t2kdos.td0`: how many frames to the date prompt (`pc_frames_to_dos` in `src/host/typing/loading.cpp`
   has a guess of 900); Lotus 1-2-3 and WordStar for the graphics board and the keys.
 - Speed: 1.5 times real time or better in a release build.
+
+## Asked of the main session (2026-12-26)
+
+- `dmv_kbmcu.bin` (MAME device set `dmv_keyboard`, SHA-1 ed09048ef03c602dba17ad6fcfe125c082c9bb17) and
+  `dmv_int_8088_32167.bin` (`dmv_k230`, 4f50ef25008851ae6f0c670f19d63f4e61249581) into `tests/data/local/firmware/dmv/`.
+- For the MZ-5500: MAME's software list `mz5500_flop`, and Sharp's technical manual (the keyboard's protocol through the
+  8255, and the video registers at ports 110 to 15F), which is on manualslib.
+- For the A 7150: the KGS K7070's ROMs (MAME's `robotron_k7070` device) and the TOSEC disks.
+- For the RC759: nothing yet; Datamuseum's pages are public.

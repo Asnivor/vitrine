@@ -273,9 +273,11 @@ public:
     update_lines();
   }
 
-  // INT0 and INT1 each have an 8259 behind them.
+  // INT0 and INT1 each have an 8259 behind them, which answers the second of the acknowledge's two pulses.
   std::uint8_t cascade_vector(int pin) {
-    const std::uint8_t vector = interrupts_[static_cast<std::size_t>(pin & 1)].inta();
+    devices::I8259& controller = interrupts_[static_cast<std::size_t>(pin & 1)];
+    static_cast<void>(controller.inta());
+    const std::uint8_t vector = controller.inta();
     // The line falls with the acknowledge, so another interrupt that waits makes a new edge.
     unit_.peripherals().set_interrupt_pin(static_cast<std::size_t>(pin & 1), false);
     update_lines();
