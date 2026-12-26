@@ -2306,6 +2306,15 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `horizon.prom` | Horizon: the disk controller's PROM | **required** | no | `MDS-A-D DPGM`, 256, `bf1552c4818f30473798af4f54e65e1957e0db48`, ideal |
 | `horizon.prom_single` | Horizon: the single density disk controller's PROM | optional | no | `MDS-A`, 256, `875e42942d639b972252b87d86c3dc2133304967`, ideal |
 
+## PolyMorphic Poly-88 (`poly88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `poly88.monitor` | Monitor | **required** | no | `Poly-88 monitor 4.0`, 1024, `c6cf4b89bdde200813d34aab08150d5f3025ce33`, ideal |
+| `poly88.rom2` | Tiny BASIC, first ROM | optional | no | `Tiny BASIC 1`, 1024, `bc606c58ef5f046200bdf402eda66ec070464306`, ideal |
+| `poly88.rom3` | Tiny BASIC, second ROM | optional | no | `Tiny BASIC 2`, 1024, `eb6fb0356d2fb153111cfddf39eab10253cb4c53`, ideal |
+| `poly88.characters` | Characters (MCM6571) | **required** | no | `MCM6571`, 2048, `7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

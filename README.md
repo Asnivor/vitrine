@@ -63,6 +63,7 @@ and A/V dumps come with every system.
 | Southwest Technical Products | SWTPC 6800 |
 | MITS | Altair 680b |
 | North Star | Horizon |
+| PolyMorphic Systems | Poly-88 |
 | Heathkit | ET-3400, ET-3400A (trainers) |
 | Mikroelektronika | Pyldin-601, Pyldin-601A |
 | Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |

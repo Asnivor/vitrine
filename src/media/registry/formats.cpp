@@ -522,6 +522,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"mitsdsk", "DSK (Altair 88-DCDD)", Kind::Disk, "dsk", "altair", [](Data d, std::uint64_t size) {
              return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
            "its size fits an Altair's hard-sectored disk"},
+    Format{"polycas", "CAS (Poly-88 tape, as its 8251 reads it)", Kind::Tape, "cas", "poly88", nullptr, ""},
     Format{"nsi", "NSI (North Star)", Kind::Disk, "nsi", "horizon", nullptr, ""},
     Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
