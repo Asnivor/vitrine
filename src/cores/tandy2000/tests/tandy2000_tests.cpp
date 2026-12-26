@@ -70,9 +70,9 @@ void type(TestMachine& machine, std::string_view script, int after) {
 // A machine with MS-DOS at its prompt: the date and the time are passed by with Enter.
 void start_dos(TestMachine& machine) {
   machine.insert_file("drive_a", kDos);
-  REQUIRE(wait_for(machine, "date", 3000));
+  REQUIRE(wait_for(machine, "Enter new date", 3000));
   type(machine, "\n~60\n~60", 120);
-  REQUIRE(wait_for(machine, "A>", 600));
+  REQUIRE(wait_for(machine, "A>", 900));
 }
 
 } // namespace
@@ -80,7 +80,7 @@ void start_dos(TestMachine& machine) {
 TEST_CASE("Tandy 2000: the ROM draws its picture without a disk (local)", "[tandy2000][local]") {
   TestMachine machine(kCore, kModel);
   machine.run(600);
-  CHECK(machine.lit_pixels() > 500);
+  CHECK(machine.lit_pixels() > 150); // "Memory Size = 256K" and the cursor
   CHECK(machine.session().core().video().height == 424);
 }
 
@@ -88,14 +88,15 @@ TEST_CASE("Tandy 2000: MS-DOS starts from its disk and answers DIR (local)", "[t
   TestMachine machine(kCore, kModel);
   start_dos(machine);
   type(machine, "DIR\n", 300);
-  CHECK(on_screen(machine, "COMMAND"));
+  CHECK(on_screen(machine, "SHIPTRAK"));
+  CHECK(on_screen(machine, "bytes free"));
 }
 
 TEST_CASE("Tandy 2000: the keys make their characters at the prompt (local)", "[tandy2000][disk][local]") {
   TestMachine machine(kCore, kModel);
   start_dos(machine);
   for (const std::string line :
-       {"REM abcdefghijklmnopqrstuvwxyz", "REM 0123456789", "REM -=/,.;'[]", "REM !@#$%&*()_+?:"}) {
+       {"rem abcdefghijklmnopqrstuvwxyz", "rem 0123456789", "rem -=/,.;'[]", "rem !@#$%&*()_+?:"}) {
     type(machine, line, 30);
     INFO(line);
     CHECK(on_screen(machine, line));
@@ -115,7 +116,7 @@ TEST_CASE("Tandy 2000: a second disk can be read (local)", "[tandy2000][disk][lo
   start_dos(machine);
   machine.insert_file("drive_b", kWordStar);
   type(machine, "DIR B:\n", 400);
-  CHECK(on_screen(machine, "WS"));
+  CHECK(on_screen(machine, "WINSTALL"));
 }
 
 TEST_CASE("Tandy 2000: a run replays from a savestate halfway (local)", "[tandy2000][local]") {

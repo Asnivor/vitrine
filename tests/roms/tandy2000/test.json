@@ -1,186 +1,245 @@
 {
- "core": "tandy2000",
- "firmware": {
-  "tandy2000.u48": {
-   "file": "tandy2000.bin",
-   "offset": 0,
-   "size": 4096
-  },
-  "tandy2000.u47": {
-   "file": "tandy2000.bin",
-   "offset": 4096,
-   "size": 4096
-  }
- },
- "cases": [
-  {
-   "name": "256K, the keyboard and the graphics board",
-   "sync": {},
-   "frames": 300,
-   "keys": [
-    {
-     "from": 200,
-     "to": 206,
-     "press": [
-      "Key A"
-     ]
+  "core": "tandy2000",
+  "firmware": {
+    "tandy2000.u48": {
+      "file": "tandy2000.bin",
+      "offset": 0,
+      "size": 4096
     },
-    {
-     "from": 212,
-     "to": 218,
-     "press": [
-      "Key S"
-     ]
-    },
-    {
-     "from": 224,
-     "to": 230,
-     "press": [
-      "Key D"
-     ]
-    },
-    {
-     "from": 236,
-     "to": 242,
-     "press": [
-      "Key F"
-     ]
-    },
-    {
-     "from": 248,
-     "to": 254,
-     "press": [
-      "Key G"
-     ]
+    "tandy2000.u47": {
+      "file": "tandy2000.bin",
+      "offset": 4096,
+      "size": 4096
     }
-   ],
-   "text": {
-    "domain": "RAM",
-    "wanted": [
-     "TEST ROM - TANDY 2000",
-     "RAM K 00256 GOOD",
-     "PICTURES GOOD",
-     "CLOCK 52",
-     "KEYS 1E9E"
-    ],
-    "unwanted": [
-     "FAULT"
-    ]
-   }
   },
-  {
-   "name": "896K",
-   "sync": {
-    "memory": "896"
-   },
-   "frames": 300,
-   "keys": [
+  "cases": [
     {
-     "from": 200,
-     "to": 206,
-     "press": [
-      "Key A"
-     ]
+      "name": "256K, the keyboard and the graphics board",
+      "sync": {},
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 206,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 218,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 230,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 242,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 254,
+          "press": [
+            "Key G"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TANDY 2000",
+          "RAM K 00256 GOOD",
+          "PICTURES GOOD",
+          "CLOCK 52",
+          "LOOPS 3F00",
+          "DISK 80",
+          "KEYS 1E9E1F9F20A021A122A2"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3d9103551c645ea9",
+        "audio": "0f436bf71de05537",
+        "memory": "6629a2a304a887d0",
+        "lag_frames": 290
+      }
     },
     {
-     "from": 212,
-     "to": 218,
-     "press": [
-      "Key S"
-     ]
+      "name": "896K",
+      "sync": {
+        "memory": "896"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 206,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 218,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 230,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 242,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 254,
+          "press": [
+            "Key G"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TANDY 2000",
+          "RAM K 00896 GOOD",
+          "PICTURES GOOD",
+          "CLOCK 52",
+          "DISK 80",
+          "KEYS 1E9E1F9F20A021A122A2"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "226190561af87d05",
+        "audio": "a62a623152b0ab84",
+        "memory": "dab0742568e8e5f1",
+        "lag_frames": 290
+      }
     },
     {
-     "from": 224,
-     "to": 230,
-     "press": [
-      "Key D"
-     ]
+      "name": "128K",
+      "sync": {
+        "memory": "128"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 206,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 218,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 230,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 242,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 254,
+          "press": [
+            "Key G"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TANDY 2000",
+          "RAM K 00128 GOOD",
+          "PICTURES GOOD",
+          "CLOCK 52",
+          "DISK 80",
+          "KEYS 1E9E1F9F20A021A122A2"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "826f8e464aa43328",
+        "audio": "bdb12efea7abea81",
+        "memory": "dabaf79959c3ca4a",
+        "lag_frames": 290
+      }
     },
     {
-     "from": 236,
-     "to": 242,
-     "press": [
-      "Key F"
-     ]
-    },
-    {
-     "from": 248,
-     "to": 254,
-     "press": [
-      "Key G"
-     ]
+      "name": "the graphics board's bars",
+      "sync": {},
+      "frames": 420,
+      "keys": [
+        {
+          "from": 200,
+          "to": 206,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 218,
+          "press": [
+            "Key S"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TEST ROM - TANDY 2000",
+          "KEYS 1E9E1F9F"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c7207943b3f90273",
+        "audio": "1fc171fda06bf882",
+        "memory": "730cd08ff185df09",
+        "lag_frames": 416
+      }
     }
-   ],
-   "text": {
-    "domain": "RAM",
-    "wanted": [
-     "TEST ROM - TANDY 2000",
-     "RAM K 00896 GOOD",
-     "PICTURES GOOD",
-     "CLOCK 52",
-     "KEYS 1E9E"
-    ],
-    "unwanted": [
-     "FAULT"
-    ]
-   }
-  },
-  {
-   "name": "128K",
-   "sync": {
-    "memory": "128"
-   },
-   "frames": 300,
-   "keys": [
-    {
-     "from": 200,
-     "to": 206,
-     "press": [
-      "Key A"
-     ]
-    },
-    {
-     "from": 212,
-     "to": 218,
-     "press": [
-      "Key S"
-     ]
-    },
-    {
-     "from": 224,
-     "to": 230,
-     "press": [
-      "Key D"
-     ]
-    },
-    {
-     "from": 236,
-     "to": 242,
-     "press": [
-      "Key F"
-     ]
-    },
-    {
-     "from": 248,
-     "to": 254,
-     "press": [
-      "Key G"
-     ]
-    }
-   ],
-   "text": {
-    "domain": "RAM",
-    "wanted": [
-     "TEST ROM - TANDY 2000",
-     "RAM K 00128 GOOD",
-     "PICTURES GOOD",
-     "CLOCK 52",
-     "KEYS 1E9E"
-    ],
-    "unwanted": [
-     "FAULT"
-    ]
-   }
-  }
- ]
+  ]
 }

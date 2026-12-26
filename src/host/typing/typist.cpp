@@ -903,7 +903,7 @@ constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLin
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.
-constexpr std::string_view kPcLayouts[] = {"ampro", "applix", "aquariusplus", "geneve", "husky", "pegasus", "poisk", "smc777", "trs80m2", "x16", "xerox820", "zorba", "v1050"};
+constexpr std::string_view kPcLayouts[] = {"ampro", "applix", "aquariusplus", "geneve", "husky", "pegasus", "poisk", "smc777", "tandy2000", "trs80m2", "x16", "xerox820", "zorba", "v1050"};
 // Those with the Japanese one, whose marks have those names too.
 constexpr std::string_view kJapaneseLayouts[] = {"bondwell", "phc25", "rx78", "fp1100", "multi8", "x07"};
 
@@ -931,7 +931,7 @@ Typist::Typist(emu::Core& core, std::string_view system)
   // The Pravetz, which are Apple IIs too, have the shifted marks that most machines share.
   const bool own_marks = find("Quote") != kNone || find("Pad Esc") != kNone || find("TTY Lock") != kNone;
   const bool apple = (system == "apple2" && own_marks) || system == "apple2gs";
-  if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple || system == "mbc55x" || system == "dmv" || system == "tandy2000" ||
+  if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple || system == "mbc55x" || system == "dmv" ||
       (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }

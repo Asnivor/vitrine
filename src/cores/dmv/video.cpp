@@ -80,10 +80,7 @@ std::uint8_t Video::status(std::int64_t time) const {
   if (line_ >= sync_line && line_ < sync_line + timing.vertical_sync) {
     value |= Gdc::kVerticalSync;
   }
-  // the part of a line that the picture takes, of the words the chip counts in one
-  const std::int64_t line_cycles = std::max<std::int64_t>(next_line_at_ - line_at_, 1);
-  const int words = std::max(timing.words_per_line(), 1);
-  if ((time - line_at_) * words >= line_cycles * timing.active_words) {
+  if (gdc_clock(time) - line_clock_ >= std::int64_t{2} * timing.active_words) { // past the picture's part of the line
     value |= Gdc::kHorizontalBlank;
   }
   return static_cast<std::uint8_t>(value);
@@ -113,8 +110,12 @@ void Video::gdc_modify(std::uint32_t address, std::uint16_t data, std::uint16_t 
 
 // ---- the raster ----
 
-// The chip's clock is taken as 2.5 MHz, to the Z80's 4.
-std::int64_t Video::gdc_clock(std::int64_t time) { return time * 5 / 8; }
+// The chip's clock: two to a word, so many to the line that is being shown.
+std::int64_t Video::gdc_clock(std::int64_t time) const {
+  const std::int64_t line_cycles = std::max<std::int64_t>(next_line_at_ - line_at_, 1);
+  const std::int64_t into = std::clamp<std::int64_t>(time - line_at_, 0, line_cycles);
+  return line_clock_ + into * line_clocks_ / line_cycles;
+}
 
 bool Video::run_to(std::int64_t time) {
   while (time >= next_line_at_) {
@@ -124,20 +125,24 @@ bool Video::run_to(std::int64_t time) {
 }
 
 void Video::start_line() {
+  constexpr int kFewestWords = 20; // while the chip hasn't been told a line's length that can be one
+  constexpr int kMostWords = 256;
+  line_clock_ += line_clocks_;
   line_at_ = next_line_at_;
   if (++line_ >= lines_) {
     line_ = 0;
     start_field();
   }
-  gdc_.begin_line(gdc_clock(line_at_), line_ >= gdc_.timing().active_lines);
+  line_clocks_ = 2 * std::clamp(gdc_.timing().words_per_line(), kFewestWords, kMostWords);
+  const std::int64_t length = kFrameCycles + line_fraction_;
+  next_line_at_ += length / lines_;
+  line_fraction_ = length % lines_;
+  gdc_.begin_line(line_clock_, line_ >= gdc_.timing().active_lines);
   if (line_ < kHeight) {
     draw_line(line_);
   } else if (line_ == kHeight) {
     frame_done_ = true;
   }
-  const std::int64_t length = kFrameCycles + line_fraction_;
-  next_line_at_ += length / lines_;
-  line_fraction_ = length % lines_;
 }
 
 void Video::start_field() {
@@ -250,6 +255,8 @@ void Video::sync_state(emu::StateArchive& archive) {
     archive.sync("line_at", line_at_);
     archive.sync("next_line_at", next_line_at_);
     archive.sync("line_fraction", line_fraction_);
+    archive.sync("line_clock", line_clock_);
+    archive.sync("line_clocks", line_clocks_);
     archive.sync("shown_address", shown_.address);
     archive.sync("shown_raster", shown_.raster);
     archive.sync("shown_image", shown_.image);

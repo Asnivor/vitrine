@@ -21,6 +21,8 @@ constexpr const char* kCore = "dmv";
 const std::filesystem::path kDisks = kLocal / "x86b/dmv/disks";
 const std::filesystem::path kCpm = kDisks / "cpm80/cpm80a_580sys.td0";
 const std::filesystem::path kGames = kDisks / "cpmgames/cpmgamesa_80sysgam.td0";
+const std::filesystem::path kCpm86 = kDisks / "cpm86/cpm86b_586ori.td0";
+const std::filesystem::path kDos = kDisks / "msdos211/msdos211m_dmv_ms-dos_2.11_sn07686.ima";
 constexpr const char* kMissing = "the Decision Mate V's ROMs or its disks are not in tests/data/local";
 
 bool ready(const std::filesystem::path& disk) { return have_firmware(kCore) && std::filesystem::exists(disk); }
@@ -104,6 +106,32 @@ TEST_CASE("DMV: a disk of games starts (local)", "[dmv][disk][local]") {
   }
   const auto session = start(kGames);
   CHECK(run_until(*session, 40, [&] { return screen(*session).find("A>") != std::string::npos; }));
+}
+
+TEST_CASE("DMV: the 8088 module starts CP/M-86, which answers DIR (local)", "[dmv][disk][local]") {
+  if (!have_firmware(kCore, true) || !std::filesystem::exists(kCpm86)) {
+    SKIP(kMissing);
+  }
+  const auto session = start(kCpm86, {{"processor", "k230"}, {"memory", "512"}});
+  REQUIRE(run_until(*session, 40, [&] { return screen(*session).find("A>") != std::string::npos; }));
+  CHECK(screen(*session).find("CP/M-86") != std::string::npos);
+  type(*session, kCore, "DIR\n", 300);
+  const auto text = screen(*session);
+  INFO(text);
+  CHECK(text.find("CMD") != std::string::npos);
+}
+
+TEST_CASE("DMV: the 8088 module starts MS-DOS, which answers DIR (local)", "[dmv][disk][local]") {
+  if (!have_firmware(kCore, true) || !std::filesystem::exists(kDos)) {
+    SKIP(kMissing);
+  }
+  const auto session = start(kDos, {{"processor", "k230"}, {"memory", "512"}});
+  REQUIRE(run_until(*session, 60, [&] { return screen(*session).find("Microsoft") != std::string::npos; }));
+  CHECK(screen(*session).find("MS-DOS for NCR") != std::string::npos);
+  type(*session, kCore, "~200\n~60\n~120DIR\n", 400);
+  const auto text = screen(*session);
+  INFO(text);
+  CHECK(text.find("COMMAND") != std::string::npos);
 }
 
 TEST_CASE("DMV: a run is deterministic and a savestate halfway replays it (local)", "[dmv][local]") {

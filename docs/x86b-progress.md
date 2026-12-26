@@ -7,10 +7,10 @@ Tandy 2000, A 7150. The worker never builds: it commits and asks the main sessio
 
 | Machine | Core | State |
 |---|---|---|
-| NCR Decision Mate V | `dmv` | written with tests, documents and test ROM; **not built yet**. Needs `dmv_kbmcu.bin` and `dmv_int_8088_32167.bin` |
+| NCR Decision Mate V | `dmv` | CP/M-80 runs; CP/M-86 and MS-DOS start but lost characters until the uPD7220's clock was mended (in the tree, not yet built). Test ROM passes; **its digests are to be pinned from the next build** (`test-rom tests/roms/dmv --update`) |
 | RC759 Piccoline | `rc759` | not started (needs an 82730, which the tree lacks; MAME's driver doesn't run software) |
 | Sharp MZ-5500 | `mz5500` | not started: MAME's driver has no keyboard and no video registers, and the technical manual is on a site that refuses scripts. No software is here either |
-| Tandy 2000 | `tandy2000` | written with tests, documents, card and test ROM; **not built yet**. Its two ROMs are all it needs |
+| Tandy 2000 | `tandy2000` | MS-DOS and Lotus 1-2-3 run; test ROM pinned. Left: more software, the hard disk model |
 | Robotron A 7150 | `a7150` | not started: needs the KGS video board's ROMs, which aren't in the set here |
 
 ## Where things are

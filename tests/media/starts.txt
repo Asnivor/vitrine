@@ -400,3 +400,4 @@ sprinter cdrom * : open
 sprinter tape * : open
 fm11 disk1 * : open
 dmv disk1 * : itself, from a system disk
+tandy2000 drive_a * : itself, from a disk with MS-DOS

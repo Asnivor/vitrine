@@ -772,8 +772,13 @@
     "wanted": [
      "TEST ROM - DECISION MATE V",
      "RAM GOOD",
+     "PICTURE 2710",
      "DMA AA55",
-     "KEYS "
+     "DISK 68006800",
+     "BANKS 04 GOOD",
+     "MOTORS 03 02 03",
+     "8088 NONE",
+     "KEYS 109030B028A8"
     ],
     "unwanted": [
      "FAULT"
@@ -802,7 +807,12 @@
     "wanted": [
      "TEST ROM - DECISION MATE V",
      "RAM GOOD",
+     "PICTURE 2710",
      "DMA AA55",
+     "DISK 68006800",
+     "BANKS 04 GOOD",
+     "MOTORS 03 02 03",
+     "8088 NONE",
      "KEYS "
     ],
     "unwanted": [
@@ -832,7 +842,12 @@
     "wanted": [
      "TEST ROM - DECISION MATE V",
      "RAM GOOD",
+     "PICTURE 2710",
      "DMA AA55",
+     "DISK 68006800",
+     "BANKS 08 GOOD",
+     "MOTORS 01 00 01",
+     "8088 8088 GOOD",
      "KEYS "
     ],
     "unwanted": [
@@ -861,7 +876,12 @@
     "wanted": [
      "TEST ROM - DECISION MATE V",
      "RAM GOOD",
+     "PICTURE 2710",
      "DMA AA55",
+     "DISK 68006800",
+     "BANKS 01",
+     "MOTORS 03 02 03",
+     "8088 NONE",
      "KEYS "
     ],
     "unwanted": [

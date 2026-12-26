@@ -1242,7 +1242,7 @@ int pc_frames_to_dos(const emu::SettingsValues& sync, std::string_view model) {
     return 1100;
   }
   if (model == "tandy2000") {
-    return 900;
+    return 1350;
   }
   if (model == "1000sx") {
     return 2300;
@@ -1689,7 +1689,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
     return "~250R\n"; // MDOS runs the program that the disk names
   }
-  if (one_of(core, "ibmpc mbc55x tandy2000") && one_of(ext, "img ima dsk 360 vfd flp imd td0 hfe mfm scp ipf fdi")) {
+  if (core == "tandy2000") {
+    return pc_disk(data, name, sync, "tandy2000");
+  }
+  if (one_of(core, "ibmpc mbc55x") && one_of(ext, "img ima dsk 360 vfd flp imd td0 hfe mfm scp ipf fdi")) {
     return pc_disk(data, name, sync, model);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {

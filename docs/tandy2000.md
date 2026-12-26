@@ -2,10 +2,15 @@
 
 ## Status
 
-**Written, not yet built** (2026-12-26). Nothing below counts as working until a build has run it.
+**Runs MS-DOS and its programs** (2026-12-26, build of 5f8d3af, run with `vitrine-cli`).
 
-- The board, the text display, the graphics board, the disks, the keyboard as the bytes it sends, the loudspeaker and the test
-  ROM are written.
+- **MS-DOS 2.11.03** starts from `t2kdos.td0` ("Memory Size = 256K", the headings, the date after 21 seconds), takes every key
+  typed at its prompt, and DIR lists both drives. **Lotus 1-2-3** starts from its own disk to the Access System's menu, in
+  cyan with reversed letters and the clock counting. Pictures looked at.
+- **Our test ROM** passes its four cases with pinned digests: memory of 128K, 256K and 896K, the pictures' interrupt, the
+  processor's speed, the keyboard's bytes, and eight bars in the graphics board's planes.
+- 7 times real time; 120 frames give 1.999 s of sound.
+- WordStar's first disk is its installer; 1-2-3's worksheet and its graphs, Multiplan and pfs haven't been tried yet.
 - **The ROM set's doubt is settled:** the two ROMs of the machine itself (`484a00.u48` and `474600.u47`, 4K each) are good dumps,
   and they are all the firmware the machine has. What MAME lists as undumped besides are six PALs, whose logic the board's
   description stands for, and the 8048 in the keyboard, which nobody has read out.
@@ -70,7 +75,6 @@ the keys at the prompt, 896K found by CHKDSK, a second drive, a replay from a sa
 
 ## Open items
 
-- Everything until the first build: see Status.
 - The hard disk model (WD1010 on its own board, MAME `tandy2k_hdc.cpp`), the printer, the mouse and a real clock.
 - The CRT9021's underline and graphics modes; mixing text over the graphics board's picture.
 - A bezel of Tandy's own monitors (the VM-1 and the CM-1): IBM's colour display stands in.

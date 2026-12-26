@@ -2,13 +2,16 @@
 
 ## Status
 
-**Written, not yet built** (2026-12-26). Nothing below counts as working until a build has run it.
+**Runs CP/M-80 and CP/M-86; MS-DOS starts** (2026-12-26, build of 5f8d3af, run with `vitrine-cli`).
 
-- The main board, both video boards, the memory modules, the keyboard with both of its 8741s, the disks and the K230's 8088 are
-  written.
-- **Missing firmware:** the keyboard's own 8741 (`dmv_kbmcu.bin`, MAME's device set `dmv_keyboard`) and the K230's ROM
-  (`dmv_int_8088_32167.bin`, MAME's `dmv_k230`). Without the first the machine doesn't start (it is required); without the second
-  the 8088 can't be chosen.
+- **CP/M-80 2.2** starts from MAME's system disks on both boards with their own ROMs (M.06.00 and C.07.00), and DIR lists the
+  disk: looked at, and the same as the photograph of the real machine's screen. 8 times real time.
+- **With the K230**, CP/M-86 1.1 starts ("512K Byte Memory") and MS-DOS 2.11 tests its memory and prints its heading. In that
+  build both lost characters, typed and printed, because the uPD7220 was drawing only during the vertical blank (its clock
+  didn't agree with the lines: see below). That is mended; the next build's tests say whether it was all.
+- **Our test ROM** passes on all four of its cases: memory, banks, the picture's time (2710h of the 500 kHz), DMA, the motors'
+  timer, the disk controller, the seven bands, the 8088 and all hundred keys.
+- Sound: 100 frames give 2.000 s.
 
 ## The machine
 
@@ -37,8 +40,9 @@ The slots' ports are `30-3F`, `60-7F`, `B0-CF`.
 ## What was decided, and what isn't known
 
 - **The picture's timing.** The board's dot clock isn't in the documents read so far. The monitor is given 50 pictures a second,
-  which the 8253's motor counter is clocked by, and the lines the uPD7220 is set to share them evenly. The uPD7220's own clock,
-  which sets how fast it draws, is taken as 2.5 MHz, as MAME has it.
+  which the 8253's motor counter is clocked by, and the lines the uPD7220 is set to share them evenly. The uPD7220's own clock
+  is two to each word of a line, whatever that makes in MHz: the ROM tells the chip to draw outside the picture only, and with
+  a clock that didn't fit the lines (2.5 MHz at first, MAME's guess) it found time for that in the vertical blank alone.
 - **The uPD7220's DMA requests** (channel 2 of the 8237) aren't modelled: the shared chip has none.
 - **The index hole** on bit 7 of port 13 is driven; MAME leaves it low.
 - **The keyboard's rows** are those of a photograph on Wikimedia Commons (`NCR-Decision-Mate-V--Museum-Enter-6094763.jpg`):
@@ -83,8 +87,8 @@ prompt and DIR, every key at the prompt, a second system disk, determinism with 
 
 ## Open items
 
-- Everything until the first build: see Status.
-- The test ROM (`tests/roms/dmv`).
+- The test ROM's digests, once a build has the mended uPD7220 clock; MS-DOS and CP/M-86 to be seen typing after it.
+- Games and the graphics programs of the software list (DR Graph, the GSX test) haven't been looked at.
 - The other modules: K210 (printer), K211-K213 and K801 (RS-232), K803 (clock), K806 (mouse), K012 (hard disk), K235 (8088 or V20
   with an interrupt controller), K234 (68008, for CP/M-68K).
 

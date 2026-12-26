@@ -22,7 +22,9 @@ namespace vitrine::cores::dmv {
 // blue) and its characters carry their colours.
 //
 // Time is the Z80's cycles. The monitor shows 50 pictures a second whatever the uPD7220 is told, for the board's dot
-// clock isn't in the documents at hand: a picture is 80,000 cycles, divided among the lines that the chip counts.
+// clock isn't in the documents at hand: a picture is 80,000 cycles, divided among the lines that the chip counts. The
+// chip's own clock follows from that: two of its clocks to each word of a line. It draws only outside the picture
+// when it is told to, so its clock must agree with the lines, or it would never find the time.
 class Video {
 public:
   static constexpr int kWidth = 640;
@@ -60,7 +62,7 @@ public:
 private:
   using Gdc = devices::Upd7220<Video>;
 
-  [[nodiscard]] static std::int64_t gdc_clock(std::int64_t time);
+  [[nodiscard]] std::int64_t gdc_clock(std::int64_t time) const;
   [[nodiscard]] std::uint8_t status(std::int64_t time) const;
   void start_line();
   void start_field();
@@ -82,6 +84,8 @@ private:
   std::int64_t line_at_ = 0;
   std::int64_t next_line_at_ = 0;
   std::int64_t line_fraction_ = 0;
+  std::int64_t line_clock_ = 0; // the uPD7220's clock as the line began
+  int line_clocks_ = 0;         // and how many of its clocks the line lasts
   bool frame_done_ = false;
 
   Gdc::Line shown_;
