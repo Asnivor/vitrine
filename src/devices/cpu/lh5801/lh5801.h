@@ -203,10 +203,17 @@ private:
   void add_mem(std::uint16_t address, std::uint8_t data, bool me1) {
     put(address, add(mem(address, me1), data, 0), me1);
   }
+  // ADR adds A to a whole register pair, and the carry it leaves is the pair's: the CE-150's ROM adds each byte of a
+  // tape to its checksum with it and takes a carry as the read's error (BD97, BD5C), so the low half's carry alone,
+  // which goes into the high half, must not stay.
   void adr(int reg) {
     set_low(reg, add(low(reg), a_, 0));
     if (flag(kCarry)) {
-      set_high(reg, static_cast<std::uint8_t>(high(reg) + 1));
+      const std::uint8_t upper = static_cast<std::uint8_t>(high(reg) + 1);
+      set_high(reg, upper);
+      if (upper != 0) {
+        t_ &= static_cast<std::uint8_t>(~kCarry);
+      }
     }
   }
   void drl(std::uint16_t address, bool me1) {

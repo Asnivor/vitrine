@@ -10,6 +10,9 @@ Sharp's 8-bit CMOS processor of 1981, the heart of the PC-1500. `Lh5801<Link>` (
   `AM1` load it; `CDV` clears the divider before it.
 - **HLT** stops the processor until an interrupt is asked for, taken or not.
 - **OFF** clears the BF flip-flop, which the machine reads as its power (`bf()`, `set_bf()`).
+- **ADR** (A added to a register pair) leaves the carry of the whole pair, not of its low half (MAME leaves the low
+  half's). The CE-150's ROM adds every byte read from a tape to its checksum with ADR and takes a carry afterwards as a
+  read error, so with the low half's carry no tape longer than a few bytes loads.
 - `FD 6D` tests the byte at U, as its neighbours `FD 4D` and `FD 5D` test those at X and Y (MAME has X there).
 
 The registers: A, the pairs X, Y and U, the stack pointer S, the program counter P, and the flags T (carry, interrupt

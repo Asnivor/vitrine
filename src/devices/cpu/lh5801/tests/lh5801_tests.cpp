@@ -148,3 +148,17 @@ TEST_CASE("LH5801: HLT waits for an interrupt, and OFF clears the power flip-flo
   run(cpu, 2);
   CHECK_FALSE(cpu.bf());
 }
+
+TEST_CASE("LH5801: ADR adds A to a pair and leaves the pair's carry", "[lh5801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  // LDI YH,12; LDI YL,F0; LDI A,20; ADR Y; LDI YH,FF; LDI YL,F0; ADR Y
+  bus.program({0x58, 0x12, 0x5A, 0xF0, 0xB5, 0x20, 0xFD, 0xDA, 0x58, 0xFF, 0x5A, 0xF0, 0xFD, 0xDA});
+  cpu.power_on();
+  run(cpu, 4);
+  CHECK(cpu.y() == 0x1310);
+  CHECK((cpu.t() & Cpu::kCarry) == 0); // the low half's carry went into the high half
+  run(cpu, 3);
+  CHECK(cpu.y() == 0x0010);
+  CHECK((cpu.t() & Cpu::kCarry) != 0);
+}

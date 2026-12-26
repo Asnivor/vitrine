@@ -10,7 +10,11 @@ The serial sender is our own, from Sharp's technical reference manual and what t
 written to L goes out as a start bit, the eight bits (lowest first) and two stop bits, and the "sent" flag of IF comes
 back when it has gone. The output is a tone by the bit: F's low three bits choose a 1's tone and the next three a 0's
 (1/64 to 1/1024 of the clock), F's bit 6 lets the tones out, and G's low three bits choose the bit rate (1/32 to
-1/4096 of the clock). The receiver (U, the "received" flag) and the external clocks only keep their registers.
+1/4096 of the clock). The bits change where the bit rate's divider turns over, so a bit always holds whole periods
+of its tone, and a byte waits in L for the next turn. The bit rate's clock is read as a level in the mask register's
+top bit, and a write to register 4 starts it again from its low half: the PC-1500 reads a tape by restarting it at
+an edge of the tone and counting the tone's edges in one period (eight is a 0, sixteen a 1). The receiver (U, the
+"received" flag) and the external clocks only keep their registers.
 
 The machine passes the ports' inputs when it reads, and asks for the pins and the interrupt line when it needs them.
 

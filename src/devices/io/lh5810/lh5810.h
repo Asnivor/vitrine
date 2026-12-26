@@ -43,24 +43,25 @@ public:
     reg_ = {};
     reg_[kIf] = kSent;
     bits_left_ = 0;
-    bit_time_ = 0;
+    waiting_ = false;
   }
 
-  // The serial sender and the tones' clock, by the machine cycles that have passed.
+  // The serial sender and the tones' clock, by the machine cycles that have passed. The bits change where the bit
+  // rate's divider turns over, which is the same divider that makes the tones: so a bit always holds whole periods of
+  // its tone, and a byte written to L waits for the next turn before its start bit.
   void advance(int cycles) {
+    const int shift = 5 + (reg_[kG] & 7); // the bit rate: G's low bits choose 1/32 to 1/4096 of the clock
+    const std::uint32_t before = clock_ >> shift;
     clock_ += static_cast<std::uint32_t>(cycles);
-    if (bits_left_ == 0) {
-      return;
-    }
-    const int period = 32 << (reg_[kG] & 7); // the bit rate: G's low bits choose 1/32 to 1/4096 of the clock
-    bit_time_ += cycles;
-    while (bits_left_ > 0 && bit_time_ >= period) {
-      bit_time_ -= period;
+    for (std::uint32_t turns = (clock_ >> shift) - before; turns > 0 && bits_left_ > 0; --turns) {
+      if (waiting_) {
+        waiting_ = false; // the start bit begins
+        continue;
+      }
       shift_ >>= 1;
-      --bits_left_;
-    }
-    if (bits_left_ == 0) {
-      reg_[kIf] |= kSent;
+      if (--bits_left_ == 0) {
+        reg_[kIf] |= kSent;
+      }
     }
   }
   // The serial output pin: the tone of the bit being sent (a 1 when nothing is), where F lets it out. F's low three
@@ -69,19 +70,23 @@ public:
     if ((reg_[kF] & kToneOut) == 0) {
       return false;
     }
-    const bool one = bits_left_ == 0 || (shift_ & 1) != 0;
+    const bool one = bits_left_ == 0 || waiting_ || (shift_ & 1) != 0;
     const int choice = std::min((one ? reg_[kF] : reg_[kF] >> 3) & 7, 4);
     return (clock_ >> (5 + choice) & 1) != 0; // half a period of the clock / 64 is 32 cycles
   }
   [[nodiscard]] bool sending() const { return bits_left_ > 0; }
+  // The bit rate's clock as a level, which a program reads in the mask register's top bit to time what it hears on a
+  // tape: the PC-1500 counts a tone's edges in one period of it.
+  [[nodiscard]] bool bit_clock() const { return ((clock_ - clock_start_) >> (4 + (reg_[kG] & 7)) & 1) != 0; }
 
   [[nodiscard]] std::uint8_t read(int address, std::uint8_t a_in, std::uint8_t b_in) {
     const int reg = address & 0x0F;
     switch (reg) {
     case kIf:
       return static_cast<std::uint8_t>((reg_[kIf] & 0xFD) | (pb7(b_in) ? 2 : 0));
-    case kMsk: // the interrupt line and PB7 are read with the mask
-      return static_cast<std::uint8_t>((reg_[kMsk] & 0x0F) | (interrupt(b_in) ? 0x10 : 0) | (pb7(b_in) ? 0x20 : 0));
+    case kMsk: // the interrupt line, PB7 and the serial clock are read with the mask
+      return static_cast<std::uint8_t>((reg_[kMsk] & 0x0F) | (interrupt(b_in) ? 0x10 : 0) | (pb7(b_in) ? 0x20 : 0) |
+                                       (bit_clock() ? 0x80 : 0));
     case kOpa:
       return static_cast<std::uint8_t>((reg_[kOpa] & reg_[kDda]) | (a_in & ~reg_[kDda]));
     case kOpb:
@@ -102,6 +107,10 @@ public:
   void write(int address, std::uint8_t value) {
     const int reg = address & 0x0F;
     switch (reg) {
+    case kReset: // any write starts the bit clock again from its low half: a program does so at an edge of a tape's
+                 // tone
+      clock_start_ = clock_;
+      break;
     case kU: // writing U takes the "received" flag away
       reg_[kIf] &= 0xFB;
       reg_[kU] = value;
@@ -111,7 +120,7 @@ public:
       reg_[kL] = value;
       shift_ = static_cast<std::uint16_t>(value << 1 | 0x600);
       bits_left_ = kFrameBits;
-      bit_time_ = 0;
+      waiting_ = true;
       break;
     case kMsk:
       reg_[kMsk] = value & 0x0F;
@@ -152,9 +161,10 @@ public:
     archive.section("lh5810", 1, [&] {
       archive.sync_array("reg", std::span(reg_));
       archive.sync("clock", clock_);
+      archive.sync("clock_start", clock_start_);
       archive.sync("shift", shift_);
       archive.sync("bits_left", bits_left_);
-      archive.sync("bit_time", bit_time_);
+      archive.sync("waiting", waiting_);
     });
   }
 
@@ -162,10 +172,11 @@ private:
   [[nodiscard]] bool pb7(std::uint8_t b_in) const { return (b_in & ~reg_[kDdb] & 0x80) != 0; }
 
   std::array<std::uint8_t, 16> reg_{};
-  std::uint32_t clock_ = 0; // machine cycles, for the tones
-  std::uint16_t shift_ = 0; // the frame being sent
+  std::uint32_t clock_ = 0;       // machine cycles, for the tones
+  std::uint32_t clock_start_ = 0; // when the bit clock was last started again
+  std::uint16_t shift_ = 0;       // the frame being sent
   int bits_left_ = 0;
-  int bit_time_ = 0;
+  bool waiting_ = false; // a byte is in L and its start bit has not begun
 };
 
 } // namespace vitrine::devices
