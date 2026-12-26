@@ -42,6 +42,7 @@ and A/V dumps come with every system.
 | Camputers | Lynx 48K, 96K and 128K |
 | Commodore | PET 2001 to 8296, SuperPET, VIC-20, C64 (PAL, NTSC, C64C, SX-64, C64GS), C16, C116 and Plus/4, C128 and C128D, C65 (the prototype) |
 | Dragon Data and Tandy | Dragon 32 and 64; TRS-80 Color Computer and CoCo 3 |
+| Electronics Australia | DREAM 6800 |
 | EACA | Colour Genie EG2000 (European and New Zealand) |
 | Enterprise | Enterprise 64 and 128 |
 | Epson | QX-10 and QX-16 |
@@ -58,6 +59,11 @@ and A/V dumps come with every system.
 | Osborne | Osborne 1, Executive, Vixen |
 | Oric | Oric-1, Atmos and the Pravetz 8D |
 | SAM | SAM Coupé (256K, 512K and the Elite) |
+| Digital | Rainbow 100, Rainbow 100-B, Rainbow 190 |
+| Southwest Technical Products | SWTPC 6800 |
+| MITS | Altair 680b |
+| Heathkit | ET-3400, ET-3400A (trainers) |
+| Mikroelektronika | Pyldin-601, Pyldin-601A |
 | Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |
 | Sharp | MZ-80K, MZ-80A and MZ-700 |
 | Sinclair, Timex and clones | ZX80, ZX81 (and the Timex TS1000 and TS1500), ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, Pentagon 128, Scorpion ZS-256 |

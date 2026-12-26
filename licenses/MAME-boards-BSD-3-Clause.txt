@@ -8,6 +8,7 @@ MAME files for the single-board computers:
   src/mame/multitech/{mpf1,mpf1p}.cpp (Wilbert Pol, Curt Coder), src/devices/bus/multitech/mpf1/{prt,sgb,ssb}.cpp (Nigel Barnes)
   src/mame/homebrew/tec1.cpp, src/mame/signetics/instruct.cpp, src/mame/tesla/pmi80.cpp (Robbbert)
   src/mame/sinclair/mk14.cpp (Miodrag Milanovic, Robbbert)
+  src/mame/heathzenith/et3400.cpp (Robbbert, Mark Garlanger)
 license:BSD-3-Clause
 copyright-holders: as above
 

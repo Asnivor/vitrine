@@ -300,6 +300,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pyldin/tests/pyldin_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/swtpc/tests/swtpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/homelab/tests/homelab_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mpf2/tests/mpf2_tests.cpp
@@ -329,6 +333,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/aim65_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/tec1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/pmi80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/et3400_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/lc80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mpf1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/mpf1p_tests.cpp
@@ -360,6 +365,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/bit90/tests/bit90_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poisk/tests/poisk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mbc55x/tests/mbc55x_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rainbow/tests/rainbow_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mc1000/tests/mc1000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/laser500/tests/laser500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/excalibur64/tests/excalibur64_tests.cpp

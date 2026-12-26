@@ -23,6 +23,8 @@ the 1980s.
 **What it leaves out**
 - DMAR and DMAW (no PC-98 program uses them: the board has no channel for them), the light pen, and the uPD7220A's
   extra bits.
-- How many clocks the command processor takes over each parameter; it is taken as none.
+- How many clocks the command processor really takes over each command and parameter, which NEC doesn't say. It is none
+  unless the board sets `entry_clocks`: the Rainbow's does, because Digital's test of its graphics card expects 28
+  commands sent 1.7 us apart to fill the FIFO.
 
 The board makes the raster, adds the two sync bits to the status, and gives the memory.

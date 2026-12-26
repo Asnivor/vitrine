@@ -3,6 +3,7 @@
 
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
+#include "devices/storage/floppy/media/fm_format.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -39,6 +40,19 @@ TEST_CASE("FLEX disk images: every size comes back as it was", "[flexdsk]") {
     CHECK(disk.cylinders() == size.cylinders);
     CHECK(devices::flex_from_flux(disk) == image);
   }
+}
+
+TEST_CASE("FLEX disk images: a 6800's boot sector is numbered 0, and comes back in its place", "[flexdsk]") {
+  auto image = image_of(35, 10);
+  image[0] = 0x8E; // LDS #, and a branch
+  image[3] = 0x20;
+  const auto disk = devices::flux_from_flex(image);
+  devices::WeakBitRng rng;
+  const auto sectors = devices::fm_format::decode_sectors(*disk.track(0, 0), rng);
+  REQUIRE(sectors.size() == 10);
+  CHECK(sectors[0].r == 0);
+  CHECK(sectors[1].r == 2);
+  CHECK(devices::flex_from_flux(disk) == image);
 }
 
 TEST_CASE("FLEX disk images: something else is refused", "[flexdsk]") {

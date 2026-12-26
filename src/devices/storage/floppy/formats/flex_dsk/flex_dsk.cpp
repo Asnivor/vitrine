@@ -33,6 +33,13 @@ std::uint8_t length_code(int size) {
   return code;
 }
 
+// It loads the stack pointer and branches.
+bool is_6800_boot(std::span<const std::uint8_t> sector) {
+  constexpr std::uint8_t kLoadStack = 0x8E;
+  constexpr std::uint8_t kBranch = 0x20;
+  return sector.size() > 3 && sector[0] == kLoadStack && sector[3] == kBranch;
+}
+
 FluxDisk::Track build_track(const FlexGeometry& geometry, int cylinder, int side, std::span<const std::uint8_t> data) {
   constexpr int kSync = 6;
   constexpr int kIdGap = 11;
@@ -57,9 +64,11 @@ FluxDisk::Track build_track(const FlexGeometry& geometry, int cylinder, int side
   for (int place = 0; place < geometry.sectors; ++place) {
     const bool skewed = geometry.sectors == static_cast<int>(kPolyOrder.size());
     const int sector = skewed ? kPolyOrder[static_cast<std::size_t>(place)] - 1 : place;
-    const std::array<std::uint8_t, 4> id = {
-        static_cast<std::uint8_t>(cylinder), static_cast<std::uint8_t>(side),
-        static_cast<std::uint8_t>(side * geometry.sectors + sector + 1), length_code(geometry.sector_size)};
+    // A 6800's boot sector is numbered 0, and the next 2: the ROM reads on from sector 0 until a number is missing.
+    const bool boot = cylinder == 0 && side == 0 && sector == 0 && is_6800_boot(data);
+    const std::array<std::uint8_t, 4> id = {static_cast<std::uint8_t>(cylinder), static_cast<std::uint8_t>(side),
+                                            static_cast<std::uint8_t>(boot ? 0 : side * geometry.sectors + sector + 1),
+                                            length_code(geometry.sector_size)};
     field(kIdMark, id);
     writer.write_bytes(kFill, kIdGap);
     field(kDataMark, data.subspan(static_cast<std::size_t>(sector * geometry.sector_size),
@@ -153,7 +162,7 @@ std::vector<std::uint8_t> flex_from_flux(const FluxDisk& disk) {
     const int first = static_cast<int>(index) % geometry.sides * geometry.sectors + 1;
     const auto out = std::span(image).subspan(index * track_size, track_size);
     for (const DecodedSector& sector : tracks[index]) {
-      const int place = sector.r - first;
+      const int place = index == 0 && sector.r == 0 ? 0 : sector.r - first; // (a 6800's boot sector)
       if (place >= 0 && place < geometry.sectors && sector.data.size() == static_cast<std::size_t>(geometry.sector_size)) {
         std::ranges::copy(sector.data, out.begin() + static_cast<std::ptrdiff_t>(place) * geometry.sector_size);
       }

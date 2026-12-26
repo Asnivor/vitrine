@@ -473,6 +473,15 @@ inline constexpr BezelShape kIbmDisplayShapes[] = {
     {0.8960f, 0.600f, 0.9440f, 0.660f, BezelShape::Knob, 0x1C1B1A},  // brightness
     {0.8960f, 0.690f, 0.9440f, 0.750f, BezelShape::Knob, 0x1C1B1A},  // contrast
 };
+// Digital's VR201, the 12" monochrome monitor of the VT220 and the Rainbow, measured from a photograph on Wikimedia
+// Commons (that of `ui/models/rainbow`): an even warm grey frame with rounded corners, a sloping surround, and only the
+// badge at the lower left. Its controls are at the back.
+inline constexpr BezelShape kVr201Shapes[] = {
+    {0.120f, 0.892f, 0.262f, 0.936f, BezelShape::Plate, 0x8E96A4}, // the badge
+};
+inline constexpr BezelLabel kVr201Labels[] = {
+    {"VITRINE", 0.191f, 0.914f, 0.0200f, 0xE8EAEE, BezelLabel::Plate, true},
+};
 inline constexpr BezelLabel kIbm5151Labels[] = {
     {"VITRINE", 0.920f, 0.160f, 0.0125f, 0xE4E1D6, BezelLabel::Plate, true},
     {"5151", 0.920f, 0.190f, 0.0110f, 0xC9C6BB, BezelLabel::Small, true},
@@ -1530,6 +1539,8 @@ inline constexpr BezelModel kBezelModels[] = {
     {"pckd854", "NEC PC-KD854 colour display", 0.12f, 0.12f, 0.14f, 0.28f, 0.05f, 0.05f, 0.83f, 0.03f, 0.05f,
      0xD8D3C5, 0xA9A598, bezel_detail::kCm8833Shapes, bezel_detail::kPcKd854Labels, -1.0f,
      {BezelTube::Slot, 600.0f, 0.3f}},  // a 14" tube of about 0.4 mm pitch (an estimate)
+    {"vr201", "Digital VR201 monochrome monitor", 0.13f, 0.13f, 0.19f, 0.27f, 0.075f, 0.085f, 0.855f, 0.05f, 0.05f,
+     0xD8D0B4, 0xB3AC94, bezel_detail::kVr201Shapes, bezel_detail::kVr201Labels, 0.07f},
     {"ibm5151", "IBM 5151 monochrome display", 0.12f, 0.29f, 0.15f, 0.15f, 0.045f, 0.055f, 0.945f, 0.03f, 0.05f,
      0xD9D4C6, 0x9A968A, bezel_detail::kIbmDisplayShapes, bezel_detail::kIbm5151Labels, 0.03f, {}, 0.150f},
     {"ibm5153", "IBM 5153 colour display", 0.12f, 0.29f, 0.15f, 0.15f, 0.045f, 0.055f, 0.945f, 0.03f, 0.05f,

@@ -77,6 +77,8 @@ public:
 
   // The uPD72020's display has two partitions.
   bool two_partitions = false;
+  // How long it takes over each command and parameter; a program that sends them quickly can then fill the FIFO.
+  int entry_clocks = 0;
 
   void reset();
   void run_to(std::int64_t clock);

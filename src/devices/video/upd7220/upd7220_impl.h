@@ -76,6 +76,10 @@ void Upd7220<Memory>::run_to(std::int64_t clock) {
     if (reading_ || fifo_count_ == 0) {
       break;
     }
+    if (clock_ + entry_clocks > clock) {
+      return;
+    }
+    clock_ += entry_clocks;
     const std::uint16_t entry = fifo_[static_cast<std::size_t>(fifo_head_)];
     fifo_head_ = (fifo_head_ + 1) % kFifoSize;
     --fifo_count_;

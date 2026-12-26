@@ -1,0 +1,12 @@
+MAME's DEC Rainbow driver
+=========================
+
+Where the Rainbow's ROMs are and the order of its interrupts are derived from MAME:
+
+  src/mame/dec/rainbow.cpp
+      license:GPL-2.0+
+      copyright-holders:Miodrag Milanovic, Karl-Ludwig Deisenhofer
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

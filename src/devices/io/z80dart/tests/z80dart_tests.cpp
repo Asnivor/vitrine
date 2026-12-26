@@ -180,3 +180,34 @@ TEST_CASE("Z80 DART: a channel keeps three received characters where the machine
     CHECK(d.read(0, false) == 'G');
   }
 }
+
+TEST_CASE("Z80 DART as a uPD7201: its vector's bits, its pending bit and its underrun latch", "[z80dart]") {
+  Z80Dart d;
+  Line line;
+  d.set_upd7201(true);
+  setup(d, line);
+  d.write(1, true, 0x02);
+  d.write(1, true, 0x40);
+  d.write(1, true, 0x01); // status affects vector
+  d.write(1, true, 0x04);
+  d.write(0, true, 0x03);
+  d.write(0, true, 0xC1);
+  d.write(0, true, 0x01);
+  d.write(0, true, 0x10);
+  CHECK(d.vector_peek() == (0x40 | 7 << 2)); // as for an 8085, and nothing pending reads 7
+  d.write(0, true, 0x02);
+  d.write(0, true, 0x10); // for an 8086
+  CHECK(d.vector_peek() == (0x40 | 7));
+  d.receive(0, 0x55);
+  CHECK(d.vector_peek() == (0x40 | 6));
+
+  // The pending bit is as it was when the vector was read last.
+  CHECK((d.read(0, true) & 0x02) == 0);
+  d.write(1, true, 0x02);
+  CHECK(d.read(1, true) == (0x40 | 6));
+  CHECK((d.read(0, true) & 0x02) != 0);
+
+  CHECK((d.read(0, true) & 0x40) != 0);
+  d.write(0, true, 0xC0);
+  CHECK((d.read(0, true) & 0x40) == 0);
+}

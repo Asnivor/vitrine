@@ -17,6 +17,7 @@ void Z80Dart::reset() {
   }
   in_service_ = false;
   serving_ = -1;
+  pending_seen_ = false;
 }
 
 std::uint8_t Z80Dart::rr0(const Channel& c) const {
@@ -28,8 +29,11 @@ std::uint8_t Z80Dart::rr0(const Channel& c) const {
   } else {
     v |= (c.dcd ? 0x08 : 0) | (c.ri ? 0x10 : 0) | (c.cts ? 0x20 : 0);
   }
-  if (&c == &ch_[0] && highest() >= 0) {
+  if (&c == &ch_[0] && (upd7201_ ? pending_seen_ : highest() >= 0)) {
     v |= 0x02; // (channel A's RR0: an interrupt pending in the chip)
+  }
+  if (upd7201_ && c.tx_underrun) {
+    v |= 0x40;
   }
   return v;
 }
@@ -83,7 +87,11 @@ std::uint8_t Z80Dart::read(int channel, bool control) {
   case 1:
     return static_cast<std::uint8_t>((c.all_sent ? 0x01 : 0) | 0x06 | (c.rx_overrun ? 0x20 : 0));
   case 2:
-    return ch(channel) == 1 ? vector_now() : 0xFF;
+    if (ch(channel) == 1) {
+      pending_seen_ = highest() >= 0;
+      return vector_now();
+    }
+    return 0xFF;
   default:
     return rr0(c);
   }
@@ -109,6 +117,9 @@ void Z80Dart::write(int channel, bool control, std::uint8_t value) {
     return;
   }
   c.wr[0] = value;
+  if ((value & 0xC0) == 0xC0) {
+    c.tx_underrun = false; // reset the transmit underrun/end of message latch
+  }
   c.pointer = static_cast<std::uint8_t>(value & 7);
   switch ((value >> 3) & 7) {
   case 2: // reset external/status interrupts: the latch follows the lines again
@@ -252,6 +263,11 @@ std::uint8_t Z80Dart::vector_now() const {
   // V3-V1: B's transmit 0, status 1, receive 2, special 3; A's 4-7; nothing pending reads 3
   static constexpr std::uint8_t kCode[4] = {2, 0, 1, 3};
   const int h = highest();
+  if (upd7201_) {
+    const int which = h < 0 ? 7 : (h / 4 == 0 ? 4 : 0) + kCode[h % 4];
+    const int shift = (ch_[0].wr[2] & 0x10) != 0 ? 0 : 2;
+    return static_cast<std::uint8_t>((base & ~(7 << shift)) | (which << shift));
+  }
   const int code = h < 0 ? 3 : (h / 4 == 0 ? 4 : 0) + kCode[h % 4];
   return static_cast<std::uint8_t>((base & 0xF1) | (code << 1));
 }
@@ -272,6 +288,9 @@ void Z80Dart::sync_state(emu::StateArchive& ar) {
   ar.section("z80dart", 1, [&] {
     ar.sync("in_service", in_service_);
     ar.sync("serving", serving_);
+    if (upd7201_) {
+      ar.sync("pending_seen", pending_seen_);
+    }
     for (std::size_t i = 0; i < ch_.size(); ++i) {
       auto& c = ch_[i];
       ar.section(i == 0 ? "a" : "b", 1, [&] {
@@ -297,6 +316,9 @@ void Z80Dart::sync_state(emu::StateArchive& ar) {
         if (receive_fifo_) {
           ar.sync_array("rx_behind", std::span(c.rx_behind));
           ar.sync("rx_behind_count", c.rx_behind_count);
+        }
+        if (upd7201_) {
+          ar.sync("tx_underrun", c.tx_underrun);
         }
       });
     }

@@ -2281,6 +2281,23 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `tec1.jmon` | JMON (TEC-1A) | optional | no | `JMON`, 2048, `701588ec5640d633d90d94b2ccd6f65422e19a70`, ideal |
 | `tec1.utilities` | JMON's utilities (TEC-1A) | optional | no | `JMON's utilities`, 2048, `dc5b3ade66bb11c54430056966ed99cdd299d82b`, ideal |
 
+## Mikroelektronika Pyldin-601 (`pyldin`)
+
+| `pyldin.bios` | BIOS (601) | **required** | no | `Pyldin-601 BIOS`, 4096, `d8ca92aea0eb283e8d7779cb976bcdfa03e81aea`, ideal |
+| `pyldin.video` | Characters (601) | **required** | no | `Pyldin-601 characters`, 2048, `eb1cfc139858abd0aedbbf3d523f8ba55d27a11d`, ideal |
+| `pyldin.keyboard` | Keys | **required** | no | `Pyldin-601 keys`, 2048, `875adaef53bc37e92ad0b6b6ee3d8fd28344d358`, ideal |
+| `pyldin.bios_a` | BIOS (601A) | optional | no | `Pyldin-601A BIOS`, 4096, `884d59abd5fa5af1295d1b5a53693facc7945b63`, ideal |
+| `pyldin.video_a` | Characters (601A) | optional | no | `Pyldin-601A characters`, 4096, `d39d15969a08bdb768d08bea4ec9a9cb498232fd`, ideal |
+| `pyldin.rom0` | ROM disk 0 | optional | no | `ROM disk 0`, 65536, `ee5b4ee5b513c4a0204da751e53d63b8c6c0aab9`, ideal |
+| `pyldin.rom1` | ROM disk 1 | optional | no | `ROM disk 1`, 65536, `dd09e4ba35b8d1a6f60e6e262aaf2f156367e385`, ideal |
+| `pyldin.rom2` | ROM disk 2 | optional | no | `ROM disk 2`, 32768, `c02ad1f2a6f484cd9d178d8b060c21c0d4e53442`, ideal |
+| `pyldin.rom3` | ROM disk 3 | optional | no | `ROM disk 3`, 32768, `96e6bb9ffd66f81fca63bf7491fbba81c4ff1fd2`, ideal |
+| `pyldin.rom4` | ROM disk 4 | optional | no | `ROM disk 4`, 32768, `022db11fdcf8db81ce9efd9cd9fa50ebca88e79e`, ideal |
+
+## Heathkit ET-3400 (`et3400`)
+
+| `et3400.monitor` | Monitor | **required** | no | `ET-3400 monitor`, 1024, `38b655de7393d7a92b08276f7c14a99eaa2a4a9f`, ideal; `ET-3400A monitor (444-76)`, 2048, `e34cf4a92e3732ea7e6292762d96e880bbc86f22`, ideal |
+
 ## Tesla PMI-80 (`pmi80`)
 
 | `pmi80.monitor` | Monitor | **required** | no | `PMI-80 monitor`, 1024, `43153441070ed0572f33d2815635eb7bae878e38`, ideal |
@@ -3268,3 +3285,9 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `sprinter.v304` | Sprinter BIOS 3.04 (17 June 2003) | **required** | no | `BIOS 3.04 (17 June 2003)`, 262144, `fb4c9f80651aa87526f141839fb4d6cb86b654c7`, ideal |
 | `sprinter.v305` | Sprinter BIOS 3.05 (1 September 2022) | optional | no | `BIOS 3.05 (1 September 2022)`, 262144, `10e4e29bdc058cd4380837fb8831ce4f5977f6b8`, ideal |
 | `sprinter.v306` | Sprinter BIOS 3.06 (25 June 2025) | optional | no | `BIOS 3.06 (25 June 2025)`, 262144, `717ed28c59f9533a9b3f9d24098b536a0d3c1573`, ideal |
+
+## MBC-550 (`mbc55x`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mbc55x.rom-1.20` | Sanyo MBC-550: ROM 1.20 | **required** | no | `ROM 1.20`, 8192, `6e8df0f3868e3fd0229a5c2720d6c01e46815cab`, ideal |

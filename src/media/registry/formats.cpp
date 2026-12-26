@@ -964,7 +964,8 @@ const auto kFormats = std::to_array<Format>({
            probe<comx_program<devices::kPecomFormat>>, kHeader},
     Format{"tmc600", "TMC600 program (TMC-600)", Kind::Program, "tmc600", "tmc600",
            probe<comx_program<devices::kTmc600Format>>, kHeader},
-    Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2", nullptr, ""},
+    Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2 dream6800", nullptr, ""},
+    Format{"srecord", "Motorola S-records (Altair 680)", Kind::Program, "s19", "altair680", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65", nullptr, ""},
     Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
@@ -974,7 +975,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"kim", "KIM tape file (KIM-1, SYM-1, AIM 65)", Kind::Program, "kim", "kim1 sym1 aim65",
            probe<devices::is_kim_tape>, kHeader},
     Format{"boardtext", "Memory as text (single-board computers)", Kind::Program, "hex ptp txt",
-           "kim1 sym1 aim65 tec1 pmi80 lc80 mpf1 mpf1p mk14 instructor50", nullptr, ""},
+           "kim1 sym1 aim65 tec1 pmi80 lc80 mpf1 mpf1p mk14 instructor50 et3400", nullptr, ""},
     // One byte says so, and an address that fits: other files can have those too.
     Format{"instructorpgm", "PGM program (Instructor 50)", Kind::Program, "pgm", "instructor50",
            [](Data d, std::uint64_t size) {

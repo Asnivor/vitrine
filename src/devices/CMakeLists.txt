@@ -1018,6 +1018,8 @@ target_sources(vitrine_devices PRIVATE
   io/cuts/cuts_interface.h
   io/im6402/im6402.cpp
   io/im6402/im6402.h
+  io/lk201/lk201.cpp
+  io/lk201/lk201.h
   io/ins8250/ins8250.cpp
   io/ins8250/ins8250.h
   io/scn2661/scn2661.cpp
@@ -1307,6 +1309,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8155/tests/i8155_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8251/tests/i8251_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/im6402/tests/im6402_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/lk201/tests/lk201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mpu401/tests/mpu401_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd4990a/tests/upd4990a_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7220/tests/upd7220_tests.cpp

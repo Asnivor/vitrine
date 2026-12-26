@@ -15,6 +15,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <set>
@@ -513,4 +515,43 @@ TEST_CASE("WD1793: a step changes the track register only when told to, and a st
   rig.fdc.write_track(6);
   CHECK(step(0x60) == 6);
   CHECK(step(0x70) == 0);
+}
+
+TEST_CASE("WD1793: a seek takes as long as its steps, or one more where the machine doesn't ask", "[floppy][wd1793]") {
+  const auto cycles = [](bool exact) {
+    Rig rig(make_raw());
+    rig.fdc.exact_steps = exact;
+    rig.seek(0, 0);
+    rig.fdc.write_track(0);
+    rig.fdc.write_data(1);
+    rig.fdc.write_command(0x10); // Seek at 6 ms a step
+    int count = 0;
+    while ((rig.fdc.read_status() & kBusy) != 0 && count < 1'000'000) {
+      rig.fdc.clock(16);
+      count += 16;
+    }
+    return count;
+  };
+  constexpr int kStep = 3'546'900 * 6 / 1000;
+  CHECK(cycles(true) >= kStep - 32);
+  CHECK(cycles(true) <= kStep + 64);
+  CHECK(cycles(false) >= 2 * kStep - 32);
+}
+
+TEST_CASE("WD1793: a read finds its sector in a recording that comes from elsewhere", "[floppy][wd1793]") {
+  const auto raw = make_raw();
+  Rig rig(raw);
+  const auto disk = rig.drive.disk;
+  rig.fdc.set_system(0, 0, true);
+  rig.fdc.write_track(1);
+  rig.fdc.write_sector(3); // the head is on track 0, so it isn't found there
+  const MfmTrack& track = *disk->track(1, 0);
+  CHECK_FALSE(rig.fdc.read_signal(track)); // nothing is being read
+  rig.fdc.write_command(0x80);
+  rig.fdc.clock(16);
+  REQUIRE(rig.fdc.read_signal(track));
+  const auto got = rig.read_out();
+  const auto off = raw_offset(1, 0, 3);
+  REQUIRE(got.size() == static_cast<std::size_t>(kSecSize));
+  CHECK(std::equal(got.begin(), got.end(), raw.begin() + static_cast<std::ptrdiff_t>(off)));
 }
