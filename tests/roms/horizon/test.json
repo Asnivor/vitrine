@@ -12,6 +12,9 @@
     },
     "horizon.prom": {
       "file": "horizon.bin"
+    },
+    "horizon.prom_single": {
+      "file": "horizon_single.bin"
     }
   },
   "cases": [
@@ -49,6 +52,29 @@
         "video": "fc77296183062f27",
         "audio": "a42ec954794f3699",
         "memory": "1ae303b7978db6b6",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the single density controller's status",
+      "sync": {
+        "controller": "single"
+      },
+      "frames": 120,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "SINGLE GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "d3d116fc13d40de6",
+        "audio": "a5e37814a65970fc",
+        "memory": "181348a6e82bd74d",
         "lag_frames": 0
       }
     }

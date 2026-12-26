@@ -1,9 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # North Star Horizon (`horizon`)
 
-**Status:** starts North Star DOS 5.2 and CP/M 2.2 from double density disks, runs North Star BASIC, reads single
-density disks in either drive and writes to its disks. Not there: the single density controller (so the single density
-DOS disks don't start), the hard disk, the floating point board, the second serial port and the parallel port.
+**Status:** starts North Star DOS 5.2 and CP/M 2.2 from double density disks, and the single density DOS disks (2.0 to
+5.1S) with the older controller chosen; runs North Star BASIC and writes to its disks. Not there: the hard disk, the floating point board, the second serial port and the parallel port.
 
 North Star's computer of 1977: a Z80 at 4 MHz on an S-100 motherboard that already has the serial and parallel ports,
 the company's own 5.25-inch disk system in the same box, and a top of real wood. It has no monitor ROM and no front
@@ -32,6 +31,9 @@ image), 512 in double (179,200), and both sides in "quad" (358,400). Images are 
 double density MDS-A-D. Its PROM only starts a double density disk: with a single density one it looks for a boot
 sector further in and waits for ever, as the real one does. Single density disks of programs and data are read and
 written once a double density DOS is up (`LI 2`).
+
+The `controller` setting changes it for the older single density MDS-A, whose PROM and registers are different: the
+single density DOS disks are written for that one and start with it. It doesn't read double density disks.
 
 ## Using it
 

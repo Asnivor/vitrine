@@ -37,8 +37,9 @@ public:
     std::uint64_t steps = 0; // tracks the head has moved, for its sound
   };
 
-  // `clock_hz` is the clock that the times are given in.
-  explicit NorthStarMdsad(std::int64_t clock_hz) : clock_hz_(clock_hz) {}
+  // `clock_hz` is the clock that the times are given in. `single` makes it the older MDS-A, of single density alone,
+  // whose PROM takes two quarters and whose one register of commands is laid out differently.
+  explicit NorthStarMdsad(std::int64_t clock_hz, bool single = false) : clock_hz_(clock_hz), single_(single) {}
 
   void reset();
   // A read of the controller's second, third or fourth quarter: `address` is from its start (0x100 to 0x3FF).
@@ -56,11 +57,16 @@ private:
   // The holes that have passed since the start of time, with a disk turning.
   [[nodiscard]] std::int64_t holes(std::int64_t now) const { return now / sector_clocks(); }
   void write_orders(int value);
+  std::uint8_t read_single(int address, std::int64_t now);
+  void begin_write(std::int64_t now);
+  // A disk in the chosen drive that this controller can read, turning.
+  [[nodiscard]] bool turning(std::int64_t now) const;
   void command(int value, std::int64_t now);
   std::uint8_t read_data(std::int64_t now);
   void write_data(std::uint8_t value, std::int64_t now);
 
   std::int64_t clock_hz_;
+  bool single_;
   std::array<Drive, kDrives> drives_;
   int selected_ = 0;
   bool double_density_ = false; // of what is written

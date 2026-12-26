@@ -77,6 +77,15 @@ TEST_CASE("Horizon: a file made on the disk, and a single density disk in drive 
   CHECK(bay->written(0, 0).has_value());
 }
 
+TEST_CASE("Horizon: a single density DOS on the single density controller", "[horizon][local]") {
+  TestMachine machine("horizon", "", {{"controller", std::string("single")}});
+  machine.insert_file("disk1", kDisks / "nsdos51s.nsi");
+  REQUIRE(machine.run_until([&] { return shows(machine, "NORTH STAR DOS 5.1S"); }, 900));
+  machine.run(60);
+  CHECK(answers(machine, "LI\n", "FPBASIC", 900));
+  INFO(screen(machine));
+}
+
 TEST_CASE("Horizon: CP/M 2.2", "[horizon][local]") {
   TestMachine machine("horizon", "");
   machine.insert_file("disk1", kDisks / "n2212_64.nsi");

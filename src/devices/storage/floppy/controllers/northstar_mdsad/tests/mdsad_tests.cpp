@@ -126,3 +126,34 @@ TEST_CASE("North Star controller: a sector written after zeros and its sync", "[
     CHECK(computer.controller.drive(0).disk->has_writes());
   }
 }
+
+TEST_CASE("North Star single density controller: its own register, and a sector", "[northstar_mdsad]") {
+  const auto bytes = image(256, 1);
+  NorthStarMdsad controller(kClockHz, true);
+  controller.drive(0).disk = std::make_shared<HardSectorDisk>(read_nsi(bytes));
+  controller.reset();
+  constexpr int kRegister = 0x300, kMotors = 0x80, kReadData = 0x40, kSecond = 0x20;
+  constexpr int kNothing = 4 << 2, kClear = 5 << 2, kStepBit = 2 << 2, kInwards = 7 << 2 | 1;
+  std::int64_t clock = 0;
+  CHECK((controller.read(kRegister | kMotors | kNothing, clock) & 0x11) == 0x11); // the motors, track 0
+  controller.read(kRegister | kMotors | kInwards, clock);
+  controller.read(kRegister | kMotors | kStepBit | 1, clock);
+  controller.read(kRegister | kMotors | kStepBit, clock);
+  CHECK((controller.read(kRegister | kMotors | kNothing, clock) & 0x01) == 0);
+  // the flag at the next hole, the sector's number, and its first bytes
+  controller.read(kRegister | kMotors | kClear, clock);
+  while ((controller.read(kRegister | kMotors | kNothing, clock) & 0x80) == 0) {
+    clock += 100;
+  }
+  const int sector = controller.read(kRegister | kMotors | kSecond | kNothing, clock) & 0x0F;
+  clock += kSector / 10;
+  CHECK((controller.read(kRegister | kMotors | kNothing, clock) & 0x0C) == 0x0C); // it may write; the body
+  for (std::size_t index = 0; index < 4; ++index) {
+    CHECK(controller.read(kRegister | kMotors | kReadData, clock) ==
+          bytes[10 * 256 + static_cast<std::size_t>(sector) * 256 + index]);
+  }
+  // a double density disk doesn't answer
+  controller.drive(0).disk = std::make_shared<HardSectorDisk>(read_nsi(image(512, 1)));
+  clock += 2 * kSector;
+  CHECK((controller.read(kRegister | kMotors | kNothing, clock) & 0x80) == 0);
+}

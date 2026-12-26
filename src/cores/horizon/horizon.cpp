@@ -94,8 +94,9 @@ class Horizon final : public MachineBase,
 public:
   explicit Horizon(const CoreCreateParams& params)
       : MachineBase("Horizon", kClockHz, H19Console::frame_clocks(params.sync_settings)),
-        prom_(required_firmware(params, "horizon.prom", kPromSize)), link_{this}, cpu_(link_),
-        console_(controller_, params), disks_(kCpuHz),
+        single_(params.sync_settings.get_string("controller") == "single"),
+        prom_(required_firmware(params, single_ ? "horizon.prom_single" : "horizon.prom", kPromSize)), link_{this},
+        cpu_(link_), console_(controller_, params), disks_(kCpuHz, single_),
         slots_{SectorDiskSlot({"disk1", "Disk drive 1", {"nsi"}}, disks_.drive(0).disk, devices::read_nsi,
                               devices::write_nsi),
                SectorDiskSlot({"disk2", "Disk drive 2", {"nsi"}}, disks_.drive(1).disk, devices::read_nsi,
@@ -190,9 +191,13 @@ private:
   [[nodiscard]] static bool in_controller(std::uint16_t address) {
     return address >= kController && address < kController + kControllerSize;
   }
+  // The single density controller's PROM answers in two quarters of its kilobyte.
+  [[nodiscard]] std::uint16_t prom_span() const {
+    return static_cast<std::uint16_t>(single_ ? 2 * kPromSize : kPromSize);
+  }
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
     if (in_controller(address)) {
-      return address < kController + kPromSize ? prom_[address - kController] : std::uint8_t{0xFF};
+      return address < kController + prom_span() ? prom_[(address - kController) % kPromSize] : std::uint8_t{0xFF};
     }
     return ram_[address];
   }
@@ -211,7 +216,7 @@ private:
       }
       starting_ = false;
     }
-    if (in_controller(address) && address >= kController + kPromSize) {
+    if (in_controller(address) && address >= kController + prom_span()) {
       return disks_.read(address - kController, cpu_clock_);
     }
     return peek(address);
@@ -284,6 +289,7 @@ private:
   [[nodiscard]] bool light_on() const override { return disks_.motors_on(cpu_clock_); }
   [[nodiscard]] std::string light_label() const override { return "Disk"; }
 
+  const bool single_;
   std::vector<std::uint8_t> prom_;
   std::array<std::uint8_t, 0x10000> ram_{};
   Link link_;
@@ -348,6 +354,10 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
+      schema.add_enum("controller", "Disk controller",
+                      "Double density (MDS-A-D), which also reads single density disks but can't start from one; or "
+                      "the older single density one (MDS-A), which the single density DOS disks want.",
+                      "double", {{"double", "Double density"}, {"single", "Single density"}});
       H19Console::add_sync_settings(schema);
       return schema;
     }();
@@ -371,6 +381,10 @@ public:
                       "Horizon: the disk controller's PROM",
                       true,
                       {{"bf1552c4818f30473798af4f54e65e1957e0db48", kPromSize, "MDS-A-D DPGM"}}});
+      list.push_back({"horizon.prom_single",
+                      "Horizon: the single density disk controller's PROM",
+                      false,
+                      {{"875e42942d639b972252b87d86c3dc2133304967", kPromSize, "MDS-A"}}});
       return list;
     }();
     return kFirmware;

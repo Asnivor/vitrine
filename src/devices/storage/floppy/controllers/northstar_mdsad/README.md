@@ -17,8 +17,11 @@ density and 512 in double, on one side or two.
 - `read_nsi` and `write_nsi`: the `.nsi` image is the sectors in order, a second side after the first with its tracks
   from the innermost outwards. Its size (89,600, 179,200 or 358,400 bytes) says which kind of disk it is.
 - Not there: the interrupt at each sector, the motors' own time-out by counted index holes (they go off three seconds
-  after the last command), formatting a disk in another density, and the older single density controller (MDS-A),
-  whose registers are different and which the single density DOS disks want.
+  after the last command), and formatting a disk in another density.
+- Made with `single`, it is the older MDS-A of single density alone: the same drives and timing, with its PROM in two
+  quarters, the write data in the third, and one register whose address holds the command, what the command takes, and
+  bits for the motors, the data and the second status. Its registers are after SIMH's `s100_mdsa.c` (same author and
+  licence).
 
 Ported from SIMH's `AltairZ80/s100_mdsad.c` (MIT licence, Howard M. Harte) for the registers, orders, commands, checksum
 and image layout; the timing by holes is Vitrine's. The PROM's own code (disassembled) says what it waits for.

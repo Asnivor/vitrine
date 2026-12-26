@@ -54,7 +54,96 @@ void NorthStarMdsad::reset() {
   writing_ = false;
 }
 
+bool NorthStarMdsad::turning(std::int64_t now) const {
+  const Drive& drive = drives_[static_cast<std::size_t>(selected_)];
+  return drive.disk != nullptr && motors_on(now) && (!single_ || drive.disk->layout().sector_bytes == kSingleBytes);
+}
+
+void NorthStarMdsad::begin_write(std::int64_t now) {
+  writing_ = true;
+  write_hole_ = holes(now);
+  sync_left_ = double_density_ ? 2 : 1;
+  write_count_ = 0;
+}
+
+// The MDS-A: the write data in the third quarter, and in the fourth one register. Its address's bit 7 turns the motors
+// on, bit 6 asks for data, bit 5 for the second status; bits 2 to 4 are the command and bits 0 and 1 what it takes.
+std::uint8_t NorthStarMdsad::read_single(int address, std::int64_t now) {
+  constexpr int kMotorsBit = 0x80, kDataBit = 0x40, kSecondStatus = 0x20;
+  constexpr int kChooseDrive = 0, kWrite = 1, kStep = 2, kInterrupts = 3, kClear = 5, kStop = 6, kDirection = 7;
+  constexpr int kWindowBit = 0x40, kMayWrite = 0x08, kBodyBit = 0x04, kProtectedBit = 0x02, kTrackZeroBit = 0x01;
+  switch (address >> 8 & 3) {
+  case 2:
+    write_data(static_cast<std::uint8_t>(address), now);
+    return 0;
+  case 3:
+    break;
+  default:
+    return 0xFF; // the PROM, twice
+  }
+  if ((address & kMotorsBit) != 0) {
+    motors_until_ = now + kMotorSeconds * clock_hz_;
+  }
+  if ((address & kDataBit) != 0) {
+    return turning(now) ? read_data(now) : std::uint8_t{0xE5};
+  }
+  const int taken = address & 3;
+  switch (address >> 2 & 7) {
+  case kChooseDrive:
+    selected_ = taken == 0 ? 0 : taken - 1;
+    break;
+  case kWrite:
+    double_density_ = false;
+    side_ = 0;
+    begin_write(now);
+    break;
+  case kStep: // the head moves as the step bit is set
+    if (Drive* drive = chosen(); (taken & 1) != 0 && !step_) {
+      const int to = std::clamp(drive->cylinder + (step_in_ ? 1 : -1), 0, kTracks - 1);
+      drive->steps += to != drive->cylinder ? 1 : 0;
+      drive->cylinder = to;
+    }
+    step_ = (taken & 1) != 0;
+    break;
+  case kInterrupts:
+    interrupts_ = (taken & 1) != 0;
+    break;
+  case kClear:
+    flag_cleared_ = holes(now);
+    read_count_ = -1;
+    break;
+  case kStop:
+    motors_until_ = 0;
+    writing_ = false;
+    break;
+  case kDirection:
+    step_in_ = (taken & 1) != 0;
+    break;
+  default:
+    break;
+  }
+  const Drive& drive = *chosen();
+  const bool turns = turning(now);
+  const std::int64_t since = now % sector_clocks();
+  const bool window = since < kWindowMicroseconds * clock_hz_ / 1'000'000;
+  int status = motors_on(now) ? kMotors : 0;
+  status |= turns && holes(now) > flag_cleared_ ? kSectorFlag : 0;
+  status |= turns && window ? kWindowBit : 0;
+  if ((address & kSecondStatus) != 0) {
+    status |= turns ? static_cast<int>(holes(now) % kSectors) : 0;
+  } else {
+    status |= turns && !window ? kMayWrite : 0;
+    status |= turns && since >= kBodyMicroseconds * clock_hz_ / 1'000'000 ? kBodyBit : 0;
+    status |= drive.disk != nullptr && drive.disk->write_protected ? kProtectedBit : 0;
+    status |= drive.cylinder == 0 ? kTrackZeroBit : 0;
+  }
+  return static_cast<std::uint8_t>(status);
+}
+
 std::uint8_t NorthStarMdsad::read(int address, std::int64_t now) {
+  if (single_) {
+    return read_single(address, now);
+  }
   switch (address >> 8 & 3) {
   case kWriteData:
     write_data(static_cast<std::uint8_t>(address), now);
@@ -69,7 +158,7 @@ std::uint8_t NorthStarMdsad::read(int address, std::int64_t now) {
   }
 
   const Drive* drive = chosen();
-  const bool turning = drive != nullptr && drive->disk != nullptr && motors_on(now);
+  const bool turns = turning(now);
   if ((address & 0xF0) >> 4 == kReadData) {
     return read_data(now);
   }
@@ -80,14 +169,14 @@ std::uint8_t NorthStarMdsad::read(int address, std::int64_t now) {
   const std::int64_t since = now % sector_clocks();
   const int sector = static_cast<int>(hole % kSectors);
   int status = motors_on(now) ? kMotors : 0;
-  if (turning) {
+  if (turns) {
     status |= hole > flag_cleared_ ? kSectorFlag : 0;
     status |= sector == 0 ? kIndex : 0;
     status |= drive->disk->layout().sector_bytes == kDoubleBytes ? kDouble : 0;
   }
   switch ((address & 0xF0) >> 4) {
   case kStatusA:
-    if (turning) {
+    if (turns) {
       const std::int64_t window = kWindowMicroseconds * clock_hz_ / 1'000'000;
       status |= since < window ? kWindow : kReadEnabled;
       status |= since >= kBodyMicroseconds * clock_hz_ / 1'000'000 ? kBody : 0;
@@ -101,7 +190,7 @@ std::uint8_t NorthStarMdsad::read(int address, std::int64_t now) {
     }
     break;
   case kStatusC:
-    status |= turning ? sector : 0;
+    status |= turns ? sector : 0;
     break;
   default:
     break;
@@ -155,10 +244,7 @@ void NorthStarMdsad::command(int value, std::int64_t now) {
     motors_until_ = now + kMotorSeconds * clock_hz_;
     break;
   case kBeginWrite:
-    writing_ = true;
-    write_hole_ = holes(now);
-    sync_left_ = double_density_ ? 2 : 1;
-    write_count_ = 0;
+    begin_write(now);
     break;
   case kResetController:
     motors_until_ = 0;
