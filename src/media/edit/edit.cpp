@@ -135,7 +135,7 @@ ImageEdit::ImageEdit(const Medium& medium) {
     throw std::runtime_error("it is too large to be changed here");
   }
   // those whose sectors can be put back where they were
-  if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi",   "td0", "anadisk", "copyqm",   "d88", "scl",    "g64", "g71",
+  if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi",   "td0", "anadisk", "copyqm",   "d88", "nfd", "scl",    "g64", "g71",
                         "p64", "oric",   "stx", "iso",   "chd", "chdhd", "rshdf", "cue", "nib",    "imd", "atx",
                         "dcm", "woz",    "apd", "jfd", "dmk",   "jv3", "sad",   "sdf",   "sbt", "c64nib", "nbz"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
@@ -501,7 +501,8 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
   }
   const auto& changed = disk_->changed();
   // an Atari 8-bit's image: a header, and three short sectors at the start
-  const std::size_t header = id == "atr" ? 16 : 0;
+  // or one of the PC-98's or X68000's, with the sectors as they are after a header
+  const std::size_t header = id == "atr" ? 16 : id == "pc98fdi" ? std::size_t{out[8]} | std::size_t{out[9]} << 8 : id == "dim" ? 256 : 0;
   const bool short_start = (id == "atr" || id == "xfd") && disk_->data().size() != out.size() - header;
   for (std::size_t u = 0; u < changed.size(); ++u) {
     if (!changed[u]) {

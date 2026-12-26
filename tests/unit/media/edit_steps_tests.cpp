@@ -8,6 +8,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -64,6 +66,32 @@ TEST_CASE("Media edit: every change can be taken back and made again", "[media][
     (void)edit.image();
     CHECK(two.size() >= 3);
   }
+}
+
+TEST_CASE("Media edit: a PC-98 disk behind its header is changed too", "[media][edit]") {
+  constexpr std::size_t kHeader = 4096;
+  constexpr std::uint8_t kTracks = 80;
+  constexpr std::uint8_t kSectors = 9;
+  const auto disk = make_blank(*find_blank("pc-720"), {});
+  std::vector<std::uint8_t> image(kHeader);
+  const auto put = [&](std::size_t at, std::size_t value) {
+    for (std::size_t byte = 0; byte < 4; ++byte) {
+      image[at + byte] = static_cast<std::uint8_t>(value >> (8 * byte));
+    }
+  };
+  constexpr std::size_t kValues[] = {0x10, kHeader, 0, 512, kSectors, 2, kTracks}; // 0x10: 720K
+  for (std::size_t value = 0; value < std::size(kValues); ++value) {
+    put(4 + 4 * value, kValues[value]);
+  }
+  put(12, disk.size());
+  image.insert(image.end(), disk.begin(), disk.end());
+
+  ImageEdit edit(open_medium(image, "disk.fdi"));
+  (void)edit.add(0, "", {"ONE.TXT", {1, 2, 3}, {}, {}});
+  const auto changed = edit.image();
+  REQUIRE(changed.size() == image.size());
+  CHECK(std::equal(image.begin(), image.begin() + kHeader, changed.begin()));
+  CHECK(open_medium(changed, "disk.fdi").volumes.at(0).files->list().size() == 1);
 }
 
 TEST_CASE("Media edit: saving is what unsaved changes are counted from", "[media][edit]") {

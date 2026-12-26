@@ -17,6 +17,7 @@
 #include <cstring>
 #include <format>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 namespace vitrine::host {
@@ -96,6 +97,37 @@ std::optional<std::vector<std::uint8_t>> joined_disk(std::span<const std::uint8_
   return std::vector<std::uint8_t>(disks[number - 1].begin(), disks[number - 1].end());
 }
 
+// The files that a cue sheet names, beside it: they have names and sizes of their own.
+std::vector<std::filesystem::path> cue_sheet_files(const std::filesystem::path& sheet) {
+  std::vector<std::filesystem::path> files{sheet};
+  const auto bytes = read_file(sheet);
+  std::istringstream lines(std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+  for (std::string line; std::getline(lines, line);) {
+    std::istringstream words(line);
+    std::string command;
+    if (!(words >> command) || lower(command) != "file") {
+      continue;
+    }
+    const auto open = line.find('"');
+    const auto close = line.rfind('"');
+    std::string name;
+    if (open != close) {
+      name = line.substr(open + 1, close - open - 1);
+    } else {
+      words >> name;
+    }
+    const auto folder = name.find_last_of("/\\");
+    const std::u8string file(name.begin() + (folder == std::string::npos ? 0 : static_cast<std::ptrdiff_t>(folder) + 1),
+                             name.end());
+    const auto path = sheet.parent_path() / std::filesystem::path(file);
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(long_path(path), ec) && std::ranges::find(files, path) == files.end()) {
+      files.push_back(path);
+    }
+  }
+  return files;
+}
+
 } // namespace
 
 bool is_archive(const std::filesystem::path& path) { return lower(utf8(path.extension())) == ".zip"; }
@@ -109,9 +141,13 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   const auto stem = lower(utf8(file.stem()));
   constexpr std::size_t kMaxFiles = 400;          // (a double-sided 84-track dump is 168)
   constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
-  std::vector<std::filesystem::path> set;
+  const bool sheet = ext == ".cue";
+  std::vector<std::filesystem::path> set = sheet ? cue_sheet_files(file) : std::vector<std::filesystem::path>{};
   for (const auto& e :
        std::filesystem::directory_iterator(dir.empty() ? std::filesystem::path(".") : long_path(dir), ec)) {
+    if (sheet) {
+      break;
+    }
     if (!e.is_regular_file(ec) || e.file_size(ec) > kMaxBytes) {
       continue;
     }

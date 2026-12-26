@@ -158,6 +158,18 @@ TEST_CASE("A file's fellows in its folder make one medium, and its path finds th
   CHECK(parts[0].data == std::vector<std::uint8_t>{6, 5}); // (the bay orders them; this one joins by name)
   CHECK(parts[0].name == "game.tap");
 
+  // a cue sheet: the files it names, and no other of its name
+  const std::string sheet = "FILE \"disc (Track 1).bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\nFILE TWO.BIN BINARY\r\n";
+  write(dir / "disc.cue", std::as_bytes(std::span(sheet)));
+  write(dir / "disc (Track 1).bin", bytes({3}));
+  write(dir / "TWO.BIN", bytes({4}));
+  write(dir / "disc.txt", bytes({9}));
+  const auto disc = host::read_media_files(dir / "disc.cue", bay, 0);
+  REQUIRE(disc.size() == 1);
+  std::vector<std::uint8_t> wanted{4, 3}; // in the order of their names
+  wanted.insert(wanted.end(), sheet.begin(), sheet.end());
+  CHECK(disc[0].data == wanted);
+
   // a file alone stays alone
   const auto alone = host::read_media_files(dir / "other.tap", bay, 0);
   REQUIRE(alone.size() == 1);
