@@ -87,4 +87,4 @@ t_straps: db " GOOD",13,10,"STRAPS ",0
 t_done: db 13,10,"DONE",13,10,0
 
         ds $FFF8-$,$FF
-        dw start,start,start,start
+        dwbe start,start,start,start

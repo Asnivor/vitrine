@@ -162,4 +162,4 @@ t_good: db " GOOD",13,10,0
 t_fault: db " FAULT",13,10,0
 
         ds $FFF8-$,$FF
-        dw start,start,start,start
+        dwbe start,start,start,start

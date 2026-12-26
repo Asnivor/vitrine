@@ -271,4 +271,4 @@ t_good: db "GOOD",0
         include "../common/font.asm"
 
         ds $FFF8-$,$FF
-        dw start,start,start,start
+        dwbe start,start,start,start

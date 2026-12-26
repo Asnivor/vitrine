@@ -170,4 +170,4 @@ t_fail: db "FAIL ",0
 t_keys: db "KEYS GOOD",0
 
         ds $FFF8-$,$FF
-        dw start,start,start,start
+        dwbe start,start,start,start

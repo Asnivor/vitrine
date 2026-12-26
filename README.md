@@ -62,6 +62,8 @@ and A/V dumps come with every system.
 | Digital | Rainbow 100, Rainbow 100-B, Rainbow 190 |
 | Southwest Technical Products | SWTPC 6800 |
 | MITS | Altair 680b |
+| Heathkit | ET-3400, ET-3400A (trainers) |
+| Mikroelektronika | Pyldin-601, Pyldin-601A |
 | Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |
 | Sharp | MZ-80K, MZ-80A and MZ-700 |
 | Sinclair, Timex and clones | ZX80, ZX81 (and the Timex TS1000 and TS1500), ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, Pentagon 128, Scorpion ZS-256 |
