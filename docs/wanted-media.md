@@ -1,0 +1,64 @@
+# Wanted: firmware, media and documents we could not find
+
+**Status:** a running list, kept by the main session. Add a line when a core's work stops for want of a file; take the
+line out when the file is in `g:\downloads` (or `tests/data/local`) and the core uses it. Nothing here is ever
+committed: all of it is local test material.
+
+Everything goes into `g:\downloads`; say so in chat and it is picked up from there.
+
+## Firmware (ROM dumps)
+
+| Machine | What | Why |
+|---|---|---|
+| MEGA65 | the machine's own ROM (920xxx) | only the Open ROMs' font ships; the core starts with Open ROMs alone |
+| HP-87 | its ROMs | not in MAME's sets; the HP-85 and HP-86B are built |
+| HP 150 | its ROMs | not found |
+| Thor (QL family) | its ROMs | not found |
+| Philips P2000C | its ROM | not found |
+| North Star Advantage | its ROM | not found |
+| FM R-50 | its ROMs | not found |
+| Atari ST Book | its ROM | not found |
+| Microprofessor MPF-III | ROM dumps | not found |
+| Epson QX-16 | the BIOS of the two-floppy model | not found |
+| NEC PC-9821 | the first model's true ROM | the common copies are of later models |
+| Sanyo MBC-555 | the keyboard's 8049 dump | the keyboard is modelled by behaviour |
+| Amstrad CPC | `cccp094.rom` | not found |
+
+## Media (disks, tapes, cartridges, programs)
+
+| Machine | What | Why |
+|---|---|---|
+| HP-85, HP-86 | tape and disk images | the sites that hold them refuse scripts (series80.org, kaser.com) |
+| SWTPC 6809 | a FLEX 9 system disk | the 6809 model waits for it |
+| Commander X16 | `.crt` cartridges and games | the forum refuses scripts |
+| Fujitsu FM-11 | disks | none found |
+| PK8000 | a CP/M floppy | none found |
+| NABU | cycles (programs from the network) | none found |
+| Prológica CP-500 | disks | none found |
+| Meritum | software | none found |
+| NEC PC-8201, Olivetti M10 | programs | none found |
+| Mindset | an MS-DOS disk of its own | none found |
+| Video Genie III | disks | none found |
+| DEC Rainbow | a whole CP/M-86/80 1.1 dump | the copies found are partial |
+| Husky | software | none found |
+| Sharp MZ-5500 | software | none found |
+| Robotron A 7150 | the TOSEC disks | not in the copies we have |
+| Apple II | unprotected Mudpies and Major Motion | the copies found are protected in a way not yet handled |
+
+## Documents
+
+| Machine | What |
+|---|---|
+| Franklin Ace 1000 | the technical manual |
+| Sharp MZ-5500 | Sharp's technical manual |
+
+## Photographs (freely licensed, for the launcher's cards)
+
+| Machine | Note |
+|---|---|
+| MEGA65 | the one on Wikimedia Commons has a doubtful authorship claim; the C65's card stands in |
+
+## Decisions that are the user's
+
+- **Gigatron ROM v5a is not shipped**: the kit's own code is BSD-2-Clause, but the ROM also holds Microsoft's 6502
+  BASIC, the Apple-1 monitor and pictures with their own terms. It is local firmware only unless overruled.

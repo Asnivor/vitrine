@@ -17,6 +17,7 @@ All working documents for the project live here. **When you add a document, add 
 | [emulation-thread.md](emulation-thread.md) | Design: emulation on its own thread (backlog 29): why (a slow present or frame starves the sound), the Session owned by the emulation thread, calls and posts, the published status, the order of work |
 | [core-audit.md](core-audit.md) | Every core against the standard core's checklist (determinism, settings, firmware, services, licence headers, documents, model cards, presets): the table and the gaps (backlog 25) |
 | [open-items.md](open-items.md) | Every core's unfinished work in one place: the most wanted fixes, each core's open-items section with its headlines, and what isn't recorded elsewhere |
+| [wanted-media.md](wanted-media.md) | The firmware, media, documents and photographs we could not find, for the user to locate: a running list, one line a file. |
 | [firmware.md](firmware.md) | Every ROM and firmware file each system can use, generated from the cores' declarations (`vitrine-cli firmware --markdown`): required or optional, shipped or not, and the known dumps with sizes and SHA-1s |
 | [open-questions.md](open-questions.md) | Questions waiting for the user's decision, each with what was done meanwhile |
 | [debugger.md](debugger.md) | The debugger and RAM Watch for every core: stepping, breakpoints and watchpoints mid-frame by replaying the frame from its start (no core changes), RAM Watch with BizHawk's `.wch` files, the GUI windows, the limits |
