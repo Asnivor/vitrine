@@ -45,7 +45,7 @@
         "video": "e36d921965cfb285",
         "audio": "d7faa1e3a735e2a1",
         "memory": "beebf47c94a52bf3",
-        "lag_frames": 100
+        "lag_frames": 35
       }
     },
     {
@@ -75,7 +75,7 @@
         "video": "bc08d1beddabcd6a",
         "audio": "780ae8938b384f57",
         "memory": "3fcd4526bc2723ff",
-        "lag_frames": 100
+        "lag_frames": 35
       }
     }
   ]

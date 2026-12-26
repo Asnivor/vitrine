@@ -34,12 +34,12 @@ void type(TestMachine& machine, std::string_view text) {
   }
 }
 
-// Whether READY. is in the first 64K, in screen codes: wherever the ROM keeps its screen.
+// Whether READY. is in the first 128K, in screen codes: wherever the ROM keeps its screen (the Open ROMs: in bank 1).
 [[nodiscard]] bool ready(TestMachine& machine) {
   constexpr std::array<std::uint8_t, 6> kReady{18, 5, 1, 4, 25, 46};
   auto* ram = machine.session().core().service<emu::MemoryDomains>()->find("Chip RAM");
   REQUIRE(ram != nullptr);
-  std::vector<std::uint8_t> low(0x10000);
+  std::vector<std::uint8_t> low(0x20000);
   for (std::size_t address = 0; address < low.size(); ++address) {
     low[address] = ram->peek(address);
   }
