@@ -1050,6 +1050,12 @@ add_library(vitrine_poly88 STATIC
 target_link_libraries(vitrine_poly88 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_poly88)
 
+add_library(vitrine_cromemco STATIC
+  cromemco/cromemco.cpp
+  cromemco/cromemco.h)
+target_link_libraries(vitrine_cromemco PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_cromemco)
+
 add_library(vitrine_altair680 STATIC
   altair/acia_port.cpp
   altair/acia_port.h
@@ -2474,7 +2480,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_xerox820 vitrine_zorba vitri
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_rainbow vitrine_dream6800 vitrine_swtpc vitrine_altair680 vitrine_pyldin vitrine_horizon vitrine_poly88 vitrine_laser500 vitrine_excalibur64)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_rainbow vitrine_dream6800 vitrine_swtpc vitrine_altair680 vitrine_pyldin vitrine_horizon vitrine_poly88 vitrine_cromemco vitrine_laser500 vitrine_excalibur64)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

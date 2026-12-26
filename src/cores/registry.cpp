@@ -58,6 +58,7 @@
 #include "cores/compucolor/compucolor.h"
 #include "cores/comx35/comx35.h"
 #include "cores/cortex/cortex.h"
+#include "cores/cromemco/cromemco.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dai/dai.h"
 #include "cores/dmv/dmv.h"
@@ -269,13 +270,13 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mega65_factory(),     &atari030_factory(),    &falcon030_factory(),    &kim1_factory(),
       &sym1_factory(),       &aim65_factory(),       &mk14_factory(),         &tec1_factory(),
       &pmi80_factory(),      &et3400_factory(),      &pyldin_factory(),       &horizon_factory(),
-      &poly88_factory(),     &dmv_factory(),         &tandy2000_factory(),    &lc80_factory(),
-      &mpf1_factory(),       &mpf1p_factory(),       &instructor50_factory(), &riscpc_factory(),
-      &acornsys_factory(),   &sol20_factory(),       &heathkit_factory(),     &altair_factory(),
-      &homelab_factory(),    &mpf2_factory(),        &orao_factory(),         &geneve_factory(),
-      &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
-      &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
-      &jukebox_factory(),    &testcore_factory(),
+      &poly88_factory(),     &cromemco_factory(),    &dmv_factory(),          &tandy2000_factory(),
+      &lc80_factory(),       &mpf1_factory(),        &mpf1p_factory(),        &instructor50_factory(),
+      &riscpc_factory(),     &acornsys_factory(),    &sol20_factory(),        &heathkit_factory(),
+      &altair_factory(),     &homelab_factory(),     &mpf2_factory(),         &orao_factory(),
+      &geneve_factory(),     &ti998_factory(),       &ti992_factory(),        &abc80_factory(),
+      &abc800_factory(),     &astrocade_factory(),   &apf_factory(),          &compucolor_factory(),
+      &videobrain_factory(), &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;
 }

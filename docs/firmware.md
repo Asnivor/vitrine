@@ -2315,6 +2315,20 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `poly88.rom3` | Tiny BASIC, second ROM | optional | no | `Tiny BASIC 2`, 1024, `eb6fb0356d2fb153111cfddf39eab10253cb4c53`, ideal |
 | `poly88.characters` | Characters (MCM6571) | **required** | no | `MCM6571`, 2048, `7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a`, ideal |
 
+## Cromemco Single Card Computer (`cromemco`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `cromemco.mcb216r0` | MCB-216: first ROM | **required** | no | `MCB-216: first ROM`, 2048, `9fb8fdbcb8d31bd3304a0b3339c7f423188e9d37`, ideal |
+| `cromemco.mcb216r1` | MCB-216: second ROM | **required** | no | `MCB-216: second ROM`, 2048, `3eadd4a5d65726f767742deb4b51a97df813f37d`, ideal |
+| `cromemco.cb308r0` | CB-308: first ROM | optional | no | `CB-308: first ROM`, 1024, `3071e2ab7fc6b2ca889e4fb5cf7cc9ee8fbe53d3`, ideal |
+| `cromemco.cb308r1` | CB-308: second ROM | optional | no | `CB-308: second ROM`, 1024, `84665dfc797c9f51bb659291b18399986ed846fb`, ideal |
+| `cromemco.cb308r2` | CB-308: third ROM | optional | no | `CB-308: third ROM`, 1024, `efe36a712e2a038ee804e556c5ebe05443cf798e`, ideal |
+| `cromemco.cb308r3` | CB-308: fourth ROM | optional | no | `CB-308: fourth ROM`, 1024, `a7c14458f8636d860ae25b10387fa6f7f2ef6ef9`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

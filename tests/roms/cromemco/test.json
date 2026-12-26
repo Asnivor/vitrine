@@ -1,0 +1,108 @@
+{
+  "core": "cromemco",
+  "firmware": {
+    "heathkit.h19_program": {
+      "file": "../heathkit/h19.bin"
+    },
+    "heathkit.h19_font": {
+      "file": "../heathkit/font.bin"
+    },
+    "heathkit.h19_keys": {
+      "file": "../heathkit/keys.bin"
+    },
+    "cromemco.mcb216r0": {
+      "file": "mcb216.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "cromemco.mcb216r1": {
+      "file": "mcb216.bin",
+      "offset": 2048,
+      "size": 2048
+    },
+    "cromemco.cb308r0": {
+      "file": "cb308.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "cromemco.cb308r1": {
+      "file": "cb308.bin",
+      "offset": 1024,
+      "size": 1024
+    },
+    "cromemco.cb308r2": {
+      "file": "cb308.bin",
+      "offset": 2048,
+      "size": 1024
+    },
+    "cromemco.cb308r3": {
+      "file": "cb308.bin",
+      "offset": 3072,
+      "size": 1024
+    }
+  },
+  "cases": [
+    {
+      "name": "MCB-216: its RAM and two keys",
+      "sync": {
+        "model": "mcb216"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 150,
+          "to": 154,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 174,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "MCB-216 RAM GOOD",
+          "abqr"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "916b925499cebb26",
+        "audio": "76982dfb0385711c",
+        "memory": "01eb7b8df92ec235",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "CB-308: started at E000",
+      "sync": {
+        "model": "cb308"
+      },
+      "frames": 120,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "CB-308 RAM GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "2bf36397c0964fb7",
+        "audio": "a5e37814a65970fc",
+        "memory": "c5ea93124e9288e9",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

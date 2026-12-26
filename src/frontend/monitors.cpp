@@ -584,7 +584,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
   }
-  if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon") {
+  if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it
   }
   if (core == "heathkit") {
