@@ -89,6 +89,15 @@ bool tape_done(TestMachine& machine, int frames) {
   return still >= 150;
 }
 
+// The disk unit answers at once (it has no motor to wait for), so a command may be over before the light is looked
+// at: its time is given whole, and then the drive must be still.
+bool disk_done(TestMachine& machine, int frames) {
+  machine.run(frames);
+  auto* light = machine.session().core().service<emu::DriveLight>();
+  REQUIRE(light != nullptr);
+  return !light->light_on();
+}
+
 // The last bytes on the HP-IB cable, for a failure's report: "c" before a command, "<" before a byte that the
 // disk unit sent, "." after a message's last.
 std::string hpib_log(TestMachine& machine, std::uint32_t most = 160) {
@@ -223,9 +232,9 @@ TEST_CASE("HP-86B: a disk initialised, a program stored on it and loaded back", 
     }
   };
   type(machine, "INITIALIZE \"V\",\":D700\"\n");
-  expect(tape_done(machine, 6000), "INITIALIZE");
+  expect(disk_done(machine, 1500), "INITIALIZE");
   type(machine, "10 DISP 6*7;\"FROM DISK\"\nSTORE \"T:D700\"\n");
-  expect(tape_done(machine, 6000), "STORE");
+  expect(disk_done(machine, 1500), "STORE");
   auto* bay = machine.session().core().service<emu::MediaBay>();
   const auto written = bay->written(machine.slot("disk1"), 0);
   REQUIRE(written.has_value());
@@ -234,7 +243,7 @@ TEST_CASE("HP-86B: a disk initialised, a program stored on it and loaded back", 
 
   type(machine, "SCRATCH\n");
   type(machine, "LOAD \"T:D700\"\n");
-  expect(tape_done(machine, 6000), "LOAD");
+  expect(disk_done(machine, 700), "LOAD");
   expect(answers(machine, "RUN\n", " 42 FROM DISK"), "RUN");
   expect(answers(machine, "CAT \":D700\"\n", "PROG", 1500), "CAT");
   CHECK(shows(machine, "[ Volume ]: V"));
@@ -244,7 +253,7 @@ TEST_CASE("HP-86B: a disk initialised, a program stored on it and loaded back", 
   other.insert("disk1", written->image, "stored.lif");
   other.run(kStartFrames86);
   type(other, "LOAD \"T:D700\"\n");
-  CHECK(tape_done(other, 6000));
+  CHECK(disk_done(other, 700));
   CHECK(answers(other, "RUN\n", " 42 FROM DISK"));
 }
 
@@ -254,12 +263,12 @@ TEST_CASE("HP-85: disks with the HP-IB module and the Mass Storage ROM", "[hp85]
   machine.insert("disk1", std::vector<std::uint8_t>(270336, 0xFF), "blank.lif");
   machine.run(kStartFrames86);
   type(machine, "INITIALIZE \"V\",\":D700\"\n");
-  CHECK(tape_done(machine, 6000));
+  CHECK(disk_done(machine, 1500));
   type(machine, "10 DISP 6*7;\"DISK\"\n20 END\nSTORE \"T:D700\"\n");
-  CHECK(tape_done(machine, 6000));
+  CHECK(disk_done(machine, 700));
   type(machine, "SCRATCH\n");
   type(machine, "LOAD \"T:D700\"\n");
-  CHECK(tape_done(machine, 6000));
+  CHECK(disk_done(machine, 700));
   CHECK(answers(machine, "RUN\n", " 42 DISK"));
   CHECK(answers(machine, "CAT \":D700\"\n", "PROG", 1500));
   INFO(screen(machine));
