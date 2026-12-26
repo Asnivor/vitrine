@@ -136,6 +136,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "tandy2000") {
     return find_bezel("ibm5153"); // Tandy's CM-1 isn't drawn yet
+  }
   if (core == "rainbow") {
     // Digital's colour VR241 looked like the VR201, larger; no photograph of it was at hand.
     const auto& monitor = settings.get_string("monitor");
