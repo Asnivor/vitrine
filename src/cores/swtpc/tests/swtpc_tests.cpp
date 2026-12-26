@@ -76,6 +76,18 @@ TEST_CASE("SWTPC 6800: SWTBUG shows memory that it was told to change", "[swtpc]
   check_replay(machine, 60, keys);
 }
 
+TEST_CASE("SWTPC 6800: MIKBUG on the MP-C card changes memory and echoes what is typed", "[swtpc][local]") {
+  TestMachine machine("swtpc", "mikbug");
+  REQUIRE(machine.run_until([&] { return shows(machine, "*"); }, 300));
+  // the card echoes each key, and MIKBUG's space comes before the M's stop bit is over
+  REQUIRE(answers(machine, "M{Key 0}100", "*M 0100 ", 600));
+  type(machine, "{Key Space}5A", 200);
+  INFO(screen(machine));
+  CHECK(machine.peek(0x0100, "RAM") == 0x5A);
+  check_controls(machine);
+  check_replay(machine, 60, keys);
+}
+
 TEST_CASE("SWTPC 6800: FLEX 2 starts and lists both drives", "[swtpc][local]") {
   TestMachine machine("swtpc", "");
   machine.insert_file("disk2", kDisks / "MYGAMES.DSK");

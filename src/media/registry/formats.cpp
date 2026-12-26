@@ -382,7 +382,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"pcmflp", "FLP (RM Nimbus)", Kind::Disk, "flp", "nimbus", [](Data d, std::uint64_t size) {
              return devices::is_pcm_flp(d, size) ? kSignature : kNo; }, "its header and its length agree"},
     Format{"td0", "Teledisk", Kind::Disk, "td0", "", probe<devices::is_td0>, kHeader},
-    Format{"copyqm", "CopyQM", Kind::Disk, "cqm cp2", "", probe<devices::is_copyqm>, kHeader},
+    Format{"copyqm", "CopyQM", Kind::Disk, "cqm cqi cp2", "", probe<devices::is_copyqm>, kHeader},
     Format{"anadisk", "AnaDisk dump", Kind::Disk, "dmp dump", "", whole<devices::is_anadisk, kContents>,
            "its sectors fill it"},
     Format{"d88", "D88", Kind::Disk, "d88 88d d77 d8u d98 98d 1dd", "", [](Data d, std::uint64_t) {

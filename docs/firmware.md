@@ -2283,6 +2283,8 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 
 ## Mikroelektronika Pyldin-601 (`pyldin`)
 
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
 | `pyldin.bios` | BIOS (601) | **required** | no | `Pyldin-601 BIOS`, 4096, `d8ca92aea0eb283e8d7779cb976bcdfa03e81aea`, ideal |
 | `pyldin.video` | Characters (601) | **required** | no | `Pyldin-601 characters`, 2048, `eb1cfc139858abd0aedbbf3d523f8ba55d27a11d`, ideal |
 | `pyldin.keyboard` | Keys | **required** | no | `Pyldin-601 keys`, 2048, `875adaef53bc37e92ad0b6b6ee3d8fd28344d358`, ideal |
@@ -2296,6 +2298,8 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 
 ## Heathkit ET-3400 (`et3400`)
 
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
 | `et3400.monitor` | Monitor | **required** | no | `ET-3400 monitor`, 1024, `38b655de7393d7a92b08276f7c14a99eaa2a4a9f`, ideal; `ET-3400A monitor (444-76)`, 2048, `e34cf4a92e3732ea7e6292762d96e880bbc86f22`, ideal |
 
 ## Tesla PMI-80 (`pmi80`)
@@ -3286,8 +3290,68 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `sprinter.v305` | Sprinter BIOS 3.05 (1 September 2022) | optional | no | `BIOS 3.05 (1 September 2022)`, 262144, `10e4e29bdc058cd4380837fb8831ce4f5977f6b8`, ideal |
 | `sprinter.v306` | Sprinter BIOS 3.06 (25 June 2025) | optional | no | `BIOS 3.06 (25 June 2025)`, 262144, `717ed28c59f9533a9b3f9d24098b536a0d3c1573`, ideal |
 
+## NCR Decision Mate V (`dmv`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dmv.rom-c07` | Decision Mate V ROM for the colour board, C.07.00 | **required** | no | `dmv_mb_rom_33610.bin`, 8192, `0c7dd37704db4799e340cc836f887cd543e5c964`, ideal |
+| `dmv.font` | Decision Mate V character ROM | **required** | no | `76161.bin`, 2048, `20ff4fc48e55eaf5131f6573fff93e7f97d2f45d`, ideal |
+| `dmv.controller` | Decision Mate V keyboard controller (8741 on the main board) | **required** | no | `dmv_mb_8741_32678.bin`, 1024, `2c8251d6c8df9f507e11bf920869657f4d074db1`, ideal |
+| `dmv.keyboard` | Decision Mate V keyboard (8741) | **required** | no | `dmv_kbmcu.bin`, 1024, `ed09048ef03c602dba17ad6fcfe125c082c9bb17`, ideal |
+| `dmv.rom-c06` | Decision Mate V ROM for the colour board, C.06.00 | optional | no | `dmv_mb_rom_32838.bin`, 8192, `e3a05e43aa1b09f0a857b8d54b00bcd321215bf6`, ideal |
+| `dmv.rom-m07` | Decision Mate V ROM for the monochrome board, M.07.00 | optional | no | `dmv_mb_rom_33609.bin`, 8192, `57bef9cc6379dea5730bc1477e8896508e00a349`, ideal |
+| `dmv.rom-m06` | Decision Mate V ROM for the monochrome board, M.06.00 | optional | no | `dmv_mb_rom_32676.bin`, 8192, `8d5dd9c1e66c96fcca271b6f673d6a0e784acb33`, ideal |
+| `dmv.k230` | K230 module's ROM for its 8088 | optional | no | `dmv_int_8088_32167.bin`, 4096, `4f50ef25008851ae6f0c670f19d63f4e61249581`, ideal |
+
+## Tandy 2000 (`tandy2000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tandy2000.u48` | Tandy 2000 ROM, even bytes (U48) | **required** | no | `484a00.u48`, 4096, `4b1f404a4337c67065dd272d62ff88dcdee5e34b`, ideal |
+| `tandy2000.u47` | Tandy 2000 ROM, odd bytes (U47) | **required** | no | `474600.u47`, 4096, `a775cbfa110b7a88f32834aaa2a9b868cbeed25b`, ideal |
 ## MBC-550 (`mbc55x`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `mbc55x.rom-1.20` | Sanyo MBC-550: ROM 1.20 | **required** | no | `ROM 1.20`, 8192, `6e8df0f3868e3fd0229a5c2720d6c01e46815cab`, ideal |
+
+## DEC Rainbow (`rainbow`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rainbow.23-022e5` | DEC Rainbow 100-B: ROM at F0000 (23-022E5) | **required** | no | `DEC Rainbow 100-B: ROM at F0000 (23-022E5)`, 16384, `736306d2a36bd44f95a39b36ebbab211cc8fea6e`, ideal |
+| `rainbow.23-020e5` | DEC Rainbow 100-B: ROM at F8000 (23-020E5) | **required** | no | `DEC Rainbow 100-B: ROM at F8000 (23-020E5)`, 16384, `8269b0d95dc6efbe67d500dac3999df4838625d8`, ideal |
+| `rainbow.23-037e3` | DEC Rainbow 100-B and 190: characters (23-037E3) | **required** | no | `DEC Rainbow 100-B and 190: characters (23-037E3)`, 4096, `bc299ff1cb74afcededf1a7beb9001188fdcf02f`, ideal |
+| `rainbow.23-176e4` | DEC Rainbow 100-A: ROM at FA000 (23-176E4) | optional | no | `DEC Rainbow 100-A: ROM at FA000 (23-176E4)`, 8192, `86604dccea84b46e05d705abeda25b12f7cc8c59`, ideal |
+| `rainbow.23-177e4` | DEC Rainbow 100-A: ROM at FC000 (23-177E4) | optional | no | `DEC Rainbow 100-A: ROM at FC000 (23-177E4)`, 8192, `ed19944ae711e97d6bec34c885be04c4c3c95852`, ideal |
+| `rainbow.23-092e4` | DEC Rainbow 100-A: ROM at FE000 (23-092E4) | optional | no | `DEC Rainbow 100-A: ROM at FE000 (23-092E4)`, 8192, `e82cf69b811f1e376621277f81db28e299fe06f0`, ideal |
+| `rainbow.23-020e3` | DEC Rainbow 100-A: characters (23-020E3) | optional | no | `DEC Rainbow 100-A: characters (23-020E3)`, 4096, `8e940e32f39ec5c51cae0351ddd59ab06416d5c6`, ideal |
+| `rainbow.190-rom0` | DEC Rainbow 190: ROM at F0000 | optional | no | `DEC Rainbow 190: ROM at F0000`, 16384, `4aff5b1e031d3b5eafc568b23e68235270bb34de`, ideal |
+| `rainbow.190-rom1` | DEC Rainbow 190: ROM at F8000 | optional | no | `DEC Rainbow 190: ROM at F8000`, 16384, `d29793f7014c57a4e7cb77bbf6e84f9113635ed2`, ideal |
+
+## DREAM 6800 (`dream6800`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dream6800.chipos` | DREAM 6800: CHIPOS | **required** | no | `CHIPOS`, 1024, `60f26e57a058262b30befceceab4363a5d65d877`, ideal |
+| `dream6800.dreamsoft2` | DREAM 6800: Dreamsoft 2 | optional | no | `Dreamsoft 2`, 2048, `f594f313a74d7135c9fdd0bcb0093fc5771a9b7d`, ideal |
+| `dream6800.dreamsoft2m` | DREAM 6800: Dreamsoft 2M | optional | no | `Dreamsoft 2M`, 2048, `f587ccbc0872f2982d61120d033f481a862b902b`, ideal |
+
+## SWTPC 6800 (`swtpc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `swtpc.swtbug` | SWTPC 6800: SWTBUG monitor | **required** | no | `SWTBUG 1.00`, 1024, `089b2d2a56ce9526c3e78ce5d49ce368b9eabc0c`, ideal |
+| `swtpc.mikbug` | SWTPC 6800: MIKBUG monitor | optional | no | `MIKBUG 1.0`, 1024, `5ad585218f9c9c70f38b3c74e3ed5dfe0357621c`, ideal |
+
+## Altair 680b (`altair680`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `altair680.monitor` | Altair 680b: PROM monitor | **required** | no | `MITS 680b monitor`, 256, `257d3eb1343b8611dc05455aeed33615d581f29c`, ideal |

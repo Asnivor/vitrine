@@ -141,7 +141,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Big Board | **ready** | yes, work (`bigboard`, `bigbord2`) | yes: 13 TOSEC files, and the Xerox 820's | yes: schematics on Bitsavers | as the Xerox 820: one group |
 | [x] | Ampro | **ready** | yes, works (`ampro`) | yes: 4 disks (MAME), 6 TOSEC files, any CP/M program | yes: 22 on Bitsavers | the Z80, SIO, 1772; needs a terminal |
 | [x] | Osborne Vixen | **ready** | yes, works (`vixen`) | yes: 14 disks (MAME) | yes: schematics on Bitsavers | the `osborne` core's parts |
-| [ ] | NCR Decision Mate V | **ready** | yes, works (`dmv`) | yes: 81 disks (MAME `dmv`) | yes: [hardware manual with schematics](https://oldcomputers.dyndns.org/public/pub/rechner/ncr/dmv/manuals/index.html) | the Z80, 8088 and the uPD7220 |
+| [x] | NCR Decision Mate V | **ready** | yes, works (`dmv`) | yes: 81 disks (MAME `dmv`) | yes: [hardware manual with schematics](https://oldcomputers.dyndns.org/public/pub/rechner/ncr/dmv/manuals/index.html) | done: the `dmv` core ([dmv.md](dmv.md)) |
 | [x] | Zorba | **ready** | yes, preliminary (`zorba`) | yes: 33 disks (MAME), 43 TOSEC files | yes: on Bitsavers | the Z80 and a CRT controller |
 | [x] | Otrona Attache | **ready** | yes, imperfect (`attache`) | yes: 9 TOSEC files and MAME's CP/M | yes: service guides and theory on Bitsavers | the Z80, AMD's chips |
 | [x] | Visual 1050 | **ready** | yes, preliminary (`v1050`) | yes: 5 disks (MAME), 36 TOSEC files | yes: programmer's technical document | the Z80, 6502 and 6845 |
@@ -149,7 +149,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Sage II | **ready** | yes, preliminary (`sage2`) | yes: 4 disks (MAME: CP/M-68K, p-System) | yes: 104 on Bitsavers | the 68000; needs a terminal |
 | [ ] | Corvus Concept | **ready** | yes, works (`concept`) | yes: CCOS 1.1a on archive.org, more on Bitsavers | yes: 154 on Bitsavers with the hardware reference | the 68000 |
 | [ ] | Tektronix 4051 | good, with a gap | 7 ROMs of the set undumped (`tek4051`); the 4052 separate | yes: 5 ROM packs (MAME), 5 TOSEC files, tapes on GitHub not opened | yes: 61 on Bitsavers, service manuals with them | the 6800; the storage tube is new and is the fun of it |
-| [ ] | Tandy 2000 | good, with a gap | 8 ROMs of the set undumped or poor (`tandy2k`) | yes: 7 disks (MAME), more on [GitHub](https://github.com/Tandy2K/Tandy2000) | yes: service manual, BIOS disassembled | the 80186 of the Nimbus |
+| [x] | Tandy 2000 | good, with a gap | yes: its two ROMs; the rest of the set are PALs and the keyboard's 8048 (`tandy2k`) | yes: 7 disks (MAME), more on [GitHub](https://github.com/Tandy2K/Tandy2000) | yes: service manual, BIOS disassembled | done: the `tandy2000` core ([tandy2000.md](tandy2000.md)) |
 | [ ] | DEC VT180 | good, with a gap | one ROM undumped (`vt180`) | yes: 12 TOSEC files | yes: technical manual | the Z80; the VT100 it sits in is new |
 | [ ] | Morrow | good, with a gap | yes, preliminary (`md2`, `md3`, `mpz80`) | yes: 25 disks (MAME) | yes: 112 on Bitsavers, schematics | the Z80; needs a terminal |
 | [ ] | SuperBrain | good, with a gap | yes, preliminary (`sbrain`) | part: a start-up disk (MAME), more on archive.org | part: schematics | the Z80 |

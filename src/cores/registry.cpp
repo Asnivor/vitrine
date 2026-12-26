@@ -61,6 +61,7 @@
 #include "cores/crvision/crvision.h"
 #include "cores/dai/dai.h"
 #include "cores/dragon/dragon.h"
+#include "cores/dmv/dmv.h"
 #include "cores/dragonbeta/dragonbeta.h"
 #include "cores/dream6800/dream6800.h"
 #include "cores/dvk/dvk.h"
@@ -172,6 +173,7 @@
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/swtpc/swtpc.h"
+#include "cores/tandy2000/tandy2000.h"
 #include "cores/telmac/telmac.h"
 #include "cores/testcore/testcore.h"
 #include "cores/thomson/thomson.h"
@@ -264,7 +266,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &apricot_factory(),    &victor9000_factory(),   &z100_factory(),         &c65_factory(), &mega65_factory(),
       &atari030_factory(),   &falcon030_factory(),    &kim1_factory(),         &sym1_factory(),
       &aim65_factory(),      &mk14_factory(),         &tec1_factory(),         &pmi80_factory(),
-      &et3400_factory(),     &pyldin_factory(),       &lc80_factory(),         &mpf1_factory(),
+      &et3400_factory(),     &pyldin_factory(), &dmv_factory(), &tandy2000_factory(),       &lc80_factory(),         &mpf1_factory(),
       &mpf1p_factory(),      &instructor50_factory(), &riscpc_factory(),       &acornsys_factory(),
       &sol20_factory(),      &heathkit_factory(),     &altair_factory(),       &homelab_factory(),
       &mpf2_factory(),       &orao_factory(),         &geneve_factory(),       &ti998_factory(),

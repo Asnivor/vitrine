@@ -2377,6 +2377,17 @@ body .dropdown-sheet {
 .osk.qx10 .osk-key.accent { color: #ffffff; background-color: #b5382c; border-color: #d0614f; border-bottom-color: #7a2219; }
 .osk.qx10 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
 .osk.qx10 .osk-alt { height: 9dp; }
+.osk.dmv { background-color: #d8d2c2f5; border-color: #aaa392; }
+.osk.dmv .osk-row { height: 42dp; }
+.osk.dmv .osk-key {
+  height: 38dp; border-radius: 3dp; color: #33302a; background-color: #efeadc;
+  border: 1dp #f8f5ea; border-bottom-color: #aaa28f; border-right-color: #c4bca8;
+}
+.osk.dmv .osk-key:hover { background-color: #f8f4e8; }
+.osk.dmv .osk-key.modifier { color: #2f2b24; background-color: #a39a86; border-color: #b9b09c; border-bottom-color: #746c5b; }
+.osk.dmv .osk-key.accent { color: #33302a; background-color: #ddd3b8; border-color: #ebe3cc; border-bottom-color: #a0967c; }
+.osk.dmv .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.dmv .osk-alt { height: 9dp; }
 .osk.qx10 .lg-main1 { left: 5dp; bottom: 3dp; font-size: 13dp; }
 .osk.qx10 .lg-main1.word { left: 0; right: 0; top: 0; bottom: 0; padding-top: 13dp; font-size: 7dp; text-align: center; }
 .osk.qx10 .lg-top1 { left: 5dp; top: 2dp; font-size: 8dp; }

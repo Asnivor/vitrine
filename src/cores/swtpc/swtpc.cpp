@@ -18,6 +18,7 @@
 #include "cores/swtpc/swtpc.h"
 
 #include "cores/altair/acia_port.h"
+#include "cores/shared/bit_serial_line.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/flux_station.h"
 #include "cores/shared/h19_console.h"
@@ -25,6 +26,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/m6801/m6801.h"
+#include "devices/io/mc6821/pia6821.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 
@@ -63,6 +65,15 @@ constexpr std::size_t kRomSize = 0x400;
 
 // The places for port cards.
 constexpr int kSerialCard = 1;
+// The MP-C card, which MIKBUG wants in the serial card's place: a 6820 whose pins are the line itself, and a counter
+// of the baud rate's clock that gives the program its bit times.
+constexpr std::uint8_t kLineOut = 0x01;      // port A: to the terminal
+constexpr std::uint8_t kLineIn = 0x80;       // port A: from it
+constexpr std::uint8_t kCounterReset = 0x01; // port B, out
+constexpr std::uint8_t kCounterSlow = 0x04;  // port B, out: the counter's next stage
+constexpr std::uint8_t kCounterBit = 0x80;   // port B, in; bit 6 is the stop bits' jumper, at one
+constexpr int kMikbugBaud = 300;
+constexpr int kCounterHz = 16 * kMikbugBaud; // the MC14411's line for 300 baud
 constexpr int kDriveRegister = 5;
 constexpr int kDiskController = 6;
 
@@ -89,8 +100,9 @@ class Swtpc final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit Swtpc(const CoreCreateParams& params)
       : MachineBase("SWTPC 6800", kClockHz, H19Console::frame_clocks(params.sync_settings)),
-        rom_(required_firmware(params, "swtpc.swtbug", kRomSize)), cpu_(*this), console_(controller_, params),
-        acia_(std::stoi(params.sync_settings.get_string("baud"))), disks_(disk_setup()),
+        mikbug_(params.sync_settings.get_string("model") == "mikbug"),
+        rom_(required_firmware(params, mikbug_ ? "swtpc.mikbug" : "swtpc.swtbug", kRomSize)), cpu_(*this),
+        console_(controller_, params), acia_(std::stoi(params.sync_settings.get_string("baud"))), disks_(disk_setup()),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
@@ -148,6 +160,11 @@ public:
       cpu_.sync_state(archive);
       console_.sync_state(archive);
       acia_.sync_state(archive);
+      archive.section("mpc", 1, [&] {
+        pia_.sync_state(archive);
+        line_.sync_state(archive);
+        archive.sync("counter_start", counter_start_);
+      });
       disks_.sync_state(archive);
     });
   }
@@ -160,6 +177,7 @@ private:
     console_.terminal().power_on();
     console_.keyboard().set_caps_lock(true); // SWTBUG and FLEX know only capitals
     acia_.power_on();
+    line_.power_on();
     cpu_.power_on();
     start_wait_ = kTerminalFirstFrames;
     reset_line();
@@ -171,13 +189,50 @@ private:
     for (int index = 0; index < FluxStation::kDrives; ++index) {
       disks_.drive(index).motor_on = true; // the card's timer isn't modelled: they turn
     }
+    pia_.reset();
+    counter_start_ = clock_;
+    set_line();
     cpu_.reset();
   }
 
   void run_devices() {
     next_terminal_ += kTerminalClocks;
     console_.run_to(clock_, synth_, sound_time());
-    acia_.run_to(clock_, &console_.terminal());
+    if (mikbug_) {
+      line_.run_to(clock_, &console_.terminal());
+    } else {
+      acia_.run_to(clock_, &console_.terminal());
+    }
+  }
+
+  // ---- the MP-C card ----
+  // The pins after a write: the line out, and with CB2 low what arrives is passed back out with it (MIKBUG's echo).
+  void set_line() {
+    pia_.update_a();
+    line_.set_output((pia_.a.out_sink & kLineOut) != 0, !pia_.cb2(), clock_, &console_.terminal());
+  }
+  // The counter's stage that the program watches counts the baud clock from when its reset was let go.
+  [[nodiscard]] std::uint8_t read_mpc(int reg) {
+    const std::uint8_t out_b = static_cast<std::uint8_t>(~(~pia_.b.output & pia_.b.direction));
+    bool counted = false;
+    if ((out_b & kCounterReset) == 0) {
+      const std::int64_t count = clock_ * kCounterHz / kClockHz - counter_start_ * kCounterHz / kClockHz;
+      counted = (count >> ((out_b & kCounterSlow) != 0 ? 4 : 3) & 1) != 0;
+    }
+    const auto pins_b = static_cast<std::uint8_t>(0x3F | (counted ? kCounterBit : 0));
+    pia_.b.in_sink = pins_b;
+    pia_.b.in_source = pins_b;
+    pia_.a.in_sink = static_cast<std::uint8_t>(0x7F | (line_.input(clock_) ? kLineIn : 0));
+    return pia_.read(reg, clock_);
+  }
+  void write_mpc(int reg, std::uint8_t value) {
+    const std::uint8_t before = static_cast<std::uint8_t>(~(~pia_.b.output & pia_.b.direction));
+    pia_.write(reg, value, clock_);
+    const std::uint8_t after = static_cast<std::uint8_t>(~(~pia_.b.output & pia_.b.direction));
+    if ((before & kCounterReset) != 0 && (after & kCounterReset) == 0) {
+      counter_start_ = clock_;
+    }
+    set_line();
   }
 
   // ---- the disk card ----
@@ -205,7 +260,7 @@ private:
   [[nodiscard]] std::uint8_t read(std::uint16_t address) {
     switch (card(address)) {
     case kSerialCard:
-      return acia_.read(address & 1);
+      return mikbug_ ? read_mpc(address & 3) : acia_.read(address & 1);
     case kDriveRegister:
       return disk_lines();
     case kDiskController:
@@ -223,7 +278,11 @@ private:
     switch (card(address)) {
     case kSerialCard:
       debug_.port_write(address, value);
-      acia_.write(address & 1, value);
+      if (mikbug_) {
+        write_mpc(address & 3, value);
+      } else {
+        acia_.write(address & 1, value);
+      }
       return;
     case kDriveRegister:
       debug_.port_write(address, value);
@@ -265,10 +324,14 @@ private:
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"altair"}; }
   [[nodiscard]] std::vector<std::string> lit_keys() const override { return console_.keyboard().lit(); }
 
+  const bool mikbug_;
   std::vector<std::uint8_t> rom_;
   Cpu cpu_;
   H19Console console_;
   altair::AciaPort acia_;
+  devices::Pia6821 pia_;
+  BitSerialLine line_{kClockHz, kMikbugBaud};
+  std::int64_t counter_start_ = 0;
   FluxStation disks_;
   SlotBay bay_;
 
@@ -288,6 +351,10 @@ private:
 
 class SwtpcFactory final : public CoreFactory {
 public:
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    return model_presets(sync_schema(), "model", "SWTPC 6800, ");
+  }
+
   const CoreInfo& info() const override {
     static const CoreInfo kInfo{"swtpc",
                                 "",
@@ -303,8 +370,10 @@ public:
 
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
-        {"", "Motorola 6800, 0.92 MHz", "a serial terminal (Heath H19), 80x24 characters", "the terminal's beeper",
-         "16K to 32K, and 16K above", "5.25\" floppy disks (FLEX)"},
+        {"swtbug", "Motorola 6800, 0.92 MHz", "a serial terminal (Heath H19), 80x24 characters",
+         "the terminal's beeper", "16K to 32K, and 16K above", "5.25\" floppy disks (FLEX)"},
+        {"mikbug", "Motorola 6800, 0.92 MHz", "a serial terminal (Heath H19) at 300 baud, 80x24 characters",
+         "the terminal's beeper", "16K to 32K, and 16K above", "none that MIKBUG knows: programs are keyed in"},
     };
     return kParts;
   }
@@ -312,6 +381,9 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
+      schema.add_enum("model", "Monitor",
+                      "SWTBUG with the MP-S serial card, or Motorola's MIKBUG of the first kits with the MP-C card.",
+                      "swtbug", {{"swtbug", "SWTBUG"}, {"mikbug", "MIKBUG"}});
       schema.add_enum("ram", "Memory", "The RAM below the port cards. FLEX and the monitor have 16K more above them.",
                       "32", {{"16", "16K"}, {"24", "24K"}, {"32", "32K"}});
       H19Console::add_sync_settings(schema);
@@ -337,6 +409,10 @@ public:
                       "SWTPC 6800: SWTBUG monitor",
                       true,
                       {{"089b2d2a56ce9526c3e78ce5d49ce368b9eabc0c", kRomSize, "SWTBUG 1.00"}}});
+      list.push_back({"swtpc.mikbug",
+                      "SWTPC 6800: MIKBUG monitor",
+                      false,
+                      {{"5ad585218f9c9c70f38b3c74e3ed5dfe0357621c", kRomSize, "MIKBUG 1.0"}}});
       return list;
     }();
     return kFirmware;
