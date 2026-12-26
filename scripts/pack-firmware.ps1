@@ -3,7 +3,8 @@
 #
 # Packs every firmware file Vitrine's cores declare, as this machine resolves them (the bundled firmware/
 # and the local-only tests/data/local/firmware), into dist/vitrine-firmware.zip, for testing on another
-# machine: unzip it into a build's userdata/firmware. dist/ is gitignored: the zip holds ROMs that must
+# machine: unzip it into a build's userdata/firmware. The system media of tests/media/system-media.txt (a
+# Spectrum Next's system card) go in too, under system-media/. dist/ is gitignored: the zip holds ROMs that must
 # never be committed. Run it again whenever a core's firmware or the local ROMs change.
 #
 #   ./scripts/pack-firmware.ps1 [-Preset win-msvc-release]
@@ -60,6 +61,31 @@ if ($missing.Count -gt 0) {
   $manifest += "# not found on this machine:"
   $manifest += ($missing | ForEach-Object { "#   $_" })
 }
+# The system media of tests/media/system-media.txt: cards and disks a machine can't start properly without.
+$mediaList = Join-Path $root "tests/media/system-media.txt"
+$mediaRoot = [System.IO.Path]::GetFullPath((Join-Path $root "tests/data/local"))
+$mediaCount = 0
+if (Test-Path $mediaList) {
+  $manifest += ""
+  $manifest += "# system media (insert in the slot named): core  slot  file  sha1"
+  foreach ($line in Get-Content -LiteralPath $mediaList) {
+    if ($line -match '^(\S+)\s+(\S+)\s+(\S+)\s*:') {
+      $core, $slot, $rel = $Matches[1], $Matches[2], $Matches[3]
+      $full = Join-Path $mediaRoot $rel
+      if (Test-Path -LiteralPath $full) {
+        $name = "system-media/$core/$(Split-Path -Leaf $full)"
+        $dest = Join-Path $stage $name
+        New-Item -ItemType Directory -Force (Split-Path -Parent $dest) | Out-Null
+        Copy-Item -LiteralPath $full -Destination $dest -Force
+        $sha = (Get-FileHash -Algorithm SHA1 -LiteralPath $full).Hash.ToLowerInvariant()
+        $manifest += "# $core  $slot  $name  $sha"
+        $mediaCount++
+      } else {
+        $manifest += "#   not found on this machine: $core  $slot  $rel"
+      }
+    }
+  }
+}
 # UTF-8 without a BOM in both PowerShell 5.1 and 7
 [System.IO.File]::WriteAllLines((Join-Path $stage "MANIFEST.txt"), [string[]]$manifest, (New-Object System.Text.UTF8Encoding $false))
 
@@ -70,4 +96,4 @@ if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
 Remove-Item -LiteralPath $stage -Recurse -Force
 $count = ($manifest | Where-Object { $_ -and -not $_.StartsWith("#") }).Count
-Write-Host "wrote ${zip}: $count firmware files$(if ($missing.Count) { ", $($missing.Count) missing (see MANIFEST.txt)" })"
+Write-Host "wrote ${zip}: $count firmware files, $mediaCount system media$(if ($missing.Count) { ", $($missing.Count) missing (see MANIFEST.txt)" })"

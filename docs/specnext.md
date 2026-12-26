@@ -76,6 +76,11 @@ kept beside it, as for a hard disk, and goes into the image only when the user a
 
 A card put in while NextZXOS runs doesn't start the machine again.
 
+The card's image is not firmware, so no core declares it; but the machine is not a Next without it. It is a line in
+`tests/media/system-media.txt`, so `scripts/pack-firmware.ps1` puts it in `dist/vitrine-firmware.zip` under
+`system-media/specnext/`, and `package.ps1 -Output` in `build/output/userdata/firmware/system-media/specnext/`: insert
+it in the `sd` slot.
+
 NextZXOS's ROMs are Amstrad's and Sky's, and the distribution may only be passed on whole, so nothing of it comes with
 Vitrine.
 
