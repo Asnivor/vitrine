@@ -70,6 +70,14 @@ It compiled. Seen with its CLI and HP's ROMs:
 - Headless tools in `out-hp80\`: `log.lua` (the cable's bytes and the screen at given frames), `screen.lua`,
   `pc.lua` (where the processor is, with a disassembly). The HP-86B's disks are media indexes 6 and 7.
 
+## After the build of 0adfcf5 (2026-12-26)
+
+All three mended faults were right: the HP-86B starts without a disk (BASIC by frame 900), its test ROM passes (the
+digests are pinned, the pictures looked at), and on a blank disk INITIALIZE, STORE, LOAD, RUN and CAT work. The two
+`[hp86b]` cases failed only because they typed after 240 frames: they now wait 900 (`kStartFrames86`).
+The HP-85 with `hpib=82937` and `rom320.bin` in the drawer does the same (a test was added). **Open:** real disks;
+the LIF directory for the media tool and the shelf; the bigger disk units.
+
 ## Next
 
 1. Third build: `filter="[hp85],[capricorn],[allcores],[typing]"`.

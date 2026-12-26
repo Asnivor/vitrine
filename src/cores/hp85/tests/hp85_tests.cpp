@@ -26,6 +26,8 @@ using cores::testing::TestMachine;
 
 const std::filesystem::path kDrawerRoms = kLocalData / "hp80/roms85";
 constexpr int kStartFrames = 240; // the ROM's own tests at power-on, and its look for a cartridge
+// The HP-86B asks the disk unit for a program to start, more than once, before it listens to its keys.
+constexpr int kStartFrames86 = 900;
 
 // The lines that the picture shows (the HP-86B's 24 of 80; the HP-85's sixteen of 32 come round again).
 std::string screen(TestMachine& machine) {
@@ -201,7 +203,7 @@ TEST_CASE("HP-85: PRINT goes to the paper", "[hp85][local]") {
 TEST_CASE("HP-86B: BASIC on 80 columns, with 128K", "[hp85][hp86b][local]") {
   TestMachine machine("hp85", "hp86b");
   check_controls(machine);
-  machine.run(kStartFrames);
+  machine.run(kStartFrames86);
   CHECK(answers(machine, "DISP 6*7\n", " 42 "));
   // an array too big for the HP-85's memory: 5000 numbers of eight bytes
   CHECK(answers(machine, "10 DIM A(5000)\n20 A(5000)=7\n30 DISP A(5000)*6;\"BIG\"\n40 END\nRUN\n", " 42 BIG", 600));
@@ -211,7 +213,7 @@ TEST_CASE("HP-86B: BASIC on 80 columns, with 128K", "[hp85][hp86b][local]") {
 
 TEST_CASE("HP-86B: a disk initialised, a program stored on it and loaded back", "[hp85][hp86b][local]") {
   TestMachine machine("hp85", "hp86b");
-  machine.run(kStartFrames);
+  machine.run(kStartFrames86);
   machine.insert("disk1", std::vector<std::uint8_t>(270336, 0xFF), "blank.lif");
   machine.run(30);
   // what the screen and the cable showed, if a step doesn't come through
@@ -235,6 +237,33 @@ TEST_CASE("HP-86B: a disk initialised, a program stored on it and loaded back", 
   expect(tape_done(machine, 6000), "LOAD");
   expect(answers(machine, "RUN\n", " 42 FROM DISK"), "RUN");
   expect(answers(machine, "CAT \":D700\"\n", "PROG", 1500), "CAT");
+  CHECK(shows(machine, "[ Volume ]: V"));
+
+  // the same disk in at power-on, in another machine
+  TestMachine other("hp85", "hp86b");
+  other.insert("disk1", written->image, "stored.lif");
+  other.run(kStartFrames86);
+  type(other, "LOAD \"T:D700\"\n");
+  CHECK(tape_done(other, 6000));
+  CHECK(answers(other, "RUN\n", " 42 FROM DISK"));
+}
+
+TEST_CASE("HP-85: disks with the HP-IB module and the Mass Storage ROM", "[hp85][local]") {
+  TestMachine machine("hp85", "hp85", {{"hpib", std::string("82937")}});
+  machine.insert_file("rom1", kDrawerRoms / "rom320.bin");
+  machine.insert("disk1", std::vector<std::uint8_t>(270336, 0xFF), "blank.lif");
+  machine.run(kStartFrames86);
+  type(machine, "INITIALIZE \"V\",\":D700\"\n");
+  CHECK(tape_done(machine, 6000));
+  type(machine, "10 DISP 6*7;\"DISK\"\n20 END\nSTORE \"T:D700\"\n");
+  CHECK(tape_done(machine, 6000));
+  type(machine, "SCRATCH\n");
+  type(machine, "LOAD \"T:D700\"\n");
+  CHECK(tape_done(machine, 6000));
+  CHECK(answers(machine, "RUN\n", " 42 DISK"));
+  CHECK(answers(machine, "CAT \":D700\"\n", "PROG", 1500));
+  INFO(screen(machine));
+  CHECK(shows(machine, "Volume:V"));
 }
 
 TEST_CASE("HP-86B: a run played twice is the same", "[hp85][hp86b][local]") {
