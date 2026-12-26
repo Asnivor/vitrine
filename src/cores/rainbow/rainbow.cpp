@@ -1139,9 +1139,13 @@ public:
 
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"100a", "Intel 8088, 4.81 MHz; Zilog Z80A, 4.01 MHz", "DC011 and DC012, text of 80 or 132 columns",
+        {"100a", "Intel 8088, 4.81 MHz; Zilog Z80A, 4.01 MHz",
+         "DC011 and DC012, text of 80 or 132 columns; NEC uPD7220 with the graphics option",
          "Bell and key clicks of the LK201 keyboard", "64K to 832K", "RX50 5.25\" floppy disks (400K)"},
-        {"100b|190", "", "", "", "128K to 896K", ""},
+        {"100b|190", "Intel 8088, 4.81 MHz; Zilog Z80A, 4.01 MHz",
+         "DC011 and DC012, text of 80 or 132 columns; NEC uPD7220 with the graphics option",
+         "Bell and key clicks of the LK201 keyboard", "128K to 896K",
+         "RX50 5.25\" floppy disks (400K); hard disk (WD1010)"},
     };
     return kParts;
   }
