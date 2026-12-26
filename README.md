@@ -71,7 +71,7 @@ and A/V dumps come with every system.
 | Heathkit | ET-3400, ET-3400A (trainers) |
 | Mikroelektronika | Pyldin-601, Pyldin-601A |
 | Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |
-| Sharp | MZ-80K, MZ-80A and MZ-700 |
+| Sharp | MZ-80K, MZ-80A and MZ-700; the PC-1500 pocket computer |
 | Sinclair, Timex and clones | ZX80, ZX81 (and the Timex TS1000 and TS1500), ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, Pentagon 128, Scorpion ZS-256 |
 | Sord | M5 |
 | Spectravideo | SVI-318 and SVI-328 |

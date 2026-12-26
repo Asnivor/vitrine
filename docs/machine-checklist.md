@@ -307,7 +307,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | TI CC-40 (done: the `cc40` core, [cc40.md](cc40.md)) | **ready** | yes, works (`cc40`) | yes: 8 cartridges (MAME), 8 TOSEC files | yes: technical data, [AtariAge's thread](https://forums.atariage.com/topic/314346-cc-40-technical-thread/) | the TMS7000 of the Exelvision |
 | [x] | TI-74 (done: the `ti74` core with the TI-95, [ti74.md](ti74.md)) | **ready** | yes, works (`ti74`, `ti95`) | yes: 5 cartridges (MAME), 3 TOSEC files | part: with the CC-40's | as the CC-40: one group |
-| [ ] | Sharp PC-1500 | **ready** | yes, preliminary (`pc1500`) | yes: program cards on archive.org | yes: [technical reference](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1500%20Technical%20Reference%20Manual.pdf) | nothing: the LH5801 is new |
+| [x] | Sharp PC-1500 (done: the `pc1500` core, [pc1500.md](pc1500.md); the CE-150 and tape are open) | **ready** | yes, preliminary (`pc1500`) | yes: program cards on archive.org | yes: [technical reference](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1500%20Technical%20Reference%20Manual.pdf) | nothing: the LH5801 is new |
 | [ ] | HP-71B and HP-75 | **ready** | for free emulators ([Emu71](https://hp.giesselink.com/Emu71/Emu71.htm), [Emu75](https://www.jeffcalc.hp41.eu/emu75)); not in MAME | yes: modules, at the same places | yes: HP's internal design papers | nothing: two new processors |
 | [ ] | Casio PB-100 | thin | not found | yes: 99 TOSEC files, for it and the PB-1000 | part: Piatek's hardware notes | nothing: a new processor |
 | [ ] | Casio PB-700 and FX-702P | thin | not found | listings | part: Piatek's hardware notes | nothing: a new processor |

@@ -2353,6 +2353,12 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `ti74.system95` | TI-95: system ROM | optional | no | `HN61256PC95`, 32768, `c653f08590dbc28241a9f5a6c2541641bdb0208b`, ideal |
 | `ti74.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
 
+## Sharp PC-1500 (`pc1500`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pc1500.system` | PC-1500: system ROM | **required** | no | `sys1500.rom`, 16384, `4bf748ba4d7c2b7cd7da7f3fdefcdd2e4cd41c4e`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

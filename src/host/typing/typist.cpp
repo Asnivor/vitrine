@@ -22,6 +22,7 @@ constexpr int kGap = 4;
 // A Tandy 200 misses keys held for less, an Ondra those typed with one of its shifts, and a UT-88 beeps for eight frames
 // at each key.
 constexpr int kHoldSlow = 6;
+constexpr int kHoldSlowest = 10; // the PC-1500 waits this long for a key to be let go
 constexpr int kKeepModifiers = 50;
 constexpr int kTapeStill = 60;
 constexpr int kTapeLongest = 60 * 60 * 25; // a tape that never stops isn't waited for beyond this
@@ -924,8 +925,9 @@ Typist::Typist(emu::Core& core, std::string_view system)
     : system_(layout_of(system)), hold_(system == "m100" || system == "ut88" || system == "ondra" ||
                                                 system == "psion2" || system == "cc40" || system == "ti74"
                                             ? kHoldSlow
-                                            : kHold),
-      deck_(core.service<emu::TapeDeckStatus>()) {
+                                        : system == "pc1500" ? kHoldSlowest
+                                                             : kHold),
+      prefix_shift_(system == "pc1500"), deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
@@ -935,8 +937,8 @@ Typist::Typist(emu::Core& core, std::string_view system)
   const bool apple = (system == "apple2" && own_marks) || system == "apple2gs";
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple ||
       system == "mbc55x" || system == "dmv" || system == "rainbow" || system == "swtpc" || system == "altair680" ||
-      system == "horizon" || system == "cc40" || system == "ti74" || system == "cromemco" || system == "pyldin" ||
-      (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
+      system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "cromemco" ||
+      system == "pyldin" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
 }
@@ -1046,6 +1048,14 @@ void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {
     return;
   }
   const std::vector<std::size_t> modifiers(keys.begin(), keys.end() - 1);
+  if (prefix_shift_ && !modifiers.empty()) { // SHIFT is pressed and let go before the key
+    const int gap = std::max(kGap, hold_);
+    steps_.push_back({hold_, modifiers});
+    steps_.push_back({gap, {}});
+    steps_.push_back({hold_, {keys.back()}});
+    steps_.push_back({gap, {}});
+    return;
+  }
   if (!modifiers.empty()) {
     steps_.push_back({2, modifiers});
   }
