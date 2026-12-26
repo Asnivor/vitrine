@@ -62,9 +62,11 @@ enum Slot : std::size_t { InternalDisk, SerialDisk, Program, SlotCount };
 // ---- the system ROMs ----
 
 constexpr std::uint32_t kRomSize = 0x20000;
-// The Open ROMs' build for the MEGA65 (LGPL-3.0): the one of the project's repository, and the release of 2021.
+// The Open ROMs' builds for the MEGA65 (LGPL-3.0): the one with their own characters, which ships; the one with
+// Retrofan's PXLfont, which doesn't; and the file host's release of 2021.
 constexpr const char* kOpenRomId = "mega65.rom.open";
-constexpr const char* kOpenRomSha1 = "bbdfca752a6e7b81fbbf70c5555444d82fad8af7";
+constexpr const char* kOpenRomSha1 = "0be99b0a499b52856c67caa8b6ad0f189edcfee3";
+constexpr const char* kOpenRomPxlSha1 = "bbdfca752a6e7b81fbbf70c5555444d82fad8af7";
 constexpr const char* kOpenRom2021Sha1 = "caee5a94479704b3aee6369f7f4469198a136df2";
 
 // ---- a program put into memory ----
@@ -776,7 +778,9 @@ public:
         {kOpenRomId,
          "MEGA65 Open ROMs",
          true,
-         {{kOpenRomSha1, kRomSize, "mega65.rom"}, {kOpenRom2021Sha1, kRomSize, "mega65.rom of 23.08.2021"}}},
+         {{kOpenRomSha1, kRomSize, "mega65_orfont.rom"},
+          {kOpenRomPxlSha1, kRomSize, "mega65.rom (PXLfont)"},
+          {kOpenRom2021Sha1, kRomSize, "mega65.rom of 23.08.2021"}}},
         {"mega65.1541ii", "1541-II DOS ROM", false, {{"d3b78c3dbac55f5199f33f3fe0036439811f7fb3", 16384, "251968-03"}}},
         {"mega65.1581", "1581 DOS ROM", false, {{"01228eae6f066bd9b7b2b6a7fa3f667e41dad393", 32768, "318045-02"}}},
     };

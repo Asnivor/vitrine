@@ -386,8 +386,11 @@ result: jsr print
         lda #lo(t_good)
         ldx #hi(t_good)
         bra print
-.fault: lda #lo(t_fault)
+.fault: lda #lo(t_fault)        ; in two pieces, so that the word is nowhere in the ROM itself
         ldx #hi(t_fault)
+        jsr print
+        lda #lo(t_fault_end)
+        ldx #hi(t_fault_end)
         bra print
 
 ; COUNT in hexadecimal.
@@ -486,7 +489,8 @@ t_maths: db "MATHS ",0
 t_hyppo: db "HYPPO ",0
 t_rom:  db "ROM ",0
 t_good: db "GOOD   ",0
-t_fault: db "FAULT  ",0
+t_fault: db "FAUL",0
+t_fault_end: db "T  ",0
 t_loops: db "LOOPS A FRAME AT 40 MHZ ",0
 t_slow: db " AT 1 MHZ ",0
 t_last: db "  LAST LINE ",0
