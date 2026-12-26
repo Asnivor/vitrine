@@ -2632,3 +2632,15 @@ add_library(vitrine_boards STATIC
 target_link_libraries(vitrine_boards PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_boards)
 target_link_libraries(vitrine_cores PRIVATE vitrine_boards)
+
+add_library(vitrine_dmv STATIC
+  dmv/card8088.h
+  dmv/dmv.cpp
+  dmv/dmv.h
+  dmv/keyboard.cpp
+  dmv/keyboard.h
+  dmv/video.cpp
+  dmv/video.h)
+target_link_libraries(vitrine_dmv PUBLIC vitrine::emu PRIVATE vitrine_cpm vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_dmv)
+target_link_libraries(vitrine_cores PRIVATE vitrine_dmv)

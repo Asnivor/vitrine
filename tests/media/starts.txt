@@ -399,3 +399,4 @@ sprinter hdd1 * : open
 sprinter cdrom * : open
 sprinter tape * : open
 fm11 disk1 * : open
+dmv disk1 * : itself, from a system disk

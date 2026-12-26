@@ -149,6 +149,7 @@ constexpr KeySize kKeySizes[] = {
     {"bit90", 48.0f, 4.0f},
     {"poisk", 42.0f, 4.0f},
     {"mbc55x", 40.0f, 4.0f},
+    {"dmv", 38.0f, 4.0f},
     {"aquariusplus", 40.0f, 4.0f},
     {"laser350", 48.0f, 4.0f},
     {"laser500", 38.0f, 4.0f},

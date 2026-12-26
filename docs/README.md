@@ -291,6 +291,7 @@ into that repo and will drift.
 | [aquariusplus.md](aquariusplus.md) | The Aquarius+ and Aquarius+ Mini core (status first): the FPGA's picture, the ESP32's commands and files, SD cards made for loose programs, plusBASIC, CP/M, tapes, timings, firmware and open items |
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
 | [mbc55x.md](mbc55x.md) | The Sanyo MBC-550 and MBC-555 core (status first): an 8088 with a picture of dots, its own MS-DOS, the loudspeaker on the serial chip, joysticks, timings and open items |
+| [dmv.md](dmv.md) | The NCR Decision Mate V core (status first): a Z80 and an 8088 module that take turns, the uPD7220's two boards, the keyboard's two 8741s, the disks, the ports, firmware, what isn't known and open items |
 | [bit90.md](bit90.md) | The Bit Corporation Bit 90 core (status first): the ColecoVision's cartridges, its BASIC 3.0 and 3.1, tapes, the memory and printer cards, timings, firmware and open items |
 | [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
 | [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |

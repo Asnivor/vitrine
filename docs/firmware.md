@@ -3260,3 +3260,16 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `sprinter.v304` | Sprinter BIOS 3.04 (17 June 2003) | **required** | no | `BIOS 3.04 (17 June 2003)`, 262144, `fb4c9f80651aa87526f141839fb4d6cb86b654c7`, ideal |
 | `sprinter.v305` | Sprinter BIOS 3.05 (1 September 2022) | optional | no | `BIOS 3.05 (1 September 2022)`, 262144, `10e4e29bdc058cd4380837fb8831ce4f5977f6b8`, ideal |
 | `sprinter.v306` | Sprinter BIOS 3.06 (25 June 2025) | optional | no | `BIOS 3.06 (25 June 2025)`, 262144, `717ed28c59f9533a9b3f9d24098b536a0d3c1573`, ideal |
+
+## NCR Decision Mate V (`dmv`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `dmv.rom-c07` | Decision Mate V ROM for the colour board, C.07.00 | **required** | no | `dmv_mb_rom_33610.bin`, 8192, `0c7dd37704db4799e340cc836f887cd543e5c964`, ideal |
+| `dmv.font` | Decision Mate V character ROM | **required** | no | `76161.bin`, 2048, `20ff4fc48e55eaf5131f6573fff93e7f97d2f45d`, ideal |
+| `dmv.controller` | Decision Mate V keyboard controller (8741 on the main board) | **required** | no | `dmv_mb_8741_32678.bin`, 1024, `2c8251d6c8df9f507e11bf920869657f4d074db1`, ideal |
+| `dmv.keyboard` | Decision Mate V keyboard (8741) | **required** | no | `dmv_kbmcu.bin`, 1024, `ed09048ef03c602dba17ad6fcfe125c082c9bb17`, ideal |
+| `dmv.rom-c06` | Decision Mate V ROM for the colour board, C.06.00 | optional | no | `dmv_mb_rom_32838.bin`, 8192, `e3a05e43aa1b09f0a857b8d54b00bcd321215bf6`, ideal |
+| `dmv.rom-m07` | Decision Mate V ROM for the monochrome board, M.07.00 | optional | no | `dmv_mb_rom_33609.bin`, 8192, `57bef9cc6379dea5730bc1477e8896508e00a349`, ideal |
+| `dmv.rom-m06` | Decision Mate V ROM for the monochrome board, M.06.00 | optional | no | `dmv_mb_rom_32676.bin`, 8192, `8d5dd9c1e66c96fcca271b6f673d6a0e784acb33`, ideal |
+| `dmv.k230` | K230 module's ROM for its 8088 | optional | no | `dmv_int_8088_32167.bin`, 4096, `4f50ef25008851ae6f0c670f19d63f4e61249581`, ideal |
