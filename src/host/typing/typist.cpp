@@ -932,7 +932,7 @@ Typist::Typist(emu::Core& core, std::string_view system)
   const bool own_marks = find("Quote") != kNone || find("Pad Esc") != kNone || find("TTY Lock") != kNone;
   const bool apple = (system == "apple2" && own_marks) || system == "apple2gs";
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple || system == "mbc55x" ||
-      (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
+      system == "rainbow" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
 }
@@ -945,7 +945,8 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
   for (const auto& row : keyboard->keyboard_layout()) {
     for (const auto& key : row.keys) {
       const std::size_t button = find(key.control);
-      if (button == kNone || key.control.starts_with("Key Num ") || key.control.starts_with("Num ")) {
+      if (button == kNone || key.control.starts_with("Key Num ") || key.control.starts_with("Num ") ||
+          key.control.starts_with("Keypad ")) {
         continue;
       }
       if (key.label.size() == 1) {

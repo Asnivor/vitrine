@@ -27,6 +27,9 @@ public:
   // `kind`: the mechanism, for the drive's sounds ("3.5inch", "5.25inch"). `clock_hz`: what now() counts.
   PcDriveSlot(emu::MediaSlot slot, const devices::FloppyDriveProfile& profile, std::string kind, int clock_hz);
 
+  // A plain image of just this many bytes is of this disk, whatever a PC would make of it.
+  void set_own_disk(const devices::DiskGeometry& geometry) { own_disk_ = geometry; }
+
   // The files such a slot takes.
   [[nodiscard]] static std::vector<std::string> extensions();
 
@@ -55,6 +58,7 @@ private:
   devices::FloppyDrive drive_;
   std::string kind_;
   int clock_hz_;
+  std::optional<devices::DiskGeometry> own_disk_;
   std::int64_t now_ = 0;
   std::int64_t arrival_ = kNever; // when a disk put in place of another is in
 };

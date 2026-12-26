@@ -74,7 +74,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | 2. Spectrum relatives | HC-85 to HC-91, TK90X and TK95, Leningrad, Byte, Profi, KAY, TS-Conf | the same, with the Spectrum's |
 | 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | all done but the Genie III, which waits for its disks |
 | 4. Later Macs and PC-98s | 68040 Macs, Portable, PowerBook 100; PC-9821s | large libraries on cores we have |
-| 5. PC relatives | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
+| 5. PC relatives (done) | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
 | 6. Other 8086 machines | MZ-5500 and 6500, A 7150, RC759, Tandy 2000, Decision Mate V | the 8086, 80186 and uPD7220 |
 | 7. CP/M machines (done) | Xerox 820 and Big Board, Vixen, Zorba, Attache, Visual 1050, Bondwells, RC702, Partner, Ampro | one set of Z80 parts; most need no terminal |
 | 8. 6800 machines | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
@@ -135,7 +135,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | DEC Rainbow | **ready** | yes, imperfect in MAME (`rainbow`) | yes: 18 disks (MAME) and 19 TOSEC files, Windows 1.03 among them | yes: 44 on Bitsavers, the technical set with them | the Z80, 8088 and their floppy chip |
+| [x] | DEC Rainbow | **ready** | yes, imperfect in MAME (`rainbow`) | yes: 18 disks (MAME) and 19 TOSEC files, Windows 1.03 among them | yes: 44 on Bitsavers, the technical set with them | done: the `rainbow` core ([rainbow.md](rainbow.md)) |
 | [ ] | HP-85, 86 and 87 | **ready** | yes, work: `hp85`, `hp86b`; the 87XM's not in MAME | yes: 17 ROM packs, tapes and disks at [series80.org](https://series80.org/) and [kaser.com](https://kaser.com/hp85.html) | yes: series80.org | nothing: HP's own processor is new |
 | [x] | Xerox 820 | **ready** | yes, work (`x820`, `x820ii`, `x168`) | yes: 16 disks (MAME), 52 TOSEC files | yes: 72 on Bitsavers | the Z80, SIO, 1771 |
 | [x] | Big Board | **ready** | yes, work (`bigboard`, `bigbord2`) | yes: 13 TOSEC files, and the Xerox 820's | yes: schematics on Bitsavers | as the Xerox 820: one group |

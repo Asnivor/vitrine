@@ -217,6 +217,23 @@ TEST_CASE("The uPD7220's FIFO waits behind a figure", "[devices][upd7220]") {
   CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
 }
 
+TEST_CASE("The uPD7220's FIFO fills when the board gives it time over each entry", "[devices][upd7220]") {
+  Bench bench;
+  bench.start();
+  bench.gdc.entry_clocks = 8;
+  bench.run(100);
+  for (int i = 0; i < 16; ++i) {
+    bench.gdc.write_command(0x6B);
+  }
+  bench.run(7);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoFull) != 0);
+  bench.run(8);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoFull) == 0);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) == 0);
+  bench.run(15 * 8);
+  CHECK((bench.gdc.status() & bench.gdc.kFifoEmpty) != 0);
+}
+
 TEST_CASE("The uPD7220 can keep its drawing out of the picture", "[devices][upd7220]") {
   Bench bench;
   bench.start(0x16);

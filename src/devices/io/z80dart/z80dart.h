@@ -34,6 +34,9 @@ public:
   // Each channel keeps three received characters, as the chip does, and not one. Off by default: the MTX was written
   // against one.
   void set_receive_fifo(bool on) { receive_fifo_ = on; }
+  // NEC's uPD7201 (Intel's 8274), which says what interrupts in other bits of the vector: 0 to 2 for an 8086, 2 to 4
+  // for an 8085, by channel A's register 2.
+  void set_upd7201(bool on) { upd7201_ = on; }
 
   // The CPU's I/O: channel 0 is A, 1 is B; `control` the control port (else data).
   [[nodiscard]] std::uint8_t read(int channel, bool control);
@@ -85,6 +88,7 @@ private:
     bool all_sent = true;
     // the modem lines and the external/status latch
     bool cts = true, dcd = true, ri = false;
+    bool tx_underrun = true;       // the uPD7201's transmit underrun/end of message latch, set by a reset
     std::uint8_t ext_latched = 0;  // RR0's status bits as latched when a change interrupted
     bool ext_pending = false;
     // interrupts asked for
@@ -107,6 +111,8 @@ private:
   TransmitFn tx_fn_ = nullptr;
   void* tx_context_ = nullptr;
   bool receive_fifo_ = false;  // set_receive_fifo (configuration, not state)
+  bool pending_seen_ = false;  // the uPD7201's "interrupt pending" bit, which stays as it was when RR2 was read last
+  bool upd7201_ = false;       // set_upd7201 (the same)
 };
 
 } // namespace vitrine::devices

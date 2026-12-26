@@ -28,7 +28,17 @@ public:
   // `first_sector`: the lowest number that the machine's formatter gives a sector.
   explicit Wd1002(int first_sector);
 
+  // A WD1010 on a board that leaves the buffer to the program (DEC's for the Rainbow): it says itself when it has
+  // filled or emptied it (`buffer_ready`), and the board interrupts it for that and at a command's end. Set at
+  // construction.
+  void set_buffer_by_hand(bool by_hand) { by_hand_ = by_hand; }
+  void buffer_ready(std::int64_t time);
+  // Until the status is read.
+  [[nodiscard]] bool interrupt() const { return interrupt_; }
+
   void attach(DiskImage* disk); // null: no drive
+  // How the machine's formatter divides the disk, where the image doesn't tell. After `attach` and `reattach`.
+  void set_shape(const DiskShape& shape) { shape_ = shape; }
   // The same disk after a state was loaded.
   void reattach(DiskImage* disk);
   void reset();
@@ -40,6 +50,7 @@ public:
   void run_to(std::int64_t time);
   [[nodiscard]] bool busy() const { return phase_ != Phase::kIdle; }
   [[nodiscard]] std::uint64_t steps_taken() const { return steps_; }
+  [[nodiscard]] int current_cylinder() const { return at_cylinder_; }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -56,6 +67,7 @@ private:
   void finish_sector();
   void finish(std::uint8_t error);
   void format_track();
+  void begin_writing(std::int64_t time);
   [[nodiscard]] int cylinder() const { return (cylinder_high_ << 8 | cylinder_low_) & 0x3FF; }
   [[nodiscard]] int head() const { return size_drive_head_ & 0x07; }
   [[nodiscard]] bool locate(std::uint64_t& sector) const;
@@ -79,6 +91,9 @@ private:
   Phase phase_ = Phase::kIdle;
   bool data_request_ = false;
   bool failed_ = false;
+  bool by_hand_ = false;
+  bool interrupt_ = false;
+  bool ending_ = false; // by hand: a read whose buffer was emptied
   int at_cylinder_ = 0;
   std::int64_t event_ = kNever;
   std::uint64_t steps_ = 0;

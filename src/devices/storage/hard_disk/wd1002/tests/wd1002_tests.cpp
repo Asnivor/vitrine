@@ -104,4 +104,38 @@ TEST_CASE("WD1002: formatting a track leaves the others alone", "[wd1002]") {
   CHECK(data[0] == 1);
 }
 
+TEST_CASE("WD1002: a WD1010 whose buffer the program looks after", "[wd1002]") {
+  constexpr int kDataRequest = 0x08;
+  constexpr int kInProgress = 0x02;
+  Bench bench;
+  bench.board.set_buffer_by_hand(true);
+  bench.address(7, 1, 3);
+  bench.board.write(7, 0x30, bench.time);
+  CHECK((bench.board.read(7, bench.time) & (kDataRequest | kInProgress)) == (kDataRequest | kInProgress));
+  for (int i = 0; i < 512; ++i) {
+    bench.board.write(0, static_cast<std::uint8_t>(3 + i), bench.time);
+  }
+  bench.time += kLong;
+  CHECK((bench.board.read(7, bench.time) & kDataRequest) != 0); // it waits to be told
+  bench.board.buffer_ready(bench.time);
+  bench.time += kLong;
+  bench.board.run_to(bench.time);
+  CHECK(bench.board.interrupt());
+  CHECK(bench.board.read(7, bench.time) == 0x50);
+  CHECK_FALSE(bench.board.interrupt()); // reading the status takes it away
+
+  bench.board.write(7, 0x28, bench.time); // interrupts at its end
+  CHECK((bench.wait() & kDataRequest) != 0);
+  for (int i = 0; i < 512; ++i) {
+    REQUIRE(bench.board.read(0, bench.time) == static_cast<std::uint8_t>(3 + i));
+  }
+  CHECK((bench.board.read(7, bench.time) & kInProgress) != 0);
+  CHECK_FALSE(bench.board.interrupt());
+  bench.board.buffer_ready(bench.time);
+  bench.time += kLong;
+  bench.board.run_to(bench.time);
+  CHECK(bench.board.interrupt());
+  CHECK(bench.board.read(7, bench.time) == 0x50);
+}
+
 } // namespace vitrine::devices

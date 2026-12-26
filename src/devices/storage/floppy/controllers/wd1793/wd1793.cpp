@@ -277,8 +277,10 @@ void Wd1793::begin_type1(std::uint8_t cmd) {
     track_reg_ = 0;
   }
   seek_target_cyl_ = std::max(seek_target_cyl_, 0);
-  step_dir_ = seek_target_cyl_ >= cur ? 1 : -1;
-  timer_ = cycles_per_step_;
+  if (cmd < 0x20) {
+    step_dir_ = seek_target_cyl_ >= cur ? 1 : -1; // a step out against track 0's stop still goes outwards
+  }
+  timer_ = exact_steps ? 0 : cycles_per_step_;
   state_ = State::TypeISeek;
 }
 
@@ -475,6 +477,20 @@ void Wd1793::finish_type1() {
   raise_intrq(true);
 }
 
+bool Wd1793::read_signal(const MfmTrack& track) {
+  if ((state_ != State::ReadSearch && state_ != State::RnfWait) || (command_ & 0xE0) != 0x80) {
+    return false;
+  }
+  for (const auto& location : mfm_format::decode_sector_locations(track, weak_rng)) {
+    const auto& sector = location.sector;
+    if (sector.r == sector_reg_ && sector.c == track_reg_ && sector.data_crc_ok && !sector.data.empty()) {
+      start_transfer(location, track, true);
+      return true;
+    }
+  }
+  return false;
+}
+
 void Wd1793::do_read_search() {
   auto* d = active_drive();
   if (!drive_ready(d)) {
@@ -498,10 +514,14 @@ void Wd1793::do_read_search() {
     begin_rnf_wait();
     return;
   }
-  xfer_ = found->sector.data;
+  start_transfer(*found, *track, false);
+}
+
+void Wd1793::start_transfer(const SectorLocation& found, const MfmTrack& track, bool at_once) {
+  xfer_ = found.sector.data;
   xfer_ptr_ = 0;
-  xfer_crc_error_ = !found->sector.data_crc_ok;
-  deleted_data_ = found->sector.deleted;
+  xfer_crc_error_ = !found.sector.data_crc_ok;
+  deleted_data_ = found.sector.deleted;
   if (xfer_.empty()) {
     finish_read_sector();
     return;
@@ -509,7 +529,14 @@ void Wd1793::do_read_search() {
   state_ = State::ReadTransfer;
   xfer_paced_ = paced_reads;
   if (xfer_paced_) {
-    plan_paced_read(*track, found->data_start_cell, kIdToDataCells, xfer_.size() + 2); // and its CRC
+    plan_paced_read(track, found.data_start_cell, kIdToDataCells, xfer_.size() + 2); // and its CRC
+    if (at_once) {
+      const auto before =
+          xfer_due_.front() - static_cast<std::int32_t>(cells_ns(track, 0, kCellsPerByte) * cpu_hz_ / 1'000'000'000);
+      for (auto& due : xfer_due_) {
+        due -= before;
+      }
+    }
     return;
   }
   data_reg_ = xfer_[0];
@@ -860,7 +887,7 @@ std::uint8_t Wd1793::compose_status() const {
   if (type1_status_) {
     s = d != nullptr && d->track0() ? u8(s | ST1_TRACK0) : u8(s & ~ST1_TRACK0);
     s = d != nullptr && d->index() ? u8(s | ST1_INDEX) : u8(s & ~ST1_INDEX);
-    if (d != nullptr && d->motor_on) {
+    if (head_time_ms != 0 ? head_left_ > 0 && head_wait_ == 0 : d != nullptr && d->motor_on) {
       s |= ST1_HEADLOADED;
     }
     if (d != nullptr && d->write_protected()) {

@@ -3260,3 +3260,9 @@ The Mk 1 needs ROS 1.2B and the three BASIC chips. Their dumps hold the same 8K 
 | `sprinter.v304` | Sprinter BIOS 3.04 (17 June 2003) | **required** | no | `BIOS 3.04 (17 June 2003)`, 262144, `fb4c9f80651aa87526f141839fb4d6cb86b654c7`, ideal |
 | `sprinter.v305` | Sprinter BIOS 3.05 (1 September 2022) | optional | no | `BIOS 3.05 (1 September 2022)`, 262144, `10e4e29bdc058cd4380837fb8831ce4f5977f6b8`, ideal |
 | `sprinter.v306` | Sprinter BIOS 3.06 (25 June 2025) | optional | no | `BIOS 3.06 (25 June 2025)`, 262144, `717ed28c59f9533a9b3f9d24098b536a0d3c1573`, ideal |
+
+## MBC-550 (`mbc55x`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mbc55x.rom-1.20` | Sanyo MBC-550: ROM 1.20 | **required** | no | `ROM 1.20`, 8192, `6e8df0f3868e3fd0229a5c2720d6c01e46815cab`, ideal |

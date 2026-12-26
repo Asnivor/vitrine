@@ -41,7 +41,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
   Series 3 to 7, Torch, Positron 9000, Wren.
 - **USA and Canada:** **SWTPC 6800 and 6809**, **MITS 680**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
   Advantage, Vector Graphic, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
-  **DEC Rainbow** and **VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, **SuperBrain**,
+  **DEC VT180**, Professional 350, **Tandy 2000**, **Laser 3000**, **SuperBrain**,
   **NCR Decision Mate V**, Morrow, Eagle, **Canon Cat**, **Dimension 68000**,
   **Sage II**, **Fortune 32:16**, Corvus Concept, **Unistar**, **Heathkit ET-3400**, H11, **MMD-1**, GRiD Compass, ICON, MCM/70.
 - **Japan:** Canon AS-100 and BX-1, **Casio FP-200**, **Sanyo MBC-200**, **Oki if800**,

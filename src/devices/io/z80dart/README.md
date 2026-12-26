@@ -27,10 +27,14 @@ Vitrine's own, written from Zilog's *Z80 DART Product Specification* and the *Z8
   for 200 ms.
 - **Interrupts:** priority A receive, A transmit, A status, then B's; with status affects vector, V3-V1 code the
   source (B transmit 0, status 1, receive 2, special 3; A's 4-7). One source in service at a time, until RETI.
+- **As a uPD7201** (`set_upd7201`; the DEC Rainbow has one): the source is in bits 0-2 of the vector for an 8086 or 2-4
+  for an 8085, by channel A's WR2, and nothing pending reads 7; RR0's pending bit is as it was when RR2 was read last; and
+  RR0 bit 6 is the transmit underrun latch, which a reset sets and `C0h` clears. Digital's self-test looks at all three.
 - Not modelled: the receiver's own bit timing (a received character arrives whole), parity and framing errors,
   break, the wait/ready lines, the synchronous modes (the DART has none).
 
 ## Tests (`tests/`)
 
 `z80dart_tests.cpp`: a character's time on the line and the buffer behind it, receiving with an interrupt and
-the vector as the status affects it, the transmit interrupt and its reset, and a state round-trip.
+the vector as the status affects it, the transmit interrupt and its reset, the uPD7201's differences, and a state
+round-trip.

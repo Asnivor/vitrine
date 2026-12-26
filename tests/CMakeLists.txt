@@ -360,6 +360,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/bit90/tests/bit90_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poisk/tests/poisk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mbc55x/tests/mbc55x_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rainbow/tests/rainbow_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mc1000/tests/mc1000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/laser500/tests/laser500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/excalibur64/tests/excalibur64_tests.cpp

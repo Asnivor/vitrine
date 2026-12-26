@@ -1695,6 +1695,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "c128" && one_of(ext, "d64 d71 g64 g71")) {
     return commodore_disk(data, name, true);
   }
+  if (core == "rainbow") { // the menu that follows the self-test, whose W is the hard disk
+    const std::string wait = model == "100a" ? "~950" : model == "190" ? "~1750" : "~1550";
+    constexpr std::size_t kFloppiesEnd = 1'000'000;
+    const bool hard_disk = one_of(ext, "hdd hdi vhd chd") || (ext == "img" && data.size() > kFloppiesEnd);
+    return wait + (hard_disk ? "w" : "a");
+  }
   if (core == "mindset") {
     return "~350{Alt+Reset}"; // out of the settings, which come first since nothing remembers them
   }

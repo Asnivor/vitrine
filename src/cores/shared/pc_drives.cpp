@@ -24,6 +24,11 @@ std::string extension_of(const std::string& name) {
   return extension;
 }
 
+std::size_t bytes_of(const devices::DiskGeometry& disk) {
+  return static_cast<std::size_t>(disk.cylinders) * static_cast<std::size_t>(disk.heads) *
+         static_cast<std::size_t>(disk.sectors_per_track) * static_cast<std::size_t>(disk.sector_size);
+}
+
 } // namespace
 
 // ---- floppy drives ----
@@ -52,7 +57,10 @@ void PcDriveSlot::run_to(std::int64_t now) {
 
 std::size_t PcDriveSlot::add(std::vector<std::uint8_t> image, std::string name) {
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
-  auto disk = std::make_shared<devices::PcDisk>(devices::load_pc_disk(image));
+  auto disk = std::make_shared<devices::PcDisk>(
+      own_disk_ && bytes_of(*own_disk_) == image.size()
+          ? devices::PcDisk{devices::flux_from_pc_sectors(image, *own_disk_), own_disk_, "img"}
+          : devices::load_pc_disk(image));
   return enqueue(std::move(name), hash, std::move(disk));
 }
 
