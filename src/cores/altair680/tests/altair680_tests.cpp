@@ -44,7 +44,12 @@ void type(TestMachine& machine, std::string_view script, int frames) {
     session.run_frame(input);
   }
 }
+
 // Types and waits until the screen shows the words.
+bool answers(TestMachine& machine, std::string_view script, std::string_view words, int frames) {
+  type(machine, script, static_cast<int>(script.size()) * 12 + 20);
+  return machine.run_until([&] { return shows(machine, words); }, frames);
+}
 
 std::vector<std::string> keys(int frame) {
   return frame % 10 < 4 ? std::vector<std::string>{"Key X"} : std::vector<std::string>{};

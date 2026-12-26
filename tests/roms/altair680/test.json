@@ -64,6 +64,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "f3553f90ae4f6826",
+        "audio": "6661732359673c63",
+        "memory": "f54c67e2d774238d",
+        "lag_frames": 0
       }
     },
     {
@@ -85,6 +91,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "b6cb231d2c718228",
+        "audio": "27f8983bb769d65a",
+        "memory": "7c09ca4155541ebe",
+        "lag_frames": 0
       }
     },
     {
@@ -92,7 +104,7 @@
       "sync": {
         "ram": "32"
       },
-      "frames": 260,
+      "frames": 560,
       "keys": [],
       "text": {
         "domain": "Terminal RAM",
@@ -106,6 +118,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "a421b53e2302946a",
+        "audio": "32dbb42b10272d73",
+        "memory": "19647cce608acbfa",
+        "lag_frames": 0
       }
     }
   ]
