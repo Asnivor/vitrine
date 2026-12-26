@@ -300,6 +300,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/swtpc/tests/swtpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp

@@ -11,6 +11,7 @@
 #include "cores/agat/agat.h"
 #include "cores/alphatronic/alphatronic.h"
 #include "cores/altair/altair.h"
+#include "cores/altair680/altair680.h"
 #include "cores/amiga/amiga_core.h"
 #include "cores/ampro/ampro.h"
 #include "cores/amstradcpc/amstrad_cpc.h"
@@ -244,7 +245,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tiki100_factory(),    &alphatronic_factory(), &nabu_factory(),         &rm380z_factory(),
       &rm480z_factory(),     &pk8000_factory(),      &specnext_factory(),     &spc1000_factory(),
       &mc1000_factory(),     &bit90_factory(),       &aquariusplus_factory(), &poisk_factory(),
-      &mbc55x_factory(),     &rainbow_factory(),     &dream6800_factory(),    &swtpc_factory(),
+      &mbc55x_factory(),     &rainbow_factory(),     &dream6800_factory(),    &swtpc_factory(), &altair680_factory(),
       &laser500_factory(),   &excalibur64_factory(), &hx20_factory(),         &segaai_factory(),
       &nimbus_factory(),     &mindset_factory(),     &compis_factory(),       &yes_factory(),
       &jr100_factory(),      &jr200_factory(),       &basicmaster_factory(),  &bml3_factory(),

@@ -932,7 +932,7 @@ Typist::Typist(emu::Core& core, std::string_view system)
   const bool own_marks = find("Quote") != kNone || find("Pad Esc") != kNone || find("TTY Lock") != kNone;
   const bool apple = (system == "apple2" && own_marks) || system == "apple2gs";
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple || system == "mbc55x" ||
-      system == "rainbow" || system == "swtpc" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
+      system == "rainbow" || system == "swtpc" || system == "altair680" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
 }
