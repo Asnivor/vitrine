@@ -303,6 +303,7 @@ into that repo and will drift.
 | [swtpc.md](swtpc.md) | The SWTPC 6800 core (status first): SWTBUG on a terminal, FLEX 2 and TSC BASIC from disks, the boot sector that is numbered 0, what is open (MIKBUG, the 6809) |
 | [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |
 | [sage2.md](sage2.md) | The Sage II core (status first): the 68000 board with its terminal, the p-System and CP/M-68K from floppies, decisions and what is not there |
+| [concept.md](concept.md) | The Corvus Concept core (status first): the 68000 workstation with its page-sized picture, CCOS from 8-inch floppies, the keyboard's codes, decisions and what is not there |
 | [m68kbox-progress.md](m68kbox-progress.md) | Working notes of the 68000 machines' group (Sage II, Corvus Concept, Dimension 68000, ABC 1600): where the work stands, for whoever resumes it |
 | [dream6800.md](dream6800.md) | The DREAM 6800 core (status first): CHIPOS and the Dreamsoft ROMs, CHIP-8 and machine code programs, the monitor and its tapes, the halted processor |
 | [rainbow.md](rainbow.md) | The DEC Rainbow 100 core (status first): an 8088 and a Z80 side by side, the VT100 screen, the LK201, the graphics option, the hard disk, Windows 1.03, timings and open items |

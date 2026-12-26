@@ -2306,6 +2306,20 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `horizon.prom` | Horizon: the disk controller's PROM | **required** | no | `MDS-A-D DPGM`, 256, `bf1552c4818f30473798af4f54e65e1957e0db48`, ideal |
 | `horizon.prom_single` | Horizon: the single density disk controller's PROM | optional | no | `MDS-A`, 256, `875e42942d639b972252b87d86c3dc2133304967`, ideal |
 
+## Corvus Concept (`concept`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `concept.boot8_high` | Corvus Concept boot ROM, Level 8, high bytes | **required** | no | `Corvus Concept boot ROM, Level 8`, 4096, `b20ba18564672196076e46507020c6d69a640a2f`, ideal |
+| `concept.boot8_low` | Corvus Concept boot ROM, Level 8, low bytes | **required** | no | `Corvus Concept boot ROM, Level 8`, 4096, `de0c7eaacaf4c0652aa45e523cebce2b2993c437`, ideal |
+| `concept.boot7_high` | Corvus Concept boot ROM, Level 7, high bytes | optional | no | `Corvus Concept boot ROM, Level 7`, 4096, `b12e1580220242d34eafed1b486cebd89e823c8b`, ideal |
+| `concept.boot7_low` | Corvus Concept boot ROM, Level 7, low bytes | optional | no | `Corvus Concept boot ROM, Level 7`, 4096, `0ea12ef13b0d11fcd83b306b3a1bb8014ba910c0`, ideal |
+| `concept.boot6_high` | Corvus Concept boot ROM, Level 6, high bytes | optional | no | `Corvus Concept boot ROM, Level 6`, 4096, `1199a38ef3e94f695e8da6a7c80c6432da3cb80c`, ideal |
+| `concept.boot6_low` | Corvus Concept boot ROM, Level 6, low bytes | optional | no | `Corvus Concept boot ROM, Level 6`, 4096, `c3278bf23b3b1c35ea1e3da48a05e877862a8345`, ideal |
+| `concept.fdc01` | Corvus Concept: the 8-inch floppy controller's PROM | **required** | no | `ff01`, 32, `b1e1e8a10618588b1b44b3be5d88857497f30b33`, ideal |
+| `concept.macsbug_high` | Corvus Concept: MACSBUG 2.0, high bytes | optional | no | `mb20h`, 4096, `88211e5f59887928c557c27cdea674f48bf8eaf7`, ideal |
+| `concept.macsbug_low` | Corvus Concept: MACSBUG 2.0, low bytes | optional | no | `mb20l`, 4096, `3e8b8b5950b5359203c054f94af1fc5b8f0495b9`, ideal |
+
 ## Sage II (`sage2`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

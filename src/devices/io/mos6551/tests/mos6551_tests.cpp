@@ -53,3 +53,22 @@ TEST_CASE("MOS6551: transmit queue and IRQ status", "[mos6551]") {
   CHECK(acia.peek(2) == 0);
   CHECK(acia.peek(3) == 0);
 }
+
+TEST_CASE("MOS6551: a received character, its interrupt and an overrun", "[mos6551]") {
+  Mos6551 acia;
+  acia.receive(0x41); // DTR is off: the receiver is too
+  CHECK(!acia.receive_full());
+  acia.write(2, 0x09); // DTR on, the receiver's interrupt on
+  acia.receive(0x41);
+  CHECK(acia.receive_full());
+  CHECK(acia.irq());
+  acia.receive(0x42); // lost
+  CHECK(acia.read(1) == 0x9C); // interrupt, transmit empty, receive full, overrun
+  CHECK(!acia.irq());
+  CHECK(acia.read(0) == 0x41);
+  CHECK(acia.read(1) == 0x10);
+  acia.write(2, 0x0B); // the receiver's interrupt off
+  acia.receive(0x43);
+  CHECK(!acia.irq());
+  CHECK(acia.read(0) == 0x43);
+}

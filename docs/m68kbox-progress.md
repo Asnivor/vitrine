@@ -25,6 +25,23 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   8255 at `1672`, then TC pulsed; the controller is reset and let go at `1788`. The systems' BIOS programs the 8259
   with 12, 00, mask, and its handler sends the poll command 0C and then 20.
 
-## Corvus Concept, Dimension 68000, ABC 1600
+## Corvus Concept (`concept`)
 
-Not started.
+- 2026-12-26: core (`src/cores/concept/`: `concept.cpp`, `keyboard.*`), a new clock chip (`devices/io/mm58174`), the
+  6551's receiver and its interrupt (`devices/io/mos6551`), tests, our own test ROM (no digests yet) and documents
+  written; **first build asked for, nothing has run**. The C++ namespace is `corvus` (`concept` is a keyword).
+- Local files: ROMs in `tests/data/local/firmware/concept/` (the card's PROM `ff01.bin` made from its known contents,
+  SHA-1 checked); CCOS 1.1a's twelve disks from archive.org in `tests/data/local/m68kbox/concept-disks/` (`FBOOT.img`
+  starts).
+- To check with the first build: the test ROM's picture and its numbers (TIMER, SERIAL AND SLOTS, CARD ...) into
+  `test.json`; the boot ROM's screen with `boot=prompt` and with a disk; whether lit dots are the letters or the page
+  (`draw()` in `concept.cpp`); CCOS to its desktop, then a test that types and one that writes to the disk; the words
+  of the tests, which only count dots for now.
+- Facts from the boot ROM (level 8, addresses its own): the key tables at `0109F0` (plain) and `010990` (shifted) are
+  indexed by the keyboard's byte without bit 7, which is set for a key going down (`01085A`); FE, FD, FC in the tables
+  are shift, Ctrl and Caps Lock. A slot's card is known by eight bytes of its ROM (`0102D2` on): `CORV` `US01` is the
+  8-inch floppy card, `US02` the 5.25-inch one, and 6502 code (A9 20 A9 00 A9 03 A9 3C) a hard disk card.
+
+## Dimension 68000, ABC 1600
+
+Not started; the main session is to be told before either is.

@@ -2750,3 +2750,15 @@ target_link_libraries(vitrine_sage2 PUBLIC vitrine::emu
   PRIVATE vitrine_cpm vitrine_cores_shared vitrine::devices vitrine_moira_sage2)
 vitrine_target_defaults(vitrine_sage2)
 target_link_libraries(vitrine_cores PRIVATE vitrine_sage2)
+
+vitrine_add_moira(vitrine_moira_concept vitrine::cores::corvus
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_concept STATIC
+  concept/concept.cpp
+  concept/concept.h
+  concept/keyboard.cpp
+  concept/keyboard.h)
+target_link_libraries(vitrine_concept PUBLIC vitrine::emu
+  PRIVATE vitrine_cpm vitrine_cores_shared vitrine::devices vitrine_moira_concept)
+vitrine_target_defaults(vitrine_concept)
+target_link_libraries(vitrine_cores PRIVATE vitrine_concept)

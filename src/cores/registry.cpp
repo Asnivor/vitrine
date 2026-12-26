@@ -58,6 +58,7 @@
 #include "cores/compis/compis.h"
 #include "cores/compucolor/compucolor.h"
 #include "cores/comx35/comx35.h"
+#include "cores/concept/concept.h"
 #include "cores/cortex/cortex.h"
 #include "cores/cromemco/cromemco.h"
 #include "cores/crvision/crvision.h"
@@ -281,7 +282,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &homelab_factory(),    &mpf2_factory(),        &orao_factory(),         &geneve_factory(),
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
-      &sage2_factory(),
+      &sage2_factory(),      &concept_factory(),
       &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;

@@ -415,6 +415,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "pyldin") {
     return find_bezel("ibm5151"); // a green monitor
   }
+  if (core == "concept") {
+    return nullptr; // its own monitor, which turns on its side, isn't drawn yet
+  }
   if (core == "sage2") {
     return find_bezel("bwtv"); // its terminal, whose case isn't drawn yet
   }

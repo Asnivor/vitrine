@@ -1,0 +1,136 @@
+{
+ "core": "concept",
+ "firmware": {
+  "concept.boot8_high": {
+   "file": "concept.bin",
+   "size": 4096
+  },
+  "concept.boot8_low": {
+   "file": "concept.bin",
+   "offset": 4096
+  },
+  "concept.boot7_high": {
+   "file": "concept.bin",
+   "size": 4096
+  },
+  "concept.boot7_low": {
+   "file": "concept.bin",
+   "offset": 4096
+  },
+  "concept.boot6_high": {
+   "file": "concept.bin",
+   "size": 4096
+  },
+  "concept.boot6_low": {
+   "file": "concept.bin",
+   "offset": 4096
+  },
+  "concept.macsbug_high": {
+   "file": "concept.bin",
+   "size": 4096
+  },
+  "concept.macsbug_low": {
+   "file": "concept.bin",
+   "offset": 4096
+  },
+  "concept.fdc01": {
+   "file": "fdc01.bin"
+  }
+ },
+ "cases": [
+  {
+   "name": "memory, the timer, the clock, the floppy card, a note and six keys",
+   "sync": {
+    "model": "concept"
+   },
+   "frames": 330,
+   "keys": [
+    {
+     "from": 240,
+     "to": 243,
+     "press": [
+      "Key A"
+     ]
+    },
+    {
+     "from": 250,
+     "to": 253,
+     "press": [
+      "Key Left Shift"
+     ]
+    },
+    {
+     "from": 260,
+     "to": 263,
+     "press": [
+      "Key 1"
+     ]
+    },
+    {
+     "from": 270,
+     "to": 273,
+     "press": [
+      "Key Return"
+     ]
+    },
+    {
+     "from": 280,
+     "to": 283,
+     "press": [
+      "Key F1"
+     ]
+    },
+    {
+     "from": 290,
+     "to": 293,
+     "press": [
+      "Pad 7"
+     ]
+    }
+   ],
+   "text": {
+    "domain": "Static RAM",
+    "wanted": [
+     "VITRINE CONCEPT TEST",
+     "STATIC RAM GOOD",
+     "MEMORY GOOD",
+     "CARD CORVUS01",
+     "SWITCHES C0 01",
+     "CLOCK 01 01",
+     "KEYS BD 3D BE 3E B9 39 94 14 A0 20 8A 0A"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  },
+  {
+   "name": "the level 7 ROM's place, set to ask, with MACSBUG and another date",
+   "sync": {
+    "model": "concept",
+    "rom": "7",
+    "boot": "prompt",
+    "macsbug": true,
+    "clock_start": "1985-12-25 10:00:00"
+   },
+   "frames": 240,
+   "keys": [],
+   "text": {
+    "domain": "Static RAM",
+    "wanted": [
+     "VITRINE CONCEPT TEST",
+     "STATIC RAM GOOD",
+     "MEMORY GOOD",
+     "CARD CORVUS01",
+     "SWITCHES 00 01",
+     "CLOCK 12 25"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  }
+ ]
+}
