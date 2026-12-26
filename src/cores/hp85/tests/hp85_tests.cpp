@@ -140,10 +140,9 @@ TEST_CASE("HP-85: a program stored on a blank cartridge and loaded back", "[hp85
   type(machine, "LOAD \"T\"\n");
   REQUIRE(tape_done(machine, 20000));
   CHECK(answers(machine, "RUN\n", " 42 FROM TAPE"));
-  type(machine, "CAT\n");
-  CHECK(tape_done(machine, 20000));
+  // the directory is in memory after the LOAD: the tape needn't move for CAT
+  CHECK(answers(machine, "CAT\n", "PROG", 3000));
   INFO(screen(machine));
-  CHECK(shows(machine, "PROG"));
 
   // the same file in another machine
   TestMachine other("hp85", "hp85");
