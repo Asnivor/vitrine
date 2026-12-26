@@ -523,6 +523,7 @@ add_library(vitrine_cores_shared STATIC
   shared/ascii_keyboard.cpp
   shared/ascii_keyboard.h
   shared/bus_domain.h
+  shared/capricorn_debug.h
   shared/calendar.cpp
   shared/calendar.h
   shared/cassette.cpp
@@ -1037,6 +1038,16 @@ add_library(vitrine_pyldin STATIC
   pyldin/pyldin.h)
 target_link_libraries(vitrine_pyldin PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_pyldin)
+
+# Hewlett-Packard's Series 80: the HP-85.
+add_library(vitrine_hp85 STATIC
+  hp85/disk_slot.h
+  hp85/hp85.cpp
+  hp85/hp85.h
+  hp85/printer.h
+  hp85/tape_slot.h)
+target_link_libraries(vitrine_hp85 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_hp85)
 
 add_library(vitrine_horizon STATIC
   horizon/horizon.cpp
@@ -2746,6 +2757,7 @@ add_library(vitrine_tandy2000 STATIC
 target_link_libraries(vitrine_tandy2000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_ibmpc vitrine::devices)
 vitrine_target_defaults(vitrine_tandy2000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_dmv vitrine_tandy2000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_hp85)
 
 vitrine_add_moira(vitrine_moira_sage2 vitrine::cores::sage2
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)

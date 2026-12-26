@@ -922,11 +922,11 @@ bool same(std::string_view a, std::string_view b) {
 } // namespace
 
 Typist::Typist(emu::Core& core, std::string_view system)
-    : system_(layout_of(system)), hold_(system == "m100" || system == "ut88" || system == "ondra" ||
-                                                system == "psion2" || system == "cc40" || system == "ti74"
-                                            ? kHoldSlow
-                                        : system == "pc1500" ? kHoldSlowest
-                                                             : kHold),
+    : system_(layout_of(system)),
+      hold_(system == "m100" || system == "ut88" || system == "ondra" || system == "psion2" || system == "cc40" ||
+                    system == "ti74" || system == "hp85"
+                ? kHoldSlow
+                : system == "pc1500" ? kHoldSlowest : kHold),
       prefix_shift_(system == "pc1500"), deck_(core.service<emu::TapeDeckStatus>()) {
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
@@ -937,7 +937,8 @@ Typist::Typist(emu::Core& core, std::string_view system)
   const bool apple = (system == "apple2" && own_marks) || system == "apple2gs";
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple ||
       system == "mbc55x" || system == "dmv" || system == "rainbow" || system == "swtpc" || system == "altair680" ||
-      system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "cromemco" ||
+      system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "hp85" ||
+      system == "cromemco" ||
       system == "pyldin" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }

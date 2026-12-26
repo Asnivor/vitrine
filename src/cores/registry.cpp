@@ -85,6 +85,7 @@
 #include "cores/hector/hector.h"
 #include "cores/homelab/homelab.h"
 #include "cores/horizon/horizon.h"
+#include "cores/hp85/hp85.h"
 #include "cores/husky/husky.h"
 #include "cores/hx20/hx20.h"
 #include "cores/ibmpc/ibmpc.h"
@@ -276,8 +277,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sym1_factory(),       &aim65_factory(),       &mk14_factory(),         &tec1_factory(),
       &pmi80_factory(),      &et3400_factory(),      &pyldin_factory(),       &horizon_factory(),
       &poly88_factory(),     &cromemco_factory(),    &gigatron_factory(),     &cc40_factory(),
-      &ti74_factory(),       &pc1500_factory(),
-            &dmv_factory(),         &tandy2000_factory(),    &lc80_factory(),
+      &ti74_factory(),       &pc1500_factory(),      &hp85_factory(),
+      &dmv_factory(),        &tandy2000_factory(),   &lc80_factory(),
       &mpf1_factory(),       &mpf1p_factory(),       &instructor50_factory(), &riscpc_factory(),
       &acornsys_factory(),   &sol20_factory(),       &heathkit_factory(),     &altair_factory(),
       &homelab_factory(),    &mpf2_factory(),        &orao_factory(),         &geneve_factory(),

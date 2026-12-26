@@ -34,6 +34,8 @@ namespace vitrine::devices {
 //   bool t0();  bool t1();                     // the test inputs' levels
 //   bool irq();                                // the /INT pin is low (asserted)
 //   void prog(bool level);                     // optional: the PROG pin, low while an expander's data is on P2
+//   std::uint8_t external_in(std::uint8_t a);  // optional: MOVX with the address that R0 or R1 latched, for a
+//   void external_out(std::uint8_t a, std::uint8_t v);  // board that decodes it; without them MOVX is bus_in/bus_out
 //   bool irq_sampled();                        // optional: /INT as the last instruction's last cycle found it, by which
 //                                              // the interrupt is taken; without it, irq() as the next one starts
 // (A UPI-41 calls neither bus function nor irq().)
@@ -417,7 +419,13 @@ private:
     case 0x75: return 1; // ENT0 CLK (the clock on T0: nothing here)
     case 0x76: return jump_if(f1_); // JF1
     case 0x77: a_ = static_cast<std::uint8_t>((a_ >> 1) | (a_ << 7)); return 1; // RR A
-    case 0x80: case 0x81: a_ = link_.bus_in(); return 2; // MOVX A,@Rr (the address on the bus first)
+    case 0x80: case 0x81: // MOVX A,@Rr (the address on the bus first)
+      if constexpr (requires { link_.external_in(std::uint8_t{0}); }) {
+        a_ = link_.external_in(reg(op & 1));
+      } else {
+        a_ = link_.bus_in();
+      }
+      return 2;
     case 0x83: pull(false); return 2; // RET
     case 0x85: psw_ &= static_cast<std::uint8_t>(~kF0); return 1; // CLR F0
     case 0x86: return jump_if(link_.irq()); // JNI: jump while /INT is low
@@ -425,7 +433,13 @@ private:
     case 0x89: port_write(1, static_cast<std::uint8_t>(p1_ | fetch())); return 2; // ORL P1,#
     case 0x8A: port_write(2, static_cast<std::uint8_t>(p2_ | fetch())); return 2; // ORL P2,#
     case 0x8C: case 0x8D: case 0x8E: case 0x8F: return expander(op, kExpanderOr); // ORLD Pp,A
-    case 0x90: case 0x91: link_.bus_out(a_); return 2; // MOVX @Rr,A
+    case 0x90: case 0x91: // MOVX @Rr,A
+      if constexpr (requires { link_.external_out(std::uint8_t{0}, std::uint8_t{0}); }) {
+        link_.external_out(reg(op & 1), a_);
+      } else {
+        link_.bus_out(a_);
+      }
+      return 2;
     case 0x93: pull(true); in_irq_ = false; return 2; // RETR
     case 0x95: psw_ ^= kF0; return 1; // CPL F0
     case 0x96: return jump_if(a_ != 0); // JNZ
