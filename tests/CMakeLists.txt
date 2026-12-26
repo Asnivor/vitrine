@@ -303,6 +303,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cromemco/tests/cromemco_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly88/tests/poly88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pyldin/tests/pyldin_tests.cpp

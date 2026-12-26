@@ -206,6 +206,13 @@ void Hd44780::wrap_address() {
 
 void Hd44780::shift_display(int step) { shift_ = (shift_ + step + kCharacters) % kCharacters; }
 
+std::uint8_t Hd44780::character(int line, int position) const {
+  if (line >= lines_) {
+    return ' ';
+  }
+  return text_[static_cast<std::size_t>(line * kSecondLine + (position + shift_) % (kCharacters / lines_))];
+}
+
 std::uint8_t Hd44780::dots(int line, int position, int row) const {
   if (!display_on_ || line >= lines_ || row >= character_height_) {
     return 0;

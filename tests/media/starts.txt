@@ -371,6 +371,7 @@ vector06 tape bas cas csw r0m rom vec wav : open
 vip tape csw wav : open
 pyldin disk1 dsk imd img td0 : itself, from a UniDOS system disk in drive A; another disk's programs are run by name from A: (docs/pyldin.md)
 horizon disk1 nsi : itself, from a double density system disk in drive 1; a single density DOS wants the single density controller chosen (docs/horizon.md)
+gigatron program gt1 : itself, put into memory once the menu is up, as the ROM's Loader would
 dream6800 tape csw wav : never, a tape has no header: the monitor wants its first and last address typed before FN 1 (docs/dream6800.md)
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open

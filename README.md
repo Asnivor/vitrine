@@ -63,6 +63,8 @@ and A/V dumps come with every system.
 | Southwest Technical Products | SWTPC 6800 |
 | MITS | Altair 680b |
 | North Star | Horizon |
+| Texas Instruments | Compact Computer 40 (CC-40) |
+| Gigatron | Gigatron TTL microcomputer |
 | Cromemco | Single Card Computers: MCB-216, CB-308 |
 | PolyMorphic Systems | Poly-88 |
 | Heathkit | ET-3400, ET-3400A (trainers) |

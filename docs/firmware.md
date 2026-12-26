@@ -2329,6 +2329,20 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `cromemco.cb308r2` | CB-308: third ROM | optional | no | `CB-308: third ROM`, 1024, `efe36a712e2a038ee804e556c5ebe05443cf798e`, ideal |
 | `cromemco.cb308r3` | CB-308: fourth ROM | optional | no | `CB-308: fourth ROM`, 1024, `a7c14458f8636d860ae25b10387fa6f7f2ef6ef9`, ideal |
 
+## Gigatron (`gigatron`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gigatron.rom` | ROM | **required** | no | `ROM v5a`, 131072, `f82059ba0227ff48e4c687b90c8445da30213ee2`, ideal |
+
+## TI CC-40 (`cc40`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cc40.cpu` | The processor's own ROM | **required** | no | `C11002`, 2048, `3da8435ecbee143e7fa149ee8e1c92949bade1d8`, ideal |
+| `cc40.system` | System ROM | **required** | no | `HN61256PC09`, 32768, `1b5c4052a53654363c458f75eac7a27f0752def6`, ideal |
+| `cc40.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

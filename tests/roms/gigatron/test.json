@@ -1,0 +1,32 @@
+{
+  "core": "gigatron",
+  "firmware": {
+    "gigatron.rom": {
+      "file": "gigatron.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "our own ROM: the stripes, the tables' picture and a tone",
+      "sync": {},
+      "frames": 20,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GIGATRON TEST ROM",
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "d3b542915bfdf3d3",
+        "audio": "8735074439835291",
+        "memory": "f016600d67e4f6ad",
+        "lag_frames": 1
+      }
+    }
+  ]
+}

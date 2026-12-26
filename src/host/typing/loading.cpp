@@ -1706,6 +1706,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // CHIPOS wants an address and FN 3: its CHIP-8 interpreter's, or the program's own where it is machine code.
     return std::string("~30") + (ext == "bin" ? "{Key 0}{Key 2}{Key 0}{Key 0}" : "C000") + "{Key FN}~6{Key 3}";
   }
+  if (core == "cc40") { // ENTER puts the start's message away; the cartridge's list, and RUN starts its first program
+    return "~150\n~60RUN \"DIR\"\n~150{Key RUN}";
+  }
   if (core == "poly88") { // the monitor's P and the name in the tape's first record; with no name it only lists
     constexpr std::size_t kNameSize = 8;
     std::string title;

@@ -93,7 +93,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Agon Light | **ready** | yes: MOS and VDP, MIT ([agon-mos](https://github.com/AgonPlatform/agon-mos)), may ship | yes: 33 TOSEC files and [games on GitHub](https://github.com/LuzrBum/Agon-Games) | yes: [the platform's own](https://agonconsole8.github.io/agon-docs/) | the Z80; the eZ80 and the ESP32's picture and sound are new |
 | [ ] | Neo6502 | **ready** | yes: MIT ([neo6502-firmware](https://github.com/paulscottrobson/neo6502-firmware)), may ship | yes: 182 TOSEC files, games with the firmware | yes: with the firmware | the 65C02; the rest is its firmware's calls |
 | [ ] | Cerberus 2080 and 2100 | **ready** | yes: the 2100's is MIT; the 2080's has other terms | few: 16 TOSEC files | yes: manual from Olimex | the Z80 and the 65C02 |
-| [ ] | Gigatron | **ready** | yes: BSD-2 ([gigatron-rom](https://github.com/kervinck/gigatron-rom)), may ship; `gigatron` works | yes: applications with the ROM | yes: schematics and the instruction set as code | nothing, but it is small: a TTL processor |
+| [x] | Gigatron (done: the `gigatron` core, [gigatron.md](gigatron.md)) | **ready** | yes: BSD-2 ([gigatron-rom](https://github.com/kervinck/gigatron-rom)), may ship; `gigatron` works | yes: applications with the ROM | yes: schematics and the instruction set as code | nothing, but it is small: a TTL processor |
 | [ ] | Uzebox | **ready** | none needed: a game is the program | yes: 105 (MAME `uzebox`) | yes: wiki and free source | nothing: the AVR is new |
 | [x] | ZX Evolution (TS-Conf) | **ready** | yes (`pentevo`, `tsconf`) | yes: demos and games on its site; MAME's list not counted | yes: [TS-Conf's papers](https://prods.tslabs.info/), manual on archive.org | `tsconf` core, 2026-12-25 |
 | [ ] | RC2014 | **ready** | yes: nine sets work; RomWBW is AGPL-3 | yes: any CP/M program | yes: modules' schematics | the Z80, SIO, CP/M; it needs a serial terminal |
@@ -305,7 +305,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | TI CC-40 | **ready** | yes, works (`cc40`) | yes: 8 cartridges (MAME), 8 TOSEC files | yes: technical data, [AtariAge's thread](https://forums.atariage.com/topic/314346-cc-40-technical-thread/) | the TMS7000 of the Exelvision |
+| [x] | TI CC-40 (done: the `cc40` core, [cc40.md](cc40.md)) | **ready** | yes, works (`cc40`) | yes: 8 cartridges (MAME), 8 TOSEC files | yes: technical data, [AtariAge's thread](https://forums.atariage.com/topic/314346-cc-40-technical-thread/) | the TMS7000 of the Exelvision |
 | [ ] | TI-74 | **ready** | yes, works (`ti74`, `ti95`) | yes: 5 cartridges (MAME), 3 TOSEC files | part: with the CC-40's | as the CC-40: one group |
 | [ ] | Sharp PC-1500 | **ready** | yes, preliminary (`pc1500`) | yes: program cards on archive.org | yes: [technical reference](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1500%20Technical%20Reference%20Manual.pdf) | nothing: the LH5801 is new |
 | [ ] | HP-71B and HP-75 | **ready** | for free emulators ([Emu71](https://hp.giesselink.com/Emu71/Emu71.htm), [Emu75](https://www.jeffcalc.hp41.eu/emu75)); not in MAME | yes: modules, at the same places | yes: HP's internal design papers | nothing: two new processors |

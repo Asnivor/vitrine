@@ -406,6 +406,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the CDP1861's picture has no colour; the Telmac 2000's CDP1864 has
     return find_bezel(core == "telmac" && sync.get_string("model") == "telmac2000" ? "tv" : "bwtv");
   }
+  if (core == "gigatron") {
+    return find_bezel("vga14");
+  }
   if (core == "poly88") {
     return find_bezel("bwtv");
   }
