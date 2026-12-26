@@ -39,7 +39,7 @@ Those built since are taken out of the lists below. Queued, with their groups in
 - **UK:** Amstrad NC150, ICL One Per Desk, CST Thor,
   Acorn ABC and Communicator, Tangerine Tiger, Gemini, Transam Tuscan, Psion
   Series 3 to 7, Torch, Positron 9000, Wren.
-- **USA and Canada:** **SWTPC 6809**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star Horizon and
+- **USA and Canada:** **SWTPC 6809**, **Poly-88 and 8813**, Sphere 1, Cromemco, North Star
   Advantage, Vector Graphic, **HP-85, 86 and 87**, HP 150, **IBM 5100**, Tektronix **4051**,
   **DEC VT180**, Professional 350, **Laser 3000**, **SuperBrain**,
   Morrow, Eagle, **Canon Cat**, **Dimension 68000**,

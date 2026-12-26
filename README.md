@@ -62,6 +62,7 @@ and A/V dumps come with every system.
 | Digital | Rainbow 100, Rainbow 100-B, Rainbow 190 |
 | Southwest Technical Products | SWTPC 6800 |
 | MITS | Altair 680b |
+| North Star | Horizon |
 | Heathkit | ET-3400, ET-3400A (trainers) |
 | Mikroelektronika | Pyldin-601, Pyldin-601A |
 | Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |

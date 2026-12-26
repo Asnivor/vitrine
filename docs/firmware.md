@@ -2288,6 +2288,15 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `pyldin.rom3` | ROM disk 3 | optional | no | `ROM disk 3`, 32768, `96e6bb9ffd66f81fca63bf7491fbba81c4ff1fd2`, ideal |
 | `pyldin.rom4` | ROM disk 4 | optional | no | `ROM disk 4`, 32768, `022db11fdcf8db81ce9efd9cd9fa50ebca88e79e`, ideal |
 
+## North Star Horizon (`horizon`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `horizon.prom` | Horizon: the disk controller's PROM | **required** | no | `MDS-A-D DPGM`, 256, `bf1552c4818f30473798af4f54e65e1957e0db48`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
