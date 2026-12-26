@@ -1,0 +1,76 @@
+{
+  "core": "cc40",
+  "firmware": {
+    "cc40.cpu": {
+      "file": "cc40.bin"
+    },
+    "cc40.system": [
+      {
+        "file": "cc40.bin",
+        "offset": 0,
+        "size": 2048,
+        "times": 16
+      }
+    ],
+    "cc40.lcd_font": {
+      "file": "../psion2/characters.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "18K: the RAM chips, the display and a key",
+      "sync": {
+        "ram": "18"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 80,
+          "to": 100,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CC-40 RAM GOOD",
+          "2\u0001"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "fde7f0bbc44cb854",
+        "audio": "24c54b9d4e5b5ac1",
+        "memory": "832220f15ed8e1b0",
+        "lag_frames": 5
+      }
+    },
+    {
+      "name": "6K",
+      "sync": {
+        "ram": "6"
+      },
+      "frames": 60,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CC-40 RAM GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "571f49be2ce4f0d4",
+        "audio": "d2346c1d86c3600c",
+        "memory": "f3c1752b553aa08d",
+        "lag_frames": 5
+      }
+    }
+  ]
+}

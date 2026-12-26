@@ -2319,6 +2319,63 @@ they go into the slots `rom1` to `rom6`.
 | `pyldin.rom3` | ROM disk 3 | optional | no | `ROM disk 3`, 32768, `96e6bb9ffd66f81fca63bf7491fbba81c4ff1fd2`, ideal |
 | `pyldin.rom4` | ROM disk 4 | optional | no | `ROM disk 4`, 32768, `022db11fdcf8db81ce9efd9cd9fa50ebca88e79e`, ideal |
 
+## North Star Horizon (`horizon`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `horizon.prom` | Horizon: the disk controller's PROM | **required** | no | `MDS-A-D DPGM`, 256, `bf1552c4818f30473798af4f54e65e1957e0db48`, ideal |
+| `horizon.prom_single` | Horizon: the single density disk controller's PROM | optional | no | `MDS-A`, 256, `875e42942d639b972252b87d86c3dc2133304967`, ideal |
+
+## PolyMorphic Poly-88 (`poly88`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `poly88.monitor` | Monitor | **required** | no | `Poly-88 monitor 4.0`, 1024, `c6cf4b89bdde200813d34aab08150d5f3025ce33`, ideal |
+| `poly88.rom2` | Tiny BASIC, first ROM | optional | no | `Tiny BASIC 1`, 1024, `bc606c58ef5f046200bdf402eda66ec070464306`, ideal |
+| `poly88.rom3` | Tiny BASIC, second ROM | optional | no | `Tiny BASIC 2`, 1024, `eb6fb0356d2fb153111cfddf39eab10253cb4c53`, ideal |
+| `poly88.characters` | Characters (MCM6571) | **required** | no | `MCM6571`, 2048, `7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a`, ideal |
+
+## Cromemco Single Card Computer (`cromemco`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `heathkit.h19_program` | Heathkit H19: terminal program | **required** | no | `Heath 444-46`, 4096, `fb4093d5b763be21a9580a0defebed664b1f7a7b`, ideal |
+| `heathkit.h19_font` | Heathkit H19: characters | **required** | no | `Heath 444-29`, 2048, `130fb4ea8754106340c318592eec2d8a0deaf3d0`, ideal |
+| `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
+| `cromemco.mcb216r0` | MCB-216: first ROM | **required** | no | `MCB-216: first ROM`, 2048, `9fb8fdbcb8d31bd3304a0b3339c7f423188e9d37`, ideal |
+| `cromemco.mcb216r1` | MCB-216: second ROM | **required** | no | `MCB-216: second ROM`, 2048, `3eadd4a5d65726f767742deb4b51a97df813f37d`, ideal |
+| `cromemco.cb308r0` | CB-308: first ROM | optional | no | `CB-308: first ROM`, 1024, `3071e2ab7fc6b2ca889e4fb5cf7cc9ee8fbe53d3`, ideal |
+| `cromemco.cb308r1` | CB-308: second ROM | optional | no | `CB-308: second ROM`, 1024, `84665dfc797c9f51bb659291b18399986ed846fb`, ideal |
+| `cromemco.cb308r2` | CB-308: third ROM | optional | no | `CB-308: third ROM`, 1024, `efe36a712e2a038ee804e556c5ebe05443cf798e`, ideal |
+| `cromemco.cb308r3` | CB-308: fourth ROM | optional | no | `CB-308: fourth ROM`, 1024, `a7c14458f8636d860ae25b10387fa6f7f2ef6ef9`, ideal |
+
+## Gigatron (`gigatron`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gigatron.rom` | ROM | **required** | no | `ROM v5a`, 131072, `f82059ba0227ff48e4c687b90c8445da30213ee2`, ideal |
+
+## TI CC-40 (`cc40`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cc40.cpu` | The processor's own ROM | **required** | no | `C11002`, 2048, `3da8435ecbee143e7fa149ee8e1c92949bade1d8`, ideal |
+| `cc40.system` | System ROM | **required** | no | `HN61256PC09`, 32768, `1b5c4052a53654363c458f75eac7a27f0752def6`, ideal |
+| `cc40.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+
+## TI-74 and TI-95 (`ti74`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ti74.cpu` | TI-74: the processor's own ROM | **required** | no | `C70009`, 4096, `530e3de42f2e304c8f4805ad389f38a459ec4e33`, ideal |
+| `ti74.system` | TI-74: system ROM | **required** | no | `HN61256PC93`, 32768, `ba333959bd047ac18f461066816c4d56fe73de85`, ideal; `HN61256PD12`, 32768, `04a1e694a49d50602e45a7834846de4d9f7d587d`, ideal |
+| `ti74.cpu95` | TI-95: the processor's own ROM | optional | no | `C70011`, 4096, `3ff41946d014f72220a88803023b6a06d5086ce4`, ideal |
+| `ti74.system95` | TI-95: system ROM | optional | no | `HN61256PC95`, 32768, `c653f08590dbc28241a9f5a6c2541641bdb0208b`, ideal |
+| `ti74.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+
 ## Heathkit ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

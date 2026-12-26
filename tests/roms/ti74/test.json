@@ -1,0 +1,96 @@
+{
+  "core": "ti74",
+  "firmware": {
+    "ti74.cpu": {
+      "file": "ti74.bin"
+    },
+    "ti74.cpu95": {
+      "file": "ti74.bin"
+    },
+    "ti74.system": [
+      {
+        "file": "ti74.bin",
+        "offset": 0,
+        "size": 4096,
+        "times": 8
+      }
+    ],
+    "ti74.system95": [
+      {
+        "file": "ti74.bin",
+        "offset": 0,
+        "size": 4096,
+        "times": 8
+      }
+    ],
+    "ti74.lcd_font": {
+      "file": "../psion2/characters.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "TI-74: the RAM, the display and a key",
+      "sync": {
+        "model": "ti74"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 80,
+          "to": 100,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TI-74 RAM GOOD",
+          "6@"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "91d11f387bcc3e39",
+        "audio": "7034a540a80609cc",
+        "memory": "06033dccefa9a81d",
+        "lag_frames": 3
+      }
+    },
+    {
+      "name": "TI-95: its own keys and glass",
+      "sync": {
+        "model": "ti95"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 80,
+          "to": 100,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TI-74 RAM GOOD",
+          "0\u0004"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "f8c895697703a73c",
+        "audio": "7034a540a80609cc",
+        "memory": "dab0030fadbc6bf7",
+        "lag_frames": 3
+      }
+    }
+  ]
+}

@@ -77,7 +77,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | 5. PC relatives (done) | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
 | 6. Other 8086 machines | MZ-5500 and 6500, A 7150, RC759, Tandy 2000, Decision Mate V | the 8086, 80186 and uPD7220 |
 | 7. CP/M machines (done) | Xerox 820 and Big Board, Vixen, Zorba, Attache, Visual 1050, Bondwells, RC702, Partner, Ampro | one set of Z80 parts; most need no terminal |
-| 8. 6800 machines | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
+| 8. 6800 machines (done but for the SWTPC 6809, which wants a FLEX 9 system disk, and the Squale, which has two cartridges and no disks to hand) | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
 | 9. S-100 machines | North Star Horizon, Poly-88 and 8813, Vector Graphic, Cromemco | the Altair's core, and the terminal of group 8 |
 | 10. New machines | Agon Light, Neo6502, Cerberus, Gigatron, Uzebox | free firmware that may ship, and living software |
 | 11. Geneve 9640 | alone | the best of the TI-99's line |
@@ -93,7 +93,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Agon Light | **ready** | yes: MOS and VDP, MIT ([agon-mos](https://github.com/AgonPlatform/agon-mos)), may ship | yes: 33 TOSEC files and [games on GitHub](https://github.com/LuzrBum/Agon-Games) | yes: [the platform's own](https://agonconsole8.github.io/agon-docs/) | the Z80; the eZ80 and the ESP32's picture and sound are new |
 | [ ] | Neo6502 | **ready** | yes: MIT ([neo6502-firmware](https://github.com/paulscottrobson/neo6502-firmware)), may ship | yes: 182 TOSEC files, games with the firmware | yes: with the firmware | the 65C02; the rest is its firmware's calls |
 | [ ] | Cerberus 2080 and 2100 | **ready** | yes: the 2100's is MIT; the 2080's has other terms | few: 16 TOSEC files | yes: manual from Olimex | the Z80 and the 65C02 |
-| [ ] | Gigatron | **ready** | yes: BSD-2 ([gigatron-rom](https://github.com/kervinck/gigatron-rom)), may ship; `gigatron` works | yes: applications with the ROM | yes: schematics and the instruction set as code | nothing, but it is small: a TTL processor |
+| [x] | Gigatron (done: the `gigatron` core, [gigatron.md](gigatron.md)) | **ready** | yes: BSD-2 ([gigatron-rom](https://github.com/kervinck/gigatron-rom)), may ship; `gigatron` works | yes: applications with the ROM | yes: schematics and the instruction set as code | nothing, but it is small: a TTL processor |
 | [ ] | Uzebox | **ready** | none needed: a game is the program | yes: 105 (MAME `uzebox`) | yes: wiki and free source | nothing: the AVR is new |
 | [x] | ZX Evolution (TS-Conf) | **ready** | yes (`pentevo`, `tsconf`) | yes: demos and games on its site; MAME's list not counted | yes: [TS-Conf's papers](https://prods.tslabs.info/), manual on archive.org | `tsconf` core, 2026-12-25 |
 | [ ] | RC2014 | **ready** | yes: nine sets work; RomWBW is AGPL-3 | yes: any CP/M program | yes: modules' schematics | the Z80, SIO, CP/M; it needs a serial terminal |
@@ -111,16 +111,16 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | SWTPC 6800 and 6809 | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 is done: the `swtpc` core ([swtpc.md](swtpc.md)); the 6809 waits for a FLEX 9 system disk |
-| [ ] | North Star Horizon | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
-| [ ] | Poly-88 and 8813 | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
+| [ ] | SWTPC 6800 and 6809 (the 6800 is done with SWTBUG and MIKBUG: the `swtpc` core, [swtpc.md](swtpc.md); the 6809 is open) | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 is done: the `swtpc` core ([swtpc.md](swtpc.md)); the 6809 waits for a FLEX 9 system disk |
+| [x] | North Star Horizon (done: the `horizon` core, [horizon.md](horizon.md); double density systems only) | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
+| [ ] | Poly-88 and 8813 (the Poly-88 is done: the `poly88` core, [poly88.md](poly88.md); the 8813's disks are open) | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [x] | Geneve 9640 | **done** ([geneve.md](geneve.md)) | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
 | [x] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [x] | SuperPET | **ready** | yes (`superpet`) | yes: 21 disks (MAME `superpet`), OS-9 | yes: schematics, reference and [disassemblies](https://mikenaberezny.com/hardware/superpet/) | the `pet` core and the 6809 |
 | [x] | MITS 680 | **ready** | yes (`mits680b`) | some: BASIC, assembler, monitor ([deramp.com](https://deramp.com/downloads/altair/software/altair_680/)) | yes: there | done: the `altair680` core ([altair680.md](altair680.md)) |
 | [ ] | North Star Advantage | good, with a gap | not in MAME under that name; not found elsewhere yet | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
 | [ ] | Vector Graphic | good, with a gap | yes (`vector1`, `vector3`, `vector4`) | part: disk images on Bitsavers (7 files), not opened | yes: 83 on Bitsavers | the S-100 parts |
-| [ ] | Cromemco | good, with a gap | yes: `mcb216`, `cb308`, `c10` | yes: 39 TOSEC files, for the bigger System machines | yes: 44 on Bitsavers, over 100 on archive.org | the S-100 parts; no ROM set for the machines the disks need |
+| [ ] | Cromemco (the Single Card Computers are done: the `cromemco` core, [cromemco.md](cromemco.md); the System machines that the disks want are open) | good, with a gap | yes: `mcb216`, `cb308`, `c10` | yes: 39 TOSEC files, for the bigger System machines | yes: 44 on Bitsavers, over 100 on archive.org | the S-100 parts; no ROM set for the machines the disks need |
 | [x] | Heathkit ET-3400 (done: the `et3400` core, [et3400.md](et3400.md); the ETA-3400 accessory is not there) | good, with a gap | yes, works (`et3400`) | typed from its course books | yes: manuals on archive.org | the 6800 |
 | [ ] | MMD-1 | good, with a gap | yes, works (`mmd1`, `mmd2`) | typed from the Bugbooks | yes: 4 on Bitsavers | the 8080 |
 | [ ] | MCM/70 | good, with a gap | yes, preliminary (`mcm70`) | three tapes ([York University](https://museum.eecs.yorku.ca/)) | yes: manuals and a free emulator's guide | nothing: the 8008 is new; APL |
@@ -305,8 +305,8 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | TI CC-40 | **ready** | yes, works (`cc40`) | yes: 8 cartridges (MAME), 8 TOSEC files | yes: technical data, [AtariAge's thread](https://forums.atariage.com/topic/314346-cc-40-technical-thread/) | the TMS7000 of the Exelvision |
-| [ ] | TI-74 | **ready** | yes, works (`ti74`, `ti95`) | yes: 5 cartridges (MAME), 3 TOSEC files | part: with the CC-40's | as the CC-40: one group |
+| [x] | TI CC-40 (done: the `cc40` core, [cc40.md](cc40.md)) | **ready** | yes, works (`cc40`) | yes: 8 cartridges (MAME), 8 TOSEC files | yes: technical data, [AtariAge's thread](https://forums.atariage.com/topic/314346-cc-40-technical-thread/) | the TMS7000 of the Exelvision |
+| [x] | TI-74 (done: the `ti74` core with the TI-95, [ti74.md](ti74.md)) | **ready** | yes, works (`ti74`, `ti95`) | yes: 5 cartridges (MAME), 3 TOSEC files | part: with the CC-40's | as the CC-40: one group |
 | [ ] | Sharp PC-1500 | **ready** | yes, preliminary (`pc1500`) | yes: program cards on archive.org | yes: [technical reference](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1500%20Technical%20Reference%20Manual.pdf) | nothing: the LH5801 is new |
 | [ ] | HP-71B and HP-75 | **ready** | for free emulators ([Emu71](https://hp.giesselink.com/Emu71/Emu71.htm), [Emu75](https://www.jeffcalc.hp41.eu/emu75)); not in MAME | yes: modules, at the same places | yes: HP's internal design papers | nothing: two new processors |
 | [ ] | Casio PB-100 | thin | not found | yes: 99 TOSEC files, for it and the PB-1000 | part: Piatek's hardware notes | nothing: a new processor |

@@ -62,6 +62,12 @@ and A/V dumps come with every system.
 | Digital | Rainbow 100, Rainbow 100-B, Rainbow 190 |
 | Southwest Technical Products | SWTPC 6800 |
 | MITS | Altair 680b |
+| North Star | Horizon |
+| Texas Instruments | Compact Computer 40 (CC-40) |
+| Texas Instruments | TI-74 BASICALC, TI-95 PROCALC |
+| Gigatron | Gigatron TTL microcomputer |
+| Cromemco | Single Card Computers: MCB-216, CB-308 |
+| PolyMorphic Systems | Poly-88 |
 | Heathkit | ET-3400, ET-3400A (trainers) |
 | Mikroelektronika | Pyldin-601, Pyldin-601A |
 | Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |

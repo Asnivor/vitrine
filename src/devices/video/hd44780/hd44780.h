@@ -39,6 +39,8 @@ public:
   [[nodiscard]] int character_height() const { return character_height_; }
   // The dots of one row of the character at a place on the glass, with the cursor; 0 while the display is off.
   [[nodiscard]] std::uint8_t dots(int line, int position, int row) const;
+  // The code of the character at a place on the glass, whatever the display is switched to: for tests and tools.
+  [[nodiscard]] std::uint8_t character(int line, int position) const;
 
   void sync_state(emu::StateArchive& archive);
 

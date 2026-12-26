@@ -293,6 +293,12 @@ into that repo and will drift.
 | [spc1000.md](spc1000.md) | The Samsung SPC-1000 and SPC-1500 core (status first): Korea's first home computer, HuBASIC, the MC6847 with characters of its own, the VDP unit, tapes and their three formats; the SPC-1500's picture like the X1's, its Korean characters and its tapes; firmware and compatibility |
 | [aquariusplus.md](aquariusplus.md) | The Aquarius+ and Aquarius+ Mini core (status first): the FPGA's picture, the ESP32's commands and files, SD cards made for loose programs, plusBASIC, CP/M, tapes, timings, firmware and open items |
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
+| [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
+| [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
+| [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |
+| [ti74.md](ti74.md) | The TI-74 and TI-95 core: the CC-40's descendants, their processor's own registers, the two displays |
+| [cc40.md](cc40.md) | The TI CC-40 core: BASIC on a line of 31 characters, the gate array, cartridges; what is not there |
+| [horizon.md](horizon.md) | The North Star Horizon core (status first): North Star DOS, BASIC and CP/M from hard-sectored disks, the disk controller, what is not there |
 | [altair680.md](altair680.md) | The Altair 680b core (status first): the PROM monitor on a terminal, Altair 680 BASIC from a tape of S-records, what is open (the front panel, cassettes) |
 | [swtpc.md](swtpc.md) | The SWTPC 6800 core (status first): SWTBUG on a terminal, FLEX 2 and TSC BASIC from disks, the boot sector that is numbered 0, what is open (MIKBUG, the 6809) |
 | [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |

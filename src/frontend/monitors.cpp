@@ -406,6 +406,12 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the CDP1861's picture has no colour; the Telmac 2000's CDP1864 has
     return find_bezel(core == "telmac" && sync.get_string("model") == "telmac2000" ? "tv" : "bwtv");
   }
+  if (core == "gigatron") {
+    return find_bezel("vga14");
+  }
+  if (core == "poly88") {
+    return find_bezel("bwtv");
+  }
   if (core == "pyldin") {
     return find_bezel("ibm5151"); // a green monitor
   }
@@ -585,7 +591,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
   }
-  if (core == "altair" || core == "swtpc" || core == "altair680") {
+  if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it
   }
   if (core == "heathkit") {

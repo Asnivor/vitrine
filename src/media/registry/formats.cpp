@@ -526,6 +526,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"mitsdsk", "DSK (Altair 88-DCDD)", Kind::Disk, "dsk", "altair", [](Data d, std::uint64_t size) {
              return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
            "its size fits an Altair's hard-sectored disk"},
+    Format{"polycas", "CAS (Poly-88 tape, as its 8251 reads it)", Kind::Tape, "cas", "poly88", nullptr, ""},
+    Format{"gt1", "GT1 program (Gigatron)", Kind::Program, "gt1", "gigatron", nullptr, ""},
+    Format{"nsi", "NSI (North Star)", Kind::Disk, "nsi", "horizon", nullptr, ""},
     Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
     Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
@@ -844,6 +847,7 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && devices::is_laser500_program(d) ? kSize : kNo; }, "it starts with a line of BASIC"},
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
+    Format{"ti256", "Cartridge (TI CC-40, TI-74, TI-95)", Kind::Cartridge, "256", "cc40 ti74", nullptr, ""},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},

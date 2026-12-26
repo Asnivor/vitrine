@@ -1,0 +1,82 @@
+{
+  "core": "horizon",
+  "firmware": {
+    "heathkit.h19_program": {
+      "file": "../heathkit/h19.bin"
+    },
+    "heathkit.h19_font": {
+      "file": "../heathkit/font.bin"
+    },
+    "heathkit.h19_keys": {
+      "file": "../heathkit/keys.bin"
+    },
+    "horizon.prom": {
+      "file": "horizon.bin"
+    },
+    "horizon.prom_single": {
+      "file": "horizon_single.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "the PROM's place: RAM, the disk controller's status, and two keys",
+      "sync": {},
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 204,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 224,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "HORIZON GOOD",
+          "aq"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "fc77296183062f27",
+        "audio": "a42ec954794f3699",
+        "memory": "1ae303b7978db6b6",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the single density controller's status",
+      "sync": {
+        "controller": "single"
+      },
+      "frames": 120,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "SINGLE GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "d3d116fc13d40de6",
+        "audio": "a5e37814a65970fc",
+        "memory": "181348a6e82bd74d",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

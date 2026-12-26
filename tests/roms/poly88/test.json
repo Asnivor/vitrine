@@ -1,0 +1,80 @@
+{
+  "core": "poly88",
+  "firmware": {
+    "poly88.monitor": {
+      "file": "poly88.bin"
+    },
+    "poly88.characters": {
+      "file": "chars.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "16K, the interrupts and two keys",
+      "sync": {
+        "ram": "16"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 120,
+          "to": 124,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 136,
+          "press": [
+            "Key Q"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Board RAM",
+        "wanted": [
+          "POLY-88 TEST ROM",
+          "RAM CARDS 1 GOOD",
+          "BOARD GOOD",
+          "USART 05",
+          "TICK GOOD",
+          "KEYS AQ"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "216afccf126bfe71",
+        "audio": "4b52e8db40af3825",
+        "memory": "837cdb5faab56925",
+        "lag_frames": 158
+      }
+    },
+    {
+      "name": "48K",
+      "sync": {
+        "ram": "48"
+      },
+      "frames": 100,
+      "keys": [],
+      "text": {
+        "domain": "Board RAM",
+        "wanted": [
+          "RAM CARDS 3 GOOD",
+          "TICK GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "2dffdea433b99d3d",
+        "audio": "52880f1f986f4185",
+        "memory": "095a88f556596925",
+        "lag_frames": 100
+      }
+    }
+  ]
+}
