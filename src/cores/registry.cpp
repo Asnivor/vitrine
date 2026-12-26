@@ -165,6 +165,7 @@
 #include "cores/rm380z/rm380z.h"
 #include "cores/rm480z/rm480z.h"
 #include "cores/rx78/rx78.h"
+#include "cores/sage2/sage2.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/segaai/segaai.h"
@@ -282,6 +283,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &homelab_factory(),    &mpf2_factory(),        &orao_factory(),         &geneve_factory(),
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
+      &sage2_factory(),
       &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
