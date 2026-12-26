@@ -53,6 +53,23 @@ Branch `cl/hp80`, edit tree `G:\Repos\vitrine-wt\w-hp80`. Briefs: `G:\Repos\vitr
   (`fill_status`, `run_command`, the poll), and say in its README what was seen to work.
 - If the HP-86B hangs at start with the interface: trace (`disassemble --trace`), look at FF58/FF59 and INTRSC.
 
+## After the build of 8dbd385 (2026-12-26)
+
+It compiled. Seen with its CLI and HP's ROMs:
+- The HP-86B **reaches BASIC with a disk in at power-on** (`DISP 6*7` answers 42, `LIST` says 126780 bytes), and its
+  test ROM passes the RAM, the memory controller, the four ROMs and the HP-IB interface's 8049.
+- Mended, unbuilt: the HP-86B's timers were shut off with the HP-85's ports (FF0A, FF0B), which stopped the test
+  ROM at its timer; a drive with no disk let a Seek succeed, after which the ROM waited for a sector for ever
+  (the machine hung at power-on without a disk); Verify now stops at the disk's end (the ROM verifies 7F00 sectors
+  and asks for the address, to measure the disk); a sector cut short by END is taken; a parallel poll is in the log.
+- **Open: INITIALIZE hangs.** The ROM sends Format (`18` on secondary 0C, fill DB), Seek 0, Verify, Request address,
+  then `2B 00` (Initialise) and, to secondary 00, one byte `A0` with END; then it waits (the computer's ROM loops at
+  7890-7897 on the translator's status, bit 7: the 8049 doesn't take the next byte). With the address after Verify
+  now right this may change. If not: find what the 8049 waits for (a poll's answer? look for "p" entries in the
+  log), or what a real unit does with `2B`.
+- Headless tools in `out-hp80\`: `log.lua` (the cable's bytes and the screen at given frames), `screen.lua`,
+  `pc.lua` (where the processor is, with a disassembly). The HP-86B's disks are media indexes 6 and 7.
+
 ## Next
 
 1. Third build: `filter="[hp85],[capricorn],[allcores],[typing]"`.

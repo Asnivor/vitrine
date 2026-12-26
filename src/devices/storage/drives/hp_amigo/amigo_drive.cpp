@@ -104,9 +104,14 @@ void AmigoDrive::update(const HpibLines& others) {
   atn_ = atn;
 
   HpibLines next;
-  if (atn && !others.eoi && poll_answer_) { // a parallel poll: address 0 answers on DIO8
+  const bool poll = atn && !others.eoi; // a parallel poll: address 0 answers on DIO8
+  if (poll && poll_answer_) {
     next.dio = static_cast<std::uint8_t>(~(0x80u >> (address_ & 7u)));
   }
+  if (poll && !polled_) {
+    note(poll_answer_ ? 1 : 0, kLogPoll);
+  }
+  polled_ = poll;
   if (atn || listening_) {
     // An acceptor: ready until a byte is offered, then "accepted" until it is taken away.
     if (!others.dav) {
@@ -212,6 +217,9 @@ void AmigoDrive::secondary(std::uint8_t number) {
     if (number == kData && reading_) {
       load_sector();
       start_sending(Sending::Sectors, kSectorBytes);
+    } else if (number == kData) { // nothing to read: one byte and END, so that the controller isn't left waiting
+      buffer_[0] = 0;
+      start_sending(Sending::Identity, 1); // (a kind that changes nothing when it is sent)
     } else if (number == kCommandFirst && report_ == Sending::Address) {
       buffer_[0] = static_cast<std::uint8_t>(cylinder_ >> 8);
       buffer_[1] = static_cast<std::uint8_t>(cylinder_);
@@ -276,6 +284,9 @@ void AmigoDrive::data_byte(std::uint8_t byte, bool last) {
   case Receiving::Sectors:
     buffer_[received_++] = byte;
     if (received_ == kSectorBytes) {
+      take_sector();
+    } else if (last) { // a sector cut short by END: the rest is zeros
+      std::fill(buffer_.begin() + received_, buffer_.end(), std::uint8_t{0});
       take_sector();
     }
     break;
@@ -410,6 +421,9 @@ void AmigoDrive::run_command() {
       finish(kStatus2Error);
       break;
     }
+    if (!ready_for_access(false)) { // a drive with no disk can't seek
+      break;
+    }
     cylinder_ = cylinder;
     head_ = command_[4];
     sector_ = command_[5];
@@ -455,8 +469,17 @@ void AmigoDrive::run_command() {
     take_unit();
     const int sectors = count >= 4 ? command_[2] << 8 | command_[3] : 0;
     if (ready_for_access(false)) {
-      for (int index = 0; index < sectors; ++index) {
-        next_sector();
+      // Verifying past the disk's end stops there, the address one cylinder beyond the last: the Series 80 asks for
+      // more sectors than any disk has and then for the address, to learn how big the disk is.
+      const int here = (cylinder_ * kHeads + head_) * kSectors + sector_;
+      if (sectors >= kCylinders * kHeads * kSectors - here) {
+        cylinder_ = kCylinders;
+        head_ = 0;
+        sector_ = 0;
+      } else {
+        for (int index = 0; index < sectors; ++index) {
+          next_sector();
+        }
       }
       finish(kNormal);
     }

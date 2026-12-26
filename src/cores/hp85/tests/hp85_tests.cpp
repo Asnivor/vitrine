@@ -101,7 +101,7 @@ std::string hpib_log(TestMachine& machine, std::uint32_t most = 160) {
     const std::uint8_t byte = machine.peek(at, "HP-IB log");
     const std::uint8_t flags = machine.peek(static_cast<std::uint16_t>(at + 1), "HP-IB log");
     text += ' ';
-    text += (flags & 1) != 0 ? "c" : (flags & 4) != 0 ? "<" : "";
+    text += (flags & 8) != 0 ? "p" : (flags & 1) != 0 ? "c" : (flags & 4) != 0 ? "<" : "";
     text += kDigits[byte >> 4];
     text += kDigits[byte & 15];
     text += (flags & 2) != 0 ? "." : "";

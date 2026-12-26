@@ -157,6 +157,12 @@ TEST_CASE("Amigo disk unit: a sector written and read back", "[amigo][capricorn]
   // the logical address is now the sector after
   controller.command(0x08, {0x14, 0x00});
   CHECK(controller.ask(0x08, 8) == std::vector<std::uint8_t>{0x00, 0x05, 0x01, 0x04});
+
+  // verifying more sectors than there are stops past the last cylinder: how the Series 80 measures a disk
+  controller.command(0x08, {0x02, 0x00, 0x00, 0x00, 0x00, 0x00});
+  controller.command(0x08, {0x07, 0x00, 0x7F, 0x00});
+  controller.command(0x08, {0x14, 0x00});
+  CHECK(controller.ask(0x08, 8) == std::vector<std::uint8_t>{0x00, 0x21, 0x00, 0x00});
 }
 
 TEST_CASE("Amigo disk unit: the status, a disk that may not be written and a drive with none", "[amigo][capricorn]") {
@@ -176,6 +182,9 @@ TEST_CASE("Amigo disk unit: the status, a disk that may not be written and a dri
   CHECK_FALSE(controller.disk.changed);
 
   controller.command(0x08, {0x05, 0x01}); // drive 1 is empty
+  CHECK(controller.ask(0x10, 4) == std::vector<std::uint8_t>{1});
+  CHECK(controller.ask(0x00, 300) == std::vector<std::uint8_t>{0}); // no sector comes, only an END
+  controller.command(0x08, {0x02, 0x01, 0x00, 0x00, 0x00, 0x00});   // nor can it seek
   CHECK(controller.ask(0x10, 4) == std::vector<std::uint8_t>{1});
   controller.command(0x08, {0x03, 0x01});
   CHECK(controller.ask(0x08, 8) == std::vector<std::uint8_t>{0x13, 0x01, 0x8C, 0x0B});

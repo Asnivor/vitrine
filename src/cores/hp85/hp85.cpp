@@ -1247,8 +1247,8 @@ private:
     if (is86_ && port >= kCrt86First) {
       return read_port86(port);
     }
-    if (is86_ && port >= kCrtsad && port <= kPrtdat) {
-      return 0xFF; // the HP-85's screen, tape and printer aren't there
+    if (is86_ && port >= kCrtsad && port <= kPrtdat && port != kClksts && port != kClkdat) {
+      return 0xFF; // the HP-85's screen, tape and printer aren't there (the timers between them are)
     }
     switch (port) {
     case kKeysts:
@@ -1299,7 +1299,7 @@ private:
       write_port86(port, value);
       return;
     }
-    if (is86_ && port >= kCrtsad && port <= kPrtdat) {
+    if (is86_ && port >= kCrtsad && port <= kPrtdat && port != kClksts && port != kClkdat) {
       return;
     }
     switch (port) {

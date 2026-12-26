@@ -31,7 +31,7 @@ namespace vitrine::devices {
 //     05 unit                       Read (then talk 00: sectors of 256 bytes, the address counting on)
 //     08 unit                       Write (then listen 00: sectors of 256 bytes); secondary 09 the same
 //     0B unit                       Initialise: as Write
-//     07 unit count count           Verify: the address counts on
+//     07 unit count count           Verify: the address counts on, and stops one cylinder past the disk's end
 //     18 unit type interleave fill  Format: every byte of the disk is `fill`
 //     15                            End: no more parallel poll answers
 //   Listen, secondary 10: one byte, "Amigo clear"; the Device Clear commands do the same
@@ -71,10 +71,11 @@ public:
   [[nodiscard]] std::uint64_t transfers() const { return transfers_; }
 
   // The last bytes that went over the cable, for looking at a conversation: the byte, and kLogAtn for a command,
-  // kLogEoi for a message's last byte, kLogSent for one that the unit sent.
+  // kLogEoi for a message's last byte, kLogSent for one that the unit sent, kLogPoll for a parallel poll.
   static constexpr std::uint16_t kLogAtn = 0x100;
   static constexpr std::uint16_t kLogEoi = 0x200;
   static constexpr std::uint16_t kLogSent = 0x400;
+  static constexpr std::uint16_t kLogPoll = 0x800; // not a byte: a parallel poll, 1 if the unit answered it
   static constexpr std::size_t kLogSize = 512;
   [[nodiscard]] std::span<const std::uint16_t> log() const { return log_; }
   [[nodiscard]] std::uint32_t logged() const { return logged_; }
@@ -132,6 +133,7 @@ private:
   std::array<std::uint8_t, 8> command_{};
   std::uint8_t command_bytes_ = 0;
   bool poll_answer_ = false;
+  bool polled_ = false; // a poll is going on (for the log alone)
 
   // the unit
   std::uint8_t dsj_ = 2;
