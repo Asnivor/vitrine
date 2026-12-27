@@ -1,0 +1,146 @@
+{
+  "core": "sage2",
+  "firmware": {
+    "sage2.u17": {
+      "file": "sage2.bin",
+      "size": 4096
+    },
+    "sage2.u18": {
+      "file": "sage2.bin",
+      "offset": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "512K: memory, timers, interrupts, the printer, the disk controller and four keys",
+      "sync": {
+        "model": "sage2"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 240,
+          "to": 243,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 253,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 263,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 273,
+          "press": [
+            "Key Return"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal",
+        "wanted": [
+          "MEMORY 0200 KB HEX GOOD",
+          "SWITCHES E7 07",
+          "VITRINE SAGE II TEST",
+          "8255 INTERRUPT GOOD",
+          "PRINTER CE GOOD",
+          "OTHER INTERRUPTS 00",
+          "TIMERS 2E4C 02",
+          "8251 INTERRUPT  GOOD",
+          "DISK 01 C0 C1 C2 C3 30 20 00",
+          "KEYS 61 62 31 0D"
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "ea032210da121f40",
+        "audio": "d55316f62da09525",
+        "memory": "b6769494e068f560",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "128K on an ADM-3A",
+      "sync": {
+        "model": "sage2",
+        "ram": "128",
+        "terminal": "adm3a"
+      },
+      "frames": 260,
+      "keys": [],
+      "text": {
+        "domain": "Terminal",
+        "wanted": [
+          "MEMORY 0080 KB HEX GOOD",
+          "SWITCHES E7 07",
+          "VITRINE SAGE II TEST",
+          "8255 INTERRUPT GOOD",
+          "PRINTER CE GOOD",
+          "OTHER INTERRUPTS 00",
+          "TIMERS 2E4C 02",
+          "8251 INTERRUPT  GOOD",
+          "DISK 01 C0 C1 C2 C3 30 20 00"
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "5fd1264a883d84da",
+        "audio": "99eaf6de0d006877",
+        "memory": "dd1274a9e49ac48b",
+        "lag_frames": 252
+      }
+    },
+    {
+      "name": "256K on a VT52, set to start in the debugger",
+      "sync": {
+        "model": "sage2",
+        "ram": "256",
+        "terminal": "vt52",
+        "boot": "debugger"
+      },
+      "frames": 260,
+      "keys": [],
+      "text": {
+        "domain": "Terminal",
+        "wanted": [
+          "MEMORY 0100 KB HEX GOOD",
+          "SWITCHES F7 07",
+          "VITRINE SAGE II TEST",
+          "8255 INTERRUPT GOOD",
+          "PRINTER CE GOOD",
+          "OTHER INTERRUPTS 00",
+          "TIMERS 2E4D 02",
+          "8251 INTERRUPT  GOOD",
+          "DISK 01 C0 C1 C2 C3 30 20 00"
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "93e25dc19c5b7fe8",
+        "audio": "8c6a102b1ac4980e",
+        "memory": "d0026fb70b2c4c8b",
+        "lag_frames": 251
+      }
+    }
+  ]
+}

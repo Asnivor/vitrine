@@ -347,6 +347,8 @@ add_library(vitrine_devices STATIC
   cpu/avr8/avr8_disassembler.cpp
   cpu/avr8/avr8_disassembler.h
   cpu/gigatron/gigatron.h
+  cpu/lh5801/lh5801.h
+  io/lh5810/lh5810.h
   storage/floppy/controllers/mits_dcdd/mits_dcdd.cpp
   storage/floppy/controllers/northstar_mdsad/mdsad.cpp
   storage/floppy/controllers/northstar_mdsad/mdsad.h
@@ -1077,8 +1079,27 @@ target_sources(vitrine_devices PRIVATE
   video/dl1416/dl1416.cpp
   video/dl1416/dl1416.h)
 
+# The HP Series 80's parts: HP's Capricorn processor, and the tape unit with the cartridge's image.
+target_sources(vitrine_devices PRIVATE
+  cpu/capricorn/capricorn.h
+  cpu/capricorn/capricorn_disassembler.cpp
+  cpu/capricorn/capricorn_disassembler.h
+  storage/tape/formats/hti/hti_tape.cpp
+  storage/tape/formats/hti/hti_tape.h
+  io/hp82937/hp82937.cpp
+  io/hp82937/hp82937.h
+  storage/drives/hp_amigo/amigo_drive.cpp
+  storage/drives/hp_amigo/amigo_drive.h
+  storage/drives/hp_amigo/hpib_lines.h
+  storage/tape/hp1ma6/hp1ma6.cpp
+  storage/tape/hp1ma6/hp1ma6.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/capricorn/tests/capricorn_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hti/tests/hti_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/hp_amigo/tests/amigo_drive_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
@@ -1306,6 +1327,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/imsai_fif/tests/imsai_fif_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/avr8/tests/avr8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/gigatron/tests/gigatron_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/lh5801/tests/lh5801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/mits_dcdd/tests/mits_dcdd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/northstar_mdsad/tests/mdsad_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/intel_hex/tests/intel_hex_tests.cpp

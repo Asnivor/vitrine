@@ -303,13 +303,17 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/sage2/tests/sage2_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/concept/tests/concept_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ti74/tests/ti74_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uzebox/tests/uzebox_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cromemco/tests/cromemco_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly88/tests/poly88_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pyldin/tests/pyldin_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/hp85/tests/hp85_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/swtpc/tests/swtpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/homelab/tests/homelab_tests.cpp

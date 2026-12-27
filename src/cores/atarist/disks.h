@@ -51,7 +51,7 @@ public:
   }
   void sync_state(emu::StateArchive& archive);
 
-  bool light_on() const override { return units_[0].motor_on || units_[1].motor_on || acsi_.busy(); }
+  bool light_on() const override { return lit(0) || lit(1) || acsi_.busy(); }
   std::string light_label() const override { return "Disk"; }
   std::span<const emu::MediaSlot> slots() const override;
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override;
@@ -65,6 +65,10 @@ public:
   std::vector<Drive> drives() const override;
 
 private:
+  [[nodiscard]] bool lit(std::size_t index) const {
+    return units_[index].motor_on && controller_.selected_drive() == static_cast<int>(index);
+  }
+  [[nodiscard]] bool turning(std::size_t index) const;
   void burst(); // sixteen bytes have gone over the bus
   using Disc = std::shared_ptr<devices::StImage>;
   std::array<emu::MediaQueue<Disc>, kFloppyDrives> queues_;

@@ -2281,6 +2281,29 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `tec1.jmon` | JMON (TEC-1A) | optional | no | `JMON`, 2048, `701588ec5640d633d90d94b2ccd6f65422e19a70`, ideal |
 | `tec1.utilities` | JMON's utilities (TEC-1A) | optional | no | `JMON's utilities`, 2048, `dc5b3ade66bb11c54430056966ed99cdd299d82b`, ideal |
 
+## Hewlett-Packard HP-85 (`hp85`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `hp85.sys1` | System ROM 1 (0000) | **required** | no | `HP-85A 0000`, 8192, `7836195389de2ac0eab7199835f5dc8f7dc41729`, ideal |
+| `hp85.sys2` | System ROM 2 (2000) | **required** | no | `HP-85A 2000`, 8192, `3cf1d08749103ee245d572550ba1b053ffc7ef57`, ideal |
+| `hp85.sys3` | System ROM 3 (4000) | **required** | no | `HP-85A 4000`, 8192, `4c5ce5afd28f6d776f16cabbbbcc09769ff306b7`, ideal |
+| `hp85.rom000` | System ROM 0 (switched at 6000) | **required** | no | `HP-85A ROM 0`, 8192, `2374618d25d1a000ddb534ae4f55ebd98ce0fff3`, ideal |
+| `hp85.chargen` | The screen's characters | **required** | no | `HP-85 characters`, 1024, `32634fc73c1544aeeefda62ebb10349c5b40729f`, ideal |
+| `hp85.printer_chargen` | The printer's characters | **required** | no | `HP-85 printer's characters`, 1024, `fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85`, ideal |
+| `hp85.hpib` | HP-IB interface's 8049 (82937A, and the HP-86B) | optional | no | `1820-2437`, 2048, `44dfc8c3f431cd37a270b094f1db751214009214`, ideal |
+| `hp86b.sys1` | System ROM 1 (HP-86B) | optional | no | `HP-86B 0000`, 8192, `cc420742a5f03c466484a5063e0abcbc084bf298`, ideal |
+| `hp86b.sys2` | System ROM 2 (HP-86B) | optional | no | `HP-86B 2000`, 8192, `760bef9c482f562677f80b18d6163a19ee7aea1c`, ideal |
+| `hp86b.sys3` | System ROM 3 (HP-86B) | optional | no | `HP-86B 4000`, 8192, `209c91b9b972ab514c600752e2e4af68f984612e`, ideal |
+| `hp86b.rom000` | System ROM 0 (HP-86B) | optional | no | `HP-86B ROM 0`, 8192, `2b291607de101c7206bfae9520a18f1009929e9b`, ideal |
+| `hp86b.rom001` | Graphics ROM (HP-86B) | optional | no | `HP-86B ROM 1`, 8192, `e0fe840f9740bdb455fe1872869671f8712b7cff`, ideal |
+| `hp86b.rom320` | Mass storage ROM (HP-86B) | optional | no | `HP-86B ROM 320`, 8192, `e37ac61364830cfa214e6d1b9942cc1cde6ad01f`, ideal |
+| `hp86b.rom321` | Electronic disk ROM (HP-86B) | optional | no | `HP-86B ROM 321`, 8192, `67711de228cc48a78d04b13f0a1c91dc26f7e87c`, ideal |
+| `hp86b.chargen` | Characters (HP-86B) | optional | no | `HP-86B characters`, 1280, `6b2ecef96906ead99cd688e54c507611747c8687`, ideal |
+
+MAME's `hp85`, `hp86b` and `hp82937` sets; the HP-86B's are needed for that model only, and `hp85.hpib` by the HP-86B and by an HP-85 with the HP-IB module. The ROMs for the drawer (Assembler, Matrix, I/O, Mass storage, Service) are media, not firmware:
+they go into the slots `rom1` to `rom6`.
+
 ## Mikroelektronika Pyldin-601 (`pyldin`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -2305,6 +2328,27 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
 | `horizon.prom` | Horizon: the disk controller's PROM | **required** | no | `MDS-A-D DPGM`, 256, `bf1552c4818f30473798af4f54e65e1957e0db48`, ideal |
 | `horizon.prom_single` | Horizon: the single density disk controller's PROM | optional | no | `MDS-A`, 256, `875e42942d639b972252b87d86c3dc2133304967`, ideal |
+
+## Corvus Concept (`concept`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `concept.boot8_high` | Corvus Concept boot ROM, Level 8, high bytes | **required** | no | `Corvus Concept boot ROM, Level 8`, 4096, `b20ba18564672196076e46507020c6d69a640a2f`, ideal |
+| `concept.boot8_low` | Corvus Concept boot ROM, Level 8, low bytes | **required** | no | `Corvus Concept boot ROM, Level 8`, 4096, `de0c7eaacaf4c0652aa45e523cebce2b2993c437`, ideal |
+| `concept.boot7_high` | Corvus Concept boot ROM, Level 7, high bytes | optional | no | `Corvus Concept boot ROM, Level 7`, 4096, `b12e1580220242d34eafed1b486cebd89e823c8b`, ideal |
+| `concept.boot7_low` | Corvus Concept boot ROM, Level 7, low bytes | optional | no | `Corvus Concept boot ROM, Level 7`, 4096, `0ea12ef13b0d11fcd83b306b3a1bb8014ba910c0`, ideal |
+| `concept.boot6_high` | Corvus Concept boot ROM, Level 6, high bytes | optional | no | `Corvus Concept boot ROM, Level 6`, 4096, `1199a38ef3e94f695e8da6a7c80c6432da3cb80c`, ideal |
+| `concept.boot6_low` | Corvus Concept boot ROM, Level 6, low bytes | optional | no | `Corvus Concept boot ROM, Level 6`, 4096, `c3278bf23b3b1c35ea1e3da48a05e877862a8345`, ideal |
+| `concept.fdc01` | Corvus Concept: the 8-inch floppy controller's PROM | **required** | no | `ff01`, 32, `b1e1e8a10618588b1b44b3be5d88857497f30b33`, ideal |
+| `concept.macsbug_high` | Corvus Concept: MACSBUG 2.0, high bytes | optional | no | `mb20h`, 4096, `88211e5f59887928c557c27cdea674f48bf8eaf7`, ideal |
+| `concept.macsbug_low` | Corvus Concept: MACSBUG 2.0, low bytes | optional | no | `mb20l`, 4096, `3e8b8b5950b5359203c054f94af1fc5b8f0495b9`, ideal |
+
+## Sage II (`sage2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sage2.u17` | Sage II ROM 1.2, even bytes (U17) | **required** | no | `sage2.u17`, 4096, `041cd9d4617473d089f31f18cbb375046c3b61bb`, ideal |
+| `sage2.u18` | Sage II ROM 1.2, odd bytes (U18) | **required** | no | `sage2.u18`, 4096, `99436a6d166aa5280c3b2d28355c4d20528fe48c`, ideal |
 
 ## PolyMorphic Poly-88 (`poly88`)
 
@@ -2352,6 +2396,13 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `ti74.cpu95` | TI-95: the processor's own ROM | optional | no | `C70011`, 4096, `3ff41946d014f72220a88803023b6a06d5086ce4`, ideal |
 | `ti74.system95` | TI-95: system ROM | optional | no | `HN61256PC95`, 32768, `c653f08590dbc28241a9f5a6c2541641bdb0208b`, ideal |
 | `ti74.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+
+## Sharp PC-1500 (`pc1500`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pc1500.system` | PC-1500: system ROM | **required** | no | `sys1500.rom`, 16384, `4bf748ba4d7c2b7cd7da7f3fdefcdd2e4cd41c4e`, ideal |
+| `pc1500.ce150` | CE-150 printer and cassette interface: its ROM | optional | no | `ce-150.rom`, 8192, `a3aa02a641a46c27c0d4c0dc025b0dbe9b5b79c8`, ideal |
 
 ## Heathkit ET-3400 (`et3400`)
 

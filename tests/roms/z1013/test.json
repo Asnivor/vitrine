@@ -1,0 +1,102 @@
+{
+  "core": "z1013",
+  "firmware": {
+    "z1013.mon_202": {
+      "file": "z1013.bin"
+    },
+    "z1013.mon_a2": {
+      "file": "z1013.bin"
+    },
+    "z1013.font": {
+      "file": "characters.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "Z 1013.16: the RAM to 4000, the screen, the tape's tones and a key of the membrane",
+      "sync": {
+        "model": "Z1013.16",
+        "monitor": "2.02",
+        "ram": "16"
+      },
+      "frames": 150,
+      "keys": [
+        {
+          "from": 120,
+          "to": 140,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Screen",
+        "wanted": [
+          "VITRINE TEST ROM - Z 1013",
+          "RAM 0000 TO 4000 GOOD",
+          "SCREEN AT EC00 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fef983a0cfdcebce",
+        "audio": "e0a2f02c02831db2",
+        "memory": "e172dc0478382b76",
+        "lag_frames": 45
+      }
+    },
+    {
+      "name": "Z 1013.64: RAM up to the screen",
+      "sync": {
+        "model": "Z1013.64",
+        "monitor": "A.2",
+        "ram": "64"
+      },
+      "frames": 150,
+      "text": {
+        "domain": "Screen",
+        "wanted": [
+          "RAM 0000 TO EC00 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "26e77a4f85248a48",
+        "audio": "6f87c6f521d5ac85",
+        "memory": "13fd3695770d34a6",
+        "lag_frames": 45
+      }
+    },
+    {
+      "name": "Z 1013.12: 1K",
+      "sync": {
+        "model": "Z1013.12",
+        "monitor": "2.02",
+        "ram": "1"
+      },
+      "frames": 150,
+      "text": {
+        "domain": "Screen",
+        "wanted": [
+          "RAM 0000 TO 0400 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fdbe41839feff59f",
+        "audio": "0ec7267c746f9b07",
+        "memory": "d41afc30b6bbdb00",
+        "lag_frames": 45
+      }
+    }
+  ]
+}

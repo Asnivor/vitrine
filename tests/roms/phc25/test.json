@@ -1,0 +1,140 @@
+{
+  "core": "phc25",
+  "firmware": {
+    "phc25.rom0": [
+      {
+        "file": "phc25.bin",
+        "offset": 0,
+        "size": 8192
+      }
+    ],
+    "phc25.rom1": [
+      {
+        "file": "phc25.bin",
+        "offset": 8192,
+        "size": 8192
+      }
+    ],
+    "phc25.rom2": [
+      {
+        "file": "phc25.bin",
+        "offset": 16384,
+        "size": 8192
+      }
+    ],
+    "phc25.font": {
+      "file": "characters.bin"
+    },
+    "phc25.j_rom0": [
+      {
+        "file": "phc25.bin",
+        "offset": 0,
+        "size": 8192
+      }
+    ],
+    "phc25.j_rom1": [
+      {
+        "file": "phc25.bin",
+        "offset": 8192,
+        "size": 8192
+      }
+    ],
+    "phc25.j_rom2": [
+      {
+        "file": "phc25.bin",
+        "offset": 16384,
+        "size": 8192
+      }
+    ],
+    "phc25.j_font": {
+      "file": "characters.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "PHC-25: the RAM, the picture's modes, the sound chip, the field's length and a key",
+      "sync": {
+        "model": "phc25",
+        "psg": "true"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 170,
+          "to": 190,
+          "press": [
+            "Key F1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "VITRINE TEST ROM - PHC-25",
+          "RAM AT C000 GOOD",
+          "PICTURE RAM AT 6000 GOOD",
+          "SOUND: THREE TONES 38",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "a70079b1614a0be8",
+        "audio": "962b5a44c2506d16",
+        "memory": "fefb53e370d87836",
+        "lag_frames": 113
+      }
+    },
+    {
+      "name": "PHC-25, Japan: 60 fields a second",
+      "sync": {
+        "model": "phc25j",
+        "psg": "true"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "RAM AT C000 GOOD",
+          "SOUND: THREE TONES 38",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "28df9b0af7429f07",
+        "audio": "3b54d0417b85041f",
+        "memory": "fad56592cd5a1950",
+        "lag_frames": 122
+      }
+    },
+    {
+      "name": "PHC-25 without the PSG-01",
+      "sync": {
+        "model": "phc25",
+        "psg": "false"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "SOUND: THREE TONES FF",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "62e038f20df007e4",
+        "audio": "9fa60b3beedca08f",
+        "memory": "25c2976e3886571a",
+        "lag_frames": 113
+      }
+    }
+  ]
+}

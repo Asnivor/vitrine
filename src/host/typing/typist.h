@@ -69,6 +69,7 @@ private:
   std::string system_;
   std::map<char, std::vector<std::size_t>> legends_; // for a keyboard that says itself what is where
   int hold_; // frames a key is down, and up after it
+  bool prefix_shift_; // the PC-1500: SHIFT is a key of its own before the key, not held with it
   const emu::TapeDeckStatus* deck_ = nullptr;
   double tape_at_ = -1;    // where the tape was in the frame before
   bool tape_ran_ = false;

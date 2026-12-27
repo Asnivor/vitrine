@@ -104,6 +104,14 @@ pasopia pac1 * : itself
 pc6001 cartridge * : itself
 pegasus rom1 * : itself
 pmd85 module * : itself
+hp85 disk1 dsk hpi lif : itself, when the disk has a program called Autost; any other is listed with CAT and loaded by name (docs/hp85.md)
+hp85 disk2 * : never, the machine starts from its first drive
+hp85 rom1 * : itself
+hp85 rom2 * : itself
+hp85 rom3 * : itself
+hp85 rom4 * : itself
+hp85 rom5 * : itself
+hp85 rom6 * : itself
 pv2000 cart * : itself
 ql rom * : itself
 rx78 cartridge * : itself
@@ -350,6 +358,7 @@ pc6001 tape cas csw p6 p6t wav : open
 pegasus tape csw wav : open
 pet tape t64 : open
 pmd85 tape csw wav : open
+hp85 tape hti : open
 primo drive8 d64 g64 : open
 pv2000 tape csw pzx tap tzx wav : open
 samcoupe disk1 sbt : open
@@ -412,3 +421,5 @@ sprinter tape * : open
 fm11 disk1 * : open
 dmv disk1 * : itself, from a system disk
 tandy2000 drive_a * : itself, from a disk with MS-DOS
+sage2 disk1 dsk imd img td0 : itself, from a system disk (the p-System or CP/M-68K) in the left drive (docs/sage2.md)
+concept disk1 imd img td0 : itself, from a CCOS boot disk in the first drive (docs/concept.md)

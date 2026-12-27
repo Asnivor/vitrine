@@ -229,6 +229,9 @@ anywhere:
 - `scripts/package.sh [--no-test] [preset]` does the same on Linux: `dist/<name>/` with `bin/` and
   `share/vitrine/`, plus a `.tar.gz`.
 - Re-running keeps any `userdata/` in the dist folder. `dist/` is gitignored.
+- **System media go in the firmware zip too**: a card or disk that a machine can't start as itself without (the
+  Spectrum Next's system card) is a line in `tests/media/system-media.txt`, and the pack puts it under
+  `system-media/<core>/`. Add the line in the same change that adds such a machine.
 - **Keep `dist/vitrine-firmware.zip` current** (a standing rule): `./scripts/pack-firmware.ps1` packs every
   firmware file the cores declare, as `vitrine-cli firmware` resolves them (bundled and local-only), laid
   out for `userdata/firmware`, with a `MANIFEST.txt`. Rerun it whenever a core's firmware or the local ROMs

@@ -136,7 +136,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [x] | DEC Rainbow | **ready** | yes, imperfect in MAME (`rainbow`) | yes: 18 disks (MAME) and 19 TOSEC files, Windows 1.03 among them | yes: 44 on Bitsavers, the technical set with them | done: the `rainbow` core ([rainbow.md](rainbow.md)) |
-| [ ] | HP-85, 86 and 87 | **ready** | yes, work: `hp85`, `hp86b`; the 87XM's not in MAME | yes: 17 ROM packs, tapes and disks at [series80.org](https://series80.org/) and [kaser.com](https://kaser.com/hp85.html) | yes: series80.org | nothing: HP's own processor is new |
+| [ ] | HP-85, 86 and 87 (the HP-85 is written: the `hp85` core, [hp85.md](hp85.md); the 86 and 87 and disks are not) | **ready** | yes, work: `hp85`, `hp86b`; the 87XM's not in MAME | yes: 17 ROM packs, tapes and disks at [series80.org](https://series80.org/) and [kaser.com](https://kaser.com/hp85.html) | yes: series80.org | nothing: HP's own processor is new |
 | [x] | Xerox 820 | **ready** | yes, work (`x820`, `x820ii`, `x168`) | yes: 16 disks (MAME), 52 TOSEC files | yes: 72 on Bitsavers | the Z80, SIO, 1771 |
 | [x] | Big Board | **ready** | yes, work (`bigboard`, `bigbord2`) | yes: 13 TOSEC files, and the Xerox 820's | yes: schematics on Bitsavers | as the Xerox 820: one group |
 | [x] | Ampro | **ready** | yes, works (`ampro`) | yes: 4 disks (MAME), 6 TOSEC files, any CP/M program | yes: 22 on Bitsavers | the Z80, SIO, 1772; needs a terminal |
@@ -146,8 +146,8 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Otrona Attache | **ready** | yes, imperfect (`attache`) | yes: 9 TOSEC files and MAME's CP/M | yes: service guides and theory on Bitsavers | the Z80, AMD's chips |
 | [x] | Visual 1050 | **ready** | yes, preliminary (`v1050`) | yes: 5 disks (MAME), 36 TOSEC files | yes: programmer's technical document | the Z80, 6502 and 6845 |
 | [ ] | Dimension 68000 | **ready** | yes, preliminary (`dim68k`) | yes: 9 disks (MAME) | yes: 63 on Bitsavers | the 68000 |
-| [ ] | Sage II | **ready** | yes, preliminary (`sage2`) | yes: 4 disks (MAME: CP/M-68K, p-System) | yes: 104 on Bitsavers | the 68000; needs a terminal |
-| [ ] | Corvus Concept | **ready** | yes, works (`concept`) | yes: CCOS 1.1a on archive.org, more on Bitsavers | yes: 154 on Bitsavers with the hardware reference | the 68000 |
+| [x] | Sage II (the `sage2` core, [sage2.md](sage2.md)) | **ready** | yes, preliminary (`sage2`) | yes: 4 disks (MAME: CP/M-68K, p-System) | yes: 104 on Bitsavers | the 68000; needs a terminal |
+| [x] | Corvus Concept (the `concept` core, [concept.md](concept.md)) | **ready** | yes, works (`concept`) | yes: CCOS 1.1a on archive.org, more on Bitsavers | yes: 154 on Bitsavers with the hardware reference | the 68000 |
 | [ ] | Tektronix 4051 | good, with a gap | 7 ROMs of the set undumped (`tek4051`); the 4052 separate | yes: 5 ROM packs (MAME), 5 TOSEC files, tapes on GitHub not opened | yes: 61 on Bitsavers, service manuals with them | the 6800; the storage tube is new and is the fun of it |
 | [x] | Tandy 2000 | good, with a gap | yes: its two ROMs; the rest of the set are PALs and the keyboard's 8048 (`tandy2k`) | yes: 7 disks (MAME), more on [GitHub](https://github.com/Tandy2K/Tandy2000) | yes: service manual, BIOS disassembled | done: the `tandy2000` core ([tandy2000.md](tandy2000.md)) |
 | [ ] | DEC VT180 | good, with a gap | one ROM undumped (`vt180`) | yes: 12 TOSEC files | yes: technical manual | the Z80; the VT100 it sits in is new |
@@ -307,7 +307,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | TI CC-40 (done: the `cc40` core, [cc40.md](cc40.md)) | **ready** | yes, works (`cc40`) | yes: 8 cartridges (MAME), 8 TOSEC files | yes: technical data, [AtariAge's thread](https://forums.atariage.com/topic/314346-cc-40-technical-thread/) | the TMS7000 of the Exelvision |
 | [x] | TI-74 (done: the `ti74` core with the TI-95, [ti74.md](ti74.md)) | **ready** | yes, works (`ti74`, `ti95`) | yes: 5 cartridges (MAME), 3 TOSEC files | part: with the CC-40's | as the CC-40: one group |
-| [ ] | Sharp PC-1500 | **ready** | yes, preliminary (`pc1500`) | yes: program cards on archive.org | yes: [technical reference](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1500%20Technical%20Reference%20Manual.pdf) | nothing: the LH5801 is new |
+| [x] | Sharp PC-1500 (done: the `pc1500` core, [pc1500.md](pc1500.md); the CE-150 and tape are open) | **ready** | yes, preliminary (`pc1500`) | yes: program cards on archive.org | yes: [technical reference](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1500%20Technical%20Reference%20Manual.pdf) | nothing: the LH5801 is new |
 | [ ] | HP-71B and HP-75 | **ready** | for free emulators ([Emu71](https://hp.giesselink.com/Emu71/Emu71.htm), [Emu75](https://www.jeffcalc.hp41.eu/emu75)); not in MAME | yes: modules, at the same places | yes: HP's internal design papers | nothing: two new processors |
 | [ ] | Casio PB-100 | thin | not found | yes: 99 TOSEC files, for it and the PB-1000 | part: Piatek's hardware notes | nothing: a new processor |
 | [ ] | Casio PB-700 and FX-702P | thin | not found | listings | part: Piatek's hardware notes | nothing: a new processor |

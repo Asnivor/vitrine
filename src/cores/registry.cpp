@@ -58,6 +58,7 @@
 #include "cores/compis/compis.h"
 #include "cores/compucolor/compucolor.h"
 #include "cores/comx35/comx35.h"
+#include "cores/concept/concept.h"
 #include "cores/cortex/cortex.h"
 #include "cores/cromemco/cromemco.h"
 #include "cores/crvision/crvision.h"
@@ -86,6 +87,7 @@
 #include "cores/hector/hector.h"
 #include "cores/homelab/homelab.h"
 #include "cores/horizon/horizon.h"
+#include "cores/hp85/hp85.h"
 #include "cores/husky/husky.h"
 #include "cores/hx20/hx20.h"
 #include "cores/ibmpc/ibmpc.h"
@@ -166,6 +168,7 @@
 #include "cores/rm380z/rm380z.h"
 #include "cores/rm480z/rm480z.h"
 #include "cores/rx78/rx78.h"
+#include "cores/sage2/sage2.h"
 #include "cores/samcoupe/sam_coupe.h"
 #include "cores/sc3000/sc3000.h"
 #include "cores/segaai/segaai.h"
@@ -183,6 +186,7 @@
 #include "cores/telmac/telmac.h"
 #include "cores/testcore/testcore.h"
 #include "cores/thomson/thomson.h"
+#include "cores/pc1500/pc1500.h"
 #include "cores/ti74/ti74.h"
 #include "cores/ti99/ti99.h"
 #include "cores/ti992/ti992.h"
@@ -275,13 +279,15 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sym1_factory(),       &aim65_factory(),       &mk14_factory(),         &tec1_factory(),
       &pmi80_factory(),      &et3400_factory(),      &pyldin_factory(),       &horizon_factory(),
       &poly88_factory(),     &cromemco_factory(),    &gigatron_factory(),     &cc40_factory(),
-      &ti74_factory(),       &dmv_factory(),         &tandy2000_factory(),    &lc80_factory(),
+      &ti74_factory(),       &pc1500_factory(),      &hp85_factory(),
+      &dmv_factory(),        &tandy2000_factory(),   &lc80_factory(),
       &mpf1_factory(),       &mpf1p_factory(),       &instructor50_factory(), &riscpc_factory(),
       &acornsys_factory(),   &sol20_factory(),       &heathkit_factory(),     &altair_factory(),
       &homelab_factory(),    &mpf2_factory(),        &orao_factory(),         &geneve_factory(),
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
-      &uzebox_factory(),     &jukebox_factory(),    &testcore_factory(),
+      &sage2_factory(),      &concept_factory(),    &uzebox_factory(),
+      &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
 }

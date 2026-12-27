@@ -1,0 +1,66 @@
+{
+  "core": "pc1500",
+  "firmware": {
+    "pc1500.system": {
+      "file": "pc1500.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "PC-1500: the RAM, an 8K module, the display, the sounder, the timer and a key",
+      "sync": {
+        "memory": "ce155"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 80,
+          "to": 100,
+          "press": [
+            "Key H"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PC-1500 RAM GOOD",
+          "M-",
+          "AH"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "38a46331c24c19a5",
+        "audio": "14c66ecd3c09a77d",
+        "memory": "d33e5b4f287bc041",
+        "lag_frames": 11
+      }
+    },
+    {
+      "name": "PC-1500: a 16K module",
+      "sync": {
+        "memory": "ce161"
+      },
+      "frames": 60,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PC-1500 RAM GOOD",
+          "-L"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "0715fc463d456f65",
+        "audio": "b0a72af4713f701d",
+        "memory": "61f96434b426f5bb",
+        "lag_frames": 11
+      }
+    }
+  ]
+}
