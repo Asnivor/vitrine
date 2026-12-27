@@ -418,6 +418,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "concept") {
     return nullptr; // its own monitor, which turns on its side, isn't drawn yet
   }
+  if (core == "abc1600") {
+    return nullptr; // its own monitor, which turns on its side, isn't drawn yet
+  }
   if (core == "dim68k") {
     return find_bezel("c1084s"); // a colour monitor of the time; its own isn't drawn
   }

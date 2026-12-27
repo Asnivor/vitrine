@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Luxor ABC 1600 with its own ROMs: the boot ROM's prompt, drawn by the mover from the font that the ROM keeps
+// beside the picture, what it answers to the ABC 99's keys, and a run that replays from a state.
+
+#include "cores/shared/tests/test_machine.h"
+#include "emu/services.h"
+#include "host/typing/typist.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+using namespace vitrine;
+using cores::testing::check_controls;
+using cores::testing::check_replay;
+using cores::testing::TestMachine;
+
+// The boot ROM's console: characters of 9 by 14 dots from (10, 10), copied by the mover from a font of 96 that the ROM
+// has written into the video memory right of the 768 dots that are shown. A line of the memory is 128 bytes.
+constexpr int kLineBytes = 128;
+constexpr int kFontX = 0x300;
+constexpr int kFontY = 0x20;
+constexpr int kCellWidth = 9;
+constexpr int kCellHeight = 14;
+constexpr int kLeft = 10;
+constexpr int kTop = 10;
+constexpr int kColumns = 82;
+constexpr int kRows = 70;
+constexpr int kGlyphs = 96;
+
+using Cell = std::array<std::uint16_t, kCellHeight>;
+
+Cell cell(emu::MemoryDomain& memory, int x, int y) {
+  Cell rows{};
+  for (int line = 0; line < kCellHeight; ++line) {
+    const auto place = static_cast<std::uint64_t>((y + line) * kLineBytes + x / 8);
+    const std::uint32_t bits = (static_cast<std::uint32_t>(memory.peek(place)) << 16) |
+                               (static_cast<std::uint32_t>(memory.peek(place + 1)) << 8) | memory.peek(place + 2);
+    rows[static_cast<std::size_t>(line)] = static_cast<std::uint16_t>((bits >> (24 - kCellWidth - x % 8)) & 0x1FF);
+  }
+  return rows;
+}
+
+// The text of the picture: a cell that is no character of the font reads as '#' (the cursor is a block).
+std::string screen(TestMachine& machine) {
+  auto* memory = machine.session().core().service<emu::MemoryDomains>()->find("Video RAM");
+  REQUIRE(memory != nullptr);
+  std::map<Cell, char> font;
+  for (int glyph = kGlyphs - 1; glyph >= 0; --glyph) {
+    font[cell(*memory, kFontX + (glyph % 16) * kCellWidth, kFontY + (glyph / 16) * kCellHeight)] =
+        static_cast<char>(' ' + glyph);
+  }
+  std::string text;
+  for (int row = 0; row < kRows; ++row) {
+    std::string line;
+    for (int column = 0; column < kColumns; ++column) {
+      const auto found = font.find(cell(*memory, kLeft + column * kCellWidth, kTop + row * kCellHeight));
+      line += found != font.end() ? found->second : '#';
+    }
+    line.erase(line.find_last_not_of(' ') + 1);
+    if (!line.empty()) {
+      text += line + '\n';
+    }
+  }
+  return text;
+}
+
+bool shows(TestMachine& machine, std::string_view words) { return screen(machine).find(words) != std::string::npos; }
+
+// Runs until the screen shows the words, looking every few frames.
+bool waits_for(TestMachine& machine, std::string_view words, int frames) {
+  constexpr int kLook = 10;
+  for (int frame = 0; frame < frames; frame += kLook) {
+    machine.run(kLook);
+    if (shows(machine, words)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Types and waits until the screen shows the words.
+bool answers(TestMachine& machine, std::string_view script, std::string_view words, int frames) {
+  auto& session = machine.session();
+  host::Typist typist(session.core(), "abc1600");
+  typist.type(script);
+  for (int frame = 0; frame < static_cast<int>(script.size()) * 12 + 20; ++frame) {
+    auto input = session.make_input();
+    typist.fill(input);
+    session.run_frame(input);
+  }
+  return waits_for(machine, words, frames);
+}
+
+} // namespace
+
+TEST_CASE("ABC 1600: the boot ROM writes its name with the mover (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600");
+  check_controls(machine);
+  const bool named = waits_for(machine, "M68000 prom", 900);
+  INFO(screen(machine));
+  REQUIRE(named);
+  CHECK(machine.lit_pixels() > 500);
+}
+
+TEST_CASE("ABC 1600: the boot ROM hears the ABC 99's keys (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600");
+  REQUIRE(waits_for(machine, "M68000 prom", 900));
+  const bool answered = answers(machine, "hello(1,2)\n", "Bad command", 300);
+  INFO(screen(machine));
+  CHECK(shows(machine, "hello(1,2)"));
+  CHECK(answered);
+}
+
+TEST_CASE("ABC 1600: the picture lies on its side when the monitor does (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600", {{"monitor", std::string("landscape")}});
+  machine.run(600);
+  const auto view = machine.session().core().video();
+  CHECK(view.width == 1024);
+  CHECK(view.height == 768);
+  CHECK(machine.lit_pixels() > 500);
+}
+
+TEST_CASE("ABC 1600: a run is deterministic and a state halfway replays it (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600");
+  check_replay(machine, 400, [](int frame) {
+    return frame >= 300 && frame < 304 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
+  });
+}

@@ -2343,6 +2343,19 @@ they go into the slots `rom1` to `rom6`.
 | `concept.macsbug_high` | Corvus Concept: MACSBUG 2.0, high bytes | optional | no | `mb20h`, 4096, `88211e5f59887928c557c27cdea674f48bf8eaf7`, ideal |
 | `concept.macsbug_low` | Corvus Concept: MACSBUG 2.0, low bytes | optional | no | `mb20l`, 4096, `3e8b8b5950b5359203c054f94af1fc5b8f0495b9`, ideal |
 
+## Luxor ABC 1600 (`abc1600`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `abc1600.boot` | ABC 1600 boot ROM (6490356-04) | **required** | no | `boot 6490356-04.1f`, 16384, `86f0681f7ef8dd190b49eda5e781881582e0c2a4`, ideal |
+| `abc1600.wrmsk_low` | ABC 1600 mover: the write masks, low bytes (WRMSKL 6490362-01) | **required** | no | `wrmskl 6490362-01.1g`, 4096, `80e2c3757eb7f713018808d6e41ebef612425028`, ideal |
+| `abc1600.wrmsk_high` | ABC 1600 mover: the write masks, high bytes (WRMSKH 6490363-01) | **required** | no | `wrmskh 6490363-01.1j`, 4096, `7155a993adcf08a5a8a2f22becf9fd66fda698be`, ideal |
+| `abc1600.shinf` | ABC 1600 mover: the shifts (SHINF 6490361-01) | **required** | no | `shinf 6490361-01.1f`, 512, `29bf49c64e7cc7592e88cde2768ac57c7ce5e085`, ideal |
+| `abc1600.drmsk_low` | ABC 1600 mover: the word mixer's masks, low bytes (DRMSKL 6490359-01) | **required** | no | `drmskl 6490359-01.1k`, 32, `0acf67700d6227f4b315cf8fb0fb31c0e7fb9496`, ideal |
+| `abc1600.drmsk_high` | ABC 1600 mover: the word mixer's masks, high bytes (DRMSKH 6490358-01) | **required** | no | `drmskh 6490358-01.1l`, 32, `d8575c0335d6021cbb5f7bcd298b41c35294a80a`, ideal |
+| `abc1600.keyboard` | ABC 99 keyboard: the keys' 8035 (106819-09) | **required** | no | `106819-09.z3`, 4096, `fa2ce8e0216a433f9bbad0bdd6e3dc0b540f03b7`, ideal |
+| `abc1600.keyboard_mouse` | ABC 99 keyboard: the mouse's 8035 (107268-64) | **required** | no | `107268-64.z6`, 2048, `0c1d9e320f82df05f4804992ef6f6f6cd20623f3`, ideal |
+
 ## Micro Craft Dimension 68000 (`dim68k`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

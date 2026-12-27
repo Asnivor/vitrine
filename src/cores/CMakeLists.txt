@@ -2800,3 +2800,17 @@ target_link_libraries(vitrine_dim68k PUBLIC vitrine::emu
   PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_dim68k)
 vitrine_target_defaults(vitrine_dim68k)
 target_link_libraries(vitrine_cores PRIVATE vitrine_dim68k)
+
+vitrine_add_moira(vitrine_moira_abc1600 vitrine::cores::abc1600
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_abc1600 STATIC
+  abc1600/abc1600.cpp
+  abc1600/abc1600.h
+  abc1600/keyboard.cpp
+  abc1600/keyboard.h
+  abc1600/mover.cpp
+  abc1600/mover.h)
+target_link_libraries(vitrine_abc1600 PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_abc1600)
+vitrine_target_defaults(vitrine_abc1600)
+target_link_libraries(vitrine_cores PRIVATE vitrine_abc1600)

@@ -1,0 +1,844 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+// Derived from: MAME src/mame/luxor/abc1600.cpp and abc1600_mmu.cpp (BSD-3-Clause, Curt Coder), for the memory
+// mapper's registers and how an address goes through them, the ports' addresses, the control latch's bits and what
+// the CIO's pins are wired to
+// Modifications: written anew as a part of Vitrine's
+
+#include "cores/abc1600/abc1600.h"
+
+#include "Moira.h"
+#include "cores/abc1600/keyboard.h"
+#include "cores/abc1600/mover.h"
+#include "cores/shared/m68000_debug.h"
+#include "cores/shared/machine_base.h"
+#include "cores/shared/slot_bay.h"
+#include "devices/io/e0516/e0516.h"
+#include "devices/io/z80dart/z80dart.h"
+#include "devices/io/z80dma/z80dma.h"
+#include "devices/io/z8530/z8530.h"
+#include "devices/io/z8536/z8536.h"
+#include "devices/sound/beeper/one_bit_beeper.h"
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace vitrine::cores {
+namespace abc1600 {
+
+using namespace vitrine::emu;
+using devices::Z80Dart;
+using devices::Z8530;
+using devices::Z8536;
+
+constexpr int kClockHz = 8'000'000; // the 64 MHz crystal, by eight
+constexpr int kLineCycles = 124;    // 992 dots at 64 MHz
+constexpr int kFrameLines = 1075;
+constexpr int kFrameCycles = kFrameLines * kLineCycles; // 60 a second
+constexpr int kByteCycle = 4;                           // the 68008's second bus cycle for a word
+
+constexpr std::uint32_t kLogicalMask = 0xFFFFF; // the 68008's megabyte
+constexpr std::uint32_t kBootSpace = 0x20000;   // where the ROM is read after a reset
+constexpr std::uint32_t kA19 = 0x80000;
+constexpr std::size_t kRomSize = 0x4000;
+constexpr std::size_t kRamSize = 0x100000;
+// the physical addresses, 21 bits
+constexpr std::uint32_t kVideoMemory = 0x100000;
+constexpr std::uint32_t kVideoMemoryEnd = 0x180000;
+constexpr std::uint32_t kPorts = 0x1FF000;
+
+// the mapper's registers, by the address's low bits
+constexpr std::uint32_t kPageHigh = 0;
+constexpr std::uint32_t kPageLow = 1;
+constexpr std::uint32_t kSegment = 3;
+constexpr std::uint32_t kTask = 5;
+constexpr std::uint32_t kCause = 7;
+constexpr std::uint16_t kNotThere = 0x8000;   // a page's flags: NONX
+constexpr std::uint16_t kWritable = 0x4000;   // and _WP
+constexpr std::uint16_t kPageBits = 0x03FF;
+constexpr std::uint8_t kRomOffNot = 0x40;     // the task register: BOOTE*
+constexpr std::uint8_t kMagicNot = 0x80;
+constexpr std::uint8_t kCauseAlways = 0x02;
+constexpr std::uint8_t kDmaOk = 0x04;
+constexpr std::size_t kMapSize = 0x400;
+
+// the ports' blocks, by the address's bits 8 to 11
+constexpr std::uint32_t kCrtc = 0x1;
+constexpr std::uint32_t kDart = 0x2;
+constexpr std::uint32_t kDma0 = 0x3;
+constexpr std::uint32_t kDma2 = 0x5;
+constexpr std::uint32_t kScc = 0x6;
+constexpr std::uint32_t kCio = 0x7;
+constexpr std::uint32_t kMoverSizes = 0x8;
+constexpr std::uint32_t kMoverSource = 0x9;
+constexpr std::uint32_t kMoverControl = 0xA;
+constexpr std::uint32_t kFloppyLatches = 0xB;
+constexpr std::uint32_t kDmaMap = 0xD;
+constexpr std::uint32_t kControlLatch = 0xE;
+
+// the control latch's bits
+constexpr int kParityTest = 4;
+constexpr int kSccOnDma = 6;
+constexpr int kFloppyOnDma = 7;
+
+constexpr int kPrinterChannel = 0; // the DART's A
+constexpr int kKeyboardChannel = 1;
+
+// the CIO's pins
+constexpr std::uint8_t kMoverIdle = 0x10; // port B
+constexpr std::uint8_t kSccNotOnDma = 0x20;
+constexpr std::uint8_t kFloppyNotOnDma = 0x40;
+constexpr std::uint8_t kPrinterClock = 0x01;
+constexpr std::uint8_t kSerialClock = 0x01; // port C: the clock chip's and the EEPROM's three wires
+constexpr std::uint8_t kSerialData = 0x02;
+constexpr std::uint8_t kClockChipOff = 0x04;
+constexpr std::uint8_t kPortCHigh = 0x0D;
+
+constexpr std::uint32_t kDark = 0xFF000000;
+constexpr std::uint32_t kLit = 0xFFF2F2EC; // a white tube
+
+constexpr const char* kBootRom = "abc1600.boot";
+constexpr const char* kMaskLow = "abc1600.wrmsk_low";
+constexpr const char* kMaskHigh = "abc1600.wrmsk_high";
+constexpr const char* kShiftRom = "abc1600.shinf";
+constexpr const char* kJoinLow = "abc1600.drmsk_low";
+constexpr const char* kJoinHigh = "abc1600.drmsk_high";
+constexpr const char* kKeysRom = "abc1600.keyboard";
+constexpr const char* kMouseRom = "abc1600.keyboard_mouse";
+
+std::vector<std::uint8_t> firmware_data(const CoreCreateParams& params, const char* id, std::size_t size) {
+  auto data = params.firmware ? params.firmware(id) : std::nullopt;
+  if (!data || data->size() != size) {
+    throw std::runtime_error(std::string("The ABC 1600 needs its firmware (") + id + "): see the firmware manager.");
+  }
+  return std::move(*data);
+}
+
+Mover::Roms mover_roms(const CoreCreateParams& params) {
+  return {firmware_data(params, kMaskLow, Mover::kMaskRomSize), firmware_data(params, kMaskHigh, Mover::kMaskRomSize),
+          firmware_data(params, kShiftRom, Mover::kShiftRomSize), firmware_data(params, kJoinLow, Mover::kJoinRomSize),
+          firmware_data(params, kJoinHigh, Mover::kJoinRomSize)};
+}
+
+class Machine;
+class Processor final : public Moira {
+public:
+  explicit Processor(Machine& machine) : machine_(machine) {}
+  using Moira::sync;
+  void execute_instruction() {
+    try {
+      execute();
+    } catch (const BusError&) {
+      flags |= State::HALTED;
+      setPC(getPC0());
+    }
+  }
+  // The function code's lines, which the mapper looks at.
+  [[nodiscard]] bool supervisor() const { return reg.sr.s; }
+  [[nodiscard]] bool fetching() const { return fcl == 2; }
+  Machine& machine_;
+};
+
+struct CpuArchive {
+  StateArchive& archive;
+  template <class T>
+  CpuArchive& operator<<(T& value) {
+    archive.sync("CPU", value);
+    return *this;
+  }
+};
+
+// The Luxor ABC 1600's board. A 68008 sees a megabyte through the mapper ("MAC"): sixteen tasks of 32 segments of
+// 32K, each of sixteen pages of 2K anywhere in two megabytes of physical addresses, where the memory, the video
+// memory and the ports are. The supervisor has task 0 for the lower half and the mapper's own registers in the upper;
+// a page says whether it is there and whether it may be written, and the 68008 has a bus error otherwise. After a
+// reset the ROM is read in the first 128K whatever the map says.
+class Machine final : public MachineBase, private OnScreenKeyboard {
+public:
+  explicit Machine(const CoreCreateParams& params)
+      : MachineBase("ABC 1600", kClockHz, kFrameCycles), rom_(firmware_data(params, kBootRom, kRomSize)),
+        ram_(kRamSize), landscape_(params.sync_settings.get_string("monitor") == "landscape"),
+        mover_(mover_roms(params),
+               params.sync_settings.get_string("video_ram") == "512" ? Mover::kLargeWords : Mover::kSmallWords),
+        keyboard_(controller_, firmware_data(params, kKeysRom, Keyboard::kKeysRomSize),
+                  firmware_data(params, kMouseRom, Keyboard::kMouseRomSize), kClockHz),
+        scan_(static_cast<std::size_t>(Mover::kWidth) * Mover::kHeight, kDark),
+        framebuffer_(static_cast<std::size_t>(Mover::kWidth) * Mover::kHeight, kDark) {
+    if (!rtc_.start(params.sync_settings.get_string("rtc_start"))) {
+      throw std::runtime_error("The ABC 1600's clock start must be a date and time, as YYYY-MM-DD HH:MM:SS.");
+    }
+    dart_.set_transmit_listener(
+        [](void* machine, int channel, std::uint8_t byte) {
+          if (channel == kKeyboardChannel) {
+            static_cast<Machine*>(machine)->keyboard_.send(byte);
+          }
+        },
+        this);
+    add_power_buttons();
+    add_domain(ram_domain_);
+    add_domain(bus_);
+    add_domain(rom_domain_);
+    add_domain(video_domain_);
+    offer<MediaBay>(bay_);
+    offer<OnScreenKeyboard>(*this);
+    offer_debugger(debug_);
+    put_settings(params.settings);
+    power_on();
+  }
+
+  FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
+    begin_frame(input);
+    keyboard_.sample(input);
+    while (frame_cycle_ < kFrameCycles) {
+      debug_.instruction(cpu_.getPC(), false);
+      cpu_.execute_instruction();
+    }
+    draw();
+    return end_frame(flags);
+  }
+
+  [[nodiscard]] VideoView video() const override {
+    const int width = landscape_ ? Mover::kHeight : Mover::kWidth;
+    const int height = landscape_ ? Mover::kWidth : Mover::kHeight;
+    return {framebuffer_.data(), width, height, width, width, height, 1};
+  }
+
+  void put_settings(const SettingsValues& settings) override {
+    speaker_.set_volume(static_cast<int>(settings.get_int("volume")));
+  }
+
+  void sync_state(StateArchive& archive) override {
+    sync_base(archive);
+    archive.section("abc1600", 1, [&] {
+      CpuArchive adapter{archive};
+      cpu_.serialize(adapter);
+      archive.sync_array("ram", std::span(ram_));
+      archive.sync_array("segments", std::span(segments_));
+      archive.sync_array("pages", std::span(pages_));
+      archive.sync_array("dma_map", std::span(dma_map_));
+      archive.sync("task", task_);
+      archive.sync("rom_off", rom_off_);
+      archive.sync("magic", magic_);
+      archive.sync("cause", cause_);
+      archive.sync("control", control_);
+      archive.sync_array("floppy_latches", std::span(floppy_latches_));
+      archive.sync("nmi", nmi_);
+      archive.sync("printer_clock", printer_clock_);
+      archive.sync("next_service", next_service_);
+      mover_.sync_state(archive);
+      keyboard_.sync_state(archive);
+      dart_.sync_state(archive);
+      scc_.sync_state(archive);
+      cio_.sync_state(archive);
+      constexpr std::array<const char*, 3> kDmaNames = {"dma0", "dma1", "dma2"};
+      for (std::size_t channel = 0; channel < dma_.size(); ++channel) {
+        archive.section(kDmaNames[channel], 1, [&] { dma_[channel].sync_state(archive); });
+      }
+      rtc_.sync_state(archive);
+      speaker_.sync_state(archive);
+    });
+  }
+
+  // ---- the 68008's bus ----
+
+  std::uint8_t read_byte(std::uint32_t logical) {
+    logical &= kLogicalMask;
+    if (!rom_off_ && logical < kBootSpace) {
+      return rom_[logical & (kRomSize - 1)];
+    }
+    const bool mapped = user_map(cpu_.fetching());
+    if (!mapped && (logical & kA19) != 0) {
+      return read_mapper(logical);
+    }
+    const Place place = translate(logical, mapped);
+    if ((place.page & kNotThere) != 0) {
+      throw BusError(logical);
+    }
+    return read_physical(place.address);
+  }
+
+  void write_byte(std::uint32_t logical, std::uint8_t value) {
+    logical &= kLogicalMask;
+    const bool mapped = user_map(false);
+    if (!mapped && (logical & kA19) != 0) {
+      write_mapper(logical, value);
+      return;
+    }
+    const Place place = translate(logical, mapped);
+    if ((place.page & kNotThere) != 0 || (place.page & kWritable) == 0) {
+      throw BusError(logical);
+    }
+    write_physical(place.address, value);
+  }
+
+  // The supervisor's view, for the debugger: nothing is changed by it.
+  [[nodiscard]] std::uint8_t peek(std::uint32_t logical) const {
+    logical &= kLogicalMask;
+    if (!rom_off_ && logical < kBootSpace) {
+      return rom_[logical & (kRomSize - 1)];
+    }
+    if ((logical & kA19) != 0) {
+      return 0xFF;
+    }
+    const std::uint32_t physical = physical_of(logical, segment_place(logical, false));
+    if (physical < kRamSize) {
+      return ram_[physical];
+    }
+    return physical < kVideoMemoryEnd ? mover_.read_memory(physical - kVideoMemory) : std::uint8_t{0xFF};
+  }
+
+  void poke(std::uint32_t logical, std::uint8_t value) {
+    logical &= kLogicalMask;
+    if ((logical & kA19) != 0) {
+      return;
+    }
+    const std::uint32_t physical = physical_of(logical, segment_place(logical, false));
+    if (physical < kRamSize) {
+      ram_[physical] = value;
+    }
+  }
+
+  void advance(int cycles) {
+    advance_clock(cycles);
+    while (clock_ >= next_service_) {
+      next_service_ += kLineCycles;
+      service();
+    }
+  }
+
+  IrqMode acknowledge(int level, std::uint8_t* vector) {
+    IrqMode mode = IrqMode::AUTO;
+    if (level == 5) { // the SCC before the DART, each with its own vector
+      if (scc_.irq()) {
+        const int given = scc_.acknowledge();
+        if (given >= 0) {
+          *vector = static_cast<std::uint8_t>(given);
+          mode = IrqMode::USER;
+        }
+      } else if (dart_.interrupt_request()) {
+        *vector = dart_.acknowledge();
+        mode = IrqMode::USER;
+      }
+    } else if (level == 7) {
+      nmi_ = false;
+    }
+    update_irq();
+    return mode;
+  }
+
+private:
+  struct Place {
+    std::uint16_t page;
+    std::uint32_t address;
+  };
+
+  class SystemBus final : public MemoryDomain {
+  public:
+    explicit SystemBus(Machine& machine) : machine_(machine) {}
+    [[nodiscard]] std::string_view name() const override { return "System Bus"; }
+    [[nodiscard]] std::uint64_t size() const override { return kLogicalMask + 1ULL; }
+    [[nodiscard]] Endian endian() const override { return Endian::Big; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
+      return machine_.peek(static_cast<std::uint32_t>(address));
+    }
+    void poke(std::uint64_t address, std::uint8_t value) override {
+      machine_.poke(static_cast<std::uint32_t>(address), value);
+    }
+
+  private:
+    Machine& machine_;
+  };
+
+  void power_on() override {
+    std::ranges::fill(ram_, std::uint8_t{0});
+    std::ranges::fill(segments_, std::uint8_t{0xFF});
+    std::ranges::fill(pages_, std::uint16_t{0xFFFF});
+    dma_map_ = {};
+    mover_.power_on();
+    cio_.power_on();
+    next_service_ = clock_ + kLineCycles;
+    reset_line();
+  }
+
+  void reset_line() override {
+    task_ = 0;
+    rom_off_ = false;
+    magic_ = false;
+    cause_ = 0;
+    control_ = 0;
+    floppy_latches_ = {};
+    nmi_ = false;
+    mover_.reset();
+    keyboard_.reset(clock_);
+    dart_.reset();
+    scc_.reset(static_cast<std::uint64_t>(clock_));
+    for (auto& dma : dma_) {
+      dma.reset();
+    }
+    update_pins();
+    cpu_.setIPL(0);
+    cpu_.reset();
+  }
+
+  // ---- the mapper ----
+
+  // Whether the access goes by the task's own map (IFC2): a user's, except the fetches of a task without "magic".
+  [[nodiscard]] bool user_map(bool fetch) const { return (magic_ || !fetch) && !cpu_.supervisor(); }
+
+  [[nodiscard]] std::size_t segment_place(std::uint32_t logical, bool mapped) const {
+    const bool a19 = (logical & kA19) != 0;
+    const std::size_t task = a19 || mapped ? task_ : 0U;
+    const std::size_t upper = a19 && (mapped || (logical & 0x100) != 0) ? 0x10U : 0U;
+    return (task << 5) | upper | ((logical >> 15) & 0x0FU);
+  }
+
+  [[nodiscard]] std::size_t page_place(std::uint32_t logical, std::size_t segment) const {
+    return (static_cast<std::size_t>(segments_[segment] & 0x3F) << 4) | ((logical >> 11) & 0x0FU);
+  }
+
+  [[nodiscard]] std::uint32_t physical_of(std::uint32_t logical, std::size_t segment) const {
+    const std::uint16_t page = pages_[page_place(logical, segment)];
+    return (static_cast<std::uint32_t>(page & kPageBits) << 11) | (logical & 0x7FF);
+  }
+
+  Place translate(std::uint32_t logical, bool mapped) {
+    const std::size_t segment = segment_place(logical, mapped);
+    cause_ = static_cast<std::uint8_t>(((logical >> 13) & 0x1F) | kDmaOk);
+    return {pages_[page_place(logical, segment)], physical_of(logical, segment)};
+  }
+
+  // The registers are in the supervisor's upper half; the address's other bits say which segment or page is meant.
+  [[nodiscard]] std::uint8_t read_mapper(std::uint32_t logical) {
+    const std::size_t segment = segment_place(logical, !cpu_.supervisor());
+    const std::uint16_t page = pages_[page_place(logical, segment)];
+    switch (logical & 7) {
+    case kPageHigh: {
+      const std::uint8_t top = (page & 0x0200) != 0 ? 0x3C : 0x00; // the page's highest bit is read in four more
+      return static_cast<std::uint8_t>((page >> 8) | top);
+    }
+    case kPageLow:
+      return static_cast<std::uint8_t>(page & 0xFF);
+    case kSegment:
+      return static_cast<std::uint8_t>((magic_ ? 0 : 0x80) | (segments_[segment] & 0x7F));
+    case kCause: // which also quiets the watchdog, which is not here
+      return static_cast<std::uint8_t>(kCauseAlways | (control_bit(kParityTest) ? 0 : cause_));
+    default:
+      return 0;
+    }
+  }
+
+  void write_mapper(std::uint32_t logical, std::uint8_t value) {
+    const std::size_t segment = segment_place(logical, !cpu_.supervisor());
+    std::uint16_t& page = pages_[page_place(logical, segment)];
+    switch (logical & 7) {
+    case kPageHigh:
+      page = static_cast<std::uint16_t>(((value & 0xC3) << 8) | (page & 0x00FF));
+      break;
+    case kPageLow:
+      page = static_cast<std::uint16_t>((page & 0xFF00) | value);
+      break;
+    case kSegment:
+      segments_[segment] = value & 0x7F;
+      break;
+    case kTask:
+      task_ = value & 0x0F;
+      rom_off_ = (value & kRomOffNot) == 0;
+      magic_ = (value & kMagicNot) == 0;
+      break;
+    default:
+      break;
+    }
+  }
+
+  // ---- the physical addresses ----
+
+  [[nodiscard]] std::uint8_t read_physical(std::uint32_t address) {
+    if (address < kRamSize) {
+      debug_.ram_access(address, false);
+      return ram_[address];
+    }
+    if (address < kVideoMemoryEnd) {
+      return mover_.read_memory(address - kVideoMemory);
+    }
+    return address >= kPorts ? read_port(address) : std::uint8_t{0xFF};
+  }
+
+  void write_physical(std::uint32_t address, std::uint8_t value) {
+    if (address < kRamSize) {
+      debug_.ram_access(address, true);
+      ram_[address] = value;
+    } else if (address < kVideoMemoryEnd) {
+      mover_.write_memory(address - kVideoMemory, value);
+    } else if (address >= kPorts) {
+      write_port(address, value);
+    }
+  }
+
+  [[nodiscard]] int frame_line() const { return std::clamp(frame_cycle_, 0, kFrameCycles - 1) / kLineCycles; }
+
+  [[nodiscard]] std::uint8_t read_port(std::uint32_t address) {
+    const int pair = static_cast<int>((address >> 1) & 3); // A2 and A1 choose a chip's register
+    std::uint8_t value = 0xFF;
+    switch ((address >> 8) & 0x0F) {
+    case kCrtc:
+      return mover_.read_crtc((address & 1) != 0, mover_.vertical_blank(frame_line()));
+    case kDart: // channel B's control first, channel A's data last
+      value = dart_.read((pair & 2) != 0 ? kPrinterChannel : kKeyboardChannel, (pair & 1) == 0);
+      break;
+    case kDma0:
+    case kDma0 + 1:
+    case kDma2:
+      value = dma_[((address >> 8) & 0x0F) - kDma0].read();
+      break;
+    case kScc: {
+      const int channel = (pair & 2) != 0 ? Z8530::kChannelA : Z8530::kChannelB;
+      const auto now = static_cast<std::uint64_t>(clock_);
+      value = (pair & 1) != 0 ? scc_.read_data(channel, now) : scc_.read_control(channel, now);
+      break;
+    }
+    case kCio:
+      update_pins();
+      value = cio_.read(static_cast<Z8536::Address>(pair));
+      break;
+    case kMoverSizes:
+      if ((address & 7) == 0) {
+        return mover_.read_status(clock_, mover_.vertical_sync(frame_line()), landscape_);
+      }
+      break;
+    default:
+      break;
+    }
+    update_irq();
+    return value;
+  }
+
+  void write_port(std::uint32_t address, std::uint8_t value) {
+    const int pair = static_cast<int>((address >> 1) & 3);
+    switch ((address >> 8) & 0x0F) {
+    case kCrtc:
+      mover_.write_crtc((address & 1) != 0, value);
+      return;
+    case kDart:
+      dart_.write((pair & 2) != 0 ? kPrinterChannel : kKeyboardChannel, (pair & 1) == 0, value);
+      break;
+    case kDma0:
+    case kDma0 + 1:
+    case kDma2:
+      dma_[((address >> 8) & 0x0F) - kDma0].write(value);
+      break;
+    case kScc: {
+      const int channel = (pair & 2) != 0 ? Z8530::kChannelA : Z8530::kChannelB;
+      const auto now = static_cast<std::uint64_t>(clock_);
+      if ((pair & 1) != 0) {
+        scc_.write_data(channel, value, now);
+      } else {
+        scc_.write_control(channel, value, now);
+      }
+      break;
+    }
+    case kCio:
+      cio_.write(static_cast<Z8536::Address>(pair), value);
+      update_pins();
+      break;
+    case kMoverSizes:
+      mover_.write_sizes(static_cast<int>(address & 7), value);
+      return;
+    case kMoverSource:
+      mover_.write_source(address & 0xFF, value, clock_);
+      update_pins();
+      return;
+    case kMoverControl:
+      mover_.write_control(static_cast<int>(address & 7), value, clock_);
+      update_pins();
+      return;
+    case kFloppyLatches:
+      if ((address & 0x80) == 0) {
+        floppy_latches_[address & 1] = value;
+      }
+      return;
+    case kDmaMap:
+      dma_map_[address & 7] = value;
+      return;
+    case kControlLatch: { // an addressable latch: three bits say which, the fourth what
+      const auto bit = static_cast<std::uint8_t>(1U << (value & 7));
+      control_ = static_cast<std::uint8_t>((value & 8) != 0 ? control_ | bit : control_ & ~bit);
+      update_pins();
+      break;
+    }
+    default:
+      break;
+    }
+    update_irq();
+  }
+
+  [[nodiscard]] bool control_bit(int bit) const { return (control_ & (1U << bit)) != 0; }
+
+  // The CIO's pins: the cards' interrupts on port A (none), the DMA's sources, the mover and the floppy's interrupt on
+  // B, and on C the three wires that the clock chip and the EEPROM share. What it drives itself goes back out.
+  void update_pins() {
+    rtc_.run_to(clock_);
+    cio_.set_pins(Z8536::Port::A, 0x00);
+    cio_.set_pins(Z8536::Port::B,
+                  static_cast<std::uint8_t>((mover_.moving(clock_) ? 0 : kMoverIdle) |
+                                            (control_bit(kSccOnDma) ? 0 : kSccNotOnDma) |
+                                            (control_bit(kFloppyOnDma) ? 0 : kFloppyNotOnDma)));
+    cio_.set_pins(Z8536::Port::C, static_cast<std::uint8_t>(kPortCHigh | (rtc_.data() ? kSerialData : 0)));
+
+    const std::uint8_t wires = cio_.pins(Z8536::Port::C);
+    rtc_.set_select((wires & kClockChipOff) == 0);
+    rtc_.set_data((wires & kSerialData) != 0);
+    rtc_.set_clock((wires & kSerialClock) != 0);
+
+    // Port B's lowest pin is the printer channel's clock, which the program moves itself.
+    const bool printer_clock = (cio_.pins(Z8536::Port::B) & kPrinterClock) != 0;
+    if (printer_clock && !printer_clock_) {
+      dart_.clock(kPrinterChannel);
+    }
+    printer_clock_ = printer_clock;
+  }
+
+  void update_irq() {
+    int level = 0;
+    if (cio_.interrupt()) {
+      level = 2;
+    }
+    if (dart_.interrupt_request() || scc_.irq()) {
+      level = 5;
+    }
+    if (nmi_) {
+      level = 7;
+    }
+    cpu_.setIPL(static_cast<std::uint8_t>(level));
+  }
+
+  // Once a line of the picture: the keyboard's two processors, whose characters and clock the DART takes, and the
+  // chips' own clocks.
+  void service() {
+    keyboard_.run_to(clock_);
+    for (int clocks = keyboard_.take_clocks(); clocks > 0; --clocks) {
+      dart_.clock(kKeyboardChannel);
+    }
+    while (const auto character = keyboard_.take()) {
+      dart_.receive(kKeyboardChannel, *character);
+    }
+    dart_.set_dcd(kKeyboardChannel, keyboard_.key_down());
+    speaker_.set_level(synth_, sound_time(), keyboard_.speaker());
+    scc_.advance(static_cast<std::uint64_t>(clock_));
+    if (cio_.clocked_counters()) {
+      for (int tick = 0; tick < kLineCycles / 2; ++tick) { // its clock is 4 MHz
+        cio_.tick();
+      }
+    }
+    update_pins();
+    update_irq();
+  }
+
+  // The tube is scanned upright. Laid on its side, the monitor shows the lines as columns, the first at the left
+  // from the bottom upwards.
+  void draw() {
+    if (!landscape_) {
+      mover_.draw(framebuffer_, kLit, kDark);
+      return;
+    }
+    mover_.draw(scan_, kLit, kDark);
+    for (int y = 0; y < Mover::kWidth; ++y) {
+      std::uint32_t* out = &framebuffer_[static_cast<std::size_t>(y) * Mover::kHeight];
+      const std::size_t column = static_cast<std::size_t>(Mover::kWidth - 1 - y);
+      for (int x = 0; x < Mover::kHeight; ++x) {
+        out[x] = scan_[static_cast<std::size_t>(x) * Mover::kWidth + column];
+      }
+    }
+  }
+
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return keyboard_.layout(); }
+  [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"abc800"}; }
+
+  std::vector<std::uint8_t> rom_;
+  std::vector<std::uint8_t> ram_;
+  bool landscape_;
+  Processor cpu_{*this};
+  Mover mover_;
+  Keyboard keyboard_;
+  Z80Dart dart_;
+  Z8530 scc_{Z8530::Clocks{kClockHz, 1, kClockHz / 2, kClockHz / 2}};
+  Z8536 cio_;
+  std::array<devices::Z80Dma, 3> dma_{};
+  devices::E0516 rtc_{kClockHz};
+  devices::OneBitBeeper speaker_{"speaker"};
+  SlotBay bay_;
+  std::vector<std::uint32_t> scan_;
+  std::vector<std::uint32_t> framebuffer_;
+
+  std::array<std::uint8_t, kMapSize> segments_{};
+  std::array<std::uint16_t, kMapSize> pages_{};
+  std::array<std::uint8_t, 8> dma_map_{};
+  std::uint8_t task_ = 0;
+  bool rom_off_ = false;
+  bool magic_ = false;
+  std::uint8_t cause_ = 0;
+  std::uint8_t control_ = 0;
+  std::array<std::uint8_t, 2> floppy_latches_{};
+  bool nmi_ = false;
+  bool printer_clock_ = false;
+  std::int64_t next_service_ = 0;
+
+  M68000Debug<Processor> debug_{cpu_, clock_};
+  SystemBus bus_{*this};
+  ByteSpanDomain ram_domain_{"RAM", ram_};
+  ByteSpanDomain rom_domain_{"ROM", rom_, false};
+  ByteSpanDomain video_domain_{"Video RAM", mover_.memory()};
+};
+
+Machine& board(const Moira& cpu) { return static_cast<const Processor&>(cpu).machine_; }
+
+void Moira::sync(int cycles) {
+  clock += cycles;
+  board(*this).advance(cycles);
+}
+std::uint8_t Moira::read8(std::uint32_t address) const { return board(*this).read_byte(address); }
+// The 68008's bus is a byte wide: a word is two cycles, the high byte first.
+std::uint16_t Moira::read16(std::uint32_t address) const {
+  Machine& machine = board(*this);
+  const std::uint8_t high = machine.read_byte(address);
+  machine.advance(kByteCycle);
+  return static_cast<std::uint16_t>((high << 8) | machine.read_byte(address + 1));
+}
+std::uint32_t Moira::read32(std::uint32_t address) const {
+  const std::uint32_t high = read16(address);
+  return (high << 16) | read16(address + 2);
+}
+void Moira::write8(std::uint32_t address, std::uint8_t value) const { board(*this).write_byte(address, value); }
+void Moira::write16(std::uint32_t address, std::uint16_t value) const {
+  Machine& machine = board(*this);
+  machine.write_byte(address, static_cast<std::uint8_t>(value >> 8));
+  machine.advance(kByteCycle);
+  machine.write_byte(address + 1, static_cast<std::uint8_t>(value & 0xFF));
+}
+void Moira::write32(std::uint32_t address, std::uint32_t value) const {
+  write16(address, static_cast<std::uint16_t>(value >> 16));
+  write16(address + 2, static_cast<std::uint16_t>(value & 0xFFFF));
+}
+std::uint16_t Moira::read16Dasm(std::uint32_t address) const {
+  return static_cast<std::uint16_t>((board(*this).peek(address) << 8) | board(*this).peek(address + 1));
+}
+IrqMode Moira::readIrqVector(std::uint8_t level, std::uint8_t* vector) const {
+  return board(*this).acknowledge(level, vector);
+}
+
+#define VITRINE_MOIRA_HOST_SYNC
+#define VITRINE_MOIRA_HOST_READ16_DASM
+#define VITRINE_MOIRA_HOST_READ_IRQ_VECTOR
+#include "moira_hooks.h"
+
+class Abc1600Factory final : public CoreFactory {
+public:
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    return model_presets(sync_schema(), "model", "");
+  }
+  const CoreInfo& info() const override {
+    static const CoreInfo kInfo{"abc1600",
+                                "",
+                                "Luxor ABC 1600",
+                                "ABC 1600",
+                                "Curt Coder, Vitrine contributors",
+                                "Luxor's Unix computer of 1985: a 68008 behind a memory mapper, and a tall or wide "
+                                "bitmap of a million dots that a circuit of its own, the mover, copies about.",
+                                "Luxor",
+                                1985};
+    return kInfo;
+  }
+  [[nodiscard]] std::span<const ModelParts> parts() const override {
+    static constexpr ModelParts kParts[] = {
+        {"abc1600", "Motorola 68008, 8 MHz, with Luxor's memory mapper",
+         "a bitmap of 768 by 1024 dots, upright or on its side, with the mover (a 6845 for the timing)",
+         "the keyboard's beeper", "1M, and 128K or 512K for the picture",
+         "none yet: the floppy drive and the hard disk are not connected"},
+    };
+    return kParts;
+  }
+  const SettingsSchema& sync_schema() const override {
+    static const SettingsSchema kSync = [] {
+      SettingsSchema schema;
+      schema.add_enum("model", "Model", "The one machine there was.", "abc1600", {{"abc1600", "ABC 1600"}});
+      schema.add_enum("monitor", "Monitor",
+                      "The monitor turns in its stand, and programs ask which way it stands: upright, 768 dots by "
+                      "1024, or on its side.",
+                      "portrait", {{"portrait", "Upright"}, {"landscape", "On its side"}});
+      schema.add_enum("video_ram", "Video memory", "The picture board's memory.", "128",
+                      {{"128", "128K"}, {"512", "512K"}});
+      schema.add_string("rtc_start", "Clock start",
+                        "The date and time the clock chip starts at, as YYYY-MM-DD HH:MM:SS.", "1986-01-01 00:00:00");
+      return schema;
+    }();
+    return kSync;
+  }
+  const SettingsSchema& settings_schema() const override {
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_int("volume", "Sound volume", "The keyboard's beeper.", 50, 0, 100);
+      return schema;
+    }();
+    return kSettings;
+  }
+  std::span<const FirmwareRequirement> firmware() const override {
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {kBootRom,
+         "ABC 1600 boot ROM (6490356-04)",
+         true,
+         {{"86f0681f7ef8dd190b49eda5e781881582e0c2a4", kRomSize, "boot 6490356-04.1f"}}},
+        {kMaskLow,
+         "ABC 1600 mover: the write masks, low bytes (WRMSKL 6490362-01)",
+         true,
+         {{"80e2c3757eb7f713018808d6e41ebef612425028", Mover::kMaskRomSize, "wrmskl 6490362-01.1g"}}},
+        {kMaskHigh,
+         "ABC 1600 mover: the write masks, high bytes (WRMSKH 6490363-01)",
+         true,
+         {{"7155a993adcf08a5a8a2f22becf9fd66fda698be", Mover::kMaskRomSize, "wrmskh 6490363-01.1j"}}},
+        {kShiftRom,
+         "ABC 1600 mover: the shifts (SHINF 6490361-01)",
+         true,
+         {{"29bf49c64e7cc7592e88cde2768ac57c7ce5e085", Mover::kShiftRomSize, "shinf 6490361-01.1f"}}},
+        {kJoinLow,
+         "ABC 1600 mover: the word mixer's masks, low bytes (DRMSKL 6490359-01)",
+         true,
+         {{"0acf67700d6227f4b315cf8fb0fb31c0e7fb9496", Mover::kJoinRomSize, "drmskl 6490359-01.1k"}}},
+        {kJoinHigh,
+         "ABC 1600 mover: the word mixer's masks, high bytes (DRMSKH 6490358-01)",
+         true,
+         {{"d8575c0335d6021cbb5f7bcd298b41c35294a80a", Mover::kJoinRomSize, "drmskh 6490358-01.1l"}}},
+        {kKeysRom,
+         "ABC 99 keyboard: the keys' 8035 (106819-09)",
+         true,
+         {{"fa2ce8e0216a433f9bbad0bdd6e3dc0b540f03b7", Keyboard::kKeysRomSize, "106819-09.z3"}}},
+        {kMouseRom,
+         "ABC 99 keyboard: the mouse's 8035 (107268-64)",
+         true,
+         {{"0c1d9e320f82df05f4804992ef6f6f6cd20623f3", Keyboard::kMouseRomSize, "107268-64.z6"}}},
+    };
+    return kFirmware;
+  }
+  std::map<std::string, std::string> default_bindings() const override { return Keyboard::bindings(); }
+  std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
+    return std::make_unique<Machine>(params);
+  }
+};
+
+} // namespace abc1600
+
+const emu::CoreFactory& abc1600_factory() {
+  static const abc1600::Abc1600Factory kFactory;
+  return kFactory;
+}
+
+} // namespace vitrine::cores

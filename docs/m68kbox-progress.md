@@ -132,3 +132,20 @@ under the two names tried).
 
 Order once they are here: the mapper and the 68008 to the boot ROM's prompt on the mover's picture, with the ABC 77
 or ABC 99 for keys; the FD1797 and `mf(2,0)` with the test disk; then the DMA, the 4105 and the hard disk for ABCenix.
+
+### Stage 1 (2026-12-27): written, waiting for its first build
+
+The three missing sets came (`abc1600mac`, `abc1600mover`; `abc99` was in `tests/data/local/abc/mame-merged`). The
+ROMs used are in `tests/data/local/firmware/abc1600/` (eight files).
+
+- Written: `src/cores/abc1600/` (`abc1600.cpp` the board and the mapper, `mover.*` the picture board, `keyboard.*`
+  the ABC 99 with its two 8035s), its tests, `docs/abc1600.md`, the registration rows, the licence file.
+- Read out of the boot ROM (capstone, `scratchpad/abc16/dis.py`): it polls the DART's channel B for keys, prints
+  through the mover from a font it writes at x 768 of the video memory, waits for 30 vertical syncs, reads the EEPROM
+  through the CIO's port C and takes its own values without one. Commands: `go`, `exa`, `mod`, `load`; devices `hs`,
+  `fp`, `sf`, `ds`, `sa`, `mt`, `mf`.
+- The keyboard was checked off line with an interpreter of both processors (`scratchpad/abc16/tools/abc99.py`): the
+  right characters come out at 8,333 baud.
+- Known to be missing for the later stages: the shared `Z8536` has no port interrupts and no vector to give on an
+  acknowledge (the floppy's interrupt is on port B's bit 7, the cards' on port A); the DMAs are registers only; the
+  FD1797 is not there; `devices/nvram/nmc93c46` can stand for the NMC9306.

@@ -63,6 +63,7 @@
 #include "cores/cromemco/cromemco.h"
 #include "cores/crvision/crvision.h"
 #include "cores/dai/dai.h"
+#include "cores/abc1600/abc1600.h"
 #include "cores/dim68k/dim68k.h"
 #include "cores/dmv/dmv.h"
 #include "cores/dragon/dragon.h"
@@ -288,6 +289,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
+      &abc1600_factory(),
       &jukebox_factory(),    &testcore_factory(),
   });
   return kCores;
