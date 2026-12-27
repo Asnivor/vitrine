@@ -1,0 +1,489 @@
+{
+  "core": "telmac",
+  "firmware": {
+    "telmac.rom": {
+      "file": "telmac.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "nano.rom": {
+      "file": "nano.bin",
+      "offset": 0,
+      "size": 512
+    }
+  },
+  "cases": [
+    {
+      "name": "the Telmac 2000 with 4K, each key",
+      "frames": 246,
+      "keys": [
+        {
+          "from": 90,
+          "to": 92,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 98,
+          "to": 100,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 180,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 184,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 188,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 192,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 196,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 200,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 204,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 208,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 212,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 216,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 220,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 224,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 228,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key M"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "33d948eec2b1c8e1",
+        "audio": "7084279b52f4d876",
+        "memory": "b83dfdd15bee490c",
+        "lag_frames": 75
+      }
+    },
+    {
+      "name": "the Telmac 2000 with 32K",
+      "sync": {
+        "ram": "32"
+      },
+      "frames": 496,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "711029443d0357f5",
+        "audio": "6151c974352a873d",
+        "memory": "22e04e530db0160f",
+        "lag_frames": 470
+      }
+    },
+    {
+      "name": "the Telmac 1800 with 2K",
+      "sync": {
+        "model": "telmac1800",
+        "ram": "2"
+      },
+      "frames": 96,
+      "keys": [
+        {
+          "from": 80,
+          "to": 82,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "45428359b9f364f1",
+        "audio": "72bca432022429f0",
+        "memory": "f39aa0e92093a823",
+        "lag_frames": 52
+      }
+    },
+    {
+      "name": "the Oscom Nano, each key",
+      "sync": {
+        "model": "nano"
+      },
+      "frames": 166,
+      "keys": [
+        {
+          "from": 90,
+          "to": 92,
+          "press": [
+            "Pad 1"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "press": [
+            "Pad 2"
+          ]
+        },
+        {
+          "from": 98,
+          "to": 100,
+          "press": [
+            "Pad 3"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "press": [
+            "Pad C"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "press": [
+            "Pad 4"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Pad 5"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "press": [
+            "Pad 6"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Pad D"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Pad 7"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "Pad 8"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "Pad 9"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Pad E"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "press": [
+            "Pad A"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Pad 0"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Pad B"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "Pad F"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fa68c8f6284bc6c1",
+        "audio": "6c282377c093335c",
+        "memory": "3d9ce5c7d15bb8d0",
+        "lag_frames": 76
+      }
+    }
+  ]
+}

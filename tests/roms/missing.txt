@@ -15,7 +15,6 @@ dai
 dragon
 dragonbeta
 einstein
-elf2
 enterprise
 exl100
 falcon030
@@ -67,7 +66,6 @@ specialist
 sprinter
 super80
 svi
-telmac
 thomson
 tmc600
 triton
@@ -75,7 +73,6 @@ trs80
 tvc
 vector06
 vg5000
-vip
 vtech
 x1
 x68000

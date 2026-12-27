@@ -285,6 +285,15 @@ class Assembler:
         return self.out
 
 
+def intel_hex(first, data):
+    lines = []
+    for at in range(0, len(data), 16):
+        part = data[at:at + 16]
+        record = bytes([len(part), *(first + at).to_bytes(2, "big"), 0]) + part
+        lines.append(":" + (record + bytes([-sum(record) & 0xFF])).hex().upper())
+    return "\n".join([*lines, ":00000001FF", ""]).encode()
+
+
 def main():
     p = argparse.ArgumentParser(description="Assembles one of Vitrine's test ROMs.")
     p.add_argument("source")
@@ -295,6 +304,7 @@ def main():
                    help="after the ROM, its bytes' high halves again, for a machine with a PROM for each half")
     p.add_argument("--lanes", action="store_true",
                    help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs")
+    p.add_argument("--hex", action="store_true", help="as a text of Intel HEX, for a machine whose firmware is one")
     p.add_argument("--list")
     a = p.parse_args()
     asm = Assembler()
@@ -313,6 +323,8 @@ def main():
         rom += bytes(b >> 4 for b in rom)
     if a.lanes:
         rom = rom[0::2] + rom[1::2]
+    if a.hex:
+        rom = intel_hex(first, rom)
     with open(a.out, "wb") as f:
         f.write(rom)
     if a.list:
