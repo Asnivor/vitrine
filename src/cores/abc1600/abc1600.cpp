@@ -430,6 +430,12 @@ public:
         *vector = dart_.acknowledge();
         mode = IrqMode::USER;
       }
+    } else if (level == 2) { // the CIO's own vector
+      update_pins();
+      if (const auto given = cio_.acknowledge()) {
+        *vector = *given;
+        mode = IrqMode::USER;
+      }
     } else if (level == 7) {
       nmi_ = false;
     }

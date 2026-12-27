@@ -70,9 +70,9 @@
           "MEMORY 16 BLOCKS GOOD",
           "MAPPER 02 06",
           "CIO 70",
-          "TIMER ",
-          "DISK ",
-          "KEYS "
+          "TIMER 07E4",
+          "DISK 24 00",
+          "KEYS 2F AF 5F DF 03 83 24 34 A4 B4"
         ],
         "unwanted": [
           "BAD",
@@ -80,10 +80,10 @@
         ]
       },
       "digests": {
-        "video": "0",
-        "audio": "0",
-        "memory": "0",
-        "lag_frames": 0
+        "video": "46531b6ee48f4d16",
+        "audio": "6c4c3fede6703ce9",
+        "memory": "5471e4c2c9f5ca16",
+        "lag_frames": 260
       }
     },
     {
@@ -102,8 +102,8 @@
           "MEMORY 16 BLOCKS GOOD",
           "MAPPER 02 06",
           "CIO 70",
-          "TIMER ",
-          "DISK ",
+          "TIMER 07E4",
+          "DISK 24 00",
           "KEYS "
         ],
         "unwanted": [
@@ -112,10 +112,10 @@
         ]
       },
       "digests": {
-        "video": "0",
-        "audio": "0",
-        "memory": "0",
-        "lag_frames": 0
+        "video": "9f394ddceb48907e",
+        "audio": "b433c8f279a8cca5",
+        "memory": "ab5e5dab204af079",
+        "lag_frames": 120
       }
     }
   ]

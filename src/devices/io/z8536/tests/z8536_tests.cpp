@@ -125,3 +125,52 @@ TEST_CASE("Z8536: a timer counts half its clock, once", "[devices][z8536]") {
   set_register(chip, 0x0A, 0x24);  // clear the pending interrupt
   CHECK_FALSE(chip.interrupt());
 }
+
+TEST_CASE("Z8536: a port's pattern asks for an interrupt and the acknowledge gives its vector", "[devices][z8536]") {
+  auto chip = started();
+  (void)chip.read(Address::Control);
+  set_register(chip, 0x2B, 0xFF);  // port B: inputs
+  set_register(chip, 0x28, 0x06);  // any matching bit asks, its number in the vector
+  set_register(chip, 0x2F, 0x90);  // bits 7 and 4
+  set_register(chip, 0x2E, 0x10);  // bit 4 by its edge, bit 7 by its level
+  set_register(chip, 0x2D, 0x80);  // bit 7 high, bit 4 falling
+  set_register(chip, 0x03, 0x60);
+  set_register(chip, 0x09, 0xC0);  // the port's interrupt enabled
+  set_register(chip, 0x01, 0x80);
+  chip.set_pins(Port::B, 0x10);
+  set_register(chip, 0x00, 0x88);  // interrupts on, port B's vector with what happened
+  CHECK_FALSE(chip.interrupt());
+  CHECK_FALSE(chip.acknowledge().has_value());
+
+  chip.set_pins(Port::B, 0x90);
+  CHECK(chip.interrupt());
+  CHECK(chip.acknowledge() == 0x6E);  // bit 7
+  CHECK_FALSE(chip.interrupt());      // under service
+  CHECK(get_register(chip, 0x09) == 0xE2);
+  set_register(chip, 0x09, 0x20);     // done
+  CHECK(get_register(chip, 0x09) == 0x40);
+
+  chip.set_pins(Port::B, 0x80);       // bit 4 falls
+  CHECK(chip.acknowledge() == 0x68);
+  set_register(chip, 0x09, 0x20);
+  chip.set_pins(Port::B, 0x90);       // and rises: not asked for
+  CHECK_FALSE(chip.interrupt());
+}
+
+TEST_CASE("Z8536: a counter's interrupt gives the counters' vector with its number", "[devices][z8536]") {
+  auto chip = started();
+  (void)chip.read(Address::Control);
+  set_register(chip, 0x04, 0x40);
+  set_register(chip, 0x1E, 0x80);  // counter 3: continuous, from the clock
+  set_register(chip, 0x1A, 0x00);
+  set_register(chip, 0x1B, 0x02);
+  set_register(chip, 0x01, 0x10);
+  set_register(chip, 0x0C, 0xC6);  // its interrupt enabled, gate and trigger
+  set_register(chip, 0x00, 0x84);
+  for (int tick = 0; tick < 16 && !chip.interrupt(); ++tick) {
+    chip.tick();
+  }
+  REQUIRE(chip.interrupt());
+  CHECK(chip.acknowledge() == 0x40);
+  CHECK((get_register(chip, 0x0C) & 0x80) != 0);
+}

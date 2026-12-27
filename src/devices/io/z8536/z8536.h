@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace vitrine::devices {
@@ -18,8 +19,10 @@ namespace vitrine::devices {
 //
 // Modelled: the control port's state machine and all its registers, the ports in bit mode (direction, polarity, open
 // drain, the 1's catchers), and the counter/timers with their external lines, gates, triggers and three output shapes,
-// and their interrupt bits. Not modelled: the handshake modes, pattern matching, the counters' links to one another,
-// and the interrupt acknowledge cycle's vector. No machine here uses those.
+// and their interrupt bits; for ports A and B as bit ports, pattern matching (AND, OR and OR with the bit's number in
+// the vector) with the port's own interrupt bits, and the interrupt acknowledge cycle's vector (the ABC 1600 has both).
+// Not modelled: the handshake modes and the counters' links to one another. An interrupt under service does not hold
+// back the others.
 //
 // The machine tells the chip of its pins with set_pins() as they change, and of its clock with tick() while
 // clocked_counters() says that a counter runs from it.
@@ -85,6 +88,9 @@ public:
       return;
     }
     catch_ones(port);
+    if (port != Port::C) {
+      match_pattern(port, before, levels);
+    }
     if (port == Port::B) {
       counter_pins_changed(0, before, levels, 4);
       counter_pins_changed(1, before, levels, 0);
@@ -158,11 +164,77 @@ public:
         return true;
       }
     }
+    for (const auto& p : port_interrupts_) {
+      if (p.enabled && p.pending && !p.under_service) {
+        return true;
+      }
+    }
     return false;
   }
 
+  // The interrupt acknowledge cycle: the source with the highest rank that asks (counter/timer 3, port A,
+  // counter/timer 2, port B, counter/timer 1) is under service from now on, and its vector is given, with what
+  // happened in it if the master interrupt control register says so. Nothing when no source asks or the chip is told
+  // to give no vector.
+  [[nodiscard]] std::optional<std::uint8_t> acknowledge() {
+    if (!interrupt()) {
+      return std::nullopt;
+    }
+    std::uint8_t vector = 0;
+    const auto counter_asks = [this](std::size_t counter) {
+      const auto& c = counters_[counter];
+      return c.interrupt_enabled && c.interrupt_pending && !c.under_service;
+    };
+    const auto port_asks = [this](Port port) {
+      const auto& p = port_interrupts_[index(port)];
+      return p.enabled && p.pending && !p.under_service;
+    };
+    const auto take_counter = [&](std::size_t counter) {
+      auto& c = counters_[counter];
+      c.under_service = true;
+      vector = registers_[kCounterVector];
+      if ((registers_[kMasterInterrupt] & kCounterVectorStatus) != 0) { // 0 for the third, 2 the second, 4 the first
+        const auto which = static_cast<std::uint8_t>(c.interrupt_error ? 6 : (2 - counter) * 2);
+        vector = static_cast<std::uint8_t>((vector & ~0x06) | which);
+      }
+    };
+    const auto take_port = [&](Port port) {
+      auto& p = port_interrupts_[index(port)];
+      p.under_service = true;
+      vector = registers_[port == Port::A ? kVectorA : kVectorB];
+      const std::uint8_t status_bit = port == Port::A ? kVectorStatusA : kVectorStatusB;
+      if ((registers_[kMasterInterrupt] & status_bit) != 0) {
+        // the bit's number where the port's mode puts it into the vector, else that a pattern matched
+        const auto what = static_cast<std::uint8_t>(pattern_mode(port) == kOrWithNumber ? p.bit << 1 : 0x02);
+        vector = static_cast<std::uint8_t>((vector & ~0x0E) | what);
+      }
+    };
+    if (counter_asks(2)) {
+      take_counter(2);
+    } else if (port_asks(Port::A)) {
+      take_port(Port::A);
+    } else if (counter_asks(1)) {
+      take_counter(1);
+    } else if (port_asks(Port::B)) {
+      take_port(Port::B);
+    } else {
+      take_counter(0);
+    }
+    if ((registers_[kMasterInterrupt] & kNoVector) != 0) {
+      return std::nullopt;
+    }
+    return vector;
+  }
+
   void sync_state(emu::StateArchive& ar) {
-    ar.section("z8536", 1, [&] {
+    ar.section("z8536", 2, [&] {
+      for (auto& p : port_interrupts_) {
+        ar.sync("port_pending", p.pending);
+        ar.sync("port_under_service", p.under_service);
+        ar.sync("port_enabled", p.enabled);
+        ar.sync("port_error", p.error);
+        ar.sync("port_bit", p.bit);
+      }
       ar.sync_array("registers", std::span(registers_));
       ar.sync_array("pins", std::span(pins_));
       ar.sync_array("output", std::span(output_));
@@ -191,7 +263,24 @@ private:
   // the registers' addresses (figures 12 to 17)
   static constexpr std::uint8_t kMasterInterrupt = 0x00;
   static constexpr std::uint8_t kMasterConfiguration = 0x01;
+  static constexpr std::uint8_t kVectorA = 0x02;
+  static constexpr std::uint8_t kVectorB = 0x03;
+  static constexpr std::uint8_t kCounterVector = 0x04;
   static constexpr std::uint8_t kPolarityC = 0x05;
+  static constexpr std::uint8_t kPortCommandA = 0x08; // and B's after it
+  static constexpr std::uint8_t kPortModeA = 0x20;
+  static constexpr std::uint8_t kPatternPolarityA = 0x25;
+  static constexpr std::uint8_t kPatternTransitionA = 0x26;
+  static constexpr std::uint8_t kPatternMaskA = 0x27;
+  // the master interrupt control register's other bits
+  static constexpr std::uint8_t kNoVector = 0x20;
+  static constexpr std::uint8_t kVectorStatusA = 0x10;
+  static constexpr std::uint8_t kVectorStatusB = 0x08;
+  static constexpr std::uint8_t kCounterVectorStatus = 0x04;
+  // a port's pattern mode, bits 2 and 1 of its mode specification
+  static constexpr std::uint8_t kPatternOff = 0;
+  static constexpr std::uint8_t kPatternAnd = 1;
+  static constexpr std::uint8_t kOrWithNumber = 3;
   static constexpr std::uint8_t kDirectionC = 0x06;
   static constexpr std::uint8_t kSpecialC = 0x07;
   static constexpr std::uint8_t kCounterCommand = 0x0A;
@@ -234,12 +323,97 @@ private:
     bool interrupt_error = false;
   };
 
+  struct PortInterrupt {
+    bool pending = false;
+    bool under_service = false;
+    bool enabled = false;
+    bool error = false;   // a pattern matched again before the first was taken
+    std::uint8_t bit = 0; // the highest bit that matched
+  };
   [[nodiscard]] static std::size_t index(Port port) { return static_cast<std::size_t>(port); }
+  [[nodiscard]] std::uint8_t pattern_mode(Port port) const {
+    return static_cast<std::uint8_t>((port_register(port, kPortModeA, kPortModeA) >> 1) & 3);
+  }
+  // A bit port's pattern (the data sheet's "Pattern-Recognition Logic"): each bit is left out, wanted at a level, or
+  // wanted to change (to a level, or either way), by its bits in the mask, transition and polarity registers. In the
+  // OR modes any bit that comes to match asks for an interrupt, in the AND mode all of them together.
+  void match_pattern(Port port, std::uint8_t before, std::uint8_t after) {
+    const std::uint8_t mode = pattern_mode(port);
+    if (mode == kPatternOff) {
+      return;
+    }
+    const std::uint8_t invert = polarity(port);
+    const auto was = static_cast<std::uint8_t>(before ^ invert);
+    const auto is = static_cast<std::uint8_t>(after ^ invert);
+    const std::uint8_t mask = port_register(port, kPatternMaskA, kPatternMaskA);
+    const std::uint8_t transition = port_register(port, kPatternTransitionA, kPatternTransitionA);
+    const std::uint8_t wanted = port_register(port, kPatternPolarityA, kPatternPolarityA);
+    const auto levels = static_cast<std::uint8_t>(mask & ~transition);
+    const auto edges = static_cast<std::uint8_t>(mask & transition);
+    const auto either = static_cast<std::uint8_t>(~mask & transition);
+    const auto changed = static_cast<std::uint8_t>(was ^ is);
+    const auto fits = static_cast<std::uint8_t>(~(is ^ wanted));
+    // the bits that have just come to be as they are wanted
+    const auto came = static_cast<std::uint8_t>(changed & ((levels & fits) | (edges & fits) | either));
+    bool matched = came != 0;
+    if (mode == kPatternAnd) {
+      const auto used = static_cast<std::uint8_t>(levels | edges | either);
+      const auto held = static_cast<std::uint8_t>((levels & fits) | came);
+      matched = came != 0 && (held & used) == used;
+    }
+    if (!matched) {
+      return;
+    }
+    auto& p = port_interrupts_[index(port)];
+    if (p.pending) {
+      p.error = true;
+      return;
+    }
+    p.pending = true;
+    p.bit = 0;
+    for (std::uint8_t bit = 0; bit < 8; ++bit) {
+      if ((came & (1U << bit)) != 0) {
+        p.bit = bit;
+      }
+    }
+  }
+  void write_port_command(Port port, std::uint8_t value) {
+    auto& p = port_interrupts_[index(port)];
+    switch (value >> 5) {
+    case 1:
+      p.pending = false;
+      p.error = false;
+      p.under_service = false;
+      break;
+    case 2: p.under_service = true; break;
+    case 3: p.under_service = false; break;
+    case 4: p.pending = true; break;
+    case 5:
+      p.pending = false;
+      p.error = false;
+      break;
+    case 6: p.enabled = true; break;
+    case 7: p.enabled = false; break;
+    default: break;
+    }
+    registers_[kPortCommandA + index(port)] = value & 0x01; // interrupt on error
+  }
+  [[nodiscard]] std::uint8_t port_status(Port port) const {
+    const auto& p = port_interrupts_[index(port)];
+    int status = registers_[kPortCommandA + index(port)] & 0x01;
+    status |= p.pending ? 0x02 : 0; // the pattern matched
+    status |= p.error ? 0x10 : 0;
+    status |= p.pending ? 0x20 : 0;
+    status |= p.enabled ? 0x40 : 0;
+    status |= p.under_service ? 0x80 : 0;
+    return static_cast<std::uint8_t>(status);
+  }
   [[nodiscard]] bool in_reset() const { return (registers_[kMasterInterrupt] & kReset) != 0; }
 
   void enter_reset() {
     registers_ = {};
     registers_[kMasterInterrupt] = kReset;
+    port_interrupts_ = {};
     output_ = {};
     caught_ = {};
     counters_ = {};
@@ -449,6 +623,9 @@ private:
   // ---- the registers behind the pointer ----
 
   [[nodiscard]] std::uint8_t read_register(std::uint8_t address) {
+    if (address == kPortCommandA || address == kPortCommandA + 1) {
+      return port_status(static_cast<Port>(address - kPortCommandA));
+    }
     if (address >= kCounterCommand && address < kDataA) {
       return counter_status(static_cast<std::size_t>(address - kCounterCommand));
     }
@@ -470,6 +647,10 @@ private:
   void write_register(std::uint8_t address, std::uint8_t value) {
     if (address == kMasterInterrupt && (value & kReset) != 0) {
       enter_reset();
+      return;
+    }
+    if (address == kPortCommandA || address == kPortCommandA + 1) {
+      write_port_command(static_cast<Port>(address - kPortCommandA), value);
       return;
     }
     if (address >= kCounterCommand && address < kDataA) {
@@ -502,6 +683,7 @@ private:
   std::array<std::uint8_t, 3> output_{};  // as written
   std::array<std::uint8_t, 3> caught_{};
   std::array<Counter, 3> counters_{};
+  std::array<PortInterrupt, 2> port_interrupts_{};
   std::uint8_t pointer_ = 0;
   bool expects_data_ = false;
   bool half_clock_ = false;
