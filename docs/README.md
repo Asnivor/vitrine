@@ -307,6 +307,7 @@ into that repo and will drift.
 | [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, what is not there (the HP-86 and 87, disks) |
 | [sage2.md](sage2.md) | The Sage II core (status first): the 68000 board with its terminal, the p-System and CP/M-68K from floppies, decisions and what is not there |
 | [concept.md](concept.md) | The Corvus Concept core (status first): the 68000 workstation with its page-sized picture, CCOS from 8-inch floppies, the keyboard's codes, decisions and what is not there |
+| [dim68k.md](dim68k.md) | The Micro Craft Dimension 68000 core (status first): what its set has, CP/M-68K from floppies, the keyboard's codes, decisions and what is not there |
 | [m68kbox-progress.md](m68kbox-progress.md) | Working notes of the 68000 machines' group (Sage II, Corvus Concept, Dimension 68000, ABC 1600): where the work stands, for whoever resumes it |
 | [dream6800.md](dream6800.md) | The DREAM 6800 core (status first): CHIPOS and the Dreamsoft ROMs, CHIP-8 and machine code programs, the monitor and its tapes, the halted processor |
 | [rainbow.md](rainbow.md) | The DEC Rainbow 100 core (status first): an 8088 and a Z80 side by side, the VT100 screen, the LK201, the graphics option, the hard disk, Windows 1.03, timings and open items |

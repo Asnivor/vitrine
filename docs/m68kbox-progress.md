@@ -52,6 +52,22 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   are shift, Ctrl and Caps Lock. A slot's card is known by eight bytes of its ROM (`0102D2` on): `CORV` `US01` is the
   8-inch floppy card, `US02` the 5.25-inch one, and 6502 code (A9 20 A9 00 A9 03 A9 3C) a hard disk card.
 
-## Dimension 68000, ABC 1600
+## Dimension 68000 (`dim68k`)
 
-Not started; the main session is to be told before either is.
+- What the set has, and why the machine is built, is in `docs/dim68k.md`, "What was found": CP/M-68K needs none of
+  the processor cards.
+- 2026-12-27: core (`src/cores/dim68k/dim68k.cpp`), a new shared device (`devices/io/mc68681`, the DUART: none was
+  there), test ROM with its own character ROM (no digests), tests and documents written; **first build asked for,
+  nothing has run**.
+- Local: ROMs in `tests/data/local/firmware/dim68k/`; disks unpacked to `tests/data/local/m68kbox/dim68k-disks/`
+  (`cpm124/system.imd` is the newest system disk).
+- To check with the first build: the test ROM's picture and numbers (TIMER, DISK) into `test.json`; the ROM's welcome;
+  CP/M-68K to `A>` (where its text buffer is: the tests read 80x25 from RAM `0200`, the ROM's place); what the drives'
+  register's bits really do (`FFD005`); whether CP/M's BIOS wants the DUART's interrupt (the ROM keeps its mask 0), and
+  at which level; the keyboard's codes for Return and Backspace as CP/M takes them; a write to the disk.
+- Known shortfalls to mend or state: the on-screen keyboard is the shared terminal one, not the machine's 84 keys in
+  their rows; cursor and function keys send nothing; no card yet (Commons search too busy).
+
+## ABC 1600
+
+Not started; the main session is to be told before it is.

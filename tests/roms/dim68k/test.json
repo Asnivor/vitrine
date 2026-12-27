@@ -1,0 +1,113 @@
+{
+ "core": "dim68k",
+ "firmware": {
+  "dim68k.boot_high": {
+   "file": "dim68k.bin",
+   "size": 4096
+  },
+  "dim68k.boot_low": {
+   "file": "dim68k.bin",
+   "offset": 4096
+  },
+  "dim68k.chargen": {
+   "file": "chars.bin"
+  }
+ },
+ "cases": [
+  {
+   "name": "512K: memory, the DUART's counter and sender, the disk controller, the printer, a note and four keys",
+   "sync": {
+    "model": "dim68k"
+   },
+   "frames": 330,
+   "keys": [
+    {
+     "from": 260,
+     "to": 263,
+     "press": [
+      "Key A"
+     ]
+    },
+    {
+     "from": 270,
+     "to": 273,
+     "press": [
+      "Key 1"
+     ]
+    },
+    {
+     "from": 280,
+     "to": 283,
+     "press": [
+      "Key Return"
+     ]
+    },
+    {
+     "from": 290,
+     "to": 293,
+     "press": [
+      "Key Backspace"
+     ]
+    }
+   ],
+   "text": {
+    "domain": "RAM",
+    "wanted": [
+     "VITRINE DIMENSION 68000 TEST",
+     "SERIAL 04 0C",
+     "PRINTER BE",
+     "MEMORY 0200 KB HEX GOOD",
+     "KEYS 61 31 CD C8"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  },
+  {
+   "name": "256K",
+   "sync": {
+    "model": "dim68k",
+    "ram": "256"
+   },
+   "frames": 260,
+   "keys": [],
+   "text": {
+    "domain": "RAM",
+    "wanted": [
+     "VITRINE DIMENSION 68000 TEST",
+     "SERIAL 04 0C",
+     "PRINTER BE",
+     "MEMORY 0100 KB HEX GOOD"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  },
+  {
+   "name": "2M",
+   "sync": {
+    "model": "dim68k",
+    "ram": "2048"
+   },
+   "frames": 520,
+   "keys": [],
+   "text": {
+    "domain": "RAM",
+    "wanted": [
+     "VITRINE DIMENSION 68000 TEST",
+     "SERIAL 04 0C",
+     "PRINTER BE",
+     "MEMORY 0800 KB HEX GOOD"
+    ],
+    "unwanted": [
+     "BAD",
+     "UNEXPECTED"
+    ]
+   }
+  }
+ ]
+}

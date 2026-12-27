@@ -1,0 +1,87 @@
+# Micro Craft Dimension 68000
+
+**Status (2026-12-27): written, not yet built.** This page is brought up to date after the first build.
+
+## The machine
+
+Micro Craft Corporation (Dallas), 1983: a 68000 at 7.16 MHz, 256K of RAM or more, a 6845 with text of 40 or 80 columns
+and colour graphics, two 5.25-inch drives of 400K, a detached keyboard in the IBM PC's layout, and six slots for
+"emulator" cards with a processor each (a 6512 for the Apple II's programs, a Z80 for CP/M-80's, an 8086 for the IBM
+PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
+
+## What was found (2026-12-27)
+
+- ROMs (MAME's `dim68k` set): the boot ROM's two halves (`mc104`, `mc103e`), the character ROM (`mc105e`), and the
+  small PROMs of the board and of the three cards (`mc101`, `mc102`, `mc106` to `mc113`). The cards' own processors'
+  programs are not in the set: the cards are run from the 68000's side by programs on the "emulator" disks. The
+  keyboard's 8048 program is not in the set either.
+- Disks (MAME's list, nine titles, all IMD of 40 tracks, two sides, ten sectors of 512 bytes numbered from 0):
+  CP/M-68K 1.02, 1.03, 1.04, 1.21 and 1.24 (system, utilities, assembler, C, emulator disks), the burn-in test, Fortran
+  68K, the IBM program copier and the IBM emulator.
+- MAME's driver is marked not working. It has the memory map, text and colour blocks, the uPD765, the DUART and the
+  keyboard (by its 8048), and no interrupt wired to the 68000. It lacks the high resolution graphics, the cards, the
+  "emulator trap" at `FFD400`, the printer and the video reset.
+- CP/M-68K itself needs no card (the lists say so only of the emulator disks), so the machine can reach a booted
+  system: it is built.
+
+## The hardware as emulated
+
+| Address | What |
+|---|---|
+| `000000` | RAM. After a reset the first 64K has the ROM and the devices, until `DC00` is touched |
+| `FF0000` | the ROM, 8K |
+| `FF2000` | 24K of RAM for graphics (kept, not shown) |
+| `FF8001`, `FF8003` | 6845 address and data; `FF8005` the picture's high address byte; `FF8009` the video control |
+| `FFC401` | MC68681: channel A the keyboard, B the serial port, the output pins the printer's data |
+| `FFC800` | the speaker, moved by any access |
+| `FFD000` | bit 7 low while the uPD765 asks; `FFD001` its status, `FFD003` its data |
+| `FFD005` | the drives' register: bit 0 the motors, bit 5 terminal count |
+| `FFD801` | the printer's strobe |
+| `FFDC00` | takes the ROM out of the first 64K |
+
+- **The picture** is drawn a frame at once from the main memory at the 6845's address: text from the character ROM (a
+  character with bit 7 set reversed), or blocks of two of sixteen colours a byte when the video control's bit 7 is 0.
+  279 lines of 448 processor cycles: 57.3 pictures a second, as the ROM sets the 6845.
+- **The keyboard** has an 8048 whose program we haven't. It is modelled by what the ROM expects (its table of 256 at
+  `FF11D0`): a printing character is sent as it is, a control character with its two top bits set, at 300 baud. The
+  cursor and function keys send nothing, their codes not being known; the keys are the shared terminal keyboard's, not
+  yet the machine's own 84 in their rows.
+- **No interrupt reaches the 68000**, as in MAME: the ROM keeps the DUART's mask at 0 and polls.
+
+Decisions and assumptions:
+
+- Addresses with nothing read FF; no bus errors.
+- The drives' register: bit 0 is taken as the motors (the ROM sets it to read and clears it when done, `FF0EAE`);
+  MAME reads the bits otherwise.
+- The cards, the emulator trap, the high resolution graphics and the game port are not there.
+
+## References
+
+- MAME `src/mame/microcraft/dim68k.cpp` (BSD-3-Clause, R. Belmont), `licenses/MAME-dim68k-BSD-3-Clause.txt`.
+- The boot ROM, read as a program.
+
+## Firmware
+
+| Id | File | SHA-1 |
+|---|---|---|
+| `dim68k.boot_high` | `mc104.bin`, 4096 | `43e15d9ebe1c9c1bf1bcfc1be3899a49e6748200` |
+| `dim68k.boot_low` | `mc103e.bin`, 4096 | `5c4bb79ad22def721a22eb63dd05e0391c8082be` |
+| `dim68k.chargen` | `mc105e.bin`, 4096 | `844bfa579293d7c3442fcbfa21bda75fff930394` |
+
+## Controls and settings
+
+The terminal keyboard's keys, Reset and Power. Sync settings: `model`, `ram` (256K to 2M). Settings: `volume`.
+
+## Media
+
+`disk1`, `disk2`: 400K disks as `.imd`, `.td0`, `.dsk` or plain sectors (`.img`); a written disk is kept as `.img`. A
+CP/M-68K system disk in the first drive starts by itself.
+
+## Tests
+
+`src/cores/dim68k/tests/dim68k_tests.cpp` (`[dim68k]`), our own test ROM in `tests/roms/dim68k/`, and the DUART's own
+tests (`[mc68681]`).
+
+## Open
+
+- Everything that the first build shows.

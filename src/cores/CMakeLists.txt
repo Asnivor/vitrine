@@ -2780,3 +2780,13 @@ target_link_libraries(vitrine_concept PUBLIC vitrine::emu
   PRIVATE vitrine_cpm vitrine_cores_shared vitrine::devices vitrine_moira_concept)
 vitrine_target_defaults(vitrine_concept)
 target_link_libraries(vitrine_cores PRIVATE vitrine_concept)
+
+vitrine_add_moira(vitrine_moira_dim68k vitrine::cores::dim68k
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_dim68k STATIC
+  dim68k/dim68k.cpp
+  dim68k/dim68k.h)
+target_link_libraries(vitrine_dim68k PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_dim68k)
+vitrine_target_defaults(vitrine_dim68k)
+target_link_libraries(vitrine_cores PRIVATE vitrine_dim68k)
