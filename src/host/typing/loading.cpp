@@ -115,6 +115,7 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+      {"tvgc", "tvc pgm", "~60{Start}~30{PC}~15{Plus}"},
   };
   for (const Board& board : kBoards) {
     if (board.core == core && one_of(ext, board.extensions)) {

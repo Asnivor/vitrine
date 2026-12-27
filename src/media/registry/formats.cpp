@@ -1004,6 +1004,10 @@ const auto kFormats = std::to_array<Format>({
            [](Data d, std::uint64_t size) {
              return size >= 0x100 && size <= 0x8000 && d.size() >= 3 && d[0] == 0xC5 &&
                             std::uint64_t{d[1]} * 256 + d[2] < size ? kSize : kNo; }, kBySize},
+    Format{"tvgcprogram", "Program (TV Games Computer)", Kind::Program, "tvc", "tvgc",
+           [](Data d, std::uint64_t size) {
+             return size > 5 && size <= 0x1800 && d.size() >= 2 && d[0] == 2 && d[1] >= 0x08 && d[1] < 0x20 ? kSize : kNo;
+           }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music

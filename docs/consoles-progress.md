@@ -15,7 +15,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 4. Game Machine (`gamemachine`) | written; cards to do |
 | 4. Super Vision 8000 (`sv8000`) | written; cards to do |
 | 5. Atari 2600 (`atari2600`) | written; tapes for the Supercharger, cards to do |
-| 5. VC 4000 family (`vc4000`, 5 models) | written; the Elektor TV Games Computer to come; cards to do |
+| 5. VC 4000 family (`vc4000`, 5 models) | written; cards to do |
+| 5. Elektor TV Games Computer (`tvgc`, 2 models) | written; card to do |
 | 5. Odyssey 2, Champion 2711, Intellivision | next |
 | 6. Microvision, LK-3000, Game & Watch | |
 

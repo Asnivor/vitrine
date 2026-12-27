@@ -23,6 +23,7 @@
 #include "cores/shared/s2650_debug.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/vc4000/effects.h"
+#include "cores/vc4000/sticks.h"
 #include "devices/cpu/s2650/s2650.h"
 #include "devices/video/s2636/s2636.h"
 
@@ -45,6 +46,8 @@ namespace {
 using namespace vitrine::emu;
 using devices::S2636;
 using vc4000::Effects;
+using vc4000::Stick;
+using vc4000::stick_bindings;
 
 // A crystal of 8.867238 MHz over two and a half is the PVI's clock, a dot, and the CPU has a quarter of it. The CPU's
 // cycles are of three clocks.
@@ -66,7 +69,7 @@ constexpr std::array<std::uint32_t, 8> kColours = {0xFF000000u, 0xFF1414E6u, 0xF
                                                    0xFFE61414u, 0xFFE614E6u, 0xFFE6DC14u, 0xFFEBEBEBu};
 
 // ---- the controls ----
-constexpr std::size_t kPlayers = 2;
+constexpr std::size_t kPlayers = vc4000::kPlayers;
 constexpr std::size_t kKeyColumns = 8; // from 1E88h up, though the last isn't there
 constexpr std::size_t kConsoleColumn = 3;
 constexpr std::uint8_t kNoKeys = 0x0F; // the lines that no key is on
@@ -135,69 +138,9 @@ std::vector<MatrixRow> key_rows() {
   return rows;
 }
 
-// A stick: two potentiometers, of which the PVI makes a number each. On some of the consoles a spring brings it back,
-// on others it stays where it was left, and a few games count on the one or the other.
-class Stick {
-public:
-  static constexpr std::int32_t kLeast = 20;
-  static constexpr std::int32_t kMiddle = 105;
-  static constexpr std::int32_t kMost = 225;
-
-  Stick(ControllerDefinition& controller, const std::string& player)
-      : up_(controller.add_button(player + " Up", player)), down_(controller.add_button(player + " Down", player)),
-        left_(controller.add_button(player + " Left", player)),
-        right_(controller.add_button(player + " Right", player)),
-        axes_{controller.add_axis(player + " Horizontal", {kLeast, kMost, kMiddle}, player),
-              controller.add_axis(player + " Vertical", {kLeast, kMost, kMiddle}, player)} {}
-
-  void sample(const InputFrame& input, bool stays) {
-    move(0, input.axis(axes_[0]), input.pressed(left_), input.pressed(right_), stays);
-    move(1, input.axis(axes_[1]), input.pressed(up_), input.pressed(down_), stays);
-  }
-  [[nodiscard]] std::uint8_t value(std::size_t way) const { return static_cast<std::uint8_t>(at_[way]); }
-
-  void sync_state(StateArchive& archive, const std::string& name) {
-    archive.sync_array(name + "_at", std::span(at_));
-    archive.sync_array(name + "_axes_at", std::span(axes_at_));
-  }
-
-private:
-  void move(std::size_t way, std::int32_t axis, bool less, bool more, bool stays) {
-    constexpr std::int32_t kStep = 5;
-    if (!stays) {
-      at_[way] = less == more ? axis : less ? kLeast : kMost;
-    } else {
-      if (axis != axes_at_[way]) {
-        at_[way] = axis;
-      }
-      at_[way] += less == more ? 0 : less ? -kStep : kStep;
-    }
-    axes_at_[way] = axis;
-    at_[way] = std::clamp(at_[way], kLeast, kMost);
-  }
-
-  std::size_t up_;
-  std::size_t down_;
-  std::size_t left_;
-  std::size_t right_;
-  std::array<std::size_t, 2> axes_;
-  std::array<std::int32_t, 2> at_{kMiddle, kMiddle};
-  std::array<std::int32_t, 2> axes_at_{kMiddle, kMiddle};
-};
-
 std::map<std::string, std::string> all_bindings() {
   auto bindings = MatrixKeyboard::bindings(key_rows());
-  constexpr std::array<std::pair<const char*, const char*>, 4> kWays = {
-      {{"Up", "I"}, {"Down", "K"}, {"Left", "J"}, {"Right", "L"}}};
-  for (std::size_t player = 0; player < kPlayers; ++player) {
-    const std::string number = std::to_string(player + 1);
-    for (const auto& [way, second_key] : kWays) {
-      const std::string name = way;
-      std::string control = "P" + number + " " + name;
-      bindings[std::move(control)] = (player == 0 ? name : std::string(second_key)) + ", Pad" + number + " " + name +
-                                     ", Pad" + number + " LStick" + name;
-    }
-  }
+  bindings.merge(stick_bindings());
   return bindings;
 }
 

@@ -212,6 +212,7 @@
 #include "cores/tsconf/tsconf.h"
 #include "cores/tutor/tutor.h"
 #include "cores/tvc/tvc.h"
+#include "cores/tvgc/tvgc.h"
 #include "cores/uknc/uknc.h"
 #include "cores/ut88/ut88.h"
 #include "cores/uzebox/uzebox.h"
@@ -306,7 +307,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
-      &atari2600_factory(),  &vc4000_factory(),
+      &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

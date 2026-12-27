@@ -687,6 +687,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("kim1", "a.kim", {'K', 'I', 'M', '1', 0xA0, 0x02, 1, 0, 1, 0xEA}).ends_with("{Play}{Tape}{AD}{0}{2}{A}{0}{GO}"));
   CHECK(loading("mk14", "a.bin", {}) == "~60{GO}{TERM}");
   CHECK(loading("instructor50", "a.pgm", {}) == "~60{RUN}");
+  CHECK(loading("tvgc", "a.tvc", {}) == "~60{Start}~30{PC}~15{Plus}");
   CHECK(loading("pecom", "a.wav", {}) == "~100PLOAD\n{Play}{Tape}RUN\n");
   CHECK(loading("tmc600", "a.tmc600", {}) == "~110C~120RUN\n");
   // a Z 9001's BASIC, which has no name of its own in an SSS, and a program for the operating system

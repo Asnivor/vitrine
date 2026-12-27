@@ -3102,6 +3102,12 @@ file can also be chosen by hand for any id.
 | `channelf.sl31254` | Channel F ROM 2 (SL31254) | **required** | no | `SL31254`, 1024, `8f70d1b74483ba3a37e86cf16c849d601a8c3d2c`, ideal |
 | `channelf.sl90025` | Channel F II ROM 1 (SL90025) | optional | no | `SL90025`, 1024, `759e2ed31fbde4a2d8daf8b9f3e0dffebc90dae2`, ideal |
 
+## Elektor TV Games Computer (`tvgc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tvgc.monitor` | TV Games Computer monitor | **required** | no | `Elektor TV Games Computer`, 2048, `6823b5a22582344016415f2a37f9f3a2dc75d2a7`, ideal |
+
 ## RCA Studio II (`studio2`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
