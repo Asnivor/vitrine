@@ -10,7 +10,6 @@ archimedes
 atari030
 atarist
 cgenie
-comx35
 dai
 dragon
 dragonbeta
@@ -48,7 +47,6 @@ pc88
 pc88va
 pc98
 pcw
-pecom
 pegasus
 pmd85
 poly1
@@ -67,7 +65,6 @@ sprinter
 super80
 svi
 thomson
-tmc600
 triton
 trs80
 tvc
