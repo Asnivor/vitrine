@@ -96,6 +96,7 @@ void TapeModem::listen(std::int64_t now) {
 
 void TapeModem::transmit(std::int64_t now) {
   if (clock_source_ == Clock::kOwn) {
+    timer_.clock(kTapeClockCounter, static_cast<int>(now - now_)); // it counts, though nothing uses it
     for (;;) {
       const std::int64_t at = (half_periods_ + 1) * kClockHz / kHalfPeriodsHz;
       if (at > now) {

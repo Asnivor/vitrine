@@ -64,7 +64,6 @@ pc98
 pcw
 pecom
 pegasus
-pmd85
 poly1
 primo
 pv2000
