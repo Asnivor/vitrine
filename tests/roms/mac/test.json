@@ -66,6 +66,120 @@
       "offset": 0,
       "size": 8192,
       "times": 64
+    },
+    "mac.9779d2c4.rom": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.97851db6.rom": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.97221136.rom": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.se30vrom.uk6": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 1
+    },
+    "mac.342-0008-a.bin": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    },
+    "mac.341-0736.um12": {
+      "file": "colour_mac4.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0735.um11": {
+      "file": "colour_mac4.bin",
+      "offset": 2048,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.342-0734.um10": {
+      "file": "colour_mac4.bin",
+      "offset": 4096,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.342-0733.um9": {
+      "file": "colour_mac4.bin",
+      "offset": 6144,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0476_ue2-hh.bin": {
+      "file": "lc2.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0475_ud2-mh.bin": {
+      "file": "lc2.bin",
+      "offset": 2048,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0474_uc2-ml.bin": {
+      "file": "lc2.bin",
+      "offset": 4096,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0473_ub2-ll.bin": {
+      "file": "lc2.bin",
+      "offset": 6144,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.350eacf0.rom": {
+      "file": "lc.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 64
+    },
+    "mac.341s0850.bin": {
+      "file": "egret.bin",
+      "offset": 0,
+      "size": 4352,
+      "times": 1
+    },
+    "mac.pmuv1.bin": {
+      "file": "pmu.bin",
+      "offset": 0,
+      "size": 6144,
+      "times": 1
+    },
+    "mac.420dbff3.rom": {
+      "file": "quadra.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 128
+    },
+    "mac.93ca3846.rom": {
+      "file": "portable.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.96645f9c.rom": {
+      "file": "portable.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
     }
   },
   "cases": [
@@ -514,9 +628,9 @@
         ]
       },
       "digests": {
-        "video": "ee2bf1cfa0d6cf02",
-        "audio": "f29e8f422878c9d8",
-        "memory": "47d6322586fcbb3f",
+        "video": "de18fac4b72b8fe0",
+        "audio": "f67537342bf13c09",
+        "memory": "a88dfe65abcabb68",
         "lag_frames": 103
       }
     },
@@ -560,8 +674,8 @@
       },
       "digests": {
         "video": "f6f714c97a5d43b2",
-        "audio": "e694c8253a079b4f",
-        "memory": "aab58df2284afb41",
+        "audio": "37d28ab75ce84bd5",
+        "memory": "77bf7e03c0b10f41",
         "lag_frames": 76
       }
     },
@@ -1151,9 +1265,9 @@
         ]
       },
       "digests": {
-        "video": "9523ad505a46326c",
-        "audio": "06473fb25b78f93c",
-        "memory": "9cbc8f383e8ef214",
+        "video": "638c964163a2a8e5",
+        "audio": "f8883615b04f7ff0",
+        "memory": "ff064aff9fae32dc",
         "lag_frames": 89
       }
     },
@@ -1196,9 +1310,9 @@
         ]
       },
       "digests": {
-        "video": "ade3b14e1ae260c3",
-        "audio": "f5eb52a9b64f58bd",
-        "memory": "4d81e8a12eb42fd8",
+        "video": "3fcede9b8530bec0",
+        "audio": "7d5bbdfe33127183",
+        "memory": "ac52ed1e0f918424",
         "lag_frames": 66
       }
     },
@@ -1241,9 +1355,9 @@
         ]
       },
       "digests": {
-        "video": "b47672f47196ad35",
-        "audio": "c58c39d8edf81236",
-        "memory": "15ffb367ee9dc1d8",
+        "video": "6ad47d64a3e60e88",
+        "audio": "ce19c71ecce406c7",
+        "memory": "3f2c129f394160ff",
         "lag_frames": 84
       }
     },
@@ -1286,10 +1400,430 @@
         ]
       },
       "digests": {
-        "video": "f6b6512db77ff1c1",
-        "audio": "689e9c79ff31dbe9",
-        "memory": "a39ba3271e2d1cbe",
+        "video": "621ad9f37a88635b",
+        "audio": "3f2c6b471cd96cd3",
+        "memory": "8e47713f94ff6471",
         "lag_frames": 72
+      }
+    },
+    {
+      "name": "the II with 5 MB and the first display card",
+      "sync": {
+        "model": "ii",
+        "display_card": "toby",
+        "ram_ii": "5"
+      },
+      "frames": 335,
+      "keys": [
+        {
+          "from": 311,
+          "to": 313,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 317,
+          "to": 319,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00400000 AND 00100000 GOOD",
+          "PICTURE 0 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ab91896afa287adb",
+        "audio": "e4ffdde468586416",
+        "memory": "8e3c25e6b9414615",
+        "lag_frames": 300
+      }
+    },
+    {
+      "name": "the IIx with 8 MB",
+      "sync": {
+        "model": "iix",
+        "display_card": "toby",
+        "ram_030": "8"
+      },
+      "frames": 337,
+      "keys": [
+        {
+          "from": 313,
+          "to": 315,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 319,
+          "to": 321,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00400000 AND 00400000 GOOD",
+          "PICTURE 0 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5bbed8083bf227e3",
+        "audio": "ed0a541e79971e31",
+        "memory": "d9b67b9b6c068ecd",
+        "lag_frames": 301
+      }
+    },
+    {
+      "name": "the SE/30 with 1 MB",
+      "sync": {
+        "model": "se30",
+        "ram_030": "1"
+      },
+      "frames": 92,
+      "keys": [
+        {
+          "from": 68,
+          "to": 70,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00100000 AND 00000000 GOOD",
+          "PICTURE 1 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "afd23744cb6532d4",
+        "audio": "6da60684b46d4e7f",
+        "memory": "74567e304ea45299",
+        "lag_frames": 57
+      }
+    },
+    {
+      "name": "the IIci with 5 MB",
+      "sync": {
+        "model": "iici",
+        "ram_030": "5"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 174,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00400000 AND 00100000 GOOD",
+          "PICTURE 2 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "00ade14a02765deb",
+        "audio": "7b401d46f5a9197c",
+        "memory": "8215e3200e16cec8",
+        "lag_frames": 151
+      }
+    },
+    {
+      "name": "the LC with 2 MB and a 12-inch monitor",
+      "sync": {
+        "model": "lc",
+        "ram_lc": "2",
+        "monitor_lc": "rgb12"
+      },
+      "frames": 870,
+      "keys": [
+        {
+          "from": 846,
+          "to": 848,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 852,
+          "to": 854,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00200000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c444c108f439d3cc",
+        "audio": "33c9577b2d9f8e18",
+        "memory": "4f8f5511f3bcf227",
+        "lag_frames": 870
+      }
+    },
+    {
+      "name": "the LC II with 10 MB",
+      "sync": {
+        "model": "lc2",
+        "ram_lc2": "10"
+      },
+      "frames": 718,
+      "keys": [
+        {
+          "from": 694,
+          "to": 696,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00A00000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c9d20439fa7e7e26",
+        "audio": "99b0ab214064679c",
+        "memory": "2153e45f306320c8",
+        "lag_frames": 718
+      }
+    },
+    {
+      "name": "the Portable with 5 MB",
+      "sync": {
+        "model": "portable",
+        "ram_portable": "5"
+      },
+      "frames": 99,
+      "keys": [
+        {
+          "from": 75,
+          "to": 77,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 81,
+          "to": 83,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00500000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD",
+          "POWER MANAGER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0142e022a2ac93cf",
+        "audio": "462147d839685b09",
+        "memory": "b360137d89542adf",
+        "lag_frames": 98
+      }
+    },
+    {
+      "name": "the PowerBook 100 with 2 MB",
+      "sync": {
+        "model": "pb100",
+        "ram_pb100": "2"
+      },
+      "frames": 95,
+      "keys": [
+        {
+          "from": 71,
+          "to": 73,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00200000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD",
+          "POWER MANAGER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "dafaf8bde12429e7",
+        "audio": "1b47a4601343f747",
+        "memory": "46802f64088b4be0",
+        "lag_frames": 94
+      }
+    },
+    {
+      "name": "the Quadra 700 with 20 MB",
+      "sync": {
+        "model": "q700",
+        "ram_quadra": "20"
+      },
+      "frames": 166,
+      "keys": [
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 150,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 01400000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD",
+          "MATHEMATICS GOOD",
+          "ETHERNET GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7805691aa5c0d007",
+        "audio": "7ff96992b619dc3f",
+        "memory": "f86f08b29c1fa30a",
+        "lag_frames": 131
       }
     }
   ]

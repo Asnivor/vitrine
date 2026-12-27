@@ -17,7 +17,6 @@ kc87
 korvet
 lynx
 m5
-mac
 microbee
 msx
 mtx
