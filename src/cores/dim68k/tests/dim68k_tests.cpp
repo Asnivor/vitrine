@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -86,6 +87,27 @@ TEST_CASE("Dimension 68000: CP/M-68K starts, lists its disk and renames a file o
   auto* bay = machine.session().core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
   CHECK(bay->written(0, 0).has_value());
+}
+
+TEST_CASE("Dimension 68000: UniBasic runs the colour demonstration from the disk (local)", "[dim68k][local]") {
+  TestMachine machine("dim68k", "dim68k");
+  machine.insert_file("disk1", kDisks / "cpm124/system.imd");
+  REQUIRE(machine.run_until([&] { return shows(machine, "A>"); }, 3000));
+  machine.run(600);
+  REQUIRE(answers(machine, "BASIC\n", "UniBasic", 1500));
+  machine.run(300);
+  // the file's name in capitals, by the Caps Lock key
+  REQUIRE(answers(machine, "{Caps Lock}~30RUN COLORDEM.BAS\n", "Which would you like?", 2400));
+  INFO(screen(machine));
+  CHECK(shows(machine, "Micro Craft Dimension 68000 demonstration programs"));
+  // "standard color numbers": sixteen bars of colour in a frame
+  answers(machine, "2\n", "", 0);
+  machine.run(600);
+  std::set<std::uint32_t> colours;
+  for (const std::uint32_t pixel : machine.picture()) {
+    colours.insert(pixel);
+  }
+  CHECK(colours.size() >= 12);
 }
 
 TEST_CASE("Dimension 68000: a run is deterministic and a state halfway replays it (local)", "[dim68k][local]") {

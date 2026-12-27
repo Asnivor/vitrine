@@ -84,8 +84,10 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   codes, 300 baud, repeat), checked in the off-line interpreter: A 61, RETRN CD, Ctrl+C C3, a held key repeats twelve
   times a second. **Fifth build asked for.** The interpreter is not kept in the repository (a scratch script, about 150
   lines of Python: an MCS-48 subset, the matrix, the EPROM and the line's decoder).
-- To check with it: the typing test's wording (the directory's line is taken from the Sage's CP/M-68K: "CPMCONF  SUB");
-  the written disk; the test ROM's pictures and digests; speed; the cursor and function keys in a program; a card.
+- Fifth build (3cb98ce): every `[dim68k]` test passes. Seen with its program: a whole directory, `STAT A:`, F1 giving
+  `DIR A:`, UniBasic (`BASIC`), `RUN COLORDEM.BAS` and its sixteen colour bars. 713 fps (12 times real time). Test
+  ROM's digests pinned. Added after it, not yet built: mixed mode's four text rows, and a test that runs the colour
+  demonstration. **Full suite asked for.**
 
 ## ABC 1600
 

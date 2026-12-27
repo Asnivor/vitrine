@@ -1,125 +1,143 @@
 {
- "core": "dim68k",
- "firmware": {
-  "dim68k.boot_high": {
-   "file": "dim68k.bin",
-   "size": 4096
-  },
-  "dim68k.boot_low": {
-   "file": "dim68k.bin",
-   "offset": 4096
-  },
-  "dim68k.chargen": {
-   "file": "chars.bin"
-  },
-  "dim68k.keyboard": {
-   "file": "keyboard.bin"
-  },
-  "dim68k.keyboard_table": {
-   "file": "keytable.bin"
-  }
- },
- "cases": [
-  {
-   "name": "512K: memory, the DUART's counter and sender, the disk controller, the printer, a note and four keys",
-   "sync": {
-    "model": "dim68k"
-   },
-   "frames": 340,
-   "keys": [
-    {
-     "from": 260,
-     "to": 264,
-     "press": [
-      "Key A"
-     ]
+  "core": "dim68k",
+  "firmware": {
+    "dim68k.boot_high": {
+      "file": "dim68k.bin",
+      "size": 4096
     },
-    {
-     "from": 272,
-     "to": 276,
-     "press": [
-      "Key 1"
-     ]
+    "dim68k.boot_low": {
+      "file": "dim68k.bin",
+      "offset": 4096
     },
-    {
-     "from": 284,
-     "to": 288,
-     "press": [
-      "Key Return"
-     ]
+    "dim68k.chargen": {
+      "file": "chars.bin"
     },
-    {
-     "from": 296,
-     "to": 300,
-     "press": [
-      "Key F1"
-     ]
+    "dim68k.keyboard": {
+      "file": "keyboard.bin"
+    },
+    "dim68k.keyboard_table": {
+      "file": "keytable.bin"
     }
-   ],
-   "text": {
-    "domain": "RAM",
-    "wanted": [
-     "VITRINE DIMENSION 68000 TEST",
-     "SERIAL 04 0C",
-     "PRINTER BE",
-     "MEMORY 0200 KB HEX GOOD",
-     "KEYS 4A CA 45 C5 1A 9A 50 D0",
-     "TIMER 075D",
-     "DISK 80 10 68 00"
-    ],
-    "unwanted": [
-     "BAD",
-     "UNEXPECTED"
-    ]
-   }
   },
-  {
-   "name": "256K",
-   "sync": {
-    "model": "dim68k",
-    "ram": "256"
-   },
-   "frames": 260,
-   "keys": [],
-   "text": {
-    "domain": "RAM",
-    "wanted": [
-     "VITRINE DIMENSION 68000 TEST",
-     "SERIAL 04 0C",
-     "PRINTER BE",
-     "MEMORY 0100 KB HEX GOOD",
-     "TIMER 075D",
-     "DISK 80 10 68 00"
-    ],
-    "unwanted": [
-     "BAD",
-     "UNEXPECTED"
-    ]
-   }
-  },
-  {
-   "name": "2M",
-   "sync": {
-    "model": "dim68k",
-    "ram": "2048"
-   },
-   "frames": 520,
-   "keys": [],
-   "text": {
-    "domain": "RAM",
-    "wanted": [
-     "VITRINE DIMENSION 68000 TEST",
-     "SERIAL 04 0C",
-     "PRINTER BE",
-     "MEMORY 0800 KB HEX GOOD",
-     "TIMER 075D",
-     "DISK 80 10 68 00"
-    ],
-    "unwanted": [
-     "BAD",
-     "UNEXPECTED"
-    ]
-   }
-  }
- ]
+  "cases": [
+    {
+      "name": "512K: memory, the DUART's counter and sender, the disk controller, the printer, a note and four keys",
+      "sync": {
+        "model": "dim68k"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 260,
+          "to": 264,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 288,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 300,
+          "press": [
+            "Key F1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE DIMENSION 68000 TEST",
+          "SERIAL 04 0C",
+          "PRINTER BE",
+          "MEMORY 0200 KB HEX GOOD",
+          "KEYS 4A CA 45 C5 1A 9A 50 D0",
+          "TIMER 075D",
+          "DISK 80 10 68 00"
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "72e75ccd32ff8ada",
+        "audio": "106e4858ebafdc39",
+        "memory": "1c1f32b772f8fc7a",
+        "lag_frames": 91
+      }
+    },
+    {
+      "name": "256K",
+      "sync": {
+        "model": "dim68k",
+        "ram": "256"
+      },
+      "frames": 260,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE DIMENSION 68000 TEST",
+          "SERIAL 04 0C",
+          "PRINTER BE",
+          "MEMORY 0100 KB HEX GOOD",
+          "TIMER 075D",
+          "DISK 80 10 68 00"
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "7186e8d2d7bffe1c",
+        "audio": "0fe3fe879cb87cef",
+        "memory": "b45345717fbd395b",
+        "lag_frames": 48
+      }
+    },
+    {
+      "name": "2M",
+      "sync": {
+        "model": "dim68k",
+        "ram": "2048"
+      },
+      "frames": 520,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE DIMENSION 68000 TEST",
+          "SERIAL 04 0C",
+          "PRINTER BE",
+          "MEMORY 0800 KB HEX GOOD",
+          "TIMER 075D",
+          "DISK 80 10 68 00"
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "241478ba2ec7393c",
+        "audio": "3cd9bfa1dd2d7c0a",
+        "memory": "b21b05f72bfeb1c2",
+        "lag_frames": 349
+      }
+    }
+  ]
 }

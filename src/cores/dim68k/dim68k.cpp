@@ -90,6 +90,8 @@ constexpr std::uint8_t kText = 0x80;        // else blocks of colour
 constexpr std::uint8_t kSevenDots = 0x40;   // to a character, else eight
 constexpr std::uint8_t kDotClock = 0x18;    // 14, 3.58, 7 or 1.79 MHz
 constexpr std::uint8_t kScreenOff = 0x04;
+constexpr std::uint8_t kMixed = 0x01;      // with blocks of colour: the last rows are text
+constexpr int kMixedTextRows = 4;          // as on the Apple II, whose programs the mode is for
 
 // The drives' register.
 constexpr std::uint8_t kMotors = 0x01;
@@ -568,8 +570,10 @@ private:
     const int left = kBorderX + (kPictureWidth - columns * dots * width) / 2;
     const int top = kBorderY + (kPictureHeight - rows * lines) / 2;
     const int cursor = crtc_.cursor();
-    const bool text = (video_control_ & kText) != 0;
+    const bool all_text = (video_control_ & kText) != 0;
+    const bool mixed = (video_control_ & kMixed) != 0;
     for (int row = 0; row < rows; ++row) {
+      const bool text = all_text || (mixed && row >= rows - kMixedTextRows);
       for (int column = 0; column < columns; ++column) {
         const int place = (crtc_.start() + row * crtc_.columns() + column) & 0x3FFF;
         const std::size_t address = (static_cast<std::size_t>(video_high_) << 16) + static_cast<std::size_t>(place);

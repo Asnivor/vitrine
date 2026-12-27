@@ -1,6 +1,11 @@
 # Micro Craft Dimension 68000
 
-**Status (2026-12-27): written, not yet built.** This page is brought up to date after the first build.
+**Status (2026-12-27): works, without the processor cards.** The ROM welcomes and loads CP/M-68K 1.24 from its disk
+to `A>` with its status line; `DIR`, `REN` and `STAT` work and a renamed file is in the written disk image; UniBasic
+runs from the disk and its colour demonstration draws sixteen bars. The keyboard runs its own 8048 and types,
+with the function keys (F1 gives `DIR A:`) and repeating keys. About 12 times real time. Our own test ROM passes with
+its digests pinned. Not there: the three processor cards and with them the Apple, Z80 and IBM programs; the high
+resolution graphics. No card: no free photograph was looked for with success.
 
 ## The machine
 
@@ -92,9 +97,30 @@ CP/M-68K system disk in the first drive starts by itself.
 
 ## Tests
 
-`src/cores/dim68k/tests/dim68k_tests.cpp` (`[dim68k]`), our own test ROM in `tests/roms/dim68k/`, and the DUART's own
-tests (`[mc68681]`).
+`src/cores/dim68k/tests/dim68k_tests.cpp` (`[dim68k]`, local firmware and disks): the ROM's welcome; CP/M-68K's banner,
+a typed `DIR *.SUB`, a rename and the written image; UniBasic and the colour demonstration (by the number of colours
+in the picture); a replay from a state. Our own test ROM, `tests/roms/dim68k/` (512K with four keys, 256K, 2M), with
+a keyboard program of our own for the 8048; the DUART's tests (`[mc68681]`).
+
+Looked at: the test ROM's pictures; CP/M's banner and status line; a directory of the whole disk, `STAT A:` and F1's
+`DIR A:`; UniBasic's menu; the sixteen bars of "standard color numbers".
+
+## Using it
+
+A CP/M-68K system disk in the first drive starts by itself. `BASIC` starts UniBasic; `RUN COLORDEM.BAS` there (in
+capitals: Caps Lock) is Micro Craft's demonstration. The function keys are Alt and a digit.
 
 ## Open
 
-- Everything that the first build shows.
+- **The processor cards** (6512, Z80, 8086) and the emulator trap at `FFD400`: none is emulated, so the "emulator"
+  disks' Apple II, Kaypro and IBM PC programs don't run. Their PROMs are in the set; their wiring isn't in MAME.
+- **High resolution graphics** (the 24K at `FF2000`): the memory is there, nothing is drawn from it. MAME hasn't it
+  either.
+- **Mixed mode** (the video control's bit 0): the last four rows are drawn as text, by the Apple II's rule; the
+  number of rows is assumed, and was not seen yet (it is in the source after the last build).
+- The blocks of colour are two to a byte side by side, as MAME draws them; whether the real ones are one above the
+  other, as an Apple II's, is not known.
+- The keyboard's option pins are assumed (above). The cursor keys send their codes; what CP/M does with them at its
+  prompt is nothing visible.
+- The game port, the serial port's other end, the DUART's interrupt (nothing has asked for it).
+- The other eight titles of the list were not run one by one.
