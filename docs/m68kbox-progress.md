@@ -61,12 +61,17 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   nothing has run**.
 - Local: ROMs in `tests/data/local/firmware/dim68k/`; disks unpacked to `tests/data/local/m68kbox/dim68k-disks/`
   (`cpm124/system.imd` is the newest system disk).
-- To check with the first build: the test ROM's picture and numbers (TIMER, DISK) into `test.json`; the ROM's welcome;
-  CP/M-68K to `A>` (where its text buffer is: the tests read 80x25 from RAM `0200`, the ROM's place); what the drives'
-  register's bits really do (`FFD005`); whether CP/M's BIOS wants the DUART's interrupt (the ROM keeps its mask 0), and
-  at which level; the keyboard's codes for Return and Backspace as CP/M takes them; a write to the disk.
-- Known shortfalls to mend or state: the on-screen keyboard is the shared terminal one, not the machine's 84 keys in
-  their rows; cursor and function keys send nothing; no card yet (Commons search too busy).
+- First build (ce4e46b): compiled at once; the test ROM draws all its lines (numbers now in `test.json`); the real ROM
+  welcomes and loads the boot sectors, then "ADDR ERR?". Cause: the ROM pulses the terminal count before it takes a
+  sector's last byte, and our uPD765 dropped that byte (every sector's last byte was FF). Mended in the core
+  (`count_after_byte_`). With a Lua stand-in the loader got further and said "disk boot error": its own read loop is
+  the same and wasn't stood in for.
+- The keyboard now runs its 8048 (`keyboard.h`; firmware `dim68k.keyboard`, `dim68k.keyboard_table`, local), with the
+  machine's 84 keys in their rows; the test ROM has an 8048 program of its own (`tests/roms/dim68k/keyboard.asm`;
+  `movd` added to `tools/testrom/cpu_mcs48.py`). **Second build asked for.**
+- To check with it: CP/M-68K to `A>` and where its text is (the tests read 80x25 from RAM `0200`); the keys' codes as
+  the real 8048 sends them (type in CP/M); whether CP/M's BIOS wants the DUART's interrupt; a write to the disk; then
+  digests, speed, a card.
 
 ## ABC 1600
 
