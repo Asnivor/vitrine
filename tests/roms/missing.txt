@@ -1,4 +1,3 @@
 # The cores without a test ROM of our own yet (README.md). Only ever take lines out.
 adam
-amstradcpc
 jukebox
