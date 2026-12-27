@@ -204,8 +204,23 @@ DriveReports::Answer DriveReports::report(Session& session, const Drive& drive, 
   auto& core = session.core();
   if (drive.info) {
     const auto* info = core.service<emu::DiskInfo>();
-    return {info == nullptr ? std::nullopt : info->disk_report(*drive.info), false};
+    auto own = info == nullptr ? std::nullopt : info->disk_report(*drive.info);
+    if (own && own->filesystem.empty() && own->files.empty()) {
+      // a catalogue that the core doesn't know: the media library may
+      if (auto read = library_report(session, drive, wait).report; read && !read->filesystem.empty()) {
+        own->filesystem = std::move(read->filesystem);
+        own->label = std::move(read->label);
+        own->files = std::move(read->files);
+        own->free_bytes = read->free_bytes;
+      }
+    }
+    return {std::move(own), false};
   }
+  return library_report(session, drive, wait);
+}
+
+DriveReports::Answer DriveReports::library_report(Session& session, const Drive& drive, bool wait) {
+  auto& core = session.core();
   const auto* bay = core.service<emu::MediaBay>();
   const auto* medium = drive.slot ? session.current_media(*drive.slot) : nullptr;
   if (bay == nullptr || medium == nullptr || !bay->current(*drive.slot)) {

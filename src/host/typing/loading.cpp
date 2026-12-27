@@ -844,7 +844,7 @@ std::string einstein_disk(Bytes data, std::string_view name) {
     }
     program = file.name;
   }
-  return program.empty() ? std::string{} : "~1500" + program + "\n";
+  return program.empty() ? std::string{} : "~350" + program + "\n"; // (the prompt is there after 200 to 300)
 }
 
 // A Korvet's disk starts its CP/M by itself; the one program on it, if there is only one, is then named at the prompt.

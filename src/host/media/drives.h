@@ -47,6 +47,9 @@ public:
   [[nodiscard]] static std::optional<emu::DiskInfo::Live> live(Session& session, const Drive& drive);
 
 private:
+  // As the media library reads the slot's image.
+  Answer library_report(Session& session, const Drive& drive, bool wait);
+
   using Report = emu::DiskInfo::Report;
   std::map<std::string, std::shared_future<Report>> read_; // by the medium's name and SHA-1
 };

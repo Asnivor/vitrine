@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -109,4 +111,30 @@ TEST_CASE("Drives: a disk that the core doesn't describe is read by the media li
   const auto live = host::DriveReports::live(*session, drives[0]);
   REQUIRE(live);
   CHECK(live->cylinder >= 0);
+}
+
+TEST_CASE("Drives: a catalogue that the core doesn't know is the media library's (local)", "[host][drives][local]") {
+  const std::filesystem::path disk = std::filesystem::path(VITRINE_SOURCE_DIR) /
+                                     "tests/data/local/einstein/tosec-2025/Tatung/Einstein TC-01/Games/[DSK]"
+                                     "/Oh Mummy! (1984)(Tatung Einsoft)/Oh Mummy! (1984)(Tatung Einsoft).dsk";
+  if (!std::filesystem::is_regular_file(disk)) {
+    SKIP("the Einstein's disk isn't here");
+  }
+  const auto& factory = core("einstein");
+  auto session = start(factory, emu::SettingsValues(factory.sync_schema()));
+  if (session == nullptr) {
+    SKIP("the Einstein's firmware isn't here");
+  }
+  std::ifstream file(disk, std::ios::binary);
+  session->insert_media(0, std::vector<std::uint8_t>(std::istreambuf_iterator<char>(file), {}), "Oh Mummy!.dsk");
+  session->run_frame(session->make_input());
+  const auto drives = host::machine_drives(session->core());
+  REQUIRE_FALSE(drives.empty());
+  host::DriveReports reports;
+  const auto report = reports.report(*session, drives.front(), true).report;
+  REQUIRE(report);
+  CHECK(report->cylinders == 40);
+  CHECK(report->filesystem == "Xtal DOS (Tatung Einstein)");
+  REQUIRE(report->files.size() == 1);
+  CHECK(report->files[0].name.starts_with("OH"));
 }
