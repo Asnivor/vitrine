@@ -67,7 +67,6 @@ primo
 ql
 rx78
 samcoupe
-sc3000
 segaai
 smc777
 sorcerer

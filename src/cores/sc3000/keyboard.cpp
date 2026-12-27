@@ -77,13 +77,27 @@ std::uint8_t Keyboard::port_a(int row) const { return port_a_[static_cast<std::s
 
 std::uint8_t Keyboard::port_b(int row) const { return port_b_[static_cast<std::size_t>(row & 7)]; }
 
+namespace {
+
+// It isn't in the matrix: the core gives it to the CPU as an NMI.
+emu::KeyCap reset_cap() {
+  emu::KeyCap cap;
+  cap.control = "Key Reset";
+  cap.label = "RESET";
+  cap.modifier = true;
+  return cap;
+}
+
+} // namespace
+
 std::vector<emu::KeyboardRow> Keyboard::rows(Layout layout) {
   std::vector<emu::KeyboardRow> rows(5);
   rows[0].keys = {key_cap("Key 1", layout),  key_cap("Key 2", layout),  key_cap("Key 3", layout),
                   key_cap("Key 4", layout),  key_cap("Key 5", layout),  key_cap("Key 6", layout),
                   key_cap("Key 7", layout),  key_cap("Key 8", layout),  key_cap("Key 9", layout),
                   key_cap("Key 0", layout),  key_cap("Key Minus", layout), key_cap("Key Caret", layout),
-                  key_cap("Key Yen", layout), key_cap("Key Break", layout, 1.0f, true)};
+                  key_cap("Key Yen", layout), key_cap("Key Break", layout, 1.0f, true),
+                  reset_cap()};
   rows[1].keys = {key_cap("Key Q", layout), key_cap("Key W", layout), key_cap("Key E", layout),
                   key_cap("Key R", layout), key_cap("Key T", layout), key_cap("Key Y", layout),
                   key_cap("Key U", layout), key_cap("Key I", layout), key_cap("Key O", layout),
@@ -129,6 +143,7 @@ std::map<std::string, std::string> Keyboard::default_bindings() {
       {"Key Kana", "Right Alt"},
       {"Key Func", "Tab"},
       {"Key Break", "Escape"},
+      {"Key Reset", "End"},
       {"Key Clr Home", "Insert, Home"},
       {"Key Del Ins", "Delete"},
       {"Key Minus", "-"},

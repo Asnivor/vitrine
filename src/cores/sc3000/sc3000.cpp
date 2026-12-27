@@ -245,6 +245,8 @@ public:
         tape_buttons_.push_back(static_cast<std::uint32_t>(controller_def_.add_button(t, "Tape")));
       }
     }
+    btn_nmi_ = machine_.keyboard ? controller_def_.add_button("Key Reset", "Keyboard")
+                                 : controller_def_.add_button("Pause", "Console");
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
 
@@ -275,6 +277,7 @@ public:
     }
     power_held_ = power;
     reset_held_ = reset;
+    cpu_.SetNonMaskableInterrupt(input.pressed(btn_nmi_));
     for (std::size_t b = 0; b < tape_buttons_.size(); ++b) {
       const bool down = input.pressed(tape_buttons_[b]);
       if (down && !tape_held_[b]) {
@@ -1402,6 +1405,7 @@ private:
   ControllerDefinition controller_def_;
   std::array<std::array<std::size_t, 6>, 2> stick_index_{};
   std::size_t btn_reset_ = 0, btn_power_ = 0;
+  std::size_t btn_nmi_ = 0; // the keyboard's RESET, or a console's Pause: neither resets anything
 
   // the TV's decoder (cosmetic)
   bool composite_ = false;
@@ -1495,6 +1499,7 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     auto b = Keyboard::default_bindings();
+    b["Pause"] = "Space, Pad1 Start";
     for (int p = 1; p <= 2; ++p) {
       const auto pad = "Pad" + std::to_string(p) + " ";
       const auto n = "P" + std::to_string(p) + " ";
