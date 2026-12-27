@@ -1036,6 +1036,8 @@ target_sources(vitrine_devices PRIVATE
   io/im6402/im6402.h
   io/lk201/lk201.cpp
   io/lk201/lk201.h
+  io/ez80f92/ez80f92.cpp
+  io/ez80f92/ez80f92.h
   io/ins8250/ins8250.cpp
   io/ins8250/ins8250.h
   io/scn2661/scn2661.cpp
@@ -1329,6 +1331,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ez80f92/tests/ez80f92_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8250/tests/ins8250_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
