@@ -26,6 +26,9 @@ The Pyuuta Mk II of 1984 is left out: no dump of its ROMs is known here.
 - **Processor**: a TMS9995 with a cycle of a quarter of the 10.738635 MHz crystal, and no RAM but the 256 bytes on its own
   chip. Everything else is in the video chip's 16K.
 - **Picture**: a TMS9918A, at 60 Hz. Its interrupt isn't connected: the system waits for the processor's own timer.
+  The Tutor's ROM writes its letters with the picture on, a byte every 17 cycles (6.3 us), sooner than the chip can always
+  take them (about 8 us), so the board must have held the processor. No schematic was found, and MAME has the processor's
+  automatic wait off because tapes don't load with it, so here the chip takes every byte at once.
 - **Sound**: an SN76489A at a third of the crystal.
 - **Tape**: pairs of addresses at &EE00 set the output, the interrupt on its input (level 4), and two more things. From when
   the ROM uses them we take these to be the motor and the tape's sound; no schematic was found.

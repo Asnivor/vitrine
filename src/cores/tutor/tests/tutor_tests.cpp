@@ -46,6 +46,26 @@ TEST_CASE("Tomy Tutor: each model starts and shows its title", "[tutor][local]")
   }
 }
 
+// The picture is in thirds, each with its own copy of the letters, which the ROM writes with the picture on.
+TEST_CASE("Tomy Tutor: none of the title's letters lose bytes on their way to the video chip", "[tutor][local]") {
+  TestMachine machine("tutor", "Tutor");
+  machine.run(kStartFrames);
+  constexpr int kThird = 0x800;
+  constexpr int kLetterA = 0x21 * 8;
+  constexpr int kLetters = 26 * 8;
+  int different = 0;
+  int drawn = 0;
+  for (int at = kLetterA; at < kLetterA + kLetters; ++at) {
+    const auto first = machine.peek(static_cast<std::uint16_t>(at), "VRAM");
+    drawn += first != 0 ? 1 : 0;
+    for (const int third : {1, 2}) {
+      different += machine.peek(static_cast<std::uint16_t>(at + third * kThird), "VRAM") != first ? 1 : 0;
+    }
+  }
+  CHECK(drawn > kLetters / 2);
+  CHECK(different == 0);
+}
+
 TEST_CASE("Tomy Tutor: a key goes on from the title", "[tutor][local]") {
   TestMachine machine("tutor", "Tutor");
   machine.run(kStartFrames);

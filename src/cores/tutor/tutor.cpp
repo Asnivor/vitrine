@@ -136,6 +136,9 @@ public:
     }
     printed_.reserve(kPrintedRoom);
     sound_.set_variant(0x0009, 16, false); // an SN76489A
+    // The ROM copies its letters with the picture on, a byte every 17 cycles, sooner than a TMS9918A can always take
+    // them. How the board held the processor isn't known, so the chip answers at once here.
+    video_.set_ideal_timing(true);
 
     bay_.attach(cartridge_slot_);
     cassette_.add_buttons(controller_);
