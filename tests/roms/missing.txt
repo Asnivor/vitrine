@@ -13,9 +13,7 @@ cgenie
 dai
 einstein
 enterprise
-exl100
 falcon030
-fm7
 fmtowns
 fp1100
 galaksija
@@ -52,7 +50,6 @@ radio86rk
 rx78
 samcoupe
 sc3000
-segaai
 smc777
 sorcerer
 specialist

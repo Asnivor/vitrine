@@ -1,0 +1,119 @@
+{
+  "core": "segaai",
+  "firmware": {
+    "segaai.c0000": {
+      "file": "segaai.bin",
+      "offset": 0,
+      "size": 65536,
+      "times": 2
+    },
+    "segaai.e0000": {
+      "file": "segaai.bin",
+      "offset": 0,
+      "size": 65536,
+      "times": 1
+    },
+    "segaai.f0000": {
+      "file": "segaai.bin",
+      "offset": 0,
+      "size": 65536,
+      "times": 1
+    },
+    "segaai.speech1": {
+      "file": "speech.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 32
+    },
+    "segaai.speech2": {
+      "file": "speech.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 32
+    }
+  },
+  "cases": [
+    {
+      "name": "the AI Computer, the pad and the panel",
+      "frames": 616,
+      "keys": [
+        {
+          "from": 572,
+          "to": 574,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 576,
+          "to": 578,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 582,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 586,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 588,
+          "to": 590,
+          "press": [
+            "P1 PL"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 594,
+          "press": [
+            "P1 PR"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 598,
+          "press": [
+            "Grey Button"
+          ]
+        },
+        {
+          "from": 600,
+          "to": 602,
+          "press": [
+            "Touch"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 128K GOOD",
+          "VIDEO RAM GOOD",
+          "DRAWING GOOD",
+          "SERIAL GOOD",
+          "SOUND DONE",
+          "READY"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "37b968d02d6cad26",
+        "audio": "1242e71f0aadc36c",
+        "memory": "2634008889b838ea",
+        "lag_frames": 530
+      }
+    }
+  ]
+}
