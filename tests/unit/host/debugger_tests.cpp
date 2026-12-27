@@ -328,9 +328,9 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       const auto idle = plain->make_input();
       // a Kaypro without a disk soon halts its processor, until the controller has a sector for it, and an FM-11
       // until a key, and an Octopus's memory test has string instructions that take four frames each: stop them before
-      // that
+      // that; a Neo6502's processor waits for some seconds while its firmware looks for a USB stick
       const auto core = f->info().id;
-      const int settling = core == "kaypro" || core == "fm11" || core == "octopus" ? 2 : 30;
+      const int settling = core == "kaypro" || core == "fm11" || core == "octopus" ? 2 : core == "neo6502" ? 300 : 30;
       for (int i = 0; i < settling; ++i) {
         plain->run_frame(idle);
         debugged->run_frame(idle);

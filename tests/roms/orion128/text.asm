@@ -242,27 +242,10 @@ look:   ld de,KEYBOARD+1
         jp nz,.port
         ret
 
-; the character with the pattern at HL, at line D and column E
-glyph:  ld a,e
-        add a,hi(PICTURE)
-        ld b,a
-        ld a,d
-        add a,a
-        add a,a
-        add a,a
-        ld c,a
-        ld d,8
-.row:   ld a,(hl)
-        ld (bc),a
-        inc hl
-        inc c
-        dec d
-        jp nz,.row
-        ret
-
 t_fitted: db "FITTED",0
 t_none: db "NONE",0
 tones:  db 7,$3E,8,15,1,1,0,$5A,16
+        include "../common/columns8080.asm"
         include "../common/region8080.asm"
         include "../common/say8080.asm"
         include "../common/screen8080.asm"

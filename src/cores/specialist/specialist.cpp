@@ -413,6 +413,9 @@ private:
     ppi_.reset();
     user_port_.fill(0xFF);
     timer_.reset();
+    for (int channel = 0; channel < 3; ++channel) {
+      timer_.gate(channel, true);
+    }
     page_ = kRomPage;
     ram_disk_bank_ = 0;
     colour_ = mx_ ? 0xF0 : 0;
