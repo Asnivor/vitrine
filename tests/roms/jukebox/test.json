@@ -1,0 +1,180 @@
+{
+  "core": "jukebox",
+  "firmware": {
+    "c64.openroms_kernal": {
+      "file": "../../../firmware/c64/open-roms/kernal_generic.rom"
+    },
+    "c64.openroms_basic": {
+      "file": "../../../firmware/c64/open-roms/basic_generic.rom"
+    },
+    "c64.chargen": {
+      "file": "../../../firmware/c64/open-roms/chargen_openroms.rom"
+    }
+  },
+  "cases": [
+    {
+      "name": "a Spectrum's song",
+      "frames": 200,
+      "media": {
+        "ay": "songs.ay"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "SPECTRUM SONG"
+        ],
+        "unwanted": [
+          "=FAULT"
+        ]
+      },
+      "digests": {
+        "video": "2c13c3446a2ad02b",
+        "audio": "5ef17aaba9902da8",
+        "memory": "797ba384b97ecd3b",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the next, with interrupts of its own",
+      "frames": 200,
+      "keys": [
+        {
+          "from": 30,
+          "to": 32,
+          "press": [
+            "Next Track"
+          ]
+        }
+      ],
+      "media": {
+        "ay": "songs.ay"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "OWN INTERRUPTS, LOOPS"
+        ],
+        "unwanted": [
+          "=FAULT"
+        ]
+      },
+      "digests": {
+        "video": "bb2a9a42b90a1812",
+        "audio": "2ad371dfd31f2723",
+        "memory": "316c8e194d9261c5",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the third, a CPC's",
+      "frames": 200,
+      "keys": [
+        {
+          "from": 10,
+          "to": 12,
+          "press": [
+            "Next Track"
+          ]
+        },
+        {
+          "from": 30,
+          "to": 32,
+          "press": [
+            "Next Track"
+          ]
+        }
+      ],
+      "media": {
+        "ay": "songs.ay"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CPC SONG"
+        ],
+        "unwanted": [
+          "=FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0d810e9952d62aec",
+        "audio": "2d94f35559d28839",
+        "memory": "2e790be4dadbe40d",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "a log for three chips",
+      "frames": 280,
+      "media": {
+        "ay": "log.vgm"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [],
+        "unwanted": [
+          "=FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8dc31a7d9c463b5a",
+        "audio": "16e9890a237a3c0c",
+        "memory": "eb05052ea5b62325",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "a tune for two SIDs",
+      "frames": 200,
+      "media": {
+        "ay": "tune.sid"
+      },
+      "text": {
+        "domain": "C64 RAM",
+        "wanted": [
+          "SONG 1 CALLEDONE"
+        ],
+        "unwanted": [
+          "=FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f8fa23f6255eed13",
+        "audio": "0b68c3874031d906",
+        "memory": "eb05052ea5b62325",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "its second song, by a timer",
+      "frames": 200,
+      "keys": [
+        {
+          "from": 10,
+          "to": 12,
+          "press": [
+            "Next Track"
+          ]
+        }
+      ],
+      "media": {
+        "ay": "tune.sid"
+      },
+      "text": {
+        "domain": "C64 RAM",
+        "wanted": [
+          "SONG 2 CALLEDONE"
+        ],
+        "unwanted": [
+          "=FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b2be7f2e291b2b68",
+        "audio": "c7869010be6d465e",
+        "memory": "eb05052ea5b62325",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

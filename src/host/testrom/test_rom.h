@@ -48,6 +48,7 @@ struct TestRomCase {
   std::vector<std::pair<std::string, std::string>> sync;
   std::uint64_t frames = 0;
   std::vector<Press> presses;
+  std::vector<std::pair<std::string, std::string>> media; // a slot's id and a file in the folder, in from power-on
   std::optional<Text> text;
   std::optional<Digests> digests; // absent until `vitrine-cli test-rom --update` has written them
 };

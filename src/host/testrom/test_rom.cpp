@@ -57,6 +57,11 @@ TestRomCase read_case(const Json& j) {
       c.presses.push_back({k.at("from").get<std::uint64_t>(), k.at("to").get<std::uint64_t>(), strings(k, "press")});
     }
   }
+  if (j.contains("media")) {
+    for (const auto& [slot, file] : j.at("media").items()) {
+      c.media.emplace_back(slot, file.get<std::string>());
+    }
+  }
   if (j.contains("text")) {
     const auto& t = j.at("text");
     TestRomCase::Text text;
@@ -195,6 +200,16 @@ TestRomResult run_test_rom(const emu::CoreFactory& factory, const TestRom& rom, 
   Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
 
   TestRomResult result;
+  auto* bay = session.core().service<emu::MediaBay>();
+  for (const auto& [id, file] : c.media) {
+    const auto slots = bay == nullptr ? std::span<const emu::MediaSlot>() : bay->slots();
+    const auto slot = std::ranges::find(slots, id, &emu::MediaSlot::id);
+    if (slot == slots.end()) {
+      result.faults.push_back("no slot called " + id);
+      continue;
+    }
+    session.insert_media(static_cast<std::size_t>(slot - slots.begin()), read_bytes(rom.folder / file), file);
+  }
   std::vector<std::vector<std::size_t>> buttons;
   for (const auto& press : c.presses) {
     auto& these = buttons.emplace_back();

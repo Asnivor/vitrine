@@ -699,6 +699,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "962b37909699e7e3",
+        "audio": "d423568e6196b3f2",
+        "memory": "a5dc11bf8721b254",
+        "lag_frames": 172
       }
     },
     {
@@ -725,6 +731,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "debc52c8fcf9b005",
+        "audio": "28e3ca5741ed6755",
+        "memory": "88627f724071ba5e",
+        "lag_frames": 197
       }
     },
     {
@@ -754,6 +766,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "7677f69a50306826",
+        "audio": "3bda90307feb0373",
+        "memory": "fb9478fd33773bc7",
+        "lag_frames": 230
       }
     },
     {
@@ -782,6 +800,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "77ed5afe9628397a",
+        "audio": "8009cf9af931904b",
+        "memory": "87298f0e9f26a9c3",
+        "lag_frames": 222
       }
     },
     {
@@ -808,6 +832,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "3b7ee600fee1d851",
+        "audio": "3c52f215b1afe0b6",
+        "memory": "9dca12619b116136",
+        "lag_frames": 196
       }
     },
     {
@@ -834,6 +864,55 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "24ede0b80ab48d03",
+        "audio": "94539cb57f088529",
+        "memory": "d5227fcd0f4ff479",
+        "lag_frames": 221
+      }
+    },
+    {
+      "name": "GX4000, from a cartridge",
+      "sync": {
+        "machine": "GX4000"
+      },
+      "frames": 227,
+      "keys": [
+        {
+          "from": 207,
+          "to": 209,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 211,
+          "to": 213,
+          "press": [
+            "P2 Fire"
+          ]
+        }
+      ],
+      "media": {
+        "cartridge": "cpc.bin"
+      },
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "PSG GOOD",
+          "DONE",
+          "ROMS FF FF FF GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ba0de49df86effe5",
+        "audio": "8ffc5d28807f4e85",
+        "memory": "24628499ce81b07d",
+        "lag_frames": 196
       }
     },
     {
@@ -861,6 +940,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "3d5c28635b2e8218",
+        "audio": "2a913506eed8d2aa",
+        "memory": "06b3f037e07624f7",
+        "lag_frames": 171
       }
     },
     {
@@ -1442,6 +1527,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "345a9244853df676",
+        "audio": "c5f09220dd171209",
+        "memory": "d44e4a49b70ff8e8",
+        "lag_frames": 197
       }
     },
     {
@@ -2120,6 +2211,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "a5595c1df0fd05d1",
+        "audio": "31c708bc952fd910",
+        "memory": "5a6d29fa09e9efb7",
+        "lag_frames": 197
       }
     }
   ]
