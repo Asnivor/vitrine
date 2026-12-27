@@ -52,7 +52,7 @@ DiskCard::DiskCard(const emu::CoreCreateParams& params) {
   const auto load = [&](const char* id, std::size_t size) {
     const auto bytes = params.firmware ? params.firmware(id) : std::nullopt;
     if (!bytes || bytes->size() != size) {
-      throw std::runtime_error(std::string("The selected TI disk controller needs its DSR ROM (") + id + ").");
+      throw std::runtime_error(std::string("The selected TI disk controller needs its firmware, the DSR ROM (") + id + ").");
     }
     return *bytes;
   };

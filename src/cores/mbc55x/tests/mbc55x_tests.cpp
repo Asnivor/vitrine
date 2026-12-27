@@ -71,7 +71,8 @@ TEST_CASE("MBC-55x: every size of memory is found", "[mbc55x][local]") {
     return at_dos(machine, "{Ctrl+P}chkdsk\n", 900);
   };
   // The green part of the picture is the last 16K.
-  CHECK(holds(total("128"), "114176 bytes total memory"));
+  const auto small = total("128"); // outside the check, which can't skip
+  CHECK(holds(small, "114176 bytes total memory"));
   CHECK(holds(total("192"), "179712 bytes total memory"));
   CHECK(holds(total("256"), "245248 bytes total memory"));
 }
@@ -144,7 +145,8 @@ TEST_CASE("MBC-55x: Cash Man plays in colour, by the keyboard and the joystick, 
   };
   const char* const sailor = "{Key PF2}~100{Key PF1}"; // plays by the keyboard, the sheik by the joystick
   const char* const sheik = "{Key PF1}~100";
-  CHECK(play("Keypad 6", sailor) != play(nullptr, sailor));
+  const auto walked = play("Keypad 6", sailor); // outside the check, which can't skip
+  CHECK(walked != play(nullptr, sailor));
   CHECK(play("P1 Right", sheik) != play(nullptr, sheik));
 }
 
