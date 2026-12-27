@@ -38,7 +38,6 @@ hx20
 jukebox
 kc85
 kc87
-korvet
 lynx
 m100
 m5
