@@ -89,12 +89,12 @@ start:  sei
         pla
         jsr verdict
         jsr say
-        db 0,3,"2800 TO ",0
+        db 0,3,"2800 ",0
         lda #$28
         ldx #$80
         jsr memory
         jsr say
-        db 0,4,"2000 TO ",0
+        db 0,4,"2000 ",0
         lda #$20
         ldx #$28
         jsr memory
@@ -197,26 +197,13 @@ scan:   cpx #10
         and #$40
         rts
 
-; the RAM from page A to X at most: where it ends, and whether it is good
-memory: pha
-        jsr extent
-        sta RESULT
-        jsr hex
-        jsr then
-        db " ",0
-        pla
-        cmp RESULT
-        beq nothing
-        ldx RESULT
-        jsr region
-        jmp verdict
-nothing: jsr then
-        db "NONE",0
-        rts
 ; the text of a ROM, if A, its first byte, isn't that of nothing
 mark:   cmp #$FF
-        beq nothing
+        beq .none
         jmp print
+.none:  jsr then
+        db "NONE",0
+        rts
 
 zero:   lda #0
         sta COUNT

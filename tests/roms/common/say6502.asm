@@ -102,65 +102,24 @@ putc:   sta CHAR
         lda CHAR
         rts
 
-; tests the pages from A up to X, each cell with a value of its address and with its opposite: A is 0 if they are good
-region: sta FIRST
-        stx LAST
+; the RAM from page A on, to page X at most: where it ends, and whether it is good
+memory: pha
+        jsr extent
+        sta LAST
+        jsr then
+        db "TO ",0
+        lda LAST
+        jsr hex
+        jsr then
+        db " ",0
+        pla
         cmp LAST
         beq .none
-        sta PTR+1
-        ldy #0
-        sty PTR
-        sty ERRORS
-.fill:  tya
-        eor PTR+1
-        eor #$55
-        sta (PTR),y
-        iny
-        bne .fill
-        inc PTR+1
-        lda PTR+1
-        cmp LAST
-        bne .fill
-        lda FIRST
-        sta PTR+1
-.check: tya
-        eor PTR+1
-        eor #$55
-        cmp (PTR),y
-        bne .bad
-        eor #$FF
-        sta (PTR),y
-        cmp (PTR),y
-        beq .good
-.bad:   inc ERRORS
-        bne .good
-        dec ERRORS
-.good:  iny
-        bne .check
-        inc PTR+1
-        lda PTR+1
-        cmp LAST
-        bne .check
-        lda ERRORS
-.none:  rts                     ; with no page at all, A is the first and so not 0
-
-; the page after the RAM that starts at page A, at most X
-extent: stx LAST
-        sta PTR+1
-        ldy #0
-        sty PTR
-.page:  lda PTR+1
-        eor #$A5
-        sta (PTR),y
-        cmp (PTR),y
-        bne .end
-        eor #$FF
-        sta (PTR),y
-        cmp (PTR),y
-        bne .end
-        inc PTR+1
-        lda PTR+1
-        cmp LAST
-        bne .page
-.end:   lda PTR+1
+        ldx LAST
+        jsr region
+        jmp verdict
+.none:  jsr then
+        db "NONE",0
         rts
+
+        include "region6502.asm"
