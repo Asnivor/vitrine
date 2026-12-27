@@ -77,6 +77,18 @@ TEST_CASE("Dave: the keyboard row is B5's low four bits", "[dave]") {
   CHECK(d.read_port(0xB5) == 0xFF);
 }
 
+TEST_CASE("Dave: a joystick's switches are bit 0 of B6, one for each row", "[dave]") {
+  Dave d;
+  d.configure(64 * 1024);
+  d.set_joystick(1, true);  // the first joystick's up
+  d.set_joystick(5, true);  // the second's fire
+  for (int row = 0; row < 16; ++row) {
+    d.write_port(0xB5, static_cast<std::uint8_t>(row));
+    INFO(row);
+    CHECK(d.read_port(0xB6) == (row == 1 || row == 5 ? 0x06 : 0x07));
+  }
+}
+
 TEST_CASE("Dave: interrupts latch on rising edges, raise /INT only when enabled, and clear when acknowledged",
           "[dave]") {
   Dave d;

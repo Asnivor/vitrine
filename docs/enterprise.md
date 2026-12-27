@@ -65,7 +65,7 @@ its ROM).
   stopping the deck finishes the CSW recording. Loader acceleration is a setting but is not implemented
   yet (open item).
 - **Cartridges.** A 16 KB cartridge slot (BASIC or another EXOS extension ROM), mapped at extension
-  page 05.
+  page 04.
 
 ## References and licences
 
@@ -88,20 +88,24 @@ Local only, never committed. The firmware manager resolves each by SHA-1.
 | `enterprise.exdos13` (optional) | `ep64_exdos13.rom` (Disk Controller v1.3, TOSEC 2025; the 32 KB card ROM MAME uses) | 32768 | `31c8be089526aa8aa019c380cdf51ddd3ee76454` |
 | `enterprise.exdos` (optional) | `ep64_exdos.rom` (EX-DOS EPROM, TOSEC) | 16384 | `05ba161aa8796c04f227eb2d52496943ada814f2` |
 
-The machine boots to EXOS's built-in word processor without the BASIC cartridge, which is correct.
+The IS-BASIC cartridge that came with the machine is in the slot (`basic=false` takes it out) unless another cartridge
+is. Without one the machine starts EXOS's own word processor. Its test ROM is `tests/roms/enterprise`.
 
 ## Controls
 
-The keyboard is the real 10 x 8 matrix, named by its legends: `Key A`-`Key Z`, `Key 0`-`Key 9`,
-`Key Return`, `Key Space`, `Key Tab`, `Key Esc`, `Key Shift`, `Key Stop`, `Key Hold`, `Key Erase`,
-`Key F1`-`Key F8`, the cursor keys and the editing keys. The numeric keypad doubles as the built-in
-joystick: `P1 Up/Down/Left/Right/Fire` (8/2/4/6/5). Tape controls `Play Tape`, `Stop Tape`, `RTZ
+The keyboard is the real 10 x 8 matrix, as EXOS's own table has it, named by its legends: `Key A`-`Key Z`,
+`Key 0`-`Key 9`, `Key F1`-`Key F8`, `Key Return` (ENTER), `Key Space`, `Key Tab`, `Key Esc`, `Key Left Shift`,
+`Key Right Shift`, `Key Ctrl`, `Key Lock`, `Key Alt`, `Key Stop`, `Key Hold`, `Key Erase`, `Key Delete`, `Key Insert`.
+The machine has no cursor keys: `Key Up/Down/Left/Right` are the built-in joystick's directions, which share the matrix.
+`P1 Up/Down/Left/Right/Fire` is that joystick (its fire is the space bar), or one in the CONTROL 1 socket with
+`joystick=Control1`; `P2 ...` is one in CONTROL 2. EXOS reads the sockets' joysticks at bit 0 of port B6, a switch for
+each row in B5 (0-4 for CONTROL 1: fire, up, down, left, right; 5-9 for CONTROL 2). Tape controls `Play Tape`, `Stop Tape`, `RTZ
 Tape`, `Next Tape Block`, `Prev Tape Block`, `Record Tape`; `Reset` and `Power`. `default_bindings()` maps the PC
 keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 
 ## Settings
 
-- `model` (Ep64, Ep128), `ram` (64K-4M), `exdos` (bool), `auto_tape` (bool),
+- `model` (Ep64, Ep128), `ram` (64K-4M), `basic` (bool, on), `exdos` (bool), `joystick` (BuiltIn, Control1), `auto_tape` (bool),
   `accelerate_loaders` (bool, not implemented yet).
 - Cosmetic: `dave_volume`.
 
@@ -145,11 +149,10 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
 
 ## Open items
 
-1. **The key matrix's labels** (found 2026-12-13): some positions do not do what their names say. The control at
-   row 7, column 4 ("Key Shift") acts as HOLD (it freezes output, as MAME's matrix has it there), and row 0, column 7
-   ("Key Space 2") as a shift; yet row 7, column 3 types 0 and row 5, column 4 deletes, as our table says and MAME's
-   does not. The on-screen keyboard is laid out as the machine's, with "Key Space 2" shown as the left SHIFT; the
-   table should be checked position by position against EXOS's own key table (its decode in segment 0).
+1. ~~**The key matrix's labels**~~ (done 2026-12-27): rows 5 and 7 to 9 had wrong names, Ctrl, Lock and Alt were
+   missing, and the joystick pressed number keys. The matrix now follows EXOS 2.1's table (0x2F25: a column's ten rows
+   together, from column 7 to column 0), checked by pressing every key at IS-DOS's prompt. What is left: the
+   joysticks' second and third lines (B6 bits 1 and 2), for which no program is known.
 2. **Wait states**: BF's wait-state modes (every access, opcode fetches only, none) are not modelled; a video-page
    access costs a fixed two cycles rather than waiting for Nick's slot.
 3. ~~**The BASIC cartridge with EXDOS**~~ (done 2026-12-19): with EXDOS fitted the cartridge is media slot 2 (disk 0,
@@ -169,7 +172,7 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
    non-zero; followed here for the left channel's D/A mode, register 7 bit 3 with the level in register 8),
    recorded while REMOTE 1 runs; B7 carries only the serial lines. IS-BASIC's `SAVE "T"` to a blank CSW now loads
    back on a fresh machine and `RUN`s to 42. The test also found that IS-BASIC drops the first keys after it starts
-   (a Return first fixes it), and that the keys named `Key 1` and `Key 0` do not type 1 and 0 (item 1).
+   (a Return first fixes it).
 5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
    the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
    EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.

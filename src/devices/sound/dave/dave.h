@@ -35,7 +35,7 @@ namespace vitrine::devices {
 //          those sources, a 1 in bits 1, 3, 5, 7 clears that latch. The Z80's /INT is any enabled latch.
 //   B5     write: keyboard row (bits 0-3), printer strobe (4), tape monitor (5), tape remotes (6, 7); read: the
 //          row's eight keys (active low)
-//   B6     read: external joystick lines (bits 0-2), the tape input (6, 7)
+//   B6     read: the joysticks (bits 0-2, by the row in B5), the tape input (6, 7)
 //   B7     write: serial/network and tape output (the core's)
 //   BF     the system clock and wait-state configuration
 // A level latches on its rising edge (MAME's dave_device). The time bases count the Z80's 4 MHz.
@@ -81,7 +81,9 @@ public:
 
   // ---- the keyboard and tape ports ----
   void set_key(int row, int column, bool down);
-  void set_joystick(int port, int bit, bool down);  // the external joystick lines (bits 0-2 of B6)
+  // The joysticks in the CONTROL sockets share bit 0 of B6, a switch for each row that B5 selects: 0-4 the first's fire,
+  // up, down, left and right, 5-9 the second's (EXOS 2.1 reads them so at 0x2FBC).
+  void set_joystick(int row, bool down);
   void set_tape_ear(bool level) { tape_ear_ = level; }
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port);
   void write_port(std::uint8_t port, std::uint8_t value);
@@ -126,7 +128,7 @@ private:
 
   std::array<std::uint8_t, 10> keys_{};  // active low, 10 rows of 8
   std::uint8_t b5_ = 0, b7_ = 0, bf_ = 0;
-  std::uint8_t joy_ = 0;
+  std::uint16_t joy_ = 0;  // a bit for each row, set while its switch is closed
   bool tape_ear_ = false;
 
   std::array<std::uint8_t, 16> regs_{};  // A0-AF
