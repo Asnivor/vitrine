@@ -21,6 +21,9 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/ccvf/ccvf.cpp
   storage/floppy/formats/ccvf/ccvf.h
   video/crt5027/crt5027.h
+  cpu/ez80/ez80.h
+  cpu/ez80/ez80_disassembler.cpp
+  cpu/ez80/ez80_disassembler.h
   cpu/f8/f8.h
   cpu/f8/f8_disassembler.cpp
   cpu/f8/f8_disassembler.h
@@ -1390,6 +1393,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/ccvf/tests/ccvf_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tms5501/tests/tms5501_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/crt5027/tests/crt5027_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ez80/tests/ez80_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/f8/tests/f8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/f3853/tests/f3853_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
