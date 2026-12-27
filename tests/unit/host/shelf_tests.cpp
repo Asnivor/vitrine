@@ -445,6 +445,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("studio2/tennis/tennis.bin", bytes("")) == "studio2");
   CHECK(first("sv8000/pacpac/pacpac.bin", bytes("")) == "sv8000");
   CHECK(first("a2600/combat/combat.bin", bytes("")) == "atari2600");
+  CHECK(first("vc4000/boxing/boxing.bin", bytes("")) == "vc4000");
   CHECK(first("g/x.a26", bytes("")) == "atari2600");
   CHECK(first("g/x.st2", bytes("RCA2")) == "studio2");
   CHECK(first("muncher/muncher.bin", bytes("")).empty());

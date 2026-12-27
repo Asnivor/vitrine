@@ -113,6 +113,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "fcf9bf925be99d6e",
+        "audio": "9d18a1c7db9253af",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
       }
     },
     {
@@ -226,6 +232,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "fcf9bf925be99d6e",
+        "audio": "9d18a1c7db9253af",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
       }
     },
     {
@@ -339,6 +351,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "5b6c944aebd55db8",
+        "audio": "d45986811d31ac0e",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
       }
     },
     {
@@ -452,6 +470,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "ddcbf42bc164105c",
+        "audio": "d45986811d31ac0e",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
       }
     },
     {
@@ -496,6 +520,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "2b52d848610424c6",
+        "audio": "f17c88b011677035",
+        "memory": "ff2cae436b9a0c54",
+        "lag_frames": 1
       }
     },
     {
@@ -561,6 +591,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "1fb244443268a94f",
+        "audio": "c43b1c3fd1305a13",
+        "memory": "c85e5ee5d57a1f09",
+        "lag_frames": 1
       }
     },
     {
@@ -581,6 +617,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "9ba1299b7e7cd7cf",
+        "audio": "c1b998969dc8d447",
+        "memory": "732db3bf90c00d3d",
+        "lag_frames": 40
       }
     }
   ]

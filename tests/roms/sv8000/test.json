@@ -243,11 +243,23 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "6158f06526bf8589",
+        "audio": "aad8d74af3b0e997",
+        "memory": "fc9eddb971bc03b8",
+        "lag_frames": 56
       }
     },
     {
       "name": "nothing in it",
-      "frames": 30
+      "frames": 30,
+      "digests": {
+        "video": "7e0a212e3cb814b4",
+        "audio": "572bcb64a23db541",
+        "memory": "aba4d81f99fe4b25",
+        "lag_frames": 30
+      }
     }
   ]
 }

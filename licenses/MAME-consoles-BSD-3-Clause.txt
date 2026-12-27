@@ -3,6 +3,7 @@ MAME files for the consoles with cartridges:
   src/mame/rca/studio2.cpp (Curt Coder)
   src/mame/bandai/sv8000.cpp (Wilbert Pol, Robbbert)
   src/mame/vtech/gm.cpp (hap)
+  src/devices/machine/s2636.cpp (Vas Crabb)
 license:BSD-3-Clause
 copyright-holders: as above
 

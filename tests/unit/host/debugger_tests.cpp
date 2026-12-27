@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -324,6 +326,13 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       auto debugged = make();
       if (debugged->core().service<emu::ExecHooks>() == nullptr) {
         continue;  // (testcore: no CPU)
+      }
+      // an Atari 2600 without a cartridge reads nothing but FF, and soon an instruction that stops its processor
+      if (f->info().id == "atari2600") {
+        std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/atari2600/banks.bin", std::ios::binary);
+        const std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(file), {}};
+        plain->insert_media(0, image, "banks.bin", "banks.bin");
+        debugged->insert_media(0, image, "banks.bin", "banks.bin");
       }
       const auto idle = plain->make_input();
       // a Kaypro without a disk soon halts its processor, until the controller has a sector for it, and an FM-11

@@ -216,6 +216,7 @@
 #include "cores/ut88/ut88.h"
 #include "cores/uzebox/uzebox.h"
 #include "cores/v1050/v1050.h"
+#include "cores/vc4000/vc4000.h"
 #include "cores/vector06/vector06.h"
 #include "cores/vg5000/vg5000.h"
 #include "cores/vic20/vic20.h"
@@ -305,7 +306,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
-      &atari2600_factory(),
+      &atari2600_factory(),  &vc4000_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

@@ -15,7 +15,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 4. Game Machine (`gamemachine`) | written; cards to do |
 | 4. Super Vision 8000 (`sv8000`) | written; cards to do |
 | 5. Atari 2600 (`atari2600`) | written; tapes for the Supercharger, cards to do |
-| 5. VC 4000, Odyssey 2, Champion 2711, Intellivision | next |
+| 5. VC 4000 family (`vc4000`, 5 models) | written; the Elektor TV Games Computer to come; cards to do |
+| 5. Odyssey 2, Champion 2711, Intellivision | next |
 | 6. Microvision, LK-3000, Game & Watch | |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
