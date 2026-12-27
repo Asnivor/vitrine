@@ -1912,7 +1912,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return einstein_disk(data, name);
   }
   if (core == "radio86rk" && model == "Partner 01.01") {
-    if (ext == "cpm") {
+    if (dump || ext == "cpm") {
       return "~120E2\n"; // the second module's program, which starts the disk
     }
     if (tape) {
