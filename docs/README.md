@@ -304,6 +304,7 @@ into that repo and will drift.
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
 | [mps7600.md](mps7600.md) | Commodore's TV Games, the SC Eight Thousand and the VS-7 on MOS's MPS 7600: what is known, measured and guessed |
 | [mm57100.md](mm57100.md) | National's Adversary on the MM57100: what the data sheet gives and what is guessed |
+| [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |
 | [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
 | [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |

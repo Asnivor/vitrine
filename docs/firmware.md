@@ -3094,6 +3094,14 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `pmi80.monitor` | Monitor | **required** | no | `PMI-80 monitor`, 1024, `43153441070ed0572f33d2815635eb7bae878e38`, ideal |
 
+## Fairchild Channel F (`channelf`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `channelf.sl31253` | Channel F ROM 1 (SL31253), Hockey and Tennis | **required** | no | `SL31253`, 1024, `81193965a374d77b99b4743d317824b53c3e3c78`, ideal |
+| `channelf.sl31254` | Channel F ROM 2 (SL31254) | **required** | no | `SL31254`, 1024, `8f70d1b74483ba3a37e86cf16c849d601a8c3d2c`, ideal |
+| `channelf.sl90025` | Channel F II ROM 1 (SL90025) | optional | no | `SL90025`, 1024, `759e2ed31fbde4a2d8daf8b9f3e0dffebc90dae2`, ideal |
+
 ## TMS1000 handheld games (`tms1000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

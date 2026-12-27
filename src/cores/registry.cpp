@@ -58,6 +58,7 @@
 #include "cores/cbm2/cbm2.h"
 #include "cores/cc40/cc40.h"
 #include "cores/cgenie/cgenie.h"
+#include "cores/channelf/channelf.h"
 #include "cores/compis/compis.h"
 #include "cores/compucolor/compucolor.h"
 #include "cores/comx35/comx35.h"
@@ -298,6 +299,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
       &mps7600_factory(),    &mm57100_factory(),
       &tms1000_factory(),    &b6000_factory(),
+      &channelf_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

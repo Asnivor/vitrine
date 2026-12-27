@@ -441,6 +441,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   // the cartridges of three consoles, by their folders alone
   CHECK(first("astrocde/muncher/muncher.bin", bytes("")) == "astrocade");
   CHECK(first("vidbrain/tennis/tennis.bin", bytes("")) == "videobrain");
+  CHECK(first("channelf/robotwar/robotwar.bin", bytes("")) == "channelf");
   CHECK(first("muncher/muncher.bin", bytes("")).empty());
   const auto console = recognise("APF M-1000 - Games/x.bin", "x.bin", {}, 0);
   REQUIRE_FALSE(console.machines.empty());

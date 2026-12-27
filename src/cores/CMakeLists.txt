@@ -1138,6 +1138,17 @@ target_link_libraries(vitrine_b6000 PUBLIC vitrine::emu PRIVATE vitrine_handheld
   vitrine::devices)
 vitrine_target_defaults(vitrine_b6000)
 
+add_library(vitrine_channelf STATIC
+  channelf/cartridge.cpp
+  channelf/cartridge.h
+  channelf/channelf.cpp
+  channelf/channelf.h
+  channelf/tone.h
+  channelf/video.cpp
+  channelf/video.h)
+target_link_libraries(vitrine_channelf PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_channelf)
+
 add_library(vitrine_uzebox STATIC
   uzebox/sd.h
   uzebox/sd.cpp
@@ -2591,7 +2602,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
 target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_psion3 vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_rainbow vitrine_dream6800 vitrine_swtpc vitrine_altair680 vitrine_pyldin vitrine_horizon vitrine_poly88 vitrine_cromemco vitrine_gigatron vitrine_cc40 vitrine_ti74 vitrine_pc1500 vitrine_laser500 vitrine_excalibur64 vitrine_uzebox)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
-target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000)
+target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_channelf)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

@@ -515,6 +515,9 @@ constexpr FolderWord kFolders[] = {
     {"apfm1000", "apf", "m1000"},
     {"astrocade", "astrocade"},
     {"videobrain", "videobrain"},
+    {"channelf", "channelf"},
+    {"channel f", "channelf"},
+    {"videoplay", "channelf"},
     {"vidbrain", "videobrain"},
     {"compucolor", "compucolor"},
     {"compclr2", "compucolor"},
@@ -1057,6 +1060,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};
   }
+  if ((ext == "bin" || ext == "chf") && size % 0x400 == 0 && size <= 0x10000 &&
+      (starts(d, "\x55\x2B") || starts(d, "\x55\x08"))) {
+    return {"channelf"}; // the byte that its console looks for, and what follows it on nearly every cartridge
+  }
   if (ext == "bin" && size >= 0x18000 && starts(d, std::string_view("\0\0\x55\xAA", 4))) {
     return {"segaai"}; // the mark that its ROM looks for on a card
   }
@@ -1379,6 +1386,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"opd", {"zxspectrum"}},
       {"rzx", {"zxspectrum"}},
       {"cdt", {"amstradcpc"}},
+      {"chf", {"channelf"}},
       {"cpr", {"amstradcpc"}},
       {"d64", {"c64", "c128", "vic20", "c16"}},
       {"g64", {"c64", "c128", "vic20", "c16"}},
@@ -1973,7 +1981,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 14> kKeptAsBin = {"tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 15> kKeptAsBin = {"channelf", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.
