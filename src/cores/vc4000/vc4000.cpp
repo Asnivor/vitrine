@@ -471,7 +471,7 @@ public:
   std::map<std::string, std::string> default_bindings() const override { return all_bindings(); }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
-    const auto* const model = std::ranges::find(kModels, params.sync_settings.get_string("model"), &Model::value);
+    const auto model = std::ranges::find(kModels, params.sync_settings.get_string("model"), &Model::value);
     return std::make_unique<Vc4000>(params, std::string(model != kModels.end() ? model->name : kModels.front().name));
   }
 };
