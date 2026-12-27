@@ -565,9 +565,9 @@
         ]
       },
       "digests": {
-        "video": "fd73f17580154a0c",
+        "video": "176c8dd251982b93",
         "audio": "5ed98ff65ee97ffb",
-        "memory": "9b1df7add425a179",
+        "memory": "1f08a4f9fe039f74",
         "lag_frames": 97
       }
     },

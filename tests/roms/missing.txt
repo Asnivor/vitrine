@@ -16,7 +16,6 @@ c128
 cbm2
 cgenie
 comx35
-crvision
 dai
 dragon
 dragonbeta
