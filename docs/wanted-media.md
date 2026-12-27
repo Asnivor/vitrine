@@ -21,6 +21,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Microprofessor MPF-III | ROM dumps | not found |
 | Epson QX-16 | the BIOS of the two-floppy model | not found |
 | NEC PC-9821 | the first model's true ROM | the common copies are of later models |
+| Micro Craft Dimension 68000 | the keyboard's 8048 program (MAME's device set `dim68k_kbd`) | it would settle the codes of the cursor and function keys, which send nothing now |
 | Sanyo MBC-555 | the keyboard's 8049 dump | the keyboard is modelled by behaviour |
 | Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found |
 
