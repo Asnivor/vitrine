@@ -1,0 +1,707 @@
+{
+  "core": "poly1",
+  "firmware": {
+    "poly1.proteus": {
+      "file": "server.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.system34": {
+      "file": "poly1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.system23": {
+      "file": "poly1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.system31": {
+      "file": "poly1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.system30": {
+      "file": "poly1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.systemdev": {
+      "file": "poly1.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.basic34_1": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.basic34_2": {
+      "file": "basic.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "poly1.basic34_3": {
+      "file": "basic.bin",
+      "offset": 8192,
+      "size": 4096
+    },
+    "poly1.basic34_4": {
+      "file": "basic.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "poly1.basic23_1": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.basic23_2": {
+      "file": "basic.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "poly1.basic23_3": {
+      "file": "basic.bin",
+      "offset": 8192,
+      "size": 4096
+    },
+    "poly1.basic23_4": {
+      "file": "basic.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "poly1.basic31_1": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.basic31_2": {
+      "file": "basic.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "poly1.basic31_3": {
+      "file": "basic.bin",
+      "offset": 8192,
+      "size": 4096
+    },
+    "poly1.basic31_4": {
+      "file": "basic.bin",
+      "offset": 12288,
+      "size": 4096
+    },
+    "poly1.basic30_1": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "poly1.basic30_2": {
+      "file": "basic.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "poly1.basic30_4": {
+      "file": "basic.bin",
+      "offset": 12288,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "the Poly-1 with its server, each key",
+      "frames": 568,
+      "keys": [
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 288,
+          "to": 290,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 292,
+          "to": 294,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key EXP"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key Back"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key Next"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key Help"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key Keypad 7"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key Keypad 8"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key Keypad 9"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 396,
+          "to": 398,
+          "press": [
+            "Key Pause"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "Key Insert"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "Key Keypad 4"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "Key Keypad 5"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "Key Keypad 6"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 456,
+          "to": 458,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 462,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 464,
+          "to": 466,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 468,
+          "to": 470,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 474,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "Key Keypad 1"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "Key Keypad 2"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "Key Keypad 3"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 528,
+          "to": 530,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 534,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 538,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 540,
+          "to": 542,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 546,
+          "press": [
+            "Key Keypad 0"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 550,
+          "press": [
+            "Key Keypad ."
+          ]
+        },
+        {
+          "from": 552,
+          "to": 554,
+          "press": [
+            "Key Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Teletext",
+        "wanted": [
+          "RAM 112K GOOD",
+          "BASIC ABCD",
+          "USER MODE GOOD",
+          "IRQ GOOD",
+          "SERIAL 02",
+          "SOUND DONE",
+          "READY",
+          "SERVER RAM GOOD DISK GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "404d1e91d6b004f3",
+        "audio": "e49b3002a6625cd2",
+        "memory": "2f2e530d7dd38b65",
+        "lag_frames": 265
+      }
+    },
+    {
+      "name": "the Poly-2",
+      "sync": {
+        "model": "poly2"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 280,
+          "to": 282,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key Enter"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Teletext",
+        "wanted": [
+          "RAM 112K GOOD",
+          "BASIC ABCD",
+          "USER MODE GOOD",
+          "IRQ GOOD",
+          "SERIAL 02",
+          "SOUND DONE",
+          "READY",
+          "SERVER RAM GOOD DISK GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3d3468034efb2413",
+        "audio": "c897f44f484ae8f2",
+        "memory": "db0fe31a5016b0f3",
+        "lag_frames": 265
+      }
+    },
+    {
+      "name": "the development Poly",
+      "sync": {
+        "model": "polydev"
+      },
+      "frames": 351,
+      "keys": [
+        {
+          "from": 335,
+          "to": 337,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Teletext",
+        "wanted": [
+          "RAM 112K GOOD",
+          "BASIC ABCD",
+          "USER MODE GOOD",
+          "IRQ GOOD",
+          "SERIAL 02",
+          "SOUND DONE",
+          "READY",
+          "SERVER NONE",
+          "DISK 5A"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fe67369c884b0a76",
+        "audio": "498fee6f4436322c",
+        "memory": "3cf77e8c185b2902",
+        "lag_frames": 323
+      }
+    }
+  ]
+}

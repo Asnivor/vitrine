@@ -1,0 +1,1830 @@
+{
+  "core": "mac",
+  "firmware": {
+    "mac.342-0220-a.u6d": {
+      "file": "mac128.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 8
+    },
+    "mac.342-0221-a.u8d": {
+      "file": "mac128.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 8
+    },
+    "mac.342-0220-b.u6d": {
+      "file": "mac128.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 8
+    },
+    "mac.342-0221-b.u8d": {
+      "file": "mac128.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 8
+    },
+    "mac.342-0341-c.u6d": {
+      "file": "mac128.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 16
+    },
+    "mac.342-0342-b.u8d": {
+      "file": "mac128.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 16
+    },
+    "mac.m0110": {
+      "file": "m0110.bin",
+      "offset": 0,
+      "size": 1024,
+      "times": 1
+    },
+    "mac.m0110a": {
+      "file": "m0110a.bin",
+      "offset": 0,
+      "size": 1024,
+      "times": 1
+    },
+    "mac.macse.rom": {
+      "file": "macse.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.be06e171.rom": {
+      "file": "macse.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.341-0813__=c=1983-90_apple__japan__910d_d.27c4096_be.ue1": {
+      "file": "macse.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 64
+    },
+    "mac.9779d2c4.rom": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.97851db6.rom": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.97221136.rom": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.se30vrom.uk6": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 1
+    },
+    "mac.342-0008-a.bin": {
+      "file": "colour_mac.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    },
+    "mac.341-0736.um12": {
+      "file": "colour_mac4.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0735.um11": {
+      "file": "colour_mac4.bin",
+      "offset": 2048,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.342-0734.um10": {
+      "file": "colour_mac4.bin",
+      "offset": 4096,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.342-0733.um9": {
+      "file": "colour_mac4.bin",
+      "offset": 6144,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0476_ue2-hh.bin": {
+      "file": "lc2.bin",
+      "offset": 0,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0475_ud2-mh.bin": {
+      "file": "lc2.bin",
+      "offset": 2048,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0474_uc2-ml.bin": {
+      "file": "lc2.bin",
+      "offset": 4096,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.341-0473_ub2-ll.bin": {
+      "file": "lc2.bin",
+      "offset": 6144,
+      "size": 2048,
+      "times": 64
+    },
+    "mac.350eacf0.rom": {
+      "file": "lc.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 64
+    },
+    "mac.341s0850.bin": {
+      "file": "egret.bin",
+      "offset": 0,
+      "size": 4352,
+      "times": 1
+    },
+    "mac.pmuv1.bin": {
+      "file": "pmu.bin",
+      "offset": 0,
+      "size": 6144,
+      "times": 1
+    },
+    "mac.420dbff3.rom": {
+      "file": "quadra.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 128
+    },
+    "mac.93ca3846.rom": {
+      "file": "portable.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    },
+    "mac.96645f9c.rom": {
+      "file": "portable.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 32
+    }
+  },
+  "cases": [
+    {
+      "name": "the Macintosh 128K, each key of its keyboard",
+      "sync": {
+        "model": "128k",
+        "keyboard": "m0110"
+      },
+      "frames": 458,
+      "keys": [
+        {
+          "from": 86,
+          "to": 88,
+          "press": [
+            "Key `"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 94,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 98,
+          "to": 100,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 106,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 118,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 130,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 142,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 154,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 164,
+          "to": 166,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 178,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 184,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 188,
+          "to": 190,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 196,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 208,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 220,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 242,
+          "to": 244,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 256,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 268,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 280,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 286,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 292,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 298,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 304,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 316,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 328,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 340,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 376,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 388,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 400,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "Key Option"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 412,
+          "press": [
+            "Key Command"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 424,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "Key Right Option"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 436,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00020000 GOOD",
+          "CLOCK GOOD",
+          "SCSI NONE",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "de18fac4b72b8fe0",
+        "audio": "f67537342bf13c09",
+        "memory": "a88dfe65abcabb68",
+        "lag_frames": 103
+      }
+    },
+    {
+      "name": "the 512Ke",
+      "sync": {
+        "model": "512ke",
+        "keyboard": "m0110"
+      },
+      "frames": 112,
+      "keys": [
+        {
+          "from": 88,
+          "to": 90,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00080000 GOOD",
+          "CLOCK GOOD",
+          "SCSI NONE",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f6f714c97a5d43b2",
+        "audio": "37d28ab75ce84bd5",
+        "memory": "77bf7e03c0b10f41",
+        "lag_frames": 76
+      }
+    },
+    {
+      "name": "the Plus with 2.5 MB, each key of its keyboard",
+      "sync": {
+        "model": "plus",
+        "ram": "2560",
+        "keyboard": "m0110a"
+      },
+      "frames": 593,
+      "keys": [
+        {
+          "from": 101,
+          "to": 103,
+          "press": [
+            "Key `"
+          ]
+        },
+        {
+          "from": 107,
+          "to": 109,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 113,
+          "to": 115,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 119,
+          "to": 121,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 127,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 131,
+          "to": 133,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 137,
+          "to": 139,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 143,
+          "to": 145,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 149,
+          "to": 151,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 157,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 161,
+          "to": 163,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 167,
+          "to": 169,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 173,
+          "to": 175,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 179,
+          "to": 181,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 185,
+          "to": 187,
+          "press": [
+            "Key Clear"
+          ]
+        },
+        {
+          "from": 191,
+          "to": 193,
+          "press": [
+            "Key Keypad ="
+          ]
+        },
+        {
+          "from": 197,
+          "to": 199,
+          "press": [
+            "Key Keypad /"
+          ]
+        },
+        {
+          "from": 203,
+          "to": 205,
+          "press": [
+            "Key Keypad *"
+          ]
+        },
+        {
+          "from": 209,
+          "to": 211,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 217,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 221,
+          "to": 223,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 227,
+          "to": 229,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 233,
+          "to": 235,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 239,
+          "to": 241,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 245,
+          "to": 247,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 251,
+          "to": 253,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 257,
+          "to": 259,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 263,
+          "to": 265,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 269,
+          "to": 271,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 275,
+          "to": 277,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 281,
+          "to": 283,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 287,
+          "to": 289,
+          "press": [
+            "Key Keypad 7"
+          ]
+        },
+        {
+          "from": 293,
+          "to": 295,
+          "press": [
+            "Key Keypad 8"
+          ]
+        },
+        {
+          "from": 299,
+          "to": 301,
+          "press": [
+            "Key Keypad 9"
+          ]
+        },
+        {
+          "from": 305,
+          "to": 307,
+          "press": [
+            "Key Keypad -"
+          ]
+        },
+        {
+          "from": 311,
+          "to": 313,
+          "press": [
+            "Key Caps Lock"
+          ]
+        },
+        {
+          "from": 317,
+          "to": 319,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 323,
+          "to": 325,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 329,
+          "to": 331,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 335,
+          "to": 337,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 341,
+          "to": 343,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 347,
+          "to": 349,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 353,
+          "to": 355,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 359,
+          "to": 361,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 365,
+          "to": 367,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 371,
+          "to": 373,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 377,
+          "to": 379,
+          "press": [
+            "Key '"
+          ]
+        },
+        {
+          "from": 383,
+          "to": 385,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 389,
+          "to": 391,
+          "press": [
+            "Key Keypad 4"
+          ]
+        },
+        {
+          "from": 395,
+          "to": 397,
+          "press": [
+            "Key Keypad 5"
+          ]
+        },
+        {
+          "from": 401,
+          "to": 403,
+          "press": [
+            "Key Keypad 6"
+          ]
+        },
+        {
+          "from": 407,
+          "to": 409,
+          "press": [
+            "Key Keypad +"
+          ]
+        },
+        {
+          "from": 413,
+          "to": 415,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 419,
+          "to": 421,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 431,
+          "to": 433,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 437,
+          "to": 439,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 443,
+          "to": 445,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 449,
+          "to": 451,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 455,
+          "to": 457,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 461,
+          "to": 463,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 467,
+          "to": 469,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 473,
+          "to": 475,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 479,
+          "to": 481,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 485,
+          "to": 487,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 491,
+          "to": 493,
+          "press": [
+            "Key Keypad 1"
+          ]
+        },
+        {
+          "from": 497,
+          "to": 499,
+          "press": [
+            "Key Keypad 2"
+          ]
+        },
+        {
+          "from": 503,
+          "to": 505,
+          "press": [
+            "Key Keypad 3"
+          ]
+        },
+        {
+          "from": 509,
+          "to": 511,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 515,
+          "to": 517,
+          "press": [
+            "Key Option"
+          ]
+        },
+        {
+          "from": 521,
+          "to": 523,
+          "press": [
+            "Key Command"
+          ]
+        },
+        {
+          "from": 527,
+          "to": 529,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 533,
+          "to": 535,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 539,
+          "to": 541,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 545,
+          "to": 547,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 551,
+          "to": 553,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 557,
+          "to": 559,
+          "press": [
+            "Key Keypad 0"
+          ]
+        },
+        {
+          "from": 563,
+          "to": 565,
+          "press": [
+            "Key Keypad ."
+          ]
+        },
+        {
+          "from": 569,
+          "to": 571,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 575,
+          "to": 577,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00280000 GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "638c964163a2a8e5",
+        "audio": "f8883615b04f7ff0",
+        "memory": "ff064aff9fae32dc",
+        "lag_frames": 89
+      }
+    },
+    {
+      "name": "the SE with 1 MB",
+      "sync": {
+        "model": "se",
+        "ram": "1024"
+      },
+      "frames": 103,
+      "keys": [
+        {
+          "from": 79,
+          "to": 81,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 85,
+          "to": 87,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00100000 GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3fcede9b8530bec0",
+        "audio": "7d5bbdfe33127183",
+        "memory": "ac52ed1e0f918424",
+        "lag_frames": 66
+      }
+    },
+    {
+      "name": "the SE FDHD with 4 MB",
+      "sync": {
+        "model": "sefdhd",
+        "ram": "4096"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 96,
+          "to": 98,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 102,
+          "to": 104,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00400000 GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "6ad47d64a3e60e88",
+        "audio": "ce19c71ecce406c7",
+        "memory": "3f2c129f394160ff",
+        "lag_frames": 84
+      }
+    },
+    {
+      "name": "the Classic with 2 MB",
+      "sync": {
+        "model": "classic",
+        "ram": "2048"
+      },
+      "frames": 108,
+      "keys": [
+        {
+          "from": 84,
+          "to": 86,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 92,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00200000 GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "621ad9f37a88635b",
+        "audio": "3f2c6b471cd96cd3",
+        "memory": "8e47713f94ff6471",
+        "lag_frames": 72
+      }
+    },
+    {
+      "name": "the II with 5 MB and the first display card",
+      "sync": {
+        "model": "ii",
+        "display_card": "toby",
+        "ram_ii": "5"
+      },
+      "frames": 335,
+      "keys": [
+        {
+          "from": 311,
+          "to": 313,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 317,
+          "to": 319,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00400000 AND 00100000 GOOD",
+          "PICTURE 0 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ab91896afa287adb",
+        "audio": "e4ffdde468586416",
+        "memory": "8e3c25e6b9414615",
+        "lag_frames": 300
+      }
+    },
+    {
+      "name": "the IIx with 8 MB",
+      "sync": {
+        "model": "iix",
+        "display_card": "toby",
+        "ram_030": "8"
+      },
+      "frames": 337,
+      "keys": [
+        {
+          "from": 313,
+          "to": 315,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 319,
+          "to": 321,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00400000 AND 00400000 GOOD",
+          "PICTURE 0 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5bbed8083bf227e3",
+        "audio": "ed0a541e79971e31",
+        "memory": "d9b67b9b6c068ecd",
+        "lag_frames": 301
+      }
+    },
+    {
+      "name": "the SE/30 with 1 MB",
+      "sync": {
+        "model": "se30",
+        "ram_030": "1"
+      },
+      "frames": 92,
+      "keys": [
+        {
+          "from": 68,
+          "to": 70,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00100000 AND 00000000 GOOD",
+          "PICTURE 1 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "afd23744cb6532d4",
+        "audio": "6da60684b46d4e7f",
+        "memory": "74567e304ea45299",
+        "lag_frames": 57
+      }
+    },
+    {
+      "name": "the IIci with 5 MB",
+      "sync": {
+        "model": "iici",
+        "ram_030": "5"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 174,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM 00400000 AND 00100000 GOOD",
+          "PICTURE 2 GOOD",
+          "MATHEMATICS GOOD",
+          "CLOCK GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "00ade14a02765deb",
+        "audio": "7b401d46f5a9197c",
+        "memory": "8215e3200e16cec8",
+        "lag_frames": 151
+      }
+    },
+    {
+      "name": "the LC with 2 MB and a 12-inch monitor",
+      "sync": {
+        "model": "lc",
+        "ram_lc": "2",
+        "monitor_lc": "rgb12"
+      },
+      "frames": 870,
+      "keys": [
+        {
+          "from": 846,
+          "to": 848,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 852,
+          "to": 854,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00200000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c444c108f439d3cc",
+        "audio": "33c9577b2d9f8e18",
+        "memory": "4f8f5511f3bcf227",
+        "lag_frames": 870
+      }
+    },
+    {
+      "name": "the LC II with 10 MB",
+      "sync": {
+        "model": "lc2",
+        "ram_lc2": "10"
+      },
+      "frames": 718,
+      "keys": [
+        {
+          "from": 694,
+          "to": 696,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00A00000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c9d20439fa7e7e26",
+        "audio": "99b0ab214064679c",
+        "memory": "2153e45f306320c8",
+        "lag_frames": 718
+      }
+    },
+    {
+      "name": "the Portable with 5 MB",
+      "sync": {
+        "model": "portable",
+        "ram_portable": "5"
+      },
+      "frames": 99,
+      "keys": [
+        {
+          "from": 75,
+          "to": 77,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 81,
+          "to": 83,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00500000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD",
+          "POWER MANAGER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0142e022a2ac93cf",
+        "audio": "462147d839685b09",
+        "memory": "b360137d89542adf",
+        "lag_frames": 98
+      }
+    },
+    {
+      "name": "the PowerBook 100 with 2 MB",
+      "sync": {
+        "model": "pb100",
+        "ram_pb100": "2"
+      },
+      "frames": 95,
+      "keys": [
+        {
+          "from": 71,
+          "to": 73,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 00200000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD",
+          "POWER MANAGER GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "dafaf8bde12429e7",
+        "audio": "1b47a4601343f747",
+        "memory": "46802f64088b4be0",
+        "lag_frames": 94
+      }
+    },
+    {
+      "name": "the Quadra 700 with 20 MB",
+      "sync": {
+        "model": "q700",
+        "ram_quadra": "20"
+      },
+      "frames": 166,
+      "keys": [
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 150,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DONE",
+          "RAM TO 01400000 GOOD",
+          "PICTURE GOOD",
+          "SCSI GOOD",
+          "SERIAL CHIP GOOD",
+          "DISK CONTROLLER GOOD",
+          "MATHEMATICS GOOD",
+          "ETHERNET GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7805691aa5c0d007",
+        "audio": "7ff96992b619dc3f",
+        "memory": "f86f08b29c1fa30a",
+        "lag_frames": 131
+      }
+    }
+  ]
+}

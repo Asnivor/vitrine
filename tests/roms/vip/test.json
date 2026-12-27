@@ -1,0 +1,868 @@
+{
+  "core": "vip",
+  "firmware": {
+    "vip.rom": {
+      "file": "vip.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "vp700.rom": {
+      "file": "vp700.bin",
+      "offset": 0,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "the VP-711 with 4K, each key of the first pad",
+      "frames": 250,
+      "keys": [
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Pad 1"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 116,
+          "press": [
+            "Pad 2"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Pad 3"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Pad C"
+          ]
+        },
+        {
+          "from": 126,
+          "to": 128,
+          "press": [
+            "P2 Pad 1"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 132,
+          "press": [
+            "P2 Pad 2"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "P2 Pad 3"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 140,
+          "press": [
+            "P2 Pad C"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 144,
+          "press": [
+            "Pad 4"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 148,
+          "press": [
+            "Pad 5"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "Pad 6"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "Pad D"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P2 Pad 4"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P2 Pad 5"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P2 Pad 6"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "P2 Pad D"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Pad 7"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 180,
+          "press": [
+            "Pad 8"
+          ]
+        },
+        {
+          "from": 182,
+          "to": 184,
+          "press": [
+            "Pad 9"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 188,
+          "press": [
+            "Pad E"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 192,
+          "press": [
+            "P2 Pad 7"
+          ]
+        },
+        {
+          "from": 194,
+          "to": 196,
+          "press": [
+            "P2 Pad 8"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 200,
+          "press": [
+            "P2 Pad 9"
+          ]
+        },
+        {
+          "from": 202,
+          "to": 204,
+          "press": [
+            "P2 Pad E"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 208,
+          "press": [
+            "Pad A"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 212,
+          "press": [
+            "Pad 0"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 216,
+          "press": [
+            "Pad B"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 220,
+          "press": [
+            "Pad F"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 224,
+          "press": [
+            "P2 Pad A"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 228,
+          "press": [
+            "P2 Pad 0"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 232,
+          "press": [
+            "P2 Pad B"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 236,
+          "press": [
+            "P2 Pad F"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "1a8a059137267935",
+        "audio": "b128c189c9cce086",
+        "memory": "2d59cec7ba58daa2",
+        "lag_frames": 86
+      }
+    },
+    {
+      "name": "the VP-111 with 1K",
+      "sync": {
+        "model": "vp-111",
+        "ram": "1"
+      },
+      "frames": 96,
+      "keys": [
+        {
+          "from": 80,
+          "to": 82,
+          "press": [
+            "Pad A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ca66eefbe87421d1",
+        "audio": "f386d831d92cb072",
+        "memory": "f636df52cb5ac0d6",
+        "lag_frames": 35
+      }
+    },
+    {
+      "name": "the VP-711 with BASIC, colour and one voice, each key",
+      "sync": {
+        "basic": "true",
+        "ram": "32",
+        "colour": "true",
+        "sound": "vp-595"
+      },
+      "frames": 1300,
+      "keys": [
+        {
+          "from": 1000,
+          "to": 1002,
+          "press": [
+            "Pad 1"
+          ]
+        },
+        {
+          "from": 1004,
+          "to": 1006,
+          "press": [
+            "Pad 2"
+          ]
+        },
+        {
+          "from": 1008,
+          "to": 1010,
+          "press": [
+            "Pad 3"
+          ]
+        },
+        {
+          "from": 1012,
+          "to": 1014,
+          "press": [
+            "Pad C"
+          ]
+        },
+        {
+          "from": 1016,
+          "to": 1018,
+          "press": [
+            "Pad 4"
+          ]
+        },
+        {
+          "from": 1020,
+          "to": 1022,
+          "press": [
+            "Pad 5"
+          ]
+        },
+        {
+          "from": 1024,
+          "to": 1026,
+          "press": [
+            "Pad 6"
+          ]
+        },
+        {
+          "from": 1028,
+          "to": 1030,
+          "press": [
+            "Pad D"
+          ]
+        },
+        {
+          "from": 1032,
+          "to": 1034,
+          "press": [
+            "Pad 7"
+          ]
+        },
+        {
+          "from": 1036,
+          "to": 1038,
+          "press": [
+            "Pad 8"
+          ]
+        },
+        {
+          "from": 1040,
+          "to": 1042,
+          "press": [
+            "Pad 9"
+          ]
+        },
+        {
+          "from": 1044,
+          "to": 1046,
+          "press": [
+            "Pad E"
+          ]
+        },
+        {
+          "from": 1048,
+          "to": 1050,
+          "press": [
+            "Pad A"
+          ]
+        },
+        {
+          "from": 1052,
+          "to": 1054,
+          "press": [
+            "Pad 0"
+          ]
+        },
+        {
+          "from": 1056,
+          "to": 1058,
+          "press": [
+            "Pad B"
+          ]
+        },
+        {
+          "from": 1060,
+          "to": 1062,
+          "press": [
+            "Pad F"
+          ]
+        },
+        {
+          "from": 1064,
+          "to": 1066,
+          "press": [
+            "Key Escape"
+          ]
+        },
+        {
+          "from": 1068,
+          "to": 1070,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 1072,
+          "to": 1074,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 1076,
+          "to": 1078,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 1080,
+          "to": 1082,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 1084,
+          "to": 1086,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 1088,
+          "to": 1090,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 1092,
+          "to": 1094,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 1096,
+          "to": 1098,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 1100,
+          "to": 1102,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 1104,
+          "to": 1106,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 1108,
+          "to": 1110,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 1112,
+          "to": 1114,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 1116,
+          "to": 1118,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 1120,
+          "to": 1122,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 1124,
+          "to": 1126,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 1128,
+          "to": 1130,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 1132,
+          "to": 1134,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 1136,
+          "to": 1138,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 1140,
+          "to": 1142,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 1144,
+          "to": 1146,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 1148,
+          "to": 1150,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 1152,
+          "to": 1154,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 1156,
+          "to": 1158,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 1160,
+          "to": 1162,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 1164,
+          "to": 1166,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 1168,
+          "to": 1170,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 1172,
+          "to": 1174,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 1176,
+          "to": 1178,
+          "press": [
+            "Key Line Feed"
+          ]
+        },
+        {
+          "from": 1180,
+          "to": 1182,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 1184,
+          "to": 1186,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 1188,
+          "to": 1190,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 1192,
+          "to": 1194,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 1196,
+          "to": 1198,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 1200,
+          "to": 1202,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 1204,
+          "to": 1206,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 1208,
+          "to": 1210,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 1212,
+          "to": 1214,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 1216,
+          "to": 1218,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 1220,
+          "to": 1222,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 1224,
+          "to": 1226,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 1228,
+          "to": 1230,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 1232,
+          "to": 1234,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 1236,
+          "to": 1238,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 1240,
+          "to": 1242,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 1244,
+          "to": 1246,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 1248,
+          "to": 1250,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 1252,
+          "to": 1254,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 1256,
+          "to": 1258,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 1260,
+          "to": 1262,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 1264,
+          "to": 1266,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 1268,
+          "to": 1270,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 1272,
+          "to": 1274,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 1276,
+          "to": 1278,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 1280,
+          "to": 1282,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 1284,
+          "to": 1286,
+          "press": [
+            "Key Rub Out"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 70 GOOD",
+          "LOOPS 0",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "04aecc838b1ffb87",
+        "audio": "97e6d0fba1ff352e",
+        "memory": "2da0d180038c556e",
+        "lag_frames": 535
+      }
+    },
+    {
+      "name": "the VP-711 with BASIC and two voices",
+      "sync": {
+        "basic": "true",
+        "colour": "true",
+        "sound": "vp-550"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Pad 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 10 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5ccd311de29a72f6",
+        "audio": "5d795de418a99e1a",
+        "memory": "57f9572939bb77b1",
+        "lag_frames": 135
+      }
+    }
+  ]
+}

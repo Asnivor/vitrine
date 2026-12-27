@@ -6,7 +6,7 @@ import re
 # with n a register's number, and # or > a byte after the instruction: a value, or an address in the same 256
 TABLE = {
     "nop": 0x00, "ret": 0x83, "clr a": 0x27, "cpl a": 0x37, "swap a": 0x47, "inc a": 0x17,
-    "rr a": 0x77, "rl a": 0xE7, "rrc a": 0x67,
+    "rr a": 0x77, "rl a": 0xE7, "rrc a": 0x67, "rlc a": 0xF7, "retr": 0x93,
     "clr c": 0x97, "cpl c": 0xA7, "in a,p1": 0x09, "in a,p2": 0x0A, "outl p1,a": 0x39, "outl p2,a": 0x3A,
     "anl p1,#": 0x99, "orl p1,#": 0x89, "anl p2,#": 0x9A, "orl p2,#": 0x8A, "mov a,#": 0x23, "add a,#": 0x03, "anl a,#": 0x53, "orl a,#": 0x43, "xrl a,#": 0xD3,
     "jz >": 0xC6, "jnz >": 0x96, "jc >": 0xF6, "jnc >": 0xE6, "jni >": 0x86,

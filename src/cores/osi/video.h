@@ -28,8 +28,9 @@ public:
   static constexpr int kFieldLines = 288;
   static constexpr int kActiveLeft = 32;
   static constexpr int kActiveTop = 16;
-  static constexpr int kSyncStart = kLineDots - 76;
-  static constexpr int kSyncEnd = kLineDots - 12;
+  // in the right border: the beam is off during the pulse, so it must not begin before the 64th column ends
+  static constexpr int kSyncStart = kLineDots - 28;
+  static constexpr int kSyncEnd = kLineDots - 4;
 
   explicit Video(int refresh_hz);
 

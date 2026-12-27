@@ -1,0 +1,575 @@
+{
+  "core": "dragonbeta",
+  "firmware": {
+    "dragonbeta.boot": {
+      "file": "beta.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 2
+    },
+    "dragonbeta.chars": {
+      "file": "characters.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the Dragon Beta with 128K, each key",
+      "sync": {
+        "ram": "128K"
+      },
+      "frames": 581,
+      "keys": [
+        {
+          "from": 289,
+          "to": 291,
+          "press": [
+            "Key SHIFT"
+          ]
+        },
+        {
+          "from": 293,
+          "to": 295,
+          "press": [
+            "Key ALT"
+          ]
+        },
+        {
+          "from": 297,
+          "to": 299,
+          "press": [
+            "Key CLEAR"
+          ]
+        },
+        {
+          "from": 301,
+          "to": 303,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 305,
+          "to": 307,
+          "press": [
+            "Key CTRL"
+          ]
+        },
+        {
+          "from": 309,
+          "to": 311,
+          "press": [
+            "Key CAPS LOCK"
+          ]
+        },
+        {
+          "from": 313,
+          "to": 315,
+          "press": [
+            "Key ESC"
+          ]
+        },
+        {
+          "from": 317,
+          "to": 319,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 321,
+          "to": 323,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 325,
+          "to": 327,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 329,
+          "to": 331,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 333,
+          "to": 335,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 337,
+          "to": 339,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 341,
+          "to": 343,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 345,
+          "to": 347,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 349,
+          "to": 351,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 353,
+          "to": 355,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 357,
+          "to": 359,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 361,
+          "to": 363,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 365,
+          "to": 367,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 369,
+          "to": 371,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 373,
+          "to": 375,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 377,
+          "to": 379,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 381,
+          "to": 383,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 385,
+          "to": 387,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 389,
+          "to": 391,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 393,
+          "to": 395,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 397,
+          "to": 399,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 401,
+          "to": 403,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 405,
+          "to": 407,
+          "press": [
+            "Key SemiColon"
+          ]
+        },
+        {
+          "from": 409,
+          "to": 411,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 413,
+          "to": 415,
+          "press": [
+            "Key Caret"
+          ]
+        },
+        {
+          "from": 417,
+          "to": 419,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 421,
+          "to": 423,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 425,
+          "to": 427,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 429,
+          "to": 431,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 433,
+          "to": 435,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 437,
+          "to": 439,
+          "press": [
+            "Key Backslash"
+          ]
+        },
+        {
+          "from": 441,
+          "to": 443,
+          "press": [
+            "Key Left Bracket"
+          ]
+        },
+        {
+          "from": 445,
+          "to": 447,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 449,
+          "to": 451,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 453,
+          "to": 455,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 457,
+          "to": 459,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 461,
+          "to": 463,
+          "press": [
+            "Key ENTER"
+          ]
+        },
+        {
+          "from": 465,
+          "to": 467,
+          "press": [
+            "Key DELETE"
+          ]
+        },
+        {
+          "from": 469,
+          "to": 471,
+          "press": [
+            "Key Right Bracket"
+          ]
+        },
+        {
+          "from": 473,
+          "to": 475,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 477,
+          "to": 479,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 481,
+          "to": 483,
+          "press": [
+            "Key SPACE"
+          ]
+        },
+        {
+          "from": 485,
+          "to": 487,
+          "press": [
+            "Key Pad Asterisk"
+          ]
+        },
+        {
+          "from": 489,
+          "to": 491,
+          "press": [
+            "Key Pad 7"
+          ]
+        },
+        {
+          "from": 493,
+          "to": 495,
+          "press": [
+            "Key Pad 4"
+          ]
+        },
+        {
+          "from": 497,
+          "to": 499,
+          "press": [
+            "Key Pad 1"
+          ]
+        },
+        {
+          "from": 501,
+          "to": 503,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 505,
+          "to": 507,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 509,
+          "to": 511,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 513,
+          "to": 515,
+          "press": [
+            "Key Pad 0"
+          ]
+        },
+        {
+          "from": 517,
+          "to": 519,
+          "press": [
+            "Key Pad 8"
+          ]
+        },
+        {
+          "from": 521,
+          "to": 523,
+          "press": [
+            "Key Pad 5"
+          ]
+        },
+        {
+          "from": 525,
+          "to": 527,
+          "press": [
+            "Key Pad 2"
+          ]
+        },
+        {
+          "from": 529,
+          "to": 531,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 533,
+          "to": 535,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 537,
+          "to": 539,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 541,
+          "to": 543,
+          "press": [
+            "Key Pad Hash"
+          ]
+        },
+        {
+          "from": 545,
+          "to": 547,
+          "press": [
+            "Key Pad 9"
+          ]
+        },
+        {
+          "from": 549,
+          "to": 551,
+          "press": [
+            "Key Pad 6"
+          ]
+        },
+        {
+          "from": 553,
+          "to": 555,
+          "press": [
+            "Key Pad 3"
+          ]
+        },
+        {
+          "from": 557,
+          "to": 559,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 561,
+          "to": 563,
+          "press": [
+            "Key TAB"
+          ]
+        },
+        {
+          "from": 565,
+          "to": 567,
+          "press": [
+            "Key Pad Period"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINES 01",
+          "SECOND 6809 GOOD",
+          "SERIAL GOOD",
+          "DISK GOOD",
+          "SOUND DONE",
+          "READY",
+          "RAM 20 PAGES OF 4K GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "26a5da6228712e4c",
+        "audio": "a8964a9423e00565",
+        "memory": "f4f73fc34bf6bca2",
+        "lag_frames": 274
+      }
+    },
+    {
+      "name": "the Dragon Beta with 768K",
+      "sync": {
+        "ram": "768K"
+      },
+      "frames": 654,
+      "keys": [
+        {
+          "from": 638,
+          "to": 640,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINES 01",
+          "SECOND 6809 GOOD",
+          "SERIAL GOOD",
+          "DISK GOOD",
+          "SOUND DONE",
+          "READY",
+          "RAM C0 PAGES OF 4K GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "eea8733971e9e118",
+        "audio": "599d4dfc23930bcb",
+        "memory": "971a6e38f6238b87",
+        "lag_frames": 623
+      }
+    }
+  ]
+}

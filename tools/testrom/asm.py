@@ -6,10 +6,10 @@
 
 One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
 Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font.
-`font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed][, raised]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
+`font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed][, raised][, fours]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
 inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice;
 ruled: the last of the bytes full, for an underline;
-packed: eight rows of five dots run together, in five bytes.
+packed: eight rows of five dots run together, in five bytes; fours: the first lines of four letters, their second lines and so on.
 `font 128, lines` puts line by line: the first line of 128 characters, of which ours are 32 to 95, then the second.
 It takes inverse and mirror as well.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
@@ -156,8 +156,8 @@ class Assembler:
 
     def font(self, args):
         stride, marks = self.value(args[0]), {a.lower() for a in args[1:]}
-        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines", "raised"}:
-            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed, raised and lines")
+        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines", "raised", "fours"}:
+            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed, raised, lines and fours")
         letters, out = our_letters(), []
         if "lines" in marks:
             for line in range(8):
@@ -187,6 +187,9 @@ class Assembler:
             if "raised" in marks:  # two bits further up
                 rows = [row << 2 & 0xFF for row in rows]
             out += [row ^ 0xFF for row in rows] if "inverse" in marks else rows
+        if "fours" in marks:  # the first lines of four letters, their second lines and so on
+            out = [out[four + at + line] for four in range(0, len(out), 4 * stride) for line in range(stride)
+                   for at in range(0, 4 * stride, stride)]
         return out
 
     # ---- lines ----
@@ -288,6 +291,29 @@ class Assembler:
         return self.out
 
 
+def cross_lines(rom, address, data):
+    def pins(value, order):  # the lines' levels at the pins
+        return sum((value >> line & 1) << pin for line, pin in enumerate(reversed(order)))
+
+    def lines(value, order):
+        return sum((value >> pin & 1) << line for line, pin in enumerate(reversed(order)))
+
+    out = bytearray(len(rom))
+    for at in range(len(rom)):
+        block = at >> len(address) << len(address)
+        out[block + lines(at - block, address)] = pins(rom[at], data)
+    return bytes(out)
+
+
+def intel_hex(first, data):
+    lines = []
+    for at in range(0, len(data), 16):
+        part = data[at:at + 16]
+        record = bytes([len(part), *(first + at).to_bytes(2, "big"), 0]) + part
+        lines.append(":" + (record + bytes([-sum(record) & 0xFF])).hex().upper())
+    return "\n".join([*lines, ":00000001FF", ""]).encode()
+
+
 def main():
     p = argparse.ArgumentParser(description="Assembles one of Vitrine's test ROMs.")
     p.add_argument("source")
@@ -296,8 +322,13 @@ def main():
     p.add_argument("--fill", type=lambda s: int(s, 0), default=0xFF)
     p.add_argument("--halves", action="store_true",
                    help="after the ROM, its bytes' high halves again, for a machine with a PROM for each half")
-    p.add_argument("--lanes", action="store_true",
-                   help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs")
+    p.add_argument("--lanes", nargs="?", const="2",
+                   help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs; "
+                        "4 for four ROMs of a byte each, and 2,2 for two of sixteen bits")
+    p.add_argument("--hex", action="store_true", help="as a text of Intel HEX, for a machine whose firmware is one")
+    p.add_argument("--crossed", nargs=2, metavar=("ADDRESS", "DATA"),
+                   help="for a socket with crossed lines: which pin each of the processor's lines goes to, the highest "
+                        "line first, as in 1,0,2")
     p.add_argument("--list")
     a = p.parse_args()
     asm = Assembler()
@@ -315,7 +346,13 @@ def main():
     if a.halves:
         rom += bytes(b >> 4 for b in rom)
     if a.lanes:
-        rom = rom[0::2] + rom[1::2]
+        lanes, wide = (int(n) for n in (a.lanes + ",1").split(",")[:2])
+        rom = bytes(rom[at + i] for lane in range(lanes) for at in range(lane * wide, len(rom), lanes * wide)
+                    for i in range(wide))
+    if a.crossed:
+        rom = cross_lines(rom, *([int(pin) for pin in pins.split(",")] for pins in a.crossed))
+    if a.hex:
+        rom = intel_hex(first, rom)
     with open(a.out, "wb") as f:
         f.write(rom)
     if a.list:

@@ -181,6 +181,7 @@ void Video::reset(std::int64_t time) {
   scan_15khz_ = options_.scan == Scan::k15kHz;
   scan_31khz_ = false;
   next_scan_31khz_ = false;
+  active_lines_ = std::min(active_lines_, scan_15khz_ ? kMaxHeight / 2 : kMaxHeight); // until a program sets them
   window_code_ = 0;
   window_line_ = 0;
   set_graphics_clock(options_.gdc_5mhz, time);
