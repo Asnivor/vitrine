@@ -110,8 +110,27 @@ A skipped test must not look like a passed one: CI counts the tests skipped for 
 expected, and a release needs a recent run of layer 3 on the same commit. Once the repository is public the user's machines must never
 run other people's pull requests; layer 3 then runs locally or from a private repository.
 
-State: the harness is there (`host/testrom`, `vitrine-cli test-rom`, `tools/testrom/asm.py`, `tests/roms/README.md`) with the Jupiter Ace's ROM
-as the pattern; `tests/roms/missing.txt` lists the cores without one.
+State: the harness is there (`host/testrom`, `vitrine-cli test-rom`, `tools/testrom/asm.py`, `tests/roms/README.md`), and since 27 December 2026
+every core has its ROM. `tests/roms/missing.txt` would list a core without one, and a test fails for a core that is in neither place.
+
+### What the test ROMs leave out
+
+Every core has a test ROM since 27 December 2026. These parts of the machines are tried only by tests that need the real firmware
+or software, or by unit tests:
+
+| Machines | Not tried by our ROMs |
+|---|---|
+| All | Loading from tapes and disks in general, and printers |
+| Commodore | The C128's second SID, the MAX Machine, the Amiga 1000's clock digits, the Amiga's SCSI, A570, WHDLoad and a Kickstart disk |
+| Apple | The Quadra 700's caches, the 8*24 card, the IIcx, the LC's keys and clock, the IIGS's large memory cards and its ROM with eight languages |
+| Atari | The Falcon's IDE and SCSI and the TT's SCSI beyond their registers |
+| NEC | The PC-98's hard disk interfaces, its 5 MHz GDC and 31.5 kHz; the PC-88VA's V1 and V2 modes and 200 lines; the PC-6001's cartridge, calendar and IC17 option |
+| Fujitsu | The FM-7's kanji ROM, the FM77AV's own keyboard codes, the FM Towns's CD, SCSI and floppy beyond their status, and over 6 MB |
+| Sharp | The X1's cartridge, fast PCG and SIO; the MZ-800's other monitors, the MZ-1E14 and Quick Disk; the MZ-2500's SIO, mouse and clock interrupt |
+| Tandy and its clones | The LNW80's high speed, the Genie's second cassette, the Meritum's NMI and printer, the MAX-80's clock, SIO and disk latch |
+| Sinclair and SAM | The QL's Microdrives; the SAM's DACs, MIDI in, printer, mouse, NMI and attribute port; the Sprinter's other BIOSes, Covox modes, second IDE, ISA and the interrupts of its SIO, PIO and CTC |
+| Acorn | The Archimedes's other sets of ROMs |
+| Others | Applix (the video latch), UKNC cartridges, the bare ELF II, Exeltel, the HX-20's option ROMs, a real HD6301, the RX-78's key interrupt, the Sorcerer's ROM-PAC, the Super-80's palettes and BIOSes, the Pasopia's PIO interrupts, the 9512's daisywheel ROM, the CPC's light guns, the ADAM's tapes and disks, the jukebox's tracker modules |
 
 ## The Mac (2026-12-24)
 
