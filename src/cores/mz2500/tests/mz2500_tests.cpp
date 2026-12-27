@@ -11,8 +11,11 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <iterator>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -256,6 +259,31 @@ void load_rom(std::vector<std::uint8_t>& rom, std::size_t offset, std::initializ
   for (const int byte : bytes) {
     rom[offset++] = static_cast<std::uint8_t>(byte);
   }
+}
+
+TEST_CASE("MZ-2500 the graphics RAM's own banks go past the window for all planes", "[mz2500][mz2500video]") {
+  const auto& factory = cores::mz2500_factory();
+  std::vector<std::uint8_t> ipl(0x8000, 0xFF);
+  constexpr std::uint8_t kProgram[] = {
+      0x3E, 0x07, 0xD3, 0xB4,       // the last of the eight windows
+      0x3E, 0x22, 0xD3, 0xB5,       // is the red plane's first bank
+      0x3E, 0x3C, 0x32, 0x05, 0xE0, // LD (E005),3C, with every register of the drawing hardware nought
+      0x3A, 0x05, 0xE0,             // LD A,(E005)
+      0x32, 0x00, 0x80,             // LD (8000),A
+      0x18, 0xFE,
+  };
+  std::copy(std::begin(kProgram), std::end(kProgram), ipl.begin());
+  host::SessionOptions options;
+  options.firmware = [&](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+    return id == "mz2500.ipl" ? std::optional(ipl) : std::nullopt;
+  };
+  host::Session session(factory, emu::SettingsValues(factory.sync_schema()),
+                        emu::SettingsValues(factory.settings_schema()), options);
+  run(session, 1);
+  auto* memory = session.core().service<emu::MemoryDomains>();
+  CHECK(memory->find("CGRAM")->peek(0x4005) == 0x3C);
+  CHECK(memory->find("CGRAM")->peek(0x0005) == 0x00);
+  CHECK(memory->find("RAM")->peek(0x8000) == 0x3C);
 }
 
 TEST_CASE("MZ-2500 beeper (PPI PC2) and YM2203 SSG reach the audio output", "[mz2500][mz2500sound]") {
