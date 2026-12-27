@@ -8,7 +8,6 @@ cgenie
 dai
 einstein
 enterprise
-fmtowns
 fp1100
 galaksija
 jukebox
