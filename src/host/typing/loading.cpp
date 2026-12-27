@@ -1442,6 +1442,9 @@ struct Loading {
   std::string_view script;
 };
 constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw cpf apt";
+// Dumps of a disk's tracks, which start as any other image of the disk does.
+constexpr std::string_view kDumps = "hfe scp raw ctr hxcstream mfm ipf";
+constexpr std::string_view kSectorImages[] = {"dsk", "img", "imd", "d88", "fdd", "ldf"};
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
     // the clones' ROMs keep Sinclair's keywords, and take up to four seconds to test their memory
@@ -1682,11 +1685,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   const auto* field = model_field(factory);
   const auto model = field != nullptr ? sync.get_string(field->key) : std::string{};
   const bool tape = one_of(ext, kTapes);
+  const bool dump = one_of(ext, kDumps);
 
   if (core == "apple1") {
     return tape ? apple1_script(name) : apple1_program_script(data);
   }
-  if (core == "amstradcpc" && one_of(ext, "dsk edsk ipf hfe")) {
+  if (core == "amstradcpc" && (dump || one_of(ext, "dsk edsk"))) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
   }
   if (core == "zxspectrum" && one_of(model, "Pentagon128 Kay1024 Profi Hobbit AtmTurbo1 AtmTurbo2 AtmTurbo2Plus") &&
@@ -1696,14 +1700,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "zxspectrum" && model == "Profi" && one_of(ext, "pro img")) {
     return "~1300\n"; // (its menu's first line: the CP/M on the disk)
   }
-  if (core == "zxspectrum" && model == "Elwro800Junior" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
+  if (core == "zxspectrum" && model == "Elwro800Junior" && (dump || one_of(ext, "dsk img ima udi fdi"))) {
     return elwro_disk(data, name);
   }
-  if (core == "zxspectrum" && model == "Cobra" && one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr td0")) {
+  if (core == "zxspectrum" && model == "Cobra" && (dump || one_of(ext, "dsk img ima udi fdi td0"))) {
     return cobra_disk(data, name);
   }
-  if (core == "zxspectrum" && one_of(model, "HC85 HC90 HC91 HC2000") &&
-      one_of(ext, "dsk img ima udi fdi hfe scp ipf raw hxcstream ctr")) {
+  if (core == "zxspectrum" && one_of(model, "HC85 HC90 HC91 HC2000") && (dump || one_of(ext, "dsk img ima udi fdi"))) {
     return hc_disk(data, name);
   }
   if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
@@ -1712,7 +1715,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "tandy2000") {
     return pc_disk(data, name, sync, "tandy2000");
   }
-  if (one_of(core, "ibmpc mbc55x") && one_of(ext, "img ima dsk 360 vfd flp imd td0 hfe mfm scp ipf fdi")) {
+  if (one_of(core, "ibmpc mbc55x") && (dump || one_of(ext, "img ima dsk 360 vfd flp imd td0 fdi"))) {
     return pc_disk(data, name, sync, model);
   }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
@@ -1771,7 +1774,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "mindset") {
     return "~350{Alt+Reset}"; // out of the settings, which come first since nothing remembers them
   }
-  if (core == "atom" && one_of(ext, "dsk ssd")) {
+  if (core == "atom" && (dump || one_of(ext, "dsk ssd"))) {
     return atom_disk(data, name);
   }
   if (core == "svi" && tape) {
@@ -1795,7 +1798,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "bbcmicro" && sync.get_string("second_processor") == "TorchZ80" && devices::is_torch_cpn_disc(data)) {
     return torch_disc(data, name);
   }
-  if ((core == "bbcmicro" || core == "electron") && one_of(ext, "ssd dsd img")) {
+  if ((core == "bbcmicro" || core == "electron") && (dump || one_of(ext, "ssd dsd img"))) {
     return acorn_disk(data, name);
   }
   if (core == "acornsys" && one_of(ext, "ssd dsk")) {
@@ -1805,7 +1808,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     // the System 1's L loads whatever comes; COS and DOS ask for the tape to be played, and wait for a key
     return model == "system1" ? "~60L{Play}" : "~100RUN \"\"\n~30{Play} ";
   }
-  if (core == "dragon" && one_of(ext, "dsk vdk jvc")) {
+  if (core == "dragon" && (dump || one_of(ext, "dsk vdk jvc"))) {
     if (model == "DragonPro") {
       return "~100D~60\n"; // the boot ROM's menu: D for a system disk, then Enter once it is in
     }
@@ -1905,7 +1908,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "vtech" && one_of(ext, "dsk dvz")) {
     return vtech_disk(data);
   }
-  if (core == "einstein" && one_of(ext, "dsk")) {
+  if (core == "einstein" && (dump || ext == "dsk")) {
     return einstein_disk(data, name);
   }
   if (core == "radio86rk" && model == "Partner 01.01") {
@@ -1947,7 +1950,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     }
     return model == "agat9" ? "~100{Ctrl+Reset}~50C600G\n" : "~100{Ctrl+Reset}~50C300G\n";
   }
-  if ((core == "abc80" || core == "abc800") && one_of(ext, "img dsk td0 imd")) {
+  if ((core == "abc80" || core == "abc800") && (dump || one_of(ext, "img dsk td0 imd"))) {
     return abc_disk(data, name, core == "abc80");
   }
   if (core == "korvet" && ext == "kdi") {
@@ -2104,8 +2107,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (const auto board = board_command(core, ext, data); !board.empty()) {
     return board;
   }
+  const auto takes = [&](const Loading& row) {
+    return one_of(ext, row.extensions) ||
+           (dump && std::ranges::any_of(kSectorImages, [&](auto image) { return one_of(image, row.extensions); }));
+  };
   for (const auto& row : kLoading) {
-    if (row.core == core && (row.models.empty() || one_of(model, row.models)) && one_of(ext, row.extensions)) {
+    if (row.core == core && (row.models.empty() || one_of(model, row.models)) && takes(row)) {
       std::string script(row.script);
       if (tape || one_of(ext, "cvz p 81 o gtp gal svt ptp pri spc caq tap kcc kcb tp2 kcm sss 853 854 855 lod rks rk")) {
         script += "{Play}";

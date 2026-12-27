@@ -154,10 +154,8 @@ TEST_CASE("The X68000 starts games from flux images (local)", "[x68000][flux]") 
     auto files = host::read_media_files(image, *bay, 0);
     REQUIRE(files.size() == 1);
     session->insert_media(0, std::move(files[0].data), files[0].name);
-    const auto report = session->core().service<emu::DiskInfo>()->disk_report(0);
-    REQUIRE(report.has_value());
-    // With no disk that it can start from, the ROM draws its own screen, which stays the same.
     run(*session, 900);
+    CHECK(session->core().service<emu::DiskInfo>()->disk_report(0).has_value());
     CHECK(session->core().service<emu::DriveActivity>()->drives()[0].steps > 20);
   }
 }

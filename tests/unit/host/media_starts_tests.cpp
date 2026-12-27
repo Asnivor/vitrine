@@ -83,8 +83,17 @@ TEST_CASE("Every core's media have a way to start, or a line that says why not",
             continue;
           }
           const auto line = lines.find(f->info().id + " " + slot.id);
+          // a dump of a disk's tracks starts as the slot's other images do
+          const std::set<std::string> dumps{"hfe", "scp", "raw", "ctr", "hxcstream", "mfm", "ipf"};
+          const auto spoken_for = [&](const std::string& ext) {
+            return line->second.contains(ext) || line->second.contains("*") ||
+                   (dumps.contains(ext) && std::ranges::any_of(line->second, [&](const auto& other) {
+                      return !dumps.contains(other) &&
+                             std::ranges::find(slot.extensions, other) != slot.extensions.end();
+                    }));
+          };
           for (const auto& ext : slot.extensions) {
-            const bool known = line != lines.end() && (line->second.contains(ext) || line->second.contains("*"));
+            const bool known = line != lines.end() && spoken_for(ext);
             if (!known && host::loading_script(*f, sync, "a." + ext, {}).empty()) {
               without[slot.id].insert(ext);
             }
