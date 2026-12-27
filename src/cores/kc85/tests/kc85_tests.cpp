@@ -7,6 +7,8 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
 #include "host/session.h"
+#include "host/shelf/start_game.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -589,4 +591,35 @@ TEST_CASE("KC 85/3 loads a TOSEC KCC collection and starts its menu (local)", "[
   INFO("yellow pixels " << yellow << ", green pixels " << green);
   CHECK(yellow > 1000);
   CHECK(green > 100);
+}
+
+TEST_CASE("KC 85 with the D004: MicroDOS starts from its disk and copies a file (local)", "[kc85][kc85disk]") {
+  const std::vector<std::filesystem::path> files{kLocal / "kc85/mame-sl/kc_flop/kc_flop/mdos.zip"};
+  if (!std::filesystem::exists(files[0])) {
+    SKIP("The local MicroDOS disk isn't here");
+  }
+  auto session = boot("kc85_4", {{"expansion", "d004"}});
+  host::insert_game(*session, files);
+  const auto type_in = [&](const std::string& script, int frames) {
+    host::Typist typist(session->core(), "kc85");
+    typist.type(script);
+    auto input = session->make_input();
+    for (int frame = 0; frame < frames; ++frame) {
+      typist.fill(input);
+      session->run_frame(input);
+    }
+  };
+  type_in(host::game_loading(*session, files), 1700);
+  type_in("PIP NEU.TXT=INITIAL.SUB\n", 500);
+  const auto middle = session->save_state();
+  type_in("~1", 400);
+  const auto digest = session->digest();
+  session->load_state(middle);
+  type_in("~1", 400);
+  CHECK(session->digest() == digest);
+  constexpr std::size_t kDrive = 2;
+  const auto written = session->core().service<emu::MediaBay>()->written(kDrive, 0);
+  REQUIRE(written);
+  constexpr std::string_view kName = "NEU     TXT";
+  CHECK_FALSE(std::ranges::search(written->image, kName).empty());
 }

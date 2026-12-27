@@ -1577,6 +1577,8 @@ constexpr Loading kLoading[] = {
     {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"},          // Return for "Press RETURN key to start"
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
+    {"kc85", "", "img dsk edsk td0 imd hfe scp ipf a2r raw",
+     "~450JUMP FC\n"}, // the D004, by its place among the modules
     {"nascom", "Nascom 2", "cas wav csw", "~150R\n"},
     // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
     // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.

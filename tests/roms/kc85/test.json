@@ -518,7 +518,7 @@
       "digests": {
         "video": "4e601803037aed33",
         "audio": "1abea97861ced1a7",
-        "memory": "2cd219cf8f372ba9",
+        "memory": "4c0b0d9a9f9745ee",
         "lag_frames": 978
       }
     },
@@ -554,7 +554,7 @@
       "digests": {
         "video": "42feb898a9f56d0d",
         "audio": "a737a0274d2a0f0c",
-        "memory": "e43efd86034d0af9",
+        "memory": "ef87d5438571a93a",
         "lag_frames": 345
       }
     },
@@ -592,7 +592,7 @@
       "digests": {
         "video": "0b21ced136761fbb",
         "audio": "7b3363a96d603eba",
-        "memory": "36e0d2cbd2d12a8f",
+        "memory": "c69f2dc44c414b46",
         "lag_frames": 1117
       }
     },
@@ -1078,18 +1078,18 @@
       "digests": {
         "video": "8510e5fd9269ec6a",
         "audio": "126c9516b1a3cf38",
-        "memory": "01b4fc77f99d96b5",
+        "memory": "478b91d3e500f070",
         "lag_frames": 1816
       }
     },
     {
-      "name": "KC 85/4 with the D004",
+      "name": "KC 85/4 with the D004 and a disk",
       "sync": {
         "model": "kc85_4",
         "cart1": "none",
         "expansion": "d004"
       },
-      "frames": 608,
+      "frames": 900,
       "keys": [
         {
           "from": 588,
@@ -1104,17 +1104,21 @@
         "wanted": [
           "RAM GOOD, IRM GOOD",
           "DONE",
-          "D004 ROM GOOD"
+          "D004 ROM GOOD",
+          "VITRINE  GOOD"
         ],
         "unwanted": [
           "FAULT"
         ]
       },
       "digests": {
-        "video": "1374caaa057e16e4",
-        "audio": "4aea93b5c6888e69",
-        "memory": "20616c887c7fe7f8",
-        "lag_frames": 607
+        "video": "6641b0ca472e7761",
+        "audio": "be03f98ad2dce826",
+        "memory": "f77414788eeb2775",
+        "lag_frames": 844
+      },
+      "media": {
+        "disk1": "disk.imd"
       }
     }
   ]

@@ -344,7 +344,145 @@ modules:
         out (c),a
         ld a,e
         cp 'D'
+        call verdict
+
+; The D004 is a computer of its own: it is given a program through the window at &FC00, which tests its memory and its
+; counter chip and reads the first sector of a disk.
+        ld hl,t_disk
+        call print
+        ld bc,$FC00+MODULE
+        ld a,$04
+        out (c),a
+        ld bc,$F4
+        ld a,2                  ; its memory cleared, and it stops
+        out (c),a
+        ld hl,unit
+        ld de,$F0
+.give:  ld b,d
+        ld c,e
+        ld a,(hl)
+        out (c),a
+        inc hl
+        inc d
+        ld a,d
+        cp unit_end-unit
+        jr nz,.give
+        ld bc,$F4
+        ld a,1
+        out (c),a
+        ld hl,0
+.wait:  ld bc,$FFF3             ; its last byte
+        in a,(c)
+        cp $AA
+        jr z,.ready
+        ex (sp),hl
+        ex (sp),hl
+        dec hl
+        ld a,h
+        or l
+        jr nz,.wait
+        inc a
         jp verdict
+.ready: ld bc,$FEF3
+        in a,(c)
+        call hex                ; the counter's
+        ld a,' '
+        call putc
+        ld d,0
+.text:  ld b,d
+        ld c,$F1
+        in a,(c)
+        push de
+        call putc
+        pop de
+        inc d
+        ld a,d
+        cp 8
+        jr nz,.text
+        ld a,' '
+        call putc
+        ld bc,$FDF3
+        in a,(c)
+        cp $5A
+        jp verdict
+
+; what runs in the D004, at &FC00: under 256 bytes
+HERE    equ $FC00-unit
+unit:   ld sp,$8000
+        ld hl,$1234
+        ld (hl),$5A
+        ld a,(hl)
+        ld ($FFFD),a
+        ld a,$07                ; a timer by 16, 256 of them
+        out ($FC),a
+        xor a
+        out ($FC),a
+        ld b,100
+.short: djnz .short
+        in a,($FC)
+        ld ($FFFE),a
+        ld a,1                  ; the first drive, turning
+        out ($F6),a
+        ld b,0                  ; and a second for it to get up to speed
+.speed: ld c,0
+.inner: ex (sp),hl
+        ex (sp),hl
+        dec c
+        jr nz,.inner
+        djnz .speed
+        ld hl,commands+HERE
+        call send+HERE
+        call send+HERE
+.home:  in a,($F4)
+        and $40
+        jr nz,.home
+        call send+HERE
+        in a,($F0)
+        ld b,2
+.sense: in a,($F0)
+        and $C0
+        cp $C0
+        jr nz,.sense
+        in a,($F1)
+        djnz .sense
+        call send+HERE
+        ld de,$FD00
+        ld hl,1024
+.read:  in a,($F4)
+        rla
+        jr c,.read
+        in a,($F2)
+        ld c,a
+        dec hl
+        ld a,h
+        cp 3                    ; the first 256 bytes are kept
+        jr nz,.skip
+        ld a,c
+        ld (de),a
+        inc e
+.skip:
+        ld a,h
+        or l
+        jr nz,.read
+        ld a,$AA
+        ld ($FFFF),a
+.stay:  jr .stay
+send:   ld b,(hl)
+        inc hl
+.byte:  in a,($F0)
+        and $C0
+        cp $80
+        jr nz,.byte
+        ld a,(hl)
+        out ($F1),a
+        inc hl
+        djnz .byte
+        ret
+commands: db 3,$03,$DF,$02      ; its times, with DMA
+        db 2,$07,0              ; to track 0
+        db 1,$08                ; how that went
+        db 9,$46,0,0,0,1,3,1,$1B,$FF ; reads sector 1, of 1K
+unit_end:
 
 ; B: how many banks of 16K the module can have; C: 0 their first address changes, 1 there is one, 2 a number, 3 a number
 ; and always at &8000. Counts them, and tests up to four.
@@ -812,6 +950,7 @@ t_there: db "YES",0
 t_none: db "NO",0
 t_modules: db 13,"MODULES",0
 t_drives: db 13,"D004 ROM ",0
+t_disk: db 13,"D004 ",0
 t_loops: db 13,"LOOPS A PICTURE ",0
 t_counters: db 13,"COUNTERS ",0
 t_sound: db 13,"SOUND ",0

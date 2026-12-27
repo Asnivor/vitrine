@@ -1211,6 +1211,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
           std::string_view::npos) {
     return {"dvk"};
   }
+  // A KC 85's, whose D004 looks for one of these names in the boot sector: a disk for MicroDOS, or one for CAOS.
+  if ((ext == "dsk" || ext == "img") && (starts(d, "SYSL\xAF") || starts(d, "SYXL\xAF"))) {
+    return {"kc85"};
+  }
   // A DVK-2's: an 8-inch disk, whose first track is left out, with NOP and a branch at the start of the second.
   constexpr std::uint64_t kRx01Disk = 77 * 26 * 128;
   constexpr std::size_t kSecondTrack = 26 * 128;

@@ -20,6 +20,7 @@
 #include "cores/kc85/kc85.h"
 
 #include "common/hash.h"
+#include "cores/kc85/d004.h"
 #include "cores/kc85/firmware.h"
 #include "cores/kc85/keyboard.h"
 #include "cores/kc85/modules.h"
@@ -175,11 +176,8 @@ public:
     if (expansion == "d002") {
       d002_.present = true;
     } else if (expansion == "d004") {
-      d004_fitted_ = true;
-      d004_rom_ = fetch("kc85.d004", "D004");
-      if (d004_rom_.size() != 0x2000) {
-        throw std::runtime_error("The D004 ROM has the wrong size");
-      }
+      d004_.emplace(fetch("kc85.d004", "D004"));
+      d004_->attach(disks_);
     }
 
     // ---- the chips ----
@@ -205,6 +203,10 @@ public:
         {"tape", "Cassette", {"kcc", "kcb", "tap", "tp2", "kcm", "sss", "853", "854", "855", "wav", "csw"}});
     slots_media_.push_back({"cartridge", "Cartridge", {"bin", "rom"}});
 
+    if (d004_) {
+      slots_media_.insert(slots_media_.end(), disks_.slots().begin(), disks_.slots().end());
+    }
+
     // The domains point into the vectors, so they are made after those are sized.
     ram_domain_.emplace("RAM", std::span<std::uint8_t>(ram_));
     irm_domain_.emplace("IRM", std::span<std::uint8_t>(vram_));
@@ -218,6 +220,10 @@ public:
     domains_.push_back(&*caos_domain_);
     if (basic_domain_) {
       domains_.push_back(&*basic_domain_);
+    }
+    if (d004_) {
+      d004_domain_.emplace("D004 RAM", d004_->ram());
+      domains_.push_back(&*d004_domain_);
     }
 
     tape_link_.machine_ = this;
@@ -279,6 +285,7 @@ public:
       }
     }
     service_events();
+    catch_up_d004();
     const auto cycles = static_cast<std::uint32_t>(now() - frame_start_);
     draw_video();
     audio_ = synth_.end_frame(cycles);
@@ -301,6 +308,10 @@ public:
       return static_cast<MediaBay*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return d004_ ? static_cast<DriveActivity*>(&*d004_) : nullptr;
+    case ServiceId::DiskInfo:
+      return d004_ ? static_cast<DiskInfo*>(&*d004_) : nullptr;
     case ServiceId::TapeDeck:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::OnScreenKeyboard:
@@ -488,8 +499,9 @@ private:
         }
         continue;
       }
-      if (index == 2 && d004_fitted_) {
-        if (chain && d004_read(address, result)) {
+      if (index == 2 && d004_) {
+        if (chain && d004_->rom_at(address)) {
+          result = d004_->rom(address);
           chain = false;
         }
         continue;
@@ -514,11 +526,8 @@ private:
         }
         continue;
       }
-      if (index == 2 && d004_fitted_) {
-        if (chain && d004_write(address, value)) {
-          chain = false;
-        }
-        continue;
+      if (index == 2 && d004_) {
+        continue; // it has only a ROM
       }
       Module& module = slots_[static_cast<std::size_t>(index)];
       if (module.is_none()) {
@@ -642,16 +651,6 @@ private:
     expansion_write(address, value);
   }
 
-  // The D004's memory window and port registers; d004.cpp's body is added below.
-  bool d004_read(std::uint16_t address, std::uint8_t& data) const {
-    if (!d004_enabled_ || address < d004_rom_base_ || address >= d004_rom_base_ + 0x2000) {
-      return false;
-    }
-    data = d004_rom_[address - d004_rom_base_];
-    return true;
-  }
-  bool d004_write(std::uint16_t, std::uint8_t) { return false; }
-
   std::uint8_t expansion_io_read(std::uint16_t port) {
     std::uint8_t result = 0xFF;
     if ((port & 0xFF) == 0x80) {
@@ -666,18 +665,11 @@ private:
       if (d002_.present && d002_.io_read(port, result)) {
         return result;
       }
-      if (d004_fitted_) {
-        if (slot_id == 0xFC) {
-          return 0xA7;
-        }
-        if (d004_io_read(port, result)) {
-          return result;
-        }
-      }
-      return 0xFF;
+      return d004_ && slot_id == kc85::D004::kSlot ? kc85::D004::kIdentity : std::uint8_t{0xFF};
     }
-    if (d004_fitted_ && d004_io_read(port, result)) {
-      return result;
+    if (d004_ && d004_->takes_port(port)) {
+      catch_up_d004();
+      return d004_->read_window(port);
     }
     return 0xFF;
   }
@@ -696,17 +688,14 @@ private:
       if (d002_.present && d002_.io_write(port, value)) {
         return;
       }
-      if (d004_fitted_ && slot_id == 0xFC) {
-        d004_control_w(value);
-        return;
-      }
-      if (d004_fitted_) {
-        d004_io_write(port, value);
+      if (d004_ && slot_id == kc85::D004::kSlot) {
+        d004_->control(value);
       }
       return;
     }
-    if (d004_fitted_) {
-      d004_io_write(port, value);
+    if (d004_ && d004_->takes_port(port)) {
+      catch_up_d004();
+      d004_->write_port(port, value);
     }
   }
 
@@ -755,10 +744,12 @@ private:
     expansion_io_write(port, value);
   }
 
-  void d004_control_w(std::uint8_t data);
-  bool d004_io_read(std::uint16_t port, std::uint8_t& data);
-  void d004_io_write(std::uint16_t port, std::uint8_t data);
-  void d004_reset();
+  // The D004 runs beside the KC 85, and is brought up to its time before the two exchange anything.
+  void catch_up_d004() {
+    if (d004_) {
+      d004_->catch_up(now() * kc85::D004::kClockHz / clock_);
+    }
+  }
 
   // ---- reset ----
   void reset(bool power) {
@@ -776,8 +767,9 @@ private:
       slot.reset();
     }
     d002_.reset();
-    if (d004_fitted_) {
-      d004_reset();
+    if (d004_) {
+      catch_up_d004();
+      d004_->reset(power);
     }
     pio_.reset();
     ctc_.reset();
@@ -877,6 +869,7 @@ private:
   }
 
   // ---- MediaBay ----
+  static constexpr std::size_t kFirstDisk = 2;
   std::span<const MediaSlot> slots() const override { return slots_media_; }
 
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
@@ -906,7 +899,7 @@ private:
       }
       return index;
     }
-    throw std::out_of_range("No such media slot");
+    return disks_.add(slot - kFirstDisk, std::move(image), std::move(name));
   }
 
   [[nodiscard]] bool has_cart_slot() const {
@@ -938,7 +931,7 @@ private:
       load_cart_media();
       return;
     }
-    throw std::out_of_range("No such media slot");
+    disks_.select(slot - kFirstDisk, index);
   }
 
   void remove(std::size_t slot, std::size_t index) override {
@@ -956,7 +949,7 @@ private:
       carts_.remove(index);
       return;
     }
-    throw std::out_of_range("No such media slot");
+    disks_.remove(slot - kFirstDisk, index);
   }
 
   std::vector<std::string> queue(std::size_t slot) const override {
@@ -966,7 +959,7 @@ private:
     if (slot == 1) {
       return carts_.names();
     }
-    throw std::out_of_range("No such media slot");
+    return disks_.queue(slot - kFirstDisk);
   }
 
   std::optional<std::size_t> current(std::size_t slot) const override {
@@ -976,7 +969,17 @@ private:
     if (slot == 1) {
       return carts_.current();
     }
-    throw std::out_of_range("No such media slot");
+    return disks_.current(slot - kFirstDisk);
+  }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    return slot < kFirstDisk ? std::nullopt : disks_.write_protected(slot - kFirstDisk);
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    return slot >= kFirstDisk && disks_.set_write_protected(slot - kFirstDisk, on);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot < kFirstDisk ? std::nullopt : disks_.merge_files(slot - kFirstDisk, files);
   }
 
   bool seek(std::size_t slot, std::size_t position) override {
@@ -1021,6 +1024,9 @@ private:
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot >= kFirstDisk) {
+      return disks_.written(slot - kFirstDisk, index);
+    }
     if (slot != 0 || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;
     }
@@ -1031,8 +1037,8 @@ private:
   }
 
   // ---- DriveLight ----
-  bool light_on() const override { return deck_.playing() || deck_.recording(); }
-  std::string light_label() const override { return "Tape"; }
+  bool light_on() const override { return deck_.playing() || deck_.recording() || (d004_ && d004_->busy()); }
+  std::string light_label() const override { return d004_ && d004_->busy() ? "Disk" : "Tape"; }
 
   // ---- MemoryDomains ----
   struct Bus final : MemoryDomain {
@@ -1189,7 +1195,7 @@ private:
 
   // ---- state ----
   void sync_state(StateArchive& archive) override {
-    archive.section("kc85", 1, [&] {
+    archive.section("kc85", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("vram", std::span(vram_));
       archive.sync_array("pio_data", std::span(pio_data_));
@@ -1219,8 +1225,14 @@ private:
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
       archive.sync("is_lag", counters_.is_lag);
-      archive.sync("d004_enabled", d004_enabled_);
-      archive.sync("d004_rom_base", d004_rom_base_);
+      if (archive.section_version() < 2) { // from before the D004 worked
+        bool enabled = false;
+        std::uint16_t rom_base = 0;
+        archive.sync("d004_enabled", enabled);
+        archive.sync("d004_rom_base", rom_base);
+      } else if (d004_) {
+        d004_->sync_state(archive);
+      }
       cpu_.sync_state(archive);
       pio_.sync_state(archive);
       ctc_.sync_state(archive);
@@ -1283,11 +1295,8 @@ private:
   std::vector<std::uint8_t> vram_;
   std::array<Module, 3> slots_{};
   D002 d002_;
-  bool d004_fitted_ = false;
-  std::vector<std::uint8_t> d004_rom_;
-  bool d004_enabled_ = false;
-  bool d004_connected_ = false;
-  std::uint16_t d004_rom_base_ = 0xC000;
+  std::optional<kc85::D004> d004_;
+  SlotBay disks_; // its drives, whose slots come after the cassette's and the cartridge's
 
   Cpu cpu_{Link{this}};
   devices::Z80Pio pio_;
@@ -1345,6 +1354,7 @@ private:
   std::optional<ByteSpanDomain> irm_domain_;
   std::optional<ByteSpanDomain> caos_domain_;
   std::optional<ByteSpanDomain> basic_domain_;
+  std::optional<ByteSpanDomain> d004_domain_;
   std::vector<MemoryDomain*> domains_;
 
   static std::array<ModuleKind, D002::kSlots> requested_d002_slots(const SettingsValues& settings) {
@@ -1356,20 +1366,6 @@ private:
     return kinds;
   }
 };
-
-void Kc85::d004_control_w(std::uint8_t data) {
-  d004_enabled_ = (data & 0x01) != 0;
-  d004_connected_ = (data & 0x04) != 0;
-  d004_rom_base_ = (data & 0x20) != 0 ? 0xE000 : 0xC000;
-}
-
-bool Kc85::d004_io_read(std::uint16_t, std::uint8_t&) { return false; }
-void Kc85::d004_io_write(std::uint16_t, std::uint8_t) {}
-void Kc85::d004_reset() {
-  d004_enabled_ = false;
-  d004_connected_ = false;
-  d004_rom_base_ = 0xC000;
-}
 
 std::uint8_t Link::FetchMemory(std::uint16_t address) {
   const std::uint8_t value = machine_->read_memory(address);
@@ -1411,6 +1407,11 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "Robotron ");
+    presets.push_back(
+        {"kc85_4-d004",
+         "Robotron KC 85/4 with its floppy unit",
+         "The KC 85/4 with the D004 and two 5.25-inch drives, for MicroDOS and CAOS disks.",
+         {{"model", emu::SettingValue(std::string("kc85_4"))}, {"expansion", emu::SettingValue(std::string("d004"))}}});
     return presets;
   }
 
@@ -1461,8 +1462,9 @@ public:
                                                   {"rom8", "8 KB ROM module"}};
       schema.add_enum("cart1", "Module slot 1", "The module in the first cartridge slot.", "m011", modules);
       schema.add_enum("cart2", "Module slot 2", "The module in the second cartridge slot.", "none", modules);
-      schema.add_enum("expansion", "Expansion bus", "The module on the expansion bus.", "none",
-                      {{"none", "Empty"}, {"d002", "D002 bus driver"}, {"d004", "D004 floppy disk interface"}});
+      schema.add_enum(
+          "expansion", "Expansion bus", "The module on the expansion bus.", "none",
+          {{"none", "Empty"}, {"d002", "D002 bus driver"}, {"d004", "D004 floppy disk interface and drives"}});
       schema.add_enum("d002_id", "D002 device id", "The D002's jumper-selected device id.", "0x10",
                       {{"0x10", "0x10"},
                        {"0x20", "0x20"},
