@@ -27,9 +27,8 @@ Built (2026-12-14):
   and Mikrosha wirings, all keys named by their Latin legends, Cyrillic JCUKEN legends on the on-screen
   keys, six-row `.osk.radio86rk` keyboard, `default_bindings()`, Reset/Power and the tape controls.
 - **Sound.** The Apogey BK-01's three 8253 timer outputs summed to its speaker through `StereoSynth`
-  at 16 MHz (the master clock; 600 frames give 11.997 s at 48 kHz, the exact frame count); the
-  Radio-86RK/Mikrosha, which have no speaker in MAME's wiring, still emit silence through the same
-  synth at the correct sample rate. The cassette output is recorded into the deck.
+  at 16 MHz (the master clock; 600 frames give 11.997 s at 48 kHz, the exact frame count); since
+  2026-12-27 also the Radio-86RK's speaker on the 8080's INTE and the Mikrosha's on its timer. The cassette output is recorded into the deck.
 - **Tape.** `.rk`, `.rkr`, `.rka`, `.rku`, `.rks`, `.rko`, `.rkp`, `.rkm`, `.rk8`, `.gam`, `.g16` and
   `.pki` (MAME's `rk_cas.cpp` waveform), plus WAV and CSW, on a `TapeDeck`. The monitor's `I` (input)
   loads a file's header start/end/checksum into memory and `O` (output) writes a program back; loader
@@ -82,9 +81,11 @@ Built (2026-12-14):
   characters placed with a border inside the 78 x 30 area; the frame's active area is 468 x 300 and
   is shown 4:3.
 - **Sound.** The Apogey's 8253 channels 0-2 are clocked at the CPU clock and their outputs summed into
-  four speaker levels (-10000, -3333, 3333, 10000) as deltas in `StereoSynth` at 16 MHz. On the
-  Radio-86RK and Mikrosha the 8253 (present on the Mikrosha) is emulated for its registers and reads,
-  but MAME wires no speaker to it.
+  four speaker levels (-10000, -3333, 3333, 10000) as deltas in `StereoSynth` at 16 MHz. The
+  Radio-86RK's speaker is on the 8080's INTE: a program sounds it with EI and DI. The Mikrosha's is
+  on the 8253's third channel, which counts the CPU's clock while port C bit 2 is high and is heard
+  while bit 1 is. MAME has neither; both are as Emu80 (V. Pykhonin) has them.
+- **The Apogey's second character set** is chosen by INTE too, as in Emu80. MAME has GPA0 choose it.
 - **Tape.** The 8253/8275/CRTC DMA is disabled by the monitor's tape routines (`E008h` mode write) and
   restored afterwards. The RK waveform format is converted to 3.5 MHz T-states; the deck scales to
   the CPU clock. Loader acceleration only acts in the monitor's tape byte routine (`FBBF`/`FBDD` on
@@ -183,6 +184,8 @@ CSW through `MediaBay::written`.
    mid-instruction bus trace would differ slightly.
 5. The 8275 interrupt line is modelled on the device but not wired to the 8080, as in MAME's
    Radio-86RK; the Radio-86RK's monitor polls the status register.
+
+6. The Apogey BK-01Ts, the colour model (Emu80: red, green and blue from GPA0, GPA1 and highlight), isn't a model yet.
 
 ## 11. Decisions
 
