@@ -566,10 +566,11 @@ TEST_CASE("SC-3000: the keyboard's rows and controls match the machine", "[sc300
     REQUIRE(osk != nullptr);
     const auto rows = osk->keyboard_layout();
     REQUIRE(rows.size() == 5);
-    CHECK(rows[0].keys.size() == 14);
+    CHECK(rows[0].keys.size() == 15);
     CHECK(rows[0].keys.front().control == "Key 1");
     CHECK(rows[0].keys[1].control == "Key 2");
-    CHECK(rows[0].keys.back().control == "Key Break");
+    CHECK(rows[0].keys[13].control == "Key Break");
+    CHECK(rows[0].keys.back().control == "Key Reset");
     CHECK(rows[1].keys.front().control == "Key Q");
     CHECK(rows[2].keys.front().control == "Key A");
     CHECK(rows[3].keys.front().control == "Key Shift");
