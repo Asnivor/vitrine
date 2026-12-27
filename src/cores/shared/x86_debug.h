@@ -14,15 +14,17 @@
 #include <utility>
 #include <vector>
 
-namespace vitrine::cores::segaai {
+namespace vitrine::cores {
 
-// The debugger's services for the V20. `Cpu` is its NecV30; `peek` reads a linear address without side effects.
+// The debugger's services for a machine with an 8086, 8088, V20 or V30. `Cpu` is its I808x or NecV30; `peek` reads a
+// linear address without side effects.
 template <class Cpu>
-class CpuDebug final : public emu::Debuggable, public emu::Disassembler, public emu::Tracer, public emu::ExecHooks {
+class X86Debug final : public emu::Debuggable, public emu::Disassembler, public emu::Tracer, public emu::ExecHooks {
 public:
   using Peek = std::function<std::uint8_t(std::uint32_t)>;
 
-  CpuDebug(Cpu& cpu, Peek peek) : cpu_(cpu), peek_(std::move(peek)) {}
+  X86Debug(Cpu& cpu, Peek peek, devices::X86Isa isa, std::string name)
+      : cpu_(cpu), peek_(std::move(peek)), isa_(isa), name_(std::move(name)) {}
 
   // ---- what the machine reports ----
   // Before each instruction.
@@ -35,8 +37,7 @@ public:
       if (interrupt) {
         trace_sink_({"====IRQ====", {}});
       }
-      trace_sink_({devices::x86_trace_disassembly(cpu_, code_reader(), devices::X86Isa::kV20),
-                   devices::x86_trace_registers(cpu_)});
+      trace_sink_({devices::x86_trace_disassembly(cpu_, code_reader(), isa_), devices::x86_trace_registers(cpu_)});
     }
     if (exec_hook_) {
       exec_hook_(address);
@@ -60,11 +61,11 @@ public:
   [[nodiscard]] std::uint64_t total_cycles() const override { return cpu_.cycles(); }
 
   // ---- emu::Disassembler ----
-  [[nodiscard]] std::string cpu_name() const override { return "V20"; }
+  [[nodiscard]] std::string cpu_name() const override { return name_; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
     const std::uint32_t offset = static_cast<std::uint32_t>(address) - code_base();
-    auto line = devices::disassemble_as_cpu(cpu_, offset, code_reader(), devices::X86Isa::kV20);
+    auto line = devices::disassemble_as_cpu(cpu_, offset, code_reader(), isa_);
     return {std::move(line.text), line.length};
   }
 
@@ -91,9 +92,7 @@ public:
   }
 
 private:
-  [[nodiscard]] std::uint32_t code_base() const {
-    return static_cast<std::uint32_t>(cpu_.segments[Cpu::kCs]) << 4;
-  }
+  [[nodiscard]] std::uint32_t code_base() const { return static_cast<std::uint32_t>(cpu_.segments[Cpu::kCs]) << 4; }
   [[nodiscard]] std::function<std::uint8_t(std::uint32_t)> code_reader() const {
     return [this, base = code_base()](std::uint32_t offset) { return peek_(base + offset); };
   }
@@ -103,6 +102,8 @@ private:
 
   Cpu& cpu_;
   Peek peek_;
+  devices::X86Isa isa_;
+  std::string name_;
   std::function<void(const emu::TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
   std::function<void(const Step&)> step_hook_;
@@ -110,4 +111,4 @@ private:
   bool watching_ = false;
 };
 
-} // namespace vitrine::cores::segaai
+} // namespace vitrine::cores

@@ -961,12 +961,20 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
         const char c = key.label.front();
         legends_[c] = {button};
         legends_[static_cast<char>(std::tolower(static_cast<unsigned char>(c)))] = {button};
-        if (system_ == "abc1600" && std::isupper(static_cast<unsigned char>(c)) != 0 && shift != kNone) {
-          legends_[c] = {shift, button}; // a Unix, where the two cases are different names
+        const bool two_cases = system_ == "abc1600" || system_ == "psion3"; // a Unix's names, a word processor's text
+        if (two_cases && std::isupper(static_cast<unsigned char>(c)) != 0 && shift != kNone) {
+          legends_[c] = {shift, button};
         }
       }
       if (key.alt.size() == 1 && shift != kNone) {
         legends_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+      if (const std::size_t psion = system_ == "psion3" ? find("Psion") : kNone; psion != kNone) {
+        for (const auto& legend : key.legends) {
+          if (legend.place == emu::KeyLegend::Place::TopRight && legend.text.size() == 1) {
+            legends_.try_emplace(legend.text.front(), std::vector<std::size_t>{psion, button});
+          }
+        }
       }
       if (system_ == "abc1600" && shift != kNone) { // the Swedish letters have the places of these signs in its codes
         struct Swedish {

@@ -42,6 +42,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | DEC Rainbow | a whole CP/M-86/80 1.1 dump | the copies found are partial |
 | Husky | software | none found |
 | Sharp MZ-5500 | software | none found |
+| Wren (Thorn EMI) | its eight disks, 200K images; above all `Operating_System.img` (SHA-1 `ae938464e9d9d790916212c603f2146b8310b3c7`) | MAME's `wren_flop` list names them, but no copy was found. With them the machine can be built: its ROM is here and MAME's driver works |
 | Robotron A 7150 | the TOSEC disks | not in the copies we have |
 | Sanyo MBC-555 | unprotected Mudpies and Major Motion | the dumps found are marked `[cp]`, have an empty boot sector and can't start |
 
@@ -61,6 +62,7 @@ The page https://bitsavers.org/bits/DIAB/ refuses scripts (403) but opens in a b
 |---|---|
 | MEGA65 | the one on Wikimedia Commons has a doubtful authorship claim; the C65's card stands in |
 | Luxor ABC 1600 | none found; under "Not pictured" |
+| Psion Workabout, Workabout mx, HC, MC 200, MC 400, MC Word | none on Wikimedia Commons; under "Not pictured" |
 | Micro Craft Dimension 68000 | none looked for by the worker; under "Not pictured" |
 | Corvus Concept | none found on Wikimedia Commons or Wikipedia; under "Not pictured" |
 | Sage II | none on Wikimedia Commons (searched 2026-12-26); it is under "Not pictured" |

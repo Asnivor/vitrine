@@ -19,10 +19,10 @@
 #include "cores/segaai/segaai.h"
 
 #include "cores/segaai/card.h"
-#include "cores/segaai/cpu_debug.h"
 #include "cores/segaai/tape_drive.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/x86_debug.h"
 #include "devices/cpu/v30/v30.h"
 #include "devices/io/i8251/i8251.h"
 #include "devices/io/ppi8255/ppi8255.h"
@@ -129,7 +129,9 @@ public:
               }
             },
             [this](std::span<const std::uint8_t> image, const std::string&, bool) { card_.insert(image); }),
-        tape_(serial_, kClockHz), debug_(cpu_, [this](std::uint32_t address) { return peek(address & kAddressMask); }) {
+        tape_(serial_, kClockHz), debug_(
+                                      cpu_, [this](std::uint32_t address) { return peek(address & kAddressMask); },
+                                      devices::X86Isa::kV20, "V20") {
     speech_.set_clock(kClockHz);
     speech_.set_rom(speech_rom_);
 
@@ -538,7 +540,7 @@ private:
   std::uint8_t waiting_ = 0;
   std::uint8_t lines_ = 0; // the sources when last looked at
 
-  segaai::CpuDebug<Cpu> debug_;
+  X86Debug<Cpu> debug_;
   BusDomain bus_{*this};
   ByteSpanDomain ram_domain_{"RAM", std::span<std::uint8_t>(ram_)};
   ByteSpanDomain vram_domain_{"VRAM", std::span<std::uint8_t>{}};

@@ -73,7 +73,6 @@ kept beside it, as for a hard disk, and goes into the image only when the user a
   memory itself, as in the real machine. The only dump at hand is the release candidate of 3.02.04.
 - **Without a card**, and under a `.nex` program from slot `program`, the ROM is the 48K Spectrum's (`specnext.rom48`), which comes
   with Vitrine.
-
   Vitrine says so a moment after such a start (`MediaSlot::needed`, shown by the GUI and by `vitrine-cli run`), since the
   screen alone looks like a Next that works. A real Next without a card stops with an error.
 

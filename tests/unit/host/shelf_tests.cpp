@@ -492,6 +492,12 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(recognise("Psion Organiser I/x.op1", "x.op1", {}, 0).machines.front().preset == "org1");
   CHECK(first("g/x.hba", bytes("\xF1")) == "husky");
   CHECK(recognise("Husky Hunter 2/x.hba", "x.hba", {}, 0).machines.front().preset == "hunter2");
+  auto flash = bytes("\xA5\xF1", 0x20000); // a Psion's Solid State Disk, by its mark and size
+  CHECK(first("g/x.bin", flash) == "psion3");
+  flash.resize(0x18000);
+  CHECK(first("g/x.bin", flash) != "psion3");
+  CHECK(recognise("Psion Series 3c/x.bin", "x.bin", {}, 0).machines.front().preset == "3c");
+  CHECK(recognise("Acorn Pocket Book/x.rom", "x.rom", {}, 0).machines.front().preset == "pocketbook");
   // an NC100's cards and an NC200's disks
   CHECK(first("g/x.rom", bytes(std::string(0x200, ' ') + "NC100PRG")) == "nc100");
   CHECK(first("g/x.img", bytes("abcdNCBOOT")) == "nc100");

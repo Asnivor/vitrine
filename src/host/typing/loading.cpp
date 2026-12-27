@@ -765,6 +765,22 @@ std::string psion_pack(Bytes data, std::string_view model) {
   return program ? menu + "{Key P}~40{Key R}~40{Key Mode}~20" + *program + "~10{Key Exe}" : std::string{};
 }
 
+// A Solid State Disk in a Psion's first drive. The pocket ones find what is on it when "Install" is told of that drive:
+// the program becomes the first in the list and Enter opens it. The Workabouts and HCs run a disk's own start-up file,
+// and an MC has a disk's programs on its desktop, after two questions that a machine with an empty memory asks.
+std::string psion_disk(std::string_view model, std::string_view rom) {
+  if (model.starts_with("mc")) {
+    return "~900\n~100\n";
+  }
+  if (model.starts_with("hc") || model.starts_with("workabout")) {
+    return {};
+  }
+  const bool slow_start = one_of(model, "3c 3mx siena");
+  const std::string ready =
+      rom == "1.91m" || rom == "1.80m" ? "~700\n~900" : (slow_start ? "~1200" : "~1000"); // past its languages
+  return ready + "{Psion+I}~80{Down}~20{Left}~20\n~200\n";
+}
+
 // A file for a Hunter comes by its serial port: its memory is made ready for files, the page of what it receives set to the
 // other computer's speed and to eight bits, and then the file is asked for. BRK ends it, as nothing in the file does.
 std::string hunter_file(Bytes data, std::string_view name, std::string_view rate) {
@@ -1772,6 +1788,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "psion2") {
     return psion_pack(data, model);
+  }
+  if (core == "psion3") {
+    return psion_disk(model, sync.get_string("rom"));
   }
   if (core == "bbcmicro" && sync.get_string("second_processor") == "TorchZ80" && devices::is_torch_cpn_disc(data)) {
     return torch_disc(data, name);

@@ -30,8 +30,8 @@ Looked into on 2026-12-24: the ROM sets were opened, the software counted, and t
 
 | Done | Machine | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|
-| [ ] | Psion Series 3, 3a, 3c, 3mx, Siena, Workabout, HC and MC | yes (`psion3` to `psionwamx`, `mc200`, `mc400`) | yes: 44 cards (MAME `psion_ssd`), and much shareware | yes: [SIBO C and hardware development kits](https://archive.org/details/psion-sibo-c-sdk) | the V30; Psion's own chips are new and are the work |
-| [ ] | ICL One Per Desk (Merlin Tonto) | yes: complete, with Xchange and the telephone chip (`tonto`) | in its ROMs: Xchange and the telephone programs; no Microdrive cartridges found | part: a [museum write-up](https://binarydinosaurs.co.uk/Museum/icl/murraywriteup.php) and MAME's driver; no service manual found | the 68008, the QL's picture and Microdrives |
+| [x] | [Psion Series 3, 3a, 3c, 3mx, Siena, Workabout, HC and MC](psion3.md) | yes (`psion3` to `psionwamx`, `mc200`, `mc400`) | yes: 44 cards (MAME `psion_ssd`), and much shareware | yes: [SIBO C and hardware development kits](https://archive.org/details/psion-sibo-c-sdk) | the V30; Psion's own chips are new and are the work |
+| [ ] | ICL One Per Desk (Merlin Tonto) | yes: complete, with Xchange and the telephone chip (`tonto`) | in its ROMs: Xchange and the telephone programs; no Microdrive cartridges found | part: a [museum write-up](https://binarydinosaurs.co.uk/Museum/icl/murraywriteup.php) and MAME's driver; no service manual found; its variant of the QL's driver is thin and doesn't work (no dumps of the 8051 or the speech chip), so it was set aside on 27 December 2026 | the 68008, the QL's picture and Microdrives |
 | [ ] | Acorn Cambridge Workstation (ABC 210) | yes (`acw443`) | some: Panos 1.4, BCPL, REDUCE (MAME `bbc_flop_32016`) | yes: [service manual](https://www.chrisacorns.computinghistory.org.uk/docs/Acorn/Manuals/Acorn_ACW_SM.pdf), Panos manuals | the `bbcmicro` core; needs a new processor, the 32016, which would also give the BBC that second processor |
 | [ ] | Acorn Communicator | yes: English, Italian, Prestel and Spectar versions (`accomm`) | in its ROMs: View, ViewSheet, a terminal; no disks found | part: the [systems manual](https://computinghistory.org.uk/det/45230/Acorn-Communicator-Systems-Manual) is at the museum, no scan found | the 65816 and the Electron's picture chip |
 | [ ] | Gemini Galaxy and MultiBoard | part: RP/M and board ROMs on enthusiasts' pages, not opened yet | yes: CP/M 2.2 and 9 disks shared with the Nascom (MAME `nascom_flop`) | yes: board manuals and 80-Bus News ([80bus.co.uk's copy](https://juergen-loh.github.io/80bus.co.uk/)) | the `nascom` core |
@@ -49,7 +49,7 @@ Looked into on 2026-12-24: the ROM sets were opened, the software counted, and t
 | Done | Machine | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|
 | [ ] | Positron 9000 | yes: OS-9 in five ROMs (`positron`, [Binary Dinosaurs](https://binarydinosaurs.co.uk/Museum/Positron)) | none found; OS-9 programs might run | no: brochures and a review only | the 6809 |
-| [ ] | Wren (Thorn EMI) | yes (`wren`) | none found: it stops at "Please insert your OPERATING SYSTEM DISK" | none found | the Z80 |
+| [ ] | Wren (Thorn EMI) | yes (`wren`) | named but not found: eight disks (Operating System, Executive Desktop, Data, Comms and Programming, Perfect Writer, Calc and Filer) that MAME has listed since November 2025; it stops at "Please insert your OPERATING SYSTEM DISK" ([wanted](wanted-media.md)) | MAME's driver, which works since November 2025 | the Z80 |
 | [ ] | Tangerine Tiger (HH Tiger) | none public | an [owner](http://davidsonelectronics.co.uk/hh%20tiger.html) has imaged the disks, not published | none found | the Z80, 6809 and 7220 |
 
 **Found on the way**, not on the first list: the Amstrad PDA600 (`pda600`, two cards) and the BBC Bridge Companion (`bridgec3`).

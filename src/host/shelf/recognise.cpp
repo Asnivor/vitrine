@@ -4,29 +4,30 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
-#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
-#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
-#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
-#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
-#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/program/sprinter_exe/sprinter_exe.h"
+#include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
-#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
-#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
-#include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
+#include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
+#include "devices/storage/tape/formats/s1_tape/s1_tape.h"
+#include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x07_tape/x07_tape.h"
 #include "media/registry/formats.h"
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cctype>
 #include <optional>
 #include <set>
@@ -435,6 +436,14 @@ constexpr FolderWord kFolders[] = {
     {"psion organiser 2", "psion2"},
     {"psion organiser i", "psion2", "org1"},
     {"psion organiser", "psion2"},
+    {"psion series 3mx", "psion3", "3mx"},
+    {"psion series 3c", "psion3", "3c"},
+    {"psion series 3", "psion3"},
+    {"psion siena", "psion3", "siena"},
+    {"psion workabout", "psion3", "workabout"},
+    {"acorn pocket book", "psion3", "pocketbook"},
+    {"psion mc", "psion3", "mc400"},
+    {"psion3", "psion3"},
     {"husky hunter 2", "husky", "hunter2"},
     {"husky hunter", "husky", "hunter"},
     {"canon x-07", "x07"},
@@ -1036,6 +1045,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "bin" && size >= 0x18000 && starts(d, std::string_view("\0\0\x55\xAA", 4))) {
     return {"segaai"}; // the mark that its ROM looks for on a card
+  }
+  if ((ext == "bin" || ext == "rom") && size >= 0x8000 && std::has_single_bit(size) && starts(d, "\xA5\xF1")) {
+    return {"psion3"}; // the mark of a flash disk
   }
   if (ext == "prg" && starts(d, std::string_view("PROG\1\0\0\0", 8))) {
     return {"jr100"};
@@ -1945,9 +1957,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 13> kKeptAsBin = {"tutor", "z88", "rx78", "vip", "elf2", "telmac",
-                                                                "astrocade", "apf", "videobrain", "nc100", "px8", "px4",
-                                                                "x07"};
+  constexpr std::array<std::string_view, 14> kKeptAsBin = {"tutor", "z88",    "psion3",    "rx78", "vip",
+                                                           "elf2",  "telmac", "astrocade", "apf",  "videobrain",
+                                                           "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};

@@ -190,6 +190,7 @@ add_library(vitrine_devices STATIC
   io/tube/tube_ula.cpp
   io/tube/tube_ula.h
   sound/dac/dac8.h
+  sound/pcd3311/pcd3311.h
   nvram/am29f040/am29f040.cpp
   nvram/am29f040/am29f040.h
   nvram/i28f008sa/i28f008sa.cpp
@@ -1178,6 +1179,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/i28f008sa/tests/i28f008sa_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dac/tests/dac8_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/pcd3311/tests/pcd3311_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/reverb/tests/freeverb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/synth/tests/band_limited_synth_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mm58167/tests/mm58167_tests.cpp
