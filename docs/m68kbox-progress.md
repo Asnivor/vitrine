@@ -27,7 +27,7 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
 
 ## Corvus Concept (`concept`)
 
-- 2026-12-26: core (`src/cores/concept/`: `concept.cpp`, `keyboard.*`), a new clock chip (`devices/io/mm58174`), the
+- 2026-12-26: core (`src/cores/concept/`: `concept.cpp`, `keyboard.*`), the clock chip that was there (`devices/rtc/mm58174`), the
   6551's receiver and its interrupt (`devices/io/mos6551`), tests, our own test ROM (no digests yet) and documents
   written; **first build asked for, nothing has run**. The C++ namespace is `corvus` (`concept` is a keyword).
 - Local files: ROMs in `tests/data/local/firmware/concept/` (the card's PROM `ff01.bin` made from its known contents,

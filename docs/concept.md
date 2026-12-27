@@ -38,7 +38,7 @@ Everything in `030000` is on the low byte of its word. Interrupts are by autovec
 - **The keyboard** has a processor of its own, which is modelled by what it does: a byte for each key that goes down
   (its place in the matrix of twelve rows of eight, with bit 7 set) or comes up, about sixty a second. The codes are
   the places in the boot ROM's own tables (`0109F0`).
-- **The clock** is an MM58174 (`devices/io/mm58174`), started at the date of a setting.
+- **The clock** is an MM58174 (`devices/rtc/mm58174`), started at the date of a setting.
 - **Slot 4** has Corvus's 8-inch floppy controller: a WD1793 with a register beside it (the drive, the side and the
   density; DRQ and INT, which the program watches). Drives of 77 tracks, one side, 26 sectors of 128 bytes in single
   density. The card's PROM is eight letters, `CORVUS01`, by which the boot ROM knows it (`01030A`).
@@ -90,7 +90,7 @@ Local: Corvus's CCOS 1.1a distribution, twelve disks, from archive.org (`corvus-
 ## Tests
 
 `src/cores/concept/tests/concept_tests.cpp` (`[concept]`), our own test ROM in `tests/roms/concept/`, and the new
-parts' own tests (`[mm58174]`, `[mos6551]`).
+part's own test (`[mos6551]`).
 
 ## Open
 

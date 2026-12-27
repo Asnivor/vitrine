@@ -33,13 +33,14 @@
 #include "Moira.h"
 #include "cores/concept/keyboard.h"
 #include "cores/cpm/mono_screen.h"
+#include "cores/shared/calendar.h"
 #include "cores/shared/disk_station.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
-#include "devices/io/mm58174/mm58174.h"
 #include "devices/io/mos6551/mos6551.h"
 #include "devices/io/via6522/via6522.h"
+#include "devices/rtc/mm58174/mm58174.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 
 #include <algorithm>
@@ -219,9 +220,12 @@ public:
         card_rom_(firmware_data(params, kFloppyCardRom, kCardRomSize)), ram_(kRamSize),
         boot_switches_(params.sync_settings.get_string("boot") == "floppy" ? kBootSwitches : std::uint8_t{0}),
         disks_(kDiskGeometry, {"img", "imd", "td0"}, kClockHz, kDiskMechanism), keyboard_(controller_) {
-    if (!clock_chip_.start(params.sync_settings.get_string("clock_start"))) {
+    const auto start = Calendar::from_text(params.sync_settings.get_string("clock_start"));
+    if (!start) {
       throw std::runtime_error("The Corvus Concept's clock setting must be a date and time: YYYY-MM-DD HH:MM:SS.");
     }
+    // the chip's Sunday is day 1
+    clock_chip_.set_time(start->year, start->month, start->day, start->weekday + 1, start->hour, start->minute);
     add_power_buttons();
     disks_.attach(bay_);
     disks_.controller().set_rates(true, true); // an 8-inch drive's: the chip at 2 MHz, 250 kbit/s in single density
@@ -280,7 +284,7 @@ public:
       archive.section("keyboard_port", 1, [&] { keyboard_port_.sync_state(archive); });
       archive.section("serial0", 1, [&] { serial_[0].sync_state(archive); });
       archive.section("serial1", 1, [&] { serial_[1].sync_state(archive); });
-      clock_chip_.sync_state(archive);
+      clock_chip_.sync_state(archive, "clock_chip");
       disks_.sync_state(archive);
       keyboard_.sync_state(archive);
       speaker_.sync_state(archive);
@@ -656,7 +660,7 @@ private:
   devices::Via6522 via_;
   devices::Mos6551 keyboard_port_;
   std::array<devices::Mos6551, 2> serial_;
-  devices::Mm58174 clock_chip_{kClockHz};
+  devices::Mm58174 clock_chip_{kClockHz / 10}; // its time is counted in tenths of a second
   DiskStation disks_;
   DiskLight light_{disks_};
   Keyboard keyboard_;
