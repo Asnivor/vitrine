@@ -1,0 +1,847 @@
+{
+  "core": "atari800",
+  "firmware": {
+    "atari800.os_a_ntsc": {
+      "file": "os800.bin",
+      "offset": 0,
+      "size": 10240
+    },
+    "atari800.os_a_pal": {
+      "file": "os800.bin",
+      "offset": 0,
+      "size": 10240
+    },
+    "atari800.os_b_ntsc": {
+      "file": "os800.bin",
+      "offset": 0,
+      "size": 10240
+    },
+    "atari800.altirra_os_800": {
+      "file": "os800.bin",
+      "offset": 0,
+      "size": 10240
+    },
+    "atari800.os_xl_r1": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.os_xl_r2": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.os_xl_r3": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.os_xl_r4": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.os_1200xl_r10": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.os_1200xl_r11": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.altirra_os_xl": {
+      "file": "osxl.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "atari800.basic_a": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "atari800.basic_b": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "atari800.basic_c": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "atari800.altirra_basic": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "atari800.xegs_game": {
+      "file": "basic.bin",
+      "offset": 8192,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "the 800XL, each key",
+      "frames": 856,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 564,
+          "to": 566,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 570,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 574,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 576,
+          "to": 578,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 582,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 586,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 588,
+          "to": 590,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 594,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 598,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 600,
+          "to": 602,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 606,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 610,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 612,
+          "to": 614,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 618,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 620,
+          "to": 622,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 624,
+          "to": 626,
+          "press": [
+            "Key +"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 630,
+          "press": [
+            "Key *"
+          ]
+        },
+        {
+          "from": 632,
+          "to": 634,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 636,
+          "to": 638,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 642,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 644,
+          "to": 646,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 648,
+          "to": 650,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 654,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 656,
+          "to": 658,
+          "press": [
+            "Key ="
+          ]
+        },
+        {
+          "from": 660,
+          "to": 662,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 666,
+          "press": [
+            "Key Help"
+          ]
+        },
+        {
+          "from": 668,
+          "to": 670,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 672,
+          "to": 674,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 678,
+          "press": [
+            "Key F4"
+          ]
+        },
+        {
+          "from": 680,
+          "to": 682,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 684,
+          "to": 686,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 690,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 692,
+          "to": 694,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 696,
+          "to": 698,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 706,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 710,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 714,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 718,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 720,
+          "to": 722,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 726,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 730,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 732,
+          "to": 734,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 738,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 742,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 744,
+          "to": 746,
+          "press": [
+            "Key Atari"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 750,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 752,
+          "to": 754,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 758,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 766,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 768,
+          "to": 770,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 774,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 778,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 782,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 786,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 790,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 792,
+          "to": 794,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 798,
+          "press": [
+            "Key <"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key >"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 806,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 810,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 812,
+          "to": 814,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 816,
+          "to": 818,
+          "press": [
+            "Key Caps"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 822,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 824,
+          "to": 826,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 828,
+          "to": 830,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 832,
+          "to": 834,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 836,
+          "to": 838,
+          "press": [
+            "Key Control"
+          ]
+        },
+        {
+          "from": 840,
+          "to": 842,
+          "press": [
+            "Key Break"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "0000 TO C0 GOOD C000 GOOD",
+          "BANKS OF 16K 00",
+          "ROMS B.S",
+          "DRIVE NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e1649eece0c961aa",
+        "audio": "7acc2a259f0643cb",
+        "memory": "f26032865896bfe0",
+        "lag_frames": 632
+      }
+    },
+    {
+      "name": "the 800 with four paddles, PAL",
+      "sync": {
+        "model": "800",
+        "video": "PAL",
+        "port1": "Paddles",
+        "port2": "Paddles",
+        "drive_type": "1050",
+        "basic": "On"
+      },
+      "frames": 584,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 564,
+          "to": 566,
+          "press": [
+            "P3 Up"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 570,
+          "press": [
+            "P4 Trigger"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "0000 TO A0 GOOD",
+          "DRIVE NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "699ff0c5c90a2774",
+        "audio": "7e761202a82751a4",
+        "memory": "ca270a496cdc8f4b",
+        "lag_frames": 424
+      }
+    },
+    {
+      "name": "the 400 with 8K and the CTIA",
+      "sync": {
+        "model": "400",
+        "memory": "8",
+        "video_chip": "CTIA",
+        "drives": "0",
+        "basic": "Off"
+      },
+      "frames": 576,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "0000 TO 20 GOOD",
+          "DRIVE NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "67a238ac592eadd8",
+        "audio": "9ae045c3f3b9d886",
+        "memory": "d3dbe13d845db222",
+        "lag_frames": 405
+      }
+    },
+    {
+      "name": "the 800 with 52K",
+      "sync": {
+        "model": "800",
+        "memory": "52",
+        "basic": "Off"
+      },
+      "frames": 576,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "0000 TO D0 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "2cb313fe90321adf",
+        "audio": "08dc2612ad54fbc5",
+        "memory": "3085850a47b8c9a0",
+        "lag_frames": 434
+      }
+    },
+    {
+      "name": "the 600XL with 16K",
+      "sync": {
+        "model": "600XL",
+        "memory": "16"
+      },
+      "frames": 576,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "0000 TO 40 GOOD C000 NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "d6b881c8892d68e2",
+        "audio": "36e781465a7e6e78",
+        "memory": "75dd1eb4ed376deb",
+        "lag_frames": 423
+      }
+    },
+    {
+      "name": "the 130XE, PAL",
+      "sync": {
+        "model": "130XE",
+        "video": "PAL"
+      },
+      "frames": 576,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "BANKS OF 16K 04 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8e1bba604601d566",
+        "audio": "912f586b9bdf0830",
+        "memory": "ad53d1ffa6d587b0",
+        "lag_frames": 437
+      }
+    },
+    {
+      "name": "the Game System with 1088K",
+      "sync": {
+        "model": "XEGS",
+        "memory": "1088",
+        "xegs_keyboard": "false"
+      },
+      "frames": 576,
+      "keys": [
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "P1 Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Main RAM",
+        "wanted": [
+          "LOOPS",
+          "RANDOM GOOD",
+          "SOUND DONE",
+          "BANKS OF 16K 40 GOOD",
+          "ROMS BGS"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0db472c8a9dd06a2",
+        "audio": "458264b1fd4ac110",
+        "memory": "6f441b02140a7a91",
+        "lag_frames": 505
+      }
+    }
+  ]
+}

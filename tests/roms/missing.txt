@@ -8,7 +8,6 @@ applix
 aquarius
 archimedes
 atari030
-atari800
 atarist
 bk
 c128
