@@ -7,6 +7,7 @@
 ;   jsr pc,verdict  GOOD if r0 is nought, or else FAULT
 ;   jsr pc,hex      r0 as four digits; `hexb` as two
 ;   jsr pc,number   r0 as a decimal number
+; None of it minds where it runs.
 
 say:    movb (r5)+,r0
         beq .end
@@ -50,7 +51,8 @@ number: mov r1,-(sp)
         mov r2,-(sp)
         mov r3,-(sp)
         mov r0,r1
-        mov #.tens,r2
+        mov pc,r2               ; no address of its own, for a copy that runs elsewhere
+        add #.tens-$,r2
         clr r3                  ; whether a digit has been written
 .next:  clr r0
 .take:  cmp r1,(r2)

@@ -650,9 +650,9 @@
         ]
       },
       "digests": {
-        "video": "e85cca61b843e832",
-        "audio": "580c3a3a30328586",
-        "memory": "f0a2d95351d1eb07",
+        "video": "53726f364d299e74",
+        "audio": "95b62e902527ae09",
+        "memory": "01e83602fad8810f",
         "lag_frames": 610
       }
     }
