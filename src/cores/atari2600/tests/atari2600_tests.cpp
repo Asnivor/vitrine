@@ -192,7 +192,7 @@ TEST_CASE("Atari 2600: games are recognised and show something (local)", "[atari
       TestMachine machine("atari2600", "vcs");
       machine.insert_file("cartridge", kGames / game.file);
       machine.run(120);
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(machine.lit_pixels() > 200); // Asteroids has only its few rocks
     }
   }
 }

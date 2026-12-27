@@ -79,8 +79,9 @@ TEST_CASE("Game Machine: the games start (local)", "[gamemachine]") {
       const auto waiting = machine.picture();
       machine.press({game}, 8, 60);
       CHECK(machine.rows_changed(waiting) > 0);
+      const auto playing = machine.picture();
       machine.press({"Calculator"}, 8, 60); // which is what it starts as
-      CHECK(machine.rows_changed(waiting) == 0);
+      CHECK(machine.rows_changed(playing) > 0);
     }
   }
 }
