@@ -6,10 +6,10 @@
 
 One instruction a line; `;` starts a comment; `name:` is a label, `.name` one local to the last full label.
 Directives: cpu, org, equ (name equ value), db, dw, dwbe, ds (count[, byte]), align, include, font.
-`font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed][, raised]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
+`font stride[, inverse][, mirror][, tall][, narrow][, ruled][, packed][, raised][, fours]` puts our 64 letters (tests/roms/common/font.asm) there, `stride` bytes each.
 inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every line twice;
 ruled: the last of the bytes full, for an underline;
-packed: eight rows of five dots run together, in five bytes.
+packed: eight rows of five dots run together, in five bytes; fours: the first lines of four letters, their second lines and so on.
 `font 128, lines` puts line by line: the first line of 128 characters, of which ours are 32 to 95, then the second.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
 The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
