@@ -1115,10 +1115,9 @@ file can also be chosen by hand for any id.
 | `tvc64pru.d4` | Russian TVC 64+ upper ROM (D4, 8K) | optional | no | `tvcru_d4.bin`, 8192, `665a1b8c80b6ad82090803621f0c73ef9243c7d4`, ideal |
 | `tvc64pru.d6` | Russian TVC 64+ lower ROM (D6, 8K) | optional | no | `tvcru_d6.bin`, 8192, `9bebb6c8f03f9641bd35c9fd45ffc13a48e5c572`, ideal |
 | `tvc64pru.d7` | Russian TVC 64+ boot/monitor ROM (D7, 8K) | optional | no | `tvcru_d7.bin`, 8192, `c49662af9f6653347ead641e85777c3463cc161b`, ideal |
-| `tvc_hbf.basic` | HBF interface ROM (16K) | optional | no | `hbf.rom`, 16384, `96c4154c04086c537ae1272fe051a256d2f5be3f`, ideal |
+| `tvc_hbf.vtdos11` | HBF VT-DOS 1.1 ROM (16K) | optional | no | `hbf.rom`, 16384, `96c4154c04086c537ae1272fe051a256d2f5be3f`, ideal |
 | `tvc_hbf.upm` | HBF UPM ROM (16K) | optional | no | `d_tvcupm.128`, 16384, `f92df6074b07f5f19e8c96ff1315da0cfeec9f74`, ideal |
-| `tvc_hbf.tvtdos11` | HBF VT-DOS 1.1 ROM (16K) | optional | no | `d_tvcdos.128`, 16384, `07bf39b633a564f98dd4b2e93bd889501b341550`, ideal |
-| `tvc_hbf.dos12` | HBF VT-DOS 1.2 ROM (16K) | optional | no | `d_dos12.128`, 16384, `2fa44ad089a51f453b580e0b13e3be96a0f14649`, ideal |
+| `tvc_hbf.vtdos12` | HBF VT-DOS 1.2 ROM (16K) | optional | no | `d_tvcdos.128`, 16384, `07bf39b633a564f98dd4b2e93bd889501b341550`, ideal |
 
 ## MZ-2500 (`mz2500`)
 
@@ -2729,6 +2728,20 @@ file can also be chosen by hand for any id.
 | `xerox820.u58` | Xerox 820-II character ROM (U58) | optional | no | `x820ii.u58`, 2048, `77f41470b0151945b8d3c3a935fc66409e9157b3`, ideal |
 | `xerox820.bigboard` | Big Board monitor (U67) | optional | no | `bigboard.u67`, 2048, `d51a2cbd0aae80315bda9530275aabfe8305364e`, ideal |
 | `xerox820.bigboard_font` | Big Board character ROM (U73) | optional | no | `bigboard.u73`, 2048, `7ec73670a4d9d6421a5d6a4c4edc8b7c87923f6c`, ideal |
+
+## Neo6502 (`neo6502`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `neo6502.kernel` | Neo6502 kernel | **required** | yes | `firmware 1.3.0`, 1024, `3626411a1ab28a59f51bdf8b5f5a6a3c4cc144a5`, ideal |
+| `neo6502.basic` | NeoBASIC | **required** | yes | `firmware 1.3.0`, 16790, `29479f35595d0995a7ec29435a5a1572b64f5bf1`, ideal |
+
+## Agon Light (`agon`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `agon.mos` | Agon MOS, the operating system in the eZ80's flash | **required** | yes | `MOS.bin`, 108490, `8d8d1feab2b8dec6c5e253555fc140ca0802f5fd`, ideal |
+| `agon.bbcbasic` | BBC BASIC for Agon 1.06, which is put on the card with a BASIC program | optional | yes | `bbcbasic.bin`, 16201, `124d9b3f146cd66d1018cdd38e8849a521fbb0ca`, ideal |
 
 ## Zorba (`zorba`)
 

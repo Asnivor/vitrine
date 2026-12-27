@@ -10962,7 +10962,7 @@
     {
      "key": "hz",
      "name": "Frame rate",
-     "about": "The television standard: 50 Hz (UK, 312 lines) or 60 Hz (US, 262 lines).",
+     "about": "The television standard: 50 Hz (UK, 310 lines) or 60 Hz (US, 262 lines).",
      "default": "50",
      "options": [
       {
@@ -22959,6 +22959,7 @@
     "Key Period": ".",
     "Key Q": "Q",
     "Key R": "R",
+    "Key Reset": "End",
     "Key Return": "Return",
     "Key Right": "Right",
     "Key Right Bracket": "`",
@@ -22987,7 +22988,8 @@
     "P2 Down": "Pad2 Down, Pad2 LStickDown",
     "P2 Left": "Pad2 Left, Pad2 LStickLeft",
     "P2 Right": "Pad2 Right, Pad2 LStickRight",
-    "P2 Up": "Pad2 Up, Pad2 LStickUp"
+    "P2 Up": "Pad2 Up, Pad2 LStickUp",
+    "Pause": "Space, Pad1 Start"
    },
    "slots": [
     {
@@ -26989,7 +26991,7 @@
      "processor": "Zilog Z80A, 3.125 MHz",
      "video": "Motorola 6845 CRTC",
      "sound": "4-bit volume and a tone counter",
-     "memory": "64K",
+     "memory": "64K, 16K for the picture",
      "media": "cassette, cartridge, disk (WD1793)"
     },
     {
@@ -26998,7 +27000,7 @@
      "processor": "Zilog Z80A, 3.125 MHz",
      "video": "Motorola 6845 CRTC",
      "sound": "4-bit volume and a tone counter",
-     "memory": "64K",
+     "memory": "64K, 64K for the picture",
      "media": "cassette, cartridge, disk (WD1793)"
     },
     {
@@ -27007,7 +27009,7 @@
      "processor": "Zilog Z80A, 3.125 MHz",
      "video": "Motorola 6845 CRTC",
      "sound": "4-bit volume and a tone counter",
-     "memory": "64K",
+     "memory": "64K, 64K for the picture",
      "media": "cassette, cartridge, disk (WD1793)"
     },
     {
@@ -27016,7 +27018,7 @@
      "processor": "Zilog Z80A, 3.125 MHz",
      "video": "Motorola 6845 CRTC",
      "sound": "4-bit volume and a tone counter",
-     "memory": "64K",
+     "memory": "64K, 64K for the picture",
      "media": "cassette, cartridge, disk (WD1793)"
     }
    ],
@@ -27030,24 +27032,20 @@
     {
      "key": "hbf_rom",
      "name": "HBF ROM",
-     "about": "The 16K ROM in the HBF interface's socket: its own BASIC/diagnostic ROM, the UPM monitor, or TVC-DOS 1.1 or 1.2.",
-     "default": "basic",
+     "about": "The 16K ROM on the disk interface: VT-DOS, which LOAD and SAVE use and EXT 2 opens, or UPM, a system like CP/M that starts from its own disk.",
+     "default": "vtdos11",
      "options": [
       {
-       "id": "basic",
-       "name": "HBF BASIC"
+       "id": "vtdos11",
+       "name": "VT-DOS 1.1"
+      },
+      {
+       "id": "vtdos12",
+       "name": "VT-DOS 1.2"
       },
       {
        "id": "upm",
        "name": "UPM"
-      },
-      {
-       "id": "tvtdos11",
-       "name": "VT-DOS 1.1"
-      },
-      {
-       "id": "dos12",
-       "name": "VT-DOS 1.2"
       }
      ]
     }
@@ -27206,8 +27204,8 @@
      ]
     },
     {
-     "id": "tvc_hbf.basic",
-     "about": "HBF interface ROM (16K)",
+     "id": "tvc_hbf.vtdos11",
+     "about": "HBF VT-DOS 1.1 ROM (16K)",
      "required": false,
      "files": [
       {
@@ -27230,26 +27228,14 @@
      ]
     },
     {
-     "id": "tvc_hbf.tvtdos11",
-     "about": "HBF VT-DOS 1.1 ROM (16K)",
+     "id": "tvc_hbf.vtdos12",
+     "about": "HBF VT-DOS 1.2 ROM (16K)",
      "required": false,
      "files": [
       {
        "name": "d_tvcdos.128",
        "size": 16384,
        "sha1": "07bf39b633a564f98dd4b2e93bd889501b341550"
-      }
-     ]
-    },
-    {
-     "id": "tvc_hbf.dos12",
-     "about": "HBF VT-DOS 1.2 ROM (16K)",
-     "required": false,
-     "files": [
-      {
-       "name": "d_dos12.128",
-       "size": 16384,
-       "sha1": "2fa44ad089a51f453b580e0b13e3be96a0f14649"
       }
      ]
     }
@@ -27276,10 +27262,13 @@
     "Key Bracket Right": "]",
     "Key C": "C",
     "Key Caret": "=",
+    "Key Colon": "'",
     "Key Comma": ",",
     "Key Control": "Left Ctrl, Right Ctrl",
     "Key D": "D",
     "Key Delete": "Backspace",
+    "Key Delete Character": "Delete",
+    "Key Delete Line": "End",
     "Key Down": "Down",
     "Key E": "E",
     "Key E Acute": ";",
@@ -27289,6 +27278,9 @@
     "Key H": "H",
     "Key I": "I",
     "Key I Acute": "=",
+    "Key Insert": "Insert",
+    "Key Insert Character": "Page Up",
+    "Key Insert Line": "Home",
     "Key J": "J",
     "Key K": "K",
     "Key L": "L",
@@ -27311,12 +27303,14 @@
     "Key Semicolon": ";",
     "Key Shift": "Left Shift, Right Shift",
     "Key Shift Lock": "CapsLock",
+    "Key Slash": "/",
     "Key Space": "Space",
     "Key T": "T",
     "Key U": "U",
     "Key U Acute": "`",
     "Key U Diaeresis": "[",
     "Key U Double Acute": "'",
+    "Key Underscore": "Keypad -",
     "Key Up": "Up",
     "Key V": "V",
     "Key W": "W",
@@ -27325,11 +27319,13 @@
     "Key Z": "Z",
     "P1 Down": "Pad1 Down",
     "P1 Fire": "Pad1 A",
+    "P1 Fire 2": "Pad1 B",
     "P1 Left": "Pad1 Left",
     "P1 Right": "Pad1 Right",
     "P1 Up": "Pad1 Up",
     "P2 Down": "Pad2 Down",
     "P2 Fire": "Pad2 A",
+    "P2 Fire 2": "Pad2 B",
     "P2 Left": "Pad2 Left",
     "P2 Right": "Pad2 Right",
     "P2 Up": "Pad2 Up"
@@ -29995,7 +29991,20 @@
     "Key W": "W",
     "Key X": "X",
     "Key Y": "Y",
-    "Key Z": "Z"
+    "Key Z": "Z",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Right": "Mouse Right",
+    "P2 Down": "Pad1 Down, Pad1 LStickDown",
+    "P2 Fire": "Pad1 A",
+    "P2 Fire 2": "Pad1 B",
+    "P2 Forward": "Pad1 RB",
+    "P2 Green": "Pad1 X",
+    "P2 Left": "Pad1 Left, Pad1 LStickLeft",
+    "P2 Play": "Pad1 Start",
+    "P2 Reverse": "Pad1 LB",
+    "P2 Right": "Pad1 Right, Pad1 LStickRight",
+    "P2 Up": "Pad1 Up, Pad1 LStickUp",
+    "P2 Yellow": "Pad1 Y"
    },
    "slots": [
     {
