@@ -25,6 +25,5 @@ sorcerer
 sprinter
 super80
 trs80
-tvc
 x1
 z88
