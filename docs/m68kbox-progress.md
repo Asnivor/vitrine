@@ -149,3 +149,20 @@ ROMs used are in `tests/data/local/firmware/abc1600/` (eight files).
 - Known to be missing for the later stages: the shared `Z8536` has no port interrupts and no vector to give on an
   acknowledge (the floppy's interrupt is on port B's bit 7, the cards' on port A); the DMAs are registers only; the
   FD1797 is not there; `devices/nvram/nmc93c46` can stand for the NMC9306.
+
+### Stage 2 (2026-12-27): done; stage 3 begun from the floppy
+
+- Builds 01f2d3f (stage 1, all its tests but two loose thresholds) and 22d0729 (floppy) ran. With 22d0729's program:
+  the system test disk starts with `mf(2,0)`, its loader asks for the root device (`mf(2,0)` again) and gives `>`;
+  `systest1600` shows the test program's menu after about 16,000 frames; `dnix` starts ABCenix 5.12's kernel, which
+  panicked on trap 26 (level 2 without a vector).
+- Since then (a5980af, 4c744c6, not built yet): `Z8536` has pattern matching for ports A and B, their interrupt bits and
+  `acknowledge()`; the core gives its vector on level 2. Test ROM digests pinned after looking at both pictures.
+- The disk's root (a V7 directory, 2 bytes of inode and 14 of name): etc, bin, tmp, sas (`sas/format/format`,
+  `sas/format/disktypes`), boot, bootsector, dnix, .profile, loadsys1, loadsys, tapeload, bootpar, systest1600.
+- How to look: `scratchpad/abc16/run/boot.lua` (frames, pictures), `--type '~400mf(2,0)\n~2600mf(2,0)\n~300dnix\n'`,
+  `--state-text` for the chips' state (it showed the floppy reading side 1, which is how the slow loading was
+  understood).
+- Next: build, see what the kernel wants after its first CIO interrupt (the floppy's interrupt on port B, the SCC,
+  the clock chip, the EEPROM), then the 4105 and the S1410 if the system comes up.
+
