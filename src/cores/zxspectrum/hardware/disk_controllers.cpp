@@ -6,6 +6,8 @@
 
 #include "cores/zxspectrum/hardware/disk_controllers.h"
 
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
+
 namespace vitrine::cores::zx {
 
 // ---- +3 ----
@@ -186,6 +188,10 @@ BetaDisk::BetaDisk(std::function<std::int64_t()> cycles, std::int64_t clock_hz, 
     : FloppyController(std::move(cycles)) {
   const devices::FloppyDriveProfile five{80, 2, 300, 750, 6, 15};
   drive_ = std::make_unique<devices::FloppyDrive>(five_quarter_inch ? five : devices::FloppyDriveProfile::kFloppy35);
+  fdc_.set_1793(true);
+  fdc_.set_drive_ready(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
   fdc_.drives[0] = drive_.get();
   fdc_.configure_timing(clock_hz);
   fdc_.reset();
@@ -200,14 +206,22 @@ bool BetaDisk::read_port(std::uint16_t port, int& value) {
   }
   catch_up(fdc_);
   if (system) {
-    value = (fdc_.int_request() ? 0x80 : 0x00) | (fdc_.data_request() ? 0x40 : 0x00) | 0x3F;
+    value = (fdc_.intrq() ? 0x80 : 0x00) | (fdc_.drq() ? 0x40 : 0x00) | 0x3F;
     return true;
   }
   switch (reg) {
-  case 0: value = fdc_.read_status(); break;
-  case 1: value = fdc_.read_track(); break;
-  case 2: value = fdc_.read_sector(); break;
-  default: value = fdc_.read_data(); break;
+  case 0:
+    value = fdc_.read(0);
+    break;
+  case 1:
+    value = fdc_.read(1);
+    break;
+  case 2:
+    value = fdc_.read(2);
+    break;
+  default:
+    value = fdc_.read(3);
+    break;
   }
   return true;
 }
@@ -224,7 +238,7 @@ bool BetaDisk::write_port(std::uint16_t port, std::uint8_t v) {
     const int drive = v & 0x03;
     const int side = ((v >> 4) & 0x01) ^ 1;
     const bool double_density = (v & 0x40) == 0;
-    fdc_.set_system(drive, side, double_density);
+    fdc_.select(drive < 2 ? drive : -1, side, double_density);
     motor_ = true;
     drive_->motor_on = true;
     if ((v & 0x04) == 0) {
@@ -233,20 +247,32 @@ bool BetaDisk::write_port(std::uint16_t port, std::uint8_t v) {
     return true;
   }
   switch (reg) {
-  case 0: fdc_.write_command(v); break;
-  case 1: fdc_.write_track(v); break;
-  case 2: fdc_.write_sector(v); break;
-  default: fdc_.write_data(v); break;
+  case 0:
+    fdc_.write(0, v);
+    break;
+  case 1:
+    fdc_.write(1, v);
+    break;
+  case 2:
+    fdc_.write(2, v);
+    break;
+  default:
+    fdc_.write(3, v);
+    break;
   }
   return true;
 }
 
 void BetaDisk::sync_state(emu::StateArchive& ar) {
-  ar.section("BetaDisk", 1, [&] {
+  ar.section("BetaDisk", 2, [&] {
     ar.sync("motor", motor_);
     ar.sync("last_cycle", last_cycle_);
     ar.sync("system", system_);
-    fdc_.sync_state(ar);
+    const bool current = ar.section_version() >= 2;
+    devices::sync_1793_state(fdc_, ar, current);
+    if (!current) {
+      fdc_.select((system_ & 3) < 2 ? system_ & 3 : -1, ((system_ >> 4) & 1) ^ 1, (system_ & 0x40) == 0);
+    }
     drive_->sync_state(ar);
   });
 }

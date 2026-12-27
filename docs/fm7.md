@@ -157,10 +157,9 @@ the remainder across frames. A 600-frame *Xevious* WAV contained
   inside an instruction are grouped. There is no measured VRAM contention.
   Like MAME, D409 does not gate the RAM. Line writes are immediate with
   an estimated busy interval. Palette nibbles expand to the full 0–255.
-* The shared WD1793 takes the CPU-visible command and data bytes directly,
+* The disk controller (the shared `Wd1772` as a WD1793, at the drive's own speed) takes the CPU-visible command and data bytes directly,
   matching MAME's fdc_w and the ROM. Inverting them again would turn the
-  ROM's 80 read into 7F. Sector search, rotation, protected formats and
-  density switching have limited fidelity. V3.0L10 needs the BASIC
+  ROM's 80 read into 7F. Only double density is wired. V3.0L10 needs the BASIC
   boot path at 0100. The DOS ROM enters at 0300 instead.
 * The keyboard MCU is undumped. Input is sampled once per frame with
   approximate repeat timing. The AV supports character and make/break

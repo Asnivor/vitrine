@@ -344,7 +344,7 @@ The MSX1 DSK formats and write-back apply. For DOS 2 insert the kernel cartridge
 - Driver Loader v1.00 reached the DOS 1 prompt on all four disk machines. MSX-DOS 2.20 reached its
   prompt on the Philips with the 64K ASCII kernel (bank selection at 6000).
 - Aleste ROM on FS-A1 entered gameplay after Space. The DSK conversion reached its intro on NMS 8245.
-  Twinkle Star from MSX2+ TOSEC reached Graphic 6 on HB-F1XV.
+  Twinkle Star from MSX2+ TOSEC reaches its title on HB-F1XV.
 - `[v9938]` checks the display modes, transfers, logical operations, timing, fields, sprite attributes and
   V9958 features. `[rp5c01]` covers leap day and replay.
 
@@ -359,8 +359,10 @@ for commands, diagnosis and individual results.
   Light pen, mouse, expansion VRAM and external video are absent.
 - RTC alarm and 12-hour operation, bundled productivity suites, the MSX2+ machines' MSX-MUSIC (the turbo R has it) and FM-PAC
   remain open.
-- Aleste's DSK loader on FS-A1WX reaches the game but its stack overlaps the disk timer workspace.
-  F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
+- Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
+  started it twice and it took twice the memory. At &8000 only the controller's registers show now.
+- The disk of *007 - A View to a Kill* restarts in a loop.
+- F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
 
 ### MSX2 firmware
 

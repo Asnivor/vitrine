@@ -65,6 +65,10 @@ WD179X datasheet: the 2797's head load, timing and READY, but
 - the IBM sector lengths (128, 256, 512, 1024) only.
 The Didaktik's and DragonDOS's 2797 are unchanged.
 
+The MSX, MZ-2500, FM-7, Colour Genie, Lynx, Microbee, MTX, SVI and Beta 128 moved here from `Wd1793` on 2026-12-27, for
+reads at the disk's own speed. `wd1793_states.h` reads the states they saved before: it takes the track and sector
+registers from the old section, and the core selects its drive, side and density again.
+
 **The FD1771 (2026-12-13):** `set_1771` makes it the FD1771 of the TRS-80 Model I's Expansion Interface,
 from the WD177X datasheet and MAME's `wd_fdc.cpp`:
 - FM (single density) only: every Type II and III command selects FM, whatever the interface's density bit;

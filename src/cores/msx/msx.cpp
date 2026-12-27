@@ -1694,10 +1694,10 @@ private:
         break;
       }
       case Dev::DiskRom:
-        // A turbo R shows the controller's registers alone at &8000-&BFFF, where MSX-DOS 1's driver polls them (&F0D3
-        // reading &BFF4). With the ROM there too, the BIOS starts it twice, and the memory for four drives is taken
-        // from under Seed of Dragon, Fray and Illusion City.
-        if (turbo_ && p == 4) {
+        // At &8000-&BFFF the controller's registers show alone, where MSX-DOS 1's driver polls them (&F0D3 reading
+        // &BFF4). With the ROM there too, the BIOS starts it twice, and the memory for four drives is taken from under
+        // Seed of Dragon, Fray, Illusion City (turbo R) and Aleste (MSX2); Twinkle Star says there are too many drives.
+        if (p == 4) {
           read_[p] = empty_.data();
         } else if (p == 2 || p == 4) {
           read_[p] = disk_rom_.data() + disk_->rom_bank() * 0x4000; // (&4000-&5FFF: the ROM alone)

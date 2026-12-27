@@ -6,6 +6,7 @@
 
 #include "cores/lynx/disk.h"
 
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/pc/pc_formats.h"
@@ -15,9 +16,13 @@
 
 namespace vitrine::cores::lynx {
 
-Disk::Disk(std::int64_t fdc_clock_hz) {
+Disk::Disk(std::int64_t cpu_hz) {
+  fdc_.set_1793(true);
+  fdc_.set_drive_ready(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
   fdc_.drives = {&drives_[0], &drives_[1]};
-  fdc_.configure_timing(fdc_clock_hz);
+  fdc_.configure_timing(cpu_hz);
   fdc_.reset();
 }
 
@@ -37,7 +42,7 @@ void Disk::reset(std::int64_t cycle) {
   control_ = 0;
   selected_ = -1;
   side_ = 0;
-  fdc_.set_system(-1, 0, true); // no drive selected (unit 3 is nothing)
+  fdc_.select(-1, 0, true); // no drive selected
   for (auto& d : drives_) {
     d.motor_on = false;
   }
@@ -48,16 +53,16 @@ bool Disk::read(int port, std::int64_t cycle, std::uint8_t& value) {
   catch_up(cycle);
   switch (reg) {
   case 0:
-    value = fdc_.read_status();
+    value = fdc_.read(0);
     return true;
   case 1:
-    value = fdc_.read_track();
+    value = fdc_.read(1);
     return true;
   case 2:
-    value = fdc_.read_sector();
+    value = fdc_.read(2);
     return true;
   default:
-    value = fdc_.read_data();
+    value = fdc_.read(3);
     return true;
   }
 }
@@ -67,16 +72,16 @@ bool Disk::write(int port, std::uint8_t value, std::int64_t cycle) {
   catch_up(cycle);
   switch (reg) {
   case 0:
-    fdc_.write_command(value);
+    fdc_.write(0, value);
     return true;
   case 1:
-    fdc_.write_track(value);
+    fdc_.write(1, value);
     return true;
   case 2:
-    fdc_.write_sector(value);
+    fdc_.write(2, value);
     return true;
   default:
-    fdc_.write_data(value);
+    fdc_.write(3, value);
     return true;
   }
 }
@@ -93,20 +98,24 @@ void Disk::control(std::uint8_t value, std::int64_t cycle) {
     drive.motor_on = motor;
   }
   if (selected_ >= 0) {
-    fdc_.set_system(selected_, side_, true);
+    fdc_.select(selected_, side_, true);
     drives_[static_cast<std::size_t>(selected_)].motor_on = motor;
   } else {
-    fdc_.set_system(3, 0, true); // no drive
+    fdc_.select(-1, 0, true); // no drive
   }
 }
 
 void Disk::sync_state(emu::StateArchive& ar) {
-  ar.section("fd1793", 1, [&] {
+  ar.section("fd1793", 2, [&] {
     ar.sync("selected", selected_);
     ar.sync("side", side_);
     ar.sync("control", control_);
     ar.sync("last", last_);
-    fdc_.sync_state(ar);
+    const bool current = ar.section_version() >= 2;
+    devices::sync_1793_state(fdc_, ar, current);
+    if (!current) {
+      fdc_.select(selected_, side_, true);
+    }
     for (auto& d : drives_) {
       d.sync_state(ar);
     }

@@ -91,11 +91,10 @@ Left open: 256TC, Teleterm, Premium PC85, 128K Premium, Premium Plus and the Swe
   shared readers. The deck scales 3.5 MHz tape T-states to the CPU clock. Loader acceleration
   detects the ROM's edge-timer loop (`INC B; IN A,(02); XOR C; AND 01; JP Z`) in any model's ROM,
   advances the deck to just before the next edge and adds the skipped poll count to B; an edge
-  already passed suppresses the skip. The four read-address bytes/force-interrupt status type
-  quirk of the Microbee BIOS is a `Wd1793` option (`set_read_address_four_bytes`), leaving other
-  users' behaviour unchanged.
-- **Disks**: `Wd1793` drives at 2 MHz FDC clock (step rates use the shared chip's model; data
-  transfers on demand); CPCEMU DSK/EDSK via `flux_from_cpc_dsk`, raw sector images via
+  already passed suppresses the skip.
+- **Disks**: the shared `Wd1772` model as a WD1793, whose bytes come at the drive's own speed (the
+  BIOS takes four of a Read Address command's six and waits for BUSY to clear, which it does once
+  the ID has passed); CPCEMU DSK/EDSK via `flux_from_cpc_dsk`, raw sector images via
   `flux_from_raw_sectors` with 10 x 512-byte sectors, gap 3 = 23. Drive sounds kind "3.5inch".
 - **RTC**: shared `Mc146818` ticks in emulated microseconds on the 128K; its interrupt line
   can be wired to PIO B7, as the picture's vertical sync can: the PIO sees either change and can interrupt.
@@ -114,8 +113,7 @@ Left open: 256TC, Teleterm, Premium PC85, 128K Premium, Premium Plus and the Swe
 - Zilog Z80 PIO, WD2793 and Synertek SY6545-1 datasheets; the Microbee ROMs' own code (keyboard
   timing, tape FSK edge timer/threshold, header and block CRC `c = c - byte - 1`).
 - Shared devices used: `devices/cpu/z80`, `devices/io/z80pio`, `devices/video/crtc6845` (extended
-  with `Type::Sy6545`), `devices/storage/floppy/controllers/wd1793` (extended with the Microbee's
-  Read Address four-byte option and Force Interrupt status-type preservation),
+  with `Type::Sy6545`), `devices/storage/floppy/controllers/wd1772` (as a WD1793),
   `devices/storage/floppy/*`, `devices/storage/tape/*`, `devices/rtc/mc146818`,
   `devices/sound/synth`, all Vitrine's own except where their READMEs say.
 
@@ -212,7 +210,7 @@ Technology".
   MAME uses.
 - Printer handshake fidelity (bytes are collected on PIO A/ARDY; the older serial printer is not
   emulated).
-- Disk step-rate timing uses the shared WD1793's 1 MHz-derived rates on a 2 MHz FDC clock (data
+- Disk step-rate timing uses the shared chip's rates for a 1 MHz clock on a 2 MHz FDC clock (data
   and search timing are real-time); `.ds40`/`.ds80` side order is an assumption (`.img` is
   side-major).
 - Keyboard physical row layout was reconstructed from MAME's matrix legends (no manual photo in

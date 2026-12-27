@@ -476,6 +476,7 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/tms9909/tms9909.h
   storage/floppy/controllers/wd1772/wd1772.cpp
   storage/floppy/controllers/wd1772/wd1772.h
+  storage/floppy/controllers/wd1772/wd1793_states.h
   storage/floppy/drives/floppy_drive.cpp
   storage/floppy/drives/floppy_drive.h
   storage/floppy/formats/atarist/st.cpp

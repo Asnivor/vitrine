@@ -51,6 +51,7 @@ void add_track(devices::FluxDisk& disk, int cylinder, int side, std::span<const 
 
 DiskInterface::DiskInterface(std::int64_t cpu_hz) {
   fdc_.set_1793(true);
+  fdc_.set_type1_commit_us(32);
   fdc_.set_external_motor(true);
   fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.configure_timing(cpu_hz);

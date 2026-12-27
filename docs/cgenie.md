@@ -161,9 +161,7 @@ and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036
    `.cgd` reader also parses the four double-sided files (header 80/81 tracks, 2 sides), laying
    their sectors out cylinder by cylinder, but the DOS's default drive 0 parameter table is the
    18-sector single-sided 40-track format, so `CMD "I"` gives "DISK: 17 Error": whether CGDOS needs
-   a different drive format or the files use another track/side layout should be checked. The
-   controller is still a WD1793 standing in for MAME's WD2793 (the same command set, the 2797's
-   READY and head load); the WD2793's exact data-separator timing should be compared.
+   a different drive format or the files use another track/side layout should be checked. 
 2. **The video wait states and the cassette's speed are a compromise.** MAME's TODO suggests one wait
    cycle in five; with that and the tape at MAME's 2400 samples/s the ROM's fixed delays miss the bit
    cells, so the tape is played 6/5 slower than its nominal rate when the waits are on (see
@@ -219,7 +217,10 @@ and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036
   names; the joysticks and keypads are the EG2013's, read through the AY's ports.
 - **The display through `CrtMonitor`:** a TV profile with the machine's own sync and picture, one
   buffer row a scanline (the monitor's second row of each pair is dropped, so a PNG is square).
-- **The disk controller** uses Vitrine's WD1793 in place of a WD2793 (the nearest shared part); the
+- **The disk controller** is the shared `Wd1772` model set to be a WD1793 (a WD2793 takes the same
+  commands). It reads at the drive's own speed, and a disk's FM tracks as well as its MFM ones. &FE
+  written to the command register is single density and &FF double: the DOS writes &FE with bit 0 of
+  its drive table's flags, which its own table sets for 18 sectors a track and clears for 10. The
   DOS ROM is ideal as `cgdos.rom` and the typed-in v2 as an acceptable alternative.
 - **`.cgd` images** are read directly in the core. The format's 80-byte header gives tracks, sides,
   18 sectors of 256 bytes; four reserved sectors precede track 0; sectors follow cylinder by

@@ -18,5 +18,5 @@ wrapper files with no upstream line are Vitrine's own.
 | `disk.cpp/.h` | Microbee disk-image geometry and MFM media handling. |
 | `tests/` | Catch2 boot, tape/disk and determinism tests. |
 
-The shared devices include Z80, Z80 PIO, MC146818 RTC, WD1793, floppy drives, SY6545 CRTC, disk/tape formats
+The shared devices include Z80, Z80 PIO, MC146818 RTC, Wd1772 (as a WD1793), floppy drives, SY6545 CRTC, disk/tape formats
 and the band-limited synth from `src/devices/`.

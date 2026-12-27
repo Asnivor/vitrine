@@ -65,7 +65,6 @@ struct Setup {
   bool is_128k = false;
   int cpu_hz = 4'000'000;
   int crtc_step_num = 16, crtc_step_den = 3;  // CPU cycles a character takes (16/3 = 4 MHz / 750 kHz)
-  int fdc_hz = 1'000'000;
   bool has_disk = false;
 };
 
@@ -235,7 +234,7 @@ public:
     accelerate_ = sync.get_bool("accelerate_loaders");
     media_slots_.assign({{"tape", "Tape", {"tap", "wav", "csw", "tzx"}}});
     if (setup_.has_disk) {
-      disk_ = std::make_unique<lynx::Disk>(setup_.fdc_hz);
+      disk_ = std::make_unique<lynx::Disk>(setup_.cpu_hz);
       disk_->set_drive_count(2);
       media_slots_.push_back({"disk1", "Disk drive 1", devices::with_flux_extensions({"ldf"})});
       media_slots_.push_back({"disk2", "Disk drive 2", devices::with_flux_extensions({"ldf"})});

@@ -584,6 +584,16 @@ TEST_CASE("Colour Genie: the .cas reader makes one tape block and accepts the th
 
 namespace {
 
+// The drive reads at its own speed, so what a program does with a disk takes as long as it takes: runs until `text` is
+// on the screen, for a minute at most, and a little on.
+bool shows(host::Session& s, const char* text) {
+  for (int i = 0; i < 60 && screen_text(s).find(text) == std::string::npos; ++i) {
+    run(s, 50);
+  }
+  run(s, 50);
+  return screen_text(s).find(text) != std::string::npos;
+}
+
 void boot_disk_basic(host::Session& s, const std::filesystem::path& path) {
   auto* bay = s.core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
@@ -616,13 +626,13 @@ TEST_CASE("Colour Genie: EG2013 lists a .cgd disk and runs a game from it (local
   INFO(screen_text(*s));
   REQUIRE(screen_text(*s).find("READY") != std::string::npos);
   type(*s, "CMD \"I\"\n");
-  run(*s, 600);
+  CHECK(shows(*s, "JUMP/BAS"));
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("BAS-Voll 29.08.84") != std::string::npos);
   CHECK(screen_text(*s).find("SPARAVIA/BAS") != std::string::npos);
   CHECK(screen_text(*s).find("JUMP/BAS") != std::string::npos);
   type(*s, "RUN \"JUMP/BAS\"\n");
-  run(*s, 500);
+  CHECK(shows(*s, "catch all these objects"));
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("S t e f f e n") != std::string::npos);
   CHECK(screen_text(*s).find("catch all these objects") != std::string::npos);
@@ -640,13 +650,13 @@ TEST_CASE("Colour Genie: EG2013 lists a .td0 disk and runs a program from it (lo
   INFO(screen_text(*s));
   REQUIRE(screen_text(*s).find("READY") != std::string::npos);
   type(*s, "CMD \"I\"\n");
-  run(*s, 600);
+  CHECK(shows(*s, "SOUND"));
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("NCW 1983") != std::string::npos);
   CHECK(screen_text(*s).find("RS232/CMD") != std::string::npos);
   CHECK(screen_text(*s).find("SOUND") != std::string::npos);
   type(*s, "RUN \"SOUND\"\n");
-  run(*s, 600);
+  CHECK(shows(*s, "Register"));
   INFO(screen_text(*s));
   CHECK(screen_text(*s).find("Sound Editor") != std::string::npos);
   CHECK(screen_text(*s).find("Register") != std::string::npos);

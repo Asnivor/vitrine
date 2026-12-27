@@ -190,7 +190,7 @@ TEST_CASE("FM-7 loads Xevious with the DOS boot ROM and plays the PSG (local)", 
   run(*session, 130);
   replay(*session);
   bool audible = false;
-  for (int frame = 135; frame < 600; ++frame) {
+  for (int frame = 135; frame < 1600; ++frame) {
     run(*session, 1);
     audible |= std::ranges::any_of(session->core().audio().samples, [](int sample) { return sample != 0; });
   }
@@ -212,12 +212,12 @@ TEST_CASE("F-BASIC saves on drive 1 and loads on a fresh FM-7 (local)", "[fm7][f
     auto session = boot("fm7");
     session->insert_media(1, system, name);
     session->insert_media(2, second, "work.d88");
-    run(*session, 350);
+    run(*session, 700);
     press(*session, "CAPS");
     command(*session, "2");
     run(*session, 65);
     command(*session, "");
-    run(*session, 65);
+    run(*session, 400);
     REQUIRE(screen(*session).find("DISK VERSION") != std::string::npos);
     return session;
   };
@@ -225,13 +225,13 @@ TEST_CASE("F-BASIC saves on drive 1 and loads on a fresh FM-7 (local)", "[fm7][f
   REQUIRE(session->core().service<emu::MediaBay>()->set_write_protected(2, false));
   command(*session, "10 PRINT 6*7");
   command(*session, "SAVE \"1:TEST42\"");
-  run(*session, 160);
+  run(*session, 600);
   INFO(screen(*session));
   const auto written = session->written_media();
   REQUIRE(written.size() == 1);
   auto fresh = start(written.front().image);
   command(*fresh, "LOAD \"1:TEST42\"");
-  run(*fresh, 160);
+  run(*fresh, 400);
   command(*fresh, "RUN");
   INFO(screen(*fresh));
   CHECK(screen(*fresh).find("\n 42 ") != std::string::npos);
@@ -241,12 +241,12 @@ TEST_CASE("AV initiate ROM boots V3.3L11 from drive 0 (local)", "[fm7][fm7dos]")
   const std::string name = "F-BASIC V3.3L11 System Disk (1985)(Fujitsu)(JP).d77";
   auto session = boot("fm77av", true);
   session->insert_media(1, local_file(name), name);
-  run(*session, 450);
+  run(*session, 900);
   press(*session, "CAPS");
   command(*session, "2");
   run(*session, 60);
   command(*session, "");
-  run(*session, 80);
+  run(*session, 400);
   command(*session, "PRINT 6*7");
   INFO(screen(*session));
   CHECK(screen(*session).find("Version 3.3 Level 11") != std::string::npos);

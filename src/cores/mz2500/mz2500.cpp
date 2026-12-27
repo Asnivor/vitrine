@@ -21,7 +21,8 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/ymopn/ymopn.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -273,7 +274,7 @@ private:
   devices::YmOpn sound_{1};
   devices::OneBitBeeper beeper_{"MZ-2500"};
   devices::StereoSynth synth_;
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   std::array<devices::FloppyDrive, 2> floppy_drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                                      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   struct TapeLink final : devices::TapeHost {
@@ -391,7 +392,11 @@ Mz2500::Mz2500(const CoreCreateParams& params)
       image && image->size() == 0x4000) {
     std::copy(image->begin(), image->end(), phone_.begin());
   }
-  fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1], nullptr, nullptr};
+  fdc_.set_1793(true);
+  fdc_.set_drive_ready(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
+  fdc_.drives = {&floppy_drives_[0], &floppy_drives_[1]};
   fdc_.configure_timing(kClock);
   pio_.in_pa = [this] {
     polled_ = true;
@@ -803,7 +808,7 @@ void Mz2500::flush_fdc() {
 
 void Mz2500::update_fdc_system() {
   flush_fdc();
-  fdc_.set_system(selected_drive_, side_, dden_);
+  fdc_.select(selected_drive_, side_, dden_);
   for (std::size_t i = 0; i < floppy_drives_.size(); ++i) {
     floppy_drives_[i].motor_on = motor_[i];
   }
@@ -823,7 +828,7 @@ void Mz2500::floppy_side_write(std::uint8_t value) {
 }
 
 void Mz2500::floppy_dden_write(std::uint8_t value) {
-  dden_ = (value & 1) != 0;
+  dden_ = (value & 1) == 0; // (the chip's DDEN* line)
   update_fdc_system();
 }
 
@@ -904,16 +909,16 @@ std::uint8_t Mz2500::in(int port) {
     std::uint8_t value = 0xFF;
     switch (low - kFdc) {
     case 0:
-      value = fdc_.read_status();
+      value = fdc_.read(0);
       break;
     case 1:
-      value = fdc_.read_track();
+      value = fdc_.read(1);
       break;
     case 2:
-      value = fdc_.read_sector();
+      value = fdc_.read(2);
       break;
     default:
-      value = fdc_.read_data();
+      value = fdc_.read(3);
       break;
     }
     return static_cast<std::uint8_t>(~value); // MB8876: the data bus is inverted
@@ -980,16 +985,16 @@ void Mz2500::out(int port, std::uint8_t value) {
     flush_fdc();
     switch (low - kFdc) {
     case 0:
-      fdc_.write_command(static_cast<std::uint8_t>(~value));
+      fdc_.write(0, static_cast<std::uint8_t>(~value));
       break;
     case 1:
-      fdc_.write_track(static_cast<std::uint8_t>(~value));
+      fdc_.write(1, static_cast<std::uint8_t>(~value));
       break;
     case 2:
-      fdc_.write_sector(static_cast<std::uint8_t>(~value));
+      fdc_.write(2, static_cast<std::uint8_t>(~value));
       break;
     default:
-      fdc_.write_data(static_cast<std::uint8_t>(~value));
+      fdc_.write(3, static_cast<std::uint8_t>(~value));
       break;
     }
     return;
@@ -1075,7 +1080,8 @@ void Mz2500::out(int port, std::uint8_t value) {
 }
 
 void Mz2500::sync_state(StateArchive& archive) {
-  archive.section("mz2500", 1, [&] {
+  archive.section("mz2500", 2, [&] {
+    const bool current = archive.section_version() >= 2; // (1: another model of the disk controller)
     archive.sync_array("ram", std::span(wram_));
     archive.sync_array("bank_val", std::span(bank_val_));
     archive.sync("bank_addr", bank_addr_);
@@ -1126,7 +1132,11 @@ void Mz2500::sync_state(StateArchive& archive) {
     sound_.sync_state(archive);
     synth_.sync_state(archive);
     beeper_.sync_state(archive);
-    fdc_.sync_state(archive);
+    devices::sync_1793_state(fdc_, archive, current);
+    if (!current) {
+      dden_ = !dden_; // (it was held the other way round)
+      fdc_.select(selected_drive_, side_, dden_);
+    }
     for (auto& drive : floppy_drives_) {
       drive.sync_state(archive);
     }
@@ -1345,7 +1355,7 @@ std::optional<std::size_t> Mz2500::position(std::size_t slot) const {
              : std::nullopt;
 }
 
-bool Mz2500::floppy_active() const { return fdc_.active() || floppy_drives_[0].motor_on || floppy_drives_[1].motor_on; }
+bool Mz2500::floppy_active() const { return fdc_.busy() || floppy_drives_[0].motor_on || floppy_drives_[1].motor_on; }
 bool Mz2500::light_on() const { return deck_.playing() || deck_.recording() || floppy_active(); }
 std::string Mz2500::light_label() const { return floppy_active() ? "Disk" : "Tape"; }
 

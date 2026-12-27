@@ -133,7 +133,7 @@ void insert_software(host::Session& session, std::size_t slot, const std::string
 std::unique_ptr<host::Session> basic(const std::string& zip = "basicv2.zip", const std::string& model = "mz2500") {
   auto session = boot(model);
   insert_software(*session, 0, zip);
-  run(*session, 620);
+  run(*session, 2000);
   return session;
 }
 
@@ -209,7 +209,7 @@ TEST_CASE("MZ-2500 BASIC-M25 saves to disk and loads on a fresh machine (local)"
   auto session = basic();
   command(*session, "10 PRINT 6*7");
   command(*session, "SAVE \"TEST42\"");
-  run(*session, 200);
+  run(*session, 600);
   INFO(screen(*session));
   REQUIRE(screen(*session).find("Ok") != std::string::npos);
   const auto written = session->written_media();
@@ -218,9 +218,9 @@ TEST_CASE("MZ-2500 BASIC-M25 saves to disk and loads on a fresh machine (local)"
 
   auto restored = boot();
   restored->insert_media(0, written[0].image, written[0].name);
-  run(*restored, 620);
+  run(*restored, 2000);
   command(*restored, "LOAD \"TEST42\"");
-  run(*restored, 150);
+  run(*restored, 500);
   command(*restored, "RUN");
   run(*restored, 40);
   INFO(screen(*restored));
@@ -345,11 +345,11 @@ TEST_CASE("MZ-2500 runs Arion from the software list to its title (local)", "[mz
   const auto input = session->make_input();
   std::size_t sample_frames = 0;
   int nonzero = 0, peak = 0;
-  for (int frame = 0; frame < 900; ++frame) {
+  for (int frame = 0; frame < 1800; ++frame) {
     session->run_frame(input, {true, true});
   }
   const auto state = session->save_state();
-  for (int frame = 0; frame < 900; ++frame) {
+  for (int frame = 0; frame < 1800; ++frame) {
     session->run_frame(input, {true, true});
     const auto samples = session->core().audio().samples;
     sample_frames += samples.size() / 2;
@@ -392,7 +392,7 @@ TEST_CASE("MZ-2500 opens the Excite Bike D88 software-list image (local)", "[mz2
   }
   auto session = boot();
   insert_software(*session, 0, "excitbik.zip");
-  run(*session, 900);
+  run(*session, 2000);
 
   const auto view = session->core().video();
   std::set<std::uint32_t> colours;
@@ -429,7 +429,7 @@ TEST_CASE("MZ-2500 boots the TOSEC Cross Chase disk to its title (local)", "[mz2
   for (auto& file : host::read_media_files(image, *bay, 0)) {
     session->insert_media(0, std::move(file.data), file.name, file.path);
   }
-  run(*session, 900);
+  run(*session, 2000);
   const auto view = session->core().video();
   int non_black = 0;
   for (int y = 0; y < view.height; ++y) {
@@ -470,13 +470,13 @@ TEST_CASE("MZ-2500 IPL cassette loader reads an MZT tape into RAM", "[mz2500][mz
   std::copy(payload.begin(), payload.end(), mzt.begin() + 128);
   auto session = boot();
   session->insert_media(2, mzt, "test.mzt");
-  run(*session, 640);
+  run(*session, 2000);
   auto input = session->make_input();
   input.set_pressed(session->controller().find_button("Key C").value(), true);
   for (int frame = 0; frame < 20; ++frame) {
     session->run_frame(input, {false, true});
   }
-  run(*session, 800);
+  run(*session, 2000);
   auto* ram = session->core().service<emu::MemoryDomains>()->find("RAM");
   REQUIRE(ram != nullptr);
   for (std::size_t i = 0; i < payload.size(); ++i) {

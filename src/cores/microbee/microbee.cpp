@@ -21,7 +21,8 @@
 #include "devices/rtc/mc146818/mc146818.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
@@ -381,7 +382,7 @@ private:
   Crtc crtc_;
   devices::StereoSynth synth_;
   devices::Mc146818 rtc_;
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   std::array<devices::FloppyDrive, 2> floppy_;
   TapeLink tape_link_;
   devices::TapeDeck deck_;
@@ -572,8 +573,10 @@ Microbee::Microbee(const CoreCreateParams& params)
     floppy_[0].set_profile(devices::FloppyDriveProfile::kFloppy35);
     floppy_[1].set_profile(devices::FloppyDriveProfile::kFloppy35);
     fdc_.drives = {&floppy_[0], &floppy_[1]};
-    fdc_.host = nullptr;
-    fdc_.set_read_address_four_bytes(true);
+    fdc_.set_1793(true);
+    fdc_.set_drive_ready(true);
+    fdc_.set_type1_commit_us(32);
+    fdc_.set_external_motor(true);
     fdc_.configure_timing(info_.cpu_hz);
   }
   synth_.set_rates(static_cast<double>(info_.cpu_hz), static_cast<double>(kAudioSampleRate));
@@ -1021,10 +1024,14 @@ std::uint8_t Microbee::read_port(std::uint16_t port) {
       return 0xFF;
     }
     switch (low & 0x03) {
-    case 0: return fdc_.read_status();
-    case 1: return fdc_.read_track();
-    case 2: return fdc_.read_sector();
-    default: return fdc_.read_data();
+    case 0:
+      return fdc_.read(0);
+    case 1:
+      return fdc_.read(1);
+    case 2:
+      return fdc_.read(2);
+    default:
+      return fdc_.read(3);
     }
   case 0x48: case 0x49: case 0x4A: case 0x4B:
   case 0x4C: case 0x4D: case 0x4E: case 0x4F:
@@ -1103,10 +1110,18 @@ void Microbee::write_port(std::uint16_t port, std::uint8_t value) {
   case 0x44: case 0x45: case 0x46: case 0x47:
     if (info_.has_fdc) {
       switch (low & 0x03) {
-      case 0: fdc_.write_command(value); break;
-      case 1: fdc_.write_track(value); break;
-      case 2: fdc_.write_sector(value); break;
-      default: fdc_.write_data(value); break;
+      case 0:
+        fdc_.write(0, value);
+        break;
+      case 1:
+        fdc_.write(1, value);
+        break;
+      case 2:
+        fdc_.write(2, value);
+        break;
+      default:
+        fdc_.write(3, value);
+        break;
       }
     }
     break;
@@ -1672,13 +1687,9 @@ TapeDeckStatus::Controls Microbee::controls() const {
 
 // ---- DriveLight ----
 
-bool Microbee::light_on() const {
-  return tape_playing() || (info_.has_fdc && fdc_.active());
-}
+bool Microbee::light_on() const { return tape_playing() || (info_.has_fdc && fdc_.busy()); }
 
-std::string Microbee::light_label() const {
-  return info_.has_fdc && fdc_.active() ? "Disk" : "Tape";
-}
+std::string Microbee::light_label() const { return info_.has_fdc && fdc_.busy() ? "Disk" : "Tape"; }
 
 // ---- disks ----
 
@@ -1694,12 +1705,10 @@ void Microbee::fdc_motor_write(std::uint8_t value) {
   const int drive = (value & 0x03) == 0x01 ? 1 : 0;
   const int side = (value >> 2) & 1;
   const bool double_density = (value & 0x08) != 0;
-  fdc_.set_system(drive, side, double_density);
+  fdc_.select(drive, side, double_density);
 }
 
-std::uint8_t Microbee::fdc_status_read() const {
-  return (fdc_.int_request() || fdc_.data_request()) ? 0xFF : 0x7F;
-}
+std::uint8_t Microbee::fdc_status_read() const { return (fdc_.intrq() || fdc_.drq()) ? 0xFF : 0x7F; }
 
 std::vector<DriveActivity::Drive> Microbee::drives() const {
   std::vector<DriveActivity::Drive> out;
@@ -1913,7 +1922,8 @@ std::span<MemoryDomain* const> Microbee::domains() {
 // ---- state ----
 
 void Microbee::sync_state(StateArchive& archive) {
-  archive.section("microbee", 1, [&] {
+  archive.section("microbee", 2, [&] {
+    const bool current = archive.section_version() >= 2; // (1: another model of the disk controller)
     archive.section("counters", 1, [&] {
       archive.sync("frame", counters_.frame);
       archive.sync("lag_count", counters_.lag_count);
@@ -1965,7 +1975,7 @@ void Microbee::sync_state(StateArchive& archive) {
     pio_.sync_state(archive);
     crtc_.sync_state(archive);
     if (info_.has_fdc) {
-      fdc_.sync_state(archive);
+      devices::sync_1793_state(fdc_, archive, current);
       for (auto& drive : floppy_) {
         drive.sync_state(archive);
       }

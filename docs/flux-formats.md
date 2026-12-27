@@ -65,7 +65,7 @@ Where they stand on 27 December 2026. "Real dump" is a disk from the user's coll
    - only MFM sectors count when the best revolution is chosen, so an FM track (BBC DFS, TRS-80, 8-inch CP/M) gets its
      first one, and an Amiga track too;
    - KryoFlux and HxC streams keep one revolution and mark nothing as weak, where SCP and CT Raw compare them all;
-   - `Wd1793` reads MFM only, so the Colour Genie can't read a real disk's FM tracks;
+   - (done: the Colour Genie reads a real disk's FM tracks, its controller being the `Wd1772` model now);
    - a 40-track disk dumped in an 80-track drive has every track at twice its number;
    - 2.88 MB tracks are too long for an HFE;
    - Apple's flux captures (A2R) are read by the Macintosh only, and the collection has many for the Apple II;

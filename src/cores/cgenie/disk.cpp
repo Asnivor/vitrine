@@ -10,6 +10,7 @@
 
 #include "cores/cgenie/disk.h"
 
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/formats/cgd/cgd.h"
 
 #include <algorithm>
@@ -29,12 +30,16 @@ constexpr int kSector = 0x0E;
 constexpr int kData = 0x0F;
 constexpr std::uint8_t kDensityMask = 0xFE;
 constexpr std::uint8_t kDensityCommand = 0xFE;
-constexpr std::uint8_t kDensitySingleBit = 0x01;
+constexpr std::uint8_t kDensityDouble = 0x01;
 
 } // namespace
 
 Disk::Disk(std::int64_t cpu_hz) : cpu_hz_(cpu_hz > 0 ? cpu_hz : 2'216'808) {
-  fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+  fdc_.set_1793(true);
+  fdc_.set_drive_ready(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
+  fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.configure_timing(cpu_hz_);
   host_.disk = this;
   fdc_.host = &host_;
@@ -91,8 +96,8 @@ void Disk::select() {
       drive = i;
     }
   }
-  const int valid = drive >= 0 && drive < drive_count_ ? drive : 0;
-  fdc_.set_system(valid, (control_ >> 4) & 1, dden_);
+  const int valid = drive >= 0 && drive < drive_count_ ? drive : -1;
+  fdc_.select(valid, (control_ >> 4) & 1, dden_);
   for (int i = 0; i < 2; ++i) {
     drives_[static_cast<std::size_t>(i)].motor_on = drive >= 0 && drive < drive_count_ && i == drive;
   }
@@ -111,16 +116,16 @@ bool Disk::read(std::uint16_t address, std::int64_t cycle, std::uint8_t& value) 
   }
   switch (low) {
   case kCommand:
-    value = fdc_.read_status();
+    value = fdc_.read(0);
     break;
   case kTrack:
-    value = fdc_.read_track();
+    value = fdc_.read(1);
     break;
   case kSector:
-    value = fdc_.read_sector();
+    value = fdc_.read(2);
     break;
   case kData:
-    value = fdc_.read_data();
+    value = fdc_.read(3);
     break;
   default:
     value = 0xFF;
@@ -142,22 +147,23 @@ bool Disk::write(std::uint16_t address, std::uint8_t value, std::int64_t cycle) 
   }
   switch (low) {
   case kCommand:
-    // Density is encoded as a pseudo-command (&FE/&FF), as MAME's floppy.cpp has it.
+    // The density is a command of its own: &FE single, &FF double. (The DOS writes &FE with bit 0 of its drive table's
+    // flags, which its own table sets for 18 sectors a track and clears for 10.)
     if ((value & kDensityMask) == kDensityCommand) {
-      dden_ = (value & kDensitySingleBit) == 0;
+      dden_ = (value & kDensityDouble) != 0;
       select();
     } else {
-      fdc_.write_command(value);
+      fdc_.write(0, value);
     }
     break;
   case kTrack:
-    fdc_.write_track(value);
+    fdc_.write(1, value);
     break;
   case kSector:
-    fdc_.write_sector(value);
+    fdc_.write(2, value);
     break;
   case kData:
-    fdc_.write_data(value);
+    fdc_.write(3, value);
     break;
   default:
     break;
@@ -166,13 +172,18 @@ bool Disk::write(std::uint16_t address, std::uint8_t value, std::int64_t cycle) 
 }
 
 void Disk::sync_state(emu::StateArchive& ar) {
-  ar.section("fdc", 1, [&] {
+  ar.section("fdc", 2, [&] {
     ar.sync("last", last_);
     ar.sync("timer_next", timer_next_);
     ar.sync("control", control_);
     ar.sync("irq_status", irq_status_);
     ar.sync("dden", dden_);
-    fdc_.sync_state(ar);
+    const bool current = ar.section_version() >= 2;
+    devices::sync_1793_state(fdc_, ar, current);
+    if (!current) {
+      dden_ = !dden_; // (it was held the other way round)
+      select();
+    }
   });
 }
 

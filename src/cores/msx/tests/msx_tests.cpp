@@ -879,7 +879,7 @@ TEST_CASE("MSX2 Aleste DSK boot (local)", "[msx][msx2][local][disk]") {
   const auto image = read_tosec(kMsx2GameDisks / kAleste);
   auto s = boot("NMS8245");
   s->insert_media(3, image, "aleste.dsk");
-  run(*s, 1200);
+  run(*s, 2200);
   CHECK(domain(*s, "VDP Registers")->peek(0) == 14);
   CHECK(non_backdrop(*s) > 20000);
 }
@@ -904,7 +904,7 @@ TEST_CASE("MSX2 DOS boots (local)", "[msx][msx2][local][disk]") {
     auto s = boot("NMS8245");
     s->insert_media(0, kernel, "kernel.rom");
     s->insert_media(3, disk, "dos2.dsk");
-    run(*s, 950);
+    run(*s, 1600);
     CHECK(screen_text(*s).find("MSX-DOS version 2.20") != std::string::npos);
     CHECK(screen_text(*s).find("A:\\>") != std::string::npos);
   }
@@ -942,15 +942,16 @@ TEST_CASE("MSX2 mapper readback and RTC battery through cartridge I/O", "[msx][m
   CHECK(restored->save_ram()[12] == 0);
 }
 
-// Twinkle Star (an MSX2+ disk game) on the HB-F1XV reaches its Graphic 6 title.
+// Twinkle Star (an MSX2+ disk game) on the HB-F1XV reaches its title, in Graphic 4. (Its complaint about too many
+// drives is in Graphic 6: it found four of them while the disk ROM showed twice.)
 TEST_CASE("MSX2+ Twinkle Star (local)", "[msx][msx2][local][disk]") {
   const auto disk = read_tosec(kLocal / "msx2/tosec-msx2plus/MSX MSX2+ [TOSEC]/MSX MSX2+ - Games "
                                         "(TOSEC-v2012-04-15_CM)/Twinkle Star (1990)(MSX Magazine)(JP).zip");
   auto s = boot("HBF1XV");
   s->insert_media(3, disk, "twinkle.dsk");
   auto* regs = domain(*s, "VDP Registers");
-  run(*s, 600);
-  CHECK(regs->peek(0) == 10);
+  run(*s, 3400);
+  CHECK(regs->peek(0) == 6);
   CHECK(non_backdrop(*s) > 5000);
 }
 

@@ -56,6 +56,7 @@ expansion existed and the 48K could be upgraded; only the three shipped models a
 - **The disks (96K, 128K).** An FD1793 on ports &50-&53 (status, track, sector, data) and &54-&57
   (command, track, sector, data), its control latch at &58 (bits 0-1 the drive, 2 the side, 3 /MOTOR, 4
   the DOS ROM's bank), 5.25" quad-density drives. The DOS ROM sits at &E000, paged in by the latch's bit 4.
+  The DOS waits for the drive's READY line (status bit 7).
 
 ## Loader acceleration
 
@@ -77,7 +78,7 @@ tape byte for byte over the program's memory.
   (XROM and the DOS commands) and PCW's March 1983 review (the keyboard's photograph and the machine's
   specification): documents, no code.
 - Vitrine's own: `devices/video/crtc6845` (MC6845 type 2), `devices/cpu/z80`, `devices/storage/tape`,
-  `devices/storage/floppy/controllers/wd1793`, `devices/sound/dac` and `synth`.
+  `devices/storage/floppy/controllers/wd1772` (as a WD1793), `devices/sound/dac` and `synth`.
 
 ## Firmware
 

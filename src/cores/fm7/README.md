@@ -17,5 +17,5 @@ BSD-3-Clause upstream notices and Vitrine GPL-3.0-or-later modification lines. M
 | `video.cpp/.h` | FM-7/77AV video page, attribute and display state. |
 | `tests/` | Catch2 boot, firmware, disk/tape and determinism tests. |
 
-The core uses M6809, AY-3-8910, YM2203, the one-bit beeper and synth, D88/disk devices, WD1793, tape deck and
+The core uses M6809, AY-3-8910, YM2203, the one-bit beeper and synth, D88/disk devices, Wd1772 (as a WD1793), tape deck and
 CRT monitor components from `src/devices/`.

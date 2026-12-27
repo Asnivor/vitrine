@@ -7,7 +7,7 @@
 #pragma once
 
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "emu/state_archive.h"
 
@@ -59,7 +59,7 @@ protected:
       fdc.clock(step);
       delta -= step;
     }
-    busy_seen_ = busy_seen_ || (motor_ && fdc.active());
+    busy_seen_ = busy_seen_ || (motor_ && busy());
   }
   [[nodiscard]] virtual bool busy() const = 0;
 
@@ -105,8 +105,8 @@ public:
   void reset() override;
 
 private:
-  [[nodiscard]] bool busy() const override { return fdc_.active(); }
-  devices::Wd1793 fdc_;
+  [[nodiscard]] bool busy() const override { return fdc_.busy(); }
+  devices::Wd1772 fdc_; // as a WD1793
   std::uint8_t system_ = 0;
 };
 

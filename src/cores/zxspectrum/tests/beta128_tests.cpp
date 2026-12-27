@@ -270,7 +270,7 @@ TEST_CASE("Pentagon: the magic button (local)", "[zx][beta128][local]") {
   run(s, 150);
   const auto before = catalogue(s);
   press(s, {"Snapshot Button"});
-  run(s, 600);
+  run(s, 1500); // (65K, at the drive's own speed)
   const auto after = catalogue(s);
   const auto text = screen_text(s);
   INFO("before: " << before << "\nafter: " << after << "\n" << text);

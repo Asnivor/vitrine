@@ -4,7 +4,7 @@
 #pragma once
 
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "emu/state_archive.h"
@@ -57,7 +57,7 @@ public:
 
   [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] bool busy() const { return tc8566_ ? upd765_.active() : fdc_.active(); }
+  [[nodiscard]] bool busy() const { return tc8566_ ? upd765_.active() : fdc_.busy(); }
 
   void sync_state(emu::StateArchive& ar);
 
@@ -78,7 +78,7 @@ private:
   std::array<bool, 2> changed_{true, true};
   std::array<std::uint64_t, 2> changed_at_{};
   devices::Upd765 upd765_; // the TC8566AF's core (when tc8566_)
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_;    // as a WD1793
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy35)};
   std::uint8_t side_ = 0, control_ = 0x03;

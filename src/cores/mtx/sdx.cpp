@@ -3,6 +3,7 @@
 
 #include "cores/mtx/sdx.h"
 
+#include "devices/storage/floppy/controllers/wd1772/wd1793_states.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 
@@ -13,7 +14,10 @@
 namespace vitrine::cores::mtx {
 
 Sdx::Sdx(std::int64_t cpu_hz, Wiring wiring) : wiring_(wiring) {
-  fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+  fdc_.set_1793(true);
+  fdc_.set_type1_commit_us(32);
+  fdc_.set_external_motor(true);
+  fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.configure_timing(cpu_hz);
   for (auto& d : drives_) {
     d.configure_timing(cpu_hz);
@@ -28,7 +32,7 @@ void Sdx::catch_up(std::int64_t cycle) {
   // being 128 at double density)
   const bool dma = wiring_ == Wiring::Fdcx1 && (control_ & 0x20) != 0;
   while (delta > 0) {
-    const int step = static_cast<int>(std::min<std::int64_t>(delta, dma && fdc_.active() ? 16 : 100'000));
+    const int step = static_cast<int>(std::min<std::int64_t>(delta, dma && fdc_.busy() ? 16 : 100'000));
     fdc_.clock(step);
     delta -= step;
     if (dma) {
@@ -38,13 +42,13 @@ void Sdx::catch_up(std::int64_t cycle) {
 }
 
 void Sdx::service_dma() {
-  if (!fdc_.data_request() || dma_read_ == nullptr) {
+  if (!fdc_.drq() || dma_read_ == nullptr) {
     return;
   }
   if ((control_ & 0x40) != 0) {
-    fdc_.write_data(dma_read_(dma_context_, dma_));
+    fdc_.write(3, dma_read_(dma_context_, dma_));
   } else {
-    dma_write_(dma_context_, dma_, fdc_.read_data());
+    dma_write_(dma_context_, dma_, fdc_.read(3));
   }
   ++dma_;
 }
@@ -72,16 +76,16 @@ bool Sdx::read(int port, std::int64_t cycle, std::uint8_t& value) {
   catch_up(cycle);
   switch (port) {
   case 0x10:
-    value = fdc_.read_status();
+    value = fdc_.read(0);
     break;
   case 0x11:
-    value = fdc_.read_track();
+    value = fdc_.read(1);
     break;
   case 0x12:
-    value = fdc_.read_sector();
+    value = fdc_.read(2);
     break;
   case 0x13:
-    value = fdc_.read_data();
+    value = fdc_.read(3);
     break;
   default: {
     // the links: head-load solenoid fitted (0), double-sided (0), 80-track (0), one drive or two
@@ -90,10 +94,10 @@ bool Sdx::read(int port, std::int64_t cycle, std::uint8_t& value) {
     if (d.disk != nullptr) {
       v |= 0x20;
     }
-    if (fdc_.int_request()) {
+    if (fdc_.intrq()) {
       v |= 0x40;
     }
-    if (fdc_.data_request()) {
+    if (fdc_.drq()) {
       v |= 0x80;
     }
     value = v;
@@ -117,22 +121,23 @@ bool Sdx::write(int port, std::uint8_t value, std::int64_t cycle) {
   catch_up(cycle);
   switch (port) {
   case 0x10:
-    fdc_.write_command(value);
+    fdc_.write(0, value);
     break;
   case 0x11:
-    fdc_.write_track(value);
+    fdc_.write(1, value);
     break;
   case 0x12:
-    fdc_.write_sector(value);
+    fdc_.write(2, value);
     break;
   case 0x13:
-    fdc_.write_data(value);
+    fdc_.write(3, value);
     break;
   default: {
     control_ = value;
     const int d = value & 1;
     // (selecting a drive starts its motor: the motor bits are left to the drive, as MEMU does)
-    fdc_.set_system(d, (value >> 1) & 1, (value & 0x10) != 0);
+    fdc_.select(d, (value >> 1) & 1, (value & 0x10) != 0);
+    drives_[static_cast<std::size_t>(d)].motor_on = true;
     drives_[static_cast<std::size_t>(d ^ 1)].motor_on = false;
     break;
   }
@@ -143,16 +148,16 @@ bool Sdx::write(int port, std::uint8_t value, std::int64_t cycle) {
 bool Sdx::read_fdcx1(int port, std::uint8_t& value) {
   switch (port & 7) {
   case 0:
-    value = fdc_.read_status();
+    value = fdc_.read(0);
     break;
   case 1:
-    value = fdc_.read_track();
+    value = fdc_.read(1);
     break;
   case 2:
-    value = fdc_.read_sector();
+    value = fdc_.read(2);
     break;
   case 3:
-    value = fdc_.read_data();
+    value = fdc_.read(3);
     break;
   case 4: {
     // the selected drive's switches: double-sided (Memotech's drives all were), 96 TPI for an 80-track disk (or,
@@ -162,10 +167,10 @@ bool Sdx::read_fdcx1(int port, std::uint8_t& value) {
     if (d.disk != nullptr && d.disk->cylinders() > 45) {
       v |= 0x04;
     }
-    if (fdc_.int_request()) {
+    if (fdc_.intrq()) {
       v |= 0x10;
     }
-    if (fdc_.data_request()) {
+    if (fdc_.drq()) {
       v |= 0x20;
     }
     if ((control_ & 0x04) != 0 && (control_ & 3) < drive_count_ && d.disk != nullptr) {
@@ -186,25 +191,26 @@ bool Sdx::read_fdcx1(int port, std::uint8_t& value) {
 bool Sdx::write_fdcx1(int port, std::uint8_t value) {
   switch (port & 7) {
   case 0:
-    fdc_.write_command(value);
+    fdc_.write(0, value);
     break;
   case 1:
-    fdc_.write_track(value);
+    fdc_.write(1, value);
     break;
   case 2:
-    fdc_.write_sector(value);
+    fdc_.write(2, value);
     break;
   case 3:
-    fdc_.write_data(value);
+    fdc_.write(3, value);
     break;
   case 4: {
     control_ = value;
     const int d = value & 3;
     if ((value & 0x04) != 0 && d < 2) {
-      fdc_.set_system(d, value >> 7, (value & 0x08) != 0);
+      fdc_.select(d, value >> 7, (value & 0x08) != 0);
+      drives_[static_cast<std::size_t>(d)].motor_on = true;
       drives_[static_cast<std::size_t>(d ^ 1)].motor_on = false;
     } else {
-      fdc_.set_system(-1, value >> 7, (value & 0x08) != 0);
+      fdc_.select(-1, value >> 7, (value & 0x08) != 0);
       for (auto& dr : drives_) {
         dr.motor_on = false;
       }
@@ -226,13 +232,22 @@ bool Sdx::write_fdcx1(int port, std::uint8_t value) {
 }
 
 void Sdx::sync_state(emu::StateArchive& ar) {
-  ar.section("sdx", 1, [&] {
+  ar.section("sdx", 2, [&] {
     ar.sync("control", control_);
     if (wiring_ == Wiring::Fdcx1) {
       ar.sync("dma", dma_);
     }
     ar.sync("last", last_);
-    fdc_.sync_state(ar);
+    const bool current = ar.section_version() >= 2;
+    devices::sync_1793_state(fdc_, ar, current);
+    if (!current) { // (either wiring's latch: the drive, side and density)
+      if (wiring_ == Wiring::Fdcx1) {
+        fdc_.select((control_ & 0x04) != 0 && (control_ & 3) < 2 ? control_ & 3 : -1, control_ >> 7,
+                    (control_ & 0x08) != 0);
+      } else {
+        fdc_.select(control_ & 1, (control_ >> 1) & 1, (control_ & 0x10) != 0);
+      }
+    }
     drives_[0].sync_state(ar);
     drives_[1].sync_state(ar);
   });
