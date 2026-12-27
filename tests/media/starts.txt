@@ -179,6 +179,7 @@ apple2gs hard1 * : itself
 apple3 disk1 * : itself
 applix disk1 * : itself
 archimedes drive_0 * : itself
+archimedes hard_disk * : itself
 atari800 disk * : itself
 # EmuTOS and TOS run a program disk's or an AUTO folder's program, and a hard disk's by its desktop file
 atari030 drive_a * : itself

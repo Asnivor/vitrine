@@ -507,6 +507,8 @@ vitrine_target_defaults(vitrine_amiga)
 add_library(vitrine_kc85 STATIC
   kc85/firmware.cpp
   kc85/firmware.h
+  kc85/d004.cpp
+  kc85/d004.h
   kc85/keyboard.cpp
   kc85/keyboard.h
   kc85/modules.cpp
@@ -2427,7 +2429,9 @@ add_library(vitrine_archimedes STATIC
   archimedes/ioc.cpp
   archimedes/ioc.h
   archimedes/memc.cpp
-  archimedes/memc.h)
+  archimedes/memc.h
+  archimedes/storage.cpp
+  archimedes/storage.h)
 target_link_libraries(vitrine_archimedes PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_archimedes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_archimedes)
@@ -2441,8 +2445,6 @@ add_library(vitrine_riscpc STATIC
   riscpc/keyboard.h
   riscpc/riscpc.cpp
   riscpc/riscpc.h
-  riscpc/storage.cpp
-  riscpc/storage.h
   riscpc/super_io.cpp
   riscpc/super_io.h
   riscpc/time.h

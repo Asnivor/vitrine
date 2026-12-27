@@ -67,6 +67,10 @@ void Ioc::floppy(bool data, bool interrupt, bool super_io) {
   status_f_ = static_cast<std::uint8_t>((status_f_ & ~3) | (data ? FloppyData : 0) | (interrupt ? FloppyInterrupt : 0));
 }
 
+void Ioc::hard_disk(bool interrupt) {
+  status_b_ = static_cast<std::uint8_t>((status_b_ & ~HardDisk) | (interrupt ? HardDisk : 0));
+}
+
 void Ioc::pins(std::uint8_t value) {
   inputs_ = value;
   // Figure 9. C3..C5 double as active low fast interrupt inputs.

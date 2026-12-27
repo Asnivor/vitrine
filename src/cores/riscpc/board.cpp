@@ -64,7 +64,10 @@ Board::Board(const Model& model, std::vector<std::uint8_t> rom, int ram_megabyte
     : model_(model), rom_(std::move(rom)), ram_(static_cast<std::size_t>(ram_megabytes) * kMegabyte),
       video_ram_(static_cast<std::size_t>(video_ram_megabytes) * kMegabyte),
       cpu_(*this, model.cpu, static_cast<int>(kTicksPerSecond / 1'000'000 / model.clock)), iomd_(model.controller),
-      vidc_(reference_clock(model)), storage_(cdrom), keyboard_(controller) {
+      vidc_(reference_clock(model)),
+      storage_({.super_io = true, .i82077 = true, .hard_disk = archimedes::HardDiskCable::Ide, .cdrom = cdrom},
+               kTicksPerSecond),
+      keyboard_(controller) {
   nothing_.fill(0xFF);
   // Two sockets, each for a module of one or two sides; no side is larger than 64 MB.
   const std::size_t side = ram_.size() <= 4 * kMegabyte    ? ram_.size()

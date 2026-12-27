@@ -840,10 +840,10 @@
         ]
       },
       "digests": {
-        "video": "f460539e6aa07ed4",
-        "audio": "db25a5b4d82fda46",
-        "memory": "d49dfacbebc8be63",
-        "lag_frames": 643
+        "video": "b5357b1d77909f08",
+        "audio": "0d6b4f4626af066a",
+        "memory": "c38ac53aa13555fd",
+        "lag_frames": 646
       }
     },
     {
@@ -877,9 +877,9 @@
         ]
       },
       "digests": {
-        "video": "86ccaafd75a2b747",
-        "audio": "ac14b230f71b3fb8",
-        "memory": "e9667f55811e73e3",
+        "video": "941e54d9302642e7",
+        "audio": "0641de9c260a136f",
+        "memory": "4d7a8cb85b499571",
         "lag_frames": 334
       }
     },
@@ -913,9 +913,9 @@
         ]
       },
       "digests": {
-        "video": "5244ab692538d1c9",
-        "audio": "25cf52b8b5b89858",
-        "memory": "abed0047b1cb5c6a",
+        "video": "859aa80e7068bb82",
+        "audio": "8be063e03d032928",
+        "memory": "8bac1aa271504661",
         "lag_frames": 408
       }
     },
@@ -949,10 +949,10 @@
         ]
       },
       "digests": {
-        "video": "4c353ad977479386",
-        "audio": "1a01ba89068f78db",
-        "memory": "a382c6cf7ad2f72b",
-        "lag_frames": 414
+        "video": "88d791c259c9ab58",
+        "audio": "0c1d0fc98be114b5",
+        "memory": "47cc4cc1fb4d6ffd",
+        "lag_frames": 412
       }
     },
     {
@@ -985,9 +985,9 @@
         ]
       },
       "digests": {
-        "video": "15c0cc739073e8bf",
-        "audio": "891dbd2704076ae4",
-        "memory": "4d08dbfd69917e98",
+        "video": "40ccd00243efdec8",
+        "audio": "79bec80ea914ce2b",
+        "memory": "cb3ce3578a1a0dad",
         "lag_frames": 370
       }
     },
@@ -1035,9 +1035,9 @@
         ]
       },
       "digests": {
-        "video": "7ba1aa54cdfd50fa",
-        "audio": "913a087397a60939",
-        "memory": "2e90bf3db2397416",
+        "video": "20d57e583a484abc",
+        "audio": "04be183f096b11be",
+        "memory": "33e3bca9e2ff43a0",
         "lag_frames": 273
       }
     }

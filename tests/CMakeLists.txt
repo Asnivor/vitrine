@@ -208,6 +208,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/nvram/nmc93c46/tests/nmc93c46_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/hard_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/tests/at_fixed_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/hd63463/tests/hd63463_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/hard_disk/wd1002/tests/wd1002_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc/tests/pc_formats_tests.cpp
 

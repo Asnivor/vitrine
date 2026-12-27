@@ -47,6 +47,8 @@ add_library(vitrine_devices STATIC
   storage/hard_disk/disk_image.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.h
+  storage/hard_disk/hd63463/hd63463.cpp
+  storage/hard_disk/hd63463/hd63463.h
   storage/hard_disk/profile/profile_drive.cpp
   storage/hard_disk/profile/profile_drive.h
   storage/hard_disk/profile/profile_image.cpp

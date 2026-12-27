@@ -4,9 +4,9 @@
 #pragma once
 
 #include "cores/archimedes/cmos.h"
+#include "cores/archimedes/storage.h"
 #include "cores/riscpc/iomd.h"
 #include "cores/riscpc/keyboard.h"
-#include "cores/riscpc/storage.h"
 #include "cores/riscpc/super_io.h"
 #include "cores/riscpc/time.h"
 #include "cores/riscpc/vidc20.h"
@@ -69,7 +69,7 @@ public:
   [[nodiscard]] Vidc20& video() { return vidc_; }
   [[nodiscard]] const Vidc20& video() const { return vidc_; }
   [[nodiscard]] Keyboard& keyboard() { return keyboard_; }
-  [[nodiscard]] Storage& storage() { return storage_; }
+  [[nodiscard]] archimedes::Storage& storage() { return storage_; }
   [[nodiscard]] archimedes::Cmos& cmos() { return cmos_; }
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<std::uint8_t> video_ram() { return video_ram_; }
@@ -115,7 +115,7 @@ private:
   Iomd iomd_;
   Vidc20 vidc_;
   SuperIo super_io_;
-  Storage storage_;
+  archimedes::Storage storage_;
   Keyboard keyboard_;
   devices::Ps2Mouse ps2_mouse_; // the A7000s'
   archimedes::Cmos cmos_;

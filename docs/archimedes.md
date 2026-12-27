@@ -18,6 +18,11 @@ What works:
 - **Discs**: ADF (D/E 800 KB, F 1.6 MB on the Super I/O machines), written back as ADF; JFD and APD (MAME's formats,
   BSD-3-Clause), SCP and IPF as flux, read-only. Repton 3 (ADF, APD), Fireball II (JFD) and Hoverbod reach their
   titles on the A310; the A5000 catalogues discs.
+- **Hard disks** (2026-12-27): ST-506 drives of 256-byte sectors on the HD63463 (A440, A410/1, A420/1, A440/1), and IDE (A5000,
+  A3020, A4000). `vitrine-cli media create adfs-st506 new.hdf --size 40` (10 to 64 MB) and `adfs-hard-disk` (IDE, 10 to 500 MB)
+  make them ready formatted, as does the media tool. The shape comes from the disk's ADFS record. When a disk is fitted or
+  taken out, the count of drives, the first drive and "boot" in the CMOS memory are set to match, as its owner would with
+  `*Configure`; the CMOS memory is now kept with the machine. ADFS takes the first ST-506 drive to be the controller's unit 1.
 - Savestates that replay, memory views, registers, disassembly, trace, exec and step hooks, the AKF12-style bezel.
 
 **The A5000's floppy** (fixed in review): RISC OS 3.11's ADFS waits, after resetting the controller, for the four
@@ -35,7 +40,7 @@ Open items:
   machines' keys, once thought ignored, work: test presses of one frame were lost because RISC OS 3.11 on the A3010 is slow to acknowledge
   the keyboard's bytes; the keyboard now keeps a press until it has sent it, as its own controller does, and a press
   of a few frames, as anyone's, types normally.)
-- **Hard discs**: the A440's ST506 (HD63463), the A5000's and A3020/A4000's IDE, the A540's SCSI.
+- **Hard discs**: the A540's SCSI, a second drive on the others, and formatting with Acorn's HForm, which was not to hand.
 - **The A540's 16 MB** (slave MEMCs), the A4 portable, the 8051 keyboard firmware (the protocol is emulated instead),
   podules (the joystick interfaces for the A3000 and A5000 among them), serial, printer, Econet.
 - **IPF** is accepted and decoded through Vitrine's IPF reader, but no Archimedes IPF was to hand to test it.

@@ -4,7 +4,7 @@
 ; Our own ROM for the Archimedes family: 8K, over and over. It finds how much memory there is and tests it, the page table
 ; and what each mode of the processor may reach, shows a pattern in the four depths of colour, counts loops between two of
 ; timer 0's interrupts with and without the ARM3's cache, reads a word that our CMOS memory has and the clock, tries the
-; disk controller, plays three tones, and then shows every byte of the keyboard's and the A3010's joysticks. TEXT has the
+; controllers of the floppy and hard disks, plays three tones, and then shows every byte of the keyboard's and the A3010's joysticks. TEXT has the
 ; words, 80 to a row.
         cpu arm
 RAM     equ $02000000           ; the memory itself, which only the supervisor may use
@@ -17,6 +17,8 @@ WD1772  equ $03310000
 LATCHA  equ $03350040
 LATCHB  equ $03350018
 SUPERIO equ $03010000
+HD63463 equ $032D0000
+IDE     equ $030107C0           ; ports 1F0 to 1F7
 IOEB    equ $03250000
 
 TICKS   equ $40                 ; after the vectors, which are at the start of the memory
@@ -383,6 +385,21 @@ start:  ldi r0,CONTROL+$5C      ; 32K, and ROMs of 325 ns
         ldrb r0,[r4]
         mov r1,#2
         bl hex
+        ldi r4,HD63463          ; the hard disks' controller answers an Abort: status 64, and 4 for why
+        mov r0,#$F00000
+        str r0,[r4]
+        mov r0,#1
+        bl ticks
+        ldr r0,[r4,#$20]
+        mov r0,r0,lsr #8
+        and r0,r0,#$FF
+        cmp r0,#$64
+        bne .sound
+        ldi r0,t_hard
+        bl print
+        ldr r0,[r4,#$24]
+        mov r1,#2
+        bl hex
         b .sound
 .super: ldi r0,t_super
         bl print
@@ -392,6 +409,14 @@ start:  ldi r0,CONTROL+$5C      ; 32K, and ROMs of 325 ns
         mov r0,#5
         bl ticks
         ldrb r0,[r4,#8]
+        mov r1,#2
+        bl hex
+        ldi r0,t_ide
+        bl print
+        ldi r4,IDE
+        mov r0,#$A0             ; its first drive, which isn't there
+        strb r0,[r4,#6*4]
+        ldrb r0,[r4,#7*4]
         mov r1,#2
         bl hex
 
@@ -787,6 +812,8 @@ t_cmos: db "CMOS ",0
 t_clock: db "  CLOCK ",0
 t_disk: db "DISK CONTROLLER",0
 t_super: db " OF A PC ",0
+t_hard: db "  HARD DISKS ",0
+t_ide:  db "  IDE ",0
 t_sound: db "SOUND ",0
 t_done: db "DONE",0
 t_ready: db "READY",0

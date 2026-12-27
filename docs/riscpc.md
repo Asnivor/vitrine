@@ -32,7 +32,8 @@ cards, the network, and the A7000+'s floating-point unit (RISC OS uses its own e
 | Hard disk | HDF and raw images (with or without a 512-byte header), CHD |
 | CD-ROM | ISO, CUE, CHD |
 
-`vitrine-cli media create adfs-hard-disk new.hdf --size 100` makes a hard disk that is formatted already. The media tool
+`vitrine-cli media create adfs-hard-disk new.hdf --size 100` makes a hard disk that is formatted already (an
+Archimedes with IDE takes it too). The media tool
 in the program offers the same.
 
 **The first start** takes about five seconds longer. A machine whose CMOS memory has never been filled comes up at the

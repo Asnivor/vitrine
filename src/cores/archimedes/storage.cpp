@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/riscpc/storage.h"
+#include "cores/archimedes/storage.h"
 
 #include "common/hash.h"
 #include "devices/storage/optical/cd_image/cd_bundle.h"
@@ -9,12 +9,16 @@
 #include <algorithm>
 #include <stdexcept>
 
-namespace vitrine::cores::riscpc {
+namespace vitrine::cores::archimedes {
 namespace {
 
 // ADFS keeps a disc record at the end of its boot block, which is at &C00 (RISC OS Programmer's Reference Manual,
 // "FileCore"): the sector's size as a power of two, sectors to a track, heads, and the disc's size in bytes.
-std::optional<devices::DiskShape> adfs_shape(const devices::DiskImage& image, std::uint32_t first) {
+struct AdfsShape {
+  devices::DiskShape shape;
+  int sector_bytes = 0;
+};
+std::optional<AdfsShape> adfs_shape(const devices::DiskImage& image, std::uint32_t first, HardDiskCable cable) {
   constexpr std::uint32_t kRecordSector = 6;
   constexpr std::size_t kRecord = 0x1C0;
   constexpr std::size_t kDiscSize = kRecord + 0x10;
@@ -27,21 +31,42 @@ std::optional<devices::DiskShape> adfs_shape(const devices::DiskImage& image, st
   const int heads = sector[kRecord + 2];
   const std::uint32_t size = sector[kDiscSize] | sector[kDiscSize + 1] << 8 | sector[kDiscSize + 2] << 16 |
                              static_cast<std::uint32_t>(sector[kDiscSize + 3]) << 24;
-  if (sector_shift != 9 || sectors == 0 || sectors > 63 || heads == 0 || heads > 16 || size == 0) {
+  const bool st506 = cable == HardDiskCable::St506;
+  const int most_heads = st506 ? 8 : 16;
+  if ((st506 ? sector_shift < 8 || sector_shift > 10 : sector_shift != 9) || sectors == 0 || sectors > 63 ||
+      heads == 0 || heads > most_heads || size == 0) {
     return std::nullopt;
   }
   const std::uint64_t cylinders =
-      (image.sectors() - first) / (static_cast<std::uint64_t>(sectors) * static_cast<std::uint64_t>(heads));
-  return devices::DiskShape{static_cast<int>(std::min<std::uint64_t>(cylinders, 65535)), heads, sectors};
+      (image.sectors() - first) * devices::DiskImage::kSectorBytes /
+      ((static_cast<std::uint64_t>(sectors) * static_cast<std::uint64_t>(heads)) << sector_shift);
+  const int most_cylinders = st506 ? 1024 : 65535;
+  return AdfsShape{{static_cast<int>(std::min<std::uint64_t>(cylinders, static_cast<std::uint64_t>(most_cylinders))),
+                    heads, sectors},
+                   1 << sector_shift};
+}
+
+// A disk not yet formatted, for the ST-506 controller: the shape that `media create` gives one.
+devices::DiskShape unformatted_st506(const devices::DiskImage& image) {
+  constexpr int kHeads = 8;
+  constexpr int kSectors = 32;
+  constexpr std::uint64_t kCylinderSectors = kHeads * kSectors * 256 / devices::DiskImage::kSectorBytes;
+  return {static_cast<int>(std::clamp<std::uint64_t>(image.sectors() / kCylinderSectors, 1, 1024)), kHeads, kSectors};
 }
 
 } // namespace
 
-HardDisk::HardDisk(std::shared_ptr<devices::DiskImage> image) : image_(std::move(image)), shape_(image_->shape()) {
+HardDisk::HardDisk(std::shared_ptr<devices::DiskImage> image, HardDiskCable cable)
+    : image_(std::move(image)), shape_(image_->shape()) {
+  if (cable == HardDiskCable::St506) {
+    shape_ = unformatted_st506(*image_);
+    sector_bytes_ = 256;
+  }
   for (const std::uint32_t first : {0u, 1u}) {
-    if (const auto shape = adfs_shape(*image_, first)) {
+    if (const auto found = adfs_shape(*image_, first, cable)) {
       first_ = first;
-      shape_ = *shape;
+      shape_ = found->shape;
+      sector_bytes_ = found->sector_bytes;
       return;
     }
   }
@@ -57,11 +82,49 @@ void HardDisk::write_sector(std::uint32_t block, std::span<const std::uint8_t, k
   (void)image_->write(std::uint64_t{block} + first_, data);
 }
 
-Storage::Storage(bool cdrom) : cdrom_(cdrom) {
-  floppy_.use_82077();
+template <typename Use>
+void HardDisk::pieces(int cylinder, int head, int sector, Use use) {
+  constexpr std::size_t kBlock = devices::DiskImage::kSectorBytes;
+  const auto bytes = static_cast<std::size_t>(sector_bytes_);
+  const std::uint64_t place =
+      static_cast<std::uint64_t>((std::int64_t{cylinder} * shape_.heads + head) * shape_.sectors + sector) * bytes;
+  for (std::size_t done = 0; done < bytes;) {
+    const std::size_t from = (place + done) % kBlock;
+    const std::size_t count = std::min(kBlock - from, bytes - done);
+    use(first_ + (place + done) / kBlock, from, done, count);
+    done += count;
+  }
+}
+
+void HardDisk::read(int cylinder, int head, int sector, std::span<std::uint8_t> data) {
+  pieces(cylinder, head, sector, [&](std::uint64_t block, std::size_t from, std::size_t to, std::size_t count) {
+    devices::DiskImage::Sector whole{};
+    (void)image_->read(block, whole);
+    std::ranges::copy(std::span(whole).subspan(from, count), data.begin() + static_cast<std::ptrdiff_t>(to));
+  });
+}
+
+void HardDisk::write(int cylinder, int head, int sector, std::span<const std::uint8_t> data) {
+  pieces(cylinder, head, sector, [&](std::uint64_t block, std::size_t to, std::size_t from, std::size_t count) {
+    devices::DiskImage::Sector whole{};
+    if (image_->read(block, whole)) {
+      std::ranges::copy(data.subspan(from, count), whole.begin() + static_cast<std::ptrdiff_t>(to));
+      (void)image_->write(block, whole);
+    }
+  });
+}
+
+Storage::Storage(const Fit& fit, std::int64_t clocks_per_second)
+    : fit_(fit), floppy_clock_(clocks_per_second / kFloppyHz), floppy_(fit.super_io), ide_(clocks_per_second),
+      st506_(clocks_per_second) {
+  if (fit.i82077) {
+    floppy_.use_82077();
+  }
   slots_.push_back(floppy_.slots()[0]);
-  slots_.push_back({"hard_disk", "Hard disk", {"hdf", "img", "hda", "chd"}});
-  if (cdrom) {
+  if (fit.hard_disk != HardDiskCable::None) {
+    slots_.push_back({"hard_disk", "Hard disk", {"hdf", "img", "hda", "chd"}});
+  }
+  if (fit.cdrom) {
     slots_.push_back({"cdrom", "CD-ROM", {"iso", "cue", "chd"}});
     ide_.cd(1).set_name("ACORN   ", "ATAPI CD-ROM    ");
     ide_.connect_cd(1, true);
@@ -72,19 +135,21 @@ void Storage::reset(std::int64_t time) {
   floppy_.reset();
   floppy_time_ = time;
   ide_.reset(time);
+  st506_.reset();
 }
 
 void Storage::run_to(std::int64_t time) {
   ide_.run_to(time);
-  const std::int64_t clocks = (time - floppy_time_) / kFloppyClock;
+  st506_.run_to(time);
+  const std::int64_t clocks = (time - floppy_time_) / floppy_clock_;
   if (clocks > 0) {
-    floppy_time_ += clocks * kFloppyClock;
+    floppy_time_ += clocks * floppy_clock_;
     floppy_.advance(static_cast<unsigned>(clocks));
   }
 }
 
 std::int64_t Storage::next_event() const {
-  const std::int64_t floppy = floppy_.light_on() ? floppy_time_ + kFloppyStep : kNever;
+  const std::int64_t floppy = floppy_.light_on() ? floppy_time_ + kFloppyStep * floppy_clock_ : INT64_MAX;
   return std::min(floppy, ide_.next_event());
 }
 
@@ -92,12 +157,18 @@ std::int64_t Storage::next_event() const {
 
 void Storage::connect_hard_disk() {
   const auto* entry = hard_disks_.current_entry();
-  ide_.connect_disk(0, entry != nullptr ? entry->value.get() : nullptr);
+  HardDisk* disk = entry != nullptr ? entry->value.get() : nullptr;
+  if (fit_.hard_disk == HardDiskCable::St506) {
+    constexpr int kFirstDrive = 1; // as ADFS selects its drive 4
+    st506_.connect(kFirstDrive, disk);
+  } else {
+    ide_.connect_disk(0, disk);
+  }
 }
 
 void Storage::connect_disc() {
   const auto* entry = discs_.current_entry();
-  if (cdrom_) {
+  if (fit_.cdrom) {
     ide_.set_disc(1, entry != nullptr ? entry->value.get() : nullptr);
   }
 }
@@ -113,10 +184,10 @@ std::size_t Storage::add(std::size_t slot, std::vector<std::uint8_t> image, std:
   }
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
   std::size_t index = 0;
-  if (slot == kHardDiskSlot) {
+  if (slot == kHardDiskSlot && fit_.hard_disk != HardDiskCable::None) {
     index = hard_disks_.add(std::move(name), hash,
-                            std::make_shared<HardDisk>(devices::DiskImage::open(std::move(image))));
-  } else if (slot == kDiscSlot && cdrom_) {
+                            std::make_shared<HardDisk>(devices::DiskImage::open(std::move(image)), fit_.hard_disk));
+  } else if (slot == kDiscSlot && fit_.cdrom) {
     index = discs_.add(std::move(name), hash, devices::optical::cd_from_image(image));
   } else {
     throw std::out_of_range("No such drive.");
@@ -129,11 +200,11 @@ std::size_t Storage::add(std::size_t slot, std::vector<std::uint8_t> image, std:
 
 std::optional<std::size_t> Storage::add_file(std::size_t slot, const std::filesystem::path& path, std::string name,
                                              std::uint64_t identity) {
-  if (slot != kHardDiskSlot) {
+  if (slot != kHardDiskSlot || fit_.hard_disk == HardDiskCable::None) {
     return std::nullopt;
   }
-  const std::size_t index =
-      hard_disks_.add(std::move(name), identity, std::make_shared<HardDisk>(devices::DiskImage::open_file(path)));
+  const std::size_t index = hard_disks_.add(
+      std::move(name), identity, std::make_shared<HardDisk>(devices::DiskImage::open_file(path), fit_.hard_disk));
   if (!hard_disks_.current()) {
     select(slot, index);
   }
@@ -234,6 +305,11 @@ std::optional<std::vector<std::uint8_t>> Storage::merge_files(std::size_t slot,
   return slot == kDiscSlot ? devices::optical::cd_bundle_from_files(files) : std::nullopt;
 }
 
+void Storage::sync_floppy(emu::StateArchive& archive, std::int64_t time) {
+  floppy_.sync_state(archive);
+  floppy_time_ = time;
+}
+
 void Storage::sync_state(emu::StateArchive& archive) {
   archive.section("Storage", 1, [&] {
     floppy_.sync_state(archive);
@@ -248,7 +324,10 @@ void Storage::sync_state(emu::StateArchive& archive) {
       entry.value->image().sync_writes(archive);
     }
     ide_.sync_state(archive);
+    if (fit_.hard_disk == HardDiskCable::St506) {
+      st506_.sync_state(archive);
+    }
   });
 }
 
-} // namespace vitrine::cores::riscpc
+} // namespace vitrine::cores::archimedes
