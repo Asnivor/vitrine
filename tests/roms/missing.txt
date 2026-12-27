@@ -10,7 +10,6 @@ archimedes
 atari030
 atarist
 bk
-cbm2
 cgenie
 comx35
 dai
