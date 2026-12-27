@@ -11,6 +11,7 @@ inverse: ones for the paper; mirror: bit 0 for the leftmost dot; tall: every lin
 ruled: the last of the bytes full, for an underline;
 packed: eight rows of five dots run together, in five bytes.
 `font 128, lines` puts line by line: the first line of 128 characters, of which ours are 32 to 95, then the second.
+It takes inverse and mirror as well.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
 The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
 """
@@ -161,7 +162,9 @@ class Assembler:
         if "lines" in marks:
             for line in range(8):
                 out += [0] * 32 + [letters[at + line] for at in range(0, len(letters), 8)] + [0] * (stride - 96)
-            return out
+            if "mirror" in marks:
+                out = [int(f"{row:08b}"[::-1], 2) for row in out]
+            return [row ^ 0xFF for row in out] if "inverse" in marks else out
         for at in range(0, len(letters), 8):
             rows = letters[at:at + 8]
             if "packed" in marks:

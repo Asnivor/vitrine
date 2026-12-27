@@ -32,7 +32,6 @@ falcon030
 fm7
 fmtowns
 fp1100
-galaksija
 hx20
 jukebox
 kc85
