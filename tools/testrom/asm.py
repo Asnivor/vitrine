@@ -319,8 +319,9 @@ def main():
     p.add_argument("--fill", type=lambda s: int(s, 0), default=0xFF)
     p.add_argument("--halves", action="store_true",
                    help="after the ROM, its bytes' high halves again, for a machine with a PROM for each half")
-    p.add_argument("--lanes", action="store_true",
-                   help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs")
+    p.add_argument("--lanes", nargs="?", const="2",
+                   help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs; "
+                        "4 for four ROMs of a byte each, and 2,2 for two of sixteen bits")
     p.add_argument("--hex", action="store_true", help="as a text of Intel HEX, for a machine whose firmware is one")
     p.add_argument("--crossed", nargs=2, metavar=("ADDRESS", "DATA"),
                    help="for a socket with crossed lines: which pin each of the processor's lines goes to, the highest "
@@ -342,7 +343,9 @@ def main():
     if a.halves:
         rom += bytes(b >> 4 for b in rom)
     if a.lanes:
-        rom = rom[0::2] + rom[1::2]
+        lanes, wide = (int(n) for n in (a.lanes + ",1").split(",")[:2])
+        rom = bytes(rom[at + i] for lane in range(lanes) for at in range(lane * wide, len(rom), lanes * wide)
+                    for i in range(wide))
     if a.crossed:
         rom = cross_lines(rom, *([int(pin) for pin in pins.split(",")] for pins in a.crossed))
     if a.hex:

@@ -5,7 +5,6 @@ amiga
 amstradcpc
 apple2gs
 aquarius
-archimedes
 cgenie
 dai
 einstein
