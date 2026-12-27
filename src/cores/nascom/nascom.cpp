@@ -406,6 +406,15 @@ public:
         blocks = devices::read_tape(image);
       } else {
         blocks = nascom::cas_to_tape(devices::read_nascom_cas(image), nascom2_, baud1200_);
+        // BASIC's CLOAD looks for the header that its CSAVE writes: three marks and the program's name of one letter.
+        constexpr std::array<std::uint8_t, 3> kBasicHeader{0xD3, 0xD3, 0xD3};
+        constexpr std::size_t kBasicHeaderSize = kBasicHeader.size() + 1;
+        if (image.size() > kBasicHeaderSize &&
+            std::ranges::equal(std::span(image).first(kBasicHeader.size()), kBasicHeader)) {
+          devices::TapeBlock header;
+          nascom::append_serial(header, std::span(image).first(kBasicHeaderSize), nascom2_, baud1200_);
+          blocks.insert(blocks.begin(), std::move(header));
+        }
       }
     } catch (const devices::TapeFormatError& e) {
       throw std::runtime_error(e.what());

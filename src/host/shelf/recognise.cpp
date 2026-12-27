@@ -1292,6 +1292,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "rom" && (starts(d, "AB") || starts(d, "AB", 0x4000))) {
     return {"msx"};
   }
+  if (ext == "mgt" && !d.empty()) { // the first file's type: SAMDOS has its own, after G+DOS's for the Spectrum
+    constexpr std::uint8_t kTypeBits = 0x3F, kLastSpectrum = 11, kUnused = 0;
+    const std::uint8_t type = d[0] & kTypeBits;
+    if (type != kUnused) {
+      return type <= kLastSpectrum ? std::vector<std::string>{"zxspectrum", "samcoupe"}
+                                   : std::vector<std::string>{"samcoupe", "zxspectrum"};
+    }
+  }
   if (ext == "tap" && devices::spc1000_tape_form(d) == devices::Spc1000TapeForm::Text) {
     return {"spc1000"};
   }
@@ -1679,6 +1687,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "fm11") {
     return fm11_preset(ext, start);
   }
+  if (core == "pc6001" && (has("[mode 2") || has("[mode 3") || has("[mode 4") || has("[mode 5"))) {
+    return "pc6001mk2"; // BASIC with more memory than the first model has, or the mkII's own
+  }
+  if (core == "jupace" && ext == "tap") { // more than the bare machine's 1K, or than a 16K pack
+    constexpr std::uint64_t kBare = 800, kSmallPack = 15'000;
+    return size <= kBare ? "ace" : size <= kSmallPack ? "ace16k" : "ace48k";
+  }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive
   }
@@ -1692,6 +1707,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
              : hc == HcDisk::Cpm40 ? "hc91-disk" // (whose CP/M ROM these need)
              : hc != HcDisk::No    ? "hc2000"
                                    : "plus3";
+    }
+    if (ext == "mgt" || ext == "opd") {
+      return "48k"; // whose interface the shelf fits
     }
     if (ext == "trd" || ext == "scl") {
       return "pentagon";

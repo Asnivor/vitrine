@@ -321,24 +321,23 @@ nascom snapshot nas : by its contents
 radio86rk tape csw g16 gam pki rk rk8 rka rkm rko rkp rkr rks rku wav : by its contents
 
 # Nobody has written or tried these yet (docs/backlog.md, 52).
-adam ddp1 ddp : open
+adam ddp1 ddp : itself
 agat disk1 aim im : open
 agat tape csw wav : open
 amstradcpc drive_a bas bin ctr fdi hxcstream raw scp td0 udi : open
 amstradcpc drive_b bas ctr fdi hxcstream raw scp td0 udi : open
-apple1 tape csw wav : open
+# The name says where it goes and where it starts, as TOSEC's does: [280.FFFR, 280R]
+apple1 tape csw wav : by its contents
 apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
 basicmaster tape csw wav : open
 bbcmicro drive_0 hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
-bk tape bin csw wav : open
+bk tape bin : never, the shelf puts it straight into memory
+bk tape csw wav : never, the monitor wants the file's name, and shows it as it goes by
 bml3 disk1 88d d77 d88 : open
 bml3 tape csw wav : open
-c128 tape csw t64 tap wav : open
-cbm2 drive_8 d64 d80 d82 : open
-cgenie disk cgd dsk img td0 : open
 crvision disk dsk img : open
 crvision tape csw wav : open
 dragon drive_1 hfe scp td0 : open
@@ -347,45 +346,47 @@ electron drive_0 ads fsd hfe ipf scp td0 : open
 elf2 tape csw wav : open
 fp1100 disk1 d88 dsk imd td0 : open
 hector drive_0 he2 he7 he8 hmd img : open
-hector program bin : open
+hector program bin : itself
 jr100 tape csw wav : open
 jr200 tape csw wav : open
-jupace tape csw tap wav : open
+jupace tape tap : by its contents
+jupace tape csw wav : never, LOAD wants the name, and a word of the program starts it
 kc87 disk1 dsk edsk hfe imd img td0 : open
 m5 disk dsk edsk img : open
-microbee tape csw tap wav : open
-microtan tape csw wav : open
-mtx disk1 dsk img mfl mfloppy : open
-mz drive_0 dsk : open
-mz quick_disk mzq qd qdf : open
+microbee tape csw tap wav : never, the models with disks have no BASIC in ROM; the others get a script
+microtan tape csw wav : never, BASIC's and XBUG's loaders want the file's name
+# CP/M starts itself; BASIC lists the disk
+mtx disk1 dsk img mfl mfloppy : itself
+mz quick_disk mzq qd qdf : itself
 mz2500 tape csw mtw mzf mzt wav : open
 mz80b tape csw mtw mzf mzt wav : open
-nascom tape cas csw wav : open
-orion128 disk1 odi : open
-orion128 tape csw rk rko wav : open
+nascom tape cas : by its contents
+# R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
+nascom tape csw wav : open
+orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it
+orion128 tape csw rk rko wav : never, the ROM disk's CH4 reads it
 pc6001 drive_0 88d d88 dsk img : open
-pc6001 tape cas csw p6 p6t wav : open
 pegasus tape csw wav : open
-pet tape t64 : open
 pmd85 tape csw wav : open
 hp85 tape hti : open
-primo drive8 d64 g64 : open
+# With CDOS in ROM (a setting), which a reset with BRK held starts
+primo drive8 d64 g64 : by its contents
 pv2000 tape csw pzx tap tzx wav : open
 samcoupe disk1 sbt : open
 sc3000 tape bit : open
 smc777 tape csw wav : open
 sorcerer video_a dsd dsk hfe img ipf scl scp ssd td0 trd : open
-specialist tape csw rk rks wav : open
-super80 tape csw wav : open
-svi disk1 dsk imd : open
+specialist tape csw wav : never, the monitor wants the address to start at
+super80 tape csw wav : never, the monitor's L only puts it into memory, and its speed may have to be set first
+svi disk1 dsk imd : itself
 telmac tape csw wav : open
 testcore tape * : never, it is the tests' own machine
 triton tape csw wav : open
-trs80 program cmd : open
+trs80 program cmd : itself
 tutor tape csw wav : open
-vector06 program r0m rom vec : open
+vector06 program r0m rom vec : itself
+vector06 tape r0m rom vec : never, the shelf puts them straight into memory
 vector06 ramdisk edd : open
-vector06 tape bas cas csw r0m rom vec wav : open
 vip tape csw wav : open
 pyldin disk1 dsk imd img td0 : itself, from a UniDOS system disk in drive A; another disk's programs are run by name from A: (docs/pyldin.md)
 horizon disk1 nsi : itself, from a double density system disk in drive 1; a single density DOS wants the single density controller chosen (docs/horizon.md)
@@ -396,8 +397,9 @@ ti74 cartridge * : open
 dream6800 tape csw wav : never, a tape has no header: the monitor wants its first and last address typed before FN 1 (docs/dream6800.md)
 z88 serial bas cli pd pdd txt : open
 zx81 disk lark : open
-zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : open
-zxspectrum disk scl scp trd udi : open
+# By the interface that is fitted, and the disk's files: a +D or DISCiPLE disk without the DOS needs another first
+zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : by its contents
+zxspectrum disk scl scp trd udi : by its contents
 zxspectrum hdd * : open
 
 # A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)
@@ -427,7 +429,7 @@ sprinter disk1 * : open
 sprinter hdd1 * : open
 sprinter cdrom * : open
 sprinter tape * : open
-fm11 disk1 * : open
+fm11 disk1 * : itself
 dmv disk1 * : itself, from a system disk
 tandy2000 drive_a * : itself, from a disk with MS-DOS
 sage2 disk1 * : itself, from a system disk (the p-System or CP/M-68K) in the left drive (docs/sage2.md)

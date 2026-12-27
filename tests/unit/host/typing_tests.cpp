@@ -312,6 +312,11 @@ TEST_CASE("A TR-DOS disk starts from the Pentagon's menu", "[typing]") {
   CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), pentagon).ends_with("\n~150R\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("Ab.1    ", 'B'), pentagon).ends_with("\n~150R\"{Caps Shift+A}b.1\"\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("screen  ", 'C'), pentagon).empty());
+  // an interface's TR-DOS is called from BASIC
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'),
+                {{"machine", "ZXSpectrum48"}, {"disk_interface", "Beta128"}}) ==
+        "~130T{Caps Shift+Symbol Shift}L15616\n~150R\n");
+  CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "Scorpion256"}}).ends_with("\n~250R\n"));
   CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "Hobbit"}}) == "~350R\n");
   CHECK(loading("zxspectrum", "a.trd", disk("game    ", 'B'), {{"machine", "Hobbit"}}) == "~350R\"game\"\n");
   CHECK(loading("zxspectrum", "a.trd", disk("boot    ", 'B'), {{"machine", "AtmTurbo1"}}) ==
@@ -483,6 +488,69 @@ TEST_CASE("A Luxor ABC's disk runs its one program, or the one that starts it", 
   add(3, "START   BAC");
   CHECK(loading("abc80", "a.img", disk) == "~200RUN \"START\"\n");
   CHECK(loading("abc80", "a.wav", {}) == "~150RUN CAS:\n{Play}");
+}
+
+TEST_CASE("A Jupiter Ace's tape starts at the word that nothing else in it uses", "[typing][jupace]") {
+  // two words: one that the other calls, and the other; a word is its name, two lengths, a link, and its code
+  const auto tape = [](std::string_view main) {
+    constexpr int kStart = 0x3C51;
+    std::vector<std::uint8_t> words;
+    int link = 0x3C49;
+    const auto add = [&](std::string_view name, std::vector<int> body) {
+      words.insert(words.end(), name.begin(), name.end());
+      words.back() |= 0x80;
+      words.insert(words.end(), {0, 0, static_cast<std::uint8_t>(link), static_cast<std::uint8_t>(link >> 8)});
+      link = kStart + static_cast<int>(words.size());
+      words.push_back(static_cast<std::uint8_t>(name.size()));
+      for (const int word : body) {
+        words.push_back(static_cast<std::uint8_t>(word));
+        words.push_back(static_cast<std::uint8_t>(word >> 8));
+      }
+      return link + 1; // its code's address, which a word that uses it has
+    };
+    const int helper = add("DRAW", {0x0EC3, 0x04B6});
+    add(main, {0x0EC3, helper, 0x04B6});
+    add("DRAWN", {0x0EC3, 0x04B6});
+    std::vector<std::uint8_t> out{26, 0, 0};
+    for (const char c : std::string_view("Game      ")) {
+      out.push_back(static_cast<std::uint8_t>(c));
+    }
+    for (const int word : {static_cast<int>(words.size()), kStart, link, 0x3C4C, 0x3C4C, 0}) {
+      out.push_back(static_cast<std::uint8_t>(word));
+      out.push_back(static_cast<std::uint8_t>(word >> 8));
+    }
+    out.resize(28);
+    out.insert(out.end(), {static_cast<std::uint8_t>(words.size() + 1), 0});
+    out.insert(out.end(), words.begin(), words.end());
+    return out;
+  };
+  const std::string load = "~120LOAD {Shift+G}ame\n{Play}{Tape}~30{}";
+  CHECK(loading("jupace", "a.tap", tape("GAME")) == load + "GAME\n");
+  CHECK(loading("jupace", "a.tap", tape("GO")) == load + "GO\n");
+  CHECK(loading("jupace", "a.tap", tape("SHOOT")) == load + "DRAWN\n"); // no telling: the last that isn't used
+  auto bytes_file = tape("GO");
+  bytes_file[2] = 32;
+  CHECK(loading("jupace", "a.tap", bytes_file) == "~120{}0 0 BLOAD {Shift+G}ame\n{Play}{Tape}~30{}15441 CALL\n");
+  CHECK(loading("jupace", "a.tap", {1, 2, 3}).empty());
+}
+
+TEST_CASE("A Nascom's tape is BASIC's by its header, and otherwise says where it starts", "[typing][nascom]") {
+  const auto block = bytes(std::string_view("\x00\xFF\xFF\xFF\xFF\x00\x0C\x01\x00\x0D\x3E\x3E", 12));
+  CHECK(loading("nascom", "a.cas", block) == "~150R\n{Play}{Tape}EC00\n");
+  auto told = block;
+  told.insert(told.end(), {0, 0, 0, 'E', '1', '0', '0', '0', ' ', '\r'});
+  CHECK(loading("nascom", "a.cas", told) == "~150R\n{Play}{Tape}E1000\n");
+  auto basic = bytes("\xD3\xD3\xD3S");
+  basic.resize(32);
+  CHECK(loading("nascom", "a.cas", basic).ends_with("CLOAD\n{Play}{Tape}RUN\n"));
+}
+
+TEST_CASE("A name says which BASIC a PC-6001's or C128's tape is for", "[typing]") {
+  CHECK(loading("pc6001", "Game [Mode 1, Page 2].cas", {}) == "~150{2}\n~60CLOAD\n{Tape}RUN\n");
+  CHECK(loading("pc6001", "Game [Mode 5, Page 3].cas", {}, {{"model", "pc6001mk2"}}) ==
+        "~150{5}~150{3}\n~60CLOAD\n{Tape}RUN\n");
+  CHECK(loading("c128", "Demo for the C128.t64", {}).find("GO64") == std::string::npos);
+  CHECK(loading("c128", "Game.tap", {}).find("GO64") != std::string::npos);
 }
 
 TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
