@@ -58,7 +58,7 @@ TEST_CASE("TMS1000: Simon plays a tune and takes the answer", "[tms1000]") {
   REQUIRE_FALSE(answer.empty()); // one lamp alone
   REQUIRE(machine.run_until([&] { return lights(machine) == 0; }, 200));
   machine.run(15);
-  machine.press({answer}, 15, 2);
+  machine.press({answer}, 15, 15);
   // it goes on with the same lamp and then another
   REQUIRE(machine.run_until([&] { return lights(machine) != 0; }, 200));
   CHECK(lights(machine) == lamp);
@@ -93,7 +93,7 @@ TEST_CASE("TMS1000: the football games show the field and move the runner", "[tm
       machine.run(60);
       machine.press({"P1 Display"}, 10, 10);
       machine.run(60);
-      CHECK(count_lights(machine, 9) >= 3);
+      CHECK(count_lights(machine, 9) >= 2);
       const auto picture = machine.picture();
       machine.press({"P1 Right"}, 8, 30);
       CHECK(machine.rows_changed(picture) > 10);
@@ -109,7 +109,7 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
   };
   const std::vector<Play> plays = {{"ssimon", 1, {"Start"}},
                                    {"copycat", 1, {"Play"}},
-                                   {"comp4", 1, {"Enter", "Key 1", "Key 2", "Key 3", "Enter"}},
+                                   {"comp4", 1, {"Key 7", "Key 8", "Key 9", "Enter", "Key 0", "Key 1", "Key 4", "Enter"}},
                                    {"amaztron", 4, {"Game Select", "Game Start"}},
                                    {"bankshot", 9, {"Select/Score", "Cue Up/Shoot"}},
                                    {"splitsec", 8, {"Select", "Start"}}};

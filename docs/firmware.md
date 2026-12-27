@@ -3140,7 +3140,7 @@ file can also be chosen by hand for any id.
 | `tms1000.h2hfootb.outputs` | Head to Head Football: output array | optional | no | `tms1100_h2hfootb_output.pla`, 365, `16bd6fc8e3cd16d5f8fd32d0c74e67de77f5487e`, ideal |
 | `tms1000.bankshot` | Bank Shot: program | optional | no | `mp7313`, 4096, `a8730dc8a282ffaa3d89e675f371d43eb39f39b4`, ideal |
 | `tms1000.bankshot.outputs` | Bank Shot: output array | optional | no | `tms1400_bankshot_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, ideal |
-| `tms1000.splitsec` | Split Second: program | optional | no | `mp7314`, 4096, `2cb988444e6fed1398df20a75727d9dfd4c2d0b8`, ideal |
+| `tms1000.splitsec` | Split Second: program | optional | no | `mp7314`, 4096, `f0fc1f56a829252185592a2508740354c50bedf8`, ideal |
 | `tms1000.splitsec.outputs` | Split Second: output array | optional | no | `tms1400_splitsec_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, ideal |
 | `tms1000.comp4` | Comp IV: program | optional | no | `tmc0904nl_cp0904a`, 1024, `738e109b38c97804b4ec52bed80b00a8634ad453`, ideal |
 | `tms1000.comp4.outputs` | Comp IV: output array | optional | no | `tms0980_comp4_output.pla`, 352, `459b92ad62421932df61b7e3965f1821f9636a2c`, ideal |

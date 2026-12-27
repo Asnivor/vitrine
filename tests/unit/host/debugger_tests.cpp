@@ -355,9 +355,12 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
           REQUIRE(d.step_into() == host::Debugger::Next::Stopped);
           CHECK(d.position()->instruction == static_cast<std::uint64_t>(i + 1));
         }
-        (void)d.step_over();
-        (void)d.step_over();
-        CHECK(d.stopped());
+        // a Super Vision 8000 without a cartridge reads nothing but calls, which never return
+        if (id != "sv8000") {
+          (void)d.step_over();
+          (void)d.step_over();
+          CHECK(d.stopped());
+        }
         // out of whatever routine this is: found in this frame or a later one
         for (int frame = 0; frame < 3 && d.step_out() == host::Debugger::Next::Run; ++frame) {
           plain->run_frame(idle);

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace vitrine::cores::channelf {
 namespace {
@@ -46,6 +47,11 @@ constexpr std::size_t bit(std::uint8_t value, int from, int to) {
 } // namespace
 
 void Cartridge::check(std::span<const std::uint8_t> image) {
+  constexpr std::string_view kHeader = "CHANNEL F";
+  if (image.size() > kHeader.size() &&
+      std::equal(kHeader.begin(), kHeader.end(), image.begin(), [](char a, std::uint8_t b) { return a == b; })) {
+    throw std::runtime_error("This Channel F cartridge is in a file with a header, which isn't read: use the plain dump.");
+  }
   const bool plain = image.size() <= kMostRom;
   if (image.empty() || (!plain && (image.size() > kMostBanked || image.size() % kBank != 0))) {
     throw std::runtime_error("Not a Channel F cartridge: one has up to 62K, or up to 256K in banks of 8K.");

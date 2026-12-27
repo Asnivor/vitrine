@@ -303,7 +303,7 @@ TiGame make_split_second() {
                   key("Start", "Return, Pad1 Start, Pad1 A", 1, 4, 40, 846, 120, 66, "Start", kButtonRed, kWhite)};
   made.chip = Model::Tms1400;
   game.maker = "Parker Brothers";
-  made.program = {"mp7314", 4096, "2cb988444e6fed1398df20a75727d9dfd4c2d0b8"};
+  made.program = {"mp7314", 4096, "f0fc1f56a829252185592a2508740354c50bedf8"};
   made.output_array = {"tms1400_splitsec_output.pla", 557, "f791fa98259fc10c393ff1961d4c93040f1a2932"};
   made.wire = wire_split_second;
   return made;

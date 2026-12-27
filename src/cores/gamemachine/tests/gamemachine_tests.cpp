@@ -72,13 +72,15 @@ TEST_CASE("Game Machine: the games start (local)", "[gamemachine]") {
       CHECK(machine.rows_changed(waiting) > 0);
     }
   }
-  for (const char* game : {"Speedway", "Brain Drain", "Black Jack", "Calculator"}) {
+  for (const char* game : {"Speedway", "Brain Drain", "Black Jack"}) {
     DYNAMIC_SECTION("4 in 1, " << game) {
       TestMachine machine("gamemachine", "v4in1eg");
       machine.run(120);
       const auto waiting = machine.picture();
       machine.press({game}, 8, 60);
       CHECK(machine.rows_changed(waiting) > 0);
+      machine.press({"Calculator"}, 8, 60); // which is what it starts as
+      CHECK(machine.rows_changed(waiting) == 0);
     }
   }
 }

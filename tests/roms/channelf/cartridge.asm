@@ -101,16 +101,6 @@ start:  li $A5
         dci RAM
         pop
 
-irq:    lr j,w
-        lr 7,a
-        lr a,8
-        inc
-        lr 8,a
-        lr a,7
-        lr w,j
-        ei
-        pop
-
 say:    lm
         ci 0
         bz .end
@@ -141,3 +131,15 @@ digit:  lr a,4
 GOOD:   db "CARTRIDGE RAM OK ",0
 FAULT:  db "CARTRIDGE RAM FAULT ",0
 TIMED:  db "TIMER ",0
+
+; The 3853 puts a 0 in bit 7 of the timer's vector.
+        org $0900
+irq:    lr j,w
+        lr 7,a
+        lr a,8
+        inc
+        lr 8,a
+        lr a,7
+        lr w,j
+        ei
+        pop

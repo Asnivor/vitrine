@@ -133,7 +133,7 @@ private:
   static constexpr std::uint32_t kBlackPixel = 0xFF000000u;
 
   [[nodiscard]] unsigned lines_a_row() const {
-    static constexpr std::array<unsigned, 8> kGraphicsLines = {3, 3, 3, 2, 2, 1, 1, 1};
+    static constexpr std::array<unsigned, 8> kGraphicsLines = {3, 3, 3, 2, 2, kAmi ? 2u : 1u, 1, 1};
     return graphics_ ? kGraphicsLines[graphics_mode_] : 12;
   }
   [[nodiscard]] unsigned bytes_a_row() const {

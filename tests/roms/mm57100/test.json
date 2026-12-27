@@ -86,7 +86,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "26450d63fe1e225f",
+        "audio": "12127b422dd63834",
+        "memory": "35fb3d05c34c5e07",
+        "lag_frames": 0
+      }
     },
     {
       "name": "hockey",
@@ -179,7 +185,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "7ac4d831dc1d45b5",
+        "audio": "fe9254aedc6ede7f",
+        "memory": "0863c370f5bf174b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "handball",
@@ -279,7 +291,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "9548db1e71511e93",
+        "audio": "bb45188c663c7817",
+        "memory": "7b229d5f88567b0e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "practice",
@@ -368,7 +386,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "c1e965f33be00087",
+        "audio": "12127b422dd63834",
+        "memory": "35fb3d05c34c5e07",
+        "lag_frames": 0
+      }
     }
   ]
 }

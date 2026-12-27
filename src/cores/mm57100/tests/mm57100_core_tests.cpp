@@ -28,6 +28,7 @@ TEST_CASE("Adversary: serves by itself, sounds, and Game Select changes the colo
   machine.run(1);
   CHECK(machine.peek(kPhase, "Registers") == kPlaying);
   CHECK(machine.lit_pixels() > 1000);
+  machine.press({"P1 Up", "P2 Up"}, 40, 0); // where a ball that is served upwards soon meets the wall
   bool heard = false;
   CHECK(machine.run_until(
       [&] {

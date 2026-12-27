@@ -209,7 +209,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "c5ef49e4383706ba",
+        "audio": "e6ad008dc8497d92",
+        "memory": "62a0104bf4df6790",
+        "lag_frames": 0
+      }
     },
     {
       "name": "ssimon: every light, button and switch",
@@ -372,7 +378,13 @@
             "Speed Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "762bdfac39671b7e",
+        "audio": "d528f5c26d7d52d7",
+        "memory": "214b81ba66a4693b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "merlin: every light, button and switch",
@@ -486,7 +498,13 @@
             "Comp Turn"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "10a497bdd47de02d",
+        "audio": "8632c2645e77b710",
+        "memory": "936dfb53854710e8",
+        "lag_frames": 0
+      }
     },
     {
       "name": "mmerlin: every light, button and switch",
@@ -600,7 +618,13 @@
             "Comp Turn"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "346047b1a366e143",
+        "audio": "324c34c9d6d4193b",
+        "memory": "322771dbda23d4a5",
+        "lag_frames": 0
+      }
     },
     {
       "name": "copycat: every light, button and switch",
@@ -693,7 +717,13 @@
             "Game Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "f1450cd61c364898",
+        "audio": "e82fc3147cb0a043",
+        "memory": "9aa4de4396e8d161",
+        "lag_frames": 0
+      }
     },
     {
       "name": "comp4: every light, button and switch",
@@ -786,7 +816,13 @@
             "Enter"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "2cf8a4736fa21b6a",
+        "audio": "e73f9e60246943dd",
+        "memory": "b9b23f3a46fd0825",
+        "lag_frames": 6
+      }
     },
     {
       "name": "amaztron: every light, button and switch",
@@ -984,7 +1020,13 @@
             "Game Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "884942738201371a",
+        "audio": "a7ec37b4b16f9b91",
+        "memory": "63addcaa4d7f49d3",
+        "lag_frames": 0
+      }
     },
     {
       "name": "cqback: every light, button and switch",
@@ -1042,7 +1084,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "ba8a7d5195d34bd1",
+        "audio": "7c5983f105f00820",
+        "memory": "a3a5d2a8bc1c1f8d",
+        "lag_frames": 0
+      }
     },
     {
       "name": "h2hfootb: every light, button and switch",
@@ -1135,7 +1183,13 @@
             "Players Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "868d3a62d3e49704",
+        "audio": "71e4a39b69012c10",
+        "memory": "60d1c5d9b437f514",
+        "lag_frames": 0
+      }
     },
     {
       "name": "bankshot: every light, button and switch",
@@ -1186,7 +1240,13 @@
             "Cue Up/Shoot"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "76ae96f0d18c4b94",
+        "audio": "45e49ef903a4163e",
+        "memory": "71ef9cd5f4909120",
+        "lag_frames": 0
+      }
     },
     {
       "name": "splitsec: every light, button and switch",
@@ -1237,7 +1297,13 @@
             "Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "05bcbbfc5f34e685",
+        "audio": "ad3203c8ca59aaa7",
+        "memory": "71ef9cd5f4909120",
+        "lag_frames": 0
+      }
     }
   ]
 }

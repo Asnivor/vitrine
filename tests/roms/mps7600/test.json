@@ -42,7 +42,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "9f6c67b7b328e9cd",
+        "audio": "f89511a54f4b2068",
+        "memory": "4cf43272e5a11d7b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "sc8000: hockey",
@@ -84,7 +90,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "979bfab1382d0483",
+        "audio": "5343b0d112cfaa93",
+        "memory": "727c98edfd972ece",
+        "lag_frames": 0
+      }
     },
     {
       "name": "sc8000: handball",
@@ -126,7 +138,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "6821eec46181ba66",
+        "audio": "2713a0080cba9f0f",
+        "memory": "3b9e58cc40f2022b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "sc8000: target",
@@ -168,7 +186,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "ccf5f4008e747ce7",
+        "audio": "2e3a838758273e89",
+        "memory": "6de6280d5ceced5e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "vs7: tennis",
@@ -210,7 +234,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "7dc7507353c70ae1",
+        "audio": "f89511a54f4b2068",
+        "memory": "4cf43272e5a11d7b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "vs7: hockey",
@@ -252,7 +282,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "a2ea613117d0b967",
+        "audio": "5343b0d112cfaa93",
+        "memory": "727c98edfd972ece",
+        "lag_frames": 0
+      }
     },
     {
       "name": "vs7: handball",
@@ -294,7 +330,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "effab1138068b0fd",
+        "audio": "2713a0080cba9f0f",
+        "memory": "3b9e58cc40f2022b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "vs7: target",
@@ -336,7 +378,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "25005a10fdec88f1",
+        "audio": "2e3a838758273e89",
+        "memory": "6de6280d5ceced5e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: tennis",
@@ -378,7 +426,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "b5ad570bdceb769e",
+        "audio": "aac9187d790a582b",
+        "memory": "9dcd93be9d804dd3",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: hockey",
@@ -420,7 +474,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "f80d0b14574e63c5",
+        "audio": "7d77f94d53db1d7b",
+        "memory": "ddcaf7cdc8f5d8a6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: handball",
@@ -462,7 +522,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "c5eae9daa3d8ee5f",
+        "audio": "3c9bd6fee9be3c1c",
+        "memory": "e940e49206658dbe",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: target",
@@ -504,7 +570,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "6bbbeb36f7936731",
+        "audio": "ad55efa3750e212d",
+        "memory": "c676e9b8cedeccdc",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg3000h: tennis",
@@ -546,7 +618,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "5c2e4d82ee60ad40",
+        "audio": "aac9187d790a582b",
+        "memory": "9dcd93be9d804dd3",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg3000h: hockey",
@@ -588,7 +666,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "088c8e8269d29487",
+        "audio": "7d77f94d53db1d7b",
+        "memory": "ddcaf7cdc8f5d8a6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg3000h: handball",
@@ -630,7 +714,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "8de80deed888ec8d",
+        "audio": "3c9bd6fee9be3c1c",
+        "memory": "e940e49206658dbe",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg3000h: target",
@@ -672,7 +762,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "eee582c5353c9bab",
+        "audio": "ad55efa3750e212d",
+        "memory": "c676e9b8cedeccdc",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: tennis, the second form",
@@ -715,7 +811,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "b8e54a5f550e10a5",
+        "audio": "aac9187d790a582b",
+        "memory": "9dcd92be9d804c20",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: hockey, the second form",
@@ -758,7 +860,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "3a1410650cf3fb39",
+        "audio": "7d77f94d53db1d7b",
+        "memory": "ddcaf8cdc8f5da59",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: handball, the second form",
@@ -801,7 +909,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "1ff492d921f6ddab",
+        "audio": "454a5bb76ff83f6e",
+        "memory": "2263ec5251a10bea",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tvg2000k: target, the second form",
@@ -844,7 +958,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "d516bea5252bb525",
+        "audio": "377ec5cb0ea44da1",
+        "memory": "e3adcb1af895ee76",
+        "lag_frames": 0
+      }
     }
   ]
 }

@@ -23,144 +23,144 @@
       "sync": {
         "model": "channelf"
       },
-      "frames": 220,
+      "frames": 260,
       "keys": [
         {
-          "from": 140,
-          "to": 143,
+          "from": 180,
+          "to": 183,
           "press": [
             "TIME"
           ]
         },
         {
-          "from": 143,
-          "to": 146,
+          "from": 183,
+          "to": 186,
           "press": [
             "MODE"
           ]
         },
         {
-          "from": 146,
-          "to": 149,
+          "from": 186,
+          "to": 189,
           "press": [
             "HOLD"
           ]
         },
         {
-          "from": 149,
-          "to": 152,
+          "from": 189,
+          "to": 192,
           "press": [
             "START"
           ]
         },
         {
-          "from": 152,
-          "to": 155,
+          "from": 192,
+          "to": 195,
           "press": [
             "P1 Right"
           ]
         },
         {
-          "from": 155,
-          "to": 158,
+          "from": 195,
+          "to": 198,
           "press": [
             "P1 Left"
           ]
         },
         {
-          "from": 158,
-          "to": 161,
+          "from": 198,
+          "to": 201,
           "press": [
             "P1 Back"
           ]
         },
         {
-          "from": 161,
-          "to": 164,
+          "from": 201,
+          "to": 204,
           "press": [
             "P1 Forward"
           ]
         },
         {
-          "from": 164,
-          "to": 167,
+          "from": 204,
+          "to": 207,
           "press": [
             "P1 CCW"
           ]
         },
         {
-          "from": 167,
-          "to": 170,
+          "from": 207,
+          "to": 210,
           "press": [
             "P1 CW"
           ]
         },
         {
-          "from": 170,
-          "to": 173,
+          "from": 210,
+          "to": 213,
           "press": [
             "P1 Pull"
           ]
         },
         {
-          "from": 173,
-          "to": 176,
+          "from": 213,
+          "to": 216,
           "press": [
             "P1 Push"
           ]
         },
         {
-          "from": 176,
-          "to": 179,
+          "from": 216,
+          "to": 219,
           "press": [
             "P2 Right"
           ]
         },
         {
-          "from": 179,
-          "to": 182,
+          "from": 219,
+          "to": 222,
           "press": [
             "P2 Left"
           ]
         },
         {
-          "from": 182,
-          "to": 185,
+          "from": 222,
+          "to": 225,
           "press": [
             "P2 Back"
           ]
         },
         {
-          "from": 185,
-          "to": 188,
+          "from": 225,
+          "to": 228,
           "press": [
             "P2 Forward"
           ]
         },
         {
-          "from": 188,
-          "to": 191,
+          "from": 228,
+          "to": 231,
           "press": [
             "P2 CCW"
           ]
         },
         {
-          "from": 191,
-          "to": 194,
+          "from": 231,
+          "to": 234,
           "press": [
             "P2 CW"
           ]
         },
         {
-          "from": 194,
-          "to": 197,
+          "from": 234,
+          "to": 237,
           "press": [
             "P2 Pull"
           ]
         },
         {
-          "from": 197,
-          "to": 200,
+          "from": 237,
+          "to": 240,
           "press": [
             "P2 Push"
           ]
@@ -174,6 +174,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "86edf901e81339df",
+        "audio": "29185407443717db",
+        "memory": "0e340f7a4afb9fb9",
+        "lag_frames": 137
       }
     },
     {
@@ -181,144 +187,144 @@
       "sync": {
         "model": "channelf2"
       },
-      "frames": 220,
+      "frames": 260,
       "keys": [
         {
-          "from": 140,
-          "to": 143,
+          "from": 180,
+          "to": 183,
           "press": [
             "TIME"
           ]
         },
         {
-          "from": 143,
-          "to": 146,
+          "from": 183,
+          "to": 186,
           "press": [
             "MODE"
           ]
         },
         {
-          "from": 146,
-          "to": 149,
+          "from": 186,
+          "to": 189,
           "press": [
             "HOLD"
           ]
         },
         {
-          "from": 149,
-          "to": 152,
+          "from": 189,
+          "to": 192,
           "press": [
             "START"
           ]
         },
         {
-          "from": 152,
-          "to": 155,
+          "from": 192,
+          "to": 195,
           "press": [
             "P1 Right"
           ]
         },
         {
-          "from": 155,
-          "to": 158,
+          "from": 195,
+          "to": 198,
           "press": [
             "P1 Left"
           ]
         },
         {
-          "from": 158,
-          "to": 161,
+          "from": 198,
+          "to": 201,
           "press": [
             "P1 Back"
           ]
         },
         {
-          "from": 161,
-          "to": 164,
+          "from": 201,
+          "to": 204,
           "press": [
             "P1 Forward"
           ]
         },
         {
-          "from": 164,
-          "to": 167,
+          "from": 204,
+          "to": 207,
           "press": [
             "P1 CCW"
           ]
         },
         {
-          "from": 167,
-          "to": 170,
+          "from": 207,
+          "to": 210,
           "press": [
             "P1 CW"
           ]
         },
         {
-          "from": 170,
-          "to": 173,
+          "from": 210,
+          "to": 213,
           "press": [
             "P1 Pull"
           ]
         },
         {
-          "from": 173,
-          "to": 176,
+          "from": 213,
+          "to": 216,
           "press": [
             "P1 Push"
           ]
         },
         {
-          "from": 176,
-          "to": 179,
+          "from": 216,
+          "to": 219,
           "press": [
             "P2 Right"
           ]
         },
         {
-          "from": 179,
-          "to": 182,
+          "from": 219,
+          "to": 222,
           "press": [
             "P2 Left"
           ]
         },
         {
-          "from": 182,
-          "to": 185,
+          "from": 222,
+          "to": 225,
           "press": [
             "P2 Back"
           ]
         },
         {
-          "from": 185,
-          "to": 188,
+          "from": 225,
+          "to": 228,
           "press": [
             "P2 Forward"
           ]
         },
         {
-          "from": 188,
-          "to": 191,
+          "from": 228,
+          "to": 231,
           "press": [
             "P2 CCW"
           ]
         },
         {
-          "from": 191,
-          "to": 194,
+          "from": 231,
+          "to": 234,
           "press": [
             "P2 CW"
           ]
         },
         {
-          "from": 194,
-          "to": 197,
+          "from": 234,
+          "to": 237,
           "press": [
             "P2 Pull"
           ]
         },
         {
-          "from": 197,
-          "to": 200,
+          "from": 237,
+          "to": 240,
           "press": [
             "P2 Push"
           ]
@@ -332,6 +338,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "86edf901e81339df",
+        "audio": "212846be5d3549fa",
+        "memory": "0e340f7a4afb9fb9",
+        "lag_frames": 137
       }
     },
     {
@@ -339,144 +351,144 @@
       "sync": {
         "model": "videoplay"
       },
-      "frames": 220,
+      "frames": 260,
       "keys": [
         {
-          "from": 140,
-          "to": 143,
+          "from": 180,
+          "to": 183,
           "press": [
             "TIME"
           ]
         },
         {
-          "from": 143,
-          "to": 146,
+          "from": 183,
+          "to": 186,
           "press": [
             "MODE"
           ]
         },
         {
-          "from": 146,
-          "to": 149,
+          "from": 186,
+          "to": 189,
           "press": [
             "HOLD"
           ]
         },
         {
-          "from": 149,
-          "to": 152,
+          "from": 189,
+          "to": 192,
           "press": [
             "START"
           ]
         },
         {
-          "from": 152,
-          "to": 155,
+          "from": 192,
+          "to": 195,
           "press": [
             "P1 Right"
           ]
         },
         {
-          "from": 155,
-          "to": 158,
+          "from": 195,
+          "to": 198,
           "press": [
             "P1 Left"
           ]
         },
         {
-          "from": 158,
-          "to": 161,
+          "from": 198,
+          "to": 201,
           "press": [
             "P1 Back"
           ]
         },
         {
-          "from": 161,
-          "to": 164,
+          "from": 201,
+          "to": 204,
           "press": [
             "P1 Forward"
           ]
         },
         {
-          "from": 164,
-          "to": 167,
+          "from": 204,
+          "to": 207,
           "press": [
             "P1 CCW"
           ]
         },
         {
-          "from": 167,
-          "to": 170,
+          "from": 207,
+          "to": 210,
           "press": [
             "P1 CW"
           ]
         },
         {
-          "from": 170,
-          "to": 173,
+          "from": 210,
+          "to": 213,
           "press": [
             "P1 Pull"
           ]
         },
         {
-          "from": 173,
-          "to": 176,
+          "from": 213,
+          "to": 216,
           "press": [
             "P1 Push"
           ]
         },
         {
-          "from": 176,
-          "to": 179,
+          "from": 216,
+          "to": 219,
           "press": [
             "P2 Right"
           ]
         },
         {
-          "from": 179,
-          "to": 182,
+          "from": 219,
+          "to": 222,
           "press": [
             "P2 Left"
           ]
         },
         {
-          "from": 182,
-          "to": 185,
+          "from": 222,
+          "to": 225,
           "press": [
             "P2 Back"
           ]
         },
         {
-          "from": 185,
-          "to": 188,
+          "from": 225,
+          "to": 228,
           "press": [
             "P2 Forward"
           ]
         },
         {
-          "from": 188,
-          "to": 191,
+          "from": 228,
+          "to": 231,
           "press": [
             "P2 CCW"
           ]
         },
         {
-          "from": 191,
-          "to": 194,
+          "from": 231,
+          "to": 234,
           "press": [
             "P2 CW"
           ]
         },
         {
-          "from": 194,
-          "to": 197,
+          "from": 234,
+          "to": 237,
           "press": [
             "P2 Pull"
           ]
         },
         {
-          "from": 197,
-          "to": 200,
+          "from": 237,
+          "to": 240,
           "press": [
             "P2 Push"
           ]
@@ -490,6 +502,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "90612be2cb310279",
+        "audio": "1d7a9ec9c13c5fd7",
+        "memory": "406c6a4c344b59f6",
+        "lag_frames": 99
       }
     },
     {
@@ -497,144 +515,144 @@
       "sync": {
         "model": "videoplay2"
       },
-      "frames": 220,
+      "frames": 260,
       "keys": [
         {
-          "from": 140,
-          "to": 143,
+          "from": 180,
+          "to": 183,
           "press": [
             "TIME"
           ]
         },
         {
-          "from": 143,
-          "to": 146,
+          "from": 183,
+          "to": 186,
           "press": [
             "MODE"
           ]
         },
         {
-          "from": 146,
-          "to": 149,
+          "from": 186,
+          "to": 189,
           "press": [
             "HOLD"
           ]
         },
         {
-          "from": 149,
-          "to": 152,
+          "from": 189,
+          "to": 192,
           "press": [
             "START"
           ]
         },
         {
-          "from": 152,
-          "to": 155,
+          "from": 192,
+          "to": 195,
           "press": [
             "P1 Right"
           ]
         },
         {
-          "from": 155,
-          "to": 158,
+          "from": 195,
+          "to": 198,
           "press": [
             "P1 Left"
           ]
         },
         {
-          "from": 158,
-          "to": 161,
+          "from": 198,
+          "to": 201,
           "press": [
             "P1 Back"
           ]
         },
         {
-          "from": 161,
-          "to": 164,
+          "from": 201,
+          "to": 204,
           "press": [
             "P1 Forward"
           ]
         },
         {
-          "from": 164,
-          "to": 167,
+          "from": 204,
+          "to": 207,
           "press": [
             "P1 CCW"
           ]
         },
         {
-          "from": 167,
-          "to": 170,
+          "from": 207,
+          "to": 210,
           "press": [
             "P1 CW"
           ]
         },
         {
-          "from": 170,
-          "to": 173,
+          "from": 210,
+          "to": 213,
           "press": [
             "P1 Pull"
           ]
         },
         {
-          "from": 173,
-          "to": 176,
+          "from": 213,
+          "to": 216,
           "press": [
             "P1 Push"
           ]
         },
         {
-          "from": 176,
-          "to": 179,
+          "from": 216,
+          "to": 219,
           "press": [
             "P2 Right"
           ]
         },
         {
-          "from": 179,
-          "to": 182,
+          "from": 219,
+          "to": 222,
           "press": [
             "P2 Left"
           ]
         },
         {
-          "from": 182,
-          "to": 185,
+          "from": 222,
+          "to": 225,
           "press": [
             "P2 Back"
           ]
         },
         {
-          "from": 185,
-          "to": 188,
+          "from": 225,
+          "to": 228,
           "press": [
             "P2 Forward"
           ]
         },
         {
-          "from": 188,
-          "to": 191,
+          "from": 228,
+          "to": 231,
           "press": [
             "P2 CCW"
           ]
         },
         {
-          "from": 191,
-          "to": 194,
+          "from": 231,
+          "to": 234,
           "press": [
             "P2 CW"
           ]
         },
         {
-          "from": 194,
-          "to": 197,
+          "from": 234,
+          "to": 237,
           "press": [
             "P2 Pull"
           ]
         },
         {
-          "from": 197,
-          "to": 200,
+          "from": 237,
+          "to": 240,
           "press": [
             "P2 Push"
           ]
@@ -648,6 +666,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "7e36569dd382ea9e",
+        "audio": "f243651807035348",
+        "memory": "9a50daeb593b4aa2",
+        "lag_frames": 116
       }
     },
     {
@@ -655,7 +679,7 @@
       "sync": {
         "model": "channelf"
       },
-      "frames": 60,
+      "frames": 90,
       "media": {
         "cartridge": "cartridge.bin"
       },
@@ -667,6 +691,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "cfa88ea345ef600d",
+        "audio": "49a92bebd0491bcd",
+        "memory": "7aeea0437810ba94",
+        "lag_frames": 90
       }
     }
   ]

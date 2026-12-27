@@ -18,16 +18,20 @@ const std::filesystem::path kCartridges = cores::testing::kLocalData / "sv8000/u
 } // namespace
 
 TEST_CASE("Super Vision 8000: the cartridges run (local)", "[sv8000]") {
-  for (const char* game : {"beamgala", "gunprof", "misvader", "othello", "pacpac", "spfire", "submar"}) {
+  struct Game {
+    const char* name;
+    const char* starts;
+  };
+  constexpr Game kGames[] = {{"beamgala", "P1 Star"}, {"gunprof", "P1 1"}, {"misvader", "P1 1"}, {"othello", "P2 Star"},
+                             {"pacpac", "P1 1"},      {"spfire", "P1 1"},  {"submar", "P1 1"}};
+  for (const auto& [game, starts] : kGames) {
     DYNAMIC_SECTION(game) {
       TestMachine machine("sv8000", "");
       machine.insert_file("cartridge", kCartridges / (std::string(game) + ".bin"));
       machine.run(180);
       const auto before = machine.picture();
       CHECK(machine.lit_pixels() > 100);
-      machine.press({"P1 1"}, 6, 60);
-      machine.press({"P2 1"}, 6, 60);
-      machine.run(180);
+      machine.press({starts}, 20, 60); // Beamgalaxian looks four times a second
       CHECK(machine.rows_changed(before) > 0);
     }
   }

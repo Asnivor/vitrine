@@ -188,13 +188,15 @@ TEST_CASE("Channel F: the bits of Videocarts 10 and 18 (local)", "[channelf]") {
 
 TEST_CASE("Channel F: cartridges run (local)", "[channelf]") {
   for (const char* file : {"tctactoe.bin", "dsrtfox.bin", "spitfire.bin", "spacewar.bin", "maze.bin", "hangman.bin",
-                           "dodgeit.bin", "alieninv.bin", "schach.bin", "whizball.bin", "multigame.bin"}) {
+                           "dodgeit.bin", "alieninv.bin", "schach.bin", "vwhzball.bin", "multigame.bin"}) {
     DYNAMIC_SECTION(file) {
       TestMachine machine("channelf", "channelf");
       machine.run(180);
       const auto built_in = machine.picture();
       machine.insert_file("cartridge", kCartridges / file);
-      machine.run(240);
+      machine.run(240); // most ask "G?" as the console does
+      machine.press({"TIME"}, 8, 60);
+      machine.press({"START"}, 8, 120);
       CHECK(machine.lit_pixels() > 200);
       CHECK(machine.rows_changed(built_in) > 4);
     }
