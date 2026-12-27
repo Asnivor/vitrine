@@ -163,6 +163,15 @@ TEST_CASE("ABC 1600: ABCenix starts from its floppy and its shell writes to it (
   CHECK(image.find(std::string("Vitrine\0", 8)) != std::string::npos);
 }
 
+// A Unix's signs, which a Swedish keyboard has under its own letters; the ROM's font shows them as the signs.
+TEST_CASE("ABC 1600: the signs under the Swedish letters are typed (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600");
+  REQUIRE(waits_for(machine, "M68000 prom", 900));
+  const bool typed = answers(machine, "a$[]|\\Bc@d", "a$[]|\\Bc@\nd", 300); // "@" gives the line up, as it did then
+  INFO(screen(machine));
+  CHECK(typed);
+}
+
 TEST_CASE("ABC 1600: the picture lies on its side when the monitor does (local)", "[abc1600][local]") {
   TestMachine machine("abc1600", "abc1600", {{"monitor", std::string("landscape")}});
   machine.run(600);

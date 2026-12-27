@@ -7,6 +7,7 @@
 #include "emu/services.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <charconv>
 #include <iterator>
@@ -966,6 +967,24 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
       }
       if (key.alt.size() == 1 && shift != kNone) {
         legends_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+      if (system_ == "abc1600" && shift != kNone) { // the Swedish letters have the places of these signs in its codes
+        struct Swedish {
+          std::string_view mark;
+          char plain;
+          char shifted;
+        };
+        static constexpr std::array<Swedish, 5> kSwedish{
+            {{"Ä", '{', '['}, {"Ö", '|', '\\'}, {"Å", '}', ']'}, {"Ü", '~', '^'}, {"É", '`', '@'}}};
+        for (const auto& letter : kSwedish) {
+          if (key.label == letter.mark) {
+            legends_[letter.plain] = {button};
+            legends_[letter.shifted] = {shift, button};
+          }
+        }
+        if (key.alt == "¤") {
+          legends_['$'] = {shift, button};
+        }
       }
     }
   }
