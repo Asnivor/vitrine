@@ -11,7 +11,6 @@ kc85
 kc87
 lynx
 microbee
-multi8
 mz
 mz2500
 mz80b
@@ -22,7 +21,6 @@ pasopia
 pc6001
 pc88
 pcw
-rx78
 samcoupe
 smc777
 sorcerer
