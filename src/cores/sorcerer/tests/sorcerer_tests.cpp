@@ -22,7 +22,9 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -858,4 +860,25 @@ TEST_CASE("Sorcerer: Fastgammon loads from its recording with no CRC error (loca
     banner += static_cast<char>(memory->peek(0x1500 + i));
   }
   CHECK(banner == kBanner);
+}
+
+TEST_CASE("Sorcerer: the video/disk unit's ports are decoded by their low half alone", "[sorcerer]") {
+  const auto* factory = cores::find_core("sorcerer");
+  REQUIRE(factory != nullptr);
+  host::SessionOptions options;
+  options.firmware = [](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+    if (id == "sorcerer.exmo1_1") {
+      // LD A,&55; OUT (&29),A; INC A; IN A,(&29); LD (&2000),A; JR $: A is on the other half of the address
+      std::vector<std::uint8_t> rom{0x3E, 0x55, 0xD3, 0x29, 0x3C, 0xDB, 0x29, 0x32, 0x00, 0x20, 0x18, 0xFE};
+      rom.resize(0x800);
+      return rom;
+    }
+    const bool boot_rom = id == "sorcerer.diskboot" || id == "sorcerer.videodisk";
+    return std::vector<std::uint8_t>(boot_rom ? 0x100 : id == "sorcerer.exchr1" ? 0x400 : 0x800);
+  };
+  emu::SettingsValues sync(factory->sync_schema());
+  sync.set_from_string("disk", "Micropolis");
+  host::Session session(*factory, sync, emu::SettingsValues(factory->settings_schema()), options);
+  run(session, 1);
+  CHECK(session.core().service<emu::MemoryDomains>()->main_memory()->peek(0x2000) == 0x55);
 }

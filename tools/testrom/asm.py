@@ -59,7 +59,7 @@ def strip_comment(line):
         if quote:
             if ch == quote:
                 quote = None
-        elif ch in "'\"":
+        elif ch in "'\"" and not line[:i].endswith("af"):  # the Z80's AF' isn't a quote
             quote = ch
         elif ch == ";":
             return line[:i]

@@ -52,8 +52,7 @@ constexpr int kLines = 480;
 constexpr int kPitEdgeCycles = kClock / 31'250; // the 8253's counter 0 clock: 24 MHz / 768
 constexpr int kFdcSlice = 32;
 constexpr int kIplResetDelay = kClock / 100; // MAME's ipl reset timer: 100 Hz
-constexpr int kBootRam = 0x40000;
-constexpr int kCgram = 0x20000;
+constexpr int kCgramBase = 0x40000; // the work RAM ends there
 constexpr int kRmwBase = 0x60000;
 constexpr int kIplBase = 0x68000;
 constexpr int kTvramBase = 0x70000;
@@ -592,11 +591,11 @@ void Mz2500::reset_banks(const std::uint8_t (&values)[8]) {
 std::uint8_t Mz2500::peek_bus(std::uint16_t address) const {
   const int slot = address >> 13;
   const int offset = (static_cast<int>(bank_val_[static_cast<std::size_t>(slot)]) << 13) | (address & 0x1FFF);
-  if (offset < kBootRam) {
+  if (offset < kCgramBase) {
     return wram_[static_cast<std::size_t>(offset)];
   }
-  if (offset < kCgram) {
-    return video_.cgram_read(offset - kBootRam);
+  if (offset < kRmwBase) {
+    return video_.cgram_read(offset - kCgramBase);
   }
   if (offset < kIplBase) {
     return video_.rmw_read(offset - kRmwBase);
@@ -624,10 +623,10 @@ std::uint8_t Mz2500::peek_bus(std::uint16_t address) const {
 void Mz2500::write_bus(std::uint16_t address, std::uint8_t value) {
   const int slot = address >> 13;
   const int offset = (static_cast<int>(bank_val_[static_cast<std::size_t>(slot)]) << 13) | (address & 0x1FFF);
-  if (offset < kBootRam) {
+  if (offset < kCgramBase) {
     wram_[static_cast<std::size_t>(offset)] = value;
-  } else if (offset < kCgram) {
-    video_.cgram_write(offset - kBootRam, value);
+  } else if (offset < kRmwBase) {
+    video_.cgram_write(offset - kCgramBase, value);
   } else if (offset < kIplBase) {
     video_.rmw_write(offset - kRmwBase, value);
   } else if (offset < kTvramBase) {
