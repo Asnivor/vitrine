@@ -117,7 +117,8 @@ bool on_keypad(std::string_view part) {
          std::ranges::none_of(part, [](unsigned char c) { return std::isalpha(c) != 0; });
 }
 
-void bind(Bindings& bindings, const std::string& control, const std::string& pad) {
+// Not `bind`: with standard types for arguments, std::bind would be the better match wherever <functional> is in.
+void add_binding(Bindings& bindings, const std::string& control, const std::string& pad) {
   auto& binding = bindings[control];
   binding += (binding.empty() ? "" : ", ") + pad;
 }
@@ -129,10 +130,10 @@ void bind_joystick(Bindings& bindings, const Joystick& joystick, int number) {
   for (const auto& part : joystick.parts) {
     const auto control = joystick.prefix + part;
     if (part == "Up" || part == "Down" || part == "Left" || part == "Right") {
-      bind(bindings, control, pad + part + ", " + pad + "LStick" + part);
+      add_binding(bindings, control, pad + part + ", " + pad + "LStick" + part);
     } else if (const auto on = by_name(joystick, part); !on.empty()) {
       used.insert(on);
-      bind(bindings, control, pad + std::string(on));
+      add_binding(bindings, control, pad + std::string(on));
     } else if (!on_keypad(part)) {
       others.push_back(control);
     }
@@ -146,7 +147,7 @@ void bind_joystick(Bindings& bindings, const Joystick& joystick, int number) {
     if (next == kButtons.end()) {
       return;
     }
-    bind(bindings, control, pad + std::string(*next++));
+    add_binding(bindings, control, pad + std::string(*next++));
   }
 }
 
