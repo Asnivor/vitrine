@@ -329,6 +329,8 @@ def main():
     p.add_argument("--crossed", nargs=2, metavar=("ADDRESS", "DATA"),
                    help="for a socket with crossed lines: which pin each of the processor's lines goes to, the highest "
                         "line first, as in 1,0,2")
+    p.add_argument("--scattered", action="store_true",
+                   help="for a processor that counts through a page with a shift register: each byte where it looks for it")
     p.add_argument("--list")
     a = p.parse_args()
     asm = Assembler()
@@ -351,6 +353,8 @@ def main():
                     for i in range(wide))
     if a.crossed:
         rom = cross_lines(rom, *([int(pin) for pin in pins.split(",")] for pins in a.crossed))
+    if a.scattered:
+        rom = asm.cpu.scatter(rom)
     if a.hex:
         rom = intel_hex(first, rom)
     with open(a.out, "wb") as f:

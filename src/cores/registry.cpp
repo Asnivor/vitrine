@@ -33,6 +33,7 @@
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/attache/attache.h"
+#include "cores/b6000/b6000.h"
 #include "cores/basicmaster/basicmaster.h"
 #include "cores/bbcmicro/bbc_micro.h"
 #include "cores/bit90/bit90.h"
@@ -199,6 +200,7 @@
 #include "cores/ti998/ti998.h"
 #include "cores/tiki100/tiki100.h"
 #include "cores/tmc600/tmc600.h"
+#include "cores/tms1000/tms1000.h"
 #include "cores/triton/triton.h"
 #include "cores/trs80/trs80.h"
 #include "cores/trs80m2/trs80m2.h"
@@ -295,6 +297,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
       &mps7600_factory(),    &mm57100_factory(),
+      &tms1000_factory(),    &b6000_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

@@ -3094,6 +3094,44 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `pmi80.monitor` | Monitor | **required** | no | `PMI-80 monitor`, 1024, `43153441070ed0572f33d2815635eb7bae878e38`, ideal |
 
+## TMS1000 handheld games (`tms1000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `tms1000.simon` | Simon: program | **required** | no | `tms1000.u1`, 1024, `35dddb018a8a2b31f377ab49c1f0cb76951b81c0`, ideal<br>`mp3300, revision F`, 1024, `45960e4242a08495f2a99fc5d44728eabd93cd9f`, acceptable |
+| `tms1000.ssimon` | Super Simon: program | optional | no | `mp3476`, 2048, `cbd0bcfc11a534aa0be5d011584cdcac58ff437a`, ideal |
+| `tms1000.merlin` | Merlin: program | optional | no | `mp3404a`, 2048, `76ca3605d3fde1df62f79b9bb1f534c2a2ae0229`, ideal |
+| `tms1000.merlin.outputs` | Merlin: output array | optional | no | `tms1100_merlin_output.pla`, 365, `12bd58e4d6676eb8c7059ef53598279e4f1a32ea`, ideal |
+| `tms1000.mmerlin` | Master Merlin: program | optional | no | `mp7351`, 4096, `242c1278ddfe92c28fd7cd87300e48e7a4827831`, ideal |
+| `tms1000.mmerlin.outputs` | Master Merlin: output array | optional | no | `tms1400_mmerlin_output.pla`, 557, `f2afc52df700daa0eb7356c7876af9b2966f971b`, ideal |
+| `tms1000.copycat` | Copy Cat: program | optional | no | `mp0919`, 1024, `16daadb8dbf53aaab8a71833017b4a578d035d6d`, ideal |
+| `tms1000.copycat.outputs` | Copy Cat: output array | optional | no | `tms1000_copycat_output.pla`, 365, `ac1a003eab3f69e09e9050cb24ea17211e0523fe`, ideal |
+| `tms1000.cqback` | Electronic Quarterback: program | optional | no | `mp3415.u4`, 2048, `9b5cf5adaf9132ced87f611ae8c3148b9b62ba89`, ideal |
+| `tms1000.cqback.outputs` | Electronic Quarterback: output array | optional | no | `tms1100_cqback_output.pla`, 365, `593b6b7de981a28d1b4a33336b39df92d02ed4f4`, ideal |
+| `tms1000.h2hfootb` | Head to Head Football: program | optional | no | `mp3460.u3`, 2048, `5052e706f992c6c4bada1fa7769589eec3df6471`, ideal |
+| `tms1000.h2hfootb.outputs` | Head to Head Football: output array | optional | no | `tms1100_h2hfootb_output.pla`, 365, `16bd6fc8e3cd16d5f8fd32d0c74e67de77f5487e`, ideal |
+| `tms1000.bankshot` | Bank Shot: program | optional | no | `mp7313`, 4096, `a8730dc8a282ffaa3d89e675f371d43eb39f39b4`, ideal |
+| `tms1000.bankshot.outputs` | Bank Shot: output array | optional | no | `tms1400_bankshot_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, ideal |
+| `tms1000.splitsec` | Split Second: program | optional | no | `mp7314`, 4096, `2cb988444e6fed1398df20a75727d9dfd4c2d0b8`, ideal |
+| `tms1000.splitsec.outputs` | Split Second: output array | optional | no | `tms1400_splitsec_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, ideal |
+| `tms1000.comp4` | Comp IV: program | optional | no | `tmc0904nl_cp0904a`, 1024, `738e109b38c97804b4ec52bed80b00a8634ad453`, ideal |
+| `tms1000.comp4.outputs` | Comp IV: output array | optional | no | `tms0980_comp4_output.pla`, 352, `459b92ad62421932df61b7e3965f1821f9636a2c`, ideal |
+| `tms1000.comp4.instructions` | Comp IV: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, ideal |
+| `tms1000.comp4.micro` | Comp IV: micro-instruction array | optional | no | `tms0970_comp4_micro.pla`, 860, `25484e18f6a07f7cdb21a07220e2f2a82fadfe7b`, ideal |
+| `tms1000.comp4.segments` | Comp IV: segment array | optional | no | `tms0980_comp4_segment.pla`, 157, `311be3f95a97936b6d1a4dcfa7746da26318ce54`, ideal |
+| `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, ideal |
+| `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, ideal |
+
+## Mattel Electronics handheld games (`b6000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `b6000.autorace` | Auto Race: program | optional | no | `b6000ca`, 512, `aa5d0b46a08e2460081d4148cf254dc5ec53817e`, ideal |
+| `b6000.misatk` | Missile Attack: program | optional | no | `b6001ea`, 512, `6f33f57ea312cb2018fb59f72eaff3a9642e74a2`, ideal |
+| `b6000.mfootb` | Football: program | **required** | no | `b6100eb`, 896, `667ff6cabced89ef4ad848b73d66a06526edc5e6`, ideal |
+| `b6000.mbaseb` | Baseball: program | optional | no | `b6101-12`, 896, `cd43126db7c6262f659f325aa58420e1a8a1a659`, ideal |
+| `b6000.gravity` | Gravity: program | optional | no | `b6102-11`, 896, `593224d3a2a5b6022f0d73b6e6fb9093d2d54f68`, ideal |
+
 ## ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

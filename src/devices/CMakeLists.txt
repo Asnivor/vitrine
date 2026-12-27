@@ -1079,6 +1079,14 @@ target_sources(vitrine_devices PRIVATE
   cpu/s2650/s2650.h
   cpu/s2650/s2650_disassembler.cpp
   cpu/s2650/s2650_disassembler.h
+  cpu/b6000/b6000.h
+  cpu/b6000/b6000_disassembler.cpp
+  cpu/b6000/b6000_disassembler.h
+  cpu/tms1000/tms1000.h
+  cpu/tms1000/tms1000_instructions.cpp
+  cpu/tms1000/tms1000_instructions.h
+  logic/pla/berkeley_pla.cpp
+  logic/pla/berkeley_pla.h
   cpu/scmp/scmp.h
   cpu/scmp/scmp_disassembler.cpp
   cpu/scmp/scmp_disassembler.h
@@ -1113,7 +1121,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/hp_amigo/tests/amigo_drive_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/b6000/tests/b6000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms1000/tests/tms1000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/logic/pla/tests/berkeley_pla_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6530/tests/mos6530_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/memory_image/tests/memory_image_tests.cpp

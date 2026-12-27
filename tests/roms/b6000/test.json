@@ -1,0 +1,238 @@
+{
+  "core": "b6000",
+  "firmware": {
+    "b6000.mfootb": {
+      "file": "b6100.bin",
+      "offset": 0,
+      "size": 896
+    },
+    "b6000.autorace": {
+      "file": "b6000.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "b6000.misatk": {
+      "file": "b6000.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "b6000.mbaseb": {
+      "file": "b6100.bin",
+      "offset": 0,
+      "size": 896
+    },
+    "b6000.gravity": {
+      "file": "b6100.bin",
+      "offset": 0,
+      "size": 896
+    }
+  },
+  "cases": [
+    {
+      "name": "mfootb: every light and button",
+      "sync": {
+        "model": "mfootb"
+      },
+      "frames": 148,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Status"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Score"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Kick"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "autorace: every light and button",
+      "sync": {
+        "model": "autorace"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Gear Switch"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Gear Switch"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Gear Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "misatk: every light and button",
+      "sync": {
+        "model": "misatk"
+      },
+      "frames": 92,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Fire"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mbaseb: every light and button",
+      "sync": {
+        "model": "mbaseb"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Score"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Pitch"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Run"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Hit"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gravity: every light and button",
+      "sync": {
+        "model": "gravity"
+      },
+      "frames": 92,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Middle"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Right"
+          ]
+        }
+      ]
+    }
+  ]
+}
