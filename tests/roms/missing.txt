@@ -8,7 +8,6 @@ fp1100
 jukebox
 kc85
 kc87
-lynx
 microbee
 multi8
 mz
