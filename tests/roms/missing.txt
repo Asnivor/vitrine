@@ -24,7 +24,6 @@ dai
 dragon
 dragonbeta
 dvk
-einstein
 electron
 elf2
 enterprise
