@@ -172,7 +172,7 @@ start:  move.w #$2700,sr
         bsr letter
         move.b card,d0
         bsr hex2
-        move.b #$00,card        ; the first drive, single density
+        move.b #$C0,card        ; the first drive, 8 inches, single density
         move.b #$0B,card+16
         move.l #$20000,d1
 .seek:  btst #1,card

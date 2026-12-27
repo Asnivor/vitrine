@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The Corvus Concept with its own boot ROM and Corvus's CCOS disks: the ROM's start with no disk, the system started
-// from its 8-inch floppy, a key that it answers, and a run that replays from a state.
+// from its 8-inch floppy to its dispatcher, a function key that it answers, and a run that replays from a state.
 
 #include "cores/shared/tests/test_machine.h"
 
@@ -10,7 +10,6 @@
 
 #include <filesystem>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -32,23 +31,24 @@ TEST_CASE("Corvus Concept: the boot ROM draws its screen (local)", "[concept][lo
   CHECK(machine.lit_pixels() > 1000); // its heading, its verdict and the question which device to start from
 }
 
-TEST_CASE("Corvus Concept: CCOS starts from its floppy and the picture goes on changing (local)", "[concept][local]") {
+TEST_CASE("Corvus Concept: CCOS starts from its floppy, and its dispatcher takes a function key (local)",
+          "[concept][local]") {
   TestMachine machine("concept", "concept");
   machine.insert_file("disk1", kDisks / "FBOOT.img");
   machine.run(600);
   const int after_rom = machine.lit_pixels();
-  CHECK(after_rom > 1000);
-  // the system loads for a long time and then draws its windows: the picture is another one by then
-  auto picture = machine.picture();
-  int changes = 0;
-  for (int second = 0; second < 40; ++second) {
-    machine.run(60);
-    auto now = machine.picture();
-    changes += now != picture ? 1 : 0;
-    picture = std::move(now);
-  }
-  CHECK(changes > 3);
-  CHECK(machine.lit_pixels() != after_rom);
+  CHECK(after_rom > 1000); // the ROM's lines, down to "FLOPPY DISK BOOT"
+  // The system loads for nearly two minutes, then draws its windows' frames and the ten function keys' labels, five of
+  // them lit boxes with a name in (SetVol, ListVol, ClrWndow, SelWndow, Restart).
+  constexpr int kDesktopDots = 5000;
+  REQUIRE(machine.run_until([&] { return machine.lit_pixels() > kDesktopDots; }, 9000));
+  machine.run(120);
+  const auto desktop = machine.picture();
+  const int with_labels = machine.lit_pixels();
+  // F5 is ListVol: the dispatcher asks "List which volume directory?" and the labels go while it waits for the name
+  machine.press({"Key F5"}, 4, 300);
+  CHECK(machine.picture() != desktop);
+  CHECK(machine.lit_pixels() < with_labels - 2000);
 }
 
 TEST_CASE("Corvus Concept: a run is deterministic and a state halfway replays it (local)", "[concept][local]") {

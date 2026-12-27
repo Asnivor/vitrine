@@ -37,7 +37,14 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   "ALL SYSTEM TESTS PASSED" and "FLOPPY DISK BOOT", then "BOOT ERROR": its RESTORE with verify (`0118D2`) found no ID,
   because `DiskStation`'s WD1793 reads no single density. Moved to `FluxStation` (WD1772 device as a 1793, high density
   rate, tracks from `build_fitting_track(.., fm, high density)`); **second build asked for**.
-- To check with the second build: the test ROM's picture and its numbers (TIMER, SERIAL AND SLOTS, CARD ...) into
+- Second build (8c3f9ff): still "BOOT ERROR". Found with a program put into the machine's RAM by a Lua script (PC set
+  to it; results read back from RAM): the card reads IDs and sectors of `FBOOT.img` well, and a RESTORE with verify takes
+  12 ms. The fault was my reading of the density bit: the ROM writes C0 (`0116D4`), bit 7 set for single density, and E0
+  when it has done. Mended; **third build asked for**.
+- That way of experimenting is worth keeping: assemble with `tools/testrom/asm.py x.asm x.bin` (org in RAM), and a Lua
+  script that runs to the ROM's prompt, writes the bytes to "System Bus", `emu.setregister("PC", ...)`, runs on and
+  prints the RAM where the program left its results. I/O can't be hooked from Lua, but the machine's own code can do it.
+- To check with the third build: the test ROM's picture and its numbers (TIMER, SERIAL AND SLOTS, CARD ...) into
   `test.json`; the boot ROM's screen with `boot=prompt` and with a disk; whether lit dots are the letters or the page
   (`draw()` in `concept.cpp`); CCOS to its desktop, then a test that types and one that writes to the disk; the words
   of the tests, which only count dots for now.

@@ -117,7 +117,7 @@ constexpr std::uint8_t kCardDiskNotChanged = 0x40;
 constexpr std::uint8_t kCardSide = 0x01;
 constexpr std::uint8_t kCardDriveLow = 0x02;
 constexpr std::uint8_t kCardDriveHigh = 0x10;
-constexpr std::uint8_t kCardDoubleDensity = 0x80; // the boot ROM reads its single density disks with this bit 0
+constexpr std::uint8_t kCardSingleDensity = 0x80; // the boot ROM writes C0 before it reads a disk (&0116D4)
 constexpr int kCardLocal = 0;      // the register's place
 constexpr int kCardController = 8; // and the WD1793's four
 constexpr int kControllerRegisters = 4;
@@ -595,9 +595,11 @@ private:
   void select_drive() {
     const int drive = selected_drive();
     disks_.controller().select(drive < kDrives ? drive : -1, card_command_ & kCardSide,
-                               (card_command_ & kCardDoubleDensity) != 0);
+                               (card_command_ & kCardSingleDensity) == 0);
     for (int index = 0; index < kDrives; ++index) {
-      disks_.drive(index).motor_on = true; // an 8-inch drive's motor always turns
+      // An 8-inch drive's motor always turns: the register's bit 5, which the ROM sets when it has done (&0116A6),
+      // is not followed, for the ROM gives a stopped motor no time to start.
+      disks_.drive(index).motor_on = true;
     }
   }
 

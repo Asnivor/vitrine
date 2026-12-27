@@ -1,8 +1,11 @@
 # Corvus Concept
 
-**Status (2026-12-26): written, not yet built.** The core `concept` has the 68000, the 6522, the three 6551s, the
-clock chip, the picture, the speaker, the keyboard and the 8-inch floppy card. This page is brought up to date after
-the first build.
+**Status (2026-12-27): CCOS starts, seen with a stand-in for the last fix; the third build is to confirm it.** Our test
+ROM draws all its lines. The boot ROM tests the machine, says "ALL SYSTEM TESTS PASSED" and "FLOPPY DISK BOOT", loads
+CCOS 1.1a from `FBOOT.img`, and the system draws its windows, "CC.DISPAT [1.3] Select function:" and the function
+keys' labels; F5 (ListVol) is answered with "List which volume directory?". That was seen in the second build with
+two Lua hooks standing in for the density bit, which was read the wrong way round and is mended in the source. Not yet
+done: a test that writes to the disk, the test ROM's digests, speed.
 
 ## The machine
 
@@ -41,8 +44,9 @@ Everything in `030000` is on the low byte of its word. Interrupts are by autovec
 - **The clock** is an MM58174 (`devices/rtc/mm58174`), started at the date of a setting.
 - **Slot 4** has Corvus's 8-inch floppy controller: a WD1793 (the one that follows the disk's cells, on a
   `FluxStation`, since the plain one reads no single density) with a register beside it (the drive, the side and the
-  density; DRQ and INT, which the program watches). The boot ROM reads its single density disks with the density bit
-  0, so 0 is taken as single density, against the comment in MAME's card. Drives of 77 tracks, one side, 26 sectors of 128 bytes in single
+  density; DRQ and INT, which the program watches). The boot ROM writes C0 to that register
+  before it reads a disk (`0116D4`): bit 7 is single density and bit 6 the 8-inch drive, as MAME's card says. Bit 5
+  ("motor off", set by the ROM when it has done) is not followed: the 8-inch drives' motors always turn. Drives of 77 tracks, one side, 26 sectors of 128 bytes in single
   density. The card's PROM is eight letters, `CORVUS01`, by which the boot ROM knows it (`01030A`).
 
 Decisions and assumptions:
