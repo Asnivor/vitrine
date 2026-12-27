@@ -74,7 +74,6 @@ tmc600
 triton
 trs80
 tvc
-uknc
 vector06
 vg5000
 vip
