@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <span>
@@ -20,7 +21,8 @@ namespace vitrine::cores::cortex {
 std::size_t DiskSlot::add(std::vector<std::uint8_t> image, std::string name) {
   std::shared_ptr<devices::FluxDisk> disk;
   try {
-    disk = std::make_shared<devices::FluxDisk>(devices::flux_from_cortex(image));
+    disk = std::make_shared<devices::FluxDisk>(devices::is_flux_image(image) ? devices::load_disk_image(image)
+                                                                             : devices::flux_from_cortex(image));
   } catch (const devices::DiskFormatError& error) {
     throw std::runtime_error(error.what());
   }
@@ -32,10 +34,18 @@ std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const
   if (index >= queue_.entries().size() || !queue_.entries()[index].value->has_writes()) {
     return std::nullopt;
   }
+  const auto& entry = queue_.entries()[index];
+  if (auto captured = devices::written_capture(*entry.value, entry.name)) {
+    return captured;
+  }
   emu::MediaBay::Written written;
-  written.image = devices::cortex_from_flux(*queue_.entries()[index].value);
+  written.image = devices::cortex_from_flux(*entry.value);
   written.extension = "dsk";
   return written;
+}
+
+std::optional<std::vector<std::uint8_t>> DiskSlot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> DiskSlot::write_protected() const {
@@ -81,8 +91,8 @@ void DiskSlot::sync_state(emu::StateArchive& archive) {
 DiskUnit::DiskUnit(devices::Tms9909::Dma& dma, int clock_hz)
     : clock_hz_(clock_hz), controller_(dma), drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
                                                      devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)},
-      slots_{DiskSlot({"disk0", "Disk drive 0", {"dsk"}, true}, drives_[0]),
-             DiskSlot({"disk1", "Disk drive 1", {"dsk"}, true}, drives_[1])} {
+      slots_{DiskSlot({"disk0", "Disk drive 0", devices::with_flux_extensions({"dsk"}), true}, drives_[0]),
+             DiskSlot({"disk1", "Disk drive 1", devices::with_flux_extensions({"dsk"}), true}, drives_[1])} {
   controller_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
   controller_.configure_timing(clock_hz);
 }

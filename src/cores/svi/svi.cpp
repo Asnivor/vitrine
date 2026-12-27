@@ -26,6 +26,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -251,9 +252,9 @@ public:
     if (drives != "None") {
       disk_ = std::make_unique<svi::DiskInterface>(kCpuHz);
       disk_->set_drive_count(drives == "2" ? 2 : 1);
-      media_slots_.push_back({"disk1", "Drive A", {"dsk", "imd"}});
+      media_slots_.push_back({"disk1", "Drive A", devices::with_flux_extensions({"dsk", "imd"})});
       if (drives == "2") {
-        media_slots_.push_back({"disk2", "Drive B", {"dsk", "imd"}});
+        media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"dsk", "imd"})});
       }
     }
 
@@ -982,7 +983,9 @@ private:
     if (disk_slot(slot)) {
       devices::FluxDisk flux;
       try {
-        flux = svi::load_svi_disk(devices::is_imd(image) ? svi::svi_dsk_from_imd(image) : std::span<const std::uint8_t>(image));
+        flux = devices::is_flux_image(image) ? devices::load_disk_image(image)
+               : devices::is_imd(image)      ? svi::load_svi_disk(svi::svi_dsk_from_imd(image))
+                                             : svi::load_svi_disk(image);
       } catch (const devices::DiskFormatError& e) {
         throw std::runtime_error(e.what());
       }
@@ -1093,6 +1096,10 @@ private:
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
   }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - kDiskSlot];
@@ -1100,6 +1107,9 @@ private:
         return std::nullopt;
       }
       const auto& disk = *q.entries()[index].value;
+      if (auto captured = devices::written_capture(disk, q.entries()[index].name)) {
+        return captured;
+      }
       return devices::checked_disk(disk, svi::svi_dsk_from_flux(disk), "dsk", svi::load_svi_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {

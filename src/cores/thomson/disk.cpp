@@ -5,6 +5,8 @@
 
 #include "cores/thomson/disk.h"
 
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/thomson/sap.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
@@ -18,6 +20,48 @@ constexpr int kSectors = 16, kHeader = devices::kSapHeader, kMask = devices::kSa
 constexpr int kDouble = 1, kShort = 2, kTwoSides = 0x80, kDeleted = 4;
 
 std::uint16_t checksum(std::uint16_t crc, std::uint8_t byte) { return devices::sap_checksum(crc, byte); }
+
+// A track with other data in the sector whose data field begins at `start`, and the CRC to go with it.
+std::shared_ptr<const devices::MfmTrack> with_sector_data(const devices::MfmTrack& track, int start,
+                                                          const SectorWrites::Sector& data) {
+  constexpr std::uint8_t kSync = 0xa1, kDataMark = 0xfb;
+  std::uint16_t crc = devices::crc16::kInit;
+  for (const std::uint8_t byte : {kSync, kSync, kSync, kDataMark}) {
+    crc = devices::crc16::update(crc, byte);
+  }
+  auto cells = track.packed_cells();
+  auto weak = track.weak_mask();
+  int cell = start;
+  bool previous = (kDataMark & 1) != 0;
+  const auto put_cell = [&](bool value) {
+    const auto at = static_cast<std::size_t>(cell % track.cell_count());
+    const auto mask = static_cast<std::uint8_t>(1 << (at & 7));
+    cells[at >> 3] = static_cast<std::uint8_t>(value ? cells[at >> 3] | mask : cells[at >> 3] & ~mask);
+    if (!weak.empty()) {
+      weak[at >> 3] = static_cast<std::uint8_t>(weak[at >> 3] & ~mask);
+    }
+    ++cell;
+  };
+  const auto put_byte = [&](std::uint8_t byte) {
+    for (int bit = 7; bit >= 0; --bit) {
+      const bool value = ((byte >> bit) & 1) != 0;
+      put_cell(!previous && !value);
+      put_cell(value);
+      previous = value;
+    }
+  };
+  for (const std::uint8_t byte : data) {
+    put_byte(byte);
+    crc = devices::crc16::update(crc, byte);
+  }
+  put_byte(static_cast<std::uint8_t>(crc >> 8));
+  put_byte(static_cast<std::uint8_t>(crc));
+  // The first cell after the CRC is a clock, which goes by the bit before it.
+  const auto next = static_cast<std::size_t>((cell + 1) % track.cell_count());
+  put_cell(!previous && (cells[next >> 3] & (1 << (next & 7))) == 0);
+  return std::make_shared<const devices::MfmTrack>(std::move(cells), track.cell_count(), std::move(weak),
+                                                   track.timing());
+}
 } // namespace
 
 DiskController::DiskController() {
@@ -106,6 +150,15 @@ DiskImage::DiskImage(std::vector<std::uint8_t> bytes, bool large) : image_(std::
   if (large) {
     writes_ = std::make_shared<SectorWrites>();
   }
+  if (devices::is_flux_image(image_)) {
+    try {
+      *disk_ = devices::load_disk_image(image_);
+    } catch (const devices::DiskFormatError& error) {
+      throw std::runtime_error(error.what());
+    }
+    image_.clear();
+    return;
+  }
   sap_ = devices::is_sap(image_);
   if (sap_) {
     const int flags = image_[0];
@@ -157,6 +210,41 @@ DiskImage::DiskImage(std::vector<std::uint8_t> bytes, bool large) : image_(std::
                                      : devices::mfm_format::build_standard_track(sectors, 44));
     }
   }
+}
+
+devices::FluxDisk DiskImage::with_sector_writes() const {
+  auto disk = *disk_;
+  devices::WeakBitRng rng;
+  for (int side = 0; side < disk.sides(); ++side) {
+    for (int track = 0; track < disk.cylinders(); ++track) {
+      const auto original = disk.track(track, side);
+      if (!original) {
+        continue;
+      }
+      auto changed = original;
+      for (const auto& location : devices::mfm_format::decode_sector_locations(*original, rng)) {
+        const auto* data = writes_->get(SectorWrites::index(track, side, location.sector.r));
+        if (data != nullptr && location.sector.has_data && location.sector.n == 1) {
+          changed = with_sector_data(*changed, location.data_start_cell, *data);
+        }
+      }
+      if (changed != original) {
+        disk.write_track(track, side, std::move(changed));
+      }
+    }
+  }
+  return disk;
+}
+
+std::optional<emu::MediaBay::Written> DiskImage::written(std::string_view name) const {
+  const bool sectors_changed = writes_ && writes_->changed();
+  if (!disk_->has_writes() && !sectors_changed) {
+    return std::nullopt;
+  }
+  if (disk_->captured) {
+    return devices::written_capture(sectors_changed ? with_sector_writes() : *disk_, name);
+  }
+  return emu::MediaBay::Written{save(), sap_ ? "sap" : "fd"};
 }
 
 std::vector<std::uint8_t> DiskImage::save() const {

@@ -3,6 +3,8 @@
 
 #include "cores/registry.h"
 #include "cores/ti99/console.h"
+#include "cores/ti99/disk_image.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
 #include "host/runner.h"
@@ -563,5 +565,27 @@ TEST_CASE("TI-99/4A title screen (local)", "[ti99]") {
   INFO(text);
   INFO(session->core().service<emu::Debuggable>()->registers()[0].value);
   REQUIRE(text.find("PRESS") != std::string::npos);
+}
+
+TEST_CASE("TI disks: a capture in single or double density goes in as its tracks and is saved as an HFE",
+          "[ti99][flux]") {
+  for (const std::size_t size : {92160u, 184320u, 368640u}) {
+    CAPTURE(size);
+    std::vector<std::uint8_t> dump(size);
+    for (std::size_t i = 0; i < dump.size(); ++i) {
+      dump[i] = static_cast<std::uint8_t>(i / 256 + i * 7);
+    }
+    const auto captured = devices::hfe_from_flux(*cores::ti99::read_disk_image(dump).disk);
+    auto medium = cores::ti99::read_disk_image(captured);
+    REQUIRE(medium.disk->captured);
+    CHECK_FALSE(cores::ti99::written_disk_image(medium, "disk.hfe").has_value());
+    medium.disk->write_track(0, 0, medium.disk->track(1, 0));
+    const auto saved = cores::ti99::written_disk_image(medium, "disk.hfe");
+    REQUIRE(saved.has_value());
+    CHECK(saved->extension == "hfe");
+    const auto again = cores::ti99::read_disk_image(saved->image);
+    CHECK(again.disk->track(0, 0)->packed_cells() == medium.disk->track(1, 0)->packed_cells());
+    CHECK(again.disk->track(39, 0)->packed_cells() == medium.disk->track(39, 0)->packed_cells());
+  }
 }
 } // namespace

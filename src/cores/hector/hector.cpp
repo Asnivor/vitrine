@@ -27,6 +27,7 @@
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
@@ -345,6 +346,8 @@ private:
   void remove(std::size_t slot, std::size_t index) override;
   std::vector<std::string> queue(std::size_t slot) const override;
   std::optional<std::size_t> current(std::size_t slot) const override;
+  std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                       std::span<const NamedFile> files) const override;
   std::optional<Written> written(std::size_t slot, std::size_t index) const override;
   std::optional<BlankTape> blank_tape() const override;
   bool seek(std::size_t slot, std::size_t position) override;
@@ -603,14 +606,14 @@ Hector::Hector(const CoreCreateParams& params)
   // The media slots: the cassette, then the drives the model has.
   slots_.push_back({"tape", "Cassette", {"k7", "cin", "for", "wav", "csw"}});
   if (info_.has_disc2) {
-    slots_.push_back({"drive_0", "Drive A", {"he2", "he7", "he8", "img"}});
-    slots_.push_back({"drive_1", "Drive B", {"he2", "he7", "he8", "img"}});
+    slots_.push_back({"drive_0", "Drive A", devices::with_flux_extensions({"he2", "he7", "he8", "img"})});
+    slots_.push_back({"drive_1", "Drive B", devices::with_flux_extensions({"he2", "he7", "he8", "img"})});
     upd765_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
     upd765_.configure_timing(kDisc2ClockHz);
     upd765_.host = &fdc_host_;
     upd765_.reset();
   } else if (info_.has_minidisc) {
-    slots_.push_back({"drive_0", "Drive", {"hmd", "img"}});
+    slots_.push_back({"drive_0", "Drive", devices::with_flux_extensions({"hmd", "img"})});
     drives_[0].set_profile(devices::FloppyDriveProfile::kFloppy35);
     drives_[0].configure_timing(1'000'000);
     mini_fdc_.drives = {&drives_[0], nullptr, nullptr, nullptr};
@@ -1663,6 +1666,10 @@ void Hector::load_program() {
 DiskMedia Hector::decode_disk(std::vector<std::uint8_t> image, const std::string& /*name*/, bool mini) {
   DiskMedia media;
   media.mini = mini;
+  if (devices::is_flux_image(image)) {
+    media.disk = std::make_shared<devices::FluxDisk>(devices::load_disk_image(image));
+    return media;
+  }
   devices::DiskGeometry geometry;
   if (mini) {
     // MAME hector_minidisc.cpp: 70 tracks, two heads, nine 512-byte sectors from sector 1.
@@ -1721,6 +1728,10 @@ std::vector<std::uint8_t> Hector::encode_disk(const DiskMedia& media) {
 }
 
 // ---- MediaBay ----
+
+std::optional<std::vector<std::uint8_t>> Hector::merge_files(std::size_t slot, std::span<const NamedFile> files) const {
+  return drive_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+}
 
 std::size_t Hector::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
   const auto hash = fnv1a64(std::as_bytes(std::span(image)));
@@ -1847,6 +1858,9 @@ std::optional<MediaBay::Written> Hector::written(std::size_t slot, std::size_t i
   const auto& media = queue.entries()[index].value;
   if (!media.disk || !media.disk->has_writes()) {
     return std::nullopt;
+  }
+  if (auto captured = devices::written_capture(*media.disk, queue.entries()[index].name)) {
+    return captured;
   }
   std::string extension = "hmd";
   if (!media.mini) {

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
+#include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "emu/state_archive.h"
@@ -43,14 +43,14 @@ public:
 
   [[nodiscard]] devices::FloppyDrive& drive(int d) { return drives_[static_cast<std::size_t>(d & 1)]; }
   [[nodiscard]] const devices::FloppyDrive& drive(int d) const { return drives_[static_cast<std::size_t>(d & 1)]; }
-  [[nodiscard]] bool busy() const { return fdc_.active(); }
+  [[nodiscard]] bool busy() const { return fdc_.busy(); }
 
   void sync_state(emu::StateArchive& ar);
 
 private:
   void select();
 
-  devices::Wd1793 fdc_;
+  devices::Wd1772 fdc_; // as a WD1793
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};
   int drive_count_ = 1;
@@ -61,8 +61,7 @@ private:
 };
 
 // An SV-801 disk image: a raw .dsk of 40 tracks, single-sided (172032 bytes) or double-sided (346112), track 0 side 0
-// 18 sectors of 128 bytes and the rest 17 of 256 (MAME's svi_dsk). The tracks are laid down as MFM: the WD1793 here
-// decodes MFM only, so a real SVI disk's FM track 0 is not reproduced (see docs/svi.md).
+// 18 sectors of 128 bytes in single density and the rest 17 of 256 in double (MAME's svi_dsk).
 [[nodiscard]] devices::FluxDisk load_svi_disk(std::span<const std::uint8_t> data);
 // An ImageDisk .imd of the same geometry (the track mode is ignored: the sector data is laid out as .dsk and loaded
 // the same way).

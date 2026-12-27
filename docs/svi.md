@@ -34,7 +34,7 @@ Built in one session (2026-12-13). What works:
   and the determinism test.
 
 Not done: the SV-806 80-column card (its ROMs are declared but the card is not built), the SV-802 printer, the SV-805
-RS-232, the SV-601/602/603 expander boxes, and MFM/FM disk formatting through the WD1793 (see §10).
+RS-232 and the SV-601/602/603 expander boxes (see §10).
 
 ## 2. The machines
 
@@ -150,11 +150,10 @@ A WD1793 with one or two 5.25" 40-track drives, its registers at ports &30-&38 (
 the Disk BASIC master disk boots it through the SVI BIOS's disk boot (Disk BASIC 1.0 is on the disk, not in a
 cartridge; CP/M's boot sector does the same). The image format is MAME's `svi_dsk`: 40 tracks, single-sided (172032
 bytes) or double-sided (346112), track 0 side 0 with 18 sectors of 128 bytes and the rest 17 of 256. `.imd`
-(ImageDisk) images of the same geometry are converted sector by sector on insertion. Vitrine still lays every track
-down as MFM and the shared WD1793 decodes MFM regardless of the density bit, so a real SVI disk's FM track 0 (and
-`cpm224dd.imd`'s mode-2 track 0) is read from the same MFM tracks: Disk BASIC, CP/M 2.22 and CP/M 2.24 (`.dsk` and
-`.imd`) all boot, list and save. The density pin is latched by the SV-801 but not acted on; an FM implementation in
-the shared WD1793 is the open item. The machine's Reset also resets the controller now.
+(ImageDisk) images of the same geometry are converted sector by sector on insertion. The first track of side 0 is laid down in single density and the
+rest in double, and the controller reads each at the disk's own speed, as &38's density bit says: Disk BASIC, CP/M 2.22
+and CP/M 2.24 (`.dsk` and `.imd`) all boot, list and save. Dumps of a disk's tracks (HFE, SCP, KryoFlux and the
+others in [flux-formats.md](flux-formats.md)) go in as they are. The machine's Reset also resets the controller.
 
 ## 4. References and their licences
 
@@ -242,11 +241,7 @@ a game and draws nothing.
 
 - **The SV-806 80-column card.** Its two character ROMs are declared; the card (an MC6845, 2K of RAM at &F000 and the
   ports &50/&51/&58) is not built, and the frontend has no second screen for it.
-- **Disk format details.** Real SVI disks have an FM (single-density) track 0 and MFM after it; Vitrine lays track 0
-  down as MFM and the shared WD1793 decodes MFM only (ignoring the density bit), which is why real `.dsk` and `.imd`
-  images boot: an FM reader/writer in the shared WD1793 is the remaining fidelity gap. Disk BASIC's `dskfmt`
-  command now has a local format/save/load round-trip test. Sector reads/writes are covered. `zcpr3.zip` (ZCPR3
-  CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
+- **ZCPR3.** `zcpr3.zip` (ZCPR3 CP/M) loads its boot code to &D500 but stays on a black screen; not yet diagnosed.
 - **The other cards:** the SV-802 Centronics printer, the SV-805 RS-232, the SV-601/602/603 expander boxes.
 - **Flash loading** of CAS blocks (the payload is parsed and kept, but the BIOS's byte reader is not answered from it).
 - **The composite television** decoder is the MSX's, reused unchanged; its PAL subcarrier against this crystal was not
@@ -265,7 +260,6 @@ a game and draws nothing.
   A-O at &21-&2F, the prompt "Ok" at &2F &4B), so the tests compare name-table codes.
 - **The tape motor is a level.** SV BASIC leaves the motor on between commands, so a stopped tape starts whenever the
   motor is on (not only on a transition) and stops when it goes off.
-- **MFM tracks for the SV-801's images**, for want of FM in the shared WD1793; see §10.
 - **`.imd` images are converted to the SVI sector layout on insertion** (2026-12-14): the ImageDisk records
   (track header, sector map, normal and compressed sectors) become a 172032/346112-byte `.dsk` in memory, written
   back as `.dsk`. The disk slot accepts `dsk` and `imd`.

@@ -4,6 +4,7 @@
 #include "cores/ti99/ti99.h"
 
 #include "cores/ti99/console.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <format>
 
@@ -40,7 +41,7 @@ public:
   explicit Ti99(const CoreCreateParams& params) : board_(params) {
     if (board_.disk_) {
       for (int i = 1; i <= board_.disk_->drive_count(); ++i) {
-        slots_.push_back({std::format("dsk{}", i), std::format("Disk drive DSK{}", i), {"dsk"}});
+        slots_.push_back({std::format("dsk{}", i), std::format("Disk drive DSK{}", i), ti99::disk_extensions()});
       }
     }
     tape_slot_ = slots_.size();
@@ -234,10 +235,10 @@ public:
   std::span<const MediaSlot> slots() const override { return slots_; }
   std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                        std::span<const NamedFile> files) const override {
-    if (slot != 0) {
-      return std::nullopt;
+    if (slot == 0) {
+      return ti99::Cartridge::merge(files);
     }
-    return ti99::Cartridge::merge(files);
+    return slot == tape_slot_ ? std::nullopt : devices::merge_flux_streams(files);
   }
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     if (slot == tape_slot_) {

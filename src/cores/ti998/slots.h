@@ -9,6 +9,7 @@
 #include "cores/ti99/cassette.h"
 #include "cores/ti99/disk_image.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "emu/services.h"
 
 #include <algorithm>
@@ -132,14 +133,19 @@ private:
 class DiskSlot final : public QueuedSlot<ti99::DiskMedium> {
 public:
   DiskSlot(std::string id, std::string label, devices::FloppyDrive& drive)
-      : QueuedSlot({std::move(id), std::move(label), {"dsk"}}), drive_(drive) {}
+      : QueuedSlot({std::move(id), std::move(label), ti99::disk_extensions()}), drive_(drive) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
     return enqueue(std::move(name), hash, ti99::read_disk_image(image));
   }
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override {
-    return ti99::written_disk_image(queue_.entries().at(index).value);
+    const auto& entry = queue_.entries().at(index);
+    return ti99::written_disk_image(entry.value, entry.name);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override {
+    return devices::merge_flux_streams(files);
   }
 
   void sync_state(emu::StateArchive& archive) {

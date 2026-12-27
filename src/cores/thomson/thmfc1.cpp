@@ -14,7 +14,7 @@ enum Command { kReset, kWriteSector, kReadHeader, kReadSector };
 constexpr int kByte = 0x80, kEnd = 0x10, kFree = 8, kCrcError = 4, kRequest = 2;
 constexpr int kIndex = 0x40, kMotorOn = 0x10, kTrackZero = 8, kWritable = 4, kReady = 2;
 constexpr int kSideZero = 0x40, kInwards = 0x20, kStep = 0x10, kMotor = 4, kDriveB = 2, kDriveA = 1;
-constexpr int kByteTime = 32, kCells = 16, kHeaderBytes = 10, kPrefix = 4, kCrcBytes = 2;
+constexpr int kCellTime = 2, kCells = 16, kHeaderBytes = 10, kPrefix = 4, kCrcBytes = 2;
 constexpr int kMotorDelay = 2000000, kSearchLimit = 1000000;
 } // namespace
 
@@ -52,6 +52,7 @@ void Thmfc1::write(int reg, std::uint8_t value, Drives& drives) {
   case kCommand:
     command_ = value & 3;
     remaining_ = 0;
+    until_byte_ = 0;
     timeout_ = kSearchLimit;
     status_ = command_ == kReset ? kFree : 0;
     written_ = 0;
@@ -144,16 +145,32 @@ void Thmfc1::tick(Drives& drives) {
     return;
   }
   auto& drive = drives[selected_];
-  if (!drive.ready() || !drive.at_speed() || drive.rotation_cycles() % kByteTime != 0) {
+  if (!drive.ready() || !drive.at_speed()) {
     return;
   }
   const auto track = drive.current_track((control_ & kSideZero) != 0 ? 0 : 1);
-  // The formatter ends after gap 4b. Leave the unused fraction of a turn
-  // blank up to INDEX. Wrapping here duplicated sector 1 on MultiDOS.
-  const int position = drive.rotation_cycles() / kByteTime * kCells;
-  if (track && position < track->cell_count()) {
-    transfer(*track, position);
+  if (!track) {
+    return;
   }
+  // A capture's track is the whole turn, however many cells the drive that wrote it made of one. The formatter's ends
+  // after gap 4b: leave the unused fraction of a turn blank up to INDEX. Wrapping here duplicated sector 1 on MultiDOS.
+  const int position = drive.disk->captured ? static_cast<int>(static_cast<std::int64_t>(drive.rotation_cycles()) *
+                                                               track->cell_count() / drive.cycles_per_revolution())
+                                            : drive.rotation_cycles() / kCellTime;
+  if (position == cell_ || position >= track->cell_count()) {
+    return;
+  }
+  cell_ = position;
+  if (until_byte_ < 0) { // (a state from before bytes could begin anywhere)
+    if (position % kCells != 0) {
+      return;
+    }
+    until_byte_ = 0;
+  }
+  if (until_byte_ > 0 && --until_byte_ > 0) {
+    return;
+  }
+  transfer(*track, position);
 }
 
 void Thmfc1::transfer(const devices::MfmTrack& track, int position) {
@@ -185,10 +202,12 @@ void Thmfc1::transfer(const devices::MfmTrack& track, int position) {
       }
       // Skip the other two A1s of this ID field before looking for the data mark.
       remaining_ = -kHeaderBytes;
+      until_byte_ = kCells;
       return;
     }
   } else if (remaining_ < -1) {
     ++remaining_;
+    until_byte_ = remaining_ < -1 ? kCells : 0;
     return;
   } else if (remaining_ < 0) {
     if (track.window16(position) != devices::MfmTrackWriter::kSyncA1) {
@@ -196,6 +215,7 @@ void Thmfc1::transfer(const devices::MfmTrack& track, int position) {
     }
     remaining_ = kPrefix + (128 << size) + kCrcBytes;
   }
+  until_byte_ = kCells;
   const bool first = remaining_ == (command_ == kReadHeader ? kHeaderBytes : kPrefix + (128 << size) + kCrcBytes);
   if ((status_ & (kByte | kRequest)) != 0) {
     status_ = kFree | kCrcError;
@@ -236,6 +256,13 @@ void Thmfc1::transfer(const devices::MfmTrack& track, int position) {
 
 void Thmfc1::sync_state(emu::StateArchive& archive) {
   archive.sync("written", written_);
+  if (archive.section_version() >= 2) { // (before, bytes came at every 16th cell from INDEX)
+    archive.sync("cell", cell_);
+    archive.sync("until_byte", until_byte_);
+  } else {
+    cell_ = -1;
+    until_byte_ = -1;
+  }
   archive.sync_array("buffer", std::span(buffer_));
   archive.sync_array("coast", std::span(coast_));
   archive.sync("selected", selected_);

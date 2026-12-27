@@ -3,6 +3,8 @@
 
 #include "devices/storage/floppy/formats/d81/d81.h"
 
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -71,6 +73,25 @@ std::vector<std::uint8_t> to_d81(const FluxDisk& disk) {
     }
   }
   return out;
+}
+
+std::vector<std::string> disk_extensions_1581() { return with_flux_extensions({"d81"}); }
+
+FluxDisk load_1581_disk(std::span<const std::uint8_t> data, std::string_view name) {
+  if (is_flux_image(data)) {
+    return load_disk_image(data);
+  }
+  if (!is_d81(data)) {
+    throw DiskFormatError(std::string(name) + " is not a disk image the 1581 reads (D81, or a flux image)");
+  }
+  return load_d81(data);
+}
+
+std::optional<emu::MediaBay::Written> written_1581_disk(const FluxDisk& disk, std::string_view name) {
+  if (disk.captured) {
+    return written_capture(disk, name);
+  }
+  return checked_disk(disk, to_d81(disk), "d81", load_d81);
 }
 
 } // namespace vitrine::devices

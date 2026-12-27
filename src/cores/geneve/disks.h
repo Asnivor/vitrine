@@ -5,6 +5,7 @@
 
 #include "cores/shared/slot_bay.h"
 #include "cores/ti99/disk.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "emu/services.h"
 
 #include <cstddef>
@@ -20,8 +21,8 @@ namespace vitrine::cores::geneve {
 class DriveSlot final : public SlotDevice {
 public:
   DriveSlot(ti99::DiskCard& card, std::size_t drive)
-      : card_(card), drive_(drive),
-        slot_{"dsk" + std::to_string(drive + 1), "Disk drive DSK" + std::to_string(drive + 1), {"dsk"}} {}
+      : card_(card), drive_(drive), slot_{"dsk" + std::to_string(drive + 1),
+                                          "Disk drive DSK" + std::to_string(drive + 1), ti99::disk_extensions()} {}
 
   [[nodiscard]] const emu::MediaSlot& slot() const override { return slot_; }
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
@@ -36,6 +37,10 @@ public:
   [[nodiscard]] std::optional<std::size_t> current() const override { return queue().current(); }
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override {
     return card_.written(drive_, index);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override {
+    return devices::merge_flux_streams(files);
   }
 
 private:

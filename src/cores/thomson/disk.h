@@ -5,6 +5,10 @@
 
 #include "cores/thomson/thmfc1.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
+#include "emu/services.h"
+
+#include <optional>
+#include <string_view>
 
 namespace vitrine::cores::thomson {
 
@@ -32,15 +36,19 @@ private:
 };
 
 // FD stores complete sides in sequence. SAP adds per-sector flags, IDs,
-// obfuscation and checksums. Keep the original records for write-back.
+// obfuscation and checksums. Keep the original records for write-back. A flux image is the tracks themselves.
 struct DiskImage {
   explicit DiskImage(std::vector<std::uint8_t> bytes, bool large = false);
   std::vector<std::uint8_t> save() const;
+  // The file that a changed disk is written back to, or nullopt for one that hasn't changed.
+  std::optional<emu::MediaBay::Written> written(std::string_view name) const;
   std::shared_ptr<devices::FluxDisk> disk_ = std::make_shared<devices::FluxDisk>();
   std::shared_ptr<SectorWrites> writes_;
   bool sap_ = false;
 
 private:
+  devices::FluxDisk with_sector_writes() const;
+
   std::vector<std::uint8_t> image_;
   int tracks_ = 40, sides_ = 1, bytes_ = 256;
 };

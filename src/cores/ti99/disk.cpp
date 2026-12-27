@@ -516,7 +516,8 @@ void DiskCard::select(std::size_t drive, std::optional<std::size_t> index) {
 }
 
 std::optional<emu::MediaBay::Written> DiskCard::written(std::size_t drive, std::size_t index) const {
-  return written_disk_image(disks_.at(drive).entries().at(index).value);
+  const auto& entry = disks_.at(drive).entries().at(index);
+  return written_disk_image(entry.value, entry.name);
 }
 
 void DiskCard::sync_state(emu::StateArchive& archive) {

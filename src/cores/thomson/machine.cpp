@@ -765,7 +765,7 @@ void Machine::sync_state(emu::StateArchive& archive) {
   archive.sync("pen_count", pen_count_);
   archive.sync("interrupt_pending", interrupt_pending_);
   if (disk_.enabled_) {
-    archive.section("cd90", 1, [&] { disk_.sync_state(archive); });
+    archive.section("cd90", 2, [&] { disk_.sync_state(archive); });
   }
   cpu_.sync_state(archive);
   archive.section("system", 1, [&] { system_.sync_state(archive); });

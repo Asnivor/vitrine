@@ -3,8 +3,10 @@
 
 #include "cores/svi/disk.h"
 
+#include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/imd/imd.h"
+#include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -19,6 +21,7 @@ namespace {
 constexpr std::uint16_t kBasePort = 0x30;
 constexpr int kTracks = 40;
 constexpr int kGap3 = 22;
+constexpr int kBootTrackGap3 = 8; // eighteen sectors in single density hardly fit
 
 // The sectors of one track of the SVI's disks: track 0 side 0 has 18 of 128 bytes, the others 17 of 256.
 void add_track(devices::FluxDisk& disk, int cylinder, int side, std::span<const std::uint8_t> data,
@@ -39,13 +42,17 @@ void add_track(devices::FluxDisk& disk, int cylinder, int side, std::span<const 
     offset += static_cast<std::size_t>(size);
     sectors.push_back(std::move(s));
   }
-  disk.set_track(cylinder, side, devices::mfm_format::build_standard_track(sectors, kGap3));
+  disk.set_track(cylinder, side,
+                 boot_track ? devices::fm_format::build_standard_track(sectors, kBootTrackGap3)
+                            : devices::mfm_format::build_standard_track(sectors, kGap3));
 }
 
 } // namespace
 
 DiskInterface::DiskInterface(std::int64_t cpu_hz) {
-  fdc_.drives = {&drives_[0], &drives_[1], nullptr, nullptr};
+  fdc_.set_1793(true);
+  fdc_.set_external_motor(true);
+  fdc_.drives = {&drives_[0], &drives_[1]};
   fdc_.configure_timing(cpu_hz);
   for (auto& d : drives_) {
     d.configure_timing(cpu_hz);
@@ -81,7 +88,7 @@ void DiskInterface::select() {
     selected = 1;
   }
   const bool valid = selected >= 0 && selected < drive_count_;
-  fdc_.set_system(valid ? selected : 3, side_, double_density_);
+  fdc_.select(valid ? selected : -1, side_, double_density_);
   for (int i = 0; i < 2; ++i) {
     drives_[static_cast<std::size_t>(i)].motor_on = i < drive_count_ && (motor_ & (0x04 << i)) != 0;
   }
@@ -90,11 +97,10 @@ void DiskInterface::select() {
 std::uint8_t DiskInterface::peek(std::uint16_t port) const {
   switch (port - kBasePort) {
   case 1:
-    return fdc_.read_track();
   case 2:
-    return fdc_.read_sector();
+    return fdc_.peek(port - kBasePort);
   case 4:
-    return static_cast<std::uint8_t>((fdc_.data_request() ? 0x40 : 0) | (fdc_.int_request() ? 0x80 : 0));
+    return static_cast<std::uint8_t>((fdc_.drq() ? 0x40 : 0) | (fdc_.intrq() ? 0x80 : 0));
   default:
     return 0xFF;
   }
@@ -107,10 +113,8 @@ bool DiskInterface::read(std::uint16_t port, std::int64_t cycle, std::uint8_t& v
   catch_up(cycle);
   switch (port - kBasePort) {
   case 0:
-    value = fdc_.read_status();
-    break;
   case 3:
-    value = fdc_.read_data();
+    value = fdc_.read(port - kBasePort);
     break;
   default:
     value = peek(port);
@@ -126,16 +130,10 @@ bool DiskInterface::write(std::uint16_t port, std::uint8_t value, std::int64_t c
   catch_up(cycle);
   switch (port - kBasePort) {
   case 0:
-    fdc_.write_command(value);
-    break;
   case 1:
-    fdc_.write_track(value);
-    break;
   case 2:
-    fdc_.write_sector(value);
-    break;
   case 3:
-    fdc_.write_data(value);
+    fdc_.write(port - kBasePort, value);
     break;
   case 4:
     motor_ = value;
@@ -153,12 +151,20 @@ bool DiskInterface::write(std::uint16_t port, std::uint8_t value, std::int64_t c
 }
 
 void DiskInterface::sync_state(emu::StateArchive& ar) {
-  ar.section("sv801", 1, [&] {
+  ar.section("sv801", 2, [&] {
     ar.sync("motor", motor_);
     ar.sync("side", side_);
     ar.sync("double_density", double_density_);
     ar.sync("last", last_);
-    fdc_.sync_state(ar);
+    if (ar.section_version() >= 2) {
+      fdc_.sync_state(ar);
+    } else { // (the controller was another model of the chip: a command under way is lost)
+      devices::Wd1793 earlier;
+      earlier.sync_state(ar);
+      fdc_.reset();
+      fdc_.write(1, earlier.read_track());
+      fdc_.write(2, earlier.read_sector());
+    }
     for (auto& d : drives_) {
       d.sync_state(ar);
     }
@@ -230,7 +236,12 @@ std::vector<std::uint8_t> svi_dsk_from_flux(const devices::FluxDisk& disk) {
       const int size = boot_track ? 128 : 256;
       std::vector<std::vector<std::uint8_t>> sectors(static_cast<std::size_t>(count));
       if (const auto track = disk.track(cylinder, side)) {
-        for (const auto& s : devices::mfm_format::decode_sectors(*track, rng)) {
+        auto found = boot_track ? devices::fm_format::decode_sectors(*track, rng)
+                                : devices::mfm_format::decode_sectors(*track, rng);
+        if (found.empty() && boot_track) { // (some systems format it in double density)
+          found = devices::mfm_format::decode_sectors(*track, rng);
+        }
+        for (const auto& s : found) {
           if (s.r < 1 || s.r > count || !s.has_data) {
             continue;
           }

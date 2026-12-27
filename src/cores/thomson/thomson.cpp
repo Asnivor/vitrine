@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "cores/thomson/keyboard.h"
 #include "devices/cpu/m6809/m6809_disassembler.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -185,8 +186,8 @@ public:
       } else {
         load("thomson.cd90", machine_->mo() ? 0xa000 : 0xe000, 0x7c0);
       }
-      slots_.push_back({"drive_1", "Drive 1", {"fd", "sap"}});
-      slots_.push_back({"drive_2", "Drive 2", {"fd", "sap"}});
+      slots_.push_back({"drive_1", "Drive 1", devices::with_flux_extensions({"fd", "sap"})});
+      slots_.push_back({"drive_2", "Drive 2", devices::with_flux_extensions({"fd", "sap"})});
     }
     for (const auto* control :
          {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"}) {
@@ -429,16 +430,18 @@ private:
     machine_->disk_.drives_[slot - kFirstDrive].disk->write_protected = protect;
     return true;
   }
+  std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                       std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == kTape && tapes_.current() == index && !machine_->recorded_tape().periods.empty()) {
       return Written{devices::write_csw({machine_->recorded_tape()}), "csw"};
     }
     if (disk_slot(slot)) {
       const auto& entries = disks_[slot - kFirstDrive].entries();
-      if (index < entries.size() && (entries[index].value.disk_->has_writes() ||
-                                     (entries[index].value.writes_ && entries[index].value.writes_->changed()))) {
-        const auto& image = entries[index].value;
-        return Written{image.save(), image.sap_ ? "sap" : "fd"};
+      if (index < entries.size()) {
+        return entries[index].value.written(entries[index].name);
       }
     }
     return std::nullopt;

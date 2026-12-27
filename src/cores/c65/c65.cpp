@@ -14,6 +14,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
@@ -160,9 +161,9 @@ public:
         controller_.add_button("P" + std::to_string(port) + " " + direction, "Joystick");
       }
     }
-    slots_ = {{"disk", "Internal drive (8)", {"d81"}},
+    slots_ = {{"disk", "Internal drive (8)", devices::disk_extensions_1581()},
               {"serial", machine_.drive1581 ? "Commodore 1581" : "Commodore 1541",
-               machine_.drive1581 ? std::vector<std::string>{"d81"} : std::vector<std::string>{"d64", "g64"}},
+               machine_.drive1581 ? devices::disk_extensions_1581() : std::vector<std::string>{"d64", "g64"}},
               {"cartridge", "C64 cartridge", {"crt", "bin"}},
               {"program", "Quick-load program", {"prg", "p00"}}};
     domains_ = {&bus_, &bank0_, &bank1_};
@@ -464,6 +465,12 @@ public:
     return false;
   }
 
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot == InternalDisk || (slot == SerialDisk && machine_.drive1581) ? devices::merge_flux_streams(files)
+                                                                              : std::nullopt;
+  }
+
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     const auto& media = slot == InternalDisk ? disks_ : serial_mfm_;
     if (slot == InternalDisk || (slot == SerialDisk && machine_.drive1581)) {
@@ -471,7 +478,7 @@ public:
         return std::nullopt;
       }
       const devices::FluxDisk& disk = *media.entries()[index].value;
-      return devices::checked_disk(disk, devices::to_d81(disk), "d81", devices::load_d81);
+      return devices::written_1581_disk(disk, media.entries()[index].name);
     }
     if (slot == SerialDisk && index < serial_gcr_.size() && serial_gcr_.entries()[index].value->dirty) {
       return Written{devices::to_g64(*serial_gcr_.entries()[index].value), "g64"};
@@ -587,10 +594,7 @@ private:
 
   [[nodiscard]] static std::shared_ptr<devices::FluxDisk> mfm_disk(std::span<const std::uint8_t> image,
                                                                    const std::string& name) {
-    if (!devices::is_d81(image)) {
-      throw std::runtime_error(name + " is not a disk image this drive reads (D81)");
-    }
-    return std::make_shared<devices::FluxDisk>(devices::load_d81(image));
+    return std::make_shared<devices::FluxDisk>(devices::load_1581_disk(image, name));
   }
 
   [[nodiscard]] devices::FluxDisk* mfm_in(std::size_t slot) const {

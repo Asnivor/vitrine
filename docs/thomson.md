@@ -140,7 +140,8 @@ media, not firmware: MAME's `to7_cart` list's `basic` (16K, "mb 90.001.bin").
 
 - **cartridge**: `.m7` / `.m5` (by family) and `.bin`.
 - **tape**: `.k7`, `.k5`, WAV, CSW, with Play, Stop, RTZ, Next and Previous block.
-- **drive_1**, **drive_2** (with the CD 90-640): `.fd` (a 320K image is taken as two 40-track sides) and `.sap`
+- **drive_1**, **drive_2** (with the CD 90-640): `.fd` (a 320K image is taken as two 40-track sides), dumps of a disk's
+  tracks ([flux-formats.md](flux-formats.md)) and `.sap`
   (its geometry and checksums), written back in their own formats.
 
 ## Settings

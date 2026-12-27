@@ -8,6 +8,7 @@
 
 #include "cores/c64/c64.h"
 
+#include "common/hash.h"
 #include "common/sha1.h"
 #include "cores/c64/keyboard.h"
 #include "cores/c64/machine.h"
@@ -15,21 +16,21 @@
 #include "cores/c64/program_disk.h"
 #include "cores/c64/tape_media.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/analysis/gcr_disk_info.h"
+#include "devices/storage/floppy/formats/d81/d81.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/formats/nib/nib.h"
+#include "devices/storage/floppy/formats/p64/p64.h"
+#include "devices/storage/floppy/media/gcr_disk.h"
+#include "devices/storage/tape/formats/c64tap/cbm_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "devices/video/tv_decoder/tv_decoder.h"
 #include "devices/video/vic2/vic2_palette.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
-#include "devices/storage/tape/formats/c64tap/cbm_tape.h"
-#include "devices/storage/tape/formats/tape_formats.h"
-#include "devices/storage/floppy/analysis/disk_info.h"
-#include "devices/storage/floppy/analysis/gcr_disk_info.h"
-#include "devices/storage/floppy/formats/d81/d81.h"
-#include "devices/storage/floppy/formats/disk_formats.h"
-#include "devices/storage/floppy/formats/nib/nib.h"
-#include "devices/storage/floppy/formats/p64/p64.h"
-#include "devices/storage/floppy/media/gcr_disk.h"
-#include "common/hash.h"
 
 #include <algorithm>
 #include <array>
@@ -454,7 +455,7 @@ public:
       media_slots_.push_back({"drive8", "Drive 8", {"d64", "g64", "d71", "g71", "nib", "nbz", "p64"}});
     } else if (machine_->drive1581() != nullptr) {
       drive_slot_ = media_slots_.size();
-      media_slots_.push_back({"drive8", "Drive 8", {"d81"}});
+      media_slots_.push_back({"drive8", "Drive 8", devices::disk_extensions_1581()});
     }
     cart_slot_ = media_slots_.size();
     media_slots_.push_back({"cartridge", "Cartridge", {"crt", "bin", "rom"}});
@@ -947,10 +948,7 @@ private:
     if (slot == drive_slot_) {
       DiskImage disk;
       if (machine_->drive1581() != nullptr) {
-        if (!devices::is_d81(image)) {
-          throw std::runtime_error(name + " is not a disk image the 1581 reads (D81)");
-        }
-        disk.mfm = std::make_shared<devices::FluxDisk>(devices::load_d81(image));
+        disk.mfm = std::make_shared<devices::FluxDisk>(devices::load_1581_disk(image, name));
         disk.format = "d81";
       } else {
         try {
@@ -1078,6 +1076,11 @@ private:
                                  : std::nullopt;
   }
   // ---- a written disk, tape or cartridge, back as a file (decision 20) ----
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot == drive_slot_ && machine_->drive1581() != nullptr ? devices::merge_flux_streams(files) : std::nullopt;
+  }
+
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == tape_slot_) {
       // the tape in the datasette, recorded on: a TAP of its whole signal
@@ -1113,7 +1116,7 @@ private:
                      lossy ? "saved with its tracks as they are: it has sectors its own kind of file can't hold" : ""};
     }
     if (d.mfm && d.mfm->has_writes()) {
-      return devices::checked_disk(*d.mfm, devices::to_d81(*d.mfm), "d81", devices::load_d81);
+      return devices::written_1581_disk(*d.mfm, disks_.entries()[index].name);
     }
     return std::nullopt;
   }
