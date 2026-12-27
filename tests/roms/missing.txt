@@ -10,7 +10,6 @@ archimedes
 atari030
 atarist
 bk
-c128
 cbm2
 cgenie
 comx35

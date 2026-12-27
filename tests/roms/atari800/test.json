@@ -637,7 +637,7 @@
           "from": 568,
           "to": 570,
           "press": [
-            "P4 Trigger"
+            "P4 Button"
           ]
         }
       ],
@@ -655,9 +655,9 @@
         ]
       },
       "digests": {
-        "video": "699ff0c5c90a2774",
+        "video": "358ba054cd189294",
         "audio": "7e761202a82751a4",
-        "memory": "ca270a496cdc8f4b",
+        "memory": "6519e2fea62af5c4",
         "lag_frames": 424
       }
     },
