@@ -16,10 +16,7 @@ namespace {
 
 constexpr int kBit0Freq = 1812;
 constexpr int kBit1Freq = 2577;
-// MAME uses 2128 Hz. The ROM measures the leader to set the threshold between its two data-bit
-// durations; with this emulation's instruction and timer latencies that threshold lands one count
-// too high for a first-in-byte zero bit, so the leader is generated a little faster than MAME's.
-constexpr int kPreFreq = 2284;
+constexpr int kPreFreq = 2128;
 constexpr int kSyncFreq = 1359;
 constexpr std::size_t kHeaderBytes = 0x90;
 constexpr double kTapeTstates = 3'500'000.0; // the tape formats' reference clock

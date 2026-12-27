@@ -1310,9 +1310,9 @@ bool has_dos(const media::FilingSystem& disk, const std::vector<media::FileEntry
   return command && bios;
 }
 
-// What one would type at DOS's prompt: the program that the image is named for, or the only one there is. Nothing if
+// The program on a disk with files of these kinds that the image is named for, or the only one there is. Nothing if
 // that doesn't settle it: the prompt is there for the user.
-std::string pc_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+std::string program_on(const std::vector<media::FileEntry>& files, std::string_view image, std::string_view kinds) {
   constexpr std::string_view kNotTheGame = "command ibmbio ibmdos ibmio msbio msdos install uninstal setup config";
   const auto letters = [](std::string_view text) {
     std::string out;
@@ -1329,7 +1329,7 @@ std::string pc_program(const std::vector<media::FileEntry>& files, std::string_v
   int programs = 0;
   for (const auto& file : files) {
     const auto dot = file.name.rfind('.');
-    if (file.folder || dot == std::string::npos || !one_of(lower(file.name.substr(dot + 1)), "bat com exe")) {
+    if (file.folder || dot == std::string::npos || !one_of(lower(file.name.substr(dot + 1)), kinds)) {
       continue;
     }
     const std::string program = file.name.substr(0, dot);
@@ -1359,7 +1359,7 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
     }
     const auto& disk = *medium.volumes.front().files;
     const auto files = disk.list();
-    const std::string program = pc_program(files, name);
+    const std::string program = program_on(files, name, "bat com exe");
     const std::string run = program.empty() ? std::string{} : program + "\n";
     if (model == "1000hx") {
       return "~1700{Esc}~100 " + run; // a menu, which Escape leaves for the prompt; a space there does no harm
@@ -1373,6 +1373,53 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
   } catch (const std::exception&) {
     return {}; // no disk that can be read: nothing to go by
   }
+}
+
+// A TV-Computer's .cas file holds a program that starts once it is loaded, or one that waits for RUN.
+bool tvc_starts_itself(Bytes file) {
+  constexpr std::size_t kAutostart = 0x84;
+  return file.size() <= kAutostart || file[kAutostart] != 0;
+}
+
+// The disk's one program, the one it is named for, or the one whose name begins all the others' (CASTLE, CASTLE1 ...).
+std::string tvc_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+  if (auto found = program_on(files, image, "cas"); !found.empty()) {
+    return found;
+  }
+  std::vector<std::string> programs;
+  for (const auto& file : files) {
+    if (!file.folder && lower(file.name).ends_with(".cas")) {
+      programs.push_back(file.name.substr(0, file.name.size() - 4));
+    }
+  }
+  const auto shortest = std::ranges::min_element(programs, {}, &std::string::size);
+  const bool first_of_all = shortest != programs.end() && std::ranges::all_of(programs, [&](const std::string& other) {
+                              return other.starts_with(*shortest);
+                            });
+  return first_of_all ? *shortest : std::string{};
+}
+
+// A TV-Computer's disk: with the HBF card fitted, BASIC's LOAD reads from it. Where the program isn't plain, VT-DOS
+// shows what there is; a name typed there loads and runs.
+std::string tvc_disk(Bytes data, std::string_view name) {
+  constexpr std::string_view kToBasic = "~500 ~300"; // the title waits for a key
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto& disk = *medium.volumes.front().files;
+      const auto files = disk.list();
+      if (const std::string program = tvc_program(files, name);
+          !program.empty() && program.find('~') == std::string::npos) { // (a ~ can't be typed: it is a script's own)
+        const auto file =
+            std::ranges::find(files, lower(program + ".cas"), [](const media::FileEntry& f) { return lower(f.name); });
+        const bool starts = file == files.end() || tvc_starts_itself(disk.read(*file).bytes);
+        return std::string(kToBasic) + "LOAD \"" + program + "\"\n" + (starts ? "" : "~400RUN\n");
+      }
+    }
+  } catch (const std::exception&) {
+    // no files to be seen
+  }
+  return std::string(kToBasic) + "EXT 2\n~150DIR\n";
 }
 
 // A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
@@ -1907,6 +1954,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "vtech" && one_of(ext, "dsk dvz")) {
     return vtech_disk(data);
+  }
+  if (core == "tvc" && ext == "cas" && !tvc_starts_itself(data)) {
+    return "~500 ~100 LOAD\n{Tape}RUN\n";
+  }
+  if (core == "tvc" && (dump || one_of(ext, "dsk img"))) {
+    return tvc_disk(data, name);
   }
   if (core == "einstein" && (dump || ext == "dsk")) {
     return einstein_disk(data, name);

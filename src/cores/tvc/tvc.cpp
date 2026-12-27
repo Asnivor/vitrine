@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 //
-// The Videoton TV-Computer (TVC 64, TVC 64+, Russian TVC 64+). The Z80 runs at 3.125 MHz; a 6845
-// CRTC at 1.5625 MHz (one character time every two CPU T-states) scans 64 displayed characters of
-// 100 (R0 = 0x63, R1 = 0x40, R2 = 0x4B) and 60 displayed character rows of 78 (R4 = 0x4D,
-// R6 = 0x3C, R9 = 3), giving a 512 x 240 dot raster and 314 lines a frame, about 49.76 Hz. Port 2
-// selects which memory is in each 16K page (see read()/write()): bit 4 page 0 RAM, bit 5 page 2
-// RAM, bits 6/7 the ROM, video RAM, cartridge or expansion page. Port 0x06 bits 0-1 select the
-// video mode (0 = 2 colours, 1 = 4 colours, 2 = 16 colours), bits 2-5 the sound volume. The
-// hardware is from the firmware's own code and MAME's tvc.cpp/tvc_a.cpp/tvc_cas.cpp/tvc_dsk.cpp/
-// hbf.cpp (BSD-3-Clause); see docs/tvc.md.
+// Derived from: MAME src/mame/videoton/tvc.cpp (the memory pages, the I/O ports, the interrupt flip-flop, the colours
+// and
+//               the three picture modes) and tvc_a.cpp (the tone generator)
+// Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
+//
+// The Videoton TV-Computer (TVC 64, TVC 64+, Russian TVC 64+). The Z80 runs at 3.125 MHz; a 6845 at 1.5625 MHz (one
+// character time every two T-states) scans 64 displayed characters of 100 and 60 displayed rows of 78, four lines each:
+// 512 x 240 dots and 314 lines a frame, about 49.76 Hz. Its cursor output, on the last character of the picture, is the
+// frame's interrupt. Port 2 selects what is in each 16K page (see read()), port 6 the picture's mode and the volume.
+// The firmware's own code confirms the keys, the cursor and the tape's ports; see docs/tvc.md.
 
 #include "cores/tvc/tvc.h"
 
@@ -51,10 +52,8 @@ using namespace vitrine::emu;
 constexpr std::int64_t kCpuHz = 3'125'000;
 constexpr std::int64_t kCharCycles = 2; // CPU T-states per 6845 character
 constexpr int kNominalCycles = 62'800;  // 314 lines x 100 characters x 2 T-states (49.76 Hz)
-constexpr int kDotWidth = 512;
-constexpr int kDotHeight = 240;
-constexpr int kBorderX = 64;
-constexpr int kBorderY = 24;
+constexpr int kFirstColumn = 17;        // shown, from the HSYNC: the firmware's 64 are in the middle then
+constexpr int kFirstLine = 26;          // from the VSYNC
 constexpr int kFrameWidth = 640;
 constexpr int kFrameHeight = 288;
 constexpr int kVirtualWidth = 384; // 4:3
@@ -68,7 +67,7 @@ struct Setup {
   std::vector<std::uint8_t> rom_ext;
   bool hbf_fitted = false;
   std::string hbf_rom;
-  bool has_more_ram = false;
+  bool plus = false; // a TVC 64+: 64K of picture memory
 };
 
 const SettingsSchema& sync_schema_instance() {
@@ -87,9 +86,9 @@ const SettingsSchema& sync_schema_instance() {
                "the cassette's LOAD and SAVE have the machine's own loader to themselves.",
                false);
     s.add_enum("hbf_rom", "HBF ROM",
-               "The 16K ROM in the HBF interface's socket: its own BASIC/diagnostic ROM, the UPM monitor, "
-               "or TVC-DOS 1.1 or 1.2.",
-               "basic", {{"basic", "HBF BASIC"}, {"upm", "UPM"}, {"tvtdos11", "VT-DOS 1.1"}, {"dos12", "VT-DOS 1.2"}});
+               "The 16K ROM on the disk interface: VT-DOS, which LOAD and SAVE use and EXT 2 opens, or UPM, "
+               "a system like CP/M that starts from its own disk.",
+               "vtdos11", {{"vtdos11", "VT-DOS 1.1"}, {"vtdos12", "VT-DOS 1.2"}, {"upm", "UPM"}});
     return s;
   }();
   return schema;
@@ -143,6 +142,7 @@ Setup make_setup(const CoreCreateParams& params) {
   std::copy(low.begin(), low.end(), s.rom_main.begin());
   std::copy(high.begin(), high.end(), s.rom_main.begin() + 0x2000);
   s.rom_ext = ext;
+  s.plus = s.model != Model::Tvc64;
   s.hbf_fitted = sync.get_bool("hbf");
   s.hbf_rom = sync.get_string("hbf_rom");
   return s;
@@ -152,7 +152,7 @@ class Tvc;
 
 struct CrtcListener {
   Tvc* tvc = nullptr;
-  void crtc_hsync_on() {}
+  void crtc_hsync_on();
   void crtc_hsync_off() {}
   void crtc_vsync_on();
   void crtc_vsync_off() {}
@@ -183,16 +183,13 @@ struct TapeLink final : devices::TapeHost {
 };
 
 std::uint32_t rgbi_colour(int code) {
-  // CGA-style RGBI: bit 0 blue, bit 1 green, bit 2 red, bit 3 intensity.
-  const int r = (code >> 2) & 1;
-  const int g = (code >> 1) & 1;
-  const int b = code & 1;
-  const int i = (code >> 3) & 1;
-  const int level = i != 0 ? 0xFF : 0xAA;
-  return 0xFF000000u | (r != 0 ? static_cast<std::uint32_t>(level) << 16 : 0u) |
-         (g != 0 ? static_cast<std::uint32_t>(level) << 8 : 0u) | (b != 0 ? static_cast<std::uint32_t>(level) : 0u);
+  // Bit 0 blue, bit 1 red, bit 2 green, bit 3 full intensity.
+  const std::uint32_t level = (code & 8) != 0 ? 0xFF : 0x7F;
+  return 0xFF000000u | ((code & 2) != 0 ? level << 16 : 0u) | ((code & 4) != 0 ? level << 8 : 0u) |
+         ((code & 1) != 0 ? level : 0u);
 }
 
+// The registers hold a colour's four bits in every other bit.
 int spread_to_code(std::uint8_t value) {
   return (((value >> 6) & 1) << 3) | (((value >> 4) & 1) << 2) | (((value >> 2) & 1) << 1) | (value & 1);
 }
@@ -220,13 +217,12 @@ public:
         crtc_(Crtc::Type::Type0, crtc_listener_),
         deck_(tape_link_, static_cast<double>(kCpuHz) / kTapeTstatesPerSecond) {
     ram_.assign(0x10000, 0);
-    vram_.assign(0x4000, 0);
+    vram_.assign(setup_.plus ? 0x10000 : 0x4000, 0);
     if (setup_.hbf_fitted) {
       hbf_ = std::make_unique<tvc::Hbf>(kCpuHz);
-      const char* rom_id = setup_.hbf_rom == "upm"        ? "tvc_hbf.upm"
-                           : setup_.hbf_rom == "tvtdos11" ? "tvc_hbf.tvtdos11"
-                           : setup_.hbf_rom == "dos12"    ? "tvc_hbf.dos12"
-                                                          : "tvc_hbf.basic";
+      const char* rom_id = setup_.hbf_rom == "upm"       ? "tvc_hbf.upm"
+                           : setup_.hbf_rom == "vtdos12" ? "tvc_hbf.vtdos12"
+                                                         : "tvc_hbf.vtdos11";
       hbf_->set_rom(require_firmware(params, rom_id, 0x4000));
     }
     media_slots_.assign({{"tape", "Tape", {"cas", "wav", "csw", "tzx"}}, {"cart", "Cartridge", {"crt", "bin"}, false}});
@@ -234,15 +230,15 @@ public:
       media_slots_.push_back({"disk1", "Disk drive 1", devices::with_flux_extensions({"dsk", "img"})});
       media_slots_.push_back({"disk2", "Disk drive 2", devices::with_flux_extensions({"dsk", "img"})});
     }
-    for (const auto& key : tvc::matrix()) {
+    for (const auto& key : tvc::matrix(setup_.model == Model::Tvc64pru)) {
       if (key.control[0] != '\0') {
         key_buttons_.push_back(controller_def_.add_button(key.control, "Keyboard"));
       } else {
         key_buttons_.push_back(std::nullopt);
       }
     }
-    for (const char* n :
-         {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire", "P2 Up", "P2 Down", "P2 Left", "P2 Right", "P2 Fire"}) {
+    for (const char* n : {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire", "P1 Fire 2", "P2 Up", "P2 Down",
+                          "P2 Left", "P2 Right", "P2 Fire", "P2 Fire 2"}) {
       joy_buttons_.push_back(controller_def_.add_button(n, "Joysticks"));
     }
     for (const char* n :
@@ -296,10 +292,10 @@ public:
       }
       if (reset_held_) {
         cpu_.TotalExecutedCycles += std::max<std::int64_t>(1, crtc_enabled_ ? crtc_due() - t : 1);
-        sound_tick(static_cast<std::uint32_t>(now() - frame_start_));
+        sound_tick(now() - frame_start_);
         continue;
       }
-      sound_tick(static_cast<std::uint32_t>(now() - frame_start_));
+      sound_tick(now() - frame_start_);
       cpu_.ExecuteOne();
       if (deck_.loaded()) {
         deck_.tape_cycle();
@@ -373,7 +369,7 @@ protected:
 
 public:
   void sync_state(StateArchive& ar) override {
-    ar.section("tvc", 1, [&] {
+    ar.section("tvc", 2, [&] {
       ar.section("counters", 1, [&] {
         ar.sync("frame", counters_.frame);
         ar.sync("lag_count", counters_.lag_count);
@@ -388,8 +384,12 @@ public:
         ar.sync("port1", port1_);
         ar.sync("port2", port2_);
         ar.sync("port3", port3_);
-        ar.sync("port7", port7_);
-        ar.sync("port5b", port5b_);
+        ar.sync("vram_bank", vram_bank_);
+        ar.sync("tape_out", tape_out_);
+        ar.sync("no_interrupt", no_interrupt_);
+        ar.sync("cursor", cursor_);
+        ar.sync("line", line_);
+        ar.sync("column", column_);
         ar.sync("mode", mode_);
         ar.sync_array("palette", std::span(palette_));
         ar.sync_array("sound_ports", std::span(sound_ports_));
@@ -409,7 +409,6 @@ public:
         ar.sync("reset_held", reset_held_);
         ar.sync_array("tape_held", std::span(tape_held_));
         ar.sync_array("matrix", std::span(matrix_));
-        ar.sync("joy_bits", joy_bits_);
         ar.sync("cart_size", cart_size_);
         ar.sync_vector("cart", cart_);
         ar.sync_vector("ram", ram_);
@@ -454,51 +453,67 @@ public:
 
   // ---- the bus and the memory map ----
 
+  // Port 2: bits 3 and 4 the first page (0 the system ROM, 1 the cartridge, 2 RAM, 3 a TVC 64+'s picture memory); bit 5
+  // the third (0 the picture memory, 1 RAM); bits 6 and 7 the fourth (0 the cartridge, 1 the system ROM, 2 RAM, 3 a
+  // card in one of the four slots, which port 3's bits 6 and 7 select, and the extension ROM). The second page is
+  // always RAM.
+  [[nodiscard]] std::uint8_t cartridge(std::uint16_t off) const {
+    return cart_size_ == 0 ? 0xFF : cart_[cart_size_ == 0x2000 ? off & 0x1FFFu : off];
+  }
+  [[nodiscard]] bool disk_card_selected() const { return hbf_ != nullptr && (port3_ & 0xC0) == 0; }
+
+  // Port 0x0F of a TVC 64+: bits 0-1 the bank of its 64K in the first page, 2-3 in the third, 4-5 the one shown.
+  [[nodiscard]] std::size_t vram_at(int shift, std::uint16_t off) const {
+    return (static_cast<std::size_t>((vram_bank_ >> shift) & 3) << 14) | off;
+  }
+
   [[nodiscard]] std::uint8_t read(std::uint16_t a) const {
-    const int page = a >> 14;
     const std::uint16_t off = a & 0x3FFF;
-    switch (page) {
+    switch (a >> 14) {
     case 0:
-      return (port2_ & 0x10) != 0 ? ram_[off] : setup_.rom_main[off];
+      switch ((port2_ >> 3) & 3) {
+      case 0:
+        return setup_.rom_main[off];
+      case 1:
+        return cartridge(off);
+      case 2:
+        return ram_[off];
+      default:
+        return setup_.plus ? vram_[vram_at(0, off)] : 0xFF;
+      }
     case 1:
       return ram_[0x4000 + off];
     case 2:
-      return (port2_ & 0x20) != 0 ? ram_[0x8000 + off] : vram_[off];
+      return (port2_ & 0x20) != 0 ? ram_[0x8000 + off] : vram_[vram_at(2, off)];
     default:
       break;
     }
-    if ((port2_ & 0x40) != 0) {
-      if ((port2_ & 0x80) != 0) {
-        if (off < 0x2000) {
-          return setup_.rom_main[off];
-        }
+    switch (port2_ >> 6) {
+    case 0:
+      return cartridge(off);
+    case 1:
+      return setup_.rom_main[off];
+    case 2:
+      return ram_[0xC000 + off];
+    default:
+      if (off >= 0x2000) {
         return setup_.rom_ext[off - 0x2000];
       }
-      return setup_.rom_main[off];
+      return disk_card_selected() ? hbf_->read(off) : 0x00;
     }
-    if ((port2_ & 0x80) != 0) {
-      return ram_[0xC000 + off];
-    }
-    if ((port2_ & 0x20) != 0) {
-      return hbf_ ? hbf_->read(off) : 0xFF;
-    }
-    if (cart_size_ != 0) {
-      const std::size_t at = cart_size_ == 0x2000 ? (off & 0x1FFF) : off;
-      return cart_[at];
-    }
-    return 0xFF;
   }
 
   void write(std::uint16_t a, std::uint8_t v) {
     if (ram_access_hook_) [[unlikely]] {
       ram_access_hook_(a, true);
     }
-    const int page = a >> 14;
     const std::uint16_t off = a & 0x3FFF;
-    switch (page) {
+    switch (a >> 14) {
     case 0:
-      if ((port2_ & 0x10) != 0) {
+      if ((port2_ & 0x18) == 0x10) {
         ram_[off] = v;
+      } else if ((port2_ & 0x18) == 0x18 && setup_.plus) {
+        vram_[vram_at(0, off)] = v;
       }
       break;
     case 1:
@@ -508,22 +523,23 @@ public:
       if ((port2_ & 0x20) != 0) {
         ram_[0x8000 + off] = v;
       } else {
-        vram_[off] = v;
+        vram_[vram_at(2, off)] = v;
       }
       break;
     default:
-      if ((port2_ & 0x40) != 0) {
-        break;
-      }
-      if ((port2_ & 0x80) != 0) {
+      if ((port2_ >> 6) == 2) {
         ram_[0xC000 + off] = v;
-      } else if ((port2_ & 0x20) != 0) {
-        if (hbf_) {
-          hbf_->write(off, v);
-        }
+      } else if ((port2_ >> 6) == 3 && off < 0x2000 && disk_card_selected()) {
+        hbf_->write(off, v);
       }
       break;
     }
+  }
+
+  // The frame's interrupt and the tone generator's share a flip-flop, which any write to port 7 sets again.
+  void raise_interrupt() {
+    no_interrupt_ = false;
+    cpu_.FlagI = true;
   }
 
   std::uint8_t in(std::uint16_t port) {
@@ -535,29 +551,23 @@ public:
     }
     if (low == 0x59) {
       polled_ = true;
-      std::uint8_t value = 0x8F; // bit 7 high, bit 6 selects the ROM palette, bit 4 low, low nibble F
-      const bool ear = deck_.playing() && deck_.ear_bit(now());
-      if (ear) {
-        value = static_cast<std::uint8_t>(value | 0x20); // cassette input, bit 5
+      // Bits 0-3 the slots' interrupts (none), 4 the flip-flop, 5 the tape, 6 the strap for colour, 7 the printer is
+      // ready.
+      std::uint8_t value = no_interrupt_ ? 0xDF : 0xCF;
+      if (deck_.playing() && deck_.ear_bit(now())) {
+        value = static_cast<std::uint8_t>(value | 0x20);
       }
       return value;
     }
     if (low == 0x5A) {
-      polled_ = true;
-      return hbf_ ? 0x02 : 0xFF; // the expansion slot's ID lines
+      return hbf_ ? 0x02 : 0x00; // two bits a slot say what is in it
     }
     if (low == 0x5B) {
-      polled_ = true;
-      std::uint8_t value = 0xFF;
-      if ((joy_bits_ & 0x100) != 0) {
-        value = static_cast<std::uint8_t>(value & ~0x10u);
-      }
-      if ((joy_bits_ & 0x200) != 0) {
-        value = static_cast<std::uint8_t>(value & ~0x20u);
-      }
-      return value;
+      sound_tick(now() - frame_start_);
+      restart_tone(static_cast<std::uint32_t>(std::max<std::int64_t>(0, now() - frame_start_)));
+      return 0xFF;
     }
-    if (low >= 0x10 && low <= 0x1B && hbf_) {
+    if (low >= 0x10 && low <= 0x1F && hbf_) {
       hbf_->catch_up(now());
       return hbf_->io_read(low);
     }
@@ -577,9 +587,6 @@ public:
     const auto t = static_cast<std::uint32_t>(std::max<std::int64_t>(0, now() - frame_start_));
     if (low == 0x00) {
       port0_ = v;
-      if (deck_.recording()) {
-        deck_.record_level((v & 0x20) != 0, now());
-      }
       return;
     }
     if (low == 0x01) {
@@ -599,16 +606,22 @@ public:
       return;
     }
     if (low == 0x07) {
-      port7_ = v;
+      no_interrupt_ = true;
+      cpu_.FlagI = false;
       return;
     }
-    if (low >= 0x10 && low <= 0x1B && hbf_) {
+    if (low == 0x0F && setup_.plus) {
+      vram_bank_ = v;
+      return;
+    }
+    if (low >= 0x10 && low <= 0x1F && hbf_) {
       hbf_->io_write(low, v, now());
       return;
     }
-    if (low >= 0x58 && low <= 0x5B) {
-      if (low == 0x5B) {
-        port5b_ = v;
+    if (low == 0x50) { // any write turns the tape's output over
+      tape_out_ = !tape_out_;
+      if (deck_.recording()) {
+        deck_.record_level(tape_out_, now());
       }
       return;
     }
@@ -640,82 +653,60 @@ public:
   void crtc_tick() {
     crtc_.clock();
     ++crtc_index_;
+    const bool cursor = crtc_.cudisp();
+    if (cursor && !cursor_) {
+      raise_interrupt();
+    }
+    cursor_ = cursor;
+    if (render_) {
+      draw_character();
+    }
+    ++column_;
+  }
+
+  void on_hsync() {
+    column_ = 0;
+    ++line_;
   }
 
   void on_vsync() {
-    if (!crtc_enabled_) {
-      return;
-    }
-    render_frame();
-    irq_latched_ = true;
-    cpu_.FlagI = true;
+    line_ = 0;
+    std::swap(picture_, display_);
     if (now() - frame_start_ >= kNominalCycles / 2) {
       frame_done_ = true;
     }
   }
 
-  void render_frame() {
-    if (!render_) {
+  // Eight dots where the beam is.
+  void draw_character() {
+    const int x = (column_ - kFirstColumn) * 8;
+    const int y = line_ - kFirstLine;
+    if (x < 0 || x >= kFrameWidth || y < 0 || y >= kFrameHeight) {
       return;
     }
-    const int border_code = (port0_ >> 1) & 0x0F;
-    std::fill(picture_.begin(), picture_.end(), rgbi_colour(border_code));
-    std::array<std::uint32_t, 4> pal{};
-    for (std::size_t i = 0; i < 4; ++i) {
-      pal[i] = rgbi_colour(spread_to_code(palette_[i]));
-    }
-    const int columns = crtc_.reg(1);
-    const int rows = crtc_.reg(6);
-    const int raster_lines = (crtc_.reg(9) & 0x1F) + 1;
-    if (columns <= 0 || rows <= 0 || raster_lines <= 0) {
-      std::swap(picture_, display_);
+    auto* dots = picture_.data() + static_cast<std::size_t>(y) * kFrameWidth + static_cast<std::size_t>(x);
+    if (!crtc_.disptmg()) {
+      std::fill_n(dots, 8, rgbi_colour(spread_to_code(static_cast<std::uint8_t>(port0_ >> 1))));
       return;
     }
-    const int start = ((crtc_.reg(12) & 0x3F) << 8) | crtc_.reg(13);
-    const int mode = mode_ > 2 ? 2 : mode_;
-    for (int r = 0; r < rows; ++r) {
-      for (int ra = 0; ra < raster_lines && ra < 4; ++ra) {
-        const int y = kBorderY + r * raster_lines + ra;
-        if (y < 0 || y >= kFrameHeight) {
-          continue;
-        }
-        for (int c = 0; c < columns; ++c) {
-          const int ma = (start + r * columns + c) & 0x3FFF;
-          const int addr = ((ma & 0x3F) | ((ra & 3) << 6) | ((ma & 0x3FC0) << 2)) & 0x3FFF;
-          const std::uint8_t byte = vram_[static_cast<std::size_t>(addr)];
-          const int x = kBorderX + c * 8;
-          if (x < 0 || x + 8 > kFrameWidth) {
-            continue;
-          }
-          auto* line = picture_.data() + static_cast<std::size_t>(y) * kFrameWidth + static_cast<std::size_t>(x);
-          if (mode == 0) {
-            for (int k = 0; k < 8; ++k) {
-              line[k] = pal[static_cast<std::size_t>((byte >> (7 - k)) & 1)];
-            }
-          } else if (mode == 1) {
-            for (int k = 0; k < 4; ++k) {
-              const int value = ((byte >> (7 - k)) & 1) | (((byte >> (3 - k)) & 1) << 1);
-              line[k * 2] = pal[static_cast<std::size_t>(value)];
-              line[k * 2 + 1] = pal[static_cast<std::size_t>(value)];
-            }
-          } else {
-            // 16 colours: two 4-bit pixels per byte; their bits alternate (the left pixel's in bits
-            // 7, 5, 3, 1 and the right pixel's in bits 6, 4, 2, 0), and each pixel is four dots wide.
-            const int left =
-                (((byte >> 7) & 1) << 3) | (((byte >> 5) & 1) << 2) | (((byte >> 3) & 1) << 1) | ((byte >> 1) & 1);
-            const int right =
-                (((byte >> 6) & 1) << 3) | (((byte >> 4) & 1) << 2) | (((byte >> 2) & 1) << 1) | (byte & 1);
-            const std::uint32_t lc = rgbi_colour(left);
-            const std::uint32_t rc = rgbi_colour(right);
-            for (int k = 0; k < 4; ++k) {
-              line[k] = lc;
-              line[4 + k] = rc;
-            }
-          }
-        }
+    const int ma = crtc_.vma();
+    const auto off = static_cast<std::uint16_t>(((ma & 0x3F) | ((crtc_.ra() & 3) << 6) | ((ma & 0xFC0) << 2)) & 0x3FFF);
+    const std::uint8_t byte = vram_[vram_at(4, off)];
+    if (mode_ == 0) { // eight dots of two colours
+      for (int k = 0; k < 8; ++k) {
+        dots[k] = ink((byte >> (7 - k)) & 1);
       }
+    } else if (mode_ == 1) { // four of four
+      for (int k = 0; k < 4; ++k) {
+        dots[k * 2] = dots[k * 2 + 1] = ink(((byte >> (7 - k)) & 1) | (((byte >> (3 - k)) & 1) << 1));
+      }
+    } else { // two of sixteen, their bits alternating
+      std::fill_n(dots, 4, rgbi_colour(spread_to_code(static_cast<std::uint8_t>(byte >> 1))));
+      std::fill_n(dots + 4, 4, rgbi_colour(spread_to_code(byte)));
     }
-    std::swap(picture_, display_);
+  }
+  [[nodiscard]] std::uint32_t ink(int i) const {
+    return rgbi_colour(spread_to_code(palette_[static_cast<std::size_t>(i)]));
   }
 
   // ---- the tone generator (MAME's tvc_a.cpp) ----
@@ -740,6 +731,14 @@ public:
       mode_ = data & 0x03;
       sound_update_output(t);
     }
+  }
+
+  // Reading port 0x5B starts the divider again: the tape's routines time each edge from it.
+  void restart_tone(std::uint32_t t) {
+    sound_signal_ = 1;
+    sound_timer_ = sound_half_period_;
+    sound_irq_timer_ = sound_irq_period_;
+    sound_update_output(t);
   }
 
   void sound_update_output(std::uint32_t t) {
@@ -771,7 +770,7 @@ public:
         sound_irq_timer_ -= step;
         if (sound_irq_timer_ <= 0) {
           sound_irq_timer_ += sound_irq_period_;
-          cpu_.FlagI = true;
+          raise_interrupt();
         }
       }
       if (sound_enabled_ && sound_freq_ != 0.0 && sound_half_period_ > 0) {
@@ -1116,7 +1115,9 @@ public:
   [[nodiscard]] std::string drive_slot_id(int drive) const override { return drive == 0 ? "disk1" : "disk2"; }
 
   // ---- OnScreenKeyboard and CartridgeInfo ----
-  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override { return tvc::keyboard_rows(); }
+  [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    return tvc::keyboard_rows(setup_.model == Model::Tvc64pru);
+  }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"tvc"}; }
   [[nodiscard]] std::optional<CartridgeInfo::Report> cartridge_report() const override {
     if (cart_size_ == 0) {
@@ -1278,6 +1279,7 @@ public:
   void power_on() {
     std::fill(ram_.begin(), ram_.end(), std::uint8_t{0x00});
     std::fill(vram_.begin(), vram_.end(), std::uint8_t{0x00});
+    tape_out_ = true;
     const auto cycles = cpu_.TotalExecutedCycles;
     cpu_.Reset();
     cpu_.TotalExecutedCycles = cycles;
@@ -1292,9 +1294,11 @@ public:
     port1_ = 0;
     port2_ = 0x00;
     port3_ = 0;
-    port7_ = 0;
-    port5b_ = 0;
-    mode_ = 1;
+    vram_bank_ = 0;
+    no_interrupt_ = true;
+    cursor_ = false;
+    line_ = column_ = 0;
+    mode_ = 0;
     palette_ = {0x00, 0x55, 0x50, 0x44};
     sound_ports_ = {0, 0, 0};
     sound_enabled_ = false;
@@ -1311,7 +1315,6 @@ public:
     sound_out_ = 0;
     synth_.clear();
     matrix_.fill(0xFF);
-    joy_bits_ = 0;
     if (hbf_) {
       hbf_->reset(now());
     }
@@ -1320,7 +1323,6 @@ public:
     std::fill(display_.begin(), display_.end(), 0xFF000000u);
     std::fill(picture_.begin(), picture_.end(), 0xFF000000u);
     cpu_.FlagI = false;
-    irq_latched_ = false;
   }
 
   // ---- the controls ----
@@ -1332,17 +1334,17 @@ public:
       if (!key_buttons_[i] || !input.pressed(*key_buttons_[i])) {
         continue;
       }
-      const auto& key = tvc::matrix()[i];
+      const auto& key = tvc::matrix(setup_.model == Model::Tvc64pru)[i];
       if (key.row < 10 && key.bit < 8) {
         matrix_[static_cast<std::size_t>(key.row)] =
             static_cast<std::uint8_t>(matrix_[static_cast<std::size_t>(key.row)] & ~(1u << key.bit));
       }
     }
-    joy_bits_ = 0;
-    static constexpr std::uint16_t kJoyMasks[10] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x100, 0x200};
+    // The first stick shares its line with the keyboard's own; the second has the last.
+    static constexpr int kStickBits[6] = {1, 2, 6, 5, 3, 4};
     for (std::size_t i = 0; i < joy_buttons_.size(); ++i) {
       if (input.pressed(joy_buttons_[i])) {
-        joy_bits_ |= kJoyMasks[i];
+        matrix_[8 + i / 6] = static_cast<std::uint8_t>(matrix_[8 + i / 6] & ~(1u << kStickBits[i % 6]));
       }
     }
   }
@@ -1357,8 +1359,9 @@ public:
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> vram_;
   std::unique_ptr<tvc::Hbf> hbf_;
-  std::uint8_t port0_ = 0, port1_ = 0, port2_ = 0, port3_ = 0, port7_ = 0, port5b_ = 0;
-  int mode_ = 1;
+  std::uint8_t port0_ = 0, port1_ = 0, port2_ = 0, port3_ = 0, vram_bank_ = 0;
+  bool tape_out_ = true, no_interrupt_ = true, cursor_ = false;
+  int mode_ = 0;
   std::array<std::uint8_t, 4> palette_{0x00, 0x55, 0x50, 0x44};
 
   // video
@@ -1414,7 +1417,6 @@ public:
   std::vector<std::optional<std::size_t>> key_buttons_;
   std::vector<std::size_t> joy_buttons_;
   std::array<std::uint8_t, 10> matrix_{};
-  std::uint16_t joy_bits_ = 0;
   std::size_t btn_reset_ = 0, btn_power_ = 0;
   bool power_held_ = false, reset_held_ = false;
   bool polled_ = false;
@@ -1428,7 +1430,7 @@ public:
   std::function<void(std::uint64_t, std::uint8_t)> port_write_hook_;
   std::function<void(std::uint64_t, bool)> ram_access_hook_;
   bool interrupt_taken_ = false;
-  bool irq_latched_ = false;
+  int line_ = 0, column_ = 0; // since the last VSYNC and HSYNC
 
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain vram_domain_{"Video RAM", {}};
@@ -1451,6 +1453,7 @@ std::span<MemoryDomain* const> Tvc::domains() {
 }
 
 void CrtcListener::crtc_vsync_on() { tvc->on_vsync(); }
+void CrtcListener::crtc_hsync_on() { tvc->on_hsync(); }
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }
 std::uint8_t Link::ReadMemory(std::uint16_t a) {
@@ -1463,10 +1466,7 @@ void Link::WriteMemory(std::uint16_t a, std::uint8_t v) { m->write(a, v); }
 std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
 void Link::OnExecFetch(std::uint16_t a) { m->exec_fetch(a); }
-void Link::IRQACKCallback() {
-  m->irq_latched_ = false;
-  m->cpu_.FlagI = false;
-}
+void Link::IRQACKCallback() {}
 std::int64_t TapeLink::total_cycles() const { return m->now(); }
 
 class TvcFactory final : public CoreFactory {
@@ -1490,13 +1490,15 @@ public:
                                 "Videoton's Hungarian TV-Computer: the TVC 64 (BASIC 1.2) and the TVC 64+ "
                                 "(BASIC 2.1 and 2.2) with a Z80, 6845 graphics in 2, 4 and 16 colours, "
                                 "cassette, cartridges and the HBF floppy interface.",
-                                "Videoton", 1986};
+                                "Videoton",
+                                1986};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
-        {"", "Zilog Z80A, 3.125 MHz", "Motorola 6845 CRTC", "4-bit volume and a tone counter", "64K",
-         "cassette, cartridge, disk (WD1793)"},
+        {"", "Zilog Z80A, 3.125 MHz", "Motorola 6845 CRTC", "4-bit volume and a tone counter",
+         "64K, 16K for the picture", "cassette, cartridge, disk (WD1793)"},
+        {"tvc64p|tvc64p21|tvc64pru", "", "", "", "64K, 64K for the picture", ""},
     };
     return kParts;
   }
@@ -1552,22 +1554,18 @@ public:
          "Russian TVC 64+ boot/monitor ROM (D7, 8K)",
          false,
          {{"c49662af9f6653347ead641e85777c3463cc161b", 8192, "tvcru_d7.bin", KnownDump::Status::Ideal}}},
-        {"tvc_hbf.basic",
-         "HBF interface ROM (16K)",
+        {"tvc_hbf.vtdos11",
+         "HBF VT-DOS 1.1 ROM (16K)",
          false,
          {{"96c4154c04086c537ae1272fe051a256d2f5be3f", 16384, "hbf.rom", KnownDump::Status::Ideal}}},
         {"tvc_hbf.upm",
          "HBF UPM ROM (16K)",
          false,
          {{"f92df6074b07f5f19e8c96ff1315da0cfeec9f74", 16384, "d_tvcupm.128", KnownDump::Status::Ideal}}},
-        {"tvc_hbf.tvtdos11",
-         "HBF VT-DOS 1.1 ROM (16K)",
-         false,
-         {{"07bf39b633a564f98dd4b2e93bd889501b341550", 16384, "d_tvcdos.128", KnownDump::Status::Ideal}}},
-        {"tvc_hbf.dos12",
+        {"tvc_hbf.vtdos12",
          "HBF VT-DOS 1.2 ROM (16K)",
          false,
-         {{"2fa44ad089a51f453b580e0b13e3be96a0f14649", 16384, "d_dos12.128", KnownDump::Status::Ideal}}},
+         {{"07bf39b633a564f98dd4b2e93bd889501b341550", 16384, "d_tvcdos.128", KnownDump::Status::Ideal}}},
     };
     return kFirmware;
   }
@@ -1604,11 +1602,21 @@ public:
         {"P1 Left", "Pad1 Left"},
         {"P1 Right", "Pad1 Right"},
         {"P1 Fire", "Pad1 A"},
+        {"P1 Fire 2", "Pad1 B"},
         {"P2 Up", "Pad2 Up"},
         {"P2 Down", "Pad2 Down"},
         {"P2 Left", "Pad2 Left"},
         {"P2 Right", "Pad2 Right"},
         {"P2 Fire", "Pad2 A"},
+        {"P2 Fire 2", "Pad2 B"},
+        {"Key Insert", "Insert"},
+        {"Key Underscore", "Keypad -"},
+        {"Key Colon", "'"},
+        {"Key Slash", "/"},
+        {"Key Delete Character", "Delete"},
+        {"Key Delete Line", "End"},
+        {"Key Insert Line", "Home"},
+        {"Key Insert Character", "Page Up"},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);

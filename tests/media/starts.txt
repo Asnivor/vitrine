@@ -383,7 +383,6 @@ testcore tape * : never, it is the tests' own machine
 triton tape csw wav : open
 trs80 program cmd : open
 tutor tape csw wav : open
-tvc disk1 dsk img : open
 vector06 program r0m rom vec : open
 vector06 ramdisk edd : open
 vector06 tape bas cas csw r0m rom vec wav : open

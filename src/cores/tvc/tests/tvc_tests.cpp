@@ -9,6 +9,9 @@
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "host/shelf/start_game.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -113,7 +116,11 @@ void type(host::Session& s, const std::string& text) {
     } else if (c == ' ') {
       press(s, {"Key Space"});
     } else if (c == '*') {
-      press(s, {"Key Asterisk"});
+      if (s.controller().find_button("Key Asterisk")) {
+        press(s, {"Key Asterisk"});
+      } else {
+        press(s, {"Key Shift", "Key Colon"}); // the Russian keyboard's
+      }
     } else if (c >= 'a' && c <= 'z') {
       press(s, {std::string("Key ") + static_cast<char>(c - 'a' + 'A')});
     } else if (c >= '0' && c <= '9') {
@@ -369,9 +376,9 @@ TEST_CASE("TVC: the 2-, 4- and 16-colour modes draw with the border set from BAS
     std::uint32_t colour;
   };
   const Mode modes[] = {
-      {"graphics 2\n", "poke 2895,12\n", 0xAAAA00u}, // code 6: red + green
-      {"graphics 4\n", "poke 2895,10\n", 0xAA00AAu}, // code 5: red + blue
-      {"graphics 16\n", "poke 2895,6\n", 0x00AAAAu}, // code 3: green + blue
+      {"graphics 2\n", "poke 2895,40\n", 0x7F7F00u},  // the register's bits 3 and 5: red and green
+      {"graphics 4\n", "poke 2895,138\n", 0xFF00FFu}, // 7, 3 and 1: bright red and blue
+      {"graphics 16\n", "poke 2895,34\n", 0x007F7Fu}, // 5 and 1: green and blue
   };
   for (const auto& m : modes) {
     INFO(m.command);
@@ -457,6 +464,58 @@ TEST_CASE("TVC: SAVE records a tape image that can be written back (local)", "[t
   REQUIRE(written->image.size() > 32);
   const std::string signature(reinterpret_cast<const char*>(written->image.data()), 22);
   CHECK(signature == "Compressed Square Wave");
+
+  // The recording loads on a fresh machine.
+  auto fresh = boot();
+  fresh->core().service<emu::MediaBay>()->insert(0, written->image, "t.csw");
+  press(*fresh, {"Stop Tape"});
+  press(*fresh, {"Rewind Tape"});
+  run(*fresh, 320);
+  press(*fresh, {"Key Space"});
+  run(*fresh, 80);
+  type(*fresh, "load\n");
+  press(*fresh, {"Play Tape"});
+  run(*fresh, 900);
+  type(*fresh, "list\n");
+  run(*fresh, 40);
+  const auto text = screen_text(*fresh, read_font(*fresh));
+  std::string all;
+  for (const auto& l : text) {
+    all += l + "\n";
+  }
+  INFO(all);
+  CHECK(all.find("PRINT 123") != std::string::npos);
+}
+
+TEST_CASE("TVC: the stick moves the cursor, up, down, left and right (local)", "[tvc][local]") {
+  for (const char* model : {"tvc64", "tvc64p", "tvc64pru"}) {
+    INFO(model);
+    if (!have_firmware(model)) {
+      SKIP("The local TVC firmware is absent");
+    }
+    auto s = boot(model);
+    run(*s, 320);
+    press(*s, {"Key Space"});
+    run(*s, 80);
+    // Z, back over it, two Xs, Y below them and W where the line above goes on.
+    type(*s, "z");
+    press(*s, {"P1 Left"});
+    type(*s, "xx");
+    press(*s, {"P1 Down"});
+    type(*s, "y");
+    press(*s, {"P1 Up"});
+    press(*s, {"P1 Right"});
+    type(*s, "w");
+    run(*s, 10);
+    const auto text = screen_text(*s, read_font(*s));
+    std::string all;
+    for (const auto& l : text) {
+      all += l + "\n";
+    }
+    INFO(all);
+    CHECK(all.find("xx  w") != std::string::npos);
+    CHECK(all.find("  y\n") != std::string::npos);
+  }
 }
 
 TEST_CASE("TVC: the HBF card banks its ROM and formats a disk image (local)", "[tvc][local]") {
@@ -519,4 +578,56 @@ TEST_CASE("TVC: the HBF card fits two drives to the machine (local)", "[tvc][loc
   auto* deck = s->core().service<emu::DriveActivity>();
   REQUIRE(deck != nullptr);
   CHECK(deck->drives().size() == 2);
+}
+
+TEST_CASE("TVC: a disk gets the disk interface, and its program loads and runs or its files are listed (local)",
+          "[tvc][local]") {
+  struct Disk {
+    const char* file;
+    const char* typed;
+    const char* shown; // on the screen, or nothing where the program draws its own letters
+  };
+  const Disk disks[] = {
+      {"alien8/alien8.dsk", "LOAD \"ALIEN8\"\n", ""},
+      {"hang/hang.dsk", "LOAD \"HANG\"\n~400RUN\n", ""},
+      {"kisertet/kisertetkastelyv1.dsk", "LOAD \"KASTELY\"\n", ""},
+      {"mbas/mbas.dsk", "EXT 2\n~150DIR\n", "Directory of A:"},
+  };
+  const auto* f = cores::find_core("tvc");
+  REQUIRE(f != nullptr);
+  host::FirmwareManager fw(kLocal / "firmware", kShipped);
+  host::SessionOptions options;
+  options.firmware = [provider = fw.provider(f->firmware())](std::string_view id) { return provider(id); };
+  const emu::SettingsValues sync(f->sync_schema());
+  for (const auto& disk : disks) {
+    INFO(disk.file);
+    const std::vector<std::filesystem::path> files{kLocal / "tvc/mame-sl/tvc_flop" / disk.file};
+    if (!have_firmware("tvc64") || !std::filesystem::exists(files.front())) {
+      SKIP("The local TVC firmware or the disk is absent");
+    }
+    const auto fitted = host::fit_game(*f, sync, options, files);
+    REQUIRE(fitted.has_value());
+    CHECK(fitted->sync.get_bool("hbf"));
+    host::Session s(*f, fitted->sync, emu::SettingsValues(f->settings_schema()), options);
+    host::insert_game(s, files);
+    const auto script = host::game_loading(s, files);
+    CHECK(script == std::string("~500 ~300") + disk.typed);
+    host::Typist typist(s.core(), "tvc");
+    typist.type(script);
+    constexpr int kLoaded = 2200;
+    for (int i = 0; i < kLoaded; ++i) {
+      auto input = s.make_input();
+      typist.fill(input);
+      s.run_frame(input);
+    }
+    std::string all;
+    for (const auto& line : screen_text(s, read_font(s))) {
+      all += line + "\n";
+    }
+    INFO(all);
+    CHECK(all.find("error") == std::string::npos);
+    CHECK(all.find("bytes free") ==
+          (std::string_view(disk.shown).empty() ? std::string::npos : all.find("bytes free")));
+    CHECK(all.find(disk.shown) != std::string::npos);
+  }
 }

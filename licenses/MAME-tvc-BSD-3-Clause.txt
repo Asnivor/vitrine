@@ -1,5 +1,6 @@
 Videoton TV-Computer (MAME sources, ported to Vitrine)
 
+MAME src/mame/videoton/tvc.cpp (Videoton TVC 32/64), copyright-holders Miodrag Milanovic, Sandro Ronco
 MAME src/devices/sound/tvc_a.cpp, tvc_a.h (TVC 32/64 sound emulation), copyright-holder Sandro Ronco
 MAME src/lib/formats/tvc_cas.cpp (Videoton TVC .cas files), copyright-holder Sandro Ronco
 MAME src/lib/formats/tvc_dsk.cpp (Videoton TVC disk layout), copyright-holder Olivier Galibert
