@@ -52,9 +52,10 @@ public:
 private:
   struct Link {
     Keyboard* keyboard_;
-    // Port 2's low half has the board's options, which the program reads once (at &200): all low here. Bit 3 high would
-    // have it send at 9,600 baud by a loop of its own in place of 300 by its timer.
-    [[nodiscard]] std::uint8_t port_in(int port) const { return port == 1 ? keyboard_->keys_in_ : std::uint8_t{0xF0}; }
+    // Port 2's low half has the board's options, which the program reads once (at &208): bit 3 low for 300 baud by its
+    // timer (high: 9,600 by a loop of its own), bit 2 high for the codes of the EPROM and not the program's own table
+    // (&257: the computer's ROM wants the EPROM's, CD for RETRN), bit 1 high for keys that repeat (&12E).
+    [[nodiscard]] std::uint8_t port_in(int port) const { return port == 1 ? keyboard_->keys_in_ : kOptions; }
     void port_out(int port, std::uint8_t value) {
       if (port == 1) {
         keyboard_->port1_ = value;
@@ -75,6 +76,7 @@ private:
   };
 
   static constexpr std::size_t kRows = 11;
+  static constexpr std::uint8_t kOptions = 0xF6; // port 2's pins as the program reads them
   static constexpr std::int64_t kCyclesHz = 4'752'000 / 15; // the 8048's machine cycles
   static constexpr std::int64_t kBitCycles = kCyclesHz / 300;
   static constexpr std::uint8_t kLine = 0x20;               // port 2's bit to the computer

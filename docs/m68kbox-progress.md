@@ -79,8 +79,13 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   interpreter in Python run on the real program: it reads port 2's low half for options, and with bit 3 high sends at
   9,600 baud by a loop of its own. Those pins read low now (`Link::port_in`). The interpreter then gave 61 for A, 0D for
   RETRN, 80 for shift and F1, 21 for shift and 1, 03 for Ctrl and C. **Fourth build asked for.**
-- To check with it: the typing test; the written disk; the test ROM's pictures and digests; speed; the cursor and
-  function keys in a program; a card.
+- Fourth build (cc41359): keys arrive and echo ("A>dir *.sub"), but RETRN came as a 2: with the option pins all low the
+  program uses a table of its own (0D), and the computer's ROM wants the EPROM's code (CD). The pins read 6 now (EPROM
+  codes, 300 baud, repeat), checked in the off-line interpreter: A 61, RETRN CD, Ctrl+C C3, a held key repeats twelve
+  times a second. **Fifth build asked for.** The interpreter is not kept in the repository (a scratch script, about 150
+  lines of Python: an MCS-48 subset, the matrix, the EPROM and the line's decoder).
+- To check with it: the typing test's wording (the directory's line is taken from the Sage's CP/M-68K: "CPMCONF  SUB");
+  the written disk; the test ROM's pictures and digests; speed; the cursor and function keys in a program; a card.
 
 ## ABC 1600
 
