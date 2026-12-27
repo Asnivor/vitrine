@@ -131,6 +131,10 @@ bits:   out (CASSETTE),a
 pause:  ld b,8
         jp vdp_wait
 
+sn_write:
+        out (SOUND),a
+        ret
+
 read_line:
         ld a,c
         cp 10

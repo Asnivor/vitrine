@@ -114,6 +114,10 @@ keys:   call keys_look
 pause:  ld b,8
         jp vdp_wait
 
+sn_write:
+        out (SOUND),a
+        ret
+
 ; each column has a line of eight and one of four
 read_line:
         ld a,c

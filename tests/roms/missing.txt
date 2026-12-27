@@ -45,7 +45,6 @@ mc10
 microbee
 microtan
 msx
-mtx
 multi8
 mz
 mz2500

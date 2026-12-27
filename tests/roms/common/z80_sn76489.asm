@@ -2,10 +2,10 @@
 ; Copyright (C) 2026 Vitrine contributors
 ;
 ; The SN76489A for the test ROMs of Z80 machines: each of its tones, its two kinds of noise, and silence. The ROM has
-; SOUND, its port, and `pause`, which waits eight frames or so and keeps HL.
+; `sn_write`, which sends A and keeps every register, and `pause`, which waits eight frames or so and keeps HL.
 sn_quiet:
         ld a,$9F
-.next:  out (SOUND),a
+.next:  call sn_write
         add a,$20
         jr nc,.next
         ret
@@ -17,7 +17,7 @@ sn_play:
         ret z
         cp 1
         jr z,.hold
-        out (SOUND),a
+        call sn_write
         jr .note
 .hold:  call pause
         jr .note

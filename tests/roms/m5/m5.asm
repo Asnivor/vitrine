@@ -7,6 +7,10 @@
 ; sound chip; sends a line to a printer; and shows every key.
         cpu z80
 CTC     equ $00
+CTC_PICTURE equ CTC+3           ; the channel that the picture's interrupt triggers
+CTC_TIMER equ CTC
+CTC_SLOW equ CTC+1
+CTC_COUNTER equ CTC+2           ; an eighth of the processor's clock
 VIDEO   equ $10
 VIDEOC  equ $11
 SOUND   equ $20
@@ -83,59 +87,12 @@ KEYLINES equ 8
         call print
         call vdp_loops
 
-; ---- the CTC: channel 3 has the picture's interrupt, channel 2 an eighth of the processor's clock ----
-        ld hl,VECTORS
-        ld b,4
-.vector: ld (hl),lo(timer)
-        inc hl
-        ld (hl),hi(timer)
-        inc hl
-        djnz .vector
-        ld hl,picture
-        ld (VECTORS+6),hl
-        ld a,hi(VECTORS)
-        ld i,a
-        im 2
-        ld a,lo(VECTORS)
-        out (CTC),a
-        ld a,$A7                ; channel 0: a timer by 256, interrupts, a count of 0
-        out (CTC),a
-        xor a
-        out (CTC),a
-        ld a,$C7                ; channel 3: a counter of one edge down, interrupts
-        out (CTC+3),a
-        ld a,1
-        out (CTC+3),a
         ld hl,t_interrupts
         call print
-        xor a
-        ld (TIMES),a
-        call vdp_interrupts
-        ld a,' '
-        call putc
-        ld a,(TIMES)
-        call hex
-        ld a,3
-        out (CTC),a
-        out (CTC+3),a
-        ld a,$47                ; channel 2 counts, channel 1 is a timer by 16
-        out (CTC+2),a
-        xor a
-        out (CTC+2),a
-        ld a,$07
-        out (CTC+1),a
-        xor a
-        out (CTC+1),a
+        call ctc_interrupts
         ld hl,t_counters
         call print
-        ld b,100
-.wait:  djnz .wait
-        in a,(CTC+1)
-        call hex
-        ld a,' '
-        call putc
-        in a,(CTC+2)
-        call hex
+        call ctc_counters
 
         ld hl,t_disk
         call print
@@ -223,18 +180,12 @@ disk_unit:
         jr nz,.next
         ret
 
-picture:
-        call vdp_tick
-        reti
-timer:  push hl
-        ld hl,TIMES
-        inc (hl)
-        pop hl
-        ei
-        reti
-
 pause:  ld b,8
         jp vdp_wait
+
+sn_write:
+        out (SOUND),a
+        ret
 
 read_line:
         push bc
@@ -267,5 +218,6 @@ t_paper: db "VITRINE",13,10,0
         include "../common/z80_report.asm"
         include "../common/z80_vdp_ports.asm"
         include "../common/z80_vdp.asm"
+        include "../common/z80_ctc_vdp.asm"
         include "../common/z80_sn76489.asm"
         include "../common/font.asm"
