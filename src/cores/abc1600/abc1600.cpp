@@ -20,6 +20,7 @@
 #include "devices/io/z80dma/z80dma.h"
 #include "devices/io/z8530/z8530.h"
 #include "devices/io/z8536/z8536.h"
+#include "devices/nvram/nmc93c46/nmc93c46.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
@@ -150,6 +151,7 @@ constexpr std::uint8_t kPrinterClock = 0x01;
 constexpr std::uint8_t kSerialClock = 0x01; // port C: the clock chip's and the EEPROM's three wires
 constexpr std::uint8_t kSerialData = 0x02;
 constexpr std::uint8_t kClockChipOff = 0x04;
+constexpr std::uint8_t kEepromOn = 0x08;
 constexpr std::uint8_t kPortCHigh = 0x0D;
 
 constexpr std::uint32_t kDark = 0xFF000000;
@@ -215,6 +217,47 @@ std::optional<MediaBay::Written> write_disk(const devices::FluxDisk& disk) {
   return MediaBay::Written{std::move(raw), "img"};
 }
 
+// The serial EEPROM's sixteen words: how the machine starts. The boot ROM and the loader read them, and believe them
+// when they add up; without them the ROM uses these same values, but the newer loader ("Incompatible prom boot") goes
+// wrong. The fields are named after what the ROM and the loader do with them.
+constexpr std::size_t kEepromWords = 16; // an NMC9306, a quarter of the NMC93C46
+constexpr std::size_t kEepromBytes = 2 * kEepromWords;
+constexpr std::uint8_t kEepromMark = 'd';
+constexpr std::size_t kEepromMode = 3; // a byte: 0 waits at the prompt, 3 starts by itself
+constexpr std::size_t kEepromChecksum = kEepromBytes - 1;
+constexpr std::uint8_t kModeAsk = 0;
+constexpr std::uint8_t kModeStart = 3;
+
+// The last byte makes the sum of all come to 1, every carry added in again.
+void seal_eeprom(std::array<std::uint8_t, kEepromBytes>& bytes) {
+  unsigned sum = 0;
+  for (std::size_t at = 0; at < kEepromChecksum; ++at) {
+    sum += bytes[at];
+  }
+  while (sum > 0xFF) {
+    sum = (sum & 0xFF) + (sum >> 8);
+  }
+  bytes[kEepromChecksum] = static_cast<std::uint8_t>(sum <= 1 ? 1 - sum : 0x100 - sum);
+}
+
+std::array<std::uint8_t, kEepromBytes> factory_eeprom() {
+  constexpr std::uint8_t kHardDisk = 5; // the major number of the device sa, and its unit: "sa(40,0)"
+  constexpr std::uint8_t kUnit = 40;
+  constexpr std::uint8_t kFlags = 0x0D;                       // as the ROM's own
+  constexpr std::uint8_t kClockHigh = 0x7A, kClockLow = 0x12; // 7A1200, the processor's 8,000,000 Hz
+  constexpr std::uint8_t kBuffers = 0x78;                     // as Luxor delivered it; what it counts is not known
+  std::array<std::uint8_t, kEepromBytes> bytes{kEepromMark, kEepromBytes, kFlags, kModeAsk};
+  for (std::size_t device = 4; device < 12; device += 2) { // where to start from, the root, and two more
+    bytes[device] = kHardDisk;
+    bytes[device + 1] = kUnit;
+  }
+  bytes[13] = kBuffers;
+  bytes[17] = kClockHigh;
+  bytes[18] = kClockLow;
+  seal_eeprom(bytes);
+  return bytes;
+}
+
 FluxStationSetup disk_setup() {
   FluxStationSetup setup;
   setup.clock_hz = kClockHz;
@@ -273,7 +316,7 @@ struct CpuArchive {
 // memory and the ports are. The supervisor has task 0 for the lower half and the mapper's own registers in the upper;
 // a page says whether it is there and whether it may be written, and the 68008 has a bus error otherwise. After a
 // reset the ROM is read in the first 128K whatever the map says.
-class Machine final : public MachineBase, private OnScreenKeyboard {
+class Machine final : public MachineBase, private OnScreenKeyboard, private SaveRam {
 public:
   explicit Machine(const CoreCreateParams& params)
       : MachineBase("ABC 1600", kClockHz, kFrameCycles), rom_(firmware_data(params, kBootRom, kRomSize)),
@@ -305,6 +348,9 @@ public:
     add_domain(video_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<SaveRam>(*this);
+    start_mode_ = params.sync_settings.get_string("start") == "hard_disk" ? kModeStart : kModeAsk;
+    load_save_ram({});
     offer<DriveActivity>(disks_);
     offer<DiskInfo>(disks_);
     offer<DriveLight>(disks_);
@@ -364,6 +410,7 @@ public:
         archive.section(kDmaNames[channel], 1, [&] { dma_[channel].sync_state(archive); });
       }
       rtc_.sync_state(archive);
+      eeprom_.sync_state(archive);
       disks_.sync_state(archive);
       speaker_.sync_state(archive);
       hard_disk_.sync_state(archive);
@@ -747,6 +794,31 @@ private:
     }
   }
 
+  // ---- emu::SaveRam: the EEPROM. Whether the machine starts by itself is the setting's, whatever is kept. ----
+  [[nodiscard]] std::string save_ram_name() const override { return "ABC1600-eeprom"; }
+  [[nodiscard]] std::vector<std::uint8_t> save_ram() const override {
+    std::vector<std::uint8_t> bytes;
+    for (std::size_t word = 0; word < kEepromWords; ++word) {
+      bytes.push_back(static_cast<std::uint8_t>(eeprom_.words()[word] >> 8));
+      bytes.push_back(static_cast<std::uint8_t>(eeprom_.words()[word] & 0xFF));
+    }
+    return bytes;
+  }
+  void load_save_ram(std::span<const std::uint8_t> data) override {
+    std::array<std::uint8_t, kEepromBytes> bytes = factory_eeprom();
+    if (data.size() == bytes.size() && data[0] == kEepromMark) {
+      std::copy(data.begin(), data.end(), bytes.begin());
+    }
+    bytes[kEepromMode] = start_mode_;
+    seal_eeprom(bytes);
+    std::array<std::uint16_t, devices::Nmc93c46::kWords> words{};
+    for (std::size_t word = 0; word < words.size(); ++word) { // its four quarters are the one
+      const std::size_t at = word % kEepromWords * 2;
+      words[word] = static_cast<std::uint16_t>(bytes[at] << 8 | bytes[at + 1]);
+    }
+    eeprom_.set_words(words);
+  }
+
   // ---- the ABC bus: the hard disk's card is the only one ----
 
   [[nodiscard]] bool card_selected(std::uint32_t address) const {
@@ -879,12 +951,14 @@ private:
                                             (mover_.moving(clock_) ? 0 : kMoverIdle) |
                                             (control_bit(kSccOnDma) ? 0 : kSccNotOnDma) |
                                             (control_bit(kFloppyOnDma) ? 0 : kFloppyNotOnDma)));
-    cio_.set_pins(Z8536::Port::C, static_cast<std::uint8_t>(kPortCHigh | (rtc_.data() ? kSerialData : 0)));
+    cio_.set_pins(Z8536::Port::C,
+                  static_cast<std::uint8_t>(kPortCHigh | (rtc_.data() && eeprom_.output() ? kSerialData : 0)));
 
     const std::uint8_t wires = cio_.pins(Z8536::Port::C);
     rtc_.set_select((wires & kClockChipOff) == 0);
     rtc_.set_data((wires & kSerialData) != 0);
     rtc_.set_clock((wires & kSerialClock) != 0);
+    eeprom_.set_lines((wires & kEepromOn) != 0, (wires & kSerialClock) != 0, (wires & kSerialData) != 0);
 
     // Port B's lowest pin is the printer channel's clock, which the program moves itself.
     const bool printer_clock = (cio_.pins(Z8536::Port::B) & kPrinterClock) != 0;
@@ -964,6 +1038,8 @@ private:
   Z8536 cio_;
   std::array<devices::Z80Dma, 3> dma_{};
   devices::E0516 rtc_{kClockHz};
+  devices::Nmc93c46 eeprom_;
+  std::uint8_t start_mode_ = kModeAsk;
   devices::OneBitBeeper speaker_{"speaker"};
   FluxStation disks_;
   HardDiskSlot hard_disk_{{"hard_disk", "Hard disk", HardDiskSlot::extensions()}};
@@ -1069,6 +1145,8 @@ public:
                       "portrait", {{"portrait", "Upright"}, {"landscape", "On its side"}});
       schema.add_enum("video_ram", "Video memory", "The picture board's memory.", "128",
                       {{"128", "128K"}, {"512", "512K"}});
+      schema.add_enum("start", "Start", "What the machine does when it is switched on (a value in its EEPROM).", "ask",
+                      {{"ask", "Wait at the boot ROM's prompt"}, {"hard_disk", "Start ABCenix from the hard disk"}});
       schema.add_string("rtc_start", "Clock start",
                         "The date and time the clock chip starts at, as YYYY-MM-DD HH:MM:SS.", "1986-01-01 00:00:00");
       return schema;

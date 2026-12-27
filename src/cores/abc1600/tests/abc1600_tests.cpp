@@ -163,6 +163,38 @@ TEST_CASE("ABC 1600: ABCenix starts from its floppy and its shell writes to it (
   CHECK(image.find(std::string("Vitrine\0", 8)) != std::string::npos);
 }
 
+// How the machine starts is in its EEPROM: 32 bytes that must add up to 1, carries added in, for the ROM and the loader
+// to believe them.
+TEST_CASE("ABC 1600: the EEPROM holds how it starts, and is kept (local)", "[abc1600][local]") {
+  const auto sum = [](const std::vector<std::uint8_t>& bytes) {
+    unsigned total = 0;
+    for (const auto byte : bytes) {
+      total += byte;
+    }
+    while (total > 0xFF) {
+      total = (total & 0xFF) + (total >> 8);
+    }
+    return total;
+  };
+  TestMachine asks("abc1600", "abc1600");
+  auto* kept = asks.session().core().service<emu::SaveRam>();
+  REQUIRE(kept != nullptr);
+  auto bytes = kept->save_ram();
+  REQUIRE(bytes.size() == 32);
+  CHECK(bytes[0] == 'd');
+  CHECK(bytes[3] == 0);
+  CHECK(sum(bytes) == 1);
+
+  TestMachine starts("abc1600", "abc1600", {{"start", std::string("hard_disk")}});
+  auto* other = starts.session().core().service<emu::SaveRam>();
+  bytes[20] = 0x55; // something that a program has kept there
+  other->load_save_ram(bytes);
+  bytes = other->save_ram();
+  CHECK(bytes[20] == 0x55);
+  CHECK(bytes[3] == 3); // the setting's, whatever was kept
+  CHECK(sum(bytes) == 1);
+}
+
 // A Unix's signs, which a Swedish keyboard has under its own letters; the ROM's font shows them as the signs.
 TEST_CASE("ABC 1600: the signs under the Swedish letters are typed (local)", "[abc1600][local]") {
   TestMachine machine("abc1600", "abc1600");
