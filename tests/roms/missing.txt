@@ -21,5 +21,4 @@ samcoupe
 sprinter
 trs80
 tvc
-x1
 z88
