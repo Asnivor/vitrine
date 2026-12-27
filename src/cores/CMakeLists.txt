@@ -1148,6 +1148,12 @@ target_link_libraries(vitrine_gamemachine PUBLIC vitrine::emu PRIVATE vitrine_ha
                                           vitrine::devices)
 vitrine_target_defaults(vitrine_gamemachine)
 
+add_library(vitrine_sv8000 STATIC
+  sv8000/sv8000.cpp
+  sv8000/sv8000.h)
+target_link_libraries(vitrine_sv8000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_sv8000)
+
 add_library(vitrine_studio2 STATIC
   studio2/buzzer.h
   studio2/cartridge.cpp
@@ -2622,7 +2628,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_channelf vitrine_studio2
-                                            vitrine_gamemachine)
+                                            vitrine_gamemachine vitrine_sv8000)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

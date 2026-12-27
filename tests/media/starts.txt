@@ -81,6 +81,7 @@ apf cartridge * : itself
 astrocade cartridge * : itself
 channelf cartridge * : itself
 studio2 cartridge * : itself
+sv8000 cartridge * : itself
 nabu network * : itself
 pk8000 tape cas : by its contents
 pk8000 tape wav csw : never, BASIC wants the name of what is on the tape

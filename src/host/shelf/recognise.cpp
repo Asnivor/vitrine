@@ -522,6 +522,9 @@ constexpr FolderWord kFolders[] = {
     {"mpt-02", "studio2", "mpt02"},
     {"studio2", "studio2"},
     {"studio ii", "studio2"},
+    {"sv8000", "sv8000"},
+    {"super vision 8000", "sv8000"},
+    {"tv jack 8000", "sv8000"},
     {"vidbrain", "videobrain"},
     {"compucolor", "compucolor"},
     {"compclr2", "compucolor"},
@@ -1986,7 +1989,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 16> kKeptAsBin = {"channelf", "studio2", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 17> kKeptAsBin = {"channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

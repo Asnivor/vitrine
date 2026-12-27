@@ -8,7 +8,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace {
@@ -116,4 +119,40 @@ TEST_CASE("MC6847: the graphics modes: CG and RG colours, bytes a line, the bord
   CHECK(pixel_at(h2, 4) == static_cast<std::uint8_t>(C::Yellow));
   CHECK(pixel_at(h2, 8) == static_cast<std::uint8_t>(C::Blue));
   CHECK(pixel_at(h2, 12) == static_cast<std::uint8_t>(C::Red));
+}
+
+namespace {
+
+// AMI's S68047 on 32 bytes of 55h.
+struct AmiHost {
+  int fetched = 0;
+  std::array<std::uint8_t, vdg::kLineDuration> line{};
+  void vdg_hs(bool /*level*/) { fetched = 0; }
+  void vdg_fs(bool /*level*/) {}
+  void vdg_fetch(int count, std::uint16_t* data) {
+    std::fill_n(data, count, std::uint16_t{0x55});
+    fetched += count;
+  }
+  void vdg_render_line(unsigned, const std::uint8_t* colours) {
+    std::copy(colours, colours + vdg::kLineDuration, line.begin());
+  }
+};
+using Ami = Mc6847<AmiHost, VdgKind::S68047>;
+
+} // namespace
+
+TEST_CASE("S68047: Graphics 5 has 256 dots, in the second set's cyan-blue with a border of the same", "[mc6847]") {
+  AmiHost host;
+  Ami chip(host);
+  chip.reset(0);
+  chip.set_mode(0x80 | (5 << 4) | 0x08, 0);
+  STATIC_REQUIRE(Ami::kLineTicks == 910);
+  while (chip.scanline() < static_cast<unsigned>(vdg::kActiveAreaStart) + 2) {
+    chip.run_event(chip.next_event());
+  }
+  const auto at = [&host](int x) { return static_cast<S68047Colour>(host.line[static_cast<std::size_t>(x)]); };
+  CHECK(at(vdg::kActiveLineStart - 2) == S68047Colour::DotCyanBlue);
+  CHECK(at(vdg::kActiveLineStart) == S68047Colour::GroundCyanBlue);
+  CHECK(at(vdg::kActiveLineStart + 2) == S68047Colour::DotCyanBlue);
+  CHECK(at(vdg::kActiveLineStart + 510) == S68047Colour::DotCyanBlue);
 }

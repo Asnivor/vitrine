@@ -192,6 +192,7 @@
 #include "cores/studio2/studio2.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
+#include "cores/sv8000/sv8000.h"
 #include "cores/swtpc/swtpc.h"
 #include "cores/tandy2000/tandy2000.h"
 #include "cores/telmac/telmac.h"
@@ -302,7 +303,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mps7600_factory(),    &mm57100_factory(),
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
-      &studio2_factory(),    &gamemachine_factory(),
+      &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

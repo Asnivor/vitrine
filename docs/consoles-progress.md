@@ -13,8 +13,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 3. Channel F (`channelf`, 7 models) | written, build asked for; cards to do |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for; cards to do |
 | 4. Game Machine (`gamemachine`) | written; cards to do |
-| 4. Super Vision 8000 | next |
-| 5. Atari 2600, VC 4000, Odyssey 2, Champion 2711, Intellivision | |
+| 4. Super Vision 8000 (`sv8000`) | written; cards to do |
+| 5. Atari 2600, VC 4000, Odyssey 2, Champion 2711, Intellivision | next |
 | 6. Microvision, LK-3000, Game & Watch | |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
