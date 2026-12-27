@@ -30,7 +30,7 @@ namespace vitrine::host {
 namespace {
 
 // A keyboard and nothing else.
-class Keyboard final : public emu::Core {
+class Keyboard final : public emu::Core, public emu::OnScreenKeyboard {
 public:
   Keyboard(std::initializer_list<const char*> names) : controls_("keys") {
     for (const auto* name : names) {
@@ -46,6 +46,12 @@ public:
   void reset_counters() override {}
   void sync_state(emu::StateArchive& /*archive*/) override {}
   void put_settings(const emu::SettingsValues& /*settings*/) override {}
+  void* query_service(emu::ServiceId id) override {
+    return id == emu::ServiceId::OnScreenKeyboard ? static_cast<emu::OnScreenKeyboard*>(this) : nullptr;
+  }
+  [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override { return rows; }
+
+  std::vector<emu::KeyboardRow> rows;
 
 private:
   emu::ControllerDefinition controls_;
@@ -113,6 +119,12 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(keys, "", "%{F1}") == "");
   CHECK(typed(keys, "", "~10{}2") == "10: 4:Key 2 4:"); // not 102 frames
   CHECK(typed(keys, "", "{Play}{Tape}a") == "4:Key A 4:");
+  // a mark that nothing else knows is where the keyboard has it printed
+  Keyboard c64{"Key Left Shift", "Key 2", "Key 4"};
+  CHECK(typed(c64, "c64", "$").empty());
+  c64.rows = {{{{"Key 2", "2", "@"}, {"Key 4", "4", "$"}}}};
+  CHECK(typed(c64, "c64", "$") == "2:Key Left Shift 4:Key Left Shift,Key 4 1:Key Left Shift 4:");
+  CHECK(typed(c64, "c64", "\"") == "2:Key Left Shift 4:Key Left Shift,Key 2 1:Key Left Shift 4:");
   // a PC's colon is a shifted semicolon, whatever other machines' twos and eights give
   Keyboard pc{"Key Left Shift", "Key ;", "Key 8", "Key \\"};
   CHECK(typed(pc, "ibmpc", ":") == "2:Key Left Shift 4:Key Left Shift,Key ; 1:Key Left Shift 4:");

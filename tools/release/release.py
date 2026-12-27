@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+"""What a release needs to know (docs/releases.md).
+
+    release.py --version     the version in CMakeLists.txt
+    release.py --notes       that version's section of CHANGELOG.md
+    release.py --check       whether it can be released: a dated section with something in it, and no tag of that name yet
+    release.py --published   the releases on GitHub as the site's download page takes them (through gh)
+    release.py --set 0.2.0   put a new version into CMakeLists.txt and vcpkg.json, and start its section
+"""
+import argparse
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+VERSION = re.compile(r"(project\(Vitrine\s+VERSION )(\d+\.\d+\.\d+)", re.S)
+HEADING = re.compile(r"^## (\d+\.\d+\.\d+) \((.+)\)$", re.M)
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def write(name, text):
+    (ROOT / name).write_text(text, encoding="utf-8", newline="\n")
+
+
+def version():
+    return VERSION.search(read("CMakeLists.txt"))[2]
+
+
+def section(wanted):
+    """The date and the text of a version in CHANGELOG.md, or None."""
+    text = read("CHANGELOG.md")
+    found = list(HEADING.finditer(text))
+    for index, heading in enumerate(found):
+        if heading[1] == wanted:
+            end = found[index + 1].start() if index + 1 < len(found) else len(text)
+            return heading[2], text[heading.end():end].strip()
+    return None
+
+
+def check():
+    now = version()
+    wrong = []
+    has = section(now)
+    if has is None:
+        wrong.append(f"CHANGELOG.md has no section for {now}")
+    else:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", has[0]):
+            wrong.append(f"CHANGELOG.md's {now} has no date yet: ({has[0]})")
+        if not has[1]:
+            wrong.append(f"CHANGELOG.md says nothing about {now}")
+    tags = subprocess.run(["git", "ls-remote", "--tags", "origin", f"refs/tags/v{now}"], cwd=ROOT, capture_output=True, text=True)
+    if tags.returncode != 0:
+        wrong.append("the tags on origin can't be read")
+    elif tags.stdout.strip():
+        wrong.append(f"v{now} is released already: raise the version (release.py --set)")
+    for line in wrong:
+        print(line, file=sys.stderr)
+    return 1 if wrong else 0
+
+
+def published():
+    listed = subprocess.run(["gh", "api", "--paginate", "repos/{owner}/{repo}/releases"], cwd=ROOT, capture_output=True, text=True,
+                            encoding="utf-8", check=True).stdout
+    out = []
+    for release in json.loads(listed):
+        if release["draft"] or not re.fullmatch(r"v\d+\.\d+\.\d+", release["tag_name"]):
+            continue  # the dated dev builds
+        out.append({"version": release["tag_name"][1:], "date": release["published_at"][:10],
+                    "assets": [{"name": a["name"], "url": a["browser_download_url"], "size": a["size"]} for a in release["assets"]]})
+    print(json.dumps(out, indent=1))
+
+
+def set_version(wanted):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", wanted):
+        sys.exit("a version is three numbers: 0.2.0")
+    write("CMakeLists.txt", VERSION.sub(lambda m: m[1] + wanted, read("CMakeLists.txt"), count=1))
+    write("vcpkg.json", re.sub(r'("version(?:-\w+)?": ")[^"]+', lambda m: m[1] + wanted, read("vcpkg.json"), count=1))
+    if section(wanted) is None:
+        text = read("CHANGELOG.md")
+        at = HEADING.search(text).start()
+        write("CHANGELOG.md", text[:at] + f"## {wanted} (in work)\n\n" + text[at:])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    what = parser.add_mutually_exclusive_group(required=True)
+    for name in ("version", "notes", "check", "published"):
+        what.add_argument("--" + name, action="store_true")
+    what.add_argument("--set", metavar="VERSION")
+    args = parser.parse_args()
+    if args.version:
+        print(version())
+    elif args.notes:
+        print(section(version())[1])
+    elif args.check:
+        return check()
+    elif args.published:
+        published()
+    else:
+        set_version(args.set)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -943,6 +943,22 @@ Typist::Typist(emu::Core& core, std::string_view system)
       system == "pyldin" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
+  learn_shifted(core.service<emu::OnScreenKeyboard>());
+}
+
+void Typist::learn_shifted(const emu::OnScreenKeyboard* keyboard) {
+  const std::size_t shift = find("Shift");
+  if (keyboard == nullptr || shift == kNone || find("Symbol Shift") != kNone) {
+    return;
+  }
+  for (const auto& row : keyboard->keyboard_layout()) {
+    for (const auto& key : row.keys) {
+      if (const std::size_t button = find(key.control);
+          button != kNone && key.label.size() == 1 && key.alt.size() == 1) {
+        printed_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
+      }
+    }
+  }
 }
 
 void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
@@ -1071,7 +1087,8 @@ std::vector<std::size_t> Typist::keys_for(char c) const {
       }
     }
   }
-  return {};
+  const auto printed = printed_.find(c);
+  return printed != printed_.end() ? printed->second : std::vector<std::size_t>{};
 }
 
 void Typist::press(const std::vector<std::size_t>& keys, bool keep_modifiers) {

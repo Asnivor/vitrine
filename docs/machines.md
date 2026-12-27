@@ -1,9 +1,11 @@
 # The machines
 
-Every machine that Vitrine emulates: 220 systems, 761 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 222 systems, 765 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
+
+This page is made by `python tools/site/build.py --machines` (see [site.md](site.md)): don't edit it.
 
 | Maker | System | Year | Models |
 |---|---|---|---|
@@ -203,6 +205,7 @@ still open is in its own document ([README.md](README.md) lists them), and what 
 | Texas Instruments | TI-99/8 | 1983 |  |
 | Texas Instruments | TI-74 and TI-95 | 1985 | TI-74 BASICALC, TI-95 PROCALC |
 | TexElec | Commander X16 | 2023 |  |
+| The Byte Attic | Agon Light | 2022 | Agon Light, AgonLight2, Agon Console8 |
 | Thomson | Thomson | 1982 | TO7, TO7/70, MO5, MO5E, TO8, TO8D, TO9, TO9+, MO6, MO5 NR, PC 128 |
 | Tiki Data | Tiki 100 | 1984 | Kontiki 100, Tiki 100 |
 | Tomy | Tomy Tutor | 1982 | Tomy Tutor (1983), Tomy Pyuuta (1982), Tomy Pyuuta Jr (1983) |
@@ -222,6 +225,7 @@ still open is in its own document ([README.md](README.md) lists them), and what 
 | VideoBrain Computer Company | VideoBrain | 1977 | VideoBrain Family Computer |
 | Videoton | Videoton TV-Computer | 1986 | TVC 64 (BASIC 1.2), TVC 64+ (BASIC 2.2), TVC 64+ (BASIC 2.1), TVC 64+ Russian |
 | Visual Technology | Visual 1050 | 1983 |  |
+| Vitrine | Jukebox |  |  |
 | VTech | VTech CreatiVision | 1982 | CreatiVision, CreatiVision (Japan), FunVision, Wizzard, Rameses, VZ 2000, CreatiVision MK-II, Laser 2001, Salora Manager |
 | VTech | VTech Laser 200 | 1983 | Laser 110, Laser 200, Laser 210, VZ-200 (Dick Smith, Oceania), Laser 310 / VZ-300 |
 | VTech | Laser 350, 500 and 700 | 1985 | Laser 350, Laser 500, Laser 700 |

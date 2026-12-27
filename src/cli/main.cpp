@@ -33,20 +33,15 @@
 #include "frontend/filmed_picture.h"
 #include "frontend/monitors.h"
 #endif
+#include "common/compress.h"
+#include "cores/jukebox/ay_file.h"
+#include "cores/jukebox/vgm.h"
+#include "host/artwork/artwork_service.h"
 #include "host/avdump/av_dump.h"
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
-#include "host/artwork/artwork_service.h"
+#include "host/catalogue/catalogue.h"
 #include "host/core_settings.h"
-#include "cores/jukebox/ay_file.h"
-#include "jukebox/player.h"
-#include "jukebox/rip/rip.h"
-#include "jukebox/rip/sid_ripper.h"
-#include "jukebox/rip/vgm_recorder.h"
-#include "cores/jukebox/vgm.h"
-#include "common/compress.h"
-#include "jukebox/track.h"
-#include "host/video/film_look.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
@@ -57,6 +52,7 @@
 #include "host/state/savestate_file.h"
 #include "host/testrom/test_rom.h"
 #include "host/trace/trace_logger.h"
+#include "host/video/film_look.h"
 #include "host/video/picture_crop.h"
 #include "jukebox/player.h"
 #include "jukebox/rip/rip.h"
@@ -64,26 +60,27 @@
 #include "jukebox/rip/vgm_recorder.h"
 #include "jukebox/track.h"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <charconv>
-#include <format>
 #include <chrono>
-#include <cstdlib>
-#include <memory>
-#include <thread>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
-#include <stdexcept>
+#include <format>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <type_traits>
 #include <variant>
 #include <vector>
@@ -106,6 +103,7 @@ constexpr int kExitWatchdog = 4;
 constexpr const char* kUsage = R"(usage:
   vitrine-cli --version
   vitrine-cli list-cores
+  vitrine-cli catalogue <out.json>     every machine as data, for the documentation site (docs/site.md)
   vitrine-cli run --core <id> [options]
   vitrine-cli verify-determinism --core <id> [options]
   vitrine-cli serve --core <id> [options]      remote control; frames run only on request
@@ -487,7 +485,9 @@ Args parse_args(int argc, char** argv) {
         throw UsageError{std::string(opt) + " expects a hexadecimal address"};
       }
       (opt == "--from" ? args.from : args.to) = v;
-    } else if ((args.command == "jukebox" || args.command == "shelf" || args.command == "test-rom") && !opt.starts_with("--")) {
+    } else if ((args.command == "jukebox" || args.command == "shelf" || args.command == "test-rom" ||
+                args.command == "catalogue") &&
+               !opt.starts_with("--")) {
       args.positional.emplace_back(opt);
     } else if ((args.command == "tape-to-disk" || args.command == "snapshot-to-disk" || args.command == "tape-screen" ||
                 args.command == "syncless-export") &&
@@ -2020,7 +2020,29 @@ int cmd_startup_screen(const Args& args) {
     return kExitCheckFailed;
   }
   write_file(args.movie, std::string(reinterpret_cast<const char*>(screen.png.data()), screen.png.size()));
-  std::printf("screen      %s, from frame %llu\n", args.movie.c_str(), static_cast<unsigned long long>(screen.frame));
+  std::printf("screen      %s, from frame %llu, seen as %d x %d\n", args.movie.c_str(),
+              static_cast<unsigned long long>(screen.frame), screen.shown_width, screen.shown_height);
+  return kExitOk;
+}
+
+// The documentation site's data. The sockets of machines whose firmware isn't here stay as the file has them.
+int cmd_catalogue(const Args& args) {
+  if (args.positional.size() != 1) {
+    throw UsageError{"catalogue needs a file to write"};
+  }
+  const auto& out = args.positional.front();
+  auto fw = make_firmware(args);
+  auto fresh =
+      host::catalogue(cores::all_cores(), [&](const emu::CoreFactory& core) { return fw.provider(core.firmware()); });
+  if (std::ifstream before(std::filesystem::path(std::u8string(out.begin(), out.end()))); before) {
+    host::keep_known_slots(fresh, nlohmann::ordered_json::parse(before));
+  }
+  std::size_t without = 0;
+  for (const auto& system : fresh.at("systems")) {
+    without += system.contains("slots") ? 0 : 1;
+  }
+  write_file(out, fresh.dump(1) + "\n");
+  std::printf("catalogue   %zu systems, %zu without their sockets\n", fresh.at("systems").size(), without);
   return kExitOk;
 }
 
@@ -2251,6 +2273,9 @@ int main(int argc, char** argv) {
     }
     Args args = parse_args(argc, argv);
     choose_game_machine(args);
+    if (args.command == "catalogue") {
+      return cmd_catalogue(args);
+    }
     if (args.command == "list-cores") {
       return cmd_list_cores();
     }

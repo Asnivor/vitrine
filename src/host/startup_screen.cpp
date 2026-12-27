@@ -121,6 +121,8 @@ StartupScreen capture_startup_screen(const emu::CoreFactory& factory, const emu:
       since = 0;
     } else if (since == 0 || !steady.same(video)) {
       steady.take(video);
+      screen.shown_width = video.virtual_width > 0 ? video.virtual_width : video.width;
+      screen.shown_height = video.virtual_height > 0 ? video.virtual_height : video.height;
       any = true;
       since = 1;
       screen.frame = frame;

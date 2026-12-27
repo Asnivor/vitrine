@@ -1,0 +1,48 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Branches, versions and releases
+
+**Status:** written 2026-12-27 (backlog 57). No release has been made yet.
+
+## Branches
+
+- **`develop`**: where work goes. The local builds and the tests on the VMs are of this.
+- **`main`**: what was last released. It changes only by a pull request from `develop`, and each one is a release.
+
+## Versions
+
+Three numbers, in `CMakeLists.txt` (the programs, the packages and `vcpkg.json` have the same). Movies and saved states say which
+version made them. While the first number is 0:
+
+- the **second** goes up with new machines or features, or when saved states or movies from before may no longer work;
+- the **third** goes up for a release of fixes alone.
+
+When to call it 1.0.0 is the owner's to decide. A sensible point is when movies are promised to go on playing in later versions.
+
+`CHANGELOG.md` has a section for each version, written for users as the work is done.
+
+## Making a release
+
+1. On `develop`: the tests are green on all platforms (`tests.yml`), and `CHANGELOG.md`'s section says what is new. Put the
+   date in its heading: `## 0.1.0 (2027-01-15)`.
+2. Open a pull request from `develop` to `main`, and merge it with a merge commit.
+3. Run the **Release** workflow on `main`. It stops if the version was released before or its section has no date. It
+   builds the Windows and Linux packages, and makes a draft release with them, their checksums and the changelog's section.
+4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
+5. Run the **Site** workflow with **publish** ticked.
+6. Back on `develop`: `python tools/release/release.py --set 0.2.0`, which also starts the changelog's next section.
+
+The dated dev builds (`dev-build.yml`) go on as they are, from any commit. They are not versions.
+
+## Before the repository is public
+
+To be decided by the owner, and none of it done:
+
+- **The build machines.** A self-hosted runner must not serve a public repository: a stranger's pull request can run its own
+  commands there. The workflows change to GitHub's runners, which are free for public repositories, and the VMs' runners are
+  removed from this repository. What needs local firmware is then tested here, by hand.
+- **The history.** Everything ever committed becomes readable, messages and working papers included. Either the history is
+  looked through first, or the public repository starts from one commit and this one stays private.
+- **The working papers.** `docs/` and `CLAUDE.md` are notes to ourselves. Decide which of them the public should have.
+- **Triggers.** Only then may workflows run on a push or a pull request: tests on each pull request, and release and site on a
+  merge to `main`, which makes step 3 and step 5 automatic.
+- **Protect `main`**: pull requests only, with the tests green.

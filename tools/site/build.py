@@ -1,0 +1,546 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+"""Makes Vitrine's documentation site, and docs/machines.md, from what the cores say about themselves (docs/site.md).
+
+    vitrine-cli catalogue site/catalogue.json       # what the cores say, first
+    python tools/site/build.py [--out build/site] [--downloads <releases.json>]
+    python tools/site/build.py --machines           # docs/machines.md only
+
+The pages come from site/catalogue.json, the text for users in site/pages and site/machines, the screens in site/shots
+(tools/site/shots.py) and the photographs in ui/models. Links are relative, so the site works from any folder.
+Only Python itself is needed; with Pillow the photographs are made smaller.
+"""
+import argparse
+import html
+import json
+import pathlib
+import re
+import shutil
+import struct
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SITE = ROOT / "site"
+REPOSITORY = "https://github.com/Asnivor/vitrine"
+PAGES = [  # the guide, in its order: a file of site/pages
+    "getting-started", "media", "keyboard", "firmware", "picture", "states", "video", "media-tool", "jukebox", "tools", "command-line",
+]
+
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+# ---- Markdown, as much of it as our pages use ----
+def inline(text):
+    kept = []
+
+    def keep(made):
+        kept.append(made)
+        return f"\0{len(kept) - 1}\0"
+
+    text = re.sub(r"`([^`]+)`", lambda m: keep(f"<code>{esc(m[1])}</code>"), text)
+    text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: keep(f'<img src="{esc(m[2])}" alt="{esc(m[1])}" loading="lazy">'), text)
+    text = re.sub(r"\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)",
+                  lambda m: keep(f'<a href="{esc(m[2])}">{inline(m[1])}</a>'), text)
+    text = esc(text).replace("&#x27;", "'").replace("&quot;", '"')
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", text)
+    while "\0" in text:
+        text = re.sub(r"\0(\d+)\0", lambda m: kept[int(m[1])], text)
+    return text
+
+
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def markdown(text):
+    """The page's HTML and its second-level headings."""
+    out, headings, lines, at = [], [], text.split("\n"), 0
+    while at < len(lines):
+        line = lines[at]
+        if not line.strip() or line.startswith("<!--"):
+            at += 1
+        elif line.startswith("```"):
+            end = next(i for i in range(at + 1, len(lines)) if lines[i].startswith("```"))
+            out.append("<pre><code>" + esc("\n".join(lines[at + 1:end])) + "</code></pre>")
+            at = end + 1
+        elif m := re.match(r"(#+) (.*)", line):
+            level = len(m[1])
+            if level == 2:
+                headings.append((slug(m[2]), m[2]))
+            out.append(f'<h{level} id="{slug(m[2])}">{inline(m[2])}</h{level}>')
+            at += 1
+        elif line.startswith("|"):
+            rows = []
+            while at < len(lines) and lines[at].startswith("|"):
+                rows.append([c.strip() for c in lines[at].strip().strip("|").split("|")])
+                at += 1
+            out.append(table(rows[0], rows[2:], markup=inline))
+        elif m := re.match(r"(- |\d+\. )", line):
+            kind, items = ("ul" if m[1] == "- " else "ol"), []
+            while at < len(lines) and lines[at].strip():
+                if re.match(r"(- |\d+\. )", lines[at]):
+                    items.append(re.sub(r"^(- |\d+\. )", "", lines[at]))
+                else:
+                    items[-1] += " " + lines[at].strip()
+                at += 1
+            out.append(f"<{kind}>" + "".join(f"<li>{inline(i)}</li>" for i in items) + f"</{kind}>")
+        else:
+            part = []
+            while at < len(lines) and lines[at].strip() and not re.match(r"(#|\||```|- |\d+\. )", lines[at]):
+                part.append(lines[at].strip())
+                at += 1
+            out.append(f"<p>{inline(' '.join(part))}</p>")
+    return "\n".join(out), headings
+
+
+def table(head, rows, markup=esc, kind=""):
+    body = "".join("<tr>" + "".join(f'<td data-l="{esc(h)}">{markup(c)}</td>' for h, c in zip(head, row)) + "</tr>"
+                   for row in rows)
+    titles = "".join(f"<th>{markup(h)}</th>" for h in head) if any(head) else ""
+    return f'<div class="scroll"><table class="stack {kind}"><thead><tr>{titles}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
+# ---- what goes with the catalogue ----
+def starts():
+    """How media start that Vitrine types nothing for: (core, slot) to [(extensions, how)], from the tests' list."""
+    out = {}
+    for line in read(ROOT / "tests/media/starts.txt").split("\n"):
+        if line and not line.startswith("#"):
+            what, how = line.split(" : ", 1)
+            core, slot, *extensions = what.split()
+            out.setdefault((core, slot), []).append((extensions, how))
+    return out
+
+
+def photographs():
+    """core/model to (the photograph's credit, author, licence), from ui/models/README.md."""
+    out = {}
+    for line in read(ROOT / "ui/models/README.md").split("\n"):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4:
+            for name in re.findall(r"`([\w-]+/[^`]+?)\.png`", cells[0]):
+                out[name] = (re.sub(r"^(\[[^\]]+\]\([^ ]+\)).*", r"\1", cells[1]), cells[2], cells[3])
+    return out
+
+
+def typed(script):
+    """A typist's script (src/host/typing/typist.h) as its reader would type it."""
+    text = re.sub(r"~\d+", "", script).replace("{}", "")
+    text = re.sub(r"\{(?:Key )?([^}]+)\}", lambda m: f"[{m[1].rstrip('+')}]", text).replace("|", "")
+    return re.sub(r"\s*\n\s*", " ⏎ ", text.strip("\n") + ("\n" if text.endswith("\n") else "")).strip()
+
+
+def shape(png):
+    """A screen's proportions as CSS has them: its size, by its pixels' own shape where shots.py has kept that (pHYs)."""
+    width, height = struct.unpack(">II", png[16:24])
+    if png[37:41] == b"pHYs":
+        across, down = struct.unpack(">II", png[41:49])
+        width, height = width * down, height * across
+    return f"{width / height:.4f}"
+
+
+class Site:
+    def __init__(self, out, downloads):
+        self.out = out
+        data = json.loads(read(SITE / "catalogue.json"))
+        self.systems = sorted(data["systems"], key=lambda s: (s["maker"].lower(), s["year"], s["system"].lower()))
+        self.formats = data["formats"]
+        self.starts = starts()
+        self.photographs = photographs()
+        self.downloads = downloads
+        self.version = re.search(r"VERSION (\d+\.\d+\.\d+)", read(ROOT / "CMakeLists.txt"))[1]
+        self.model_count = sum(len(s["models"]) for s in self.systems)
+
+    # ---- pictures ----
+    def card(self, system, model):
+        """The path of a model's own photograph under ui/models, or None."""
+        path = ROOT / "ui/models" / system["id"] / f'{model["id"]}.png'
+        return path if model["id"] and path.is_file() else None
+
+    def first_card(self, system):
+        for model in system["models"]:
+            if path := self.card(system, model):
+                return path
+        found = sorted((ROOT / "ui/models" / system["id"]).glob("*.png"))
+        return found[0] if found else None
+
+    def picture(self, path, root, alt="", eager=False):
+        name = f"pictures/{path.parent.name}/{path.stem}"
+        ready = next((n for n in (name + ".webp", name + ".png") if (self.out / n).is_file()), None)
+        if ready is None:
+            (self.out / name).parent.mkdir(parents=True, exist_ok=True)
+            try:
+                from PIL import Image
+                ready = name + ".webp"
+                Image.open(path).convert("RGBA").save(self.out / ready, quality=82, method=4)
+            except ImportError:
+                ready = name + ".png"
+                shutil.copyfile(path, self.out / ready)
+        return f'<img src="{root}{esc(ready)}" alt="{esc(alt)}"{"" if eager else " loading=lazy"}>'
+
+    # ---- pages ----
+    def page(self, path, title, body, about="", here=""):
+        depth = path.count("/")
+        root = "../" * depth
+        links = "".join(f'<a href="{root}{to}"{" aria-current=page" if name == here else ""}>{name}</a>' for name, to in (
+            ("Machines", "machines/index.html"), ("Guide", "guide/index.html"), ("Formats", "formats.html"),
+            ("Download", "download.html")))
+        full = "Vitrine" if title == "Vitrine" else f"{title} · Vitrine"
+        text = f"""<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(full)}</title>
+<meta name="description" content="{esc(about)}">
+<link rel="icon" href="{root}static/icon.png">
+<link rel="stylesheet" href="{root}static/site.css">
+</head>
+<body>
+<header class="top"><a class="mark" href="{root}index.html"><img src="{root}static/icon.png" alt="">VITRINE</a><nav>{links}</nav></header>
+<main>
+{body}
+</main>
+<footer><div class="stripes" aria-hidden="true"></div>
+<p>Vitrine {self.version}, free software under the <a href="{REPOSITORY}/blob/main/LICENSE">GPL, version 3 or later</a>.
+<a href="{root}credits.html">Photographs and credits</a>. <a href="{REPOSITORY}">Source</a>.</p>
+<p>The names of machines and makers belong to their owners, who have no part in this project.</p></footer>
+<script src="{root}static/site.js"></script>
+</body>
+</html>
+"""
+        to = self.out / path
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_text(text, encoding="utf-8", newline="\n")
+
+    def build(self):
+        if self.out.exists():
+            marker = self.out / ".vitrine-site"
+            if any(self.out.iterdir()) and not marker.is_file():
+                sys.exit(f"{self.out} isn't a site made by this script: give an empty folder")
+            shutil.rmtree(self.out)
+        self.out.mkdir(parents=True)
+        (self.out / ".vitrine-site").write_text("made by tools/site/build.py\n", encoding="utf-8")
+        (self.out / ".nojekyll").write_text("", encoding="utf-8")
+        shutil.copytree(SITE / "static", self.out / "static")
+        for name in ("inter/Inter-Regular.ttf", "inter/Inter-SemiBold.ttf", "inter/InterDisplay-Bold.ttf",
+                     "jetbrains-mono/JetBrainsMono-Regular.ttf"):
+            shutil.copyfile(ROOT / "ui/fonts" / name, self.out / "static" / name.split("/")[1])
+        shutil.copyfile(ROOT / "ui/vitrine-icon.png", self.out / "static/icon.png")
+        if (SITE / "shots").is_dir():
+            shutil.copytree(SITE / "shots", self.out / "shots")
+        shutil.copytree(ROOT / "docs/images", self.out / "images")
+        self.home()
+        self.machines()
+        for index, system in enumerate(self.systems):
+            self.machine(system, self.systems[index - 1], self.systems[(index + 1) % len(self.systems)])
+        self.guide()
+        self.format_list()
+        self.download()
+        self.credits()
+        print(f"{self.out}: {len(self.systems)} systems, {self.model_count} models, "
+              f"{sum(1 for _ in self.out.rglob('*.html'))} pages")
+
+    def home(self):
+        shelves = [["zxspectrum/ZXSpectrum48", "bbcmicro/B", "c64/C64Pal"], ["amiga/a500", "atarist/520stfm", "apple2/IIe"]]
+        cases = ""
+        for shelf in shelves:
+            shown = ""
+            for name in shelf:
+                core, wanted = name.split("/")
+                folder = ROOT / "ui/models" / core
+                path = next((p for p in sorted(folder.glob("*.png")) if p.stem.lower() == wanted.lower()), None)
+                system = next(s for s in self.systems if s["id"] == core)
+                path = path or self.first_card(system)
+                shown += f'<a href="machines/{core}.html" title="{esc(system["system"])}">{self.picture(path, "", system["system"], True)}</a>'
+            cases += f'<div class="shelf">{shown}</div>'
+        text = ""
+        for index, part in enumerate(re.split(r"(?=<h2)", markdown(read(SITE / "pages/home.md"))[0])):
+            picture = re.search(r"<p>(<img[^>]*>)</p>", part)
+            if picture:
+                rest = part.replace(picture[0], "")
+                text += f'<div class="pair{" other" if index % 2 == 0 else ""}"><div>{rest}</div>{picture[1]}</div>'
+            else:
+                text += part
+        oldest = min(s["year"] for s in self.systems if s["year"])
+        self.page("index.html", "Vitrine", f"""
+<section class="hero"><div class="say"><h1>{self.model_count} computers, in working order</h1>
+<p>Vitrine runs the home computers, business machines and kits of half a century, the oldest from {oldest}, on Windows and Linux. Pick a
+machine, put in a tape or a disk, and it starts.</p>
+<form class="find" action="machines/index.html"><label for="q">Find a machine</label><input id="q" name="q" type="search"
+placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
+<p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">How to begin</a></p></div>
+<div class="case">{cases}</div></section>
+<section class="prose wide">{text}</section>""",
+                  f"Vitrine is a free emulator of {len(self.systems)} computer systems in {self.model_count} models.")
+
+    def machines(self):
+        rows = ""
+        for s in self.systems:
+            words = " ".join([s["system"], s["maker"], str(s["year"] or ""), s["id"]] + [
+                " ".join((m["name"], m["processor"], m["video"], m["sound"])) for m in s["models"]]).lower()
+            path = self.first_card(s)
+            shown = self.picture(path, "../") if path else '<span class="none">No photograph</span>'
+            count = f'{len(s["models"])} models' if len(s["models"]) > 1 else ""
+            about = " · ".join(str(x) for x in (s["maker"], s["year"] or "", count) if x)
+            rows += (f'<a class="item" href="{s["id"]}.html" data-w="{esc(words)}" data-y="{s["year"]}"><span class="plinth">{shown}</span>'
+                     f'<b>{esc(s["system"])}</b><small>{esc(about)}</small></a>')
+        self.page("machines/index.html", "Machines", f"""
+<section class="head"><h1>Machines</h1><p><span id="count">{len(self.systems)}</span> systems. Search by name, maker, year or chip.</p>
+<div class="find"><label for="q">Find a machine</label><input id="q" type="search" placeholder="Spectrum, 1982, 6502, Acorn">
+<label for="sort">Order</label><select id="sort"><option value="maker">By maker</option><option value="year">By year</option>
+<option value="name">By name</option></select></div></section>
+<section class="grid" id="list">{rows}</section><p class="empty" id="empty" hidden>No machine has all of those words. Try fewer, or a maker's name.</p>""",
+                  "Every machine that Vitrine emulates, with its models.", "Machines")
+
+    def machine(self, s, before, after):
+        cid, root = s["id"], "../"
+        names = {m["id"]: m["name"] for m in s["models"]}
+        parts = []
+        card = self.first_card(s)
+        shot = SITE / "shots" / cid
+        shots = sorted(shot.glob("*.png")) if shot.is_dir() else []
+        order = {m["id"]: i for i, m in enumerate(s["models"])}
+        shots.sort(key=lambda p: (order.get(p.stem, -1 if p.stem == cid else 999), p.stem))
+
+        links = ["models", "media", "keys", "firmware", "settings"]
+        helptext, headings = "", []
+        own = SITE / "machines" / f"{cid}.md"
+        if own.is_file():
+            helptext, headings = markdown(read(own))
+        # models
+        rows = []
+        for m in s["models"]:
+            path = self.card(s, m)
+            shown = f'<span class="plinth">{self.picture(path, root, m["name"])}</span>' if path else ""
+            facts = "".join(f"<dt>{name}</dt><dd>{esc(m[key])}</dd>" for name, key in (
+                ("Processor", "processor"), ("Picture", "video"), ("Sound", "sound"), ("Memory", "memory"), ("Media", "media")) if m[key])
+            rows.append(f'<article class="model">{shown}<div><h3>{esc(m["name"])}</h3><dl>{facts}</dl></div></article>')
+        many = len(s["models"]) > 1
+        parts.append(f'<h2 id="models">{"Models" if many else "The machine"}</h2><div class="models">{"".join(rows)}</div>')
+        # media
+        if s.get("slots"):
+            rows = []
+            for slot in s["slots"]:
+                where = slot["name"] + (f' ({", ".join(names.get(m, m) for m in slot["models"])})' if len(slot.get("models", [])) in range(1, 5) else "")
+                how = {}
+                for extension in slot["extensions"]:
+                    how.setdefault(self.how(cid, slot, extension), []).append("." + extension)
+                for text, extensions in how.items():
+                    rows.append((esc(where), " ".join(f"<code>{esc(e)}</code>" for e in extensions), text))
+                    where = ""
+            merged = self.same_slots(rows)
+            parts.append('<h2 id="media">Media</h2><p>What each socket and drive takes, and what Vitrine types to start it. Where '
+                         'nothing is typed, the machine starts it by itself or you do.</p>' + table(("Where", "Files", "What Vitrine types"), merged, markup=str, kind="media"))
+        else:
+            links.remove("media")
+        # keys
+        moved = [(c.removeprefix("Key "), h) for c, h in s["keys"].items()
+                 if h and c.startswith("Key ") and c.removeprefix("Key ").lower() != h.lower()]
+        others = [(c, h) for c, h in s["keys"].items() if h and not c.startswith("Key ")]
+        if moved or others:
+            parts.append('<h2 id="keys">Keys and controllers</h2><p>Keys with the same name on both keyboards aren\'t listed. '
+                         'All of them can be changed in the machine\'s own menu, and its keyboard can be shown on the screen.</p>')
+            if moved:
+                parts.append(f"<details{' open' if len(moved) < 16 else ''}><summary>{len(moved)} keys in other places</summary>" +
+                             table(("On the machine", "On yours"), [(f"<kbd>{esc(a)}</kbd>", self.host_keys(b)) for a, b in moved], markup=str, kind="keys") + "</details>")
+            if others:
+                parts.append(f"<details{' open' if len(others) < 24 else ''}><summary>Joysticks, mouse and buttons</summary>" +
+                             table(("On the machine", "On yours"), [(esc(a), self.host_keys(b)) for a, b in others], markup=str, kind="keys") + "</details>")
+        else:
+            links.remove("keys")
+        # firmware
+        if s["firmware"]:
+            rows = []
+            for f in s["firmware"]:
+                files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> <code class="sum">{x["sha1"]}</code>' for x in f["files"])
+                rows.append((esc(f["about"]), "Needed" if f["required"] else "Optional",
+                             "Comes with Vitrine" if self.ships(f) else f"<details><summary>{len(f['files'])} known</summary>{files}</details>" if files else ""))
+            parts.append('<h2 id="firmware">Firmware</h2><p>Files that come with Vitrine need nothing from you. For the others, '
+                         f'<a href="{root}guide/firmware.html">put your own copies in the firmware folder</a>: Vitrine knows them by their contents, whatever their names.</p>'
+                         + table(("What", "", "Files"), rows, markup=str, kind="firmware"))
+        else:
+            links.remove("firmware")
+        # settings
+        rows = [(f'<b>{esc(x["name"])}</b>', esc(x["about"]), esc(self.default(x))) for x in s["machine_settings"] + s["settings"]]
+        if rows:
+            parts.append(f'<h2 id="settings">Settings</h2><details{" open" if len(rows) < 12 else ""}><summary>{len(rows)} settings, in the machine\'s own menu</summary>'
+                         + table(("Setting", "What it does", "To begin with"), rows, markup=str, kind="settings") + "</details>")
+        else:
+            links.remove("settings")
+        same = {}  # models whose screens are alike share one
+        for p in shots:
+            same.setdefault(p.read_bytes(), []).append(p)
+        gallery = ""
+        for data, group in list(same.items())[:12]:
+            who = ", ".join(names.get(p.stem, s["system"]) for p in group)
+            gallery += (f'<figure><img src="{root}shots/{cid}/{esc(group[0].name)}" alt="The screen of the {esc(who)}" '
+                        f'style="aspect-ratio:{shape(data)}" loading="lazy"><figcaption>{esc(who)}</figcaption></figure>')
+        head = self.picture(card, root, s["system"], True) if card else ""
+        labels = {"models": "Models" if many else "The machine", "media": "Media", "keys": "Keys", "firmware": "Firmware", "settings": "Settings"}
+        jumps = "".join(f'<a href="#{a}">{esc(t)}</a>' for a, t in headings) + "".join(f'<a href="#{x}">{labels[x]}</a>' for x in links)
+        doc = ROOT / "docs" / f"{cid}.md"
+        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/main/docs/{cid}.md">the core\'s own document</a>.</p>' if doc.is_file() else ""
+        credit = self.credit(card)
+        body = f"""
+<section class="machine{'' if card else ' plain'}"><div class="say"><p class="where"><a href="index.html">Machines</a></p><h1>{esc(s["system"])}</h1>
+<p class="lead">{esc(s["about"])}</p><p class="by">{esc(" · ".join(str(x) for x in (s["maker"], s["year"] or "") if x))}</p></div>
+{f'<div class="case one">{head}</div>' if card else ''}</section>
+<nav class="jumps" aria-label="On this page">{jumps}</nav>
+<div class="prose wide">{helptext}
+{f'<h2 id="screens">Switched on</h2><div class="shots">{gallery}</div>' if gallery else ''}
+{"".join(parts)}{more}{credit}</div>
+<nav class="around"><a href="{before["id"]}.html">← {esc(before["system"])}</a><a href="{after["id"]}.html">{esc(after["system"])} →</a></nav>"""
+        self.page(f"machines/{cid}.html", s["system"], body, s["about"], "Machines")
+
+    def ships(self, firmware):
+        if not hasattr(self, "sums"):
+            import hashlib
+            self.sums = {hashlib.sha1(p.read_bytes()).hexdigest() for p in (ROOT / "firmware").rglob("*") if p.is_file()}
+        return any(x["sha1"] in self.sums for x in firmware["files"])
+
+    @staticmethod
+    def same_slots(rows):
+        """Puts drives that take the same together: "Drive A", "Drive B" in one line."""
+        groups, out = [], []
+        for row in rows:
+            if row[0]:
+                groups.append([row[0], []])
+            groups[-1][1].append(row[1:])
+        seen = {}
+        for name, what in groups:
+            key = tuple(what)
+            if key in seen:
+                seen[key][0] += ", " + name
+            else:
+                seen[key] = entry = [name, what]
+                out.append(entry)
+        return [(name if i == 0 else "", *row) for name, what in out for i, row in enumerate(what)]
+
+    def how(self, core, slot, extension):
+        script = slot.get("typed", {}).get(extension)
+        if script:
+            return f"<kbd>{esc(typed(script))}</kbd>"
+        found = ""
+        for extensions, how in self.starts.get((core, slot["id"]), []):
+            if extension in extensions or ("*" in extensions and not found):
+                found = how
+        if not found and extension in ("hfe", "scp", "raw", "ctr", "hxcstream", "mfm", "ipf"):
+            return "As its other images do"
+        if found.startswith("never, "):
+            reason = found.removeprefix("never, ")
+            return "Not by itself: " + esc(reason)
+        return {"itself": "By itself", "by its contents": "Vitrine looks inside and types what is needed"}.get(found, "")
+
+    @staticmethod
+    def host_keys(binding):
+        return ", ".join(f"<kbd>{esc(k.strip())}</kbd>" for k in binding.split(","))
+
+    @staticmethod
+    def default(setting):
+        value = setting["default"]
+        for option in setting.get("options", []):
+            if option["id"] == value:
+                return option["name"]
+        return {True: "On", False: "Off"}.get(value, value) if isinstance(value, bool) else value
+
+    def credit(self, card):
+        if card is None or (found := self.photographs.get(f"{card.parent.name}/{card.stem}")) is None:
+            return ""
+        return f'<p class="credit">Photograph: {inline(found[0])}, {inline(found[1])}, {inline(found[2])}; cut out by Vitrine.</p>'
+
+    def guide(self):
+        pages = []
+        for name in PAGES:
+            path = SITE / "pages" / f"{name}.md"
+            text = read(path)
+            title = re.search(r"^# (.*)$", text, re.M)[1]
+            about = next(line for line in text.split("\n") if line and not line.startswith(("#", "<")))
+            pages.append((name, title, about, text))
+        listing = "".join(f'<li><a href="{n}.html"><b>{esc(t)}</b></a> {inline(a)}</li>' for n, t, a, _ in pages)
+        self.page("guide/index.html", "Guide", f'<section class="head"><h1>Guide</h1></section><ol class="guides">{listing}</ol>',
+                  "How to use Vitrine.", "Guide")
+        for name, title, about, text in pages:
+            body, headings = markdown(text)
+            side = "".join(f'<a href="{n}.html"{" aria-current=page" if n == name else ""}>{esc(t)}</a>' for n, t, _, _ in pages)
+            jumps = "".join(f'<a href="#{a}">{esc(t)}</a>' for a, t in headings)
+            self.page(f"guide/{name}.html", title, f'<div class="book"><nav class="side" aria-label="Guide">{side}</nav>'
+                      f'<article class="prose"><nav class="jumps">{jumps}</nav>{body}</article></div>', about, "Guide")
+
+    def format_list(self):
+        names = {s["id"]: s["system"] for s in self.systems}
+        rows = []
+        for f in sorted(self.formats, key=lambda f: f["name"].lower()):
+            machines = ", ".join(f'<a href="machines/{m}.html">{esc(names[m])}</a>' for m in f["machines"] if m in names)
+            rows.append((esc(f["name"]), " ".join(f"<code>.{esc(e)}</code>" for e in f["extensions"]), machines or "Many"))
+        self.page("formats.html", "Formats", f"""<section class="head"><h1>Formats</h1><p>The {len(rows)} kinds of file that Vitrine and its media tool know.
+A zip archive of any of them works too.</p><div class="find"><label for="q">Find a format</label><input id="q" type="search" placeholder="tzx, Kryoflux, Amiga"></div></section>
+<section class="wide" id="rows">{table(("Format", "Files", "Machines"), rows, markup=str, kind="formats")}</section>""",
+                  "Every disk, tape, cartridge and snapshot format that Vitrine reads.", "Formats")
+
+    def download(self):
+        text, _ = markdown(read(SITE / "pages/download.md"))
+        found = ""
+        if self.downloads:
+            release = self.downloads[0]
+            rows = [(f'<a class="button" href="{esc(a["url"])}">{esc(a["name"])}</a>', f'{a["size"] / 1048576:.0f} MB') for a in release["assets"]]
+            found = f'<h2>Vitrine {esc(release["version"])}</h2><p>{esc(release["date"])}</p>' + table(("File", "Size"), rows, markup=str)
+        else:
+            found = '<p class="note">There is no public release yet. This page will have the packages when there is one.</p>'
+        self.page("download.html", "Download", f'<section class="head"><h1>Download</h1></section><div class="prose wide">{found}{text}</div>',
+                  "Packages of Vitrine for Windows and Linux.", "Download")
+
+    def credits(self):
+        names = {s["id"]: s["system"] for s in self.systems}
+        rows = [(esc(names.get(k.split("/")[0], k)) + f" <small>{esc(k.split('/')[1])}</small>", inline(v[0]), inline(v[1]), inline(v[2]))
+                for k, v in sorted(self.photographs.items())]
+        text, _ = markdown(read(SITE / "pages/credits.md"))
+        self.page("credits.html", "Credits", f'<section class="head"><h1>Photographs and credits</h1></section><div class="prose wide">{text}'
+                  f'{table(("Machine", "Photograph", "By", "Licence"), rows, markup=str)}</div>', "Who took the photographs, and under which licences.")
+
+
+def write_machines_page():
+    data = json.loads(read(SITE / "catalogue.json"))
+    systems = sorted(data["systems"], key=lambda s: (s["maker"].lower(), s["year"], s["system"].lower()))
+    models = sum(len(s["models"]) for s in systems)
+    text = f"""# The machines
+
+Every machine that Vitrine emulates: {len(systems)} systems, {models} models. The names are those that the machine picker shows, and
+`vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
+still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
+[firmware.md](firmware.md).
+
+This page is made by `python tools/site/build.py --machines` (see [site.md](site.md)): don't edit it.
+
+| Maker | System | Year | Models |
+|---|---|---|---|
+"""
+    for s in systems:
+        names = ", ".join(m["name"] for m in s["models"])
+        text += f'| {s["maker"]} | {s["system"]} | {s["year"] or ""} | {"" if names == s["system"] else names} |\n'
+    (ROOT / "docs/machines.md").write_text(text, encoding="utf-8", newline="\n")
+    print(f"docs/machines.md: {len(systems)} systems, {models} models")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--out", default=str(ROOT / "build/site"))
+    parser.add_argument("--downloads", help="a JSON file of releases: version, date, assets (name, url, size)")
+    parser.add_argument("--machines", action="store_true", help="write docs/machines.md and nothing else")
+    args = parser.parse_args()
+    if args.machines:
+        write_machines_page()
+        return
+    downloads = json.loads(read(pathlib.Path(args.downloads))) if args.downloads else None
+    Site(pathlib.Path(args.out), downloads).build()
+
+
+if __name__ == "__main__":
+    main()

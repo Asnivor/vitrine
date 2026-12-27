@@ -30,6 +30,8 @@ add_library(vitrine_host STATIC
   avdump/wav_file.cpp
   avdump/wav_file.h
   avdump/writers.h
+  catalogue/catalogue.cpp
+  catalogue/catalogue.h
   config.cpp
   config.h
   core_settings.cpp

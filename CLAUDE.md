@@ -129,6 +129,13 @@ Movies depend on this.
 - Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
   change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing.
 
+**The documentation site** (`docs/site.md`)
+- A change to a core's models, media, keys, settings or firmware brings `site/catalogue.json` and `docs/machines.md` up to
+  date in the same change: `vitrine-cli catalogue site/catalogue.json`, then `python tools/site/build.py --machines`. The
+  `[catalogue]` test fails otherwise.
+- A new core brings its screens (`tools/site/shots.py --core <id>`), and `site/machines/<core id>.md` where its user needs to
+  know something: which model, how to load by hand. It is written for users, in plain words, and says nothing about the code.
+
 **Test ROMs**
 - Every core has test ROMs of our own, which stand in for the machine's firmware, so its tests run anywhere without anyone's
   ROMs (`docs/ci.md`, "Tests without firmware"). They are written or extended **in the same change that adds or updates a core**:
@@ -242,6 +249,10 @@ anywhere:
 
 The install rules are in `cmake/VitrinePackaging.cmake`; the programs look for `ui/`, `sounds/` and
 `firmware/` beside themselves, then in `../share/vitrine`.
+
+**Branches and releases** ([`docs/releases.md`](docs/releases.md)): work goes into `develop`. `main` is what was last released, and
+changes only by a pull request from `develop`, when the user asks for a release. What users will notice goes into
+`CHANGELOG.md` in the same change.
 
 **CI** ([`docs/ci.md`](docs/ci.md)): while the repository is private, both workflows are run by hand:
 - `.github/workflows/dev-build.yml` publishes a Windows dev build as a dated release.

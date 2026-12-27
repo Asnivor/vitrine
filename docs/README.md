@@ -11,6 +11,8 @@ All working documents for the project live here. **When you add a document, add 
 | [firmware-page-progress.md](firmware-page-progress.md) | Launcher firmware page work and verification |
 | [licensing.md](licensing.md) | GPL-3.0-or-later policy, the compatibility table, and how to record borrowed code |
 | [ui-spike.md](ui-spike.md) | Phase 2 spike: RmlUi on SDL_GPU, findings and recommendation |
+| [site.md](site.md) | The documentation site: what makes each page, how to bring it up to date, publishing it |
+| [releases.md](releases.md) | `develop` and `main`, version numbers, how to make a release, and what to settle before the repository is public |
 | [machines.md](machines.md) | Every machine that Vitrine emulates, by maker, with its models |
 | [media-queue.md](media-queue.md) | Media queues per slot (multi-tape and multi-disk games), and media inside zip archives |
 | [backlog.md](backlog.md) | Requested features not yet scheduled (model images, monitor overlays, on-screen keyboard, animated datacorder...) |

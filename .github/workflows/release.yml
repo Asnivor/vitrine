@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Vitrine contributors
+
+name: Release
+
+# Makes the release that `main` is at: builds the Windows and Linux packages, tags the commit v<version> (the version in
+# CMakeLists.txt) and publishes them with the version's section of CHANGELOG.md. See docs/releases.md.
+#
+# By hand only, on the user's own build machines, as the other workflows are while the repository is private. Those
+# machines must not serve a public repository (anyone's pull request could run on them): docs/releases.md says what
+# changes then.
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Leave it as a draft, to look at first"
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VCPKG_DISABLE_METRICS: 1
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+
+jobs:
+  windows:
+    name: Windows package
+    runs-on: [self-hosted, X64, vm]
+    timeout-minutes: 300
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Only from main
+        if: ${{ github.ref != 'refs/heads/main' }}
+        shell: pwsh
+        run: throw "a release is made from main, and this is ${env:GITHUB_REF_NAME}"
+
+      # As in tests.yml: a link to the test data goes before anything cleans the checkout.
+      - name: Unlink test data
+        shell: pwsh
+        run: |
+          $l = Join-Path $env:GITHUB_WORKSPACE "tests\data\local"
+          if ((Test-Path $l) -and (Get-Item $l -Force).LinkType) { cmd /c rmdir "$l" }
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          clean: false
+
+      - name: Clean (keeping build/)
+        shell: pwsh
+        run: git clean -ffdx -e /build/ -e /tests/data/local
+
+      - name: The version, and what is new in it
+        id: version
+        shell: pwsh
+        run: |
+          python tools/release/release.py --check
+          if ($LASTEXITCODE -ne 0) { throw "the version isn't ready to release" }
+          "version=$(python tools/release/release.py --version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: vcpkg
+        shell: pwsh
+        run: |
+          if (-not $env:VCPKG_ROOT -or -not (Test-Path "$env:VCPKG_ROOT/vcpkg.exe")) { throw "VCPKG_ROOT isn't a vcpkg" }
+          $safe = $env:VCPKG_ROOT.Replace('\', '/')
+          "GIT_CONFIG_COUNT=1`nGIT_CONFIG_KEY_0=safe.directory`nGIT_CONFIG_VALUE_0=$safe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --preset win-msvc-release
+          if ($LASTEXITCODE -ne 0) { throw "configure failed" }
+          cmake --build --preset win-msvc-release
+          if ($LASTEXITCODE -ne 0) { throw "the build failed" }
+
+      - name: Package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $name = "vitrine-$env:VERSION-windows-x64"
+          cmake --install build/win-msvc-release --prefix "dist/$name"
+          if ($LASTEXITCODE -ne 0) { throw "the install failed" }
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/vitrine-*.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  linux:
+    name: Linux package
+    needs: windows  # it checks the version first
+    runs-on: [self-hosted, Linux, X64, vm-linux]
+    timeout-minutes: 300
+    steps:
+      - name: Unlink test data
+        run: |
+          l="$GITHUB_WORKSPACE/tests/data/local"
+          if [ -L "$l" ]; then rm "$l"; fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          clean: false
+
+      - name: Clean (keeping build/)
+        run: git clean -ffdx -e /build/ -e /tests/data/local
+
+      - name: Build and package
+        env:
+          VERSION: ${{ needs.windows.outputs.version }}
+        run: |
+          set -euo pipefail
+          rm -rf build/linux-gcc-release/packages
+          scripts/package.sh --no-test linux-gcc-release
+          mkdir -p dist
+          mv build/linux-gcc-release/packages/*.tar.gz "dist/vitrine-$VERSION-linux-x64.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/vitrine-*.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    name: Tag and publish
+    needs: [windows, linux]
+    runs-on: [self-hosted, Linux, X64, vm-linux]
+    permissions:
+      contents: write  # the tag and the release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          clean: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.windows.outputs.version }}
+          DRAFT: ${{ inputs.draft }}
+          PACKAGES: ${{ runner.temp }}/packages
+        run: |
+          set -euo pipefail
+          python3 tools/release/release.py --notes > "$PACKAGES/notes.md"
+          (cd "$PACKAGES" && sha256sum vitrine-"$VERSION"-* > SHA256SUMS)
+          options=()
+          if [ "$DRAFT" = "true" ]; then options+=(--draft); fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Vitrine $VERSION" \
+            --notes-file "$PACKAGES/notes.md" "${options[@]}" "$PACKAGES"/vitrine-"$VERSION"-* "$PACKAGES/SHA256SUMS"

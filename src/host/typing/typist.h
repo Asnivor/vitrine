@@ -65,9 +65,11 @@ private:
 
   std::vector<std::string> names_;
   void learn_legends(const emu::OnScreenKeyboard* keyboard);
+  void learn_shifted(const emu::OnScreenKeyboard* keyboard);
 
   std::string system_;
   std::map<char, std::vector<std::size_t>> legends_; // for a keyboard that says itself what is where
+  std::map<char, std::vector<std::size_t>> printed_; // the shifted marks on its keys, for what nothing else says
   int hold_; // frames a key is down, and up after it
   bool prefix_shift_; // the PC-1500: SHIFT is a key of its own before the key, not held with it
   const emu::TapeDeckStatus* deck_ = nullptr;
