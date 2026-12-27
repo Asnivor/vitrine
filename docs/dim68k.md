@@ -46,6 +46,8 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
   at 4.752 MHz and the EPROM of codes beside it: eleven rows of eight keys, the row latched by the PROG strobe, the
   codes sent from port 2's bit 5 at 300 baud, eight bits and a parity bit that the DUART doesn't look at. The function
   keys are on Alt and a digit on the PC's keyboard.
+  Port 2's low half, which the program reads once for the board's options, reads low: with bit 3 high it would send
+  at 9,600 baud by a loop of its own, and every key came out as FF.
 - **No interrupt reaches the 68000**, as in MAME: the ROM keeps the DUART's mask at 0 and polls.
 
 Decisions and assumptions:

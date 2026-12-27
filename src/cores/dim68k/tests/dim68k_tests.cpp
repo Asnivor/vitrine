@@ -71,11 +71,13 @@ TEST_CASE("Dimension 68000: CP/M-68K starts, lists its disk and renames a file o
   CHECK(shows(machine, "CP/M-68K Version 1.24"));
   CHECK(shows(machine, "Micro Craft Corporation 1983,1984"));
   machine.run(600); // its start-up file, CPMCONF.SUB, runs first
-  REQUIRE(answers(machine, "DIR *.SUB\n", "CPMCONF", 900));
+  // what is typed is echoed as it is typed, and the directory's lines have the name and its type apart
+  REQUIRE(answers(machine, "DIR *.SUB\n", "CPMCONF  SUB", 900));
+  CHECK(shows(machine, "A>dir *.sub"));
   machine.run(120);
-  REQUIRE(answers(machine, "REN VITRINE.SUB=CPMCONF.SUB\n", "A>", 900));
-  machine.run(120);
-  CHECK(answers(machine, "DIR *.SUB\n", "VITRINE", 900));
+  REQUIRE(answers(machine, "REN VITRINE.SUB=CPMCONF.SUB\n", "A>ren vitrine.sub=cpmconf.sub", 900));
+  machine.run(300);
+  CHECK(answers(machine, "DIR *.SUB\n", "VITRINE  SUB", 900));
   INFO(screen(machine));
   auto* bay = machine.session().core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);

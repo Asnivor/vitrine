@@ -75,9 +75,12 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   boots to `A>`** with its banner and status line; its text is at RAM `0200`, as the ROM's. No interrupt is needed.
 - The real keyboard program sent FF for every key: the EPROM's address had the keys' inputs mixed into it; it is port
   1's latch alone now. Not yet seen working. **Third build asked for.**
-- To check with it: typing in CP/M (the tests type DIR and REN), the written disk, then the test ROM's pictures and
-  digests, speed, a card. If keys are still wrong: run the real keyboard program under our test ROM (a copy of
-  `tests/roms/dim68k` with `keyboard.bin` and `keytable.bin` replaced by the real files) and read its KEYS line.
+- Third build (645663c): CP/M-68K boots for real. Keys still came out as FF. Found off line, with a small MCS-48
+  interpreter in Python run on the real program: it reads port 2's low half for options, and with bit 3 high sends at
+  9,600 baud by a loop of its own. Those pins read low now (`Link::port_in`). The interpreter then gave 61 for A, 0D for
+  RETRN, 80 for shift and F1, 21 for shift and 1, 03 for Ctrl and C. **Fourth build asked for.**
+- To check with it: the typing test; the written disk; the test ROM's pictures and digests; speed; the cursor and
+  function keys in a program; a card.
 
 ## ABC 1600
 

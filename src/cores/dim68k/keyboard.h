@@ -52,7 +52,9 @@ public:
 private:
   struct Link {
     Keyboard* keyboard_;
-    [[nodiscard]] std::uint8_t port_in(int port) const { return port == 1 ? keyboard_->keys_in_ : std::uint8_t{0xFF}; }
+    // Port 2's low half has the board's options, which the program reads once (at &200): all low here. Bit 3 high would
+    // have it send at 9,600 baud by a loop of its own in place of 300 by its timer.
+    [[nodiscard]] std::uint8_t port_in(int port) const { return port == 1 ? keyboard_->keys_in_ : std::uint8_t{0xF0}; }
     void port_out(int port, std::uint8_t value) {
       if (port == 1) {
         keyboard_->port1_ = value;
