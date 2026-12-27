@@ -10,6 +10,7 @@
 #include "Moira.h"
 #include "cores/abc1600/keyboard.h"
 #include "cores/abc1600/mover.h"
+#include "cores/shared/flux_station.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -19,6 +20,9 @@
 #include "devices/io/z8530/z8530.h"
 #include "devices/io/z8536/z8536.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
 #include <array>
@@ -74,6 +78,7 @@ constexpr std::uint8_t kDmaOk = 0x04;
 constexpr std::size_t kMapSize = 0x400;
 
 // the ports' blocks, by the address's bits 8 to 11
+constexpr std::uint32_t kFloppy = 0x0;
 constexpr std::uint32_t kCrtc = 0x1;
 constexpr std::uint32_t kDart = 0x2;
 constexpr std::uint32_t kDma0 = 0x3;
@@ -92,6 +97,30 @@ constexpr int kParityTest = 4;
 constexpr int kSccOnDma = 6;
 constexpr int kFloppyOnDma = 7;
 
+// the floppy's two latches
+constexpr std::uint8_t kSelectFitted = 0x04; // FW0: the third place of three, where the machine's own drive is
+constexpr std::uint8_t kSelectFirst = 0x01;
+constexpr std::uint8_t kMotor = 0x08;
+constexpr std::uint8_t kControllerRuns = 0x01; // FW1: the FD1797's reset, low
+constexpr std::uint8_t kSingleDensity = 0x02;
+
+// the DMA's map: one entry for each half of a channel's 64K
+constexpr std::size_t kFloppyDmaMap = 6;
+constexpr std::uint8_t kDmaPage = 0x1F;
+constexpr std::uint32_t kDmaPortMask = 0x1800; // a DMA's port address reaches the chips' block only
+constexpr std::uint32_t kDmaPortBlock = 0x1000;
+constexpr std::uint32_t kDmaPortBits = 0x1FFF;
+constexpr std::uint32_t kFirstPort = 0x1FE000;
+
+// A disk: two sides of 80 tracks, 16 sectors of 256 bytes. An image has the first side whole, then the second, which
+// is the order of ABCenix's blocks.
+constexpr int kDiskTracks = 80;
+constexpr int kDiskSides = 2;
+constexpr int kDiskSectors = 16;
+constexpr std::size_t kDiskSectorSize = 256;
+constexpr std::size_t kDiskBytes = kDiskSides * kDiskTracks * kDiskSectors * kDiskSectorSize;
+constexpr int kDiskGap = 54;
+
 constexpr int kPrinterChannel = 0; // the DART's A
 constexpr int kKeyboardChannel = 1;
 
@@ -99,6 +128,7 @@ constexpr int kKeyboardChannel = 1;
 constexpr std::uint8_t kMoverIdle = 0x10; // port B
 constexpr std::uint8_t kSccNotOnDma = 0x20;
 constexpr std::uint8_t kFloppyNotOnDma = 0x40;
+constexpr std::uint8_t kFloppyInterrupt = 0x80;
 constexpr std::uint8_t kPrinterClock = 0x01;
 constexpr std::uint8_t kSerialClock = 0x01; // port C: the clock chip's and the EEPROM's three wires
 constexpr std::uint8_t kSerialData = 0x02;
@@ -116,6 +146,68 @@ constexpr const char* kJoinLow = "abc1600.drmsk_low";
 constexpr const char* kJoinHigh = "abc1600.drmsk_high";
 constexpr const char* kKeysRom = "abc1600.keyboard";
 constexpr const char* kMouseRom = "abc1600.keyboard_mouse";
+
+devices::FluxDisk read_disk(std::span<const std::uint8_t> image) {
+  if (image.size() != kDiskBytes) {
+    return devices::load_disk_image(image);
+  }
+  devices::FluxDisk disk;
+  std::size_t at = 0;
+  for (int side = 0; side < kDiskSides; ++side) {
+    for (int track = 0; track < kDiskTracks; ++track) {
+      std::vector<devices::TrackSector> sectors(static_cast<std::size_t>(kDiskSectors));
+      for (int index = 0; index < kDiskSectors; ++index) {
+        devices::TrackSector& sector = sectors[static_cast<std::size_t>(index)];
+        sector.c = static_cast<std::uint8_t>(track);
+        sector.h = static_cast<std::uint8_t>(side);
+        sector.r = static_cast<std::uint8_t>(index + 1);
+        sector.n = 1;
+        sector.data.assign(image.begin() + static_cast<std::ptrdiff_t>(at),
+                           image.begin() + static_cast<std::ptrdiff_t>(at + kDiskSectorSize));
+        at += kDiskSectorSize;
+      }
+      disk.set_track(track, side, devices::mfm_format::build_standard_track(sectors, kDiskGap));
+    }
+  }
+  return disk;
+}
+
+// And a written disk back as its sectors.
+std::optional<MediaBay::Written> write_disk(const devices::FluxDisk& disk) {
+  std::vector<std::uint8_t> raw(kDiskBytes, 0);
+  devices::WeakBitRng random;
+  for (int side = 0; side < kDiskSides; ++side) {
+    for (int track = 0; track < kDiskTracks; ++track) {
+      const auto recorded = disk.track(track, side);
+      if (!recorded) {
+        continue;
+      }
+      for (const auto& sector : devices::mfm_format::decode_sectors(*recorded, random)) {
+        if (sector.r < 1 || sector.r > kDiskSectors || !sector.has_data) {
+          continue;
+        }
+        const std::size_t place =
+            ((static_cast<std::size_t>(side) * kDiskTracks + static_cast<std::size_t>(track)) * kDiskSectors +
+             (sector.r - 1U)) *
+            kDiskSectorSize;
+        std::copy_n(sector.data.begin(), std::min(kDiskSectorSize, sector.data.size()),
+                    raw.begin() + static_cast<std::ptrdiff_t>(place));
+      }
+    }
+  }
+  return MediaBay::Written{std::move(raw), "img"};
+}
+
+FluxStationSetup disk_setup() {
+  FluxStationSetup setup;
+  setup.clock_hz = kClockHz;
+  setup.extensions = {"img", "td0", "imd"};
+  setup.written_as = "img";
+  setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) { return read_disk(image); };
+  setup.save = [](const devices::FluxDisk& disk, std::string_view /*name*/) { return write_disk(disk); };
+  setup.profile = [](const devices::FluxDisk* /*disk*/) { return devices::FloppyDriveProfile::kFloppy525; };
+  return setup;
+}
 
 std::vector<std::uint8_t> firmware_data(const CoreCreateParams& params, const char* id, std::size_t size) {
   auto data = params.firmware ? params.firmware(id) : std::nullopt;
@@ -173,6 +265,7 @@ public:
                params.sync_settings.get_string("video_ram") == "512" ? Mover::kLargeWords : Mover::kSmallWords),
         keyboard_(controller_, firmware_data(params, kKeysRom, Keyboard::kKeysRomSize),
                   firmware_data(params, kMouseRom, Keyboard::kMouseRomSize), kClockHz),
+        disks_(disk_setup()),
         scan_(static_cast<std::size_t>(Mover::kWidth) * Mover::kHeight, kDark),
         framebuffer_(static_cast<std::size_t>(Mover::kWidth) * Mover::kHeight, kDark) {
     if (!rtc_.start(params.sync_settings.get_string("rtc_start"))) {
@@ -186,12 +279,17 @@ public:
         },
         this);
     add_power_buttons();
+    disks_.attach(bay_);
+    disks_.controller().set_2797(true); // the FD1797: it chooses the side itself, and the latch runs the motor
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(rom_domain_);
     add_domain(video_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<DriveActivity>(disks_);
+    offer<DiskInfo>(disks_);
+    offer<DriveLight>(disks_);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -204,6 +302,7 @@ public:
       debug_.instruction(cpu_.getPC(), false);
       cpu_.execute_instruction();
     }
+    disks_.catch_up(clock_);
     draw();
     return end_frame(flags);
   }
@@ -246,6 +345,7 @@ public:
         archive.section(kDmaNames[channel], 1, [&] { dma_[channel].sync_state(archive); });
       }
       rtc_.sync_state(archive);
+      disks_.sync_state(archive);
       speaker_.sync_state(archive);
     });
   }
@@ -386,6 +486,8 @@ private:
     for (auto& dma : dma_) {
       dma.reset();
     }
+    disks_.catch_up(clock_);
+    set_floppy_latches();
     update_pins();
     cpu_.setIPL(0);
     cpu_.reset();
@@ -491,6 +593,11 @@ private:
     const int pair = static_cast<int>((address >> 1) & 3); // A2 and A1 choose a chip's register
     std::uint8_t value = 0xFF;
     switch ((address >> 8) & 0x0F) {
+    case kFloppy:
+      disks_.catch_up(clock_);
+      value = disks_.controller().read(pair);
+      update_pins();
+      break;
     case kCrtc:
       return mover_.read_crtc((address & 1) != 0, mover_.vertical_blank(frame_line()));
     case kDart: // channel B's control first, channel A's data last
@@ -526,6 +633,11 @@ private:
   void write_port(std::uint32_t address, std::uint8_t value) {
     const int pair = static_cast<int>((address >> 1) & 3);
     switch ((address >> 8) & 0x0F) {
+    case kFloppy:
+      disks_.catch_up(clock_);
+      disks_.controller().write(pair, value);
+      update_pins();
+      break;
     case kCrtc:
       mover_.write_crtc((address & 1) != 0, value);
       return;
@@ -564,7 +676,9 @@ private:
       return;
     case kFloppyLatches:
       if ((address & 0x80) == 0) {
+        disks_.catch_up(clock_);
         floppy_latches_[address & 1] = value;
+        set_floppy_latches();
       }
       return;
     case kDmaMap:
@@ -584,13 +698,69 @@ private:
 
   [[nodiscard]] bool control_bit(int bit) const { return (control_ & (1U << bit)) != 0; }
 
+  // The first latch chooses a drive and runs its motor; the second holds the controller's reset and its density.
+  // The machine's own drive is the third of three places, and is the first disk slot here; the first place is the
+  // second slot.
+  void set_floppy_latches() {
+    const std::uint8_t select = floppy_latches_[0];
+    const int drive = (select & kSelectFitted) != 0 ? 0 : (select & kSelectFirst) != 0 ? 1 : -1;
+    devices::Wd1772& controller = disks_.controller();
+    controller.select(drive, controller.selected_side(), (floppy_latches_[1] & kSingleDensity) == 0);
+    for (int index = 0; index < FluxStation::kDrives; ++index) {
+      disks_.drive(index).motor_on = index == drive && (select & kMotor) != 0;
+    }
+    if ((floppy_latches_[1] & kControllerRuns) == 0) {
+      controller.reset();
+    }
+  }
+
+  // The first DMA moves the floppy's bytes while the control latch gives it the controller: one whenever the
+  // controller asks. Its memory address is 16 bits, to which the DMA map adds the upper ones, an entry for each half
+  // of the 64K so that a block may cross into the next.
+  void run_floppy_dma() {
+    devices::Z80Dma& dma = dma_[0];
+    if (!control_bit(kFloppyOnDma) || !dma.enabled()) {
+      return;
+    }
+    constexpr int kMostBytes = 0x10000; // a block's
+    for (int bytes = 0; bytes < kMostBytes && dma.ready(!disks_.controller().drq()); ++bytes) {
+      const std::uint8_t value = dma.source_io() ? dma_port_read(dma.source()) : dma_memory_read(dma.source());
+      if (dma.transfers()) {
+        if (dma.destination_io()) {
+          dma_port_write(dma.destination(), value);
+        } else {
+          dma_memory_write(dma.destination(), value);
+        }
+      }
+      (void)dma.complete(value);
+    }
+  }
+
+  [[nodiscard]] std::uint32_t dma_address(std::uint16_t address) {
+    const std::uint8_t entry = dma_map_[kFloppyDmaMap | (address >> 15)];
+    cause_ = static_cast<std::uint8_t>((entry & kDmaPage) << 3);
+    return (static_cast<std::uint32_t>(entry & kDmaPage) << 16) | address;
+  }
+  [[nodiscard]] std::uint8_t dma_memory_read(std::uint16_t address) { return read_physical(dma_address(address)); }
+  void dma_memory_write(std::uint16_t address, std::uint8_t value) { write_physical(dma_address(address), value); }
+  [[nodiscard]] std::uint8_t dma_port_read(std::uint16_t address) {
+    return (address & kDmaPortMask) == kDmaPortBlock ? read_port(kFirstPort | (address & kDmaPortBits))
+                                                     : std::uint8_t{0xFF};
+  }
+  void dma_port_write(std::uint16_t address, std::uint8_t value) {
+    if ((address & kDmaPortMask) == kDmaPortBlock) {
+      write_port(kFirstPort | (address & kDmaPortBits), value);
+    }
+  }
+
   // The CIO's pins: the cards' interrupts on port A (none), the DMA's sources, the mover and the floppy's interrupt on
   // B, and on C the three wires that the clock chip and the EEPROM share. What it drives itself goes back out.
   void update_pins() {
     rtc_.run_to(clock_);
     cio_.set_pins(Z8536::Port::A, 0x00);
     cio_.set_pins(Z8536::Port::B,
-                  static_cast<std::uint8_t>((mover_.moving(clock_) ? 0 : kMoverIdle) |
+                  static_cast<std::uint8_t>((disks_.controller().intrq() ? kFloppyInterrupt : 0) |
+                                            (mover_.moving(clock_) ? 0 : kMoverIdle) |
                                             (control_bit(kSccOnDma) ? 0 : kSccNotOnDma) |
                                             (control_bit(kFloppyOnDma) ? 0 : kFloppyNotOnDma)));
     cio_.set_pins(Z8536::Port::C, static_cast<std::uint8_t>(kPortCHigh | (rtc_.data() ? kSerialData : 0)));
@@ -635,6 +805,8 @@ private:
     dart_.set_dcd(kKeyboardChannel, keyboard_.key_down());
     speaker_.set_level(synth_, sound_time(), keyboard_.speaker());
     scc_.advance(static_cast<std::uint64_t>(clock_));
+    disks_.catch_up(clock_);
+    run_floppy_dma();
     if (cio_.clocked_counters()) {
       for (int tick = 0; tick < kLineCycles / 2; ++tick) { // its clock is 4 MHz
         cio_.tick();
@@ -676,6 +848,7 @@ private:
   std::array<devices::Z80Dma, 3> dma_{};
   devices::E0516 rtc_{kClockHz};
   devices::OneBitBeeper speaker_{"speaker"};
+  FluxStation disks_;
   SlotBay bay_;
   std::vector<std::uint32_t> scan_;
   std::vector<std::uint32_t> framebuffer_;
@@ -763,7 +936,7 @@ public:
         {"abc1600", "Motorola 68008, 8 MHz, with Luxor's memory mapper",
          "a bitmap of 768 by 1024 dots, upright or on its side, with the mover (a 6845 for the timing)",
          "the keyboard's beeper", "1M, and 128K or 512K for the picture",
-         "none yet: the floppy drive and the hard disk are not connected"},
+         "a 5.25\" floppy disk of 640K (FD1797); the hard disk is not connected yet"},
     };
     return kParts;
   }

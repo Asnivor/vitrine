@@ -1,0 +1,122 @@
+{
+  "core": "abc1600",
+  "firmware": {
+    "abc1600.boot": {
+      "file": "abc1600.bin"
+    },
+    "abc1600.wrmsk_low": {
+      "file": "wrmsk_low.bin"
+    },
+    "abc1600.wrmsk_high": {
+      "file": "wrmsk_high.bin"
+    },
+    "abc1600.shinf": {
+      "file": "shinf.bin"
+    },
+    "abc1600.drmsk_low": {
+      "file": "drmsk_low.bin"
+    },
+    "abc1600.drmsk_high": {
+      "file": "drmsk_high.bin"
+    },
+    "abc1600.keyboard": {
+      "file": "keys.bin"
+    },
+    "abc1600.keyboard_mouse": {
+      "file": "mouse.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "upright: the mapper, the mover's letters, the memory, the CIO, the floppy controller and four keys",
+      "sync": {
+        "model": "abc1600"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 180,
+          "to": 184,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 204,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 224,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 244,
+          "press": [
+            "Key Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE ABC 1600 TEST",
+          "MEMORY 16 BLOCKS GOOD",
+          "MAPPER 02 06",
+          "CIO 70",
+          "TIMER ",
+          "DISK ",
+          "KEYS "
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "0",
+        "audio": "0",
+        "memory": "0",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "on its side, with 512K for the picture",
+      "sync": {
+        "model": "abc1600",
+        "monitor": "landscape",
+        "video_ram": "512"
+      },
+      "frames": 120,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE ABC 1600 TEST",
+          "MEMORY 16 BLOCKS GOOD",
+          "MAPPER 02 06",
+          "CIO 70",
+          "TIMER ",
+          "DISK ",
+          "KEYS "
+        ],
+        "unwanted": [
+          "BAD",
+          "UNEXPECTED"
+        ]
+      },
+      "digests": {
+        "video": "0",
+        "audio": "0",
+        "memory": "0",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

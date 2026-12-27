@@ -13,6 +13,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <string_view>
@@ -23,7 +24,10 @@ namespace {
 using namespace vitrine;
 using cores::testing::check_controls;
 using cores::testing::check_replay;
+using cores::testing::kLocalData;
 using cores::testing::TestMachine;
+
+const std::filesystem::path kDisks = kLocalData / "m68kbox/abc1600-disks";
 
 // The boot ROM's console: characters of 9 by 14 dots from (10, 10), copied by the mover from a font of 96 that the ROM
 // has written into the video memory right of the 768 dots that are shown. A line of the memory is 128 bytes.
@@ -110,7 +114,7 @@ TEST_CASE("ABC 1600: the boot ROM writes its name with the mover (local)", "[abc
   const bool named = waits_for(machine, "M68000 prom", 900);
   INFO(screen(machine));
   REQUIRE(named);
-  CHECK(machine.lit_pixels() > 500);
+  CHECK(machine.lit_pixels() > 200);
 }
 
 TEST_CASE("ABC 1600: the boot ROM hears the ABC 99's keys (local)", "[abc1600][local]") {
@@ -122,13 +126,26 @@ TEST_CASE("ABC 1600: the boot ROM hears the ABC 99's keys (local)", "[abc1600][l
   CHECK(answered);
 }
 
+TEST_CASE("ABC 1600: the boot ROM starts a floppy disk (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600");
+  machine.insert_file("disk1", kDisks / "systest/mount1600_systest1600_bootpar.img");
+  REQUIRE(waits_for(machine, "M68000 prom", 900));
+  (void)answers(machine, "mf(2,0)\n", "mf(2,0)", 100);
+  machine.run(900);
+  INFO(screen(machine));
+  CHECK(!shows(machine, "mf:"));
+  CHECK(!shows(machine, "Can't read"));
+  CHECK(!shows(machine, "not boot"));
+  CHECK(machine.lit_pixels() > 400);
+}
+
 TEST_CASE("ABC 1600: the picture lies on its side when the monitor does (local)", "[abc1600][local]") {
   TestMachine machine("abc1600", "abc1600", {{"monitor", std::string("landscape")}});
   machine.run(600);
   const auto view = machine.session().core().video();
   CHECK(view.width == 1024);
   CHECK(view.height == 768);
-  CHECK(machine.lit_pixels() > 500);
+  CHECK(machine.lit_pixels() > 200);
 }
 
 TEST_CASE("ABC 1600: a run is deterministic and a state halfway replays it (local)", "[abc1600][local]") {

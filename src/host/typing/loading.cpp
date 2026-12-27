@@ -1507,6 +1507,7 @@ constexpr Loading kLoading[] = {
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"abc80", "", kTapes, "~150RUN CAS:\n"},
     {"abc80", "", "bac", "~200RUN\n"},
+    {"abc1600", "", "img td0 imd", "~400mf(2,0)\n"}, // the boot ROM's prompt: the floppy drive, its first part
     {"abc800", "", kTapes, "~200RUN CAS:\n"},
     {"abc800", "", "bac", "~250RUN\n"},
     {"alphatronic", "", kTapes, "~150CLOAD\n"},
