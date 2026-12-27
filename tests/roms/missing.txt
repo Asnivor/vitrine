@@ -6,7 +6,6 @@ amiga
 amstradcpc
 apple2gs
 applix
-aquarius
 archimedes
 atari030
 atari800
