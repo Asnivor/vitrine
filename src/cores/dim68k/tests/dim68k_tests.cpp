@@ -5,6 +5,7 @@
 // its disk, and a run that replays from a state.
 
 #include "cores/shared/tests/test_machine.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -38,6 +39,19 @@ std::string screen(TestMachine& machine) {
 
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
 
+// Types and waits until the screen shows the words.
+bool answers(TestMachine& machine, std::string_view script, std::string_view words, int frames) {
+  auto& session = machine.session();
+  host::Typist typist(session.core(), "dim68k");
+  typist.type(script);
+  for (int frame = 0; frame < static_cast<int>(script.size()) * 12 + 20; ++frame) {
+    auto input = session.make_input();
+    typist.fill(input);
+    session.run_frame(input);
+  }
+  return machine.run_until([&] { return shows(machine, words); }, frames);
+}
+
 } // namespace
 
 TEST_CASE("Dimension 68000: the ROM welcomes (local)", "[dim68k][local]") {
@@ -50,12 +64,22 @@ TEST_CASE("Dimension 68000: the ROM welcomes (local)", "[dim68k][local]") {
   CHECK(machine.lit_pixels() > 1000);
 }
 
-TEST_CASE("Dimension 68000: CP/M-68K starts from its disk (local)", "[dim68k][local]") {
+TEST_CASE("Dimension 68000: CP/M-68K starts, lists its disk and renames a file on it (local)", "[dim68k][local]") {
   TestMachine machine("dim68k", "dim68k");
   machine.insert_file("disk1", kDisks / "cpm124/system.imd");
   REQUIRE(machine.run_until([&] { return shows(machine, "A>"); }, 3000));
+  CHECK(shows(machine, "CP/M-68K Version 1.24"));
+  CHECK(shows(machine, "Micro Craft Corporation 1983,1984"));
+  machine.run(600); // its start-up file, CPMCONF.SUB, runs first
+  REQUIRE(answers(machine, "DIR *.SUB\n", "CPMCONF", 900));
+  machine.run(120);
+  REQUIRE(answers(machine, "REN VITRINE.SUB=CPMCONF.SUB\n", "A>", 900));
+  machine.run(120);
+  CHECK(answers(machine, "DIR *.SUB\n", "VITRINE", 900));
   INFO(screen(machine));
-  CHECK(shows(machine, "CP/M"));
+  auto* bay = machine.session().core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK(bay->written(0, 0).has_value());
 }
 
 TEST_CASE("Dimension 68000: a run is deterministic and a state halfway replays it (local)", "[dim68k][local]") {

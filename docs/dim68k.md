@@ -55,6 +55,8 @@ Decisions and assumptions:
   the drives' register and only then takes the byte (`FF0D54`; the write loop the same at `FF0D88`). The count is
   given to the controller after that byte, or the byte would be lost: every sector's last byte read FF, and the
   loader fell over an odd address in what it had loaded.
+- **The drives have 80 tracks and the system steps twice** for each of a disk's 40: the loader seeks to cylinder 8 to
+  read the disk's cylinder 4 (seen at the ROM's seek, `FF0CC8`). `DiskMechanism::two_steps_for_40_tracks`.
 - The drives' register: bit 0 is taken as the motors (the ROM sets it to read and clears it when done, `FF0EAE`);
   MAME reads the bits otherwise.
 - The cards, the emulator trap, the high resolution graphics and the game port are not there.

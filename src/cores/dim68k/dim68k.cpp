@@ -121,6 +121,8 @@ constexpr const char* kKeyboardTable = "dim68k.keyboard_table";
 
 // 40 tracks on each of two sides, ten sectors of 512 bytes numbered from 0.
 constexpr devices::DiskGeometry kDiskGeometry{40, 2, 10, 512, 0, 24};
+// The drives have 80 tracks, and the system steps twice for each of a disk's 40 (the loader seeks to 8 for cylinder 4).
+constexpr DiskMechanism kDiskMechanism = {devices::FloppyDriveProfile::kFloppy525, "5.25inch", true};
 
 std::vector<std::uint8_t> firmware_data(const CoreCreateParams& params, const char* id, std::size_t size) {
   auto data = params.firmware ? params.firmware(id) : std::nullopt;
@@ -182,7 +184,7 @@ public:
       : MachineBase("Dimension 68000", kClockHz, kFrameCycles), rom_(system_rom(params)),
         characters_(firmware_data(params, kCharacterRom, kCharacterRomSize)),
         ram_(static_cast<std::size_t>(std::stoi(std::string(params.sync_settings.get_string("ram")))) * kKilobyte),
-        graphics_ram_(kGraphicsRamSize), disks_(kDiskGeometry, {"img", "imd", "td0", "dsk"}, kClockHz),
+        graphics_ram_(kGraphicsRamSize), disks_(kDiskGeometry, {"img", "imd", "td0", "dsk"}, kClockHz, kDiskMechanism),
         keyboard_(controller_, firmware_data(params, kKeyboardProgram, Keyboard::kProgramSize),
                   firmware_data(params, kKeyboardTable, Keyboard::kTableSize), kClockHz),
         framebuffer_(static_cast<std::size_t>(kWidth) * kHeight, kBlack) {

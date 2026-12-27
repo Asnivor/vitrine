@@ -142,10 +142,11 @@ void Keyboard::reset(std::int64_t clock) {
   cpu_.reset();
 }
 
-// The EPROM's address is port 1 and port 2's lowest bit; it is there twice over in each 1K.
+// The EPROM's address is what the program has put on port 1, and port 2's lowest bit; it is there twice over in each
+// 1K.
 std::uint8_t Keyboard::table_byte() const {
   constexpr std::size_t kTableMask = 0x1FF;
-  const std::size_t address = (static_cast<std::size_t>(port2_ & 1) << 8) | (port1_ & keys_in_);
+  const std::size_t address = (static_cast<std::size_t>(port2_ & 1) << 8) | port1_;
   return table_[address & kTableMask];
 }
 

@@ -69,9 +69,15 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
 - The keyboard now runs its 8048 (`keyboard.h`; firmware `dim68k.keyboard`, `dim68k.keyboard_table`, local), with the
   machine's 84 keys in their rows; the test ROM has an 8048 program of its own (`tests/roms/dim68k/keyboard.asm`;
   `movd` added to `tools/testrom/cpu_mcs48.py`). **Second build asked for.**
-- To check with it: CP/M-68K to `A>` and where its text is (the tests read 80x25 from RAM `0200`); the keys' codes as
-  the real 8048 sends them (type in CP/M); whether CP/M's BIOS wants the DUART's interrupt; a write to the disk; then
-  digests, speed, a card.
+- Second build (ebc56af): the test ROM passes all its words with our own keyboard program (only digests missing).
+  The loader still said "disk boot error": it seeks to twice the cylinder (the drives have 80 tracks), so
+  `two_steps_for_40_tracks` is now set. With a Lua stand-in for that (the seek's D1 halved at `FF0CC8`) **CP/M-68K 1.24
+  boots to `A>`** with its banner and status line; its text is at RAM `0200`, as the ROM's. No interrupt is needed.
+- The real keyboard program sent FF for every key: the EPROM's address had the keys' inputs mixed into it; it is port
+  1's latch alone now. Not yet seen working. **Third build asked for.**
+- To check with it: typing in CP/M (the tests type DIR and REN), the written disk, then the test ROM's pictures and
+  digests, speed, a card. If keys are still wrong: run the real keyboard program under our test ROM (a copy of
+  `tests/roms/dim68k` with `keyboard.bin` and `keytable.bin` replaced by the real files) and read its KEYS line.
 
 ## ABC 1600
 
