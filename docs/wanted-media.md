@@ -29,6 +29,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Machine | What | Why |
 |---|---|---|
 | HP-85, HP-86 | tape and disk images | the sites that hold them refuse scripts (series80.org, kaser.com) |
+| Luxor ABC 1600 | the installed ABCenix 5.18 hard disk (`abcenix518`, a CHD of MAME's `abc1600_hdd` list) | not needed: the system installs from the 23 floppies we have; it would save that step |
 | SWTPC 6809 | a FLEX 9 system disk | the 6809 model waits for it |
 | Commander X16 | `.crt` cartridges and games | the forum refuses scripts |
 | Fujitsu FM-11 | disks | none found |
@@ -57,6 +58,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Machine | Note |
 |---|---|
 | MEGA65 | the one on Wikimedia Commons has a doubtful authorship claim; the C65's card stands in |
+| Luxor ABC 1600 | none found; under "Not pictured" |
 | Micro Craft Dimension 68000 | none looked for by the worker; under "Not pictured" |
 | Corvus Concept | none found on Wikimedia Commons or Wikipedia; under "Not pictured" |
 | Sage II | none on Wikimedia Commons (searched 2026-12-26); it is under "Not pictured" |
