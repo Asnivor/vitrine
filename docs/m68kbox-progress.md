@@ -89,6 +89,46 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   ROM's digests pinned. Added after it, not yet built: mixed mode's four text rows, and a test that runs the colour
   demonstration. **Full suite asked for.**
 
-## ABC 1600
+## ABC 1600 (`abc1600`)
 
-Not started; the main session is to be told before it is.
+Opened 2026-12-27; **nothing written yet: firmware is missing, asked of the main session.**
+
+What is there:
+
+- `tests/data/local/m68kbox/mame-merged/abc1600.zip` (unpacked to `abc1600-roms/`): six PAL dumps (`1020`, `1021`,
+  `1023`, `1024`, `1025`, `1031`) and the serial EEPROM's contents (`nmc9306.14c`). **No program ROM.** MAME keeps the
+  rest with its devices: the boot ROM `boot 6490356-04.1f` (16K, SHA-1 86f0681f7ef8dd190b49eda5e781881582e0c2a4) and
+  the PAL `1022` in the set of `abc1600_mac`; the mover's PROMs `wrmskl`, `wrmskh` (4K each), `shinf` (512), `drmskl`,
+  `drmskh` (32 each) and its PAL in the set of `abc1600_mover`.
+- `mame-sl/abc1600_flop.zip` (unpacked to `abc1600-disks/`): 23 Teledisk files of ABCenix 5.18 (`grund1_7` to
+  `grund7_7` the base system, `utv1_9` to `utv9_9` development, `man1_5` to `man5_5`, `uppg5_18`, `mount`) and two
+  plain images of 655,360 bytes: `mount1600_systest1600_bootpar.img` (starts with 68000 code) and `test1600.img`
+  ("ABC1600 Test Program v5.0").
+- MAME's hard disk list has one image, `abcenix518` (a CHD), which is not local.
+- MAME's driver (`src/mame/luxor/abc1600.cpp`, `abc1600_mmu.cpp`, `abc1600_v.cpp`, all BSD-3-Clause, Curt Coder) is
+  **not flagged as not working**. Its head says how a system is made without a ready hard disk: start from floppy at
+  the boot ROM's prompt (`mf(2,0)`), run `sas/format/format` on a blank disk of 1024 cylinders, 8 heads, 17 sectors,
+  then `abcenix` and `loadsys1`, which install from the floppies. Its to-do list wasn't read through yet.
+- What the board has, by the driver's includes: a 68008, the mapper (`abc1600_mac`: segment and page maps, the boot
+  ROM, DMA's addresses), the mover (`abc1600_mover`: the bitmap and its block mover), a Z80 DMA, a Z8530 SCC, a Z80
+  DART (the keyboard on channel B), a Z8536 CIO, an E0516 clock, a serial EEPROM NMC9306, an FD1797 with three drive
+  places (one 5.25-inch of 80 tracks fitted), the ABC bus with a 4105 SASI card in slot 2, and the ABC 99 keyboard.
+- What Vitrine has already: Moira as a 68008 (the QL), `devices/io/z80dma`, `z8530`, `z80dart`, `z8536`, `e0516`,
+  the WD floppy family (`flux_station.h`), `devices/storage/scsi/xebec_s1410` (the SASI controller MAME puts behind
+  the 4105), `cores/shared/luxor_drives.h` (the ABC 80 and 800's floppy cards, not the 1600's own FD1797), and the ABC
+  800 core's keyboard (`cores/abc800/keyboard.h`: the ABC 800's and the ABC 77, **not the ABC 99**; `abc99.zip` is
+  local in `tests/data/local/abc/mame-merged`). Not there: the NMC9306 EEPROM (to be looked for under other names),
+  the 4105 card, the mapper and the mover.
+
+Whether a booted system is reachable: **yes on paper, not with what is local.** Nothing runs without the boot ROM, and
+no picture without the mover's PROMs. With them: the boot ROM's prompt, the test program and the stand-alone tools
+from floppy first; ABCenix itself needs the hard disk path (the 4105 card, the SASI controller, a blank image, and an
+installation from seven floppies), or the ready image.
+
+Needed from the main session: MAME's device sets **`abc1600_mac`** and **`abc1600_mover`** (in `mame-merged` they are
+zips of those names), and, if it can be had, the hard disk image **`abcenix518`** (MAME's `abc1600_hdd` list, SHA-1
+17215ac3c63b8f46664c437a9e92189e69f3a2bb). The 4105 card's own set, if it has ROMs (its source file wasn't found
+under the two names tried).
+
+Order once they are here: the mapper and the 68008 to the boot ROM's prompt on the mover's picture, with the ABC 77
+or ABC 99 for keys; the FD1797 and `mf(2,0)` with the test disk; then the DMA, the 4105 and the hard disk for ABCenix.
