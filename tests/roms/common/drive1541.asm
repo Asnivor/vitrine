@@ -9,6 +9,7 @@ MOTOR   equ $1C00
 IDLE    equ 0
 ONE     equ 2
 CLK     equ 8
+RAM_END equ 8
 WAIT    equ 12
         include "drive_cbm.asm"
 

@@ -40,18 +40,7 @@ PER_ROW equ 7
 KEYROW  equ 19
 
         org $E000
-characters:                     ; 32 small blocks and stripes, our letters, 32 more; and all of them reversed
-        db 0,0,0,0,0,0,0,0, $F0,$F0,$F0,$F0,0,0,0,0, $0F,$0F,$0F,$0F,0,0,0,0, $FF,$FF,$FF,$FF,0,0,0,0
-        db 0,0,0,0,$F0,$F0,$F0,$F0, $F0,$F0,$F0,$F0,$F0,$F0,$F0,$F0, $0F,$0F,$0F,$0F,$F0,$F0,$F0,$F0
-        db $FF,$FF,$FF,$FF,$F0,$F0,$F0,$F0, $55,$AA,$55,$AA,$55,$AA,$55,$AA, $1B,$1B,$1B,$1B,$1B,$1B,$1B,$1B
-        db $80,$80,$80,$80,$80,$80,$80,$80, $FF,0,0,0,0,0,0,0, $FF,0,$FF,0,$FF,0,$FF,0, $CC,$CC,$33,$33,$CC,$CC,$33,$33
-        ds 18*8,$18
-        font 8
-        ds 32*8,$E4
-        ds 32*8,$55
-        font 8,inverse
-        ds 32*8,$1B
-        ds $800,$3C
+        include "../common/cbm_characters.asm"
 
         org $F000
 start:  sei

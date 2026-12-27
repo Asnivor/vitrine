@@ -10,6 +10,7 @@ BUS     equ PORT+2              ; bits 0 and 1 are the status, and bit 2 is up f
 IDLE    equ $FF
 ONE     equ 1
 CLK     equ 2
+RAM_END equ 8
 WAIT    equ 24
         include "drive_cbm.asm"
 

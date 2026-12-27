@@ -13,7 +13,6 @@ atari800
 atarist
 bk
 c128
-c64
 cbm2
 cgenie
 comx35

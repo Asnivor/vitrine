@@ -6,6 +6,7 @@
 ; addressing: a letter's bits on DATA, lowest first, each there while CLK is low. A 0 ends the text, and a pause of
 ; 20 ms goes before the next. drive6502.asm is what listens. The including program gives:
 ;   VARS        9 bytes of page 0, and RAM_SKIP for ram6502.asm
+;   RAM_END     the page after its RAM
 ;   BUS         the port, with IDLE for both lines high, and the bits ONE and CLK that change with DATA's and CLK's
 ;   WAIT        12 for each MHz
 ;   chips       tries the chips and lets go of the bus: A is 0 if they are good
@@ -26,7 +27,7 @@ start:  sei
         include "ram6502.asm"
         sta RAM
         lda #2
-        ldx #8
+        ldx #RAM_END
         jsr region
         ora RAM
         sta RAM
