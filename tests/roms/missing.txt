@@ -74,7 +74,6 @@ triton
 trs80
 tvc
 uknc
-vg5000
 vic20
 vip
 vtech
