@@ -39,7 +39,6 @@ jukebox
 kc85
 kc87
 korvet
-lviv
 lynx
 m100
 m5
@@ -55,7 +54,6 @@ mz2500
 mz80b
 nascom
 newbrain
-orion128
 osi
 p2000t
 pasopia
@@ -89,7 +87,6 @@ triton
 trs80
 tvc
 uknc
-ut88
 vector06
 vg5000
 vic20

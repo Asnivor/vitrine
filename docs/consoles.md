@@ -670,6 +670,8 @@ need ROMs of our own that stand in for it.
 - In Vitrine now: F8 (3850), 3853 I/O; the VideoBrain is done.
 - New: Channel F video, 3 tones; the 38T56 single-chip version.
 - Size: small: one frame buffer and one processor that exists.
+- Reference: BizHawk's C# Channel F core (`src/BizHawk.Emulation.Cores/Consoles/Fairchild/ChannelF`), which Vitrine's user wrote. Its accuracy
+  is unproven, so check it against the hardware documents and test programs before following it.
 - What follows from it: Channel F first, then the VTech Game Machine.
 
 ### 4. RCA CDP1802
@@ -1339,17 +1341,17 @@ A system with no dump, no schematics or no way to run its media keeps its place 
 also goes into `docs/wanted-media.md`. Work passes to the next number, and comes back when the missing thing turns up. The notes
 of section 5 name the likely ones.
 
-### Decisions still to make
+### Decisions
 
-None of them holds up stages 1 to 5.
+The user's answers of 27 December 2026. The first two are to be **asked again when the work gets there**.
 
-| Question | Needed by | Until it is answered |
+| Question | Needed by | Answer |
 |---|---|---|
-| May a core use a graphics card, a recompiler or threads, or must it stay exact and in one thread? | 116, then 122 on | exact, in one thread |
-| Are consoles whose games are encrypted in scope, with the user's own keys? | 158, 162, 163, 175 on | not started |
-| May our own code stand in for a console's operating system? | 151 on | not started |
-| Consoles still on sale: now, or once their makers stop selling them? | 189 on | not started |
-| PCs, streaming boxes and boxes that run emulators: a card and a preset, or nothing? | 174, 178 | a card and a preset |
-| Ball games, TV toys and LCD games: an entry for each product, or for each chip? | 3, 7, 8 | one core for each chip, a model for each product that differs |
+| May a core use a graphics card, a recompiler or threads, or must it stay exact and in one thread? | 116, then 122 on | Yes, it may; ask again then |
+| Are consoles whose games are encrypted in scope, with the user's own keys? | 158, 162, 163, 175 on | Possibly; ask again then |
+| May our own code stand in for a console's operating system? | 151 on | Yes, as long as users have a way to supply the real one |
+| Consoles still on sale | 189 on | No: too risky at present |
+| Ball games, TV toys and LCD games: an entry for each product, or for each chip? | 3, 7, 8 | One core for each chip, a model for each product that differs |
+| PCs, streaming boxes and boxes that run emulators: a card and a preset, or nothing? | 174, 178 | Open. Until it is answered: a card, and a preset on the original console's core where there is one |
 
 **AccuracyCoin** stays out. Its author asks that Claude not use it, and the other NES tests don't carry that condition.
