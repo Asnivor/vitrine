@@ -3,7 +3,7 @@
 ;
 ; `putscr` of z80_report.asm for a Z80 machine whose screen is characters in memory. The ROM has SCREEN, where they begin; PITCH,
 ; from one row to the next; COLUMNS and ROWS; `cell`, which puts the character A at HL, its attributes too, and keeps
-; everything but A; and CURSOR, two bytes: the column and the row. After the last row comes the first.
+; everything but A; and CURSOR, two bytes: the column and the row. After the last row comes the first. A isn't kept.
 putscr: push hl
         cp 13
         jr z,.newline
