@@ -140,7 +140,7 @@ All of it is described in [docs/media-library.md](docs/media-library.md) and
 
 ### Build from source
 
-You need CMake 3.28 or later, Ninja, a C++20 compiler (MSVC 2022 or later, GCC 13, Clang 18) and
+You need CMake 3.28 or later, Ninja, a C++20 compiler (MSVC 2022 or later, GCC 13, Clang 18, Apple Clang 17) and
 [vcpkg](https://vcpkg.io) with `VCPKG_ROOT` set. Dependencies install from `vcpkg.json` on the first
 configure.
 
@@ -158,6 +158,15 @@ cmake --preset linux-gcc-release
 cmake --build --preset linux-gcc-release
 ctest --preset linux-gcc-release
 scripts/package.sh                                 # a portable tree and tar.gz, in dist/
+```
+
+macOS, on Apple silicon (vcpkg needs `pkgconf`, which Homebrew has). There is no packaged app yet:
+
+```sh
+cmake --preset macos-release
+cmake --build --preset macos-release
+ctest --preset macos-release
+build/macos-release/src/frontend/vitrine
 ```
 
 The packaged folder runs from anywhere and keeps its settings in a `userdata/` folder beside the

@@ -282,8 +282,8 @@ class Site:
         oldest = min(s["year"] for s in self.systems if s["year"])
         self.page("index.html", "Vitrine", f"""
 <section class="hero"><div class="say"><h1>An emulator for {self.model_count} computers</h1>
-<p>Vitrine runs software for home computers, business machines and hobby kits from {oldest} onwards. It is free, and works on Windows
-and Linux.</p>
+<p>Vitrine runs software for home computers, business machines and hobby kits from {oldest} onwards. It is free, and works on
+Windows, Linux and Macs with Apple silicon.</p>
 <form class="find" action="machines/index.html"><label for="q">Find a machine</label><input id="q" name="q" type="search"
 placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
 <p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">Getting started</a></p></div>
@@ -503,7 +503,7 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
         else:
             found = '<p class="note">There is no public release yet.</p>'
         self.page("download.html", "Download", f'<section class="head"><h1>Download</h1></section><div class="prose wide">{found}{text}</div>',
-                  "Packages of Vitrine for Windows and Linux.", "Download")
+                  "Packages of Vitrine for Windows and Linux, and how to build it on a Mac.", "Download")
 
     def credits(self):
         names = {s["id"]: s["system"] for s in self.systems}
