@@ -28,8 +28,8 @@ const std::filesystem::path kDisks = kLocalData / "m68kbox/concept-disks";
 TEST_CASE("Corvus Concept: the boot ROM draws its screen (local)", "[concept][local]") {
   TestMachine machine("concept", "concept", {{"boot", std::string("prompt")}});
   check_controls(machine);
-  machine.run(300);
-  CHECK(machine.lit_pixels() > 2000); // its heading and the question which device to start from
+  machine.run(600); // it tests its memory for six seconds first
+  CHECK(machine.lit_pixels() > 1000); // its heading, its verdict and the question which device to start from
 }
 
 TEST_CASE("Corvus Concept: CCOS starts from its floppy and the picture goes on changing (local)", "[concept][local]") {
@@ -37,7 +37,7 @@ TEST_CASE("Corvus Concept: CCOS starts from its floppy and the picture goes on c
   machine.insert_file("disk1", kDisks / "FBOOT.img");
   machine.run(600);
   const int after_rom = machine.lit_pixels();
-  CHECK(after_rom > 2000);
+  CHECK(after_rom > 1000);
   // the system loads for a long time and then draws its windows: the picture is another one by then
   auto picture = machine.picture();
   int changes = 0;

@@ -26,7 +26,8 @@
 // slots.
 //
 // Slot 4 has Corvus's 8-inch floppy controller, a WD1793 with a register beside it for the drive and for DRQ and INT,
-// which the program watches: single density, 77 tracks of 26 sectors of 128 bytes. See docs/concept.md.
+// which the program watches: single density, 77 tracks of 26 sectors of 128 bytes. The chip follows the disk's cells
+// (cores/shared/flux_station.h), as a single density disk needs. See docs/concept.md.
 
 #include "cores/concept/concept.h"
 
@@ -34,7 +35,7 @@
 #include "cores/concept/keyboard.h"
 #include "cores/cpm/mono_screen.h"
 #include "cores/shared/calendar.h"
-#include "cores/shared/disk_station.h"
+#include "cores/shared/flux_station.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -42,6 +43,10 @@
 #include "devices/io/via6522/via6522.h"
 #include "devices/rtc/mm58174/mm58174.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/floppy/media/fm_format.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
 #include <array>
@@ -112,9 +117,10 @@ constexpr std::uint8_t kCardDiskNotChanged = 0x40;
 constexpr std::uint8_t kCardSide = 0x01;
 constexpr std::uint8_t kCardDriveLow = 0x02;
 constexpr std::uint8_t kCardDriveHigh = 0x10;
-constexpr std::uint8_t kCardSingleDensity = 0x80;
+constexpr std::uint8_t kCardDoubleDensity = 0x80; // the boot ROM reads its single density disks with this bit 0
 constexpr int kCardLocal = 0;      // the register's place
 constexpr int kCardController = 8; // and the WD1793's four
+constexpr int kControllerRegisters = 4;
 constexpr std::size_t kCardRomSize = 0x20;
 
 // The 68000's levels.
@@ -144,10 +150,68 @@ constexpr const char* kMacsbugHigh = "concept.macsbug_high";
 constexpr const char* kMacsbugLow = "concept.macsbug_low";
 constexpr const char* kFloppyCardRom = "concept.fdc01";
 
-// One side of 77 tracks in single density, 26 sectors of 128 bytes: IBM's 3740 layout.
-constexpr devices::DiskGeometry kDiskGeometry = {77, 1, 26, 128, 1, 27, 0, true};
-// Drives of 500 kbit/s and 360 turns a minute stand in for the 8-inch ones, which they match.
-constexpr DiskMechanism kDiskMechanism = {devices::FloppyDriveProfile::kFloppy2Hd, "5.25inch", false, 0};
+// A disk: one side of 77 tracks in single density, 26 sectors of 128 bytes (IBM's 3740 layout).
+constexpr int kDiskTracks = 77;
+constexpr int kDiskSectors = 26;
+constexpr std::size_t kDiskSectorSize = 128;
+constexpr std::size_t kDiskBytes = kDiskTracks * kDiskSectors * kDiskSectorSize;
+constexpr int kDrives = 2; // of the card's four
+
+// The disk's sectors one after another, as the images of these disks are; or a format that says what it is.
+devices::FluxDisk read_disk(std::span<const std::uint8_t> image) {
+  if (image.size() != kDiskBytes) {
+    return devices::load_disk_image(image);
+  }
+  devices::FluxDisk disk;
+  std::size_t at = 0;
+  for (int track = 0; track < kDiskTracks; ++track) {
+    std::vector<devices::TrackSector> sectors(static_cast<std::size_t>(kDiskSectors));
+    for (int index = 0; index < kDiskSectors; ++index) {
+      devices::TrackSector& sector = sectors[static_cast<std::size_t>(index)];
+      sector.c = static_cast<std::uint8_t>(track);
+      sector.r = static_cast<std::uint8_t>(index + 1);
+      sector.data.assign(image.begin() + static_cast<std::ptrdiff_t>(at),
+                         image.begin() + static_cast<std::ptrdiff_t>(at + kDiskSectorSize));
+      at += kDiskSectorSize;
+    }
+    // an 8-inch drive's track: single density at 250 kbit/s, 360 turns a minute
+    disk.set_track(track, 0, devices::build_fitting_track(sectors, true, true));
+  }
+  return disk;
+}
+
+// And a written disk back as its sectors.
+std::optional<MediaBay::Written> write_disk(const devices::FluxDisk& disk) {
+  std::vector<std::uint8_t> raw(kDiskBytes, 0);
+  devices::WeakBitRng random;
+  for (int track = 0; track < kDiskTracks; ++track) {
+    const auto recorded = disk.track(track, 0);
+    if (!recorded) {
+      continue;
+    }
+    for (const auto& sector : devices::fm_format::decode_sectors(*recorded, random)) {
+      if (sector.r < 1 || sector.r > kDiskSectors || !sector.has_data) {
+        continue;
+      }
+      const std::size_t place = (static_cast<std::size_t>(track) * kDiskSectors + (sector.r - 1u)) * kDiskSectorSize;
+      std::copy_n(sector.data.begin(), std::min(kDiskSectorSize, sector.data.size()),
+                  raw.begin() + static_cast<std::ptrdiff_t>(place));
+    }
+  }
+  return MediaBay::Written{std::move(raw), "img"};
+}
+
+FluxStationSetup disk_setup() {
+  FluxStationSetup setup;
+  setup.clock_hz = kClockHz;
+  setup.extensions = {"img", "imd", "td0"};
+  setup.written_as = "img";
+  setup.load = [](std::span<const std::uint8_t> image, std::string_view /*name*/) { return read_disk(image); };
+  setup.save = [](const devices::FluxDisk& disk, std::string_view /*name*/) { return write_disk(disk); };
+  // Drives of 500 kbit/s and 360 turns a minute stand in for the 8-inch ones, which they match.
+  setup.profile = [](const devices::FluxDisk* /*disk*/) { return devices::FloppyDriveProfile::kFloppy2Hd; };
+  return setup;
+}
 
 const RomVersion& version_of(std::string_view id) {
   const auto found = std::ranges::find_if(kRoms, [&](const RomVersion& rom) { return id == rom.id; });
@@ -219,7 +283,7 @@ public:
                                                           : std::vector<std::uint8_t>{}),
         card_rom_(firmware_data(params, kFloppyCardRom, kCardRomSize)), ram_(kRamSize),
         boot_switches_(params.sync_settings.get_string("boot") == "floppy" ? kBootSwitches : std::uint8_t{0}),
-        disks_(kDiskGeometry, {"img", "imd", "td0"}, kClockHz, kDiskMechanism), keyboard_(controller_) {
+        disks_(disk_setup()), keyboard_(controller_) {
     const auto start = Calendar::from_text(params.sync_settings.get_string("clock_start"));
     if (!start) {
       throw std::runtime_error("The Corvus Concept's clock setting must be a date and time: YYYY-MM-DD HH:MM:SS.");
@@ -228,7 +292,8 @@ public:
     clock_chip_.set_time(start->year, start->month, start->day, start->weekday + 1, start->hour, start->minute);
     add_power_buttons();
     disks_.attach(bay_);
-    disks_.controller().set_rates(true, true); // an 8-inch drive's: the chip at 2 MHz, 250 kbit/s in single density
+    disks_.controller().set_1791(true);         // a WD1793, with the drive's READY in its status
+    disks_.controller().set_high_density(true); // an 8-inch drive's: the chip at 2 MHz, 250 kbit/s in single density
     via_.set_shift_register(true);
 
     add_domain(ram_domain_);
@@ -239,7 +304,7 @@ public:
     offer<OnScreenKeyboard>(*this);
     offer<DriveActivity>(disks_);
     offer<DiskInfo>(disks_);
-    offer<DriveLight>(light_);
+    offer<DriveLight>(disks_);
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -404,7 +469,8 @@ private:
     clock_latch_ = 0;
     clock_address_ = 0;
     card_command_ = 0;
-    disks_.reset(clock_);
+    disks_.catch_up(clock_);
+    disks_.controller().reset();
     select_drive();
     speaker_.set_level(synth_, sound_time(), false);
     interrupt_level_ = 0;
@@ -482,6 +548,7 @@ private:
       value = serial_[1].read(reg & 3);
       break;
     case kVia:
+      set_via_inputs();
       value = via_.read(reg & 15);
       break;
     default: // the clock's latch is only written; Omninet isn't here
@@ -526,63 +593,44 @@ private:
   }
 
   void select_drive() {
-    // an 8-inch drive's motor always turns
-    disks_.select(selected_drive(), card_command_ & kCardSide, (card_command_ & kCardSingleDensity) == 0, true);
+    const int drive = selected_drive();
+    disks_.controller().select(drive < kDrives ? drive : -1, card_command_ & kCardSide,
+                               (card_command_ & kCardDoubleDensity) != 0);
+    for (int index = 0; index < kDrives; ++index) {
+      disks_.drive(index).motor_on = true; // an 8-inch drive's motor always turns
+    }
   }
 
   [[nodiscard]] std::uint16_t read_card(int reg) {
     disks_.catch_up(clock_);
-    devices::Wd1793& controller = disks_.controller();
-    switch (reg) {
-    case kCardLocal: {
-      int status = kCardEightInch;
-      if (controller.data_request()) {
-        status |= kCardDataRequest;
-      }
-      if (controller.int_request()) {
-        status |= kCardInterrupt;
-      }
-      const int drive = selected_drive();
-      if (drive < static_cast<int>(DiskDrives::kDrives) && disks_.drive(static_cast<std::size_t>(drive)).disk) {
-        status |= kCardDiskNotChanged;
-      }
-      return static_cast<std::uint16_t>(status);
+    devices::Wd1772& controller = disks_.controller();
+    if (reg >= kCardController && reg < kCardController + kControllerRegisters) {
+      return controller.read(reg - kCardController);
     }
-    case kCardController:
-      return controller.read_status();
-    case kCardController + 1:
-      return controller.read_track();
-    case kCardController + 2:
-      return controller.read_sector();
-    case kCardController + 3:
-      return controller.read_data();
-    default:
+    if (reg != kCardLocal) {
       return 0xFF;
     }
+    int status = kCardEightInch;
+    if (controller.drq()) {
+      status |= kCardDataRequest;
+    }
+    if (controller.intrq()) {
+      status |= kCardInterrupt;
+    }
+    const int drive = selected_drive();
+    if (drive < kDrives && disks_.disk(drive) != nullptr) {
+      status |= kCardDiskNotChanged;
+    }
+    return static_cast<std::uint16_t>(status);
   }
 
   void write_card(int reg, std::uint8_t value) {
     disks_.catch_up(clock_);
-    devices::Wd1793& controller = disks_.controller();
-    switch (reg) {
-    case kCardLocal:
+    if (reg >= kCardController && reg < kCardController + kControllerRegisters) {
+      disks_.controller().write(reg - kCardController, value);
+    } else if (reg == kCardLocal) {
       card_command_ = value;
       select_drive();
-      break;
-    case kCardController:
-      controller.write_command(value);
-      break;
-    case kCardController + 1:
-      controller.write_track(value);
-      break;
-    case kCardController + 2:
-      controller.write_sector(value);
-      break;
-    case kCardController + 3:
-      controller.write_data(value);
-      break;
-    default:
-      break;
     }
   }
 
@@ -661,8 +709,7 @@ private:
   devices::Mos6551 keyboard_port_;
   std::array<devices::Mos6551, 2> serial_;
   devices::Mm58174 clock_chip_{kClockHz / 10}; // its time is counted in tenths of a second
-  DiskStation disks_;
-  DiskLight light_{disks_};
+  FluxStation disks_;
   Keyboard keyboard_;
   devices::OneBitBeeper speaker_{"speaker"};
   cpm::MonoScreen screen_{kWidth, kHeight, kBorderX, kBorderY};

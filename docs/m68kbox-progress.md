@@ -33,7 +33,11 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
 - Local files: ROMs in `tests/data/local/firmware/concept/` (the card's PROM `ff01.bin` made from its known contents,
   SHA-1 checked); CCOS 1.1a's twelve disks from archive.org in `tests/data/local/m68kbox/concept-disks/` (`FBOOT.img`
   starts).
-- To check with the first build: the test ROM's picture and its numbers (TIMER, SERIAL AND SLOTS, CARD ...) into
+- First build (03cd895): the test ROM draws all its lines; the boot ROM tests the machine for six seconds, shows
+  "ALL SYSTEM TESTS PASSED" and "FLOPPY DISK BOOT", then "BOOT ERROR": its RESTORE with verify (`0118D2`) found no ID,
+  because `DiskStation`'s WD1793 reads no single density. Moved to `FluxStation` (WD1772 device as a 1793, high density
+  rate, tracks from `build_fitting_track(.., fm, high density)`); **second build asked for**.
+- To check with the second build: the test ROM's picture and its numbers (TIMER, SERIAL AND SLOTS, CARD ...) into
   `test.json`; the boot ROM's screen with `boot=prompt` and with a disk; whether lit dots are the letters or the page
   (`draw()` in `concept.cpp`); CCOS to its desktop, then a test that types and one that writes to the disk; the words
   of the tests, which only count dots for now.

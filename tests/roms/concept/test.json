@@ -111,7 +111,7 @@
     "model": "concept",
     "rom": "7",
     "boot": "prompt",
-    "macsbug": true,
+    "macsbug": "true",
     "clock_start": "1985-12-25 10:00:00"
    },
    "frames": 240,

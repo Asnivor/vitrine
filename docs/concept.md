@@ -39,8 +39,10 @@ Everything in `030000` is on the low byte of its word. Interrupts are by autovec
   (its place in the matrix of twelve rows of eight, with bit 7 set) or comes up, about sixty a second. The codes are
   the places in the boot ROM's own tables (`0109F0`).
 - **The clock** is an MM58174 (`devices/rtc/mm58174`), started at the date of a setting.
-- **Slot 4** has Corvus's 8-inch floppy controller: a WD1793 with a register beside it (the drive, the side and the
-  density; DRQ and INT, which the program watches). Drives of 77 tracks, one side, 26 sectors of 128 bytes in single
+- **Slot 4** has Corvus's 8-inch floppy controller: a WD1793 (the one that follows the disk's cells, on a
+  `FluxStation`, since the plain one reads no single density) with a register beside it (the drive, the side and the
+  density; DRQ and INT, which the program watches). The boot ROM reads its single density disks with the density bit
+  0, so 0 is taken as single density, against the comment in MAME's card. Drives of 77 tracks, one side, 26 sectors of 128 bytes in single
   density. The card's PROM is eight letters, `CORVUS01`, by which the boot ROM knows it (`01030A`).
 
 Decisions and assumptions:
