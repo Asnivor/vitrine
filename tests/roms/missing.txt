@@ -55,6 +55,5 @@ tvc
 vector06
 vg5000
 x1
-x68000
 z88
 zx80
