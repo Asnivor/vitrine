@@ -61,7 +61,7 @@ start:  move.w #$2700,sr
         move.l a1,-(sp)
         moveq #0,d7
 
-; 80 characters of a line's 120, 25 rows of a field's 39
+; 80 characters of a line's 120, 50 rows of four lines of a field's 78
         lea crtc,a0
         moveq #0,d0
 .register: move.b d0,CRTC
@@ -272,13 +272,13 @@ wave:   move.b #$DE,VIA+2       ; the line that lets go of the interrupt
         rte
 unexpected: bra unexpected
 
-; the letter D0 at column D1 of row D2, each dot two bits wide, a line 8K after the one above
+; the letter D0 at column D1 of row D2, each dot two bits wide, each of four lines 8K after the one above
 show:   sub.w #' ',d0
         lsl.w #3,d0
         lea font,a0
         adda.w d0,a0
         movea.l SCREEN,a1
-        mulu #160,d2
+        mulu #320,d2
         adda.l d2,a1
         add.w d1,d1
         adda.w d1,a1
@@ -293,12 +293,15 @@ show:   sub.w #' ',d0
 .dark:  dbra d2,.dot
         move.w d1,(a1)
         adda.l #$2000,a1
-        dbra d3,.row
+        cmp.w #4,d3             ; the next row's
+        bne .next
+        suba.l #$8000-160,a1
+.next:  dbra d3,.row
         rts
 
         include "../common/ram68000.asm"
         include "../common/text68000.asm"
-crtc:   db 119,80,96,$88, 38,0,25,31, 0,7,$20,0, 0,0
+crtc:   db 119,80,96,$88, 77,0,50,63, 0,3,$20,0, 0,0
 t_title: db "VITRINE TESTS THE APPLIX 1616",0
 t_ram:  db "RAM TO ",0
 t_loops: db "LOOPS A FIELD ",0
