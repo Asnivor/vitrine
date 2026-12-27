@@ -1,0 +1,850 @@
+{
+  "core": "mps7600",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "sc8000: tennis",
+      "frames": 300,
+      "sync": {
+        "model": "sc8000",
+        "game": "tennis"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sc8000: hockey",
+      "frames": 300,
+      "sync": {
+        "model": "sc8000",
+        "game": "hockey"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sc8000: handball",
+      "frames": 300,
+      "sync": {
+        "model": "sc8000",
+        "game": "handball"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sc8000: target",
+      "frames": 300,
+      "sync": {
+        "model": "sc8000",
+        "game": "target"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vs7: tennis",
+      "frames": 300,
+      "sync": {
+        "model": "vs7",
+        "game": "tennis"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vs7: hockey",
+      "frames": 300,
+      "sync": {
+        "model": "vs7",
+        "game": "hockey"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vs7: handball",
+      "frames": 300,
+      "sync": {
+        "model": "vs7",
+        "game": "handball"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vs7: target",
+      "frames": 300,
+      "sync": {
+        "model": "vs7",
+        "game": "target"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: tennis",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "tennis"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: hockey",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "hockey"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: handball",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "handball"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: target",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "target"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg3000h: tennis",
+      "frames": 300,
+      "sync": {
+        "model": "tvg3000h",
+        "game": "tennis"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg3000h: hockey",
+      "frames": 300,
+      "sync": {
+        "model": "tvg3000h",
+        "game": "hockey"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg3000h: handball",
+      "frames": 300,
+      "sync": {
+        "model": "tvg3000h",
+        "game": "handball"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg3000h: target",
+      "frames": 300,
+      "sync": {
+        "model": "tvg3000h",
+        "game": "target"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: tennis, the second form",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "tennis",
+        "variation": "true"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: hockey, the second form",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "hockey",
+        "variation": "true"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: handball, the second form",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "handball",
+        "variation": "true"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tvg2000k: target, the second form",
+      "frames": 300,
+      "sync": {
+        "model": "tvg2000k",
+        "game": "target",
+        "variation": "true"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    }
+  ]
+}

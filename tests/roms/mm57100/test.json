@@ -1,0 +1,374 @@
+{
+  "core": "mm57100",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "tennis",
+      "frames": 600,
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 340,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 390,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 440,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 490,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 540,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 590,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hockey",
+      "frames": 600,
+      "keys": [
+        {
+          "from": 10,
+          "to": 14,
+          "press": [
+            "Game Select"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 340,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 390,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 440,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 490,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 540,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 590,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "handball",
+      "frames": 600,
+      "keys": [
+        {
+          "from": 10,
+          "to": 14,
+          "press": [
+            "Game Select"
+          ]
+        },
+        {
+          "from": 20,
+          "to": 24,
+          "press": [
+            "Game Select"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 340,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 390,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 440,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 490,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 540,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 590,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "practice",
+      "frames": 600,
+      "sync": {
+        "practice": "true"
+      },
+      "keys": [
+        {
+          "from": 100,
+          "to": 140,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 190,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 290,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 340,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 390,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 440,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 490,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 540,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 590,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        }
+      ]
+    }
+  ]
+}

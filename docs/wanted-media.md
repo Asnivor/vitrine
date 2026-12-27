@@ -23,6 +23,10 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | NEC PC-9821 | the first model's true ROM | the common copies are of later models |
 | Sanyo MBC-555 | the keyboard's 8049 dump | the keyboard is modelled by behaviour |
 | Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found |
+| Telstar Arcade (Coleco), cartridges 1, 3 and 4 | the inner ROM (512 words of 13 bits) and PLA of the MPS 7600-002, -003 and -004 | the dies of -001 and -002 are photographed (Sean Riddle), but no reading was found. Without one only the 001's games can be played (`mps7600`) |
+| Nintendo Color TV-Game 6, 15, Racing 112, Block Kuzushi, Computer TV Game | a die photograph or schematic of the Mitsubishi M58815P and M58816P and their successors; the Computer TV Game's ROM | only descriptions of the games were found |
+| Bandai TV Jack 1000 to 5000, Epoch TV Game System 10 and TV Block | which chips they have, and anything about those that aren't General Instrument's | nothing was found |
+| SN76460 consoles | Texas Instruments' data sheet | not found |
 
 ## Media (disks, tapes, cartridges, programs)
 

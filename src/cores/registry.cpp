@@ -119,7 +119,9 @@
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/mindset/mindset.h"
+#include "cores/mm57100/mm57100.h"
 #include "cores/mpf2/mpf2.h"
+#include "cores/mps7600/mps7600.h"
 #include "cores/msx/msx.h"
 #include "cores/mtx/mtx.h"
 #include "cores/multi8/multi8.h"
@@ -292,6 +294,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
+      &mps7600_factory(),    &mm57100_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

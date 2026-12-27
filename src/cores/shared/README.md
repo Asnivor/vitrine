@@ -23,6 +23,7 @@ made with them; older cores have their own copies of the same code.
 | `pc_drives.h` | Drives for PC disk images, and SCSI-sized hard disk images, with their slots and status |
 | `bit_serial_line.h` | a serial line that a program drives bit by bit from a port pin, with the terminal at the other end (MIKBUG on the MP-C card) |
 | `h19_console.h`, `h19_keyboard.h` | Heath's H19 terminal as a machine's console: picture, keyboard, beeper, switches, ROMs |
+| `paddle.h` | A potentiometer turned by two buttons, an axis or the host's pointer; and the sound pin of a one-chip television game |
 | `panel_strip.h/.cpp` | A front panel's lamps and legends drawn below a terminal's picture (the Altair's, the H8's) |
 | `usart_port.h/.cpp` | An 8251 with the H19 on its line |
 | `sector_disk_slot.h` | A floppy drive's slot for a controller that works on whole sectors |
