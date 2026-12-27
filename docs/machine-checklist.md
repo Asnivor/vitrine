@@ -147,7 +147,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Visual 1050 | **ready** | yes, preliminary (`v1050`) | yes: 5 disks (MAME), 36 TOSEC files | yes: programmer's technical document | the Z80, 6502 and 6845 |
 | [ ] | Dimension 68000 | **ready** | yes, preliminary (`dim68k`) | yes: 9 disks (MAME) | yes: 63 on Bitsavers | the 68000 |
 | [x] | Sage II (the `sage2` core, [sage2.md](sage2.md)) | **ready** | yes, preliminary (`sage2`) | yes: 4 disks (MAME: CP/M-68K, p-System) | yes: 104 on Bitsavers | the 68000; needs a terminal |
-| [ ] | Corvus Concept | **ready** | yes, works (`concept`) | yes: CCOS 1.1a on archive.org, more on Bitsavers | yes: 154 on Bitsavers with the hardware reference | the 68000 |
+| [x] | Corvus Concept (the `concept` core, [concept.md](concept.md)) | **ready** | yes, works (`concept`) | yes: CCOS 1.1a on archive.org, more on Bitsavers | yes: 154 on Bitsavers with the hardware reference | the 68000 |
 | [ ] | Tektronix 4051 | good, with a gap | 7 ROMs of the set undumped (`tek4051`); the 4052 separate | yes: 5 ROM packs (MAME), 5 TOSEC files, tapes on GitHub not opened | yes: 61 on Bitsavers, service manuals with them | the 6800; the storage tube is new and is the fun of it |
 | [x] | Tandy 2000 | good, with a gap | yes: its two ROMs; the rest of the set are PALs and the keyboard's 8048 (`tandy2k`) | yes: 7 disks (MAME), more on [GitHub](https://github.com/Tandy2K/Tandy2000) | yes: service manual, BIOS disassembled | done: the `tandy2000` core ([tandy2000.md](tandy2000.md)) |
 | [ ] | DEC VT180 | good, with a gap | one ROM undumped (`vt180`) | yes: 12 TOSEC files | yes: technical manual | the Z80; the VT100 it sits in is new |

@@ -44,10 +44,9 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
 - That way of experimenting is worth keeping: assemble with `tools/testrom/asm.py x.asm x.bin` (org in RAM), and a Lua
   script that runs to the ROM's prompt, writes the bytes to "System Bus", `emu.setregister("PC", ...)`, runs on and
   prints the RAM where the program left its results. I/O can't be hooked from Lua, but the machine's own code can do it.
-- To check with the third build: the test ROM's picture and its numbers (TIMER, SERIAL AND SLOTS, CARD ...) into
-  `test.json`; the boot ROM's screen with `boot=prompt` and with a disk; whether lit dots are the letters or the page
-  (`draw()` in `concept.cpp`); CCOS to its desktop, then a test that types and one that writes to the disk; the words
-  of the tests, which only count dots for now.
+- Third build (d696370): CCOS boots without hooks; the dispatcher, the volume's list and the file manager seen in
+  pictures; a deleted file is gone from the list. Test ROM's numbers and digests pinned (it passes without --update).
+  A write-back test added (not yet built). 590 fps. **Full suite asked for.** Left: a card, if a photograph turns up.
 - Facts from the boot ROM (level 8, addresses its own): the key tables at `0109F0` (plain) and `010990` (shifted) are
   indexed by the keyboard's byte without bit 7, which is set for a key going down (`01085A`); FE, FD, FC in the tables
   are shift, Ctrl and Caps Lock. A slot's card is known by eight bytes of its ROM (`0102D2` on): `CORV` `US01` is the

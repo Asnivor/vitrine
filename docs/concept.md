@@ -1,11 +1,10 @@
 # Corvus Concept
 
-**Status (2026-12-27): CCOS starts, seen with a stand-in for the last fix; the third build is to confirm it.** Our test
-ROM draws all its lines. The boot ROM tests the machine, says "ALL SYSTEM TESTS PASSED" and "FLOPPY DISK BOOT", loads
-CCOS 1.1a from `FBOOT.img`, and the system draws its windows, "CC.DISPAT [1.3] Select function:" and the function
-keys' labels; F5 (ListVol) is answered with "List which volume directory?". That was seen in the second build with
-two Lua hooks standing in for the density bit, which was read the wrong way round and is mended in the source. Not yet
-done: a test that writes to the disk, the test ROM's digests, speed.
+**Status (2026-12-27): works.** The boot ROM tests the machine (six seconds), says "ALL SYSTEM TESTS PASSED" and
+"FLOPPY DISK BOOT", and loads CCOS 1.1a from `FBOOT.img` in under two minutes: the windows, "CC.DISPAT [1.3] Select
+function:" and the function keys' labels. The dispatcher lists the volume (F5), runs the file manager from the disk
+(`CC.FILMGR`), and a file deleted there is gone from the written disk image. About 9.8 times real time. Our own test
+ROM passes with its digests pinned. No card: no free photograph was found.
 
 ## The machine
 
@@ -95,10 +94,23 @@ Local: Corvus's CCOS 1.1a distribution, twelve disks, from archive.org (`corvus-
 
 ## Tests
 
-`src/cores/concept/tests/concept_tests.cpp` (`[concept]`), our own test ROM in `tests/roms/concept/`, and the new
-part's own test (`[mos6551]`).
+`src/cores/concept/tests/concept_tests.cpp` (`[concept]`, local firmware and disks): the boot ROM's screen; CCOS to its
+dispatcher and F5; the file manager deleting `SYSTEM.UPDATE`, checked in the written image's directory (24 files, then
+23); a replay from a state while the disk is read. The screen is a bitmap, so the tests count lit dots and compare
+pictures; what the pictures say was looked at by eye (the dispatcher, the volume's list of 24 files, the file
+manager's keys, its two questions, the list of 23).
+
+Our own test ROM, `tests/roms/concept/` (two cases): static RAM, memory, the boot switches, the 6522's timer and
+interrupt, the clock's date, the serial chips' status, the card's PROM and its WD1793, a note, six keys.
+
+## Using it
+
+A CCOS boot disk in the first drive starts by itself. At "Select function:" a program's name runs it (`CC.FILMGR` is
+the file manager); the function keys are Alt and a digit. `FBOOT.img` is the disk that prepares a Corvus hard disk,
+which is not emulated, so it says "Mount Constellation II volumes ..." and goes on without one.
 
 ## Open
 
-- Everything that the first build shows.
 - The monitor upright, Omninet, the hard disk and 5.25-inch floppy cards, anything on the serial ports.
+- Whether lit dots are white on black as here (MAME's choice) was not checked against a photograph of the screen.
+- The other eleven disks of the distribution were not tried one by one.
