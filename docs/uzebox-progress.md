@@ -5,7 +5,7 @@
 2. [x] ATmega644 decoder, execution, peripherals, disassembler and tests in src/devices/cpu/avr8, src/devices/CMakeLists.txt, tests/CMakeLists.txt, licenses and THIRD-PARTY-NOTICES.md.
 3. [x] Board, slots, services, states and tests in src/cores/uzebox. Register in cores CMake and registry, frontend monitors, shelf recognition, media formats and tests/media/starts.txt.
 4. [x] Original ROM and pins in tests/roms/uzebox. Build vitrine_tests and run avr8, uzebox, allcores, media and starts sequentially, then build vitrine_cli.
-5. [ ] Check pictures, pads, sound, storage, replay and throughput with local games. Write docs/uzebox.md, update both README indexes and docs/machine-checklist.md. Card left for main session.
+5. [x] Check pictures, pads, sound, storage, replay and throughput with local games. Write docs/uzebox.md, update both README indexes and docs/machine-checklist.md. Card left for main session.
 
 Fresh start on cx/uzebox. Read CLAUDE.md, common brief and style. Task-specific sequential ninja-wt commands supersede common build instructions. No edits yet beyond this log.
 
@@ -66,3 +66,35 @@ Registry rebuild 0. "Media: what isn't known*,Media: every file type*" 1289 asse
 Normal vitrine_cli build exit 0. Running final MegaTris --frames 600 --dump build/uzcheck/f.png and test-rom --pictures.
 
 - [x] 5. Final normal CLI run --core uzebox --media 0=tests/data/local/modern/uzebox/megatris/megatris.bin --frames 600 --firmware-dir tests/data/local/firmware --dump build/uzcheck/f.png exit 0. 600 frames, 479564 stereo samples, frames 180 and 600 identical by SHA-256. test-rom tests/roms/uzebox --pictures build/uzcheck exit 0. git diff --check exit 0. Removed extra dump PNGs. Docs and notices complete. All requested core checks green except the unrelated [media] abort reported above. No other shared device changed. Pending main session launcher photograph, optional mouse, game coverage of SD writes and a separately authorised tape reader fix. No commits.
+
+## Style review after snapshot
+
+1. [x] Restyle src/devices/cpu/avr8 and its tests. Preserve state keys, instruction timings and flag calculations.
+2. [x] Restyle src/cores/uzebox and its tests, then run clang-format.
+3. [x] Build vitrine_tests, run [avr8], [uzebox], [allcores], build vitrine_cli, test-rom without updating pins and repeat the debug MegaTris benchmark.
+4. [x] Consolidate decisions, checks and timing in docs/uzebox.md. No changes to ROM or build settings.
+
+Resumed from the snapshot diff. AVR execution, private decoder fields, named constants and CPU tests now edited on disk. Remaining work is the board and card, formatting, ordered verification and docs. No ROM or build edits.
+
+- [x] Style phases 1 and 2. Named the AVR and board hardware constants, made CPU state and decoded operands private, extracted timer and card operations, expanded tests and comments. clang-format -i on the 11 C++ files and git diff --check both exited 0. Starting the ordered verification with ninja-wt.cmd cx-uzebox vitrine_tests.
+
+Restyled vitrine_tests build exit 0, [avr8] exit 0 with all 930 assertions in 10 cases. Running [uzebox] now.
+
+Restyled [uzebox] exit 0 with all 116 assertions in 4 cases. Running [allcores] now.
+
+Restyled [allcores] exit 0 with all 27425 assertions in 3 cases. Next ninja-wt.cmd cx-uzebox vitrine_cli, test-rom tests/roms/uzebox without --update, and the same 600-frame MegaTris run.
+
+vitrine_cli build 0 and test-rom tests/roms/uzebox 0 without --update. First debug run 0, 28 fps and digest 63e2d9bbed7b86b5. Repeating to check variation on the shared machine against the earlier 32 fps.
+
+Second debug run 0, 26 fps, same digest. To minimise call overhead with /Ob0, take a single pointer to the bounded register file and flash bytes for each instruction, keeping the arrays private and documenting why. clang-format exit 0. Repeating all requested commands in order on these final sources, starting with vitrine_tests.
+
+Final build vitrine_tests 0, [avr8] 0 (930 assertions). Running [uzebox], then [allcores].
+
+Final [uzebox] 0 (116 assertions). Running [allcores].
+
+Final [allcores] 0 (27425 assertions). Building vitrine_cli, then running test-rom without --update and timing MegaTris.
+
+- [x] Final CLI build and test-rom tests/roms/uzebox exited 0 with the original pins. The three final 600-frame debug runs exited 0 at 31, 33 and 42 fps. Median 33 fps against the earlier 32 fps. Digest 63e2d9bbed7b86b5 throughout, zero lag frames.
+- [x] The AVR, board, SD, disassembler and test restyle is complete. No change to build flags, tests/roms/uzebox, shared code outside these components or media. No commit or push.
+
+The useful decisions, limitations, game observations, verification results and before/after measurements from this log have been folded into docs/uzebox.md. The main session can remove this progress file.

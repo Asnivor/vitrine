@@ -4,165 +4,226 @@
 // Derived from: uzem tools/uzem/avr8.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
+// The AVR instruction engine calls the board at the clock of each I/O write.
+// The cycle count returned to the board includes skips and interrupt entry.
+
 namespace vitrine::devices {
+
 template <class Link>
 void Avr8<Link>::advance(int clocks) {
+  using namespace avr8;
+
+  // Settle peripheral deadlines at the instruction boundary. EEPROM
+  // accesses can already have added clocks in io_write().
   time_ += clocks;
-  if (time_ >= timer_event_) {
-    timers();
+  if (time_ >= next_timer_event_) {
+    update_timers();
   }
-  if (time_ >= spi_event_) {
-    data_[kSpdr] = link_.spi(transmit_);
-    data_[kSpsr] |= 128;
-    spi_event_ = kNever;
-    pending();
+
+  if (time_ >= spi_complete_at_) {
+    data_[kSpdr] = bus_.spi(spi_transmit_);
+    data_[kSpsr] |= kSpif;
+    spi_complete_at_ = kNever;
+    update_interrupts();
   }
-  if (time_ >= watchdog_) {
-    if ((data_[kWdtcsr] & 64) != 0) {
-      data_[kWdtcsr] |= 128;
-      watchdog_reset();
-      pending();
+
+  // WDTCSR selects an interrupt or a reset. Reset preserves board time.
+  if (time_ >= watchdog_deadline_) {
+    if ((data_[kWdtcsr] & kWdie) != 0) {
+      data_[kWdtcsr] |= kWdif;
+      restart_watchdog();
+      update_interrupts();
     } else {
       auto now = time_;
       reset();
-      last_timer_ = time_ = now;
-      data_[0x54] = 8; // MCUSR: watchdog reset
+      timers_at_ = now;
+      time_ = now;
+      data_[kMcusr] = kWdrf; // MCUSR: watchdog reset
     }
   }
 }
+
 template <class Link>
 std::uint8_t Avr8<Link>::read(int address) {
-  address &= 65535;
-  if (address >= 256) {
-    if (address >= 0x1100) {
-      return 255;
+  using namespace avr8;
+
+  address &= kWordMask;
+  if (address >= kSramBase) {
+    if (address > kRamEnd) {
+      return kByteMask;
     }
-    link_.ram(address, false);
+    bus_.ram(address, false);
     return data_[address];
   }
-  if (address >= kPinA && address <= kPortD && (address - kPinA) % 3 == 0) {
-    const int direction = data_[address + 1];
-    return static_cast<std::uint8_t>((data_[address + 2] & direction) | (link_.pins(address) & ~direction));
+
+  // I/O Ports: PINx reflects the latch on outputs and the external level on inputs.
+  if (address >= kPinA && address <= kPortD && (address - kPinA) % kPortStride == 0) {
+    const int direction = data_[address + kDirectionOffset];
+    return static_cast<std::uint8_t>((data_[address + kOutputOffset] & direction) | (bus_.pins(address) & ~direction));
   }
   return io_read(address);
 }
+
 template <class Link>
 void Avr8<Link>::write(int address, std::uint8_t value) {
-  address &= 65535;
-  if (address >= 256) {
-    if (address < 0x1100) {
-      link_.ram(address, true);
+  using namespace avr8;
+
+  address &= kWordMask;
+  if (address >= kSramBase) {
+    if (address <= kRamEnd) {
+      bus_.ram(address, true);
       data_[address] = value;
     }
     return;
   }
-  if (address >= kPinA && address <= kPortD && (address - kPinA) % 3 == 0) {
-    address += 2;
+  if (address >= kPinA && address <= kPortD && (address - kPinA) % kPortStride == 0) {
+    address += kOutputOffset;
     value ^= data_[address]; // PINx toggles the output latch
   }
-  if (address >= 32) {
-    link_.output(address, data_[address], value, time_);
+  if (address >= kIoBase) {
+    bus_.output(address, data_[address], value, time_);
   }
   io_write(address, value);
   advance(0);
 }
+
 template <class Link>
 void Avr8<Link>::push(int value) {
-  int stack = pair(kSp);
+  using namespace avr8;
+
+  // AVR CPU Core: PUSH post-decrements SP and POP pre-increments it.
+  const int stack = word_register(kSp);
   write(stack, static_cast<std::uint8_t>(value));
-  set_pair(kSp, stack - 1);
+  set_word_register(kSp, stack - 1);
 }
+
 template <class Link>
 int Avr8<Link>::pop() {
-  set_pair(kSp, pair(kSp) + 1);
-  return read(pair(kSp));
+  using namespace avr8;
+
+  set_word_register(kSp, word_register(kSp) + 1);
+  return read(word_register(kSp));
 }
+
 template <class Link>
 int Avr8<Link>::step() {
-  const auto start = time_;
-  if (vector_ != 0 && !defer_) {
+  using namespace avr8;
+
+  const auto start_clock = time_;
+  // Check requests between instructions. SEI, RETI and enabling I via SREG
+  // leave one instruction free before the next interrupt can be taken.
+  if (pending_vector_ != kNoInterrupt && !interrupt_deferred_) {
     const bool wake = sleeping_;
     sleeping_ = false;
     if ((data_[kSreg] & kInterrupt) != 0) {
-      const int vector = vector_;
-      if (vector == 16) {
-        data_[kWdtcsr] &= 127;
-      } else if (vector == 38) {
-        data_[kSpsr] &= 127;
-      } else if (vector < 38) {
-        int index = vector >= 32 ? 0 : vector >= 26 ? 1 : 2;
-        int offset = vector - (index == 0 ? 32 : index == 1 ? 26 : 18);
-        data_[kTifr0 + index] &= static_cast<std::uint8_t>(~(offset == 0 ? 2 : offset == 2 ? 4 : 1));
-        timers();
-      }
-      pending();
-      data_[kSreg] &= 127;
+      const int vector = pending_vector_;
+      acknowledge_interrupt(vector);
+      data_[kSreg] &= static_cast<std::uint8_t>(~kInterrupt);
+
+      // The return address is a word index. This part stacks two bytes,
+      // low first. There is no third PC byte as on the large AVRs.
       push(pc_);
       push(pc_ >> 8);
       pc_ = static_cast<std::uint16_t>(vector);
-      entered_ = true;
-      advance(wake ? 8 : 4);
-      return static_cast<int>(time_ - start);
+      entered_interrupt_ = true;
+      advance(kInterruptClocks + (wake ? kWakeClocks : 0));
+      return static_cast<int>(time_ - start_clock);
     }
     if (wake) {
-      advance(4);
-      return 4;
+      advance(kWakeClocks);
+      return kWakeClocks;
     }
   }
+
   if (sleeping_) {
-    advance(1);
-    return 1;
+    constexpr int kIdleClocks = 1; // poll for wake-up on the next CPU clock
+    advance(kIdleClocks);
+    return kIdleClocks;
   }
-  defer_ = entered_ = false;
-  const auto& instruction = table_[word(pc_++)];
-  advance(instruction.cycles);
+
+  interrupt_deferred_ = false;
+  entered_interrupt_ = false;
+  const auto& instruction = instructions_[flash_word(pc_++)];
+  advance(instruction.cycles_);
   execute(instruction);
-  pc_ &= 0x7fff;
-  return static_cast<int>(time_ - start);
+  pc_ &= kPcMask;
+  return static_cast<int>(time_ - start_clock);
 }
+
+template <class Link>
+void Avr8<Link>::replace_flags(int affected, int flags) {
+  auto& status = data_[avr8::kSreg];
+  status = static_cast<std::uint8_t>((status & ~affected) | (flags & affected));
+}
+
+// AVR Instruction Set Manual, Status Register. Multi-byte subtract and
+// compare preserve a cleared Z from a less significant byte.
+template <class Link>
+void Avr8<Link>::set_result_flags(int result, bool overflow, bool cumulative) {
+  using namespace avr8;
+  const bool negative = (result & kByteSign) != 0;
+  const bool zero = (result & kByteMask) == 0 && (!cumulative || (data_[kSreg] & kZero) != 0);
+  replace_flags(kResultFlags, (negative ? kNegative : 0) | (zero ? kZero : 0) | (overflow ? kOverflow : 0) |
+                                  (negative != overflow ? kSign : 0));
+}
+
+// CPSE, SBIC/SBIS and SBRC/SBRS discard one or two fetched words.
+// Each discarded word costs one additional clock.
+template <class Link>
+void Avr8<Link>::skip_instruction() {
+  const int words = instructions_[flash_word(pc_)].wide() ? 2 : 1;
+  pc_ = static_cast<std::uint16_t>(pc_ + words);
+  advance(words);
+}
+
 template <class Link>
 void Avr8<Link>::execute(const AvrInstruction& instruction) {
+  using namespace avr8;
   using enum AvrOp;
-  const auto [op, dest, source, value, cycles] = instruction;
-  auto& reg = data_[dest];
-  auto& status = data_[kSreg];
-  const int left = reg, right = data_[source], carry = status & 1;
-  const int mask = 1 << (source & 7);
-  auto replace = [&](int bits, int flags) { status = static_cast<std::uint8_t>((status & ~bits) | (flags & bits)); };
-  auto nzvs = [&](int result, bool overflow, bool cumulative = false) {
-    const bool negative = (result & 128) != 0;
-    const bool zero = (result & 255) == 0 && (!cumulative || (status & kZero) != 0);
-    replace(30, (negative ? kNegative : 0) | (zero ? kZero : 0) | (overflow ? kOverflow : 0) |
-                    (negative != overflow ? kSign : 0));
-  };
-  auto skip = [&] {
-    const int words = table_[word(pc_)].wide() ? 2 : 1;
-    pc_ = static_cast<std::uint16_t>(pc_ + words);
-    advance(words);
-  };
-  switch (op) {
+
+  // Direct field loads through friendship avoid per-operand calls even
+  // when the compiler has inlining disabled.
+  const AvrOp operation = instruction.operation_;
+  const int destination = instruction.destination_;
+  const int source = instruction.source_;
+  const int value = instruction.operand_;
+
+  // The decoder bounds both register indices. Take the register file once
+  // to avoid a separate accessor call per operand with inlining disabled.
+  auto* registers = data_.data();
+  auto& destination_register = registers[destination];
+  auto& status = registers[kSreg];
+  const int left = destination_register;
+  const int right = registers[source];
+  const int carry = status & kCarry;
+  const int selected_bit = 1 << (source & kBitIndex);
+
+  switch (operation) {
   case Invalid:
   case Break:
   case Nop:
     break;
   case Wdr:
-    watchdog_reset();
+    restart_watchdog();
     break;
   case Sleep:
-    sleeping_ = (data_[kSmcr] & 1) != 0;
+    sleeping_ = (data_[kSmcr] & kSe) != 0;
     break;
   case Spm:
-    program();
+    program_flash();
     break;
+
   case Mov:
-    reg = data_[source];
+    destination_register = registers[source];
     break;
   case Movw:
-    set_pair(dest, pair(source));
+    set_word_register(destination, word_register(source));
     break;
   case Ldi:
-    reg = static_cast<std::uint8_t>(value);
+    destination_register = static_cast<std::uint8_t>(value);
     break;
+
+  // CP and CPC perform the subtraction without writing the result.
   case Add:
   case Adc:
   case Sub:
@@ -172,130 +233,163 @@ void Avr8<Link>::execute(const AvrInstruction& instruction) {
   case Cpc:
   case Sbc:
   case Sbci: {
-    const bool add = op == Add || op == Adc;
-    const bool borrow = op == Sbc || op == Sbci || op == Cpc;
-    int operand = op == Subi || op == Cpi || op == Sbci ? value : right;
-    int extra = borrow || op == Adc ? carry : 0;
+    const bool add = operation == Add || operation == Adc;
+    const bool borrow = operation == Sbc || operation == Sbci || operation == Cpc;
+    int operand = operation == Subi || operation == Cpi || operation == Sbci ? value : right;
+    int extra = borrow || operation == Adc ? carry : 0;
     int result = add ? left + operand + extra : left - operand - extra;
     // XOR gives the carry into bit 4, including any incoming carry. Only subtract
     // chains preserve a cleared Z across bytes (ADC sets Z afresh).
-    replace(kHalf | kCarry, (((left ^ operand ^ result) & 16) << 1) | ((result >> 8) & 1));
-    nzvs(result, ((left ^ result) & (add ? ~(left ^ operand) : (left ^ operand)) & 128) != 0, borrow);
-    if (op != Cp && op != Cpc && op != Cpi) {
-      reg = static_cast<std::uint8_t>(result);
+    constexpr int kHalfCarryIn = 0x10;
+    replace_flags(kHalf | kCarry, (((left ^ operand ^ result) & kHalfCarryIn) << 1) | ((result >> 8) & kCarry));
+    set_result_flags(result, ((left ^ result) & (add ? ~(left ^ operand) : (left ^ operand)) & kByteSign) != 0, borrow);
+    if (operation != Cp && operation != Cpc && operation != Cpi) {
+      destination_register = static_cast<std::uint8_t>(result);
     }
     break;
   }
+
+  // ADIW and SBIW take N and V from bit 15 and leave H alone.
   case Adiw:
   case Sbiw: {
-    int before = pair(dest);
-    int result = op == Adiw ? before + value : before - value;
-    bool overflow = ((before ^ result) & (op == Adiw ? result : before) & 32768) != 0;
-    bool negative = (result & 32768) != 0;
-    set_pair(dest, result);
-    replace(31, ((result >> 16) & 1) | ((result & 65535) == 0 ? kZero : 0) | (negative ? kNegative : 0) |
-                    (overflow ? kOverflow : 0) | (negative != overflow ? kSign : 0));
+    int before = word_register(destination);
+    int result = operation == Adiw ? before + value : before - value;
+    bool overflow = ((before ^ result) & (operation == Adiw ? result : before) & kWordSign) != 0;
+    bool negative = (result & kWordSign) != 0;
+    set_word_register(destination, result);
+    replace_flags(kResultFlags | kCarry, ((result >> 16) & kCarry) | ((result & kWordMask) == 0 ? kZero : 0) |
+                                             (negative ? kNegative : 0) | (overflow ? kOverflow : 0) |
+                                             (negative != overflow ? kSign : 0));
     break;
   }
+
+  // Boolean instructions clear V and keep the old carry.
   case And:
   case Andi:
+    destination_register = static_cast<std::uint8_t>(left & (operation == And ? right : value));
+    set_result_flags(destination_register, false);
+    break;
   case Or:
   case Ori:
-  case Eor:
-    reg = static_cast<std::uint8_t>(op == And    ? left & right
-                                    : op == Andi ? left & value
-                                    : op == Or   ? left | right
-                                    : op == Ori  ? left | value
-                                                 : left ^ right);
-    nzvs(reg, false);
+    destination_register = static_cast<std::uint8_t>(left | (operation == Or ? right : value));
+    set_result_flags(destination_register, false);
     break;
+  case Eor:
+    destination_register = static_cast<std::uint8_t>(left ^ right);
+    set_result_flags(destination_register, false);
+    break;
+
   case Com:
-    reg = static_cast<std::uint8_t>(~left);
-    nzvs(reg, false);
-    status |= 1;
+    destination_register = static_cast<std::uint8_t>(~left);
+    set_result_flags(destination_register, false);
+    status |= kCarry;
     break;
   case Neg:
-    reg = static_cast<std::uint8_t>(-left);
-    nzvs(reg, reg == 128);
-    replace(kHalf | 1, ((reg | left) & 8) * 4 + (reg != 0 ? 1 : 0));
+    destination_register = static_cast<std::uint8_t>(-left);
+    set_result_flags(destination_register, destination_register == kByteSign);
+    // NEG sets H if bit 3 is set in either operand or result.
+    replace_flags(kHalf | kCarry, (((destination_register | left) & kNibbleSign) != 0 ? kHalf : 0) |
+                                      (destination_register != 0 ? kCarry : 0));
     break;
   case Inc:
   case Dec:
-    reg = static_cast<std::uint8_t>(left + (op == Inc ? 1 : -1));
-    nzvs(reg, reg == (op == Inc ? 128 : 127));
+    destination_register = static_cast<std::uint8_t>(left + (operation == Inc ? 1 : -1));
+    set_result_flags(destination_register, destination_register == (operation == Inc ? kByteSign : kByteSign - 1));
     break;
   case Swap:
-    reg = static_cast<std::uint8_t>((left >> 4) | (left << 4));
+    destination_register = static_cast<std::uint8_t>((left >> 4) | (left << 4));
     break;
+
+  // ASR copies the sign, ROR shifts in C and LSR shifts in zero.
+  // The outgoing low bit sets C and the new V is N xor C.
   case Asr:
   case Lsr:
-  case Ror:
-    reg = static_cast<std::uint8_t>((left >> 1) | (op == Asr ? left & 128 : op == Ror ? carry << 7 : 0));
-    replace(1, left);
-    nzvs(reg, ((reg >> 7) ^ (left & 1)) != 0);
+  case Ror: {
+    int incoming = 0;
+    if (operation == Asr) {
+      incoming = left & kByteSign;
+    } else if (operation == Ror) {
+      incoming = carry << 7;
+    }
+    destination_register = static_cast<std::uint8_t>((left >> 1) | incoming);
+    replace_flags(kCarry, left);
+    set_result_flags(destination_register, ((destination_register >> 7) ^ (left & kCarry)) != 0);
     break;
+  }
+
+  // Fractional multiplication shifts the product after sampling bit 15 for C.
   case Mul:
   case Muls:
   case Mulsu:
   case Fmul:
   case Fmuls:
   case Fmulsu: {
-    int product = (op == Mul || op == Fmul ? left : static_cast<std::int8_t>(left)) *
-                  (op == Muls || op == Fmuls ? static_cast<std::int8_t>(right) : right);
-    int result = product * (op == Fmul || op == Fmuls || op == Fmulsu ? 2 : 1);
-    set_pair(0, result);
-    replace(3, ((product >> 15) & 1) | ((result & 65535) == 0 ? 2 : 0));
+    int product = (operation == Mul || operation == Fmul ? left : static_cast<std::int8_t>(left)) *
+                  (operation == Muls || operation == Fmuls ? static_cast<std::int8_t>(right) : right);
+    int result = product * (operation == Fmul || operation == Fmuls || operation == Fmulsu ? 2 : 1);
+    set_word_register(0, result);
+    replace_flags(kCarry | kZero, ((product >> 15) & kCarry) | ((result & kWordMask) == 0 ? kZero : 0));
     break;
   }
+
+  // T transfers one bit between registers without touching the arithmetic flags.
   case Bld:
-    reg = static_cast<std::uint8_t>((left & ~mask) | ((status & kTransfer) != 0 ? mask : 0));
+    destination_register =
+        static_cast<std::uint8_t>((left & ~selected_bit) | ((status & kTransfer) != 0 ? selected_bit : 0));
     break;
   case Bst:
-    replace(kTransfer, (left & mask) != 0 ? kTransfer : 0);
+    replace_flags(kTransfer, (left & selected_bit) != 0 ? kTransfer : 0);
     break;
   case Bset:
   case Bclr:
-    if (op == Bset && mask == 128) {
-      defer_ = true;
+    if (operation == Bset && selected_bit == kInterrupt) {
+      interrupt_deferred_ = true;
     }
-    replace(mask, op == Bset ? mask : 0);
+    replace_flags(selected_bit, operation == Bset ? selected_bit : 0);
     break;
+
+  // Writing a one to PINx toggles just that PORTx bit. Do not feed
+  // the other sampled input levels back into the output latch.
   case Sbi:
   case Cbi: {
-    int port = dest + 32;
-    int previous = (port >= kPinA && port <= kPortD && (port - kPinA) % 3 == 0) ? 0 : read(port);
-    write(port, static_cast<std::uint8_t>(op == Sbi ? previous | mask : previous & ~mask));
+    int port = destination + kIoBase;
+
+    const int previous = (port >= kPinA && port <= kPortD && (port - kPinA) % kPortStride == 0) ? 0 : read(port);
+    write(port, static_cast<std::uint8_t>(operation == Sbi ? previous | selected_bit : previous & ~selected_bit));
     break;
   }
+
   case Sbic:
   case Sbis:
-    if (((read(dest + 32) & mask) != 0) == (op == Sbis)) {
-      skip();
+    if (((read(destination + kIoBase) & selected_bit) != 0) == (operation == Sbis)) {
+      skip_instruction();
     }
     break;
   case Sbrc:
   case Sbrs:
-    if (((left & mask) != 0) == (op == Sbrs)) {
-      skip();
+    if (((left & selected_bit) != 0) == (operation == Sbrs)) {
+      skip_instruction();
     }
     break;
   case Cpse:
     if (left == right) {
-      skip();
+      skip_instruction();
     }
     break;
   case Brbs:
   case Brbc:
-    if (((status & mask) != 0) == (op == Brbs)) {
-      advance(1);
+    if (((status & selected_bit) != 0) == (operation == Brbs)) {
+      constexpr int kTakenBranchPenalty = 1; // refill the instruction pipeline
+      advance(kTakenBranchPenalty);
       pc_ = static_cast<std::uint16_t>(pc_ + value);
     }
     break;
+
   case Push:
     push(left);
     break;
   case Pop:
-    reg = static_cast<std::uint8_t>(pop());
+    destination_register = static_cast<std::uint8_t>(pop());
     break;
   case Rjmp:
   case Rcall:
@@ -303,8 +397,16 @@ void Avr8<Link>::execute(const AvrInstruction& instruction) {
   case Icall:
   case Call:
   case Jmp: {
-    int target = op == Rjmp || op == Rcall ? pc_ + value : op == Ijmp || op == Icall ? pair(30) : word(pc_++);
-    if (op == Rcall || op == Icall || op == Call) {
+    // An absolute jump consumes a second word before CALL saves its PC.
+    int target = 0;
+    if (operation == Rjmp || operation == Rcall) {
+      target = pc_ + value;
+    } else if (operation == Ijmp || operation == Icall) {
+      target = word_register(kZ);
+    } else {
+      target = flash_word(pc_++);
+    }
+    if (operation == Rcall || operation == Icall || operation == Call) {
       push(pc_);
       push(pc_ >> 8);
     }
@@ -315,43 +417,47 @@ void Avr8<Link>::execute(const AvrInstruction& instruction) {
   case Reti: {
     int high = pop();
     pc_ = static_cast<std::uint16_t>(high << 8 | pop());
-    if (op == Reti) {
-      status |= 128;
-      defer_ = true;
+    if (operation == Reti) {
+      status |= kInterrupt;
+      interrupt_deferred_ = true;
     }
     break;
   }
+
   case In:
-    reg = read(value + 32);
+    destination_register = read(value + kIoBase);
     break;
   case Out:
-    write(value + 32, reg);
+    write(value + kIoBase, destination_register);
     break;
   case Lds:
-    reg = read(word(pc_++));
+    destination_register = read(flash_word(pc_++));
     break;
   case Sts:
-    write(word(pc_++), reg);
+    write(flash_word(pc_++), destination_register);
     break;
+
+  // X, Y and Z hold byte addresses. LPM reads flash on the other bus.
   case Ld:
   case St:
   case Lpm: {
-    int pointer = pair(source);
-    if (value == -2) {
-      pointer = (pointer - 1) & 65535;
-      set_pair(source, pointer);
+    int pointer = word_register(source);
+    if (value == kPreDecrement) {
+      pointer = (pointer - 1) & kWordMask;
+      set_word_register(source, pointer);
     }
     int address = pointer + std::max(0, value);
-    if (op == St) {
-      write(address, reg);
+    if (operation == St) {
+      write(address, destination_register);
     } else {
-      reg = op == Lpm ? flash_[address] : read(address);
+      destination_register = operation == Lpm ? flash_[address] : read(address);
     }
-    if (value == -1) {
-      set_pair(source, pointer + 1);
+    if (value == kPostIncrement) {
+      set_word_register(source, pointer + 1);
     }
     break;
   }
   }
 }
+
 } // namespace vitrine::devices
