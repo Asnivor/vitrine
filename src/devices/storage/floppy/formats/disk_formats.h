@@ -118,6 +118,9 @@ using DiskReader = std::function<FluxDisk(std::span<const std::uint8_t>)>;
 [[nodiscard]] WrittenDisk checked_disk(const FluxDisk& disk, std::vector<std::uint8_t> image, std::string extension,
                                        const DiskReader& read);
 [[nodiscard]] bool holds_the_disk(const FluxDisk& written, const FluxDisk& disk);
+// A changed disk that was read from a flux image (FluxDisk::captured) as an HFE; nullopt for any other disk, or for one
+// whose tracks an HFE can't hold. write_disk_image() asks this first.
+[[nodiscard]] std::optional<WrittenDisk> written_capture(const FluxDisk& disk, std::string_view name);
 [[nodiscard]] std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_view name,
                                                           std::string_view fallback);
 // A TR-DOS disk's sectors back as a TRD: 16 sectors of 256 bytes a track, the sides of each cylinder in turn

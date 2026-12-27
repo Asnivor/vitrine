@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -51,11 +52,12 @@ std::span<const std::uint8_t> Media::cartridge() const {
 }
 
 std::span<const emu::MediaSlot> Media::slots() const {
-  static const std::array<emu::MediaSlot, 5> kSlots{{{"mdv1", "Microdrive 1", {"mdv", "mdi"}},
-                                                     {"mdv2", "Microdrive 2", {"mdv", "mdi"}},
-                                                     {"rom", "ROM cartridge", {"rom", "bin"}},
-                                                     {"flp1", "Disk drive 1", {"img", "dsk", "scp", "hfe"}},
-                                                     {"flp2", "Disk drive 2", {"img", "dsk", "scp", "hfe"}}}};
+  static const std::array<emu::MediaSlot, 5> kSlots{
+      {{"mdv1", "Microdrive 1", {"mdv", "mdi"}},
+       {"mdv2", "Microdrive 2", {"mdv", "mdi"}},
+       {"rom", "ROM cartridge", {"rom", "bin"}},
+       {"flp1", "Disk drive 1", devices::with_flux_extensions({"img", "dsk", "scp", "hfe"})},
+       {"flp2", "Disk drive 2", devices::with_flux_extensions({"img", "dsk", "scp", "hfe"})}}};
   return std::span(kSlots).first(card_ != nullptr ? kSlots.size() : kFirstDisk);
 }
 
@@ -74,7 +76,7 @@ std::size_t Media::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
     medium.sectors = image.size() == kDiskSize;
     medium.disk = std::make_shared<devices::FluxDisk>(medium.sectors ? devices::flux_from_raw_sectors(image, kDisk)
                                                                      : devices::load_disk_image(image));
-    medium.disk->write_protected = !medium.sectors;
+    medium.disk->write_protected = !medium.sectors && !medium.disk->captured;
   }
   const auto index = queue.add(std::move(name), hash, std::move(medium));
   if (!queue.current()) {
@@ -131,6 +133,11 @@ bool Media::set_write_protected(std::size_t slot, bool on) {
   return true;
 }
 
+std::optional<std::vector<std::uint8_t>> Media::merge_files(std::size_t slot,
+                                                            std::span<const emu::NamedFile> files) const {
+  return slot >= kFirstDisk ? devices::merge_flux_streams(files) : std::nullopt;
+}
+
 std::optional<Media::Written> Media::written(std::size_t slot, std::size_t index) const {
   const auto& queue = queues_.at(slot);
   if (index >= queue.size()) {
@@ -139,6 +146,9 @@ std::optional<Media::Written> Media::written(std::size_t slot, std::size_t index
   const auto& medium = queue.entries()[index].value;
   if (medium.tape && medium.tape->written()) {
     return Written{medium.tape->image(), "mdv"};
+  }
+  if (medium.disk && medium.disk->has_writes() && medium.disk->captured) {
+    return devices::written_capture(*medium.disk, queue.entries()[index].name);
   }
   if (medium.disk && medium.sectors && medium.disk->has_writes()) {
     if (auto image = sectors_of(*medium.disk)) {

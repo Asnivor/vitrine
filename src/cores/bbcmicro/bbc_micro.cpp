@@ -13,6 +13,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -331,8 +332,9 @@ public:
     if (machine_->has_disc()) {
       for (int d = 0; d < 2; ++d) {
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
-        media_slots_.push_back({d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive 0" : "Drive 1",
-                                {"ssd", "dsd", "fsd", "adf", "ads", "adm", "adl", "hfe", "scp", "ipf", "raw", "td0"}});
+        media_slots_.push_back(
+            {d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive 0" : "Drive 1",
+             devices::with_flux_extensions({"ssd", "dsd", "fsd", "adf", "ads", "adm", "adl", "td0"})});
       }
     }
     tape_slot_ = media_slots_.size();
@@ -730,6 +732,11 @@ private:
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
   // A disk the machine wrote to, back as a file (decision 20): its own format, or an SSD (a DSD with two sides).
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return drive_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == tape_slot_) {
       // the tape in the deck, recorded on: its whole signal as a CSW

@@ -18,6 +18,7 @@
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/t77/t77.h"
@@ -942,8 +943,9 @@ private:
   std::size_t add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) override {
     const auto hash = fnv1a64(std::as_bytes(std::span(image)));
     if (const int drive = disk_of(slot); drive >= 0) {
-      auto disk = std::make_shared<devices::FluxDisk>(devices::is_td0(image) ? devices::flux_from_td0(image)
-                                                                             : devices::flux_from_d88(image));
+      auto disk = std::make_shared<devices::FluxDisk>(devices::is_flux_image(image) ? devices::load_disk_image(image)
+                                                      : devices::is_td0(image)      ? devices::flux_from_td0(image)
+                                                                                    : devices::flux_from_d88(image));
       auto& queue = disks_[static_cast<std::size_t>(drive)];
       const auto index = queue.add(std::move(name), hash, std::move(disk));
       if (!queue.current()) {
@@ -1061,6 +1063,11 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (const int drive = disk_of(slot); drive >= 0) {
       const auto& queue = disks_[static_cast<std::size_t>(drive)];
@@ -1275,8 +1282,8 @@ private:
   devices::TapeDeck deck_;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::vector<MediaSlot> slots_{{"tape", "Cassette", {"t77", "wav", "csw"}},
-                                {"drive_0", "Drive 0", {"d77", "d88", "td0"}},
-                                {"drive_1", "Drive 1", {"d77", "d88", "td0"}}};
+                                {"drive_0", "Drive 0", devices::with_flux_extensions({"d77", "d88", "td0"})},
+                                {"drive_1", "Drive 1", devices::with_flux_extensions({"d77", "d88", "td0"})}};
   devices::Wd1793 fdc_;
   std::array<devices::FloppyDrive, 2> drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525),
                                               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525)};

@@ -1037,17 +1037,7 @@ private:
     if (drive_of(slot) < 0) {
       return std::nullopt;
     }
-    std::vector<devices::FluxStreamTrack> tracks;
-    for (const auto& f : files) {
-      int cylinder = 0, side = 0;
-      if (devices::parse_flux_stream_name(f.name, f.data, cylinder, side)) {
-        tracks.push_back({cylinder, side, {f.data.begin(), f.data.end()}});
-      }
-    }
-    if (tracks.empty()) {
-      return std::nullopt;
-    }
-    return devices::pack_flux_stream_set(std::move(tracks));
+    return devices::merge_flux_streams(files);
   }
 
   // ---- TapeDeckStatus ----

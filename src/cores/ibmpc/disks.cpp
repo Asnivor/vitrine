@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -51,8 +52,8 @@ Disks::DriveType Disks::drive_type(std::string_view name) {
 
 Disks::Disks(const Config& config)
     : pcjr_(config.pcjr), at_(config.at), change_line_(config.at || config.change_line), types_(config.drives) {
-  static const std::vector<std::string> kFloppyFiles{"img", "ima", "dsk", "360", "vfd", "flp", "imd",
-                                                     "mfm", "td0", "ipf", "hfe", "scp", "fdi", "raw"};
+  static const std::vector<std::string> kFloppyFiles =
+      devices::with_flux_extensions({"img", "ima", "dsk", "360", "vfd", "flp", "imd", "td0", "fdi"});
   static const std::vector<std::string> kHardDiskFiles{"hdd", "hdi", "vhd", "chd", "img"};
   static constexpr std::array<const char*, kFloppyDrives> kFloppyIds{"drive_a", "drive_b"};
   static constexpr std::array<const char*, kFloppyDrives> kFloppyNames{"Drive A", "Drive B"};
@@ -220,9 +221,12 @@ bool Disks::take_disc_change() {
   return changed;
 }
 
-// A cue sheet with its tracks' files.
+// A cue sheet with its tracks' files, or a flux dump's files, one for each track.
 std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
                                                             std::span<const emu::NamedFile> files) const {
+  if (is_floppy(slot)) {
+    return devices::merge_flux_streams(files);
+  }
   return is_disc(slot) ? devices::optical::cd_bundle_from_files(files) : std::nullopt;
 }
 

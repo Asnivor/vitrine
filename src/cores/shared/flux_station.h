@@ -25,15 +25,17 @@ namespace vitrine::cores {
 // What a FluxStation is told of its machine.
 struct FluxStationSetup {
   using Load = std::function<devices::FluxDisk(std::span<const std::uint8_t> image, std::string_view name)>;
+  using Check = std::function<void(const devices::FluxDisk& disk)>;
   using Save =
       std::function<std::optional<emu::MediaBay::Written>(const devices::FluxDisk& disk, std::string_view name)>;
   using Profile = std::function<devices::FloppyDriveProfile(const devices::FluxDisk* disk)>;
 
   std::int64_t clock_hz = 0;
-  std::vector<std::string> extensions;
-  Load load;               // throws devices::DiskFormatError for an image it can't read
+  std::vector<std::string> extensions; // besides the flux images', which every machine takes
+  Load load;               // throws devices::DiskFormatError for an image it can't read; not asked about flux images
   std::string written_as;  // the format a written disk is saved in (devices::write_disk_image)
   Profile profile;         // the drive for a disk, or for none: a machine may take disks of two sizes
+  Check check = {};        // throws devices::DiskFormatError for a flux image of a disk that the drives can't take
   Save save = {};          // how a written disk is saved, where `written_as` isn't enough: a machine with several formats
 };
 
@@ -45,6 +47,8 @@ public:
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override;
   [[nodiscard]] std::optional<bool> write_protected() const override;
   bool set_write_protected(bool on) override;
 

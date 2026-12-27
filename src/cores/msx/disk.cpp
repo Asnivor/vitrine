@@ -4,6 +4,7 @@
 #include "cores/msx/disk.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -283,6 +284,9 @@ devices::DiskGeometry geometry_of(std::size_t size) {
 } // namespace
 
 devices::FluxDisk load_msx_disk(std::span<const std::uint8_t> data) {
+  if (devices::is_flux_image(data)) {
+    return devices::load_disk_image(data);
+  }
   if (devices::is_cpc_dsk(data)) {
     return devices::flux_from_cpc_dsk(data);
   }

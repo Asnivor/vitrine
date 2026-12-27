@@ -5,6 +5,7 @@
 
 #include "cores/adam/disk.h"
 
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -91,6 +92,9 @@ devices::FluxDisk load_35(const std::vector<std::uint8_t>& data, int sector_coun
 } // namespace
 
 devices::FluxDisk load_dsk(std::span<const std::uint8_t> bytes) {
+  if (devices::is_flux_image(bytes)) {
+    return devices::load_disk_image(bytes);
+  }
   const std::vector<std::uint8_t> data(bytes.begin(), bytes.end());
   if (data.size() == 163840) {
     return load_525(data, 1);

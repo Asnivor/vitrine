@@ -4,6 +4,7 @@
 #include "cores/microbee/disk.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -87,6 +88,9 @@ std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk) {
 } // namespace
 
 devices::FluxDisk load_microbee_disk(std::span<const std::uint8_t> data, const std::string& name) {
+  if (devices::is_flux_image(data)) {
+    return devices::load_disk_image(data);
+  }
   const std::string ext = extension_of(name);
   if (devices::is_cpc_dsk(data) || ext == "dsk" || ext == "edsk") {
     return devices::flux_from_cpc_dsk(data);

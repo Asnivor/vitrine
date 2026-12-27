@@ -164,6 +164,9 @@ public:
   [[nodiscard]] int cylinders() const { return cylinders_; }
   [[nodiscard]] int sides() const { return sides_; }
   bool write_protected = false;
+  // It came from a file that keeps tracks and not sectors (HFE, SCP, KryoFlux...), so a changed one is saved as an HFE:
+  // a format of sectors would lose what such a file is made for.
+  bool captured = false;
 
   void set_track(int cylinder, int side, Track track);
   // The size the image declares, unformatted tracks included: a disk whose tracks are all unformatted (a blank

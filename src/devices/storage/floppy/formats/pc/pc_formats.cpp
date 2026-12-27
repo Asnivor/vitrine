@@ -241,8 +241,7 @@ PcDisk load_pc_disk(std::span<const std::uint8_t> image) {
   if (is_td0(image)) {
     return {with_whole_turns(load_disk_image(image)), std::nullopt, {}};
   }
-  if (is_ipf(image) || is_ct_raw(image) || is_hfe(image) || is_hfe_v3(image) || is_scp(image) || is_cpc_dsk(image) ||
-      is_fdi(image) || is_flux_stream_set(image)) {
+  if (is_flux_image(image) || is_cpc_dsk(image) || is_fdi(image)) {
     return {load_disk_image(image), std::nullopt, {}};
   }
   const auto geometry = pc_disk_geometry(image);

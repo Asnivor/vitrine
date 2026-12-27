@@ -7,6 +7,8 @@
 #include "cores/lynx/disk.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/formats/pc/pc_formats.h"
 
 #include <algorithm>
 #include <string>
@@ -112,6 +114,9 @@ void Disk::sync_state(emu::StateArchive& ar) {
 }
 
 devices::FluxDisk load_ldf(std::span<const std::uint8_t> data) {
+  if (devices::is_flux_image(data)) {
+    return devices::load_disk_image(data);
+  }
   // 200K: 40 cylinders, one side; 800K: 80 cylinders, two sides. Both are 10 x 512-byte sectors a track, each
   // cylinder's sides together (MAME's camplynx_dsk.cpp).
   constexpr std::size_t kTrack = 10u * 512u;
@@ -125,6 +130,10 @@ devices::FluxDisk load_ldf(std::span<const std::uint8_t> data) {
   return devices::flux_from_raw_sectors(data, devices::DiskGeometry{cylinders, sides, 10, 512, 1, 22});
 }
 
-std::vector<std::uint8_t> ldf_from_flux(const devices::FluxDisk& disk) { return devices::edsk_from_flux(disk); }
+devices::WrittenDisk written_ldf(const devices::FluxDisk& disk) {
+  const int sides = disk.sides() > 1 ? 2 : 1;
+  const devices::DiskGeometry geometry{sides == 1 && disk.cylinders() <= 42 ? 40 : 80, sides, 10, 512, 1, 22};
+  return devices::checked_disk(disk, devices::pc_sectors_from_flux(disk, geometry), "ldf", load_ldf);
+}
 
 } // namespace vitrine::cores::lynx

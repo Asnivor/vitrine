@@ -188,7 +188,7 @@ std::shared_ptr<const MfmTrack> decode_hxc_stream_track(std::span<const std::uin
   for (const auto t : pulses) {
     flux.push_back(static_cast<std::int64_t>(static_cast<double>(t) * tick_ns));
   }
-  return best_revolution(flux, cuts, kDefaultCellTimeNs);
+  return best_revolution(flux, cuts, nominal_cell_time(flux));
 }
 
 } // namespace vitrine::devices

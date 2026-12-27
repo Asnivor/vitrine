@@ -55,6 +55,8 @@ public:
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override;
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override;
   bool set_write_protected(std::size_t slot, bool on) override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::size_t slot, std::span<const emu::NamedFile> files) const override;
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override;
   [[nodiscard]] int disk_drives() const override { return static_cast<int>(kFloppyDrives); }
@@ -65,7 +67,7 @@ public:
   }
 
 private:
-  enum class Format { Dim, Xdf, D88 };
+  enum class Format { Dim, Xdf, D88, Flux };
 
   struct Floppy {
     devices::FluxDisk disk;

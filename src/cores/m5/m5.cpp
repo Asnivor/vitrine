@@ -25,6 +25,7 @@
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -230,6 +231,9 @@ constexpr const char* kStick[] = {"Up", "Down", "Left", "Right"};
 // (the geometry the FD-5 ROM formats: C31C=40, C31F=1, C321=16, N=1, R one more than the block's low nibble), or
 // an Extended DSK. The M5's FD-5 ROM/DOS uses the raw order; a blank/test image can be built to it directly.
 devices::FluxDisk load_fd5_disk(std::span<const std::uint8_t> data) {
+  if (devices::is_flux_image(data)) {
+    return devices::load_disk_image(data);
+  }
   if (devices::is_cpc_dsk(data)) {
     return devices::flux_from_cpc_dsk(data);
   }
@@ -310,7 +314,7 @@ public:
     printed_.reserve(kPrintedRoom);
     if (setup_.fd5) {
       fd5_ = std::make_unique<Fd5>(*this, setup_.fd5_rom);
-      media_slots_.push_back({"disk", "FD-5 Disk", {"dsk", "img", "edsk"}});
+      media_slots_.push_back({"disk", "FD-5 Disk", devices::with_flux_extensions({"dsk", "img", "edsk"})});
     }
 
     for (std::size_t row = 0; row < m5::kMatrix.size(); ++row) {
@@ -1084,12 +1088,20 @@ public:
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot == kDiskSlot ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == kDiskSlot) {
       if (!fd5_ || index >= disks_.entries().size() || !disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
       const auto& disk = *disks_.entries()[index].value;
+      if (auto captured = devices::written_capture(disk, disks_.entries()[index].name)) {
+        return captured;
+      }
       return devices::checked_disk(disk, fd5_raw_from_flux(disk), "dsk", load_fd5_disk);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {

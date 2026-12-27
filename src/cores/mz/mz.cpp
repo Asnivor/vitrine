@@ -23,6 +23,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/quickdisk/quickdisk.h"
@@ -238,9 +239,9 @@ public:
       fdc_.set_inverted_bus(true);
       fdc_.configure_timing(clock_hz_);
       disk_slot_[0] = slots_.size();
-      slots_.push_back({"drive_0", "Drive 0", {"dsk"}});
+      slots_.push_back({"drive_0", "Drive 0", devices::with_flux_extensions({"dsk"})});
       disk_slot_[1] = slots_.size();
-      slots_.push_back({"drive_1", "Drive 1", {"dsk"}});
+      slots_.push_back({"drive_1", "Drive 1", devices::with_flux_extensions({"dsk"})});
     } else if (interface_ == FloppyInterface::Mz80fd) {
       if (colour_) {
         throw std::runtime_error("The MZ-80FD is an MZ-80K interface");
@@ -255,9 +256,9 @@ public:
         drive.configure_timing(clock_hz_);
       }
       disk_slot_[0] = slots_.size();
-      slots_.push_back({"drive_0", "Drive 0", {"dsk"}});
+      slots_.push_back({"drive_0", "Drive 0", devices::with_flux_extensions({"dsk"})});
       disk_slot_[1] = slots_.size();
-      slots_.push_back({"drive_1", "Drive 1", {"dsk"}});
+      slots_.push_back({"drive_1", "Drive 1", devices::with_flux_extensions({"dsk"})});
     }
     accelerate_ = params.sync_settings.get_bool("accelerate");
     if (mz1500_ && params.sync_settings.get_bool("ram_file")) {
@@ -1200,6 +1201,11 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (enhanced_ && slot == kQuickSlot) {
       if (index >= quick_media_.entries().size()) {

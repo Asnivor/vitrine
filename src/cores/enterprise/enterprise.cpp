@@ -22,6 +22,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -251,6 +252,11 @@ private:
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override;
   bool seek(std::size_t slot, std::size_t position) override;
   [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override;
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
   void load_drive();
   void load_tape();
@@ -426,7 +432,7 @@ Enterprise::Enterprise(const CoreCreateParams& params)
     drive_.configure_timing(kCpuHz);
     fdc_.select(-1, 0, true);
     fdc_.reset();
-    media_slots_.push_back({"disk", "Disk drive", {"img", "dsk"}});
+    media_slots_.push_back({"disk", "Disk drive", devices::with_flux_extensions({"img", "dsk"})});
   }
   tape_slot_ = media_slots_.size();
   media_slots_.push_back({"tape", "Tape", {"tap", "tzx", "wav", "csw", "pzx", "cdt"}});
@@ -918,6 +924,9 @@ std::optional<MediaBay::Written> Enterprise::written(std::size_t slot, std::size
       return std::nullopt;
     }
     const auto& disk = *disks_.entries()[index].value;
+    if (auto captured = devices::written_capture(disk, disks_.entries()[index].name)) {
+      return captured;
+    }
     if (disk.cylinders() == 80 && disk.sides() == 2) {
       return devices::checked_disk(disk, raw_720k_from_flux(disk), "img",
                                    [](auto d) { return devices::flux_from_raw_sectors(d, {80, 2, 9, 512, 1, 78}); });

@@ -30,6 +30,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/video/tms9918/tms9918.h"
 #include "devices/video/v9938/v9938.h"
 #include "emu/media_queue.h"
@@ -290,9 +291,9 @@ public:
     disk_ = std::make_unique<einstein::Disk>(kCpuHz);
     const int drives = sync.get_string("disk_drives") == "2" ? 2 : 1;
     disk_->set_drive_count(drives);
-    media_slots_.push_back({"disk1", "Drive A", {"dsk"}});
+    media_slots_.push_back({"disk1", "Drive A", devices::with_flux_extensions({"dsk"})});
     if (drives == 2) {
-      media_slots_.push_back({"disk2", "Drive B", {"dsk"}});
+      media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"dsk"})});
     }
 
     for (std::size_t row = 0; row < einstein::kMatrix.size(); ++row) {
@@ -1157,6 +1158,11 @@ private:
     e->value->write_protected = on;
     return true;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (!disk_slot(slot)) {
       return std::nullopt;
@@ -1164,6 +1170,9 @@ private:
     const auto& q = disks_[slot];
     if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
       return std::nullopt;
+    }
+    if (auto captured = devices::written_capture(*q.entries()[index].value, q.entries()[index].name)) {
+      return captured;
     }
     return Written{einstein::dsk_from_flux(*q.entries()[index].value), "dsk"};
   }

@@ -25,6 +25,7 @@
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -208,6 +209,11 @@ private:
   std::optional<std::size_t> current(std::size_t slot) const override;
   std::optional<bool> write_protected(std::size_t slot) const override;
   bool set_write_protected(std::size_t slot, bool on) override;
+  // A flux dump's files, one for each track, make a disk together.
+  std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                       std::span<const NamedFile> files) const override {
+    return drive_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override;
   bool seek(std::size_t slot, std::size_t position) override;
   std::optional<std::size_t> position(std::size_t slot) const override;
@@ -327,8 +333,8 @@ private:
   bool polled_ = false;
   std::size_t reset_button_ = 0, power_button_ = 0;
   bool reset_held_ = false, power_held_ = false;
-  std::vector<MediaSlot> slots_{{"drive_0", "Drive 0", {"d88", "dsk"}},
-                                {"drive_1", "Drive 1", {"d88", "dsk"}},
+  std::vector<MediaSlot> slots_{{"drive_0", "Drive 0", devices::with_flux_extensions({"d88", "dsk"})},
+                                {"drive_1", "Drive 1", devices::with_flux_extensions({"d88", "dsk"})},
                                 {"tape", "Cassette", {"mzt", "mtw", "mzf", "wav", "csw"}}};
   std::array<MediaQueue<std::shared_ptr<devices::FluxDisk>>, 2> disks_;
   std::array<std::optional<std::size_t>, 2> in_drive_{};
@@ -1211,7 +1217,9 @@ std::size_t Mz2500::add(std::size_t slot, std::vector<std::uint8_t> image, std::
     throw std::out_of_range("No such media slot");
   }
   devices::FluxDisk flux;
-  if (devices::is_d88(image)) {
+  if (devices::is_flux_image(image)) {
+    flux = devices::load_disk_image(image);
+  } else if (devices::is_d88(image)) {
     flux = devices::flux_from_d88(image);
   } else if (devices::is_cpc_dsk(image)) {
     flux = devices::flux_from_cpc_dsk(image);

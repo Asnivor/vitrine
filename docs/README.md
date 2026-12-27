@@ -130,6 +130,7 @@ into that repo and will drift.
 | [apple3.md](apple3.md) | The Apple III and III Plus core (status first): the clock's cells, banks and X bytes, the video modes, SOS and Business BASIC from disk, the Apple II emulation, the clock chip, settings, tests, what is open |
 | [aquarius-progress.md](aquarius-progress.md) | The Aquarius worker's progress log (2026-12-14): every checkpoint, the commands and results |
 | [disk-ent-svi-progress.md](disk-ent-svi-progress.md) | The disk worker's progress log for the Enterprise (EXDOS/IS-DOS) and Spectravideo (Disk BASIC/CP/M) (2026-12-14): every checkpoint, the commands and results |
+| [flux-formats.md](flux-formats.md) | SCP, HFE and KryoFlux images in every core with a floppy drive: what a core needs, the decoder's faults put right, where each core stands, the stages left |
 | [disk-fixes-progress.md](disk-fixes-progress.md) | The shared disk fixes work log: VTech flux write-back and TI-99/4A double-density disk support, controller fixes and tests |
 | [msx2-progress.md](msx2-progress.md) | The MSX2 worker's progress log (2026-12-13): every checkpoint, failed experiment and result, as the Codex worker kept it |
 | [lynx.md](lynx.md) | The Camputers Lynx core (48K, 96K, 128K), built from MAME's driver and the machine's documents: the 6845's 50 Hz raster and three colour planes, the banked memory and its several-banks-at-once writes, the keyboard, the 6-bit DAC, the .tap and .ldf formats, loader acceleration, the FD1793 and the DOS ROM (CP/M boots), tests and results, open items, decisions |

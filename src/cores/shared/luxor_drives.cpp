@@ -5,6 +5,7 @@
 
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/luxor/abc_disk.h"
 
 #include <span>
@@ -95,7 +96,8 @@ void LuxorDrives::check_unit(const devices::FluxDisk& disk) const {
 // ---- the slots ----
 
 LuxorDrives::Slot::Slot(LuxorDrives& drives, std::size_t index)
-    : QueuedSlot({slot_id(index), index == 0 ? "Disk drive 0" : "Disk drive 1", {"img", "dsk", "td0", "imd"}}),
+    : QueuedSlot({slot_id(index), index == 0 ? "Disk drive 0" : "Disk drive 1",
+                  devices::with_flux_extensions({"img", "dsk", "td0", "imd"})}),
       drives_(drives), index_(index) {}
 
 std::size_t LuxorDrives::Slot::add(std::vector<std::uint8_t> image, std::string name) {
@@ -119,7 +121,14 @@ std::optional<emu::MediaBay::Written> LuxorDrives::Slot::written(std::size_t ind
   if (!entry.value.disk->has_writes()) {
     return std::nullopt;
   }
+  if (auto captured = devices::written_capture(*entry.value.disk, entry.name)) {
+    return captured;
+  }
   return devices::write_abc_disk(*entry.value.disk, entry.name, entry.value.order);
+}
+
+std::optional<std::vector<std::uint8_t>> LuxorDrives::Slot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> LuxorDrives::Slot::write_protected() const {

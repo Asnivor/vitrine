@@ -4,6 +4,7 @@
 #include "devices/storage/floppy/formats/atarist/st.h"
 
 #include "devices/storage/floppy/formats/atarist/stx.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/fm_format.h"
 
 #include <algorithm>
@@ -163,7 +164,7 @@ StImage load_st(std::span<const std::uint8_t> data) {
   if (data.size() >= 4 && data[0] == 'R' && data[1] == 'S' && data[2] == 'Y' && data[3] == 0) {
     return {load_stx(data), {}, {}};
   }
-  if (is_ipf(data) || is_scp(data) || is_hfe(data)) {
+  if (is_flux_image(data)) {
     return {load_disk_image(data), {}, {}};
   }
   if (data.size() < 2) {

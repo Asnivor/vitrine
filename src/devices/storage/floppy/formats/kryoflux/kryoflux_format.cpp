@@ -23,7 +23,8 @@ constexpr double kTickNs = 1e9 / kSampleClockHz;
 } // namespace
 
 bool is_kryoflux_stream(std::span<const std::uint8_t> d) {
-  return d.size() >= 8 && d[0] == 0x0D && (d[1] == 0x01 || d[1] == 0x04);
+  // Any of its out-of-band blocks can come first: the index's does when the disk was at it.
+  return d.size() >= 8 && d[0] == 0x0D && d[1] >= 0x01 && d[1] <= 0x04;
 }
 
 std::shared_ptr<const MfmTrack> decode_kryoflux_track(std::span<const std::uint8_t> d) {
@@ -104,7 +105,7 @@ std::shared_ptr<const MfmTrack> decode_kryoflux_track(std::span<const std::uint8
     }
     cuts.push_back(static_cast<int>(fi));
   }
-  return best_revolution(flux, cuts, kDefaultCellTimeNs);
+  return best_revolution(flux, cuts, nominal_cell_time(flux));
 }
 
 } // namespace vitrine::devices

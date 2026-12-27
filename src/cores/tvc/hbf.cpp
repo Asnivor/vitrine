@@ -8,6 +8,7 @@
 #include "cores/tvc/hbf.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -175,6 +176,9 @@ void Hbf::io_write(std::uint16_t port, std::uint8_t value, std::int64_t cycle) {
 
 std::shared_ptr<devices::FluxDisk> Hbf::load_disk(std::span<const std::uint8_t> image, const std::string& name) {
   (void)name;
+  if (devices::is_flux_image(image)) {
+    return std::make_shared<devices::FluxDisk>(devices::load_disk_image(image));
+  }
   const std::size_t single = static_cast<std::size_t>(kCylinders) * kSectors * kSectorSize;
   int sides = 0;
   if (image.size() == single) {

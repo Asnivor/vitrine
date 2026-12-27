@@ -13,6 +13,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -184,7 +185,8 @@ public:
     if (machine_->has_disk()) {
       for (int d = 0; d < 2; ++d) {
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
-        media_slots_.push_back({d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive 0" : "Drive 1", {"ssd", "dsk"}});
+        media_slots_.push_back({d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive 0" : "Drive 1",
+                                devices::with_flux_extensions({"ssd", "dsk"})});
       }
     }
     if (machine_->has_tape()) {
@@ -528,6 +530,11 @@ private:
     return true;
   }
 
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return drive_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == tape_slot_) {
       if (tapes_.current() != index || !machine_->deck.has_recordings()) {
@@ -546,6 +553,9 @@ private:
     const auto& e = q.entries()[index];
     if (!e.value || !e.value->has_writes()) {
       return std::nullopt;
+    }
+    if (auto captured = devices::written_capture(*e.value, e.name)) {
+      return captured;
     }
     if (lower_extension(e.name) == "dsk") {
       // back as a raw sector dump

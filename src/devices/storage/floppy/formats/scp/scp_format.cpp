@@ -12,6 +12,7 @@
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
+#include <algorithm>
 #include <map>
 
 namespace vitrine::devices {
@@ -55,12 +56,17 @@ Revolution decode_revolution(std::span<const std::uint8_t> d, std::size_t tdh, i
     flux.push_back((carry + v) * tick_ns);
     carry = 0;
   }
-  r.packed = flux_to_cells(flux, kDefaultCellTimeNs, r.cells, &r.timing);
+  r.packed = flux_to_cells(flux, nominal_cell_time(flux), r.cells, &r.timing);
   if (r.cells > 0) {
     WeakBitRng rng;
     r.sectors = mfm_format::decode_sector_locations(MfmTrack(r.packed, r.cells), rng);
   }
   return r;
+}
+
+bool clean(const Revolution& r) {
+  return std::ranges::all_of(r.sectors,
+                             [](const SectorLocation& loc) { return loc.sector.id_crc_ok && loc.sector.data_crc_ok; });
 }
 
 // Bytes of the base revolution's not-cleanly-read sectors that differ across revolutions, as weak
@@ -153,11 +159,16 @@ FluxDisk flux_from_scp(std::span<const std::uint8_t> d) {
     std::vector<Revolution> decoded;
     for (int rev = 0; rev < revs; ++rev) {
       decoded.push_back(decode_revolution(d, tdh, rev, tick_ns));
+      // Two revolutions that agree, with nothing unreadable, leave nothing for the others to add.
+      if (rev == 1 && decoded[0].cells > 0 && decoded[0].sectors.size() == decoded[1].sectors.size() &&
+          clean(decoded[0]) && clean(decoded[1])) {
+        break;
+      }
     }
     // the revolution with the most clean sectors; the first wins ties
     int base = -1;
     int best_good = -1;
-    for (int rev = 0; rev < revs; ++rev) {
+    for (int rev = 0; rev < static_cast<int>(decoded.size()); ++rev) {
       if (decoded[static_cast<std::size_t>(rev)].cells == 0) {
         continue;
       }

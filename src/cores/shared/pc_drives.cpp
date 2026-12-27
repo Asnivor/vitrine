@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <span>
@@ -40,7 +41,7 @@ PcDriveSlot::PcDriveSlot(emu::MediaSlot slot, const devices::FloppyDriveProfile&
 }
 
 std::vector<std::string> PcDriveSlot::extensions() {
-  return {"img", "ima", "dsk", "flp", "imd", "mfm", "td0", "hfe", "ipf", "scp", "raw"};
+  return devices::with_flux_extensions({"img", "ima", "dsk", "flp", "imd", "td0"});
 }
 
 std::string PcDriveSlot::current_name() const {
@@ -96,6 +97,10 @@ std::optional<emu::MediaBay::Written> PcDriveSlot::written(std::size_t index) co
   }
   return emu::MediaBay::Written{devices::hfe_from_flux(disk.disk), "hfe", true,
                                 "saved as an HFE, which keeps the disk's tracks as they are"};
+}
+
+std::optional<std::vector<std::uint8_t>> PcDriveSlot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> PcDriveSlot::write_protected() const {

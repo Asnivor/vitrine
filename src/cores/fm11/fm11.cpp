@@ -194,10 +194,7 @@ std::vector<std::uint8_t> load_rom(const CoreCreateParams& params, const RomPart
   return {};
 }
 
-devices::FluxDisk read_disk(std::span<const std::uint8_t> image, bool large) {
-  devices::FluxDisk disk = devices::is_d88(image)                   ? devices::flux_from_d88(image)
-                           : image.size() == devices::kSharp2DBytes ? devices::flux_from_2d(image)
-                                                                    : devices::flux_from_fm11_raw(image);
+void check_density(const devices::FluxDisk& disk, bool large) {
   if (devices::is_high_density(disk) != large) {
     throw devices::DiskFormatError(large
                                        ? "This is a 2D disk, and the machine has 2HD drives: change its drives in the "
@@ -205,6 +202,13 @@ devices::FluxDisk read_disk(std::span<const std::uint8_t> image, bool large) {
                                        : "This is a 2HD disk, and the machine has 2D drives: change its drives in the "
                                          "machine's settings.");
   }
+}
+
+devices::FluxDisk read_disk(std::span<const std::uint8_t> image, bool large) {
+  devices::FluxDisk disk = devices::is_d88(image)                   ? devices::flux_from_d88(image)
+                           : image.size() == devices::kSharp2DBytes ? devices::flux_from_2d(image)
+                                                                    : devices::flux_from_fm11_raw(image);
+  check_density(disk, large);
   return disk;
 }
 
@@ -216,6 +220,7 @@ FluxStationSetup disk_setup(bool large) {
   setup.load = [large](std::span<const std::uint8_t> image, std::string_view /*name*/) {
     return read_disk(image, large);
   };
+  setup.check = [large](const devices::FluxDisk& disk) { check_density(disk, large); };
   setup.profile = [large](const devices::FluxDisk* /*disk*/) {
     return large ? devices::FloppyDriveProfile::kFloppy2Hd : devices::FloppyDriveProfile::kFloppy525Pc360;
   };

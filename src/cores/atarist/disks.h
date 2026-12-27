@@ -62,6 +62,8 @@ public:
   std::optional<bool> write_protected(std::size_t slot) const override;
   bool set_write_protected(std::size_t slot, bool on) override;
   std::optional<Written> written(std::size_t slot, std::size_t index) const override;
+  std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                       std::span<const emu::NamedFile> files) const override;
   std::vector<Drive> drives() const override;
 
 private:

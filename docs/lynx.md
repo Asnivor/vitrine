@@ -136,8 +136,8 @@ Settings (cosmetic): `volume`, `display` (Colour, or a green-screen monitor).
 - **Disk** slots 1 and 2 (96K and 128K only): `.ldf`, the raw sectors of 10 x 512 bytes a track, 40
   single-sided or 80 double-sided cylinders. `XROM` initialises the DOS, `EXT DIR`/`EXT D.` lists a disk,
   `EXT LOAD "name"` loads a BASIC file and `EXT MLOAD "name"` a machine-code one (`EXT LOAD` refuses a
-  code file with "File type"), `EXT BOOT` boots CP/M. Written disks are saved back as an extended DSK
-  (the `.ldf` has no room for what a written track may gain).
+  code file with "File type"), `EXT BOOT` boots CP/M. Written disks are saved back as an `.ldf`,
+  or as an extended DSK when a track has gained something the `.ldf` has no room for.
 
 ## Tests and results
 

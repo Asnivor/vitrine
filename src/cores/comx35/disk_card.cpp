@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/comx/comx_disk.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <span>
@@ -45,7 +46,14 @@ std::optional<emu::MediaBay::Written> ComxDiskSlot::written(std::size_t index) c
   if (index >= queue_.entries().size() || !queue_.entries()[index].value->has_writes()) {
     return std::nullopt;
   }
+  if (auto captured = devices::written_capture(*queue_.entries()[index].value, queue_.entries()[index].name)) {
+    return captured;
+  }
   return emu::MediaBay::Written{devices::comx_disk_from_flux(*queue_.entries()[index].value), "img"};
+}
+
+std::optional<std::vector<std::uint8_t>> ComxDiskSlot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> ComxDiskSlot::write_protected() const {
@@ -86,8 +94,10 @@ void ComxDiskSlot::sync_state(emu::StateArchive& archive) {
 ComxDiskCard::ComxDiskCard(std::int64_t clock_hz)
     : drives_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525Pc360),
               devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy525Pc360)},
-      slots_{ComxDiskSlot({slot_id(0), "Disk drive 1", {"img", "imd", "td0", "hfe"}}, drives_[0]),
-             ComxDiskSlot({slot_id(1), "Disk drive 2", {"img", "imd", "td0", "hfe"}}, drives_[1])} {
+      slots_{ComxDiskSlot({slot_id(0), "Disk drive 1", devices::with_flux_extensions({"img", "imd", "td0", "hfe"})},
+                          drives_[0]),
+             ComxDiskSlot({slot_id(1), "Disk drive 2", devices::with_flux_extensions({"img", "imd", "td0", "hfe"})},
+                          drives_[1])} {
   controller_.set_1770(true);
   controller_.drives = {&drives_[0], &drives_[1]};
   controller_.configure_timing(clock_hz);

@@ -21,6 +21,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/pc88_tape/pc88_tape.h"
@@ -218,8 +219,8 @@ public:
       }
       if (const auto disk = params.firmware(id)) {
         unit_.install(*disk);
-        slots_.push_back({"drive_0", "Drive 0", {"d88", "88d"}});
-        slots_.push_back({"drive_1", "Drive 1", {"d88", "88d"}});
+        slots_.push_back({"drive_0", "Drive 0", devices::with_flux_extensions({"d88", "88d"})});
+        slots_.push_back({"drive_1", "Drive 1", devices::with_flux_extensions({"d88", "88d"})});
       }
     }
     for (const char* label :
@@ -1008,6 +1009,11 @@ private:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (const int drive = disk_of(slot); drive >= 0) {
       const auto& queue = disks_[static_cast<std::size_t>(drive)];
@@ -1017,6 +1023,9 @@ private:
       const auto& entry = queue.entries()[index];
       if (!entry.value || !entry.value->has_writes()) {
         return std::nullopt;
+      }
+      if (auto captured = devices::written_capture(*entry.value, entry.name)) {
+        return captured;
       }
       return Written{devices::Pc80s31::encode(*entry.value), "d88"};
     }

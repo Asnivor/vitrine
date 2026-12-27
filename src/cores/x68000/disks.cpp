@@ -8,6 +8,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/x68000/x68000_formats.h"
 
 #include <algorithm>
@@ -34,9 +35,9 @@ constexpr int kMotor = 0x80;
 Disks::Disks(bool scsi)
     : units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
              devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)} {
-  const std::vector<std::string> kFloppyTypes{"dim", "xdf", "hdm", "2hd", "d88", "88d"};
-  slots_.push_back({"drive_0", "Drive 0", kFloppyTypes});
-  slots_.push_back({"drive_1", "Drive 1", kFloppyTypes});
+  const auto floppy_types = devices::with_flux_extensions({"dim", "xdf", "hdm", "2hd", "d88", "88d"});
+  slots_.push_back({"drive_0", "Drive 0", floppy_types});
+  slots_.push_back({"drive_1", "Drive 1", floppy_types});
   slots_.push_back({"hard_disk", "Hard disk", {scsi ? "hds" : "hdf"}});
   controller_.clock_8mhz = true;
   controller_.upd72065 = true;
@@ -139,6 +140,9 @@ std::size_t Disks::add(std::size_t slot, std::vector<std::uint8_t> image, std::s
     floppy->disk = devices::with_full_2hd_tracks(tracks);
     floppy->format = Format::D88;
     floppy->extension = "d88";
+  } else if (devices::is_flux_image(image)) {
+    floppy->disk = devices::load_disk_image(image);
+    floppy->format = Format::Flux;
   } else {
     floppy->disk = devices::flux_from_xdf(image);
     const auto dot = name.find_last_of('.');
@@ -215,6 +219,11 @@ bool Disks::set_write_protected(std::size_t slot, bool on) {
   return true;
 }
 
+std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
+                                                            std::span<const emu::NamedFile> files) const {
+  return slot < kFloppyDrives ? devices::merge_flux_streams(files) : std::nullopt;
+}
+
 std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
   if (slot == kHardDiskSlot) {
     if (index < hard_disks_.size() && hard_disks_.entries()[index].value->has_writes()) {
@@ -232,6 +241,9 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
     image[0x1B] = 0x20; // 2HD
     return Written{std::move(image), converted ? "d88" : floppy.extension, converted, std::move(note)};
   };
+  if (floppy.format == Format::Flux) {
+    return devices::written_capture(floppy.disk, queue.entries()[index].name);
+  }
   if (floppy.format == Format::D88) {
     return d88(false, {});
   }

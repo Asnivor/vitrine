@@ -609,18 +609,7 @@ private:
     if (slot != drive_slot_[0] && slot != drive_slot_[1]) {
       return std::nullopt;
     }
-    std::vector<devices::FluxStreamTrack> tracks;
-    for (const auto& f : files) {
-      int cylinder = 0;
-      int side = 0;
-      if (devices::parse_flux_stream_name(f.name, f.data, cylinder, side)) {
-        tracks.push_back({cylinder, side, {f.data.begin(), f.data.end()}});
-      }
-    }
-    if (tracks.empty()) {
-      return std::nullopt;
-    }
-    return devices::pack_flux_stream_set(std::move(tracks));
+    return devices::merge_flux_streams(files);
   }
 
   // A multipart game's parts as one tape: every file Oric TAP (two at least), the plain .tap first, then .ta1-.ta9,

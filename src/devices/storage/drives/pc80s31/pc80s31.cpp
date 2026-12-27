@@ -6,6 +6,8 @@
 #include "devices/storage/drives/pc80s31/pc80s31.h"
 
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/formats/fm11/fm11_raw.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -23,6 +25,11 @@ constexpr int kHighDensity = 0x20;
 
 Pc80s31::Disk Pc80s31::decode(std::vector<std::uint8_t> image) const {
   Disk disk;
+  if (is_flux_image(image)) {
+    static_cast<FluxDisk&>(disk) = load_disk_image(image);
+    disk.high_density_ = high_density_ && is_high_density(disk);
+    return disk;
+  }
   if (high_density_ && image.size() >= 0x2B0 && image[kMedia] == kHighDensity) {
     disk.high_density_ = true;
     image[kMedia] = kDoubleDensity; // same track directory as 2DD

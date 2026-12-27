@@ -14,6 +14,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
@@ -282,8 +283,9 @@ public:
     if (machine_->has_plus3()) {
       for (int d = 0; d < 2; ++d) {
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
-        media_slots_.push_back({d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive 0" : "Drive 1",
-                                {"adf", "adl", "adm", "ads", "ssd", "dsd", "fsd", "hfe", "scp", "ipf", "td0"}});
+        media_slots_.push_back(
+            {d == 0 ? "drive_0" : "drive_1", d == 0 ? "Drive 0" : "Drive 1",
+             devices::with_flux_extensions({"adf", "adl", "adm", "ads", "ssd", "dsd", "fsd", "td0"})});
       }
     }
     put_settings(params.settings);
@@ -766,6 +768,8 @@ private:
   // A zip of a two-ROM cartridge's ROMs ("[lorom]" and "[uprom]"): the cartridge.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                                      std::span<const NamedFile> files) const override {
+    if (drive_of(slot) >= 0)
+      return devices::merge_flux_streams(files);
     if (socket_of(slot) < 0 || files.size() != 2) return std::nullopt;
     const NamedFile* lo = nullptr;
     const NamedFile* up = nullptr;

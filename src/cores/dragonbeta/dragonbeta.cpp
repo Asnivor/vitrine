@@ -12,6 +12,7 @@
 #include "devices/cpu/m6809/m6809_disassembler.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/floppy/formats/trs80/trs80_formats.h"
 #include "emu/media_queue.h"
@@ -105,7 +106,7 @@ public:
     }
     reset_button_ = controller_def_.add_button("Reset", "Power");
     power_button_ = controller_def_.add_button("Power", "Power");
-    const std::vector<std::string> extensions = {"dmk", "vdk", "hfe", "scp", "td0", "imd", "dsk"};
+    const std::vector<std::string> extensions = devices::with_flux_extensions({"dmk", "vdk", "td0", "imd", "dsk"});
     media_slots_.push_back({"drive_1", "Drive 1", extensions});
     media_slots_.push_back({"drive_2", "Drive 2", extensions});
     put_settings(params.settings);
@@ -277,6 +278,11 @@ private:
     return true;
   }
   // As an HFE: a disk's first track is in single density and the others in double, which no sector image can say.
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot < disks_.size() ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot >= disks_.size() || index >= disks_[slot].entries().size()) {
       return std::nullopt;

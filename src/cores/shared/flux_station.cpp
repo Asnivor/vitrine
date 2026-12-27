@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -19,7 +20,11 @@ namespace vitrine::cores {
 std::size_t FluxSlot::add(std::vector<std::uint8_t> image, std::string name) {
   std::shared_ptr<devices::FluxDisk> disk;
   try {
-    disk = std::make_shared<devices::FluxDisk>(setup_.load(image, name));
+    const bool flux = devices::is_flux_image(image);
+    disk = std::make_shared<devices::FluxDisk>(flux ? devices::load_disk_image(image) : setup_.load(image, name));
+    if (flux && setup_.check) {
+      setup_.check(*disk);
+    }
   } catch (const devices::DiskFormatError& error) {
     throw std::runtime_error(error.what());
   }
@@ -32,6 +37,9 @@ std::optional<emu::MediaBay::Written> FluxSlot::written(std::size_t index) const
     return std::nullopt;
   }
   const auto& entry = queue_.entries()[index];
+  if (auto captured = devices::written_capture(*entry.value, entry.name)) {
+    return captured;
+  }
   if (setup_.save) {
     return setup_.save(*entry.value, entry.name);
   }
@@ -41,6 +49,10 @@ std::optional<emu::MediaBay::Written> FluxSlot::written(std::size_t index) const
     image->converted = true;
   }
   return image;
+}
+
+std::optional<std::vector<std::uint8_t>> FluxSlot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> FluxSlot::write_protected() const {
@@ -83,8 +95,10 @@ void FluxSlot::sync_state(emu::StateArchive& archive) {
 FluxStation::FluxStation(FluxStationSetup setup)
     : setup_(std::move(setup)),
       drives_{devices::FloppyDrive(setup_.profile(nullptr)), devices::FloppyDrive(setup_.profile(nullptr))},
-      slots_{FluxSlot({slot_id(0), "Disk drive 0", setup_.extensions}, setup_, drives_[0]),
-             FluxSlot({slot_id(1), "Disk drive 1", setup_.extensions}, setup_, drives_[1])} {
+      slots_{
+          FluxSlot({slot_id(0), "Disk drive 0", devices::with_flux_extensions(setup_.extensions)}, setup_, drives_[0]),
+          FluxSlot({slot_id(1), "Disk drive 1", devices::with_flux_extensions(setup_.extensions)}, setup_,
+                   drives_[1])} {
   controller_.drives = {&drives_[0], &drives_[1]};
   controller_.set_external_motor(true);
   controller_.configure_timing(setup_.clock_hz);

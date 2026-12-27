@@ -288,6 +288,9 @@ std::optional<WrittenDisk> write_disk_image(const FluxDisk& disk, std::string_vi
     }
     return std::nullopt;
   };
+  if (auto captured = written_capture(disk, name)) {
+    return captured;
+  }
   auto written = as(ext);
   if (written && !written->converted && !written->image.empty()) {
     return written;
@@ -530,7 +533,9 @@ std::shared_ptr<const MfmTrack> build_fitting_track(const std::vector<TrackSecto
                                           std::clamp(((high_density ? 10416 : 6250) - 146 - used) / count, 1, 78));
 }
 
-FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
+namespace {
+
+FluxDisk read_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
   if (d.size() < 8) {
     throw DiskFormatError("the disk image is empty or too small");
   }
@@ -595,6 +600,14 @@ FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* ra
     return flux_from_raw_sectors(d, DiskGeometry::fd5());
   }
   return flux_from_raw_sectors(d, raw_fallback != nullptr ? *raw_fallback : DiskGeometry::plus3());
+}
+
+} // namespace
+
+FluxDisk load_disk_image(std::span<const std::uint8_t> d, const DiskGeometry* raw_fallback) {
+  FluxDisk disk = read_disk_image(d, raw_fallback);
+  disk.captured = is_flux_image(d);
+  return disk;
 }
 
 } // namespace vitrine::devices

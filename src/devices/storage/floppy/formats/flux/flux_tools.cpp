@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <string>
 
 namespace vitrine::devices {
@@ -17,6 +18,33 @@ namespace {
 constexpr std::string_view kSetMagic = "VITFLUXSET";
 
 } // namespace
+
+std::int64_t nominal_cell_time(std::span<const std::int64_t> flux) {
+  // Noise (an unformatted track) spreads evenly, so it passes for neither. A double-density track has nothing as
+  // short as two or three of these cells, but its shortest interval is four of them: that alone doesn't count.
+  const auto fits = [&](std::int64_t cell) {
+    std::size_t near = 0;
+    std::size_t shorter = 0;
+    for (const auto f : flux) {
+      const auto n = (f + cell / 2) / cell;
+      if (n >= 2 && n <= 4 && std::abs(f - n * cell) * 10 <= cell * 3) {
+        ++near;
+        shorter += n <= 3 ? 1 : 0;
+      }
+    }
+    return near * 20 >= flux.size() * 17 && shorter * 3 >= flux.size();
+  };
+  if (flux.empty()) {
+    return kDefaultCellTimeNs;
+  }
+  constexpr std::int64_t kHighDensityAt300Rpm = kHighDensityCellTimeNs * 6 / 5;
+  for (const auto cell : {kHighDensityCellTimeNs, kHighDensityAt300Rpm}) {
+    if (fits(cell)) {
+      return cell;
+    }
+  }
+  return kDefaultCellTimeNs;
+}
 
 std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std::int64_t cell_time_ns, int& cell_count,
                                         std::vector<std::uint32_t>* timing) {
@@ -57,12 +85,19 @@ std::vector<std::uint8_t> flux_to_cells(std::span<const std::int64_t> flux, std:
     timing->clear();
     timing->push_back(0);
   }
+  // A transition that came late makes its own interval long and the next one short: this much of the error is carried
+  // over, so that the two are put right together. (Without it a worn high-density dump lost 43 of its 1,232 sectors.)
+  constexpr double kPhaseKept = 0.6;
+  double phase = 0.0;
   for (const auto f : flux) {
     const double period = std::clamp(centre + freq, lo, hi);
-    int n = static_cast<int>(static_cast<double>(f) / period + 0.5);
+    const double at = static_cast<double>(f) + phase;
+    int n = static_cast<int>(at / period + 0.5);
     n = std::max(n, 1);
-    if (n <= 5) {  // follow real data intervals, not long gaps
-      freq += (static_cast<double>(f) / n - period) * kKi;
+    phase = 0;
+    if (n <= 5) { // follow real data intervals, not long gaps
+      freq += (at / n - period) * kKi;
+      phase = (at - n * period) * kPhaseKept;
     }
     const auto first = static_cast<std::int64_t>(cells.size());
     for (int c = 0; c < n - 1; ++c) {
@@ -138,6 +173,20 @@ bool is_flux_stream_set(std::span<const std::uint8_t> d) {
   return d.size() > kSetMagic.size() && std::equal(kSetMagic.begin(), kSetMagic.end(), d.begin());
 }
 
+std::vector<std::string> with_flux_extensions(std::vector<std::string> own) {
+  for (const auto extension : kFluxExtensions) {
+    if (std::ranges::find(own, extension) == own.end()) {
+      own.emplace_back(extension);
+    }
+  }
+  return own;
+}
+
+bool is_flux_image(std::span<const std::uint8_t> d) {
+  return d.size() >= 8 && (is_hfe(d) || is_hfe_v3(d) || is_hxc_mfm(d) || is_scp(d) || is_ipf(d) || is_ct_raw(d) ||
+                           is_flux_stream_set(d) || is_kryoflux_stream(d) || is_hxc_stream(d));
+}
+
 std::vector<std::uint8_t> pack_flux_stream_set(std::vector<FluxStreamTrack> tracks) {
   std::ranges::stable_sort(tracks, [](const FluxStreamTrack& a, const FluxStreamTrack& b) {
     return a.cylinder != b.cylinder ? a.cylinder < b.cylinder : a.side < b.side;
@@ -192,7 +241,7 @@ bool parse_flux_stream_name(std::string_view file_name, std::span<const std::uin
   } else {
     return false;
   }
-  // "...track" NN ".S", NN one to three digits
+  // "...track" NN ".S", NN one to three digits; or two after any other name
   if (rest.size() < 3 || rest[rest.size() - 2] != '.' || (rest.back() != '0' && rest.back() != '1')) {
     return false;
   }
@@ -203,10 +252,28 @@ bool parse_flux_stream_name(std::string_view file_name, std::span<const std::uin
     ++digits;
   }
   if (digits < 1 || digits > 3 || !rest.substr(0, rest.size() - digits).ends_with("track")) {
-    return false;
+    if (digits < 2) {
+      return false;
+    }
+    digits = 2;
   }
   cylinder = std::stoi(std::string(rest.substr(rest.size() - digits)));
   return true;
+}
+
+std::optional<std::vector<std::uint8_t>> merge_flux_streams(std::span<const emu::NamedFile> files) {
+  std::vector<FluxStreamTrack> tracks;
+  for (const auto& file : files) {
+    int cylinder = 0;
+    int side = 0;
+    if (parse_flux_stream_name(file.name, file.data, cylinder, side)) {
+      tracks.push_back({cylinder, side, {file.data.begin(), file.data.end()}});
+    }
+  }
+  if (tracks.empty()) {
+    return std::nullopt;
+  }
+  return pack_flux_stream_set(std::move(tracks));
 }
 
 std::vector<std::uint8_t> weak_runs(const std::vector<std::uint8_t>& cells, int count) {

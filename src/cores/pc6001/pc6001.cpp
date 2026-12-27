@@ -24,6 +24,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/pc6001_tape/pc6001_tape.h"
@@ -172,8 +173,8 @@ public:
       opn_.emplace();
       if (const auto disk = internal_ ? std::nullopt : params.firmware("pc6001.disk")) {
         unit_.install(*disk);
-        slots_.push_back({"drive_0", "Drive 0", {"d88", "88d"}});
-        slots_.push_back({"drive_1", "Drive 1", {"d88", "88d"}});
+        slots_.push_back({"drive_0", "Drive 0", devices::with_flux_extensions({"d88", "88d"})});
+        slots_.push_back({"drive_1", "Drive 1", devices::with_flux_extensions({"d88", "88d"})});
         disk_present_ = true;
       }
     } else if (internal_) {
@@ -196,7 +197,8 @@ public:
       drive_count_ = params.sync_settings.get_bool("second_drive") ? 2 : 1;
       for (std::size_t d = 0; d < drive_count_; ++d) {
         const auto number = std::to_string(d + 1);
-        slots_.push_back({"drive_" + std::to_string(d), "Drive " + number, {"d88", "88d", "dsk", "img"}});
+        slots_.push_back({"drive_" + std::to_string(d), "Drive " + number,
+                          devices::with_flux_extensions({"d88", "88d", "dsk", "img"})});
       }
       internal_disk_.configure(clock_, sr_, drive_count_ == 2);
       disk_present_ = true;
@@ -449,6 +451,11 @@ public:
     return {"Play Tape", "Stop Tape", "RTZ Tape", "Next Tape Block", "Prev Tape Block", "Record Tape"};
   }
   [[nodiscard]] bool tape_recording() const override { return deck_.recording(); }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (const int drive = disk_of(slot); drive >= 0) {
       const auto& queue = disks_[static_cast<std::size_t>(drive)];
@@ -458,6 +465,9 @@ public:
       const auto& entry = queue.entries()[index];
       if (!entry.value || !entry.value->has_writes()) {
         return std::nullopt;
+      }
+      if (auto captured = devices::written_capture(*entry.value, entry.name)) {
+        return captured;
       }
       return Written{devices::Pc80s31::encode(*entry.value), "d88"};
     }

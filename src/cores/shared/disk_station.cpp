@@ -6,6 +6,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/fm_format.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
@@ -69,9 +70,21 @@ std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const
     return std::nullopt;
   }
   const devices::FluxDisk& disk = *queue_.entries()[index].value;
+  if (auto captured = devices::written_capture(disk, queue_.entries()[index].name)) {
+    return captured;
+  }
   const std::string& extension = slot_.extensions.front();
   return emu::MediaBay::Written{extension == "d88" ? devices::d88_from_flux(disk) : raw_from_flux(disk, geometry_),
                                 extension};
+}
+
+emu::MediaSlot DiskSlot::with_flux_images(emu::MediaSlot slot) {
+  slot.extensions = devices::with_flux_extensions(std::move(slot.extensions));
+  return slot;
+}
+
+std::optional<std::vector<std::uint8_t>> DiskSlot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> DiskSlot::write_protected() const {

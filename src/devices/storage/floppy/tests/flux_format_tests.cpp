@@ -194,16 +194,16 @@ TEST_CASE("HFE: a nine-sector track survives the round trip", "[floppy][flux]") 
   CHECK(good_sectors(*t, 3) == 9);
 }
 
-TEST_CASE("SCP: flux from a known track decodes all its sectors", "[floppy][flux]") {
-  const auto track = nine_sector_track(2, 1, 0x10);
+// One track, its cells that long, as an SCP of cylinder 2.
+std::vector<std::uint8_t> scp_of(const MfmTrack& track, int cell_ns) {
   std::vector<std::uint8_t> flux;
   std::uint32_t transitions = 0;
   int prev = -1;
-  for (int i = 0; i < track->cell_count(); ++i) {
-    if (!track->cell(i)) {
+  for (int i = 0; i < track.cell_count(); ++i) {
+    if (!track.cell(i)) {
       continue;
     }
-    const auto ticks = static_cast<std::uint32_t>((i - prev) * 2000 / 25);
+    const auto ticks = static_cast<std::uint32_t>((i - prev) * cell_ns / 25);
     prev = i;
     flux.push_back(static_cast<std::uint8_t>(ticks >> 8));
     flux.push_back(static_cast<std::uint8_t>(ticks));
@@ -232,10 +232,18 @@ TEST_CASE("SCP: flux from a known track decodes all its sectors", "[floppy][flux
   le(tdh + 8, transitions);
   le(tdh + 12, 16);
   std::ranges::copy(flux, scp.begin() + static_cast<std::ptrdiff_t>(tdh + 16));
-  const auto disk = load_disk_image(scp);
-  const auto t = disk.track(2, 0);
-  REQUIRE(t);
-  CHECK(good_sectors(*t, 2) == 9);
+  return scp;
+}
+
+TEST_CASE("SCP: flux from a known track decodes all its sectors", "[floppy][flux]") {
+  // double density, high density, and high density written at 360 rpm and captured at 300
+  for (const int cell_ns : {2000, 1000, 1200}) {
+    CAPTURE(cell_ns);
+    const auto disk = load_disk_image(scp_of(*nine_sector_track(2, 1, 0x10), cell_ns));
+    const auto t = disk.track(2, 0);
+    REQUIRE(t);
+    CHECK(good_sectors(*t, 2) == 9);
+  }
 }
 
 TEST_CASE("IPF: a synthetic image rolls into cells, fuzzy elements weak", "[floppy][flux]") {
@@ -372,6 +380,10 @@ TEST_CASE("Flux stream sets: track file names, packing, and one track alone refu
   CHECK(side == 1);
   CHECK(parse_flux_stream_name("track123.0.raw", kf, cyl, side));
   CHECK(cyl == 123);
+  CHECK(parse_flux_stream_name("Detana!! TwinBee[X68000](1of2)56.0.raw", kf, cyl, side)); // a dump's own name
+  CHECK(cyl == 56);
+  CHECK(side == 0);
+  CHECK_FALSE(parse_flux_stream_name("disk7.0.raw", kf, cyl, side));
   CHECK_FALSE(parse_flux_stream_name("track07.2.raw", kf, cyl, side));
   CHECK_FALSE(parse_flux_stream_name("track07.1.hxcstream", kf, cyl, side));  // not an HxC stream
   CHECK_FALSE(parse_flux_stream_name("game.raw", kf, cyl, side));
@@ -552,4 +564,57 @@ TEST_CASE("HxC's MFM file: each side's cells by themselves, the other way round"
     image[43 + 9] = 1;
     CHECK(load_disk_image(image).track(0, 1) == nullptr);
   }
+}
+
+TEST_CASE("HFE v3: the cells' times, the index and noise among the cells", "[floppy][flux]") {
+  const auto track = nine_sector_track(0, 1, 0x20);
+  const auto& cells = track->packed_cells();
+  const std::size_t half = cells.size() / 2;
+  // Cells of 73/36 microseconds, the track's second half and some noise first, and then the index.
+  std::vector<std::uint8_t> side{0x4F, 0x92};
+  side.insert(side.end(), cells.begin() + static_cast<std::ptrdiff_t>(half), cells.end());
+  side.push_back(0x2F);                        // noise
+  side.insert(side.end(), {0xCF, 0x20, 0xF0}); // four bits skipped: four ones that aren't a command
+  side.push_back(0x0F);                        // nothing
+  side.push_back(0x8F);                        // the index
+  side.insert(side.end(), cells.begin(), cells.begin() + static_cast<std::ptrdiff_t>(half));
+  while (side.size() % 256 != 0) {
+    side.push_back(0x0F);
+  }
+  std::vector<std::uint8_t> hfe(1024, 0xFF);
+  std::ranges::copy(std::string_view("HXCHFEV3"), hfe.begin());
+  hfe[0x009] = 1;
+  hfe[0x00A] = 1;
+  hfe[0x012] = 1;
+  hfe[0x013] = 0;
+  hfe[0x200] = 2;
+  hfe[0x201] = 0;
+  hfe[0x202] = static_cast<std::uint8_t>(side.size() * 2);
+  hfe[0x203] = static_cast<std::uint8_t>(side.size() * 2 >> 8);
+  for (std::size_t at = 0; at < side.size(); at += 256) {
+    hfe.insert(hfe.end(), side.begin() + static_cast<std::ptrdiff_t>(at),
+               side.begin() + static_cast<std::ptrdiff_t>(at + 256));
+    hfe.resize(hfe.size() + 256);
+  }
+  REQUIRE(is_flux_image(hfe));
+  const auto disk = flux_from_hfe(hfe);
+  const auto read = disk.track(0, 0);
+  REQUIRE(read);
+  CHECK(read->cell_count() == static_cast<int>(cells.size() * 8) + 12);
+  CHECK(good_sectors(*read, 0) == 9);
+  REQUIRE(read->has_timing());
+  CHECK(read->timing()[1] == 129'777); // 64 cells
+  CHECK(read->cell(read->cell_count() - 1));
+  int noisy = 0;
+  for (int i = static_cast<int>(half * 8); i < read->cell_count(); ++i) {
+    noisy += read->weak(i) ? 1 : 0;
+  }
+  CHECK(noisy >= 8);
+}
+
+TEST_CASE("KryoFlux: a stream can begin with the index", "[floppy][flux]") {
+  for (const std::uint8_t kind : {0x01, 0x02, 0x03, 0x04}) {
+    CHECK(is_kryoflux_stream(std::vector<std::uint8_t>{0x0D, kind, 8, 0, 0, 0, 0, 0}));
+  }
+  CHECK_FALSE(is_kryoflux_stream(std::vector<std::uint8_t>{0x0D, 0x0A, 8, 0, 0, 0, 0, 0}));
 }

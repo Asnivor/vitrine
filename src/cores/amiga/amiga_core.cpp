@@ -13,6 +13,7 @@
 #include "cores/amiga/machine.h"
 #include "cores/amiga/whdload.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 #include "devices/video/multisync_monitor/multisync_monitor.h"
 #include "emu/media_queue.h"
@@ -520,9 +521,8 @@ public:
 
     // ---- media ----
     for (int drive = 0; drive < drive_count_; ++drive) {
-      slots_.push_back({"df" + std::to_string(drive),
-                        "DF" + std::to_string(drive) + ":",
-                        {"adf", "adz", "dms", "ipf", "exe", "img"}});
+      slots_.push_back({"df" + std::to_string(drive), "DF" + std::to_string(drive) + ":",
+                        devices::with_flux_extensions({"adf", "adz", "dms", "ipf", "exe", "img"})});
     }
     hard_drive_slot_ = slots_.size();
     slots_.push_back({"dh0", "Hard disk (DH0:)", {"hdf", "hdz", "lha", "lzh"}});
@@ -912,7 +912,10 @@ private:
     if (slot == cd_slot_) {
       return devices::optical::cd_bundle_from_files(files); // a cue sheet with its tracks' files
     }
-    return slot == hard_drive_slot_ ? amiga::pack_from_files(files) : std::nullopt;
+    if (slot == hard_drive_slot_) {
+      return amiga::pack_from_files(files);
+    }
+    return slot < hard_drive_slot_ ? devices::merge_flux_streams(files) : std::nullopt; // a dump's tracks
   }
 
   // Throws unless this machine can run WHDLoad packs: a WHDLoad preset would fix a Kickstart too old for it.
@@ -938,7 +941,8 @@ private:
     return amiga::whdload_disk(*pack, whdload_kit_).hdf;
   }
 
-  // A gzipped image (.adz, .hdz) unpacked; an IPF converted to an extended ADF (see eadf_from_flux); a WHDLoad pack
+  // A gzipped image (.adz, .hdz) unpacked; a flux image (an IPF, an SCP...) converted to an
+  // extended ADF (see eadf_from_flux); a WHDLoad pack
   // made into a hard disk.
   std::vector<std::uint8_t> prepare(std::span<const std::uint8_t> image) const {
     std::vector<std::uint8_t> data;
@@ -951,8 +955,8 @@ private:
     } else {
       data.assign(image.begin(), image.end());
     }
-    if (devices::is_ipf(data)) {
-      return amiga::eadf_from_flux(devices::flux_from_ipf(data));
+    if (devices::is_flux_image(data)) {
+      return amiga::eadf_from_flux(devices::load_disk_image(data));
     }
     if (amiga::is_lha(data) || amiga::is_pack(data)) {
       return whdload_hdf(data);

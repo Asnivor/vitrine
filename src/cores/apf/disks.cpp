@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/apf/apf_disk.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <span>
@@ -21,7 +22,9 @@ constexpr std::uint8_t kSecondDrive = 0x08; // in the latch, where any other bit
 constexpr int kShortestCommandUs = 100; // an estimate: the ROM waits to see BUSY, after a restore on track 0 too
 constexpr const char* kExtension = "dsk";
 
-emu::MediaSlot drive_slot(const char* id, const char* name) { return {id, name, {kExtension}}; }
+emu::MediaSlot drive_slot(const char* id, const char* name) {
+  return {id, name, devices::with_flux_extensions({kExtension})};
+}
 
 } // namespace
 
@@ -48,7 +51,14 @@ std::optional<emu::MediaBay::Written> DiskSlot::written(std::size_t index) const
   if (index >= queue_.entries().size() || !queue_.entries()[index].value->has_writes()) {
     return std::nullopt;
   }
+  if (auto captured = devices::written_capture(*queue_.entries()[index].value, queue_.entries()[index].name)) {
+    return captured;
+  }
   return emu::MediaBay::Written{devices::apf_disk_from_flux(*queue_.entries()[index].value), kExtension};
+}
+
+std::optional<std::vector<std::uint8_t>> DiskSlot::merge_files(std::span<const emu::NamedFile> files) const {
+  return devices::merge_flux_streams(files);
 }
 
 std::optional<bool> DiskSlot::write_protected() const {

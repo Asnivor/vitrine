@@ -24,6 +24,7 @@
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crtc6845/crtc6845.h"
@@ -291,6 +292,10 @@ private:
   bool seek(std::size_t slot, std::size_t position) override;
   [[nodiscard]] std::optional<std::size_t> position(std::size_t slot) const override;
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return is_disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
 
   // ---- TapeDeckStatus ----
   [[nodiscard]] std::size_t media_slot() const override { return kTapeSlot; }
@@ -570,8 +575,10 @@ Microbee::Microbee(const CoreCreateParams& params)
   media_slots_.push_back({"tape", "Tape", {"tap", "wav", "csw"}});
   if (info_.has_fdc) {
     disk_slot_ = media_slots_.size();
-    media_slots_.push_back({"disk1", "Drive A", {"dsk", "edsk", "img", "ss80", "ds40", "ds80"}});
-    media_slots_.push_back({"disk2", "Drive B", {"dsk", "edsk", "img", "ss80", "ds40", "ds80"}});
+    media_slots_.push_back(
+        {"disk1", "Drive A", devices::with_flux_extensions({"dsk", "edsk", "img", "ss80", "ds40", "ds80"})});
+    media_slots_.push_back(
+        {"disk2", "Drive B", devices::with_flux_extensions({"dsk", "edsk", "img", "ss80", "ds40", "ds80"})});
   } else {
     quick_slot_ = media_slots_.size();
     media_slots_.push_back({"quickload", "Quickload", {"bee", "com", "mwb"}, false});
@@ -1620,6 +1627,9 @@ std::optional<MediaBay::Written> Microbee::written(std::size_t slot, std::size_t
   const auto& q = disks_[disk_index(slot)];
   if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
     return std::nullopt;
+  }
+  if (auto captured = devices::written_capture(*q.entries()[index].value, q.entries()[index].name)) {
+    return captured;
   }
   return microbee::write_microbee_disk(*q.entries()[index].value, q.entries()[index].name);
 }

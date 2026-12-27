@@ -1682,18 +1682,7 @@ private:
     if (disk_queue(slot) == nullptr) {
       return std::nullopt;
     }
-    std::vector<devices::FluxStreamTrack> tracks;
-    for (const auto& f : files) {
-      int cylinder = 0;
-      int side = 0;
-      if (devices::parse_flux_stream_name(f.name, f.data, cylinder, side)) {
-        tracks.push_back({cylinder, side, {f.data.begin(), f.data.end()}});
-      }
-    }
-    if (tracks.empty()) {
-      return std::nullopt;
-    }
-    return devices::pack_flux_stream_set(std::move(tracks));
+    return devices::merge_flux_streams(files);
   }
 
   // The machines that run CP/M from 800K disks as well as TR-DOS from 640K ones.
@@ -1741,12 +1730,12 @@ private:
 
   [[nodiscard]] std::vector<std::string> interface_disk_extensions() const {
     if (mgt_ != nullptr && mgt_->kind() == zx::MgtInterface::Kind::Opus) {
-      return {"opd", "opu", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
+      return devices::with_flux_extensions({"opd", "opu", "dsk", "hfe", "scp", "ipf", "udi", "fdi"});
     }
     if (mgt_ != nullptr && mgt_->kind() == zx::MgtInterface::Kind::Didaktik) {
-      return {"d80", "d40", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
+      return devices::with_flux_extensions({"d80", "d40", "dsk", "hfe", "scp", "ipf", "udi", "fdi"});
     }
-    return {"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"};
+    return devices::with_flux_extensions({"mgt", "img", "dsk", "hfe", "scp", "ipf", "udi", "fdi"});
   }
 
   // The Microdrive slot's drive (0 or 1), if `slot` is one.

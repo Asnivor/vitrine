@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/controllers/wd1793/wd1793.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 
 #include <array>
@@ -58,7 +59,7 @@ private:
 // A .ldf image (PALE's Lynx disk): the 512 bytes of each sector and track in order, 10 sectors of 512 bytes
 // per track - 40 single-sided tracks (200K) or 80 double-sided ones (800K). Throws devices::DiskFormatError.
 [[nodiscard]] devices::FluxDisk load_ldf(std::span<const std::uint8_t> data);
-// A disk the machine wrote to, as an extended DSK.
-[[nodiscard]] std::vector<std::uint8_t> ldf_from_flux(const devices::FluxDisk& disk);
+// A disk the machine wrote to as an .ldf, or as an extended DSK when it has something an .ldf has no room for.
+[[nodiscard]] devices::WrittenDisk written_ldf(const devices::FluxDisk& disk);
 
 } // namespace vitrine::cores::lynx

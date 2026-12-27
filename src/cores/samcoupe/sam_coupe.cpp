@@ -8,23 +8,24 @@
 
 #include "cores/samcoupe/sam_coupe.h"
 
-#include "cores/samcoupe/keyboard.h"
 #include "common/hash.h"
+#include "cores/samcoupe/keyboard.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/rtc/ds17887/ds17887.h"
-#include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/rtc/msm6242/msm6242.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/dac/dac8.h"
 #include "devices/sound/saa1099/saa1099.h"
 #include "devices/sound/sid/sid.h"
+#include "devices/sound/sp0256/sp0256_clocked.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/ata/ata_device.h"
+#include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
-#include "devices/storage/floppy/analysis/disk_info.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/sam/sam_formats.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -2001,6 +2002,11 @@ private:
     return e != nullptr ? std::optional<bool>(e->value->write_protected) : std::nullopt;
   }
   // A disk the machine wrote to, back as a file (decision 20): its own format, or an MGT.
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return floppy_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == kTapeSlot) {
       // the tape in the deck, recorded on: its whole signal as a CSW
@@ -2207,9 +2213,10 @@ private:
   ByteSpanDomain ram_domain_{"RAM", {}};
   ByteSpanDomain rom_domain_{"ROM", {}, false};
   std::vector<MemoryDomain*> domain_ptrs_;
-  std::vector<MediaSlot> media_slots_{{"disk1", "Drive 1", {"mgt", "dsk", "sad", "sdf", "img", "td0", "sbt"}},
-                                      {"disk2", "Drive 2", {"mgt", "dsk", "sad", "sdf", "img", "td0", "sbt"}},
-                                      {"tape", "Tape", {"tap", "tzx", "csw", "wav", "pzx"}}};
+  std::vector<MediaSlot> media_slots_{
+      {"disk1", "Drive 1", devices::with_flux_extensions({"mgt", "dsk", "sad", "sdf", "img", "td0", "sbt"})},
+      {"disk2", "Drive 2", devices::with_flux_extensions({"mgt", "dsk", "sad", "sdf", "img", "td0", "sbt"})},
+      {"tape", "Tape", {"tap", "tzx", "csw", "wav", "pzx"}}};
 };
 
 std::uint8_t Link::FetchMemory(std::uint16_t a) { return m->read(a); }

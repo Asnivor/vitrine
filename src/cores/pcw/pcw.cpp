@@ -30,6 +30,7 @@
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
 #include "emu/media_queue.h"
 
@@ -218,7 +219,7 @@ public:
       }
       drives_[d] = std::make_unique<devices::FloppyDrive>(profile_of(drive_kind_[d]));
       media_slots_.push_back({d == 0 ? "drive_a" : "drive_b", d == 0 ? "Drive A" : "Drive B",
-                              {"dsk", "edsk", "ipf", "hfe", "scp", "udi", "fdi", "td0", "raw", "img"}});
+                              devices::with_flux_extensions({"dsk", "edsk", "udi", "fdi", "td0", "img"})});
     }
     // only US0 is wired: units 2 and 3 are drives A and B again
     fdc_.drives[0] = fdc_.drives[2] = drives_[0].get();
@@ -1043,6 +1044,11 @@ private:
     return true;
   }
   // A disk the machine wrote to, back as a file: its own format where Vitrine writes it, else an Extended DSK.
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return drive_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     const int d = drive_of(slot);
     if (d < 0) {

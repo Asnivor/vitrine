@@ -128,6 +128,18 @@ std::vector<std::filesystem::path> cue_sheet_files(const std::filesystem::path& 
   return files;
 }
 
+// A track's file without its number: "track" of "track07.1", and "Game (Disk 1)" of "Game (Disk 1)07.1", so that two
+// disks' files in one folder stay two disks.
+std::string dump_name(std::string stem) {
+  constexpr std::size_t kSide = 2;
+  stem.resize(stem.size() - std::min(stem.size(), kSide));
+  const auto letters = stem.find_last_not_of("0123456789");
+  const std::size_t digits = stem.size() - (letters == std::string::npos ? 0 : letters + 1);
+  const bool track = stem.substr(0, stem.size() - digits).ends_with("track");
+  stem.resize(stem.size() - (track ? digits : std::min<std::size_t>(digits, 2)));
+  return stem;
+}
+
 } // namespace
 
 bool is_archive(const std::filesystem::path& path) { return lower(utf8(path.extension())) == ".zip"; }
@@ -139,6 +151,7 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   const auto ext = lower(utf8(file.extension()));
   const bool flux = ext == ".hxcstream" || ext == ".raw";
   const auto stem = lower(utf8(file.stem()));
+  const auto dump = flux ? dump_name(stem) : stem;
   constexpr std::size_t kMaxFiles = 400;          // (a double-sided 84-track dump is 168)
   constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
   const bool sheet = ext == ".cue";
@@ -152,7 +165,8 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
       continue;
     }
     const auto& p = e.path();
-    if (flux ? lower(utf8(p.extension())) == ext : lower(utf8(p.stem())) == stem) {
+    const auto name = lower(utf8(p.stem()));
+    if (flux ? lower(utf8(p.extension())) == ext && dump_name(name) == dump : name == stem) {
       set.push_back(p);
       if (set.size() > kMaxFiles) {
         return std::nullopt;

@@ -5,7 +5,8 @@
 // LSB first - how MfmTrack packs cells - with the two sides in alternating 256-byte halves of
 // 512-byte blocks. Loading is de-interleaving, plus marking runs with no flux weak; the controller
 // finds the sync marks.
-// HFE v3 ("HXCHFEV3") adds an opcode stream and is not read.
+// HFE v3 ("HXCHFEV3") puts commands among the cells, for what a plain bitstream can't say: where the index is, how long
+// the cells are and which are noise. MFM never has four ones in a row, so a byte that starts with four is a command.
 // The HxC tools' MFM file ("HXCMFM") holds the same cells, most significant bit first, with each side by itself.
 
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -13,7 +14,10 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace vitrine::devices {
 
@@ -45,16 +49,100 @@ std::vector<std::uint8_t> deinterleave(std::span<const std::uint8_t> d, std::siz
   return out;
 }
 
+// A version 3 track's bytes are packed as the cells are, first bit lowest, so a command is in the high half of its
+// byte.
+std::shared_ptr<const MfmTrack> track_from_v3(std::span<const std::uint8_t> bytes) {
+  enum : std::uint8_t { kNothing = 0x0F, kIndex = 0x8F, kCellTime = 0x4F, kSkipBits = 0xCF, kNoise = 0x2F };
+  const auto reversed = [](std::uint8_t b) {
+    int out = 0;
+    for (int i = 0; i < 8; ++i) {
+      out = out << 1 | (b >> i & 1);
+    }
+    return out;
+  };
+  constexpr double kTickNs = 1e9 / 36'000'000.0;
+  struct Cell {
+    bool one;
+    bool noise;
+    double ns;
+  };
+  std::vector<Cell> cells;
+  cells.reserve(bytes.size() * 8);
+  double cell_ns = 0;
+  std::size_t index = 0;
+  int skipped = 0;
+  for (std::size_t i = 0; i < bytes.size(); ++i) {
+    const std::uint8_t b = bytes[i];
+    if (skipped == 0 && (b & 0x0F) == 0x0F) {
+      switch (b) {
+      case kIndex:
+        index = cells.size();
+        break;
+      case kCellTime:
+        if (++i < bytes.size()) {
+          cell_ns = reversed(bytes[i]) * kTickNs;
+        }
+        break;
+      case kSkipBits:
+        if (++i < bytes.size()) {
+          skipped = reversed(bytes[i]) & 7;
+        }
+        break;
+      case kNoise:
+        cells.insert(cells.end(), 8, Cell{false, true, cell_ns});
+        break;
+      default:
+        break; // nothing
+      }
+      continue;
+    }
+    for (int bit = std::exchange(skipped, 0); bit < 8; ++bit) {
+      cells.push_back({(b >> bit & 1) != 0, false, cell_ns});
+    }
+  }
+  if (cells.empty()) {
+    return nullptr;
+  }
+  std::ranges::rotate(cells, cells.begin() + static_cast<std::ptrdiff_t>(index % cells.size()));
+  const auto count = cells.size();
+  std::vector<std::uint8_t> packed((count + 7) / 8);
+  std::vector<std::uint8_t> noise(packed.size());
+  std::vector<std::uint32_t> timing;
+  double at = 0;
+  bool timed = true;
+  for (std::size_t i = 0; i < count; ++i) {
+    if (i % MfmTrack::kTimingStride == 0) {
+      timing.push_back(static_cast<std::uint32_t>(at));
+    }
+    at += cells[i].ns;
+    timed = timed && cells[i].ns > 0;
+    const int bit = 1 << (i & 7);
+    packed[i / 8] = static_cast<std::uint8_t>(packed[i / 8] | (cells[i].one ? bit : 0));
+    noise[i / 8] = static_cast<std::uint8_t>(noise[i / 8] | (cells[i].noise ? bit : 0));
+  }
+  timing.push_back(static_cast<std::uint32_t>(at));
+  if (!timed) {
+    timing.clear();
+  }
+  const auto runs = weak_runs(packed, static_cast<int>(count));
+  for (std::size_t i = 0; i < runs.size(); ++i) {
+    noise[i] = static_cast<std::uint8_t>(noise[i] | runs[i]);
+  }
+  if (std::ranges::all_of(noise, [](std::uint8_t b) { return b == 0; })) {
+    noise.clear();
+  }
+  return std::make_shared<const MfmTrack>(std::move(packed), static_cast<int>(count), std::move(noise),
+                                          std::move(timing));
+}
+
 } // namespace
 
 bool is_hfe(std::span<const std::uint8_t> d) { return matches(d, "HXCPICFE"); }
 bool is_hfe_v3(std::span<const std::uint8_t> d) { return matches(d, "HXCHFEV3"); }
 
 FluxDisk flux_from_hfe(std::span<const std::uint8_t> d) {
-  if (is_hfe_v3(d)) {
-    throw DiskFormatError("HFE v3 images are not supported (convert to HFE v1)");
-  }
-  if (!is_hfe(d)) {
+  const bool v3 = is_hfe_v3(d);
+  if (!v3 && !is_hfe(d)) {
     throw DiskFormatError("not an HFE image");
   }
   const int tracks = d[0x009];
@@ -75,6 +163,12 @@ FluxDisk flux_from_hfe(std::span<const std::uint8_t> d) {
     for (int side = 0; side < sides; ++side) {
       auto cells = deinterleave(d, offset, length, side);
       if (cells.empty()) {
+        continue;
+      }
+      if (v3) {
+        if (auto track = track_from_v3(cells)) {
+          disk.set_track(t, side, std::move(track));
+        }
         continue;
       }
       const int count = static_cast<int>(cells.size() * 8);
@@ -179,13 +273,36 @@ std::vector<std::uint8_t> hfe_from_flux(const FluxDisk& disk) {
   out[9] = static_cast<std::uint8_t>(tracks);
   out[10] = static_cast<std::uint8_t>(sides);
   out[11] = 0;                                // IBM's MFM
-  put16(12, longest > 9'000 ? 500 : 250);     // thousands of bits a second
+  // A revolution at double density is 12,500 bytes of cells, and at high density 20,800 or 25,000.
+  const bool high_density = longest > 18'000;
+  put16(12, high_density ? 500 : 250);        // thousands of bits a second
   put16(14, 0);                               // the speed: not used
-  out[16] = longest > 9'000 ? 0x01 : 0x07;    // a PC's high-density drive, or an ordinary Shugart one
+  out[16] = high_density ? 0x01 : 0x07;       // a PC's high-density drive, or an ordinary Shugart one
   out[17] = 1;
   put16(18, 1);                               // the table of tracks is in the next block
   out[20] = disk.write_protected ? 0x00 : 0xFF;
   return out;
+}
+
+std::optional<WrittenDisk> written_capture(const FluxDisk& disk, std::string_view name) {
+  if (!disk.captured) {
+    return std::nullopt;
+  }
+  // What is written is version 1, which hasn't room for the cells' own times: a file that has them is left as it is.
+  bool timed = false;
+  for (int c = 0; c < disk.cylinders() && !timed; ++c) {
+    for (int side = 0; side < disk.sides() && !timed; ++side) {
+      const auto track = disk.track(c, side);
+      timed = track && track->has_timing();
+    }
+  }
+  const bool same = !timed && (name.ends_with(".hfe") || name.ends_with(".HFE"));
+  try {
+    return WrittenDisk{hfe_from_flux(disk), "hfe", !same,
+                       same ? "" : "saved as an HFE, which keeps the disk's tracks as they are"};
+  } catch (const DiskFormatError&) {
+    return std::nullopt;
+  }
 }
 
 } // namespace vitrine::devices

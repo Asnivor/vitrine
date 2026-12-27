@@ -179,7 +179,8 @@ protected:
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
   }
-  void add_floppy_slots(int count, const std::vector<std::string>& extensions) {
+  void add_floppy_slots(int count, std::vector<std::string> extensions) {
+    extensions = devices::with_flux_extensions(std::move(extensions));
     floppy_count_ = std::clamp(count, 1, 2);
     media_slots_.push_back({"disk1", "Drive A", extensions});
     if (floppy_count_ == 2) {
@@ -289,18 +290,7 @@ protected:
     if (!floppy_slot(slot)) {
       return std::nullopt;
     }
-    std::vector<devices::FluxStreamTrack> tracks;
-    for (const auto& file : files) {
-      int cylinder = 0;
-      int side = 0;
-      if (devices::parse_flux_stream_name(file.name, file.data, cylinder, side)) {
-        tracks.push_back({cylinder, side, {file.data.begin(), file.data.end()}});
-      }
-    }
-    if (tracks.empty()) {
-      return std::nullopt;
-    }
-    return devices::pack_flux_stream_set(std::move(tracks));
+    return devices::merge_flux_streams(files);
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (!floppy_slot(slot)) {
@@ -344,6 +334,9 @@ protected:
     const auto& entry = disks_[slot].entries()[index];
     if (!entry.value->has_writes()) {
       return std::nullopt;
+    }
+    if (auto captured = devices::written_capture(*entry.value, entry.name)) {
+      return captured;
     }
     return write_floppy(*entry.value, entry.name);
   }

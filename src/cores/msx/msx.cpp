@@ -30,6 +30,7 @@
 #include "devices/sound/ym2413/ym2413.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
@@ -554,9 +555,9 @@ public:
         disk_rom_ = std::move(*rom);
         disk_ = std::make_unique<msx::DiskInterface>(kCpuHz, setup_.tc8566, turbo_ != nullptr);
         disk_->set_drive_count(drives == "2" ? 2 : 1);
-        media_slots_.push_back({"disk1", "Drive A", {"dsk"}});
+        media_slots_.push_back({"disk1", "Drive A", devices::with_flux_extensions({"dsk"})});
         if (drives == "2") {
-          media_slots_.push_back({"disk2", "Drive B", {"dsk"}});
+          media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"dsk"})});
         }
       } else if (params.message) {
         params.message("The MSX's disk ROM (msx.disk) is missing: no disk drives. See the firmware manager.");
@@ -1985,6 +1986,11 @@ private:
     e->value->write_protected = on;
     return true;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - first_disk_];
@@ -1992,6 +1998,9 @@ private:
         return std::nullopt;
       }
       const auto& disk = *q.entries()[index].value;
+      if (auto captured = devices::written_capture(disk, q.entries()[index].name)) {
+        return captured;
+      }
       return devices::checked_disk(disk, msx::dsk_from_flux(disk), "dsk", msx::load_msx_disk);
     }
     if (slot != tape_slot_ || tapes_.current() != index || !deck_.has_recordings()) {

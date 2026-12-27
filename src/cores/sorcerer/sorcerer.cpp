@@ -34,6 +34,7 @@
 #include "devices/storage/floppy/controllers/wd1772/wd1772.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/media/flux_disk.h"
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"
@@ -359,9 +360,9 @@ public:
       fdc2_.reset();
       video_slot_ = media_slots_.size();
       media_slots_.push_back({"video_a", "Video/disk unit drive A",
-                              {"dsk", "img", "hfe", "scp", "ipf", "td0", "trd", "scl", "ssd", "dsd"}});
+                              devices::with_flux_extensions({"dsk", "img", "td0", "trd", "scl", "ssd", "dsd"})});
       media_slots_.push_back({"video_b", "Video/disk unit drive B",
-                              {"dsk", "img", "hfe", "scp", "ipf", "td0", "trd", "scl", "ssd", "dsd"}});
+                              devices::with_flux_extensions({"dsk", "img", "td0", "trd", "scl", "ssd", "dsd"})});
     }
 
     auto_tape_ = sync.get_bool("auto_tape");
@@ -1546,6 +1547,11 @@ private:
       return snapshot_name_.empty() ? std::nullopt : std::optional<std::size_t>(0);
     }
     return slot == tape_slot_ ? tapes_.current() : std::nullopt;
+  }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return video_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == tape_slot_ && tapes_.current() == index && deck_.has_recordings()) {

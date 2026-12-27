@@ -29,6 +29,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tms9918/tms9918.h"
@@ -248,7 +249,7 @@ public:
     btn_power_ = controller_def_.add_button("Power", "Power");
 
     if (sf7000_) {
-      media_slots_.push_back({"disk", "SF-7000 disk", {"sf7"}});
+      media_slots_.push_back({"disk", "SF-7000 disk", devices::with_flux_extensions({"sf7"})});
     } else {
       media_slots_.push_back({"cartridge", "Cartridge", {"rom", "bin", "sg"}});
     }
@@ -962,12 +963,20 @@ public:
     }
     return false;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return sf7000_ && slot == kCartSlot ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (sf7000_ && slot == kCartSlot) {
       if (index >= sf_disks_.entries().size() || !sf_disks_.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
       const auto& disk = *sf_disks_.entries()[index].value;
+      if (auto captured = devices::written_capture(disk, sf_disks_.entries()[index].name)) {
+        return captured;
+      }
       return devices::checked_disk(disk, sf7_from_flux(disk), "sf7", load_sf7);
     }
     if (slot != kTapeSlot || !machine_.keyboard || tapes_.current() != index || !deck_.has_recordings()) {

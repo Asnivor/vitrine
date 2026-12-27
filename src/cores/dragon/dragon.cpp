@@ -12,6 +12,7 @@
 #include "devices/cpu/m6809/m6809_disassembler.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/tv_decoder/tv_decoder.h"
@@ -280,7 +281,7 @@ public:
       for (int d = 0; d < 2; ++d) {
         drive_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
         media_slots_.push_back({d == 0 ? "drive_1" : "drive_2", d == 0 ? "Drive 1" : "Drive 2",
-                                {"vdk", "dsk", "jvc", "hfe", "scp", "td0"}});
+                                devices::with_flux_extensions({"vdk", "dsk", "jvc", "td0"})});
       }
     }
     put_settings(params.settings);
@@ -709,6 +710,11 @@ private:
     e->value->write_protected = on;
     return true;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return drive_of(slot) >= 0 ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == tape_slot_) {
       if (tapes_.current() != index || !machine_->deck.has_recordings()) return std::nullopt;
@@ -719,6 +725,9 @@ private:
     if (q == nullptr || index >= q->entries().size()) return std::nullopt;
     const auto& e = q->entries()[index];
     if (!e.value || !e.value->has_writes()) return std::nullopt;
+    if (auto captured = devices::written_capture(*e.value, e.name)) {
+      return captured;
+    }
     const auto ext = lower_ext(e.name);
     if (ext == "dsk" || ext == "jvc") return devices::checked_disk(*e.value, devices::jvc_from_flux(*e.value), ext, devices::flux_from_jvc);
     return devices::checked_disk(*e.value, devices::vdk_from_flux(*e.value), "vdk", devices::flux_from_vdk);

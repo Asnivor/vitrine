@@ -161,7 +161,8 @@ void Floppy::write(unsigned address, std::uint8_t value) {
 }
 
 std::span<const emu::MediaSlot> Floppy::slots() const {
-  static const emu::MediaSlot kSlots[] = {{"drive_0", "Drive 0", {"adf", "jfd", "apd", "scp", "ipf", "hfe", "hxcstream"}}};
+  static const emu::MediaSlot kSlots[] = {
+      {"drive_0", "Drive 0", devices::with_flux_extensions({"adf", "jfd", "apd", "scp", "ipf", "hfe", "hxcstream"})}};
   return kSlots;
 }
 
@@ -257,18 +258,7 @@ std::vector<Floppy::Drive> Floppy::drives() const {
 
 std::optional<std::vector<std::uint8_t>> Floppy::merge_files(std::size_t slot,
                                                             std::span<const emu::NamedFile> files) const {
-  std::vector<devices::FluxStreamTrack> tracks;
-  for (const auto& file : files) {
-    int cylinder = 0;
-    int side = 0;
-    if (slot == 0 && devices::parse_flux_stream_name(file.name, file.data, cylinder, side)) {
-      tracks.push_back({cylinder, side, {file.data.begin(), file.data.end()}});
-    }
-  }
-  if (tracks.empty()) {
-    return std::nullopt;
-  }
-  return devices::pack_flux_stream_set(std::move(tracks));
+  return slot == 0 ? devices::merge_flux_streams(files) : std::nullopt;
 }
 
 void Floppy::sync_state(emu::StateArchive& archive) {

@@ -4,9 +4,13 @@
 #pragma once
 
 #include "devices/storage/floppy/media/flux_disk.h"
+#include "emu/services.h"
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -14,6 +18,12 @@ namespace vitrine::devices {
 
 // The nominal double-density bit cell: 2 us (250 kbit/s).
 inline constexpr std::int64_t kDefaultCellTimeNs = 2000;
+
+// A capture doesn't say its density. The bit cell to start from, by the intervals themselves: 1 us when nearly all
+// of them are the two, three or four cells of a high-density track (1.2 us for one captured at 300 rpm that was
+// written at 360), otherwise the double-density cell.
+inline constexpr std::int64_t kHighDensityCellTimeNs = 1000;
+[[nodiscard]] std::int64_t nominal_cell_time(std::span<const std::int64_t> flux);
 
 // The software data separator shared by the flux-level formats: flux intervals (ns) in, MFM cells
 // out, packed LSB-first as MfmTrack keeps them. A real dump does not run at exactly the nominal cell
@@ -48,9 +58,18 @@ struct FluxStreamTrack {
 // Sorted by cylinder, then side.
 [[nodiscard]] std::vector<std::uint8_t> pack_flux_stream_set(std::vector<FluxStreamTrack> tracks);
 [[nodiscard]] FluxDisk flux_from_stream_set(std::span<const std::uint8_t> d);
-// The cylinder and side a stream file's name stands for ("track07.1.raw"), if it is one; `data` must
-// look like the matching stream format.
+// The cylinder and side a stream file's name stands for ("track07.1.raw", or a dump's own name before two digits,
+// "Game (Disk 1)07.1.raw"), if it is one; `data` must look like the matching stream format.
 [[nodiscard]] bool parse_flux_stream_name(std::string_view file_name, std::span<const std::uint8_t> data, int& cylinder,
                                           int& side);
+// The stream files among `files` as one disk's set, or nullopt if there are none: a slot's MediaBay::merge_files.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_flux_streams(std::span<const emu::NamedFile> files);
+
+// Any of these, which hold a machine's tracks as they are whatever the machine: load_disk_image() reads them, and
+// kFluxExtensions are their files' names.
+[[nodiscard]] bool is_flux_image(std::span<const std::uint8_t> d);
+inline constexpr std::array<std::string_view, 7> kFluxExtensions{"hfe", "mfm", "scp", "raw", "hxcstream", "ipf", "ctr"};
+// A slot's own extensions and then those, less any that it has already.
+[[nodiscard]] std::vector<std::string> with_flux_extensions(std::vector<std::string> own);
 
 } // namespace vitrine::devices

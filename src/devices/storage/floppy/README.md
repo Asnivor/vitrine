@@ -25,7 +25,7 @@ Floppy disks as the drive head sees them, the drives, and the controllers of the
 | `formats/acorn/` | the BBC Micro's headerless images, known by name: DFS `.ssd`/`.dsd` (FM, 10 x 256) and ADFS `.adf`/`.adl`/`.ads`/`.adm` (MFM, 16 x 256); FSD sector dumps of protected discs (`.fsd`); `acorn_disc_from_flux` writes a disc back in the same layouts | new; FSD from beebjit's `disc_fsd.c` (GPL-3.0) |
 | `formats/ipf/` | SPS IPF: the CAPS records rolled into MFM cells, Fuzzy elements as weak cells | ported from the author's C# |
 | `formats/ct_raw/` | SPS CT Raw: revolution 0 as the track, weak cells inferred where the other revolutions disagree (compared between sync marks) | ported from the author's C# |
-| `formats/hfe/` | HxC HFE v1/v2 (v3 is refused with a message) | ported from the author's C# |
+| `formats/hfe/` | HxC HFE v1, v2 and v3 | ported from the author's C# |
 | `formats/scp/` | SuperCard Pro flux: the best revolution as the track, weak bytes from revolutions that disagree in sectors failing their CRC | ported from the author's C# |
 | `formats/kryoflux/` | KryoFlux stream files (`trackNN.S.raw`), one track each | ported from the author's C# |
 | `formats/hxc_stream/` | HxC/Pauline stream files (`trackNN.S.hxcstream`), with their LZ4 blocks | ported from the author's C# |

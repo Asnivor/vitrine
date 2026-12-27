@@ -40,11 +40,13 @@ public:
   // geometry says what is in it.
   DiskSlot(emu::MediaSlot slot, devices::DiskGeometry geometry, devices::FloppyDrive& drive,
            bool two_steps_for_40_tracks = false)
-      : QueuedSlot(std::move(slot)), geometry_(geometry), drive_(drive),
+      : QueuedSlot(with_flux_images(std::move(slot))), geometry_(geometry), drive_(drive),
         two_steps_for_40_tracks_(two_steps_for_40_tracks) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override;
   [[nodiscard]] std::optional<bool> write_protected() const override;
   bool set_write_protected(bool on) override;
 
@@ -52,6 +54,8 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
+  // Every machine takes the flux images, besides its own.
+  static emu::MediaSlot with_flux_images(emu::MediaSlot slot);
   void changed(bool restored) override;
 
   devices::DiskGeometry geometry_;

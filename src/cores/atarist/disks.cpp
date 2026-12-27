@@ -4,6 +4,7 @@
 #include "cores/atarist/disks.h"
 
 #include "common/hash.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <iterator>
@@ -151,8 +152,9 @@ void Disks::burst() {
 
 std::span<const emu::MediaSlot> Disks::slots() const {
   static const emu::MediaSlot kSlots[] = {
-      {"drive_a", "Drive A", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe", "prg", "tos"}},
-      {"drive_b", "Drive B", {"st", "msa", "dim", "stx", "ipf", "scp", "hfe"}},
+      {"drive_a", "Drive A",
+       devices::with_flux_extensions({"st", "msa", "dim", "stx", "ipf", "scp", "hfe", "prg", "tos"})},
+      {"drive_b", "Drive B", devices::with_flux_extensions({"st", "msa", "dim", "stx", "ipf", "scp", "hfe"})},
       {"hard_disk", "Hard disk", {"hd", "ahd", "img"}},
       {"hard_disk_2", "Second hard disk", {"hd", "ahd", "img"}},
       {"cartridge", "Cartridge", {"rom", "bin", "stc"}}};
@@ -269,6 +271,11 @@ bool Disks::set_write_protected(std::size_t slot, bool on) {
   return true;
 }
 
+std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
+                                                            std::span<const emu::NamedFile> files) const {
+  return slot < kFloppyDrives ? devices::merge_flux_streams(files) : std::nullopt;
+}
+
 std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index) const {
   if (slot == kCartridgeSlot) {
     return std::nullopt;
@@ -285,6 +292,9 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
   const auto& queue = queues_.at(slot);
   if (index < queue.size()) {
     const auto& disc = *queue.entries()[index].value;
+    if (disc.disk.captured && disc.disk.has_writes()) {
+      return devices::written_capture(disc.disk, queue.entries()[index].name);
+    }
     if (!disc.extension.empty() && disc.disk.has_writes()) {
       return Written{devices::write_st(disc), disc.extension};
     }

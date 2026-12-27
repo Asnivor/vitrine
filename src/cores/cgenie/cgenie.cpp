@@ -25,6 +25,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crt_monitor/crt_monitor.h"
@@ -281,9 +282,9 @@ public:
       disk_ = std::make_unique<cgenie::Disk>(kCpuHz);
       disk_->set_drive_count(setup_.drives);
       disk_slot_ = media_slots_.size();
-      media_slots_.push_back({"disk", "Drive A", {"dsk", "img", "cgd", "td0"}});
+      media_slots_.push_back({"disk", "Drive A", devices::with_flux_extensions({"dsk", "img", "cgd", "td0"})});
       if (setup_.drives > 1) {
-        media_slots_.push_back({"disk2", "Drive B", {"dsk", "img", "cgd", "td0"}});
+        media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"dsk", "img", "cgd", "td0"})});
       }
     }
 
@@ -1043,11 +1044,19 @@ public:
     e->value->write_protected = on;
     return true;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - disk_slot_];
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
+      }
+      if (auto captured = devices::written_capture(*q.entries()[index].value, q.entries()[index].name)) {
+        return captured;
       }
       auto out = cgenie::cgenie_disk_image(*q.entries()[index].value);
       if (out.empty()) {

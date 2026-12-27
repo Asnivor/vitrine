@@ -7,6 +7,7 @@
 #include "cores/sc3000/sf7000.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 
 #include <algorithm>
@@ -154,6 +155,9 @@ void Sf7000::sync_state(emu::StateArchive& ar) {
 }
 
 devices::FluxDisk load_sf7(std::span<const std::uint8_t> image) {
+  if (devices::is_flux_image(image)) {
+    return devices::load_disk_image(image);
+  }
   if (image.size() != Sf7000::kImageSize) {
     throw devices::DiskFormatError("an SF-7000 disk is a 163,840-byte .sf7 image (40 tracks, 16 sectors of 256)");
   }

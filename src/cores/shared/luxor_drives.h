@@ -68,6 +68,8 @@ private:
 
     std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
     [[nodiscard]] std::optional<emu::MediaBay::Written> written(std::size_t index) const override;
+    [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+    merge_files(std::span<const emu::NamedFile> files) const override;
     [[nodiscard]] std::optional<bool> write_protected() const override;
     bool set_write_protected(bool on) override;
     [[nodiscard]] std::string current_name() const;

@@ -22,6 +22,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/program/mtx_run/mtx_run.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -246,8 +247,8 @@ public:
       sdx_ = std::make_unique<mtx::Sdx>(kCpuHz);
       sdx_->set_drive_count(sync.get_string("disk_drives") == "1" ? 1 : 2);
       rom_[5] = need("mtx.sdx", "SDX ROM");
-      media_slots_.push_back({"disk1", "Drive A", {"mfloppy", "mfl", "img", "dsk"}});
-      media_slots_.push_back({"disk2", "Drive B", {"mfloppy", "mfl", "img", "dsk"}});
+      media_slots_.push_back({"disk1", "Drive A", devices::with_flux_extensions({"mfloppy", "mfl", "img", "dsk"})});
+      media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"mfloppy", "mfl", "img", "dsk"})});
     }
     if (disk == "FDX" || disk == "FDXBASIC") {
       sdx_ = std::make_unique<mtx::Sdx>(kCpuHz, mtx::Sdx::Wiring::Fdcx1);
@@ -265,8 +266,8 @@ public:
         }
         rom_[5].assign(rom->begin(), rom->begin() + kRomSize);
       }
-      media_slots_.push_back({"disk1", "Drive A", {"mfloppy", "mfl", "img", "dsk"}});
-      media_slots_.push_back({"disk2", "Drive B", {"mfloppy", "mfl", "img", "dsk"}});
+      media_slots_.push_back({"disk1", "Drive A", devices::with_flux_extensions({"mfloppy", "mfl", "img", "dsk"})});
+      media_slots_.push_back({"disk2", "Drive B", devices::with_flux_extensions({"mfloppy", "mfl", "img", "dsk"})});
     }
     if (disk == "CPM" || disk == "CFX" || disk == "FDX") { // (the FDX without CP/M has no 80-column board)
       crt80_ = std::make_unique<mtx::Crt80>();
@@ -1450,6 +1451,11 @@ private:
                ? std::optional<std::size_t>(static_cast<std::size_t>(deck_.current_block()))
                : std::nullopt;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (cfx_ && slot == cfx_slot_) {
       const auto* img = cfx_->image();
@@ -1465,6 +1471,9 @@ private:
         return std::nullopt;
       }
       const auto& disk = *q.entries()[index].value;
+      if (auto captured = devices::written_capture(disk, q.entries()[index].name)) {
+        return captured;
+      }
       if (q.entries()[index].name.ends_with(".dsk")) {
         return Written{devices::edsk_from_flux(disk), "dsk"};
       }

@@ -26,6 +26,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/drives/floppy_drive.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
@@ -344,6 +345,10 @@ private:
   [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override;
   bool set_write_protected(std::size_t slot, bool on) override;
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t /*slot*/,
+                                                                     std::span<const NamedFile> files) const override {
+    return devices::merge_flux_streams(files);
+  }
   void load_drive(std::size_t drive);
 
   // ---- the drives ----
@@ -506,8 +511,8 @@ M20::M20(const CoreCreateParams& params)
   reset_button_ = controller_.add_button("Reset", "Power");
   power_button_ = controller_.add_button("Power", "Power");
 
-  media_slots_ = {{"disk1", "Drive 0", {"img", "imd", "td0", "hfe", "dsk", "scp"}},
-                  {"disk2", "Drive 1", {"img", "imd", "td0", "hfe", "dsk", "scp"}}};
+  media_slots_ = {{"disk1", "Drive 0", devices::with_flux_extensions({"img", "imd", "td0", "hfe", "dsk", "scp"})},
+                  {"disk2", "Drive 1", devices::with_flux_extensions({"img", "imd", "td0", "hfe", "dsk", "scp"})}};
 
   ram_domain_.rebind(ram_);
   rom_domain_.rebind(rom_);
@@ -942,6 +947,9 @@ std::optional<MediaBay::Written> M20::written(std::size_t slot, std::size_t inde
     return std::nullopt;
   }
   const auto& entry = disks.entries()[index];
+  if (auto captured = devices::written_capture(*entry.value, entry.name)) {
+    return captured;
+  }
   return devices::write_m20_disk(*entry.value, entry.name);
 }
 

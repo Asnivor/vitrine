@@ -8,6 +8,7 @@
 #include "common/hash.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 
 #include <algorithm>
@@ -51,8 +52,8 @@ Disks::Disks(const Options& options, CdDrive& cd)
     : options_(options), cd_(cd), units_{devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd),
                                          devices::FloppyDrive(devices::FloppyDriveProfile::kFloppy2Hd)} {
   slots_.push_back({"cd", "CD", {"chd", "cue", "iso"}});
-  const std::vector<std::string> kTypes{"d77", "d88", "hdm", "xdf", "bin", "img",
-                                        "ima", "2hd", "fdi", "hfe", "mfm", "scp"};
+  const std::vector<std::string> kTypes =
+      devices::with_flux_extensions({"d77", "d88", "hdm", "xdf", "bin", "img", "ima", "2hd", "fdi"});
   for (int drive = 0; drive < options.floppy_drives; ++drive) {
     slots_.push_back({drive == 0 ? "drive_0" : "drive_1", drive == 0 ? "Drive 0" : "Drive 1", kTypes});
     controller_.drives[static_cast<std::size_t>(drive)] = &units_[static_cast<std::size_t>(drive)];
@@ -300,6 +301,9 @@ void Disks::write_file_part(std::size_t slot, std::uint64_t offset, std::span<co
 
 std::optional<std::vector<std::uint8_t>> Disks::merge_files(std::size_t slot,
                                                             std::span<const emu::NamedFile> files) const {
+  if (floppy_of(slot) != kNone) {
+    return devices::merge_flux_streams(files);
+  }
   return slot == kCdSlot ? devices::optical::cd_bundle_from_files(files) : std::nullopt;
 }
 
@@ -389,6 +393,9 @@ std::optional<Disks::Written> Disks::written_floppy(std::size_t drive, std::size
   }
   const Floppy& floppy = *queue.entries()[index].value;
   const devices::Pc98Disk& image = floppy.image;
+  if (auto captured = devices::written_capture(image.disk, queue.entries()[index].name)) {
+    return captured;
+  }
   if (image.format != devices::Pc98Disk::Format::Other) {
     // These hold only the layout they came with: a disk that has been formatted another way is saved as a D88.
     auto sectors = devices::pc98_sectors_from_flux(image);

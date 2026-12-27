@@ -4,6 +4,7 @@
 #include "cores/mtx/sdx.h"
 
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 
 #include <algorithm>
 #include <cctype>
@@ -238,6 +239,9 @@ void Sdx::sync_state(emu::StateArchive& ar) {
 }
 
 devices::FluxDisk load_mtx_disk(std::span<const std::uint8_t> data, std::string_view name) {
+  if (devices::is_flux_image(data)) {
+    return devices::load_disk_image(data);
+  }
   if (devices::is_cpc_dsk(data)) {
     return devices::flux_from_cpc_dsk(data);
   }

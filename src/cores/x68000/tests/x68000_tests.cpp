@@ -6,6 +6,7 @@
 #include "cores/x68000/x68000.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/media/media_files.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -131,6 +132,33 @@ TEST_CASE("Each X68000 starts and asks for a disk (local)", "[x68000]") {
     CHECK(lit_pixels(*session) > 2000);
     CHECK(session->core().refresh_rate().to_double() > 50.0);
     CHECK(session->core().refresh_rate().to_double() < 63.0);
+  }
+}
+
+// A game as HFE and as SCP, and another as a KryoFlux dump's files (tests/data/local/x68000/flux).
+TEST_CASE("The X68000 starts games from flux images (local)", "[x68000][flux]") {
+  const auto folder = kLocal / "x68000/flux";
+  if (!has_firmware() || !std::filesystem::is_directory(folder)) {
+    SKIP("Local X68000 ROMs or flux images unavailable");
+  }
+  std::vector<std::filesystem::path> images;
+  for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+    images.push_back(entry.is_directory() ? std::filesystem::directory_iterator(entry)->path() : entry.path());
+  }
+  std::ranges::sort(images);
+  REQUIRE_FALSE(images.empty());
+  for (const auto& image : images) {
+    CAPTURE(image.filename().string());
+    auto session = make("x68000");
+    auto* bay = session->core().service<emu::MediaBay>();
+    auto files = host::read_media_files(image, *bay, 0);
+    REQUIRE(files.size() == 1);
+    session->insert_media(0, std::move(files[0].data), files[0].name);
+    const auto report = session->core().service<emu::DiskInfo>()->disk_report(0);
+    REQUIRE(report.has_value());
+    // With no disk that it can start from, the ROM draws its own screen, which stays the same.
+    run(*session, 900);
+    CHECK(session->core().service<emu::DriveActivity>()->drives()[0].steps > 20);
   }
 }
 

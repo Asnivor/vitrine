@@ -31,6 +31,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/flux/flux_tools.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "devices/video/crtc6845/crtc6845.h"
@@ -236,8 +237,8 @@ public:
     if (setup_.has_disk) {
       disk_ = std::make_unique<lynx::Disk>(setup_.fdc_hz);
       disk_->set_drive_count(2);
-      media_slots_.push_back({"disk1", "Disk drive 1", {"ldf"}});
-      media_slots_.push_back({"disk2", "Disk drive 2", {"ldf"}});
+      media_slots_.push_back({"disk1", "Disk drive 1", devices::with_flux_extensions({"ldf"})});
+      media_slots_.push_back({"disk2", "Disk drive 2", devices::with_flux_extensions({"ldf"})});
     }
     for (const auto& key : lynx::kMatrix) {
       controller_def_.add_button(key.control, "Keyboard");
@@ -1080,13 +1081,21 @@ public:
     e->value->write_protected = on;
     return true;
   }
+  // A flux dump's files, one for each track, make a disk together.
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (disk_slot(slot)) {
       const auto& q = disks_[slot - kDiskSlot1];
       if (index >= q.entries().size() || !q.entries()[index].value->has_writes()) {
         return std::nullopt;
       }
-      return devices::write_disk_image(*q.entries()[index].value, q.entries()[index].name, "ldf");
+      if (auto captured = devices::written_capture(*q.entries()[index].value, q.entries()[index].name)) {
+        return captured;
+      }
+      return lynx::written_ldf(*q.entries()[index].value);
     }
     if (slot != kTapeSlot || tapes_.current() != index || !deck_.has_recordings()) {
       return std::nullopt;

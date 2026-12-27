@@ -1041,3 +1041,20 @@ it was given, whether the head could move or not.
 
 **Evidence:** the DEC Rainbow's ROM steps out past track 0 and then steps "the same way" in its drive test, which failed
 before. `wd1793_tests.cpp` has the case.
+
+## 2026-12-27 09:40 +0000: flux images: high density, worn disks, and dumps that begin with the index
+
+**What:** four faults in the flux loaders.
+- The data separator always started from a 2 us cell and stays within 15 % of it, so an SCP, KryoFlux or HxC stream dump of a
+  1.2 or 1.44 MB or 8-inch disk came out as garbage. The nominal cell (2, 1.2 or 1 us) is found from the intervals first.
+- Each interval was rounded to cells by itself. A late transition makes one interval long and the next short; part of the error is
+  carried to the next one now.
+- A KryoFlux stream was recognised only when its first block was type 1 or 4. It can be the index's (type 2), and then the track
+  was dropped.
+- A written HFE said high density (500 kbit/s) in its header whatever the disk was.
+
+**Vitrine:** `src/devices/storage/floppy/formats/`: `flux/flux_tools.cpp` (`nominal_cell_time`, the separator),
+`kryoflux/kryoflux_format.cpp` (`is_kryoflux_stream`), `hfe/hfe_format.cpp` (`hfe_from_flux`). HFE version 3 is read there as well.
+
+**Evidence:** real dumps (`docs/flux-formats.md`): Jane for the X68000 (SCP) went from 43 bad sectors to none, and Frontier for the PC
+(raw) from 720 sectors to 1,440. `[flux]` has the synthetic cases.
