@@ -43,7 +43,6 @@ pcw
 pmd85
 primo
 pv2000
-ql
 radio86rk
 rx78
 samcoupe
