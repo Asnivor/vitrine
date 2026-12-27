@@ -5,7 +5,6 @@ amstradcpc
 cgenie
 dai
 enterprise
-fp1100
 jukebox
 kc85
 kc87
