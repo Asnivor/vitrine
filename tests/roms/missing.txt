@@ -43,7 +43,6 @@ mac
 mc10
 microbee
 microtan
-msx
 multi8
 mz
 mz2500
