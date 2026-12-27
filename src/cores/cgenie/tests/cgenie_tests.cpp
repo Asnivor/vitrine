@@ -123,6 +123,9 @@ void type(host::Session& s, const std::string& text) {
     case ':':
       press(s, {"Key Colon"});
       break;
+    case ';':
+      press(s, {"Key Semicolon"});
+      break;
     case '/':
       press(s, {"Key Slash"});
       break;
@@ -213,6 +216,33 @@ TEST_CASE("Colour Genie: the New Zealand version 2 ROM and 32K RAM boot too (loc
   type(*s, "PRINT 6*7\n");
   run(*s, 40);
   CHECK(screen_text(*s).find("42") != std::string::npos);
+}
+
+TEST_CASE("Colour Genie: BASIC reads both sticks and both keypads (local)", "[cgenie][local]") {
+  auto s = boot("cgenie", {{"joysticks", "true"}});
+  to_basic(*s);
+  type(*s, "10 PRINT JOY1X;JOY1Y;JOY2X;JOY2Y;KEYPAD1;KEYPAD2\n20 GOTO 10\nRUN\n");
+  run(*s, 20);
+  const auto held = [&](std::initializer_list<std::string> names) {
+    auto in = s->make_input();
+    for (const auto& n : names) {
+      in.set_pressed(*s->controller().find_button(n), true);
+    }
+    for (int i = 0; i < 90; ++i) {
+      s->run_frame(in);
+    }
+    return screen_text(*s);
+  };
+  const auto shows = [&](std::initializer_list<std::string> names, const std::string& line) {
+    const auto text = held(names);
+    INFO(text);
+    CHECK(text.find(line) != std::string::npos);
+  };
+  // The middle is 32, the ends 1 and 63; a keypad's key is its number, 10 for its 0, 11 * and 12 #.
+  shows({}, " 32  32  32  32  0  0");
+  shows({"P1 Right", "P1 Up", "P2 Keypad 5"}, " 63  63  32  32  0  5");
+  shows({"P2 Left", "P2 Down", "P1 Keypad 7"}, " 32  32  1  1  7  0");
+  shows({"P1 Fire", "P2 Keypad #"}, " 32  32  32  32  10  12");
 }
 
 TEST_CASE("Colour Genie: the frame rate is 50 Hz PAL (local)", "[cgenie][local]") {
@@ -576,9 +606,8 @@ void boot_disk_basic(host::Session& s, const std::filesystem::path& path) {
 } // namespace
 
 TEST_CASE("Colour Genie: EG2013 lists a .cgd disk and runs a game from it (local)", "[cgenie][local]") {
-  const auto path = kLocal /
-                    "cgenie/tosec-2025/EACA/EG2000 Colour Genie/Compilations/Various/BAS-Voll "
-                    "(1984-08-29)(-)(DE)/BAS-Voll (1984-08-29)(-)(DE).cgd";
+  const auto path = kLocal / "cgenie/tosec-2025/EACA/EG2000 Colour Genie/Compilations/Various/BAS-Voll "
+                             "(1984-08-29)(-)(DE)/BAS-Voll (1984-08-29)(-)(DE).cgd";
   if (!std::filesystem::exists(path)) {
     SKIP("no local Colour Genie CGD disks");
   }
@@ -601,9 +630,8 @@ TEST_CASE("Colour Genie: EG2013 lists a .cgd disk and runs a game from it (local
 }
 
 TEST_CASE("Colour Genie: EG2013 lists a .td0 disk and runs a program from it (local)", "[cgenie][local]") {
-  const auto path = kLocal /
-                    "cgenie/tosec-2025/EACA/EG2000 Colour Genie/Compilations/Applications/[TD0]/Utilities "
-                    "(19xx)(-)(DE)/Utilities (19xx)(-)(DE).td0";
+  const auto path = kLocal / "cgenie/tosec-2025/EACA/EG2000 Colour Genie/Compilations/Applications/[TD0]/Utilities "
+                             "(19xx)(-)(DE)/Utilities (19xx)(-)(DE).td0";
   if (!std::filesystem::exists(path)) {
     SKIP("no local Colour Genie TD0 disks");
   }

@@ -488,8 +488,10 @@ public:
     case kAyDataPort:
       ay_.update(synth_, ay_time());
       ay_.write(value);
-      if (ay_.selected_register() == 7) {
-        joystick_select_ = static_cast<std::uint8_t>(ay_.registers()[7] & 0x3F);
+      if (ay_.selected_register() == 7 || ay_.selected_register() == 14) {
+        // Port A drives the joystick interface; an input port's lines float high.
+        const bool output = (ay_.registers()[7] & 0x40) != 0;
+        joystick_select_ = static_cast<std::uint8_t>(output ? ay_.registers()[14] & 0x3F : 0x3F);
       }
       break;
     case kCrtcAddressPort:
@@ -728,26 +730,21 @@ public:
       return 0xFF;
     }
     std::uint8_t data = 0x0F;
-    // Bits 0-2 select a keypad column (low), bit 3 the player (0: first, 1: second); the keypad's
-    // lines read low when pressed. (MAME's pb_r reads only its first keypad's columns; bit 3 lets
-    // the second player's keypad be read too.)
-    const int player = (joystick_select_ & 0x08) != 0 ? 1 : 0;
-    for (int column = 0; column < 3; ++column) {
+    // Bits 0-2 select the first keypad's columns and bits 3-5 the second's, low; the four rows read low
+    // when pressed. The order is the one that the BASIC ROM's own table at 3AE4 expects.
+    static constexpr std::uint8_t kColumns[3][4] = {{3, 6, 9, 11}, {2, 5, 8, 0}, {1, 4, 7, 10}};
+    for (int column = 0; column < 6; ++column) {
       if ((joystick_select_ & (1u << column)) != 0) {
         continue;
       }
-      const auto& s = sticks_[static_cast<std::size_t>(player)];
-      std::uint8_t keys = 0x0F;
+      const auto& s = sticks_[static_cast<std::size_t>(column / 3)];
       for (int row = 0; row < 4; ++row) {
-        const int index = column * 4 + row;
-        if (s.keys[static_cast<std::size_t>(index)]) {
-          keys = static_cast<std::uint8_t>(keys & ~(1u << row));
+        const std::uint8_t key = kColumns[column % 3][row];
+        // The stick has no button of its own: Fire presses the keypad's 0, which games fire with.
+        if (s.keys[key] || (key == 0 && s.down[4])) {
+          data = static_cast<std::uint8_t>(data & ~(1u << row));
         }
       }
-      data = static_cast<std::uint8_t>(data & keys);
-    }
-    if (sticks_[static_cast<std::size_t>(player)].down[4]) {
-      data = static_cast<std::uint8_t>(data & ~0x01); // Fire is the keypad's 0
     }
     data = static_cast<std::uint8_t>(data | (stick_axis(1, true) > joystick_select_ ? 0x10 : 0x00));
     data = static_cast<std::uint8_t>(data | (stick_axis(1, false) > joystick_select_ ? 0x20 : 0x00));
@@ -779,7 +776,7 @@ public:
     cpu_.ResetLine();
     control_ = 0;
     cassette_output_ = false;
-    joystick_select_ = 0;
+    joystick_select_ = 0x3F;
     wait_phase_ = 0;
     video_tstate_ = 0;
     fields_ = 0;
@@ -878,8 +875,8 @@ public:
   // ---- media: tapes ----
 
   struct TapeLink final : devices::TapeHost {
-      Cgenie* machine = nullptr;
-      [[nodiscard]] std::int64_t total_cycles() const override { return machine->now(); }
+    Cgenie* machine = nullptr;
+    [[nodiscard]] std::int64_t total_cycles() const override { return machine->now(); }
   };
   TapeLink tape_link_ = [this] {
     TapeLink l;
@@ -1106,9 +1103,7 @@ public:
   // ---- DriveLight, DriveActivity, DiskInfo ----
 
   [[nodiscard]] bool light_on() const override { return deck_.playing() || (disk_ != nullptr && disk_->busy()); }
-  [[nodiscard]] std::string light_label() const override {
-    return disk_ != nullptr && disk_->busy() ? "Disk" : "Tape";
-  }
+  [[nodiscard]] std::string light_label() const override { return disk_ != nullptr && disk_->busy() ? "Disk" : "Tape"; }
 
   [[nodiscard]] std::vector<DriveActivity::Drive> drives() const override {
     std::vector<DriveActivity::Drive> out;
@@ -1398,7 +1393,7 @@ public:
   devices::Ay3891x ay_;
   std::span<const std::int16_t> audio_;
   bool joysticks_ = true;
-  std::uint8_t joystick_select_ = 0;
+  std::uint8_t joystick_select_ = 0x3F;
   std::vector<std::uint32_t> screen_;
   std::vector<std::uint32_t> picture_;
   int picture_width_ = 0, picture_height_ = 0;
@@ -1521,7 +1516,8 @@ public:
                                 "The EACA Colour Genie EG2000 and its New Zealand model: Colour BASIC, the "
                                 "6845's 40-column text and 160 x 96 graphics, the AY-3-8910, cassette and the "
                                 "EG2013 disk controller.",
-                                "EACA", 1982};
+                                "EACA",
+                                1982};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {

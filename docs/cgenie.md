@@ -84,8 +84,11 @@ ROM's other dump (`cgenie_fdc_cgdos_a.c` + `.d`) is MAME's second BIOS; this cor
   `Key Down`, `Key Left`, `Key Right`, `Key Mod Sel`, `Key Rpt`, `Key F1`-`Key F4`, `Key L.P.`.
   The on-screen keyboard (`.osk.cgenie`) has the machine's six rows.
 - **Joysticks** (`joysticks`): `P1 Up/Down/Left/Right/Fire`, `P1 Keypad 0`-`9`, `*`, `#`, and `P2...`.
-  They are read through the AY's ports as MAME's joystick.cpp: port A writes the 6-bit compare value,
-  port B reads the keypad columns (bits 0-3, low when pressed) and four comparators (bits 4-7).
+  They are read through the AY's ports, as the BASIC ROM's `JOY` and `KEYPAD` routines (3A5E, 3A87) do:
+  port A (register 14) writes the 6-bit compare value, whose bits also select the keypads' columns
+  (low; bits 0-2 the first pad's, 3-5 the second's), and port B (register 15) reads the four rows
+  (bits 0-3, low when pressed) and four comparators (bits 4-7). Fire presses the keypad's 0, which
+  *Galactic Attack* fires with; *Lunar Lander* takes any key.
 - **Tape:** Play Tape, Stop Tape, RTZ Tape, Next Tape Block, Prev Tape Block, Record Tape.
 - **Power:** Reset, Power.
 
@@ -176,9 +179,9 @@ and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036
    too small to read the keys at the row ends, so the places of RPT, CTRL, CLEAR and BREAK are
    inferred, and two small keys at the left of the A and Z rows are left out as unknown. A sharp
    photograph or the manual's keyboard diagram should settle them.
-5. **The joystick keypads' select encoding** is MAME's for the first player (bits 0-2 a column); bit
-   3 is used here to choose the second player's keypad (MAME's own `pb_r` reads only the first three
-   columns and never the second keypad). No game tests the joysticks locally.
+5. **Joysticks: settled 2026-12-27.** The select value was taken from the AY's register 7 instead of
+   port A, so no program could read the sticks; the second keypad's columns and the keys' order were
+   wrong too. Both now follow the BASIC ROM's routines and its table at 3AE4.
 6. **Not modelled:** the RS-232 port (its RX/DCD read idle), the printer/parallel port beyond the
    joystick interface (port A reads &FF), the light pen, the EG2000's cartridge space, and the exact
    `.cas` recorder (a recorded tape is written as CSW, as the shared deck does).
