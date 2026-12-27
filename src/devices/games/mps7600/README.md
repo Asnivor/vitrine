@@ -15,7 +15,7 @@ models what the chip does and not how: it can't have the original's faults, if t
 | What | From |
 |---|---|
 | Games, switches, scoring, the three speeds and when they change, five parts of a bat, angles, sounds and their occasions, target's times | MOS's specification of the MPS 7600-001, June 1976 |
-| Sizes and places of everything drawn, the digits, what differs in the 7601 and 5601 | captures of four consoles on oldvcr.blogspot.com, measured |
+| Sizes and places of everything drawn, the digits, what differs in the 7601 and 5601 | captures of four consoles on oldvcr.blogspot.com, measured, and photographs of the Commodores' screens on Wikimedia Commons |
 | How far the ball goes in a frame | worked out: steps of whole dots and lines that give the specification's angles |
 | Pitch and length of the sounds, the wait before a serve, random numbers, the digit 6 | guessed |
 

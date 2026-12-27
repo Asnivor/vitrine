@@ -83,8 +83,7 @@ private:
     int digit_width;
     int digit_stroke;
     std::array<int, 5> digit_rows;
-    bool lone_goalies; // hockey for two shows no forwards
-    bool side_borders;
+    bool lone_goalies;   // hockey for two shows no forwards
     bool handball_line;  // the net's line in handball for two
     bool split_handball; // the second player's bat is broken in handball too
   };

@@ -58,11 +58,9 @@ constexpr std::array<std::array<std::uint8_t, 5>, 10> kDigits = {{{7, 5, 5, 5, 7
 } // namespace
 
 const Mps7600::Shape& Mps7600::shape_of(Mask mask) {
-  static constexpr Shape kMps7600{262,  236,  192,   53,   {28, 44, 84, 100}, 12, 4, {8, 16, 8, 16, 8},
-                                  true, true, false, false};
-  static constexpr Shape kMps7601{312,   288,   240,  50,  {27, 37, 97, 107}, 7, 2, {4, 6, 4, 6, 4},
-                                  false, false, true, true};
-  static constexpr Shape kM5601{312, 288, 240, 50, {27, 37, 97, 107}, 7, 2, {4, 6, 4, 6, 4}, false, true, false, true};
+  static constexpr Shape kMps7600{262, 236, 192, 53, {28, 44, 84, 100}, 12, 4, {8, 16, 8, 16, 8}, true, false, false};
+  static constexpr Shape kMps7601{312, 288, 240, 50, {27, 37, 97, 107}, 7, 2, {4, 6, 4, 6, 4}, false, true, true};
+  static constexpr Shape kM5601{312, 288, 240, 50, {27, 37, 97, 107}, 7, 2, {4, 6, 4, 6, 4}, false, false, true};
   switch (mask) {
   case Mask::Mps7601:
     return kMps7601;
@@ -458,16 +456,14 @@ void Mps7600::draw() {
   draw_box(0, 0, kFieldClocks, height, kField);
   draw_box(0, 0, kFieldClocks, kBorderLines, kBorder);
   draw_box(0, height - kBorderLines, kFieldClocks, kBorderLines, kBorder);
-  if (shape_.side_borders) {
-    draw_box(0, 0, kDot, height, kBorder);
-    if (game_ != Game::Handball) {
-      draw_box(kFieldClocks - kDot, 0, kDot, height, kBorder);
-    }
-    if (game_ == Game::Hockey) {
-      const int third = height / 3;
-      draw_box(0, third, kDot, height - 2 * third, kField);
-      draw_box(kFieldClocks - kDot, third, kDot, height - 2 * third, kField);
-    }
+  draw_box(0, 0, kDot, height, kBorder);
+  if (game_ != Game::Handball) {
+    draw_box(kFieldClocks - kDot, 0, kDot, height, kBorder);
+  }
+  if (game_ == Game::Hockey) {
+    const int third = height / 3;
+    draw_box(0, third, kDot, height - 2 * third, kField);
+    draw_box(kFieldClocks - kDot, third, kDot, height - 2 * third, kField);
   }
   if (game_ != Game::Handball || (shape_.handball_line && !variation_)) {
     for (int y = 0; y < height; y += kNetPeriod) {

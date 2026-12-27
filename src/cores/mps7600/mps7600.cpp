@@ -3,8 +3,8 @@
 
 // Television games on MOS Technology's MPS 7600 with the program "001": Radofin's SC Eight Thousand, the Video Sports
 // VS-7 and Commodore's TV Game 2000K and 3000H. The chip (src/devices/games/mps7600) plays; a console adds its
-// switches, its potentiometers and the colours that it gives the chip's video pins, measured on captures of the four.
-// See docs/mps7600.md.
+// switches, its potentiometers and the colours that it gives the chip's video pins, measured on captures and
+// photographs of the four. See docs/mps7600.md.
 
 #include "cores/mps7600/mps7600.h"
 
@@ -52,8 +52,10 @@ struct Model {
 
 constexpr Palette kVs7Colours = {0xFFF08232, 0xFFF08232, kWhite, kWhite, kWhite, kWhite, kWhite, kWhite, kWhite};
 constexpr Palette kVs7Target = {kBlack, kBlack, kWhite, kWhite, kWhite, kWhite, kWhite, kWhite, kWhite};
-constexpr Palette k3000hColours = {0xFF000E00, 0xFF000E00, 0xFFF90401, 0xFFF90401, 0xFFB80000,
-                                   0xFF281EFA, 0xFFF90401, 0xFFF90401, 0xFFF90401};
+constexpr Palette k3000hColours = {0xFF1E3C00, 0xFF1E3C00, 0xFFF4F4E0, 0xFFF4F4F4, 0xFFF05A60,
+                                   0xFFC8E0FF, 0xFFF4F4F4, 0xFFF4F4F4, 0xFFF4F4F4};
+constexpr Palette k3000hTarget = {kBlack,     kBlack,     0xFFF4F4F4, 0xFFF4F4F4, 0xFFF05A60,
+                                  0xFFC8E0FF, 0xFFF4F4F4, 0xFFF4F4F4, 0xFFFFFFE0};
 
 constexpr std::array<Model, 4> kModels = {
     {{"sc8000",
@@ -65,11 +67,11 @@ constexpr std::array<Model, 4> kModels = {
      {"vs7", Chip::Mask::Mps7600, {kVs7Colours, kVs7Colours, kVs7Colours, kVs7Target}},
      {"tvg2000k",
       Chip::Mask::Mps7601,
-      {{{0xFF002FFA, 0xFF002FFA, 0xFFE8F0FA, 0xFF003A28, 0xFFFFA020, 0xFF02BFFF, 0xFFE8F0FA, 0xFFE8F0FA, kWhite},
-        {0xFF00C300, 0xFF00C300, 0xFFC8C8C8, 0xFF003A10, 0xFFFFA020, 0xFF02BFFF, 0xFFE8F0FA, 0xFFE8F0FA, kWhite},
-        {0xFFFE0000, 0xFFFE0000, 0xFFE8F0FA, 0xFF400000, 0xFFFFA020, 0xFF02BFFF, 0xFFE8F0FA, 0xFFE8F0FA, kWhite},
+      {{{0xFF002FFA, 0xFF002FFA, 0xFFE8F0FA, 0xFFE8F0FA, 0xFFFFA020, 0xFF02BFFF, 0xFFE8F0FA, 0xFFE8F0FA, kWhite},
+        {0xFF00C300, 0xFF00C300, 0xFFE8F0FA, 0xFFE8F0FA, 0xFFFFA020, 0xFF02BFFF, 0xFFE8F0FA, 0xFFE8F0FA, kWhite},
+        {0xFFFE0000, 0xFFFE0000, 0xFFE8F0FA, 0xFFE8F0FA, 0xFFFFA020, 0xFF02BFFF, 0xFFE8F0FA, 0xFFE8F0FA, kWhite},
         {kBlack, kBlack, 0xFFE8F0FA, 0xFFE8F0FA, 0xFFFFA020, 0xFF02BFFF, 0xFFFFFFC0, 0xFFFFFFC0, 0xFFFFFFC0}}}},
-     {"tvg3000h", Chip::Mask::M5601, {k3000hColours, k3000hColours, k3000hColours, k3000hColours}}}};
+     {"tvg3000h", Chip::Mask::M5601, {k3000hColours, k3000hColours, k3000hColours, k3000hTarget}}}};
 
 const Model& find_model(const std::string& id) {
   for (const Model& model : kModels) {
