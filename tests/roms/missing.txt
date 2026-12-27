@@ -58,7 +58,6 @@ pcw
 pecom
 pegasus
 poly1
-primo
 ql
 rx78
 samcoupe
