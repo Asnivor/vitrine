@@ -1,4 +1,4 @@
-MAME src/mame/luxor/abc1600.cpp, abc1600_mmu.cpp, abc1600_v.cpp
+MAME src/mame/luxor/abc1600.cpp, abc1600_mmu.cpp, abc1600_v.cpp, src/devices/bus/abcbus/db4105.cpp
 license:BSD-3-Clause
 copyright-holders:Curt Coder
 

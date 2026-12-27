@@ -8,6 +8,7 @@
 #include "cores/abc1600/abc1600.h"
 
 #include "Moira.h"
+#include "cores/abc1600/hard_disk_card.h"
 #include "cores/abc1600/keyboard.h"
 #include "cores/abc1600/mover.h"
 #include "cores/shared/flux_station.h"
@@ -61,6 +62,18 @@ constexpr std::size_t kRamSize = 0x100000;
 constexpr std::uint32_t kVideoMemory = 0x100000;
 constexpr std::uint32_t kVideoMemoryEnd = 0x180000;
 constexpr std::uint32_t kPorts = 0x1FF000;
+constexpr std::uint32_t kCards = 0x1FE000; // the ABC bus
+
+// a card's registers: the address's bits 5 to 10 select the card, 1 to 3 the register
+constexpr std::uint32_t kCardAnswer = 0x800; // not a register: which card has answered the select
+constexpr std::uint32_t kCardExpansion = 0x10;
+constexpr std::uint32_t kCardData = 0;    // INP and OUT
+constexpr std::uint32_t kCardStatus = 1;  // read
+constexpr std::uint32_t kCardSelect = 2;  // C1, written
+constexpr std::uint32_t kCardReset = 4;   // C3
+constexpr std::uint32_t kCardMode = 5;    // C4
+constexpr std::uint8_t kCardThere = 0xFE; // the answer: the hard disk's place has the card
+constexpr std::uint8_t kNoCard = 0xFF;
 
 // the mapper's registers, by the address's low bits
 constexpr std::uint32_t kPageHigh = 0;
@@ -93,6 +106,7 @@ constexpr std::uint32_t kDmaMap = 0xD;
 constexpr std::uint32_t kControlLatch = 0xE;
 
 // the control latch's bits
+constexpr int kCardSelectHigh = 0; // the seventh bit of a card's address
 constexpr int kParityTest = 4;
 constexpr int kSccOnDma = 6;
 constexpr int kFloppyOnDma = 7;
@@ -106,7 +120,9 @@ constexpr std::uint8_t kSingleDensity = 0x02;
 
 // the DMA's map: one entry for each half of a channel's 64K
 constexpr std::size_t kFloppyDmaMap = 6;
+constexpr std::size_t kHardDiskDmaMap = 0;
 constexpr std::uint8_t kDmaPage = 0x1F;
+constexpr std::uint8_t kDmaFromMemory = 0x80;
 constexpr std::uint32_t kDmaPortMask = 0x1800; // a DMA's port address reaches the chips' block only
 constexpr std::uint32_t kDmaPortBlock = 0x1000;
 constexpr std::uint32_t kDmaPortBits = 0x1FFF;
@@ -128,6 +144,7 @@ constexpr int kKeyboardChannel = 1;
 constexpr std::uint8_t kMoverIdle = 0x10; // port B
 constexpr std::uint8_t kSccNotOnDma = 0x20;
 constexpr std::uint8_t kFloppyNotOnDma = 0x40;
+constexpr std::uint8_t kCardInterrupt = 0x01; // port A: the hard disk's place
 constexpr std::uint8_t kFloppyInterrupt = 0x80;
 constexpr std::uint8_t kPrinterClock = 0x01;
 constexpr std::uint8_t kSerialClock = 0x01; // port C: the clock chip's and the EEPROM's three wires
@@ -280,6 +297,7 @@ public:
         this);
     add_power_buttons();
     disks_.attach(bay_);
+    bay_.attach(hard_disk_);
     disks_.controller().set_2797(true); // the FD1797: it chooses the side itself, and the latch runs the motor
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -298,6 +316,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     keyboard_.sample(input);
+    card_.attach(hard_disk_.disk());
     while (frame_cycle_ < kFrameCycles) {
       debug_.instruction(cpu_.getPC(), false);
       cpu_.execute_instruction();
@@ -347,6 +366,8 @@ public:
       rtc_.sync_state(archive);
       disks_.sync_state(archive);
       speaker_.sync_state(archive);
+      hard_disk_.sync_state(archive);
+      card_.sync_state(archive);
     });
   }
 
@@ -494,6 +515,8 @@ private:
     }
     disks_.catch_up(clock_);
     set_floppy_latches();
+    card_.attach(hard_disk_.disk());
+    card_.reset();
     update_pins();
     cpu_.setIPL(0);
     cpu_.reset();
@@ -579,7 +602,9 @@ private:
     if (address < kVideoMemoryEnd) {
       return mover_.read_memory(address - kVideoMemory);
     }
-    return address >= kPorts ? read_port(address) : std::uint8_t{0xFF};
+    return address >= kPorts   ? read_port(address)
+           : address >= kCards ? read_card(address - kCards)
+                               : std::uint8_t{0xFF};
   }
 
   void write_physical(std::uint32_t address, std::uint8_t value) {
@@ -590,6 +615,8 @@ private:
       mover_.write_memory(address - kVideoMemory, value);
     } else if (address >= kPorts) {
       write_port(address, value);
+    } else if (address >= kCards) {
+      write_card(address - kCards, value);
     }
   }
 
@@ -720,6 +747,88 @@ private:
     }
   }
 
+  // ---- the ABC bus: the hard disk's card is the only one ----
+
+  [[nodiscard]] bool card_selected(std::uint32_t address) const {
+    const std::uint32_t select = (control_bit(kCardSelectHigh) ? 0x80U : 0U) | ((address >> 5) & 0x3F);
+    return select == abc1600::HardDiskCard::kAddress;
+  }
+  [[nodiscard]] std::uint8_t read_card(std::uint32_t address) {
+    const bool selected = card_selected(address);
+    if ((address & kCardAnswer) != 0) {
+      return selected && (address & kCardExpansion) == 0 ? kCardThere : kNoCard;
+    }
+    if (!selected) {
+      return 0xFF;
+    }
+    card_.run_to(clock_);
+    std::uint8_t value = 0xFF;
+    switch ((address >> 1) & 7) {
+    case kCardData:
+      value = card_.read_data();
+      break;
+    case kCardStatus:
+      value = card_.status();
+      break;
+    default:
+      break;
+    }
+    update_pins();
+    update_irq();
+    return value;
+  }
+  void write_card(std::uint32_t address, std::uint8_t value) {
+    if (!card_selected(address)) {
+      return;
+    }
+    card_.run_to(clock_);
+    switch ((address >> 1) & 7) {
+    case kCardData:
+      card_.write_data(value);
+      break;
+    case kCardSelect:
+      card_.select();
+      break;
+    case kCardReset:
+      card_.reset();
+      break;
+    case kCardMode:
+      card_.write_mode(value);
+      break;
+    default:
+      break;
+    }
+    update_pins();
+    update_irq();
+  }
+
+  // The third DMA moves a block between the memory and the card. It is set to read memory only: the bus gives the card
+  // its byte with the same cycle (TREN), and the map's top bit says which way it goes. The card's own time runs on
+  // from byte to byte here, up to now.
+  void run_hard_disk() {
+    devices::Z80Dma& dma = dma_[2];
+    while (true) {
+      while (dma.enabled() && dma.ready(!card_.dma_request())) {
+        const std::uint8_t entry = dma_map_[kHardDiskDmaMap | (dma.source() >> 15)];
+        const std::uint32_t place = (static_cast<std::uint32_t>(entry & kDmaPage) << 16) | dma.source();
+        std::uint8_t value = 0;
+        if ((entry & kDmaFromMemory) != 0) {
+          value = read_physical(place);
+          card_.dma_write(value);
+        } else {
+          value = card_.dma_read();
+          write_physical(place, value);
+        }
+        (void)dma.complete(value);
+      }
+      if (card_.next_event() > clock_) {
+        break;
+      }
+      card_.run_to(card_.next_event());
+    }
+    card_.run_to(clock_);
+  }
+
   // The first DMA moves the floppy's bytes while the control latch gives it the controller: one whenever the
   // controller asks. Its memory address is 16 bits, to which the DMA map adds the upper ones, an entry for each half
   // of the 64K so that a block may cross into the next.
@@ -759,11 +868,12 @@ private:
     }
   }
 
-  // The CIO's pins: the cards' interrupts on port A (none), the DMA's sources, the mover and the floppy's interrupt on
-  // B, and on C the three wires that the clock chip and the EEPROM share. What it drives itself goes back out.
+  // The CIO's pins: the cards' interrupts on port A (the hard disk's), the DMA's sources, the mover and the floppy's
+  // interrupt on B, and on C the three wires that the clock chip and the EEPROM share. What it drives itself goes back
+  // out.
   void update_pins() {
     rtc_.run_to(clock_);
-    cio_.set_pins(Z8536::Port::A, 0x00);
+    cio_.set_pins(Z8536::Port::A, card_.interrupt() ? kCardInterrupt : std::uint8_t{0});
     cio_.set_pins(Z8536::Port::B,
                   static_cast<std::uint8_t>((disks_.controller().intrq() ? kFloppyInterrupt : 0) |
                                             (mover_.moving(clock_) ? 0 : kMoverIdle) |
@@ -813,6 +923,7 @@ private:
     scc_.advance(static_cast<std::uint64_t>(clock_));
     disks_.catch_up(clock_);
     run_floppy_dma();
+    run_hard_disk();
     if (cio_.clocked_counters()) {
       for (int tick = 0; tick < kLineCycles / 2; ++tick) { // its clock is 4 MHz
         cio_.tick();
@@ -855,6 +966,8 @@ private:
   devices::E0516 rtc_{kClockHz};
   devices::OneBitBeeper speaker_{"speaker"};
   FluxStation disks_;
+  HardDiskSlot hard_disk_{{"hard_disk", "Hard disk", HardDiskSlot::extensions()}};
+  abc1600::HardDiskCard card_{kClockHz};
   SlotBay bay_;
   std::vector<std::uint32_t> scan_;
   std::vector<std::uint32_t> framebuffer_;
@@ -942,7 +1055,7 @@ public:
         {"abc1600", "Motorola 68008, 8 MHz, with Luxor's memory mapper",
          "a bitmap of 768 by 1024 dots, upright or on its side, with the mover (a 6845 for the timing)",
          "the keyboard's beeper", "1M, and 128K or 512K for the picture",
-         "a 5.25\" floppy disk of 640K (FD1797); the hard disk is not connected yet"},
+         "a 5.25\" floppy disk of 640K (FD1797), a hard disk on SASI (Xebec S1410)"},
     };
     return kParts;
   }

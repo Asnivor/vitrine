@@ -2807,6 +2807,7 @@ add_library(vitrine_abc1600 STATIC
   abc1600/abc1600.cpp
   abc1600/abc1600.h
   abc1600/keyboard.cpp
+  abc1600/hard_disk_card.h
   abc1600/keyboard.h
   abc1600/mover.cpp
   abc1600/mover.h)

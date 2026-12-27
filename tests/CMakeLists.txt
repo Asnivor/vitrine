@@ -307,6 +307,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/concept/tests/concept_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dim68k/tests/dim68k_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/abc1600/tests/abc1600_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/abc1600/tests/hard_disk_card_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ti74/tests/ti74_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
