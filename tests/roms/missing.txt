@@ -40,7 +40,6 @@ kc85
 kc87
 lynx
 m100
-m5
 mac
 mc10
 microbee
