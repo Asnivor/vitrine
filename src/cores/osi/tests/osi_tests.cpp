@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/osi/video.h"
 #include "cores/osi/firmware.h"
+#include "cores/osi/video.h"
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"

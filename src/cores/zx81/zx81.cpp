@@ -1200,8 +1200,8 @@ void Link::OnExecFetch(std::uint16_t address) {
   }
 }
 void Link::OnInstructionEnd() {
-  // R appears on the low address lines during refresh, before it counts on, and A6 drives the active-low /INT input. It is
-  // the HALT's first repeat, then, that ends a line, 207 cycles after the last one's end.
+  // R appears on the low address lines during refresh, before it counts on, and A6 drives the active-low /INT input. It
+  // is the HALT's first repeat, then, that ends a line, 207 cycles after the last one's end.
   machine->cpu_.FlagI = ((machine->cpu_.Regs[Zx81::Cpu::R] - 1) & 0x40) == 0;
 }
 void Link::IRQCallback() {}

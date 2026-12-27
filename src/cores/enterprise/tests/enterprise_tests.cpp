@@ -266,11 +266,11 @@ TEST_CASE("Enterprise: the controller has the keyboard, the joystick and the tap
   }
   auto s = boot("Ep128", {{"exdos", "false"}});
   const auto& c = s->controller();
-  for (const char* name : {"Key A", "Key Z", "Key 0", "Key 9", "Key Return", "Key Space", "Key Tab",
-                           "Key Esc", "Key Right Shift", "Key Stop", "Key Hold", "Key Erase", "Key F1",
-                           "Key F8", "Key Ctrl", "Key Lock", "Key Alt", "Key Insert", "Key Delete", "P1 Up", "P1 Down",
-                           "P1 Left", "P1 Right", "P1 Fire", "P2 Fire", "Play Tape",
-                           "Reset", "Power"}) {
+  for (const char* name :
+       {"Key A",    "Key Z",           "Key 0",    "Key 9",      "Key Return", "Key Space", "Key Tab",
+        "Key Esc",  "Key Right Shift", "Key Stop", "Key Hold",   "Key Erase",  "Key F1",    "Key F8",
+        "Key Ctrl", "Key Lock",        "Key Alt",  "Key Insert", "Key Delete", "P1 Up",     "P1 Down",
+        "P1 Left",  "P1 Right",        "P1 Fire",  "P2 Fire",    "Play Tape",  "Reset",     "Power"}) {
     INFO(name);
     CHECK(c.find_button(name).has_value());
   }

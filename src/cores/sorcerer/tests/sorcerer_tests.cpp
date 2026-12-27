@@ -6,11 +6,11 @@
 // snapshot load from the local media.
 
 #include "cores/registry.h"
-#include "emu/services.h"
-#include "host/firmware/firmware_manager.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
+#include "emu/services.h"
+#include "host/firmware/firmware_manager.h"
 #include "host/media/media_files.h"
 #include "host/session.h"
 

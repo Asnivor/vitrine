@@ -235,7 +235,8 @@ public:
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
-    return Rational{static_cast<std::uint64_t>(kCpuHz), static_cast<std::uint64_t>(kLineCycles * (lines_ == kLinesPal ? kLinesOfRom : lines_))};
+    return Rational{static_cast<std::uint64_t>(kCpuHz),
+                    static_cast<std::uint64_t>(kLineCycles * (lines_ == kLinesPal ? kLinesOfRom : lines_))};
   }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
@@ -927,8 +928,8 @@ std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
 std::uint8_t Link::FetchDB() { return 0xFF; }
 void Link::IRQCallback() { m->int_ticks_ = 0; }
-// The refresh had R before it counted on. It is the HALT's first repeat, then, that ends a line, 207 cycles after the last
-// one's end.
+// The refresh had R before it counted on. It is the HALT's first repeat, then, that ends a line, 207 cycles after the
+// last one's end.
 void Link::OnInstructionEnd() { m->cpu_.FlagI = ((m->cpu_.Regs[Cpu::R] - 1) & 0x40) == 0; }
 void Link::OnExecFetch(std::uint16_t a) {
   if ((a == kLoadLeader || a == kLoad8k) && m->auto_tape_) [[unlikely]] {

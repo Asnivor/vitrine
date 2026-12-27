@@ -62,16 +62,19 @@ const SettingsSchema& sync_schema_instance() {
                "below it.",
                "128K",
                {{"64K", "64K"}, {"128K", "128K"}, {"256K", "256K"}, {"512K", "512K"}, {"1M", "1 MB"}, {"4M", "4 MB"}});
-    s.add_bool("basic", "BASIC cartridge",
-               "The IS-BASIC cartridge that came with the machine is in the socket, unless another cartridge is. Without "
-               "one the machine starts its word processor.", true);
+    s.add_bool(
+        "basic", "BASIC cartridge",
+        "The IS-BASIC cartridge that came with the machine is in the socket, unless another cartridge is. Without "
+        "one the machine starts its word processor.",
+        true);
     s.add_bool("exdos", "EXDOS disk interface",
                "The optional EXDOS expansion card: its WD1770 and one 3.5-inch drive, with the EXDOS ROM "
                "(enterprise.exdos13 or enterprise.exdos).", false);
-    s.add_enum("joystick", "Player 1's joystick",
-               "Which joystick player 1 has: the one built into the keyboard, or one in the CONTROL 1 socket. Player 2's "
-               "is always in CONTROL 2. A game for two players may need CONTROL 1.",
-               "BuiltIn", {{"BuiltIn", "Built in"}, {"Control1", "In CONTROL 1"}});
+    s.add_enum(
+        "joystick", "Player 1's joystick",
+        "Which joystick player 1 has: the one built into the keyboard, or one in the CONTROL 1 socket. Player 2's "
+        "is always in CONTROL 2. A game for two players may need CONTROL 1.",
+        "BuiltIn", {{"BuiltIn", "Built in"}, {"Control1", "In CONTROL 1"}});
     s.add_bool("auto_tape", "Auto-play tape",
                "Start the tape when a program reads its EAR input, and stop it when the program stops reading.", true);
     s.add_bool("accelerate_loaders", "Accelerate loaders",
@@ -119,25 +122,68 @@ const std::array<KeyDef, 80>& keyboard_matrix() {
       k[static_cast<std::size_t>(row * 8 + col)] = KeyDef{row, col, name, label ? label : name + 4};
     };
     put(0, 0, "Key N"); put(0, 1, "Key Backslash"); put(0, 2, "Key B"); put(0, 3, "Key C");
-    put(0, 4, "Key V"); put(0, 5, "Key X"); put(0, 6, "Key Z"); put(0, 7, "Key Left Shift", "SHIFT");
-    put(1, 0, "Key H"); put(1, 1, "Key Lock", "LOCK"); put(1, 2, "Key G"); put(1, 3, "Key D");
-    put(1, 4, "Key F"); put(1, 5, "Key S"); put(1, 6, "Key A"); put(1, 7, "Key Ctrl", "CTRL");
+    put(0, 4, "Key V");
+    put(0, 5, "Key X");
+    put(0, 6, "Key Z");
+    put(0, 7, "Key Left Shift", "SHIFT");
+    put(1, 0, "Key H");
+    put(1, 1, "Key Lock", "LOCK");
+    put(1, 2, "Key G");
+    put(1, 3, "Key D");
+    put(1, 4, "Key F");
+    put(1, 5, "Key S");
+    put(1, 6, "Key A");
+    put(1, 7, "Key Ctrl", "CTRL");
     put(2, 0, "Key U"); put(2, 1, "Key Q"); put(2, 2, "Key Y"); put(2, 3, "Key R");
-    put(2, 4, "Key T"); put(2, 5, "Key E"); put(2, 6, "Key W"); put(2, 7, "Key Tab", "TAB");
+    put(2, 4, "Key T");
+    put(2, 5, "Key E");
+    put(2, 6, "Key W");
+    put(2, 7, "Key Tab", "TAB");
     put(3, 0, "Key 7"); put(3, 1, "Key 1"); put(3, 2, "Key 6"); put(3, 3, "Key 4");
-    put(3, 4, "Key 5"); put(3, 5, "Key 3"); put(3, 6, "Key 2"); put(3, 7, "Key Esc", "ESC");
-    put(4, 0, "Key F4"); put(4, 1, "Key F8"); put(4, 2, "Key F3"); put(4, 3, "Key F6");
-    put(4, 4, "Key F5"); put(4, 5, "Key F7"); put(4, 6, "Key F2"); put(4, 7, "Key F1");
-    put(5, 0, "Key 8"); put(5, 2, "Key 9"); put(5, 3, "Key Minus", "-"); put(5, 4, "Key 0");
-    put(5, 5, "Key Caret", "^"); put(5, 6, "Key Erase", "ERASE");
-    put(6, 0, "Key J"); put(6, 2, "Key K"); put(6, 3, "Key Semicolon", ";"); put(6, 4, "Key L");
-    put(6, 5, "Key Colon", ":"); put(6, 6, "Key Right Bracket", "]");
-    put(7, 0, "Key Stop", "STOP"); put(7, 1, "Key Down"); put(7, 2, "Key Right"); put(7, 3, "Key Up");
-    put(7, 4, "Key Hold", "HOLD"); put(7, 5, "Key Left"); put(7, 6, "Key Return", "ENTER"); put(7, 7, "Key Alt", "ALT");
-    put(8, 0, "Key M"); put(8, 1, "Key Delete", "DEL"); put(8, 2, "Key Comma", ","); put(8, 3, "Key Slash", "/");
-    put(8, 4, "Key Period", "."); put(8, 5, "Key Right Shift", "SHIFT"); put(8, 6, "Key Space", "");
+    put(3, 4, "Key 5");
+    put(3, 5, "Key 3");
+    put(3, 6, "Key 2");
+    put(3, 7, "Key Esc", "ESC");
+    put(4, 0, "Key F4");
+    put(4, 1, "Key F8");
+    put(4, 2, "Key F3");
+    put(4, 3, "Key F6");
+    put(4, 4, "Key F5");
+    put(4, 5, "Key F7");
+    put(4, 6, "Key F2");
+    put(4, 7, "Key F1");
+    put(5, 0, "Key 8");
+    put(5, 2, "Key 9");
+    put(5, 3, "Key Minus", "-");
+    put(5, 4, "Key 0");
+    put(5, 5, "Key Caret", "^");
+    put(5, 6, "Key Erase", "ERASE");
+    put(6, 0, "Key J");
+    put(6, 2, "Key K");
+    put(6, 3, "Key Semicolon", ";");
+    put(6, 4, "Key L");
+    put(6, 5, "Key Colon", ":");
+    put(6, 6, "Key Right Bracket", "]");
+    put(7, 0, "Key Stop", "STOP");
+    put(7, 1, "Key Down");
+    put(7, 2, "Key Right");
+    put(7, 3, "Key Up");
+    put(7, 4, "Key Hold", "HOLD");
+    put(7, 5, "Key Left");
+    put(7, 6, "Key Return", "ENTER");
+    put(7, 7, "Key Alt", "ALT");
+    put(8, 0, "Key M");
+    put(8, 1, "Key Delete", "DEL");
+    put(8, 2, "Key Comma", ",");
+    put(8, 3, "Key Slash", "/");
+    put(8, 4, "Key Period", ".");
+    put(8, 5, "Key Right Shift", "SHIFT");
+    put(8, 6, "Key Space", "");
     put(8, 7, "Key Insert", "INS");
-    put(9, 0, "Key I"); put(9, 2, "Key O"); put(9, 3, "Key At", "@"); put(9, 4, "Key P");
+    put(9, 0, "Key I");
+    put(9, 2, "Key O");
+    put(9, 3, "Key At", "@");
+    put(9, 4, "Key P");
     put(9, 5, "Key Left Bracket", "[");
     return k;
   }();
@@ -787,7 +833,8 @@ void Enterprise::read_controls(const InputFrame& input) {
   for (std::size_t b = 0; b < kJoystickKeys.size(); ++b) {
     const bool first = input.pressed(stick_index_[0][b]);
     if (first && !stick_in_control_1_) {
-      rows[static_cast<std::size_t>(kJoystickKeys[b].first)] &= static_cast<std::uint8_t>(~(1u << kJoystickKeys[b].second));
+      rows[static_cast<std::size_t>(kJoystickKeys[b].first)] &=
+          static_cast<std::uint8_t>(~(1u << kJoystickKeys[b].second));
     }
     dave_.set_joystick(kControlRows[b], first && stick_in_control_1_);
     dave_.set_joystick(5 + kControlRows[b], input.pressed(stick_index_[1][b]));
@@ -1002,9 +1049,9 @@ std::optional<DiskInfo::Report> Enterprise::disk_report(int) const {
   return report_;
 }
 
-// The Enterprise 64/128's keyboard as it is laid out (not the matrix's order): the function-key strip with HOLD and STOP
-// beside it, the four typewriter rows and the space bar, with the built-in joystick's directions on the right. Every key is a controller button; the matrix behind
-// them is keyboard_matrix().
+// The Enterprise 64/128's keyboard as it is laid out (not the matrix's order): the function-key strip with HOLD and
+// STOP beside it, the four typewriter rows and the space bar, with the built-in joystick's directions on the right.
+// Every key is a controller button; the matrix behind them is keyboard_matrix().
 std::vector<KeyboardRow> Enterprise::keyboard_layout() const {
   const auto find = [](const char* control) {
     for (const auto& k : keyboard_matrix()) {
@@ -1040,16 +1087,16 @@ std::vector<KeyboardRow> Enterprise::keyboard_layout() const {
                    key("Key Y"), key("Key U"), key("Key I"), key("Key O"), key("Key P"), key("Key At"),
                    key("Key Left Bracket"), key("Key Return", 1.25f), gap(1.0f), key("Key Up", 1.0f, "\u25B2")},
                   0.0f});
-  rows.push_back({{key("Key Ctrl", 1.0f), key("Key Lock", 1.0f), key("Key A"), key("Key S"), key("Key D"), key("Key F"),
-                   key("Key G"), key("Key H"), key("Key J"), key("Key K"), key("Key L"), key("Key Semicolon"),
-                   key("Key Colon"), key("Key Right Bracket"), gap(0.75f), key("Key Left", 1.0f, "\u25C0"),
-                   key("Key Right", 1.0f, "\u25B6")},
-                  0.0f});
-  rows.push_back({{key("Key Left Shift", 1.5f), key("Key Backslash", 1.0f, "\\"), key("Key Z"), key("Key X"),
-                   key("Key C"), key("Key V"), key("Key B"), key("Key N"), key("Key M"), key("Key Comma"),
-                   key("Key Period"), key("Key Slash"), key("Key Right Shift", 1.5f), key("Key Alt"), gap(0.75f),
-                   key("Key Down", 1.0f, "\u25BC")},
-                  0.0f});
+  rows.push_back(
+      {{key("Key Ctrl", 1.0f), key("Key Lock", 1.0f), key("Key A"), key("Key S"), key("Key D"), key("Key F"),
+        key("Key G"), key("Key H"), key("Key J"), key("Key K"), key("Key L"), key("Key Semicolon"), key("Key Colon"),
+        key("Key Right Bracket"), gap(0.75f), key("Key Left", 1.0f, "\u25C0"), key("Key Right", 1.0f, "\u25B6")},
+       0.0f});
+  rows.push_back(
+      {{key("Key Left Shift", 1.5f), key("Key Backslash", 1.0f, "\\"), key("Key Z"), key("Key X"), key("Key C"),
+        key("Key V"), key("Key B"), key("Key N"), key("Key M"), key("Key Comma"), key("Key Period"), key("Key Slash"),
+        key("Key Right Shift", 1.5f), key("Key Alt"), gap(0.75f), key("Key Down", 1.0f, "\u25BC")},
+       0.0f});
   rows.push_back({{key("Key Space", 8.0f)}, 4.0f});
   return rows;
 }
@@ -1294,19 +1341,37 @@ public:
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
-        {"Key Return", "Return"}, {"Key Space", "Space"}, {"Key Tab", "Tab"}, {"Key Esc", "Escape"},
-        {"Key Left Shift", "Left Shift"}, {"Key Right Shift", "Right Shift"}, {"Key Ctrl", "Left Ctrl"},
-        {"Key Lock", "Caps Lock"}, {"Key Alt", "Left Alt"}, {"Key Erase", "Backspace"}, {"Key Delete", "Delete"},
-        {"Key Insert", "Insert"}, {"Key Stop", "End"}, {"Key Hold", "Pause"},
-        {"Key Up", "Up"}, {"Key Down", "Down"}, {"Key Left", "Left"}, {"Key Right", "Right"},
-        {"P1 Up", "Up, Pad1 Up, Pad1 LStickUp"}, {"P1 Down", "Down, Pad1 Down, Pad1 LStickDown"},
-        {"P1 Left", "Left, Pad1 Left, Pad1 LStickLeft"}, {"P1 Right", "Right, Pad1 Right, Pad1 LStickRight"},
+        {"Key Return", "Return"},
+        {"Key Space", "Space"},
+        {"Key Tab", "Tab"},
+        {"Key Esc", "Escape"},
+        {"Key Left Shift", "Left Shift"},
+        {"Key Right Shift", "Right Shift"},
+        {"Key Ctrl", "Left Ctrl"},
+        {"Key Lock", "Caps Lock"},
+        {"Key Alt", "Left Alt"},
+        {"Key Erase", "Backspace"},
+        {"Key Delete", "Delete"},
+        {"Key Insert", "Insert"},
+        {"Key Stop", "End"},
+        {"Key Hold", "Pause"},
+        {"Key Up", "Up"},
+        {"Key Down", "Down"},
+        {"Key Left", "Left"},
+        {"Key Right", "Right"},
+        {"P1 Up", "Up, Pad1 Up, Pad1 LStickUp"},
+        {"P1 Down", "Down, Pad1 Down, Pad1 LStickDown"},
+        {"P1 Left", "Left, Pad1 Left, Pad1 LStickLeft"},
+        {"P1 Right", "Right, Pad1 Right, Pad1 LStickRight"},
         {"P1 Fire", "Space, Pad1 A"},
-        {"P2 Up", "Pad2 Up, Pad2 LStickUp"}, {"P2 Down", "Pad2 Down, Pad2 LStickDown"},
-        {"P2 Left", "Pad2 Left, Pad2 LStickLeft"}, {"P2 Right", "Pad2 Right, Pad2 LStickRight"},
+        {"P2 Up", "Pad2 Up, Pad2 LStickUp"},
+        {"P2 Down", "Pad2 Down, Pad2 LStickDown"},
+        {"P2 Left", "Pad2 Left, Pad2 LStickLeft"},
+        {"P2 Right", "Pad2 Right, Pad2 LStickRight"},
         {"P2 Fire", "Pad2 A"},
     };
-    for (char c = '1'; c <= '8'; ++c) b[std::string("Key F") + c] = std::string("F") + c;
+    for (char c = '1'; c <= '8'; ++c)
+      b[std::string("Key F") + c] = std::string("F") + c;
     for (char c = '0'; c <= '9'; ++c) b[std::string("Key ") + c] = std::string(1, c);
     for (char c = 'A'; c <= 'Z'; ++c) b[std::string("Key ") + c] = std::string(1, c);
     b["Key Backslash"] = "\\"; b["Key Minus"] = "-"; b["Key Semicolon"] = ";"; b["Key Colon"] = "'";

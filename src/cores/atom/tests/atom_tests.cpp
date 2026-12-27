@@ -20,9 +20,9 @@
 #include <array>
 #include <cstdio>
 #include <filesystem>
-#include <map>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -662,14 +662,14 @@ TEST_CASE("Atom: an accelerated tape load leaves the memory a real-time one does
 TEST_CASE("Atom: a row of the graphics modes is three lines, two or one", "[atom]") {
   cores::atom::Config config;
   config.fp_rom = false;
-  config.basic_kernel.assign(0x2000, 0xEA);  // the kernel is a jump to itself
+  config.basic_kernel.assign(0x2000, 0xEA); // the kernel is a jump to itself
   const std::array<std::uint8_t, 3> loop = {0x4C, 0x00, 0xF0};
   std::copy(loop.begin(), loop.end(), config.basic_kernel.begin() + 0x1000);
   config.basic_kernel[0x1FFC] = 0x00;
   config.basic_kernel[0x1FFD] = 0xF0;
   cores::atom::Machine machine(std::move(config));
   struct Mode {
-    std::uint8_t port;  // the 8255's port A
+    std::uint8_t port; // the 8255's port A
     int row, bytes, lines;
   };
   for (const Mode& mode : {Mode{0x30, 32, 16, 3}, Mode{0x50, 32, 32, 3}, Mode{0x70, 48, 16, 2}, Mode{0x90, 48, 32, 2},

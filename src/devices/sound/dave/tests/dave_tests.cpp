@@ -80,8 +80,8 @@ TEST_CASE("Dave: the keyboard row is B5's low four bits", "[dave]") {
 TEST_CASE("Dave: a joystick's switches are bit 0 of B6, one for each row", "[dave]") {
   Dave d;
   d.configure(64 * 1024);
-  d.set_joystick(1, true);  // the first joystick's up
-  d.set_joystick(5, true);  // the second's fire
+  d.set_joystick(1, true); // the first joystick's up
+  d.set_joystick(5, true); // the second's fire
   for (int row = 0; row < 16; ++row) {
     d.write_port(0xB5, static_cast<std::uint8_t>(row));
     INFO(row);

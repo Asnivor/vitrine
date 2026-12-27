@@ -81,8 +81,8 @@ public:
 
   // ---- the keyboard and tape ports ----
   void set_key(int row, int column, bool down);
-  // The joysticks in the CONTROL sockets share bit 0 of B6, a switch for each row that B5 selects: 0-4 the first's fire,
-  // up, down, left and right, 5-9 the second's (EXOS 2.1 reads them so at 0x2FBC).
+  // The joysticks in the CONTROL sockets share bit 0 of B6, a switch for each row that B5 selects: 0-4 the first's
+  // fire, up, down, left and right, 5-9 the second's (EXOS 2.1 reads them so at 0x2FBC).
   void set_joystick(int row, bool down);
   void set_tape_ear(bool level) { tape_ear_ = level; }
   [[nodiscard]] std::uint8_t read_port(std::uint8_t port);
@@ -128,7 +128,7 @@ private:
 
   std::array<std::uint8_t, 10> keys_{};  // active low, 10 rows of 8
   std::uint8_t b5_ = 0, b7_ = 0, bf_ = 0;
-  std::uint16_t joy_ = 0;  // a bit for each row, set while its switch is closed
+  std::uint16_t joy_ = 0; // a bit for each row, set while its switch is closed
   bool tape_ear_ = false;
 
   std::array<std::uint8_t, 16> regs_{};  // A0-AF
