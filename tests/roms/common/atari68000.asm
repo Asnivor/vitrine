@@ -23,6 +23,7 @@ SAVED   equ VARS+8              ; for a bus error: the stack, and where to go on
 RESUME  equ VARS+12
 CURSOR  equ VARS+16
 MONO    equ VARS+20
+LEVEL   equ VARS+22             ; the processor's status outside interrupts
 AT      equ VARS+24
 LATEST  equ VARS+32             ; the last bytes from the keyboard
 
@@ -39,6 +40,7 @@ start_interrupts:
         move.l #tenth,$120
         clr.l FRAMES
         clr.l LINES
+        move.w #$2700,LEVEL
         lea MEGA+1,a0
         bsr probe
         tst.w d0
@@ -55,6 +57,7 @@ start_interrupts:
         move.b #$20,MFP+9
         move.b #1,MFP+$13
         move.b #$20,MFP+$15
+        move.w #$2300,LEVEL
         move.w #$2300,sr
         rts
 frame:  addq.w #1,FRAMES
@@ -76,7 +79,7 @@ probe:  move.l #.none,RESUME
         rts
 bus_error:
         movea.l SAVED,sp
-        move.w #$2300,sr
+        move.w LEVEL,sr
         move.l a0,-(sp)
         movea.l RESUME,a0
         move.l a0,AT

@@ -4,15 +4,12 @@ adam
 amiga
 amstradcpc
 apple2gs
-applix
 aquarius
 archimedes
-atari030
 cgenie
 dai
 einstein
 enterprise
-falcon030
 fmtowns
 fp1100
 galaksija
