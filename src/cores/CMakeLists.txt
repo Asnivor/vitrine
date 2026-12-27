@@ -1181,6 +1181,18 @@ add_library(vitrine_tvgc STATIC
 target_link_libraries(vitrine_tvgc PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_tvgc)
 
+add_library(vitrine_odyssey2 STATIC
+  odyssey2/cartridge.cpp
+  odyssey2/cartridge.h
+  odyssey2/computer.cpp
+  odyssey2/computer.h
+  odyssey2/controls.cpp
+  odyssey2/controls.h
+  odyssey2/odyssey2.cpp
+  odyssey2/odyssey2.h)
+target_link_libraries(vitrine_odyssey2 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_odyssey2)
+
 add_library(vitrine_studio2 STATIC
   studio2/buzzer.h
   studio2/cartridge.cpp
@@ -2655,7 +2667,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_channelf vitrine_studio2
-                                            vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc)
+                                            vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
+                                            vitrine_odyssey2)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

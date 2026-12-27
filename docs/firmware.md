@@ -3108,6 +3108,24 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `tvgc.monitor` | TV Games Computer monitor | **required** | no | `Elektor TV Games Computer`, 2048, `6823b5a22582344016415f2a37f9f3a2dc75d2a7`, ideal |
 
+## Magnavox Odyssey 2 and Philips Videopac (`odyssey2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `odyssey2.bios` | Odyssey 2 and Videopac G7000 BIOS | **required** | no | `Magnavox Odyssey 2`, 1024, `b2e1955d957a475de2411770452eff4ea19f4cee`, ideal |
+| `odyssey2.bios_c52` | Videopac C52 BIOS | **required** | no | `Philips Videopac C52`, 1024, `a6120aed50831c9c0d95dbdf707820f601d9452e`, ideal |
+| `odyssey2.bios_g7400` | Videopac+ G7400 BIOS | **required** | no | `Philips Videopac+ G7400`, 1024, `5130243429b40b01a14e1304d0394b8459a6fbae`, ideal |
+| `odyssey2.bios_jo7400` | Jopac JO7400 BIOS | **required** | no | `Brandt Jopac JO7400`, 1024, `54b8d2c1317628de51a85fc1c424423a986775e4`, ideal |
+| `odyssey2.bios_odyssey3` | Odyssey 3 BIOS | **required** | no | `Magnavox Odyssey 3 Command Center`, 1024, `0a38c5f2cea929d2fe0a23e5e1a60de9155815dc`, ideal |
+| `odyssey2.charset` | Videopac+ EF9340 character set (a G7400, a JO7400 and an Odyssey 3 need it) | optional | no | `Videopac+ EF9340 character set`, 2560, `f8e3892234da6626eb4302e171179ada5a51fca8`, ideal |
+| `odyssey2.voice` | The Voice's SP0256B-019 | optional | no | `The Voice's SP0256B-019`, 2048, `49f5326ad45392dc96c89d1d4e089a20bd21e609`, ideal |
+| `odyssey2.voice_words` | The Voice's speech ROM (SPR128-003) | optional | no | `The Voice's speech ROM (SPR128-003)`, 16384, `0f31f46bc02e9272885779a6dd7102c78b18895b`, ideal |
+| `odyssey2.voice_sid` | Sid the Spellbinder's speech ROM (SPR128-004) | optional | no | `Sid the Spellbinder's speech ROM (SPR128-004)`, 16384, `37f33d79ffd1739d7c2f226b010a1eac28d74ca0`, ideal |
+| `odyssey2.chess` | Chess module C7010, the console's side | optional | no | `Chess module C7010, the console's side`, 2048, `7162359313f66fe759bdd8a34755a5f62f3cadfb`, ideal |
+| `odyssey2.chess_nsc800` | Chess module C7010, the NSC800's ROM | optional | no | `Chess module C7010, the NSC800's ROM`, 8192, `fff3e6449a0e82e8e4ff45e5830c98fc38a8848e`, ideal |
+| `odyssey2.c7420` | Home Computer Module C7420, the console's side | optional | no | `Home Computer Module C7420, the console's side`, 2048, `60dfc1eea93c25f30d25e549f32f837e22735224`, ideal |
+| `odyssey2.c7420_basic` | Home Computer Module C7420, Microsoft BASIC | optional | no | `Home Computer Module C7420, Microsoft BASIC`, 16384, `24c334ba4321f3dd30ac659d35e43f74283ad93b`, ideal |
+
 ## RCA Studio II (`studio2`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

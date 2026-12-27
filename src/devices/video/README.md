@@ -29,6 +29,8 @@ Shared video chips, timing devices and CRT presentation.
 | `nick/` | Nick, the Enterprise's video chip |
 | `saa5050/` | SAA5050 |
 | `tea1002/` | TEA1002 PAL colour encoder |
+| `i8244/` | Intel 8244 and 8245: characters, sprites, a grid and a sound |
+| `ef9340/` | Thomson EF9340 and EF9341: 40 characters by 25 rows |
 | `s2636/` | Signetics 2636 PVI: objects, a grid, digits, a tone and analogue inputs |
 | `tia/` | Atari's TIA: the 2600's picture, sound and paddle inputs |
 | `ted7360/` | TED (MOS 7360/8360) |

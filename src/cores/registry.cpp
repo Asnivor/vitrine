@@ -139,6 +139,7 @@
 #include "cores/newbrain/newbrain.h"
 #include "cores/nimbus/nimbus.h"
 #include "cores/octopus/octopus.h"
+#include "cores/odyssey2/odyssey2.h"
 #include "cores/ondra/ondra.h"
 #include "cores/orao/orao.h"
 #include "cores/oric/oric.h"
@@ -307,7 +308,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
-      &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(),
+      &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

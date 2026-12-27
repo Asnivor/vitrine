@@ -4,6 +4,10 @@ MAME files for the consoles with cartridges:
   src/mame/bandai/sv8000.cpp (Wilbert Pol, Robbbert)
   src/mame/vtech/gm.cpp (hap)
   src/devices/machine/s2636.cpp (Vas Crabb)
+  src/devices/video/i8244.cpp (Peter Trauner, Wilbert Pol, hap)
+  src/devices/video/ef9340_1.cpp (Wilbert Pol, hap)
+  src/mame/philips/odyssey2.cpp (Wilbert Pol, hap)
+  src/devices/bus/odyssey2/{rom,rally,4in1,ktaa,voice,chess,homecomp}.cpp (Wilbert Pol, hap)
 license:BSD-3-Clause
 copyright-holders: as above
 

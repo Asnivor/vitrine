@@ -9,7 +9,7 @@ namespace vitrine::devices {
 
 namespace {
 
-constexpr int kRomBase = 0x1000;  // where the ROM sits in the chip's byte address space
+constexpr int kRomBase = 0x1000;  // where the chip's own ROM sits in the chip's byte address space
 constexpr int kPausePeriod = 64, kNoisePeriod = 64;
 
 // The coefficient quantisation table (the SP0250 data sheet's, which the SP0256 shares).
@@ -105,7 +105,7 @@ void Sp0256::write(std::uint8_t allophone) {
     return;
   }
   lrq_ready_ = false;
-  ald_ = (allophone & 0x3F) << 4;
+  ald_ = (allophone & wiring_.address_mask) << 4;
   sby_ = false;
   hold_pickup_ = halted_;
 }
@@ -216,8 +216,8 @@ int Sp0256::get_bits(int length) {
 
 int Sp0256::rom_byte(int address) const {
   address &= 0xFFFF;
-  return address >= kRomBase && address < kRomBase + static_cast<int>(rom_.size())
-             ? rom_[static_cast<std::size_t>(address - kRomBase)]
+  return address >= wiring_.rom_at && address < wiring_.rom_at + static_cast<int>(rom_.size())
+             ? rom_[static_cast<std::size_t>(address - wiring_.rom_at)]
              : 0;
 }
 

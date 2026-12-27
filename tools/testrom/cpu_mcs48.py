@@ -14,12 +14,14 @@ TABLE = {
     "jt0 >": 0x36, "jnt0 >": 0x26, "jt1 >": 0x56, "jnt1 >": 0x46, "jf1 >": 0x76, "ins a,bus": 0x08,
     "outl bus,a": 0x02, "sel rb0": 0xC5, "sel rb1": 0xD5,
     "movd a,p4": 0x0C, "movd p4,a": 0x3C,  # the 8243 expander's, for their PROG strobe
+    "movd p5,a": 0x3D, "movd p6,a": 0x3E, "movd p7,a": 0x3F,
+    "en i": 0x05, "dis i": 0x15,
     # the UPI-41's alone, in the places of some of the 8048's
     "in a,dbb": 0x22, "out dbb,a": 0x02, "jobf >": 0x86, "jnibf >": 0xD6,
 }
 REGISTERS = {
     "mov a,r": 0xF8, "mov r,a": 0xA8, "mov r,#": 0xB8, "inc r": 0x18, "djnz r,>": 0xE8, "add a,r": 0x68,
-    "anl a,r": 0x58, "orl a,r": 0x48, "xrl a,r": 0xD8, "mov a,@r": 0xF0, "movx a,@r": 0x80, "movx @r,a": 0x90, "mov @r,a": 0xA0, "xrl a,@r": 0xD0,
+    "anl a,r": 0x58, "orl a,r": 0x48, "xrl a,r": 0xD8, "mov a,@r": 0xF0, "movx a,@r": 0x80, "movx @r,a": 0x90, "mov @r,a": 0xA0, "mov @r,#": 0xB0, "inc @r": 0x10, "xrl a,@r": 0xD0,
 }
 JUMPS = {key[:-2] for key in TABLE if key.endswith(" >")}
 

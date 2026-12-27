@@ -17,7 +17,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 5. Atari 2600 (`atari2600`) | written; tapes for the Supercharger, cards to do |
 | 5. VC 4000 family (`vc4000`, 5 models) | written; cards to do |
 | 5. Elektor TV Games Computer (`tvgc`, 2 models) | written; card to do |
-| 5. Odyssey 2, Champion 2711, Intellivision | next |
+| 5. Odyssey 2 and Videopac (`odyssey2`, 6 models, 3 modules) | written; cards to do |
+| 5. Champion 2711, Intellivision | next |
 | 6. Microvision, LK-3000, Game & Watch | |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

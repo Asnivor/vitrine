@@ -326,6 +326,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/atari2600/tests/atari2600_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vc4000/tests/vc4000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gamemachine/tests/gamemachine_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/handhelds/tests/handheld_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tms1000/tests/tms1000_core_tests.cpp

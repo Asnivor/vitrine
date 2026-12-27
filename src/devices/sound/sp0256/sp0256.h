@@ -9,6 +9,8 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
+#include <utility>
 #include <vector>
 
 namespace vitrine::devices {
@@ -30,8 +32,17 @@ class Sp0256 {
 public:
   static constexpr int kClockDivider = 312;  // chip clocks per output sample
 
-  // `rom`: the 2048-byte AL2 ROM (the SP0256AL2 firmware).
-  explicit Sp0256(std::vector<std::uint8_t> rom) : rom_(std::move(rom)) { reset(); }
+  // How a board has it: where in the chip's 64K of bytes `rom` begins, and which address lines the software sets.
+  struct Wiring {
+    int rom_at = 0x1000;               // the chip's own 2K; 0 for a board with speech ROMs besides, which gives all 64K
+    std::uint8_t address_mask = 0x3F;  // the AL2 has 64 allophones
+  };
+
+  // `rom`: the 2048-byte AL2 ROM (the SP0256AL2 firmware), or what the wiring says.
+  explicit Sp0256(std::vector<std::uint8_t> rom) : Sp0256(std::move(rom), Wiring{}) {}
+  Sp0256(std::vector<std::uint8_t> rom, Wiring wiring) : rom_(std::move(rom)), wiring_(wiring) { reset(); }
+
+  [[nodiscard]] std::span<std::uint8_t> rom() { return rom_; }
 
   [[nodiscard]] bool load_request() const { return lrq_ready_; }  // will take another allophone now
   [[nodiscard]] bool standby() const { return sby_; }            // has stopped talking
@@ -56,6 +67,7 @@ private:
   void micro();
 
   std::vector<std::uint8_t> rom_;
+  Wiring wiring_;
   // the microsequencer
   std::int32_t pc_ = 0, stack_ = 0, page_ = 0, mode_ = 0;
   bool halted_ = true, lrq_ready_ = true;

@@ -682,6 +682,11 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/cas/cas_format.cpp
   video/mc6847/mc6847.h
   video/mc6847/mc6847_font.inl
+  video/ef9340/ef9340.cpp
+  video/ef9340/ef9340.h
+  video/i8244/i8244.cpp
+  video/i8244/i8244.h
+  video/i8244/i8244_characters.inl
   video/s2636/s2636.cpp
   video/s2636/s2636.h
   video/tia/audio.h
@@ -1277,6 +1282,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tia/tests/tia_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/s2636/tests/s2636_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/i8244/tests/i8244_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ef9340/tests/ef9340_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gime/tests/gime_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp

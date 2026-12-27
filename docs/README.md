@@ -308,6 +308,7 @@ into that repo and will drift.
 | [sv8000.md](sv8000.md) | Bandai's Super Vision 8000: memory, ports, the S68047's picture |
 | [atari2600.md](atari2600.md) | The Atari 2600: the clocks, the TIA, the kinds of cartridge, controllers and how each is told, what is open |
 | [tvgc.md](tvgc.md) | The Elektor TV Games Computer: the monitor's keys, the extension board, programs and tapes |
+| [odyssey2.md](odyssey2.md) | The Magnavox Odyssey 2, the Philips Videopac and Videopac+: the 8244, the second picture, cartridges, modules and what is open |
 | [vc4000.md](vc4000.md) | The Interton VC 4000, Radofin, Acetronic, Voltmace and Rowtron consoles: the 2636, the effects register, cartridges and what is open |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
