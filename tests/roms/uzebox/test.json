@@ -1,0 +1,40 @@
+{
+  "core": "uzebox",
+  "firmware": {
+    "uzebox.test": {
+      "file": "uzebox.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "AVR arithmetic, timer, bars, sound and Start",
+      "sync": {},
+      "frames": 6,
+      "keys": [
+        {
+          "from": 2,
+          "to": 4,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "ADD OK",
+          "TIMER OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "017ad420ee16e287",
+        "audio": "30e23d39f5032a60",
+        "memory": "90e513d8d80a7470",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

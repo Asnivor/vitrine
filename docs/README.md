@@ -296,6 +296,7 @@ into that repo and will drift.
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
 | [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
+| [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
 | [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |
 | [pc1500.md](pc1500.md) | The Sharp PC-1500 core: the LH5801 and its timer, the display's memory, the keys and their prefix SHIFT, the memory modules; the CE-150 and tape are open |
 | [ti74.md](ti74.md) | The TI-74 and TI-95 core: the CC-40's descendants, their processor's own registers, the two displays |

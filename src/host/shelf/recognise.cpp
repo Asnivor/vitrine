@@ -375,6 +375,7 @@ constexpr FolderWord kFolders[] = {
     {"cc40", "cc40"},
     {"compact computer 40", "cc40"},
     {"gigatron", "gigatron"},
+    {"uzebox", "uzebox"},
     {"mcb-216", "cromemco"},
     {"mcb216", "cromemco"},
     {"cb-308", "cromemco"},
@@ -1945,7 +1946,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                                 "astrocade", "apf", "videobrain", "nc100", "px8", "px4",
                                                                 "x07"};
   // The single-board computers' programs are bytes or hex.
-  constexpr std::array<std::string_view, 11> kBoards = {"et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
+  constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
