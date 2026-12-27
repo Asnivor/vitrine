@@ -1,28 +1,26 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The media tool
 
-Opens the disks, tapes and cards of all these machines, and changes and converts them.
+You can open the media tool from the start screen or from **Machine > Media tool**. There is also a separate program, `vitrine-media`, which you can set to open disk images when you double-click them.
 
-## Opening it
+## Looking at an image
 
-It is in Vitrine under **Machine > Media tool** and on the start screen. It is also a program of its own, `vitrine-media`, which can open files when you double-click them.
+When you open an image, the tool works out what format it is and lists the files on it. Select a file to view it. BASIC programs appear as listings, and pictures and sound can be viewed and played. Everything can also be shown as hex.
 
-## Looking inside
+For floppy disks there is a map of the tracks and sectors, which shows errors and copy protection. For tapes you can see the blocks and the waveform.
 
-Open an image to see what it is, how sure Vitrine is of that, and the files on it. A BASIC program is shown as its listing, a picture as a picture, a sound as sound, and anything as bytes. For a disk there is a map of its tracks and sectors, with protection and damage in colour, or a drawing of the disk itself. For a tape there are its blocks and its wave.
+## Changing files
 
-## Changing
-
-Add, delete and rename files. Open a second image beside the first and drag files between them, even from one machine's disk to another's. Every change can be undone, and nothing is written to the file until you save.
+You can add, delete and rename files on most disk and tape formats. Open two images side by side to copy files between them, which also works between different systems. You can undo your changes, and the image on your computer stays as it was until you save.
 
 ## Converting
 
-Choose **Convert** and a format. Before it writes anything, the tool lists what the new format can't hold, such as a protection or a sector's error. HFE and SCP are for a Gotek or a flux writer.
+Press **Convert** and choose a format. Some formats can't store everything, such as copy protection or deliberate errors, and the tool tells you what would be lost before it writes the file. For a Gotek or a flux writer, convert to HFE or SCP.
 
-## Repairing
+## Checking and repairing
 
-**Check** goes through a disk's filing system and lists what is wrong. A repair is always made in a copy.
+**Check** looks for damage in a disk's directory and files. If it finds any, you can have it repaired in a new copy. The original isn't touched.
 
-## New images
+## Blank images
 
-Blank disks and tapes for each machine, formatted as it would have done it, and hard disks with partitions for a PC, Amiga, Atari ST or Apple II.
+The tool can create blank formatted disks and tapes for the different machines, and partitioned hard disks for the PC, Amiga, Atari ST and Apple II.

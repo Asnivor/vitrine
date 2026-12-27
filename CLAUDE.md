@@ -135,6 +135,7 @@ Movies depend on this.
   `[catalogue]` test fails otherwise.
 - A new core brings its screens (`tools/site/shots.py --core <id>`), and `site/machines/<core id>.md` where its user needs to
   know something: which model, how to load by hand. It is written for users, in plain words, and says nothing about the code.
+- Text for users (the site, `CHANGELOG.md`, the README) goes through the `humanizer` skill before it is committed.
 
 **Test ROMs**
 - Every core has test ROMs of our own, which stand in for the machine's firmware, so its tests run anywhere without anyone's

@@ -1,18 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # States, rewind and movies
 
-A machine can be stopped, saved, and taken back at any moment.
+Press `F5` to save the state of the whole machine and `F7` to go back to it. There are several slots, and `F6` moves to the next one. The **States** menu shows what is in each slot with a small picture.
 
-## Saved states
-
-`F5` saves the whole machine to the present slot and `F7` brings it back. `F6` moves to the next slot. **States** shows the slots with their pictures. A state belongs to one machine with one set of settings, and Vitrine says so if they don't agree. States of an older version may not load after an update: movies are the better thing to keep.
+A saved state only loads into the same machine with the same settings. A new version of Vitrine may not be able to load old states, so if you want to keep something for years, record a movie of it.
 
 ## Rewind
 
-Hold `F4` and the machine runs backwards. Let go and it carries on from there. **States > Timeline** goes further back: it shows the session so far in pictures, and you pick one.
+Hold `F4` to run the machine backwards, and let go where you want to carry on. If you need to go further back, **States > Timeline** shows the session so far as a row of pictures to choose from.
 
 ## Movies
 
-A movie (`.vtm`) keeps what was pressed and when, not the picture. Played back, it gives the same session again, frame for frame, on any computer. **Movie > Record from power-on** starts one at the beginning; **Record from here** starts one from the present state.
+A movie file (`.vtm`) records every key press and joystick movement along with its exact timing. Playing it back runs the machine again with the same input, so you get the same session, down to the frame.
 
-To play one back you need the same tapes and disks and the same firmware. Vitrine won't play a movie on a machine that is set differently.
+Start one with **Movie > Record from power-on**, or with **Record from here** if the machine is already running. To play a movie back you need the same tapes, disks and firmware that you recorded it with.

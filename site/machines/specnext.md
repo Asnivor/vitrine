@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## The card comes first
+## Setting up the card
 
-The Next keeps its system on an SD card, and without one it is a 48K Spectrum. Download the system distribution from the Spectrum Next site, and put its card image in the **SD card** slot.
+The Spectrum Next loads its system from an SD card. If you start it without one, all you get is a 48K Spectrum. Download the system distribution from the official Spectrum Next website and put its card image into the **SD card** slot.
 
-With the card in, the Next starts at its menu. The Browser there opens the folders of the card, and runs games, tapes and snapshots from them.
+The Next then starts at its own menu. Choose Browser to look through the folders on the card and start games, tapes and snapshots from there.
 
-## One program
+## Running a single program
 
-A `.nex` file can go in the **Program** slot and starts by itself.
+If you only have a `.nex` file, put it in the **Program** slot. It starts by itself and doesn't need the card.

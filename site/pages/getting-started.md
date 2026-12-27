@@ -1,36 +1,30 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Getting started
 
-Unpack Vitrine, choose a machine, and put a tape or disk in.
-
-## Install it
-
-There is nothing to install. Unpack the archive into a folder of its own and run `vitrine`. Everything it keeps (settings, saved states, movies, videos, firmware) goes into `userdata` beside the program, so you can copy the whole folder to another computer. If the folder can't be written to, Vitrine uses your own profile folder.
+Vitrine doesn't need installing. Unpack the archive into a folder of its own and run `vitrine`. Settings, saved states, recordings and firmware all go into a `userdata` folder next to the program, so you can move the whole thing to another computer by copying it. (If Vitrine isn't allowed to write there, it uses your user profile.)
 
 ## Start a machine
 
-1. Type in the box at the top of the start screen: a name, a maker, a year or a chip. `6502 1981` works.
-2. Pick the machine, and its model if there are several.
-3. Press **Start**, or double-click the machine.
+Type part of a name, a maker, a year or a chip into the search box at the top of the start screen. You can combine them: `6502 1981` finds the machines from 1981 with a 6502. Select the machine and model you want and press **Start**.
 
-If the model has a red mark under **Firmware**, it needs a file that Vitrine can't include. See [Firmware](firmware.html).
+A machine marked as missing firmware needs a ROM file that we aren't allowed to include. [Firmware](firmware.html) explains what to do about that.
 
-## Put something in
+## Load something
 
-Drop a file onto the window, or open **Media** and choose **Insert** for the drive or deck. **Run** restarts the machine with it in and starts it. Zip archives work as they are.
+Drop a file onto the window, or open the **Media** menu and choose **Insert** next to the drive or tape deck you want. **Run** does the same but restarts the machine first, so that the game loads by itself. Zip files don't need unpacking.
 
-## Start from your games
+## Add your games folder
 
-Choose **Games** at the top of the start screen, then **Add a folder**. Vitrine lists what it finds and which machine each game is for. Double-click one and it loads by itself. Your files are never moved or changed.
+Choose **Games** at the top of the start screen, then **Add a folder**. Vitrine looks through it and shows the games it recognises, each with its machine. Double-click a game to play it. Vitrine never moves or changes your files.
 
-## Get about
+## Useful keys
 
 | Key | What it does |
 |---|---|
-| `Esc` or `F12` | the menu bar and pause |
-| `F5`, `F7` | save a state, load it |
-| `F4` (hold) | run backwards |
-| `F8` (hold) | run faster |
-| `F11` | full screen |
+| `Esc` or `F12` | Pause and show the menu |
+| `F5`, `F7` | Save a state, load a state |
+| `F4` (hold) | Rewind |
+| `F8` (hold) | Fast forward |
+| `F11` | Full screen |
 
-Moving the mouse to the top of the window shows the menu bar as well. The menu with the machine's name has everything that belongs to that machine alone. **Machine > Quit to launcher** goes back to the start screen. [All the hotkeys](keyboard.html).
+The menu bar also appears when you move the mouse to the top of the window. One of the menus is named after the machine you are running, and that is where its own options are. To go back to the start screen, choose **Machine > Quit to launcher**. The [keyboard page](keyboard.html) has the rest of the hotkeys.

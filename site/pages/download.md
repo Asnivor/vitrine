@@ -1,14 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## What you need
+## Requirements
 
-| | |
-|---|---|
-| Windows | 10 or 11, 64-bit |
-| Linux | a 64-bit system of 2024 or later (built on Ubuntu 24.04) |
-| Graphics | Direct3D 12 or Vulkan |
+Vitrine runs on 64-bit Windows 10 and 11, and on 64-bit Linux distributions from 2024 or later (we build it on Ubuntu 24.04). Your graphics card needs to support Direct3D 12 or Vulkan.
 
-Unpack the archive into a folder of its own and run `vitrine`. The rest is in [Getting started](guide/getting-started.html).
+Unpack the archive into its own folder and run `vitrine`. [Getting started](guide/getting-started.html) takes it from there.
 
-## Building it yourself
+## Building from source
 
-You need CMake 3.28, Ninja, a C++20 compiler (Visual Studio 2022, GCC 13 or Clang 18, or later) and vcpkg. On Windows, `scripts/build.ps1` does the rest. The [README](https://github.com/Asnivor/vitrine#getting-started) has the steps.
+You will need CMake 3.28, Ninja, vcpkg and a C++20 compiler (Visual Studio 2022, GCC 13, Clang 18, or anything newer). On Windows, run `scripts/build.ps1`. The [README](https://github.com/Asnivor/vitrine#getting-started) has instructions for both systems.

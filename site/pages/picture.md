@@ -1,18 +1,20 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Picture and sound
 
-Every machine has a screen of its time to be shown on, which you can switch off.
+By default you see a clean picture inside a drawing of a television or monitor from the right period. Everything here can be changed from the **View** menu.
 
-## The screen
+## Picture style and bezel
 
-Under **View** choose a picture style: sharp pixels, the same with a screen's rounded corners, or a tube with its lines and phosphor. The bezel round it is a drawn television or monitor that suits the machine. You can choose another for any machine, or none, and how much of its case shows.
+**Picture style** has three choices: sharp pixels, sharp pixels with rounded screen corners, and a CRT style with a slight curve and scanlines.
 
-Machines made for televisions had their pixels wider or narrower than square, and Vitrine keeps those shapes. **Integer scaling** makes every pixel the same size and may leave a border.
+The television or monitor around the picture is called the bezel in the settings. You can switch it off, pick a different one, or choose how much of it fits in the window.
 
-## Movement
+**Integer scaling** keeps all the pixels exactly the same size, at the cost of a border around the picture. Turn it off to fill the window.
 
-On a display of 100 Hz or more, **CRT-like motion** shows each frame the way a tube lit it, so moving things stay sharp instead of smearing. It flickers as a tube did, so leave it off if flicker troubles you. It is off to begin with.
+## Motion
+
+On an LCD, things that move quickly look smeared compared with a real CRT. If your display runs at 100 Hz or more, **CRT-like motion** can reduce that by lighting each part of the picture only briefly. It makes the screen flicker, so it is off by default, and you shouldn't use it if flicker affects you.
 
 ## Sound
 
-The sound chips are worked out in full and turned into sound at your device's rate. If it crackles, raise **Audio buffer** under **Settings**. The drives' noises have a volume of their own in the machine's menu.
+If the sound crackles, increase **Audio buffer** in the settings. The noise of the disk drives has its own volume control in the machine's menu.

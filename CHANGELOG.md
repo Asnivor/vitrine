@@ -1,18 +1,15 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # What is new in each version
 
-For users: what they will notice. How it was done is in the commits. A version's heading has its date once it is released
-(docs/releases.md).
+Changes that users will notice. For the technical details see the commit history.
 
 ## 0.1.0 (in work)
 
-The first release.
+The first release. It has more than two hundred systems in over seven hundred models, the oldest from 1975.
 
-- More than two hundred systems in over seven hundred models, from the kits of 1975 to machines made today.
-- Tapes, disks, cartridges, cards and hard disks start by themselves, from the start screen, a folder of games or a file dropped on
-  the window.
-- Saved states, rewind, a timeline of the session, and movies that play back exactly.
-- Video recording, and movies filmed again afterwards on the machine's own monitor, in up to 4K.
-- The media tool, in Vitrine and as a program of its own: opens, changes, converts, checks and repairs disks and tapes.
-- The jukebox: plays AY, SID and VGM music and finds it in games.
-- A debugger, RAM Watch, Lua scripts and remote control.
+- Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
+- You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
+- Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
+- A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program.
+- A jukebox for AY, SID and VGM music, which can also extract tunes from games.
+- A debugger, RAM Watch, Lua scripting and remote control.

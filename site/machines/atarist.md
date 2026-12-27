@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## Which model
+## Which model to use
 
-The **520STFM** suits most games. Choose more **Memory** (1 MB) for later ones, and an **STE** only for software that says so.
+Use the 520STFM for most games. Some later ones need 1 MB, which you can set under **Memory**. Few games need an STE, and the ones that do normally say so.
 
 ## Starting a disk
 
-A game disk starts when the machine is switched on with it in the drive. If you see the desktop instead, open drive A and double-click the program, which ends in `.PRG` or `.TOS`.
+Most game disks start by themselves when the machine is switched on. If you end up at the desktop, double-click the icon for drive A and then the program, which has a name ending in `.PRG` or `.TOS`.
 
-## Screen
+## Monochrome programs
 
-Games are in colour. A few serious programs need the sharp black and white monitor: set **Monitor** to mono.
+Some music and business software needs Atari's high-resolution monochrome monitor. Set **Monitor** to mono for those, and back to colour for games.
 
-## Without Atari's TOS
+## Using it without Atari's TOS
 
-Set **TOS** to EmuTOS, a free replacement that Vitrine includes. It runs a good deal of software, though many games expect the real one.
+Vitrine comes with EmuTOS, a free replacement for the ST's operating system. Choose it under **TOS**. It runs a lot of software, but some games only work with the original.

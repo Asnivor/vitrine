@@ -1,15 +1,11 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Debugger, scripts and remote control
 
-For people who take programs apart, and for programs that drive Vitrine.
+The debugger works on every machine. Open it from the **Debug** menu to see the disassembly and registers, set breakpoints, and look at memory. **RAM Watch** is in the same menu. Use it to find the address where a game keeps its score or lives, by searching for values that change.
 
-## Debugger
+## Lua scripts
 
-**Debug** opens it on any machine: the disassembly, registers, breakpoints on addresses and on memory, and every part of the machine's memory. **RAM Watch** follows addresses while you play and finds them by how they change.
-
-## Lua
-
-Scripts are in Lua 5.4, with the names that BizHawk uses: `emu`, `memory`, `joypad`, `savestate`, `client` and more.
+Scripts are written in Lua 5.4. If you have written any for BizHawk, most of the function names will be familiar. This one taps Space once every 50 frames:
 
 ```
 while emu.framecount() < 600 do
@@ -18,8 +14,8 @@ while emu.framecount() < 600 do
 end
 ```
 
-Run one with `vitrine --lua script.lua`, or without a window with `vitrine-cli run --core c64 --script script.lua`.
+Run it with `vitrine --lua script.lua`, or without a window with `vitrine-cli run --core c64 --script script.lua`.
 
-## From another program
+## Controlling it from another program
 
-`vitrine-cli serve --core zxspectrum --port 0` starts a machine that waits for commands on a local socket and runs only the frames it is asked for. A client for Python is in the source, in `tools/vitrine_client`.
+`vitrine-cli serve --core zxspectrum --port 0` starts a machine and waits for commands on a local network port. The machine only runs when it is told to, one or more frames at a time, which suits automated testing. There is a Python client in the source code under `tools/vitrine_client`.

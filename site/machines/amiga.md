@@ -1,20 +1,16 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## Which model
+## Which model to use
 
-- **A500** with Kickstart 1.3 for games up to about 1991. It has 512K and another 512K in the trapdoor, as most did.
-- **A1200** for games marked AGA, and for games on a hard disk.
-- **CD32** and **CDTV** for their own discs.
-
-A demo often says which it needs. If an old game fails on an A1200, use the A500.
+The A500 with Kickstart 1.3 is right for most games up to about 1991. Vitrine gives it the usual 512K expansion as well as its built-in 512K. Use the A1200 for games that say they need AGA, and the CD32 or CDTV for their own discs. If an older game crashes on the A1200, try it on the A500.
 
 ## Games on several disks
 
-Put them all in at once: the first goes in the drive and the rest wait in its queue. When the game asks for the next one, choose it in the menu. With **Floppy drives** set to 2 or more, many games find their second disk by themselves.
+Insert all the disks at the same time. The first goes into the drive, and you can change to the next one from the menu when the game asks for it. Many games also look in the second drive, so setting **Floppy drives** to 2 can save you some swapping.
 
-## WHDLoad
+## WHDLoad games
 
-An `.lha` with an installed game goes in the hard disk and starts from there. It needs Kickstart 2.04 or later (an A600 or A1200), some **Fast RAM**, and the WHDLoad program itself, which you add as firmware: its owner doesn't let others pass it on.
+You can put an `.lha` file of a WHDLoad game straight into the hard disk slot. You will need Kickstart 2.04 or later (so an A600 or A1200) and some **Fast RAM**. You also need the WHDLoad program, which you add as firmware, because its licence doesn't let us include it.
 
 ## Mouse and joystick
 
-The mouse is in port 1 and the joystick in port 2. Click the picture to give the mouse to the Amiga.
+The mouse is in port 1 and the joystick is in port 2. Click on the picture to use the mouse in the Amiga.

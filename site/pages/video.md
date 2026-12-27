@@ -1,26 +1,24 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Making videos
 
-Record while you play, or make the video afterwards from a movie.
+There are two ways to make a video. You can record one while you play, or record a movie and turn that into a video afterwards.
 
-## While you play
+## Recording while you play
 
-**Video > Record video** writes the picture and sound to a file. The first time, Vitrine offers to download ffmpeg, which does the encoding. Choose the format and quality under **Recording settings**. The sound stays in step with the picture however busy your computer is, because the machine waits for the video and not the other way round.
+Choose **Video > Record video**. Vitrine uses ffmpeg to compress the video and offers to download it the first time. You can pick the format and quality in **Recording settings**. If your computer can't keep up, the game slows down while you record, but the finished video plays at the right speed and in time with its sound.
 
-## Afterwards
+## Making one from a movie
 
-The better way is to record a movie and to film it later.
+This is the better way for anything long, because you can play without slowdown and redo the video as often as you like.
 
-1. **Movie > Record from power-on**, and play.
-2. **Movie > Re-shoot a movie**, and choose it.
-3. Tick the looks you want, and press **Make the videos**.
+1. Choose **Movie > Record from power-on** and play.
+2. When you have finished, choose **Movie > Re-shoot a movie** and pick the file.
+3. Tick the styles you want and press **Make the videos**.
 
-| Look | What you get |
+| Style | What you get |
 |---|---|
-| Clean | the machine's own picture, pixel for pixel |
-| Monitor | the picture as a tube, close up, in 1080p or 4K |
-| Whole monitor | the television or monitor in the frame |
-| Sharp 4K | sharp pixels at 4K, no monitor |
-| Vertical | the whole monitor, for a telephone's screen |
-
-Because the movie gives the same session each time, you can come back in a year and make another.
+| Clean | The picture exactly as the machine produced it |
+| Monitor | A close-up of the picture on a CRT, in 1080p or 4K |
+| Whole monitor | The complete television or monitor, in 1080p |
+| Sharp 4K | Sharp pixels in 4K, with no monitor |
+| Vertical | The complete monitor in portrait, for phones |

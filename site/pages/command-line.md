@@ -1,22 +1,22 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Command line
 
-`vitrine-cli` does everything without a window.
+`vitrine-cli` is a version of Vitrine without a window, for scripts and batch jobs. Run it with no arguments to see all the commands. These are the ones you are most likely to want.
 
-## Machines and games
+## Running things
 
 ```
-vitrine-cli list-cores                              # the machines and all their settings
-vitrine-cli run --game "Elite.dsk" --frames 3000    # find the game's machine and run it
-vitrine-cli run --core bbcmicro --sync model=Master128 --frames 600
-vitrine-cli firmware --core c64                     # what it needs, and what was found
+vitrine-cli list-cores                              # all the machines and their settings
+vitrine-cli run --game "Elite.dsk" --frames 3000    # work out the machine and run the game
+vitrine-cli run --core bbcmicro --sync machine=Master128 --frames 600
+vitrine-cli firmware --core c64                     # which ROMs it needs, and which it found
 ```
 
 ## Video
 
 ```
-vitrine-cli play game.vtm --dump game.mkv                       # a movie, as the machine drew it
-vitrine-cli play game.vtm --film monitor4k --dump game.mkv      # filmed on its monitor
+vitrine-cli play game.vtm --dump game.mkv                       # turn a movie into a video
+vitrine-cli play game.vtm --film monitor4k --dump game.mkv      # the same, on a CRT in 4K
 ```
 
 ## Disks and tapes
@@ -36,4 +36,6 @@ vitrine-cli jukebox rip game.tzx music.ay
 vitrine-cli jukebox render music.ay --dump out.flac
 ```
 
-Without arguments it lists all of its commands. It ends with 0 when all went well, 1 when a check failed, 2 for a mistake in the command and 3 for an error.
+## Exit codes
+
+The program returns 0 if it worked, 1 if a check failed, 2 if the command was wrong, 3 for any other error, and 4 if it ran past the `--watchdog` time limit.

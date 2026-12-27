@@ -1,12 +1,10 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The jukebox
 
-Plays the music of these machines' sound chips, and finds it in games.
+The jukebox plays music written for the sound chips in these machines. It is on the start screen with everything else, and it opens `.ay`, `.sid` and `.vgm` files.
 
-## Playing
+While a tune plays you can see what each channel is doing and mute the ones you don't want to hear. **Export audio** saves the tune as a sound file.
 
-Choose the jukebox on the start screen and open an `.ay`, `.sid` or `.vgm` file. The screen shows each voice's note and level, and each can be muted or turned up. **Export audio** saves a tune as sound, with its fade at the end.
+## Getting music out of a game
 
-## Finding music in a game
-
-Give it a game's tape, disk or snapshot. It plays the game on a machine of its own, listens to the sound chip, and keeps each tune just as the game played it. A Spectrum's or CPC's tunes are saved as `.ay`, a C64's as `.sid`.
+Open a game's tape, disk or snapshot in the jukebox and it will look for the music. It does this by running the game out of sight and listening to the sound chip, so give it a minute or two. You can then play what it found and keep the tunes you want. Tunes from Spectrum and CPC games are saved as `.ay` files, and those from C64 games as `.sid`.

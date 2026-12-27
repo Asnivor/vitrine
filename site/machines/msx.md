@@ -1,20 +1,22 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## Which model
+## Which model to use
 
-A cartridge says MSX or MSX2 on its box. MSX2 machines run the first kind too. Japanese software may need a Japanese machine for its characters, and a few late programs an **MSX2+** or **Turbo R**.
+Check whether the game is for MSX or MSX2. The MSX2 machines run both. Japanese software sometimes needs a Japanese model to show its text, and a few of the last games were written for the MSX2+ or Turbo R.
 
-If you have no MSX ROMs, the **C-BIOS** machines need none. They run cartridges, but not tapes, disks or BASIC.
+The C-BIOS models work without any firmware, but only for cartridges. Tapes, disks and BASIC need the ROMs from a real machine.
 
 ## Loading by hand
 
-| | |
+| To do this | Type this |
 |---|---|
-| Cartridge | starts by itself |
-| Disk | starts by itself, or `FILES` and `RUN "NAME"` |
-| Tape in BASIC | `RUN "CAS:"` |
-| Tape in machine code | `BLOAD "CAS:",R` |
-| Tape saved with CSAVE | `CLOAD`, then `RUN` |
+| List a disk | `FILES` |
+| Run a program from disk | `RUN "NAME"` |
+| Load a tape saved as text | `RUN "CAS:"` |
+| Load a machine code tape | `BLOAD "CAS:",R` |
+| Load a tape saved with CSAVE | `CLOAD`, then `RUN` |
 
-## If a cartridge hangs
+If you don't know which kind of tape you have, try them in turn. Cartridges and most game disks start on their own.
 
-Big cartridges change what the machine sees of them in one of several ways. Vitrine works it out. If it is wrong, choose the mapper by hand in the machine's menu.
+## If a cartridge doesn't start
+
+Large cartridges contain extra hardware for switching their memory, and there are several kinds. Vitrine normally recognises which one a game needs. If it gets it wrong, choose the mapper yourself in the MSX's menu.

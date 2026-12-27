@@ -1,20 +1,20 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## Which model
+## Which model to use
 
-Take the **48K** for games up to 1986 and the **128K** or **+2** for later ones with music from the sound chip. The **+3** has a disk drive. Russian disks (`.trd`, `.scl`) are for the **Pentagon**.
+Most games were written for the 48K Spectrum. From about 1986 many also had music for the 128K, so use the 128K or +2 for those. The +3 is the one with a disk drive, and Russian disk images (`.trd` and `.scl`) need the Pentagon.
 
-A game that needs a joystick usually asks which: choose Kempston, as the first one is fitted as that.
+When a game asks what joystick you have, choose Kempston.
 
-## Typing on it
+## Typing on a 48K
 
-On a 48K each key gives a whole BASIC word. `J` is `LOAD`, `P` is `PRINT`, `R` is `RUN`. The marks and red words come with **Symbol Shift**, so quotes are Symbol Shift and `P`. The 128K models let you type words letter by letter, and **48 BASIC** in their menu gives the old way.
+The 48K doesn't let you spell commands out. Each key enters a whole BASIC word: press `J` for `LOAD`, `P` for `PRINT` and `R` for `RUN`. Hold Symbol Shift for the red symbols on the keys, so quotation marks are Symbol Shift and `P`.
 
-## If a tape won't load
+On the 128K models you type commands letter by letter. Choose 48 BASIC from their menu if you want the old system back.
 
-- Try the 48K model with an early game. Some don't run on a 128K, and fewer still on a +2A or +3.
-- A few very old games read the keyboard in a way that needs **Board issue** set to Issue 2.
-- Load it from the start: click the first block on the tape panel.
+## If a game won't load
 
-## Adding to it
+Try a different model first. Some early games crash on a 128K, and more of them do on the +2A and +3. Make sure the tape is at the beginning, by clicking its first entry in the tape panel. A handful of very early games also need **Board issue** set to Issue 2, because they relied on how the first Spectrums read the keyboard.
 
-Interface 1 and Microdrives, the +D, DISCiPLE, Opus Discovery and Beta 128 disk interfaces, the Multiface, Currah MicroSpeech, ZX Printer and others are in the Spectrum's own menu.
+## Add-ons
+
+The Spectrum's own menu has the Interface 1 and Microdrives, several disk interfaces (+D, DISCiPLE, Opus Discovery and Beta 128), the Multiface, the Currah MicroSpeech and the ZX Printer.

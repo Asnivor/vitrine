@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## Which model
+## Which model to use
 
-- **PC** or **XT** (4.77 MHz) for the early 1980s. Some games from then run too fast on anything later.
-- **Tandy 1000** or **PCjr** for games with sixteen colours and three voices that name them.
-- **386** or **486** for the 1990s: VGA, a Sound Blaster 16 and a CD-ROM drive are fitted.
+For games from the early 1980s use the PC or XT. Many of them were written for a 4.77 MHz processor and are unplayable on anything faster. The Tandy 1000 and PCjr have better graphics and sound than the PC did, for games that support them. For the 1990s, use the 386 or 486, which have VGA, a Sound Blaster 16 and a CD-ROM drive.
 
-## Starting
+## Starting programs
 
-A disk with DOS on it, or a game that starts by itself, begins when the machine is switched on. Other programs need DOS first. Vitrine doesn't include it.
+Some games start straight from their own disk. Others need DOS, which we can't include. Start the machine with a DOS disk in drive A and then change to the game's disk.
 
-## Cards
+## Sound card settings
 
-The display, sound card, memory, drives and mouse are in the PC's own menu. When a game asks about a Sound Blaster, the answer is address 220, DMA 1, and interrupt 5 for the Sound Blaster 16 or 7 for the older ones.
+Games often ask how your sound card is set up. The answer is address 220 and DMA 1, with interrupt 5 for the Sound Blaster 16 or interrupt 7 for the older ones.
+
+You can choose the graphics card, sound card, memory, drives and mouse in the PC's own menu.

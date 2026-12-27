@@ -22,9 +22,19 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/Asnivor/vitrine"
-PAGES = [  # the guide, in its order: a file of site/pages
-    "getting-started", "media", "keyboard", "firmware", "picture", "states", "video", "media-tool", "jukebox", "tools", "command-line",
-]
+PAGES = {  # the guide, in its order: a file of site/pages, and what the index says of it
+    "getting-started": "Unpacking Vitrine, starting a machine and loading a first game.",
+    "media": "Loading software, changing disks, faster tape loading and saving to disk.",
+    "keyboard": "Keys that yours hasn't got, the hotkeys, and joysticks.",
+    "firmware": "Which ROMs are included, and how to add the others.",
+    "picture": "CRT style, bezels, scaling, motion and sound.",
+    "states": "Saving and rewinding a game, and recording a session exactly.",
+    "video": "Recording video while you play, or from a movie afterwards.",
+    "media-tool": "Opening, changing, converting and repairing disk and tape images.",
+    "jukebox": "Playing chip music and getting it out of games.",
+    "tools": "The debugger, RAM Watch, Lua scripts and remote control.",
+    "command-line": "Running games, making videos and converting images from a terminal.",
+}
 
 
 def esc(text):
@@ -209,9 +219,9 @@ class Site:
 {body}
 </main>
 <footer><div class="stripes" aria-hidden="true"></div>
-<p>Vitrine {self.version}, free software under the <a href="{REPOSITORY}/blob/main/LICENSE">GPL, version 3 or later</a>.
+<p>Vitrine {self.version}, licensed under the <a href="{REPOSITORY}/blob/main/LICENSE">GPL, version 3 or later</a>.
 <a href="{root}credits.html">Photographs and credits</a>. <a href="{REPOSITORY}">Source</a>.</p>
-<p>The names of machines and makers belong to their owners, who have no part in this project.</p></footer>
+<p>Product names are trademarks of their owners, who are not involved in this project.</p></footer>
 <script src="{root}static/site.js"></script>
 </body>
 </html>
@@ -271,12 +281,12 @@ class Site:
                 text += part
         oldest = min(s["year"] for s in self.systems if s["year"])
         self.page("index.html", "Vitrine", f"""
-<section class="hero"><div class="say"><h1>{self.model_count} computers, in working order</h1>
-<p>Vitrine runs the home computers, business machines and kits of half a century, the oldest from {oldest}, on Windows and Linux. Pick a
-machine, put in a tape or a disk, and it starts.</p>
+<section class="hero"><div class="say"><h1>An emulator for {self.model_count} computers</h1>
+<p>Vitrine runs software for home computers, business machines and hobby kits from {oldest} onwards. It is free, and works on Windows
+and Linux.</p>
 <form class="find" action="machines/index.html"><label for="q">Find a machine</label><input id="q" name="q" type="search"
 placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
-<p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">How to begin</a></p></div>
+<p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">Getting started</a></p></div>
 <div class="case">{cases}</div></section>
 <section class="prose wide">{text}</section>""",
                   f"Vitrine is a free emulator of {len(self.systems)} computer systems in {self.model_count} models.")
@@ -293,11 +303,11 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
             rows += (f'<a class="item" href="{s["id"]}.html" data-w="{esc(words)}" data-y="{s["year"]}"><span class="plinth">{shown}</span>'
                      f'<b>{esc(s["system"])}</b><small>{esc(about)}</small></a>')
         self.page("machines/index.html", "Machines", f"""
-<section class="head"><h1>Machines</h1><p><span id="count">{len(self.systems)}</span> systems. Search by name, maker, year or chip.</p>
+<section class="head"><h1>Machines</h1><p><span id="count">{len(self.systems)}</span> systems. You can search by name, maker, year or chip.</p>
 <div class="find"><label for="q">Find a machine</label><input id="q" type="search" placeholder="Spectrum, 1982, 6502, Acorn">
 <label for="sort">Order</label><select id="sort"><option value="maker">By maker</option><option value="year">By year</option>
 <option value="name">By name</option></select></div></section>
-<section class="grid" id="list">{rows}</section><p class="empty" id="empty" hidden>No machine has all of those words. Try fewer, or a maker's name.</p>""",
+<section class="grid" id="list">{rows}</section><p class="empty" id="empty" hidden>No machines match. Try fewer words, or just the maker's name.</p>""",
                   "Every machine that Vitrine emulates, with its models.", "Machines")
 
     def machine(self, s, before, after):
@@ -337,8 +347,8 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
                     rows.append((esc(where), " ".join(f"<code>{esc(e)}</code>" for e in extensions), text))
                     where = ""
             merged = self.same_slots(rows)
-            parts.append('<h2 id="media">Media</h2><p>What each socket and drive takes, and what Vitrine types to start it. Where '
-                         'nothing is typed, the machine starts it by itself or you do.</p>' + table(("Where", "Files", "What Vitrine types"), merged, markup=str, kind="media"))
+            parts.append('<h2 id="media">Media</h2><p>The file types you can load, and what Vitrine types to start them. If the '
+                         'last column is empty, the software either starts by itself or needs starting by hand.</p>' + table(("Slot", "File types", "What Vitrine types"), merged, markup=str, kind="media"))
         else:
             links.remove("media")
         # keys
@@ -346,14 +356,14 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
                  if h and c.startswith("Key ") and c.removeprefix("Key ").lower() != h.lower()]
         others = [(c, h) for c, h in s["keys"].items() if h and not c.startswith("Key ")]
         if moved or others:
-            parts.append('<h2 id="keys">Keys and controllers</h2><p>Keys with the same name on both keyboards aren\'t listed. '
-                         'All of them can be changed in the machine\'s own menu, and its keyboard can be shown on the screen.</p>')
+            parts.append('<h2 id="keys">Keys and controllers</h2><p>Keys that are the same on your keyboard aren\'t listed. '
+                         'You can change any of them in the machine\'s own menu.</p>')
             if moved:
-                parts.append(f"<details{' open' if len(moved) < 16 else ''}><summary>{len(moved)} keys in other places</summary>" +
-                             table(("On the machine", "On yours"), [(f"<kbd>{esc(a)}</kbd>", self.host_keys(b)) for a, b in moved], markup=str, kind="keys") + "</details>")
+                parts.append(f"<details{' open' if len(moved) < 16 else ''}><summary>{len(moved)} keys that are somewhere else</summary>" +
+                             table(("Original key", "Your key"), [(f"<kbd>{esc(a)}</kbd>", self.host_keys(b)) for a, b in moved], markup=str, kind="keys") + "</details>")
             if others:
                 parts.append(f"<details{' open' if len(others) < 24 else ''}><summary>Joysticks, mouse and buttons</summary>" +
-                             table(("On the machine", "On yours"), [(esc(a), self.host_keys(b)) for a, b in others], markup=str, kind="keys") + "</details>")
+                             table(("Original key", "Your key"), [(esc(a), self.host_keys(b)) for a, b in others], markup=str, kind="keys") + "</details>")
         else:
             links.remove("keys")
         # firmware
@@ -361,18 +371,18 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
             rows = []
             for f in s["firmware"]:
                 files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> <code class="sum">{x["sha1"]}</code>' for x in f["files"])
-                rows.append((esc(f["about"]), "Needed" if f["required"] else "Optional",
-                             "Comes with Vitrine" if self.ships(f) else f"<details><summary>{len(f['files'])} known</summary>{files}</details>" if files else ""))
-            parts.append('<h2 id="firmware">Firmware</h2><p>Files that come with Vitrine need nothing from you. For the others, '
-                         f'<a href="{root}guide/firmware.html">put your own copies in the firmware folder</a>: Vitrine knows them by their contents, whatever their names.</p>'
+                rows.append((esc(f["about"]), "Required" if f["required"] else "Optional",
+                             "Comes with Vitrine" if self.ships(f) else f"<details><summary>{len(f['files'])} accepted</summary>{files}</details>" if files else ""))
+            parts.append('<h2 id="firmware">Firmware</h2><p>You need your own copies of the files that don\'t come with Vitrine. '
+                         f'<a href="{root}guide/firmware.html">How to add them</a>. The checksums are SHA-1.</p>'
                          + table(("What", "", "Files"), rows, markup=str, kind="firmware"))
         else:
             links.remove("firmware")
         # settings
         rows = [(f'<b>{esc(x["name"])}</b>', esc(x["about"]), esc(self.default(x))) for x in s["machine_settings"] + s["settings"]]
         if rows:
-            parts.append(f'<h2 id="settings">Settings</h2><details{" open" if len(rows) < 12 else ""}><summary>{len(rows)} settings, in the machine\'s own menu</summary>'
-                         + table(("Setting", "What it does", "To begin with"), rows, markup=str, kind="settings") + "</details>")
+            parts.append(f'<h2 id="settings">Settings</h2><details{" open" if len(rows) < 12 else ""}><summary>{len(rows)} settings</summary>'
+                         + table(("Setting", "What it does", "Default"), rows, markup=str, kind="settings") + "</details>")
         else:
             links.remove("settings")
         same = {}  # models whose screens are alike share one
@@ -395,7 +405,7 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
 {f'<div class="case one">{head}</div>' if card else ''}</section>
 <nav class="jumps" aria-label="On this page">{jumps}</nav>
 <div class="prose wide">{helptext}
-{f'<h2 id="screens">Switched on</h2><div class="shots">{gallery}</div>' if gallery else ''}
+{f'<h2 id="screens">Start-up screens</h2><div class="shots">{gallery}</div>' if gallery else ''}
 {"".join(parts)}{more}{credit}</div>
 <nav class="around"><a href="{before["id"]}.html">← {esc(before["system"])}</a><a href="{after["id"]}.html">{esc(after["system"])} →</a></nav>"""
         self.page(f"machines/{cid}.html", s["system"], body, s["about"], "Machines")
@@ -437,7 +447,7 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
         if found.startswith("never, "):
             reason = found.removeprefix("never, ")
             return "Not by itself: " + esc(reason)
-        return {"itself": "By itself", "by its contents": "Vitrine looks inside and types what is needed"}.get(found, "")
+        return {"itself": "By itself", "by its contents": "Depends on what is on it"}.get(found, "")
 
     @staticmethod
     def host_keys(binding):
@@ -458,11 +468,10 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
 
     def guide(self):
         pages = []
-        for name in PAGES:
+        for name, about in PAGES.items():
             path = SITE / "pages" / f"{name}.md"
             text = read(path)
             title = re.search(r"^# (.*)$", text, re.M)[1]
-            about = next(line for line in text.split("\n") if line and not line.startswith(("#", "<")))
             pages.append((name, title, about, text))
         listing = "".join(f'<li><a href="{n}.html"><b>{esc(t)}</b></a> {inline(a)}</li>' for n, t, a, _ in pages)
         self.page("guide/index.html", "Guide", f'<section class="head"><h1>Guide</h1></section><ol class="guides">{listing}</ol>',
@@ -480,8 +489,7 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
         for f in sorted(self.formats, key=lambda f: f["name"].lower()):
             machines = ", ".join(f'<a href="machines/{m}.html">{esc(names[m])}</a>' for m in f["machines"] if m in names)
             rows.append((esc(f["name"]), " ".join(f"<code>.{esc(e)}</code>" for e in f["extensions"]), machines or "Many"))
-        self.page("formats.html", "Formats", f"""<section class="head"><h1>Formats</h1><p>The {len(rows)} kinds of file that Vitrine and its media tool know.
-A zip archive of any of them works too.</p><div class="find"><label for="q">Find a format</label><input id="q" type="search" placeholder="tzx, Kryoflux, Amiga"></div></section>
+        self.page("formats.html", "Formats", f"""<section class="head"><h1>Formats</h1><p>Vitrine and the media tool can open these {len(rows)} formats, and zip archives of them.</p><div class="find"><label for="q">Find a format</label><input id="q" type="search" placeholder="tzx, Kryoflux, Amiga"></div></section>
 <section class="wide" id="rows">{table(("Format", "Files", "Machines"), rows, markup=str, kind="formats")}</section>""",
                   "Every disk, tape, cartridge and snapshot format that Vitrine reads.", "Formats")
 
@@ -493,7 +501,7 @@ A zip archive of any of them works too.</p><div class="find"><label for="q">Find
             rows = [(f'<a class="button" href="{esc(a["url"])}">{esc(a["name"])}</a>', f'{a["size"] / 1048576:.0f} MB') for a in release["assets"]]
             found = f'<h2>Vitrine {esc(release["version"])}</h2><p>{esc(release["date"])}</p>' + table(("File", "Size"), rows, markup=str)
         else:
-            found = '<p class="note">There is no public release yet. This page will have the packages when there is one.</p>'
+            found = '<p class="note">There is no public release yet.</p>'
         self.page("download.html", "Download", f'<section class="head"><h1>Download</h1></section><div class="prose wide">{found}{text}</div>',
                   "Packages of Vitrine for Windows and Linux.", "Download")
 

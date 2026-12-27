@@ -1,19 +1,20 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-## Which model
+## Which model to use
 
-The **6128** runs nearly everything on disc. Some early games want a **464**, and cartridges (`.cpr`) need a **Plus** or the **GX4000**.
+The 6128 runs nearly all disc software. Go back to the 464 for early games that won't work on it. Cartridge images (`.cpr`) need one of the Plus machines or the GX4000 console.
 
 ## Loading by hand
 
-| | |
+| To do this | Type this |
 |---|---|
-| Disc | `CAT` lists it, then `RUN "NAME"` |
-| Tape on a 464 | `RUN "` and Enter, then Play |
-| Tape on a 664 or 6128 | `¦TAPE` first |
-| A disc that boots CP/M or a game | `¦CPM` |
+| List a disc | `CAT` |
+| Run a program from disc | `RUN "NAME"` |
+| Start CP/M, or a disc that boots | `¦CPM` |
+| Load a tape on the 464 | `RUN "`, then press Play |
+| Load a tape on the 664 or 6128 | `¦TAPE` first, then the same |
 
-The `¦` is Shift and `@`.
+The `¦` character is Shift and `@`.
 
-## Demos
+## Demos that look wrong
 
-Many demos were written for one kind of CRTC, the chip that times the picture. If one looks wrong, try another under **CRTC type**. Type 0 and type 1 are the usual ones.
+Amstrad used several versions of the CRTC, the chip that controls the screen timing, and demos often only work properly on one of them. If a demo's picture is broken, change **CRTC type**. Types 0 and 1 are the most common.

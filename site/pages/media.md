@@ -1,28 +1,28 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Tapes, disks and other media
 
-A drive or deck takes a queue of files, a zip archive, or whatever you drop on the window.
+The **Media** menu shows every drive, tape deck and cartridge slot that the machine has. You can put several files into one of them, which is how you load a game that came on two tapes or four disks. When the game asks for the next disk, choose it from the machine's menu.
 
-## Putting media in
+Each machine's page on this site lists the file types it accepts, and [Formats](../formats.html) lists them all together.
 
-Each machine has its own sockets: a deck, one to four drives, a cartridge slot, a hard disk, a card. Open **Media** to see them. A socket takes several files at once, for games on two tapes or four disks, and the machine's menu moves to the next one.
+## Automatic loading
 
-The machine's page here lists the kinds of file each socket takes. [Formats](../formats.html) has all of them.
-
-## Starting by itself
-
-When you use **Run**, drop a file on the start screen or start a game from the shelf, Vitrine does what the machine's owner would have done. It types the command, presses Play and waits. Press any key of the machine to stop it and carry on yourself. To turn it off, use **Start a shelf game by itself** under **Settings > Vitrine**.
+If you use **Run**, drop a file on the start screen, or start a game from the Games list, Vitrine types the loading command and starts the tape for you. Pressing any of the machine's keys stops it, in case you want to take over. You can turn this off with **Start a shelf game by itself** in **Settings > Vitrine**.
 
 ## Tapes
 
-A tape plays through the machine's own loader, so turbo loaders and loading screens work. The deck in the side panel shows the programs and blocks on the tape: click one to wind there. **Tape loading** is set to **Fast**: while the tape plays, the machine runs as fast as your computer can take it. Set it to **Normal speed** to wait as long as people did. A few machines, the Spectrum among them, have quicker ways of their own in their menus.
+Tapes play through the machine's own loading routines, so fast loaders and loading screens work as they used to. The panel at the side lists what is on the tape, and clicking an entry winds the tape to it.
 
-**Record** writes what the machine saves to a blank tape, on the machines that have it so far.
+You don't have to sit through the loading. **Tape loading** is set to **Fast** to begin with, which runs the machine as fast as your computer can manage while the tape is playing. Change it to **Normal speed** if you want the full wait. The Spectrum and a few others have further options for this in their own menus.
+
+On some machines you can also record: press **Record** on a blank tape and save from the machine as usual.
 
 ## Disks
 
-Disks work at the level of the drive's controller, so protected disks run from images that kept their protection: IPF, SCP, HFE, KryoFlux and each system's own kind. What a program writes to a disk stays in the machine's memory and in your saved states. To write it back to the file, turn on **Write changed disks back to their files** under **Settings > Vitrine**, or save the disk with a new name.
+Vitrine emulates the disk controller, so most copy-protected disks work if the image kept the protection. IPF, SCP, HFE and KryoFlux images do, and so do some of the formats particular to one system.
 
-## Cards and hard disks
+When a game saves to its disk, the change is kept in the running machine and in your saved states, and your file is left alone. If you want it written to the file, turn on **Write changed disks back to their files** in **Settings > Vitrine**.
 
-A few machines can't do much without a card or hard disk of system files, the Spectrum Next for one. Vitrine says so when you start one without it.
+## Memory cards and hard disks
+
+A few machines are of little use without a card or hard disk that has their system on it. The ZX Spectrum Next is one. Vitrine tells you when you start one of these without it.
