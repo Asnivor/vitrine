@@ -13,7 +13,6 @@ microbee
 nascom
 newbrain
 p2000t
-sprinter
 trs80
 tvc
 z88
