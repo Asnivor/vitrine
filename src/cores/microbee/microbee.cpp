@@ -249,6 +249,7 @@ private:
   [[nodiscard]] std::uint8_t pio_port_b_read();
   void set_speaker(bool level);
   void tick_rtc();
+  void watch_pio_b7();
 
   // ---- memory banking (the 128K) ----
   void setup_banks(std::uint8_t data, bool first_time, std::uint8_t bank_mask);
@@ -367,7 +368,8 @@ private:
   ControllerDefinition controller_def_;
   Model model_ = Model::Mbee;
   ModelInfo info_ = info_of(Model::Mbee);
-  std::string pio_b7_setting_ = "VS";
+  enum class PioB7 : std::uint8_t { Vsync, Rtc, High, Low };
+  PioB7 pio_b7_link_ = PioB7::Vsync;
   bool accelerate_ = true;
   bool quickload_autorun_ = true;
   bool printer_fitted_ = false;
@@ -401,7 +403,7 @@ private:
   std::uint8_t m_0a_ = 0;
   bool m_0b_ = false;
   std::uint8_t m_1c_ = 0;
-  bool pio_b7_vsync_ = false;
+  bool pio_b7_vsync_ = false; // the levels the PIO last saw
   bool pio_b7_rtc_ = false;
 
   std::array<Page, 16> read_pages_{};
@@ -517,7 +519,11 @@ Microbee::Microbee(const CoreCreateParams& params)
   const auto& sync = params.sync_settings;
   model_ = model_from_string(sync.get_string("model"));
   info_ = info_of(model_);
-  pio_b7_setting_ = sync.get_string("pio_b7");
+  const std::string& link = sync.get_string("pio_b7");
+  pio_b7_link_ = link == "VS"          ? PioB7::Vsync
+                 : link == "RTC"       ? PioB7::Rtc
+                 : link == "Tied high" ? PioB7::High
+                                       : PioB7::Low;
   accelerate_ = sync.get_bool("accelerate_loaders");
   quickload_autorun_ = sync.get_bool("quickload_autorun");
   printer_fitted_ = sync.get_bool("printer");
@@ -1333,18 +1339,20 @@ std::uint8_t Microbee::pio_port_b_read() {
     data = static_cast<std::uint8_t>(data | 0x01);
   }
   data = static_cast<std::uint8_t>(data | 0x08);  // CTS held high
-  if (pio_b7_setting_ == "VS") {
-    if (crtc_.vsync()) {
-      data = static_cast<std::uint8_t>(data | 0x80);
-    }
-  } else if (pio_b7_setting_ == "RTC") {
-    if (pio_b7_rtc_) {
-      data = static_cast<std::uint8_t>(data | 0x80);
-    }
-  } else if (pio_b7_setting_ == "Tied high") {
-    data = static_cast<std::uint8_t>(data | 0x80);
+  const bool high = (pio_b7_link_ == PioB7::Vsync && crtc_.vsync()) ||
+                    (pio_b7_link_ == PioB7::Rtc && info_.rtc && rtc_.irq()) || pio_b7_link_ == PioB7::High;
+  return static_cast<std::uint8_t>(data | (high ? 0x80 : 0));
+}
+
+// The PIO can interrupt as B7 changes: Telcom's clock counts the vertical syncs so.
+void Microbee::watch_pio_b7() {
+  const bool vsync = pio_b7_link_ == PioB7::Vsync && crtc_.vsync();
+  const bool rtc = pio_b7_link_ == PioB7::Rtc && info_.rtc && rtc_.irq();
+  if (vsync != pio_b7_vsync_ || rtc != pio_b7_rtc_) {
+    pio_b7_vsync_ = vsync;
+    pio_b7_rtc_ = rtc;
+    pio_.port_b_write(pio_port_b_read());
   }
-  return data;
 }
 
 void Microbee::pio_port_b_output(std::uint8_t value) {
@@ -2044,6 +2052,7 @@ FrameResult Microbee::run_frame(const InputFrame& input, RunFlags flags) {
     if (info_.rtc) {
       tick_rtc();
     }
+    watch_pio_b7();
     cpu_.FlagI = pio_.interrupt_request();
   }
   if (deck_.playing()) {

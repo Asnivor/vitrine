@@ -4,7 +4,6 @@ amstradcpc
 enterprise
 fp1100
 jukebox
-microbee
 multi8
 mz
 mz2500

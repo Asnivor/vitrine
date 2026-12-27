@@ -97,8 +97,8 @@ Left open: 256TC, Teleterm, Premium PC85, 128K Premium, Premium Plus and the Swe
 - **Disks**: `Wd1793` drives at 2 MHz FDC clock (step rates use the shared chip's model; data
   transfers on demand); CPCEMU DSK/EDSK via `flux_from_cpc_dsk`, raw sector images via
   `flux_from_raw_sectors` with 10 x 512-byte sectors, gap 3 = 23. Drive sounds kind "3.5inch".
-- **RTC**: shared `Mc146818` ticks in emulated microseconds on the 128K; the interrupt line is
-  not wired to PIO B7 (the default PIO B7 is tied high; setting PIO B7=RTC reads low, see §10).
+- **RTC**: shared `Mc146818` ticks in emulated microseconds on the 128K; its interrupt line
+  can be wired to PIO B7, as the picture's vertical sync can: the PIO sees either change and can interrupt.
 - **Reset**: on power-on RAM is cleared to 00 (a fixed pattern), PCG RAM reloads the character
   ROM, banks reset, CRTC hard-reset; the Reset control resets the CPU/PIO/CRTC counters and PC as
   MAME's machine reset does (the 56K starts at E000, the others at 8000).
@@ -208,8 +208,7 @@ Technology".
   are emulated.
 - `.bin` quickload decoding (`z80bin`), and tape recording/write-back (the deck supports record
   but the Microbee's `SAVE` path is not wired/tested).
-- The 128K's MC146818 interrupt line to PIO B7 and the PIO B7=RTC setting (reads low for now);
-  the 56K/64K and 128K disk monitors' diagnostics; `mbee128` PAL is the BAD_DUMP silver.u39 as
+- The 56K/64K and 128K disk monitors' diagnostics; `mbee128` PAL is the BAD_DUMP silver.u39 as
   MAME uses.
 - Printer handshake fidelity (bytes are collected on PIO A/ARDY; the older serial printer is not
   emulated).
