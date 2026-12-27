@@ -9,7 +9,6 @@ aquarius
 archimedes
 atari030
 atarist
-bk
 cgenie
 comx35
 dai
