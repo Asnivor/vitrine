@@ -10,12 +10,10 @@ kc85
 kc87
 lynx
 microbee
-mz
 mz2500
 nascom
 newbrain
 p2000t
-pc88
 pcw
 samcoupe
 sprinter
