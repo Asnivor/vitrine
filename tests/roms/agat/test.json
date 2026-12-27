@@ -1,0 +1,839 @@
+{
+  "core": "agat",
+  "firmware": {
+    "agat.monitor7": {
+      "file": "agat7.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "agat.monitor9": {
+      "file": "agat9.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "agat.monitor91": {
+      "file": "apple.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "agat.font7": {
+      "file": "letters.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "agat.font9": {
+      "file": "letters.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "agat.boot140_7": {
+      "file": "boot.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "agat.boot140_9": {
+      "file": "boot.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "agat.boot840": {
+      "file": "boot.bin",
+      "offset": 256,
+      "size": 256
+    }
+  },
+  "cases": [
+    {
+      "name": "the Agat-7, each key",
+      "frames": 876,
+      "keys": [
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 528,
+          "to": 530,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 534,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 536,
+          "to": 538,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 540,
+          "to": 542,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 546,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 548,
+          "to": 550,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 552,
+          "to": 554,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 558,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 560,
+          "to": 562,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 564,
+          "to": 566,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 570,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 572,
+          "to": 574,
+          "press": [
+            "Key Pad 1"
+          ]
+        },
+        {
+          "from": 576,
+          "to": 578,
+          "press": [
+            "Key Pad 2"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 582,
+          "press": [
+            "Key Pad 3"
+          ]
+        },
+        {
+          "from": 584,
+          "to": 586,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 588,
+          "to": 590,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 594,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 596,
+          "to": 598,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 600,
+          "to": 602,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 606,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 608,
+          "to": 610,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 612,
+          "to": 614,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 616,
+          "to": 618,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 620,
+          "to": 622,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 624,
+          "to": 626,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 630,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 632,
+          "to": 634,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 636,
+          "to": 638,
+          "press": [
+            "Key Pad 4"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 642,
+          "press": [
+            "Key Pad 5"
+          ]
+        },
+        {
+          "from": 644,
+          "to": 646,
+          "press": [
+            "Key Pad 6"
+          ]
+        },
+        {
+          "from": 648,
+          "to": 650,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 654,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 656,
+          "to": 658,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 660,
+          "to": 662,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 666,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 668,
+          "to": 670,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 672,
+          "to": 674,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 678,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 680,
+          "to": 682,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 684,
+          "to": 686,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 690,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 692,
+          "to": 694,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 696,
+          "to": 698,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 700,
+          "to": 702,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 704,
+          "to": 706,
+          "press": [
+            "Key Pad 7"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 710,
+          "press": [
+            "Key Pad 8"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 714,
+          "press": [
+            "Key Pad 9"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 718,
+          "press": [
+            "Key Rus"
+          ]
+        },
+        {
+          "from": 720,
+          "to": 722,
+          "press": [
+            "Key Lat"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 726,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 728,
+          "to": 730,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 732,
+          "to": 734,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 738,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 742,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 744,
+          "to": 746,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 750,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 752,
+          "to": 754,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 758,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 766,
+          "press": [
+            "Key _"
+          ]
+        },
+        {
+          "from": 768,
+          "to": 770,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 774,
+          "press": [
+            "Key Pad 0"
+          ]
+        },
+        {
+          "from": 776,
+          "to": 778,
+          "press": [
+            "Key Pad ."
+          ]
+        },
+        {
+          "from": 780,
+          "to": 782,
+          "press": [
+            "Key Pad ="
+          ]
+        },
+        {
+          "from": 784,
+          "to": 786,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 790,
+          "press": [
+            "Key Repeat"
+          ]
+        },
+        {
+          "from": 792,
+          "to": 794,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 798,
+          "press": [
+            "Key Right Shift"
+          ]
+        },
+        {
+          "from": 800,
+          "to": 802,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 806,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 810,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 812,
+          "to": 814,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 816,
+          "to": 818,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 822,
+          "press": [
+            "Key F3"
+          ]
+        },
+        {
+          "from": 824,
+          "to": 826,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 828,
+          "to": 830,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 832,
+          "to": 834,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 836,
+          "to": 838,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 840,
+          "to": 842,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 844,
+          "to": 846,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 848,
+          "to": 850,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 852,
+          "to": 854,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 856,
+          "to": 858,
+          "press": [
+            "Button 0"
+          ]
+        },
+        {
+          "from": 860,
+          "to": 862,
+          "press": [
+            "Button 1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LOOPS A FRAME",
+          "DONE",
+          "140K ROM GOOD",
+          "840K ROM GOOD 8255 GOOD D090",
+          "0000 TO 80 GOOD",
+          "SLOT 04 8000 TO C0 TWICE GOOD",
+          "SLOT 02 D000 TO FF TWICE GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "461cf4b066b52836",
+        "audio": "eaaa39c8ee6b9198",
+        "memory": "2333aa78cf8bf8c5",
+        "lag_frames": 391
+      }
+    },
+    {
+      "name": "the Agat-7 with its card in slot 6",
+      "sync": {
+        "card": "6",
+        "drives": "small"
+      },
+      "frames": 536,
+      "keys": [
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LOOPS A FRAME",
+          "DONE",
+          "140K ROM GOOD",
+          "840K ROM NONE 8255 NONE",
+          "SLOT 06 8000 TO C0 TWICE GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "59ef3ee3b93ad658",
+        "audio": "eb3a2958fa493ed0",
+        "memory": "bb1feb5adc939e8b",
+        "lag_frames": 391
+      }
+    },
+    {
+      "name": "the Agat-9",
+      "sync": {
+        "model": "agat9"
+      },
+      "frames": 540,
+      "keys": [
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LOOPS A FRAME",
+          "DONE",
+          "140K ROM GOOD",
+          "840K ROM GOOD 8255 GOOD D090",
+          "0000 TO C0 GOOD",
+          "BANKS 06 TO 0F GOOD",
+          "CARDS NO MORE",
+          "D000 TO FF GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3820cdf5e2fe0a22",
+        "audio": "1ab23844635bb46d",
+        "memory": "11cfad81055cc24a",
+        "lag_frames": 334
+      }
+    },
+    {
+      "name": "the Agat-9 with 512K",
+      "sync": {
+        "model": "agat9",
+        "memory": "512",
+        "drives": "large"
+      },
+      "frames": 776,
+      "keys": [
+        {
+          "from": 760,
+          "to": 762,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LOOPS A FRAME",
+          "DONE",
+          "BANKS 06 TO 0F GOOD",
+          "CARDS 02 GOOD 03 GOOD 04 GOOD",
+          "D000 TO FF GOOD",
+          "140K ROM NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b6e13ee2f4de9f61",
+        "audio": "b5123b1cfdd994f7",
+        "memory": "82a98bada3f58361",
+        "lag_frames": 590
+      }
+    },
+    {
+      "name": "the Agat-9 as an Apple",
+      "sync": {
+        "model": "agat9",
+        "monitor": "91"
+      },
+      "frames": 540,
+      "keys": [
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LOOPS A FRAME",
+          "DONE",
+          "140K ROM GOOD",
+          "840K ROM GOOD 8255 GOOD D090",
+          "0000 TO C0 GOOD",
+          "D000 TO FF GOOD"
+        ],
+        "unwanted": [
+          "A FAULT"
+        ]
+      },
+      "digests": {
+        "video": "df12eeee01ad2b1d",
+        "audio": "e1535e36908cf230",
+        "memory": "a602228f7105f5b5",
+        "lag_frames": 245
+      }
+    }
+  ]
+}
