@@ -113,8 +113,9 @@ lines:  ld (LINE),a
         out ($FE),a
 .wait:  inc hl
         ld a,(LINE)
-        or a
+        dec a
         jr nz,.wait
+        halt                    ; the last one to the cycle
         out ($FD),a
         ret
 
@@ -196,9 +197,9 @@ begin:  ld a,font>>8
         ld hl,t_60
         jp p,.ntsc
         ld hl,t_50
-.pal:   ld de,(58<<8)|55
+.pal:   ld de,(57<<8)|54
         jr .lines
-.ntsc:  ld de,(32<<8)|31
+.ntsc:  ld de,(32<<8)|30
 .lines: ld (TOP),de
         call print
 

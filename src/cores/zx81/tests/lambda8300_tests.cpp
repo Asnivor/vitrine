@@ -192,9 +192,9 @@ TEST_CASE("Lambda 8300 key clicks and SOUND reach the speaker (local)", "[zx81][
     }
   }
   CHECK(loudest > 1000);
-  // 64,584 T-states of 3.25 MHz at 48 kHz, two channels.
-  CHECK(samples >= 2 * 953);
-  CHECK(samples <= 2 * 955);
+  // 64,170 T-states of 3.25 MHz at 48 kHz, two channels.
+  CHECK(samples >= 2 * 947);
+  CHECK(samples <= 2 * 949);
 }
 
 TEST_CASE("Lambda 8300 character generator reads back through ports &F5 and &F6 (local)", "[zx81][lambda][local]") {

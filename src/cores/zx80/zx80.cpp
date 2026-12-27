@@ -34,7 +34,8 @@ using namespace vitrine::emu;
 // ---- clocks and the television ----
 constexpr int kCpuHz = 3'250'000;
 constexpr int kLineCycles = 207;        // one 15.625 kHz television line
-constexpr int kLinesPal = 312;          // 50.08 Hz
+constexpr int kLinesPal = 312;          // of a television's field
+constexpr int kLinesOfRom = 310;        // that the ROMs make for it: 50.65 Hz
 constexpr int kLinesNtsc = 262;         // 59.92 Hz
 constexpr int kDotsPerCycle = 2;        // 6.5 MHz dot clock
 constexpr int kActiveX = 140;           // where the first character of a line lands (dots)
@@ -60,7 +61,7 @@ const SettingsSchema& sync_schema_instance() {
                "ZX80", {{"ZX80", "ZX80 (4K Integer BASIC)"}, {"ZX80-8K", "ZX80 with the 8K ROM (ZX81 BASIC)"}});
     s.add_enum("ram", "Memory", "The RAM fitted: the ZX80's own 1K, a 2K internal expansion, or a 16K RAM pack.",
                "1", {{"1", "1K"}, {"2", "2K"}, {"16", "16K"}});
-    s.add_enum("hz", "Frame rate", "The television standard: 50 Hz (UK, 312 lines) or 60 Hz (US, 262 lines).", "50",
+    s.add_enum("hz", "Frame rate", "The television standard: 50 Hz (UK, 310 lines) or 60 Hz (US, 262 lines).", "50",
                {{"50", "50 Hz (PAL)"}, {"60", "60 Hz (NTSC)"}});
     s.add_bool("auto_tape", "Auto-play tape",
                "The tape starts as the ROM's LOAD begins (the ZX80 has no motor control: on the real machine you press "
@@ -234,7 +235,7 @@ public:
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
-    return Rational{static_cast<std::uint64_t>(kCpuHz), static_cast<std::uint64_t>(kLineCycles * lines_)};
+    return Rational{static_cast<std::uint64_t>(kCpuHz), static_cast<std::uint64_t>(kLineCycles * (lines_ == kLinesPal ? kLinesOfRom : lines_))};
   }
   [[nodiscard]] FrameCounters counters() const override { return counters_; }
   void reset_counters() override { counters_ = {}; }
@@ -314,7 +315,8 @@ public:
         keys = static_cast<std::uint8_t>(keys & matrix_[row]);
       }
     }
-    std::uint8_t v = static_cast<std::uint8_t>(keys | 0xE0);
+    // Bit 6 is a link on the board, there for 60 Hz: the ROM leaves out 48 lines then.
+    std::uint8_t v = static_cast<std::uint8_t>(keys | (lines_ == kLinesNtsc ? 0xA0 : 0xE0));
     // The cassette input is bit 7 (the ROM's loader measures it with RLA), idle high; it is wired in only
     // while the tape runs, so the keyboard reads as they are when it does not.
     if (tape_playing()) {
@@ -925,7 +927,9 @@ std::uint8_t Link::ReadHardware(std::uint16_t port) { return m->in(port); }
 void Link::WriteHardware(std::uint16_t port, std::uint8_t v) { m->out(port, v); }
 std::uint8_t Link::FetchDB() { return 0xFF; }
 void Link::IRQCallback() { m->int_ticks_ = 0; }
-void Link::OnInstructionEnd() { m->cpu_.FlagI = (m->cpu_.Regs[Cpu::R] & 0x40) == 0; }
+// The refresh had R before it counted on. It is the HALT's first repeat, then, that ends a line, 207 cycles after the last
+// one's end.
+void Link::OnInstructionEnd() { m->cpu_.FlagI = ((m->cpu_.Regs[Cpu::R] - 1) & 0x40) == 0; }
 void Link::OnExecFetch(std::uint16_t a) {
   if ((a == kLoadLeader || a == kLoad8k) && m->auto_tape_) [[unlikely]] {
     m->auto_play(a);

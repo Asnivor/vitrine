@@ -309,6 +309,9 @@ public:
   void set_reg16(ushort lo, ushort hi, ushort value) {
     Regs[lo] = static_cast<ushort>(value & 0xFF);
     Regs[hi] = static_cast<ushort>(value >> 8);
+    if (lo == PCl) {
+      halted = false; // a program sent somewhere else runs from there: it doesn't sleep on in the HALT that it left
+    }
   }
 
   void sync_state(emu::StateArchive& ar) {

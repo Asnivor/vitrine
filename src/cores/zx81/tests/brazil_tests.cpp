@@ -101,8 +101,7 @@ TEST_CASE("TK85: the sound generator plays the pitch that its handbook gives (lo
     put({0x3E, reg, 0xD3, 0xCF, 0x3E, value, 0xD3, 0x0F}); // LD A; OUT (CFh),A; LD A; OUT (0Fh),A
   }
   put({0x18, 0xFE}); // JR to itself
-  // (with no NMIs in its way: they would only take time)
-  REQUIRE(m.session().core().service<emu::Debuggable>()->set_register("PC", 0x6000));
+  call(m, "24576");
   m.run(5);
   int rises = 0;
   std::size_t samples = 0;

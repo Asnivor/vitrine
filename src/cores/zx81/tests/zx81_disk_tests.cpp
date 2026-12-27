@@ -100,6 +100,8 @@ bool display_contains_text(host::Session& session, std::string_view text) {
       wanted.push_back(0x1B);
     } else if (c == ' ') {
       wanted.push_back(0x00);
+    } else if (c == '/') {
+      wanted.push_back(0x18);
     } else {
       FAIL("display text helper cannot encode " << c);
     }
@@ -216,12 +218,14 @@ std::uint64_t current_pc(host::Session& session) {
   return 0;
 }
 
+// BASIC waits for a key: the display is refreshed (a frame ends in the ROM's own field routine or in the display file),
+// and the K cursor or a report is on it.
 bool wait_for_basic(host::Session& session) {
   const auto idle = session.make_input();
   for (int i = 0; i < 3000; ++i) {
     session.run_frame(idle);
     const auto pc = current_pc(session);
-    if (pc >= 0x04C0 && pc <= 0x04E0) {
+    if ((pc >= 0x04C0 && pc <= 0x04E0) || display_contains(session, 0xB0) || display_contains_text(session, "0/0")) {
       run(session, 10);
       return true;
     }

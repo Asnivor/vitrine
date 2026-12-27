@@ -392,7 +392,9 @@ public:
 private:
   friend struct Link;
   [[nodiscard]] std::int64_t now() const { return cpu_.TotalExecutedCycles; }
-  [[nodiscard]] int frame_cycles() const { return kLine * (ntsc_ ? 262 : 312); }
+  // As many lines as the ROM makes by the keyboard's bit 6: 55 or 31 above and below the 192, with the row of the first
+  // HALT and the sync between.
+  [[nodiscard]] int frame_cycles() const { return kLine * (ntsc_ ? 262 : 310); }
   [[nodiscard]] int height() const { return ntsc_ ? 224 : kMaxHeight; }
   [[nodiscard]] int top() const { return ntsc_ ? 16 : 24; }
 
@@ -1198,8 +1200,9 @@ void Link::OnExecFetch(std::uint16_t address) {
   }
 }
 void Link::OnInstructionEnd() {
-  // R appears on the low address lines during refresh. A6 drives the active-low /INT input.
-  machine->cpu_.FlagI = (machine->cpu_.Regs[Zx81::Cpu::R] & 0x40) == 0;
+  // R appears on the low address lines during refresh, before it counts on, and A6 drives the active-low /INT input. It is
+  // the HALT's first repeat, then, that ends a line, 207 cycles after the last one's end.
+  machine->cpu_.FlagI = ((machine->cpu_.Regs[Zx81::Cpu::R] - 1) & 0x40) == 0;
 }
 void Link::IRQCallback() {}
 void Link::IRQACKCallback() {

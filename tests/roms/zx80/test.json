@@ -1,0 +1,439 @@
+{
+  "core": "zx80",
+  "firmware": {
+    "zx80.rom": {
+      "file": "zx80.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "zx80.rom8k": [
+      {
+        "file": "zx80.bin",
+        "offset": 0,
+        "size": 4096
+      },
+      {
+        "file": "zx80.bin",
+        "offset": 0,
+        "size": 4096
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the ZX80 with 1K, each key pressed once",
+      "sync": {
+        "ram": "1"
+      },
+      "frames": 149,
+      "keys": [
+        {
+          "from": 17,
+          "to": 19,
+          "press": [
+            "Key Shift"
+          ]
+        },
+        {
+          "from": 20,
+          "to": 22,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 23,
+          "to": 25,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 26,
+          "to": 28,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 29,
+          "to": 31,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 32,
+          "to": 34,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 35,
+          "to": 37,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 38,
+          "to": 40,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 41,
+          "to": 43,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 46,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 47,
+          "to": 49,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 52,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 53,
+          "to": 55,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 56,
+          "to": 58,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 59,
+          "to": 61,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 62,
+          "to": 64,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 65,
+          "to": 67,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 70,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 71,
+          "to": 73,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 74,
+          "to": 76,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 77,
+          "to": 79,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 82,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 83,
+          "to": 85,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 88,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 89,
+          "to": 91,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 94,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 95,
+          "to": 97,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 98,
+          "to": 100,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 101,
+          "to": 103,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 106,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 107,
+          "to": 109,
+          "press": [
+            "Key NewLine"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 112,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 113,
+          "to": 115,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 118,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 119,
+          "to": 121,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 122,
+          "to": 124,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 127,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 130,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 131,
+          "to": 133,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 134,
+          "to": 136,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD",
+          "ECHO, C000 ECHO",
+          "NOTHING",
+          "DONE",
+          "04 PAGES GOOD",
+          "THIS ROM TWICE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5515c1d16c5a0b57",
+        "audio": "99db8ef22958aec7",
+        "memory": "fc6688c6eccd05d5",
+        "lag_frames": 6
+      }
+    },
+    {
+      "name": "the ZX80 with 16K",
+      "sync": {
+        "ram": "16"
+      },
+      "frames": 59,
+      "keys": [
+        {
+          "from": 44,
+          "to": 46,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD",
+          "ECHO, C000 ECHO",
+          "NOTHING",
+          "DONE",
+          "40 PAGES GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "06877e0c4dd31c45",
+        "audio": "08cc556cffb15eb0",
+        "memory": "a595488d0bdeaeeb",
+        "lag_frames": 32
+      }
+    },
+    {
+      "name": "the ZX80 with 2K at 60 Hz",
+      "sync": {
+        "ram": "2",
+        "hz": "60"
+      },
+      "frames": 34,
+      "keys": [
+        {
+          "from": 19,
+          "to": 21,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD",
+          "ECHO, C000 ECHO",
+          "NOTHING",
+          "DONE",
+          "08 PAGES GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "15912fcf641a06f8",
+        "audio": "1a3f78721e1a97f9",
+        "memory": "da9433c2385b2395",
+        "lag_frames": 8
+      }
+    },
+    {
+      "name": "the ZX80 with the 8K ROM",
+      "sync": {
+        "model": "ZX80-8K"
+      },
+      "frames": 32,
+      "keys": [
+        {
+          "from": 17,
+          "to": 19,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD",
+          "ECHO, C000 ECHO",
+          "NOTHING",
+          "DONE",
+          "THIS ROM TWICE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "42ca5a07050279f6",
+        "audio": "5ec3a2164c98dbdf",
+        "memory": "51eabfb94c7348d5",
+        "lag_frames": 6
+      }
+    }
+  ]
+}
