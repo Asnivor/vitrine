@@ -9,7 +9,6 @@ multi8
 mz
 mz2500
 mz80b
-newbrain
 pasopia
 pc6001
 pc88
