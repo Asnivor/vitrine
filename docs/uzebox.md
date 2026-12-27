@@ -151,4 +151,4 @@ driver is marked not working and lacks audio. No MAME or kernel code was importe
 The [AVR notes](../src/devices/cpu/avr8/README.md) list peripheral limits. SD write
 paths still need game coverage. UZE validation checks the target and length and leaves the
 packaged CRC unchecked. The SNES mouse, add-ons, bootloader and PAL variant are absent.
-The launcher photograph is pending.
+The launcher card is cut from a photograph of the kit's board (`ui/models/README.md`).
