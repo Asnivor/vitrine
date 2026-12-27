@@ -120,6 +120,8 @@ add_library(vitrine_devices STATIC
   io/e0516/e0516.h
   io/msm58321/msm58321.cpp
   io/msm58321/msm58321.h
+  io/mc68681/mc68681.cpp
+  io/mc68681/mc68681.h
   io/upd71071/upd71071.cpp
   io/upd71071/upd71071.h
   sound/rf5c68/rf5c68.cpp
@@ -341,6 +343,11 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/imsai_fif/imsai_fif.h
   storage/floppy/controllers/iwm/iwm.cpp
   storage/floppy/controllers/iwm/iwm.h
+  cpu/avr8/avr8.cpp
+  cpu/avr8/avr8.h
+  cpu/avr8/avr8.inl
+  cpu/avr8/avr8_disassembler.cpp
+  cpu/avr8/avr8_disassembler.h
   cpu/gigatron/gigatron.h
   cpu/lh5801/lh5801.h
   io/lh5810/lh5810.h
@@ -1311,6 +1318,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/e0516/tests/e0516_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mc68681/tests/mc68681_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
@@ -1320,6 +1328,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/imsai_fif/tests/imsai_fif_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/avr8/tests/avr8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/gigatron/tests/gigatron_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/lh5801/tests/lh5801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/mits_dcdd/tests/mits_dcdd_tests.cpp

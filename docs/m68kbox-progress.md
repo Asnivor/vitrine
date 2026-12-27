@@ -52,6 +52,43 @@ Order: Sage II, then Corvus Concept; ask before the Dimension 68000 and the ABC 
   are shift, Ctrl and Caps Lock. A slot's card is known by eight bytes of its ROM (`0102D2` on): `CORV` `US01` is the
   8-inch floppy card, `US02` the 5.25-inch one, and 6502 code (A9 20 A9 00 A9 03 A9 3C) a hard disk card.
 
-## Dimension 68000, ABC 1600
+## Dimension 68000 (`dim68k`)
 
-Not started; the main session is to be told before either is.
+- What the set has, and why the machine is built, is in `docs/dim68k.md`, "What was found": CP/M-68K needs none of
+  the processor cards.
+- 2026-12-27: core (`src/cores/dim68k/dim68k.cpp`), a new shared device (`devices/io/mc68681`, the DUART: none was
+  there), test ROM with its own character ROM (no digests), tests and documents written; **first build asked for,
+  nothing has run**.
+- Local: ROMs in `tests/data/local/firmware/dim68k/`; disks unpacked to `tests/data/local/m68kbox/dim68k-disks/`
+  (`cpm124/system.imd` is the newest system disk).
+- First build (ce4e46b): compiled at once; the test ROM draws all its lines (numbers now in `test.json`); the real ROM
+  welcomes and loads the boot sectors, then "ADDR ERR?". Cause: the ROM pulses the terminal count before it takes a
+  sector's last byte, and our uPD765 dropped that byte (every sector's last byte was FF). Mended in the core
+  (`count_after_byte_`). With a Lua stand-in the loader got further and said "disk boot error": its own read loop is
+  the same and wasn't stood in for.
+- The keyboard now runs its 8048 (`keyboard.h`; firmware `dim68k.keyboard`, `dim68k.keyboard_table`, local), with the
+  machine's 84 keys in their rows; the test ROM has an 8048 program of its own (`tests/roms/dim68k/keyboard.asm`;
+  `movd` added to `tools/testrom/cpu_mcs48.py`). **Second build asked for.**
+- Second build (ebc56af): the test ROM passes all its words with our own keyboard program (only digests missing).
+  The loader still said "disk boot error": it seeks to twice the cylinder (the drives have 80 tracks), so
+  `two_steps_for_40_tracks` is now set. With a Lua stand-in for that (the seek's D1 halved at `FF0CC8`) **CP/M-68K 1.24
+  boots to `A>`** with its banner and status line; its text is at RAM `0200`, as the ROM's. No interrupt is needed.
+- The real keyboard program sent FF for every key: the EPROM's address had the keys' inputs mixed into it; it is port
+  1's latch alone now. Not yet seen working. **Third build asked for.**
+- Third build (645663c): CP/M-68K boots for real. Keys still came out as FF. Found off line, with a small MCS-48
+  interpreter in Python run on the real program: it reads port 2's low half for options, and with bit 3 high sends at
+  9,600 baud by a loop of its own. Those pins read low now (`Link::port_in`). The interpreter then gave 61 for A, 0D for
+  RETRN, 80 for shift and F1, 21 for shift and 1, 03 for Ctrl and C. **Fourth build asked for.**
+- Fourth build (cc41359): keys arrive and echo ("A>dir *.sub"), but RETRN came as a 2: with the option pins all low the
+  program uses a table of its own (0D), and the computer's ROM wants the EPROM's code (CD). The pins read 6 now (EPROM
+  codes, 300 baud, repeat), checked in the off-line interpreter: A 61, RETRN CD, Ctrl+C C3, a held key repeats twelve
+  times a second. **Fifth build asked for.** The interpreter is not kept in the repository (a scratch script, about 150
+  lines of Python: an MCS-48 subset, the matrix, the EPROM and the line's decoder).
+- Fifth build (3cb98ce): every `[dim68k]` test passes. Seen with its program: a whole directory, `STAT A:`, F1 giving
+  `DIR A:`, UniBasic (`BASIC`), `RUN COLORDEM.BAS` and its sixteen colour bars. 713 fps (12 times real time). Test
+  ROM's digests pinned. Added after it, not yet built: mixed mode's four text rows, and a test that runs the colour
+  demonstration. **Full suite asked for.**
+
+## ABC 1600
+
+Not started; the main session is to be told before it is.

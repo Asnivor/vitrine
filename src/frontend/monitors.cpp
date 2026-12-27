@@ -395,7 +395,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "apf") {
     return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
   }
-  if (core == "astrocade") {
+  if (core == "astrocade" || core == "uzebox") {
     return find_bezel("tv"); // it had an aerial lead only
   }
   if (core == "vip") {
@@ -417,6 +417,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "concept") {
     return nullptr; // its own monitor, which turns on its side, isn't drawn yet
+  }
+  if (core == "dim68k") {
+    return find_bezel("c1084s"); // a colour monitor of the time; its own isn't drawn
   }
   if (core == "sage2") {
     return find_bezel("bwtv"); // its terminal, whose case isn't drawn yet

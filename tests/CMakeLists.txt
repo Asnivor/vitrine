@@ -305,9 +305,11 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sage2/tests/sage2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/concept/tests/concept_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/dim68k/tests/dim68k_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ti74/tests/ti74_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/uzebox/tests/uzebox_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cromemco/tests/cromemco_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly88/tests/poly88_tests.cpp

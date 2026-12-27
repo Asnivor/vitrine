@@ -40,6 +40,7 @@ Shared input, output and bus-controller devices.
 | `mos6702/` | MOS 6702, the SuperPET's key |
 | `e0516/` | Microelectronic-Marin E050-16 real-time clock |
 | `msm58321/` | OKI MSM58321 real-time clock |
+| `mc68681/` | Motorola MC68681 / Signetics SCN2681 DUART |
 | `ppi8255/` | Intel 8255 programmable peripheral interface |
 | `f3853/` | Fairchild 3853 memory interface: the F8's timer and interrupts |
 | `scn2661/` | Signetics 2661 enhanced programmable communications interface |

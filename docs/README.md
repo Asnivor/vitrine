@@ -296,6 +296,7 @@ into that repo and will drift.
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
 | [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
+| [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
 | [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |
 | [pc1500.md](pc1500.md) | The Sharp PC-1500 core: the LH5801 and its timer, the display's memory, the keys and their prefix SHIFT, the memory modules; the CE-150 and tape are open |
 | [ti74.md](ti74.md) | The TI-74 and TI-95 core: the CC-40's descendants, their processor's own registers, the two displays |
@@ -307,6 +308,7 @@ into that repo and will drift.
 | [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, what is not there (the HP-86 and 87, disks) |
 | [sage2.md](sage2.md) | The Sage II core (status first): the 68000 board with its terminal, the p-System and CP/M-68K from floppies, decisions and what is not there |
 | [concept.md](concept.md) | The Corvus Concept core (status first): the 68000 workstation with its page-sized picture, CCOS from 8-inch floppies, the keyboard's codes, decisions and what is not there |
+| [dim68k.md](dim68k.md) | The Micro Craft Dimension 68000 core (status first): what its set has, CP/M-68K from floppies, the keyboard's codes, decisions and what is not there |
 | [m68kbox-progress.md](m68kbox-progress.md) | Working notes of the 68000 machines' group (Sage II, Corvus Concept, Dimension 68000, ABC 1600): where the work stands, for whoever resumes it |
 | [dream6800.md](dream6800.md) | The DREAM 6800 core (status first): CHIPOS and the Dreamsoft ROMs, CHIP-8 and machine code programs, the monitor and its tapes, the halted processor |
 | [rainbow.md](rainbow.md) | The DEC Rainbow 100 core (status first): an 8088 and a Z80 side by side, the VT100 screen, the LK201, the graphics option, the hard disk, Windows 1.03, timings and open items |

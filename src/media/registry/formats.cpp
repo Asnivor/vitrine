@@ -527,6 +527,8 @@ const auto kFormats = std::to_array<Format>({
              return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
            "its size fits an Altair's hard-sectored disk"},
     Format{"polycas", "CAS (Poly-88 tape, as its 8251 reads it)", Kind::Tape, "cas", "poly88", nullptr, ""},
+    Format{"uze", "Uzebox game", Kind::Program, "uze", "uzebox", [](Data d, std::uint64_t) {
+             return d.size() >= 12 && starts(d, "UZEBOX") ? kSignature : kNo; }, kHeader},
     Format{"gt1", "GT1 program (Gigatron)", Kind::Program, "gt1", "gigatron", nullptr, ""},
     Format{"nsi", "NSI (North Star)", Kind::Disk, "nsi", "horizon", nullptr, ""},
     Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
