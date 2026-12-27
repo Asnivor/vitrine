@@ -11,8 +11,6 @@ atari030
 atarist
 cgenie
 dai
-dragon
-dragonbeta
 einstein
 enterprise
 exl100
@@ -49,7 +47,6 @@ pc98
 pcw
 pegasus
 pmd85
-poly1
 primo
 pv2000
 ql

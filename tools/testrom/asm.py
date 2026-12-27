@@ -285,6 +285,20 @@ class Assembler:
         return self.out
 
 
+def cross_lines(rom, address, data):
+    def pins(value, order):  # the lines' levels at the pins
+        return sum((value >> line & 1) << pin for line, pin in enumerate(reversed(order)))
+
+    def lines(value, order):
+        return sum((value >> pin & 1) << line for line, pin in enumerate(reversed(order)))
+
+    out = bytearray(len(rom))
+    for at in range(len(rom)):
+        block = at >> len(address) << len(address)
+        out[block + lines(at - block, address)] = pins(rom[at], data)
+    return bytes(out)
+
+
 def intel_hex(first, data):
     lines = []
     for at in range(0, len(data), 16):
@@ -305,6 +319,9 @@ def main():
     p.add_argument("--lanes", action="store_true",
                    help="the even bytes and then the odd ones, for a machine whose sixteen data lines come from two ROMs")
     p.add_argument("--hex", action="store_true", help="as a text of Intel HEX, for a machine whose firmware is one")
+    p.add_argument("--crossed", nargs=2, metavar=("ADDRESS", "DATA"),
+                   help="for a socket with crossed lines: which pin each of the processor's lines goes to, the highest "
+                        "line first, as in 1,0,2")
     p.add_argument("--list")
     a = p.parse_args()
     asm = Assembler()
@@ -323,6 +340,8 @@ def main():
         rom += bytes(b >> 4 for b in rom)
     if a.lanes:
         rom = rom[0::2] + rom[1::2]
+    if a.crossed:
+        rom = cross_lines(rom, *([int(pin) for pin in pins.split(",")] for pins in a.crossed))
     if a.hex:
         rom = intel_hex(first, rom)
     with open(a.out, "wb") as f:
