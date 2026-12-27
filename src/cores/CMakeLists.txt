@@ -1191,7 +1191,13 @@ add_library(vitrine_odyssey2 STATIC
   odyssey2/odyssey2.cpp
   odyssey2/odyssey2.h)
 target_link_libraries(vitrine_odyssey2 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
-vitrine_target_defaults(vitrine_odyssey2)
+vitrine_target_defaults(vitrine_odyssey2 vitrine_champion2711)
+
+add_library(vitrine_champion2711 STATIC
+  champion2711/champion2711.cpp
+  champion2711/champion2711.h)
+target_link_libraries(vitrine_champion2711 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_champion2711)
 
 add_library(vitrine_studio2 STATIC
   studio2/buzzer.h

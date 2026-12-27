@@ -86,6 +86,7 @@ sv8000 cartridge * : itself
 atari2600 cartridge * : itself
 vc4000 cartridge * : itself
 odyssey2 cartridge * : itself
+champion2711 cartridge * : itself
 odyssey2 tape * : open
 nabu network * : itself
 pk8000 tape cas : by its contents

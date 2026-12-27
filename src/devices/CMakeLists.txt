@@ -684,6 +684,8 @@ target_sources(vitrine_devices PRIVATE
   video/mc6847/mc6847_font.inl
   video/ef9340/ef9340.cpp
   video/ef9340/ef9340.h
+  video/ay38800/ay38800.cpp
+  video/ay38800/ay38800.h
   video/i8244/i8244.cpp
   video/i8244/i8244.h
   video/i8244/i8244_characters.inl
@@ -1088,6 +1090,9 @@ target_sources(vitrine_devices PRIVATE
 
 # The single-board computers' parts: their processors, ports and display, and the files their programs come in.
 target_sources(vitrine_devices PRIVATE
+  cpu/cp1610/cp1610.h
+  cpu/cp1610/cp1610_disassembler.cpp
+  cpu/cp1610/cp1610_disassembler.h
   cpu/s2650/s2650.h
   cpu/s2650/s2650_disassembler.cpp
   cpu/s2650/s2650_disassembler.h
@@ -1133,6 +1138,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/hp_amigo/tests/amigo_drive_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cp1610/tests/cp1610_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38800/tests/ay38800_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/b6000/tests/b6000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms1000/tests/tms1000_tests.cpp

@@ -38,4 +38,5 @@ CPU cores used by Vitrine's machines.
 | `b6000/` | Rockwell B6000 and B6100, the processors of Mattel's first games |
 | `scmp/` | National Semiconductor SC/MP (INS8060) processor |
 | `capricorn/` | Hewlett-Packard Capricorn (1MB1) processor of the Series 80 |
+| `cp1610/` | General Instrument CP1610 processor (16-bit) |
 | `s2650/` | Signetics 2650 processor |

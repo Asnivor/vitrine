@@ -4,6 +4,8 @@ MAME files for the consoles with cartridges:
   src/mame/bandai/sv8000.cpp (Wilbert Pol, Robbbert)
   src/mame/vtech/gm.cpp (hap)
   src/devices/machine/s2636.cpp (Vas Crabb)
+  src/devices/cpu/cp1610/cp1610.cpp (Frank Palazzolo)
+  src/mame/unisonic/unichamp.cpp, gic.cpp (David Viens)
   src/devices/video/i8244.cpp (Peter Trauner, Wilbert Pol, hap)
   src/devices/video/ef9340_1.cpp (Wilbert Pol, hap)
   src/mame/philips/odyssey2.cpp (Wilbert Pol, hap)

@@ -1,0 +1,36 @@
+{
+  "core": "champion2711",
+  "firmware": {
+    "champion2711.exec": "champion2711.bin",
+    "champion2711.charset": "charset.bin"
+  },
+  "cases": [
+    {
+      "name": "the picture, the tones, a cartridge and each button",
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 160,
+      "keys": [
+        { "from": 100, "to": 102, "press": ["P1 Yes"] },
+        { "from": 108, "to": 110, "press": ["P2 No"] },
+        { "from": 116, "to": 118, "press": ["P1 No"] },
+        { "from": 124, "to": 126, "press": ["P2 Yes"] }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": ["RAM GOOD", "CPU GOOD", "CART GOOD", "1111"],
+        "unwanted": ["FAULT"]
+      }
+    },
+    {
+      "name": "no cartridge",
+      "frames": 100,
+      "text": {
+        "domain": "RAM",
+        "wanted": ["RAM GOOD", "CPU GOOD", "0000"],
+        "unwanted": ["CART", "FAULT"]
+      }
+    }
+  ]
+}

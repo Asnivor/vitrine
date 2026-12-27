@@ -3108,6 +3108,13 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `tvgc.monitor` | TV Games Computer monitor | **required** | no | `Elektor TV Games Computer`, 2048, `6823b5a22582344016415f2a37f9f3a2dc75d2a7`, ideal |
 
+## Unisonic Champion 2711 (`champion2711`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `champion2711.exec` | Champion 2711 program (9501-01009) | **required** | no | `9501-01009`, 4096, `f4d126d3462ad351da4b75d76c75942d5a6f27ef`, ideal |
+| `champion2711.charset` | AY-3-8800-1 character set | **required** | no | `AY-3-8800-1, drawn by hand`, 512, `60ef45d51d102cd3af78787008d9aed848137bee`, ideal |
+
 ## Magnavox Odyssey 2 and Philips Videopac (`odyssey2`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
