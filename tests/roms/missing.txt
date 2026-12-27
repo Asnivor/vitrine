@@ -23,4 +23,3 @@ sprinter
 super80
 trs80
 x1
-z88
