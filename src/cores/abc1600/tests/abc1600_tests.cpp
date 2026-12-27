@@ -126,17 +126,16 @@ TEST_CASE("ABC 1600: the boot ROM hears the ABC 99's keys (local)", "[abc1600][l
   CHECK(answered);
 }
 
-TEST_CASE("ABC 1600: the boot ROM starts a floppy disk (local)", "[abc1600][local]") {
+TEST_CASE("ABC 1600: the boot ROM starts a floppy disk, whose loader asks for the root device (local)",
+          "[abc1600][local]") {
   TestMachine machine("abc1600", "abc1600");
   machine.insert_file("disk1", kDisks / "systest/mount1600_systest1600_bootpar.img");
   REQUIRE(waits_for(machine, "M68000 prom", 900));
-  (void)answers(machine, "mf(2,0)\n", "mf(2,0)", 100);
-  machine.run(900);
+  const bool loaded = answers(machine, "mf(2,0)\n", "Root device \"xx(nn,nn)\" ?", 3600);
   INFO(screen(machine));
+  CHECK(loaded);
+  CHECK(shows(machine, "System Boot"));
   CHECK(!shows(machine, "mf:"));
-  CHECK(!shows(machine, "Can't read"));
-  CHECK(!shows(machine, "not boot"));
-  CHECK(machine.lit_pixels() > 400);
 }
 
 TEST_CASE("ABC 1600: the picture lies on its side when the monitor does (local)", "[abc1600][local]") {
