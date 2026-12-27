@@ -1507,7 +1507,6 @@ constexpr Loading kLoading[] = {
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
     {"abc80", "", kTapes, "~150RUN CAS:\n"},
     {"abc80", "", "bac", "~200RUN\n"},
-    {"abc1600", "", "img td0 imd", "~400mf(2,0)\n"}, // the boot ROM's prompt: the floppy drive, its first part
     {"abc800", "", kTapes, "~200RUN CAS:\n"},
     {"abc800", "", "bac", "~250RUN\n"},
     {"alphatronic", "", kTapes, "~150CLOAD\n"},
@@ -1709,6 +1708,15 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "dream6800" && one_of(ext, "c8 ch8 bin")) {
     // CHIPOS wants an address and FN 3: its CHIP-8 interpreter's, or the program's own where it is machine code.
     return std::string("~30") + (ext == "bin" ? "{Key 0}{Key 2}{Key 0}{Key 0}" : "C000") + "{Key FN}~6{Key 3}";
+  }
+  if (core == "abc1600") {
+    // the boot ROM is told the floppy drive, the loader the same for its root, and then what to run: Luxor's test
+    // program where the disk has it, or ABCenix
+    constexpr std::string_view kTestProgram = "systest1600";
+    const bool tests =
+        std::search(data.begin(), data.end(), kTestProgram.begin(), kTestProgram.end(),
+                    [](std::uint8_t byte, char c) { return byte == static_cast<std::uint8_t>(c); }) != data.end();
+    return "~400mf(2,0)\n~2600mf(2,0)\n~900" + std::string(tests ? "systest1600" : "abcenix") + "\n";
   }
   if (core == "cc40") { // ENTER puts the start's message away; the cartridge's list, and RUN starts its first program
     return "~150\n~60RUN \"DIR\"\n~150{Key RUN}";

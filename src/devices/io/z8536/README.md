@@ -8,7 +8,7 @@ Header only (`z8536.h`). The machine passes the levels of the pins in with `set_
 count input count their edges there; `tick()` is needed only while `clocked_counters()` says that one counts the clock.
 
 Ports A and B as bit ports match patterns (AND, OR, and OR with the bit's number in the vector) and have their own
-interrupt bits, and `acknowledge()` is the interrupt acknowledge cycle: it puts the highest asking source under service
+interrupt bits (a level that is there already when its bit is let into the pattern asks at once), and `acknowledge()` is the interrupt acknowledge cycle: it puts the highest asking source under service
 and gives its vector. The Luxor ABC 1600 (`cores/abc1600`) has its floppy controller's and its cards' interrupts on the
 ports and takes the vector on the 68008's level 2.
 

@@ -157,6 +157,32 @@ TEST_CASE("Z8536: a port's pattern asks for an interrupt and the acknowledge giv
   CHECK_FALSE(chip.interrupt());
 }
 
+// ABCenix's floppy driver on the Luxor ABC 1600 takes the controller's line out of the pattern while it serves it, and
+// puts it back when it waits for the next: by then the line may be up already.
+TEST_CASE("Z8536: a level that is there when its bit is let into the pattern asks at once", "[devices][z8536]") {
+  auto chip = started();
+  (void)chip.read(Address::Control);
+  set_register(chip, 0x2B, 0xFF);  // port B: inputs
+  set_register(chip, 0x28, 0x06);  // any matching bit asks, its number in the vector
+  set_register(chip, 0x2D, 0xFF);  // high levels
+  set_register(chip, 0x2F, 0x00);  // of none
+  set_register(chip, 0x03, 0x60);
+  set_register(chip, 0x09, 0xC0);
+  set_register(chip, 0x01, 0x80);
+  set_register(chip, 0x00, 0x88);
+  chip.set_pins(Port::B, 0x00);
+  chip.set_pins(Port::B, 0x80);    // the line rises unseen
+  CHECK_FALSE(chip.interrupt());
+  set_register(chip, 0x2F, 0x80);  // and is let in
+  CHECK(chip.interrupt());
+  CHECK(chip.acknowledge() == 0x6E);
+  set_register(chip, 0x2F, 0x00);
+  set_register(chip, 0x09, 0x20);  // done
+  CHECK_FALSE(chip.interrupt());
+  set_register(chip, 0x2F, 0x01);  // another bit, which is low
+  CHECK_FALSE(chip.interrupt());
+}
+
 TEST_CASE("Z8536: a counter's interrupt gives the counters' vector with its number", "[devices][z8536]") {
   auto chip = started();
   (void)chip.read(Address::Control);

@@ -138,6 +138,31 @@ TEST_CASE("ABC 1600: the boot ROM starts a floppy disk, whose loader asks for th
   CHECK(!shows(machine, "mf:"));
 }
 
+// Luxor's Unix from its installation floppy to a shell, which makes a file on it. The floppy is nearly full, so the
+// file stays empty ("No space"), but its name is written.
+TEST_CASE("ABC 1600: ABCenix starts from its floppy and its shell writes to it (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600");
+  machine.insert_file("disk1", kDisks / "abcenix/mount.td0");
+  REQUIRE(waits_for(machine, "M68000 prom", 900));
+  REQUIRE(answers(machine, "mf(2,0)\n", "Root device \"xx(nn,nn)\" ?", 3600));
+  REQUIRE(answers(machine, "mf(2,0)\n", "\n>", 1200));
+  const bool started = answers(machine, "abcenix\n", "4.0M\n# ", 9000);
+  INFO(screen(machine));
+  REQUIRE(started);
+  CHECK(shows(machine, "ABCenix Ver. 5.12"));
+  CHECK(answers(machine, "echo Hello from ABCenix\n", "\nHello from ABCenix", 600)); // capitals stay capitals
+  CHECK(answers(machine, "echo x >/tmp/Vitrine\n", "No space on dev 9,2", 3000));
+  machine.run(300);
+  const bool listed = answers(machine, "echo /tmp/*\n", "\n/tmp/Vitrine", 2400);
+  UNSCOPED_INFO(screen(machine));
+  CHECK(listed);
+  machine.run(2400); // the system writes its buffers back now and then
+  const auto written = machine.session().core().service<emu::MediaBay>()->written(machine.slot("disk1"), 0);
+  REQUIRE(written.has_value());
+  const std::string image(written->image.begin(), written->image.end());
+  CHECK(image.find(std::string("Vitrine\0", 8)) != std::string::npos);
+}
+
 TEST_CASE("ABC 1600: the picture lies on its side when the monitor does (local)", "[abc1600][local]") {
   TestMachine machine("abc1600", "abc1600", {{"monitor", std::string("landscape")}});
   machine.run(600);

@@ -361,9 +361,28 @@ private:
       const auto held = static_cast<std::uint8_t>((levels & fits) | came);
       matched = came != 0 && (held & used) == used;
     }
-    if (!matched) {
-      return;
+    if (matched) {
+      ask_for(port, came);
     }
+  }
+  // The bits that stand at a level that the port's pattern wants, with the registers as they are now.
+  [[nodiscard]] std::uint8_t matching_levels(Port port) const {
+    const std::uint8_t mode = pattern_mode(port);
+    if (mode == kPatternOff || !port_enabled(port)) {
+      return 0;
+    }
+    const std::uint8_t mask = port_register(port, kPatternMaskA, kPatternMaskA);
+    const std::uint8_t transition = port_register(port, kPatternTransitionA, kPatternTransitionA);
+    const std::uint8_t wanted = port_register(port, kPatternPolarityA, kPatternPolarityA);
+    const auto levels = static_cast<std::uint8_t>(mask & ~transition);
+    const auto fits = static_cast<std::uint8_t>(levels & ~(pins_[index(port)] ^ polarity(port) ^ wanted));
+    if (mode == kPatternAnd) { // all of them together, and no bit that waits for a change
+      return fits == levels && transition == 0 ? fits : std::uint8_t{0};
+    }
+    return fits;
+  }
+  // A pattern has come to match, at these bits.
+  void ask_for(Port port, std::uint8_t came) {
     auto& p = port_interrupts_[index(port)];
     if (p.pending) {
       p.error = true;
@@ -664,7 +683,17 @@ private:
     if (address >= kCurrentCount && address < kTimeConstant) {
       return;  // read only
     }
+    // A pattern's level can come to match without a pin moving: a program that takes a bit out of the pattern while it
+    // serves it and puts it back afterwards (ABCenix's floppy driver) is told of a line that rose in between.
+    const std::array<std::uint8_t, 2> before{matching_levels(Port::A), matching_levels(Port::B)};
     registers_[address] = value;
+    if (address != kMasterConfiguration) { // switching a port on is no change of its pattern
+      for (const Port port : {Port::A, Port::B}) {
+        if (const auto came = static_cast<std::uint8_t>(matching_levels(port) & ~before[index(port)]); came != 0) {
+          ask_for(port, came);
+        }
+      }
+    }
     if (address == kMasterConfiguration) {
       for (std::size_t counter = 0; counter < counters_.size(); ++counter) {
         if (!counter_enabled(counter)) {

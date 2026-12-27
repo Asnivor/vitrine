@@ -960,6 +960,9 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
         const char c = key.label.front();
         legends_[c] = {button};
         legends_[static_cast<char>(std::tolower(static_cast<unsigned char>(c)))] = {button};
+        if (system_ == "abc1600" && std::isupper(static_cast<unsigned char>(c)) != 0 && shift != kNone) {
+          legends_[c] = {shift, button}; // a Unix, where the two cases are different names
+        }
       }
       if (key.alt.size() == 1 && shift != kNone) {
         legends_.try_emplace(key.alt.front(), std::vector<std::size_t>{shift, button});
