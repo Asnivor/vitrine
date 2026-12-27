@@ -2281,6 +2281,29 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `tec1.jmon` | JMON (TEC-1A) | optional | no | `JMON`, 2048, `701588ec5640d633d90d94b2ccd6f65422e19a70`, ideal |
 | `tec1.utilities` | JMON's utilities (TEC-1A) | optional | no | `JMON's utilities`, 2048, `dc5b3ade66bb11c54430056966ed99cdd299d82b`, ideal |
 
+## Hewlett-Packard HP-85 (`hp85`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `hp85.sys1` | System ROM 1 (0000) | **required** | no | `HP-85A 0000`, 8192, `7836195389de2ac0eab7199835f5dc8f7dc41729`, ideal |
+| `hp85.sys2` | System ROM 2 (2000) | **required** | no | `HP-85A 2000`, 8192, `3cf1d08749103ee245d572550ba1b053ffc7ef57`, ideal |
+| `hp85.sys3` | System ROM 3 (4000) | **required** | no | `HP-85A 4000`, 8192, `4c5ce5afd28f6d776f16cabbbbcc09769ff306b7`, ideal |
+| `hp85.rom000` | System ROM 0 (switched at 6000) | **required** | no | `HP-85A ROM 0`, 8192, `2374618d25d1a000ddb534ae4f55ebd98ce0fff3`, ideal |
+| `hp85.chargen` | The screen's characters | **required** | no | `HP-85 characters`, 1024, `32634fc73c1544aeeefda62ebb10349c5b40729f`, ideal |
+| `hp85.printer_chargen` | The printer's characters | **required** | no | `HP-85 printer's characters`, 1024, `fbf6bdd5d96df6aa5963f8cdfdeb180402b1cc85`, ideal |
+| `hp85.hpib` | HP-IB interface's 8049 (82937A, and the HP-86B) | optional | no | `1820-2437`, 2048, `44dfc8c3f431cd37a270b094f1db751214009214`, ideal |
+| `hp86b.sys1` | System ROM 1 (HP-86B) | optional | no | `HP-86B 0000`, 8192, `cc420742a5f03c466484a5063e0abcbc084bf298`, ideal |
+| `hp86b.sys2` | System ROM 2 (HP-86B) | optional | no | `HP-86B 2000`, 8192, `760bef9c482f562677f80b18d6163a19ee7aea1c`, ideal |
+| `hp86b.sys3` | System ROM 3 (HP-86B) | optional | no | `HP-86B 4000`, 8192, `209c91b9b972ab514c600752e2e4af68f984612e`, ideal |
+| `hp86b.rom000` | System ROM 0 (HP-86B) | optional | no | `HP-86B ROM 0`, 8192, `2b291607de101c7206bfae9520a18f1009929e9b`, ideal |
+| `hp86b.rom001` | Graphics ROM (HP-86B) | optional | no | `HP-86B ROM 1`, 8192, `e0fe840f9740bdb455fe1872869671f8712b7cff`, ideal |
+| `hp86b.rom320` | Mass storage ROM (HP-86B) | optional | no | `HP-86B ROM 320`, 8192, `e37ac61364830cfa214e6d1b9942cc1cde6ad01f`, ideal |
+| `hp86b.rom321` | Electronic disk ROM (HP-86B) | optional | no | `HP-86B ROM 321`, 8192, `67711de228cc48a78d04b13f0a1c91dc26f7e87c`, ideal |
+| `hp86b.chargen` | Characters (HP-86B) | optional | no | `HP-86B characters`, 1280, `6b2ecef96906ead99cd688e54c507611747c8687`, ideal |
+
+MAME's `hp85`, `hp86b` and `hp82937` sets; the HP-86B's are needed for that model only, and `hp85.hpib` by the HP-86B and by an HP-85 with the HP-IB module. The ROMs for the drawer (Assembler, Matrix, I/O, Mass storage, Service) are media, not firmware:
+they go into the slots `rom1` to `rom6`.
+
 ## Mikroelektronika Pyldin-601 (`pyldin`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
@@ -2373,6 +2396,13 @@ The ROM of the keyboard's MN1544 has never been dumped: the core does its work i
 | `ti74.cpu95` | TI-95: the processor's own ROM | optional | no | `C70011`, 4096, `3ff41946d014f72220a88803023b6a06d5086ce4`, ideal |
 | `ti74.system95` | TI-95: system ROM | optional | no | `HN61256PC95`, 32768, `c653f08590dbc28241a9f5a6c2541641bdb0208b`, ideal |
 | `ti74.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
+
+## Sharp PC-1500 (`pc1500`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pc1500.system` | PC-1500: system ROM | **required** | no | `sys1500.rom`, 16384, `4bf748ba4d7c2b7cd7da7f3fdefcdd2e4cd41c4e`, ideal |
+| `pc1500.ce150` | CE-150 printer and cassette interface: its ROM | optional | no | `ce-150.rom`, 8192, `a3aa02a641a46c27c0d4c0dc025b0dbe9b5b79c8`, ideal |
 
 ## Heathkit ET-3400 (`et3400`)
 

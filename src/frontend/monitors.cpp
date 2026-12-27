@@ -567,6 +567,10 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     }
     return find_bezel(model == "T200" ? "t200" : model == "T102" ? "t102" : model == "M10" ? "m10" : "m100");
   }
+  if (core == "hp85") {
+    // the HP-85 has a white tube in its case; the HP-86B stands under the 82913A, a green 12-inch monitor
+    return find_bezel(sync.get_string("model") == "hp86b" ? "ibm5151" : "bwtv");
+  }
   if (core == "hx20") {
     return find_bezel("hx20"); // its own display
   }

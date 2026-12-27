@@ -111,6 +111,19 @@ void check_replay(const Settings& settings, int before) {
 
 TEST_CASE("Falcon030: EmuTOS finds the memory fitted", "[falcon030]") { check_memory("emutos"); }
 
+// The system looks at the empty floppy drive as it starts and leaves the controller's motor line up: the drive itself
+// is still, and nothing may be heard of it.
+TEST_CASE("Falcon030: an empty floppy drive is not said to turn", "[falcon030]") {
+  auto session = make({{"rom", "emutos"}});
+  run(*session, 600);
+  const auto* activity = session->core().service<emu::DriveActivity>();
+  REQUIRE(activity != nullptr);
+  for (const auto& drive : activity->drives()) {
+    CHECK_FALSE(drive.disk);
+    CHECK_FALSE(drive.motor);
+  }
+}
+
 TEST_CASE("Falcon030: EmuTOS reaches its desktop on each monitor", "[falcon030]") {
   struct Case {
     const char* monitor;

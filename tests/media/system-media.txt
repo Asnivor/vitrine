@@ -1,0 +1,6 @@
+# Media that a machine needs to start as its real self, though no core declares it as firmware: a system card, a
+# system disk. scripts/pack-firmware.ps1 packs each that is on this machine into dist/vitrine-firmware.zip, under
+# system-media/<core>/, for testing on another machine. None of it is ever committed or shipped.
+#
+# core  slot  file under tests/data/local  : what it is
+specnext  sd  specnext/sd/cspect-next-1gb.img : the Spectrum Next's system card (NextZXOS, the official distribution as a 1 GB card image); without it the machine is a 48K Spectrum

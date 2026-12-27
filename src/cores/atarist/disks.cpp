@@ -6,6 +6,7 @@
 #include "common/hash.h"
 
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 
 namespace vitrine::cores::atarist {
@@ -291,10 +292,17 @@ std::optional<Disks::Written> Disks::written(std::size_t slot, std::size_t index
   return std::nullopt;
 }
 
+// A drive turns while the controller's motor line is up, the drive is the one selected (its lamp is lit then) and a
+// disk is in it. The WD1772 counts index pulses to stop its motor and gets none once the drive is deselected, so its
+// motor line can stay up for ever (a Falcon's TOS deselects at once; with no disk there are no pulses either): the
+// drive itself is still then, and must not be heard.
+bool Disks::turning(std::size_t index) const { return lit(index) && units_[index].disk != nullptr; }
+
 std::vector<Disks::Drive> Disks::drives() const {
   std::vector<Drive> result;
-  for (const auto& unit : units_) {
-    result.push_back({"3.5inch", unit.motor_on, unit.disk != nullptr, unit.steps_taken, 3});
+  for (std::size_t index = 0; index < std::size(units_); ++index) {
+    const auto& unit = units_[index];
+    result.push_back({"3.5inch", turning(index), unit.disk != nullptr, unit.steps_taken, 3});
   }
   return result;
 }

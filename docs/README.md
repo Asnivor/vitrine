@@ -17,6 +17,7 @@ All working documents for the project live here. **When you add a document, add 
 | [emulation-thread.md](emulation-thread.md) | Design: emulation on its own thread (backlog 29): why (a slow present or frame starves the sound), the Session owned by the emulation thread, calls and posts, the published status, the order of work |
 | [core-audit.md](core-audit.md) | Every core against the standard core's checklist (determinism, settings, firmware, services, licence headers, documents, model cards, presets): the table and the gaps (backlog 25) |
 | [open-items.md](open-items.md) | Every core's unfinished work in one place: the most wanted fixes, each core's open-items section with its headlines, and what isn't recorded elsewhere |
+| [wanted-media.md](wanted-media.md) | The firmware, media, documents and photographs we could not find, for the user to locate: a running list, one line a file. |
 | [firmware.md](firmware.md) | Every ROM and firmware file each system can use, generated from the cores' declarations (`vitrine-cli firmware --markdown`): required or optional, shipped or not, and the known dumps with sizes and SHA-1s |
 | [open-questions.md](open-questions.md) | Questions waiting for the user's decision, each with what was done meanwhile |
 | [debugger.md](debugger.md) | The debugger and RAM Watch for every core: stepping, breakpoints and watchpoints mid-frame by replaying the frame from its start (no core changes), RAM Watch with BizHawk's `.wch` files, the GUI windows, the limits |
@@ -296,12 +297,14 @@ into that repo and will drift.
 | [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
 | [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |
+| [pc1500.md](pc1500.md) | The Sharp PC-1500 core: the LH5801 and its timer, the display's memory, the keys and their prefix SHIFT, the memory modules; the CE-150 and tape are open |
 | [ti74.md](ti74.md) | The TI-74 and TI-95 core: the CC-40's descendants, their processor's own registers, the two displays |
 | [cc40.md](cc40.md) | The TI CC-40 core: BASIC on a line of 31 characters, the gate array, cartridges; what is not there |
 | [horizon.md](horizon.md) | The North Star Horizon core (status first): North Star DOS, BASIC and CP/M from hard-sectored disks, the disk controller, what is not there |
 | [altair680.md](altair680.md) | The Altair 680b core (status first): the PROM monitor on a terminal, Altair 680 BASIC from a tape of S-records, what is open (the front panel, cassettes) |
 | [swtpc.md](swtpc.md) | The SWTPC 6800 core (status first): SWTBUG on a terminal, FLEX 2 and TSC BASIC from disks, the boot sector that is numbered 0, what is open (MIKBUG, the 6809) |
 | [pyldin.md](pyldin.md) | The Pyldin-601 core (status first): UniDOS from floppies and the ROM disk, UniBASIC, the keys' ROM, what is not there |
+| [hp85.md](hp85.md) | The HP-85 core (status first): the Capricorn processor, BASIC, the tape unit and its HTI cartridges, the ROM drawer, the printer's paper, what is not there (the HP-86 and 87, disks) |
 | [sage2.md](sage2.md) | The Sage II core (status first): the 68000 board with its terminal, the p-System and CP/M-68K from floppies, decisions and what is not there |
 | [concept.md](concept.md) | The Corvus Concept core (status first): the 68000 workstation with its page-sized picture, CCOS from 8-inch floppies, the keyboard's codes, decisions and what is not there |
 | [m68kbox-progress.md](m68kbox-progress.md) | Working notes of the 68000 machines' group (Sage II, Corvus Concept, Dimension 68000, ABC 1600): where the work stands, for whoever resumes it |

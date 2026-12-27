@@ -467,6 +467,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"d40", "D40/D80 (MDOS)", Kind::Disk, "d40 d80", "zxspectrum", d80,
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
+    Format{"hplif", "LIF disk (HP Series 80)", Kind::Disk, "lif hpi dsk", "hp85", [](Data d, std::uint64_t size) {
+             // a LIF volume's label begins 80 00, and an 82901's disk is 270336 bytes at most
+             return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 270336 ? kContents : kNo; },
+           "it begins as a LIF volume and is no bigger than an HP 82901's disk"},
     Format{"abc", "Luxor ABC disk", Kind::Disk, "dsk img", "abc80 abc800", [](Data d, std::uint64_t size) {
              if (!devices::is_abc_disk_size(static_cast<std::size_t>(size))) {
                return kNo;
@@ -750,6 +754,8 @@ const auto kFormats = std::to_array<Format>({
            "its first file's sum is right"},
     Format{"ct2", "CT2 (Microdigital TK2000)", Kind::Tape, "ct2", "mpf2", [](Data d, std::uint64_t) {
              return starts(d, "CTK2") ? kSignature : kNo; }, kHeader},
+    Format{"hti", "HTI (HP DC100 cartridge)", Kind::Tape, "hti", "hp85", [](Data d, std::uint64_t) {
+             return starts(d, "HTI0") || starts(d, "TACO") ? kSignature : kNo; }, kHeader},
     Format{"oraotap", "TAP (Orao)", Kind::Tape, "tap", "orao", probe<devices::is_orao_tap, kContents>,
            "it starts with a list of files or a leader"},
     Format{"jr100prg", "PRG (National JR-100)", Kind::Tape, "prg", "jr100", [](Data d, std::uint64_t size) {

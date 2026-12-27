@@ -66,7 +66,6 @@ pc98
 pcw
 pecom
 pegasus
-phc25
 pmd85
 poly1
 primo
@@ -98,6 +97,5 @@ vip
 vtech
 x1
 x68000
-z1013
 z88
 zx80

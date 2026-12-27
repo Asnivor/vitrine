@@ -35,4 +35,5 @@ CPU cores used by Vitrine's machines.
 | `z8000/` | Zilog Z8001 processor (16-bit, segmented) |
 | `cdp1802/` | RCA CDP1802 (COSMAC) processor |
 | `scmp/` | National Semiconductor SC/MP (INS8060) processor |
+| `capricorn/` | Hewlett-Packard Capricorn (1MB1) processor of the Series 80 |
 | `s2650/` | Signetics 2650 processor |

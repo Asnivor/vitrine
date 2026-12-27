@@ -17,7 +17,7 @@ TABLE = {
 }
 REGISTERS = {
     "mov a,r": 0xF8, "mov r,a": 0xA8, "mov r,#": 0xB8, "inc r": 0x18, "djnz r,>": 0xE8, "add a,r": 0x68,
-    "anl a,r": 0x58, "orl a,r": 0x48, "xrl a,r": 0xD8, "mov a,@r": 0xF0, "mov @r,a": 0xA0, "xrl a,@r": 0xD0,
+    "anl a,r": 0x58, "orl a,r": 0x48, "xrl a,r": 0xD8, "mov a,@r": 0xF0, "movx a,@r": 0x80, "movx @r,a": 0x90, "mov @r,a": 0xA0, "xrl a,@r": 0xD0,
 }
 JUMPS = {key[:-2] for key in TABLE if key.endswith(" >")}
 
