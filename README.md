@@ -7,7 +7,9 @@
 </p>
 
 <p align="center">
+  <a href="#machines">Machines</a> ·
   <a href="#features">Features</a> ·
+  <a href="#the-media-tool">Media tool</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#usage">Usage</a> ·
   <a href="docs/firmware.md">Firmware</a> ·
@@ -23,76 +25,36 @@
 
 Vitrine is a personal project: a cross-platform, multi-system emulator written in C++20, and a home
 for the computers I want to implement. It began from [BizHawk](https://github.com/TASEmulators/BizHawk)'s
-emulation, re-implemented natively, and now runs over thirty 8-bit computers. BizHawk centres on
-tool-assisted speedrunning, with tooling shared across its systems; Vitrine instead has room for what's
-particular to each machine: its own keyboard on screen, the TV or monitor it was plugged into, its disk
-drives and interfaces, and the tools its owners would have wanted.
+emulation, re-implemented natively, and now runs over 220 systems in some 760 models, from the single-board
+trainers of the 1970s to the Amiga 4000, the X68030 and the PC. BizHawk centres on tool-assisted
+speedrunning, with tooling shared across its systems; Vitrine instead has room for what's particular to each
+machine: its own keyboard on screen, the TV or monitor it was plugged into, its disk drives and interfaces,
+and the tools its owners would have wanted.
 
 You choose a machine, then put media into it, as with the real thing. Savestates, rewind, movies
 and A/V dumps come with every system.
 
 ## Machines
 
-| Maker | Machines |
-|---|---|
-| Acorn | Atom (and its disk pack), Electron, BBC Micro (A, B, B+, Master 128, Master Compact, Olivetti PC 128 S) |
-| Amstrad | CPC 464, 664 and 6128, the 464 Plus, 6128 Plus and GX4000; PCW 8256, 8512, 9512, 9256 and 9512+; PcW16 |
-| Apple | Apple II, II+, IIe, enhanced IIe and IIc |
-| Atari | 400, 800, 600XL, 800XL, 1200XL, 65XE, 130XE, 800XE and XEGS |
-| Camputers | Lynx 48K, 96K and 128K |
-| Commodore | PET 2001 to 8296, SuperPET, VIC-20, C64 (PAL, NTSC, C64C, SX-64, C64GS), C16, C116 and Plus/4, C128 and C128D, C65 (the prototype) |
-| Dragon Data and Tandy | Dragon 32 and 64; TRS-80 Color Computer and CoCo 3 |
-| Electronics Australia | DREAM 6800 |
-| EACA | Colour Genie EG2000 (European and New Zealand) |
-| Enterprise | Enterprise 64 and 128 |
-| Epson | QX-10 and QX-16 |
-| Exidy | Sorcerer and Sorcerer II |
-| Jupiter Cantab | Jupiter Ace, with its RAM packs |
-| Kaypro | Kaypro II, 4, 10 and 2X |
-| Bit Corporation | Bit 90 |
-| Elektronmash, NPO Mikroprotsessor (Kiev) | Poisk, Elektronika MS 1502 |
-| Frank van den Hoef | Aquarius+ and Aquarius+ Mini |
-| Mattel | Aquarius and Aquarius II |
-| Memotech | MTX500, MTX512 and RS128 |
-| MSX | MSX (European, US and Japanese) and MSX2 machines (Philips NMS 8245, Sony HB-F1XD and HB-F1XV, Panasonic FS-A1 and FS-A1WX), and C-BIOS |
-| Olivetti | M20, with or without its 8086 card |
-| Osborne | Osborne 1, Executive, Vixen |
-| Oric | Oric-1, Atmos and the Pravetz 8D |
-| SAM | SAM Coupé (256K, 512K and the Elite) |
-| Digital | Rainbow 100, Rainbow 100-B, Rainbow 190 |
-| Southwest Technical Products | SWTPC 6800 |
-| MITS | Altair 680b |
-| North Star | Horizon |
-| Texas Instruments | Compact Computer 40 (CC-40) |
-| Texas Instruments | TI-74 BASICALC, TI-95 PROCALC |
-| Uzebox | Alec Bourque’s ATmega644 games console |
-| Gigatron | Gigatron TTL microcomputer |
-| Cromemco | Single Card Computers: MCB-216, CB-308 |
-| PolyMorphic Systems | Poly-88 |
-| Heathkit | ET-3400, ET-3400A (trainers) |
-| Mikroelektronika | Pyldin-601, Pyldin-601A |
-| Sanyo | MBC-550, MBC-555, MBC-555-2, MBC-555-3 |
-| Sharp | MZ-80K, MZ-80A and MZ-700; the PC-1500 pocket computer |
-| Sinclair, Timex and clones | ZX80, ZX81 (and the Timex TS1000 and TS1500), ZX Spectrum 16K, 48K, 128K, +2, +2A and +3, Pentagon 128, Scorpion ZS-256 |
-| Sord | M5 |
-| Spectravideo | SVI-318 and SVI-328 |
-| Tandy | TRS-80 Model I (Level I and II) and Model III |
-| Tatung | Einstein TC-01 |
-| Telcon | Zorba |
-| Bondwell | Bondwell 2, 12, 14 |
-| Otrona | Attache |
-| Visual Technology | Visual 1050 |
-| LSI Computers | Octopus |
-| NedoPC | ZX Evolution with the TS-Configuration |
-| Ampro | Little Board and Little Board/Plus |
-| Iskra Delta | Partner WF/G and 2F/G |
-| Regnecentralen | RC702 Piccolo (5.25- and 8-inch), RC703 |
-| Texas Instruments | TI-99/4A (and the QI) |
-| Thomson | TO7, TO7/70, MO5 and MO5E |
-| VTech and Dick Smith | Laser 110, 200, 210 and 310, VZ-200 |
+A selection. **[docs/machines.md](docs/machines.md) lists all of them**, with every model.
 
-Each machine's models are chosen from a picker with their photographs. Every core has a determinism
-test, so a movie recorded on one platform replays frame for frame on another.
+| | |
+|---|---|
+| **British micros** | ZX80, ZX81, ZX Spectrum (16K to +3, and its clones from Brazil to Russia), Spectrum Next, QL; BBC Micro, Master, Electron, Atom, Archimedes, Risc PC; Amstrad CPC, Plus, PCW and NC; Dragon, Oric, SAM Coupé, Jupiter Ace, Memotech MTX, Einstein, Enterprise, Camputers Lynx, NewBrain, Nascom, Apricot, RM 380Z, 480Z and Nimbus |
+| **Commodore** | KIM-1, PET and CBM-II, VIC-20, C64, C16 and Plus/4, C128, the C65 prototype and the MEGA65; the Amiga 500 to 4000, CDTV and CD32 |
+| **Atari** | 400, 800, XL and XE; ST, STE, Mega, TT030 and Falcon030 |
+| **Apple** | Apple 1, Apple II family, Apple III, IIGS, Lisa, Macintosh 128K to Quadra 700 |
+| **Tandy, Texas Instruments and other American machines** | TRS-80 Models I to 4P and II, Color Computers, Model 100; TI-99/4A and its relatives; Adam, Osborne, Kaypro, Altair, IMSAI, Sol-20, Heathkit H8 and H89, Compucolor, Victor 9000, DEC Rainbow |
+| **PC and its rivals** | IBM PC, XT, PCjr, AT and clones up to the 486, Tandy 1000, Amstrad PC1512 and PC1640; NEC PC-98, FM Towns |
+| **Japanese micros** | MSX and MSX2, PC-8001 and PC-8801, PC-6001, FM-7 and FM-11, Sharp MZ, X1 and X68000, Basic Master, SC-3000, M5 |
+| **European micros** | Thomson MO and TO, Hector, EXL 100, Alice, Philips P2000, ABC 80 to 1600, Compis, Robotron KC, PMD 85, Galaksija, TVC, Primo |
+| **Soviet and Bulgarian machines** | BK, DVK, UKNC, Agat, Vector-06C, Korvet, Radio-86RK, Pravetz, Pyldin |
+| **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky |
+| **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400, Gigatron, Uzebox |
+
+Each machine's models are chosen from a picker with their photographs, which can be searched by name, maker
+or chip ("6502", "SID"). Every core has a determinism test, so a movie recorded on one platform replays
+frame for frame on another.
 
 ## Features
 
@@ -101,10 +63,13 @@ test, so a movie recorded on one platform replays frame for frame on another.
     working deck, with fast loading that leaves memory exactly as a real-time load would;
   - **recording to tape** (Record Tape onto a blank tape, saved as CSW) on the cores that have it so far;
   - disk drives at the controller level (the WD177x/179x, uPD765, 8271, Disk II, the 1541/1571/1581 and
-    others), with flux images (IPF, SCP, HFE, KryoFlux, G64) where the system used them, the
+    others), with flux images (IPF, SCP, HFE, KryoFlux, G64) on nearly every system with a drive, the
     period disk interfaces (+D, DISCiPLE, Opus, Beta 128, EXDOS, Deep Thought, Larken, Mitsumi's Quick Disk...)
     and, if you turn it on, changed disks written back to their files;
-  - cartridges, snapshots, zip archives, and a queue per drive for multi-tape and multi-disk games.
+  - hard disks, CDs and memory cards, cartridges, snapshots, zip archives, and a queue per drive for
+    multi-tape and multi-disk games;
+  - **media that start by themselves:** open a tape, disk, card or program, and Vitrine picks the machine and
+    types what its owner would have typed ([docs/game-shelf.md](docs/game-shelf.md)).
 - **The ZX Spectrum's extras:**
   - **Accuracy:** the Z80 passes the FUSE and Patrik Rak test suites. The ULA's timing, snow and
     Issue 2/3 board differences were checked against Ferranti's own drawings of the chip;
@@ -122,7 +87,8 @@ test, so a movie recorded on one platform replays frame for frame on another.
 - **Exact reproduction:**
   - savestates and rewind;
   - movies (`.vtm`) that replay a session frame for frame on any platform;
-  - A/V dumps through ffmpeg.
+  - A/V dumps through ffmpeg, with all of BizHawk's writers and settings, and dumps filmed on the machine's
+    own monitor in 4K ([docs/re-shoot.md](docs/re-shoot.md)).
 - **For tinkering:** a debugger with disassembly and breakpoints, RAM Watch, memory domains for every
   machine, and disk and tape analysis (`vitrine-cli disk-info`).
 - **Automation:**
@@ -134,6 +100,42 @@ test, so a movie recorded on one platform replays frame for frame on another.
   - each machine's keyboard on screen, in its own rows and colours;
   - tape and disk panels, drive lights and sounds;
   - box art from ZXInfo.
+
+## The media tool
+
+<p align="center">
+  <img src="docs/images/screenshot-media-tool.png" alt="The media tool with a Commodore 64 disk and an Amiga disk side by side" width="800">
+</p>
+
+Vitrine comes with a tool for the disks, tapes, hard disks and CDs of all these machines. It's in Vitrine
+itself (**Media tool** on the start screen or in the Machine menu), a program of its own that runs without the
+emulator (`vitrine-media`), and a command line (`vitrine-cli media`).
+
+- **Look inside:** what an image is and how sure that is, and the files on it. It reads over twenty-five
+  filing systems, among them Commodore DOS, AmigaDOS, FAT, CP/M, TR-DOS, Acorn's DFS and ADFS, Apple DOS,
+  ProDOS, HFS, Atari DOS, TRSDOS, Human68k and RT-11, and the tapes of some forty machines.
+- **See files as what they are:** BASIC programs as listings, text, pictures and sounds, or their bytes.
+- **Change images:** add, delete and rename files, with undo; two images side by side, and files dragged from
+  one to the other, a Spectrum tape to a +3 disk or a C64 disk to an Amiga's. Every change is read back and
+  checked before it's written.
+- **Convert:** between formats, plain, flux and tape, after listing exactly what the new format can't hold.
+- **Make new ones:** blank disks and tapes formatted as each machine does it, and partitioned PC, Amiga, ST
+  and Apple II hard disks.
+- **Closer in:** a disk's tracks and sectors with protections and faults in colour, or drawn as the disk; a hex
+  editor; search; a tape's blocks, its wave and what its pulses say.
+- **Check and repair:** a damaged filing system, repaired in a copy; two disks compared; a whole folder of
+  images checked, converted or unpacked with a report.
+
+```sh
+vitrine-media game.adf                                       # open an image, without the emulator
+vitrine-cli media list game.d64                              # the files on it
+vitrine-cli media extract game.dsk --to files/               # take them all off
+vitrine-cli media convert game.adf game.hfe                  # for a Gotek drive; says what would be lost
+vitrine-cli media copy tape.tzx --to disk.dsk                # from one machine's medium to another's
+```
+
+All of it is described in [docs/media-library.md](docs/media-library.md) and
+[docs/vitrine-media.md](docs/vitrine-media.md).
 
 ## Getting started
 
@@ -166,6 +168,7 @@ program.
 
 ```sh
 vitrine                                              # choose a machine, then drop media onto it
+vitrine-cli run --game "Elite.dsk"                   # find the game's machine and start it
 vitrine-cli list-cores                               # the machines and every setting
 vitrine-cli run --core zxspectrum --frames 600       # headless
 vitrine-cli run --core zxspectrum --script game.lua  # scripted, in lockstep
@@ -176,9 +179,10 @@ vitrine-cli jukebox render music.ay --dump out.flac  # play a music file into an
 ```
 
 Firmware that may be redistributed ships in `firmware/`: the ZX Spectrum's and Amstrad CPC's ROMs (Amstrad
-allows emulators to distribute them), the SAM Coupé's ROM, the free Altirra OS and BASIC for the Atari, the
-Open ROMs for the C64, and C-BIOS for MSX. Other machines' ROMs can't be redistributed: drop them onto the
-launcher, and its firmware screen shows what each machine needs and what it has found. Every file each machine
+allows emulators to distribute them), the SAM Coupé's ROM, the free Altirra OS and BASIC for the Atari 8-bits,
+EmuTOS for the Atari ST, the Open ROMs for the C64 and the MEGA65, C-BIOS for MSX, and the Aquarius+'s boot ROM.
+Other machines' ROMs can't be redistributed: drop them onto the launcher, and its firmware screen shows what
+each machine needs and what it has found. Every file each machine
 can use, required or optional, is listed in [docs/firmware.md](docs/firmware.md). Exporting to anything
 but WAV needs [ffmpeg](https://ffmpeg.org) on the PATH.
 
@@ -186,7 +190,7 @@ but WAV needs [ffmpeg](https://ffmpeg.org) on the PATH.
 
 The documentation index is [docs/README.md](docs/README.md): a document for each machine (its models,
 hardware, firmware, tests and open items), the design notes (the jukebox, RZX, the tape-to-disk tool, media
-queues, ULAplus, branding), research (Ferranti's ULA archive, the FDC test suites), the register of
+queues, ULAplus, the media library, branding), research (Ferranti's ULA archive, the FDC test suites), the register of
 [open items](docs/open-items.md) across the cores, and the decisions log.
 
 ## Status
