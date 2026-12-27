@@ -18,7 +18,9 @@ namespace vitrine::devices {
 class E0516 {
 public:
   // `clock_hz` is the clock that run_to counts.
-  explicit E0516(std::int64_t clock_hz) : clock_hz_(clock_hz) {}
+  // `output_select`: the level of the OUTSEL pin. Tied low, the chip lets a clock pass before a read's first bit.
+  explicit E0516(std::int64_t clock_hz, bool output_select = true)
+      : clock_hz_(clock_hz), output_select_(output_select) {}
 
   // Sets the date and time, "YYYY-MM-DD HH:MM:SS"; false if it isn't one.
   [[nodiscard]] bool start(std::string_view date_time);
@@ -50,6 +52,8 @@ private:
   bool data_in_ = false;
   bool data_out_ = true;
   Phase phase_ = Phase::Address;
+  bool output_select_ = true;
+  bool waiting_ = false; // for the clock before the first bit
   int bits_ = 0; // so far in this phase
   std::uint8_t command_ = 0;
   std::uint8_t shift_ = 0;

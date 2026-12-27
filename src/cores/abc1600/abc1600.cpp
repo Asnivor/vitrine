@@ -1037,7 +1037,7 @@ private:
   Z8530 scc_{Z8530::Clocks{kClockHz, 1, kClockHz / 2, kClockHz / 2}};
   Z8536 cio_;
   std::array<devices::Z80Dma, 3> dma_{};
-  devices::E0516 rtc_{kClockHz};
+  devices::E0516 rtc_{kClockHz, false};
   devices::Nmc93c46 eeprom_;
   std::uint8_t start_mode_ = kModeAsk;
   devices::OneBitBeeper speaker_{"speaker"};

@@ -14,8 +14,8 @@ clock routine in the ABC 806's CP/M 3.
 - The machine gives the processor's clock to `run_to()`, which counts the seconds.
 - The host's clock is never read: `start("YYYY-MM-DD HH:MM:SS")` sets the date.
 
-Not modelled: the RESET pin and the outputs once a second, minute, hour and day, which the ABC 806 leaves alone; and the
-OUTSEL pin, which it ties high.
+Not modelled: the RESET pin and the outputs once a second, minute, hour and day, which the ABC 806 leaves alone. The
+OUTSEL pin is the constructor's: high on the ABC 806; low on the ABC 1600, where a read's first bit comes a clock later.
 
 An assumption: a write takes the lowest bit first, as a read gives it. MAME takes the highest first, which would not read
 back as it was written. No program that sets the clock was found to settle it.

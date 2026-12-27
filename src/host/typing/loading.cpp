@@ -1710,6 +1710,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return std::string("~30") + (ext == "bin" ? "{Key 0}{Key 2}{Key 0}{Key 0}" : "C000") + "{Key FN}~6{Key 3}";
   }
   if (core == "abc1600") {
+    constexpr std::size_t kLargestFloppy = 2'000'000;
+    if (data.size() > kLargestFloppy) { // the hard disk with ABCenix on it, unless the machine starts it by itself
+      return sync.get_string("start") == "hard_disk" ? "" : "~400sa(40,0)\n~900sa(40,0)\n~600abcenix\n";
+    }
     // the boot ROM is told the floppy drive, the loader the same for its root, and then what to run: Luxor's test
     // program where the disk has it, or ABCenix
     constexpr std::string_view kTestProgram = "systest1600";

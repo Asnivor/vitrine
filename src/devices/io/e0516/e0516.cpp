@@ -105,6 +105,8 @@ void E0516::set_clock(bool level) {
     clock_address();
   } else if (level && phase_ == Phase::Write) {
     clock_write();
+  } else if (!level && phase_ == Phase::Read && waiting_) {
+    waiting_ = false;
   } else if (!level && phase_ == Phase::Read) {
     const bool all = (command_ >> 1) == kAllRegisters;
     const auto place = all ? static_cast<std::size_t>(bits_ / kRegisterBits) : static_cast<std::size_t>(command_ >> 1);
@@ -121,6 +123,7 @@ void E0516::clock_address() {
   if (bits_ == kAddressBits) {
     bits_ = 0;
     phase_ = (command_ & kReadCommand) != 0 ? Phase::Read : Phase::Write;
+    waiting_ = phase_ == Phase::Read && !output_select_;
   }
 }
 
@@ -138,7 +141,7 @@ void E0516::clock_write() {
 }
 
 void E0516::sync_state(emu::StateArchive& archive) {
-  archive.section("e0516", 1, [&] {
+  archive.section("e0516", 2, [&] {
     archive.sync("second_start", second_start_);
     archive.sync_array("registers", std::span(registers_));
     archive.sync("selected", selected_);
@@ -149,6 +152,9 @@ void E0516::sync_state(emu::StateArchive& archive) {
     archive.sync("bits", bits_);
     archive.sync("command", command_);
     archive.sync("shift", shift_);
+    if (archive.section_version() >= 2) {
+      archive.sync("waiting", waiting_);
+    }
   });
 }
 

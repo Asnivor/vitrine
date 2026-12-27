@@ -62,6 +62,14 @@ TEST_CASE("The E050-16 gives its seven registers in turn", "[e0516]") {
   CHECK(chip.data()); // let go of
 }
 
+TEST_CASE("The E050-16 with OUTSEL low gives its first bit a clock later", "[e0516]") {
+  E0516 chip(kClock, false);
+  REQUIRE(chip.start("1984-02-29 13:45:27"));
+  const auto registers = read_all(chip); // read as if it were high: each bit is the one before
+  CHECK((registers[0] >> 1) == 0x13);
+  CHECK(static_cast<std::uint8_t>((registers[1] >> 1) | (registers[2] << 7)) == 0x45);
+}
+
 TEST_CASE("The E050-16 takes a register back as it gives it", "[e0516]") {
   E0516 chip(kClock);
   REQUIRE(chip.start("1984-02-29 13:45:27"));
