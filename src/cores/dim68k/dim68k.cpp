@@ -686,8 +686,8 @@ public:
                                 "Micro Craft Dimension 68000",
                                 "Dimension 68000",
                                 "R. Belmont, Vitrine contributors",
-                                "The 68000 computer that promised to be every other computer by cards with their "
-                                "processors: here with its own CP/M-68K, from 5.25-inch disks.",
+                                "A 68000 computer that was meant to imitate other computers by adding cards with their "
+                                "processors. Vitrine runs its own CP/M-68K from 5.25-inch disks.",
                                 "Micro Craft",
                                 1983};
     return kInfo;

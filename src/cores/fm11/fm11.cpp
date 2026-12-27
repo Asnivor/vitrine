@@ -1047,8 +1047,8 @@ public:
         "Fujitsu FM-11",
         "Fujitsu FM-11",
         "Vitrine contributors",
-        "Fujitsu's business machine beside the FM-7: OS-9 on a 6809 with up to a megabyte, or "
-        "CP/M-86 and MS-DOS on an 8088, and a 6809 of its own for the picture of 640 by 400 dots.",
+        "Fujitsu's business computer from the FM-7 family. It runs OS-9 on a 6809 with up to 1 MB of memory, or "
+        "CP/M-86 and MS-DOS on an 8088. A second 6809 handles the 640 x 400 display.",
         "Fujitsu",
         1982};
     return kInfo;

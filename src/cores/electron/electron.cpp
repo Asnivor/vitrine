@@ -1141,9 +1141,15 @@ public:
   }
 
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"electron", "Electron", "Acorn Electron", "Electron", "Vitrine contributors",
-                                "The Acorn Electron, the BBC Micro's little brother, with its Plus 1 and Plus 3.",
-                                "Acorn", 1983};
+    static const CoreInfo kInfo{
+        "electron",
+        "Electron",
+        "Acorn Electron",
+        "Electron",
+        "Vitrine contributors",
+        "The Acorn Electron, a cheaper relative of the BBC Micro, with its Plus 1 and Plus 3 expansions.",
+        "Acorn",
+        1983};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {

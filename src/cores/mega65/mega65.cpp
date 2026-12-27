@@ -752,8 +752,8 @@ public:
                                "MEGA65",
                                "MEGA65",
                                "Vitrine contributors",
-                               "The MEGA65 of 2022, the Commodore 65 finished thirty years on: a 45GS02 at 40 MHz, the "
-                               "VIC-IV, four SIDs, a built-in 3.5-inch drive and 8 MB of attic RAM.",
+                               "A modern version of the Commodore 65, released in 2022, with a 45GS02 processor at 40 "
+                               "MHz, the VIC-IV, four SIDs, a built-in 3.5-inch drive and 8 MB of extra memory.",
                                "MEGA",
                                2022};
     return info;

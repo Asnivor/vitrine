@@ -526,16 +526,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "z88",
-        "",
-        "Z88",
-        "Cambridge Z88",
-        "Vitrine contributors",
-        "Sir Clive Sinclair's A4 notebook computer: eight lines of text, PipeDream, BBC BASIC and a diary in ROM, and "
-        "three slots for cards. It sleeps rather than switches off: both SHIFT keys turn it on and off.",
-        "Cambridge Computer",
-        1988};
+    static const CoreInfo kInfo{"z88",
+                                "",
+                                "Z88",
+                                "Cambridge Z88",
+                                "Vitrine contributors",
+                                "Sir Clive Sinclair's A4-sized portable computer, with an eight-line display, three "
+                                "card slots, and the PipeDream word processor and spreadsheet, BBC BASIC and a diary "
+                                "in ROM. Press both Shift keys to turn it on and off.",
+                                "Cambridge Computer",
+                                1988};
     return kInfo;
   }
 

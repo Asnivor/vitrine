@@ -3035,18 +3035,18 @@ public:
   }
 
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"trs80",
-                                "TRS80",
-                                "TRS-80",
-                                "TRS-80",
-                                "Vitrine contributors",
-                                "The TRS-80 Model I (Level I and Level II, with or without the Expansion "
-                                "Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks. With them "
-                                "EACA's compatibles: the Video Genie, sold as Dick Smith's System 80 and the PMC-80, "
-                                "the Genie I and II, and Hungary's HT-1080Z; LNW Research's LNW80; and the Dutch "
-                                "Aster CT-80 and Lobo's MAX-80, which run CP/M too. From further off come Prologica's "
-                                "CP-500, Brazil's Model III, and Poland's Meritum I and II.",
-                                "Tandy", 1977};
+    static const CoreInfo kInfo{
+        "trs80",
+        "TRS80",
+        "TRS-80",
+        "TRS-80",
+        "Vitrine contributors",
+        "The TRS-80 Model I (Level I and Level II, with or without the Expansion Interface), Model III, Model 4 and "
+        "Model 4P. Also the compatibles: EACA's Video Genie (sold as the Dick Smith System 80 and the PMC-80), Genie I "
+        "and II, Hungary's HT-1080Z, the LNW80, the Aster CT-80 and Lobo MAX-80 (which also run CP/M), Prologica's "
+        "CP-500 from Brazil, and the Meritum I and II from Poland.",
+        "Tandy",
+        1977};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {

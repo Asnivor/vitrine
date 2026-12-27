@@ -2060,16 +2060,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"specnext",
-                                "",
-                                "ZX Spectrum Next",
-                                "SpecNext ZX Spectrum Next",
-                                "MAME and Vitrine contributors",
-                                "The Spectrum taken further: up to 28 MHz, hardware sprites, 256-colour layers, a "
-                                "copper, a DMA and three sound chips. It starts NextZXOS from an SD card, and .nex "
-                                "programs.",
-                                "SpecNext",
-                                2020};
+    static const CoreInfo kInfo{
+        "specnext",
+        "",
+        "ZX Spectrum Next",
+        "SpecNext ZX Spectrum Next",
+        "MAME and Vitrine contributors",
+        "A modern computer based on the ZX Spectrum, running at up to 28 MHz, with hardware sprites, 256-colour "
+        "layers, a copper, DMA and three sound chips. It runs NextZXOS from an SD card, and .nex programs.",
+        "SpecNext",
+        2020};
     return kInfo;
   }
 

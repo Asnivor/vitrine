@@ -692,8 +692,8 @@ public:
                                 "AIM 65",
                                 "AIM 65",
                                 "Vitrine contributors",
-                                "A 6502 board with a typewriter keyboard, twenty characters of display and a printer, "
-                                "for engineers and laboratories.",
+                                "A 6502 board with a full keyboard, a twenty-character display and a printer, made for "
+                                "engineers and laboratories.",
                                 "Rockwell",
                                 1977};
     return kInfo;

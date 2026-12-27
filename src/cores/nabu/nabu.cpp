@@ -540,8 +540,8 @@ public:
                                 "NABU PC",
                                 "NABU Personal Computer",
                                 "Vitrine contributors",
-                                "Ottawa's home computer on the end of a cable TV network, which sent it its games and "
-                                "programs. Here they come from files, and CP/M from its floppy unit.",
+                                "A Canadian home computer that downloaded its games and programs over a cable TV "
+                                "network. Vitrine loads them from files, and can run CP/M from the floppy unit.",
                                 "NABU",
                                 1982};
     return kInfo;

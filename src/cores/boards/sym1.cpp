@@ -557,15 +557,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"sym1",
-                                "",
-                                "SYM-1",
-                                "SYM-1",
-                                "Vitrine contributors",
-                                "Synertek's answer to the KIM-1: the same idea with a bigger monitor, more ports and "
-                                "room for BASIC.",
-                                "Synertek",
-                                1978};
+    static const CoreInfo kInfo{
+        "sym1",
+        "",
+        "SYM-1",
+        "SYM-1",
+        "Vitrine contributors",
+        "Synertek's board, similar to the KIM-1 but with a larger monitor program, more ports and room for BASIC.",
+        "Synertek",
+        1978};
     return kInfo;
   }
 

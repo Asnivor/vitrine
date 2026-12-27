@@ -439,7 +439,7 @@ public:
                                 "PMI-80",
                                 "PMI-80",
                                 "Vitrine contributors",
-                                "The yellow box that Czechoslovak schools taught the 8080 with.",
+                                "A trainer used in Czechoslovak schools to teach 8080 programming.",
                                 "Tesla",
                                 1982};
     return kInfo;

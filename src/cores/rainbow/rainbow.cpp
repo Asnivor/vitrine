@@ -1124,16 +1124,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "rainbow",
-        "",
-        "DEC Rainbow 100",
-        "DEC Rainbow",
-        "Miodrag Milanovic, Karl-Ludwig Deisenhofer, Vitrine contributors",
-        "Digital's personal computer: a VT100 terminal with an 8088 and a Z80 that work side by side. It runs CP/M for "
-        "both processors, and its own MS-DOS.",
-        "Digital Equipment Corporation",
-        1982};
+    static const CoreInfo kInfo{"rainbow",
+                                "",
+                                "DEC Rainbow 100",
+                                "DEC Rainbow",
+                                "Miodrag Milanovic, Karl-Ludwig Deisenhofer, Vitrine contributors",
+                                "Digital's personal computer, based on its VT100 terminal. It has an 8088 and a Z80, "
+                                "and runs its own versions of CP/M and MS-DOS.",
+                                "Digital Equipment Corporation",
+                                1982};
     return kInfo;
   }
 

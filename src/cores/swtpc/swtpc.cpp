@@ -361,8 +361,8 @@ public:
                                 "SWTPC 6800",
                                 "SWTPC 6800",
                                 "68bit, Vitrine contributors",
-                                "Southwest Technical Products' kit of 1975, the 6800's answer to the Altair: no "
-                                "panel, a monitor in ROM, a terminal, and FLEX on 5.25-inch disks.",
+                                "Southwest Technical Products' 6800 kit of 1975. It is used through a terminal and has "
+                                "a monitor in ROM, and it runs FLEX from 5.25-inch disks.",
                                 "Southwest Technical Products",
                                 1975};
     return kInfo;

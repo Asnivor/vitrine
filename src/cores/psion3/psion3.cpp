@@ -687,17 +687,16 @@ private:
 class Psion3Factory final : public CoreFactory {
 public:
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "psion3",
-        "",
-        "Series 3",
-        "Psion Series 3",
-        "Nigel Barnes, Vitrine contributors",
-        "Psion's 16-bit computers: the Series 3 pocket computers with their keyboards, windows and word processor, "
-        "Acorn's Pocket Books, the Siena, the rugged Workabouts and HCs, and the MC laptops that came before them. "
-        "All run EPOC, are programmed in OPL and keep what they know when they are switched off. ESC turns them on.",
-        "Psion",
-        1989};
+    static const CoreInfo kInfo{"psion3",
+                                "",
+                                "Series 3",
+                                "Psion Series 3",
+                                "Nigel Barnes, Vitrine contributors",
+                                "Psion's 16-bit computers: the Series 3 family, Acorn's Pocket Books, the Siena, the "
+                                "rugged Workabout and HC models, and the earlier MC laptops. They run EPOC, can be "
+                                "programmed in OPL, and keep their files when switched off. Press ESC to turn them on.",
+                                "Psion",
+                                1989};
     return kInfo;
   }
 

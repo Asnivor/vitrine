@@ -883,13 +883,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"mz80b",
-                                "MZ-80B",
-                                "Sharp MZ-80B / MZ-2000",
-                                "MZ-80B",
-                                "Vitrine contributors",
-                                "Sharp MZ-80B, MZ-2000 and MZ-2200. Load BASIC or a game from the cassette deck.",
-                                "Sharp", 1981};
+    static const CoreInfo kInfo{
+        "mz80b",
+        "MZ-80B",
+        "Sharp MZ-80B / MZ-2000",
+        "MZ-80B",
+        "Vitrine contributors",
+        "The Sharp MZ-80B, MZ-2000 and MZ-2200, which load BASIC and games from their cassette deck.",
+        "Sharp",
+        1981};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {

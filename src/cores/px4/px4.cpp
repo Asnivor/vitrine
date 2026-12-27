@@ -722,16 +722,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"px4",
-                                "",
-                                "Epson PX-4",
-                                "Epson PX-4 and PX-4+",
-                                "Vitrine contributors",
-                                "The PX-8's small brother: CP/M in ROM on a display of 40 columns that folds up, two "
-                                "ROM capsules, a connector for "
-                                "a cassette recorder and files in memory that a battery keeps.",
-                                "Epson",
-                                1985};
+    static const CoreInfo kInfo{
+        "px4",
+        "",
+        "Epson PX-4",
+        "Epson PX-4 and PX-4+",
+        "Vitrine contributors",
+        "A smaller version of Epson's PX-8 with a 40-column display that folds up. It runs CP/M from ROM and has two "
+        "ROM capsule slots, a cassette connector and battery-backed memory for files.",
+        "Epson",
+        1985};
     return kInfo;
   }
 

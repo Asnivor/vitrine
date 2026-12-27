@@ -988,9 +988,9 @@ public:
         "Model 100",
         "Tandy TRS-80 Model 100",
         "Vitrine contributors",
-        "The reporters' notebook computer: Microsoft BASIC, a text editor and a terminal in ROM, eight lines of forty "
-        "characters, and files that stay when it is off. With its successors, the Tandy 102 and 200, and its sisters "
-        "from the same factory, the Olivetti M10 and the NEC PC-8201.",
+        "A portable computer that was popular with journalists. It has Microsoft BASIC, a text editor and a terminal "
+        "program in ROM, an eight-line display, and memory that keeps its files when switched off. Also the later "
+        "Tandy 102 and 200, and the Olivetti M10 and NEC PC-8201 made by the same factory.",
         "Tandy",
         1983};
     return kInfo;

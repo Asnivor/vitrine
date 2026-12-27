@@ -519,15 +519,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"kim1",
-                                "",
-                                "KIM-1",
-                                "KIM-1",
-                                "Vitrine contributors",
-                                "The 6502's first computer: a board with six digits and a keypad, programmed in "
-                                "hexadecimal.",
-                                "MOS Technology",
-                                1976};
+    static const CoreInfo kInfo{
+        "kim1",
+        "",
+        "KIM-1",
+        "KIM-1",
+        "Vitrine contributors",
+        "MOS Technology's board for the 6502, with a six-digit display and a keypad, programmed in hexadecimal.",
+        "MOS Technology",
+        1976};
     return kInfo;
   }
 

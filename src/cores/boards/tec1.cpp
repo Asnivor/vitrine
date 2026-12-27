@@ -507,7 +507,7 @@ public:
         "TEC-1",
         "TEC-1",
         "Vitrine contributors",
-        "The Z80 kit that Talking Electronics magazine taught a generation of Australians with.",
+        "The Z80 kit designed by the Australian magazine Talking Electronics to teach machine code.",
         "Talking Electronics",
         1983};
     return kInfo;

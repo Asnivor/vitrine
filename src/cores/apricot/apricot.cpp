@@ -613,8 +613,8 @@ public:
         "Apricot PC",
         "Apricot PC",
         "Dirk Best, Vitrine contributors",
-        "Britain's own business computer: an 8086 under MS-DOS with a sharp display of 800 by 400 dots, the first "
-        "3.5-inch disks in Europe and a keyboard with a display in it. It isn't compatible with IBM's.",
+        "British business computers with an 8086 and MS-DOS, an 800 x 400 display, 3.5-inch disks and a keyboard with "
+        "its own small display. They are not compatible with the IBM PC.",
         "ACT",
         1983};
     return kInfo;

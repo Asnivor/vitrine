@@ -733,8 +733,8 @@ public:
                                 "Commander X16",
                                 "Commander X16",
                                 "Vitrine contributors",
-                                "David Murray's new 8-bit computer in the spirit of the Commodores: a 65C02 at 8 MHz "
-                                "with BASIC, 640 by 480 dots, sprites, an FM chip and an SD card.",
+                                "David Murray's modern 8-bit computer in the style of the Commodore machines, with a "
+                                "65C02 at 8 MHz, BASIC, 640 x 480 graphics, sprites, an FM chip and an SD card.",
                                 "TexElec",
                                 2023};
     return kInfo;

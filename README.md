@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>A passion project: the computers I want to emulate, with the extras each one deserves.</strong>
+  <strong>An emulator for over 220 home computers, from 1970s trainer boards to the Amiga 4000.</strong>
 </p>
 
 <p align="center">
@@ -23,20 +23,18 @@
 
 ---
 
-Vitrine is a personal project: a cross-platform, multi-system emulator written in C++20, and a home
-for the computers I want to implement. It began from [BizHawk](https://github.com/TASEmulators/BizHawk)'s
-emulation, re-implemented natively, and now runs over 220 systems in some 760 models, from the single-board
-trainers of the 1970s to the Amiga 4000, the X68030 and the PC. BizHawk centres on tool-assisted
-speedrunning, with tooling shared across its systems; Vitrine instead has room for what's particular to each
-machine: its own keyboard on screen, the TV or monitor it was plugged into, its disk drives and interfaces,
-and the tools its owners would have wanted.
+Vitrine is a personal project, a cross-platform emulator written in C++20 for the computers I want to
+emulate. It started as a native rewrite of parts of [BizHawk](https://github.com/TASEmulators/BizHawk) and now
+covers over 220 systems in some 760 models, up to the Amiga 4000, the X68030 and the 486 PC. BizHawk centres
+on tool-assisted speedruns and shares its tools between systems. Vitrine gives more room to each machine's own
+equipment: its keyboard on screen, the TV or monitor it was used with, its disk drives and its interfaces.
 
-You choose a machine, then put media into it, as with the real thing. Savestates, rewind, movies
-and A/V dumps come with every system.
+You choose a machine first and then put a tape, disk or cartridge into it. Every system has savestates, rewind,
+movies and video dumps.
 
 ## Machines
 
-A selection. **[docs/machines.md](docs/machines.md) lists all of them**, with every model.
+These are some of them. [docs/machines.md](docs/machines.md) lists every machine and model.
 
 | | |
 |---|---|
@@ -50,7 +48,8 @@ A selection. **[docs/machines.md](docs/machines.md) lists all of them**, with ev
 | **European micros** | Thomson MO and TO, Hector, EXL 100, Alice, Philips P2000, ABC 80 to 1600, Compis, Robotron KC, PMD 85, Galaksija, TVC, Primo |
 | **Soviet and Bulgarian machines** | BK, DVK, UKNC, Agat, Vector-06C, Korvet, Radio-86RK, Pravetz, Pyldin |
 | **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky |
-| **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400, Gigatron, Uzebox |
+| **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400 |
+| **Recent designs** | Commander X16, Agon Light, Aquarius+, Gigatron, Uzebox |
 
 Each machine's models are chosen from a picker with their photographs, which can be searched by name, maker
 or chip ("6502", "SID"). Every core has a determinism test, so a movie recorded on one platform replays
@@ -58,7 +57,7 @@ frame for frame on another.
 
 ## Features
 
-- **Media, as the machines had it:**
+- **Tapes, disks and other media:**
   - tapes in each system's own formats and as WAV or CSW, played through the machine's own loader on a
     working deck, with fast loading that leaves memory exactly as a real-time load would;
   - **recording to tape** (Record Tape onto a blank tape, saved as CSW) on the cores that have it so far;
@@ -69,7 +68,7 @@ frame for frame on another.
   - hard disks, CDs and memory cards, cartridges, snapshots, zip archives, and a queue per drive for
     multi-tape and multi-disk games;
   - **media that start by themselves:** open a tape, disk, card or program, and Vitrine picks the machine and
-    types what its owner would have typed ([docs/game-shelf.md](docs/game-shelf.md)).
+    types whatever is needed to load it ([docs/game-shelf.md](docs/game-shelf.md)).
 - **The ZX Spectrum's extras:**
   - **Accuracy:** the Z80 passes the FUSE and Patrik Rak test suites. The ULA's timing, snow and
     Issue 2/3 board differences were checked against Ferranti's own drawings of the chip;
@@ -84,18 +83,18 @@ frame for frame on another.
     and keeps each tune exactly as it played in the game, saved as `.ay` (Spectrum and CPC) or `.sid`
     (C64).
   - **Playlists and export:** to WAV, FLAC, MP3 or Ogg.
-- **Exact reproduction:**
+- **States, movies and video:**
   - savestates and rewind;
   - movies (`.vtm`) that replay a session frame for frame on any platform;
   - A/V dumps through ffmpeg, with all of BizHawk's writers and settings, and dumps filmed on the machine's
     own monitor in 4K ([docs/re-shoot.md](docs/re-shoot.md)).
-- **For tinkering:** a debugger with disassembly and breakpoints, RAM Watch, memory domains for every
+- **Debugging:** a debugger with disassembly and breakpoints, RAM Watch, memory domains for every
   machine, and disk and tape analysis (`vitrine-cli disk-info`).
 - **Automation:**
   - Lua 5.4 scripting (BizHawk-style API);
   - a TCP remote-control protocol with a Python client;
   - a headless runner, `vitrine-cli`.
-- **A polished interface:**
+- **The interface:**
   - CRT picture styles and drawn TV and monitor bezels for each machine;
   - each machine's keyboard on screen, in its own rows and colours;
   - tape and disk panels, drive lights and sounds;
@@ -114,14 +113,14 @@ emulator (`vitrine-media`), and a command line (`vitrine-cli media`).
 - **Look inside:** what an image is and how sure that is, and the files on it. It reads over twenty-five
   filing systems, among them Commodore DOS, AmigaDOS, FAT, CP/M, TR-DOS, Acorn's DFS and ADFS, Apple DOS,
   ProDOS, HFS, Atari DOS, TRSDOS, Human68k and RT-11, and the tapes of some forty machines.
-- **See files as what they are:** BASIC programs as listings, text, pictures and sounds, or their bytes.
+- **View files:** BASIC programs as listings, text, pictures and sounds, or the raw bytes.
 - **Change images:** add, delete and rename files, with undo; two images side by side, and files dragged from
   one to the other, a Spectrum tape to a +3 disk or a C64 disk to an Amiga's. Every change is read back and
   checked before it's written.
 - **Convert:** between formats, plain, flux and tape, after listing exactly what the new format can't hold.
 - **Make new ones:** blank disks and tapes formatted as each machine does it, and partitioned PC, Amiga, ST
   and Apple II hard disks.
-- **Closer in:** a disk's tracks and sectors with protections and faults in colour, or drawn as the disk; a hex
+- **Low-level views:** a disk's tracks and sectors with protections and faults in colour, or drawn as the disk; a hex
   editor; search; a tape's blocks, its wave and what its pulses say.
 - **Check and repair:** a damaged filing system, repaired in a copy; two disks compared; a whole folder of
   images checked, converted or unpacked with a report.
@@ -195,8 +194,8 @@ queues, ULAplus, the media library, branding), research (Ferranti's ULA archive,
 
 ## Status
 
-Vitrine is a hobby project in active development, built around the machines I want to emulate. The ZX
-Spectrum came first, and the rest followed; each machine's document says what works and what is still open.
+Vitrine is a hobby project in active development. The ZX Spectrum came first. Each machine's
+document says what works and what is still open.
 
 ## Licence
 

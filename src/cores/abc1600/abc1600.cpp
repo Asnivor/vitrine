@@ -1120,8 +1120,8 @@ public:
                                 "Luxor ABC 1600",
                                 "ABC 1600",
                                 "Curt Coder, Vitrine contributors",
-                                "Luxor's Unix computer of 1985: a 68008 behind a memory mapper, and a tall or wide "
-                                "bitmap of a million dots that a circuit of its own, the mover, copies about.",
+                                "Luxor's Unix computer of 1985, with a 68008 and a high-resolution display of a "
+                                "million dots in portrait or landscape.",
                                 "Luxor",
                                 1985};
     return kInfo;

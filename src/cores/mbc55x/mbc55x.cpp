@@ -27,8 +27,8 @@ public:
                                 "Sanyo MBC-550",
                                 "MBC-550",
                                 "Phill Harvey-Smith, AJR, Vitrine contributors",
-                                "Sanyo's low-priced computers for MS-DOS, with eight colours for every dot of 640x200, "
-                                "and a design of their own, not IBM's.",
+                                "Sanyo's low-cost MS-DOS computers, with 640 x 200 graphics in eight colours. They are "
+                                "not compatible with IBM PC hardware.",
                                 "Sanyo",
                                 1983};
     return kInfo;

@@ -7202,7 +7202,7 @@
    "system": "Dragon",
    "maker": "Dragon Data",
    "year": 1982,
-   "about": "The Dragon 32 and Dragon 64, Wales's 6809 home computers, and the Tandy Color Computer 2 and 3 they were built from: the CoCo 3 in its NTSC and PAL versions, with the GIME's memory manager, palette, 640-pixel graphics and 80-column text. With the Dragon's relatives (the Spanish Dragon 200s, America's Tano Dragon and the Professional, or Alpha, prototype) and the Color Computers of Brazil and Mexico.",
+   "about": "The Dragon 32 and 64, made in Wales, and the Tandy Color Computer 2 and 3, which have a similar 6809 design. The CoCo 3 comes in NTSC and PAL versions with 640-pixel graphics and 80-column text. Also the Spanish Dragon 200s, the American Tano Dragon, the Dragon Professional (Alpha) prototype, and Color Computers from Brazil and Mexico.",
    "models": [
     {
      "id": "Dragon32",
@@ -7940,7 +7940,7 @@
    "system": "DragonBeta",
    "maker": "Dragon Data",
    "year": 1984,
-   "about": "The Dragon Beta, or Dragon 128: the last machine of Dragon Data, which closed in 1984 with only prototypes made. Two 6809s share its memory, whose 4K pages a map of 16 tasks puts where OS-9 Level 2 wants them.",
+   "about": "The Dragon Beta, or Dragon 128, a prototype from Dragon Data, which closed in 1984 before it could be sold. It has two 6809 processors and runs OS-9 Level 2.",
    "models": [
     {
      "id": "DragonBeta",
@@ -9009,7 +9009,7 @@
    "system": "Acorn Electron",
    "maker": "Acorn",
    "year": 1983,
-   "about": "The Acorn Electron, the BBC Micro's little brother, with its Plus 1 and Plus 3.",
+   "about": "The Acorn Electron, a cheaper relative of the BBC Micro, with its Plus 1 and Plus 3 expansions.",
    "models": [
     {
      "id": "Electron",
@@ -16287,7 +16287,7 @@
    "system": "TRS-80",
    "maker": "Tandy",
    "year": 1977,
-   "about": "The TRS-80 Model I (Level I and Level II, with or without the Expansion Interface), Model III, Model 4 and Model 4P: BASIC, cassette and disks. With them EACA's compatibles: the Video Genie, sold as Dick Smith's System 80 and the PMC-80, the Genie I and II, and Hungary's HT-1080Z; LNW Research's LNW80; and the Dutch Aster CT-80 and Lobo's MAX-80, which run CP/M too. From further off come Prologica's CP-500, Brazil's Model III, and Poland's Meritum I and II.",
+   "about": "The TRS-80 Model I (Level I and Level II, with or without the Expansion Interface), Model III, Model 4 and Model 4P. Also the compatibles: EACA's Video Genie (sold as the Dick Smith System 80 and the PMC-80), Genie I and II, Hungary's HT-1080Z, the LNW80, the Aster CT-80 and Lobo MAX-80 (which also run CP/M), Prologica's CP-500 from Brazil, and the Meritum I and II from Poland.",
    "models": [
     {
      "id": "LevelI",
@@ -24521,7 +24521,7 @@
    "system": "VTech CreatiVision",
    "maker": "VTech",
    "year": 1982,
-   "about": "Play CreatiVision cartridges or write BASIC on the Laser 2001 and Salora Manager.",
+   "about": "The VTech CreatiVision console and its relatives, including the Laser 2001 and Salora Manager, with cartridges and BASIC.",
    "models": [
     {
      "id": "crvision",
@@ -25106,7 +25106,7 @@
    "system": "Sharp MZ-80B / MZ-2000",
    "maker": "Sharp",
    "year": 1981,
-   "about": "Sharp MZ-80B, MZ-2000 and MZ-2200. Load BASIC or a game from the cassette deck.",
+   "about": "The Sharp MZ-80B, MZ-2000 and MZ-2200, which load BASIC and games from their cassette deck.",
    "models": [
     {
      "id": "MZ-80B",
@@ -28461,7 +28461,7 @@
    "system": "Fujitsu FM-11",
    "maker": "Fujitsu",
    "year": 1982,
-   "about": "Fujitsu's business machine beside the FM-7: OS-9 on a 6809 with up to a megabyte, or CP/M-86 and MS-DOS on an 8088, and a 6809 of its own for the picture of 640 by 400 dots.",
+   "about": "Fujitsu's business computer from the FM-7 family. It runs OS-9 on a 6809 with up to 1 MB of memory, or CP/M-86 and MS-DOS on an 8088. A second 6809 handles the 640 x 400 display.",
    "models": [
     {
      "id": "ex",
@@ -35085,7 +35085,7 @@
    "system": "Macintosh",
    "maker": "Apple",
    "year": 1984,
-   "about": "The first Macintoshes, from the 128K to the SE and the Classic, and the first in colour: the II, IIx, IIcx, IIci, LC and LC II, with the SE/30; the first to carry, the Portable and the PowerBook 100; and the first with a 68040, the Quadra 700.",
+   "about": "The early black and white Macintoshes, from the 128K to the SE and Classic, the SE/30, the colour Macintosh II, IIx, IIcx, IIci, LC and LC II, the Macintosh Portable and PowerBook 100, and the Quadra 700 with its 68040.",
    "models": [
     {
      "id": "128k",
@@ -44159,7 +44159,7 @@
    "system": "Grundy NewBrain",
    "maker": "Grundy",
    "year": 1982,
-   "about": "The British computer that was to be the BBC's: a BASIC compiler, 80 columns, graphics of 640 dots, and on the model AD a line of text in its own case.",
+   "about": "A British computer that was considered for the BBC's computer project. It has a BASIC compiler, an 80-column display and 640-dot graphics, and the model AD has a one-line display built into its case.",
    "models": [
     {
      "id": "a",
@@ -45659,7 +45659,7 @@
    "system": "Vector-06C",
    "maker": "USSR",
    "year": 1987,
-   "about": "The Vector-06C, the most colourful of the Soviet home computers: an 8080 with sixteen colours out of 256 and three voices of a timer.",
+   "about": "The Vector-06C, a Soviet home computer with an 8080 processor, 16 colours from a palette of 256, and three-voice sound.",
    "models": [
     {
      "id": "vector-06c",
@@ -46877,7 +46877,7 @@
    "system": "KC 87",
    "maker": "Robotron",
    "year": 1984,
-   "about": "The home computers of Robotron in Dresden: the Z 9001 of 1984, renamed KC 85/1, and the KC 87 with BASIC in ROM. Another design than the KC 85/2 to 85/4 from Mühlhausen.",
+   "about": "Home computers made by Robotron in Dresden: the Z 9001 of 1984, later renamed the KC 85/1, and the KC 87, which has BASIC in ROM. They are unrelated to the KC 85/2 to 85/4, which were made in Mühlhausen.",
    "models": [
     {
      "id": "Z9001",
@@ -47277,7 +47277,7 @@
    "system": "Z88",
    "maker": "Cambridge Computer",
    "year": 1988,
-   "about": "Sir Clive Sinclair's A4 notebook computer: eight lines of text, PipeDream, BBC BASIC and a diary in ROM, and three slots for cards. It sleeps rather than switches off: both SHIFT keys turn it on and off.",
+   "about": "Sir Clive Sinclair's A4-sized portable computer, with an eight-line display, three card slots, and the PipeDream word processor and spreadsheet, BBC BASIC and a diary in ROM. Press both Shift keys to turn it on and off.",
    "models": [
     {
      "id": "Z88",
@@ -47799,7 +47799,7 @@
    "system": "NC100, NC200",
    "maker": "Amstrad",
    "year": 1992,
-   "about": "Alan Sugar's Notepad computers: Protext, a calculator, a diary and BBC BASIC behind coloured keys. Yellow and red is the word processor. The On/Off button turns them on and off, and their batteries keep the files.",
+   "about": "Amstrad's Notepad portable computers, with the Protext word processor, a calculator, a diary and BBC BASIC. Press the yellow and red keys together to start the word processor. Files are kept in battery-backed memory, and the On/Off button turns the machine on and off.",
    "models": [
     {
      "id": "NC100",
@@ -48142,7 +48142,7 @@
    "system": "Epson PX-8",
    "maker": "Epson",
    "year": 1984,
-   "about": "Epson's CP/M laptop: a flat machine with 80 columns, its programs in ROM capsules and its files in memory that a battery keeps. Capsules are the drives B: and C:, a TF-20's disks D: and E:.",
+   "about": "Epson's CP/M laptop, with an 80-column display. Programs come in ROM capsules, which appear as drives B: and C:, and files are kept in battery-backed memory. Disks in the TF-20 drive unit are D: and E:.",
    "models": [
     {
      "id": "PX8",
@@ -48395,7 +48395,7 @@
    "system": "Epson PX-4",
    "maker": "Epson",
    "year": 1985,
-   "about": "The PX-8's small brother: CP/M in ROM on a display of 40 columns that folds up, two ROM capsules, a connector for a cassette recorder and files in memory that a battery keeps.",
+   "about": "A smaller version of Epson's PX-8 with a 40-column display that folds up. It runs CP/M from ROM and has two ROM capsule slots, a cassette connector and battery-backed memory for files.",
    "models": [
     {
      "id": "PX4",
@@ -48625,7 +48625,7 @@
    "system": "Canon X-07",
    "maker": "Canon",
    "year": 1983,
-   "about": "A handheld computer with Microsoft BASIC on a display of 20 by 4 characters, a cursor pad to play with, memory that a battery keeps and a connector for a cassette recorder.",
+   "about": "Canon's handheld computer, with Microsoft BASIC, a display of 20 by 4 characters, battery-backed memory and a connector for a cassette recorder.",
    "models": [
     {
      "id": "X07",
@@ -48809,7 +48809,7 @@
    "system": "DVK",
    "maker": "Elektronika",
    "year": 1982,
-   "about": "Soviet PDP-11s on a desk. The DVK-1 has a terminal beside it and BASIC or FOCAL in ROM, the DVK-2 two 8-inch drives too, the DVK-3 a faster processor, two 800K drives and 400x286 graphics. They run RT-11.",
+   "about": "Soviet desktop computers compatible with the PDP-11. The DVK-1 has a separate terminal, with BASIC or FOCAL in ROM. The DVK-2 adds two 8-inch drives. The DVK-3 has a faster processor, two 800K drives and 400 x 286 graphics. They run RT-11.",
    "models": [
     {
      "id": "dvk-1",
@@ -49207,7 +49207,7 @@
    "system": "Model 100",
    "maker": "Tandy",
    "year": 1983,
-   "about": "The reporters' notebook computer: Microsoft BASIC, a text editor and a terminal in ROM, eight lines of forty characters, and files that stay when it is off. With its successors, the Tandy 102 and 200, and its sisters from the same factory, the Olivetti M10 and the NEC PC-8201.",
+   "about": "A portable computer that was popular with journalists. It has Microsoft BASIC, a text editor and a terminal program in ROM, an eight-line display, and memory that keeps its files when switched off. Also the later Tandy 102 and 200, and the Olivetti M10 and NEC PC-8201 made by the same factory.",
    "models": [
     {
      "id": "M100",
@@ -49538,7 +49538,7 @@
    "system": "Tomy Tutor",
    "maker": "Tomy",
    "year": 1982,
-   "about": "A toymaker's home computer with a 16-bit processor: drawing and animation in ROM, BASIC on the Tutor, and arcade games on cartridge. With the Japanese Pyuuta and Pyuuta Jr.",
+   "about": "The Tomy Tutor, a home computer with a 16-bit processor, a drawing and animation program and BASIC in ROM, and games on cartridge. Also the Japanese Pyuuta and Pyuuta Jr.",
    "models": [
     {
      "id": "Tutor",
@@ -53982,7 +53982,7 @@
    "system": "NABU PC",
    "maker": "NABU",
    "year": 1982,
-   "about": "Ottawa's home computer on the end of a cable TV network, which sent it its games and programs. Here they come from files, and CP/M from its floppy unit.",
+   "about": "A Canadian home computer that downloaded its games and programs over a cable TV network. Vitrine loads them from files, and can run CP/M from the floppy unit.",
    "models": [
     {
      "id": "nabu",
@@ -54293,7 +54293,7 @@
    "system": "380Z",
    "maker": "Research Machines",
    "year": 1978,
-   "about": "The black case in the corner of a British classroom: CP/M and BASIC from floppy disks, and a front panel on the screen.",
+   "about": "Research Machines' computer for British schools, with CP/M and BASIC on floppy disks.",
    "models": [
     {
      "id": "cos34",
@@ -54564,7 +54564,7 @@
    "system": "480Z",
    "maker": "Research Machines",
    "year": 1981,
-   "about": "A school's network station that is a computer of its own: BASIC in ROM with colour graphics, and tapes.",
+   "about": "Research Machines' smaller school computer, usually used as a network station. It has BASIC in ROM with colour graphics, and loads from tape.",
    "models": [
     {
      "id": "mark1",
@@ -55105,7 +55105,7 @@
    "system": "ZX Spectrum Next",
    "maker": "SpecNext",
    "year": 2020,
-   "about": "The Spectrum taken further: up to 28 MHz, hardware sprites, 256-colour layers, a copper, a DMA and three sound chips. It starts NextZXOS from an SD card, and .nex programs.",
+   "about": "A modern computer based on the ZX Spectrum, running at up to 28 MHz, with hardware sprites, 256-colour layers, a copper, DMA and three sound chips. It runs NextZXOS from an SD card, and .nex programs.",
    "models": [
     {
      "id": "next",
@@ -56142,7 +56142,7 @@
    "system": "Aquarius+",
    "maker": "Frank van den Hoef",
    "year": 2023,
-   "about": "What Mattel's Aquarius might have become: 512K, sprites, tiles and bitmaps, six voices and an SD card.",
+   "about": "A modern expanded version of Mattel's Aquarius, with 512K of memory, sprites, tiles, bitmap graphics, six sound channels and an SD card.",
    "models": [
     {
      "id": "standard",
@@ -56373,7 +56373,7 @@
    "system": "Poisk",
    "maker": "Elektronmash",
    "year": 1989,
-   "about": "Two Soviet home computers that run a PC's programs: the Poisk of Kiev, which draws a CGA's text itself, and the Elektronika MS 1502 of Kiev's NPO Mikroprotsessor.",
+   "about": "Two Soviet home computers that run IBM PC software: the Poisk from Kiev, which draws CGA text in software, and the Elektronika MS 1502 from Kiev's NPO Mikroprotsessor.",
    "models": [
     {
      "id": "poisk1",
@@ -56905,7 +56905,7 @@
    "system": "Sanyo MBC-550",
    "maker": "Sanyo",
    "year": 1983,
-   "about": "Sanyo's low-priced computers for MS-DOS, with eight colours for every dot of 640x200, and a design of their own, not IBM's.",
+   "about": "Sanyo's low-cost MS-DOS computers, with 640 x 200 graphics in eight colours. They are not compatible with IBM PC hardware.",
    "models": [
     {
      "id": "mbc550",
@@ -57162,7 +57162,7 @@
    "system": "DEC Rainbow 100",
    "maker": "Digital Equipment Corporation",
    "year": 1982,
-   "about": "Digital's personal computer: a VT100 terminal with an 8088 and a Z80 that work side by side. It runs CP/M for both processors, and its own MS-DOS.",
+   "about": "Digital's personal computer, based on its VT100 terminal. It has an 8088 and a Z80, and runs its own versions of CP/M and MS-DOS.",
    "models": [
     {
      "id": "100a",
@@ -57778,7 +57778,7 @@
    "system": "SWTPC 6800",
    "maker": "Southwest Technical Products",
    "year": 1975,
-   "about": "Southwest Technical Products' kit of 1975, the 6800's answer to the Altair: no panel, a monitor in ROM, a terminal, and FLEX on 5.25-inch disks.",
+   "about": "Southwest Technical Products' 6800 kit of 1975. It is used through a terminal and has a monitor in ROM, and it runs FLEX from 5.25-inch disks.",
    "models": [
     {
      "id": "swtbug",
@@ -58810,7 +58810,7 @@
    "system": "HX-20",
    "maker": "Epson",
    "year": 1982,
-   "about": "The first notebook computer: Microsoft BASIC in ROM, four lines of twenty characters, a printer and a microcassette drive in a case the size of a sheet of paper. A new one asks to be set up: hold CTRL and press @, then type the date and time and press RETURN.",
+   "about": "Epson's notebook computer, with Microsoft BASIC in ROM, a display of four lines by twenty characters, a printer and a microcassette drive. To set it up the first time, hold CTRL and press @, then type the date and time and press RETURN.",
    "models": [
     {
      "id": "HX20",
@@ -59220,7 +59220,7 @@
    "system": "AI Computer",
    "maker": "Sega",
    "year": 1986,
-   "about": "Sega's computer for small children, sold in Japan: programs on cards, tapes that talk and sing while the picture plays, a voice of its own and a touch panel. The mouse is the finger on the panel; the arrow keys, Z and X are the pad.",
+   "about": "Sega's computer for young children, sold in Japan, with programs on cards and tapes, recorded speech and a touch panel. Use the mouse for the panel, and the arrow keys, Z and X for the control pad.",
    "models": [
     {
      "id": "segaai",
@@ -61203,7 +61203,7 @@
    "system": "Hitachi Basic Master Level 3",
    "maker": "Hitachi",
    "year": 1983,
-   "about": "In 1980 the first home computer with a 6809. Here are its last model, the Mark 5, and the S1 of 1984, with twice the speed and more colours and sound.",
+   "about": "The first home computer with a 6809, from 1980. Vitrine has the last model, the Mark 5, and the S1 of 1984, which is twice as fast and has more colours and better sound.",
    "models": [
     {
      "id": "mb6892",
@@ -61566,7 +61566,7 @@
    "system": "COSMAC VIP",
    "maker": "RCA",
    "year": 1977,
-   "about": "The machine CHIP-8 was written for: a CDP1802, a picture made by its DMA, sixteen keys and 512 bytes of ROM.",
+   "about": "RCA's CDP1802 computer, the machine that CHIP-8 was created for, with a sixteen-key pad and 512 bytes of ROM.",
    "models": [
     {
      "id": "vp-711",
@@ -67102,7 +67102,7 @@
    "system": "Commander X16",
    "maker": "TexElec",
    "year": 2023,
-   "about": "David Murray's new 8-bit computer in the spirit of the Commodores: a 65C02 at 8 MHz with BASIC, 640 by 480 dots, sprites, an FM chip and an SD card.",
+   "about": "David Murray's modern 8-bit computer in the style of the Commodore machines, with a 65C02 at 8 MHz, BASIC, 640 x 480 graphics, sprites, an FM chip and an SD card.",
    "models": [
     {
      "id": "x16",
@@ -71074,7 +71074,7 @@
    "system": "Organiser",
    "maker": "Psion",
    "year": 1984,
-   "about": "The pocket computers that became a habit: the Organiser of 1984 and the Organiser II in its CM, XP, LA, LZ and LZ64 models, with a diary, a calculator, the language OPL and Datapaks of programs. ON/CLEAR turns them on.",
+   "about": "Psion's first pocket computers: the Organiser of 1984 and the Organiser II (CM, XP, LA, LZ and LZ64), with a diary, a calculator, the OPL language and Datapaks for programs. Press ON/CLEAR to turn them on.",
    "models": [
     {
      "id": "CM",
@@ -71800,7 +71800,7 @@
    "system": "Series 3",
    "maker": "Psion",
    "year": 1989,
-   "about": "Psion's 16-bit computers: the Series 3 pocket computers with their keyboards, windows and word processor, Acorn's Pocket Books, the Siena, the rugged Workabouts and HCs, and the MC laptops that came before them. All run EPOC, are programmed in OPL and keep what they know when they are switched off. ESC turns them on.",
+   "about": "Psion's 16-bit computers: the Series 3 family, Acorn's Pocket Books, the Siena, the rugged Workabout and HC models, and the earlier MC laptops. They run EPOC, can be programmed in OPL, and keep their files when switched off. Press ESC to turn them on.",
    "models": [
     {
      "id": "3a2",
@@ -72868,7 +72868,7 @@
    "system": "Apricot PC",
    "maker": "ACT",
    "year": 1983,
-   "about": "Britain's own business computer: an 8086 under MS-DOS with a sharp display of 800 by 400 dots, the first 3.5-inch disks in Europe and a keyboard with a display in it. It isn't compatible with IBM's.",
+   "about": "British business computers with an 8086 and MS-DOS, an 800 x 400 display, 3.5-inch disks and a keyboard with its own small display. They are not compatible with the IBM PC.",
    "models": [
     {
      "id": "pc",
@@ -73255,7 +73255,7 @@
    "system": "Victor 9000 (Sirius 1)",
    "maker": "Victor",
    "year": 1982,
-   "about": "Chuck Peddle's business computer, which Europe bought as the Sirius 1 before IBM's PC arrived: an 8088 under MS-DOS or CP/M-86, 800 by 400 dots, a voice, and disks of 1.2 MB that turn at nine speeds.",
+   "about": "Chuck Peddle's business computer, sold in Europe as the Sirius 1, with an 8088, MS-DOS or CP/M-86, an 800 x 400 display, speech, and 1.2 MB disks that spin at nine different speeds.",
    "models": [
     {
      "id": "victor9000",
@@ -74298,7 +74298,7 @@
    "system": "MEGA65",
    "maker": "MEGA",
    "year": 2022,
-   "about": "The MEGA65 of 2022, the Commodore 65 finished thirty years on: a 45GS02 at 40 MHz, the VIC-IV, four SIDs, a built-in 3.5-inch drive and 8 MB of attic RAM.",
+   "about": "A modern version of the Commodore 65, released in 2022, with a 45GS02 processor at 40 MHz, the VIC-IV, four SIDs, a built-in 3.5-inch drive and 8 MB of extra memory.",
    "models": [
     {
      "id": "Mega65Pal",
@@ -75725,7 +75725,7 @@
    "system": "KIM-1",
    "maker": "MOS Technology",
    "year": 1976,
-   "about": "The 6502's first computer: a board with six digits and a keypad, programmed in hexadecimal.",
+   "about": "MOS Technology's board for the 6502, with a six-digit display and a keypad, programmed in hexadecimal.",
    "models": [
     {
      "id": "kim1",
@@ -75859,7 +75859,7 @@
    "system": "SYM-1",
    "maker": "Synertek",
    "year": 1978,
-   "about": "Synertek's answer to the KIM-1: the same idea with a bigger monitor, more ports and room for BASIC.",
+   "about": "Synertek's board, similar to the KIM-1 but with a larger monitor program, more ports and room for BASIC.",
    "models": [
     {
      "id": "sym1",
@@ -76077,7 +76077,7 @@
    "system": "AIM 65",
    "maker": "Rockwell",
    "year": 1977,
-   "about": "A 6502 board with a typewriter keyboard, twenty characters of display and a printer, for engineers and laboratories.",
+   "about": "A 6502 board with a full keyboard, a twenty-character display and a printer, made for engineers and laboratories.",
    "models": [
     {
      "id": "aim65",
@@ -76469,7 +76469,7 @@
    "system": "MK14",
    "maker": "Science of Cambridge",
    "year": 1977,
-   "about": "Clive Sinclair's first computer, a kit for £39.95.",
+   "about": "A kit from Clive Sinclair's Science of Cambridge that cost £39.95, with a hexadecimal keypad and a row of digits.",
    "models": [
     {
      "id": "mk14",
@@ -76750,7 +76750,7 @@
    "system": "TEC-1",
    "maker": "Talking Electronics",
    "year": 1983,
-   "about": "The Z80 kit that Talking Electronics magazine taught a generation of Australians with.",
+   "about": "The Z80 kit designed by the Australian magazine Talking Electronics to teach machine code.",
    "models": [
     {
      "id": "tec1",
@@ -76980,7 +76980,7 @@
    "system": "PMI-80",
    "maker": "Tesla",
    "year": 1982,
-   "about": "The yellow box that Czechoslovak schools taught the 8080 with.",
+   "about": "A trainer used in Czechoslovak schools to teach 8080 programming.",
    "models": [
     {
      "id": "pmi80",
@@ -78288,7 +78288,7 @@
    "system": "TI CC-40",
    "maker": "Texas Instruments",
    "year": 1983,
-   "about": "Texas Instruments' Compact Computer 40: a BASIC machine for the briefcase, with one line of 31 characters and cartridges.",
+   "about": "Texas Instruments' Compact Computer 40, a portable BASIC computer with a 31-character display and cartridges.",
    "models": [
     {
      "id": "",
@@ -79751,7 +79751,7 @@
    "system": "LC 80",
    "maker": "VEB Mikroelektronik Erfurt",
    "year": 1984,
-   "about": "The GDR's learning computer, a Z80 board that opens like a book.",
+   "about": "An East German Z80 trainer for learning to program, in a case that opens like a book.",
    "models": [
     {
      "id": "lc80",
@@ -79963,7 +79963,7 @@
    "system": "Micro-Professor MPF-I",
    "maker": "Multitech",
    "year": 1981,
-   "about": "A Z80 board in a book, to learn machine code on, from the company that became Acer.",
+   "about": "A Z80 trainer in a book-shaped case, for learning machine code, made by the company that became Acer.",
    "models": [
     {
      "id": "mpf1",
@@ -87411,7 +87411,7 @@
    "system": "Micro Craft Dimension 68000",
    "maker": "Micro Craft",
    "year": 1983,
-   "about": "The 68000 computer that promised to be every other computer by cards with their processors: here with its own CP/M-68K, from 5.25-inch disks.",
+   "about": "A 68000 computer that was meant to imitate other computers by adding cards with their processors. Vitrine runs its own CP/M-68K from 5.25-inch disks.",
    "models": [
     {
      "id": "dim68k",
@@ -87719,7 +87719,7 @@
    "system": "Luxor ABC 1600",
    "maker": "Luxor",
    "year": 1985,
-   "about": "Luxor's Unix computer of 1985: a 68008 behind a memory mapper, and a tall or wide bitmap of a million dots that a circuit of its own, the mover, copies about.",
+   "about": "Luxor's Unix computer of 1985, with a 68008 and a high-resolution display of a million dots in portrait or landscape.",
    "models": [
     {
      "id": "abc1600",

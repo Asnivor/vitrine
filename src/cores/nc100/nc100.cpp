@@ -898,8 +898,9 @@ public:
         "NC100, NC200",
         "Amstrad NC100, NC150 and NC200",
         "Vitrine contributors",
-        "Alan Sugar's Notepad computers: Protext, a calculator, a diary and BBC BASIC behind coloured keys. Yellow and "
-        "red is the word processor. The On/Off button turns them on and off, and their batteries keep the files.",
+        "Amstrad's Notepad portable computers, with the Protext word processor, a calculator, a diary and BBC BASIC. "
+        "Press the yellow and red keys together to start the word processor. Files are kept in battery-backed memory, "
+        "and the On/Off button turns the machine on and off.",
         "Amstrad",
         1992};
     return kInfo;

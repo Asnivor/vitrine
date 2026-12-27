@@ -630,9 +630,8 @@ public:
         "Organiser",
         "Psion Organiser",
         "Vitrine contributors",
-        "The pocket computers that became a habit: the Organiser of 1984 and the Organiser II in its CM, XP, LA, LZ "
-        "and LZ64 models, with a diary, a calculator, the language OPL and Datapaks of programs. ON/CLEAR "
-        "turns them on.",
+        "Psion's first pocket computers: the Organiser of 1984 and the Organiser II (CM, XP, LA, LZ and LZ64), with a "
+        "diary, a calculator, the OPL language and Datapaks for programs. Press ON/CLEAR to turn them on.",
         "Psion",
         1984};
     return kInfo;

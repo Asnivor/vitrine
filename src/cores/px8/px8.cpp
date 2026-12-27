@@ -538,16 +538,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"px8",
-                                "",
-                                "Epson PX-8",
-                                "Epson PX-8 (Geneva)",
-                                "Vitrine contributors",
-                                "Epson's CP/M laptop: a flat machine with 80 columns, its programs in ROM capsules and "
-                                "its files in memory that a "
-                                "battery keeps. Capsules are the drives B: and C:, a TF-20's disks D: and E:.",
-                                "Epson",
-                                1984};
+    static const CoreInfo kInfo{
+        "px8",
+        "",
+        "Epson PX-8",
+        "Epson PX-8 (Geneva)",
+        "Vitrine contributors",
+        "Epson's CP/M laptop, with an 80-column display. Programs come in ROM capsules, which appear as drives B: and "
+        "C:, and files are kept in battery-backed memory. Disks in the TF-20 drive unit are D: and E:.",
+        "Epson",
+        1984};
     return kInfo;
   }
 

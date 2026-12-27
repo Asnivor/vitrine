@@ -607,8 +607,8 @@ public:
                                 "480Z",
                                 "Research Machines LINK 480Z",
                                 "Vitrine contributors",
-                                "A school's network station that is a computer of its own: BASIC in ROM with colour "
-                                "graphics, and tapes.",
+                                "Research Machines' smaller school computer, usually used as a network station. It has "
+                                "BASIC in ROM with colour graphics, and loads from tape.",
                                 "Research Machines",
                                 1981};
     return kInfo;

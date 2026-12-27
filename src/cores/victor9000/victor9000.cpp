@@ -663,8 +663,8 @@ public:
         "Victor 9000 (Sirius 1)",
         "Victor 9000",
         "Curt Coder, Vitrine contributors",
-        "Chuck Peddle's business computer, which Europe bought as the Sirius 1 before IBM's PC arrived: an 8088 under "
-        "MS-DOS or CP/M-86, 800 by 400 dots, a voice, and disks of 1.2 MB that turn at nine speeds.",
+        "Chuck Peddle's business computer, sold in Europe as the Sirius 1, with an 8088, MS-DOS or CP/M-86, an 800 x "
+        "400 display, speech, and 1.2 MB disks that spin at nine different speeds.",
         "Victor",
         1982};
     return kInfo;

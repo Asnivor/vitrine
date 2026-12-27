@@ -1132,17 +1132,16 @@ bool Moira::acceptsTasWrite(std::uint32_t) const { return board(*this).writes_af
 class Factory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "mac",
-        "Mac",
-        "Macintosh",
-        "Macintosh",
-        "Vitrine contributors",
-        "The first Macintoshes, from the 128K to the SE and the Classic, and the first in colour: the II, IIx, "
-        "IIcx, IIci, LC and LC II, with the SE/30; the first to carry, the Portable and the PowerBook 100; and the "
-        "first with a 68040, the Quadra 700.",
-        "Apple",
-        1984};
+    static const CoreInfo kInfo{"mac",
+                                "Mac",
+                                "Macintosh",
+                                "Macintosh",
+                                "Vitrine contributors",
+                                "The early black and white Macintoshes, from the 128K to the SE and Classic, the "
+                                "SE/30, the colour Macintosh II, IIx, IIcx, IIci, LC and LC II, the Macintosh Portable "
+                                "and PowerBook 100, and the Quadra 700 with its 68040.",
+                                "Apple",
+                                1984};
     return kInfo;
   }
   std::span<const ModelParts> parts() const override {

@@ -777,16 +777,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "aquariusplus",
-        "",
-        "Aquarius+",
-        "Aquarius+",
-        "Frank van den Hoef (MIT) and Vitrine contributors",
-        "What Mattel's Aquarius might have become: 512K, sprites, tiles and bitmaps, six voices "
-        "and an SD card.",
-        "Frank van den Hoef",
-        2023};
+    static const CoreInfo kInfo{"aquariusplus",
+                                "",
+                                "Aquarius+",
+                                "Aquarius+",
+                                "Frank van den Hoef (MIT) and Vitrine contributors",
+                                "A modern expanded version of Mattel's Aquarius, with 512K of memory, sprites, tiles, "
+                                "bitmap graphics, six sound channels and an SD card.",
+                                "Frank van den Hoef",
+                                2023};
     return kInfo;
   }
 

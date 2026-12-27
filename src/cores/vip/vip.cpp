@@ -586,15 +586,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"vip",
-                                "",
-                                "COSMAC VIP",
-                                "COSMAC VIP",
-                                "Vitrine contributors",
-                                "The machine CHIP-8 was written for: a CDP1802, a picture made by its DMA, sixteen "
-                                "keys and 512 bytes of ROM.",
-                                "RCA",
-                                1977};
+    static const CoreInfo kInfo{
+        "vip",
+        "",
+        "COSMAC VIP",
+        "COSMAC VIP",
+        "Vitrine contributors",
+        "RCA's CDP1802 computer, the machine that CHIP-8 was created for, with a sixteen-key pad and 512 bytes of ROM.",
+        "RCA",
+        1977};
     return kInfo;
   }
 

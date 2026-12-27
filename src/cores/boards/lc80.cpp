@@ -601,7 +601,7 @@ public:
                                 "LC 80",
                                 "LC 80",
                                 "Vitrine contributors",
-                                "The GDR's learning computer, a Z80 board that opens like a book.",
+                                "An East German Z80 trainer for learning to program, in a case that opens like a book.",
                                 "VEB Mikroelektronik Erfurt",
                                 1984};
     return kInfo;

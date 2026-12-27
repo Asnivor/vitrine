@@ -924,10 +924,15 @@ public:
   }
 
   [[nodiscard]] const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"crvision", "CreatiVision", "VTech CreatiVision", "CreatiVision and Laser 2001",
+    static const CoreInfo kInfo{"crvision",
+                                "CreatiVision",
+                                "VTech CreatiVision",
+                                "CreatiVision and Laser 2001",
                                 "Vitrine contributors",
-                                "Play CreatiVision cartridges or write BASIC on the Laser 2001 and Salora Manager.",
-                                "VTech", 1982};
+                                "The VTech CreatiVision console and its relatives, including the Laser 2001 and Salora "
+                                "Manager, with cartridges and BASIC.",
+                                "VTech",
+                                1982};
     return kInfo;
   }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {

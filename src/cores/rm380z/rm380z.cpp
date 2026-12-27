@@ -636,8 +636,7 @@ public:
                                 "380Z",
                                 "Research Machines 380Z",
                                 "Vitrine contributors",
-                                "The black case in the corner of a British classroom: CP/M and BASIC from floppy disks, and "
-                                "a front panel on the screen.",
+                                "Research Machines' computer for British schools, with CP/M and BASIC on floppy disks.",
                                 "Research Machines",
                                 1978};
     return kInfo;

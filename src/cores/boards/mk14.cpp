@@ -547,7 +547,8 @@ public:
                                 "MK14",
                                 "MK14",
                                 "Vitrine contributors",
-                                "Clive Sinclair's first computer, a kit for £39.95.",
+                                "A kit from Clive Sinclair's Science of Cambridge that cost £39.95, with a hexadecimal "
+                                "keypad and a row of digits.",
                                 "Science of Cambridge",
                                 1977};
     return kInfo;

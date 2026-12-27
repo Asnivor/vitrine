@@ -705,14 +705,15 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"mpf1",
-                                "",
-                                "Micro-Professor MPF-I",
-                                "MPF-I",
-                                "Vitrine contributors",
-                                "A Z80 board in a book, to learn machine code on, from the company that became Acer.",
-                                "Multitech",
-                                1981};
+    static const CoreInfo kInfo{
+        "mpf1",
+        "",
+        "Micro-Professor MPF-I",
+        "MPF-I",
+        "Vitrine contributors",
+        "A Z80 trainer in a book-shaped case, for learning machine code, made by the company that became Acer.",
+        "Multitech",
+        1981};
     return kInfo;
   }
 

@@ -460,8 +460,8 @@ public:
         "Tomy Tutor",
         "Tomy Tutor",
         "Vitrine contributors",
-        "A toymaker's home computer with a 16-bit processor: drawing and animation in ROM, BASIC on the Tutor, and "
-        "arcade games on cartridge. With the Japanese Pyuuta and Pyuuta Jr.",
+        "The Tomy Tutor, a home computer with a 16-bit processor, a drawing and animation program and BASIC in ROM, "
+        "and games on cartridge. Also the Japanese Pyuuta and Pyuuta Jr.",
         "Tomy",
         1982};
     return kInfo;

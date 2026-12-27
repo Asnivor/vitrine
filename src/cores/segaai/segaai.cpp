@@ -590,9 +590,8 @@ public:
         "AI Computer",
         "Sega AI Computer",
         "Vitrine contributors",
-        "Sega's computer for small children, sold in Japan: programs on cards, tapes that talk and sing while the "
-        "picture plays, a voice of its own and a touch panel. The mouse is the finger on the panel; the arrow keys, Z "
-        "and X are the pad.",
+        "Sega's computer for young children, sold in Japan, with programs on cards and tapes, recorded speech and a "
+        "touch panel. Use the mouse for the panel, and the arrow keys, Z and X for the control pad.",
         "Sega",
         1986};
     return kInfo;

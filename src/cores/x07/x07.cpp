@@ -587,9 +587,8 @@ public:
                                 "Canon X-07",
                                 "Canon X-07",
                                 "Vitrine contributors",
-                                "A handheld computer with Microsoft BASIC on a display of 20 by 4 characters, a cursor "
-                                "pad to play with, memory that "
-                                "a battery keeps and a connector for a cassette recorder.",
+                                "Canon's handheld computer, with Microsoft BASIC, a display of 20 by 4 characters, "
+                                "battery-backed memory and a connector for a cassette recorder.",
                                 "Canon",
                                 1983};
     return kInfo;

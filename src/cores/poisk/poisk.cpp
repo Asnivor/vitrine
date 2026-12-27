@@ -44,9 +44,8 @@ public:
                                 "Poisk",
                                 "Poisk",
                                 "Sergey Svishchev, Vitrine contributors",
-                                "Two Soviet home computers that run a PC's programs: the Poisk of Kiev, which draws a "
-                                "CGA's text itself, and the "
-                                "Elektronika MS 1502 of Kiev's NPO Mikroprotsessor.",
+                                "Two Soviet home computers that run IBM PC software: the Poisk from Kiev, which draws "
+                                "CGA text in software, and the Elektronika MS 1502 from Kiev's NPO Mikroprotsessor.",
                                 "Elektronmash",
                                 1989};
     return kInfo;

@@ -462,15 +462,15 @@ namespace {
 class Cc40Factory final : public CoreFactory {
 public:
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{"cc40",
-                                "",
-                                "TI CC-40",
-                                "CC-40",
-                                "hap, Vitrine contributors",
-                                "Texas Instruments' Compact Computer 40: a BASIC machine for the briefcase, with one "
-                                "line of 31 characters and cartridges.",
-                                "Texas Instruments",
-                                1983};
+    static const CoreInfo kInfo{
+        "cc40",
+        "",
+        "TI CC-40",
+        "CC-40",
+        "hap, Vitrine contributors",
+        "Texas Instruments' Compact Computer 40, a portable BASIC computer with a 31-character display and cartridges.",
+        "Texas Instruments",
+        1983};
     return kInfo;
   }
 

@@ -954,17 +954,16 @@ public:
   }
 
   const CoreInfo& info() const override {
-    static const CoreInfo kInfo{
-        "hx20",
-        "",
-        "HX-20",
-        "Epson HX-20",
-        "Vitrine contributors",
-        "The first notebook computer: Microsoft BASIC in ROM, four lines of twenty characters, a printer and a "
-        "microcassette drive in a case the size of a sheet of paper. A new one asks to be set up: hold CTRL and press "
-        "@, then type the date and time and press RETURN.",
-        "Epson",
-        1982};
+    static const CoreInfo kInfo{"hx20",
+                                "",
+                                "HX-20",
+                                "Epson HX-20",
+                                "Vitrine contributors",
+                                "Epson's notebook computer, with Microsoft BASIC in ROM, a display of four lines by "
+                                "twenty characters, a printer and a microcassette drive. To set it up the first time, "
+                                "hold CTRL and press @, then type the date and time and press RETURN.",
+                                "Epson",
+                                1982};
     return kInfo;
   }
 
