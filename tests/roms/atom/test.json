@@ -1,0 +1,582 @@
+{
+  "core": "atom",
+  "firmware": {
+    "atom.abasic": [
+      {
+        "file": "atom.bin",
+        "offset": 0,
+        "size": 4096
+      },
+      {
+        "file": "atom.bin",
+        "offset": 12288,
+        "size": 4096
+      }
+    ],
+    "atom.afloat": {
+      "file": "atom.bin",
+      "offset": 4096,
+      "size": 4096
+    },
+    "atom.dosrom": {
+      "file": "atom.bin",
+      "offset": 8192,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "12K with floating point, each key",
+      "frames": 359,
+      "keys": [
+        {
+          "from": 115,
+          "to": 117,
+          "press": [
+            "Key ESC"
+          ]
+        },
+        {
+          "from": 119,
+          "to": 121,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 123,
+          "to": 125,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 127,
+          "to": 129,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 131,
+          "to": 133,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 135,
+          "to": 137,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 139,
+          "to": 141,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 143,
+          "to": 145,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 147,
+          "to": 149,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 151,
+          "to": 153,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 157,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 159,
+          "to": 161,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 163,
+          "to": 165,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 167,
+          "to": 169,
+          "press": [
+            "Key SemiColon"
+          ]
+        },
+        {
+          "from": 171,
+          "to": 173,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 175,
+          "to": 177,
+          "press": [
+            "Key RightBracket"
+          ]
+        },
+        {
+          "from": 179,
+          "to": 181,
+          "press": [
+            "Key Backslash"
+          ]
+        },
+        {
+          "from": 183,
+          "to": 185,
+          "press": [
+            "Key At"
+          ]
+        },
+        {
+          "from": 187,
+          "to": 189,
+          "press": [
+            "Key LeftBracket"
+          ]
+        },
+        {
+          "from": 191,
+          "to": 193,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 197,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 199,
+          "to": 201,
+          "press": [
+            "Key Caret"
+          ]
+        },
+        {
+          "from": 203,
+          "to": 205,
+          "press": [
+            "Key CursorUpDown"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 209,
+          "press": [
+            "Key CursorLeftRight"
+          ]
+        },
+        {
+          "from": 211,
+          "to": 213,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 217,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 219,
+          "to": 221,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 223,
+          "to": 225,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 227,
+          "to": 229,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 231,
+          "to": 233,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 237,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 239,
+          "to": 241,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 243,
+          "to": 245,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 247,
+          "to": 249,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 251,
+          "to": 253,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 255,
+          "to": 257,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 259,
+          "to": 261,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 263,
+          "to": 265,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 267,
+          "to": 269,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 271,
+          "to": 273,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 275,
+          "to": 277,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 279,
+          "to": 281,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 283,
+          "to": 285,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 287,
+          "to": 289,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 291,
+          "to": 293,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 295,
+          "to": 297,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 299,
+          "to": 301,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 303,
+          "to": 305,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 307,
+          "to": 309,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 311,
+          "to": 313,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 315,
+          "to": 317,
+          "press": [
+            "Key SPACE"
+          ]
+        },
+        {
+          "from": 319,
+          "to": 321,
+          "press": [
+            "Key RETURN"
+          ]
+        },
+        {
+          "from": 323,
+          "to": 325,
+          "press": [
+            "Key COPY"
+          ]
+        },
+        {
+          "from": 327,
+          "to": 329,
+          "press": [
+            "Key DELETE"
+          ]
+        },
+        {
+          "from": 331,
+          "to": 333,
+          "press": [
+            "Key LOCK"
+          ]
+        },
+        {
+          "from": 335,
+          "to": 337,
+          "press": [
+            "Key CTRL"
+          ]
+        },
+        {
+          "from": 339,
+          "to": 341,
+          "press": [
+            "Key SHIFT"
+          ]
+        },
+        {
+          "from": 343,
+          "to": 345,
+          "press": [
+            "Key REPT"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Lower RAM",
+        "wanted": [
+          "RAM 0000 TO 04 GOOD",
+          "VIA GOOD",
+          "IRQ 01",
+          "DONE",
+          "2800 TO 3C GOOD",
+          "8000 TO 98 GOOD",
+          "FLOAT ROM",
+          "8271 NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "37920667a641934a",
+        "audio": "1851a7f99ecfd77f",
+        "memory": "65061bd45ab7c225",
+        "lag_frames": 104
+      }
+    },
+    {
+      "name": "5K",
+      "sync": {
+        "model": "Atom5NoFP"
+      },
+      "frames": 112,
+      "keys": [
+        {
+          "from": 92,
+          "to": 94,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 98,
+          "press": [
+            "Key SHIFT"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Lower RAM",
+        "wanted": [
+          "RAM 0000 TO 04 GOOD",
+          "VIA GOOD",
+          "IRQ 01",
+          "DONE",
+          "2800 TO 34 GOOD",
+          "8000 TO 84 GOOD",
+          "D000 NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "dfa5e2313cc970b2",
+        "audio": "1af7493b3b02f36b",
+        "memory": "4392a1cc3fcba825",
+        "lag_frames": 81
+      }
+    },
+    {
+      "name": "2K",
+      "sync": {
+        "model": "Atom2NoFP"
+      },
+      "frames": 98,
+      "keys": [
+        {
+          "from": 82,
+          "to": 84,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Lower RAM",
+        "wanted": [
+          "RAM 0000 TO 04 GOOD",
+          "VIA GOOD",
+          "IRQ 01",
+          "DONE",
+          "2800 TO 28 NONE",
+          "8000 TO 84 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "21a5375d630b9134",
+        "audio": "5ff58f9352a0132a",
+        "memory": "fd44a60ddb6f8ffd",
+        "lag_frames": 71
+      }
+    },
+    {
+      "name": "the disk pack and the Colour Card",
+      "sync": {
+        "model": "AtomDisk",
+        "colour_card": "true"
+      },
+      "frames": 145,
+      "keys": [
+        {
+          "from": 129,
+          "to": 131,
+          "press": [
+            "Key REPT"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Lower RAM",
+        "wanted": [
+          "RAM 0000 TO 04 GOOD",
+          "VIA GOOD",
+          "IRQ 01",
+          "DONE",
+          "2000 TO 28 GOOD",
+          "DISK ROM",
+          "8271 GOOD",
+          "RESULT 10"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "df0b381be1fc985b",
+        "audio": "7f45fcdb1298614f",
+        "memory": "65061bd45ab7c225",
+        "lag_frames": 117
+      }
+    }
+  ]
+}
