@@ -204,6 +204,39 @@ TEST_CASE("ABC 1600: the signs under the Swedish letters are typed (local)", "[a
   CHECK(typed);
 }
 
+// The hard disk that Luxor's programs made (docs/abc1600.md): the machine starts it by itself, asks who is there, and
+// the user "demo" has the window system, whose pointer the mouse moves.
+TEST_CASE("ABC 1600: ABCenix starts from the hard disk to its windows and the mouse (local)", "[abc1600][local]") {
+  TestMachine machine("abc1600", "abc1600", {{"start", std::string("hard_disk")}});
+  machine.insert_file("hard_disk", kDisks / "abcenix518_installed.img");
+  const bool asked = waits_for(machine, "login:", 16000);
+  INFO(screen(machine));
+  REQUIRE(asked);
+  CHECK(shows(machine, "ABC 1600 Window version"));
+  CHECK(shows(machine, "Jan 01")); // the clock chip's date
+  const int text = machine.lit_pixels();
+  answers(machine, "demo\n", "no such words", 5500);
+  CHECK(machine.lit_pixels() > 20 * text); // the desktop's grey
+
+  auto& session = machine.session();
+  const auto pull = [&](int frames, int across, int down) {
+    for (int frame = 0; frame < frames; ++frame) {
+      auto input = session.make_input();
+      input.set_axis(session.controller().find_axis("Mouse X").value(), across);
+      input.set_axis(session.controller().find_axis("Mouse Y").value(), down);
+      session.run_frame(input);
+    }
+    machine.run(30);
+  };
+  const auto before = machine.picture();
+  pull(20, 4, 4);
+  const int moved = machine.rows_changed(before);
+  CHECK(moved > 35); // the pointer, gone here and come there
+  CHECK(moved < 120);
+  pull(20, -4, -4);
+  CHECK(machine.rows_changed(before) < 30); // back, but for a dot that is lost in halving the steps
+}
+
 TEST_CASE("ABC 1600: the picture lies on its side when the monitor does (local)", "[abc1600][local]") {
   TestMachine machine("abc1600", "abc1600", {{"monitor", std::string("landscape")}});
   machine.run(600);

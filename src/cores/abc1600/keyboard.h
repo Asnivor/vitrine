@@ -28,14 +28,21 @@ namespace vitrine::cores::abc1600 {
 // a clock of sixteen to the bit that the computer's DART takes. A further line says that a key is held.
 //
 // Time is the machine's clock. run_to() runs both processors; take() gives each character once its bits have passed.
-// No mouse is plugged in.
+// The mouse on it, Luxor's R8, has three buttons and a pair of contacts for each of its wheels, which open and close a
+// quarter of a turn apart.
 class Keyboard {
 public:
   static constexpr std::size_t kKeysRomSize = 0x1000;
   static constexpr std::size_t kMouseRomSize = 0x800;
 
   [[nodiscard]] static const std::vector<MatrixRow>& rows();
-  [[nodiscard]] static std::map<std::string, std::string> bindings() { return MatrixKeyboard::bindings(rows()); }
+  [[nodiscard]] static std::map<std::string, std::string> bindings() {
+    auto result = MatrixKeyboard::bindings(rows());
+    result["Mouse Left"] = "Mouse Left";
+    result["Mouse Middle"] = "Mouse Middle";
+    result["Mouse Right"] = "Mouse Right";
+    return result;
+  }
 
   Keyboard(emu::ControllerDefinition& controller, std::vector<std::uint8_t> keys_rom,
            std::vector<std::uint8_t> mouse_rom, std::int64_t machine_hz);
@@ -43,7 +50,7 @@ public:
   Keyboard& operator=(const Keyboard&) = delete;
 
   void reset(std::int64_t clock);
-  void sample(const emu::InputFrame& input) { keys_.sample(input); }
+  void sample(const emu::InputFrame& input);
   void run_to(std::int64_t clock);
 
   // ---- the cable ----
@@ -83,8 +90,9 @@ private:
   struct MouseLink {
     Keyboard* keyboard_;
     [[nodiscard]] std::uint8_t port_in(int port) const {
-      return port == 1 ? static_cast<std::uint8_t>(kNoButtons | (keyboard_->from_computer_ ? kHostLine : 0))
-                       : std::uint8_t{0xFF};
+      return port == 1
+                 ? static_cast<std::uint8_t>(keyboard_->mouse_lines() | (keyboard_->from_computer_ ? kHostLine : 0))
+                 : std::uint8_t{0xFF};
     }
     void port_out(int port, std::uint8_t value) {
       if (port == 2) {
@@ -100,7 +108,11 @@ private:
 
   static constexpr std::uint8_t kSwitches = 0x00;  // port 2's high bits: the language, Swedish
   static constexpr std::uint8_t kLineLatch = 0x30; // the bus addresses that choose a line of keys
-  static constexpr std::uint8_t kNoButtons = 0x70; // the mouse's three, high at rest; its wheels' four bits low
+  static constexpr std::uint8_t kLeftButton = 0x10; // port 1 of the mouse's processor: the buttons, high at rest
+  static constexpr std::uint8_t kMiddleButton = 0x20;
+  static constexpr std::uint8_t kRightButton = 0x40;
+  static constexpr int kWheelCycles = 400; // of its processor: a step of a wheel at most every millisecond
+  static constexpr int kWheelLimit = 512;  // steps that wait
   static constexpr std::uint8_t kHostLine = 0x80;
   static constexpr std::int64_t kMouseCyclesHz = 6'000'000 / 15; // the mouse processor's machine cycles
   static constexpr int kKeysDivider = 3;                         // the keys' processor has a third of that clock
@@ -109,6 +121,8 @@ private:
 
   void keys_port(std::uint8_t value);
   void mouse_port(std::uint8_t value);
+  [[nodiscard]] std::uint8_t mouse_lines() const;
+  void turn_wheels();
   [[nodiscard]] std::uint8_t line_keys() const;
   void serial_clock();
 
@@ -121,6 +135,10 @@ private:
 
   std::int64_t origin_ = 0; // the machine's clock at the reset
   std::int64_t cycles_ = 0; // the mouse processor's since then
+  std::uint8_t buttons_ = kLeftButton | kMiddleButton | kRightButton;
+  std::array<int, 2> wheel_steps_{};           // across and down, still to go
+  std::array<std::uint8_t, 2> wheel_phases_{}; // of four
+  int wheel_wait_ = 0;
   int divider_ = 0;
   int keys_wait_ = 0;       // machine cycles that the keys' processor's instruction still takes
   bool keys_run_ = true;    // its reset line is high
@@ -144,6 +162,12 @@ private:
   // and of the one to it
   int transmit_clocks_ = 0;
   std::uint16_t transmit_shift_ = 0; // the bits still to go, lowest first
+
+  std::size_t mouse_left_;
+  std::size_t mouse_middle_;
+  std::size_t mouse_right_;
+  std::size_t mouse_x_;
+  std::size_t mouse_y_;
 };
 
 } // namespace vitrine::cores::abc1600

@@ -6,6 +6,7 @@
 
 #include "cores/abc1600/keyboard.h"
 
+#include <algorithm>
 #include <span>
 #include <utility>
 
@@ -165,7 +166,12 @@ const std::vector<MatrixRow>& Keyboard::rows() {
 Keyboard::Keyboard(emu::ControllerDefinition& controller, std::vector<std::uint8_t> keys_rom,
                    std::vector<std::uint8_t> mouse_rom, std::int64_t machine_hz)
     : keys_(controller, rows()), keys_rom_(std::move(keys_rom)), mouse_rom_(std::move(mouse_rom)),
-      machine_hz_(machine_hz), keys_cpu_(KeysLink{this}, keys_rom_), mouse_cpu_(MouseLink{this}, mouse_rom_) {}
+      machine_hz_(machine_hz), keys_cpu_(KeysLink{this}, keys_rom_), mouse_cpu_(MouseLink{this}, mouse_rom_),
+      mouse_left_(controller.add_button("Mouse Left", "Mouse")),
+      mouse_middle_(controller.add_button("Mouse Middle", "Mouse")),
+      mouse_right_(controller.add_button("Mouse Right", "Mouse")),
+      mouse_x_(controller.add_axis("Mouse X", {-127, 127, 0}, "Mouse")),
+      mouse_y_(controller.add_axis("Mouse Y", {-127, 127, 0}, "Mouse")) {}
 
 void Keyboard::reset(std::int64_t clock) {
   origin_ = clock;
@@ -238,11 +244,47 @@ std::uint8_t Keyboard::line_keys() const {
   return keys;
 }
 
+void Keyboard::sample(const emu::InputFrame& input) {
+  keys_.sample(input);
+  int up = kLeftButton | kMiddleButton | kRightButton;
+  up &= input.pressed(mouse_left_) ? ~kLeftButton : ~0;
+  up &= input.pressed(mouse_middle_) ? ~kMiddleButton : ~0;
+  up &= input.pressed(mouse_right_) ? ~kRightButton : ~0;
+  buttons_ = static_cast<std::uint8_t>(up);
+  wheel_steps_[0] = std::clamp(wheel_steps_[0] + input.axis(mouse_x_), -kWheelLimit, kWheelLimit);
+  wheel_steps_[1] = std::clamp(wheel_steps_[1] + input.axis(mouse_y_), -kWheelLimit, kWheelLimit);
+}
+
+// Port 1 of the mouse's processor: two contacts for left and right, two for down and up, and the buttons.
+std::uint8_t Keyboard::mouse_lines() const {
+  static constexpr std::array<std::uint8_t, 4> kFirst{0, 1, 1, 0}; // as a wheel turns forward
+  static constexpr std::array<std::uint8_t, 4> kSecond{0, 0, 1, 1};
+  const std::uint8_t across = wheel_phases_[0];
+  const std::uint8_t down = wheel_phases_[1];
+  return static_cast<std::uint8_t>(buttons_ | kFirst[across] | kSecond[across] << 1 | kSecond[down] << 2 |
+                                   kFirst[down] << 3);
+}
+
+void Keyboard::turn_wheels() {
+  for (std::size_t wheel = 0; wheel < wheel_steps_.size(); ++wheel) {
+    if (wheel_steps_[wheel] != 0) {
+      const int step = wheel_steps_[wheel] > 0 ? 1 : -1;
+      wheel_steps_[wheel] -= step;
+      wheel_phases_[wheel] = static_cast<std::uint8_t>((wheel_phases_[wheel] + step) & 3);
+    }
+  }
+}
+
 void Keyboard::run_to(std::int64_t clock) {
   const std::int64_t target = (clock - origin_) * kMouseCyclesHz / machine_hz_;
   while (cycles_ < target) {
     const int taken = mouse_cpu_.step();
     cycles_ += taken;
+    wheel_wait_ += taken;
+    if (wheel_wait_ >= kWheelCycles) {
+      wheel_wait_ -= kWheelCycles;
+      turn_wheels();
+    }
     divider_ += taken;
     while (divider_ >= kKeysDivider) {
       divider_ -= kKeysDivider;
@@ -317,7 +359,7 @@ void Keyboard::send(std::uint8_t character) {
 }
 
 void Keyboard::sync_state(emu::StateArchive& archive) {
-  archive.section("abc99", 1, [&] {
+  archive.section("abc99", 2, [&] {
     archive.section("keys_cpu", 1, [&] { keys_cpu_.sync_state(archive); });
     archive.section("mouse_cpu", 1, [&] { mouse_cpu_.sync_state(archive); });
     archive.sync("origin", origin_);
@@ -343,6 +385,12 @@ void Keyboard::sync_state(emu::StateArchive& archive) {
     archive.sync("queued", queued_);
     archive.sync("transmit_clocks", transmit_clocks_);
     archive.sync("transmit_shift", transmit_shift_);
+    if (archive.section_version() >= 2) {
+      archive.sync("buttons", buttons_);
+      archive.sync_array("wheel_steps", std::span(wheel_steps_));
+      archive.sync_array("wheel_phases", std::span(wheel_phases_));
+      archive.sync("wheel_wait", wheel_wait_);
+    }
   });
 }
 

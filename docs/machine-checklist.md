@@ -216,7 +216,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [x] | Luxor ABC 1600 (done: the `abc1600` core, [abc1600.md](abc1600.md), ABCenix from floppy; the hard disk is open) | **ready** | yes, imperfect (`abc1600`) | yes: 23 TOSEC files, ABCenix (MAME, [Bitsavers](http://bitsavers.org/bits/DIAB/)) | yes: archive at abc80.net | the 68008; its own memory unit |
+| [x] | Luxor ABC 1600 (done: the `abc1600` core, [abc1600.md](abc1600.md), ABCenix from floppy and hard disk, with its windows and the mouse) | **ready** | yes, imperfect (`abc1600`) | yes: 23 TOSEC files, ABCenix (MAME, [Bitsavers](http://bitsavers.org/bits/DIAB/)) | yes: archive at abc80.net | the 68008; its own memory unit |
 | [x] | Facit DTC | **ready** | yes, works (`dtc`) | yes: the ABC 800's 45 disks (MAME) | yes: the ABC 800's | the `abc800` core: a new model |
 | [ ] | RC759 Piccoline | **ready** | yes, preliminary (`rc759`) | yes: 74 disk and ROM images at [Datamuseum](https://datamuseum.dk/wiki/Bits:Keyword/RC/RC759) | yes: there | the 80186 of the Nimbus and Compis, the 82730 |
 | [x] | RC702 Piccolo | **ready** | yes, preliminary (`rc702`) | yes: many disks at [Datamuseum](https://datamuseum.dk/wiki/Bits:Keyword/RC/RC700) | yes: there, and its [BIOS on GitHub](https://github.com/ravn/rc702-bios) | the Z80, 8275, uPD765 |

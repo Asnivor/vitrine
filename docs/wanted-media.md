@@ -29,7 +29,6 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Machine | What | Why |
 |---|---|---|
 | HP-85, HP-86 | tape and disk images | the sites that hold them refuse scripts (series80.org, kaser.com) |
-| Luxor ABC 1600 | the installed ABCenix 5.18 hard disk (`abcenix518`, a CHD of MAME's `abc1600_hdd` list) | not needed: the system installs from the 23 floppies we have; it would save that step |
 | SWTPC 6809 | a FLEX 9 system disk | the 6809 model waits for it |
 | Commander X16 | `.crt` cartridges and games | the forum refuses scripts |
 | Fujitsu FM-11 | disks | none found |
