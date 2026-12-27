@@ -984,6 +984,7 @@ int App::run() {
     }
     update_movie();
     update_artwork();
+    update_needed_media();
     update_drive_status();
     update_tape_panel();
     update_disk_panel();
@@ -1880,6 +1881,21 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   ui_->set_running_core(factory->info().system, factory->info().name);
   set_state(State::Running);
   ui_->show_toast();
+  constexpr std::uint64_t kMediaTime = 2'000'000'000; // a game's own media go in meanwhile
+  needed_due_ns_ = SDL_GetTicksNS() + kMediaTime;
+}
+
+// A little after the start: a machine whose system is on a medium, and none is in, says so.
+void App::update_needed_media() {
+  if (needed_due_ns_ == 0 || state_ != State::Running || SDL_GetTicksNS() < needed_due_ns_) {
+    return;
+  }
+  needed_due_ns_ = 0;
+  if (const auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr) {
+    if (const auto needed = host::missing_media(*bay); !needed.empty()) {
+      notify(needed);
+    }
+  }
 }
 
 // The View readouts: emulation speed (frames emulated per wall-clock second, averaged over half a

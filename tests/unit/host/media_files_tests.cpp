@@ -235,3 +235,26 @@ TEST_CASE("Media files: names in any script open, and don't stop their neighbour
     CHECK(read[0].data.size() == (file == plain ? 2U : 3U));
   }
 }
+
+// A Spectrum Next's system is on its SD card: with nothing in, it is only a 48K Spectrum, and the user is told.
+TEST_CASE("A machine whose system is on a medium says so while nothing is in", "[media]") {
+  const auto* next = cores::find_core("specnext");
+  REQUIRE(next != nullptr);
+  bool asked = false;
+  host::SessionOptions options;
+  options.firmware = [&](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+    asked = true;
+    return id == "specnext.rom48" ? std::optional(std::vector<std::uint8_t>(0x4000)) : std::nullopt;
+  };
+  host::Session session(*next, emu::SettingsValues(next->sync_schema()), emu::SettingsValues(next->settings_schema()),
+                        std::move(options));
+  REQUIRE(asked);
+  auto* bay = session.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  CHECK_THAT(host::missing_media(*bay), ContainsSubstring("NextZXOS"));
+
+  auto other = make_session(); // and one that needs nothing says nothing
+  if (auto* none = other.core().service<emu::MediaBay>()) {
+    CHECK(host::missing_media(*none).empty());
+  }
+}

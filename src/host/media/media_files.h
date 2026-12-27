@@ -35,6 +35,10 @@ struct MediaFile {
 // The slot that takes `path` (for a zip, the first slot that takes one of its entries), if any.
 [[nodiscard]] std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, const emu::MediaBay& bay);
 
+// What a machine with nothing in any slot lacks to be itself (MediaSlot::needed), for the host to show at its start.
+// Empty when something is in, or the machine needs nothing.
+[[nodiscard]] std::string missing_media(const emu::MediaBay& bay);
+
 // A medium the core merged from an archive's files has the path "archive.zip|*"; this redoes the
 // merge from the archive's bytes. nullopt if the core makes nothing of them.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> zip,
