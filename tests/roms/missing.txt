@@ -8,7 +8,6 @@ applix
 aquarius
 archimedes
 atari030
-atarist
 cgenie
 dai
 einstein
