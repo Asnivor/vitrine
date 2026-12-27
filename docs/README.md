@@ -306,6 +306,7 @@ into that repo and will drift.
 | [mm57100.md](mm57100.md) | National's Adversary on the MM57100: what the data sheet gives and what is guessed |
 | [gamemachine.md](gamemachine.md) | VTech's Game Machine (Waddingtons 2001) and the hand-held 4 in 1: ports, display and the sound circuit |
 | [sv8000.md](sv8000.md) | Bandai's Super Vision 8000: memory, ports, the S68047's picture |
+| [atari2600.md](atari2600.md) | The Atari 2600: the clocks, the TIA, the kinds of cartridge, controllers and how each is told, what is open |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

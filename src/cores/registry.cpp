@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/atari2600/atari2600.h"
 #include "cores/registry.h"
 
 #include "cores/a5105/a5105.h"
@@ -304,6 +305,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
+      &atari2600_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

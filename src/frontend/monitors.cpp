@@ -396,7 +396,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
   }
   if (core == "astrocade" || core == "uzebox" || core == "mps7600" || core == "mm57100" || core == "channelf" ||
-      core == "studio2" || core == "sv8000") {
+      core == "studio2" || core == "sv8000" || core == "atari2600") {
     return find_bezel("tv"); // it had an aerial lead only
   }
   if (core == "vip") {
