@@ -1,6 +1,7 @@
 MAME files for the consoles with cartridges:
   src/devices/bus/chanf/rom.cpp (Fabio Priuli)
   src/mame/rca/studio2.cpp (Curt Coder)
+  src/mame/vtech/gm.cpp (hap)
 license:BSD-3-Clause
 copyright-holders: as above
 

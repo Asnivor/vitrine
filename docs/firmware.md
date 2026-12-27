@@ -3115,6 +3115,13 @@ file can also be chosen by hand for any id.
 | `mpt02.ic14` | MPT-02 ROM 2 (86677B), games | optional | no | `86677B`, 1024, `37e02089d611db10bad070d89c8801de41521189`, ideal |
 | `mpt02.ic12` | MPT-02 ROM 3 (87201), games | optional | no | `87201`, 1024, `b67612d98231485fce55d604915abd19b6d64eac`, ideal |
 
+## VTech Game Machine (`gamemachine`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gamemachine.gamemach` | The Game Machine: program | **required** | no | `MK14154N 2001`, 2048, `73d84e59952b751c76dff8bf259b98e1f9136b41`, ideal |
+| `gamemachine.v4in1eg` | 4 in 1 Electronic Games: program | optional | no | `MK14336N 2011`, 2048, `8bceff44d80a5d3c1ef6f80a79d03f4083edc280`, ideal |
+
 ## TMS1000 handheld games (`tms1000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -28,6 +28,7 @@ add_library(vitrine_devices STATIC
   cpu/f8/f8_disassembler.cpp
   cpu/f8/f8_disassembler.h
   io/f3853/f3853.h
+  io/mk3870_timer/mk3870_timer.h
   video/uv201/uv201.h
   games/mps7600/mps7600.cpp
   games/mps7600/mps7600.h
@@ -1414,6 +1415,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ez80/tests/ez80_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/f8/tests/f8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/f3853/tests/f3853_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mk3870_timer/tests/mk3870_timer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/mps7600/tests/mps7600_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/mm57100/tests/mm57100_tests.cpp

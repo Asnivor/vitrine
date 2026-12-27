@@ -85,6 +85,7 @@
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/fp1100/fp1100.h"
 #include "cores/galaksija/galaksija.h"
+#include "cores/gamemachine/gamemachine.h"
 #include "cores/geneve/geneve.h"
 #include "cores/gigatron/gigatron.h"
 #include "cores/heathkit/heathkit.h"
@@ -301,7 +302,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mps7600_factory(),    &mm57100_factory(),
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
-      &studio2_factory(),
+      &studio2_factory(),    &gamemachine_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;
