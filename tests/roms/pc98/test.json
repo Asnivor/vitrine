@@ -1440,6 +1440,54 @@
         "memory": "5d7a11ef6b70debc",
         "lag_frames": 182
       }
+    },
+    {
+      "name": "the VM on a 15.7 kHz monitor",
+      "sync": {
+        "model": "vm",
+        "speed": "8",
+        "sound": "none",
+        "monitor": "15"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 446,
+          "to": 448,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "RAM 640K GOOD",
+          "TEXT MEMORY GOOD",
+          "GRAPHICS MEMORY GOOD",
+          "OWN CHARACTERS GOOD",
+          "GRCG GOOD",
+          "DISK CONTROLLER 80  GOOD",
+          "MORE 00000 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0030af559d05c6cd",
+        "audio": "cbc48e1c35406b07",
+        "memory": "ca711bca357d81ec",
+        "lag_frames": 253
+      }
     }
   ]
 }

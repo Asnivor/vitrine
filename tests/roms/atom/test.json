@@ -453,7 +453,7 @@
         ]
       },
       "digests": {
-        "video": "5eb515165c382e89",
+        "video": "bfeeb26f3ed3a1df",
         "audio": "4fe84d8ca7c8a26c",
         "memory": "65061bd45ab7c225",
         "lag_frames": 105
@@ -497,7 +497,7 @@
         ]
       },
       "digests": {
-        "video": "7e88d1b24d40e7eb",
+        "video": "edd13f554ce86fde",
         "audio": "c4f9a777b09efcb2",
         "memory": "4392a1cc3fcba825",
         "lag_frames": 81
@@ -533,7 +533,7 @@
         ]
       },
       "digests": {
-        "video": "ae086b8ce1e1a47c",
+        "video": "55dac3855f8ec8a9",
         "audio": "302b88b2b90ab6b5",
         "memory": "5d81d589aabea1bd",
         "lag_frames": 71
@@ -572,7 +572,7 @@
         ]
       },
       "digests": {
-        "video": "d58b1ba3acaa9dc8",
+        "video": "78f3305bdd35f63b",
         "audio": "436e2311c97e2798",
         "memory": "65061bd45ab7c225",
         "lag_frames": 118
