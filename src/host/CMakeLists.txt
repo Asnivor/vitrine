@@ -65,6 +65,8 @@ add_library(vitrine_host STATIC
   media/desk/media_desk_sound.cpp
   media/desk/open_medium.cpp
   media/desk/open_medium.h
+  media/drives.cpp
+  media/drives.h
   media/folder_job.cpp
   media/folder_job.h
   media/image_changes.cpp

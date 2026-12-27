@@ -322,7 +322,8 @@ public:
         if (static_cast<int>(result.size()) >= board_.disk_->drive_count()) {
           break;
         }
-        result.push_back({"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken});
+        result.push_back(
+            {"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken, 6, 0, drive.current_cylinder()});
       }
     }
     return result;

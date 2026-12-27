@@ -162,7 +162,8 @@ std::vector<Media::Drive> Media::drives() const {
   std::vector<Drive> result;
   if (card_ != nullptr) {
     for (const auto& drive : card_->drives) {
-      result.push_back({"3.5inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken, 3});
+      result.push_back(
+          {"3.5inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken, 3, 0, drive.current_cylinder()});
     }
   }
   return result;

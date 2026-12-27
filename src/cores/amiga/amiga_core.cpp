@@ -1007,6 +1007,7 @@ private:
       state.motor = machine_->drive_motor(drive);
       state.disk = disks_[static_cast<std::size_t>(drive)].current().has_value();
       state.steps = machine_->drive_steps(drive); // each step, the empty drive's polling clicks included
+      state.cylinder = machine_->drive_cylinder(drive);
       state.step_ms = 3;                          // the Amiga's track-to-track time (trackdisk.device)
       list.push_back(state);
     }

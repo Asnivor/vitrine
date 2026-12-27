@@ -196,6 +196,7 @@ public:
     int step_ms = 6;             // the time one step takes, for spacing several in a frame
     std::uint64_t bumps = 0;     // steps that knocked the head against its stop, ever (the 1541's bump:
                                  // its DOS steps past track 1 to find it); counted in `steps` too
+    int cylinder = -1;           // where the head is; -1: the core doesn't say
   };
   [[nodiscard]] virtual std::vector<Drive> drives() const = 0;
 };
@@ -222,7 +223,7 @@ public:
   };
   struct File {
     std::string name;
-    int size = 0;
+    std::int64_t size = 0;
     std::string detail;  // "BASIC LINE 10", "CODE 32768,6912"
     bool hidden = false;
   };
@@ -234,12 +235,12 @@ public:
     std::string filesystem;  // empty when not recognised
     bool boot_sector = false;
     std::string label;
-    int free_bytes = -1;
+    std::int64_t free_bytes = -1;
     std::vector<File> files;
     std::vector<Track> tracks;
   };
   struct Live {
-    int cylinder = 0;  // the head
+    int cylinder = 0; // the head; -1: the core doesn't say
     bool motor = false;
   };
   // The drive's disk (nullopt: no disk). Kept until the disk changes, so it is cheap to ask again.

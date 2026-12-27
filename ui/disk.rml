@@ -14,7 +14,7 @@
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Disk</div>
-        <div class="tape-name">{{ has_disk ? name : 'No disk in' }}</div>
+        <div class="tape-name">{{ has_disk ? name : reading ? 'Reading the disk…' : 'No disk in' }}</div>
       </div>
       <div class="tape-close" data-if="placement == 'floating'" title="Back to the automatic place"
            data-event-click="reset()">↺</div>
@@ -29,21 +29,21 @@
       <div class="disk-queue-item" data-for="d : queue" data-class-in="d.in" data-attr-title="d.title"
            data-event-click="insert(d.index)">{{ d.label }}</div>
     </div>
-    <div class="tape-empty" data-if="!has_disk">Insert a disk from Media to see its tracks, catalogue and protection here.</div>
+    <div class="tape-empty" data-if="!has_disk && !reading">Insert a disk from Media to see its tracks, catalogue and protection here.</div>
     <div data-if="has_disk">
       <div class="disk-line">{{ summary }}</div>
-      <div class="disk-line" data-class-motor="motor">{{ head_text }}</div>
+      <div class="disk-line" data-if="head_text != ''" data-class-motor="motor">{{ head_text }}</div>
       <div class="disk-line disk-protection" data-if="protection != ''">Protection: {{ protection }}</div>
       <div class="disk-line" data-if="boot">Boots from its boot sector</div>
       <div class="disk-line">{{ filesystem }}<span class="disk-free" data-if="free_text != ''">{{ free_text }}</span></div>
 
-      <div class="disk-section">Tracks</div>
+      <div class="disk-section" data-if="rows.size > 0">Tracks</div>
       <div class="disk-row" data-for="r : rows">
         <div class="disk-cell" data-for="c : r.cells"
              data-attr-class="'disk-cell ' + c.state + (c.head ? ' head' : '') + (c.selected ? ' selected' : '')"
              data-event-click="pick(c.index)"/>
       </div>
-      <div class="disk-key">
+      <div class="disk-key" data-if="rows.size > 0">
         <span class="disk-swatch usual"/>usual <span class="disk-swatch odd"/>other layout <span class="disk-swatch deleted"/>deleted
         <span class="disk-swatch damaged"/>CRC error <span class="disk-swatch weak"/>weak <span class="disk-swatch missing"/>missing
       </div>

@@ -38,6 +38,7 @@
 #include "cores/hp85/disk_slot.h"
 #include "cores/hp85/printer.h"
 #include "cores/hp85/tape_slot.h"
+#include "cores/shared/automatic_tape.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/capricorn_debug.h"
 #include "cores/shared/machine_base.h"
@@ -423,6 +424,7 @@ public:
       offer<DriveLight>(*this);
     }
     if (!is86_) {
+      offer<TapeDeckStatus>(deck_);
       offer<emu::Printer>(printer_);
     }
     offer_debugger(debug_);
@@ -1445,6 +1447,14 @@ private:
   Cpu cpu_;
   MatrixKeyboard keyboard_;
   devices::Hp1ma6 tape_;
+  AutomaticTape deck_{0, [this] {
+                        constexpr double kUnitsASecond = 10.0 * devices::HtiTape::kInch; // as it reads and writes
+                        const bool in = tape_slot_.loaded();
+                        return AutomaticTape::Now{in, in && tape_.moving(), in && tape_.writing(),
+                                                  in ? static_cast<double>(tape_.position()) / kUnitsASecond : 0.0,
+                                                  in ? static_cast<double>(devices::HtiTape::kLength) / kUnitsASecond
+                                                     : 0.0};
+                      }};
   hp85::TapeSlot tape_slot_;
   devices::AmigoDrive disk_unit_;
   devices::Hp82937 hpib_;

@@ -55,7 +55,8 @@ public:
     std::vector<Drive> result;
     for (std::size_t index = 0; index < static_cast<std::size_t>(card_.drive_count()); ++index) {
       const auto& drive = card_.drives_[index];
-      result.push_back({"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken});
+      result.push_back({"5.25inch", drive.motor_on, drive.disk != nullptr, drive.steps_taken, 6, 0,
+                        drive.current_cylinder()});
     }
     return result;
   }

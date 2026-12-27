@@ -28,6 +28,7 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/input/default_bindings.h"
 #include "host/input/input_chain.h"
+#include "host/media/drives.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
@@ -457,6 +458,7 @@ private:
   std::string tape_panel_name_;          // the tape it last listed
   std::size_t tape_panel_blocks_ = 0;
   int disk_panel_docked_ = 0;
+  host::DriveReports drive_reports_;
   int disk_panel_drive_ = 0;  // the drive the disk panel shows
   int cart_panel_docked_ = 0;
   std::optional<cores::zx::TapeToDiskPlan> tape_disk_plan_;  // the tool's, while it is open

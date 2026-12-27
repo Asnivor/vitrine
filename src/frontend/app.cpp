@@ -2127,8 +2127,9 @@ void App::open_core_settings(const std::string& tab) {
     }
   };
   add(tape, {"tape_speed", "datacorder", "tape_panel"});
-  add(disk, {"disk_speed", "disk_art", "disk_panel"});
-  add(core.service<emu::CartridgeInfo>() != nullptr, {"cart_panel"});
+  add(disk, {"disk_speed", "disk_art"});
+  add(!host::machine_drives(core).empty(), {"disk_panel"});
+  add(host::has_cartridge_slot(core), {"cart_panel"});
   add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
   add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
   add(bay, {"box_art", "artwork"});
@@ -2433,7 +2434,6 @@ void App::update_core_menu() {
       items.push_back({"swap_ports", input_chain_.ports_swapped() ? "Joystick ports: swapped" : "Swap the joystick ports"});
     }
     // the machine's panels, shown or hidden
-    const auto* disk_info = core.service<emu::DiskInfo>();
     std::vector<Ui::CoreMenuItem> panels;
     if (core.service<emu::OnScreenKeyboard>() != nullptr) {
       panels.push_back({"toggle_keyboard", devices_settings_.get_bool("keyboard") ? "Hide the on-screen keyboard"
@@ -2443,12 +2443,12 @@ void App::update_core_menu() {
       panels.push_back({"toggle_tape_panel", devices_settings_.get_string("tape_panel") != "off" ? "Hide the tape panel"
                                                                                                 : "Show the tape panel"});
     }
-    if (core.service<emu::CartridgeInfo>() != nullptr) {
+    if (host::has_cartridge_slot(core)) {
       panels.push_back({"toggle_cart_panel", devices_settings_.get_string("cart_panel") != "off"
                                                  ? "Hide the cartridge panel"
                                                  : "Show the cartridge panel"});
     }
-    if (disk_info != nullptr && disk_info->disk_drives() > 0) {
+    if (!host::machine_drives(core).empty()) {
       panels.push_back({"toggle_disk_panel", devices_settings_.get_string("disk_panel") != "off" ? "Hide the disk panel"
                                                                                                 : "Show the disk panel"});
     }
@@ -2993,36 +2993,6 @@ std::vector<std::string> disk_labels(const std::vector<std::string>& names) {
   return out;
 }
 
-// The media slot of a drive the disk panel shows: the first is the Spectrum's "disk", the SAM's
-// "disk1", the CPC's "drive_a", the BBC's "drive_0", the C64's "drive8"; the second the +D's and
-// DISCiPLE's or the SAM's "disk2", the CPC's "drive_b", the BBC's "drive_1".
-std::optional<std::size_t> disk_slot(const emu::MediaBay& bay, int drive, const emu::DiskInfo* info = nullptr) {
-  static const std::vector<const char*> kIds[] = {{"disk", "disk1", "drive_a", "drive_0", "drive8"},
-                                                  {"disk2", "drive_b", "drive_1"}};
-  if (info != nullptr) {
-    // a drive the core names its slot for (a Microdrive)
-    if (const auto id = info->drive_slot_id(drive); !id.empty()) {
-      for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
-        if (bay.slots()[slot].id == id) {
-          return slot;
-        }
-      }
-      return std::nullopt;
-    }
-  }
-  if (drive < 0 || drive > 1) {
-    return std::nullopt;
-  }
-  for (const char* id : kIds[drive]) {
-    for (std::size_t slot = 0; slot < bay.slots().size(); ++slot) {
-      if (bay.slots()[slot].id == id) {
-        return slot;
-      }
-    }
-  }
-  return std::nullopt;
-}
-
 } // namespace
 
 // A disk of the drive's queue clicked in the disk panel: in it goes (a disk turned over, say),
@@ -3032,8 +3002,9 @@ void App::insert_queued_disk(int index) {
   if (bay == nullptr || index < 0) {
     return;
   }
-  const auto* info = session_->core().service<emu::DiskInfo>();
-  if (const auto slot = disk_slot(*bay, disk_panel_drive_, info);
+  const auto drives = host::machine_drives(session_->core());
+  const auto shown = static_cast<std::size_t>(disk_panel_drive_);
+  if (const auto slot = shown < drives.size() ? drives[shown].slot : std::nullopt;
       slot && static_cast<std::size_t>(index) < bay->queue(*slot).size()) {
     session_->select_media(*slot, static_cast<std::size_t>(index));
   }
@@ -3041,8 +3012,8 @@ void App::insert_queued_disk(int index) {
 
 void App::update_disk_panel() {
   const auto& where = devices_settings_.get_string("disk_panel");
-  const auto* info = session_ ? session_->core().service<emu::DiskInfo>() : nullptr;
-  const bool show = info != nullptr && info->disk_drives() > 0 && where != "off" && state_ != State::Launcher;
+  const auto drives = session_ ? host::machine_drives(session_->core()) : std::vector<host::Drive>{};
+  const bool show = !drives.empty() && where != "off" && state_ != State::Launcher;
   disk_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
   auto& panel = ui_->disk_panel();
   if (!show) {
@@ -3052,20 +3023,20 @@ void App::update_disk_panel() {
     return;
   }
   // the drive shown (a button each when there are two), its disk, and its disks to switch between (a disk's two sides)
-  const int drives = info->disk_drives();
-  disk_panel_drive_ = std::clamp(disk_panel_drive_, 0, drives - 1);
+  disk_panel_drive_ = std::clamp(disk_panel_drive_, 0, static_cast<int>(drives.size()) - 1);
+  const auto& drive = drives[static_cast<std::size_t>(disk_panel_drive_)];
   const auto* bay = session_->core().service<emu::MediaBay>();
   std::vector<std::string> drive_names;
-  for (int d = 0; d < drives; ++d) {
-    const auto slot = bay != nullptr ? disk_slot(*bay, d, info) : std::nullopt;
-    drive_names.push_back(slot ? bay->slots()[*slot].label : "Drive " + std::to_string(d + 1));
+  for (const auto& d : drives) {
+    drive_names.push_back(d.name);
   }
   panel.set_drives(drive_names, disk_panel_drive_);
-  panel.set_disk(info->disk_report(disk_panel_drive_));
-  panel.set_live(info->disk_live(disk_panel_drive_));
+  const auto disk = drive_reports_.report(*session_, drive);
+  panel.set_disk(disk.report, disk.reading);
+  panel.set_live(host::DriveReports::live(*session_, drive));
   std::vector<DiskPanel::QueueEntry> queue;
   if (bay != nullptr) {
-    if (const auto slot = disk_slot(*bay, disk_panel_drive_, info)) {
+    if (const auto slot = drive.slot) {
       const auto names = bay->queue(*slot);
       const auto labels = disk_labels(names);
       const auto in = bay->current(*slot);
@@ -3094,8 +3065,8 @@ void App::toggle_cart_panel() {
 
 void App::update_cart_panel() {
   const auto& where = devices_settings_.get_string("cart_panel");
-  const auto* info = session_ ? session_->core().service<emu::CartridgeInfo>() : nullptr;
-  const bool show = info != nullptr && where != "off" && state_ != State::Launcher;
+  const bool show =
+      session_ && host::has_cartridge_slot(session_->core()) && where != "off" && state_ != State::Launcher;
   cart_panel_docked_ = show && where == "left" ? -1 : show && where == "right" ? 1 : 0;
   auto& panel = ui_->cartridge_panel();
   if (!show) {
@@ -3104,8 +3075,9 @@ void App::update_cart_panel() {
     }
     return;
   }
-  panel.set_cartridge(info->cartridge_report());
-  panel.set_live(info->cartridge_live());
+  const auto* info = session_->core().service<emu::CartridgeInfo>();
+  panel.set_cartridge(host::cartridge_report(*session_));
+  panel.set_live(info != nullptr ? info->cartridge_live() : emu::CartridgeInfo::Live{});
   ui_->set_floating("cartridge", where == "floating", window_place("cartridge"));
   // beside the tape and disk panels docked on the same side
   const float dp = std::max(SDL_GetWindowDisplayScale(window_), 0.5f);

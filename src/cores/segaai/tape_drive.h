@@ -59,6 +59,12 @@ public:
   // Changes at each count of the reel.
   [[nodiscard]] bool reel_line() const { return (count_ & 1) != 0; }
 
+  // For the tape panel.
+  [[nodiscard]] double position_seconds() const { return loaded() ? seconds(position_) : 0.0; }
+  [[nodiscard]] double length_seconds() const {
+    return loaded() ? seconds(queue_.current_entry()->value->recording.length()) : 0.0;
+  }
+
   // For the debugger and tests.
   [[nodiscard]] int count() const { return static_cast<int>(count_); }
   [[nodiscard]] bool layout_certain() const { return loaded() && queue_.current_entry()->value->layout.certain; }
@@ -76,6 +82,9 @@ private:
   enum class Mode : std::uint8_t { Released, Play, Wind, Rewind };
 
   void changed(bool restored) override;
+  [[nodiscard]] double seconds(std::int64_t samples) const {
+    return static_cast<double>(samples) / queue_.current_entry()->value->recording.rate();
+  }
   [[nodiscard]] bool moving() const { return (control_ & kMotor) != 0 && mode_ != Mode::Released && loaded(); }
   void next_sample(Tape& tape);
   void output(int time, devices::StereoSynth& synth);

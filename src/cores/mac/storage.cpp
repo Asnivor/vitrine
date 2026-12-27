@@ -244,7 +244,8 @@ std::vector<Storage::Drive> Storage::drives() const {
   std::vector<Drive> result;
   for (std::size_t i = 0; i < drive_count_; ++i) {
     const auto& drive = drives_[i];
-    result.push_back({"3.5inch", drive.motor_on(), drive.disk() != nullptr, drive.steps_taken(), 3});
+    result.push_back(
+        {"3.5inch", drive.motor_on(), drive.disk() != nullptr, drive.steps_taken(), 3, 0, drive.cylinder()});
   }
   return result;
 }

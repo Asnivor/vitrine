@@ -20,6 +20,7 @@
 
 #include "cores/segaai/card.h"
 #include "cores/segaai/tape_drive.h"
+#include "cores/shared/automatic_tape.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "cores/shared/x86_debug.h"
@@ -149,6 +150,7 @@ public:
     bay_.attach(tape_);
     offer<MediaBay>(bay_);
     offer<DriveLight>(tape_);
+    offer<TapeDeckStatus>(deck_);
     offer_debugger(debug_);
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -517,6 +519,10 @@ private:
   segaai::Card card_;
   ImageSlot card_slot_;
   segaai::TapeDrive tape_;
+  AutomaticTape deck_{1, [this] {
+                        return AutomaticTape::Now{tape_.loaded(), tape_.light_on(), false, tape_.position_seconds(),
+                                                  tape_.length_seconds()};
+                      }};
   SlotBay bay_;
 
   std::vector<std::size_t> pad_; // in the port's order

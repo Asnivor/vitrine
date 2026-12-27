@@ -455,6 +455,7 @@ private:
       activity.motor = drive.motor_on;
       activity.disk = drive.disk != nullptr;
       activity.steps = drive.steps_taken;
+      activity.cylinder = drive.current_cylinder();
       activity.step_ms = 6;
     }
     return result;

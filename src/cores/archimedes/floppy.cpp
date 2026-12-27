@@ -253,7 +253,7 @@ std::optional<Floppy::Written> Floppy::written(std::size_t slot, std::size_t ind
 }
 
 std::vector<Floppy::Drive> Floppy::drives() const {
-  return {{"3.5inch", drive_.motor_on, drive_.disk != nullptr, drive_.steps_taken, 3}};
+  return {{"3.5inch", drive_.motor_on, drive_.disk != nullptr, drive_.steps_taken, 3, 0, drive_.current_cylinder()}};
 }
 
 std::optional<std::vector<std::uint8_t>> Floppy::merge_files(std::size_t slot,

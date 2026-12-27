@@ -31,6 +31,7 @@
 #include "cores/poly88/poly88.h"
 
 #include "cores/shared/ascii_keyboard.h"
+#include "cores/shared/automatic_tape.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/i8080_debug.h"
 #include "cores/shared/machine_base.h"
@@ -150,6 +151,7 @@ public:
     add_domain(board_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer<TapeDeckStatus>(deck_);
     offer_debugger(debug_);
     power_on();
   }
@@ -478,6 +480,16 @@ private:
                            tape_.assign(image.begin(), image.end());
                          }
                        }};
+
+  AutomaticTape deck_{0, [this] {
+                        const double character =
+                            static_cast<double>(synchronous() ? kPolyphaseClocks : kByteClocks) / kClockHz;
+                        const bool in = !tape_.empty();
+                        const bool turning = in && !mode_wanted_ && (command_ & kReceiveOn) != 0;
+                        return AutomaticTape::Now{in, turning && tape_at_ < tape_.size(), false,
+                                                  static_cast<double>(tape_at_) * character,
+                                                  static_cast<double>(tape_.size()) * character};
+                      }};
 
   I8080Debug<Cpu> debug_;
   BusDomain bus_;
