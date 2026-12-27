@@ -49,7 +49,7 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
      .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4, .block = 2048, .entries = 128},
     {.id = "qx16", .name = "Epson QX-16", .machines = "qx10", .cylinders = 80, .sides = 2, .order = kQx10Order,
      .boot_cylinders = 1, .boot_sides = 1, .boot_sectors = 16, .boot_sector_size = 256, .reserved_tracks = 4,
-     .tpm_dates = true, .block = 2048, .directory_blocks = 6, .entries = 384},
+     .block = 2048, .directory_blocks = 6, .entries = 384, .tpm_dates = true},
     {.id = "tiki-400k", .name = "Tiki 100, 400K", .machines = "tiki100", .sides = 2, .order = kTikiOrder,
      .reserved_tracks = 2, .block = 2048, .entries = 128},
     {.id = "tiki-200k", .name = "Tiki 100, 200K", .machines = "tiki100", .order = kTikiOrder, .reserved_tracks = 2},

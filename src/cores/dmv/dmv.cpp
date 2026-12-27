@@ -224,7 +224,8 @@ public:
   // Whether the Z80 stands still for this cycle. While the 8088 has the machine, its next instruction runs here.
   [[nodiscard]] bool bus_taken() {
     if (card_ && card_->running()) {
-      const auto end = std::max(card_->step(), now() + 1);
+      const auto least = now() + 1; // before the step, which moves now()
+      const auto end = std::max(card_->step(), least);
       cpu_.TotalExecutedCycles += end - now() - 1; // the caller counts one
       if (frame_done_) {
         next_sync_ = now();
