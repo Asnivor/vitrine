@@ -22,7 +22,6 @@ kc85
 kc87
 korvet
 lynx
-m100
 m5
 mac
 microbee
@@ -41,7 +40,6 @@ pc88
 pc88va
 pc98
 pcw
-pegasus
 pmd85
 primo
 pv2000
@@ -61,7 +59,6 @@ trs80
 tvc
 vector06
 vg5000
-vtech
 x1
 x68000
 z88
