@@ -8,7 +8,7 @@ core is `src/cores/mega65` (id `mega65`); its processor and video chip are in `s
 ## Status
 
 The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD (first build,
-2026-12-26). Sprites and bitplanes show in the test ROM's pictures (second build). The audio DMA is written and not yet built. The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
+2026-12-26). Sprites and bitplanes show in the test ROM's pictures (second build). The only ROM that is here is the Open ROMs' build, whose BASIC is the C64's and which knows neither the
 built-in drive nor the SD card; the MEGA65's own ROM (BASIC 65), which every program on the file host expects, needs a
 login. **Until that ROM is here and starts, the MEGA65 isn't a machine to offer.**
 

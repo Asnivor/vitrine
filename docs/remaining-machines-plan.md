@@ -35,7 +35,7 @@ Within a group the order is easiest and best supplied first, so that whatever is
 | 22 | [Peters Plus Sprinter](#sprinter) | Sprinter Sp2000 | merged, see [sprinter.md](sprinter.md) |
 | 23 | [Commander X16](#x16) | Commander X16 | merged, see [x16.md](x16.md) |
 | 24 | [ZX Spectrum Next and Elwro 800 Junior](#specnext) | ZX Spectrum Next; Elwro 800 Junior | merged |
-| 25 | [MEGA65](#mega65) | MEGA65 | open: its groundwork, the C65, is merged |
+| 25 | [MEGA65](#mega65) | MEGA65 | merged; it waits for its own ROM, see [mega65.md](mega65.md) |
 | 26 | [More Tandy relatives](#tandy2) | Olivetti M10; NEC PC-8201; Meritum I and II; Prologica CP-500 | merged |
 | 27 | [6502 relatives and the Micro-Professors](#six502b) | Oric Telestrat; Laser 128; Micro-Professor MPF-II; Micro-Professor MPF-I (and MPF-IP) | done: all of them, and Microdigital's TK2000 ([mpf1.md](mpf1.md), [mpf1p.md](mpf1p.md), [mpf2.md](mpf2.md), [oric.md](oric.md), [apple2.md](apple2.md)) |
 | 28 | [Z80 portables with an LCD](#z80lcd) | Epson PX-8 and PX-4; Amstrad NC100 and NC200; Canon X-07 | merged |
