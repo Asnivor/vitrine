@@ -408,6 +408,9 @@ struct MediaSlot {
   std::string label;  // shown in the UI
   std::vector<std::string> extensions;  // lower-case, without the dot
   bool queues = true;  // false: a medium is applied at once (a snapshot), nothing waits behind it
+  // For a machine that isn't itself without a medium here (its system is on a card): what the user should know when it
+  // starts with nothing in any slot, a sentence or two. The host shows it (host::missing_media).
+  std::string needed = {};
 };
 
 // A medium the machine can't take as it is configured, but a preset could (a WHDLoad pack on Kickstart 1.3): thrown by

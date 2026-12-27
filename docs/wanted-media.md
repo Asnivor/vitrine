@@ -46,6 +46,9 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Robotron A 7150 | the TOSEC disks | not in the copies we have |
 | Sanyo MBC-555 | unprotected Mudpies and Major Motion | the dumps found are marked `[cp]`, have an empty boot sector and can't start |
 
+The page https://bitsavers.org/bits/DIAB/ refuses scripts (403) but opens in a browser: anything there for the ABC 1600
+(hard disk images above all) is welcome.
+
 ## Documents
 
 | Machine | What |

@@ -279,14 +279,20 @@ public:
   explicit SpecNext(const CoreCreateParams& params)
       : MachineBase("ZX Spectrum Next", kMasterHz, specnext::kLongestFrame), cpu_(Link{this}),
         video_(registers_, memory_.all()), keyboard_(controller_),
-        program_slot_({"program", "Program", {"nex"}, false},
-                      [](std::span<const std::uint8_t> image, const std::string&) {
-                        static_cast<void>(devices::read_nex(image));
-                      },
-                      [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                        change_program(image, restored);
-                      }),
-        card_slot_({"sd", "SD card", {"img"}, false},
+        program_slot_(
+            {"program", "Program", {"nex"}, false},
+            [](std::span<const std::uint8_t> image, const std::string&) {
+              static_cast<void>(devices::read_nex(image));
+            },
+            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+              change_program(image, restored);
+            }),
+        card_slot_({"sd",
+                    "SD card",
+                    {"img"},
+                    false,
+                    "No SD card is in, so this Next runs only a 48K Spectrum's BASIC. Its own system, NextZXOS, is on "
+                    "the card: put an image of the official distribution in the SD card slot."},
                    [this](std::shared_ptr<devices::DiskImage> image, bool restored) {
                      change_card(std::move(image), restored);
                    }),

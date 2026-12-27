@@ -1570,6 +1570,11 @@ int cmd_run(const Args& args) {
     }
   }
   typist.type(args.type.value_or(""));
+  if (const auto* bay = session.core().service<emu::MediaBay>()) {
+    if (const auto needed = host::missing_media(*bay); !needed.empty()) {
+      std::fprintf(stderr, "%s\n", needed.c_str());
+    }
+  }
   const auto trace = make_trace(args, session);
   Watchdog watchdog(args.watchdog_seconds);
   const auto dumper = make_dumper(args);

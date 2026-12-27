@@ -265,6 +265,20 @@ std::optional<std::size_t> profile_slot(const std::filesystem::path& path, const
 
 } // namespace
 
+std::string missing_media(const emu::MediaBay& bay) {
+  std::string needed;
+  const auto slots = bay.slots();
+  for (std::size_t slot = 0; slot < slots.size(); ++slot) {
+    if (bay.current(slot).has_value()) {
+      return {};
+    }
+    if (needed.empty()) {
+      needed = slots[slot].needed;
+    }
+  }
+  return needed;
+}
+
 std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, const emu::MediaBay& bay) {
   const auto slots = bay.slots();
   if (!is_archive(path)) {

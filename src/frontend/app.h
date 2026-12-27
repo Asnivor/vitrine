@@ -162,6 +162,7 @@ private:
   void stop_movie();
   void save_movie();
   void update_movie();
+  void update_needed_media();
   void update_drive_status();
   void update_artwork();
   [[nodiscard]] const BezelModel* bezel_model() const;
@@ -531,6 +532,7 @@ private:
   const emu::CoreFactory* selected_factory_ = nullptr;     // the machine selected on the start screen
   std::optional<emu::SettingsValues> selected_sync_;
   std::string selected_model_;
+  std::uint64_t needed_due_ns_ = 0;                        // when to say what an empty machine lacks (0: not)
   std::uint64_t startup_due_ns_ = 0;                       // when to have its start-up screen taken (0: not)
   std::unique_ptr<StartupScreens> startup_screens_;
   bool running_ = true;
