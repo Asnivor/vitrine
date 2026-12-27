@@ -1,7 +1,8 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
-; The disk unit's ROM: it tests its own 16K and asks its disk controller a question, then answers whatever the machine
-; sends over the 8255s: 1 with $47 if the memory is good, 2 with the controller's answer, and anything else with its opposite.
+; The ROM of NEC's PC-80S31 disk unit and its like, for the PC-6001, PC-8801 and PC-88VA: it tests its own 16K and asks its
+; disk controller a question, then answers whatever the machine sends over the 8255s: 1 with $47 if the memory is good, 2 with
+; the controller's answer, and anything else with its opposite.
         cpu z80
 control equ $FF
         org 0

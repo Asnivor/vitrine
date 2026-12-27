@@ -15,7 +15,6 @@ mz2500
 nascom
 newbrain
 p2000t
-pc6001
 pc88
 pcw
 samcoupe

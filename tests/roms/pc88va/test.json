@@ -2,7 +2,7 @@
   "core": "pc88va",
   "firmware": {
     "pc88va.disk_unit": {
-      "file": "unit.bin",
+      "file": "../common/pc80s31.bin",
       "offset": 0,
       "size": 8192
     },
