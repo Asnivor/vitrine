@@ -71,7 +71,6 @@ smc777
 sorcerer
 sprinter
 super80
-svi
 telmac
 thomson
 tmc600
