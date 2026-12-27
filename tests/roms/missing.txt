@@ -19,7 +19,6 @@ fm7
 fmtowns
 fp1100
 galaksija
-hx20
 jukebox
 kc85
 kc87
@@ -28,7 +27,6 @@ lynx
 m100
 m5
 mac
-mc10
 microbee
 msx
 mtx
@@ -61,7 +59,6 @@ specialist
 sprinter
 super80
 svi
-thomson
 triton
 trs80
 tvc

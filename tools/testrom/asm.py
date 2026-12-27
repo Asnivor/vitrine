@@ -155,8 +155,8 @@ class Assembler:
 
     def font(self, args):
         stride, marks = self.value(args[0]), {a.lower() for a in args[1:]}
-        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines", "raised"}:
-            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed, raised and lines")
+        if marks - {"inverse", "mirror", "tall", "narrow", "ruled", "packed", "lines", "raised", "fours"}:
+            raise AsmError("font takes a stride, inverse, mirror, tall, narrow, ruled, packed, raised, lines and fours")
         letters, out = our_letters(), []
         if "lines" in marks:
             for line in range(8):
@@ -184,6 +184,9 @@ class Assembler:
             if "raised" in marks:  # two bits further up
                 rows = [row << 2 & 0xFF for row in rows]
             out += [row ^ 0xFF for row in rows] if "inverse" in marks else rows
+        if "fours" in marks:  # the first lines of four letters, their second lines and so on
+            out = [out[four + at + line] for four in range(0, len(out), 4 * stride) for line in range(stride)
+                   for at in range(0, 4 * stride, stride)]
         return out
 
     # ---- lines ----
