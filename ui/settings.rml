@@ -55,6 +55,7 @@
           <div class="bind-label">{{ b.label }}</div>
           <div class="bind-value">{{ b.display }}</div>
         </div>
+        <div class="button quiet" data-if="defaults_visible" data-event-click="restore_defaults">Restore the defaults</div>
       </div>
     </div>
   </div>

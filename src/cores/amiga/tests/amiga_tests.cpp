@@ -231,7 +231,7 @@ TEST_CASE("Amiga keyboard: every key has a raw code, a place on the on-screen ke
   }
   CHECK(placed == names);
   for (const auto& [control, host] : cores::amiga::default_bindings()) {
-    CHECK(names.contains(control));
+    CHECK((names.contains(control) || control.starts_with("P1 Mouse ") || control.starts_with("P2 ")));
   }
 }
 

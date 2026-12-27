@@ -78,6 +78,7 @@ add_executable(vitrine_tests
   unit/jukebox/vgm_recorder_tests.cpp
   unit/host/firmware_tests.cpp
   unit/host/image_changes_tests.cpp
+  unit/host/default_bindings_tests.cpp
   unit/host/input_tests.cpp
   unit/host/folder_job_tests.cpp
   unit/host/media_desk_tests.cpp

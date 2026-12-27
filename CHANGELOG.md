@@ -12,4 +12,5 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
+- Gamepads and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does.
 - A debugger, RAM Watch, Lua scripting and remote control.

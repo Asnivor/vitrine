@@ -48,11 +48,13 @@ public:
     std::string title;
     std::string note;
     std::vector<BindingRow> rows;
+    bool has_defaults = false; // offers a button that restores them
   };
   struct Callbacks {
     std::function<void(const std::string& page, const emu::SettingsValues& values)> changed;
     std::function<void(const std::string& page, const emu::SettingsValues& values)> restart;
     std::function<void(const std::string& page, const std::string& name)> capture;
+    std::function<void(const std::string& page)> restore_defaults;
     std::function<void()> close;
   };
 
@@ -73,6 +75,8 @@ public:
   // After a capture: shows the new binding (empty = unbound) and leaves capture mode.
   void set_binding(const std::string& page, const std::string& name, const std::string& binding);
   void cancel_capture();
+  // The mouse is over the row being bound, where a mouse button is a binding.
+  [[nodiscard]] bool over_capturing_row() const;
 
 private:
   struct Impl;

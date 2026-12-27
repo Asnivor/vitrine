@@ -8,11 +8,11 @@
 #include "cores/zxspectrum/tools/multiload.h"
 #include "cores/zxspectrum/tools/snapshot_to_disk.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
-#include "frontend/filmed_picture.h"
 #include "frontend/audio_output.h"
 #include "frontend/debug/debug_tools.h"
 #include "frontend/drive_sounds.h"
 #include "frontend/emulation_thread.h"
+#include "frontend/filmed_picture.h"
 #include "frontend/host_input_sdl.h"
 #include "frontend/hotkeys.h"
 #include "frontend/key_presser.h"
@@ -24,17 +24,18 @@
 #include "host/avdump/dump_settings.h"
 #include "host/avdump/ffmpeg_tool.h"
 #include "host/avdump/movie_video.h"
-#include "host/video/film_look.h"
-#include "host/video/beam.h"
 #include "host/config.h"
 #include "host/firmware/firmware_manager.h"
-#include "host/typing/typist.h"
+#include "host/input/default_bindings.h"
 #include "host/input/input_chain.h"
 #include "host/media/recent_media.h"
 #include "host/midi/midi_file.h"
 #include "host/printer/dot_printout.h"
 #include "host/session.h"
 #include "host/shelf/game_shelf.h"
+#include "host/typing/typist.h"
+#include "host/video/beam.h"
+#include "host/video/film_look.h"
 #include "host/video/picture_crop.h"
 #include "jukebox/playlist.h"
 #include "jukebox/rip/rip.h"
@@ -434,6 +435,7 @@ private:
   // The machine's own settings (its core menu): Machine, Picture & sound, Devices, Controls.
   void open_core_settings(const std::string& tab = {});
   void process_capture(const host::HostInput& raw);
+  void restore_default_bindings(const std::string& page);
 
   host::Config config_;
   std::filesystem::path config_path_;
@@ -494,6 +496,7 @@ private:
   host::HostInput host_state_;  // this loop's physical input, minus keys held for hotkeys
 
   std::unique_ptr<host::Session> session_;
+  host::Bindings default_bindings_; // the running machine's, before the user's changes
   host::InputChain input_chain_;  // rebuilt for each session (it refers to the core's controller)
   std::unique_ptr<automation::Api> api_;
   std::unique_ptr<automation::LuaHost> lua_;
@@ -505,6 +508,7 @@ private:
     std::string page;  // "controls" | "hotkeys"
     std::string name;
     host::HostInput baseline;
+    std::uint64_t started_ns = 0;
   };
   std::optional<Capture> capture_;
 
@@ -581,6 +585,7 @@ private:
   // A machine's mouse (the SAM's, the C64's 1351: relative axes) takes the host's once the picture is clicked: hidden
   // and held in the window, every movement its own. The menu (or anything that stops the machine) gives it back.
   bool mouse_captured_ = false;
+  bool mouse_on_ui_ = false; // the button held went down on the menu bar or a panel, not on the picture
   [[nodiscard]] bool machine_has_mouse() const;
   void set_mouse_captured(bool on);
   Uint64 fps_window_start_ = 0;

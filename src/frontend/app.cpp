@@ -246,7 +246,9 @@ const emu::SettingsSchema& devices_schema() {
                "The disk drive's motor and head, from recordings of real mechanisms (a 3-inch drive, a 3.5-inch "
                "one). Mixed into what you hear only: never into the machine, its movies or recorded videos.",
                true);
-    s.add_int("drive_sounds_volume", "Drive sound volume", "0 to 100.", 60, 0, 100);
+    s.add_int("drive_sounds_level", "Drive sound volume",
+              "0 to 100. At 100 a drive seeking is about as loud as the machine's own sound, at 50 half of that.", 50,
+              0, 100);
     s.add_bool("drive_motor_sound", "Drive motor sound",
                "The motor's hum with the head's steps. Off: the head alone, for games that leave the motor "
                "running throughout (some +3 games do).",
@@ -399,7 +401,8 @@ App::App(Options options)
       const auto from_view = config_.get_settings("view", devices_schema(), nullptr);
       const auto from_host = config_.get_settings("host", devices_schema(), nullptr);
       for (const auto& field : devices_schema().fields()) {
-        const bool host_key = field.key == "drive_sounds" || field.key == "drive_sounds_volume" || field.key == "artwork";
+        const bool host_key =
+            field.key == "drive_sounds" || field.key == "drive_sounds_level" || field.key == "artwork";
         devices_settings_.set(field.key, (host_key ? from_host : from_view).get(field.key));
       }
     }
@@ -573,8 +576,9 @@ App::App(Options options)
                 }
               },
               [this](const std::string& page, const std::string& name) {
-                capture_ = Capture{page, name, host_input_->poll()};
+                capture_ = Capture{page, name, host_input_->poll(), SDL_GetTicksNS()};
               },
+              [this](const std::string& page) { restore_default_bindings(page); },
               [this] {
                 capture_.reset();
                 ui_->show(Ui::Screen::Paused);
@@ -706,8 +710,12 @@ App::App(Options options)
           TimelineStrip::Callbacks{
               [this](host::Timeline::Position p) { go_to(p); },
               [this] { set_state(State::Running); },
-              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) { save_timeline_movie(from, to); },
-              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) { save_timeline_video(from, to); },
+              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) {
+                save_timeline_movie(from, to);
+              },
+              [this](std::optional<host::Timeline::Position> from, host::Timeline::Position to) {
+                save_timeline_video(from, to);
+              },
               [this] { toggle_timeline(); },
           },
           reshoot_callbacks(),
@@ -906,7 +914,8 @@ void App::save_config() {
   if (session_) {
     const auto& id = session_->factory().info().id;
     config_.set_settings(core_path(id, "settings"), session_->settings());
-    config_.set_string_map(core_path(id, "bindings"), input_chain_.bindings());
+    config_.set_string_map(core_path(id, "changed_bindings"),
+                           host::changed_bindings(input_chain_.bindings(), default_bindings_));
   }
   try {
     config_.save(config_path_);
@@ -946,6 +955,9 @@ int App::run() {
       hotkeys_.update(host_state_, priority == "machine" ? &machine_keys : nullptr);
       if (priority == "hotkeys") {
         hotkeys_.strip_held(host_state_);
+      }
+      if (mouse_on_ui_) { // a click on the menu bar or on a panel is no click of the machine's mouse
+        std::erase_if(host_state_.pressed, [](const std::string& name) { return name.starts_with("Mouse "); });
       }
       handle_hotkeys();
     }
@@ -1122,7 +1134,17 @@ void App::handle_event(SDL_Event& event) {
   if ((state_ == State::Running || state_ == State::Halted) && keyboard_event) {
     return;
   }
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && capture_ && capture_->page == "controls") {
+    if (ui_->settings().over_capturing_row()) {
+      return; // process_capture() sees the button
+    }
+    capture_.reset();
+    ui_->settings().cancel_capture();
+  }
   const bool free = ui_->process_event(event);
+  if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+    mouse_on_ui_ = !free;
+  }
   if (free && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
       state_ == State::Running) {
     press_picture_key(event.button);
@@ -1838,8 +1860,16 @@ void App::start_core(const std::string& core_id, std::optional<emu::SettingsValu
   start_timeline();
   input_chain_ = host::InputChain(session_->controller());
   port_swap_media_key_ = "-";  // (the swap looked up again for this session's media)
-  auto bindings = factory->default_bindings();
-  for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "bindings"))) {
+  const auto cores_own = factory->default_bindings();
+  default_bindings_ = host::default_bindings(cores_own, session_->controller());
+  // Until December 2026 the configuration held every control's binding, blank ones too.
+  if (const auto old = core_path(core_id, "bindings"); config_.contains(old)) {
+    config_.set_string_map(core_path(core_id, "changed_bindings"),
+                           host::changed_bindings(config_.get_string_map(old), cores_own));
+    config_.erase(old);
+  }
+  auto bindings = default_bindings_;
+  for (auto& [control, binding] : config_.get_string_map(core_path(core_id, "changed_bindings"))) {
     bindings[control] = binding;
   }
   input_chain_.set_bindings(bindings);
@@ -2102,7 +2132,7 @@ void App::open_core_settings(const std::string& tab) {
   add(core.service<emu::DriveLight>() != nullptr, {"drive_light"});
   add(keyboard, {"keyboard", "keyboard_position", "keyboard_zoom"});
   add(bay, {"box_art", "artwork"});
-  add(core.service<emu::DriveActivity>() != nullptr, {"drive_sounds", "drive_sounds_volume", "drive_motor_sound"});
+  add(core.service<emu::DriveActivity>() != nullptr, {"drive_sounds", "drive_sounds_level", "drive_motor_sound"});
   if (!fields.empty()) {
     pages.push_back({"devices", "Devices",
                      "The " + system + "'s tape, disks, cartridge, keyboard and artwork, as Vitrine shows them. "
@@ -2111,9 +2141,14 @@ void App::open_core_settings(const std::string& tab) {
   }
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
-  SettingsScreen::BindingPage controls{"controls", "Controls",
-                                       "The " + system + "'s controls. Click one, then press a key or gamepad button.",
-                                       {}};
+  SettingsScreen::BindingPage controls{
+      "controls",
+      "Controls",
+      "The " + system +
+          "'s controls. Click one, then press a key or a gamepad button, or click it again with a "
+          "mouse button.",
+      {},
+      true};
   const auto bindings = input_chain_.bindings();
   for (const auto& button : session_->controller().buttons()) {
     const auto it = bindings.find(button.name);
@@ -2148,17 +2183,43 @@ void App::open_core_settings(const std::string& tab) {
   ui_->settings().select_tab(index);
 }
 
+void App::restore_default_bindings(const std::string& page) {
+  if (page != "controls" || !session_) {
+    return;
+  }
+  capture_.reset();
+  for (const auto& [control, binding] : input_chain_.bindings()) {
+    const auto at = default_bindings_.find(control);
+    const auto text = at != default_bindings_.end() ? at->second : std::string();
+    input_chain_.set_binding(control, text);
+    if (text != binding) {
+      ui_->settings().set_binding(page, control, text);
+    }
+  }
+  save_config();
+  notify("The controls are back to their defaults");
+}
+
 // Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
-// a chord) becomes the binding. Escape cancels, Delete unbinds. Mouse buttons are ignored here,
-// since the mouse is how capture was started; bind them by editing config.json.
+// a chord) becomes the binding. Escape cancels, Delete unbinds. A machine's control takes a mouse button
+// too, clicked on its own row: a click anywhere else ends the capture (handle_event).
 void App::process_capture(const host::HostInput& raw) {
   auto& cap = *capture_;
   // Keys released since capture began may count again when re-pressed.
   std::erase_if(cap.baseline.pressed, [&](const std::string& n) { return !raw.is_pressed(n); });
 
+  if (SDL_GetTicksNS() - cap.started_ns < 400'000'000) { // a double click on the row binds no mouse button
+    for (const auto& name : raw.pressed) {
+      if (name.starts_with("Mouse ")) {
+        cap.baseline.pressed.insert(name);
+      }
+    }
+  }
+
   std::string key;
   for (const auto& name : raw.pressed) {
-    if (!cap.baseline.is_pressed(name) && !is_modifier(name) && !name.starts_with("Mouse ")) {
+    if (!cap.baseline.is_pressed(name) && !is_modifier(name) &&
+        (cap.page == "controls" || !name.starts_with("Mouse "))) {
       key = name;
       break;
     }
@@ -3343,6 +3404,8 @@ void App::open_box_art() {
 }
 
 void App::drive_sound_frame(std::span<std::int16_t> audio) {
+  // The recordings seek at about 0.17 of full scale (RMS); a game's music is about 0.07.
+  constexpr float kLoudestDrive = 0.4f;
   const auto* activity = session_ ? session_->core().service<emu::DriveActivity>() : nullptr;
   if (activity == nullptr || !drive_sounds_) {
     return;
@@ -3350,7 +3413,7 @@ void App::drive_sound_frame(std::span<std::int16_t> audio) {
   const bool on = devices_settings_.get_bool("drive_sounds");
   const auto drives = activity->drives();
   drive_sounds_->frame(on ? audio : std::span<std::int16_t>{}, drives,
-                       static_cast<float>(devices_settings_.get_int("drive_sounds_volume")) / 100.0f,
+                       kLoudestDrive * static_cast<float>(devices_settings_.get_int("drive_sounds_level")) / 100.0f,
                        devices_settings_.get_bool("drive_motor_sound"));
 }
 

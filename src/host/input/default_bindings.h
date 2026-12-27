@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/controller.h"
+
+#include <map>
+#include <string>
+
+namespace vitrine::host {
+
+using Bindings = std::map<std::string, std::string>; // by control
+
+// The bindings a machine starts with: the core's own, the host's mouse buttons for the machine's first mouse, and a
+// gamepad for each joystick, paddle pair or pad that the core binds to none. The first of those gets Pad1, the next
+// Pad2 and so on, leaving out the pads that the core uses.
+[[nodiscard]] Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefinition& controls);
+
+// What the user has changed, which is all that the configuration keeps, so that better defaults reach everyone. A
+// configuration of before kept every control's: against the core's own bindings, that gives the same.
+[[nodiscard]] Bindings changed_bindings(const Bindings& now, const Bindings& defaults);
+
+} // namespace vitrine::host

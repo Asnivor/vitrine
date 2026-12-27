@@ -77,6 +77,7 @@ struct SettingsScreen::Impl {
   Rml::Vector<Rml::String> problems; // the machine's sheet: combinations its core refuses
   Rml::Vector<BindView> binds;
   bool restart_visible = false;
+  bool defaults_visible = false;
   std::vector<bool> dirty;  // per settings page
 
   SettingsPage* current_page() {
@@ -96,6 +97,7 @@ struct SettingsScreen::Impl {
     binds.clear();
     problems.clear();
     restart_visible = false;
+    defaults_visible = false;
     if (SettingsPage* page = current_page()) {
       note = page->note;
       restart_visible = page->apply_on_restart && dirty[static_cast<std::size_t>(current)];
@@ -174,6 +176,7 @@ struct SettingsScreen::Impl {
       }
     } else if (BindingPage* bpage = current_binding_page()) {
       note = bpage->note;
+      defaults_visible = bpage->has_defaults;
       for (const auto& r : bpage->rows) {
         binds.push_back({r.name, r.label, r.binding.empty() ? Rml::String("Unbound") : r.binding, false});
       }
@@ -264,6 +267,7 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   ctor.Bind("problems", &s.problems);
   ctor.Bind("binds", &s.binds);
   ctor.Bind("restart_visible", &s.restart_visible);
+  ctor.Bind("defaults_visible", &s.defaults_visible);
 
   using Args = const Rml::VariantList&;
   ctor.BindEventCallback("tab", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
@@ -320,7 +324,8 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
     for (auto& b : s.binds) {
       b.capturing = b.name == name;
       if (b.capturing) {
-        b.display = "Press a key or button…   Esc cancels, Delete clears";
+        b.display = page->id == "controls" ? "Press a key or button, or click here…   Esc cancels, Delete clears"
+                                           : "Press a key or button…   Esc cancels, Delete clears";
       }
     }
     s.model.DirtyVariable("binds");
@@ -329,6 +334,11 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   ctor.BindEventCallback("restart", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (SettingsPage* page = s.current_page()) {
       s.callbacks.restart(page->id, page->values);
+    }
+  });
+  ctor.BindEventCallback("restore_defaults", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
+    if (const BindingPage* page = s.current_binding_page()) {
+      s.callbacks.restore_defaults(page->id);
     }
   });
   ctor.BindEventCallback("back", [&s](Rml::DataModelHandle, Rml::Event&, Args) { s.callbacks.close(); });
@@ -392,6 +402,15 @@ void SettingsScreen::set_binding(const std::string& page, const std::string& nam
 }
 
 void SettingsScreen::cancel_capture() { impl_->rebuild(); }
+
+bool SettingsScreen::over_capturing_row() const {
+  for (auto* at = impl_->context->GetHoverElement(); at != nullptr; at = at->GetParentNode()) {
+    if (at->IsClassSet("capturing")) {
+      return true;
+    }
+  }
+  return false;
+}
 
 Rml::ElementDocument* SettingsScreen::document() const { return impl_->document; }
 
