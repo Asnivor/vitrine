@@ -6,7 +6,6 @@ enterprise
 fp1100
 jukebox
 kc85
-kc87
 microbee
 multi8
 mz
