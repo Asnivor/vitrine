@@ -91,7 +91,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [x] | Agon Light | done 2026-12-27, see [agon.md](agon.md) | yes: MOS and VDP, MIT ([agon-mos](https://github.com/AgonPlatform/agon-mos)), may ship | yes: 33 TOSEC files and [games on GitHub](https://github.com/LuzrBum/Agon-Games) | yes: [the platform's own](https://agonconsole8.github.io/agon-docs/) | the Z80; the eZ80 and the ESP32's picture and sound are new |
-| [ ] | Neo6502 | **ready** | yes: MIT ([neo6502-firmware](https://github.com/paulscottrobson/neo6502-firmware)), may ship | yes: 182 TOSEC files, games with the firmware | yes: with the firmware | the 65C02; the rest is its firmware's calls |
+| [x] | Neo6502 | done 2026-12-27, see [neo6502.md](neo6502.md) | yes: MIT ([neo6502-firmware](https://github.com/paulscottrobson/neo6502-firmware)), may ship | yes: 182 TOSEC files, games with the firmware | yes: with the firmware | the 65C02; the rest is its firmware's calls |
 | [ ] | Cerberus 2080 and 2100 | **ready** | yes: the 2100's is MIT; the 2080's has other terms | few: 16 TOSEC files | yes: manual from Olimex | the Z80 and the 65C02 |
 | [x] | Gigatron (done: the `gigatron` core, [gigatron.md](gigatron.md)) | **ready** | yes: BSD-2 ([gigatron-rom](https://github.com/kervinck/gigatron-rom)), may ship; `gigatron` works | yes: applications with the ROM | yes: schematics and the instruction set as code | nothing, but it is small: a TTL processor |
 | [x] | [Uzebox](uzebox.md) | **ready** | none needed: a game is the program | yes: 105 (MAME `uzebox`) | yes: wiki and free source | nothing: the AVR is new |

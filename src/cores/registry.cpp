@@ -129,6 +129,7 @@
 #include "cores/nabu/nabu.h"
 #include "cores/nascom/nascom.h"
 #include "cores/nc100/nc100.h"
+#include "cores/neo6502/neo6502.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/nimbus/nimbus.h"
 #include "cores/octopus/octopus.h"
@@ -275,7 +276,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &iq151_factory(),      &ondra_factory(),       &juku_factory(),         &a5105_factory(),
       &apple1_factory(),     &apple3_factory(),      &lisa_factory(),         &m20_factory(),
       &sprinter_factory(),   &trs80m2_factory(),     &x16_factory(),          &xerox820_factory(),
-      &agon_factory(),       &zorba_factory(),       &bondwell_factory(),     &attache_factory(),
+      &neo6502_factory(),    &agon_factory(),       &zorba_factory(),       &bondwell_factory(),     &attache_factory(),
       &v1050_factory(),      &rc702_factory(),       &idpartner_factory(),    &ampro_factory(),
       &pcw16_factory(),      &octopus_factory(),     &tsconf_factory(),       &husky_factory(),
       &psion2_factory(),     &psion3_factory(),      &apricot_factory(),      &victor9000_factory(),

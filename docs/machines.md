@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 222 systems, 765 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 223 systems, 766 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -133,6 +133,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Netronics | ELF II | 1977 |  |
 | North Star Computers | North Star Horizon | 1977 |  |
 | Ohio Scientific | Superboard II | 1978 | Superboard II Model 600, Challenger 1P Series 2, Compukit UK101 |
+| Olimex | Neo6502 | 2023 |  |
 | Olivetti | Olivetti M20 | 1982 |  |
 | Osborne | Osborne | 1981 | Osborne 1, Osborne Executive, Osborne Vixen |
 | Otrona | Attache | 1982 | Otrona Attache |

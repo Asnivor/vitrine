@@ -349,6 +349,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.bin", bytes(std::string(0x40, '\0') + std::string("MOS\0\1", 5))) == "agon");
   CHECK(first("Agon Light/x.bas", bytes("10 PRINT\r\n")) == "agon");
   CHECK(first("Agon Light/sdcard.img", bytes("")) == "agon");
+  CHECK(first("g/x.neo", bytes("\x03NEO")) == "neo6502");
+  CHECK(first("Neo6502/x.bas", bytes("")) == "neo6502");
+  CHECK(first("Neo6502/stick.img", bytes("")) == "neo6502");
   CHECK(first("g/AUTOBOOT.X16", bytes("")) == "x16");
   CHECK(first("Commander X16/x.prg", bytes("\x01\x08")) == "x16");
   CHECK(first("Commander X16/sdcard.img", bytes("")) == "x16");

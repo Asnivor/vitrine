@@ -36,6 +36,8 @@ yes drive_a * : itself
 x16 sd * : itself
 # The same with an autoexec.txt, and BBC BASIC for a listing (src/cores/agon/programs.h)
 agon sd * : itself
+# And on a stick as autostart.bas, which BASIC runs (src/cores/neo6502/programs.h)
+neo6502 usb * : itself
 # And on one with an "autoexec" for plusBASIC (src/cores/aquariusplus/programs.h)
 aquariusplus sd aqx baq bas bin caq rom : itself
 aquariusplus cartridge * : itself

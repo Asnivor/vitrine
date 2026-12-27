@@ -67684,6 +67684,176 @@
    ]
   },
   {
+   "id": "neo6502",
+   "system": "Neo6502",
+   "maker": "Olimex",
+   "year": 2023,
+   "about": "A small open board with a real 65C02 and an RP2040 that does the rest: BASIC, sprites, tiles, a turtle, four sound channels and files on a USB stick.",
+   "models": [
+    {
+     "id": "",
+     "name": "Neo6502",
+     "processor": "WDC W65C02S, 6.25 MHz",
+     "video": "RP2040: 320 by 240, 128 sprites",
+     "sound": "RP2040: 4 channels",
+     "memory": "64K, 32K for graphics",
+     "media": "USB stick"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "gamepads",
+     "name": "Gamepads",
+     "about": "How many USB gamepads are plugged in. Many games play by the keys too.",
+     "default": 1
+    },
+    {
+     "key": "mouse",
+     "name": "Mouse",
+     "about": "A USB mouse is plugged in.",
+     "default": true
+    }
+   ],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Sound volume",
+     "about": "The board's four channels.",
+     "default": 60
+    }
+   ],
+   "firmware": [
+    {
+     "id": "neo6502.kernel",
+     "about": "Neo6502 kernel",
+     "required": true,
+     "files": [
+      {
+       "name": "firmware 1.3.0",
+       "size": 1024,
+       "sha1": "3626411a1ab28a59f51bdf8b5f5a6a3c4cc144a5"
+      }
+     ]
+    },
+    {
+     "id": "neo6502.basic",
+     "about": "NeoBASIC",
+     "required": true,
+     "files": [
+      {
+       "name": "firmware 1.3.0",
+       "size": 16790,
+       "sha1": "29479f35595d0995a7ec29435a5a1572b64f5bf1"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key '": "'",
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key ;": ";",
+    "Key =": "=",
+    "Key A": "A",
+    "Key B": "B",
+    "Key Backspace": "Backspace",
+    "Key C": "C",
+    "Key Caps Lock": "CapsLock",
+    "Key D": "D",
+    "Key Delete": "Delete",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key End": "End",
+    "Key Enter": "Return, Keypad Enter",
+    "Key Esc": "Escape",
+    "Key F": "F",
+    "Key G": "G",
+    "Key H": "H",
+    "Key Home": "Home",
+    "Key I": "I",
+    "Key Insert": "Insert",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key Left Alt": "Left Alt",
+    "Key Left Ctrl": "Left Ctrl",
+    "Key Left Shift": "Left Shift",
+    "Key M": "M",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Page Down": "PageDown",
+    "Key Page Up": "PageUp",
+    "Key Pause": "Pause",
+    "Key Print Screen": "PrintScreen",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Right": "Right",
+    "Key Right Alt": "Right Alt",
+    "Key Right Ctrl": "Right Ctrl",
+    "Key Right Shift": "Right Shift",
+    "Key S": "S",
+    "Key Scroll Lock": "ScrollLock",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]",
+    "Key `": "`",
+    "P1 A": "Pad1 A",
+    "P1 B": "Pad1 B",
+    "P1 Down": "Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Pad1 Left, Pad1 LStickLeft",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Middle": "Mouse Middle",
+    "P1 Mouse Right": "Mouse Right",
+    "P1 Right": "Pad1 Right, Pad1 LStickRight",
+    "P1 Up": "Pad1 Up, Pad1 LStickUp",
+    "P1 X": "Pad1 X",
+    "P1 Y": "Pad1 Y",
+    "P2 A": "Pad2 A",
+    "P2 B": "Pad2 B",
+    "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 Left": "Pad2 Left, Pad2 LStickLeft",
+    "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Up": "Pad2 Up, Pad2 LStickUp",
+    "P2 X": "Pad2 X",
+    "P2 Y": "Pad2 Y"
+   },
+   "slots": [
+    {
+     "id": "usb",
+     "name": "USB stick",
+     "extensions": [
+      "img",
+      "neo",
+      "bas"
+     ]
+    }
+   ]
+  },
+  {
    "id": "agon",
    "system": "Agon Light",
    "maker": "The Byte Attic",
@@ -91687,6 +91857,26 @@
    ],
    "machines": [
     "agon"
+   ]
+  },
+  {
+   "id": "neo",
+   "name": "program (Neo6502)",
+   "extensions": [
+    "neo"
+   ],
+   "machines": [
+    "neo6502"
+   ]
+  },
+  {
+   "id": "neobas",
+   "name": "BASIC program (Neo6502)",
+   "extensions": [
+    "bas"
+   ],
+   "machines": [
+    "neo6502"
    ]
   },
   {

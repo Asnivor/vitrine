@@ -642,6 +642,7 @@ constexpr FolderWord kFolders[] = {
     {"agonlight", "agon"},
     {"console8", "agon", "console8"},
     {"agon", "agon"},
+    {"neo6502", "neo6502"},
     {"commander x16", "x16"},
     {"commanderx16", "x16"},
     {"cx16", "x16"},
@@ -1018,6 +1019,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "C128 CARTRIDGE")) {
     return {"c128"};
+  }
+  if (starts(d, "\x03NEO")) {
+    return {"neo6502"};
   }
   // MOS's header, after its jump: a version, and whether it runs with addresses of 24 bits
   if (ext == "bin" && d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1) {
@@ -1514,6 +1518,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"aqx", {"aquariusplus"}},
       {"baq", {"aquariusplus"}},
       {"bbc", {"agon"}},
+      {"neo", {"neo6502"}},
       {"cx16", {"x16"}},
       {"basl", {"x16"}},
       {"x16", {"x16"}},    // AUTOBOOT.X16, which its KERNAL starts
@@ -1976,8 +1981,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
-  // An A 5105's BASIC program is as an MSX's, an HX-20's and an Agon's are text, and hex with short lines is anyone's.
-  const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20" || folder.core == "agon")) ||
+  // An A 5105's BASIC program is as an MSX's, an HX-20's and an Agon's are text, a Neo6502's is its own, and hex with short lines is anyone's.
+  const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20" || folder.core == "agon" ||
+                                         folder.core == "neo6502")) ||
                        (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));
   if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;

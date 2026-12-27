@@ -2873,3 +2873,36 @@ add_library(vitrine_agon STATIC
 target_link_libraries(vitrine_agon PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_agon)
 target_link_libraries(vitrine_cores PRIVATE vitrine_agon)
+
+add_library(vitrine_neo6502 STATIC
+  neo6502/blitter.cpp
+  neo6502/blitter.h
+  neo6502/board.cpp
+  neo6502/board.h
+  neo6502/data_tables.cpp
+  neo6502/data_tables.h
+  neo6502/display.cpp
+  neo6502/display.h
+  neo6502/drawing.cpp
+  neo6502/editor.cpp
+  neo6502/editor.h
+  neo6502/files.cpp
+  neo6502/files.h
+  neo6502/input.cpp
+  neo6502/input.h
+  neo6502/keyboard.cpp
+  neo6502/keyboard.h
+  neo6502/maths.cpp
+  neo6502/maths.h
+  neo6502/memory.h
+  neo6502/neo6502.cpp
+  neo6502/neo6502.h
+  neo6502/programs.cpp
+  neo6502/programs.h
+  neo6502/sound.cpp
+  neo6502/sound.h
+  neo6502/sprites.cpp
+  neo6502/tilemap.cpp)
+target_link_libraries(vitrine_neo6502 PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_neo6502)
+target_link_libraries(vitrine_cores PRIVATE vitrine_neo6502)
