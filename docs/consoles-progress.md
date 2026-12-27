@@ -11,7 +11,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 2. LED handhelds: `tms1000` (11 games), `b6000` (Mattel's 5) | written, build asked for; cards to do |
 | 2. more games on those chips, then HMCS40 and uCOM-4 | after the first hand-over, at the end of the list |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for; cards to do |
-| 4. Studio II, Visicom, Game Machine, Super Vision 8000 | |
+| 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for; cards to do |
+| 4. Game Machine, Super Vision 8000 | next |
 | 5. Atari 2600, VC 4000, Odyssey 2, Champion 2711, Intellivision | |
 | 6. Microvision, LK-3000, Game & Watch | |
 

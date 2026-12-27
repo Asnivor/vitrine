@@ -3102,6 +3102,19 @@ file can also be chosen by hand for any id.
 | `channelf.sl31254` | Channel F ROM 2 (SL31254) | **required** | no | `SL31254`, 1024, `8f70d1b74483ba3a37e86cf16c849d601a8c3d2c`, ideal |
 | `channelf.sl90025` | Channel F II ROM 1 (SL90025) | optional | no | `SL90025`, 1024, `759e2ed31fbde4a2d8daf8b9f3e0dffebc90dae2`, ideal |
 
+## RCA Studio II (`studio2`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `studio2.ic11` | Studio II ROM 1 (84932) | **required** | no | `84932`, 512, `4b6d21cde59712ecb5941ff63d8eb161420b0aac`, ideal |
+| `studio2.ic12` | Studio II ROM 2 (84933) | **required** | no | `84933`, 512, `023517f67af61790e6916b6c4dbe2d9dc07ae3ff`, ideal |
+| `studio2.ic13` | Studio II ROM 3 (85456), games | **required** | no | `85456`, 512, `d489f41f1125c76cc8ed9defa82a877ae014ef21`, ideal |
+| `studio2.ic14` | Studio II ROM 4 (85457), games | **required** | no | `85457`, 512, `085832f29e0d2a387c75463d66c54fb6c1e9e72c`, ideal |
+| `visicom.rom` | Visicom COM-100 ROM | optional | no | `Visicom COM-100`, 2048, `a0a8be23f70621a2bd8010b1134e8a0019075bf1`, ideal |
+| `mpt02.ic13` | MPT-02 ROM 1 (86676) | optional | no | `86676`, 1024, `e1881ab4d67a5d735dd2c8d7e924e41df6f2aeec`, ideal |
+| `mpt02.ic14` | MPT-02 ROM 2 (86677B), games | optional | no | `86677B`, 1024, `37e02089d611db10bad070d89c8801de41521189`, ideal |
+| `mpt02.ic12` | MPT-02 ROM 3 (87201), games | optional | no | `87201`, 1024, `b67612d98231485fce55d604915abd19b6d64eac`, ideal |
+
 ## TMS1000 handheld games (`tms1000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -188,6 +188,7 @@
 #include "cores/specialist/specialist.h"
 #include "cores/specnext/specnext.h"
 #include "cores/sprinter/sprinter.h"
+#include "cores/studio2/studio2.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
 #include "cores/swtpc/swtpc.h"
@@ -300,6 +301,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mps7600_factory(),    &mm57100_factory(),
       &tms1000_factory(),    &b6000_factory(),
       &channelf_factory(),
+      &studio2_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;
