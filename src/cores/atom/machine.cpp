@@ -673,14 +673,9 @@ void Machine::on_vdg_fetch(int nbytes, std::uint16_t* dest) {
   const unsigned gm = (vdg_mode_ >> 4) & 7u;
   const bool gm0 = (gm & 1u) != 0;
   const bool is32 = text || !(gm == 0 || (gm0 && gm != 7));
-  int base;
-  if (text) {
-    base = (line / 12) * 32;
-  } else if (is32) {
-    base = line * 32;
-  } else {
-    base = line * 16;
-  }
+  // the graphics modes of 64 and 96 rows show each row on three lines or two
+  const int lines = text ? 12 : gm < 3 ? 3 : gm < 5 ? 2 : 1;
+  const int base = (line / lines) * (is32 ? 32 : 16);
   const int vb = video_bytes();
   for (int i = 0; i < nbytes; ++i) {
     const int off = base + fetch_col_ + i;

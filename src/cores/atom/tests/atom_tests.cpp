@@ -6,6 +6,7 @@
 // without them these skip.
 
 #include "common/long_path.h"
+#include "cores/atom/machine.h"
 #include "cores/registry.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -15,8 +16,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <cstdio>
 #include <algorithm>
+#include <array>
+#include <cstdio>
 #include <filesystem>
 #include <map>
 #include <fstream>
@@ -655,4 +657,40 @@ TEST_CASE("Atom: an accelerated tape load leaves the memory a real-time one does
   CHECK(real_frames < 15'000);  // it loaded
   CHECK(fast_frames * 3 < real_frames);
   CHECK(fast == real);
+}
+
+TEST_CASE("Atom: a row of the graphics modes is three lines, two or one", "[atom]") {
+  cores::atom::Config config;
+  config.fp_rom = false;
+  config.basic_kernel.assign(0x2000, 0xEA);  // the kernel is a jump to itself
+  const std::array<std::uint8_t, 3> loop = {0x4C, 0x00, 0xF0};
+  std::copy(loop.begin(), loop.end(), config.basic_kernel.begin() + 0x1000);
+  config.basic_kernel[0x1FFC] = 0x00;
+  config.basic_kernel[0x1FFD] = 0xF0;
+  cores::atom::Machine machine(std::move(config));
+  struct Mode {
+    std::uint8_t port;  // the 8255's port A
+    int row, bytes, lines;
+  };
+  for (const Mode& mode : {Mode{0x30, 32, 16, 3}, Mode{0x50, 32, 32, 3}, Mode{0x70, 48, 16, 2}, Mode{0x90, 48, 32, 2},
+                           Mode{0xB0, 96, 16, 1}, Mode{0xF0, 96, 32, 1}}) {
+    INFO("mode " << int{mode.port});
+    machine.write(0xB003, 0x8A);
+    machine.write(0xB000, mode.port);
+    for (int a = 0; a < 0x1800; ++a) {
+      machine.write(static_cast<std::uint16_t>(0x8000 + a), a / mode.bytes == mode.row ? 0xFF : 0x00);
+    }
+    for (int f = 0; f < 3; ++f) {
+      machine.execute_frame(true);
+    }
+    const auto& picture = machine.picture();
+    const auto middle = [&](int y) {
+      return picture[static_cast<std::size_t>(y * cores::atom::Machine::kPictureWidth + 360)];
+    };
+    int lit = 0;
+    for (int y = 60; y < 180; ++y) {
+      lit += middle(y) != middle(60) ? 1 : 0;
+    }
+    CHECK(lit == mode.lines);
+  }
 }
