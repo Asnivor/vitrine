@@ -840,6 +840,9 @@ private:
         psg_.sync_state(archive);
       }
       devices::sync_1793_state(fdc_, archive, current);
+      if (archive.is_reading()) {
+        fdc_pending_ = 0; // the debugger loads a state in the middle of a line
+      }
       if (!current) {
         fdc_.select(drive_ & 1, side_, true);
       }
