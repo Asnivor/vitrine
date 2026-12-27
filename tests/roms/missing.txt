@@ -31,7 +31,6 @@ pasopia
 pc6001
 pc88
 pc88va
-pc98
 pcw
 pmd85
 primo
