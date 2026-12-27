@@ -214,6 +214,9 @@ missing.
   frames at 48 kHz (10.013 s), peak above silence.
 - Determinism: `verify_determinism` (90 frames, seeded input) passes; a state saved with a disk and cartridge in,
   reloaded mid-run and replayed gives the same digest, and save/load/save is byte-identical.
+- `tests/roms/adam` is our own set of ROMs, for the Z80 and all five 6801s, and runs with no firmware. It found two faults in
+  the network: a byte the master wrote with the port's own strobe landed one late (Coleco's ROM strobes with a read, so never
+  showed it), and a device reset in the middle of a low bit held the line down for good.
 - Shared device tests: `src/devices/bus/adamnet/tests/adamnet_tests.cpp` (tag `[adamnet]`) checks the DDP waveform
   layout, headers, checksums, sync run, track mapping and lengths; `[m6801]` adds IS3 latch/flag/IRQ2 masking, OS3
   strobes and the timestamped serial hooks.

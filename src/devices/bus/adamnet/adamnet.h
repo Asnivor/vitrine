@@ -141,7 +141,7 @@ public:
   void control_write(std::uint8_t value);
   // The reset button sets the latch to zero without the network-reset pulse (adam.cpp's mioc_reset).
   void set_control(std::uint8_t value) { control_ = value; }
-  void reset_master() { master_.reset(); }
+  void reset_master();
   // True once the keyboard's 6801 or a joystick read has been polled since the last clear (for lag).
   [[nodiscard]] bool input_read() const { return input_read_; }
   void clear_input_read() { input_read_ = false; }
