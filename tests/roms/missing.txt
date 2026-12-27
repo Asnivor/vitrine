@@ -49,7 +49,6 @@ mz2500
 mz80b
 nascom
 newbrain
-osi
 p2000t
 pasopia
 pc6001
