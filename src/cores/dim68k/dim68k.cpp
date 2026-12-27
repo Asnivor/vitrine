@@ -5,7 +5,8 @@
 // Modifications: written anew as a machine of Vitrine's
 
 // The Micro Craft Dimension 68000 (Dallas, 1983): a 68000 at 7.16 MHz with 256K to 16M of RAM, a 6845 with text of 40
-// or 80 columns and colour graphics, two 5.25-inch drives of 400K on a uPD765, a keyboard on a serial line, and six
+// or 80 columns and colour graphics, two 5.25-inch drives of 400K on a uPD765, a keyboard with a processor of its own
+// on a serial line (keyboard.h), and six
 // slots for cards with another processor on each (a 6512, a Z80, an 8086), by which it ran the Apple II's, the Kaypro's
 // and the IBM PC's programs. Its own system is CP/M-68K, which needs none of the cards.
 //
@@ -27,12 +28,12 @@
 #include "cores/dim68k/dim68k.h"
 
 #include "Moira.h"
+#include "cores/dim68k/keyboard.h"
 #include "cores/shared/disk_station.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/parallel_printer.h"
 #include "cores/shared/slot_bay.h"
-#include "cores/shared/terminal_keyboard.h"
 #include "cores/shared/text_crtc.h"
 #include "devices/io/mc68681/mc68681.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
@@ -61,7 +62,6 @@ constexpr int kClockHz = 7'159'090;  // the 14.31818 MHz crystal, halved
 constexpr int kLineCycles = 448;     // 112 characters of 8 dots at 14.3 MHz, as the ROM sets the 6845
 constexpr int kFrameLines = 279;
 constexpr int kFrameCycles = kFrameLines * kLineCycles; // 57.3 a second
-constexpr int kKeyboardCycles = kClockHz * 11 / 300;    // a character from the keyboard, at 300 baud
 constexpr int kDuartCycles = kLineCycles;               // how often the DUART is brought up to date
 
 constexpr std::uint32_t kAddressMask = 0xFFFFFF;
@@ -113,14 +113,11 @@ constexpr std::array<std::uint32_t, 16> kColours = {
 };
 constexpr std::uint32_t kWhite = 0xFFFFFFFF;
 
-// What the keyboard sends: a printing character as it is, a control character with the top two bits set, as the ROM's
-// table of 256 at &FF11D0 takes them. (The keyboard has an 8048 with a program of its own, which we haven't.)
-constexpr std::uint8_t kControlKey = 0xC0;
-constexpr std::uint8_t kDeleteKey = 0x8B;
-
 constexpr const char* kRomHigh = "dim68k.boot_high";
 constexpr const char* kRomLow = "dim68k.boot_low";
 constexpr const char* kCharacterRom = "dim68k.chargen";
+constexpr const char* kKeyboardProgram = "dim68k.keyboard";
+constexpr const char* kKeyboardTable = "dim68k.keyboard_table";
 
 // 40 tracks on each of two sides, ten sectors of 512 bytes numbered from 0.
 constexpr devices::DiskGeometry kDiskGeometry{40, 2, 10, 512, 0, 24};
@@ -186,7 +183,9 @@ public:
         characters_(firmware_data(params, kCharacterRom, kCharacterRomSize)),
         ram_(static_cast<std::size_t>(std::stoi(std::string(params.sync_settings.get_string("ram")))) * kKilobyte),
         graphics_ram_(kGraphicsRamSize), disks_(kDiskGeometry, {"img", "imd", "td0", "dsk"}, kClockHz),
-        keyboard_(controller_), framebuffer_(static_cast<std::size_t>(kWidth) * kHeight, kBlack) {
+        keyboard_(controller_, firmware_data(params, kKeyboardProgram, Keyboard::kProgramSize),
+                  firmware_data(params, kKeyboardTable, Keyboard::kTableSize), kClockHz),
+        framebuffer_(static_cast<std::size_t>(kWidth) * kHeight, kBlack) {
     add_power_buttons();
     disks_.attach(bay_);
 
@@ -209,7 +208,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     printer_.begin_frame();
-    sample_keyboard(input);
+    keyboard_.sample(input);
     while (frame_cycle_ < kFrameCycles) {
       debug_.instruction(cpu_.getPC(), false);
       cpu_.execute_instruction();
@@ -239,11 +238,9 @@ public:
       archive.sync("video_control", video_control_);
       archive.sync("video_high", video_high_);
       archive.sync("drives", drives_register_);
+      archive.sync("count_after_byte", count_after_byte_);
       archive.sync("speaker_level", speaker_level_);
       archive.sync("next_duart", next_duart_);
-      archive.sync("next_key", next_key_);
-      archive.sync("key_waiting", key_waiting_);
-      archive.sync("key", key_);
       crtc_.sync_state(archive);
       duart_.sync_state(archive);
       disks_.sync_state(archive);
@@ -370,10 +367,8 @@ private:
   void power_on() override {
     std::ranges::fill(ram_, std::uint8_t{0});
     std::ranges::fill(graphics_ram_, std::uint8_t{0});
-    keyboard_.reset();
+    keyboard_.reset(clock_);
     next_duart_ = clock_ + kDuartCycles;
-    next_key_ = 0;
-    key_waiting_ = false;
     reset_line();
   }
 
@@ -382,6 +377,7 @@ private:
     video_control_ = kScreenOff;
     video_high_ = 0;
     drives_register_ = 0;
+    count_after_byte_ = false;
     crtc_.reset();
     duart_.reset();
     duart_.set_input(0, false); // the printer is ready
@@ -427,8 +423,14 @@ private:
         const int request = controller.int_line() ? 0 : kNoFloppyRequest;
         return static_cast<std::uint16_t>((request << 8) | (low ? controller.read_status() : 0xFF));
       }
-      case 1:
-        return low ? std::uint16_t{controller.read_data()} : std::uint16_t{0xFF};
+      case 1: {
+        if (!low) {
+          return 0xFF;
+        }
+        const std::uint8_t value = controller.read_data();
+        end_transfer();
+        return value;
+      }
       default:
         return 0;
       }
@@ -486,9 +488,17 @@ private:
       disks_.catch_up(clock_);
       if ((reg & 3) == 1) {
         disks_.controller().write_data(data);
+        end_transfer();
       } else if ((reg & 3) == 2) {
         if ((data & kTerminalCount) != 0 && (drives_register_ & kTerminalCount) == 0) {
-          disks_.controller().terminal_count();
+          // The ROM waits for the sector's last byte, gives the pulse and only then takes the byte (&FF0D54) or
+          // gives it (&FF0D88): the count ends the transfer after that byte, not before it.
+          constexpr std::uint8_t kByteWaits = 0xA0; // RQM and EXM
+          if ((disks_.controller().read_status() & kByteWaits) == kByteWaits) {
+            count_after_byte_ = true;
+          } else {
+            disks_.controller().terminal_count();
+          }
         }
         drives_register_ = data;
         disks_.set_motors((data & kMotors) != 0);
@@ -502,6 +512,13 @@ private:
       break;
     default:
       break;
+    }
+  }
+
+  void end_transfer() {
+    if (count_after_byte_) {
+      count_after_byte_ = false;
+      disks_.controller().terminal_count();
     }
   }
 
@@ -522,29 +539,11 @@ private:
     duart_.run_to(clock_);
     duart_.take_sent(Mc68681::kChannelA); // to the keyboard, which doesn't listen
     duart_.take_sent(Mc68681::kChannelB); // nothing is on the serial port
-    if (key_waiting_ && clock_ >= next_key_ && duart_.can_receive(Mc68681::kChannelA)) {
-      duart_.receive(Mc68681::kChannelA, key_);
-      key_waiting_ = false;
-      next_key_ = clock_ + kKeyboardCycles;
+    // the keyboard's processor, and what its line has brought to channel A
+    keyboard_.run_to(clock_);
+    while (const auto byte = keyboard_.take()) {
+      duart_.receive(Mc68681::kChannelA, *byte);
     }
-  }
-
-  void sample_keyboard(const InputFrame& input) {
-    const auto key = keyboard_.sample(input);
-    if (!key || key_waiting_) {
-      return;
-    }
-    if (*key >= TerminalKeyboard::kUp) {
-      return; // the arrow keys' codes aren't known
-    }
-    if (*key == 0x7F) {
-      key_ = kDeleteKey;
-    } else if (*key < 0x20) {
-      key_ = static_cast<std::uint8_t>(kControlKey | *key);
-    } else {
-      key_ = *key;
-    }
-    key_waiting_ = true;
   }
 
   // ---- the picture ----
@@ -614,7 +613,7 @@ private:
   Mc68681 duart_{kClockHz};
   Upd765Station disks_;
   DiskLight light_{disks_};
-  TerminalKeyboard keyboard_;
+  Keyboard keyboard_;
   ParallelPrinter printer_;
   devices::OneBitBeeper speaker_{"speaker"};
   SlotBay bay_;
@@ -624,11 +623,9 @@ private:
   std::uint8_t video_control_ = kScreenOff;
   std::uint8_t video_high_ = 0;
   std::uint8_t drives_register_ = 0;
+  bool count_after_byte_ = false; // the terminal count waits for the byte that the controller has ready
   bool speaker_level_ = false;
   std::int64_t next_duart_ = 0;
-  std::int64_t next_key_ = 0; // when the keyboard may send again
-  bool key_waiting_ = false;
-  std::uint8_t key_ = 0;
 
   M68000Debug<Processor> debug_{cpu_, clock_};
   SystemBus bus_{*this};
@@ -733,11 +730,19 @@ public:
          "Dimension 68000 characters (MC105E)",
          true,
          {{"844bfa579293d7c3442fcbfa21bda75fff930394", kCharacterRomSize, "mc105e"}}},
+        {kKeyboardProgram,
+         "Dimension 68000 keyboard: the 8048's program",
+         true,
+         {{"a0a356e355b4df6c9565d186e2c878a6302de1b8", Keyboard::kProgramSize, "20-08048-399"}}},
+        {kKeyboardTable,
+         "Dimension 68000 keyboard: the codes' EPROM (MC114)",
+         true,
+         {{"d1e87c8ccd17e4e2249fe89f13111ec881b7ebae", Keyboard::kTableSize, "mc114 rev A"}}},
     };
     return kFirmware;
   }
 
-  std::map<std::string, std::string> default_bindings() const override { return TerminalKeyboard::bindings(); }
+  std::map<std::string, std::string> default_bindings() const override { return Keyboard::bindings(); }
 
   std::unique_ptr<emu::Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Machine>(params);

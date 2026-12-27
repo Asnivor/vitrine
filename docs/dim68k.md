@@ -14,7 +14,7 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
 - ROMs (MAME's `dim68k` set): the boot ROM's two halves (`mc104`, `mc103e`), the character ROM (`mc105e`), and the
   small PROMs of the board and of the three cards (`mc101`, `mc102`, `mc106` to `mc113`). The cards' own processors'
   programs are not in the set: the cards are run from the 68000's side by programs on the "emulator" disks. The
-  keyboard's 8048 program is not in the set either.
+  keyboard's 8048 program and its EPROM are in a set of their own (`dim68k_kbd`), which the main session fetched.
 - Disks (MAME's list, nine titles, all IMD of 40 tracks, two sides, ten sectors of 512 bytes numbered from 0):
   CP/M-68K 1.02, 1.03, 1.04, 1.21 and 1.24 (system, utilities, assembler, C, emulator disks), the burn-in test, Fortran
   68K, the IBM program copier and the IBM emulator.
@@ -42,15 +42,19 @@ PC's). Its own system is CP/M-68K. One model, `dim68k`, **without the cards**.
 - **The picture** is drawn a frame at once from the main memory at the 6845's address: text from the character ROM (a
   character with bit 7 set reversed), or blocks of two of sixteen colours a byte when the video control's bit 7 is 0.
   279 lines of 448 processor cycles: 57.3 pictures a second, as the ROM sets the 6845.
-- **The keyboard** has an 8048 whose program we haven't. It is modelled by what the ROM expects (its table of 256 at
-  `FF11D0`): a printing character is sent as it is, a control character with its two top bits set, at 300 baud. The
-  cursor and function keys send nothing, their codes not being known; the keys are the shared terminal keyboard's, not
-  yet the machine's own 84 in their rows.
+- **The keyboard** (`keyboard.h`) is the machine's own 84 keys in their rows, with its 8048 running its own program
+  at 4.752 MHz and the EPROM of codes beside it: eleven rows of eight keys, the row latched by the PROG strobe, the
+  codes sent from port 2's bit 5 at 300 baud, eight bits and a parity bit that the DUART doesn't look at. The function
+  keys are on Alt and a digit on the PC's keyboard.
 - **No interrupt reaches the 68000**, as in MAME: the ROM keeps the DUART's mask at 0 and polls.
 
 Decisions and assumptions:
 
 - Addresses with nothing read FF; no bus errors.
+- **The terminal count waits for the byte that is ready.** The ROM waits for a sector's last byte, pulses the count in
+  the drives' register and only then takes the byte (`FF0D54`; the write loop the same at `FF0D88`). The count is
+  given to the controller after that byte, or the byte would be lost: every sector's last byte read FF, and the
+  loader fell over an odd address in what it had loaded.
 - The drives' register: bit 0 is taken as the motors (the ROM sets it to read and clears it when done, `FF0EAE`);
   MAME reads the bits otherwise.
 - The cards, the emulator trap, the high resolution graphics and the game port are not there.
@@ -67,10 +71,12 @@ Decisions and assumptions:
 | `dim68k.boot_high` | `mc104.bin`, 4096 | `43e15d9ebe1c9c1bf1bcfc1be3899a49e6748200` |
 | `dim68k.boot_low` | `mc103e.bin`, 4096 | `5c4bb79ad22def721a22eb63dd05e0391c8082be` |
 | `dim68k.chargen` | `mc105e.bin`, 4096 | `844bfa579293d7c3442fcbfa21bda75fff930394` |
+| `dim68k.keyboard` | `20-08048-399.bin`, 1024, the keyboard's 8048 | `a0a356e355b4df6c9565d186e2c878a6302de1b8` |
+| `dim68k.keyboard_table` | `mc114_rev-a.bin`, 4096, the keyboard's codes | `d1e87c8ccd17e4e2249fe89f13111ec881b7ebae` |
 
 ## Controls and settings
 
-The terminal keyboard's keys, Reset and Power. Sync settings: `model`, `ram` (256K to 2M). Settings: `volume`.
+The keyboard's 84 keys ("Key A", "Key F1", "Pad 7", "Key Return"...), Reset and Power. Sync settings: `model`, `ram` (256K to 2M). Settings: `volume`.
 
 ## Media
 

@@ -12,6 +12,7 @@ TABLE = {
     "jz >": 0xC6, "jnz >": 0x96, "jc >": 0xF6, "jnc >": 0xE6, "jni >": 0x86,
     "jt0 >": 0x36, "jnt0 >": 0x26, "jt1 >": 0x56, "jnt1 >": 0x46, "jf1 >": 0x76, "ins a,bus": 0x08,
     "outl bus,a": 0x02, "sel rb0": 0xC5, "sel rb1": 0xD5,
+    "movd a,p4": 0x0C, "movd p4,a": 0x3C,  # the 8243 expander's, for their PROG strobe
     # the UPI-41's alone, in the places of some of the 8048's
     "in a,dbb": 0x22, "out dbb,a": 0x02, "jobf >": 0x86, "jnibf >": 0xD6,
 }

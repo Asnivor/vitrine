@@ -2350,6 +2350,8 @@ they go into the slots `rom1` to `rom6`.
 | `dim68k.boot_high` | Dimension 68000 boot ROM, high bytes (MC104) | **required** | no | `mc104`, 4096, `43e15d9ebe1c9c1bf1bcfc1be3899a49e6748200`, ideal |
 | `dim68k.boot_low` | Dimension 68000 boot ROM, low bytes (MC103E) | **required** | no | `mc103e`, 4096, `5c4bb79ad22def721a22eb63dd05e0391c8082be`, ideal |
 | `dim68k.chargen` | Dimension 68000 characters (MC105E) | **required** | no | `mc105e`, 4096, `844bfa579293d7c3442fcbfa21bda75fff930394`, ideal |
+| `dim68k.keyboard` | Dimension 68000 keyboard: the 8048's program | **required** | no | `20-08048-399`, 1024, `a0a356e355b4df6c9565d186e2c878a6302de1b8`, ideal |
+| `dim68k.keyboard_table` | Dimension 68000 keyboard: the codes' EPROM (MC114) | **required** | no | `mc114 rev A`, 4096, `d1e87c8ccd17e4e2249fe89f13111ec881b7ebae`, ideal |
 
 ## Sage II (`sage2`)
 
