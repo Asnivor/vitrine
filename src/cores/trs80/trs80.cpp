@@ -2012,7 +2012,8 @@ public:
       aster_video_.reset();
     }
     rom_shifted_ = false;
-    rtc_next_ = meritum_ ? kNever : now() + rtc_interval_;
+    // (a Model I's timer is in its Expansion Interface, and a Meritum's interrupts come from its counters)
+    rtc_next_ = setup_.model_iii() || setup_.expansion ? now() + rtc_interval_ : kNever;
     if (disk_) {
       disk_->reset(now());
     }

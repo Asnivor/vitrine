@@ -691,3 +691,38 @@ TEST_CASE("TRS-80: the Model III CLOADs a 1500-baud tape (local)", "[trs80][loca
   INFO(screen_chars(*s));
   CHECK(screen_chars(*s).find("PRINT") != std::string::npos);
 }
+
+TEST_CASE("TRS-80 Model I: the 40 Hz timer is in the Expansion Interface", "[trs80]") {
+  // A program of our own: it enables interrupts and counts them at 4000.
+  std::vector<std::uint8_t> rom(0x1000, 0x00);
+  const std::uint8_t start[] = {0xF3, 0x31, 0x00, 0x42, 0xAF, 0x32, 0x00, 0x40, 0xED, 0x56, 0xFB, 0x18, 0xFE};
+  const std::uint8_t interrupt[] = {0x3A, 0xE0, 0x37, 0x21, 0x00, 0x40, 0x34, 0xFB, 0xC9};
+  std::copy(std::begin(start), std::end(start), rom.begin());
+  std::copy(std::begin(interrupt), std::end(interrupt), rom.begin() + 0x38);
+  const auto* f = cores::find_core("trs80");
+  REQUIRE(f != nullptr);
+  for (const bool expansion : {false, true}) {
+    host::SessionOptions o;
+    o.firmware = [&rom](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
+      if (id == "trs80.l2a") {
+        return rom;
+      }
+      return std::vector<std::uint8_t>(id == "trs80.chargen" ? 0x400 : 0x1000, 0x00);
+    };
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("model", "LevelII");
+    sync.set_from_string("expansion_interface", expansion ? "true" : "false");
+    host::Session s(*f, sync, emu::SettingsValues(f->settings_schema()), o);
+    run(s, 60);
+    auto* bus = domain(s, "System Bus");
+    REQUIRE(bus != nullptr);
+    const int count = bus->peek(0x4000);
+    INFO("expansion " << expansion << ", interrupts " << count);
+    if (expansion) {
+      CHECK(count >= 38);
+      CHECK(count <= 42);
+    } else {
+      CHECK(count == 0);
+    }
+  }
+}
