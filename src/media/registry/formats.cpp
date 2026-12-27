@@ -984,6 +984,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"srecord", "Motorola S-records (Altair 680)", Kind::Program, "s19", "altair680", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
     Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65", nullptr, ""},
+    Format{"agonbin", "MOS program (Agon Light)", Kind::Program, "bin", "agon", [](Data d, std::uint64_t) {
+             return d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1 ? kSignature : kNo; },
+           kHeader},
+    Format{"agonbas", "BASIC program (Agon Light)", Kind::Program, "bas bbc", "agon", nullptr, ""},
     Format{"cx16", "program (Commander X16)", Kind::Program, "cx16 x16", "x16", nullptr, ""},
     Format{"aqx", "program (Aquarius+)", Kind::Program, "aqx", "aquariusplus", nullptr, ""},
     Format{"baq", "plusBASIC program (Aquarius+)", Kind::Program, "baq", "aquariusplus", nullptr, ""},

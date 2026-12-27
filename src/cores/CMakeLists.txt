@@ -2834,3 +2834,42 @@ target_link_libraries(vitrine_abc1600 PUBLIC vitrine::emu
   PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_abc1600)
 vitrine_target_defaults(vitrine_abc1600)
 target_link_libraries(vitrine_cores PRIVATE vitrine_abc1600)
+
+add_library(vitrine_agon STATIC
+  agon/agon.cpp
+  agon/agon.h
+  agon/ez80_debug.h
+  agon/keys.cpp
+  agon/keys.h
+  agon/media.cpp
+  agon/media.h
+  agon/programs.cpp
+  agon/programs.h
+  agon/vdp.cpp
+  agon/vdp.h
+  agon/vdp_audio.cpp
+  agon/vdp_audio.h
+  agon/vdp_buffers.cpp
+  agon/vdp_canvas.cpp
+  agon/vdp_canvas.h
+  agon/vdp_context.cpp
+  agon/vdp_context.h
+  agon/vdp_keyboard.cpp
+  agon/vdp_keyboard.h
+  agon/vdp_layouts.cpp
+  agon/vdp_layouts.h
+  agon/vdp_matrix.cpp
+  agon/vdp_plot.cpp
+  agon/vdp_shapes.cpp
+  agon/vdp_shapes.h
+  agon/vdp_sound.cpp
+  agon/vdp_sprites.cpp
+  agon/vdp_teletext.cpp
+  agon/vdp_teletext.h
+  agon/vdp_teletext_font.h
+  agon/vdp_text.cpp
+  agon/vdp_variables.cpp
+  agon/vdp_variables.h)
+target_link_libraries(vitrine_agon PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_agon)
+target_link_libraries(vitrine_cores PRIVATE vitrine_agon)

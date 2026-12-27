@@ -418,6 +418,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/program/apple1/tests/apple1_program_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/apple2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple3/tests/apple3_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/agon/tests/agon_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/agon/tests/vdp_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x16/tests/x16_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/clones_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/laser128_tests.cpp

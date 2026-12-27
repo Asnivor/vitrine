@@ -636,6 +636,12 @@ constexpr FolderWord kFolders[] = {
     {"pasopia", "pasopia", "pasopia"},
     {"ondra", "ondra"},
     {"juku", "juku"},
+    {"agon light 2", "agon", "light2"},
+    {"agon light", "agon"},
+    {"agonlight2", "agon", "light2"},
+    {"agonlight", "agon"},
+    {"console8", "agon", "console8"},
+    {"agon", "agon"},
     {"commander x16", "x16"},
     {"commanderx16", "x16"},
     {"cx16", "x16"},
@@ -1012,6 +1018,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (starts(d, "C128 CARTRIDGE")) {
     return {"c128"};
+  }
+  // MOS's header, after its jump: a version, and whether it runs with addresses of 24 bits
+  if (ext == "bin" && d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1) {
+    return {"agon"};
   }
   if (starts(d, "CX16 CARTRIDGE")) {
     return {"x16"};
@@ -1503,9 +1513,10 @@ const std::vector<ExtensionCores>& extensions() {
       {"juk", {"juku"}},
       {"aqx", {"aquariusplus"}},
       {"baq", {"aquariusplus"}},
+      {"bbc", {"agon"}},
       {"cx16", {"x16"}},
       {"basl", {"x16"}},
-      {"x16", {"x16"}}, // AUTOBOOT.X16, which its KERNAL starts
+      {"x16", {"x16"}},    // AUTOBOOT.X16, which its KERNAL starts
       {"dump", {"a5105"}}, // an AnaDisk one
       {"mon", {"iq151"}},
       {"hex", {}},
@@ -1965,8 +1976,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
   const bool boards = (ext == "bin" || ext == "hex") && std::ranges::find(kBoards, folder.core) != kBoards.end();
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
-  // An A 5105's BASIC program is as an MSX's, an HX-20's is text, and hex with short lines is anyone's.
-  const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20")) ||
+  // An A 5105's BASIC program is as an MSX's, an HX-20's and an Agon's are text, and hex with short lines is anyone's.
+  const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20" || folder.core == "agon")) ||
                        (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));
   if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;
