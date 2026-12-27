@@ -13,7 +13,6 @@ microbee
 nascom
 newbrain
 p2000t
-pcw
 samcoupe
 sprinter
 trs80
