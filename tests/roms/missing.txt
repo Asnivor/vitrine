@@ -22,7 +22,6 @@ dragon
 dragonbeta
 dvk
 einstein
-electron
 elf2
 enterprise
 exl100
@@ -42,7 +41,6 @@ m5
 mac
 mc10
 microbee
-microtan
 msx
 mtx
 multi8

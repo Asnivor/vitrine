@@ -1,0 +1,830 @@
+{
+  "core": "electron",
+  "firmware": {
+    "electron.os": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.os300": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.basic": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.adfs": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.dfs": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.pegasus400": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.ap_adfs": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.ap_dfs": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.cumana": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.sndexp3": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    },
+    "electron.plus1": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    },
+    "electron.sndexp": {
+      "file": "electron.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 2
+    }
+  },
+  "cases": [
+    {
+      "name": "with a Plus 1, each key",
+      "frames": 688,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key ESCAPE"
+          ]
+        },
+        {
+          "from": 493,
+          "to": 495,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 499,
+          "to": 501,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 504,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 505,
+          "to": 507,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 511,
+          "to": 513,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 516,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 517,
+          "to": 519,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 523,
+          "to": 525,
+          "press": [
+            "Key Minus"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 528,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 529,
+          "to": 531,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 534,
+          "press": [
+            "Key CAPS LK"
+          ]
+        },
+        {
+          "from": 535,
+          "to": 537,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 540,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 541,
+          "to": 543,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 546,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 547,
+          "to": 549,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 552,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 553,
+          "to": 555,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 558,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 559,
+          "to": 561,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 564,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 565,
+          "to": 567,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 570,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 571,
+          "to": 573,
+          "press": [
+            "Key COPY"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 576,
+          "press": [
+            "Key CTRL"
+          ]
+        },
+        {
+          "from": 577,
+          "to": 579,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 582,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 583,
+          "to": 585,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 588,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 589,
+          "to": 591,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 594,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 595,
+          "to": 597,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 600,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 601,
+          "to": 603,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 606,
+          "press": [
+            "Key SemiColon"
+          ]
+        },
+        {
+          "from": 607,
+          "to": 609,
+          "press": [
+            "Key Colon"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 612,
+          "press": [
+            "Key RETURN"
+          ]
+        },
+        {
+          "from": 613,
+          "to": 615,
+          "press": [
+            "Key SHIFT"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 618,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 619,
+          "to": 621,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 624,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 625,
+          "to": 627,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 630,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 631,
+          "to": 633,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 636,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 637,
+          "to": 639,
+          "press": [
+            "Key Comma"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 642,
+          "press": [
+            "Key Period"
+          ]
+        },
+        {
+          "from": 643,
+          "to": 645,
+          "press": [
+            "Key Slash"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 648,
+          "press": [
+            "Key DELETE"
+          ]
+        },
+        {
+          "from": 649,
+          "to": 651,
+          "press": [
+            "Key SPACE"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 654,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 655,
+          "to": 657,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 660,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 661,
+          "to": 663,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 666,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 667,
+          "to": 669,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 672,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 673,
+          "to": 675,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 678,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 679,
+          "to": 681,
+          "press": [
+            "P2 Fire"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE",
+          "ROMS ........KKRRR...",
+          "1770 NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "fab3064305e82183",
+        "audio": "2532449fd8893037",
+        "memory": "f6325ce7acfe1954",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "bare, with the First Byte",
+      "sync": {
+        "plus1": "false",
+        "first_byte": "true"
+      },
+      "frames": 502,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 493,
+          "to": 495,
+          "press": [
+            "Key SHIFT"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE",
+          "ROMS ........KKRR...."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "d1d252ab60a9d635",
+        "audio": "e8c00bd0fd28cd87",
+        "memory": "78bc248a4b9e4546",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "a Plus 3 and the sideways RAM",
+      "sync": {
+        "plus3": "ADFSDFS",
+        "sideways": "true"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE",
+          "ROMS ....RWWRKKRRR...",
+          "1770 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "852f431b8e5a1ac7",
+        "audio": "73bb2f149fbb56a8",
+        "memory": "e7a3028c3f08b5a9",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "the Sound Expansion",
+      "sync": {
+        "rear_socket": "SoundExpansion"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f9b517539f4e6f03",
+        "audio": "ced65f74f0069ca7",
+        "memory": "38504aa7a69d28fc",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "ABR's RAM",
+      "sync": {
+        "rear_socket": "ABR"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "770581bcfc2525ff",
+        "audio": "73bb2f149fbb56a8",
+        "memory": "3a46d4408827cfce",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "the Cumana interface",
+      "sync": {
+        "rear_socket": "Cumana"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "P2 Fire"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE",
+          "1793 GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ef2aad0558f77292",
+        "audio": "73bb2f149fbb56a8",
+        "memory": "4455999d61bec62d",
+        "lag_frames": 307
+      }
+    },
+    {
+      "name": "the Electron 64",
+      "sync": {
+        "model": "Electron64"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Master RAM Board",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "8ba585cae2d5c3ed",
+        "audio": "dfb9e048760a9dac",
+        "memory": "45569fdb97d5a641",
+        "lag_frames": 215
+      }
+    },
+    {
+      "name": "the Electron 64, turbo",
+      "sync": {
+        "model": "Electron64",
+        "mrb_mode": "Turbo"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Master RAM Board",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f0f5b1eeef9f3ea7",
+        "audio": "9cc7e1f59580065f",
+        "memory": "45569fdb97d5a641",
+        "lag_frames": 245
+      }
+    },
+    {
+      "name": "the Turbo-Driver",
+      "sync": {
+        "model": "ElectronTurbo"
+      },
+      "frames": 499,
+      "keys": [
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Master RAM Board",
+        "wanted": [
+          "RAM 0000 TO 80 GOOD",
+          "DRAWN RAM 3000 TO 80 GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f0f5b1eeef9f3ea7",
+        "audio": "9cc7e1f59580065f",
+        "memory": "45569fdb97d5a641",
+        "lag_frames": 245
+      }
+    }
+  ]
+}
