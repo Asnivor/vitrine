@@ -65,7 +65,6 @@ pecom
 pegasus
 poly1
 primo
-pv2000
 ql
 rx78
 samcoupe
