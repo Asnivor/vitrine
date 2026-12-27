@@ -22,9 +22,7 @@ pc88
 pcw
 samcoupe
 smc777
-sorcerer
 sprinter
-super80
 trs80
 tvc
 x1
