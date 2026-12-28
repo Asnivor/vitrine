@@ -1,9 +1,18 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+## Which console
+
 Pick the console from the same part of the world as your cartridge. Many games refuse to start on another one, and Vitrine tells you when they don't match.
+
+## Cartridges with chips
 
 Some cartridges have a chip whose own program isn't in the usual files. Super Mario Kart and Pilotwings need `dsp1b.bin`, Mega Man X2 and X3 need `cx4.bin`. The firmware page lists them all.
 
 Far East of Eden Zero tests its cartridge the first time. Press A, choose Power when it says it is done, press B, and choose Power once more. After that it starts as usual.
 
+## Small cartridges
+
 Small cartridges for the Sufami Turbo (`.st`) and memory packs for the Satellaview (`.bs`) have slots of their own. The adapter goes in by itself if you have `sufami.sfc` or `bsx.sfc`.
+
+## Mouse and light guns
 
 A mouse in the first port is chosen for Mario Paint. For the Super Scope and the Justifier, set Controller 2 in the machine's settings, then aim with the mouse.
