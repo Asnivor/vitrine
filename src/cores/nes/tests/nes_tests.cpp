@@ -5,6 +5,7 @@
 // Their own test cartridge is in tests/roms/nes.
 
 #include "cores/nes/cartridge.h"
+#include "cores/nes/disk_system.h"
 #include "cores/nes/image.h"
 #include "cores/shared/tests/test_machine.h"
 
@@ -15,6 +16,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -22,6 +24,8 @@
 
 using namespace vitrine;
 using cores::nes::Cartridge;
+using cores::nes::DiskCard;
+using cores::nes::DiskSystem;
 using cores::nes::Game;
 using cores::nes::PictureState;
 using cores::nes::Region;
@@ -269,6 +273,170 @@ TEST_CASE("NES: a counter of the processor's cycles", "[nes]") {
   }
   CHECK(cycles >= 95); // four have passed since it was let go
   CHECK(cycles <= 98);
+}
+
+namespace {
+
+const std::filesystem::path kDisks = cores::testing::kLocalData / "consoles/famicom_flop/unpacked";
+
+// Two sides, the first with a file of ten bytes.
+std::vector<std::uint8_t> small_disk() {
+  std::vector<std::uint8_t> file(2 * DiskCard::kSideBytes);
+  const std::string mark = "*NINTENDO-HVC*";
+  for (const std::size_t side : {std::size_t{0}, DiskCard::kSideBytes}) {
+    file[side] = 1;
+    std::ranges::copy(mark, file.begin() + static_cast<std::ptrdiff_t>(side) + 1);
+    file[side + 56] = 2;
+  }
+  file[57] = 1;
+  file[58] = 3;
+  file[58 + 13] = 10;
+  file[74] = 4;
+  for (std::size_t byte = 0; byte < 10; ++byte) {
+    file[75 + byte] = static_cast<std::uint8_t>(0xA0 + byte);
+  }
+  return file;
+}
+
+// The registers as a program uses them.
+struct Drive {
+  DiskSystem disks;
+
+  Drive() {
+    disks.power_on();
+    disks.write(0x4023, 3);
+  }
+  void wait(int cycles) {
+    for (int cycle = 0; cycle < cycles; ++cycle) {
+      disks.tick();
+    }
+  }
+  bool until(std::uint16_t address, int mask, int wanted, int cycles) {
+    for (int cycle = 0; cycle < cycles; ++cycle) {
+      if ((disks.read(address, 0) & mask) == wanted) {
+        return true;
+      }
+      disks.tick();
+    }
+    return false;
+  }
+  void start() {
+    REQUIRE(until(0x4032, 1, 0, 400'000));
+    disks.write(0x4025, 0x2F);
+    disks.write(0x4025, 0x2D);
+    REQUIRE(until(0x4032, 2, 0, 800'000));
+    wait(300'000); // most of the first gap
+  }
+  std::uint8_t byte() {
+    REQUIRE(until(0x4030, 2, 2, 60'000));
+    return disks.read(0x4031, 0);
+  }
+  // True if the sum behind the block is right.
+  bool block(std::size_t length, std::vector<std::uint8_t>& bytes) {
+    wait(9'000);
+    disks.write(0x4025, 0x6D);
+    bytes.clear();
+    while (bytes.size() < length) {
+      bytes.push_back(byte());
+    }
+    disks.write(0x4025, 0x7D);
+    byte();
+    REQUIRE(until(0x4030, 2, 2, 60'000));
+    // the flag has gone with that read, the sum has not
+    const bool good = (disks.read(0x4030, 0) & 0x10) == 0;
+    disks.write(0x4025, 0x2D);
+    return good;
+  }
+};
+
+} // namespace
+
+TEST_CASE("NES: a disk's blocks are read, with their sums", "[nes]") {
+  Drive drive;
+  CHECK((drive.disks.read(0x4032, 0) & 1) == 1);
+  const auto file = small_disk();
+  drive.disks.insert(std::make_shared<DiskCard>(file));
+  drive.start();
+  std::vector<std::uint8_t> bytes;
+  CHECK(drive.block(56, bytes));
+  CHECK(std::equal(bytes.begin(), bytes.end(), file.begin()));
+  CHECK(drive.block(2, bytes));
+  CHECK(bytes[1] == 1);
+  CHECK(drive.block(16, bytes));
+  CHECK(bytes[0] == 3);
+  CHECK(drive.block(11, bytes));
+  CHECK(bytes[1] == 0xA0);
+  CHECK(bytes[10] == 0xA9);
+}
+
+TEST_CASE("NES: what is written to a disk comes back in its file", "[nes]") {
+  Drive drive;
+  auto file = small_disk();
+  const auto card = std::make_shared<DiskCard>(file);
+  drive.disks.insert(card);
+  drive.start();
+  std::vector<std::uint8_t> bytes;
+  drive.block(56, bytes);
+  CHECK(drive.block(2, bytes));
+  CHECK(drive.block(16, bytes));
+  CHECK_FALSE(card->has_writes());
+
+  drive.disks.write(0x4025, 0x29); // a gap, its end, and the file anew
+  drive.wait(17'000);
+  drive.disks.write(0x4024, 0x80);
+  drive.disks.write(0x4025, 0x69);
+  std::vector<std::uint8_t> anew = {4};
+  for (int byte = 0; byte < 10; ++byte) {
+    anew.push_back(static_cast<std::uint8_t>(byte * 7 + 1));
+  }
+  for (const std::uint8_t byte : anew) {
+    REQUIRE(drive.until(0x4030, 2, 2, 400));
+    drive.disks.write(0x4024, byte);
+  }
+  REQUIRE(drive.until(0x4030, 2, 2, 400));
+  drive.disks.write(0x4025, 0x79);
+  for (int byte = 0; byte < 3; ++byte) {
+    REQUIRE(drive.until(0x4030, 2, 2, 400));
+  }
+  drive.disks.write(0x4025, 0x2D);
+
+  CHECK(card->has_writes());
+  std::ranges::copy(anew, file.begin() + 74);
+  const auto kept = card->file();
+  REQUIRE(kept.has_value());
+  CHECK(*kept == file);
+}
+
+TEST_CASE("NES: only disks go into the drive", "[nes]") {
+  CHECK_THROWS_AS(DiskCard(std::vector<std::uint8_t>(100)), std::runtime_error);
+  CHECK_THROWS_AS(DiskCard(std::vector<std::uint8_t>(DiskCard::kSideBytes)), std::runtime_error);
+  auto file = small_disk();
+  const std::vector<std::uint8_t> header = {'F', 'D', 'S', 0x1A, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  file.insert(file.begin(), header.begin(), header.end());
+  const DiskCard card(file);
+  CHECK(card.sides() == 2);
+  CHECK(card.file() == file);
+}
+
+TEST_CASE("NES: disks start by themselves", "[nes]") {
+  struct Disk {
+    const char* model;
+    const char* name;
+  };
+  for (const Disk& disk : {Disk{"famicom_disk", "zelda"}, Disk{"famicom_disk", "metroid"}, Disk{"twin", "smb2"},
+                           Disk{"famicom_disk", "dracula2"}}) {
+    DYNAMIC_SECTION(disk.name) {
+      TestMachine machine("nes", disk.model);
+      machine.insert_file("disk", kDisks / (std::string(disk.name) + ".fds"));
+      machine.run(1200);
+      CHECK(machine.lit_pixels() > 1000);
+      const auto before = machine.picture();
+      machine.press({"P1 Start"}, 8, 400);
+      machine.press({"Disk Side"}, 8, 600);
+      machine.press({"P1 Start"}, 8, 200);
+      CHECK(machine.rows_changed(before) > 40);
+    }
+  }
 }
 
 TEST_CASE("NES: cartridges of each board start", "[nes]") {

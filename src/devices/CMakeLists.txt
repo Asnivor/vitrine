@@ -212,6 +212,8 @@ add_library(vitrine_devices STATIC
   nvram/x24c01/x24c01.h
   sound/rp2a03/rp2a03.cpp
   sound/rp2a03/rp2a03.h
+  sound/rp2c33/rp2c33.cpp
+  sound/rp2c33/rp2c33.h
   sound/vrc6/vrc6.h
   sound/n163/n163.h
   nvram/i2c_eeprom/i2c_eeprom.cpp
@@ -1546,6 +1548,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/sega315_5124/tests/sega315_5124_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ppu2c02/tests/ppu2c02_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2a03/tests/rp2a03_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2c33/tests/rp2c33_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/vrc6/tests/vrc6_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/vrc7/tests/vrc7_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/n163/tests/n163_tests.cpp

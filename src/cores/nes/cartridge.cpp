@@ -115,14 +115,17 @@ void Cartridge::set_up() {
   case 69:
     sound_ = Sound::Fme7;
     break;
+  case kDiskSystem:
+    sound_ = Sound::Disk;
+    break;
   case 85:
     sound_ = submapper_ == 1 ? Sound::None : Sound::Vrc7;
     break;
   default:
     break;
   }
-  constexpr std::array kCounting = {5,  16, 18, 19, 21,  23,  24,  25,  26,  64,  65,
-                                    67, 69, 73, 85, 105, 153, 157, 158, 159, 552, 82};
+  constexpr std::array kCounting = {5,  16, 18, 19, kDiskSystem, 21,  23,  24,  25,  26,  64, 65,
+                                    67, 69, 73, 85, 105,         153, 157, 158, 159, 552, 82};
   counts_cycles_ = std::ranges::find(kCounting, mapper_) != kCounting.end();
   watches_reads_ = mapper_ == 5 || mapper_ == 234;
   if (mapper_ == 78) { // two boards; an old header told them apart by the bit for four pages
@@ -220,6 +223,9 @@ void Cartridge::power_on(int host_clock_hz) {
   vrc7_.reset();
   eeprom_ = devices::I2cEeprom(256);
   small_eeprom_ = {};
+  if (mapper_ == kDiskSystem) {
+    disk_system_.power_on();
+  }
   restore_kept();
   if (sound_ == Sound::Fme7) {
     fme7_.set_variant(devices::Ay3891x::Variant::YM2149);
@@ -460,6 +466,15 @@ void Cartridge::write(std::uint16_t address, std::uint8_t value) {
   if (std::uint8_t* const page = write_page_[address >> 12]; page != nullptr) {
     page[address & 0xFFF] = value;
   }
+  if (mapper_ == kDiskSystem) {
+    disk_system_.write(address, value);
+    interrupt_ = disk_system_.interrupt();
+    constexpr std::uint16_t kControl = 0x4025;
+    if (address == kControl) {
+      map();
+    }
+    return;
+  }
   static_cast<void>(write_nintendo(address, value) || write_mmc3(address, value) || write_konami(address, value) ||
                     write_makers(address, value) || write_latches(address, value));
 }
@@ -477,6 +492,11 @@ std::uint8_t Cartridge::read_special(std::uint16_t address, std::uint8_t open) {
   }
   constexpr unsigned kEepromBit = 0x10;
   switch (mapper_) {
+  case kDiskSystem: {
+    const std::uint8_t value = disk_system_.read(address, open);
+    interrupt_ = disk_system_.interrupt();
+    return value;
+  }
   case 4:
     if (submapper_ == 1 && address >= 0x7000 && address < 0x8000 && (reg_[8] & 0x20) != 0) { // the MMC6's own 1K
       const unsigned half = (address & 0x200U) != 0 ? 0x80U : 0x20U;
@@ -644,6 +664,10 @@ void Cartridge::clock_rambo() {
 void Cartridge::count_cycle() {
   Counter& c = counter_;
   switch (mapper_) {
+  case kDiskSystem:
+    disk_system_.tick();
+    interrupt_ = disk_system_.interrupt();
+    break;
   case 5: { // the two voices' envelopes, 240 times a second
     constexpr std::int32_t kIdle = 4;
     if (mmc5_.in_picture && ++c.part >= kIdle) { // no fetch for three cycles: the picture is over
@@ -800,6 +824,10 @@ int Cartridge::tick_sound() {
     extra_second_.settle();
     return static_cast<int>(extra_first_.level() + extra_second_.level()) * kStep + mmc5_.pcm * kSample;
   }
+  case Sound::Disk: {
+    constexpr int kStep = 18;
+    return disk_system_.sound().level() * kStep;
+  }
   default:
     return 0;
   }
@@ -904,6 +932,9 @@ void Cartridge::sync_state(emu::StateArchive& archive) {
       break;
     case Sound::Fme7:
       fme7_.sync_state(archive);
+      break;
+    case Sound::Disk:
+      disk_system_.sync_state(archive);
       break;
     case Sound::N163:
     case Sound::None:

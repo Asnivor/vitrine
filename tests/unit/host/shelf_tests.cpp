@@ -467,6 +467,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Video Art/x.bin", bytes("")) == "videoart");
   CHECK(first("Socrates/x.bin", bytes("")) == "socrates");
   CHECK(first("x.nes", bytes("NES\x1A")) == "nes");
+  CHECK(first("x.fds", bytes("\x01*NINTENDO-HVC*")) == "nes");
   CHECK(first("g/x.bin", bytes("\x03" "ATARI7800", 4096)) == "atari7800");
   CHECK(first("g/x.bin", bytes("H\x04\xD2\xFF", 8192)) == "scv");
   CHECK(first("g/x.vec", bytes("")) == "vectrex");

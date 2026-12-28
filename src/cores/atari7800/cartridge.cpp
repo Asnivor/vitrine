@@ -52,31 +52,49 @@ struct Known {
   Board board;
   bool light_gun;
 };
-constexpr std::array<Known, 36> kKnown = {{
-    {0x4df3657f57e3086b, kWithPokey, false},                                               // the development card
-    {0xa8629fac962cc20b, kNineBanks, true},                                                // Alien Brigade
-    {0x990711ae451d901a, kNineBanks, true},       {0x4eb5424360691a38, kWithPokey, false}, // Ballblazer
-    {0x1aa1a508ada1521a, kWithPokey, false},      {0xcbcde3d85c8778de, kSuperGame, true},  // Barnyard Blaster
-    {0xa5797cf7e747bbd7, kSuperGame, true},       {0xa3eaff991cec9504, kWithPokey, false}, // Beef Drop
+constexpr std::array<Known, 41> kKnown = {{
+    {0x4df3657f57e3086b, kWithPokey, false}, // the development card
+    {0xa8629fac962cc20b, kNineBanks, true},  // Alien Brigade
+    {0x990711ae451d901a, kNineBanks, true},
+    {0x4eb5424360691a38, kWithPokey, false}, // Ballblazer
+    {0x1aa1a508ada1521a, kWithPokey, false},
+    {0xcbcde3d85c8778de, kSuperGame, true}, // Barnyard Blaster
+    {0xa5797cf7e747bbd7, kSuperGame, true},
+    {0xa3eaff991cec9504, kWithPokey, false},      // Beef Drop
     {0x4a850d4b97bea621, kNineBanksPokey, false}, // Bentley Bear's Crystal Quest
     {0xf8ae7da650ad3867, kSuperGamePokey, false}, // Commando
-    {0x2bdad24967fe4f54, kSuperGamePokey, false}, {0xf26d292210a91a71, kNineBanks, true},   // Crossbow
-    {0xd5e47da88e232cd9, kNineBanks, true},       {0xdf67dad8bbf3813e, kActivision, false}, // Double Dragon
-    {0xda7d495ac858c3b1, kActivision, false},     {0x13a18a6b85db6222, kAbsolute, false},   // F-18 Hornet
-    {0x673d912b2f9ab7a4, kAbsolute, false},       {0x586b43ca3acd3530, kWithPokey, false},  // Froggie
-    {0x5437c0efb63a3499, kWithRam, false},                                                  // Impossible Mission
-    {0xa27c0c376ac10245, kWithRam, false},        {0x9770b61472510aba, kWithRam, false},
-    {0x472bc12c437b015a, kWithRam, false},                                                // Jinks
-    {0xeb16de0c3d5c4e76, kWithRam, false},        {0xe601c45aaa1cc25f, kSuperGame, true}, // Meltdown
-    {0xac448f369c3c6334, kSuperGame, true},       {0xfa55d6a366b23791, kWithRam, false},  // Plutos
-    {0x17401f85fe8b453a, kActivision, false},                                             // Rampage
-    {0x6653022f38e553d4, kMirroredRam, false},                                            // Rescue on Fractalus
-    {0xbd7de03a28b168c9, kSuperGame, true},                                               // Sentinel
-    {0x6d85a73a56d2f02f, kSuperGame, true},       {0xcd9f6dea96f10226, kWithRam, false},  // Sirius
-    {0x31d46b32a2aa8d5b, kWithRam, false},                                                // Summer Games
-    {0x53976013986e0ad3, kWithRam, false},                                                // Tower Toppler
-    {0x56e1b795e80382ed, kWithRam, false},        {0xb3725d6f0834c68a, kWithRam, false},  // Winter Games
+    {0x2bdad24967fe4f54, kSuperGamePokey, false},
+    {0xf26d292210a91a71, kNineBanks, true}, // Crossbow
+    {0xd5e47da88e232cd9, kNineBanks, true},
+    {0xdf67dad8bbf3813e, kActivision, false}, // Double Dragon
+    {0xda7d495ac858c3b1, kActivision, false},
+    {0x13a18a6b85db6222, kAbsolute, false}, // F-18 Hornet
+    {0x673d912b2f9ab7a4, kAbsolute, false},
+    {0x586b43ca3acd3530, kWithPokey, false}, // Froggie
+    {0x5437c0efb63a3499, kWithRam, false},   // Impossible Mission
+    {0xa27c0c376ac10245, kWithRam, false},
+    {0x9770b61472510aba, kWithRam, false},
+    {0x472bc12c437b015a, kWithRam, false}, // Jinks
+    {0xeb16de0c3d5c4e76, kWithRam, false},
+    {0xe601c45aaa1cc25f, kSuperGame, true}, // Meltdown
+    {0xac448f369c3c6334, kSuperGame, true},
+    {0xfa55d6a366b23791, kWithRam, false},     // Plutos
+    {0x17401f85fe8b453a, kActivision, false},  // Rampage
+    {0x6653022f38e553d4, kMirroredRam, false}, // Rescue on Fractalus
+    {0xbd7de03a28b168c9, kSuperGame, true},    // Sentinel
+    {0x6d85a73a56d2f02f, kSuperGame, true},
+    {0xcd9f6dea96f10226, kWithRam, false}, // Sirius
+    {0x31d46b32a2aa8d5b, kWithRam, false}, // Summer Games
+    {0x53976013986e0ad3, kWithRam, false}, // Tower Toppler
+    {0x56e1b795e80382ed, kWithRam, false},
+    {0xb3725d6f0834c68a, kWithRam, false}, // Winter Games
     {0x361501982f4795c2, kWithRam, false},
+    // Banked games of 64K, a size that others have without banks
+    {0xc5f25c88eefe0c7b, kSuperGame, false}, // Karateka (PAL)
+    {0x378addef67aca555, kSuperGame, false}, // Pit Fighter
+    {0x9a9f60251d049630, kSuperGame, false}, // RealSports Baseball
+    {0x1d2975d754806416, kSuperGame, false}, // Tank Command
+    {0x621c67c222884340, kSuperGame, false}, // Water Ski
 }};
 
 [[nodiscard]] Board board_by_size(std::size_t size) {

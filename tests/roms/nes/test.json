@@ -1,6 +1,19 @@
 {
   "core": "nes",
-  "firmware": {},
+  "firmware": {
+    "nes.disksystem": {
+      "file": "nes_disk.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 1
+    },
+    "nes.twinfamicom": {
+      "file": "nes_disk.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 1
+    }
+  },
   "cases": [
     {
       "name": "Famicom",
@@ -352,6 +365,72 @@
           "INTERRUPTS 10",
           "VOICES DONE",
           "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Disk System",
+      "sync": {
+        "model": "famicom_disk"
+      },
+      "media": {
+        "disk": "nes_card.fds"
+      },
+      "frames": 1500,
+      "keys": [
+        {
+          "from": 900,
+          "to": 905,
+          "press": [
+            "Disk Side"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "*NINTENDO-HVC* VIT GOOD",
+          "A FILE FROM THE DISK. GOOD",
+          "WRITTEN 5A GOOD",
+          "TURN IT 01 GOOD",
+          "VOICE DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Twin Famicom",
+      "sync": {
+        "model": "twin"
+      },
+      "media": {
+        "disk": "nes_card.fds"
+      },
+      "frames": 1500,
+      "keys": [
+        {
+          "from": 900,
+          "to": 905,
+          "press": [
+            "Disk Side"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "*NINTENDO-HVC* VIT GOOD",
+          "A FILE FROM THE DISK. GOOD",
+          "WRITTEN 5A GOOD",
+          "TURN IT 01 GOOD",
+          "VOICE DONE"
         ],
         "unwanted": [
           "FAULT"

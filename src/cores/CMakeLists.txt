@@ -1364,6 +1364,9 @@ add_library(vitrine_nes STATIC
   nes/colours.h
   nes/controllers.cpp
   nes/controllers.h
+  nes/disk_slot.h
+  nes/disk_system.cpp
+  nes/disk_system.h
   nes/image.cpp
   nes/image.h
   nes/nes.cpp

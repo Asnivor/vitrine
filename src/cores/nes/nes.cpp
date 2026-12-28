@@ -13,6 +13,7 @@
 #include "cores/nes/cartridge.h"
 #include "cores/nes/colours.h"
 #include "cores/nes/controllers.h"
+#include "cores/nes/disk_slot.h"
 #include "cores/nes/image.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cartridge_batteries.h"
@@ -64,10 +65,16 @@ struct Model {
   nes::Region region;
   bool famicom; // its controllers, its expansion port, and a reset button that leaves the 2C02 alone
   bool rgb;
-  int frame; // the most cycles in one
+  int frame;                      // the most cycles in one
+  const char* disk_rom = nullptr; // it has the Disk System, with this firmware
 };
-constexpr std::array<Model, 5> kModels = {{
+constexpr const char* kDiskRom = "nes.disksystem";
+constexpr const char* kTwinRom = "nes.twinfamicom";
+constexpr std::array<Model, 7> kModels = {{
     {"famicom", "Family Computer (Japan)", kNtsc, devices::kPpuNtsc, nes::Region::Ntsc, true, false, 29'800},
+    {"famicom_disk", "Family Computer with Disk System (Japan)", kNtsc, devices::kPpuNtsc, nes::Region::Ntsc, true,
+     false, 29'800, kDiskRom},
+    {"twin", "Sharp Twin Famicom (Japan)", kNtsc, devices::kPpuNtsc, nes::Region::Ntsc, true, false, 29'800, kTwinRom},
     {"nes", "Nintendo Entertainment System (America)", kNtsc, devices::kPpuNtsc, nes::Region::Ntsc, false, false,
      29'800},
     {"nes_pal", "Nintendo Entertainment System (Europe)", kPal, devices::kPpuPal, nes::Region::Pal, false, false,
@@ -135,6 +142,8 @@ public:
                 power_on(); // it is changed with the power off
               }
             }),
+        disk_slot_({"disk", "Disk", {"fds"}, true},
+                   [this](std::shared_ptr<nes::DiskCard> disk) { cartridge_.disk_system().insert(std::move(disk)); }),
         debug_(
             cpu_, [this](std::uint16_t address) { return peek(address); }, devices::M6502Variant::Ricoh2A03),
         bus_domain_([this](std::uint16_t address) { return peek(address); },
@@ -146,6 +155,12 @@ public:
     add_power_buttons();
     picture_.assign(Ppu::kPixels, 0xFF000000U);
     bay_.attach(cartridge_slot_);
+    if (model_.disk_rom != nullptr) {
+      bay_.attach(disk_slot_);
+      turn_button_ = controller_.add_button("Disk Side", "Disk");
+      find_disk_rom(params);
+      offer<DriveLight>(light_);
+    }
     add_domain(ram_domain_);
     add_domain(bus_domain_);
     add_domain(names_domain_);
@@ -158,6 +173,7 @@ public:
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
     put_settings(params.settings);
+    insert({});
     power_on();
   }
 
@@ -167,6 +183,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     controllers_.sample(input);
+    turn_disk(input);
     cartridge_.restore_kept(); // if what the battery kept has just been loaded
     drawn_ = false;
     while (!drawn_) {
@@ -206,6 +223,9 @@ public:
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
     cartridge_slot_.sync_state(archive);
+    if (model_.disk_rom != nullptr) {
+      disk_slot_.sync_state(archive);
+    }
     batteries_.sync_state(archive);
     archive.section("nes", 1, [&] {
       cpu_.sync_state(archive);
@@ -223,6 +243,7 @@ public:
       archive.sync("sprites_left", sprites_left_);
       archive.sync_array("pad_read", std::span(pad_read_));
       archive.sync("level", level_);
+      archive.sync("turn_held", turn_held_);
     });
     if (archive.is_reading()) {
       paint();
@@ -296,11 +317,45 @@ private:
       if (const auto memory = cartridge_.kept(); !memory.empty()) {
         batteries_.insert(sha1_hex(std::as_bytes(image)), memory);
       }
+    } else if (model_.disk_rom != nullptr) { // the Disk System's adapter is in the slot
+      constexpr std::size_t kK = 0x400;
+      nes::Game adapter;
+      adapter.mapper = nes::Cartridge::kDiskSystem;
+      adapter.prg = disk_rom_;
+      adapter.ram = 32 * kK;
+      adapter.chr_ram = 8 * kK;
+      adapter.detailed = true;
+      cartridge_.insert(std::move(adapter));
     }
     controllers_.plug(chosen_.value_or(wanted(cartridge_.game().expansion)));
     cartridge_ram_domain_.rebind(cartridge_.ram());
     prg_domain_.rebind(cartridge_.prg());
     chr_domain_.rebind(cartridge_.chr());
+  }
+  void find_disk_rom(const CoreCreateParams& params) {
+    constexpr std::size_t kSize = 0x2000;
+    if (auto rom = params.firmware ? params.firmware(model_.disk_rom) : std::nullopt; rom && rom->size() == kSize) {
+      disk_rom_ = std::move(*rom);
+      return;
+    }
+    disk_rom_.assign(kSize, 0xFF);
+    if (message_) {
+      message_("The Disk System's ROM is missing: only cartridges start.");
+    }
+  }
+  void turn_disk(const InputFrame& input) {
+    if (model_.disk_rom == nullptr) {
+      return;
+    }
+    const bool held = input.pressed(turn_button_);
+    nes::DiskSystem& disks = cartridge_.disk_system();
+    if (held && !turn_held_ && disks.has_disk()) {
+      disks.turn();
+      if (message_) {
+        message_("Disk: side " + std::to_string(disks.side() + 1));
+      }
+    }
+    turn_held_ = held;
   }
   void power_on() override {
     ram_.fill(0);
@@ -468,6 +523,15 @@ private:
     }
   }
 
+  struct Light final : DriveLight {
+    explicit Light(const nes::Cartridge& cartridge) : cartridge_(cartridge) {}
+    [[nodiscard]] bool light_on() const override { return cartridge_.disk_system().busy(); }
+    [[nodiscard]] std::string light_label() const override { return "Disk"; }
+
+  private:
+    const nes::Cartridge& cartridge_;
+  };
+
   const Model& model_;
   const Timing& time_;
   MessageSink message_;
@@ -490,6 +554,9 @@ private:
   std::array<std::int64_t, 2> pad_read_{}; // when each port was read last
   std::int32_t level_ = 0;
   bool drawn_ = false;
+  std::size_t turn_button_ = 0;
+  bool turn_held_ = false;
+  std::vector<std::uint8_t> disk_rom_;
 
   int volume_ = 75;
   int extra_volume_ = 100;
@@ -499,6 +566,8 @@ private:
 
   SlotBay bay_;
   ImageSlot cartridge_slot_;
+  nes::DiskSlot disk_slot_;
+  Light light_{cartridge_};
   M6502Debug<Cpu> debug_;
   BusDomain bus_domain_;
   ByteSpanDomain ram_domain_{"RAM", std::span<std::uint8_t>(ram_)};
@@ -519,7 +588,7 @@ public:
                                 "Nintendo Family Computer and Entertainment System",
                                 "Vitrine contributors",
                                 "Nintendo's Family Computer of 1983 and the Nintendo Entertainment System, with the "
-                                "boards and sound chips of their cartridges.",
+                                "boards and sound chips of their cartridges, and its Disk System.",
                                 "Nintendo",
                                 1983};
     return kInfo;
@@ -530,6 +599,10 @@ public:
     static constexpr ModelParts kParts[] = {
         {"famicom", "Ricoh 2A03 (6502), 1.79 MHz", "Ricoh 2C02, 256 by 240 dots", "2A03, 5 voices", kMemory,
          "cartridge"},
+        {"famicom_disk", "Ricoh 2A03 (6502), 1.79 MHz", "Ricoh 2C02, 256 by 240 dots", "2A03, 5 voices, and RP2C33",
+         "2K, 2K for the picture, 40K in the adapter", "Disk Card, cartridge"},
+        {"twin", "Ricoh 2A03 (6502), 1.79 MHz", "Ricoh 2C02, 256 by 240 dots", "2A03, 5 voices, and RP2C33",
+         "2K, 2K for the picture, 40K in the adapter", "Disk Card, cartridge"},
         {"nes", "Ricoh 2A03 (6502), 1.79 MHz", "Ricoh 2C02, 256 by 240 dots", "2A03, 5 voices", kMemory, "cartridge"},
         {"nes_pal", "Ricoh 2A07 (6502), 1.66 MHz", "Ricoh 2C07, 256 by 240 dots", "2A07, 5 voices", kMemory,
          "cartridge"},
@@ -539,6 +612,8 @@ public:
          "cartridge"}};
     return kParts;
   }
+
+  std::vector<MachinePreset> presets() const override { return model_presets(sync_schema()); }
 
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
@@ -577,6 +652,22 @@ public:
       return schema;
     }();
     return kSettings;
+  }
+
+  std::span<const FirmwareRequirement> firmware() const override {
+    constexpr std::size_t kSize = 0x2000;
+    static const std::vector<FirmwareRequirement> kFirmware = {
+        {kDiskRom,
+         "Disk System ROM (for the model with it)",
+         false,
+         {{"57fe1bdee955bb48d357e463ccbf129496930b62", kSize, "rp2c33a-01a.bin", KnownDump::Status::Ideal},
+          {"af5af53f66982e749643fdf8b2acbb7d4d3ed229", kSize, "rp2c33-01.bin, the first ones",
+           KnownDump::Status::Acceptable}}},
+        {kTwinRom,
+         "Twin Famicom's disk ROM (for that model)",
+         false,
+         {{"e4e41472c454f928e53eb10e0509bf7d1146ecc1", kSize, "rp2c33a-02.bin", KnownDump::Status::Ideal}}}};
+    return kFirmware;
   }
 
   std::map<std::string, std::string> default_bindings() const override { return Controllers::bindings(); }

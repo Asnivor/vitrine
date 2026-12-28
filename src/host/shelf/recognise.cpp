@@ -193,6 +193,10 @@ constexpr FolderWord kFolders[] = {
     {"nintendofamicom", "nes"},
     {"familycomputer", "nes"},
     {"dendy", "nes"},
+    {"famicomdisksystem", "nes", "famicom-disk"},
+    {"familycomputerdisksystem", "nes", "famicom-disk"},
+    {"fds", "nes", "famicom-disk"},
+    {"twinfamicom", "nes", "twin"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1257,7 +1261,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
                        starts(d, "H\x10h\xFF"))) {
     return {"scv"}; // its ROM looks for the H, and most programs then set the stack or forbid interrupts
   }
-  if (starts(d, "NES\x1A")) {
+  if (starts(d, "NES\x1A") || starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1)) {
     return {"nes"};
   }
   if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
@@ -1591,6 +1595,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"sg", {"sc3000", "sms"}},
       {"sms", {"sms"}},
       {"nes", {"nes"}},
+      {"fds", {"nes"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -1796,6 +1801,26 @@ std::string fm11_preset(std::string_view ext, std::span<const std::uint8_t> star
   return std::string(intel ? "ex" : "ad2") + (small ? "-2d" : "");
 }
 
+// By the file's header if it says, or else by the names that collectors give their files.
+std::string nes_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  if (ext == "fds" || starts(start, "FDS\x1A") || starts(start, "*NINTENDO-HVC*", 1)) {
+    return "famicom-disk";
+  }
+  constexpr std::size_t kHeader = 16;
+  constexpr std::array<std::string_view, 4> kByTiming = {"", "nes-pal", "", "dendy"};
+  if (start.size() >= kHeader && (start[7] & 0x0C) == 0x08 && !kByTiming[start[12] & 3U].empty()) {
+    return std::string(kByTiming[start[12] & 3U]);
+  }
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "nes";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "famicom";
+  }
+  return has("(europe") || has("(eu)") || has("(pal)") ? "nes-pal" : "";
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1820,6 +1845,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "fm11") {
     return fm11_preset(ext, start);
+  }
+  if (core == "nes") {
+    return nes_preset(n, ext, start);
   }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive

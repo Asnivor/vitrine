@@ -22,6 +22,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `pssj/` | `PssjDac`: the converter of Tandy's PSSJ (the Tandy 1000 TL and SL) | Vitrine's own, from Tandy's manual; see its README |
 | `gf1/` | `GravisUltrasound`: the GF1 and the Gravis UltraSound round it | Vitrine's own, from Gravis' SDK; see its README |
 | `rp2a03/` | `Rp2a03Sound`: the sound of Ricoh's 2A03 and 2A07 (the Famicom and NES) | Vitrine's own; see its README |
+| `rp2c33/` | `Rp2c33Sound`: the voice of the Famicom's Disk System | MAME (BSD-3-Clause); see its README |
 | `vrc6/` | `Vrc6`: Konami's VRC6 (Famicom cartridges) | Vitrine's own; see its README |
 | `vrc7/` | `Vrc7`: Konami's VRC7, a Yamaha FM chip (a Famicom cartridge) | ymfm (BSD-3); see its README |
 | `n163/` | `N163`: Namco's 163 (Famicom cartridges) | Vitrine's own; see its README |

@@ -35,7 +35,10 @@ Controllers::Controllers(emu::ControllerDefinition& definition, bool famicom) : 
 }
 
 std::map<std::string, std::string> Controllers::bindings() {
-  return {{"Zapper Trigger", "Mouse Left"}, {"Paddle Fire", "Mouse Left"}, {"P2 Microphone", "M"}};
+  return {{"Zapper Trigger", "Mouse Left"},
+          {"Paddle Fire", "Mouse Left"},
+          {"P2 Microphone", "M"},
+          {"Disk Side", "Backspace"}};
 }
 
 void Controllers::power_on() {

@@ -858,6 +858,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"sms", "Master System cartridge ROM", Kind::Cartridge, "sms", "sms", nullptr, ""},
     Format{"nes", "Famicom / NES cartridge", Kind::Cartridge, "nes", "nes", [](Data d, std::uint64_t) {
              return starts(d, "NES\x1A") ? kSignature : kNo; }, kHeader},
+    Format{"fds", "Disk System disk", Kind::Disk, "fds", "nes", [](Data d, std::uint64_t) {
+             return starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1) ? kSignature : kNo; }, kHeader},
     Format{"a78", "Atari 7800 cartridge ROM", Kind::Cartridge, "a78", "atari7800", nullptr, ""},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"opk", "Psion Datapak (Organiser II)", Kind::Cartridge, "opk", "psion2", [](Data d, std::uint64_t) {

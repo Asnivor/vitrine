@@ -35,6 +35,13 @@ bool Cartridge::write_nintendo(std::uint16_t address, std::uint8_t value) {
 
 bool Cartridge::map_nintendo() {
   switch (mapper_) {
+  case kDiskSystem: // 32K of RAM under its program
+    ram8(0, 1);
+    ram8(1, 2);
+    ram8(2, 3);
+    prg8(3, 0);
+    mirror_bit(!disk_system_.names_across());
+    break;
   case 1:
   case 105:
   case 155:

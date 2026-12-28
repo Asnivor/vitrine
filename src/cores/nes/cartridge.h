@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "cores/nes/disk_system.h"
 #include "cores/nes/image.h"
 #include "devices/nvram/i2c_eeprom/i2c_eeprom.h"
 #include "devices/nvram/x24c01/x24c01.h"
@@ -48,6 +49,10 @@ public:
   void eject();
   [[nodiscard]] bool inserted() const { return inserted_; }
   [[nodiscard]] const Game& game() const { return game_; }
+  // The Famicom's Disk System plugs in as a cartridge, with a number of its own.
+  static constexpr int kDiskSystem = 20;
+  [[nodiscard]] DiskSystem& disk_system() { return disk_system_; }
+  [[nodiscard]] const DiskSystem& disk_system() const { return disk_system_; }
 
   void power_on(int host_clock_hz);
   void reset(); // the reset button, which some boards of several games feel
@@ -124,7 +129,7 @@ public:
 
 private:
   enum class Watch : std::uint8_t { None, A12, Latches, Mmc5, Names };
-  enum class Sound : std::uint8_t { None, Vrc6, Vrc7, N163, Fme7, Mmc5 };
+  enum class Sound : std::uint8_t { None, Vrc6, Vrc7, N163, Fme7, Mmc5, Disk };
   enum class Mirror : std::uint8_t { Horizontal, Vertical, Low, High, Four };
 
   // What several boards count with, each in its own way.
@@ -251,6 +256,7 @@ private:
   devices::Vrc7 vrc7_;
   devices::I2cEeprom eeprom_{256};
   devices::X24c01 small_eeprom_;
+  DiskSystem disk_system_;
 };
 
 } // namespace vitrine::cores::nes
