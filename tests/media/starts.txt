@@ -340,15 +340,13 @@ bk tape bin : never, the shelf puts it straight into memory
 bk tape csw wav : never, the monitor wants the file's name, and shows it as it goes by
 bml3 disk1 * : itself
 crvision disk dsk img : open
-crvision tape csw wav : open
+crvision tape csw wav : never, a console's BASIC is a cartridge. The Laser 2001 and the Manager are typed to
 electron drive_0 ads fsd : open
 elf2 tape csw wav : open
 fp1100 disk1 d88 dsk imd td0 : itself
-hector drive_0 he2 he7 he8 hmd img : open
 hector program bin : itself
 jupace tape tap : by its contents
 jupace tape csw wav : never, LOAD wants the name, and a word of the program starts it
-kc87 disk1 dsk edsk hfe imd img td0 : open
 m5 disk dsk edsk img : open
 microbee tape csw tap wav : never, the models with disks have no BASIC in ROM; the others get a script
 microtan tape csw wav : never, BASIC's and XBUG's loaders want the file's name
@@ -360,10 +358,10 @@ nascom tape cas : by its contents
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
 orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it
 orion128 tape csw rk rko wav : never, the ROM disk's CH4 reads it
-pc6001 drive_0 88d d88 dsk img : open
+pc6001 drive_0 * : itself, or by the menu of a machine with drives
 pegasus tape csw wav : open
 pmd85 tape csw wav : open
-hp85 tape hti : open
+hp85 tape hti : itself, where it has a program called Autost
 # With CDOS in ROM (a setting), which a reset with BRK held starts
 primo drive8 d64 g64 : by its contents
 pv2000 tape csw pzx tap tzx wav : open

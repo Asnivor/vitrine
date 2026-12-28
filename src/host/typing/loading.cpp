@@ -1787,7 +1787,8 @@ constexpr Loading kLoading[] = {
     {"bit90", "", kTapes, "~800LOAD\n~60Y{Play}{Tape}RUN\n"}, // after its start-up picture; it asks READY?
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
-    {"dragonbeta", "", "dmk vdk hfe dsk imd td0 scp", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
+    {"dragonbeta", "", "dmk vdk hfe dsk imd td0 scp",
+     "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which
     // a disk without AUTOEXEC asks.
     {"msx", "", "dsk", "{Ctrl*400}~200\n"},
@@ -1842,6 +1843,13 @@ constexpr Loading kLoading[] = {
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
     {"vector06", "", "bas cas wav csw", "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}"},
     {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
+    {"kc87", "", "dsk edsk hfe imd img td0", "~150BOOT\n"},
+    {"hector", "", "he2 he7 he8 hmd img", "~160{4}"}, // DISQUETTE in the ROM's menu
+    // The BASIC that reads a disk's first sector, in the menus of the ones with drives
+    {"pc6001", "pc6001mk2sr", "d88 88d dsk img", "~200{6}"},
+    {"pc6001", "pc6601sr", "d88 88d dsk img", "~900{F5}"},
+    {"pc6001", "pc6601", "d88 88d dsk img", "~400{5}"},
+    {"crvision", "laser2001 manager", kTapes, "~150CLOAD\n"},
     {"bk", "bk-0010 bk-0010-01", "bkd img dsk",
      "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
