@@ -114,8 +114,8 @@ void GameBoyChip::fill_memories(std::uint32_t seed) {
   io_[kDma] = io_[kObp0] = io_[kObp1] = 0xFF;
 }
 
-// As the first program leaves things: the logo in the video memory, its second tone still sounding, and the picture and
-// the divider where they are by then.
+// As the first program leaves things: the logo in the video memory, its second tone died away, and the picture and the
+// divider where they are by then.
 void GameBoyChip::skip_boot_rom() {
   constexpr std::array<std::uint8_t, 8> kRegisteredMark = {0x3C, 0x42, 0xB9, 0xA5, 0xB9, 0xA5, 0x42, 0x3C};
   constexpr unsigned kLogoSize = 0x30;
@@ -131,8 +131,9 @@ void GameBoyChip::skip_boot_rom() {
   write_register(kNr52, 0x80);
   write_register(kNr11, 0x80);
   write_register(kNr12, 0xF3);
-  write_register(kNr51, 0xF3);
   write_register(kNr50, 0x77);
+  write_register(kNr13, 0xC1);
+  write_register(kNr14, 0x87); // unheard here, as no side is chosen yet
 
   if (is_color()) {
     for (std::size_t at = 0; at < 16; ++at) {
@@ -167,12 +168,12 @@ void GameBoyChip::skip_boot_rom() {
 
   write_register(kBgp, 0xFC);
   write_register(kLcdc, 0x91);
-  // Two pictures, so that the panel shows what comes next, and as far into a third as the program ends.
+  // Until the tone has died away, which takes 42 pictures, and as far into the next as the program ends.
+  constexpr unsigned kPictures = 46;
   const bool compatible = (cartridge_->peek(kColorFlag) & 0x80) == 0;
   const ProgramEnd& end = !is_color() ? kFirstEnd : compatible ? kCompatibleEnd : kColorEnd;
-  run_for(2 * kFrameCycles + end.picture);
-  write_register(kNr13, 0xC1);
-  write_register(kNr14, 0x87);
+  run_for(kPictures * kFrameCycles + end.picture);
+  write_register(kNr51, 0xF3);
   io_[kRequests] = kVblankRequest;
 
   if (is_color()) {
@@ -205,6 +206,7 @@ void GameBoyChip::skip_boot_rom() {
           kEntry};
   }
   divider_ = end.divider;
+  sound_.divider = end.sound_step;
   boot_done_ = true;
 }
 
