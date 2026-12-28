@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 66 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 67 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -277,7 +277,7 @@ Hardware:
 | 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
 | 98 | Copera, Mixt Book Player (Yamaha) (**done**) | Dec 1993 [S]; Japan | 68000 | as the Pico | adds Yamaha FM and PCM, MIDI, microphone: YMZ263B, YMF262, two YM7128 [M] | as the Pico | own cartridges and Pico's |
 | 99 | Super Game Boy (Nintendo); SGB2 1998 (**done**, in `snes`) | 1994 [W]; unverified: 14 Jun; Japan | SM83 beside the SNES | the SNES's, with borders and palettes | the Game Boy's | the Game Boy's | Game Boy cartridges |
-| 100 | Neo Geo CD, CDZ (SNK) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
+| 100 | Neo Geo CD, CDZ (SNK) (**done**) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
 | 101 | Playdia (Bandai) | 23 Sep 1994 [W]; Japan | TMP87C800F, 8 MHz; uPD78214 | Asahi Kasei AK8000 decoder | in the AK8000 | unknown | CD-ROM (own video coding) |
 | 102 | 32X (Sega) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
 | 103 | CPS Changer / Power System (Capcom) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
@@ -1177,7 +1177,7 @@ Where only the year is known, the system stands at the start of that year. Group
 97. Jaguar (Atari), 1993: group 26, done
 98. Copera, Mixt Book Player (Yamaha), 1993: group 17, done
 99. Super Game Boy (Nintendo); SGB2 1998, 1994: group 19, done
-100. Neo Geo CD, CDZ (SNK), 1994: group 20, medium
+100. Neo Geo CD, CDZ (SNK), 1994: group 20, done
 101. Playdia (Bandai), 1994: group 30, large
 102. 32X (Sega), 1994: group 17, large
 103. CPS Changer / Power System (Capcom), 1994: group 20, medium

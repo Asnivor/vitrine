@@ -4688,3 +4688,7 @@ This core uses no firmware.
 ## Cassette Vision (`cassvisn`)
 
 This core uses no firmware.
+
+## Neo Geo CD (`neogeocd`)
+
+Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp1.bin` (top loader), `front-sp1.bin` (front loader) or `neocd.bin` (CDZ). MAME's sets `neocd` and `neocdz` have them. Not to be had freely: files of one's own go into `userdata/firmware/neogeocd/`.

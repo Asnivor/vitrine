@@ -2,7 +2,7 @@
 # LC8951
 
 `Lc8951`: Sanyo's CD-ROM decoder, with its buffer of 16K. The Mega-CD has it (`src/cores/megadrive/mega_cd.cpp`), and so has
-the Neo Geo CD.
+the Neo Geo CD (`src/cores/neogeocd/neogeocd.cpp`).
 
 Derived from the decoder in krikzz's Mega-CD for FPGA (`cdc.sv` in krikzz/mega-ed-pub @ 80708bec1c, MIT), whose author
 measured the console for it, with the registers' bits as ares has them (`ares/md/mcd/cdc.cpp` @ 620acad1fa, ISC). Where the
@@ -13,7 +13,8 @@ two differ, this follows the first:
 - Without a sector the header reads 01 80 00 60.
 - The interrupt needs bit 7 of the second control register.
 
-A sector that comes while the decoder is off is lost. Errors on the disc aren't there, so the correction's bits do nothing.
+A sector that comes while the decoder is off is lost. Wrong bytes in a Mode 1 sector are put right by its ECC when the control register asks for it, one in
+each vector: SNK's discs carry one on purpose. The status says that the check was right whatever comes of it.
 The subheader is read as the sector has it. The command and status bytes to the host (registers 0 both ways) aren't wired in
 either console, and read FFh.
 

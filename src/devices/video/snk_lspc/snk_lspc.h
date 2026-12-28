@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace vitrine::devices {
@@ -51,6 +52,17 @@ public:
   void select_color_bank(bool second);
   void set_shadow(bool on);
 
+  // For a machine without a layer for as long as it writes to its RAM, and the picture off: black all over.
+  void set_layers(bool sprites, bool characters) {
+    sprites_on_ = sprites;
+    characters_on_ = characters;
+  }
+  void set_picture(bool on);
+
+  // For a machine that keeps the interrupts itself: what has come since the last call.
+  enum Interrupt : std::uint8_t { kPowerOn = 0x01, kTimer = 0x02, kVblank = 0x04 };
+  [[nodiscard]] std::uint8_t take_interrupts() { return std::exchange(interrupts_, std::uint8_t{0}); }
+
   // The level that it asks the 68000 for, or 0.
   [[nodiscard]] int interrupt_level() const;
 
@@ -62,7 +74,6 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
-  enum Interrupt : std::uint8_t { kPowerOn = 0x01, kTimer = 0x02, kVblank = 0x04 };
   enum TimerControl : std::uint8_t {
     kTimerInterrupts = 0x10,
     kLoadOnWrite = 0x20,
@@ -126,6 +137,9 @@ private:
   std::uint8_t animation_ = 0;
   bool animation_off_ = false;
   bool shadow_ = false;
+  bool sprites_on_ = true;
+  bool characters_on_ = true;
+  bool picture_on_ = true;
 };
 
 } // namespace vitrine::devices

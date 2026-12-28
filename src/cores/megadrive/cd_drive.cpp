@@ -43,23 +43,6 @@ enum Report : std::uint8_t {
 
 int check(const CdDrive::Nibbles& nibbles) { return ~std::accumulate(nibbles.begin(), nibbles.end() - 1, 0) & 0xF; }
 
-// Where a sector is between the disc's inner and outer edge, as a part of 1024: the root of the area inside it.
-int radius(std::int32_t lba) {
-  // (r / 34 mm)^2 = (24^2 + part * (58^2 - 24^2)) / 34^2, in units of 1/1024 squared
-  constexpr std::int64_t kSectors = 344'250;
-  constexpr std::int64_t kLeadIn = 7500;
-  constexpr std::int64_t kInner = std::int64_t{24} * 24 * 1024 * 1024 / (34 * 34);
-  constexpr std::int64_t kRing = std::int64_t{58 * 58 - 24 * 24} * 1024 * 1024 / (34 * 34);
-  const std::int64_t square = kInner + (lba + kLeadIn) * kRing / kSectors;
-  std::int64_t root = 0;
-  for (std::int64_t bit = 2048; bit != 0; bit /= 2) {
-    if ((root + bit) * (root + bit) <= square) {
-      root += bit;
-    }
-  }
-  return static_cast<int>(root);
-}
-
 std::int16_t signed_word(std::uint8_t low, std::uint8_t high) { return static_cast<std::int16_t>(high << 8 | low); }
 
 } // namespace
@@ -229,7 +212,8 @@ void CdDrive::seek(const Nibbles& nibbles, State then) {
                  static_cast<std::uint8_t>(nibbles[6] * 10 + nibbles[7])};
   const std::int32_t target = time.frames() - devices::optical::kLeadInFrames - kEarlier;
   // A second and a half from edge to edge
-  wait_ = kShortest + std::abs(radius(lba_) - radius(target)) * 225 / 2048;
+  wait_ =
+      kShortest + std::abs(devices::optical::head_radius(lba_) - devices::optical::head_radius(target)) * 225 / 2048;
   state_ = kSeeking;
   then_ = then;
   lba_ = target;

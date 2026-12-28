@@ -352,6 +352,13 @@ void SnkLspc::set_shadow(bool on) {
   }
 }
 
+void SnkLspc::set_picture(bool on) {
+  if (picture_on_ != on) {
+    draw_until_now();
+    picture_on_ = on;
+  }
+}
+
 void SnkLspc::draw_until_now() {
   if (line_ < kTop || line_ >= kBottom) {
     return;
@@ -361,7 +368,7 @@ void SnkLspc::draw_until_now() {
   std::uint32_t* const out = &pixels_[static_cast<std::size_t>(line_ - kTop) * kWidth];
   for (; drawn_ < end; ++drawn_) {
     const std::uint16_t dot = dots_[static_cast<std::size_t>(drawn_)];
-    out[drawn_] = shown_[bank_ | (dot != 0 ? dot : kBackdrop)];
+    out[drawn_] = picture_on_ ? shown_[bank_ | (dot != 0 ? dot : kBackdrop)] : 0xFF000000U;
   }
 }
 
@@ -392,7 +399,7 @@ unsigned SnkLspc::character_bank(unsigned column, unsigned row) const {
 
 void SnkLspc::draw_characters() {
   static constexpr std::array<std::size_t, 4> kColumns = {0x10, 0x18, 0x00, 0x08}; // a byte has two dots side by side
-  if (characters_.empty()) {
+  if (characters_.empty() || !characters_on_) {
     return;
   }
   const auto row = static_cast<unsigned>(line_) >> 3;
@@ -425,6 +432,9 @@ void SnkLspc::draw_sprites(int line) {
   constexpr unsigned kJoined = 0x40; // to the right of the one before, as high as it and at its height
   constexpr unsigned kAround = 0x1FF;
   buffers_[static_cast<std::size_t>(line & 1)].fill(0);
+  if (!sprites_on_) {
+    return;
+  }
   std::uint16_t* const list = &memory_[kLists + static_cast<std::size_t>(line & 1) * kListWords];
   unsigned count = 0;
   unsigned left = 0;
@@ -553,6 +563,9 @@ void SnkLspc::sync_state(emu::StateArchive& archive) {
     archive.sync("animation", animation_);
     archive.sync("animation_off", animation_off_);
     archive.sync("shadow", shadow_);
+    archive.sync("sprites_on", sprites_on_);
+    archive.sync("characters_on", characters_on_);
+    archive.sync("picture_on", picture_on_);
   });
   if (archive.is_reading()) {
     show_all_colors();

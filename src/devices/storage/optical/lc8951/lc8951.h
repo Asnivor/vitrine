@@ -34,7 +34,7 @@ public:
   void write(int reg, std::uint8_t value);
 
   // A sector from the drive, as it is on the disc: with its sync, not scrambled. It is in the buffer after the next
-  // block().
+  // block(), with its wrong bytes put right if the host has asked for that.
   void receive(std::span<const std::uint8_t, kSectorBytes> sector);
   [[nodiscard]] bool decoding() const { return (control_[0] & kDecoderOn) != 0; }
   void block();
@@ -65,6 +65,8 @@ private:
   static constexpr std::uint8_t kBlockInterruptOn = 0x20;
   static constexpr std::uint8_t kTransferInterruptOn = 0x40;
   // The first control register
+  static constexpr std::uint8_t kCorrectP = 0x01;
+  static constexpr std::uint8_t kCorrectQ = 0x02;
   static constexpr std::uint8_t kWriteOn = 0x04;
   static constexpr std::uint8_t kAutomatic = 0x10;
   static constexpr std::uint8_t kDecoderOn = 0x80;

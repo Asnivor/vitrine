@@ -98,4 +98,12 @@ private:
 // The EDC and ECC of a Mode 1 sector whose sync, header and user data are in place (ECMA-130 Annex A and 14.3).
 void encode_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector);
 
+// Puts a Mode 1 sector right by its ECC, as a decoder does in one pass: a wrong byte in each of the Q vectors and then
+// of the P vectors, whichever are asked for. A sector whose EDC is right stays as it is. True if it is right in the
+// end.
+bool correct_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector, bool q, bool p);
+
+// Where a sector is between the disc's inner and outer edge, as a part of 1024: the root of the area inside it.
+[[nodiscard]] int head_radius(std::int32_t lba);
+
 } // namespace vitrine::devices::optical

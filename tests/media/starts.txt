@@ -112,6 +112,7 @@ cassvisn cartridge * : itself
 lk3000 module * : itself
 vis cdrom * : itself
 threedo cdrom * : itself
+neogeocd cdrom * : itself
 gameboy cartridge * : itself
 atarilynx cartridge * : itself
 gamemaster cartridge * : itself

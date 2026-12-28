@@ -5,6 +5,8 @@
 
 #include "devices/storage/optical/lc8951/lc8951.h"
 
+#include "devices/storage/optical/cd_image/cd_image.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -161,9 +163,17 @@ void Lc8951::receive(std::span<const std::uint8_t, kSectorBytes> sector) {
   std::copy_n(sector.begin() + kSyncBytes + 4, next_subheader_.size(), next_subheader_.begin());
   received_ = true;
   if ((control_[0] & kWriteOn) != 0) {
+    std::array<std::uint8_t, kSectorBytes> bytes{};
+    std::ranges::copy(sector, bytes.begin());
+    const bool q = (control_[0] & kCorrectQ) != 0;
+    const bool p = (control_[0] & kCorrectP) != 0;
+    constexpr std::size_t kModeAt = 15;
+    if ((q || p) && bytes[kModeAt] == 1) {
+      optical::correct_mode1_sector(bytes, q, p);
+    }
     // From the header on; the sync that ends it is the next one's.
     for (std::size_t index = 0; index < kSectorBytes; ++index) {
-      buffer_[(block_ + index) % buffer_.size()] = sector[(index + kSyncBytes) % kSectorBytes];
+      buffer_[(block_ + index) % buffer_.size()] = bytes[(index + kSyncBytes) % kSectorBytes];
     }
   }
 }

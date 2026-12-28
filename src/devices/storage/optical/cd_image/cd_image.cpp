@@ -84,6 +84,40 @@ void ecc_block(std::uint8_t* data, std::size_t major_count, std::size_t minor_co
   }
 }
 
+// The same vectors, to put one wrong byte in each right: the sum of all its bytes is what was added to it, and the sum
+// weighted with the powers of alpha tells which it was.
+void correct_block(std::uint8_t* data, std::size_t major_count, std::size_t minor_count, std::size_t major_mult,
+                   std::size_t minor_inc, std::uint8_t* parity) {
+  const std::size_t size = major_count * minor_count;
+  const auto place = [&](std::size_t major, std::size_t minor) -> std::uint8_t& {
+    if (minor >= minor_count) {
+      return parity[major + (minor - minor_count) * major_count];
+    }
+    return data[((major >> 1) * major_mult + (major & 1) + minor * minor_inc) % size];
+  };
+  const std::size_t length = minor_count + 2;
+  for (std::size_t major = 0; major < major_count; ++major) {
+    std::uint8_t sum = 0;
+    std::uint8_t weighted = 0;
+    for (std::size_t minor = 0; minor < length; ++minor) {
+      const std::uint8_t value = place(major, minor);
+      sum ^= value;
+      weighted = static_cast<std::uint8_t>(gf().forward[weighted] ^ value);
+    }
+    if (sum == 0) {
+      continue;
+    }
+    std::uint8_t power = sum;
+    for (std::size_t from_end = 0; from_end < length; ++from_end) {
+      if (power == weighted) {
+        place(major, length - 1 - from_end) ^= sum;
+        break;
+      }
+      power = gf().forward[power];
+    }
+  }
+}
+
 std::uint8_t bcd(int value) { return static_cast<std::uint8_t>(((value / 10) << 4) | (value % 10)); }
 
 void write_sync_and_header(std::span<std::uint8_t, kRawSectorBytes> sector, std::int32_t lba, std::uint8_t mode) {
@@ -181,6 +215,42 @@ void encode_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector) {
   std::fill(sector.begin() + 0x814, sector.begin() + 0x81C, std::uint8_t{0});
   ecc_block(sector.data() + 12, 86, 24, 2, 86, sector.data() + 0x81C);
   ecc_block(sector.data() + 12, 52, 43, 86, 88, sector.data() + 0x8C8);
+}
+
+bool correct_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector, bool q, bool p) {
+  const auto right = [&] {
+    std::uint32_t kept = 0;
+    for (std::size_t i = 0; i < 4; ++i) {
+      kept |= static_cast<std::uint32_t>(sector[0x810 + i]) << (8 * i);
+    }
+    return edc(std::span<const std::uint8_t>(sector.data(), 0x810)) == kept;
+  };
+  if (right()) {
+    return true;
+  }
+  if (q) {
+    correct_block(sector.data() + 12, 52, 43, 86, 88, sector.data() + 0x8C8);
+  }
+  if (p) {
+    correct_block(sector.data() + 12, 86, 24, 2, 86, sector.data() + 0x81C);
+  }
+  return right();
+}
+
+int head_radius(std::int32_t lba) {
+  // (r / 34 mm)^2 = (24^2 + part * (58^2 - 24^2)) / 34^2, in units of 1/1024 squared
+  constexpr std::int64_t kSectors = 344'250;
+  constexpr std::int64_t kLeadIn = 7500;
+  constexpr std::int64_t kInner = std::int64_t{24} * 24 * 1024 * 1024 / (34 * 34);
+  constexpr std::int64_t kRing = std::int64_t{58 * 58 - 24 * 24} * 1024 * 1024 / (34 * 34);
+  const std::int64_t square = kInner + (lba + kLeadIn) * kRing / kSectors;
+  std::int64_t root = 0;
+  for (std::int64_t bit = 2048; bit != 0; bit /= 2) {
+    if ((root + bit) * (root + bit) <= square) {
+      root += bit;
+    }
+  }
+  return static_cast<int>(root);
 }
 
 // ---- CHD ----

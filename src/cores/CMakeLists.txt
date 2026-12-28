@@ -1369,6 +1369,8 @@ vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_neogeocd vitrine::cores::neocd
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_jaguar vitrine::cores::atarijaguar
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_cdi vitrine::cores::cdi
@@ -1413,6 +1415,16 @@ add_library(vitrine_neogeo STATIC
 )
 target_link_libraries(vitrine_neogeo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_neogeo)
 vitrine_target_defaults(vitrine_neogeo)
+
+add_library(vitrine_neogeocd STATIC
+  neogeocd/drive.cpp
+  neogeocd/drive.h
+  neogeocd/neogeocd.cpp
+  neogeocd/neogeocd.h
+)
+target_link_libraries(vitrine_neogeocd PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_neogeocd)
+vitrine_target_defaults(vitrine_neogeocd)
 
 add_library(vitrine_megaduck STATIC
   megaduck/megaduck.cpp
@@ -3202,6 +3214,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_gamemaster
                                             vitrine_megaduck
                                             vitrine_neogeo
+                                            vitrine_neogeocd
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
