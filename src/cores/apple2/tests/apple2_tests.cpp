@@ -606,6 +606,30 @@ TEST_CASE("Apple II: MousePaint's pointer follows the mouse card's interrupts (l
   CHECK(changed < 80);
 }
 
+TEST_CASE("Apple II: the SoftCard starts CP/M and BASIC-80 (local)", "[apple2][softcard]") {
+  auto disk = read_file(kLocal / "apple2/cpm/softcard1980.dsk");
+  if (disk.empty()) {
+    SKIP("no local CP/M disk");
+  }
+  auto s = machine("II+", "255", true);
+  s->insert_media(0, std::move(disk), "softcard1980.dsk");
+  run(*s, 400);
+  type(*s, "DIR\n");
+  run(*s, 200);
+  const auto files = screen(*s);
+  INFO(files);
+  CHECK(files.find("44K VER. 2.20") != std::string::npos);
+  CHECK(files.find("MBASIC") != std::string::npos);
+  type(*s, "MBASIC\n");
+  run(*s, 700);
+  type(*s, "PRINT 4.250\n");
+  run(*s, 60);
+  const auto answer = screen(*s);
+  INFO(answer);
+  CHECK(answer.find("BASIC-80") != std::string::npos);
+  CHECK(answer.find(" 4.25 ") != std::string::npos);
+}
+
 TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (local)", "[apple2]") {
   auto s = machine("II+", "255");
   run(*s, 90);

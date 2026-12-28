@@ -17,6 +17,7 @@
 #include "devices/bus/apple2/mockingboard/mockingboard.h"
 #include "devices/bus/apple2/mouse_card/mouse_card.h"
 #include "devices/bus/apple2/parallel_card/parallel_card.h"
+#include "devices/bus/apple2/softcard/softcard.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -130,6 +131,13 @@ const SettingsSchema& sync_schema_instance() {
                "Install Apple's mouse card, in slot 4 or, beside a Mockingboard, in slot 5.", false)
         .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
                      "Enhanced IIe", "TK3000", "Ace2200"});
+    s.add_bool(
+         "softcard", "SoftCard",
+         "Install Microsoft's SoftCard, a Z80 processor to run CP/M, in slot 7. It does nothing until a CP/M disk "
+         "is started.",
+         true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000"});
     s.add_bool("programmers_aid", "Programmer's Aid #1", "Install the optional $D000 ROM on the original Apple II.",
                false);
     return s;
@@ -413,7 +421,7 @@ public:
           tick_plus(clocks);
         } else if (laser_) {
           tick_laser(clocks);
-        } else if (mockingboard_ || mouse_card_) {
+        } else if (mockingboard_ || mouse_card_ || softcard_) {
           tick_cards();
         } else {
           tick_cpu();
@@ -461,7 +469,7 @@ public:
   void put_settings(const SettingsValues& settings) override { video_.settings(settings.get_string("colour")); }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("Apple2", 5, [&] {
+    ar.section("Apple2", 6, [&] {
       const bool old = ar.is_reading() && ar.section_version() < 2; // before the IIc's ports and the Laser 128
       cpu_.sync_state(ar);
       ar.sync_array("MainRam", std::span(main_));
@@ -565,6 +573,9 @@ public:
       if (mouse_card_ && !before_cards) {
         mouse_card_->sync_state(ar);
       }
+      if (softcard_ && !(ar.is_reading() && ar.section_version() < 6)) {
+        softcard_->sync_state(ar);
+      }
       synth_.sync_state(ar);
     });
   }
@@ -658,6 +669,9 @@ private:
     if (mouse_card_) {
       mouse_card_->reset();
     }
+    if (softcard_) {
+      softcard_->reset();
+    }
     cpu_.set_irq(false);
   }
 
@@ -671,6 +685,9 @@ private:
       if (auto rom = load(params, kParallelCard, false); !rom.empty()) {
         parallel_card_.emplace(std::move(rom));
       }
+    }
+    if (settings.get_bool("softcard")) {
+      softcard_.emplace(bus_);
     }
     if (settings.get_bool("mouse_card")) {
       auto rom = load(params, kMouseCard[0], false), program = load(params, kMouseCard[1], false);
@@ -690,7 +707,11 @@ private:
       mouse_card_->tick();
     }
     cpu_.set_irq((mockingboard_ && mockingboard_->irq()) || (mouse_card_ && mouse_card_->irq()));
-    tick_cpu();
+    if (softcard_ && softcard_->active() && !reset_held_) {
+      softcard_->tick();
+    } else {
+      tick_cpu();
+    }
     if (mockingboard_) {
       mockingboard_->end_cycle();
     }
@@ -701,6 +722,7 @@ private:
   }
   [[nodiscard]] static bool in_ports(std::uint16_t a, unsigned slot) { return (a >> 4) == 0xc08U + slot; }
   static constexpr unsigned kPrinterSlot = 1;
+  static constexpr unsigned kSoftCardSlot = 7;
 
   // What a card shows at `a`, or -1.
   [[nodiscard]] int peek_card(std::uint16_t a) const {
@@ -750,6 +772,10 @@ private:
     }
     if (mouse_card_ && in_ports(a, mouse_slot_)) {
       mouse_card_->write_port(a & 15, value);
+      return true;
+    }
+    if (softcard_ && in_slot(a, kSoftCardSlot)) {
+      softcard_->toggle();
       return true;
     }
     return false;
@@ -1948,6 +1974,7 @@ private:
   std::optional<devices::ParallelCard> parallel_card_;
   std::optional<devices::MouseCard> mouse_card_;
   unsigned mouse_slot_ = 0;
+  std::optional<devices::SoftCard<Bus>> softcard_;
   bool compact_;
   Ports ports_;
   std::optional<LaserBoard> laser_;

@@ -22,6 +22,10 @@ The `.dsk`, `.do` and `.po` formats only store the data on a disk, so copy-prote
 
 The Apple II to the IIe have a Mockingboard in slot 4. Games that support it, such as *Skyfox*, play their music on it in stereo. To take it out, turn off **Mockingboard** in the machine's settings.
 
+## CP/M
+
+The Apple II to the IIe have Microsoft's SoftCard, a Z80 processor, in slot 7. Put a CP/M disk for the SoftCard in drive 1 and it starts by itself. On the IIe it uses 80 columns, which programs such as WordStar expect.
+
 ## Printing
 
 The Apple II to the IIe have Apple's parallel printer card in slot 1. Type `PR#1` to print what follows and `PR#0` to go back to the screen. In a program that asks for the interface card, choose the Apple parallel card in slot 1. The pages go to a file in the `printer` folder, beside your saved states.
