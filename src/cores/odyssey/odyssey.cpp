@@ -295,8 +295,8 @@ public:
                                                {"Set Console", "Mouse X1"},
                                                {"Trigger", "Mouse Left, Pad1 B"},
                                                {"Custom Card", "C"},
-                                               {"Card 11", "Minus"},
-                                               {"Card 12", "Equals"}};
+                                               {"Card 11", "-"},
+                                               {"Card 12", "="}};
     for (int i = 1; i <= 10; ++i) {
       keys["Card " + std::to_string(i)] = std::to_string(i % 10);
     }

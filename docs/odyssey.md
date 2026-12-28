@@ -143,7 +143,7 @@ for the wall. A pad's left stick turns the position knobs, right stick up/down
 turns English and A resets. Right stick left/right controls speed on pad 1
 and the wall on pad 2. These are incremental controls. Movies and Lua also
 have eight absolute axes, each 0..1000. The dials stay put when keys are released.
-Use the digit keys (0 for 10), Minus (11), Equals (12) or C (your own links) to change card.
+Use the digit keys (0 for 10), - (11), = (12) or C (your own links) to change card.
 
 Drag with the left or right mouse button to steer the corresponding player.
 Middle drag sets the two English knobs with X and Y. Mouse X1 sets speed

@@ -513,6 +513,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"tec1", "Zilog Z80, 1 MHz", "six 7-segment digits", "one-bit loudspeaker", "2K to 14K", "typed in"},

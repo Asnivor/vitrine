@@ -682,6 +682,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Signetics 2650, 895 kHz", "eight 7-segment digits", "none", "512 bytes to 28K", "cassette"},

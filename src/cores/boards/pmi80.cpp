@@ -445,6 +445,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Intel 8080 (MHB8080A), 1.11 MHz", "nine 7-segment digits", "none", "1K", "cassette, two 8255s"},

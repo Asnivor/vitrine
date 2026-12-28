@@ -554,6 +554,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "National SC/MP II (INS8060), 1.11 MHz", "eight 7-segment digits; VDU: 16x16 characters, 64x64 dots",

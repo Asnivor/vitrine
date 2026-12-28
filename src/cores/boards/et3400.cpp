@@ -355,6 +355,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"et3400", "Motorola 6800, about 500 kHz", "six 7-segment digits", "none", "256 or 512 bytes", "the keys"},
