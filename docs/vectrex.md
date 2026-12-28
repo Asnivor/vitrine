@@ -9,7 +9,7 @@ cartridge.
 
 | Address | What |
 |---|---|
-| 0000-7FFF | cartridge |
+| 0000-7FFF | cartridge; AnimAction's has 2K of RAM at 2000-27FF, which the core gives it by its title |
 | C800-CFFF | 1K of RAM, twice |
 | D000-D7FF | 6522 |
 | E000-FFFF | ROM |
@@ -60,6 +60,9 @@ The second socket takes other things:
 ## Checked
 
 - `[vectrex]`, `[vector_screen]`; `tests/roms/vectrex`, a ROM of our own.
+- The 75 cartridges at hand (local) in both sockets' settings that they need: 73 show their game. *Narrow Escape*, *Crazy Coaster* and
+  *3D Mine Storm* give each eye its picture in colour. *Rocket Sledge*, a sample of 3.6K, shows only its title and then works the sound
+  chip's port, as if something on it listened. AnimAction needed its RAM, which was added after that and is still to be seen running.
 
 ## Sources
 

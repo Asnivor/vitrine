@@ -6,7 +6,7 @@
 // The Vectrex of 1982: a console with a tube of its own, 9 inches and upright, whose beam draws lines instead of a
 // picture's rows.
 //
-//   0000h  the cartridge
+//   0000h  the cartridge; AnimAction's has 2K of RAM at 2000h
 //   C800h  1K of RAM, twice
 //   D000h  a 6522, to D7FFh
 //   E000h  the ROM, with Mine Storm in it
@@ -177,6 +177,7 @@ public:
     cartridge_slot_.sync_state(archive);
     archive.section("vectrex", 1, [&] {
       archive.sync_array("ram", std::span(ram_));
+      archive.sync_array("cartridge_ram", std::span(cartridge_ram_));
       archive.sync("up", held_.y);
       archive.sync("offset", held_.offset);
       archive.sync("strength", held_.strength);
@@ -193,6 +194,8 @@ public:
 
 private:
   static constexpr std::size_t kRamSize = 0x400;
+  static constexpr std::uint16_t kCartridgeRamBase = 0x2000;
+  static constexpr std::size_t kCartridgeRamSize = 0x800;
   static constexpr int kBaseHeight = 480;
   static constexpr int kShortestRefresh = 20'000; // the timer started sooner than that times something else
   static constexpr int kLongestRefresh = 45'000;
@@ -213,13 +216,18 @@ private:
   void plug_in(std::span<const std::uint8_t> image) {
     cartridge_.assign(image.begin(), image.end());
     cartridge_domain_.rebind(std::span(cartridge_));
-    constexpr std::string_view kMineStormName = "3D MINE STORM";
-    constexpr std::size_t kNameAt = 0x11;
-    const bool mine_storm =
-        cartridge_.size() > kNameAt + kMineStormName.size() &&
-        std::equal(kMineStormName.begin(), kMineStormName.end(), cartridge_.begin() + kNameAt,
-                   [](char letter, std::uint8_t byte) { return static_cast<std::uint8_t>(letter) == byte; });
-    wheel_ = mine_storm ? kMineStorm : kOtherGames;
+    wheel_ = is_called("3D MINE STORM") ? kMineStorm : kOtherGames;
+    has_cartridge_ram_ = is_called("ANIMACTION");
+  }
+  // The title that the ROM shows, as a cartridge begins with it.
+  [[nodiscard]] bool is_called(std::string_view title) const {
+    constexpr std::size_t kTitleAt = 0x11;
+    return cartridge_.size() > kTitleAt + title.size() &&
+           std::equal(title.begin(), title.end(), cartridge_.begin() + kTitleAt,
+                      [](char letter, std::uint8_t byte) { return static_cast<std::uint8_t>(letter) == byte; });
+  }
+  [[nodiscard]] bool is_cartridge_ram(std::uint16_t address) const {
+    return has_cartridge_ram_ && address >= kCartridgeRamBase && address < kCartridgeRamBase + kCartridgeRamSize;
   }
   // PB6 is the 64K cartridges' bank. It is an input, and so high, until a program makes it an output.
   [[nodiscard]] std::uint8_t cartridge_byte(std::uint16_t address) const {
@@ -231,6 +239,7 @@ private:
   // ---- power and reset ----
   void power_on() override {
     ram_.fill(0);
+    cartridge_ram_.fill(0);
     // Mine Storm's random numbers stay the same for ever if they begin with noughts, which a real one's RAM never has
     constexpr std::size_t kSeed = 0x7E;
     ram_[kSeed] = 0x5A;
@@ -355,6 +364,9 @@ private:
   [[nodiscard]] static bool is_via(std::uint16_t address) { return address >= 0xD000 && address < 0xD800; }
 
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
+    if (is_cartridge_ram(address)) {
+      return cartridge_ram_[address % kCartridgeRamSize];
+    }
     if (address < kBankSize) {
       return cartridge_byte(address);
     }
@@ -380,6 +392,8 @@ private:
     cycle([&] {
       if (is_ram(address)) {
         ram_[address % kRamSize] = value;
+      } else if (is_cartridge_ram(address)) {
+        cartridge_ram_[address % kCartridgeRamSize] = value;
       } else if (is_via(address)) {
         write_via(address & 15, value);
       }
@@ -453,6 +467,8 @@ private:
 
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> cartridge_; // empty without one
+  std::array<std::uint8_t, kCartridgeRamSize> cartridge_ram_{};
+  bool has_cartridge_ram_ = false; // AnimAction's
   Imager::Wheel wheel_ = kOtherGames;
   Second second_;
   Controls controls_;

@@ -6,7 +6,8 @@
 ; two dots. The rows:
 ;   0  the title
 ;   1  the RAM, and that it is there twice
-;   2  the loops until the first timer has ended, and how often the light pen or the 3D Imager's hole has come
+;   2  the loops until the first timer has ended, and how often the light pen or the 3D Imager's hole has come while it
+;      waited for the next refresh
 ;   3  the buttons, and those that have been pressed
 ;   4  the four pots
 ; At the start it plays a tone on the AY-3-8912 and then one through the converter.
@@ -42,7 +43,7 @@ FROM    equ $C889               ; the text row that is drawn, and its letters' d
 DOTS    equ $C88B
 POT     equ $C88D
 TRIED   equ $C88E
-SPEED   equ 77
+SPEED   equ 73
 SCALE   equ $98                 ; the first timer for a move
 
         org $E000
@@ -122,10 +123,17 @@ start:  orcc #$50
         sta T1L
         lda #$7F
         sta IFR
+        sta T2H                 ; the first refresh
 
 ; ---- a refresh ----
-refresh: lda #$20
-.wait:  bita IFR
+refresh:
+.wait:  lda IFR
+        bita #2                 ; CA1, which every byte for port A takes back
+        beq .none
+        inc PENS
+        ldb #2
+        stb IFR
+.none:  bita #$20
         beq .wait
         ldd #$3075              ; 30000, with the lower byte first
         sta T2L
@@ -133,13 +141,7 @@ refresh: lda #$20
         inc REFRESHES
         lbsr sounds
         lbsr buttons
-        lda IFR                ; CA1
-        bita #2
-        beq .no_pen
-        inc PENS
-        lda #2
-        sta IFR
-.no_pen: lda PENS
+        lda PENS
         ldx #TEXT+COLUMNS*2+14
         lbsr hex
         lda KEYS
@@ -161,6 +163,11 @@ refresh: lda #$20
         lda ROW
         cmpa #4
         bne .pots
+        clr ORA                 ; the pots went through the beam's offset too
+        lda #2
+        sta ORB
+        lda #1
+        sta ORB
 
         lda #$5F
         lbsr strength
@@ -196,7 +203,7 @@ refresh: lda #$20
 ; a line of a row's dots
 raster: lbsr zero
         lda HEIGHT
-        ldb #-94
+        ldb #-100
         lbsr move
         lda #$18                ; RAMP by hand
         ldb #$81
@@ -322,15 +329,18 @@ list:   db "T",127
         db "L",0,60,"L",0,20
         db "T",127
         db "Z","M",-60,-60,"S",$5F,"P",10,"M",0,120,"P",40
-        db "T",SCALE,0
+        db "T",SCALE
+        db "Z","P",10,0         ; where the light pen is
 
 ; ---- the controls ----
-buttons: ldd #$0E19              ; the sound chip's register 14
+buttons: ldd #$0738              ; the sound chip's port an input
+        lbsr sound
+        ldd #$0E19              ; its register 14
         sta ORA
         stb ORB
         ldb #1
         stb ORB
-        ldd #$0709              ; its port an input
+        ldb #$09                ; read
         clr DDRA
         stb ORB
         ldb ORA
@@ -463,4 +473,4 @@ t_pots: db "POTS",0
 
 nothing: rti
         org $FFF2
-        dw nothing,nothing,nothing,nothing,nothing,nothing,start
+        dwbe nothing,nothing,nothing,nothing,nothing,nothing,start
