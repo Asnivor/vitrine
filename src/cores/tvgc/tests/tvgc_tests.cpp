@@ -39,8 +39,8 @@ TEST_CASE("TV Games Computer: bytes keyed in are in memory, and run (real monito
     DYNAMIC_SECTION(model) {
       TestMachine machine("tvgc", model);
       start_monitor(machine);
-      CHECK(machine.lit_pixels() > 50);
       machine.press({"Key MEM"}, 4, 6);
+      CHECK(machine.lit_pixels() > 50);
       type(machine, "0900+");
       type(machine, "045ACC0A001B7E"); // LODI,R0 5A; STRA,R0 0A00; BCTR,UN itself
       CHECK(machine.peek(0x0900) == 0x04);
@@ -75,18 +75,18 @@ TEST_CASE("TV Games Computer: what WCAS writes, RCAS reads (real monitor)", "[tv
   type(machine, "0900+1122334455667788");
   machine.press({"Key WCAS"}, 4, 6);
   type(machine, "0900+0907+0900+1");
-  machine.press({"Tape Record"}, 3, 10);
+  machine.press({"Record Tape"}, 3, 10);
   machine.press({"Key Plus"}, 4, 0);
   machine.run(1'500);
-  machine.press({"Tape Stop"}, 3, 5);
-  machine.press({"Tape Rewind"}, 3, 5);
+  machine.press({"Stop Tape"}, 3, 5);
+  machine.press({"Rewind Tape"}, 3, 5);
 
   machine.press({"Key MEM"}, 4, 6);
   type(machine, "0900+0000000000000000");
   REQUIRE(machine.peek(0x0903) == 0x00);
   machine.press({"Key RCAS"}, 4, 6);
   type(machine, "1+");
-  machine.press({"Tape Play"}, 3, 0);
+  machine.press({"Play Tape"}, 3, 0);
   machine.run(1'500);
   CHECK(machine.peek(0x0900) == 0x11);
   CHECK(machine.peek(0x0903) == 0x44);

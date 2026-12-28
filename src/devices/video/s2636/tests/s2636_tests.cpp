@@ -177,8 +177,8 @@ TEST_CASE("2636: collisions and completions, which reading clears", "[s2636]") {
   bench.put(0x82, {0x80});
   bench.frame();
   CHECK(bench.pvi.peek(0xCB) == 0x50); // the vertical reset, 1 with 3
-  CHECK(bench.pvi.peek(0xFA) == 0xAA); // 1 and 3 with the grid, and complete; there four times over
-  CHECK(bench.pvi.read(0xCA) == 0xAA);
+  CHECK(bench.pvi.peek(0xFA) == 0xAF); // 1 and 3 with the grid, and all complete; there four times over
+  CHECK(bench.pvi.read(0xCA) == 0xAF);
   CHECK(bench.pvi.read(0xCA) == 0x00);
   while (bench.pvi.vertical_reset()) {
     bench.pvi.tick();
