@@ -333,6 +333,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/handhelds/tests/handheld_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tms1000/tests/tms1000_core_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/b6000/tests/b6000_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/gamewatch_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cromemco/tests/cromemco_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/poly88/tests/poly88_tests.cpp

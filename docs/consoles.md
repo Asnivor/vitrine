@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 25 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 26 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -522,7 +522,7 @@ Hardware:
 | 8 | Mattel, Coleco, Entex, Bandai, Tomy LED and fluorescent handhelds, Simon, Merlin | 1976 on [W]; worldwide | TMS1000, HMCS40, uCOM-4, COP400, PIC, MN1400 | LEDs, fluorescent displays | piezo | in the CPU | built in |
 | 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
 | 28 | OMNI Entertainment System (Milton Bradley) | 1980 [S]; US | unknown | number displays | 8-track tape sound | unknown | 8-track cartridges with data |
-| 30 | Game & Watch (Nintendo); Mini Classics | 1980 [W]; unverified: 28 Apr; Japan | Sharp SM5A, SM510, SM511 | segment LCD over a printed picture | piezo | in the CPU, 64 to 128 bytes | built in |
+| 30 | Game & Watch (Nintendo) (**done**); Mini Classics | 1980 [W]; unverified: 28 Apr; Japan | Sharp SM5A, SM510, SM511 | segment LCD over a printed picture | piezo | in the CPU, 64 to 128 bytes | built in |
 | 33 | Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996) | 1981 on; worldwide | SM510 kin, KS56, E0C6200, COB chips | segment LCD | piezo | in the CPU | built in |
 | 67 | Etch A Sketch Animator 2000 (Ohio Art) | 1988 [S]; US | unknown | LCD | piezo | 196K [S] | 4 cartridges [S] |
 | 84 | Barcode Battler (Epoch); II (1992) | 1991 [W]; Japan, Europe | unverified: NEC uPD75316 | LCD | piezo | in the CPU | barcode cards |

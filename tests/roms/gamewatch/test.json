@@ -1,0 +1,257 @@
+{
+  "core": "gamewatch",
+  "firmware": {
+    "gamewatch.ball": {
+      "file": "sm5a.bin",
+      "offset": 0,
+      "size": 1856
+    },
+    "gamewatch.ball.lcd": {
+      "file": "small.svg",
+      "offset": 0,
+      "size": 7669
+    },
+    "gamewatch.octopus": {
+      "file": "sm5a.bin",
+      "offset": 0,
+      "size": 1856
+    },
+    "gamewatch.octopus.lcd": {
+      "file": "small.svg",
+      "offset": 0,
+      "size": 7669
+    },
+    "gamewatch.dkong": {
+      "file": "sm510.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "gamewatch.dkong.lcd": {
+      "file": "upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "gamewatch.dkong.lcd2": {
+      "file": "lower.svg",
+      "offset": 0,
+      "size": 8415
+    },
+    "gamewatch.climber": {
+      "file": "sm511.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "gamewatch.climber.melody": {
+      "file": "melody.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "gamewatch.climber.lcd": {
+      "file": "upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "gamewatch.zelda": {
+      "file": "sm511.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "gamewatch.zelda.melody": {
+      "file": "melody.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "gamewatch.zelda.lcd": {
+      "file": "upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "gamewatch.zelda.lcd2": {
+      "file": "lower.svg",
+      "offset": 0,
+      "size": 8415
+    }
+  },
+  "cases": [
+    {
+      "name": "ball: SM5A, buttons on the pins and always read",
+      "sync": {
+        "model": "ball"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 85,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 105,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 125,
+          "press": [
+            "Game A",
+            "Time"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "Game B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "octopus: SM5A, buttons on strobes",
+      "sync": {
+        "model": "octopus"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 85,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 105,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 125,
+          "press": [
+            "Game A",
+            "Game B"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "Time"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dkong: SM510 and two displays",
+      "sync": {
+        "model": "dkong"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 85,
+          "press": [
+            "P1 Left",
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 105,
+          "press": [
+            "P1 Right",
+            "P1 Down",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 125,
+          "press": [
+            "Game A"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "Game B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "climber: SM511 and its melody",
+      "sync": {
+        "model": "climber"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 130,
+          "press": [
+            "P1 Left",
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 155,
+          "press": [
+            "P1 Button",
+            "Game"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "Time"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zelda: SM512 and two displays",
+      "sync": {
+        "model": "zelda"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 130,
+          "press": [
+            "P1 Left",
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 155,
+          "press": [
+            "P1 Button",
+            "Game"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "Time"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,11 @@
-MAME files for the handheld games with lights:
+MAME files for the handheld games:
   src/devices/cpu/tms1000/tms1k_base.cpp, tms1000.cpp, tms1100.cpp, tms1400.cpp, tms0970.cpp, tms0980.cpp and their
   headers (Wilbert Pol, hap), tms1k_dasm.cpp (Wilbert Pol, hap)
   src/devices/cpu/rw5000/rw5000base.cpp, b5000.cpp, b5000op.cpp, b6000.cpp, b6100.cpp and their headers (hap)
   src/mame/handheld/hh_tms1k.cpp, hh_rw5000.cpp (hap)
+  src/devices/cpu/sm510/sm510base.cpp, sm510.cpp, sm510op.cpp, sm511.cpp, sm500.cpp, sm500op.cpp, sm5a.cpp and their
+  headers (hap)
+  src/mame/handheld/hh_sm510.cpp (hap, Henrik Algestam)
 license:BSD-3-Clause
 copyright-holders: as above
 

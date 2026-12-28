@@ -315,6 +315,7 @@ into that repo and will drift.
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |
+| [gamewatch.md](gamewatch.md) | Nintendo's Game & Watch and Micro Vs. System on Sharp's SM5A and SM510 to SM512: the glass from drawings, the buttons |
 | [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
 | [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |

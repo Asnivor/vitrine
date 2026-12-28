@@ -29,6 +29,7 @@ Shared video chips, timing devices and CRT presentation.
 | `nick/` | Nick, the Enterprise's video chip |
 | `saa5050/` | SAA5050 |
 | `tea1002/` | TEA1002 PAL colour encoder |
+| `lcd_glass/` | The glass of a liquid crystal display: segments of any shape, from SVG drawings |
 | `ay38900/` | General Instrument AY-3-8900-1 (STIC): the Intellivision's cards and eight objects |
 | `ay38800/` | General Instrument AY-3-8800-1 (GIC): characters and playing cards from shared RAM, and a tone |
 | `i8244/` | Intel 8244 and 8245: characters, sprites, a grid and a sound |

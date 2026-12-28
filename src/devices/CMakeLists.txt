@@ -691,6 +691,10 @@ target_sources(vitrine_devices PRIVATE
   video/i8244/i8244.cpp
   video/i8244/i8244.h
   video/i8244/i8244_characters.inl
+  video/lcd_glass/lcd_glass.cpp
+  video/lcd_glass/lcd_glass.h
+  video/lcd_glass/svg.cpp
+  video/lcd_glass/svg.h
   video/s2636/s2636.cpp
   video/s2636/s2636.h
   video/tia/audio.h
@@ -1098,6 +1102,9 @@ target_sources(vitrine_devices PRIVATE
   cpu/s2650/s2650.h
   cpu/s2650/s2650_disassembler.cpp
   cpu/s2650/s2650_disassembler.h
+  cpu/sm510/sm510.h
+  cpu/sm510/sm510_disassembler.cpp
+  cpu/sm510/sm510_disassembler.h
   cpu/b6000/b6000.h
   cpu/b6000/b6000_disassembler.cpp
   cpu/b6000/b6000_disassembler.h
@@ -1144,6 +1151,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38800/tests/ay38800_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38900/tests/ay38900_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/b6000/tests/b6000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm510/tests/sm510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/lcd_glass/tests/lcd_glass_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms1000/tests/tms1000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/pla/tests/berkeley_pla_tests.cpp

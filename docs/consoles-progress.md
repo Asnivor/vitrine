@@ -20,6 +20,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 5. Odyssey 2 and Videopac (`odyssey2`, 6 models, 3 modules) | written |
 | 5. Champion 2711 (`champion2711`) | written |
 | 5. Intellivision (`intellivision`, 4 models, voice, computer) | written |
-| 6. Microvision, LK-3000, Game & Watch | |
+| 6. Game & Watch (`gamewatch`, 56 models) | written |
+| 6. Other LCD games on the same chips (Konami, Tiger, Elektronika, Tronica) | next |
+| 6. Microvision | next; LK-3000, Quiz Wiz and K28 wait for their files |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

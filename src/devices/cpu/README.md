@@ -35,6 +35,7 @@ CPU cores used by Vitrine's machines.
 | `z8000/` | Zilog Z8001 processor (16-bit, segmented) |
 | `cdp1802/` | RCA CDP1802 (COSMAC) processor |
 | `tms1000/` | Texas Instruments TMS1000, TMS1100, TMS1400, TMS0970 and TMS0980 processors |
+| `sm510/` | Sharp SM5A, SM510, SM511 and SM512, the processors of the Game & Watch and other LCD games |
 | `b6000/` | Rockwell B6000 and B6100, the processors of Mattel's first games |
 | `scmp/` | National Semiconductor SC/MP (INS8060) processor |
 | `capricorn/` | Hewlett-Packard Capricorn (1MB1) processor of the Series 80 |

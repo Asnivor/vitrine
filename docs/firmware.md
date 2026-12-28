@@ -3194,6 +3194,162 @@ file can also be chosen by hand for any id.
 | `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, ideal |
 | `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, ideal |
 
+## Nintendo Game & Watch (`gamewatch`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gamewatch.ball` | Ball: program | **required** | no | `ac-01`, 1856, `8270cb61f9fbff252eafec411b4c67f0171f8687`, ideal |
+| `gamewatch.ball.lcd` | Ball: drawing of the display | **required** | no | `gnw_ball.svg`, 71748, `578882af492b8a9f1eb72e06a547c8b574255fb9`, ideal |
+| `gamewatch.flagman` | Flagman: program | optional | no | `fl-02`, 1856, `d03d9a6b278bc11df7839708831241b5fa805f69`, ideal |
+| `gamewatch.flagman.lcd` | Flagman: drawing of the display | optional | no | `gnw_flagman.svg`, 56163, `a363e71d371e5c85835cb3a0679760d0aedc75d5`, ideal |
+| `gamewatch.vermin` | Vermin: program | optional | no | `mt-03`, 1856, `d629432ef8e9fbd7bbdc3fbeb45d9bd70d9d571b`, ideal |
+| `gamewatch.vermin.lcd` | Vermin: drawing of the display | optional | no | `gnw_vermin.svg`, 105603, `099120105e80d4753838ea513ffa784c4690cf5f`, ideal |
+| `gamewatch.fires` | Fire (Silver): program | optional | no | `rc-04`, 1856, `fb65826dfd405ad05fe0f5f947c213214bbd61c0`, ideal |
+| `gamewatch.fires.lcd` | Fire (Silver): drawing of the display | optional | no | `gnw_fires.svg`, 102678, `2873629f0e36d3170bc284fa031a9c6181021495`, ideal |
+| `gamewatch.judge` | Judge: program | optional | no | `ip-15`, 1856, `97bc1b5c383fb4077d982cfdc5a7d7603a0b5e2f`, ideal |
+| `gamewatch.judge.lcd` | Judge: drawing of the display | optional | no | `gnw_judge.svg`, 105108, `cfc1f08465ecc8ac3385bcb078268cbbfca9fc41`, ideal |
+| `gamewatch.manholeg` | Manhole (Gold): program | optional | no | `mh-06`, 1856, `8da8a714ecbdde7d0f257b52a5014993675a5f3f`, ideal |
+| `gamewatch.manholeg.lcd` | Manhole (Gold): drawing of the display | optional | no | `gnw_manholeg.svg`, 125607, `18f212ab5738756e0841d6afa401a03f7aaddf7b`, ideal |
+| `gamewatch.helmet` | Helmet: program | optional | no | `cn-17`, 1856, `c61f591514de36fb2270038a6505945564c9f90e`, ideal |
+| `gamewatch.helmet.lcd` | Helmet: drawing of the display | optional | no | `gnw_helmet.svg`, 109404, `412e69054b95f17fe08545f3c303c11abbe26304`, ideal |
+| `gamewatch.lion` | Lion: program | optional | no | `ln-08`, 1856, `6f7c960e04b63f1b7d926b598413f4c818b8fe53`, ideal |
+| `gamewatch.lion.lcd` | Lion: drawing of the display | optional | no | `gnw_lion.svg`, 155863, `49d894d6e1d1fb35cd11f08c7ce30518be89dd0f`, ideal |
+| `gamewatch.pchute` | Parachute: program | optional | no | `pr-21`, 1856, `e71940cd4cee07ba1e62c1c7d9e9b19410e7232d`, ideal |
+| `gamewatch.pchute.lcd` | Parachute: drawing of the display | optional | no | `gnw_pchute.svg`, 169640, `676989a418ae0dfe6bb1b097640422219c930453`, ideal |
+| `gamewatch.octopus` | Octopus: program | optional | no | `oc-22`, 1856, `07b4feb9265c83b159f96c7e8ee1c61a2cc17dc5`, ideal |
+| `gamewatch.octopus.lcd` | Octopus: drawing of the display | optional | no | `gnw_octopus.svg`, 119827, `42c746bef282176d59f57ddf7328f8d034f4ca02`, ideal |
+| `gamewatch.popeye` | Popeye (Wide Screen): program | optional | no | `pp-23`, 1856, `ad90659a3ce7169a4df16367c5307435d9f9d956`, ideal |
+| `gamewatch.popeye.lcd` | Popeye (Wide Screen): drawing of the display | optional | no | `gnw_popeye.svg`, 218587, `a46ab455f2dd41caabd6c85cfa7dfde70805f157`, ideal |
+| `gamewatch.chef` | Chef: program | optional | no | `fp-24`, 1856, `18261a80eec5bf768bb88b803c598f80e078c71f`, ideal |
+| `gamewatch.chef.lcd` | Chef: drawing of the display | optional | no | `gnw_chef.svg`, 199518, `1c0b7dfff71faa4d4395c19a84454870e403f927`, ideal |
+| `gamewatch.mmouse` | Mickey Mouse (Wide Screen): program | optional | no | `mc-25`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `gamewatch.mmouse.lcd` | Mickey Mouse (Wide Screen): drawing of the display | optional | no | `gnw_mmouse.svg`, 181706, `09755abd16222c1a0fe6c7ebb902706440d3e369`, ideal |
+| `gamewatch.egg` | Egg: program | optional | no | `mc-25`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `gamewatch.egg.lcd` | Egg: drawing of the display | optional | no | `gnw_egg.svg`, 193119, `bc80114337feefca590e48c823e8488f6b63f896`, ideal |
+| `gamewatch.fire` | Fire (Wide Screen): program | optional | no | `fr-27`, 1856, `6b57120a0f9d2fd4dcd65ad57a5f32def71d905f`, ideal |
+| `gamewatch.fire.lcd` | Fire (Wide Screen): drawing of the display | optional | no | `gnw_fire.svg`, 163920, `644d8bed6228fa7e2f541b60fcfc1a0d97df0df6`, ideal |
+| `gamewatch.tbridge` | Turtle Bridge: program | optional | no | `tl-28`, 4096, `b50d7f3a527ffe50771ef55fdf8214929bfa2253`, ideal |
+| `gamewatch.tbridge.lcd` | Turtle Bridge: drawing of the display | optional | no | `gnw_tbridge.svg`, 242944, `3f19d1e6584062944e56107d47ebe26335d50f42`, ideal |
+| `gamewatch.fireatk` | Fire Attack: program | optional | no | `id-29`, 4096, `63afc3acd8a2a996095fa8ba2dfccd48e5214478`, ideal |
+| `gamewatch.fireatk.lcd` | Fire Attack: drawing of the display | optional | no | `gnw_fireatk.svg`, 267914, `1fbc224dac447fe3902920ee3f1afc11150b5962`, ideal |
+| `gamewatch.stennis` | Snoopy Tennis: program | optional | no | `sp-30`, 4096, `ff601765d88564b1570a59f5b1a4005c7b0fd66c`, ideal |
+| `gamewatch.stennis.lcd` | Snoopy Tennis: drawing of the display | optional | no | `gnw_stennis.svg`, 228125, `6f35a4d610c952663761f7ccb74c6650752cac77`, ideal |
+| `gamewatch.opanic` | Oil Panic: program | optional | no | `op-51`, 4096, `4bfd0fba94a9927cefc925db8196b063c5dd9b19`, ideal |
+| `gamewatch.opanic.lcd` | Oil Panic: drawing of the upper display | optional | no | `gnw_opanic_top.svg`, 79771, `15d5ec48cad65759a50ed624e4161a8f2513f704`, ideal |
+| `gamewatch.opanic.lcd2` | Oil Panic: drawing of the lower display | optional | no | `gnw_opanic_bottom.svg`, 112962, `97907bea3ca92759a0ea889e80d60d25a701027a`, ideal |
+| `gamewatch.dkong` | Donkey Kong: program | optional | no | `dk-52`, 4096, `5174570a8d6a601226f51e972bac6735535fe11d`, ideal |
+| `gamewatch.dkong.lcd` | Donkey Kong: drawing of the upper display | optional | no | `gnw_dkong_top.svg`, 176843, `fa2e54c04366a30b51de024296b9f94c1cb76d68`, ideal |
+| `gamewatch.dkong.lcd2` | Donkey Kong: drawing of the lower display | optional | no | `gnw_dkong_bottom.svg`, 145516, `0e263020cbe0e8b88bb68e3176630639b518935e`, ideal |
+| `gamewatch.mickdon` | Mickey & Donald: program | optional | no | `dm-53_565`, 4096, `3b65ccf9f98813319410414e11a3231b787cdee6`, ideal |
+| `gamewatch.mickdon.lcd` | Mickey & Donald: drawing of the upper display | optional | no | `gnw_mickdon_top.svg`, 126477, `fe2700711c73940a9488a6d223db4c4e92df4188`, ideal |
+| `gamewatch.mickdon.lcd2` | Mickey & Donald: drawing of the lower display | optional | no | `gnw_mickdon_bottom.svg`, 122915, `2406c9826f94a345ca9641e51fb26088f434960c`, ideal |
+| `gamewatch.ghouse` | Green House: program | optional | no | `gh-54`, 4096, `708be5fef8dbd9337f5ab35baaca5bdf21e1f36c`, ideal |
+| `gamewatch.ghouse.lcd` | Green House: drawing of the upper display | optional | no | `gnw_ghouse_top.svg`, 159258, `e83d114e702b6da3cba4e45bd48edfe9882afac1`, ideal |
+| `gamewatch.ghouse.lcd2` | Green House: drawing of the lower display | optional | no | `gnw_ghouse_bottom.svg`, 149922, `7a0d6f38ecdbfcd09ab967417fa9d06b5c5c21e4`, ideal |
+| `gamewatch.dkong2` | Donkey Kong II: program | optional | no | `jr-55_560`, 4096, `72f75ccbd84aea094148c872fc7cc1683619a18a`, ideal |
+| `gamewatch.dkong2.lcd` | Donkey Kong II: drawing of the upper display | optional | no | `gnw_dkong2_top.svg`, 267462, `20c7af7c64e12273320029eecc5a33ec65d15bc5`, ideal |
+| `gamewatch.dkong2.lcd2` | Donkey Kong II: drawing of the lower display | optional | no | `gnw_dkong2_bottom.svg`, 390601, `8964f02e8372f5d8dd5e8edfe0b79dae31b59b3a`, ideal |
+| `gamewatch.mario` | Mario Bros.: program | optional | no | `mw-56`, 4096, `2f79281bdf2f2afca2fb5bd7b9a3beeffc9c4eb7`, ideal |
+| `gamewatch.mario.lcd` | Mario Bros.: drawing of the left display | optional | no | `gnw_mario_left.svg`, 154916, `ad286039a215dfa0f02bb1caf875d55dedb9b71e`, ideal |
+| `gamewatch.mario.lcd2` | Mario Bros.: drawing of the right display | optional | no | `gnw_mario_right.svg`, 202902, `87cd54a8104e9bb4f266b137b043e32a0c1d9772`, ideal |
+| `gamewatch.rshower` | Rain Shower: program | optional | no | `lp-57`, 4096, `d60542e6785ba7b6a44153a66c739787cf670816`, ideal |
+| `gamewatch.rshower.lcd` | Rain Shower: drawing of the left display | optional | no | `gnw_rshower_left.svg`, 135868, `0287fba2c2962aced8156c2ebc4f299c4703acf2`, ideal |
+| `gamewatch.rshower.lcd2` | Rain Shower: drawing of the right display | optional | no | `gnw_rshower_right.svg`, 140445, `a3929e0043ff5132fb4cf7a41edece96926f50d2`, ideal |
+| `gamewatch.lboat` | Life Boat: program | optional | no | `tc-58`, 4096, `22fd62127dda43a0ada2fe89b0518eec8cbe2a25`, ideal |
+| `gamewatch.lboat.lcd` | Life Boat: drawing of the left display | optional | no | `gnw_lboat_left.svg`, 156441, `b1dd24f99496d215a3083a138fc3fff923303d34`, ideal |
+| `gamewatch.lboat.lcd2` | Life Boat: drawing of the right display | optional | no | `gnw_lboat_right.svg`, 155258, `b44d57e2f4a2cecf98e402adf802d16c5934d301`, ideal |
+| `gamewatch.pinball` | Pinball: program | optional | no | `pb-59.program`, 4096, `69ac9ee63eda67360c21627b7d625093709b5cd9`, ideal |
+| `gamewatch.pinball.melody` | Pinball: melody | optional | no | `pb-59.melody`, 256, `1bada6caf3609f969421087219e6635f4c135282`, ideal |
+| `gamewatch.pinball.lcd` | Pinball: drawing of the upper display | optional | no | `gnw_pinball_top.svg`, 83191, `b32327b81b788896150e709ab8dc4a2155ae0995`, ideal |
+| `gamewatch.pinball.lcd2` | Pinball: drawing of the lower display | optional | no | `gnw_pinball_bottom.svg`, 63618, `73f73d246630d0b9efeb8dc72f37a2b88f735ceb`, ideal |
+| `gamewatch.bjack` | Black Jack: program | optional | no | `bj-60.program`, 4096, `54b0f65ee716d2820a9ed9c743755d2a2d99ce4d`, ideal |
+| `gamewatch.bjack.melody` | Black Jack: melody | optional | no | `bj-60.melody`, 256, `44d630902e2666c23208f0fd4887262adec9e659`, ideal |
+| `gamewatch.bjack.lcd` | Black Jack: drawing of the upper display | optional | no | `gnw_bjack_top.svg`, 75366, `7f2a0256d78eb01e757208ead0fd52ee63ce8efa`, ideal |
+| `gamewatch.bjack.lcd2` | Black Jack: drawing of the lower display | optional | no | `gnw_bjack_bottom.svg`, 112599, `60f3723f81965fe4891f25a3522351872f338389`, ideal |
+| `gamewatch.squish` | Squish: program | optional | no | `mg-61`, 4096, `969e5425984ba9e5183c68b38b3588f53d1e8e5d`, ideal |
+| `gamewatch.squish.lcd` | Squish: drawing of the upper display | optional | no | `gnw_squish_top.svg`, 70456, `33854e7ea8f02adceb597c9ba259aa553953e698`, ideal |
+| `gamewatch.squish.lcd2` | Squish: drawing of the lower display | optional | no | `gnw_squish_bottom.svg`, 279739, `e625910101896cf3a6d41e28ccda77f902f71c7a`, ideal |
+| `gamewatch.bsweep` | Bomb Sweeper: program | optional | no | `bd-62.program`, 4096, `3fbf444ade5bc96cf0073ca72f1d583cb0f48fc5`, ideal |
+| `gamewatch.bsweep.melody` | Bomb Sweeper: melody | optional | no | `bd-62.melody`, 256, `fc488bdf1c2ea5ca84cc66762126bb5874659d8f`, ideal |
+| `gamewatch.bsweep.lcd` | Bomb Sweeper: drawing of the upper display | optional | no | `gnw_bsweep_top.svg`, 218174, `9f7d5973a5f920845c83d30f7ebbbec93232c41e`, ideal |
+| `gamewatch.bsweep.lcd2` | Bomb Sweeper: drawing of the lower display | optional | no | `gnw_bsweep_bottom.svg`, 277420, `48390a77b0e436ec7d7e8835923faef787e163d4`, ideal |
+| `gamewatch.sbuster` | Safe Buster: program | optional | no | `jb-63.program`, 4096, `c748788da125e77b9d0fe1228f64de71f41af42b`, ideal |
+| `gamewatch.sbuster.melody` | Safe Buster: melody | optional | no | `jb-63.melody`, 256, `52d34265611f786b597653193752d16563dd5e82`, ideal |
+| `gamewatch.sbuster.lcd` | Safe Buster: drawing of the upper display | optional | no | `gnw_sbuster_top.svg`, 221903, `902998ead1a13d3c26854393283ab622e1fd3f70`, ideal |
+| `gamewatch.sbuster.lcd2` | Safe Buster: drawing of the lower display | optional | no | `gnw_sbuster_bottom.svg`, 282593, `fb05b8f4a2cbeeb566ae111cd27ff486c1478d7b`, ideal |
+| `gamewatch.gcliff` | Gold Cliff: program | optional | no | `mv-64.program`, 4096, `bfb1a1b500321f8ee0b6f07ef8503e64fe6d37c0`, ideal |
+| `gamewatch.gcliff.melody` | Gold Cliff: melody | optional | no | `mv-64.melody`, 256, `516dcc8a1edffe02f50d349389caac0676de1eba`, ideal |
+| `gamewatch.gcliff.lcd` | Gold Cliff: drawing of the upper display | optional | no | `gnw_gcliff_top.svg`, 530731, `e7dac1fcbe7b682c9d988443c1446e5ad28d3baa`, ideal |
+| `gamewatch.gcliff.lcd2` | Gold Cliff: drawing of the lower display | optional | no | `gnw_gcliff_bottom.svg`, 519321, `0f87167614c1ba65915fa7205a6bb44778e443a8`, ideal |
+| `gamewatch.zelda` | Zelda: program | optional | no | `zl-65.program`, 4096, `d1f0c64104eb3ecbf370674d5078a3a85b2b7227`, ideal |
+| `gamewatch.zelda.melody` | Zelda: melody | optional | no | `zl-65.melody`, 256, `44899ff1c31cf69b105ed83a8bb6576551649379`, ideal<br>`zl-65.melody, older dump`, 256, `7a236775557939050bbcd6f9d0a598d219a032f2`, acceptable |
+| `gamewatch.zelda.lcd` | Zelda: drawing of the upper display | optional | no | `gnw_zelda_top.svg`, 283029, `fe01e8a92e6dcf457da87afe6bf39fcf511da9db`, ideal |
+| `gamewatch.zelda.lcd2` | Zelda: drawing of the lower display | optional | no | `gnw_zelda_bottom.svg`, 424886, `33045028bd7e0df4e976e79dc180028c6886359a`, ideal |
+| `gamewatch.dkjr` | Donkey Kong Jr. (New Wide Screen): program | optional | no | `dj-101`, 4096, `e0ef578e9362eb9a3cab631376df3cf55978f2de`, ideal |
+| `gamewatch.dkjr.lcd` | Donkey Kong Jr. (New Wide Screen): drawing of the display | optional | no | `gnw_dkjr.svg`, 281202, `fa8321b3d8f81685da763d66fc148d339e6bcd55`, ideal |
+| `gamewatch.mariocm` | Mario's Cement Factory (New Wide Screen): program | optional | no | `ml-102_577`, 4096, `8647e36f43a0e37756a3c7b6a3f08d4c8243f1cc`, ideal |
+| `gamewatch.mariocm.lcd` | Mario's Cement Factory (New Wide Screen): drawing of the display | optional | no | `gnw_mariocm.svg`, 302983, `ce7c5ae7a179ec9bcd17db7d7a27780801f7c1cb`, ideal |
+| `gamewatch.manhole` | Manhole (New Wide Screen): program | optional | no | `nh-103`, 4096, `b74ae672d8f8a155b2ea4ecee9afbaed95ec0ceb`, ideal |
+| `gamewatch.manhole.lcd` | Manhole (New Wide Screen): drawing of the display | optional | no | `gnw_manhole.svg`, 223414, `acb730d8e397eb29988a353e0a9db8ae69913117`, ideal |
+| `gamewatch.tfish` | Tropical Fish: program | optional | no | `tf-104`, 4096, `bc1e1b8f8b282bb886bb076c1c7ce35d00eca6fc`, ideal |
+| `gamewatch.tfish.lcd` | Tropical Fish: drawing of the display | optional | no | `gnw_tfish.svg`, 257396, `0b748c9573ff96b99f4fa0adb17d218e89b56d3f`, ideal |
+| `gamewatch.smb` | Super Mario Bros. (Crystal Screen): program | optional | no | `ym-801.program`, 4096, `3fa83f88e49ea9d7080fe935ec90ce69acbe8850`, ideal |
+| `gamewatch.smb.melody` | Super Mario Bros. (Crystal Screen): melody | optional | no | `ym-801.melody`, 256, `a1ce1e52627767752974ab0d49bec48ead36663e`, ideal |
+| `gamewatch.smb.lcd` | Super Mario Bros. (Crystal Screen): drawing of the display | optional | no | `gnw_smb.svg`, 342106, `9b7f41abe4e340e32893ff1ef6e4d696deadc637`, ideal |
+| `gamewatch.smbn` | Super Mario Bros. (New Wide Screen): program | optional | no | `ym-105.program`, 4096, `3fa83f88e49ea9d7080fe935ec90ce69acbe8850`, ideal |
+| `gamewatch.smbn.melody` | Super Mario Bros. (New Wide Screen): melody | optional | no | `ym-105.melody`, 256, `a1ce1e52627767752974ab0d49bec48ead36663e`, ideal |
+| `gamewatch.smbn.lcd` | Super Mario Bros. (New Wide Screen): drawing of the display | optional | no | `gnw_smbn.svg`, 648313, `06b90993eb9db2a1909509f99ebf00e27c20dcad`, ideal |
+| `gamewatch.climber` | Climber (Crystal Screen): program | optional | no | `dr-802.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, ideal |
+| `gamewatch.climber.melody` | Climber (Crystal Screen): melody | optional | no | `dr-802.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal<br>`dr-802.melody, older dump`, 256, `fad00d650b4864135c7d50f6fae735b7fffe720f`, acceptable |
+| `gamewatch.climber.lcd` | Climber (Crystal Screen): drawing of the display | optional | no | `gnw_climber.svg`, 564868, `51047db960c8f110c1b681347cf8efd1d6263b85`, ideal |
+| `gamewatch.climbern` | Climber (New Wide Screen): program | optional | no | `dr-106.program`, 4096, `110dc08c65120ab2c76ee647e89aa2726e24ac1a`, ideal |
+| `gamewatch.climbern.melody` | Climber (New Wide Screen): melody | optional | no | `dr-106.melody`, 256, `62c05338f42e283030c2d847384037817398890b`, ideal |
+| `gamewatch.climbern.lcd` | Climber (New Wide Screen): drawing of the display | optional | no | `gnw_climbern.svg`, 542453, `7e9c99d372b6e547b9b3e789dca9dee60455a427`, ideal |
+| `gamewatch.bfight` | Balloon Fight (Crystal Screen): program | optional | no | `bf-803.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, ideal |
+| `gamewatch.bfight.melody` | Balloon Fight (Crystal Screen): melody | optional | no | `bf-803.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, ideal |
+| `gamewatch.bfight.lcd` | Balloon Fight (Crystal Screen): drawing of the display | optional | no | `gnw_bfight.svg`, 586453, `96ed909647229cfde6d733ba10d54ace29e5618a`, ideal |
+| `gamewatch.bfightn` | Balloon Fight (New Wide Screen): program | optional | no | `bf-107.program`, 4096, `a8974dff85d5f3bacaadb71b86e9b30994b6d129`, ideal |
+| `gamewatch.bfightn.melody` | Balloon Fight (New Wide Screen): melody | optional | no | `bf-107.melody`, 256, `e9cb3a340924363eeef5ab453c452b9cc69207b9`, ideal |
+| `gamewatch.bfightn.lcd` | Balloon Fight (New Wide Screen): drawing of the display | optional | no | `gnw_bfightn.svg`, 558496, `f9a042799a1489f83b07a91827b8b421238a67e8`, ideal |
+| `gamewatch.mariotj` | Mario the Juggler: program | optional | no | `mb-108.program`, 4096, `c3117fd009e4686a149f85fb65786ddffc091eeb`, ideal |
+| `gamewatch.mariotj.melody` | Mario the Juggler: melody | optional | no | `mb-108.melody`, 256, `4bbb470ef01777b0c1dbd7b84dc560da6d3b87e7`, ideal |
+| `gamewatch.mariotj.lcd` | Mario the Juggler: drawing of the display | optional | no | `gnw_mariotj.svg`, 210391, `4ecad443142330470384659af1e8dd59bca519e4`, ideal |
+| `gamewatch.snoopyp` | Snoopy (Panorama Screen): program | optional | no | `sm-91.program`, 4096, `94e218f464b2ec8c81bd4c0f13f3a3049c4effe9`, ideal |
+| `gamewatch.snoopyp.melody` | Snoopy (Panorama Screen): melody | optional | no | `sm-91.melody`, 256, `906eff1d2eaf7ff040d833b4513a995e7026279b`, ideal |
+| `gamewatch.snoopyp.lcd` | Snoopy (Panorama Screen): drawing of the display | optional | no | `gnw_snoopyp.svg`, 353488, `2abe74299db7241c66f9631b01d0ea336ec411ad`, ideal |
+| `gamewatch.popeyep` | Popeye (Panorama Screen): program | optional | no | `pg-92.program`, 4096, `f97969abe63285964ef9585660e82590014bbece`, ideal |
+| `gamewatch.popeyep.melody` | Popeye (Panorama Screen): melody | optional | no | `pg-92.melody`, 256, `cb7e4c64639579349aa944e4bfff7b05cf49ce0e`, ideal |
+| `gamewatch.popeyep.lcd` | Popeye (Panorama Screen): drawing of the display | optional | no | `gnw_popeyep.svg`, 541218, `b02c1fec1d8388878b5f21887f19aa5007b8ae43`, ideal |
+| `gamewatch.dkjrp` | Donkey Kong Jr. (Panorama Screen): program | optional | no | `cj-93.program`, 4096, `33f6fd1530e5522491851f16d7c9f928b2dbdc3b`, ideal |
+| `gamewatch.dkjrp.melody` | Donkey Kong Jr. (Panorama Screen): melody | optional | no | `cj-93.melody`, 256, `affdb8514d32dc9dbf2ccc1c4a0394e68ebc61cb`, ideal |
+| `gamewatch.dkjrp.lcd` | Donkey Kong Jr. (Panorama Screen): drawing of the display | optional | no | `gnw_dkjrp.svg`, 340751, `5b148557d3ade2e2050ddde879a6cc05e119b446`, ideal |
+| `gamewatch.mbaway` | Mario's Bombs Away: program | optional | no | `tb-94.program`, 4096, `afccfa19dace7c4fcc15a84ecfcfb9d7ae3861e4`, ideal |
+| `gamewatch.mbaway.melody` | Mario's Bombs Away: melody | optional | no | `tb-94.melody`, 256, `8789d7cd39111fe01848a89748ab91731de5caef`, ideal |
+| `gamewatch.mbaway.lcd` | Mario's Bombs Away: drawing of the display | optional | no | `gnw_mbaway.svg`, 514643, `8e2fd20615d867aac97e443fb977513ff98138b4`, ideal |
+| `gamewatch.mmousep` | Mickey Mouse (Panorama Screen): program | optional | no | `dc-95.program`, 4096, `25c67dac7320fe00990989cd42438461950a68ec`, ideal |
+| `gamewatch.mmousep.melody` | Mickey Mouse (Panorama Screen): melody | optional | no | `dc-95.melody`, 256, `4e704a1d61126465b14e3889b4a0179c5568b90b`, ideal |
+| `gamewatch.mmousep.lcd` | Mickey Mouse (Panorama Screen): drawing of the display | optional | no | `gnw_mmousep.svg`, 275609, `3ddcb4416bc5b8615b2854434ef78acac204a583`, ideal |
+| `gamewatch.dkcirc` | Donkey Kong Circus: program | optional | no | `mk-96.program`, 4096, `25c67dac7320fe00990989cd42438461950a68ec`, ideal |
+| `gamewatch.dkcirc.melody` | Donkey Kong Circus: melody | optional | no | `mk-96.melody`, 256, `4e704a1d61126465b14e3889b4a0179c5568b90b`, ideal |
+| `gamewatch.dkcirc.lcd` | Donkey Kong Circus: drawing of the display | optional | no | `gnw_dkcirc.svg`, 367718, `bc000267deab83dfd460aea5c4102a23ac51f169`, ideal |
+| `gamewatch.ssparky` | Spitball Sparky: program | optional | no | `bu-201`, 4096, `1427cca1f3aaf3ef6fc3499171a5220428d9894f`, ideal |
+| `gamewatch.ssparky.lcd` | Spitball Sparky: drawing of the display | optional | no | `gnw_ssparky.svg`, 136929, `b666f675abb8edef65ff402e8bc9a5213b630851`, ideal |
+| `gamewatch.cgrab` | Crab Grab: program | optional | no | `ud-202`, 4096, `f6d589fac337e2c4acdaa8f1281912feabc54198`, ideal |
+| `gamewatch.cgrab.lcd` | Crab Grab: drawing of the display | optional | no | `gnw_cgrab.svg`, 354770, `8dd44cfb3720740150defdfbebe0bd52a3b3a377`, ideal |
+| `gamewatch.boxing` | Micro Vs. System: Boxing: program | optional | no | `bx-301_744.program`, 4096, `0b791c9d4874e9534d0a9b7a8968ce02fe4bee96`, ideal |
+| `gamewatch.boxing.melody` | Micro Vs. System: Boxing: melody | optional | no | `bx-301_744.melody`, 256, `52880df15ec7513f96482f455ef3d9778aa24750`, ideal |
+| `gamewatch.boxing.lcd` | Micro Vs. System: Boxing: drawing of the display | optional | no | `gnw_boxing.svg`, 265217, `8c80df1295ff0889e16ef9a14e45b27a6ebaa9a2`, ideal |
+| `gamewatch.dkong3` | Micro Vs. System: Donkey Kong 3: program | optional | no | `ak-302.program`, 4096, `94f6ce23677d2150c9f86c4b1954f5f531693b21`, ideal |
+| `gamewatch.dkong3.melody` | Micro Vs. System: Donkey Kong 3: melody | optional | no | `ak-302.melody`, 256, `54ebdeff4dd56a8bc2cd39bca1deada14bb90cce`, ideal |
+| `gamewatch.dkong3.lcd` | Micro Vs. System: Donkey Kong 3: drawing of the display | optional | no | `gnw_dkong3.svg`, 292480, `8578bdf4a3814401d9a79867252ee09ed7df253c`, ideal |
+| `gamewatch.dkhockey` | Micro Vs. System: Donkey Kong Hockey: program | optional | no | `hk-303.program`, 4096, `daaca286de326321335fd26d9b435b444787f609`, ideal |
+| `gamewatch.dkhockey.melody` | Micro Vs. System: Donkey Kong Hockey: melody | optional | no | `hk-303.melody`, 256, `b0fd9077fb5e59ca2787c828c78c35116c48c245`, ideal |
+| `gamewatch.dkhockey.lcd` | Micro Vs. System: Donkey Kong Hockey: drawing of the display | optional | no | `gnw_dkhockey.svg`, 263239, `9a7ca67c35fcfb5858227f3ef2a6027c877c64d3`, ideal |
+| `gamewatch.bassmate` | Bassmate Computer: program | optional | no | `bm-501.program`, 4096, `986b3b84184a987ae383c325700df21d8915f0e2`, ideal |
+| `gamewatch.bassmate.melody` | Bassmate Computer: melody | optional | no | `bm-501.melody`, 256, `8be64792fffe5b8913a55b9b2624dd57dc238be7`, ideal |
+| `gamewatch.bassmate.lcd` | Bassmate Computer: drawing of the upper display | optional | no | `bassmate_top.svg`, 42305, `4d0e5b115adf513f5b3148ca7e39e0acbafd925c`, ideal |
+| `gamewatch.bassmate.lcd2` | Bassmate Computer: drawing of the lower display | optional | no | `bassmate_bottom.svg`, 19775, `903ef3944810c0efdc02f46a619891c1ef17c483`, ideal |
+
 ## Mattel Electronics handheld games (`b6000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
