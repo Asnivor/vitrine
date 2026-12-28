@@ -50,6 +50,8 @@ gamepad Back and Start; P or the right shoulder button is Pause.
 
 - `tests/roms/scv`: programs of our own for the processor, the sound chip and a cartridge, and our own characters.
 - `[scv]`, `[upd1771]`, `[upd7801]`.
+- All thirty cartridges at hand show their titles and start their games by the keys (local); *Kung Fu Road* and *Star Speeder* have a ROM of
+  32K and one of 8K, which may come as one file of 40K.
 
 ## Sources
 

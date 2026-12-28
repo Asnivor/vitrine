@@ -156,6 +156,8 @@ start:  mvi v,$FF
         mvi a,$31               ; the timer, the sound chip and the picture, by its rise
         mov mk,a
         ei
+        nop                     ; a picture that was over before comes now
+        nop
         ldaw FRAMES
         mov b,a
 .begin: ldaw FRAMES

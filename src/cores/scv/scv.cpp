@@ -256,7 +256,11 @@ private:
     cartridge_ram_type_ = image.empty() ? CartridgeRam::None : find_ram(ram_setting_, image);
     cartridge_.assign(image.begin(), image.end());
     if (!image.empty()) {
-      cartridge_.resize(std::bit_ceil(image.size()), kFloating);
+      constexpr std::size_t kTwoRoms = kBankSize + 0x2000;
+      if (image.size() == kTwoRoms) { // 32K, and 8K that take the place of its last 8K in the second bank
+        cartridge_.insert(cartridge_.begin() + kBankSize, image.begin(), image.begin() + kBankSize - 0x2000);
+      }
+      cartridge_.resize(std::bit_ceil(cartridge_.size()), kFloating);
     }
     cartridge_domain_.rebind(std::span(cartridge_));
   }

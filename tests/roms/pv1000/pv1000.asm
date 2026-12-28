@@ -49,7 +49,7 @@ KEYLINES equ 4
         ei
         ret
 
-        org 32*32
+        org 32*32+8             ; the first eight bytes of a pattern aren't shown
         font 32
         org $1000
 
@@ -75,7 +75,7 @@ start:  im 1
         ld a,h
         cp $BB
         jr nz,.blank
-        ld hl,OWN               ; the colours
+        ld hl,OWN+8             ; the colours
         ld c,0
 .colour:
         ld b,c

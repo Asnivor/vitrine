@@ -74,12 +74,12 @@ TEST_CASE("Super Cassette Vision: a sprite of one pattern, or two or four of the
   CHECK(Screen(0, {100, 0x0F, 60, 2}, 0).count(kWhite) == 0);
 }
 
-TEST_CASE("Super Cassette Vision: halves and quarters of a pattern", "[scv]") {
+TEST_CASE("Super Cassette Vision: a half and quarters of a pattern", "[scv]") {
   const Screen right(0, {100, 0x0F, 61, 0x82});
   CHECK(right.count(kWhite) == 8 * 16);
   CHECK(right.at(56, 102) == kWhite); // it moves to where the whole would begin
   const Screen lower(0, {101, 0x0F, 60, 0xC2});
-  CHECK(lower.count(kWhite) == 16 * 8);
+  CHECK(lower.count(kWhite) == 8 * 8);
   CHECK(lower.at(56, 102) == kWhite);
   CHECK(Screen(0, {101, 0x0F, 61, 0xC2}).count(kWhite) == 8 * 8);
 }

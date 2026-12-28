@@ -20,7 +20,7 @@ IMMEDIATE = "- ani xri ori adinc gti suinb lti adi oni aci offi sui nei sbi eqi"
 BY_REGISTER = "- ana xra ora addnc gta subnb lta add ona adc offa sub nea sbb eqa".split()
 SHIFTS = {"rll": 0x30, "rlr": 0x31, "sll": 0x34, "slr": 0x35}
 INTERRUPTS = "f0 ft f1 f2 fs".split()
-WORDS = {"sspd": 0x0E, "lspd": 0x0F, "sbcd": 0x1E, "lbcd": 0x1F, "sded": 0x2E, "lded": 0x2F, "shld": 0x3E, "lhld": 0x3F}
+PAIR_MOVES = {"sspd": 0x0E, "lspd": 0x0F, "sbcd": 0x1E, "lbcd": 0x1F, "sded": 0x2E, "lded": 0x2F, "shld": 0x3E, "lhld": 0x3F}
 
 
 def assemble(asm, op, args):
@@ -37,8 +37,8 @@ def assemble(asm, op, args):
         return PLAIN[op]
     if op in ("call", "jmp"):
         return [0x44 if op == "call" else 0x54] + word(args[0])
-    if op in WORDS:
-        return [0x70, WORDS[op]] + word(args[0])
+    if op in PAIR_MOVES:
+        return [0x70, PAIR_MOVES[op]] + word(args[0])
     if op == "jr":
         offset = asm.value(args[0]) - (asm.pc + 1)
         if asm.passno == 2 and not -32 <= offset <= 31:

@@ -16,7 +16,8 @@ constexpr int kDotsBefore = 8; // black, on each side
 constexpr int kFirstColumn = 2;
 constexpr int kLastColumn = 29;
 constexpr int kColumns = 32;
-constexpr std::size_t kCharacterBytes = 32;
+constexpr std::size_t kCharacterBytes = 32; // eight that aren't shown, then eight each for red, green and blue
+constexpr std::size_t kFirstPlane = 8;
 constexpr std::size_t kOwnCharacters = 0x400; // the RAM's upper half
 constexpr std::uint8_t kFirstOwn = 0xE0;
 constexpr std::uint32_t kBlack = 0xFF000000U;
@@ -88,10 +89,10 @@ void GateArray::draw_line() {
     for (std::size_t plane = 0; plane < planes.size(); ++plane) {
       if (code < kFirstOwn || all_from_rom_) {
         const std::size_t character = (static_cast<std::size_t>(bank_) << 8) | code;
-        planes[plane] = read_pattern(character * kCharacterBytes + plane * 8 + line);
+        planes[plane] = read_pattern(character * kCharacterBytes + kFirstPlane + plane * 8 + line);
       } else {
         const auto character = static_cast<std::size_t>(code - kFirstOwn);
-        planes[plane] = ram_[kOwnCharacters + character * kCharacterBytes + plane * 8 + line];
+        planes[plane] = ram_[kOwnCharacters + character * kCharacterBytes + kFirstPlane + plane * 8 + line];
       }
     }
     for (int bit = 7; bit >= 0; --bit) {
