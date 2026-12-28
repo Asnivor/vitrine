@@ -5,6 +5,7 @@ Chips that hold a processor and most of the machine round it, whose parts watch 
 
 | Folder | What |
 |---|---|
+| `aswan/` | Bandai's ASWAN, SPHINX and SPHINX2 of the WonderSwans |
 | `atari_lynx/` | Suzy and Mikey of the Atari Lynx, with its cards |
 | `game_boy/` | Nintendo's DMG-CPU, CPU MGB and CPU CGB, with the Game Boy's cartridges |
 | `scc68070/` | Philips SCC68070: a 68000 with timers, UART, I2C and DMA (CD-i) |

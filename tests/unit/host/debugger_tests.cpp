@@ -339,6 +339,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
                                                                      {"neogeo", "neogeo/cartridge.neo"},
                                                                      {"cpschanger", "cpschanger/music.cps"},
                                                                      {"vboy", "vboy/vboy.vb"},
+                                                                     {"wonderswan", "wonderswan/wonderswan.ws"},
                                                                      {"nes", "nes/nes.bin"},
                                                                      {"snes", "snes/snes.bin"},
                                                                      {"megadrive", "megadrive/megadrive.bin"},

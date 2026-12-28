@@ -254,6 +254,14 @@ constexpr FolderWord kFolders[] = {
     {"virtual boy", "vboy"},
     {"virtualboy", "vboy"},
     {"nintendo virtual boy", "vboy"},
+    {"wswan", "wonderswan"},
+    {"wonderswan", "wonderswan"},
+    {"bandai wonderswan", "wonderswan"},
+    {"wscolor", "wonderswan", "color"},
+    {"wonderswancolor", "wonderswan", "color"},
+    {"wonderswan color", "wonderswan", "color"},
+    {"bandai wonderswan color", "wonderswan", "color"},
+    {"swancrystal", "wonderswan", "crystal"},
     {"neogeo", "neogeo"},
     {"neo geo", "neogeo"},
     {"neo-geo", "neogeo"},
@@ -1737,6 +1745,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"neo", {"neogeo"}},
       {"vb", {"vboy"}},
       {"vboy", {"vboy"}},
+      {"ws", {"wonderswan"}},
+      {"wsc", {"wonderswan"}},
       {"cps", {"cpschanger"}},
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
@@ -2104,6 +2114,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::size_t kColorFlag = 0x143;
     return start.size() > kColorFlag && (start[kColorFlag] & 0x80) != 0 ? "color" : "";
   }
+  if (core == "wonderswan" && ext == "ws") {
+    return "wonderswan"; // the first one
+  }
   if (core == "megadrive") {
     return megadrive_preset(n, ext, start);
   }
@@ -2417,7 +2430,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 51> kKeptAsBin = {"vboy", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 52> kKeptAsBin = {"wonderswan", "vboy", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

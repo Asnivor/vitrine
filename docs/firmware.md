@@ -4705,3 +4705,15 @@ Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp
 | `cpschanger.qsound` | `dl-1425.bin` (24K, the QSound chip's own ROM) | `555f50fe5cdf127619da7d854c03f4a244a0c501` | no: without it Tenchi wo Kurau II and the Muscle Bombers are silent |
 
 MAME's set `qsound` has it. Not to be had freely: a file of one's own goes into `userdata/firmware/cpschanger/`.
+
+## WonderSwan (`wonderswan`)
+
+What each console runs first: its maker's name, and the owner's name and birthday if Start is held. Without the file a cartridge starts at once, as
+that program would leave it.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `wonderswan.boot` | `boot.rom` (4K, MAME's set `wswan`) | `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1` | no |
+| `wonderswan.color_boot` | `boot.rom` (8K, MAME's set `wscolor`), which the SwanCrystal uses here too | `c5ad0b8af45d762662a69f50b64161b9c8919efb` | no |
+
+Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`, under any names.

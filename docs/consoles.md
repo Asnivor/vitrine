@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 69 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 70 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -300,7 +300,7 @@ Hardware:
 | 120 | Game Boy Color (Nintendo) (**done**) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |
 | 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
 | 123 | PocketStation (Sony) | 1999 [M]; unverified: 23 Jan; Japan | ARM7TDMI, to 8 MHz | 32x32 LCD | DAC | 2K, 128K flash | downloads from games |
-| 124 | WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002) | 4 Mar 1999 [W]; Japan | V30MZ, 3.07 MHz | 224x144 LCD, 16 greys; Color 4096 colours | 4 waves, voice DMA | 16K; Color 64K | cartridges, RTC; WonderWitch |
+| 124 | WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002) (**done**) | 4 Mar 1999 [W]; Japan | V30MZ, 3.07 MHz | 224x144 LCD, 16 greys; Color 4096 colours | 4 waves, voice DMA | 16K; Color 64K | cartridges, RTC; WonderWitch |
 | 125 | Nintendo 64DD | 1999 [W]; unverified: 1 Dec; Japan | the N64's; a 4-bit controller | the N64's | the N64's | with 8M | 64M magnetic disks |
 
 Firmware, documents, software and open source:
@@ -1201,7 +1201,7 @@ Where only the year is known, the system stands at the start of that year. Group
 121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, medium
 122. Dreamcast (Sega), 1998: group 33, very large
 123. PocketStation (Sony), 1999: group 21, small
-124. WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002), 1999: group 22, medium
+124. WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002), 1999: group 22, done
 125. Nintendo 64DD, 1999: group 32, small
 126. e-kara, e-pitch, Popira and TV games on XaviX (Takara, Hasbro, SSD), 2000: group 35, medium
 127. Pixter (Fisher-Price, Mattel); Color (2003), Multi-Media (2005), 2000: group 36, medium
@@ -1321,6 +1321,9 @@ started.
 
 Before a machine that needs a graphics card, a recompiler or threads (at least the Dreamcast and the PSP, perhaps the Nintendo 64
 and the Saturn), the user is asked, with a proposal.
+
+The user, later on 28 December 2026: the Nintendo 64 and the 64DD (Nos. 116 and 125) wait until every other console up to 1999 is
+done, and are decided on then. No. 106 (PlayStation) is another worker's, and No. 123 (PocketStation) follows it.
 
 ### The stages
 

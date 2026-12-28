@@ -34,6 +34,7 @@ CPU cores used by Vitrine's machines.
 | `z80/` | Z80 processor |
 | `z8000/` | Zilog Z8001 processor (16-bit, segmented) |
 | `v810/` | NEC V810 (32-bit), and the Virtual Boy's NVC |
+| `v30mz/` | NEC V30MZ, a quick 80186 (WonderSwan) |
 | `cdp1802/` | RCA CDP1802 (COSMAC) processor |
 | `tms1000/` | Texas Instruments TMS1000, TMS1100, TMS1400, TMS0970 and TMS0980 processors |
 | `hmcs40/` | Hitachi HMCS43 to 47, the processors of many fluorescent tabletop games |
