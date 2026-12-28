@@ -220,7 +220,7 @@ OddDisk deep_thought(View data) {
     FileEntry entry;
     entry.name = f.name;
     entry.kind = f.address == 0 ? "dictionary" : "bytes " + address(f.address);
-    files->add(std::move(entry), std::move(contents));
+    files->append(std::move(entry), std::move(contents));
   }
   disk.files = std::move(files);
   return disk;
@@ -246,7 +246,7 @@ OddDisk compucolor(View data) {
       FileEntry entry;
       entry.name = f.name;
       entry.kind = "loads at " + address(f.load_address);
-      files->add(std::move(entry), std::move(contents));
+      files->append(std::move(entry), std::move(contents));
     }
     disk.files = std::move(files);
     return disk;
@@ -289,7 +289,7 @@ OddDisk larken(View data) {
     }
     FileEntry entry;
     entry.name = f.name;
-    files->add(std::move(entry), std::move(contents));
+    files->append(std::move(entry), std::move(contents));
   }
   disk.files = std::move(files);
   return disk;
@@ -427,7 +427,7 @@ OddDisk quick_disk(View data, std::string_view name) {
         problem = std::format("cut short: {} bytes of {} are there", length, size);
       }
       block.resize(std::min(length, size));
-      files->add(std::move(*entry), {std::move(block), {}, std::move(problem)});
+      files->append(std::move(*entry), {std::move(block), {}, std::move(problem)});
       entry.reset();
     }
   }

@@ -127,7 +127,7 @@ std::unique_ptr<TapeFiles> spectrum_or_cpc(const std::vector<TapeBlock>& blocks)
       if (why != nullptr && cpc.data.problem.empty()) {
         cpc.data.problem = why;
       }
-      files->add(std::move(cpc.entry), std::move(cpc.data));
+      files->append(std::move(cpc.entry), std::move(cpc.data));
     }
     cpc = {};
   };
@@ -136,7 +136,7 @@ std::unique_ptr<TapeFiles> spectrum_or_cpc(const std::vector<TapeBlock>& blocks)
       FileEntry e;
       e.name = spectrum_text(View(header).subspan(2, 10));
       e.kind = "header alone, " + spectrum_kind(header);
-      files->add(std::move(e), {Bytes(header.begin() + 1, header.end() - 1), {}, {}});
+      files->append(std::move(e), {Bytes(header.begin() + 1, header.end() - 1), {}, {}});
       header.clear();
     }
   };
@@ -221,7 +221,7 @@ std::unique_ptr<TapeFiles> spectrum_or_cpc(const std::vector<TapeBlock>& blocks)
         append(data.bytes, d);
       }
     }
-    files->add(std::move(e), std::move(data));
+    files->append(std::move(e), std::move(data));
   }
   drop_header();
   end_cpc("its last blocks are missing");
@@ -248,7 +248,7 @@ void msx_files(const Msx& blocks, TapeFiles& out) {
       if (data.bytes.empty()) {
         data.problem = "its data is missing";
       }
-      out.add(std::move(e), std::move(data));
+      out.append(std::move(e), std::move(data));
     }
     e = {};
     data = {};
@@ -297,7 +297,7 @@ void msx_files(const Msx& blocks, TapeFiles& out) {
     if (!b.empty()) {
       e.name = std::format("block {:03}", n);
       e.kind = "no header";
-      out.add(std::move(e), {Bytes(b.begin(), b.end()), {}, {}});
+      out.append(std::move(e), {Bytes(b.begin(), b.end()), {}, {}});
       e = {};
     }
   }
@@ -362,7 +362,7 @@ public:
       if (why != nullptr && data_.problem.empty()) {
         data_.problem = why;
       }
-      out_.add(std::move(entry_), std::move(data_));
+      out_.append(std::move(entry_), std::move(data_));
     }
     open_ = false;
     entry_ = {};
@@ -455,7 +455,7 @@ std::unique_ptr<TapeFiles> atom(View d) {
     if (have < length) {
       data.problem = std::format("its header says {} bytes", length);
     }
-    files->add(std::move(e), std::move(data));
+    files->append(std::move(e), std::move(data));
     at += 22 + have;
   }
   return files;
@@ -476,7 +476,7 @@ std::unique_ptr<TapeFiles> oric(View d) {
       data.problem = std::format("its header says {} bytes", length);
     }
     data.bytes = std::move(f.data);
-    files->add(std::move(e), std::move(data));
+    files->append(std::move(e), std::move(data));
   }
   return files;
 }
@@ -507,7 +507,7 @@ std::unique_ptr<TapeFiles> dragon(View d) {
       if (why != nullptr) {
         data.problem = why;
       }
-      files->add(std::move(e), std::move(data));
+      files->append(std::move(e), std::move(data));
     }
     e = {};
     data = {};
@@ -591,7 +591,7 @@ std::unique_ptr<TapeFiles> commodore(View d) {
       if (!have) {
         held.problem = "its data is missing, or in a fast loader's own format";
       }
-      files->add(std::move(e), std::move(held));
+      files->append(std::move(e), std::move(held));
     }
     header.reset();
     held = {};
@@ -656,7 +656,7 @@ std::unique_ptr<TapeFiles> atari(View d) {
     if (why != nullptr && now.problem.empty()) {
       now.problem = why;
     }
-    files->add(std::move(e), std::move(now));
+    files->append(std::move(e), std::move(now));
     now = {};
     records = 0;
   };
@@ -695,7 +695,7 @@ std::unique_ptr<TapeFiles> atari(View d) {
     FileEntry e;
     e.name = "other records";
     e.kind = std::format("{} that a game's own loader reads", others);
-    files->add(std::move(e), {});
+    files->append(std::move(e), {});
   }
   return files;
 }
@@ -800,7 +800,7 @@ std::unique_ptr<TapeFiles> trs80(View d) {
       append(data.bytes, d.subspan(at));
       at = d.size();
     }
-    files->add(std::move(e), std::move(data));
+    files->append(std::move(e), std::move(data));
   }
   return files;
 }
@@ -871,7 +871,7 @@ std::unique_ptr<TapeFiles> sorcerer(View data) {
                    : f.bad_blocks != 0 ? std::format("the check of {} of its blocks is wrong", f.bad_blocks)
                                        : "";
     file.bytes = std::move(f.data);
-    files->add(std::move(entry), std::move(file));
+    files->append(std::move(entry), std::move(file));
   }
   return files;
 }
@@ -894,7 +894,7 @@ std::unique_ptr<TapeFiles> sol20(View data) {
                    : f.bad_blocks != 0 ? std::format("the check of {} of its blocks is wrong", f.bad_blocks)
                                        : "";
     file.bytes = std::move(f.data);
-    files->add(std::move(entry), std::move(file));
+    files->append(std::move(entry), std::move(file));
   }
   return files;
 }
@@ -918,7 +918,7 @@ std::unique_ptr<TapeFiles> dai(View data) {
     if (f.kind == devices::DaiFile::Kind::Basic) {
       file.bytes.insert(file.bytes.begin(), f.first.begin(), f.first.end());
     }
-    files->add(std::move(entry), std::move(file));
+    files->append(std::move(entry), std::move(file));
   }
   return files;
 }

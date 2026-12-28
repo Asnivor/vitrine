@@ -17,7 +17,7 @@ void add_part(TapeFiles& files, std::string name, std::string kind, std::span<co
   FileEntry entry;
   entry.name = std::move(name);
   entry.kind = std::move(kind);
-  files.add(std::move(entry), FileData{{bytes.begin(), bytes.end()}, {}, std::move(problem)});
+  files.append(std::move(entry), FileData{{bytes.begin(), bytes.end()}, {}, std::move(problem)});
 }
 
 void add_memory(TapeFiles& files, std::uint32_t at, std::span<const std::uint8_t> bytes) {
