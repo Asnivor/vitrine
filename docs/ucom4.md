@@ -19,8 +19,8 @@ Football has a ceramic resonator. The other clocks are MAME's estimates.
 Everything about the picture, the frame, the switches and the debugger is as in [tms1000.md](tms1000.md). The processor is
 [`src/devices/cpu/ucom4`](../src/devices/cpu/ucom4/README.md).
 
-Name That Tune switches itself off when nobody plays, and Start brings it back. Its display has one digit and two noughts that are
-only printed there: a bid of 3 shows as 300 dollars.
+Name That Tune switches itself off when nobody plays, and Start brings it back. Its display has one digit and two noughts that
+light up with the supply: a bid of 3 shows as 300 dollars.
 
 ## 2. Controls
 
