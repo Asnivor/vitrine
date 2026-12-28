@@ -45,6 +45,23 @@ TEST_CASE("MC68681: a character is sent in ten bits' time", "[mc68681]") {
   CHECK(chip.read(Mc68681::kStatus) == 0x0C);
 }
 
+TEST_CASE("MC68681: in local loop-back a channel hears itself, with its receiver off, and the line hears nothing",
+          "[mc68681]") {
+  Mc68681 chip(kHz);
+  set_up(chip);
+  chip.write(Mc68681::kCommand, 0x12);
+  chip.write(Mc68681::kMode, 0x13);
+  chip.write(Mc68681::kMode, 0x87);
+  chip.write(Mc68681::kData, 0x41);
+  chip.receive(Mc68681::kChannelA, 0x55);
+  CHECK_FALSE(chip.can_receive(Mc68681::kChannelA));
+  chip.run_to(kHz * 10 / 300);
+  CHECK(chip.take_sent(Mc68681::kChannelA) == -1);
+  CHECK((chip.read(Mc68681::kStatus) & Mc68681::kReceiveReady) != 0);
+  CHECK(chip.read(Mc68681::kData) == 0x41);
+  CHECK((chip.read(Mc68681::kStatus) & Mc68681::kReceiveReady) == 0);
+}
+
 TEST_CASE("MC68681: three characters wait, a fourth is lost, and the interrupt follows the mask", "[mc68681]") {
   Mc68681 chip(kHz);
   chip.receive(Mc68681::kChannelA, 0x30); // the receiver is off

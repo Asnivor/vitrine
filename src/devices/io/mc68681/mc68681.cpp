@@ -103,7 +103,11 @@ void Mc68681::run_to(std::int64_t clock) {
   for (Port& port : ports_) {
     while (port.shifting && port.shift_end <= clock) {
       port.shifting = false;
-      port.sent = port.shifted;
+      if (looped(port)) {
+        store(port, port.shifted); // the receiver need not be on for it
+      } else {
+        port.sent = port.shifted;
+      }
       start_shift(port, port.shift_end);
     }
   }
@@ -295,9 +299,12 @@ void Mc68681::write(int reg, std::uint8_t value) {
 
 void Mc68681::receive(int channel, std::uint8_t value) {
   Port& port = ports_[static_cast<std::size_t>(channel & 1)];
-  if (!port.receiving) {
-    return;
+  if (port.receiving && !looped(port)) {
+    store(port, value);
   }
+}
+
+void Mc68681::store(Port& port, std::uint8_t value) {
   if (port.fifo_count == kFifoSize) {
     port.overrun = true;
     return;
@@ -308,7 +315,7 @@ void Mc68681::receive(int channel, std::uint8_t value) {
 
 bool Mc68681::can_receive(int channel) const {
   const Port& port = ports_[static_cast<std::size_t>(channel & 1)];
-  return port.receiving && port.fifo_count < kFifoSize;
+  return port.receiving && !looped(port) && port.fifo_count < kFifoSize;
 }
 
 int Mc68681::take_sent(int channel) {

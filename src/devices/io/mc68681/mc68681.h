@@ -102,6 +102,8 @@ private:
   [[nodiscard]] std::int64_t character_clocks(const Port& port) const;
   [[nodiscard]] std::int64_t counter_hz() const;
   [[nodiscard]] bool timer_mode() const { return (aux_control_ & 0x40) != 0; }
+  [[nodiscard]] static bool looped(const Port& port) { return (port.mode[1] & 0xC0) == 0x80; }
+  static void store(Port& port, std::uint8_t value);
   void command(Port& port, std::uint8_t value);
   void start_shift(Port& port, std::int64_t at);
   void run_counter(std::int64_t clocks);

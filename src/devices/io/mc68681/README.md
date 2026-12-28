@@ -12,7 +12,7 @@ serial port on channel B, the printer's data on the output pins.
 - The counter counts the crystal or a sixteenth of it, down from its preset in the counter modes and as a square wave
   of twice the preset in the timer modes, and sets its bit in the interrupt status.
 - `irq()` is the interrupt status under the mask.
-- Not modelled: the line's bits (parity and framing errors, breaks), the multidrop and loop-back modes, the counter's
-  other clock sources (taken as a sixteenth of the crystal), the output pins' other uses (OPCR is kept, not acted on),
-  baud rates from the timer or a pin (taken as 9600).
+- Not modelled: the line's bits (parity and framing errors, breaks), the multidrop mode, automatic echo and remote
+  loop-back, the counter's other clock sources (taken as a sixteenth of the crystal), the output pins' other uses (OPCR
+  is kept, not acted on), baud rates from the timer or a pin (taken as 9600).
 - Tests: `tests/mc68681_tests.cpp`, tag `[mc68681]`.

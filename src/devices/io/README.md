@@ -39,6 +39,7 @@ Shared input, output and bus-controller devices.
 | `mos6525/` | MOS 6525 tri-port interface |
 | `mos6551/` | MOS 6551 ACIA |
 | `mos6702/` | MOS 6702, the SuperPET's key |
+| `i8279/` | Intel 8279 keyboard and display interface: the keyboard's side |
 | `e0516/` | Microelectronic-Marin E050-16 real-time clock |
 | `msm58321/` | OKI MSM58321 real-time clock |
 | `mc68681/` | Motorola MC68681 / Signetics SCN2681 DUART |
