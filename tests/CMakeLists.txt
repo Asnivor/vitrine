@@ -75,6 +75,43 @@ add_executable(vitrine_tests
   unit/media/tape_sound_tests.cpp
   unit/media/transfer_tests.cpp
   unit/media/tape_edit_tests.cpp
+  unit/media/abc_dos_damage_tests.cpp
+  unit/media/acorn_dfs_damage_tests.cpp
+  unit/media/adam_eos_damage_tests.cpp
+  unit/media/adfs_damage_tests.cpp
+  unit/media/amiga_dos_damage_tests.cpp
+  unit/media/apple_dos_damage_tests.cpp
+  unit/media/atari_dos_damage_tests.cpp
+  unit/media/cbm_dos_damage_tests.cpp
+  unit/media/cpm_damage_tests.cpp
+  unit/media/disk_basic_damage_tests.cpp
+  unit/media/dragon_dos_damage_tests.cpp
+  unit/media/fat_damage_tests.cpp
+  unit/media/flex_damage_tests.cpp
+  unit/media/hdos_damage_tests.cpp
+  unit/media/hp_lif_damage_tests.cpp
+  unit/media/iso9660_damage_tests.cpp
+  unit/media/lynx_dos_damage_tests.cpp
+  unit/media/mac_damage_tests.cpp
+  unit/media/mdos_damage_tests.cpp
+  unit/media/mgt_damage_tests.cpp
+  unit/media/microdrive_damage_tests.cpp
+  unit/media/north_star_dos_damage_tests.cpp
+  unit/media/opus_dos_damage_tests.cpp
+  unit/media/os9_rbf_damage_tests.cpp
+  unit/media/pcos_damage_tests.cpp
+  unit/media/pfs3_damage_tests.cpp
+  unit/media/prodos_damage_tests.cpp
+  unit/media/qdos_damage_tests.cpp
+  unit/media/rt11_damage_tests.cpp
+  unit/media/sedoric_damage_tests.cpp
+  unit/media/sega_dos_damage_tests.cpp
+  unit/media/sparta_dos_damage_tests.cpp
+  unit/media/ti99_dos_damage_tests.cpp
+  unit/media/trdos_damage_tests.cpp
+  unit/media/trs_dos_damage_tests.cpp
+  unit/media/ucsd_pascal_damage_tests.cpp
+  unit/media/vz_dos_damage_tests.cpp
   unit/media/ipf_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/oric/tests/oric_formats_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sam/tests/sam_formats_tests.cpp
