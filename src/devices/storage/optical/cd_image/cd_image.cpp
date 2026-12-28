@@ -401,7 +401,7 @@ CdImage CdImage::from_iso(std::vector<std::uint8_t> data) {
   const auto sectors = static_cast<std::int32_t>(data.size() / kDataSectorBytes);
   image.tracks_.push_back({1, TrackKind::Mode1, 0, 0, sectors});
   Source source;
-  source.file = std::make_shared<const std::vector<std::uint8_t>>(std::move(data));
+  source.file = DiscFile::of(std::move(data));
   source.sector_size = kDataSectorBytes;
   image.sources_.push_back(source);
   image.leadout_ = sectors;
@@ -409,6 +409,26 @@ CdImage CdImage::from_iso(std::vector<std::uint8_t> data) {
 }
 
 CdImage CdImage::from_cue(std::string_view cue, const FileSource& files) {
+  return from_sheet(cue, [&files](std::string_view name, std::string_view type) -> DiscFile::Ptr {
+    std::optional<std::vector<std::uint8_t>> bytes = files(name);
+    if (!bytes) {
+      return nullptr;
+    }
+    return DiscFile::of(type == "WAVE" ? wave_data(*bytes) : std::move(*bytes));
+  });
+}
+
+CdImage CdImage::from_cue_streams(std::string_view cue, const StreamSource& files) {
+  return from_sheet(cue, [&files](std::string_view name, std::string_view type) {
+    if (type == "WAVE") {
+      throw std::runtime_error("The cue sheet's file type is not supported here: WAVE");
+    }
+    return files(name);
+  });
+}
+
+CdImage CdImage::from_sheet(std::string_view cue,
+                            const std::function<DiscFile::Ptr(std::string_view name, std::string_view type)>& files) {
   struct Pending {
     int number = 0;
     TrackKind kind = TrackKind::Audio;
@@ -419,7 +439,7 @@ CdImage CdImage::from_cue(std::string_view cue, const FileSource& files) {
     std::int32_t postgap = 0;
   };
   struct File {
-    std::shared_ptr<const std::vector<std::uint8_t>> data;
+    DiscFile::Ptr data;
     bool swap = false;
     std::vector<Pending> tracks;
   };
@@ -438,17 +458,15 @@ CdImage CdImage::from_cue(std::string_view cue, const FileSource& files) {
     }
     const std::string command = upper(w[0]);
     if (command == "FILE" && w.size() >= 3) {
-      auto bytes = files(w[1]);
-      if (!bytes) {
-        throw std::runtime_error("The cue sheet's file is missing: " + w[1]);
-      }
       const std::string type = upper(w[2]);
-      if (type == "WAVE") {
-        *bytes = wave_data(*bytes);
-      } else if (type != "BINARY" && type != "MOTOROLA") {
+      if (type != "WAVE" && type != "BINARY" && type != "MOTOROLA") {
         throw std::runtime_error("The cue sheet's file type is not supported: " + w[2]);
       }
-      sheet.push_back({std::make_shared<const std::vector<std::uint8_t>>(std::move(*bytes)), type == "MOTOROLA", {}});
+      DiscFile::Ptr file = files(w[1], type);
+      if (!file) {
+        throw std::runtime_error("The cue sheet's file is missing: " + w[1]);
+      }
+      sheet.push_back({std::move(file), type == "MOTOROLA", {}});
     } else if (command == "TRACK" && w.size() >= 3) {
       if (sheet.empty()) {
         throw std::runtime_error("The cue sheet has a TRACK before any FILE");
@@ -532,7 +550,7 @@ CdImage CdImage::from_cue(std::string_view cue, const FileSource& files) {
       image.sources_.push_back(source);
     }
     // The file's last track runs to its end.
-    const std::size_t left = file.data->size() > bytes_at ? file.data->size() - bytes_at : 0;
+    const std::uint64_t left = file.data->size() > bytes_at ? file.data->size() - bytes_at : 0;
     const std::int32_t file_end = base + inserted + frame_at + static_cast<std::int32_t>(left / size_at);
     cursor = file_end + file.tracks.back().postgap;
   }
@@ -573,6 +591,7 @@ bool CdImage::read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes
     return true;
   }
   // the stored bytes: from the file, or from the CHD's frame
+  std::array<std::uint8_t, kRawSectorBytes> stored{};
   const std::uint8_t* bytes = nullptr;
   std::size_t available = 0;
   if (source.chd) {
@@ -581,10 +600,11 @@ bool CdImage::read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes
                 : nullptr;
     available = bytes != nullptr ? source.sector_size : 0;
   } else {
-    const std::size_t offset = source.offset + static_cast<std::size_t>(lba - source.first) * source.sector_size;
-    const std::vector<std::uint8_t>& file = *source.file;
-    available = offset < file.size() ? std::min(source.sector_size, file.size() - offset) : 0;
-    bytes = file.data() + std::min(offset, file.size());
+    const std::uint64_t offset =
+        source.offset + static_cast<std::uint64_t>(lba - source.first) * std::uint64_t{source.sector_size};
+    static_cast<void>(source.file->read(offset, std::span(stored).first(source.sector_size)));
+    available = source.sector_size; // past the file's end there is nothing but zeros
+    bytes = stored.data();
   }
   if (source.sector_size == kRawSectorBytes) {
     std::copy_n(bytes, available, out.begin());

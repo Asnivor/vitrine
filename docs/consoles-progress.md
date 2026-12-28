@@ -71,7 +71,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 99 Super Game Boy (a cartridge of `snes`) | done (b599659): both versions, frames, colours and the menu; digests pinned (2f62d43) |
 | No. 89 VIS (`vis`) | done (b599659): test ROM pinned |
 | No. 90 Picno, Picno 2 | waits for the H8's program (`docs/wanted-media.md`); MAME's driver is a skeleton, and Konami's chip isn't documented |
-| No. 94 LaserActive (a model of `megadrive`) | Sega's module with CDs and cartridges written, with a test ROM; to be built. LaserDiscs and NEC's module wait: no captured disc is at hand |
+| No. 94 LaserActive (2 models of `megadrive`) | Sega's module with CDs, cartridges and LaserDiscs (`.mmi`) written, with two test ROMs and a disc of our own; to be built. Open: LD-ROM² needs NEC's module, so the PC Engine first; the player, the image and the mixing are shared code already (`devices/storage/optical/laserdisc`) |
 | No. 102 32X (3 models of `megadrive`) | written, with the SH-2 (`devices/cpu/sh2`), a test ROM and boot ROMs of our own; to be built. No CD of it is at hand |
 | No. 96 3DO (`threedo`, 4 models) | done (b599659): four discs, test ROM pinned; no PAL or Japanese models |
 | No. 97 Jaguar (`jaguar`, 2 models) | done (b599659): test ROM pinned, the local cartridges looked at |
@@ -81,5 +81,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
+
+Asked for as well, and to be had without any dump: the Famicom's Datach Joint ROM System with its barcode reader (in `nes`), and the Super Famicom's link to a
+Barcode Battler II (in `snes`), both with a barcode typed in as a number.
 
 Wanted media: No. 84 Barcode Battler (either model's NEC microcomputer): no dump within reach on 28 December 2026, so it waits.

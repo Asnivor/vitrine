@@ -202,6 +202,8 @@ constexpr FolderWord kFolders[] = {
     {"sega cd", "megadrive", "segacd"},
     {"sega-cd", "megadrive", "segacd"},
     {"segacd", "megadrive", "segacd"},
+    {"laseractive", "megadrive", "laseractive"},
+    {"mega ld", "megadrive", "laseractive"},
     {"sega 32x", "megadrive", "genesis-32x"},
     {"sega - 32x", "megadrive", "genesis-32x"},
     {"sega32x", "megadrive", "genesis-32x"},
@@ -1889,6 +1891,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"chd", {}},
       {"cue", {}},
       {"iso", {}},
+      {"mmi", {}}, // for either of a LaserActive's modules: below
   };
   return table;
 }
@@ -1985,6 +1988,9 @@ std::string gear_preset(std::string_view name, std::string_view ext, std::span<c
 // By the names that collectors give their files, or else by the regions in the header: letters, or one digit of bits.
 std::string megadrive_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
   const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (ext == "mmi") {
+    return has("(j") || has("peasj") ? "laseractive-jp" : "laseractive";
+  }
   if (ext == "chd" || ext == "cue" || ext == "iso") {
     return has("(usa") || has("(us)")        ? "segacd"
            : has("(japan") || has("(jp")     ? "megacd-jp"
@@ -2377,6 +2383,10 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   if (ext == "pgm" && !start.empty()) { // the Instructor's begins with a mark, and the other is memory from 0 up
     cores = {start.front() == 0xC5 ? "instructor50" : "tvgc"};
+  }
+  if (ext == "mmi") { // a LaserActive's: Pioneer's numbers say which module, and NEC's has no core yet
+    cores = lower(name).find("pean") == std::string::npos ? std::vector<std::string>{"megadrive"}
+                                                          : std::vector<std::string>{};
   }
   if (ext == "fdd" && folder.core == "pk8000") { // a plain image, as the Vector's
     cores = {"pk8000"};

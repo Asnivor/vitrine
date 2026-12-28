@@ -48,6 +48,7 @@
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
+#include "devices/storage/optical/laserdisc/laser_disc.h"
 #include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/program/atari_dos/atari_program.h"
@@ -653,6 +654,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"chd", "CHD", Kind::Cd, "chd", "", [](Data d, std::uint64_t) {
              return starts(d, "MComprHD") && !devices::ChdDisk::is_disk(d) ? kSignature : kNo; }, kHeader},
     Format{"chdhd", "CHD hard disk", Kind::HardDisk, "chd", "", probe<devices::ChdDisk::is_disk>, kHeader},
+    Format{"mmi", "LaserDisc (MMI)", Kind::Cd, "mmi", "", probe<devices::optical::LaserDisc::is_image>, kHeader},
     Format{"cue", "CD cue sheet", Kind::Cd, "cue", "", [](Data d, std::uint64_t size) {
              const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
              return size < 262'144 && text.find("FILE ") != text.npos && text.find("TRACK ") != text.npos &&

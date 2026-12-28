@@ -34,6 +34,9 @@ public:
   merge_files(std::span<const emu::NamedFile> files) const override;
   void sync_state(emu::StateArchive& archive);
 
+  // The whole of a disc's file. Throws std::runtime_error when it can't be read.
+  [[nodiscard]] static std::shared_ptr<const devices::optical::CdImage> read_disc(const std::filesystem::path& path);
+
 private:
   void changed(bool restored) override;
 

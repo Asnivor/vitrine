@@ -136,7 +136,7 @@ ImageEdit::ImageEdit(const Medium& medium) {
   }
   // those whose sectors can be put back where they were
   if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi",   "td0", "anadisk", "copyqm",   "d88", "nfd", "scl",    "g64", "g71",
-                        "p64", "oric",   "stx", "iso",   "chd", "chdhd", "rshdf", "cue", "nib",    "imd", "atx",
+                        "p64", "oric",   "stx", "iso",   "chd", "chdhd", "rshdf", "cue", "mmi", "nib",    "imd", "atx",
                         "dcm", "woz",    "apd", "jfd", "dmk",   "jv3", "sad",   "sdf",   "sbt", "c64nib", "nbz"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }

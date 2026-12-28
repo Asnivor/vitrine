@@ -30,6 +30,7 @@
 #include "devices/storage/harddisk/chd/chd_disk.h"
 #include "devices/storage/microdrive/microdrive.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
+#include "devices/storage/optical/laserdisc/laser_disc.h"
 
 #include <algorithm>
 #include <array>
@@ -80,6 +81,17 @@ std::vector<std::uint8_t> unpack_dms(std::span<const std::uint8_t> packed, std::
   }
   return disk;
 }
+
+// The file itself, for what reads a disc's image piece by piece.
+class WholeFile final : public devices::optical::DiscFile {
+public:
+  explicit WholeFile(std::shared_ptr<const Source> source) : source_(std::move(source)) {}
+  [[nodiscard]] std::uint64_t size() const override { return source_->size(); }
+  bool read(std::uint64_t offset, std::span<std::uint8_t> out) const override { return source_->read(offset, out); }
+
+private:
+  std::shared_ptr<const Source> source_;
+};
 
 // A CD's data sectors, each at its own address; silence reads as unreadable.
 class CdSource : public Source {
@@ -671,6 +683,15 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       }
       m.disc = std::make_shared<const devices::optical::CdImage>(devices::optical::CdImage::from_chd(
           data != nullptr ? *data : whole->bytes(0, static_cast<std::size_t>(whole->size()))));
+    } else if (f->id == "mmi") { // the first side's digital tracks
+      const auto laser =
+          std::make_shared<const devices::optical::LaserDisc>(std::make_shared<const WholeFile>(whole));
+      m.facts.push_back({"System", laser->system()});
+      for (const auto& side : laser->sides()) {
+        m.facts.push_back({side.name(), std::format("{} pictures{}", side.frames(),
+                                                    side.has_digital() ? "" : ", no digital tracks")});
+      }
+      m.disc = std::shared_ptr<const devices::optical::CdImage>(laser, &laser->sides().front().sectors());
     } else if (f->id == "cue" && data != nullptr && !folder.empty()) {
       m.disc = std::make_shared<const devices::optical::CdImage>(devices::optical::CdImage::from_cue(
           std::string_view(reinterpret_cast<const char*>(data->data()), data->size()),

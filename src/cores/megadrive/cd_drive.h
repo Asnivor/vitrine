@@ -6,6 +6,7 @@
 #pragma once
 
 #include "devices/storage/optical/cd_image/cd_image.h"
+#include "devices/storage/optical/laserdisc/disc_head.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -17,7 +18,7 @@ namespace vitrine::cores::megadrive {
 
 // The Mega-CD's drive with the 4-bit processor that runs it, by what it does: ten nibbles of a command come in, ten of
 // its state go out, 75 times in a second, and it plays the disc's sound through a fader.
-class CdDrive {
+class CdDrive final : public devices::optical::DiscHead {
 public:
   using Disc = devices::optical::CdImage;
   using Nibbles = std::array<std::uint8_t, 10>;
@@ -41,13 +42,9 @@ public:
   [[nodiscard]] const std::array<std::uint8_t, 96>& subcode() const { return subcode_; }
 
   // The next of 44100 in a second.
-  struct Sample {
-    int left = 0;
-    int right = 0;
-  };
-  Sample sample();
+  Sample sample() override;
   // There is no sound to come: samples would all be nothing.
-  [[nodiscard]] bool silent() const { return !plays_sound() && fade_ == fade_to_; }
+  [[nodiscard]] bool silent() const override { return !plays_sound() && fade_ == fade_to_; }
 
   // The fader: 0 to 1024, a step for each sample.
   void set_fade(int level);
@@ -56,19 +53,19 @@ public:
   [[nodiscard]] bool mute() const { return !plays_sound(); }
 
   // ---- for the LaserActive's player, which works the same head another way ----
-  static constexpr std::int32_t kNoStop = -1'000'000;
-  [[nodiscard]] const Disc* disc() const { return disc_; }
-  [[nodiscard]] std::int32_t place() const { return lba_; }
-  [[nodiscard]] int track_number() const;
-  [[nodiscard]] bool seeking() const { return state_ == kSeeking; }
-  void halt();
-  void hold(bool paused);
-  void go_to(std::int32_t lba, bool paused);
-  // Each sector comes so many times, then the head goes on by so many.
-  void set_pace(int step, int repeats);
-  // It stands still at this sector, and says so once.
-  void set_stop(std::int32_t lba) { stop_ = lba; }
-  [[nodiscard]] bool take_stop() { return std::exchange(at_stop_, false); }
+  [[nodiscard]] const Disc* disc() const override { return disc_; }
+  [[nodiscard]] std::int32_t place() const override { return lba_; }
+  [[nodiscard]] int track_number() const override;
+  [[nodiscard]] bool on_data() const override { return data_; }
+  [[nodiscard]] bool seeking() const override { return state_ == kSeeking; }
+  [[nodiscard]] bool playing() const override { return state_ == kPlaying; }
+  void halt() override;
+  void hold(bool paused) override;
+  void go_to(std::int32_t lba, bool paused, int ticks) override;
+  void set_pace(int step, int repeats, std::int32_t first) override;
+  void set_stop(std::int32_t lba) override { stop_ = lba; }
+  [[nodiscard]] bool take_stop() override { return std::exchange(at_stop_, false); }
+  [[nodiscard]] bool take_passed() override { return std::exchange(passed_, false); }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -113,6 +110,8 @@ private:
   int step_ = 1;
   int repeats_ = 1;
   int repeated_ = 0;
+  std::int32_t first_ = 0;
+  bool passed_ = false;
   std::int32_t stop_ = kNoStop;
   bool at_stop_ = false;
   int fade_ = kFull;

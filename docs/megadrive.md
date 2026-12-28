@@ -15,7 +15,7 @@ Sega's console of 1988 with a 68000, a Z80 for the sound, a YM2612 and its own v
 | Sega CD (America), Mega-CD (Europe, Japan) under a first console | 315-5313 | see [megacd.md](megacd.md); each needs its boot ROM |
 | Their second models beside a second console | 315-5660 | the same with a later boot ROM |
 | Wondermega and Wondermega M2 (Japan), X'Eye and CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan) | either | both in one case |
-| Pioneer LaserActive with Sega's module (America) | 315-5313 | both in the player; CDs and cartridges, no LaserDiscs yet ([`megacd.md`](megacd.md)) |
+| Pioneer LaserActive with Sega's module (America, Japan) | 315-5313 | both in the player; LaserDiscs, CDs and cartridges ([`megacd.md`](megacd.md)) |
 | Genesis with 32X, Mega Drive with 32X, Mega Drive with Super 32X | 315-5660 | a second console with the 32X in its slot; needs its three boot ROMs |
 
 American and Japanese ones have 262 lines and a 68000 at 7.67 MHz, European ones 313 lines and 7.60 MHz. Many games look at the region and refuse

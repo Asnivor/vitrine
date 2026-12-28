@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Sega Mega-CD and Sega CD (models of `megadrive`)
 
-The CD drive for the [Mega Drive](megadrive.md), of 1991, and the consoles that have it built in. They are models of the Mega Drive's core, thirteen in
+The CD drive for the [Mega Drive](megadrive.md), of 1991, and the consoles that have it built in. They are models of the Mega Drive's core, fourteen in
 all, so that everything that goes for the console goes for them. Each needs its own boot ROM ([firmware.md](firmware.md)).
 
 ## The machine
@@ -24,15 +24,21 @@ With a cartridge in the slot the console starts that, and the CD's part of the m
 
 ## The LaserActive
 
-Pioneer's player of 1993 for LaserDiscs and CDs, with Sega's module (model `laseractive`), is a Mega Drive with a Mega-CD whose second processor has
-32 more registers to ask and 32 to set at FDFE41h (`laser_player.cpp`): the trays and the motor, seeking by track and by time, a point to stop at,
-playing by steps, fast and backwards, and the mixing of the sound. Its own ROM is the player's front panel. A Mega-CD's game starts from there; the
-ROM then resets the gate array, and the drive listens to the ten nibbles as in any Mega-CD.
+Pioneer's player of 1993 for LaserDiscs and CDs, with Sega's module (models `laseractive`, `laseractive_jp`), is a Mega Drive with a Mega-CD whose
+second processor has 32 more registers to ask and 32 to set at FDFE41h: the trays and the motor, seeking by track, time and picture, a point to stop
+at, playing by steps, fast and backwards, a picture held in memory, and the mixing of the sound. Its own ROM is the player's front panel. A Mega-CD's
+game starts from there; the ROM then resets the gate array, and the drive listens to the ten nibbles as in any Mega-CD.
 
-What the registers do was measured on a LaserActive by ares's authors. The trays' and the motor's times weren't: a second here.
+The player, the LaserDisc's image and the mixing of the pictures are [shared code](../src/devices/storage/optical/laserdisc/README.md), which NEC's
+module, the same with a PC Engine, can use when there is one: LD-ROM² discs wait for that. `CdDrive` is the head for both.
 
-**LaserDiscs aren't here yet**: the picture under the console's, its faders, the analogue sound, frame numbers, sides, the image kept in memory. No
-captured disc was at hand to check them with. NEC's module, the same with a PC Engine, isn't either, nor the buttons on the player and its remote control.
+- **An `.mmi` image** is read from its file as it plays, 30 GB for a side. "Disc Side" (Backspace) turns the disc or puts the next one in.
+- **The picture** is then 1280 dots by both fields' lines, the disc's under the console's. Where the console's lies on the disc's was found by eye on a
+  machine by ares's authors. Faders go by whether a dot is more than the backdrop.
+- **Sound**: the disc's digital and analogue tracks, each with its own level and choice of sides.
+
+What the registers do was measured on a LaserActive by ares's authors. The trays' and the motor's times weren't: a second here. The buttons on the
+player and its remote control aren't there.
 
 ## What was measured
 
@@ -49,11 +55,13 @@ graphics processor's order of accesses, who waits for the word RAM, what registe
 
 - `tests/roms/megadrive/megacd.asm`, a boot ROM of our own with a disc: the program RAM, the word RAM both ways, timers, interrupts, the sample and backup
   RAM, a picture turned by an eighth, and a sector copied two ways.
+- `laser.asm` and `laserdisc.asm`, boot ROMs for the player, with a disc and with a LaserDisc of our own (`laserdisc.py`): a seek to a picture, a point to
+  stop at, a step, and the code on the disc that stops it.
 - Final Fight CD, Flink, Lunar, Silpheed and Sonic CD (all American) on the `segacd` model, into the first game screens.
 - `[megacd]`: the graphics processor's priorities, the drive's commands; `[lc8951]`, `[rf5c68]`: the chips.
 
 ## Sources
 
 - krikzz/mega-ed-pub @ 80708bec1c, `fpga/mapper/lib_mcd/` (MIT).
-- ares @ 620acad1fa, `ares/md/mcd/` (ISC).
+- ares @ 620acad1fa, `ares/md/mcd/`, `nall/nall/decode/mmi.hpp` (ISC), `thirdparty/qon/` (MIT).
 - MAME @ db241df3f0, `src/mame/sega/mdconsole.cpp` (BSD-3-Clause): the boot ROMs' names and SHA-1s.

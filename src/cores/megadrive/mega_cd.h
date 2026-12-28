@@ -7,6 +7,8 @@
 
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
+#include "devices/storage/optical/laserdisc/laser_disc.h"
+#include "devices/storage/optical/laserdisc/laser_picture.h"
 #include "emu/state_archive.h"
 
 #include <cstddef>
@@ -37,6 +39,9 @@ public:
   void power_on(std::int64_t now);
   void reset(std::int64_t now); // the console's button
   void insert(const devices::optical::CdImage* disc, bool restored);
+  // One side of a LaserDisc, or null, for a LaserActive.
+  void insert(const devices::optical::LaserSide* side, bool restored);
+  [[nodiscard]] devices::optical::LaserPicture laser_picture() const;
   void set_levels(int disc, int samples); // 256 for the whole
 
   // Up to the end of the console's frame, which began at `frame_start`; before the synth's frame ends.

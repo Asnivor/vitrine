@@ -85,14 +85,15 @@ int CdDrive::track_number() const {
 void CdDrive::advance() {
   sample_ = 0;
   loaded_ = false;
+  passed_ = true;
   if (++repeated_ < repeats_) {
     return;
   }
   repeated_ = 0;
   const std::int32_t before = lba_;
   lba_ += step_;
-  if (step_ < 0 && lba_ < 0) {
-    lba_ = 0;
+  if (step_ < 0 && lba_ < first_) {
+    lba_ = first_;
     state_ = kPaused;
   }
   if (stop_ != kNoStop && (step_ >= 0 ? before < stop_ && stop_ <= lba_ : lba_ <= stop_ && stop_ < before)) {
@@ -253,13 +254,15 @@ void CdDrive::hold(bool paused) {
   }
 }
 
-void CdDrive::go_to(std::int32_t lba, bool paused) {
+void CdDrive::go_to(std::int32_t lba, bool paused, int ticks) {
   if (disc_ != nullptr) {
     move_to(lba, paused ? kPaused : kPlaying);
+    wait_ = ticks != 0 ? ticks : wait_;
   }
 }
 
-void CdDrive::set_pace(int step, int repeats) {
+void CdDrive::set_pace(int step, int repeats, std::int32_t first) {
+  first_ = first;
   step_ = step;
   repeats_ = repeats;
   repeated_ = 0;
@@ -383,6 +386,8 @@ void CdDrive::sync_state(emu::StateArchive& archive) {
     archive.sync("step", step_);
     archive.sync("repeats", repeats_);
     archive.sync("repeated", repeated_);
+    archive.sync("first", first_);
+    archive.sync("passed", passed_);
     archive.sync("stop", stop_);
     archive.sync("at_stop", at_stop_);
     archive.sync("fade", fade_);

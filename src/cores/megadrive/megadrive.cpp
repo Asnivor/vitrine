@@ -27,6 +27,7 @@
 #include "cores/megadrive/screen.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
+#include "cores/shared/laser_disc_slot.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -75,6 +76,7 @@ constexpr const char* kTmssRom = "megadrive.tmss";
 constexpr std::size_t kTmssSize = 0x800;
 
 constexpr const char* kLaserBios = "megadrive.laseractive";
+constexpr const char* kLaserBiosJapan = "megadrive.laseractive_jp";
 constexpr const char* k32xVectors = "megadrive.32x_vectors";
 constexpr const char* k32xMaster = "megadrive.32x_master";
 constexpr const char* k32xSlave = "megadrive.32x_slave";
@@ -90,8 +92,11 @@ struct Model {
   bool pads_only;             // the first pad is part of it
   const char* bios = nullptr; // with a Mega-CD: its ROM
   bool with_32x = false;
+  [[nodiscard]] bool laser() const {
+    return bios != nullptr && std::string_view(bios).starts_with("megadrive.laseractive");
+  }
 };
-constexpr std::array<Model, 25> kModels = {
+constexpr std::array<Model, 26> kModels = {
     {{"genesis", "Genesis (America)", "Sega 315-5313", false, true, false, false, false},
      {"megadrive", "Mega Drive (Europe)", "Sega 315-5313", true, true, false, false, false},
      {"megadrive_jp", "Mega Drive (Japan)", "Sega 315-5313", false, false, false, false, false},
@@ -122,6 +127,8 @@ constexpr std::array<Model, 25> kModels = {
      {"csdg1m", "Aiwa CSD-G1M (Japan)", "Sega 315-5660", false, false, true, false, false, "megadrive.csdg1m"},
      {"laseractive", "Pioneer LaserActive with Sega's module (America)", "Sega 315-5313", false, true, false, false,
       false, kLaserBios},
+     {"laseractive_jp", "Pioneer LaserActive with Sega's module (Japan)", "Sega 315-5313", false, false, false, false,
+      false, kLaserBiosJapan},
      {"genesis_32x", "Genesis with 32X (America)", "Sega 315-5660", false, true, true, false, false, nullptr, true},
      {"megadrive_32x", "Mega Drive with 32X (Europe)", "Sega 315-5660", true, true, true, false, false, nullptr, true},
      {"megadrive_32x_jp", "Mega Drive with Super 32X (Japan)", "Sega 315-5660", false, false, true, false, false,
@@ -232,6 +239,8 @@ public:
                        cd_->insert(disc, restored);
                      }
                    }),
+        laser_slot_("cdrom", "LaserDisc or CD",
+                    [this](const LaserMedium* medium, bool restored) { insert_laser(medium, restored); }),
         message_(params.message) {
     constexpr int kNoiseTaps = 0x0009;
     constexpr int kNoiseLength = 16;
@@ -246,7 +255,12 @@ public:
     }
     if (model_.bios != nullptr) {
       add_mega_cd(params);
-      bay_.attach(disc_slot_);
+      if (model_.laser()) {
+        bay_.attach(laser_slot_);
+        turn_button_ = controller_.add_button("Disc Side", "Disc");
+      } else {
+        bay_.attach(disc_slot_);
+      }
     }
     if (model_.with_32x) {
       add_mega_32x(params);
@@ -295,6 +309,9 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
+    if (turn_button_) {
+      turn_disc(input.pressed(*turn_button_));
+    }
     if (cd_) {
       cd_->begin_frame(clock_ - frame_cycle_);
     }
@@ -369,7 +386,12 @@ public:
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
       if (cd_) {
-        disc_slot_.sync_state(archive);
+        if (model_.laser()) {
+          laser_slot_.sync_state(archive);
+          archive.sync("turning", turning_);
+        } else {
+          disc_slot_.sync_state(archive);
+        }
         cd_->sync_state(archive);
         archive.sync_array("extra_ram", std::span(extra_ram_));
         archive.sync("extra_open", extra_open_);
@@ -535,11 +557,31 @@ private:
     if (!bios || bios->size() != megadrive::MegaCd::kBiosBytes) {
       throw std::runtime_error(std::string(model_.name) + " needs its boot ROM, of 128K: see the firmware manager");
     }
-    cd_ = std::make_unique<megadrive::MegaCd>(*bios, model_.pal ? kPalCrystal : kNtscCrystal, synth_,
-                                              model_.bios == std::string_view(kLaserBios));
+    cd_ = std::make_unique<megadrive::MegaCd>(*bios, model_.pal ? kPalCrystal : kNtscCrystal, synth_, model_.laser());
+    if (model_.laser()) {
+      vdp_.mark_backdrop();
+    }
     if (params.sync_settings.get_bool("cd_ram")) {
       extra_ram_.resize(kExtraRamBytes);
     }
+  }
+  void insert_laser(const LaserMedium* medium, bool restored) {
+    if (!cd_) {
+      return;
+    }
+    if (medium != nullptr && medium->laser) {
+      cd_->insert(&medium->laser->sides()[medium->side], restored);
+    } else {
+      cd_->insert(medium != nullptr ? medium->compact.get() : nullptr, restored);
+    }
+  }
+  void turn_disc(bool pressed) {
+    if (pressed && !std::exchange(turning_, pressed)) {
+      if (const std::optional<std::uint32_t> side = laser_slot_.turn(); side && message_) {
+        message_("LaserDisc: side " + std::to_string(*side + 1));
+      }
+    }
+    turning_ = pressed;
   }
   void add_mega_32x(const CoreCreateParams& params) {
     const auto rom = [&](const char* id, std::size_t size) {
@@ -1208,9 +1250,25 @@ private:
 
   // ---- the picture ----
   void paint() {
+    if (cd_ && model_.laser()) {
+      paint_before_laser();
+      return;
+    }
     view_ = x32_ ? megadrive::arrange_picture(vdp_, model_.pal, border_, picture_,
                                               [this](int line) { return std::as_const(*x32_).line(line); })
                  : megadrive::arrange_picture(vdp_, model_.pal, border_, picture_);
+  }
+
+  void paint_before_laser() {
+    const devices::optical::LaserPicture laser = cd_->laser_picture();
+    if (laser.width != 0) {
+      view_ = megadrive::arrange_before_laser(vdp_, border_, picture_, laser);
+      return;
+    }
+    view_ = megadrive::arrange_picture(vdp_, model_.pal, border_, picture_);
+    for (std::uint32_t& dot : picture_) {
+      dot |= 0xFF000000U; // the chip marks its backdrop
+    }
   }
 
   const Model& model_;
@@ -1265,6 +1323,9 @@ private:
   ImageSlot cartridge_slot_;
   ImageSlot locked_slot_;
   DiscSlot disc_slot_;
+  LaserDiscSlot laser_slot_;
+  std::optional<std::size_t> turn_button_;
+  bool turning_ = false;
   SlotBay bay_;
   MessageSink message_;
   M68000Debug<Processor> debug_{cpu_, clock_};
@@ -1362,7 +1423,7 @@ public:
           part.sound = model.later ? "Yamaha YM3438, SN76489 in the video chip, Ricoh RF5C164, CD"
                                    : "Yamaha YM2612, SN76489 in the video chip, Ricoh RF5C164, CD";
           part.memory = "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept";
-          part.media = "CD, cartridge";
+          part.media = model.laser() ? "LaserDisc, CD, cartridge" : "CD, cartridge";
         }
         if (model.with_32x) {
           part.processor = model.pal
@@ -1506,10 +1567,16 @@ public:
          false,
          {{"219d284dcf63ce366a4dc6d1ff767a0d2eea283d", megadrive::MegaCd::kBiosBytes, "mpr-15768-t.bin"}}},
         {kLaserBios,
-         "LaserActive, Sega's module: the boot ROM",
+         "LaserActive, Sega's module, America: the boot ROM",
          false,
          {{"aa811861f8874775075bd3f53008c8aaf59b07db", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_04_u.bin"},
           {"8af162223bb12fc19b414f126022910372790103", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_02_u.bin"}}},
+        {kLaserBiosJapan,
+         "LaserActive, Sega's module, Japan: the boot ROM",
+         false,
+         {{"f7101b40cae0484a0f43f3bbee2d55033ff1e3ec", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_05_j.bin"},
+          {"26237b333db4a4c6770297fa5e655ea95840d5d9", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_02_j.bin"},
+          {"bc746df0c5d2b779ca41a94954b60d6ac6a7c2a3", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_01_j.bin"}}},
         {k32xVectors,
          "32X: the 68000's vectors",
          false,
@@ -1527,7 +1594,7 @@ public:
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    std::map<std::string, std::string> keys;
+    std::map<std::string, std::string> keys{{"Disc Side", "Backspace"}};
     constexpr std::array<std::array<const char*, 3>, 12> kPad = {{{"Up", "Up", "Up"},
                                                                   {"Down", "Down", "Down"},
                                                                   {"Left", "Left", "Left"},

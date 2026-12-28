@@ -25,6 +25,12 @@
       "size": 8192,
       "times": 16
     },
+    "megadrive.laseractive_jp": {
+      "file": "laserdisc.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
     "megadrive.32x_vectors": {
       "file": "mega32x_boot.bin",
       "offset": 0,
@@ -521,6 +527,32 @@
           "A SEEK         A505",
           "IT STOPS AT    0320",
           "NO SUCH THING  2010",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "NO ANSWER"
+        ]
+      }
+    },
+    {
+      "name": "a LaserActive's player with a LaserDisc",
+      "sync": {
+        "model": "laseractive_jp"
+      },
+      "media": {
+        "cdrom": "laserdisc.mmi"
+      },
+      "frames": 1500,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE DISC       8000",
+          "KIND, SIDE     C548",
+          "TO PICTURE 50  1550",
+          "IT STOPS AT 60 0360",
+          "ONE MORE       2061",
+          "THE DISC STOPS 0120",
+          "AT PICTURE     0101",
           "ALL SEEN"
         ],
         "unwanted": [
