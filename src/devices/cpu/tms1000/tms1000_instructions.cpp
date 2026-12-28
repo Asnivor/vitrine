@@ -19,12 +19,12 @@ namespace {
 using Do = Tms1000Instruction;
 
 constexpr std::array<Tms1000Traits, 6> kTraits = {{
-    {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false, false},
-    {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false, false},
-    {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false, false},
-    {"TMS0970", 6, 2, 1, 0x400, 64, 0x7FF, false, true, true, false, false},
-    {"TMS0980", 7, 4, 1, 0x800, 144, 0x1FF, true, true, true, true, false},
-    {"TMS1700", 6, 2, 1, 0x200, 64, 0x1FF, false, false, false, false, true},
+    {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false, false, false},
+    {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false, false, true},
+    {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false, false, false},
+    {"TMS0970", 6, 2, 1, 0x400, 64, 0x7FF, false, true, true, false, false, false},
+    {"TMS0980", 7, 4, 1, 0x800, 144, 0x1FF, true, true, true, true, false, false},
+    {"TMS1700", 6, 2, 1, 0x200, 64, 0x1FF, false, false, false, false, true, false},
 }};
 
 // Opcodes that do the same, from `first` to `last`.

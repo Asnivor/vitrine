@@ -31,6 +31,7 @@ struct Tms1000Traits {
   bool programmed_decoder; // the instructions come from two logic arrays that must be given
   bool direct_memory;      // the TMS0980's sixteen cells beside the others
   bool half_files;         // the TMS1700's RAM ends in the middle of each file: Y's highest bit finds nothing
+  bool lines_by_x;         // the R lines answer only while X is less than 4
 };
 [[nodiscard]] const Tms1000Traits& tms1000_traits(Tms1000Model model);
 

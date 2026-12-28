@@ -68,7 +68,7 @@ model's with another display. Each game needs its program and the drawing of its
   `hmcs40_games.cpp` and `ucom4_games.cpp` say which pin goes where, as text (`"R00-R33 D0-D3"`), and `pins.h` turns that into
   sixteen sums for each group of four pins, so that a change of an output costs one look for each group.
 - **The display**: the program lights up one grid after the other, with the plates that belong to it. `VfdMeter` counts how long each
-  crossing was on in a frame and lets it go dark over a few. The figures come from the drawings, which have a title "grid.plate" for
+  crossing was on in a frame or the one before (Donkey Kong takes longer than a frame for its grids), and lets it go dark over a few. The figures come from the drawings, which have a title "grid.plate" for
   each, in the colours of the glass. What has the title "grid.a" lights up with its grid.
 - **The keys** hang on lines that the program sets, or on the supply, and lead to a port, to D or to an interrupt. On the HMCS40
   many games have all their buttons on one interrupt pin and look which line was set.

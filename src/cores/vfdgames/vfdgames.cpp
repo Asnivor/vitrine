@@ -330,7 +330,7 @@ private:
       : MachineBase(std::string(game.name), game.clock_hz, game.clock_hz / kFramesASecond), game_(game),
         message_(params.message), glass_(size.width + 2 * kMargin, size.height + 2 * kMargin, kFrame),
         wiring_(game.grids, game.plates, game.strobes, game.speaker, kHitachi),
-        meter_(wiring_.grid_count(), static_cast<int>(wiring_.grid_count()) * 2), cycles_(game.cycles),
+        meter_(wiring_.grid_count(), static_cast<int>(wiring_.grid_count()) * 2 * game.boost), cycles_(game.cycles),
         cpu_(make_cpu(*this, game, load(params, game, program_name(game), game.program))), debug_(cpu_, clock_),
         shown_(wiring_.grid_count() * kBytesAGrid), listing_(debug_.listing()), ram_domain_("RAM", cpu_.ram()),
         display_domain_("Display", std::span(shown_), false), program_domain_("Program", std::span(listing_), false) {

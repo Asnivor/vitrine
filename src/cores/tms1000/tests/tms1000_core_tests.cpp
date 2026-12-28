@@ -117,7 +117,7 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
       {"h2hbaskb", 12, {"Start/Display"}},
       {"h2hhockey", 12, {"Start/Display"}},
       {"h2hbaseb", 9, {"P1 Swing", "Button P"}},
-      {"tc4", 10, {"P1 D/K", "P1 Pass/Shoot 1"}},
+      {"tc4", 10, {"P1 D/K", "P1 Pass/Shoot 1", "P1 Pass/Shoot 2"}},
       {"esoccer", 10, {"P1 Kick", "P1 Up"}},
       {"ebball", 9, {"Change Sides", "P2 Fast Ball", "P1 Batter"}},
       {"ebball2", 10, {"P2 Fast Ball", "P1 Batter"}},
@@ -126,12 +126,12 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
       {"raisedvl", 10, {"Shoot"}},
       {"tcfball", 11, {"P1 Status", "P1 Score"}},
       {"starwbc", 9, {"Basic Game", "Start Turn"}},
-      {"lostreas", 1, {"Key 1", "Air"}},
+      {"lostreas", 1, {"Key 1", "Key 2", "North-South Gold"}},
       {"cnsector", 10, {"Recall", "Next Ship"}},
       {"elecdet", 7, {"Power On", "Key 1", "Enter"}},
       {"stopthief", 3, {"Power On", "Clue"}},
-      {"arcmania", 1, {"Orange 1", "Alien Raiders"}},
-      {"mbdtower", 9, {"Yes/Buy", "Repeat"}},
+      {"arcmania", 1, {"Orange 2"}},
+      {"mbdtower", 9, {"Move Piece", "Yes/Buy"}},
       {"ditto", 1, {"Yellow Button"}},
       {"wizatron", 9, {"Key 1", "Plus"}},
       {"lilprof", 9, {"Set", "Go"}},
@@ -183,7 +183,7 @@ TEST_CASE("TMS1000: Dark Tower's drum turns", "[tms1000]") {
     }
   };
   machine.run(60);
-  for (const char* button : {"Yes/Buy", "Yes/Buy", "Move Piece", "Tomb/Ruin", "Yes/Buy", "Bazaar"}) {
+  for (const char* button : {"Move Piece", "Yes/Buy", "Yes/Buy", "Move Piece", "Tomb/Ruin", "Yes/Buy", "Bazaar"}) {
     machine.press({button}, 10, 0);
     watch(600);
   }

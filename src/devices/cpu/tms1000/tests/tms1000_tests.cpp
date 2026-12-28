@@ -228,6 +228,21 @@ TEST_CASE("TMS1400: three calls deep, across chapters", "[tms1000]") {
   CHECK(chip.cpu->y() == 1);
 }
 
+TEST_CASE("TMS1100: the lines answer only while X is less than 4; the TMS1400's always do", "[tms1000]") {
+  constexpr std::uint8_t kLdx7 = 0x2F;
+  constexpr std::uint8_t kLdx3 = 0x2E;
+  constexpr std::uint8_t kSetr = 0x0D;
+  for (const auto model : {Tms1000Model::Tms1100, Tms1000Model::Tms1400}) {
+    Chip chip(model);
+    chip.write(15, {with(kTcy, 2), kLdx7, kSetr, with(kTcy, 5), kLdx3, kSetr});
+    chip.start();
+    chip.run(3);
+    CHECK(chip.cpu->r_lines() == (model == Tms1000Model::Tms1100 ? 0x00u : 0x04u));
+    chip.run(3);
+    CHECK((chip.cpu->r_lines() & 0x20) != 0);
+  }
+}
+
 TEST_CASE("TMS1000: names of the instructions", "[tms1000]") {
   CHECK(disassemble_tms1000(Tms1000Model::Tms1000, with(kTcy, 3)) == "TCY 3");
   CHECK(disassemble_tms1000(Tms1000Model::Tms1000, 0x3D) == "LDX 2");

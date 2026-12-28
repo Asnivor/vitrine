@@ -70,6 +70,7 @@ struct Game {
   std::vector<Switch> switches{};
   bool pulled_low = false;   // the keys' pins are high until one is pressed
   std::string_view centre{}; // a pin that a pad in the middle of the stick is on
+  int boost = 1;             // for a display whose dimmest parts are on for a shorter time than others'
   std::string_view fading{}; // the pin whose sound fades out after it goes low
 };
 

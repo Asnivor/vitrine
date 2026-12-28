@@ -4,7 +4,8 @@
 words, and the file has their low byte first. A page starts at its place $3F, where the source has its first word.
 
 The mnemonics are Hitachi's, with X and Y after them for the exchange of a pointer (`lamx`, `xspxy`). `br` stays in its
-page and `cal` goes to page 0; `jmp` and `call` go anywhere, in two words with LPU. After the program (words $800, or
+page and `cal` goes to page 0; `jmp` and `call` go anywhere, in two words with LPU. DB is
+`decb`, as `db` puts bytes into the ROM. After the program (words $800, or
 $400 for the HMCS43) come the patterns, which don't scatter."""
 from shift_counter import Pages
 
@@ -25,7 +26,7 @@ PLAIN = {
     "td": 0x094, "seif1": 0x0A0, "secf": 0x0A1, "seif0": 0x0A2, "seie": 0x0A4, "setf": 0x0A5, "lay": 0x118,
     "or": 0x120, "anem": 0x124, "tif1": 0x1A0, "ti1": 0x1A1, "tif0": 0x1A2, "ti0": 0x1A3, "ttf": 0x1A5, "rotr": 0x224,
     "rotl": 0x225, "smc": 0x230, "alem": 0x234, "lat": 0x23C, "laspx": 0x240, "nega": 0x244, "tc": 0x24F,
-    "laspy": 0x250, "dy": 0x254, "syy": 0x258, "lab": 0x260, "db": 0x267, "red": 0x290, "reif1": 0x2A0, "recf": 0x2A1,
+    "laspy": 0x250, "dy": 0x254, "syy": 0x258, "lab": 0x260, "decb": 0x267, "red": 0x290, "reif1": 0x2A0, "recf": 0x2A1,
     "reif0": 0x2A2, "reie": 0x2A4, "retf": 0x2A5, "comb": 0x320, "bnem": 0x324, "rtni": 0x3A4, "rtn": 0x3A7,
 }
 POINTERS = {"xsp": (0x000, 3), "lam": (0x008, 3), "lbm": (0x020, 3), "lmaiy": (0x110, 1), "lmady": (0x114, 1),

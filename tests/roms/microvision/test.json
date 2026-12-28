@@ -63,7 +63,13 @@
             "P1 Knob Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "05c02b36630e721f",
+        "audio": "d00098ed1cbf24e9",
+        "memory": "96ef929acac4a31c",
+        "lag_frames": 0
+      }
     },
     {
       "name": "TMS1100: its data lines turned round",
@@ -125,7 +131,13 @@
             "P1 Knob Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "e539458f1008658d",
+        "audio": "7ab79a7117f7dd66",
+        "memory": "fc646d095a68964e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "8021: the display, the buttons, the knob and the buzzer",
@@ -187,7 +199,13 @@
             "P1 Knob Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "65751166c8d711ae",
+        "audio": "9d72ccec5a061d2b",
+        "memory": "45f414783dbae792",
+        "lag_frames": 41
+      }
     }
   ]
 }

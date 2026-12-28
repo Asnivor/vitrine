@@ -97,10 +97,12 @@ TEST_CASE("The fluorescent display: a segment is as bright as the time that it i
   CHECK(levels[1] == 0);
   CHECK(levels[vfdgames::VfdMeter::kAlways] == 255);
   CHECK(levels[vfdgames::VfdMeter::kPlates + 1] == 127);
-  meter.end_frame(2000, 1000); // and it fades
+  meter.end_frame(2000, 1000); // it stays for a frame, for the programs that need longer than one
+  CHECK(meter.levels()[0] == 255);
+  meter.end_frame(3000, 1000); // and it fades
   CHECK(meter.levels()[0] > 0);
   CHECK(meter.levels()[0] < 128);
-  for (int frame = 3; frame < 12; ++frame) {
+  for (int frame = 4; frame < 13; ++frame) {
     meter.end_frame(frame * 1000, 1000);
   }
   CHECK(meter.levels()[0] == 0);
@@ -111,6 +113,7 @@ TEST_CASE("The fluorescent games light up, change and beep", "[vfdgames]") {
     for (const vfdgames::Game& game : games) {
       DYNAMIC_SECTION(game.id) {
         TestMachine machine("vfdgames", std::string(game.id));
+        machine.run(100); // some take a key that is down as the power comes on for something else
         std::vector<std::uint8_t> before = figures(machine);
         int changes = 0;
         int most = 0;
@@ -140,8 +143,9 @@ TEST_CASE("The fluorescent games: the same after going back to a state", "[vfdga
   for (const char* model : {"cpacman", "cdkong", "galaxy2", "tmtennis"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("vfdgames", model);
-      check_replay(machine, 400, [](int frame) {
-        return frame % 40 < 10 ? std::vector<std::string>{"Skill Switch"} : std::vector<std::string>{};
+      check_replay(machine, 400, [&](int frame) {
+        const std::string key = std::string(model) == "tmtennis" ? "Skill Switch" : "P1 Right";
+        return frame % 40 < 10 ? std::vector<std::string>{key} : std::vector<std::string>{};
       });
     }
   }

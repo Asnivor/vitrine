@@ -691,7 +691,7 @@ TiGame make_arcade_mania() {
   game.clock_hz = 250'000;
   game.cycles = kPeriods;
   game.grids = 1;
-  game.share = 1;
+  game.share = 2;
   game.width = 500;
   game.height = 820;
   game.behind = {58, 60, 64};

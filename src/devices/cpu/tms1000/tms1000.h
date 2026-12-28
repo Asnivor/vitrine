@@ -383,8 +383,9 @@ private:
       link_.write_r(r_lines());
     }
   }
-  // With three bits of X, the highest chooses the lines from 16 on, which only the chips with more pins have.
-  [[nodiscard]] unsigned r_index() const { return chip_.x_bits == 3 ? (((x_ >> 2) & 1u) << 4) | y_ : unsigned{y_}; }
+  // The TMS1100's lines answer only while X is less than 4. The TMS1400 has no such rule: its games ask their buttons
+  // and beep with X at 4 to 7.
+  [[nodiscard]] unsigned r_index() const { return chip_.lines_by_x ? (((x_ >> 2) & 1u) << 4) | y_ : unsigned{y_}; }
 
   void write_o(std::uint8_t index) {
     outputs_ = chip_.segment_array ? program_.segment(index) : program_.output(index);

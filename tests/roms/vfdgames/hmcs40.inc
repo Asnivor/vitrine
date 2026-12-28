@@ -5,7 +5,7 @@
 ; the other, which are the grids, the keys' strobes and the loudspeaker of each game, and shows its memory on the ports.
 ; The source is in the order that a page runs in; asm.py --scattered puts it where the chip looks for it.
 ;
-; For the pin of number Y: R1 has file 0, what came in on R0; R2 has file 1, the pins INT0, INT1 and D13 to D15; R3 has
+; For the pin of number Y: R1 has file 0, what came in on R0; R2 has file 1, the pins INT0, INT1, D15 and D5; R3 has
 ; file 2: at 15 and 14 the timer's interrupts, at 13 those of the pins, at 12 that the memory is good, at 8 to 11
 ; results. R4 to R6 have constants, and D1 is high as well from the pin D8 on.
 ;
@@ -126,7 +126,7 @@ pin:    lxi 0
 plain:  sed
         jmp look
 back:   lbi 15
-wait:   db
+wait:   decb                    ; DB
         br wait
         red
         iy
