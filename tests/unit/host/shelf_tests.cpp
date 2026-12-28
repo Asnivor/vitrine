@@ -491,6 +491,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   REQUIRE(host::recognise_set(set).known());
   CHECK(host::recognise_set(set).machines.front().core == "neogeo");
   CHECK_FALSE(host::recognise_set(std::span(set).first(2)).known());
+  const std::vector<std::string> board = {"tk2=ch=_23.8f", "TK2_QA.5K", "tk2_gfx1.rom"};
+  REQUIRE(host::recognise_set(board).known());
+  CHECK(host::recognise_set(board).machines.front().core == "cpschanger");
+  CHECK(first("x.cps", bytes("VCPS\x01")) == "cpschanger");
   CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
   CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");

@@ -119,6 +119,7 @@ atarilynx cartridge * : itself
 gamemaster cartridge * : itself
 megaduck cartridge * : itself
 neogeo cartridge * : itself
+cpschanger cartridge * : itself
 snes cartridge * : itself
 snes small st : itself
 snes small gb : itself

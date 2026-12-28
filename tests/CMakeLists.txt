@@ -356,6 +356,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/gamemaster/tests/gamemaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/megaduck/tests/megaduck_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neogeo/tests/neogeo_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cpschanger/tests/cpschanger_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neogeocd/tests/neogeocd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/snes/tests/snes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cdi/tests/cdi_tests.cpp

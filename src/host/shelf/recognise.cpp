@@ -244,6 +244,12 @@ constexpr FolderWord kFolders[] = {
     {"megaduck", "megaduck"},
     {"cougar boy", "megaduck"},
     {"cougarboy", "megaduck"},
+    {"cpschanger", "cpschanger"},
+    {"cps changer", "cpschanger"},
+    {"capcom cps changer", "cpschanger"},
+    {"capcom power system", "cpschanger"},
+    {"cps1", "cpschanger"},
+    {"cps-1", "cpschanger"},
     {"neogeo", "neogeo"},
     {"neo geo", "neogeo"},
     {"neo-geo", "neogeo"},
@@ -1725,6 +1731,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"nes", {"nes"}},
       {"fds", {"nes"}},
       {"neo", {"neogeo"}},
+      {"cps", {"cpschanger"}},
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
       {"32x", {"megadrive"}},
@@ -2471,6 +2478,17 @@ Recognised recognise_set(std::span<const std::string> names) {
   };
   if (holds("c1") && holds("m1")) { // a Neo Geo's graphics and sound program
     result.machines.push_back({"neogeo", {}});
+    result.sure = true;
+  }
+  // The sound program of each game that was a cartridge for the CPS Changer
+  static constexpr auto kCapcom = std::to_array<std::string_view>(
+      {"tk2_qa", "sfz09", "sfz_09", "ff_09", "ff_23", "ffe_23", "kd_09", "kd_9", "kd_23", "kr_09", "kr_23", "cc_09",
+       "ccj_09", "ccu_09", "mb_q", "q5_23", "q5 - 09", "s92_09"});
+  if (std::ranges::any_of(names, [](const std::string& name) {
+        const std::string file = lower(name.substr(name.find_last_of("/\\|") + 1));
+        return std::ranges::any_of(kCapcom, [&](std::string_view start) { return file.starts_with(start); });
+      })) {
+    result.machines.push_back({"cpschanger", {}});
     result.sure = true;
   }
   return result;

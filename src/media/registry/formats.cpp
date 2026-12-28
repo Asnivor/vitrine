@@ -868,6 +868,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) || starts(d, "SAMSUNG PICO", 0x100) ? kSignature : kNo; }, kHeader},
     Format{"neo", "Neo Geo cartridge", Kind::Cartridge, "neo", "neogeo", [](Data d, std::uint64_t) {
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"cps", "CPS Changer cartridge", Kind::Cartridge, "cps", "cpschanger", [](Data d, std::uint64_t) {
+             return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {
              return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
     Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64 jag", "jaguar", nullptr, ""},

@@ -7,6 +7,7 @@ configure_file(version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/common/versio
 add_library(vitrine_common STATIC
   compress.cpp
   compress.h
+  crc32.h
   hash.cpp
   hash.h
   long_path.cpp

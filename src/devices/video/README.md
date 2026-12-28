@@ -8,6 +8,7 @@ Shared video chips, timing devices and CRT presentation.
 |---|---|
 | `antic/` | ANTIC (C012296) |
 | `astrocade/` | The Bally Astrocade's Data and Address chips |
+| `cps1/` | Capcom's CPS-A and CPS-B: three scrolls, stars and sprites |
 | `crt_monitor/` | CRT monitor |
 | `uv201/` | The VideoBrain's UV201 video chip |
 | `crt5027/` | SMC CRT 5027 (TMS9927) video timer |

@@ -1373,6 +1373,8 @@ vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_cpschanger vitrine::cores::cps1
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeocd vitrine::cores::neocd
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_jaguar vitrine::cores::atarijaguar
@@ -1419,6 +1421,21 @@ add_library(vitrine_neogeo STATIC
 )
 target_link_libraries(vitrine_neogeo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_neogeo)
 vitrine_target_defaults(vitrine_neogeo)
+
+add_library(vitrine_cpschanger STATIC
+  cpschanger/cpschanger.cpp
+  cpschanger/cpschanger.h
+  cpschanger/cartridge.cpp
+  cpschanger/cartridge.h
+  cpschanger/kabuki.cpp
+  cpschanger/kabuki.h
+  cpschanger/rom_set.cpp
+  cpschanger/rom_set.h
+  cpschanger/rom_table.h
+)
+target_link_libraries(vitrine_cpschanger PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_cpschanger)
+vitrine_target_defaults(vitrine_cpschanger)
 
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
@@ -3221,6 +3238,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megaduck
                                             vitrine_neogeo
                                             vitrine_neogeocd
+                                            vitrine_cpschanger
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

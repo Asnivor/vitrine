@@ -4697,3 +4697,11 @@ This core uses no firmware.
 ## Neo Geo CD (`neogeocd`)
 
 Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp1.bin` (top loader), `front-sp1.bin` (front loader) or `neocd.bin` (CDZ). MAME's sets `neocd` and `neocdz` have them. Not to be had freely: files of one's own go into `userdata/firmware/neogeocd/`.
+
+## CPS Changer (`cpschanger`)
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `cpschanger.qsound` | `dl-1425.bin` (24K, the QSound chip's own ROM) | `555f50fe5cdf127619da7d854c03f4a244a0c501` | no: without it Tenchi wo Kurau II and the Muscle Bombers are silent |
+
+MAME's set `qsound` has it. Not to be had freely: a file of one's own goes into `userdata/firmware/cpschanger/`.

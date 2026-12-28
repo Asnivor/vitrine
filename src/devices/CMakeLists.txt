@@ -453,6 +453,10 @@ add_library(vitrine_devices STATIC
   sound/reverb/freeverb.h
   sound/msm5205/msm5205.cpp
   sound/msm5205/msm5205.h
+  sound/msm6295/msm6295.cpp
+  sound/msm6295/msm6295.h
+  sound/qsound/qsound.cpp
+  sound/qsound/qsound.h
   sound/sn76489/sn76489.cpp
   io/z80dma/z80dma.cpp
   io/z80dma/z80dma.h
@@ -1085,6 +1089,8 @@ target_sources(vitrine_devices PRIVATE
   video/snes_ppu/snes_beam.h
   video/snes_ppu/snes_ppu.cpp
   video/snes_ppu/snes_ppu.h
+  video/cps1/cps1_video.cpp
+  video/cps1/cps1_video.h
   video/snk_lspc/snk_lspc.cpp
   video/snk_lspc/snk_lspc.h
   video/sed1520/sed1520.cpp
@@ -1604,6 +1610,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2610/tests/ym2610_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/cps1/tests/cps1_video_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/msm6295/tests/msm6295_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/qsound/tests/qsound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/superfx/tests/superfx_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hg51b/tests/hg51b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7725/tests/upd7725_tests.cpp

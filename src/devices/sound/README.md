@@ -50,6 +50,8 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `rf5c68/` | `Rf5c68`: the Ricoh RF5C68 PCM sound source (the FM Towns) | MAME `rf5c68.cpp` (BSD-3); see its README |
 | `msm6258/` | `Msm6258`: the OKI MSM6258 ADPCM voice chip (the X68000) | MAME `okim6258.cpp` (BSD-3); see its README |
 | `msm5205/` | `Msm5205`: the OKI MSM5205 ADPCM voice chip (the RM Nimbus) | Vitrine's own, from Oki's data sheet; see its README |
+| `msm6295/` | `Msm6295`: Oki's MSM6295, four ADPCM voices from a ROM (the CPS Changer) | Vitrine's own, from Oki's data sheet; see its README |
+| `qsound/` | `QSound`: Capcom's QSound chip, sixteen voices with places and an echo (the CPS Changer) | MAME (BSD-3); see its README |
 | `cdp1863/` | RCA CDP1863 tone generator |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from
