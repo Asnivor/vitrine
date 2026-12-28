@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 59 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 60 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -236,7 +236,7 @@ Hardware:
 | 86 | CD-i (Philips; also Sony, LG, Bang & Olufsen) (**done**) | professional players 1990 to 1991, retail 3 Dec 1991 [W]; US; Europe Jul 1992 | SCC68070, 15.5 MHz; slave and servo 68HC05 | SCC66470 or MCD212; MPEG-1 cartridge (VMPEG, IMPEG) | CDIC or CIAP ADPCM, MCD221 | 1M, NVRAM 8K or 32K | CD-ROM, CD-i form 2, Video CD |
 | 87 | Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega (**done**) | 12 Dec 1991 [W]; Japan; US Oct 1992; Europe Apr 1993 | 68000, 12.5 MHz, beside the console's | 315-5548 ASIC, scaling and rotation | RF5C164, CD audio | 512K, 256K, 64K, 8K | CD-ROM; backup RAM cartridge |
 | 88 | Supervision (Watara; QuickShot, Hartung) | 1992 [W, M]; Taiwan, US, Europe | 65C02, 4 MHz | 160x160 LCD, 4 greys | 2 tones, noise, DMA | 8K, 8K | cartridges; TV Link |
-| 89 | VIS (Tandy, Memorex) | 1992 [W]; US | 80286, 12 MHz | Cirrus Logic VGA type | YMF262, DAC | 1M | CD-ROM |
+| 89 | VIS (Tandy, Memorex) (**done**) | 1992 [W]; US | 80286, 12.5 MHz | Tandy's own VGA for the television, 256K | YMF262, DAC | 1M | CD-ROM |
 | 90 | Picno, Picno 2 (Konami) | Oct 1992 [S]; Japan; Picno 2 1993 | H8/532, 20 MHz (MAME's guess) | unverified: Konami custom | unverified | unknown | cards |
 | 91 | Mega Duck / Cougar Boy (Welback) (**done**) | 1993 [W, M]; Netherlands, Germany, France, Brazil | SM83, 4.19 MHz | the Game Boy's, registers in another order | the Game Boy's, likewise | 8K, 8K | cartridges |
 
@@ -1166,7 +1166,7 @@ Where only the year is known, the system stands at the start of that year. Group
 86. CD-i (Philips; also Sony, LG, Bang & Olufsen), 1991: group 24, done
 87. Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega, 1991: group 17, done
 88. Supervision (Watara; QuickShot, Hartung), 1992: group 22, small
-89. VIS (Tandy, Memorex), 1992: group 31, medium
+89. VIS (Tandy, Memorex), 1992: group 31, done
 90. Picno, Picno 2 (Konami), 1992: group 27, medium
 91. Mega Duck / Cougar Boy (Welback), 1993: group 21, done
 92. FM Towns Marty (Fujitsu), 1993: group 31, done

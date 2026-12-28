@@ -4646,3 +4646,10 @@ The names are those in MAME's `cdimono1` set. Not to be had freely: files of one
 ## Sega Pico (`pico`)
 
 This core uses no firmware.
+
+## Tandy VIS (`vis`)
+
+| Id | What | Size | SHA-1 | Status |
+|---|---|---|---|---|
+| `vis.rom0` | the ROM's first half, Modular Windows (`p513bk0b.bin`) | 512K | `04260ef1e65e482c9c49d25ace40e22487d6aab9` | local only |
+| `vis.rom1` | its second half, with the BIOS (`p513bk1b.bin`) | 512K | `a0262109e10a07a11eca43371be9978fff060bc5` | local only |

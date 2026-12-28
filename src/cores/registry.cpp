@@ -141,6 +141,7 @@
 #include "cores/mega65/mega65.h"
 #include "cores/megadrive/megadrive.h"
 #include "cores/pico/pico.h"
+#include "cores/vis/vis.h"
 #include "cores/megaduck/megaduck.h"
 #include "cores/neogeo/neogeo.h"
 #include "cores/snes/snes.h"
@@ -420,7 +421,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bbcbc_factory(),        &sms_factory(),
       &atari7800_factory(),    &videoart_factory(),
       &socrates_factory(),     &nes_factory(),
-      &megadrive_factory(), &pico_factory(),    &gameboy_factory(),
+      &megadrive_factory(), &pico_factory(), &vis_factory(),    &gameboy_factory(),
       &atarilynx_factory(),    &gamemaster_factory(),
       &megaduck_factory(), &neogeo_factory(), &snes_factory(), &cdi_factory(),     &abc1600_factory(),
       &jukebox_factory(),      &testcore_factory(),

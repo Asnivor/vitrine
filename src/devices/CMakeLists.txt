@@ -47,6 +47,10 @@ add_library(vitrine_devices STATIC
   storage/optical/cdic/cdic.cpp
   storage/optical/cdic/cdic.h
   storage/optical/lc8951/lc8951.cpp
+  storage/optical/mitsumi_cd/mitsumi_cd.cpp
+  storage/optical/mitsumi_cd/mitsumi_cd.h
+  storage/memory_card/ds6417/ds6417.cpp
+  storage/memory_card/ds6417/ds6417.h
   sound/sega315_5641/sega315_5641.cpp
   sound/sega315_5641/sega315_5641.h
   storage/optical/lc8951/lc8951.h
@@ -1576,6 +1580,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/xa_adpcm/tests/xa_adpcm_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cdic/tests/cdic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp

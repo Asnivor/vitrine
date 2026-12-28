@@ -1,0 +1,112 @@
+{
+  "core": "vis",
+  "firmware": {
+    "vis.rom0": [
+      {
+        "file": "vis.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 64
+      }
+    ],
+    "vis.rom1": [
+      {
+        "file": "vis.bin",
+        "offset": 0,
+        "size": 8192,
+        "times": 64
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the memory, the disc, the card and the samples",
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 250,
+          "to": 300,
+          "press": [
+            "P1 Up",
+            "P1 3"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 640K     GOOD",
+          "RAM ABOVE 1M GOOD",
+          "DISC         THE DISC'S OWN WORDS",
+          "MEMORY CARD  GOOD",
+          "SAMPLES      GOOD",
+          "0140"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "16-bit colour",
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 300,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 640K     GOOD",
+          "RAM ABOVE 1M GOOD",
+          "DISC         THE DISC'S OWN WORDS",
+          "MEMORY CARD  GOOD",
+          "SAMPLES      GOOD"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "YUV",
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 250,
+          "to": 300,
+          "press": [
+            "P1 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 640K     GOOD",
+          "RAM ABOVE 1M GOOD",
+          "DISC         THE DISC'S OWN WORDS",
+          "MEMORY CARD  GOOD",
+          "SAMPLES      GOOD"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    }
+  ]
+}

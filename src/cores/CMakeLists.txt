@@ -1431,6 +1431,15 @@ vitrine_target_defaults(vitrine_gameboy)
 
 vitrine_add_moira(vitrine_moira_pico vitrine::cores::pico
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_vis STATIC
+  vis/vis.cpp
+  vis/vis.h
+  vis/pcm.cpp
+  vis/pcm.h
+)
+target_link_libraries(vitrine_vis PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_vis)
+
 add_library(vitrine_pico STATIC
   pico/pico.cpp
   pico/pico.h
@@ -3121,6 +3130,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_nes
                                             vitrine_megadrive
                                             vitrine_pico
+                                            vitrine_vis
                                             vitrine_gameboy
                                             vitrine_atarilynx
                                             vitrine_gamemaster
