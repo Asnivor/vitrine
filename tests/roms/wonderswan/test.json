@@ -107,7 +107,12 @@
           "FAULT"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "870ffe12a90f6d51",
+        "audio": "2337f28a74b8f6c2",
+        "memory": "9f9b6c6a7feb7561",
+        "lag_frames": 123
+      }
     },
     {
       "name": "WonderSwan Color",
@@ -214,7 +219,12 @@
           "FAULT"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "90a4d4903479e92b",
+        "audio": "702547fca1580a54",
+        "memory": "6a8bae4655d24fdb",
+        "lag_frames": 123
+      }
     },
     {
       "name": "SwanCrystal",
@@ -321,7 +331,12 @@
           "FAULT"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "9dfba9f962434828",
+        "audio": "702547fca1580a54",
+        "memory": "6a8bae4655d24fdb",
+        "lag_frames": 123
+      }
     }
   ]
 }

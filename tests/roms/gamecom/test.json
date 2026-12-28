@@ -133,7 +133,12 @@
           "FAIL"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "c0f10468b0c850b7",
+        "audio": "a9ccf6c1ba80cadf",
+        "memory": "d39235ce7520ff53",
+        "lag_frames": 170
+      }
     },
     {
       "name": "Pocket Pro without a cartridge",
@@ -251,7 +256,12 @@
           "FAIL"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "a2fe92ab7b9a8c59",
+        "audio": "57aa6a6f94778a23",
+        "memory": "85177bbeb26ea373",
+        "lag_frames": 170
+      }
     }
   ]
 }

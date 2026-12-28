@@ -182,17 +182,41 @@ TEST_CASE("TLCS-900/H: blocks", "[tlcs900h]") {
   board.cpu.set_reg(kXhl, 0x4000);
   board.cpu.set_reg(kXde, 0x5000);
   board.cpu.set_reg(kXbc, 4);
-  board.run(1);
+  board.run(1); // a pass a step, and the instruction's address until the last
+  CHECK_FALSE(board.cpu.at_instruction());
+  CHECK(board.cpu.pc() == kStart);
+  board.run(3);
+  CHECK(board.cpu.at_instruction());
+  CHECK(board.cpu.pc() == kStart + 2);
   CHECK(std::equal(board.memory.begin() + 0x4000, board.memory.begin() + 0x4008, board.memory.begin() + 0x5000));
   CHECK(board.cpu.reg(kXde) == 0x5008);
   CHECK((board.flags() & kOverflow) == 0);
   board.cpu.set_reg(kXhl, 0x5000);
   board.cpu.set_reg(kXbc, 8);
   board.cpu.set_reg(kXwa, 3);
-  board.run(1);
+  board.run(3);
   CHECK(board.cpu.reg(kXhl) == 0x5003);
   CHECK(board.cpu.reg(kXbc) == 5);
   CHECK((board.flags() & (kZero | kOverflow)) == (kZero | kOverflow));
+}
+
+TEST_CASE("TLCS-900/H: an interrupt between two passes", "[tlcs900h]") {
+  Board board({0x83, 0x11}); // LDIR
+  board.cpu.set_reg(kXhl, 0x4000);
+  board.cpu.set_reg(kXde, 0x5000);
+  board.cpu.set_reg(kXbc, 3);
+  board.cpu.set_reg(kXsp, 0x8000);
+  board.memory[0xFF2D] = 0x30;
+  board.memory[0x3000] = 0x07; // RETI
+  board.run(1);
+  board.cpu.interrupt(0x2C);
+  CHECK(board.cpu.at_instruction());
+  board.run(1);
+  CHECK(board.cpu.pc() == kStart);
+  CHECK(board.cpu.reg(kXbc) == 2);
+  board.run(2);
+  CHECK(board.cpu.reg(kXbc) == 0);
+  CHECK(board.cpu.pc() == kStart + 2);
 }
 
 TEST_CASE("TLCS-900/H: calls, frames and interrupts", "[tlcs900h]") {

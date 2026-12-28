@@ -127,7 +127,12 @@
           "FAULT"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "fb29e14b164e4a2f",
+        "audio": "b0275123bec81588",
+        "memory": "136f1545c76ab331",
+        "lag_frames": 58
+      }
     }
   ]
 }

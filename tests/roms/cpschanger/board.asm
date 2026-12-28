@@ -63,14 +63,14 @@ start:  move.w #$2700,sr
         move.w d7,d6
         lea VIDEO,a0            ; the picture's 192K
         moveq #2,d1
-.vbank: move.w #$FFFF,d0
+.vbank: move.w #$7FFF,d0
 .vfill: move.w d0,(a0)+
         dbra d0,.vfill
         dbra d1,.vbank
         moveq #0,d7
         lea VIDEO,a0
         moveq #2,d1
-.vnext: move.w #$FFFF,d0
+.vnext: move.w #$7FFF,d0
 .vcheck: cmp.w (a0)+,d0
         beq .vsame
         moveq #1,d7

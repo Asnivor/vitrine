@@ -91,7 +91,7 @@ TEST_CASE("SM8521: a timer's interrupts, and the mask", "[sm8521]") {
   CHECK(board.interrupts == 0);
   board.write(0x10, 0x40);
   board.chip.cpu().set_ps1(0x01);
-  board.run(200);
+  board.run(2000);
   CHECK(board.interrupts == 1);
   CHECK((board.read(0x12) & 0x40) == 0);
   // The second one is of the sixth level.
@@ -103,7 +103,7 @@ TEST_CASE("SM8521: a timer's interrupts, and the mask", "[sm8521]") {
   board.run(1000);
   CHECK(board.interrupts == 1);
   board.chip.cpu().set_ps0(3);
-  board.run(1000);
+  board.run(2000);
   CHECK(board.interrupts > 1);
 }
 

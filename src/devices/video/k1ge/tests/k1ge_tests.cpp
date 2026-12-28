@@ -114,6 +114,7 @@ TEST_CASE("K2GE: what is in front of what", "[k1ge]") {
   chip.write(0x8802, 4); // from the dot 4 to 11
   chip.write(0x8803, 0);
   chip.write(0x8801, 0x10); // between the planes
+  chip.finish();            // the first line's sprites have been looked up already
   chip.finish();
   CHECK(chip.dot(0, 0) == 0x456);
   CHECK(chip.dot(4, 0) == 0x456);

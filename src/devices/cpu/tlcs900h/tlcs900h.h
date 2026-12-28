@@ -60,15 +60,24 @@ public:
     queue_ = {};
     queued_ = 0;
     pc_ = start;
+    start_ = start;
+    repeating_ = 0;
   }
 
-  // One instruction, whose clocks go through the bus.
-  void step() { execute(); }
+  // One instruction, or one pass of a repeated one, whose clocks go through the bus.
+  void step() {
+    if (repeating_ != 0) {
+      return go_on();
+    }
+    start_ = pc_;
+    execute();
+  }
+  [[nodiscard]] bool at_instruction() const { return repeating_ == 0; }
 
   // Takes an interrupt: PC and SR on the stack, and on from the address at FFFF00h + `vector`.
   void interrupt(std::uint8_t vector) {
     work(34);
-    push<std::uint32_t>(pc_);
+    push<std::uint32_t>(pc()); // a repeated instruction begins again afterwards
     push<std::uint16_t>(sr());
     jump(load(Memory<std::uint32_t>{kVectors | vector}));
     controls_[kNesting] = (controls_[kNesting] + 1) & 0xFFFF;
@@ -117,7 +126,7 @@ public:
   void wake() { halted_ = false; }
   [[nodiscard]] unsigned mask() const { return mask_; }
   void set_mask(unsigned mask) { mask_ = static_cast<std::uint8_t>(mask & 7); }
-  [[nodiscard]] std::uint32_t pc() const { return pc_; }
+  [[nodiscard]] std::uint32_t pc() const { return repeating_ != 0 ? start_ : pc_; }
   void set_pc(std::uint32_t pc) { jump(pc); }
   // A register by its code: E0 to FF are the present bank and the pointers.
   [[nodiscard]] std::uint32_t reg(unsigned code) const { return get<std::uint32_t>(code); }
@@ -152,6 +161,8 @@ public:
     archive.sync("ahead", ahead_);
     archive.sync_array("queue", std::span(queue_));
     archive.sync("queued", queued_);
+    archive.sync("start", start_);
+    archive.sync("repeating", repeating_);
   }
 
 private:
@@ -363,6 +374,7 @@ private:
     pc_ = address;
     settle();
     queued_ = 0;
+    repeating_ = 0;
   }
 
   // ---- the stack ----
@@ -898,7 +910,7 @@ private:
   void execute_long() {
     const unsigned size = opcode_ >> 4 & 3;
     const unsigned low = opcode_ & 7;
-    const bool register_form = opcode_ >= 0xC8;
+    const bool register_form = opcode_ >= 0xC0 && (opcode_ & 8) != 0;
     if (register_form || (opcode_ & 0xC7) == 0xC7) {
       if (size == 3) {
         return load_extended();
@@ -1401,22 +1413,37 @@ private:
   template <class T>
   void blocks(unsigned what) {
     const bool repeats = (what & 1) != 0;
+    const bool compares = (what & 4) != 0;
+    if (repeats) {
+      work(2);
+      return pass<T>(what);
+    }
+    work(compares ? 10 : 12);
+    one_of_block<T>(what);
+  }
+  // Between the passes of a repeated one, the processor looks at the interrupts.
+  template <class T>
+  void pass(unsigned what) {
+    work(14);
+    one_of_block<T>(what);
+    const bool found = (what & 4) != 0 && flags_.zero;
+    repeating_ = flags_.overflow && !found ? static_cast<std::uint8_t>(what) : std::uint8_t{0};
+  }
+  template <class T>
+  void one_of_block(unsigned what) {
     const bool down = (what & 2) != 0;
     if ((what & 4) != 0) {
-      const unsigned from = short_code<std::uint32_t>(opcode_);
-      work(repeats ? 2 : 10);
-      do {
-        work(repeats ? 14 : 0);
-        compare_one<T>(from, down);
-      } while (repeats && flags_.overflow && !flags_.zero);
-      return;
+      return compare_one<T>(short_code<std::uint32_t>(opcode_), down);
     }
     const bool indexes = (opcode_ & 7) == 5;
-    work(repeats ? 2 : 12);
-    do {
-      work(repeats ? 14 : 0);
-      copy_one<T>(indexes ? kIx : kDe, indexes ? kIy : kHl, down);
-    } while (repeats && flags_.overflow);
+    copy_one<T>(indexes ? kIx : kDe, indexes ? kIy : kHl, down);
+  }
+  void go_on() {
+    if ((opcode_ & 0x30) == 0) {
+      pass<std::uint8_t>(repeating_);
+    } else {
+      pass<std::uint16_t>(repeating_);
+    }
   }
 
   // ---- to memory, or to where that is ----
@@ -1531,6 +1558,8 @@ private:
   std::int32_t ahead_ = 0;
   std::array<std::uint8_t, 4> queue_{};
   std::uint8_t queued_ = 0;
+  std::uint32_t start_ = 0;    // of the instruction
+  std::uint8_t repeating_ = 0; // the second byte of a repeated one that isn't finished, or 0
 };
 
 } // namespace vitrine::devices

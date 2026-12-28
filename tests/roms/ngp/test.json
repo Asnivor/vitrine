@@ -97,7 +97,12 @@
           "FAIL"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
     },
     {
       "name": "Neo Geo Pocket Color",
@@ -183,7 +188,12 @@
           "FAIL"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
     },
     {
       "name": "Without a cartridge",
@@ -266,7 +276,12 @@
           "FAIL"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
     }
   ]
 }

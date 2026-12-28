@@ -111,6 +111,8 @@ start:
         mov $54, #$80
         mov $10, #$41
         mov $11, #$10
+        clr $12                         ; what was asked for before
+        clr $13
         ei
 .first: cmp FRAMES+1, #0
         br z, .first

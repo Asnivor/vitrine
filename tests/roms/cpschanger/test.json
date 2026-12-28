@@ -128,7 +128,12 @@
           "FAULT"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "5887eab6564b3fb0",
+        "audio": "9be54967408caa8c",
+        "memory": "4b1e16aa6265a233",
+        "lag_frames": 286
+      }
     },
     {
       "name": "with QSound",
@@ -250,14 +255,24 @@
           "FAULT"
         ]
       },
-      "digests": {}
+      "digests": {
+        "video": "c2fee6c9fe71dd1d",
+        "audio": "5e93d29dfce62bba",
+        "memory": "598386679f2ee20f",
+        "lag_frames": 286
+      }
     },
     {
       "name": "nothing in it",
       "sync": {},
       "media": {},
       "frames": 60,
-      "digests": {}
+      "digests": {
+        "video": "03b79c63b886c64d",
+        "audio": "0d1318abd338d5d4",
+        "memory": "0f547ecca5b54050",
+        "lag_frames": 60
+      }
     }
   ]
 }

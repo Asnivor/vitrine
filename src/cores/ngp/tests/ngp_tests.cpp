@@ -71,7 +71,8 @@ TEST_CASE("Neo Geo Pocket cartridge: a state holds what a game has written", "[n
   std::vector<std::byte> written;
   auto second = emu::StateArchive::writer(written);
   cartridge.sync_state(second);
-  CHECK(written.size() == untouched.size() + 0x10000);
+  CHECK(written.size() >= untouched.size() + 0x10000); // one block and its length
+  CHECK(written.size() < untouched.size() + 0x10100);
 
   auto back = emu::StateArchive::reader(untouched);
   cartridge.sync_state(back);

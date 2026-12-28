@@ -206,7 +206,7 @@ private:
     constexpr std::array<int, 4> kSizes = {1, 2, 4, 0};
     const int size = kSizes[code >> 4 & 3];
     const unsigned low = code & 7;
-    if (code >= 0xC8) {
+    if (code >= 0xC0 && (code & 8) != 0) {
       return with_register(size, short_name(size, low), short_wide(size, low));
     }
     if (low == 7 && code >= 0xC0) {

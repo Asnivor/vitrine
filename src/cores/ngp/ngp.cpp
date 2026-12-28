@@ -212,7 +212,9 @@ public:
         wake_up();
         tlcs900_step(kHaltClocks);
       } else {
-        debug_.instruction(cpu_.pc() & 0xFFFFFF, std::exchange(entered_, false));
+        if (cpu_.at_instruction()) {
+          debug_.instruction(cpu_.pc() & 0xFFFFFF, std::exchange(entered_, false));
+        }
         cpu_.step();
       }
     }
