@@ -342,7 +342,7 @@ crvision tape csw wav : open
 dragonbeta drive_1 dsk imd scp td0 : open
 electron drive_0 ads fsd : open
 elf2 tape csw wav : open
-fp1100 disk1 d88 dsk imd td0 : open
+fp1100 disk1 d88 dsk imd td0 : itself
 hector drive_0 he2 he7 he8 hmd img : open
 hector program bin : itself
 jupace tape tap : by its contents
@@ -354,8 +354,7 @@ microtan tape csw wav : never, BASIC's and XBUG's loaders want the file's name
 # CP/M starts itself; BASIC lists the disk
 mtx disk1 dsk img mfl mfloppy : itself
 mz quick_disk mzq qd qdf : itself
-mz2500 tape csw mtw mzf mzt wav : open
-mz80b tape csw mtw mzf mzt wav : open
+mz80b tape csw mtw mzf mzt wav : itself
 nascom tape cas : by its contents
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
 orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it

@@ -1805,8 +1805,8 @@ constexpr Loading kLoading[] = {
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
     {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
-    // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which a
-    // disk without AUTOEXEC asks.
+    // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which
+    // a disk without AUTOEXEC asks.
     {"msx", "", "dsk", "{Ctrl*400}~200\n"},
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"},  // the title waits for a key; a space before a command does no harm
     {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
@@ -1828,6 +1828,7 @@ constexpr Loading kLoading[] = {
     {"poisk", "", kTapes, "~700{F1}"},                             // poisk_tape
     {"x07", "", "cas k7 wav csw", "~200CLOAD\n"},
     {"phc25", "", "wav csw", "~100{1}\n~100CLOAD\n"},    // to "Screen ?" first
+    {"mz2500", "", "mzt mtw mzf wav csw", "~300C"},      // the IPL finds no disk and asks: F or C
     {"fp1100", "", "wav csw", "~250RUN \"CAS0:(F)\"\n"}, // a BASIC program at 1200 baud; machine code needs LOADM
     // a program file is in memory soon after BASIC has started
     {"comx35", "", "comx hex", "~230\n~120RUN\n"}, // a key ends the title
