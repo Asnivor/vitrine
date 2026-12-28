@@ -62,7 +62,13 @@ constexpr int kAttributes = 0xd800;
 constexpr int kPeripheral = 0xe000;
 constexpr int kTimer = 0xe004;
 constexpr int kStrobe = 0xe008;
-constexpr int kScroll = 0x117d;
+// The MZ-80A's switches, each thrown by a read of its address (Owner's Manual, Table 3.1).
+constexpr int kSwap = 0xe00c;
+constexpr int kUnswap = 0xe010;
+constexpr int kNormalPicture = 0xe014;
+constexpr int kReversedPicture = 0xe015;
+constexpr int kScroll = 0xe200;
+constexpr int kSwappedRam = 0xc000;
 constexpr int kRomSize = 0x1000;
 constexpr int kCursorReset = 0x80;
 constexpr int kMotorPulse = 0x08;
@@ -415,6 +421,8 @@ private:
     bank(kNormal);
     keyboard_row_ = 0;
     port_c_ = 0;
+    swapped_ = reversed_ = false;
+    scroll_ = 0;
     cursor_phase_ = 0;
     cursor_enabled_ = false;
     audio_divider_ = false;
@@ -492,7 +500,7 @@ private:
         timer_.clock(2);
       }
     }
-    cpu_.FlagI = pio_irq_ || ((!colour_ || (port_c_ & kInterruptEnable) != 0) && timer_.output(2));
+    cpu_.FlagI = pio_irq_ || ((!(colour_ || desktop_) || (port_c_ & kInterruptEnable) != 0) && timer_.output(2));
     if (cursor_enabled_) {
       cursor_phase_ += 3; // 556, 1.5 cycles per second
       cursor_phase_ %= clock_hz_ * 2;
@@ -516,8 +524,7 @@ private:
   }
 
   void draw_line(int line, int y, bool render) {
-    // SA-1510 keeps the display origin at &117D (MAME screen_update_mz80a).
-    const int origin = model_ == "MZ-80A" ? ram_[kScroll] | (ram_[kScroll + 1] << 8) : 0;
+    const int origin = scroll_ * 8;
     const int left = (line_dots_ - kWidth) / 2;
     const int scale = mz800_ ? 2 : 1;
     const bool graphics = mz800_ && !gdg_.text();
@@ -536,7 +543,7 @@ private:
         // CG ROM &0029, the upright of E, is &02 on both 700s but
         // &40 on the K and A. The shift registers run opposite ways.
         const int mask = colour_ ? 1 << (x % 8) : 0x80 >> (x % 8);
-        const bool foreground = (bits & mask) != 0;
+        const bool foreground = ((bits & mask) != 0) != reversed_;
         pixel = foreground ? ink : kPalette[attribute & 7];
         if (mz1500_) {
           // The second screen's tile codes and colour table fill the other half of each text page
@@ -634,8 +641,11 @@ private:
     if (enhanced_ && display_ && !locked_ && address >= (mz800_ ? kPeripheral + 16 : kExtendedRom)) {
       return upper_rom_[address - kPeripheral];
     }
+    if (swapped_ && address >= kSwappedRam && address < kVideo) {
+      return rom_[address - kSwappedRam];
+    }
     if (address < kRomSize && rom_enabled_) {
-      return rom_[address];
+      return swapped_ ? ram_[kSwappedRam + address] : rom_[address];
     }
     if (address >= kVideo) {
       if (locked_) {
@@ -651,13 +661,30 @@ private:
           }
           return 0xff;
         }
-        return address < (colour_ ? kPeripheral : kAttributes) ? video_[address - kVideo] : 0xff;
+        return address < picture_end_ ? video_[(address - kVideo) & picture_mask_] : 0xff;
       }
     }
     return ram_[address];
   }
 
-  int decode(int address) const { return colour_ ? kPeripheral | (address & 15) : address; }
+  int decode(int address) const {
+    if (colour_) {
+      return kPeripheral | (address & 15);
+    }
+    // The K's decoder leaves out A5 to A11 (service manual, circuit diagram 4 of the CPU board).
+    return !desktop_ && address < kFloppyBase ? address & 0xf01f : address;
+  }
+
+  // The MZ-80A: SA-1510 scrolls by a read of E2nn, which makes the cell at nn * 8 the picture's first.
+  void throw_switch(int address) {
+    if (address == kSwap || address == kUnswap) {
+      swapped_ = address == kSwap;
+    } else if (address == kNormalPicture || address == kReversedPicture) {
+      reversed_ = address == kReversedPicture;
+    } else if (address >= kScroll && address < kScroll + 0x100) {
+      scroll_ = address - kScroll;
+    }
+  }
 
   std::uint8_t read(std::uint16_t address) {
     if ((enhanced_ && address >= (mz800_ ? kPeripheral + 16 : kExtendedRom)) || pcg_bank_ != 0) {
@@ -665,6 +692,9 @@ private:
     }
     if (address < kPeripheral || !display_ || locked_ || (has_floppy() && address >= kFloppyBase)) {
       return peek_bus(address);
+    }
+    if (desktop_) {
+      throw_switch(address);
     }
     const int device = decode(address);
     if (device < kTimer) {
@@ -675,7 +705,7 @@ private:
     }
     if (device < kStrobe + 4) {
       polled_ = polled_ || colour_;
-      const int pins = colour_ ? keyboard_.joystick() | (hblank_ ? kBlank : 0) : 0x7e;
+      const int pins = (colour_ ? keyboard_.joystick() : 0x7e) | ((colour_ || desktop_) && hblank_ ? kBlank : 0);
       return static_cast<std::uint8_t>(pins | (tempo_phase_ >= clock_hz_ ? 1 : 0));
     }
     return 0xff;
@@ -706,12 +736,17 @@ private:
     if (has_floppy() && display_ && !locked_ && address >= kFloppyBase) {
       return; // the interface ROM's window: writes do nothing
     }
-    if (address < kVideo || (!display_ && !locked_)) {
+    if (swapped_ && address >= kSwappedRam && address < kVideo) {
+      return; // the monitor
+    }
+    if (swapped_ && address < kRomSize) {
+      ram_[kSwappedRam + address] = value;
+    } else if (address < kVideo || (!display_ && !locked_)) {
       if (colour_ || address >= kRomSize) {
         ram_[address] = value;
       }
-    } else if (!locked_ && address < (colour_ ? kPeripheral : kAttributes)) {
-      video_[address - kVideo] = value;
+    } else if (!locked_ && address < picture_end_) {
+      video_[(address - kVideo) & picture_mask_] = value;
     } else if (!locked_ && address >= kPeripheral) {
       const int device = decode(address);
       if (device < kTimer) {
@@ -783,10 +818,9 @@ private:
     const bool basic = !rom_enabled_ && address == kBasicMark && (cpu_.Regs[Cpu::F] & 1) == 0 &&
                        std::equal(kReadCalls.begin(), kReadCalls.end(), ram_.begin() + kBasicMark);
     const int checksum_address = basic ? 0x0ebf : 0x1197;
-    const bool desktop = model_ == "MZ-80A";
-    const int mark = desktop ? kDesktopMark : kMonitorMark;
-    const int success = desktop ? 0x0551 : colour_ ? 0x0553 : 0x0562;
-    const bool monitor = rom_enabled_ && address == mark && rom_[mark] == 0xcd && rom_[success] == 0xaf;
+    const int mark = desktop_ ? kDesktopMark : kMonitorMark;
+    const int success = desktop_ ? 0x0551 : colour_ ? 0x0553 : 0x0562;
+    const bool monitor = rom_enabled_ && !swapped_ && address == mark && rom_[mark] == 0xcd && rom_[success] == 0xaf;
     if (!accelerate_ || (!monitor && !basic) || !deck_.playing()) {
       return;
     }
@@ -817,7 +851,8 @@ private:
   }
 
   void sync_state(StateArchive& archive) override {
-    archive.section("mz", 1, [&] {
+    archive.section("mz", desktop_ ? 2 : 1, [&] {
+      const bool switches = desktop_ && (!archive.is_reading() || archive.section_version() >= 2);
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("video", std::span(video_));
       archive.sync_array("tape_held", std::span(tape_held_));
@@ -835,6 +870,14 @@ private:
       archive.sync("audio_divider", audio_divider_);
       archive.sync("keyboard_row", keyboard_row_);
       archive.sync("port_c", port_c_);
+      if (switches) {
+        archive.sync("swapped", swapped_);
+        archive.sync("reversed", reversed_);
+        archive.sync("scroll", scroll_);
+      } else if (desktop_) { // from before these switches: the monitor's own note of where its picture starts
+        swapped_ = reversed_ = false;
+        scroll_ = ((ram_[0x117d] | (ram_[0x117e] << 8)) & 0x7ff) / 8;
+      }
       archive.sync("rom_enabled", rom_enabled_);
       archive.sync("display", display_);
       archive.sync("locked", locked_);
@@ -1680,6 +1723,13 @@ private:
   bool audio_divider_ = false;
   int fraction_ = 0, clock_phase_ = 0, sound_phase_ = 0, cursor_phase_ = 0, tempo_phase_ = 0;
   int keyboard_row_ = 0, port_c_ = 0;
+  const bool desktop_ = model_ == "MZ-80A"; // the MZ-80A, which has the four below
+  // The MZ-80K has 1K of picture memory (service manual, circuit diagrams 4 and 6 of the CPU board), again and again as
+  // far as DFFF.
+  const int picture_mask_ = colour_ ? 0xfff : desktop_ ? 0x7ff : 0x3ff;
+  const int picture_end_ = desktop_ ? kAttributes : kPeripheral;
+  bool swapped_ = false, reversed_ = false; // the monitor at C000 and the RAM there at 0; light on dark exchanged
+  int scroll_ = 0;
   std::size_t reset_button_ = 0, power_button_ = 0;
   bool reset_held_ = false, power_held_ = false;
   TapeLink tape_link_;

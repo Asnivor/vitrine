@@ -436,22 +436,63 @@ TEST_CASE("MZ-700 character generator shifts E from the left inside its border (
   CHECK(picture.row(42)[38] == 0xff0000ff);
 }
 
-TEST_CASE("MZ-80A display origin wraps inside the two KiB video RAM (local)", "[mz]") {
-  auto session = boot("MZ-80A");
-  run(*session, 90);
-  auto* domains = session->core().service<emu::MemoryDomains>();
+TEST_CASE("The MZ-80A exchanges its monitor with RAM, scrolls and reverses its picture by reads", "[mz]") {
+  const auto& factory = cores::mz_factory();
+  host::SessionOptions options;
+  options.firmware = [](std::string_view id) {
+    std::vector<std::uint8_t> rom(id.ends_with("cg") ? 2048 : 4096);
+    if (id.ends_with("cg")) {
+      std::fill_n(rom.begin() + 8, 8, std::uint8_t{0xff}); // character 1 is a block
+    } else {
+      rom[0] = 0xc3; // JP &1200
+      rom[2] = 0x12;
+    }
+    return rom;
+  };
+  emu::SettingsValues sync(factory.sync_schema());
+  sync.set("model", "MZ-80A");
+  host::Session session(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+  auto* domains = session.core().service<emu::MemoryDomains>();
   auto* memory = domains->main_memory();
-  auto* video = domains->find("VRAM");
-  memory->poke(0x117d, 0xff);
-  memory->poke(0x117e, 0x07);
-  video->poke(0x7ff, 0);
-  video->poke(0, 5); // E begins the second cell
-  run(*session, 2);
-  const auto picture = session->core().video();
-  CHECK(picture.row(42)[33] == 0xff000000);
-  CHECK(picture.row(42)[41] == 0xff66ff88);
-  CHECK(picture.row(42)[46] == 0xff000000);
+  auto* bus = domains->find("System Bus");
+  constexpr std::uint8_t program[] = {0x3e, 0xaa, 0x32, 0,    0xc0,       // LD A,&AA / LD (&C000),A
+                                      0x3a, 0x0c, 0xe0,                   // exchange
+                                      0x3a, 0,    0,    0x32, 0,    0x14, // the RAM at 0
+                                      0x3a, 0,    0xc0, 0x32, 1,    0x14, // the monitor at C000
+                                      0x3e, 0x77, 0x32, 1,    0,    0x32,
+                                      2,    0xc0,                         // the RAM takes a write, the monitor doesn't
+                                      0x3a, 0x10, 0xe0,                   // and back
+                                      0x3a, 1,    0xc0, 0x32, 2,    0x14, //
+                                      0x3a, 0,    0,    0x32, 3,    0x14, //
+                                      0x3a, 0xff, 0xe2,                   // the picture starts at cell 255 * 8
+                                      0x3a, 0x15, 0xe0,                   // reversed
+                                      0x76};
+  for (std::size_t index = 0; index < std::size(program); ++index) {
+    memory->poke(0x1200 + index, program[index]);
+  }
+  domains->find("VRAM")->poke(0, 1); // which the picture reaches in its ninth cell
+  run(session, 3);
+  CHECK(memory->peek(0x1400) == 0xaa);
+  CHECK(memory->peek(0x1401) == 0xc3);
+  CHECK(memory->peek(0x1402) == 0x77);
+  CHECK(memory->peek(0x1403) == 0xc3);
+  CHECK(memory->peek(0xc002) == 0);
+
+  static_cast<void>(bus->peek(0xe014)); // looking throws no switch
+  static_cast<void>(bus->peek(0xe200));
+  const auto state = session.save_state();
+  run(session, 1);
+  const auto picture = session.core().video();
+  CHECK(picture.row(42)[33] == 0xff66ff88);
+  CHECK(picture.row(42)[97] == 0xff000000);
+  CHECK(picture.row(42)[105] == 0xff66ff88);
+
+  host::Session other(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
+  other.load_state(state);
+  run(other, 1);
+  CHECK(other.core().video().row(42)[97] == 0xff000000);
 }
+
 std::optional<std::vector<std::uint8_t>> read_binary(const std::filesystem::path& path) {
   std::ifstream in(path, std::ios::binary);
   if (!in) {

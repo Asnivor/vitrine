@@ -171,12 +171,7 @@ start:  ld d,$10
         ld a,(KIND)
         or a
         jr nz,.colours
-        ld hl,40                ; where the MZ-80A's picture begins is in its RAM, for the monitor's sake
-        ld ($117D),hl
-        ld b,10
-        call wait
-        ld hl,0
-        ld ($117D),hl
+        call desktop
         ld hl,SCREEN+17*40      ; every character
         xor a
 .all:   ld (hl),a
@@ -267,12 +262,17 @@ readline:
         ret
 
 ; Which machine: A = one of the four. The screen's RAM isn't needed yet.
-which:  ld hl,$D900             ; the MZ-80's ends below that
+which:  ld hl,$D900             ; the MZ-80A's ends below that; the MZ-80K shows its one kilobyte again
         ld a,$5A
         ld (hl),a
         cp (hl)
         ld a,MONO
         ret nz
+        ld a,$A5
+        ld ($D100),a
+        cp (hl)
+        ld a,MONO
+        ret z
         in a,($CE)              ; the MZ-800's display controller, whose lowest bit is nought
         rrca
         ld a,MZ800
@@ -582,6 +582,44 @@ tiles:  ld hl,TILES+18*40
         ret
 
 ; The MZ-800's characters are in a RAM: `in` from E0 brings it to C000 and the ROM's to 1000
+; The MZ-80A's switches are reads: its picture starts five eights of cells on, then is reversed; and the monitor changes places
+; with the RAM at C000. The MZ-80K has none of them.
+desktop:
+        ld a,($E205)
+        ld b,10
+        call wait
+        ld a,($E200)
+        ld a,($E015)
+        ld b,10
+        call wait
+        ld a,($E014)
+        ld hl,t_exchange
+        call print
+        ld hl,.away             ; from RAM, since the ROM goes
+        ld de,FAR
+        ld bc,.end-.away
+        ldir
+        ld hl,$C000
+        ld (hl),$5A
+        jp FAR
+.away:  ld a,($E00C)
+        ld a,(0)
+        ld h,a
+        ld a,($C000)
+        ld l,a
+        ld a,($E010)
+        jp .back
+.end:
+.back:  ld a,h
+        cp $5A
+        jr nz,.none
+        ld a,(0)
+        cp l
+        ld hl,t_exchanged
+        jp z,print
+.none:  ld hl,t_none
+        jp print
+
 font_ram:
         ld a,8
         out ($CE),a
@@ -713,6 +751,8 @@ t_quick: db 13,"QUICK DISK ",0
 t_file: db 13,"RAM FILE ",0
 t_disk: db 13,"DISK ",0
 t_none: db "NONE",0
+t_exchange: db 13,"EXCHANGE ",0
+t_exchanged: db "DONE",0
 t_sound: db 13,"SOUND",0
 t_done: db " DONE",13,0
         include "../common/z80_ram_test.asm"

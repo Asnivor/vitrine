@@ -39,8 +39,8 @@ Power and Reset are separate controls.
 |---|---|---|
 | 0000–0FFF | Monitor reads, writes reach underlying RAM | Monitor ROM |
 | 1000–CFFF | RAM | 48 KiB RAM |
-| D000–D7FF | Display codes | Monochrome display codes |
-| D800–DFFF | Attributes | Unmapped |
+| D000–D7FF | Display codes | Monochrome display codes (1 KiB, repeated, on the K) |
+| D800–DFFF | Attributes | The K's display codes again; unmapped on the A |
 | E000–E003 | 8255 PPI | Same |
 | E004–E007 | 8253 timer | Same |
 | E008–E00B | Tempo, horizontal blank and joystick inputs, sound gate output | Tempo and sound gate |
@@ -56,8 +56,19 @@ for 600 frames. The CPU waits on a display memory request during the active pict
 use 2 MHz and a 60 Hz field. All models display 40 × 25 cells of 8 × 8 dots on a bordered 4:3
 screen. The CRT buffer has two rows per scanline. The 700 shifts CG bit 0 first, the K and A
 bit 7 first. The 700 uses attribute bits 6–4 and 2–0 for foreground and background in GRB order.
-Bit 7 selects the other half of the character ROM. The A wraps a two KiB display at the origin
-SA-1510 keeps in &117D–117E.
+Bit 7 selects the other half of the character ROM.
+
+The K has 1 KiB of picture memory (two 2114s), which its decoder repeats up to DFFF, and its devices repeat
+every 32 bytes up to EFFF (service manual, circuit diagrams 4 and 6 of the CPU board). The A has 2 KiB and throws its switches by reads (Owner's Manual, Table 3.1):
+
+| Address read | What it does on the MZ-80A |
+|---|---|
+| E00C, E010 | Exchange the monitor at 0000–0FFF with the RAM at C000–CFFF, and put them back |
+| E014, E015 | Normal and reversed picture |
+| E200–E2FF | The picture starts at the low byte × 8 in its memory, and wraps at 2 KiB |
+
+Bit 2 of the A's port C lets the timer interrupt, as on the 700, and bit 7 of E008 is the horizontal
+blank.
 
 PA0–3 strobe a keyboard row, PB reads active-low contacts. PA7 releases the 556 cursor oscillator.
 PC7–4 report vertical blank, cursor, cassette data and motor. PC3 pulses the motor flip-flop,
