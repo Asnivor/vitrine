@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 15 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 18 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -221,12 +221,12 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 66 | PC Engine / TurboGrafx-16 (NEC, Hudson); CoreGrafx, Shuttle, GT and TurboExpress, LT, Duo | 30 Oct 1987 [W]; Japan; US Aug 1989 | HuC6280, 7.16 or 1.79 MHz | HuC6260, HuC6270 | in the HuC6280, 6 wave channels | 8K, 64K | HuCards, a few bank schemes |
+| 66 | PC Engine / TurboGrafx-16 (NEC, Hudson); CoreGrafx, Shuttle, GT and TurboExpress, LT, Duo (**done**) | 30 Oct 1987 [W]; Japan; US Aug 1989 | HuC6280, 7.16 or 1.79 MHz | HuC6260, HuC6270 | in the HuC6280, 6 wave channels | 8K, 64K | HuCards, a few bank schemes |
 | 72 | Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive | 29 Oct 1988 [W]; Japan; US Aug 1989; Europe Nov 1990 | 68000, 7.67 MHz; Z80, 3.58 MHz | 315-5313 VDP | YM2612 or YM3438, SN76489 in the VDP | 64K, 64K video, 8K | cartridges; SVP chip (SSP1601) in one |
-| 73 | CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card | 1988 [W]; unverified: 4 Dec; Japan; US 1990 | HuC6280; NEC controller for the drive | the console's | adds MSM5205 ADPCM and CD audio | 64K to 256K, 64K ADPCM; Arcade Card 2M | CD-ROM |
+| 73 | CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card (**done**) | 1988 [W]; unverified: 4 Dec; Japan; US 1990 | HuC6280; NEC controller for the drive | the console's | adds MSM5205 ADPCM and CD audio | 64K to 256K, 64K ADPCM; Arcade Card 2M | CD-ROM |
 | 74 | Game Boy (Nintendo); Pocket, Light | 21 Apr 1989 [W]; Japan; US Jul 1989; Europe Sep 1990 | SM83 (LR35902), 4.19 MHz | in the same chip, 160x144, 4 greys | 4 channels in the same chip | 8K, 8K | cartridges: MBC1 to 7, HuC1 and 3, MMM01, camera, printer |
 | 75 | Atari Lynx (Epyx, Atari); Lynx II | unverified: 1 Sep 1989; Oct 1989 [W]; US | 65SC02, 4 MHz | Suzy blitter and Mikey, 160x102 | 4 channels in Mikey | 64K | cards, serial address; ComLynx |
-| 76 | SuperGrafx (NEC) | 8 Dec 1989 [W]; Japan | HuC6280 | two HuC6270, HuC6202 | as the PC Engine | 32K, 128K | unverified: 5 HuCards of its own |
+| 76 | SuperGrafx (NEC) (**done**) | 8 Dec 1989 [W]; Japan | HuC6280 | two HuC6270, HuC6202 | as the PC Engine | 32K, 128K | unverified: 5 HuCards of its own |
 | 78 | Gamate (Bit Corp.) | 1990 [W, M]; Taiwan, Europe | 6502 core (UMC), 2.2 MHz | 160x152 LCD, 4 greys | AY-3-8910 type | 1K, video 16K | cards |
 | 79 | Game Master / Systema 2000 (Hartung) | 1990 [S, M]; Hong Kong, Germany, UK | uPD78C11, 12 MHz crystal | 64x64 LCD, unverified: two SED1520-type drivers | piezo | unverified: 2K | cartridges |
 | 81 | Neo Geo AES (SNK); the MVS arcade boards share it | unverified: 26 Apr 1990 rental, Jul 1991 sale; W says 18 Jun 1991; Japan | 68000, 12 MHz; Z80, 4 MHz | LSPC2 and NEO-B1, all sprites | YM2610 | 64K, 68K video, 2K | cartridges to 100 MB; encrypted late ones (CMC, SMA, PVC) |

@@ -19,7 +19,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - The Apple II and II+ have an 80-column card: `PR#3` in BASIC, and CP/M uses it by itself.
 - The Apple II to the IIe have a clock card, which ProDOS uses to date files.
 - Games written for the Roland MT-32 play their music on one (or on a CM-32L), on the Atari ST family, PCs, PC-98, X68000, SAM Coupé and FS-A1GT. You need its ROMs.
-- The first game consoles: the Magnavox Odyssey, the Pong consoles, and the Watara Supervision and Gamate handhelds.
+- The first game consoles: the Magnavox Odyssey, the Pong consoles, the PC Engine and TurboGrafx-16 with their CD drives and the SuperGrafx, and the Watara Supervision and Gamate handhelds.
 - A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program. It reads the disks of more than thirty filing systems, and makes blank ones.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
 - Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
