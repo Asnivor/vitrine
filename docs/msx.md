@@ -198,6 +198,8 @@ Shipped: C-BIOS (`firmware/msx`, see its README). Local only (`tests/data/local/
   "Key Tab", "Key Stop", "Key BS", "Key Select", "Key Return", "Key Space", "Key Home", "Key Ins", "Key Del", the
   arrows, and the keypad ("Key Pad 0".."Key Pad 9", "Key Pad *", "+", "/", "-", ",", ".").
 - **Joysticks:** "P1 Up/Down/Left/Right/B1/B2", "P2 ..." (BizHawk's MSXHawk's names).
+- **Mouse** (2026-12-28, the setting `mouse`: port 1 or 2, in the joystick's place): "Mouse X", "Mouse Y", "Mouse Left",
+  "Mouse Right". It is `devices/io/msx_mouse`. *EASE*, *Cheese 2*, *Pencil* and the FS-A1GT's MSX-View all follow it.
 - **Tape:** Play, Stop, RTZ, Next/Prev Block, Record.
 - **Power:** Reset, Power.
 
@@ -379,7 +381,7 @@ for commands, diagnosis and individual results.
 
 - Raster changes are line-granular. CPU VRAM wait lengths are estimates. Video standard is fixed at startup.
   Sprite collision timing, mixed modes and command edge cases need hardware comparison.
-  Light pen, mouse, expansion VRAM and external video are absent.
+  Light pen, trackball, expansion VRAM and external video are absent.
 - RTC alarm and 12-hour operation, and the bundled productivity suites remain open.
 - Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
   started it twice and it took twice the memory. At &8000 only the controller's registers show now.

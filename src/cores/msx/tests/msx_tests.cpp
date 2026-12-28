@@ -17,6 +17,7 @@
 #include <miniz.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -1042,6 +1043,58 @@ TEST_CASE("MSX2 DOS boots (local)", "[msx][msx2][local][disk]") {
 // A cartridge writes the memory mapper's readback into the clock's battery RAM: with 256K (16 segments) the
 // page register reads back with its unused top bits set. The battery RAM comes out as save RAM (with the
 // cartridges' SRAM, under hash 0) and goes back in.
+TEST_CASE("MSX: a mouse in a joystick port", "[msx][mouse]") {
+  // A cartridge that adds up the mouse's counts at &C000 (X) and &C001 (Y), with port 1's pins at &C002.
+  std::vector<std::uint8_t> code = {
+      'A',  'B',  0x10, 0x40, 0,    0,    0,    0,    0,    0,    0,    0,    0, 0, 0, 0, // INIT at &4010
+      0xF3,                                                                               // DI
+      0x21, 0x00, 0xC0,                                                                   // &4011: LD HL,&C000
+      0xCD, 0x22, 0x40, 0x23, 0xCD, 0x22, 0x40,                                           // X; INC HL; Y
+      0x7A, 0x32, 0x02, 0xC0,                                                             // the pins as last read
+      0x18, 0xF0, 0x00,                                                                   // again
+      0x1E, 0x1F, 0xCD, 0x39, 0x40, 0x07, 0x07, 0x07, 0x07, 0xE6, 0xF0, 0x47, // &4022: pin 8 up, the upper half to B
+      0x1E, 0x0F, 0xCD, 0x39, 0x40, 0xB0, 0x4F,                               // pin 8 down, the lower half
+      0x7E, 0x91, 0x77, 0xC9,                                                 // the count subtracted
+      0x3E, 0x0F, 0xD3, 0xA0, 0x7B, 0xD3, 0xA1,                               // &4039: E to register 15
+      0x3E, 0x0E, 0xD3, 0xA0, 0xDB, 0xA2, 0x57, 0xE6, 0x0F, 0xC9};            // register 14
+  code.resize(16384);
+  const auto start = [&code] {
+    auto session = boot("Europe", {{"bios", "CBIOS"}, {"disk_drives", "None"}, {"mouse", "Port1"}});
+    session->insert_media(0, code, "mouse.rom");
+    run(*session, 240);
+    return session;
+  };
+  const auto seen = [](host::Session& session) { // (C-BIOS leaves &F0 at &C000)
+    const auto* ram = domain(session, "RAM");
+    return std::array<int, 3>{static_cast<std::int8_t>(ram->peek(0xC000) - 0xF0),
+                              static_cast<std::int8_t>(ram->peek(0xC001)), ram->peek(0xC002) & 0x30};
+  };
+  const auto move = [](host::Session& session) {
+    auto input = session.make_input();
+    input.set_axis(*session.controller().find_axis("Mouse X"), 3);
+    input.set_axis(*session.controller().find_axis("Mouse Y"), -2);
+    input.set_pressed(*session.controller().find_button("Mouse Left"), true);
+    for (int frame = 0; frame < 5; ++frame) {
+      session.run_frame(input);
+    }
+  };
+  auto s = start();
+  CHECK_FALSE(s->controller().find_button("P1 Up"));
+  CHECK(s->controller().find_button("P2 Up"));
+  CHECK(seen(*s) == std::array{0, 0, 0x30});
+  move(*s);
+  CHECK(seen(*s) == std::array{15, -10, 0x20});
+
+  const auto state = s->save_state();
+  move(*s);
+  CHECK(seen(*s) == std::array{30, -20, 0x20});
+  const auto expected = s->digest();
+  auto other = start();
+  other->load_state(state);
+  move(*other);
+  CHECK(other->digest() == expected);
+}
+
 TEST_CASE("MSX2 mapper readback and RTC battery through cartridge I/O", "[msx][msx2]") {
   auto s = boot("CBIOS2EU", {{"mapper_ram", "256"}});
   REQUIRE(domain(*s, "RAM")->size() == 262144);

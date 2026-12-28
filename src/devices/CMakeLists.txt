@@ -1043,6 +1043,8 @@ target_sources(vitrine_devices PRIVATE
   io/i8042/i8042.cpp
   io/i8042/i8042.h
   io/i8042/scan_codes.h
+  io/msx_mouse/msx_mouse.cpp
+  io/msx_mouse/msx_mouse.h
   io/ps2_mouse/ps2_mouse.cpp
   io/ps2_mouse/ps2_mouse.h
   io/i8237/i8237.h
@@ -1350,6 +1352,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/msx_mouse/tests/msx_mouse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ps2_mouse/tests/ps2_mouse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/e0516/tests/e0516_tests.cpp

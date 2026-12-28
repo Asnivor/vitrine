@@ -23,6 +23,7 @@
 #include "devices/cpu/r800/r800.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/io/msx_mouse/msx_mouse.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/rtc/rp5c01/rp5c01.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -158,6 +159,11 @@ const SettingsSchema& sync_schema_instance() {
                "games for the MSX2 play their music on it if they find it. Its 8K of battery memory keeps some games' "
                "positions. The MSX2+ and MSX turbo R have the chip built in. It needs the cartridge's ROM (msx.fmpac).",
                "None", {{"None", "None"}, {"Slot2", "In cartridge slot 2"}});
+    s.add_enum(
+        "mouse", "Mouse",
+        "A mouse in a joystick port, in the joystick's place. MSX2 desktops and drawing programs use one, most of "
+        "them in port 1; some look in both.",
+        "None", {{"None", "None"}, {"Port1", "In port 1"}, {"Port2", "In port 2"}});
     s.add_enum("vdp_timing", "MSX1 VDP access timing",
                "How the video chip serves the CPU's VRAM reads and writes. Real: at its own access slots, so a program "
                "that writes faster than the chip allows loses bytes, as on the machine. Ideal: every access at once.",
@@ -630,8 +636,19 @@ public:
         key_index_[row][bit] = static_cast<int>(controller_def_.add_button(msx::kMatrix[row][bit], "Keyboard"));
       }
     }
+    const auto& mouse = sync.get_string("mouse");
+    mouse_port_ = mouse == "Port1" ? 0 : mouse == "Port2" ? 1 : -1;
+    if (mouse_port_ >= 0) {
+      mouse_axes_ = {controller_def_.add_axis("Mouse X", {-127, 127, 0}, "Mouse"),
+                     controller_def_.add_axis("Mouse Y", {-127, 127, 0}, "Mouse")};
+      mouse_buttons_ = {controller_def_.add_button("Mouse Left", "Mouse"),
+                        controller_def_.add_button("Mouse Right", "Mouse")};
+    }
     for (std::size_t p = 0; p < 2; ++p) {
       for (std::size_t b = 0; b < 6; ++b) {
+        if (static_cast<int>(p) == mouse_port_) {
+          continue;
+        }
         stick_index_[p][b] = controller_def_.add_button("P" + std::to_string(p + 1) + " " + kStick[b],
                                                         "Joystick (port " + std::to_string(p + 1) + ")");
       }
@@ -872,6 +889,9 @@ public:
       }
       psg_.sync_state(ar);
       synth_.sync_state(ar);
+      if (mouse_port_ >= 0) {
+        mouse_.sync_state(ar);
+      }
       if (own_fm()) {
         ar.section("fm", 1, [&] { fm_.sync_state(ar); });
       }
@@ -1110,6 +1130,9 @@ public:
                              static_cast<std::uint8_t>(reg), v});
       }
       psg_.write(v);
+      if (mouse_port_ >= 0 && reg == 15) {
+        mouse_.set_strobe((v & (mouse_port_ == 0 ? 0x10 : 0x20)) != 0, t);
+      }
       return;
     }
     case 0xA8:
@@ -1507,7 +1530,7 @@ private:
     polled_ = true;
     const int r15 = psg_.registers()[15];
     const std::size_t port = (r15 & 0x40) != 0 ? 1 : 0;
-    std::uint8_t v = stick_[port];
+    std::uint8_t v = static_cast<int>(port) == mouse_port_ ? mouse_.pins() : stick_[port];
     const int pins = port == 0 ? r15 & 0x03 : (r15 >> 2) & 0x03;
     v = static_cast<std::uint8_t>(v & (0xCF | (pins << 4)));
     v = static_cast<std::uint8_t>((v & 0x3F) | (setup_.layout == msx::Layout::Japanese ? 0x40 : 0x00));
@@ -1598,7 +1621,14 @@ private:
       }
       matrix_[row] = bits;
     }
+    if (mouse_port_ >= 0) {
+      mouse_.move(input.axis(mouse_axes_[0]), input.axis(mouse_axes_[1]), input.pressed(mouse_buttons_[0]),
+                  input.pressed(mouse_buttons_[1]));
+    }
     for (std::size_t p = 0; p < 2; ++p) {
+      if (static_cast<int>(p) == mouse_port_) {
+        continue;
+      }
       std::uint8_t v = 0xFF;
       for (std::size_t b = 0; b < 6; ++b) {
         if (input.pressed(stick_index_[p][b])) {
@@ -1628,6 +1658,7 @@ private:
       vdp_.power_on();
     }
     psg_.reset();
+    mouse_.reset();
     reset_machine();
   }
 
@@ -2685,6 +2716,9 @@ private:
   ControllerDefinition controller_def_;
   std::array<std::array<int, 8>, 11> key_index_{};
   std::array<std::array<std::size_t, 6>, 2> stick_index_{};
+  int mouse_port_ = -1; // the joystick port (0, 1) with a mouse in it, or -1
+  std::array<std::size_t, 2> mouse_axes_{}, mouse_buttons_{};
+  devices::MsxMouse mouse_{3'579'545};
   std::size_t btn_reset_ = 0, btn_power_ = 0;
 
   // the printer: what it printed this frame (emu::Printer; output only)
