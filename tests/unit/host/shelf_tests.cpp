@@ -505,6 +505,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.iso", bytes("\x01ZZZZZ\x01")) == "threedo");
   CHECK(first("g/x.iso", bytes("SEGADISCSYSTEM  ")) == "megadrive");
   CHECK(first("Sega CD/x.chd", bytes("")) == "megadrive");
+  CHECK(first("x.32x", bytes("")) == "megadrive");
+  CHECK(recognise("g/x (Europe).32x", "x (Europe).32x", bytes(""), 0x8000).machines.front().preset == "megadrive-32x");
+  CHECK(
+      recognise("g/x.bin", "x.bin", bytes(std::string(0x100, '\0') + "SEGA 32X", 4096), 4096).machines.front().preset ==
+      "genesis-32x");
   CHECK(first("x.fds", bytes("\x01*NINTENDO-HVC*")) == "nes");
   CHECK(first("g/x.bin", bytes("\x03"
                                "ATARI7800",

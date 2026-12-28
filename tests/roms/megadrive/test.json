@@ -24,6 +24,24 @@
       "offset": 0,
       "size": 8192,
       "times": 16
+    },
+    "megadrive.32x_vectors": {
+      "file": "mega32x_boot.bin",
+      "offset": 0,
+      "size": 256,
+      "times": 1
+    },
+    "megadrive.32x_master": {
+      "file": "mega32x_boot.bin",
+      "offset": 256,
+      "size": 2048,
+      "times": 1
+    },
+    "megadrive.32x_slave": {
+      "file": "mega32x_boot.bin",
+      "offset": 2304,
+      "size": 1024,
+      "times": 1
     }
   },
   "cases": [
@@ -507,6 +525,64 @@
         ],
         "unwanted": [
           "NO ANSWER"
+        ]
+      }
+    },
+    {
+      "name": "a 32X: both SH-2s, the queue, three kinds of picture, a tone",
+      "sync": {
+        "model": "genesis_32x"
+      },
+      "media": {
+        "cartridge": "mega32x.bin"
+      },
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE FIRST SH2  GOOD",
+          "THE SECOND     GOOD",
+          "THE MARK       4D415253",
+          "ONE VECTOR     12340088",
+          "256K, FAULTS   0000",
+          "SUMS           37CD 0FA0 7FFF",
+          "THE DIVIDER    FF72 0006 0001",
+          "BLANKS, LINES  000A",
+          "64 WORDS       2820 00",
+          "CALLED         0003",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "a 32X in Europe",
+      "sync": {
+        "model": "megadrive_32x"
+      },
+      "media": {
+        "cartridge": "mega32x.bin"
+      },
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE FIRST SH2  GOOD",
+          "THE SECOND     GOOD",
+          "THE MARK       4D415253",
+          "ONE VECTOR     12340088",
+          "256K, FAULTS   0000",
+          "SUMS           37CD 0FA0 7FFF",
+          "THE DIVIDER    FF72 0006 0001",
+          "BLANKS, LINES  000A",
+          "64 WORDS       2820 00",
+          "CALLED         0003",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
         ]
       }
     }

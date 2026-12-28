@@ -271,7 +271,7 @@ Hardware:
 |---|---|---|---|---|---|---|---|
 | 92 | FM Towns Marty (Fujitsu) (**done**) | 20 Feb 1993 [W]; Japan | 80386SX | FM Towns | YM3438, RF5C68 | 2M | CD, floppy |
 | 93 | Pico (Sega; Majesco); Korean and Chinese models (**done**) | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
-| 94 | LaserActive (Pioneer), Sega and NEC PACs | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
+| 94 | LaserActive (Pioneer), Sega and NEC PACs (Sega's with CDs: **done**, in `megadrive`; LaserDiscs wait) | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
 | 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) (**done**) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
 | 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
@@ -279,7 +279,7 @@ Hardware:
 | 99 | Super Game Boy (Nintendo); SGB2 1998 (**done**, in `snes`) | 1994 [W]; unverified: 14 Jun; Japan | SM83 beside the SNES | the SNES's, with borders and palettes | the Game Boy's | the Game Boy's | Game Boy cartridges |
 | 100 | Neo Geo CD, CDZ (SNK) (**done**) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
 | 101 | Playdia (Bandai) | 23 Sep 1994 [W]; Japan | TMP87C800F, 8 MHz; uPD78214 | Asahi Kasei AK8000 decoder | in the AK8000 | unknown | CD-ROM (own video coding) |
-| 102 | 32X (Sega) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
+| 102 | 32X (Sega) (**done**, in `megadrive`) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
 | 103 | CPS Changer / Power System (Capcom) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
 | 104 | Saturn (Sega; Hitachi, Victor) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
 | 105 | PC-FX (NEC) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |

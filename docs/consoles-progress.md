@@ -72,6 +72,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 89 VIS (`vis`) | done (b599659): test ROM pinned |
 | No. 90 Picno, Picno 2 | waits for the H8's program (`docs/wanted-media.md`); MAME's driver is a skeleton, and Konami's chip isn't documented |
 | No. 94 LaserActive (a model of `megadrive`) | Sega's module with CDs and cartridges written, with a test ROM; to be built. LaserDiscs and NEC's module wait: no captured disc is at hand |
+| No. 102 32X (3 models of `megadrive`) | written, with the SH-2 (`devices/cpu/sh2`), a test ROM and boot ROMs of our own; to be built. No CD of it is at hand |
 | No. 96 3DO (`threedo`, 4 models) | done (b599659): four discs, test ROM pinned; no PAL or Japanese models |
 | No. 97 Jaguar (`jaguar`, 2 models) | done (b599659): test ROM pinned, the local cartridges looked at |
 | No. 25 LK-3000 (`lk3000`) | done (b599659): the calculator calculates; test ROM pinned |

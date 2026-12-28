@@ -22,6 +22,7 @@
 #include "common/sha1.h"
 #include "cores/megadrive/cartridge.h"
 #include "cores/megadrive/controllers.h"
+#include "cores/megadrive/mega_32x.h"
 #include "cores/megadrive/mega_cd.h"
 #include "cores/megadrive/screen.h"
 #include "cores/shared/cartridge_batteries.h"
@@ -74,6 +75,9 @@ constexpr const char* kTmssRom = "megadrive.tmss";
 constexpr std::size_t kTmssSize = 0x800;
 
 constexpr const char* kLaserBios = "megadrive.laseractive";
+constexpr const char* k32xVectors = "megadrive.32x_vectors";
+constexpr const char* k32xMaster = "megadrive.32x_master";
+constexpr const char* k32xSlave = "megadrive.32x_slave";
 
 struct Model {
   const char* value;
@@ -85,8 +89,9 @@ struct Model {
   bool locked_write;          // the 68000's TAS can write to the RAM
   bool pads_only;             // the first pad is part of it
   const char* bios = nullptr; // with a Mega-CD: its ROM
+  bool with_32x = false;
 };
-constexpr std::array<Model, 22> kModels = {
+constexpr std::array<Model, 25> kModels = {
     {{"genesis", "Genesis (America)", "Sega 315-5313", false, true, false, false, false},
      {"megadrive", "Mega Drive (Europe)", "Sega 315-5313", true, true, false, false, false},
      {"megadrive_jp", "Mega Drive (Japan)", "Sega 315-5313", false, false, false, false, false},
@@ -116,7 +121,11 @@ constexpr std::array<Model, 22> kModels = {
      {"multimega", "Multi-Mega (Europe)", "Sega 315-5660", true, true, true, false, false, "megadrive.multimega"},
      {"csdg1m", "Aiwa CSD-G1M (Japan)", "Sega 315-5660", false, false, true, false, false, "megadrive.csdg1m"},
      {"laseractive", "Pioneer LaserActive with Sega's module (America)", "Sega 315-5313", false, true, false, false,
-      false, kLaserBios}}};
+      false, kLaserBios},
+     {"genesis_32x", "Genesis with 32X (America)", "Sega 315-5660", false, true, true, false, false, nullptr, true},
+     {"megadrive_32x", "Mega Drive with 32X (Europe)", "Sega 315-5660", true, true, true, false, false, nullptr, true},
+     {"megadrive_32x_jp", "Mega Drive with Super 32X (Japan)", "Sega 315-5660", false, false, true, false, false,
+      nullptr, true}}};
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -207,7 +216,7 @@ public:
                   megadrive::Player(controller_, 5)}},
         chosen_{chosen_device(params.sync_settings.get_string("port1")),
                 chosen_device(params.sync_settings.get_string("port2"))},
-        cartridge_slot_({"cartridge", "Cartridge", {"md", "gen", "smd", "bin"}, false}, check_image,
+        cartridge_slot_({"cartridge", "Cartridge", {"md", "gen", "smd", "bin", "32x"}, false}, check_image,
                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
                           image_ = image.empty() ? std::vector<std::uint8_t>{} : megadrive::as_in_cartridge(image);
                           insert(restored);
@@ -239,6 +248,9 @@ public:
       add_mega_cd(params);
       bay_.attach(disc_slot_);
     }
+    if (model_.with_32x) {
+      add_mega_32x(params);
+    }
     bay_.attach(cartridge_slot_);
     bay_.attach(locked_slot_);
     add_domain(ram_domain_);
@@ -262,6 +274,14 @@ public:
       add_domain(*sample_domain_);
       add_domain(*backup_domain_);
     }
+    if (x32_) {
+      program_domain_.emplace("32X SDRAM", x32_->memory());
+      word_domain_.emplace("32X Frame buffers", x32_->frame_buffers());
+      palette_domain_.emplace("32X Palette", x32_->colours());
+      add_domain(*program_domain_);
+      add_domain(*word_domain_);
+      add_domain(*palette_domain_);
+    }
     put_settings(params.settings);
     insert(true);
     power_on();
@@ -277,6 +297,9 @@ public:
     begin_frame(input);
     if (cd_) {
       cd_->begin_frame(clock_ - frame_cycle_);
+    }
+    if (x32_) {
+      x32_->begin_frame((clock_ - frame_cycle_) * kCpuClocks);
     }
     for (megadrive::Player& player : players_) {
       player.sample(input);
@@ -298,6 +321,9 @@ public:
     locked_.store_kept();
     if (megadrive::Svp* const svp = cartridge_.svp()) {
       svp->run_to(clock_);
+    }
+    if (x32_) {
+      x32_->run_to(clock_ * kCpuClocks);
     }
     if (flags.render_video) {
       paint();
@@ -327,6 +353,9 @@ public:
       const int level = static_cast<int>(settings.get_int("cd")) * volume;
       cd_->set_levels(level * kFmUnits / 2 / (kFull * 100), level * kFmUnits / 4 / (kFull * 100));
     }
+    if (x32_) {
+      x32_->set_level(static_cast<int>(settings.get_int("pulses")) * volume * kFmUnits / (kFull * 100));
+    }
     filters_ = settings.get_bool("filter");
     border_ = settings.get_bool("border");
     paint();
@@ -344,6 +373,9 @@ public:
         cd_->sync_state(archive);
         archive.sync_array("extra_ram", std::span(extra_ram_));
         archive.sync("extra_open", extra_open_);
+      }
+      if (x32_) {
+        x32_->sync_state(archive);
       }
       archive.section("locked", 1, [&] { locked_.sync_state(archive); });
       CpuArchive adapter{archive};
@@ -430,6 +462,8 @@ public:
       word = ram_[address >> 1 & (kRamWords - 1)];
     } else if (cd_ && in_mega_cd(address)) {
       word = cd_->peek(address);
+    } else if (x32_ && address < 0xA00000 && rom_shown_) {
+      word = x32_->peek(address & ~1U);
     } else if (address < 0x400000) {
       word = read_cartridge(address & ~1U, kNothing);
     } else if (address >= 0xA00000 && address < 0xA10000 && (address & 0x7FFF) < 0x4000) {
@@ -506,6 +540,25 @@ private:
     if (params.sync_settings.get_bool("cd_ram")) {
       extra_ram_.resize(kExtraRamBytes);
     }
+  }
+  void add_mega_32x(const CoreCreateParams& params) {
+    const auto rom = [&](const char* id, std::size_t size) {
+      std::optional<std::vector<std::uint8_t>> bytes;
+      if (params.firmware) {
+        bytes = params.firmware(id);
+      }
+      if (!bytes || bytes->size() != size) {
+        throw std::runtime_error(std::string(model_.name) +
+                                 " needs the 32X's three boot ROMs, of 256 bytes, 2K and 1K: see the firmware manager");
+      }
+      return std::move(*bytes);
+    };
+    const std::vector<std::uint8_t> vectors = rom(k32xVectors, megadrive::Mega32x::kVectorBytes);
+    const std::vector<std::uint8_t> master = rom(k32xMaster, megadrive::Mega32x::kMasterBytes);
+    const std::vector<std::uint8_t> slave = rom(k32xSlave, megadrive::Mega32x::kSlaveBytes);
+    x32_ = std::make_unique<megadrive::Mega32x>(megadrive::Mega32x::Roms{vectors, master, slave}, cartridge_,
+                                                model_.pal, synth_);
+    vdp_.mark_backdrop();
   }
   // The CD's 4M are the first while no cartridge is in, else the second.
   [[nodiscard]] bool in_mega_cd(std::uint32_t address) const {
@@ -626,6 +679,10 @@ private:
       cd_->begin_frame(clock_ - frame_cycle_);
       cd_->power_on(clock_);
     }
+    if (x32_) {
+      x32_->begin_frame((clock_ - frame_cycle_) * kCpuClocks);
+      x32_->power_on(clock_ * kCpuClocks);
+    }
     start();
   }
   void reset_line() override {
@@ -633,6 +690,9 @@ private:
     cartridge_.reset();
     if (cd_) {
       cd_->reset(clock_);
+    }
+    if (x32_) {
+      x32_->reset(clock_ * kCpuClocks);
     }
     start();
   }
@@ -733,6 +793,9 @@ private:
         return read_extra_ram(address, open);
       }
     }
+    if (x32_) {
+      return x32_->read(address, open, clock_ * kCpuClocks);
+    }
     if (cartridge_.has_pads() && is_cartridge_pads(address)) {
       return read_cartridge_pads();
     }
@@ -776,6 +839,10 @@ private:
       }
       if (cd_ && !cartridge_.present()) {
         write_extra_ram(address, static_cast<std::uint8_t>(value));
+        return;
+      }
+      if (x32_) {
+        x32_->write(address, value, lanes, clock_ * kCpuClocks);
         return;
       }
       if (cartridge_.has_pads() && is_cartridge_pads(address)) {
@@ -825,6 +892,9 @@ private:
     if (cd_ && (address & kBlock) == kMegaCd) {
       return cd_->read_register(address, clock_);
     }
+    if (x32_ && megadrive::Mega32x::has_register(address)) {
+      return x32_->read_register(address, open, clock_ * kCpuClocks);
+    }
     if (megadrive::Svp* const svp = cartridge_.svp()) {
       svp->run_to(clock_);
     }
@@ -872,6 +942,8 @@ private:
       }
     } else if (cd_ && (address & kBlock) == kMegaCd) {
       cd_->write_register(address, value, lanes, clock_);
+    } else if (x32_ && megadrive::Mega32x::has_register(address)) {
+      x32_->write_register(address, value, lanes, clock_ * kCpuClocks);
     } else if (address == kLicence || address == kLicence + 2) {
       constexpr std::array<std::uint16_t, 2> kName = {0x5345, 0x4741}; // SEGA
       const std::size_t half = address >> 1 & 1;
@@ -1001,7 +1073,11 @@ private:
     return kNothing;
   }
   void vdp_sound_interrupt(bool on) { z80_.FlagI = on; }
-  static void vdp_line_blank(bool /*on*/) {}
+  void vdp_line_blank(bool on) {
+    if (on && x32_) {
+      x32_->end_line(vdp_.line(), vdp_time_);
+    }
+  }
 
   // ---- the Z80's side ----
   [[nodiscard]] bool has_z80_bus() const { return z80_runs_ && z80_held_; }
@@ -1131,7 +1207,11 @@ private:
   }
 
   // ---- the picture ----
-  void paint() { view_ = megadrive::arrange_picture(vdp_, model_.pal, border_, picture_); }
+  void paint() {
+    view_ = x32_ ? megadrive::arrange_picture(vdp_, model_.pal, border_, picture_,
+                                              [this](int line) { return std::as_const(*x32_).line(line); })
+                 : megadrive::arrange_picture(vdp_, model_.pal, border_, picture_);
+  }
 
   const Model& model_;
   const bool licence_check_;
@@ -1146,6 +1226,7 @@ private:
   Cartridge cartridge_;
   Cartridge locked_;
   std::unique_ptr<megadrive::MegaCd> cd_;
+  std::unique_ptr<megadrive::Mega32x> x32_;
   static constexpr std::size_t kExtraRamBytes = 0x20000;
   std::vector<std::uint8_t> extra_ram_;
   bool extra_open_ = false;
@@ -1199,6 +1280,7 @@ private:
   std::optional<WordDomain> word_domain_;
   std::optional<ByteSpanDomain> sample_domain_;
   std::optional<ByteSpanDomain> backup_domain_;
+  std::optional<WordDomain> palette_domain_;
 };
 
 std::uint8_t SoundLink::FetchMemory(std::uint16_t address) { return machine_->z80_read(address); }
@@ -1253,9 +1335,9 @@ public:
                                 "",
                                 "Mega Drive",
                                 "Sega Mega Drive and Genesis",
-                                "ares team, Fabio Priuli, Vas Crabb, MetalliC, Vitrine contributors",
+                                "ares team, jsgroth, Fabio Priuli, Vas Crabb, MetalliC, Vitrine contributors",
                                 "Sega's console of 1988 with a 68000: the Mega Drives of Japan and Europe, the "
-                                "Geneses of America, the Mega Jet and the Nomad, and those with a Mega-CD.",
+                                "Geneses of America, the Mega Jet and the Nomad, and those with a Mega-CD or a 32X.",
                                 "Sega",
                                 1988};
     return kInfo;
@@ -1281,6 +1363,14 @@ public:
                                    : "Yamaha YM2612, SN76489 in the video chip, Ricoh RF5C164, CD";
           part.memory = "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept";
           part.media = "CD, cartridge";
+        }
+        if (model.with_32x) {
+          part.processor = model.pal
+                               ? "Motorola 68000, 7.60 MHz; two Hitachi SH7604 (SH-2), 22.8 MHz; Zilog Z80, 3.55 MHz"
+                               : "Motorola 68000, 7.67 MHz; two Hitachi SH7604 (SH-2), 23.0 MHz; Zilog Z80, 3.58 MHz";
+          part.video = "Sega 315-5660; the 32X's own picture of 32,768 colours";
+          part.sound = "Yamaha YM3438, SN76489 in the video chip, pulses of the 32X";
+          part.memory = "64K, 64K for the picture, 8K for the sound; the 32X's 256K, 256K for its picture";
         }
         parts.push_back(part);
       }
@@ -1339,6 +1429,7 @@ public:
       schema.add_int("fm", "FM level", "The YM2612's part, in percent.", 100, 0, 100);
       schema.add_int("tones", "Tone level", "The tone generator's part, in percent.", 100, 0, 100);
       schema.add_int("cd", "CD level", "The disc's sound and the Mega-CD's samples, in percent.", 100, 0, 100);
+      schema.add_int("pulses", "32X level", "The 32X's part, in percent.", 100, 0, 100);
       return schema;
     }();
     return kSettings;
@@ -1418,7 +1509,20 @@ public:
          "LaserActive, Sega's module: the boot ROM",
          false,
          {{"aa811861f8874775075bd3f53008c8aaf59b07db", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_04_u.bin"},
-          {"8af162223bb12fc19b414f126022910372790103", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_02_u.bin"}}}};
+          {"8af162223bb12fc19b414f126022910372790103", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_02_u.bin"}}},
+        {k32xVectors,
+         "32X: the 68000's vectors",
+         false,
+         {{"dbebd76a448447cb6e524ac3cb0fd19fc065d944", megadrive::Mega32x::kVectorBytes, "32x_g_bios.bin"}}},
+        {k32xMaster,
+         "32X: the first SH-2's boot ROM",
+         false,
+         {{"1e5b0b2441a4979b6966d942b20cc76c413b8c5e", megadrive::Mega32x::kMasterBytes, "32x_m_bios.bin"},
+          {"ed73a47f186b373b8eff765f84ef26c3d9ef6cb0", megadrive::Mega32x::kMasterBytes, "32x_m_bios_sdk.bin"}}},
+        {k32xSlave,
+         "32X: the second SH-2's boot ROM",
+         false,
+         {{"4103668c1bbd66c5e24558e73d4f3f92061a109a", megadrive::Mega32x::kSlaveBytes, "32x_s_bios.bin"}}}};
     return kFirmware;
   }
 

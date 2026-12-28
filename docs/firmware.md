@@ -4568,6 +4568,9 @@ This core uses no firmware.
 | `megadrive.multimega` | `opr-16140.bin`<br>`multimega_bios_2_21_e.bin` | `75548ac9aaa6e81224499f9a1403b2b42433f5b7`<br>`73fc9c014ad803e9e7d8076b3642a8a5224b3e51` | for Multi-Mega |
 | `megadrive.csdg1m` | `mpr-15768-t.bin` | `219d284dcf63ce366a4dc6d1ff767a0d2eea283d` | for CSD-G1M |
 | `megadrive.laseractive` | `laseractive_bios_1_04_u.bin`<br>`laseractive_bios_1_02_u.bin` | `aa811861f8874775075bd3f53008c8aaf59b07db`<br>`8af162223bb12fc19b414f126022910372790103` | for LaserActive with Sega's module |
+| `megadrive.32x_vectors` | `32x_g_bios.bin` | `dbebd76a448447cb6e524ac3cb0fd19fc065d944` | for the 32X |
+| `megadrive.32x_master` | `32x_m_bios.bin`<br>`32x_m_bios_sdk.bin` | `1e5b0b2441a4979b6966d942b20cc76c413b8c5e`<br>`ed73a47f186b373b8eff765f84ef26c3d9ef6cb0` | for the 32X |
+| `megadrive.32x_slave` | `32x_s_bios.bin` | `4103668c1bbd66c5e24558e73d4f3f92061a109a` | for the 32X |
 
 The Mega-CD's names are MAME's; an image with the two bytes of each word exchanged is as good. They are not to be had freely: files of one's own
 go into `userdata/firmware/megadrive/`.

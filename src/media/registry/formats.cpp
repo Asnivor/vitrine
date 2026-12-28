@@ -874,6 +874,7 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "BANDAI SFC-ADX") ? kSignature : kNo; }, kHeader},
     Format{"bs", "Satellaview memory pack", Kind::Cartridge, "bs", "snes", nullptr, ""},
     Format{"smd", "Mega Drive cartridge (Super Magic Drive)", Kind::Cartridge, "smd", "megadrive", nullptr, ""},
+    Format{"32x", "32X cartridge", Kind::Cartridge, "32x", "megadrive", nullptr, ""},
     Format{"lnx", "Atari Lynx card", Kind::Cartridge, "lnx", "atarilynx", [](Data d, std::uint64_t) {
              return starts(d, "LYNX", 0) ? kSignature : kNo; }, kHeader},
     Format{"lyx", "Atari Lynx card (the bare ROM)", Kind::Cartridge, "lyx", "atarilynx", nullptr, ""},

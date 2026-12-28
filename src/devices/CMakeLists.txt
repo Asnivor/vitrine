@@ -42,6 +42,11 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
   cpu/arm/arm32.cpp
   cpu/arm/arm32_disasm.cpp
+  cpu/sh2/sh2_cache.h
+  cpu/sh2/sh2_units.cpp
+  cpu/sh2/sh2_units.h
+  cpu/sh2/sh7604.h
+  cpu/sh2/sh7604.inl
   cpu/jrisc/jrisc.h
   cpu/jrisc/jrisc_disassembler.cpp
   cpu/jrisc/jrisc_disassembler.h
@@ -1604,6 +1609,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cdic/tests/cdic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cr560b/tests/cr560b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dspp/tests/dspp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/jrisc/tests/jrisc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp

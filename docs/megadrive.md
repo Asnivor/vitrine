@@ -16,6 +16,7 @@ Sega's console of 1988 with a 68000, a Z80 for the sound, a YM2612 and its own v
 | Their second models beside a second console | 315-5660 | the same with a later boot ROM |
 | Wondermega and Wondermega M2 (Japan), X'Eye and CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan) | either | both in one case |
 | Pioneer LaserActive with Sega's module (America) | 315-5313 | both in the player; CDs and cartridges, no LaserDiscs yet ([`megacd.md`](megacd.md)) |
+| Genesis with 32X, Mega Drive with 32X, Mega Drive with Super 32X | 315-5660 | a second console with the 32X in its slot; needs its three boot ROMs |
 
 American and Japanese ones have 262 lines and a 68000 at 7.67 MHz, European ones 313 lines and 7.60 MHz. Many games look at the region and refuse
 another console.
@@ -34,7 +35,7 @@ don't. It is a setting, off at first, and needs `tmss_usa.bin`.
 
 ## Cartridges
 
-Files are plain (`.md`, `.gen`, `.bin`), or a Super Magic Drive's (`.smd`), which are put in order. The header tells of RAM; a table by the image's
+Files are plain (`.md`, `.gen`, `.bin`, and `.32x` for the 32X), or a Super Magic Drive's (`.smd`), which are put in order. The header tells of RAM; a table by the image's
 SHA-1 knows the boards that a header doesn't tell of:
 
 - Sega's own bank switch (Super Street Fighter II) and RAM that shares its place with the ROM.
@@ -54,11 +55,26 @@ Left on Automatic, a port has what the cartridge's header asks for.
 - **Sega's mouse**, by the host's.
 - **Team Player** with four pads, or Electronic Arts' **4-Way Play**.
 
+## The 32X
+
+Two SH-2 at three times the 68000's clock (`devices/cpu/sh2`) with 256K, two frame buffers of 128K and sound by the width of pulses, all
+between the console and the cartridge. `cores/megadrive/mega_32x`:
+
+- It runs behind the console and catches up before each access of the 68000 and at the end of each line. The two SH-2s take turns by
+  instruction, so that each sees what the other wrote at its time.
+- They share one bus, whose accesses take as long as jgenesis measured on a console: 8 clocks a word from the cartridge, 5 from the picture, 10
+  for up to 16 bytes from the memory. An SH-2 that reads the cartridge while the 68000 has it (the RV bit) stops until it is given back.
+- The picture's mode, its buffer and each line's address are taken at the chip's own moment in the gap between two lines. The three modes: 256 colours
+  by a palette, 32,768 colours, runs of one colour. Dots with bit 15 lie over the console's picture, the others show where the console has nothing.
+- With 256 dots on the console the picture is made on 1280, as the 32X always has 320.
+- An ordinary cartridge finds the console as if the 32X weren't there.
+- The CD with a 32X on it (six discs) isn't here: no disc was at hand.
+
 ## Open
 
 - Light guns (the Menacer and the Justifier), the Activator, the tablet.
 - Pier Solar's board; the Game Genie.
-- The 32X is an entry of its own. The TeraDrive isn't here.
+- The 32X beside a Mega-CD. The TeraDrive isn't here.
 - The YM2612's voices are ymfm's, in time with the chip's own clock.
 
 ## Checked
@@ -66,8 +82,11 @@ Left on Automatic, a port has what the cartridge's header asks for.
 - `tests/roms/megadrive`, a cartridge of our own: the memories, each kind of copy, both interrupts, the counters, the Z80 and its window, the lines of
   the controllers for each step, then planes, window, sprites, shadow and light, and both sounds.
 - `[megadrive]`: files and headers, banks and pads by themselves; cartridges of each board on the consoles (local). `[ssp1601]`: the signal processor.
+- The 32X: a cartridge and boot ROMs of our own (`mega32x.asm`, `mega32x_boot.asm`), which time each memory, count the interrupts, send words
+  through the queue and draw all three kinds of picture; `[mega32x]`: five games (local); `[sh2]`.
 
 ## Sources
 
 - ares' `ares/md/` and `mia/medium/mega-drive.cpp` (ISC).
+- jgenesis' `backend/s32x-core` and `cpu/sh2-emu` (GPL-3.0), for the 32X and the SH-2.
 - MAME's `src/devices/bus/megadrive/`, `src/devices/bus/sms_ctrl/` and `hash/megadriv.xml` (BSD-3-Clause and CC0).

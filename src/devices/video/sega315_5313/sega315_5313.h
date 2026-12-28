@@ -208,6 +208,11 @@ public:
   // Whether the rows of the picture are 320 dots wide: a program can change it within one.
   [[nodiscard]] std::span<const std::uint8_t> wide_rows() const { return wide_rows_; }
 
+  // Where nothing covers the backdrop, the picture's dots get this in place of FFh in their top byte: the 32X shows its
+  // own picture there.
+  static constexpr std::uint32_t kBackdropMark = 0xFE;
+  void mark_backdrop() { backdrop_mask_ = kBackdropMark << 24 | 0xFFFFFF; }
+
   // ---- for the tools ----
   [[nodiscard]] std::span<std::uint16_t> video_ram() { return vram_; }
   [[nodiscard]] std::span<std::uint16_t> colour_ram() { return cram_; }
@@ -1250,10 +1255,12 @@ private:
     return kColours[static_cast<std::size_t>(mode) << 9 | colour];
   }
 
+  [[nodiscard]] std::uint32_t backdrop() const { return shade(cram_[r_.backdrop], kNormal) & backdrop_mask_; }
+
   [[nodiscard]] std::uint32_t* row_dots() { return &picture_[static_cast<std::size_t>(beam_.row) * kRowDots]; }
   void fill_border(int first, int count) {
     if (beam_.row != kNoRow) {
-      std::fill_n(row_dots() + first, count, shade(cram_[r_.backdrop], kNormal));
+      std::fill_n(row_dots() + first, count, backdrop());
     }
   }
 
@@ -1283,12 +1290,12 @@ private:
   void draw_column(int block) {
     std::uint32_t* out = row_dots() + kLeftBorder + block * 16;
     if (!beam_.drawn) {
-      std::fill_n(out, 16, shade(cram_[r_.backdrop], kNormal));
+      std::fill_n(out, 16, backdrop());
       return;
     }
     for (int dot = 0; dot < 16; ++dot) {
       const auto x = static_cast<std::size_t>(block * 16 + dot);
-      out[dot] = r_.left_blank && x < 8 ? shade(cram_[r_.backdrop], kNormal)
+      out[dot] = r_.left_blank && x < 8 ? backdrop()
                                         : mix(plane_a_.pixels[16 + x], plane_b_.pixels[16 + x], sprites_.pixels[x]);
     }
   }
@@ -1342,7 +1349,7 @@ private:
       }
       shown.colour &= with.colour;
     }
-    return shade(cram_[shown.colour & 0x3F], mode);
+    return shade(cram_[shown.colour & 0x3F], mode) & (is_backdrop && !sprite ? backdrop_mask_ : 0xFFFFFFFFU);
   }
 
   // ---- the registers ----
@@ -1647,6 +1654,7 @@ private:
   Command command_;
   Interrupts irq_;
   Beam beam_;
+  std::uint32_t backdrop_mask_ = 0xFFFFFFFF;
   std::vector<std::uint32_t> picture_;
   std::array<std::uint8_t, static_cast<std::size_t>(kPalRows) * 2> wide_rows_{};
 };

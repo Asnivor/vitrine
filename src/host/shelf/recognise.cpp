@@ -202,6 +202,10 @@ constexpr FolderWord kFolders[] = {
     {"sega cd", "megadrive", "segacd"},
     {"sega-cd", "megadrive", "segacd"},
     {"segacd", "megadrive", "segacd"},
+    {"sega 32x", "megadrive", "genesis-32x"},
+    {"sega - 32x", "megadrive", "genesis-32x"},
+    {"sega32x", "megadrive", "genesis-32x"},
+    {"32x", "megadrive", "genesis-32x"},
     {"megadrive", "megadrive"},
     {"mega drive", "megadrive"},
     {"mega-drive", "megadrive"},
@@ -1379,9 +1383,7 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     }
   }
   if (starts(d, "SEGA", kSegaHeader) || starts(d, "SEGA", kSegaHeader + 1)) {
-    if (!starts(d, "SEGA 32X", kSegaHeader)) {
-      return {"megadrive"};
-    }
+    return {"megadrive"};
   }
   if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
     return {"atari7800"};
@@ -1719,6 +1721,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"neo", {"neogeo"}},
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
+      {"32x", {"megadrive"}},
       {"smd", {"megadrive"}},
       {"j64", {"jaguar"}},
       {"jag", {"jaguar"}},
@@ -1984,22 +1987,27 @@ std::string megadrive_preset(std::string_view name, std::string_view ext, std::s
            : has("(europe") || has("(eu)") ? "megacd"
                                              : "";
   }
-  if (has("(usa") || has("(us)") || has("(world")) {
-    return "genesis";
+  constexpr std::size_t kConsole = 0x100;
+  const bool with_32x = ext == "32x" || starts(start, "SEGA 32X", kConsole);
+  const std::string america = with_32x ? "genesis-32x" : "genesis";
+  const std::string europe = with_32x ? "megadrive-32x" : "megadrive";
+  const std::string japan = with_32x ? "megadrive-32x-jp" : "megadrive-jp";
+  if ((with_32x && has("usa)")) || has("(usa") || has("(us)") || has("(world")) {
+    return america;
   }
   if (has("(japan") || has("(jp")) {
-    return "megadrive-jp";
+    return japan;
   }
   if (has("(europe") || has("(eu)") || has("(pal)")) {
-    return "megadrive";
+    return europe;
   }
   constexpr std::size_t kRegions = 0x1F0;
   constexpr std::size_t kLetters = 3;
   if (start.size() < kRegions + kLetters) {
-    return "";
+    return with_32x ? america : "";
   }
   if (starts(start, "EUROPE", kRegions)) {
-    return "megadrive";
+    return europe;
   }
   std::string regions;
   for (const std::uint8_t letter : start.subspan(kRegions, kLetters)) {
@@ -2007,9 +2015,9 @@ std::string megadrive_preset(std::string_view name, std::string_view ext, std::s
   }
   const auto in = [&](std::string_view letters) { return regions.find_first_of(letters) != std::string::npos; };
   if (in("U4567CDF")) {
-    return "genesis";
+    return america;
   }
-  return in("E89AB") ? "megadrive" : in("J13") ? "megadrive-jp" : "";
+  return in("E89AB") ? europe : in("J13") ? japan : with_32x ? america : "";
 }
 
 // By the names that collectors give their files, or else by the region in the header, wherever one adds up.
