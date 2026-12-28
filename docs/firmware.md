@@ -4557,3 +4557,13 @@ the file a cartridge starts at once, as that program would leave it.
 | `gameboy.dmg_boot` | `dmg_boot.bin` | `4ed31ec6b0b175bb109c0eb5fd3d193da823339f` | no |
 | `gameboy.mgb_boot` | `mgb_boot.bin` (Pocket, Light) | `4e68f9da03c310e84c523654b9026e51f26ce7f0` | no |
 | `gameboy.cgb_boot` | `cgb_boot.bin` (Color, 2304 bytes) | `1293d68bf9643bc4f36954c1e80e38f39864528d` | no |
+
+## Atari Lynx (`atarilynx`)
+
+The 512 bytes in Mikey that decipher a card's loader and start it, and ask for a card if there is none. Without the file the core deciphers the loader
+itself. The folder is `atarilynx`, as `lynx` is Camputers' computer.
+
+| id | file | SHA-1 | needed |
+|---|---|---|---|
+| `atarilynx.boot` | `lynxa.bin` | `e4ed47fae31693e016b081c6bda48da5b70d7ccb` | no |
+| | `lynx.bin` (another dump, which differs in one byte) | `de60f2263851bbe10e5801ef8f6c357a4bc077e6` | |

@@ -1,0 +1,190 @@
+{
+  "core": "atarilynx",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "Lynx",
+      "sync": {
+        "model": "lynx",
+        "boot_rom": false
+      },
+      "media": {
+        "cartridge": "atarilynx.o"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 400,
+          "to": 407,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 419,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 431,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 443,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 455,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 467,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 479,
+          "press": [
+            "P1 Option 1"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 491,
+          "press": [
+            "P1 Option 2"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 503,
+          "press": [
+            "P1 Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE LYNX TEST 1",
+          "RAM GOOD",
+          "SUMS GOOD",
+          "LINES 69",
+          "HITS 3",
+          "SERIAL GOOD",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Lynx II",
+      "sync": {
+        "model": "lynx2",
+        "boot_rom": false
+      },
+      "media": {
+        "cartridge": "atarilynx.o"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 400,
+          "to": 407,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 419,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 431,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 443,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 455,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 467,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 472,
+          "to": 479,
+          "press": [
+            "P1 Option 1"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 491,
+          "press": [
+            "P1 Option 2"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 503,
+          "press": [
+            "P1 Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE LYNX TEST 2",
+          "RAM GOOD",
+          "SUMS GOOD",
+          "LINES 69",
+          "HITS 3",
+          "SERIAL GOOD",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

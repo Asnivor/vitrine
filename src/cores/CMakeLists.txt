@@ -592,6 +592,7 @@ add_library(vitrine_cores_shared STATIC
   shared/parallel_printer.h
   shared/image_file_slot.h
   shared/slot_bay.h
+  shared/slow_panel.h
   shared/terminal_keyboard.cpp
   shared/terminal_keyboard.h
   shared/text_crtc.cpp
@@ -1355,6 +1356,13 @@ vitrine_target_defaults(vitrine_atari5200)
 
 vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_atarilynx STATIC
+  atarilynx/atarilynx.cpp
+  atarilynx/atarilynx.h
+)
+target_link_libraries(vitrine_atarilynx PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_atarilynx)
+
 add_library(vitrine_gameboy STATIC
   gameboy/debug.h
   gameboy/gameboy.cpp
@@ -3030,7 +3038,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_socrates
                                             vitrine_nes
                                             vitrine_megadrive
-                                            vitrine_gameboy)
+                                            vitrine_gameboy
+                                            vitrine_atarilynx)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

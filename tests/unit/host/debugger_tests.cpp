@@ -338,6 +338,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
                                                                      {"nes", "nes/nes.bin"},
                                                                      {"megadrive", "megadrive/megadrive.bin"},
                                                                      {"gameboy", "gameboy/gameboy.bin"},
+                                                                     {"atarilynx", "atarilynx/atarilynx.o"},
                                                                      {"pv1000", "pv1000/pv1000.bin"},
                                                                      {"selectagame", "selectagame/hd38800.bin"},
                                                                      {"sms", "sms/sms.bin"}};

@@ -5,4 +5,5 @@ Chips that hold a processor and most of the machine round it, whose parts watch 
 
 | Folder | What |
 |---|---|
+| `atari_lynx/` | Suzy and Mikey of the Atari Lynx, with its cards |
 | `game_boy/` | Nintendo's DMG-CPU, CPU MGB and CPU CGB, with the Game Boy's cartridges |

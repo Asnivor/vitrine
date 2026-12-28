@@ -797,6 +797,18 @@ target_sources(vitrine_devices PRIVATE
   sound/upd1771/upd1771.cpp
   sound/upd1771/upd1771.h)
 
+# The Atari Lynx's chips and cards.
+target_sources(vitrine_devices PRIVATE
+  soc/atari_lynx/cartridge.cpp
+  soc/atari_lynx/cartridge.h
+  soc/atari_lynx/mikey.cpp
+  soc/atari_lynx/mikey.h
+  soc/atari_lynx/mikey_uart.cpp
+  soc/atari_lynx/suzy.cpp
+  soc/atari_lynx/suzy.h
+  soc/atari_lynx/suzy_ticks.h
+  soc/atari_lynx/suzy_timing.cpp)
+
 # The Game Boy's chip and cartridges.
 target_sources(vitrine_devices PRIVATE
   soc/game_boy/bus.cpp
@@ -1563,6 +1575,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/maria/tests/maria_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/sega315_5124/tests/sega315_5124_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/atari_lynx/tests/atari_lynx_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/game_boy/tests/game_boy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ppu2c02/tests/ppu2c02_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2a03/tests/rp2a03_tests.cpp

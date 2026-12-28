@@ -56,34 +56,62 @@ constexpr std::array<Op, 256> kNmos = {{
 // The 65C12's own instructions and undefined opcodes over the NMOS table
 Op cmos(std::uint8_t op) {
   switch (op) {
-  case 0x04: return {"TSB", Zp};
-  case 0x0C: return {"TSB", Abs};
-  case 0x12: return {"ORA", Izp};
-  case 0x14: return {"TRB", Zp};
-  case 0x1A: return {"INC", Acc};
-  case 0x1C: return {"TRB", Abs};
-  case 0x32: return {"AND", Izp};
-  case 0x34: return {"BIT", Zpx};
-  case 0x3A: return {"DEC", Acc};
-  case 0x3C: return {"BIT", Abx};
-  case 0x52: return {"EOR", Izp};
-  case 0x5A: return {"PHY", Imp};
-  case 0x64: return {"STZ", Zp};
-  case 0x72: return {"ADC", Izp};
-  case 0x74: return {"STZ", Zpx};
-  case 0x7A: return {"PLY", Imp};
-  case 0x7C: return {"JMP", Iax};
-  case 0x80: return {"BRA", Rel};
-  case 0x89: return {"BIT", Imm};
-  case 0x92: return {"STA", Izp};
-  case 0x9C: return {"STZ", Abs};
-  case 0x9E: return {"STZ", Abx};
-  case 0xB2: return {"LDA", Izp};
-  case 0xD2: return {"CMP", Izp};
-  case 0xDA: return {"PHX", Imp};
-  case 0xF2: return {"SBC", Izp};
-  case 0xFA: return {"PLX", Imp};
-  default: break;
+  case 0x04:
+    return {"TSB", Zp};
+  case 0x0C:
+    return {"TSB", Abs};
+  case 0x12:
+    return {"ORA", Izp};
+  case 0x14:
+    return {"TRB", Zp};
+  case 0x1A:
+    return {"INC", Acc};
+  case 0x1C:
+    return {"TRB", Abs};
+  case 0x32:
+    return {"AND", Izp};
+  case 0x34:
+    return {"BIT", Zpx};
+  case 0x3A:
+    return {"DEC", Acc};
+  case 0x3C:
+    return {"BIT", Abx};
+  case 0x52:
+    return {"EOR", Izp};
+  case 0x5A:
+    return {"PHY", Imp};
+  case 0x64:
+    return {"STZ", Zp};
+  case 0x72:
+    return {"ADC", Izp};
+  case 0x74:
+    return {"STZ", Zpx};
+  case 0x7A:
+    return {"PLY", Imp};
+  case 0x7C:
+    return {"JMP", Iax};
+  case 0x80:
+    return {"BRA", Rel};
+  case 0x89:
+    return {"BIT", Imm};
+  case 0x92:
+    return {"STA", Izp};
+  case 0x9C:
+    return {"STZ", Abs};
+  case 0x9E:
+    return {"STZ", Abx};
+  case 0xB2:
+    return {"LDA", Izp};
+  case 0xD2:
+    return {"CMP", Izp};
+  case 0xDA:
+    return {"PHX", Imp};
+  case 0xF2:
+    return {"SBC", Izp};
+  case 0xFA:
+    return {"PLX", Imp};
+  default:
+    break;
   }
   const int lo = op & 0x0F;
   if (lo == 0x3 || lo == 0x7 || lo == 0xB || lo == 0xF) {
@@ -128,29 +156,70 @@ Op wdc(std::uint8_t op) {
 M6502Disassembly disassemble_m6502(std::uint16_t address, const std::function<std::uint8_t(std::uint16_t)>& peek,
                                    M6502Variant variant) {
   const std::uint8_t op = peek(address);
-  const Op o = variant == M6502Variant::Cmos65C12  ? cmos(op)
-               : variant == M6502Variant::Wdc65C02 ? wdc(op)
-                                                   : kNmos[op];
+  const bool bits_only = variant == M6502Variant::Rockwell65C02;
+  const Op o = variant == M6502Variant::Cmos65C12 || (bits_only && (op & 7) != 7) ? cmos(op)
+               : variant == M6502Variant::Wdc65C02 || bits_only                   ? wdc(op)
+                                                                                  : kNmos[op];
   const std::uint8_t b1 = peek(static_cast<std::uint16_t>(address + 1));
   const std::uint8_t b2 = peek(static_cast<std::uint16_t>(address + 2));
   const int word = b1 | (b2 << 8);
   char buf[32];
   int length = 1;
   switch (o.mode) {
-  case Imp: std::snprintf(buf, sizeof buf, "%s", o.name); break;
-  case Acc: std::snprintf(buf, sizeof buf, "%s A", o.name); break;
-  case Imm: std::snprintf(buf, sizeof buf, "%s #&%02X", o.name, b1); length = 2; break;
-  case Zp: std::snprintf(buf, sizeof buf, "%s &%02X", o.name, b1); length = 2; break;
-  case Zpx: std::snprintf(buf, sizeof buf, "%s &%02X,X", o.name, b1); length = 2; break;
-  case Zpy: std::snprintf(buf, sizeof buf, "%s &%02X,Y", o.name, b1); length = 2; break;
-  case Abs: std::snprintf(buf, sizeof buf, "%s &%04X", o.name, word); length = 3; break;
-  case Abx: std::snprintf(buf, sizeof buf, "%s &%04X,X", o.name, word); length = 3; break;
-  case Aby: std::snprintf(buf, sizeof buf, "%s &%04X,Y", o.name, word); length = 3; break;
-  case Ind: std::snprintf(buf, sizeof buf, "%s (&%04X)", o.name, word); length = 3; break;
-  case Iax: std::snprintf(buf, sizeof buf, "%s (&%04X,X)", o.name, word); length = 3; break;
-  case Izx: std::snprintf(buf, sizeof buf, "%s (&%02X,X)", o.name, b1); length = 2; break;
-  case Izy: std::snprintf(buf, sizeof buf, "%s (&%02X),Y", o.name, b1); length = 2; break;
-  case Izp: std::snprintf(buf, sizeof buf, "%s (&%02X)", o.name, b1); length = 2; break;
+  case Imp:
+    std::snprintf(buf, sizeof buf, "%s", o.name);
+    break;
+  case Acc:
+    std::snprintf(buf, sizeof buf, "%s A", o.name);
+    break;
+  case Imm:
+    std::snprintf(buf, sizeof buf, "%s #&%02X", o.name, b1);
+    length = 2;
+    break;
+  case Zp:
+    std::snprintf(buf, sizeof buf, "%s &%02X", o.name, b1);
+    length = 2;
+    break;
+  case Zpx:
+    std::snprintf(buf, sizeof buf, "%s &%02X,X", o.name, b1);
+    length = 2;
+    break;
+  case Zpy:
+    std::snprintf(buf, sizeof buf, "%s &%02X,Y", o.name, b1);
+    length = 2;
+    break;
+  case Abs:
+    std::snprintf(buf, sizeof buf, "%s &%04X", o.name, word);
+    length = 3;
+    break;
+  case Abx:
+    std::snprintf(buf, sizeof buf, "%s &%04X,X", o.name, word);
+    length = 3;
+    break;
+  case Aby:
+    std::snprintf(buf, sizeof buf, "%s &%04X,Y", o.name, word);
+    length = 3;
+    break;
+  case Ind:
+    std::snprintf(buf, sizeof buf, "%s (&%04X)", o.name, word);
+    length = 3;
+    break;
+  case Iax:
+    std::snprintf(buf, sizeof buf, "%s (&%04X,X)", o.name, word);
+    length = 3;
+    break;
+  case Izx:
+    std::snprintf(buf, sizeof buf, "%s (&%02X,X)", o.name, b1);
+    length = 2;
+    break;
+  case Izy:
+    std::snprintf(buf, sizeof buf, "%s (&%02X),Y", o.name, b1);
+    length = 2;
+    break;
+  case Izp:
+    std::snprintf(buf, sizeof buf, "%s (&%02X)", o.name, b1);
+    length = 2;
+    break;
   case Rel:
     std::snprintf(buf, sizeof buf, "%s &%04X", o.name,
                   static_cast<unsigned>((address + 2 + static_cast<std::int8_t>(b1)) & 0xFFFF));

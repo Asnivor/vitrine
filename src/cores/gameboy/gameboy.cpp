@@ -23,6 +23,7 @@
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/slow_panel.h"
 #include "devices/soc/game_boy/cartridge.h"
 #include "devices/soc/game_boy/game_boy_chip.h"
 
@@ -313,19 +314,8 @@ private:
     const auto& picture = chip_.picture();
     for (std::size_t at = 0; at < pixels_.size(); ++at) {
       const std::uint32_t wanted = color_of(picture[at]);
-      pixels_[at] = slow_ && pixels_[at] != wanted ? moved(pixels_[at], wanted) : wanted;
+      pixels_[at] = slow_ ? slow_dot(pixels_[at], wanted, model_.speed) : wanted;
     }
-  }
-  [[nodiscard]] std::uint32_t moved(std::uint32_t from, std::uint32_t to) const {
-    constexpr int kWhole = 16;
-    std::uint32_t color = kOpaque;
-    for (const unsigned shift : {0U, 8U, 16U}) {
-      const int before = static_cast<int>(from >> shift & 0xFF);
-      const int way = static_cast<int>(to >> shift & 0xFF) - before;
-      const int step = way * model_.speed / kWhole;
-      color |= static_cast<std::uint32_t>(before + (step != 0 ? step : way)) << shift;
-    }
-    return color;
   }
 
   const Model& model_;

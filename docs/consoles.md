@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 51 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 52 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -165,7 +165,7 @@ Hardware:
 | 57 | Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin (**done**) | 1986 [W] or 1988 [M]; Taiwan, US | Z80, 3.58 MHz | TMS9928A or 315-5124 type | SN76489A | 2K, 16K | ColecoVision and SG-1000 cartridges |
 | 58 | Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more | unverified: from about 1986; Dendy 1992, Pegasus 1991 [W]; Asia, Russia, Poland, Brazil | 2A03 copies (UMC UA6527P and others); later NES on a chip | copies of the PPU with other timing; VT02, VT03, VT09, VT32 | 2A03, more on the VT chips | as the NES, or more | Famicom and NES cartridges, built-in games |
 | 59 | VideoSmarts, ComputerSmarts, VideoPhone (Connor) | 1986 [S]; US | unknown | video tape | tape sound | unknown | VHS, cartridges |
-| 60 | Family Computer Disk System (Nintendo) | 1986 [W]; unverified: 21 Feb; Japan | 2C33 disk and sound chip | the Famicom's | adds one wavetable voice | 32K and 8K | Mitsumi Quick Disk, 3 inch case |
+| 60 | Family Computer Disk System (Nintendo) (**done**) | 1986 [W]; unverified: 21 Feb; Japan | 2C33 disk and sound chip | the Famicom's | adds one wavetable voice | 32K and 8K | Mitsumi Quick Disk, 3 inch case |
 | 61 | Atari 7800 ProSystem (Atari) (**done**) | May 1986 [W]; US; Europe 1987 | 6502C "SALLY", 1.79 or 1.19 MHz | MARIA; TIA for 2600 games | TIA; POKEY or YM2151 in cartridges | 4K | cartridges |
 | 62 | Action Max (Worlds of Wonder) | 1987 [W, S]; US | HD401010, 4 MHz | the tape's picture; a light sensor and a score display | tape sound | 32 bytes [S] | 5 VHS tapes |
 | 63 | Atari XEGS (**done**) | 1987 [W]; US | 6502C | ANTIC, GTIA | POKEY | 64K | cartridges, tape, disk |
@@ -225,7 +225,7 @@ Hardware:
 | 72 | Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive (**done**) | 29 Oct 1988 [W]; Japan; US Aug 1989; Europe Nov 1990 | 68000, 7.67 MHz; Z80, 3.58 MHz | 315-5313 VDP | YM2612 or YM3438, SN76489 in the VDP | 64K, 64K video, 8K | cartridges; SVP chip (SSP1601) in one |
 | 73 | CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card | 1988 [W]; unverified: 4 Dec; Japan; US 1990 | HuC6280; NEC controller for the drive | the console's | adds MSM5205 ADPCM and CD audio | 64K to 256K, 64K ADPCM; Arcade Card 2M | CD-ROM |
 | 74 | Game Boy (Nintendo); Pocket, Light (**done**) | 21 Apr 1989 [W]; Japan; US Jul 1989; Europe Sep 1990 | SM83 (LR35902), 4.19 MHz | in the same chip, 160x144, 4 greys | 4 channels in the same chip | 8K, 8K | cartridges: MBC1 to 7, HuC1 and 3, MMM01, camera, printer |
-| 75 | Atari Lynx (Epyx, Atari); Lynx II | unverified: 1 Sep 1989; Oct 1989 [W]; US | 65SC02, 4 MHz | Suzy blitter and Mikey, 160x102 | 4 channels in Mikey | 64K | cards, serial address; ComLynx |
+| 75 | Atari Lynx (Epyx, Atari); Lynx II (**done**) | unverified: 1 Sep 1989; Oct 1989 [W]; US | 65SC02, 4 MHz | Suzy blitter and Mikey, 160x102 | 4 channels in Mikey | 64K | cards, serial address; ComLynx |
 | 76 | SuperGrafx (NEC) | 8 Dec 1989 [W]; Japan | HuC6280 | two HuC6270, HuC6202 | as the PC Engine | 32K, 128K | unverified: 5 HuCards of its own |
 | 78 | Gamate (Bit Corp.) | 1990 [W, M]; Taiwan, Europe | 6502 core (UMC), 2.2 MHz | 160x152 LCD, 4 greys | AY-3-8910 type | 1K, video 16K | cards |
 | 79 | Game Master / Systema 2000 (Hartung) | 1990 [S, M]; Hong Kong, Germany, UK | uPD78C11, 12 MHz crystal | 64x64 LCD, unverified: two SED1520-type drivers | piezo | unverified: 2K | cartridges |
@@ -1137,7 +1137,7 @@ Where only the year is known, the system stands at the start of that year. Group
 57. Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin, 1986: group 9, done
 58. Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more, 1986: group 15, medium
 59. VideoSmarts, ComputerSmarts, VideoPhone (Connor), 1986: group 30, small
-60. Family Computer Disk System (Nintendo), 1986: group 15, small
+60. Family Computer Disk System (Nintendo), 1986: group 15, done
 61. Atari 7800 ProSystem (Atari), 1986: group 5, done
 62. Action Max (Worlds of Wonder), 1987: group 30, small
 63. Atari XEGS, 1987: group 10, done
@@ -1152,14 +1152,14 @@ Where only the year is known, the system stands at the start of that year. Group
 72. Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive, 1988: group 17, done
 73. CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card, 1988: group 18, medium
 74. Game Boy (Nintendo); Pocket, Light, 1989: group 21, done
-75. Atari Lynx (Epyx, Atari); Lynx II, 1989: group 23, medium
+75. Atari Lynx (Epyx, Atari); Lynx II, 1989: group 23, done
 76. SuperGrafx (NEC), 1989: group 18, small
 77. C64GS (Commodore), 1990: group 10, done
 78. Gamate (Bit Corp.), 1990: group 22, small
 79. Game Master / Systema 2000 (Hartung), 1990: group 12, small
 80. GX4000 (Amstrad), 1990: group 10, done
 81. Neo Geo AES (SNK); the MVS arcade boards share it, 1990: group 20, large
-82. Game Gear (Sega), 1990: group 16, small
+82. Game Gear (Sega), 1990: group 16, done
 83. Super Famicom / Super NES (Nintendo), 1990: group 19, very large
 84. Barcode Battler (Epoch); II (1992), 1991: group 2, small
 85. CDTV (Commodore), 1991: group 10, done

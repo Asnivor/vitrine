@@ -59,6 +59,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 44 Famicom / NES, No. 60 Disk System (`nes`) | built; a tour of a cartridge of each board looks right; faults of the disk side corrected; test ROM pinned |
 | No. 72 Mega Drive (`megadrive`) | done: a tour of 55 cartridges looks right; Sampras Tennis finds its J-Cart pads at 3FFFFEh, to be built again; test ROM pinned |
 | No. 82 Game Gear (in `sms`, 2 models) | done: 36 cartridges looked at, both modes; test ROM pinned; no link cable |
+| No. 75 Atari Lynx, Lynx II (`atarilynx`, 2 models) | written, build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

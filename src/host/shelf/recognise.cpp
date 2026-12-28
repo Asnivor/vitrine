@@ -215,6 +215,9 @@ constexpr FolderWord kFolders[] = {
     {"game boy color", "gameboy", "color"},
     {"nintendo game boy", "gameboy"},
     {"gbcolor", "gameboy", "color"},
+    {"atarilynx", "atarilynx"},
+    {"atari lynx", "atarilynx"},
+    {"atari - lynx", "atarilynx"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1284,6 +1287,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"nes"};
   }
   constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  constexpr std::size_t kLynxProgramMark = 6;
+  if (starts(d, std::string_view("LYNX\0", 5)) || starts(d, "BS93", kLynxProgramMark)) {
+    return {"atarilynx"};
+  }
   constexpr std::size_t kGameBoyLogo = 0x104;
   if (starts(d, "\xCE\xED\x66\x66\xCC\x0D", kGameBoyLogo)) {
     return {"gameboy"};
@@ -1630,6 +1637,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"gen", {"megadrive"}},
       {"smd", {"megadrive"}},
       {"gb", {"gameboy"}},
+      {"lnx", {"atarilynx"}},
+      {"lyx", {"atarilynx"}},
       {"gbc", {"gameboy"}},
       {"sgb", {"gameboy"}},
       {"sf7", {"sc3000"}},
@@ -2241,7 +2250,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 42> kKeptAsBin = {"gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 43> kKeptAsBin = {"atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.
