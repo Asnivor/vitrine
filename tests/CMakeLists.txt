@@ -338,6 +338,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/bbcbc/tests/bbcbc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sms/tests/sms_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari7800/tests/atari7800_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/videoart/tests/videoart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp

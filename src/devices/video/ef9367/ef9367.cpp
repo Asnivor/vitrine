@@ -74,9 +74,9 @@ void Ef9367::engage(std::int64_t clocks) {
     return;
   }
   while (clocks > 0) {
-    const std::int64_t in_frame = at % kClocksPerFrame;
+    const std::int64_t in_frame = at % clocks_per_frame_;
     const std::int64_t in_line = in_frame % kClocksPerLine;
-    const bool shown = in_frame / kClocksPerLine >= kBlankLines;
+    const bool shown = in_frame / kClocksPerLine >= blank_lines_;
     if (shown && in_line < kShown) {
       at += kShown - in_line;
       continue;
@@ -91,7 +91,7 @@ void Ef9367::engage(std::int64_t clocks) {
 // Busy with the whole memory, which it goes through as the display does, from the next frame's start.
 void Ef9367::engage_frames(int frames) {
   busy_ = true;
-  ready_at_ = (time_ / kClocksPerFrame + 1 + frames) * kClocksPerFrame;
+  ready_at_ = (time_ / clocks_per_frame_ + 1 + frames) * clocks_per_frame_;
 }
 
 void Ef9367::run_to(std::int64_t time) {
@@ -100,7 +100,7 @@ void Ef9367::run_to(std::int64_t time) {
     busy_ = false;
     pending_ |= control1_ & 0x40;
   }
-  const bool blanking = time_ % kClocksPerFrame < std::int64_t{kBlankLines} * kClocksPerLine;
+  const bool blanking = time_ % clocks_per_frame_ < std::int64_t{blank_lines_} * kClocksPerLine;
   if (blanking && !blanking_) {
     pending_ |= control1_ & 0x20;
   }
@@ -108,8 +108,8 @@ void Ef9367::run_to(std::int64_t time) {
 }
 
 std::int64_t Ef9367::next_event() const {
-  const std::int64_t frame = time_ / kClocksPerFrame * kClocksPerFrame;
-  const std::int64_t edge = frame + (blanking_ ? std::int64_t{kBlankLines} * kClocksPerLine : kClocksPerFrame);
+  const std::int64_t frame = time_ / clocks_per_frame_ * clocks_per_frame_;
+  const std::int64_t edge = frame + (blanking_ ? std::int64_t{blank_lines_} * kClocksPerLine : clocks_per_frame_);
   return busy_ ? std::min(edge, ready_at_) : edge;
 }
 

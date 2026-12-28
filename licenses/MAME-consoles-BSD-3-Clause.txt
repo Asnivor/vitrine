@@ -24,6 +24,8 @@ MAME files for the consoles with cartridges:
   src/devices/video/315_5124.cpp (Wilbert Pol, Enik Land)
   src/mame/atari/a7800.cpp, maria.cpp, src/devices/bus/a7800/a78_slot.cpp, rom.cpp, cpuwiz.cpp
     (Dan Boris, Fabio Priuli, Mike Saarna, Robert Tuccitto)
+  src/mame/ljn/videoart.cpp (hap)
+  src/devices/cpu/m6805/m6805.cpp, m68705.cpp, m68705.h (Aaron Giles, Vas Crabb)
   src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp (Mathis Rosenhauer)
   src/devices/bus/vectrex/rom.cpp (Fabio Priuli)
   src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)

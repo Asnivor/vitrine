@@ -14,7 +14,7 @@ power, clock and Desktop Bus chip of the Macintosh LC and later, is one with App
 
 **Ported from** MAME's `src/devices/cpu/m6805/m68hc05e1.cpp` (BSD-3-Clause, R. Belmont) for the registers, the
 interrupts and the PLL's speeds, with its correction: Apple's programs set the third speed and are timed for the fourth.
-The instructions are written from Motorola's book.
+The instructions are written from Motorola's book, and are in `cpu/m6805/m6805_processor.h`, which the 6805 shares.
 
 **Left out:** the interrupt pin (always high), the real-time interrupt, the watchdog and the PLL's effect on the
 processor's own speed.

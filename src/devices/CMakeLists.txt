@@ -382,6 +382,10 @@ add_library(vitrine_devices STATIC
   sound/ay3891x/ay3891x.h
   bus/nubus/nubus.cpp
   bus/nubus/nubus.h
+  cpu/m6805/m6805_disassembler.cpp
+  cpu/m6805/m6805_disassembler.h
+  cpu/m6805/m6805_processor.h
+  cpu/m6805/mc6805r2.h
   cpu/m68hc05/m68hc05.h
   sound/dfac/dfac.h
   sound/asc/asc.cpp
@@ -1262,6 +1266,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6805/tests/m6805_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mac_pmu/tests/mac_pmu_tests.cpp

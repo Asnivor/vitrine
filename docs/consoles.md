@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 45 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 46 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -169,7 +169,7 @@ Hardware:
 | 61 | Atari 7800 ProSystem (Atari) (**done**) | May 1986 [W]; US; Europe 1987 | 6502C "SALLY", 1.79 or 1.19 MHz | MARIA; TIA for 2600 games | TIA; POKEY or YM2151 in cartridges | 4K | cartridges |
 | 62 | Action Max (Worlds of Wonder) | 1987 [W, S]; US | HD401010, 4 MHz | the tape's picture; a light sensor and a score display | tape sound | 32 bytes [S] | 5 VHS tapes |
 | 63 | Atari XEGS (**done**) | 1987 [W]; US | 6502C | ANTIC, GTIA | POKEY | 64K | cartridges, tape, disk |
-| 64 | Video Art (LJN) | 1987 [W, M]; US | 6805R2, 3.58 MHz | EF9367 | none | unverified: 32K video | unverified: 9 cartridges |
+| 64 | Video Art (LJN) (**done**) | 1987 [W, M]; US | 6805R2, 3.58 MHz | EF9367 | none | unverified: 32K video | unverified: 9 cartridges |
 | 65 | Video Challenger (Takara, Tomy, Bandai) | 1987 [W, S]; Japan, Europe, US | unknown | the tape's picture | tape and gun sound | unknown | VHS tapes |
 | 68 | Family Driver / Video Driver (Sega, Tyco) | 1988 [W]; Japan, US | unknown | a toy car on the tape's picture | tape sound | unknown | VHS tapes |
 | 69 | Interactive Vision (View-Master Ideal) | 1988 [S] or 1989 [W]; US | unverified: an 8051 relation | overlay on the tape's picture; unverified: TMS9918 family | tape sound, two tracks | unknown | 7 VHS tapes with data in the signal |
@@ -1141,7 +1141,7 @@ Where only the year is known, the system stands at the start of that year. Group
 61. Atari 7800 ProSystem (Atari), 1986: group 5, done
 62. Action Max (Worlds of Wonder), 1987: group 30, small
 63. Atari XEGS, 1987: group 10, done
-64. Video Art (LJN), 1987: group 14, small
+64. Video Art (LJN), 1987: group 14, done
 65. Video Challenger (Takara, Tomy, Bandai), 1987: group 30, small
 66. PC Engine / TurboGrafx-16 (NEC, Hudson); CoreGrafx, Shuttle, GT and TurboExpress, LT, Duo, 1987: group 18, medium
 67. Etch A Sketch Animator 2000 (Ohio Art), 1988: group 27, small
