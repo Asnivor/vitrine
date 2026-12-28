@@ -657,6 +657,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/pic165x/pic165x_disassembler.cpp
   cpu/pic165x/pic165x_disassembler.h)
 
+# National's MM5799 (Mattel's Basketball, Soccer and Hockey), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/mm5799/mm5799.h
+  cpu/mm5799/mm5799_disassembler.cpp
+  cpu/mm5799/mm5799_disassembler.h)
+
 # National's COP420 and COP421 (the Lisa's keyboard, mouse and clock controller).
 target_sources(vitrine_devices PRIVATE
   cpu/cop400/cop400.h)
@@ -1313,6 +1319,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/pic165x/tests/pic165x_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mm5799/tests/mm5799_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp

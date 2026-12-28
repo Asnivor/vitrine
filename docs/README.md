@@ -321,6 +321,7 @@ into that repo and will drift.
 | [gamewatch.md](gamewatch.md) | Nintendo's Game & Watch and Micro Vs. System on Sharp's SM5A and SM510 to SM512: the glass from drawings, the buttons |
 | [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
 | [pic165x.md](pic165x.md) | Atari's Touch Me, Ideal's Maniac and Flash, Le Boom, Rocket Pinball, Toytronic's Football and others on General Instrument's PIC |
+| [mm5799.md](mm5799.md) | Mattel's Basketball, Soccer and Hockey, the QuizKid Racer and Speller and the Cambridge Programmable on National's MM5799 |
 | [cop400.md](cop400.md) | Mattel's Basketball 2, Soccer 2 and Funtronics, Head to Head Soccer, Lightfight, Battleship and others on National's COP400 |
 | [ucom4.md](ucom4.md) | Fabulous Fred, Tactix, Name That Tune, Break Free and Epoch's Electronic Football on NEC's uCOM-4 |
 | [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |

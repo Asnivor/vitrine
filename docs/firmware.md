@@ -3879,6 +3879,25 @@ file can also be chosen by hand for any id.
 | `pic165x.ttfballa` | Football (1655-024): program | optional | no | `pic_1655-024`, 1024, `ef72759f20b5a99e0366863caad1e26be114263f`, ideal |
 | `pic165x.us2pfball` | Electronic 2-Player Football: program | optional | no | `pic_1650a-144`, 1024, `33f89c79e7e090710681dffe09eddaf66b5cb794`, ideal |
 
+## Electronic games on National's MM5799 (`mm5799`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mm5799.mbaskb` | Basketball: program | **required** | no | `mm4799_c_ncx`, 1536, `04708c043a763bf92d765095e9551388a1d967e8`, ideal |
+| `mm5799.mbaskb.figures` | Basketball: figures of the display | **required** | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, ideal |
+| `mm5799.msoccer` | Soccer: program | optional | no | `mm4799_c_ndc`, 1536, `6b3d58f633b4b36f533e9a3b3ca091b2e5ea5018`, ideal |
+| `mm5799.msoccer.figures` | Soccer: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, ideal |
+| `mm5799.mhockey` | Hockey: program | optional | no | `mm4799_c_nfr`, 1536, `e6c81572f47d93f4c13472f477aac67e05841976`, ideal |
+| `mm5799.mhockey.figures` | Hockey: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, ideal |
+| `mm5799.mhockeya` | Hockey (Canada and Europe): program | optional | no | `mm4799_c_ndc`, 1536, `6b3d58f633b4b36f533e9a3b3ca091b2e5ea5018`, ideal |
+| `mm5799.mhockeya.figures` | Hockey (Canada and Europe): figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, ideal |
+| `mm5799.qkracer` | QuizKid Racer: program | optional | no | `mm4799_c_duz`, 1536, `809e902a11e23bed010ac795ab8dc50e5c1869dc`, ideal |
+| `mm5799.qkracer.figures` | QuizKid Racer: figures of the display | optional | no | `mm5799_qkracer_output.pla`, 254, `e3321d5cc4ecef363df7ef94f47e860c7a6d8c7e`, ideal |
+| `mm5799.qkspeller` | QuizKid Speller: program | optional | no | `mm4799_c_ndf`, 1536, `78eb79dcc414ed2a955450ffb3be431ecc2edb0c`, ideal |
+| `mm5799.qkspeller.figures` | QuizKid Speller: figures of the display | optional | no | `mm5799_common1_output.pla`, 254, `4f1e1977e96e53d1d716b7785c4c3971ed9ff65b`, ideal |
+| `mm5799.cambrp` | Cambridge Programmable: program | optional | no | `mm5799nbp_n`, 1536, `04b7bf24e994cd453584d233405621f8110feded`, ideal |
+| `mm5799.cambrp.figures` | Cambridge Programmable: figures of the display | optional | no | `mm5799_cambrp_output.pla`, 254, `acd77c066a7b7d18c3ea10f137a45ab83d1c53e1`, ideal |
+
 ## ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

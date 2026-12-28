@@ -13,7 +13,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 2. Games with lamps and LEDs on uCOM-4 (`ucom4`, 5 models) | written, build asked for |
 | 2. Games on COP400 (`cop400`, 20 models) | written, build asked for |
 | 2. Games on PIC (`pic165x`, 13 models) | written, build asked for |
-| 2. Games on MN1400, MB8841, MELPS 4, MM5799 and AMI's S2000 | next; their files are there |
+| 2. Games on MM5799 (`mm5799`, 7 models) | written, build asked for |
+| 2. Games on MN1400, MB8841, MELPS 4 and AMI's S2000 | next; their files are there |
 | 2. TMS1000 games with parts beside the chip or a fluorescent drawing | open |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |

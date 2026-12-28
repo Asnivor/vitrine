@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Ours: each of the four inputs darkens bars of its own
+.i 4
+.o 7
+.p 4
+1--- 1000100
+-1-- 0100010
+--1- 0010001
+---1 0001000
+.e
