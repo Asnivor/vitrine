@@ -116,7 +116,6 @@ gamemaster cartridge * : itself
 megaduck cartridge * : itself
 neogeo cartridge * : itself
 snes cartridge * : itself
-cdi cdrom * : open
 megadrive cdrom * : open
 snes small st : itself
 snes small bs : never, what is in a pack is chosen in the Satellaview's own town

@@ -69,6 +69,22 @@ TEST_CASE("CD-i's volume goes to the sound chip in four ways", "[cdi]") {
   CHECK(slave.write(2, 0x82) == Slave::Request::Mute);
 }
 
+TEST_CASE("CD-i: discs start from the menu (local)", "[cdi]") {
+  for (const char* disc : {"Tetris (USA, Europe).chd", "Pinball (World).chd"}) {
+    for (const char* model : {"cdi220", "cdi200"}) {
+      INFO(disc << " on " << model);
+      TestMachine machine("cdi", model);
+      machine.insert_file("cdrom", cores::testing::kLocalData / "consoles/cdi" / disc);
+      machine.run(690);
+      const auto menu = machine.picture();
+      machine.press({"P1 Button 1"}, 10); // the pointer is on "Play CD-i"
+      machine.run(1700);
+      CHECK(machine.lit_pixels() > 20'000);
+      CHECK(machine.rows_changed(menu) > 200);
+    }
+  }
+}
+
 TEST_CASE("CD-i players' own menu (local)", "[cdi]") {
   for (const char* model : {"cdi220", "cdi200"}) {
     INFO(model);

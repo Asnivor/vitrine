@@ -63,7 +63,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 79 Game Master | done (5faa45f) |
 | No. 91 Mega Duck | done (5faa45f) |
 | No. 81 Neo Geo AES | done (5faa45f) |
-| No. 83 Super Famicom / Super NES | console, all chips (the ST018 written, not yet run), Sufami Turbo and Satellaview packs; the games with chips looked at (6fda4e7) |
+| No. 83 Super Famicom / Super NES | console, all chips (the ST018 plays its game), Sufami Turbo and Satellaview packs; the games with chips looked at (6fda4e7) |
 | No. 86 CD-i (`cdi`, 2 models) | written, with a test ROM; build asked for |
 | No. 87 Mega-CD (in `megadrive`, 12 models) | written, with a test ROM; build asked for |
 | No. 93 Pico (`pico`, 3 models) | written, with a test ROM; build asked for |
