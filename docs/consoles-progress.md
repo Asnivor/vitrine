@@ -33,14 +33,14 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 6. Microvision (`microvision`) | written |
 | 6. K-2-8 (`k28`) | written, build asked for; its modules' files aren't at hand |
 | 6. Quiz Wiz Challenger (in `tms1000`) | written, build asked for |
-| 6. LK-3000 | waits for its files |
+| 6. LK-3000 | three modules are dumped (MAME's list `lk3000`); waits for the files |
 | No. 32 Select-A-Game (`selectagame`) | written, build asked for |
 | No. 35 Adventure Vision (`advision`) | written, build asked for |
 | No. 36 Arcadia 2001 family (`arcadia`, 5 models) | written, build asked for |
 | No. 37 ColecoVision (`coleco`, 3 models) | written, build asked for |
 | No. 38 Atari 5200 (`atari5200`, 2 models) | done: `[atari5200]` passes, all 101 cartridges start |
 | No. 39 Vectrex (`vectrex`, 2 models) | done: the test ROM and `[vectrex]` pass |
-| No. 34 Cassette Vision | no dumps to be had: see `wanted-media.md` |
+| No. 34 Cassette Vision | eleven of its twelve cartridges are dumped (MAME's list `cassvisn_cart`); waits for the files |
 | No. 40 My Vision (`myvision`) | done: the test ROM and all four cartridges pass |
 | No. 45 Othello Multivision (in `sc3000`, 2 models) | done: the test ROM passes |
 | No. 48 PV-1000 (`pv1000`) | done: all thirteen cartridges play in the right colours |
