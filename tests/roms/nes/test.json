@@ -1,0 +1,362 @@
+{
+  "core": "nes",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "Famicom",
+      "sync": {
+        "model": "famicom"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "NES, Europe",
+      "sync": {
+        "model": "nes_pal"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Dendy",
+      "sync": {
+        "model": "dendy"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Titler's colours",
+      "sync": {
+        "model": "titler"
+      },
+      "media": {
+        "cartridge": "nes.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 330,
+          "to": 338,
+          "press": [
+            "P1 Up",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 342,
+          "to": 350,
+          "press": [
+            "P1 Right",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 362,
+          "press": [
+            "P1 Down",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 378,
+          "to": 386,
+          "press": [
+            "P1 A",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 390,
+          "to": 398,
+          "press": [
+            "P1 B",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 402,
+          "to": 410,
+          "press": [
+            "P1 Select",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 414,
+          "to": 422,
+          "press": [
+            "P1 Start",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE RAM GOOD",
+          "INTERRUPTS 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

@@ -13,6 +13,15 @@
       "frames": 700,
       "keys": [
         {
+          "from": 230,
+          "to": 290,
+          "press": [
+            "P1 Up",
+            "P1 Right",
+            "Colour Orange"
+          ]
+        },
+        {
           "from": 300,
           "to": 330,
           "press": [
@@ -53,15 +62,6 @@
           "press": [
             "Clear"
           ]
-        },
-        {
-          "from": 560,
-          "to": 600,
-          "press": [
-            "P1 Up",
-            "P1 Right",
-            "Colour Orange"
-          ]
         }
       ],
       "text": {
@@ -69,6 +69,12 @@
         "wanted": [
           "KEYS 3F ALL"
         ]
+      },
+      "digests": {
+        "video": "411869890a5929b7",
+        "audio": "fddf8ec4270ee82d",
+        "memory": "47cf8ed3dce6d7b0",
+        "lag_frames": 0
       }
     },
     {
@@ -77,11 +83,11 @@
         "cartridge": "cartridge.bin"
       },
       "frames": 300,
-      "text": {
-        "domain": "RAM",
-        "wanted": [
-          "KEYS 00"
-        ]
+      "digests": {
+        "video": "922eb1997cc4d4f5",
+        "audio": "476bb8854932136d",
+        "memory": "1047e17dcdc65aeb",
+        "lag_frames": 0
       }
     }
   ]

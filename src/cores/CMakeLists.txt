@@ -1353,6 +1353,25 @@ add_library(vitrine_atari5200 STATIC
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
 
+add_library(vitrine_nes STATIC
+  nes/boards_konami.cpp
+  nes/boards_latches.cpp
+  nes/boards_makers.cpp
+  nes/boards_mmc3.cpp
+  nes/boards_nintendo.cpp
+  nes/cartridge.cpp
+  nes/cartridge.h
+  nes/colours.h
+  nes/controllers.cpp
+  nes/controllers.h
+  nes/image.cpp
+  nes/image.h
+  nes/nes.cpp
+  nes/nes.h
+)
+target_link_libraries(vitrine_nes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_nes)
+
 add_library(vitrine_socrates STATIC
   socrates/colours.h
   socrates/keyboard.cpp
@@ -2979,7 +2998,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_sms
                                             vitrine_atari7800
                                             vitrine_videoart
-                                            vitrine_socrates)
+                                            vitrine_socrates
+                                            vitrine_nes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

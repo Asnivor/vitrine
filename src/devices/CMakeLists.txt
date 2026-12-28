@@ -32,6 +32,7 @@ add_library(vitrine_devices STATIC
   video/uv201/uv201.h
   video/maria/maria.cpp
   video/maria/maria.h
+  video/ppu2c02/ppu2c02.h
   video/sega315_5124/sega315_5124.cpp
   video/sega315_5124/sega315_5124.h
   games/mps7600/mps7600.cpp
@@ -207,6 +208,12 @@ add_library(vitrine_devices STATIC
   nvram/am29f040/am29f040.h
   nvram/i28f008sa/i28f008sa.cpp
   nvram/i28f008sa/i28f008sa.h
+  nvram/x24c01/x24c01.cpp
+  nvram/x24c01/x24c01.h
+  sound/rp2a03/rp2a03.cpp
+  sound/rp2a03/rp2a03.h
+  sound/vrc6/vrc6.h
+  sound/n163/n163.h
   nvram/i2c_eeprom/i2c_eeprom.cpp
   nvram/i2c_eeprom/i2c_eeprom.h
   nvram/pcd8572/pcd8572.cpp
@@ -1537,6 +1544,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/maria/tests/maria_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/sega315_5124/tests/sega315_5124_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ppu2c02/tests/ppu2c02_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2a03/tests/rp2a03_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/vrc6/tests/vrc6_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/vrc7/tests/vrc7_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/n163/tests/n163_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/x24c01/tests/x24c01_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/mps7600/tests/mps7600_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/mm57100/tests/mm57100_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
@@ -1561,6 +1574,11 @@ add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
 target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2612)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2612)
+
+add_library(vitrine_vrc7 STATIC sound/vrc7/vrc7.cpp sound/vrc7/vrc7.h)
+target_link_libraries(vitrine_vrc7 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_vrc7)
+target_link_libraries(vitrine_devices PUBLIC vitrine_vrc7)
 
 add_library(vitrine_ymopl STATIC sound/ymopl/ymopl.cpp sound/ymopl/ymopl.h)
 target_link_libraries(vitrine_ymopl PUBLIC vitrine::emu PRIVATE ymfm)

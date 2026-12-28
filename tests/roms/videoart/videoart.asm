@@ -39,6 +39,8 @@ PAIRS   equ $5C
 PAIR    equ $5D
 BITS    equ $5E
 
+        org 0                   ; the file begins where the processor's addresses do
+        db 0
         org $100
         include "../common/font.asm"
 
@@ -430,6 +432,12 @@ putc:   ldx COL
         tax
         lda font+256,x
 .got:   sta BITS
+        ldx #8                  ; drawing the eighth letter's end has carried into it
+        lda COL
+        lsra
+        lsra
+        lsra
+        jsr write
         ldx #9
         lda COL
         lsla
@@ -572,7 +580,7 @@ keys_text: db "KEYS ",0
 all:    db " ALL",0
 
         org $FF8
-        dw timer_irq
-        dw irq
-        dw start
-        dw start
+        dwbe timer_irq
+        dwbe irq
+        dwbe start
+        dwbe start

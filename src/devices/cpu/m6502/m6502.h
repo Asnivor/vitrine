@@ -28,7 +28,8 @@ enum class M6502Variant : int {
   Nmos6502,   // the NMOS 6502 / 6502A (the BBC Model A, B and B+), its undocumented opcodes included
   Cmos65C12,  // the 65C12 (the BBC Master): the 65SC02's instructions, its own timings, no bit opcodes
   Nmos6509,   // the MOS 6509 (the Commodore CBM-II): a 6502 with the two bank registers at $0000/$0001
-  Wdc65C02    // WDC's W65C02S (the Commander X16): the 65C12 with the bit instructions, WAI and STP
+  Wdc65C02,   // WDC's W65C02S (the Commander X16): the 65C12 with the bit instructions, WAI and STP
+  Ricoh2A03   // the processor in Ricoh's 2A03 and 2A07 (the Famicom): the NMOS 6502 without its decimal mode
 };
 
 // A cycle-stepped 6502. Every tick() is one clock: the decoder works out this cycle's bus access (one
@@ -66,7 +67,8 @@ public:
 
   M6502(Link& link, M6502Variant variant)
       : link_(link), cmos_(variant == M6502Variant::Cmos65C12 || variant == M6502Variant::Wdc65C02),
-        is_6509_(variant == M6502Variant::Nmos6509), wdc_(variant == M6502Variant::Wdc65C02) {
+        is_6509_(variant == M6502Variant::Nmos6509), wdc_(variant == M6502Variant::Wdc65C02),
+        decimal_(variant != M6502Variant::Ricoh2A03) {
     power_on();
   }
 
@@ -237,7 +239,7 @@ private:
   void nz(std::uint8_t v) { P = static_cast<std::uint8_t>((P & ~(M6502_NF | M6502_ZF)) | (v != 0 ? (v & M6502_NF) : M6502_ZF)); }
 
   void adc(std::uint8_t val) {
-    if ((P & M6502_DF) != 0) {
+    if (decimal_ && (P & M6502_DF) != 0) {
       const int c = (P & M6502_CF) != 0 ? 1 : 0;
       P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
       int al = (A & 0x0F) + (val & 0x0F) + c;
@@ -279,7 +281,7 @@ private:
   }
 
   void sbc(std::uint8_t val) {
-    if ((P & M6502_DF) != 0) {
+    if (decimal_ && (P & M6502_DF) != 0) {
       const int c = (P & M6502_CF) != 0 ? 0 : 1;
       P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
       const int diff = A - val - c;
@@ -424,7 +426,7 @@ private:
   // undocumented ARR: the Lorenz suite tests it (MAME's)
   void arr() {
     const bool c = (P & M6502_CF) != 0;
-    if ((P & M6502_DF) != 0) {
+    if (decimal_ && (P & M6502_DF) != 0) {
       P &= static_cast<std::uint8_t>(~(M6502_NF | M6502_VF | M6502_ZF | M6502_CF));
       auto a = static_cast<std::uint8_t>((A >> 1) | (c ? 0x80 : 0));
       nz(a);
@@ -774,6 +776,7 @@ private:
   bool cmos_;
   bool is_6509_ = false;
   bool wdc_ = false;
+  bool decimal_ = true;
   std::uint8_t bank_i_ = 0x0F, bank_y_ = 0x0F;
   bool access_bank_y_ = false;
   std::uint64_t pins_ = 0, last_pins_ = 0;

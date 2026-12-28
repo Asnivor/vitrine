@@ -36,7 +36,8 @@ TEST_CASE("Video Art: each cartridge shows its pictures", "[videoart]") {
     DYNAMIC_SECTION(name) {
       TestMachine machine("videoart", "");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".bin"));
-      machine.run(300);
+      machine.run(200);
+      machine.press({"Clear"}, 20, 400); // from the title to the first picture
       const auto before = machine.picture();
       machine.press({"Page"}, 20, 400);
       CHECK(machine.rows_changed(before) > 8);
@@ -48,6 +49,7 @@ TEST_CASE("Video Art: the same after going back to a state", "[videoart][determi
   TestMachine machine("videoart", "");
   machine.insert_file("cartridge", kCartridges / "tripzoo.bin");
   cores::testing::check_replay(machine, 900, [](int frame) {
-    return frame % 300 < 20 ? std::vector<std::string>{"Page"} : std::vector<std::string>{"P1 Left", "P1 Draw"};
+    return frame % 300 < 20 ? std::vector<std::string>{frame < 300 ? "Clear" : "Page"}
+                            : std::vector<std::string>{"P1 Left", "P1 Draw"};
   });
 }

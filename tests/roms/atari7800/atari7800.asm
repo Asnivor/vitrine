@@ -273,11 +273,11 @@ loops:  jsr blank
 
 ; the letters turned so that MARIA finds a row of each in a page, the lists and the colours
 picture: ldx #0
-        txa
-        ldy #0
-.clear: sta SCREEN,x
+.clear: lda #32
+        sta SCREEN,x
         sta SCREEN+$100,x
         sta SCREEN+$200,x
+        lda #0
         sta COPY,x
         inx
         bne .clear
@@ -438,81 +438,81 @@ modes:  db $43,$40,$42,$43,$43
 grounds: db $02,$90,$04,$C2,$02
 
 zones:  db $0F                  ; sixteen empty lines, whose first sets the text's mode after the last picture's end
-        dw none
+        dwbe none
         db $87
-        dw LISTS
+        dwbe LISTS
         db 7
-        dw LISTS+7
+        dwbe LISTS+7
         db 7
-        dw LISTS+14
+        dwbe LISTS+14
         db 7
-        dw LISTS+21
+        dwbe LISTS+21
         db 7
-        dw LISTS+28
+        dwbe LISTS+28
         db 7
-        dw LISTS+35
+        dwbe LISTS+35
         db 7
-        dw LISTS+42
+        dwbe LISTS+42
         db 7
-        dw LISTS+49
+        dwbe LISTS+49
         db 7
-        dw LISTS+56
+        dwbe LISTS+56
         db 7
-        dw LISTS+63
+        dwbe LISTS+63
         db 7
-        dw LISTS+70
+        dwbe LISTS+70
         db 7
-        dw LISTS+77
+        dwbe LISTS+77
         db 7
-        dw LISTS+84
+        dwbe LISTS+84
         db 7
-        dw LISTS+91
+        dwbe LISTS+91
         db 7
-        dw LISTS+98
+        dwbe LISTS+98
         db 7
-        dw LISTS+105
+        dwbe LISTS+105
         db 7
-        dw LISTS+112
+        dwbe LISTS+112
         db 7
-        dw LISTS+119
+        dwbe LISTS+119
         db 7
-        dw LISTS+126
+        dwbe LISTS+126
         db 7
-        dw LISTS+133
+        dwbe LISTS+133
         db $83
-        dw none
+        dwbe none
         db 7
-        dw coarse
+        dwbe coarse
         db 7
-        dw wide
+        dwbe wide
         db $83
-        dw none
+        dwbe none
         db 7
-        dw coarse
+        dwbe coarse
         db 7
-        dw wide
+        dwbe wide
         db $83
-        dw none
+        dwbe none
         db 7
-        dw wide
+        dwbe wide
         db 7
-        dw coarse
+        dwbe coarse
         db $83
-        dw none
+        dwbe none
         db $27                  ; without the odd 2K of the upper half
-        dw hole2
+        dwbe hole2
         db $47                  ; without the odd 4K
-        dw hole4
+        dwbe hole4
         db $0F
-        dw none
+        dwbe none
         db $0F
-        dw none
+        dwbe none
         db $0F
-        dw none
+        dwbe none
         db $0F
-        dw none
+        dwbe none
         db $0F
-        dw none
+        dwbe none
 zones_end:
 
 none:   db 0,0

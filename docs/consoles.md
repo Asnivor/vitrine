@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 47 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 48 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -149,7 +149,7 @@ Hardware:
 | 41 | Pyuuta Jr. (Tomy) (**done**) | 1983 [W]; Japan | TMS9995 | TMS9918A | SN76489A | as the Tutor | cartridges |
 | 42 | RX-78 Gundam (Bandai) (**done**) | 1983; Japan | Z80A | six planes | SN76489A | 30K | cartridges, tape |
 | 43 | Videopac+ G7400 (Philips), Jopac JO7400 (**done**) | 1983 [W, M]; Europe | 8048, 5.911 MHz crystal | 8245 and EF9340/41 | 8245 | 64 bytes, 128, and character RAM | cartridges, Videopac+ with two layers |
-| 44 | Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV | 15 Jul 1983 [W]; Japan; US Oct 1985; Europe Sep 1986 | 2A03, 1.79 MHz; PAL 2A07, 1.66 MHz | 2C02 PPU; RGB versions | 2A03; cartridge chips VRC6, VRC7, MMC5, N163, 5B, FDS | 2K and 2K | cartridges, hundreds of boards |
+| 44 | Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV (**done**) | 15 Jul 1983 [W]; Japan; US Oct 1985; Europe Sep 1986 | 2A03, 1.79 MHz; PAL 2A07, 1.66 MHz | 2C02 PPU; RGB versions | 2A03; cartridge chips VRC6, VRC7, MMC5, N163, 5B, FDS | 2K and 2K | cartridges, hundreds of boards |
 | 45 | Othello Multivision FG-1000, FG-2000 (Tsukuda) (**done**) | 15 Jul 1983 [S]; Japan; FG-2000 1984 | as the SG-1000 | TMS9918A | SN76489A | as the SG-1000 | SG-1000 cartridges |
 | 46 | SG-1000, SG-1000 II (Sega) (**done**) | 15 Jul 1983 [W]; Japan | Z80A, 3.58 MHz | TMS9918A | SN76489A | 1K, 16K | cartridges, cards |
 | 47 | Compact Vision TV Boy (Gakken) (**done**) | 1983 [W, M]; unverified: Oct; Japan | 6801 (MC6801U4) in each cartridge, 0.895 MHz | 6847 | by the CPU | 2K | 6 cartridges |
@@ -1121,7 +1121,7 @@ Where only the year is known, the system stands at the start of that year. Group
 41. Pyuuta Jr. (Tomy), 1983: group 9, done
 42. RX-78 Gundam (Bandai), 1983: group 14, done
 43. Videopac+ G7400 (Philips), Jopac JO7400, 1983: group 7, done
-44. Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV, 1983: group 15, large
+44. Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV, 1983: group 15, done
 45. Othello Multivision FG-1000, FG-2000 (Tsukuda), 1983: group 9, done
 46. SG-1000, SG-1000 II (Sega), 1983: group 9, done
 47. Compact Vision TV Boy (Gakken), 1983: group 11, done

@@ -97,6 +97,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "65d16f6c28fc2f11",
+        "audio": "1a3cf58196856741",
+        "memory": "8cd4ae68cfd32bf5",
+        "lag_frames": 103
       }
     },
     {
@@ -187,6 +193,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "18ded12e9524645c",
+        "audio": "d1d6c4f495fc1f1f",
+        "memory": "ee5c3ae8cf11198e",
+        "lag_frames": 102
       }
     },
     {
@@ -207,6 +219,12 @@
         "unwanted": [
           "RAMX"
         ]
+      },
+      "digests": {
+        "video": "3730beea7cc05431",
+        "audio": "c1b998969dc8d447",
+        "memory": "b93a0c83ce3b6325",
+        "lag_frames": 40
       }
     }
   ]

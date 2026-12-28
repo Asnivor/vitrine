@@ -187,6 +187,12 @@ constexpr FolderWord kFolders[] = {
     {"ljnvideoart", "videoart"},
     {"socrates", "socrates"},
     {"vtechsocrates", "socrates"},
+    {"nes", "nes"},
+    {"famicom", "nes"},
+    {"nintendoentertainmentsystem", "nes"},
+    {"nintendofamicom", "nes"},
+    {"familycomputer", "nes"},
+    {"dendy", "nes"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1251,6 +1257,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
                        starts(d, "H\x10h\xFF"))) {
     return {"scv"}; // its ROM looks for the H, and most programs then set the stack or forbid interrupts
   }
+  if (starts(d, "NES\x1A")) {
+    return {"nes"};
+  }
   if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
     return {"atari7800"};
   }
@@ -1581,6 +1590,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mtw", {"mz2500", "mz80b"}},
       {"sg", {"sc3000", "sms"}},
       {"sms", {"sms"}},
+      {"nes", {"nes"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -2108,7 +2118,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 39> kKeptAsBin = {"socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 40> kKeptAsBin = {"nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

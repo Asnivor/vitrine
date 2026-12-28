@@ -55,5 +55,6 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 61 Atari 7800 (`atari7800`) | written, build asked for |
 | No. 64 Video Art (`videoart`) | written, build asked for |
 | No. 70 Socrates (`socrates`) | written, build asked for |
+| No. 44 Famicom / NES (`nes`) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
