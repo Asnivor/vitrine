@@ -236,6 +236,8 @@ TEST_CASE("Oric: a program that the media tool puts on a Sedoric disk is listed 
   cores::testing::TestMachine m("oric", "", {});
   m.insert("drive_0", edit.image(), "sedoric.dsk");
   m.run(1500);
+  m.press({"Key RETURN"}); // the disk's own start waits for a key
+  m.run(200);
   for (const char* key : {"H", "E", "L", "L", "O"}) {
     m.press({std::string("Key ") + key});
   }

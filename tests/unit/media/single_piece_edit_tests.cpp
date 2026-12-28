@@ -105,12 +105,15 @@ void try_real_disks(const std::filesystem::path& folder, const std::string& exte
     for (std::size_t n = 0, m = 0; n < now.size(); ++n) {
       const auto bytes = files_of(again).read(now[n]).bytes;
       if (now[n].name == added && m != old.size() && now[n].name != old[m].name) {
-        CHECK(std::equal(bytes.begin(), bytes.begin() + 600, numbers(600, 2).begin()));
+        const auto own = numbers(600, 2);
+        CHECK((bytes.size() >= own.size() && std::equal(own.begin(), own.end(), bytes.begin())));
         continue;
       }
       if (m < old.size()) {
         CHECK(now[n].name == old[m].name);
-        CHECK(bytes == contents[m]);
+        const bool same = now[n].directory || bytes == contents[m];
+        INFO(now[n].name);
+        CHECK(same);
         ++m;
       }
     }
@@ -181,7 +184,7 @@ TEST_CASE("North Star DOS edit: real disks are whole afterwards (local)", "[medi
 }
 
 TEST_CASE("HP LIF edit: real disks are whole afterwards (local)", "[media][edit][local]") {
-  try_real_disks(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/hp85/series80", ".lif", "HP LIF");
+  try_real_disks(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/hp85/disks", ".lif", "HP LIF");
 }
 
 TEST_CASE("TRSDOS edit: a file's entry, its hash and the map of granules on a made-up disk", "[media][edit]") {

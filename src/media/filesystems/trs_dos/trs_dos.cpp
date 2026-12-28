@@ -105,6 +105,8 @@ public:
       const auto extension = plain(at + 13, 3);
       f.name = plain(at + 5, 8) + (extension.empty() ? "" : "/" + extension);
       f.where = at;
+      const auto runs = parts(at);
+      f.directory = runs && !runs->empty() && runs->front().sector == std::uint64_t{directory_cylinder_} * sectors_;
       const std::uint64_t used = directory_[at + 3], sectors = le16(directory_, at + 20);
       // the last sector counts as one, but in TRSDOS 1.3 only if it is full
       f.size = sectors * kSector + used - (!old_ && used != 0 && sectors != 0 ? kSector : 0);

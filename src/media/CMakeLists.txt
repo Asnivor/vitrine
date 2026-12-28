@@ -29,6 +29,7 @@ add_library(vitrine_media STATIC
   edit/carry.cpp
   edit/carry.h
   edit/edit.cpp
+  edit/recorded_sectors.cpp
   edit/edit.h
   edit/tape_edit.cpp
   edit/tape_edit.h

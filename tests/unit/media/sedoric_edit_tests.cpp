@@ -15,6 +15,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -25,12 +26,20 @@ using Bytes = std::vector<std::uint8_t>;
 constexpr std::size_t kSector = 256;
 constexpr std::size_t kSectors = 17;
 constexpr std::size_t kTracks = 42;
+constexpr std::size_t kHeader = 256; // the older of the Oric's two kinds of image
 
-std::size_t sector(std::size_t track, std::size_t number) { return (track * kSectors + number - 1) * kSector; }
+std::size_t sector(std::size_t track, std::size_t number) {
+  return kHeader + (track * kSectors + number - 1) * kSector;
+}
 
 // Track 20 has the settings, the map and the directory; everything else is free.
 Bytes empty_disk() {
-  Bytes image(kTracks * kSectors * kSector);
+  Bytes image(kHeader + kTracks * kSectors * kSector);
+  constexpr std::string_view kMark = "ORICDISK";
+  std::ranges::copy(kMark, image.begin());
+  image[8] = 1; // side
+  image[12] = kTracks;
+  image[16] = kSectors;
   const auto map = sector(20, 2);
   constexpr std::size_t kFree = kTracks * kSectors - 4;
   constexpr std::uint8_t kHead[] = {0xFF, 0, kFree & 0xFF, kFree >> 8, 0, 0, kTracks, kSectors, 1, kTracks};
@@ -85,11 +94,11 @@ TEST_CASE("Sedoric edit: a file's descriptors, its entry and the map", "[media][
   CHECK(image[directory + 32 + 15] == 0x40);
   CHECK(image[sector(20, 2) + 4] == 2);
   // The first file begins with the disk's first sector.
-  CHECK(image[0] == 0);
-  CHECK(image[2] == 0xFF);
-  CHECK(image[10] == 32);
-  CHECK(image[12] == 0);
-  CHECK(image[13] == 2);
+  CHECK(image[kHeader] == 0);
+  CHECK(image[kHeader + 2] == 0xFF);
+  CHECK(image[kHeader + 10] == 32);
+  CHECK(image[kHeader + 12] == 0);
+  CHECK(image[kHeader + 13] == 2);
 
   edit.remove(0, "APICTURE.HIR");
   CHECK_FALSE(media::find_file(files_of(edit), "APICTURE.HIR"));
@@ -163,7 +172,9 @@ TEST_CASE("Sedoric edit: real disks take files and are whole afterwards (local)"
       continue;
     }
     const auto old = files_of(edit).list();
-    const bool sound = media::check_medium(edit.medium()).sound();
+    if (!media::check_medium(edit.medium()).sound()) {
+      continue; // files in sectors that are marked as free, which the next file would spoil
+    }
     std::vector<Bytes> contents;
     for (const auto& file : old) {
       contents.push_back(files_of(edit).read(file).bytes);
@@ -179,7 +190,7 @@ TEST_CASE("Sedoric edit: real disks take files and are whole afterwards (local)"
       CHECK(now[n].name == old[n].name);
       CHECK(files_of(again).read(now[n]).bytes == contents[n]);
     }
-    CHECK((media::check_medium(again.medium()).sound() || !sound));
+    CHECK(media::check_medium(again.medium()).sound());
     ++tried;
   }
   WARN(tried << " disks");

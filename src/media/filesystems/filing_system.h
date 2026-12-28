@@ -27,6 +27,7 @@ struct FileEntry {
   std::string comment;     // the Amiga's
   std::uint64_t where = 0; // the filing system's own: where it starts
   std::uint64_t more = 0;  // ...and anything else it needs
+  bool directory = false;  // the disk's own directory, listed as a file: it changes when other files do
 };
 
 struct FileData {
