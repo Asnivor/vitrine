@@ -284,7 +284,7 @@ TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") 
 
 TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
   for (const char* name : {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom",
-                           "mariorpg", "kirby3", "megamanx2", "megamanx3"}) {
+                           "mariorpg", "kirby3", "megamanx2", "megamanx3", "tengai"}) {
     DYNAMIC_SECTION(name) {
       TestMachine machine("snes", "snes");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));

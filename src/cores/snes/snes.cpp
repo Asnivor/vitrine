@@ -465,6 +465,8 @@ private:
     cartridge_.advance(clocks, cpu_.bus_address());
   }
 
+  void watch_dma(unsigned number, std::uint8_t value) { cartridge_.watch_dma(number, value); }
+
   void begin_line(int line) {
     cartridge_.follow();
     if (sees_light_) {

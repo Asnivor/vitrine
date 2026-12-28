@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1,hitachidsp}/*
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// Derived from: ares @ 620acad1fa
+// ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1,hitachidsp,sdd1,spc7110,epsonrtc}/* Modifications: Copyright
+// (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
 
@@ -9,11 +10,15 @@
 #include "devices/cpu/hg51b/hg51b.h"
 #include "devices/cpu/superfx/superfx.h"
 #include "devices/cpu/upd7725/upd7725.h"
+#include "devices/logic/sdd1/sdd1.h"
+#include "devices/logic/spc7110/spc7110.h"
+#include "devices/rtc/rtc4513/rtc4513.h"
 #include "devices/soc/sa1/sa1.h"
 #include "emu/state_archive.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace vitrine::cores::snes {
@@ -158,6 +163,47 @@ public:
 
 private:
   devices::Hg51b chip_;
+  Divider divider_;
+};
+
+// The S-DD1, before the ROM.
+class Sdd1Board {
+public:
+  explicit Sdd1Board(std::span<const std::uint8_t> rom) : chip_(rom) {}
+
+  void power_on() { chip_.reset(); }
+  void run(int /*clocks*/) {}
+  void watch_dma(unsigned number, std::uint8_t value) { chip_.watch_dma(number, value); }
+  std::uint8_t read(std::uint32_t address, std::uint8_t open);
+  void write(std::uint32_t address, std::uint8_t value);
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
+  void sync_state(emu::StateArchive& archive) { chip_.sync_state(archive); }
+
+private:
+  devices::Sdd1 chip_;
+};
+
+// The SPC7110, before both ROMs and the RAM, with Epson's clock in one of its cartridges.
+class Spc7110Board {
+public:
+  static constexpr std::size_t kProgram = 0x100000; // the first ROM; the data's follows
+  static constexpr std::size_t kWithThird = 0x700000;
+
+  // `clock` is where the clock's registers are kept, if there is one.
+  Spc7110Board(std::span<const std::uint8_t> rom, std::span<std::uint8_t> ram, std::span<std::uint8_t> clock,
+               int crystal);
+
+  void power_on();
+  void run(int clocks);
+  std::uint8_t read(std::uint32_t address, std::uint8_t open);
+  void write(std::uint32_t address, std::uint8_t value);
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
+  void sync_state(emu::StateArchive& archive);
+
+private:
+  std::span<const std::uint8_t> third_; // a third ROM, of a translation
+  devices::Spc7110 chip_;
+  std::optional<devices::Rtc4513> clock_;
   Divider divider_;
 };
 

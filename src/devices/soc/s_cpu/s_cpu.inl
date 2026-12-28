@@ -543,6 +543,9 @@ void SCpu<Bus>::write_bus(std::uint32_t address, std::uint8_t value) {
   if (place >= 0x4000 && place < 0x4400) {
     if (place >= 0x4300 && place < 0x4380) {
       write_channel(place, value);
+      if constexpr (requires { bus_.watch_dma(place, value); }) {
+        bus_.watch_dma(place & 0x7F, value);
+      }
     } else {
       write_register(place, value);
     }

@@ -165,6 +165,131 @@ void SuperFxBoard::sync_state(emu::StateArchive& archive) {
 
 // ---- Sharp's clock ----
 
+// ---- S-DD1 ----
+
+namespace {
+
+enum class Region : std::uint8_t { Nothing, Registers, Ram, Rom, LowRom };
+
+// Both chips see the same parts of the console's space.
+Region region(std::uint32_t address) {
+  constexpr std::uint32_t kUpperBanks = 0x400000;
+  constexpr std::uint32_t kFast = 0x800000;
+  if ((address & kUpperBanks) != 0) {
+    return (address & kFast) != 0 ? Region::Rom : Region::Nothing;
+  }
+  const std::uint32_t low = address & 0xFFFF;
+  return low >= 0x8000   ? Region::LowRom
+         : low >= 0x6000 ? Region::Ram
+         : low >= 0x4800 ? Region::Registers
+                         : Region::Nothing;
+}
+
+} // namespace
+
+std::uint8_t Sdd1Board::read(std::uint32_t address, std::uint8_t open) {
+  switch (region(address)) {
+  case Region::Registers:
+    return (address & 0xFFF0) == 0x4800 ? chip_.read_register(address & 15) : open;
+  case Region::Rom:
+  case Region::LowRom:
+    return chip_.read(address);
+  default:
+    return open;
+  }
+}
+void Sdd1Board::write(std::uint32_t address, std::uint8_t value) {
+  if (region(address) == Region::Registers && (address & 0xFFF0) == 0x4800) {
+    chip_.write_register(address & 15, value);
+  }
+}
+std::uint8_t Sdd1Board::peek(std::uint32_t address) const {
+  const Region where = region(address);
+  return where == Region::Rom || where == Region::LowRom ? chip_.peek(address) : std::uint8_t{0xFF};
+}
+
+// ---- SPC7110 ----
+
+Spc7110Board::Spc7110Board(std::span<const std::uint8_t> rom, std::span<std::uint8_t> ram,
+                           std::span<std::uint8_t> clock, int crystal)
+    : third_(rom.size() == kWithThird ? rom.last(kProgram) : std::span<const std::uint8_t>()),
+      chip_(rom.first(std::min(rom.size(), kProgram)),
+            rom.subspan(std::min(rom.size(), kProgram))
+                .first(rom.size() - std::min(rom.size(), kProgram) - third_.size()),
+            ram),
+      divider_(devices::Rtc4513::kSpeed, crystal) {
+  if (!clock.empty()) {
+    clock_.emplace(clock);
+  }
+}
+
+void Spc7110Board::power_on() {
+  chip_.reset();
+  divider_.reset();
+  if (clock_) {
+    clock_->power_on();
+  }
+}
+
+void Spc7110Board::run(int clocks) {
+  chip_.run(clocks);
+  if (clock_) {
+    clock_->run(divider_.take(clocks));
+  }
+}
+
+std::uint8_t Spc7110Board::read(std::uint32_t address, std::uint8_t open) {
+  const std::uint32_t bank = address >> 16;
+  if (bank == 0x50 || bank == 0x58) { // two of the registers, for DMA
+    return chip_.read_register(bank == 0x50 ? 0 : 8);
+  }
+  if (region(address) == Region::Registers) {
+    const std::uint32_t low = address & 0xFFFF;
+    if (low < 0x4840) {
+      return chip_.read_register(low & 0x3F);
+    }
+    return clock_ && low <= 0x4842 ? clock_->read(low & 3, open) : open;
+  }
+  if (region(address) == Region::Nothing && (bank & 0xF0) != 0x40) {
+    return open;
+  }
+  return peek(address);
+}
+
+void Spc7110Board::write(std::uint32_t address, std::uint8_t value) {
+  const std::uint32_t low = address & 0xFFFF;
+  if (region(address) == Region::Ram) {
+    chip_.write_ram((address >> 16 & 0x3F) * 0x2000 + low % 0x2000, value);
+  } else if (region(address) == Region::Registers && low < 0x4840) {
+    chip_.write_register(low & 0x3F, value);
+  } else if (region(address) == Region::Registers && clock_ && low <= 0x4842) {
+    clock_->write(low & 3, value);
+  }
+}
+
+std::uint8_t Spc7110Board::peek(std::uint32_t address) const {
+  constexpr std::uint8_t kNothing = 0xFF;
+  switch (region(address)) {
+  case Region::Rom:
+  case Region::LowRom:
+    return chip_.read_rom(address & 0x3FFFFF);
+  case Region::Ram:
+    return chip_.read_ram((address >> 16 & 0x3F) * 0x2000 + (address & 0x1FFF));
+  default:
+    return address >> 20 == 4 && !third_.empty() ? third_[address % third_.size()] : kNothing;
+  }
+}
+
+void Spc7110Board::sync_state(emu::StateArchive& archive) {
+  chip_.sync_state(archive);
+  if (clock_) {
+    clock_->sync_state(archive);
+  }
+  divider_.sync_state(archive);
+}
+
+// ---- Sharp's clock ----
+
 void SharpClock::power_on() {
   mode_ = Mode::Read;
   index_ = -1;

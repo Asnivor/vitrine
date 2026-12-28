@@ -164,6 +164,9 @@ std::size_t find_ram(std::span<const std::uint8_t> header) {
     size = std::max(size, kUnit << (header[kExpansion] & 7));
   } else if (header[kType] >> 4 == 1) {
     size = std::max(size, kSuperFxRam); // Star Fox doesn't say
+    if (text(header.subspan(kTitle, kTitleSize)) == "STAR FOX 2") {
+      size = 2 * kSuperFxRam;
+    }
   }
   return size;
 }

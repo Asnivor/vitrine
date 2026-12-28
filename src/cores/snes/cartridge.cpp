@@ -50,7 +50,10 @@ void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std:
   if (header_.chip == Chip::Obc1) {
     header_.ram = kPageSize;
   }
-  ram_.assign(header_.ram + (header_.clock == Clock::Sharp ? SharpClock::kKept : 0), 0);
+  const std::size_t clock = header_.clock == Clock::Sharp   ? SharpClock::kKept
+                            : header_.clock == Clock::Epson ? devices::Rtc4513::kKept
+                                                            : 0;
+  ram_.assign(header_.ram + clock, 0);
   lay_out();
   add_chip(chip_rom);
 }
@@ -187,6 +190,21 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
     map_chip({0x00, 0x3F, 0x6000, 0x10000});
     map_chip({0x70, 0x77, 0x0000, 0x8000});
     break;
+  case Chip::Sdd1:
+    board_.emplace<Sdd1Board>(std::span(rom_));
+    map_chip({0x00, 0x3F, 0x4000, 0x6000});
+    map_chip({0x00, 0x3F, 0x8000, 0x10000});
+    map_chip({0x40, 0x7F, 0x0000, 0x10000}); // from C0h on
+    map_twice(ram_, true, {0x00, 0x3F, 0x6000, 0x8000}, 0xE000);
+    map(ram_, true, {0x70, 0x73, 0x0000, 0x10000}, 0x8000);
+    break;
+  case Chip::Spc7110: {
+    const std::span<std::uint8_t> ram = ram_;
+    board_.emplace<Spc7110Board>(std::span(rom_), ram.first(header_.ram), ram.subspan(header_.ram), crystal_);
+    map_chip({0x00, 0x3F, 0x4000, 0x10000});
+    map_chip({0x40, 0x7F, 0x0000, 0x10000});
+    break;
+  }
   default:
     lacks_chip_ = true;
     break;

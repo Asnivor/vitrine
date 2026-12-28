@@ -15,4 +15,5 @@ Shared real-time clock devices.
 | `mm58274/` | National Semiconductor MM58274C real-time clock |
 | `msm5832/` | OKI MSM5832 real-time clock |
 | `msm6242/` | OKI MSM6242 real-time clock |
+| `rtc4513/` | Epson RTC-4513 real-time clock |
 | `rp5c01/` | Ricoh RP5C01 real-time clock |

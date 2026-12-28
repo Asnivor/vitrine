@@ -32,6 +32,12 @@ public:
   // An empty image takes it out. `chip_rom` is the program of the cartridge's chip, for those that aren't in the image.
   void insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom = {});
   void power_on();
+  // What the program writes to the console's DMA registers.
+  void watch_dma(unsigned number, std::uint8_t value) {
+    if (auto* const board = std::get_if<Sdd1Board>(&board_)) {
+      board->watch_dma(number, value);
+    }
+  }
   // The time that has passed, in the console's clocks, and where the console's access goes meanwhile.
   void advance(int clocks, std::uint32_t address = 0) {
     behind_ += clocks;
@@ -138,7 +144,7 @@ private:
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> ram_;
   std::array<Page, kPages> pages_{};
-  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board> board_;
+  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board, Sdd1Board, Spc7110Board> board_;
   std::optional<SharpClock> clock_;
 };
 
