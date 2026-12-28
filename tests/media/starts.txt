@@ -58,22 +58,22 @@ husky serial * : never, the first Husky keeps one BASIC program, which its LOAD 
 iq151 tape bas txt : by its contents
 
 # The monitors' tape commands are in the machines' documents; none has been tried with a real tape yet
-sym1 tape * : open
+sym1 tape * : never, the command names the record's number: .L2 and its number
 mega65 disk d81 : open
 mega65 serial d64 d81 g64 : open
-aim65 tape * : open
-tec1 tape * : open
-pmi80 tape * : open
-lc80 tape * : open
+aim65 tape * : never, the command names the file: L, T and its name
+tec1 tape * : never, the tape routine is chosen in the monitor and asks for the file
+pmi80 tape * : never, L wants the file's number typed after it
+lc80 tape * : never, LD wants the file's number typed after it
 mpf1 tape * : never, the monitor asks for the recording's four-figure number
 mpf1p tape * : never, the monitor asks for the recording's name
-mk14 tape * : open
-instructor50 tape * : open
+mk14 tape * : never, a tape has no header: the monitor wants the address typed
+instructor50 tape * : never, RCAS wants the file's number typed after it
 # The monitor starts what is in a socket with a key of its own (5, 6 or N), and only the ROM's owner knows which
-aim65 z26 * : open
-aim65 z25 * : open
-aim65 z24 * : open
-aim65 module * : open
+aim65 z26 * : never, a ROM: 5 enters BASIC
+aim65 z25 * : never, a ROM: 5 enters BASIC
+aim65 z24 * : never, a ROM: N enters the assembler
+aim65 module * : never, a module of ROMs, entered from the monitor
 
 # A cartridge or a ROM is there when the machine is switched on. (Put down by their kind: not each tried.)
 nimbus hard_disk * : itself
@@ -310,7 +310,6 @@ mpf2 tape ct2 : by its contents
 mpf2 disk1 * : itself
 mpf2 disk2 * : never, the machine starts from its first drive
 orao tape tap : by its contents
-orao tape csw wav : open
 jr200 tape cjr csw wav : by its contents
 kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
 korvet disk1 kdi : by its contents
@@ -326,23 +325,21 @@ radio86rk tape csw g16 gam pki rk rk8 rka rkm rko rkp rkr rks rku wav : by its c
 
 # Nobody has written or tried these yet (docs/backlog.md, 52).
 adam ddp1 ddp : itself
-agat disk1 aim im : open
-agat tape csw wav : open
+agat disk1 aim im : itself
+agat tape csw wav : never, the Agat-7's monitor wants the program's addresses typed
 amstradcpc drive_a bas bin : by its contents
 amstradcpc drive_b bas : never, the machine starts from its first drive
 archimedes drive_0 * : by its contents
 # The name says where it goes and where it starts, as TOSEC's does: [280.FFFR, 280R]
 apple1 tape csw wav : by its contents
-applix tape csw wav : open
-aquarius quick_disk_1 mzq qd qdf : open
+aquarius quick_disk_1 mzq qd qdf : never, its files are loaded from BASIC by name
 bk disk1 * : itself, on a BK-0011M
 bk tape bin : never, the shelf puts it straight into memory
 bk tape csw wav : never, the monitor wants the file's name, and shows it as it goes by
 bml3 disk1 * : itself
-crvision disk dsk img : open
+crvision disk dsk img : never, Laser DOS is started by its own cartridge and loads by name
 crvision tape csw wav : never, a console's BASIC is a cartridge. The Laser 2001 and the Manager are typed to
-electron drive_0 ads fsd : open
-elf2 tape csw wav : open
+elf2 tape csw wav : never, a tape has no header: the monitor wants its addresses typed
 fp1100 disk1 d88 dsk imd td0 : itself
 hector program bin : itself
 jupace tape tap : by its contents
@@ -359,28 +356,24 @@ nascom tape cas : by its contents
 orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it
 orion128 tape csw rk rko wav : never, the ROM disk's CH4 reads it
 pc6001 drive_0 * : itself, or by the menu of a machine with drives
-pegasus tape csw wav : open
-pmd85 tape csw wav : open
+pegasus tape csw wav : never, BASIC is a cartridge of its own, and LOAD asks for the name
+pmd85 tape csw wav : never, MGLD wants the file's number, which a .ptp's header tells
 hp85 tape hti : itself, where it has a program called Autost
 # With CDOS in ROM (a setting), which a reset with BRK held starts
 primo drive8 d64 g64 : by its contents
-pv2000 tape csw pzx tap tzx wav : open
-samcoupe disk1 sbt : open
-sc3000 tape bit : open
-smc777 tape csw wav : open
+smc777 tape csw wav : never, no system disk that runs tapes: Sony's converts them to disks
 sorcerer video_a dsd dsk hfe img ipf scl scp ssd td0 trd : open
 specialist tape csw wav : never, the monitor wants the address to start at
 super80 tape csw wav : never, the monitor's L only puts it into memory, and its speed may have to be set first
 svi disk1 dsk imd : itself
-telmac tape csw wav : open
+telmac tape csw wav : never, a tape has no header: the monitor wants its addresses typed
 testcore tape * : never, it is the tests' own machine
-triton tape csw wav : open
+triton tape csw wav : never, I asks for the program's name
 trs80 program cmd : itself
-tutor tape csw wav : open
 vector06 program r0m rom vec : itself
 vector06 tape r0m rom vec : never, the shelf puts them straight into memory
-vector06 ramdisk edd : open
-vip tape csw wav : open
+vector06 ramdisk edd : never, what a RAM disk held: a program that uses it is started from a disk or tape
+vip tape csw wav : never, a tape has no header: the monitor wants its first page and length typed
 pyldin disk1 dsk imd img td0 : itself, from a UniDOS system disk in drive A; another disk's programs are run by name from A: (docs/pyldin.md)
 horizon disk1 nsi : itself, from a double density system disk in drive 1; a single density DOS wants the single density controller chosen (docs/horizon.md)
 uzebox game uze hex bin : itself, reset into the game in flash
@@ -388,12 +381,12 @@ uzebox sd img : never, data for the game in flash
 gigatron program gt1 : itself, put into memory once the menu is up, as the ROM's Loader would
 ti74 cartridge * : by its contents
 dream6800 tape csw wav : never, a tape has no header: the monitor wants its first and last address typed before FN 1 (docs/dream6800.md)
-z88 serial bas cli pd pdd txt : open
-zx81 disk lark : open
+z88 serial * : never, the Import/Export popdown takes the file when its user says so
+zx81 disk lark : never, the Larken's LDOS loads a program by its name
 # By the interface that is fitted, and the disk's files: a +D or DISCiPLE disk without the DOS needs another first
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : by its contents
 zxspectrum disk scl scp trd udi : by its contents
-zxspectrum hdd * : open
+zxspectrum hdd * : itself, with the interface and system it was made for
 
 # A Lisa 1 with its own 5.25" disk gets a script, for its boot ROM asks which drive to start from (loading.cpp)
 lisa drive_a * : itself
@@ -408,13 +401,13 @@ ut88 quasidisk * : never, it holds CP/M's files but not CP/M, which four tapes l
 
 # The Acorn Systems' and the Risc PC's: the scripts are written from the ROMs, and nothing has been tried yet
 acornsys drive_0 * : by its contents
-acornsys rom * : open
+acornsys rom * : itself, when it holds a language
 riscpc hard_disk * : itself, once it has a !Boot
 riscpc cdrom * : never, it is opened from the desktop like any other disk
 # The ROMs read drive A by themselves. Seen: the Apricot PC, Xi and Portable, and the Z-100, whose ROM goes to its monitor
 # instead if "At power on" says so. An Apricot disk of files only shows Error 99
 apricot drive_a * : itself
-apricot hard_disk * : open
+apricot hard_disk * : itself, once it has a system
 z100 drive_a * : itself
 victor9000 drive_a * : itself, from a system disk
 # A disk with Estex DSS on it; a lone .exe needs the system started from another

@@ -1734,14 +1734,14 @@ constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", "mdr", "~120R\n"}, // RUN: the Interface 1 loads "run" from Microdrive 1
     {"zxspectrum", "", kTapes, "~160\n"},                          // the menu's first line: Tape Loader
     {"zxspectrum", "ZXSpectrum128Plus3", "dsk ipf hfe scp fdi", "~160\n"},
-    {"samcoupe", "", "dsk mgt sad sdf td0 img", "~150{F9}"},
+    {"samcoupe", "", "dsk mgt sad sdf td0 img sbt", "~150{F9}"},
     {"samcoupe", "", kTapes, "~150{F7}"},
     {"amstradcpc", "CPC464 CPC464Plus", kTapes, "~150RUN\"\n~30 "},
     {"amstradcpc", "Aleste520EX", kTapes, "{SHIFT*150}~20|TAPE\nRUN\"\n~30 "}, // SHIFT: Amstrad's BASIC
     {"amstradcpc", "", kTapes, "~150|TAPE\nRUN\"\n~30 "},                      // away from its disk drive
     {"bbcmicro", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
     {"bbcmicro", "", kTapes, "~100*TAPE\nCHAIN\"\"\n"},
-    {"electron", "", "adf adl adm", "~60{Shift+Break+}"},
+    {"electron", "", "adf adl adm ads fsd", "~60{Shift+Break+}"},
     {"electron", "", kTapes, "~100CHAIN\"\"\n"},
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
     {"aquariusplus", "", "img", "~200\n"}, // the same prompt; then a card's own "autoexec"
@@ -1789,6 +1789,11 @@ constexpr Loading kLoading[] = {
     {"vg5000", "", kTapes, "~200CLOAD\n"},
     {"galaksija", "", "gtp gal wav csw", "~100OLD\n"},
     {"sc3000", "", kTapes, "~150LOAD\n"},
+    {"pv2000", "", kTapes, "~200{Key 0}~20\n~180LOAD\n"}, // its menu's BASIC
+    // past the title and down to the menu's BASIC, which the Japanese models lack
+    {"tutor", "Tutor", kTapes, "~150{Key Space}~90{Key Down}~40\n~300LOAD\n"},
+    {"applix", "", kTapes, "~1800tload\n"}, // it tests its memory first
+    {"sc3000", "", "bit", "~150LOAD\n"},
     {"bit90", "", kTapes, "~800LOAD\n~60Y{Play}{Tape}RUN\n"}, // after its start-up picture; it asks READY?
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
@@ -2449,6 +2454,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "mpf2" && (ext == "ct2" || tape)) {
     return tape ? "~120LOADT\n{Play}" : mpf2_loading(data);
+  }
+  if (core == "orao" && one_of(ext, "wav csw")) {
+    return "~100BC\n~40\n~20\n~40LOAD\"\"\n{Play}{Tape}RUN\n"; // a program in BASIC, as nearly all are
   }
   if (core == "orao" && ext == "tap") {
     return orao_loading(data, model == "103");
