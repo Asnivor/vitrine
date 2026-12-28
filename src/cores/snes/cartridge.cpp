@@ -5,6 +5,8 @@
 
 #include "cores/snes/cartridge.h"
 
+#include "common/mirrored.h"
+
 #include <algorithm>
 #include <bit>
 
@@ -23,22 +25,6 @@ std::uint32_t reduced(std::uint32_t address, std::uint32_t left_out) {
 }
 
 } // namespace
-
-std::size_t mirrored(std::size_t address, std::size_t size) {
-  if (size == 0) {
-    return 0;
-  }
-  std::size_t base = 0;
-  while (address >= size) {
-    const std::size_t line = std::bit_floor(address); // the uppermost that is on
-    address -= line;
-    if (size > line) {
-      size -= line;
-      base += line;
-    }
-  }
-  return base + address;
-}
 
 void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom) {
   pages_.fill({});
@@ -93,7 +79,13 @@ void Cartridge::follow() {
   if (behind_ == 0) {
     return;
   }
-  with_board([this](auto& board) { board.run(behind_); });
+  with_board([this](auto& board) {
+    if constexpr (requires { board.run(behind_, console_address_); }) {
+      board.run(behind_, console_address_);
+    } else {
+      board.run(behind_);
+    }
+  });
   if (clock_) {
     clock_->run(behind_);
   }
@@ -175,6 +167,15 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
     map_chip({0x00, 0x3F, 0x6000, 0x10000});
     map_chip({0x40, 0x5F, 0x0000, 0x10000});
     map_chip({0x70, 0x71, 0x0000, 0x10000});
+    break;
+  case Chip::Sa1:
+    board_.emplace<Sa1Board>(std::span(rom_), std::span(ram_), pal_);
+    can_interrupt_ = true;
+    map_chip(kRegisters);
+    map_chip({0x00, 0x3F, 0x6000, 0x10000});
+    map_chip({0x40, 0x4F, 0x0000, 0x10000}); // and the ROM from C0h on
+    map_chip({0x50, 0x7D, 0x0000, 0x10000});
+    map_chip({0x7E, 0x7F, 0x0000, 0x10000});
     break;
   default:
     lacks_chip_ = true;

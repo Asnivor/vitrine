@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx}/*
+// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1}/*
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
@@ -8,6 +8,7 @@
 #include "cores/snes/header.h"
 #include "devices/cpu/superfx/superfx.h"
 #include "devices/cpu/upd7725/upd7725.h"
+#include "devices/soc/sa1/sa1.h"
 #include "emu/state_archive.h"
 
 #include <cstddef>
@@ -112,6 +113,23 @@ private:
   devices::SuperFx fx_;
   std::span<std::uint8_t> ram_;
   Divider divider_;
+};
+
+// The SA-1, through which the console sees the cartridge's memories.
+class Sa1Board {
+public:
+  Sa1Board(std::span<const std::uint8_t> rom, std::span<std::uint8_t> ram, bool pal) : chip_(rom, ram, pal) {}
+
+  void power_on() { chip_.reset(); }
+  void run(int clocks, std::uint32_t console) { chip_.run(clocks, console); }
+  [[nodiscard]] bool interrupts() const { return chip_.interrupts(); }
+  std::uint8_t read(std::uint32_t address, std::uint8_t open) { return chip_.console_read(address, open); }
+  void write(std::uint32_t address, std::uint8_t value) { chip_.console_write(address, value); }
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const { return chip_.peek(address); }
+  void sync_state(emu::StateArchive& archive) { chip_.sync_state(archive); }
+
+private:
+  devices::Sa1 chip_;
 };
 
 // Sharp's clock (Daikaijuu Monogatari II). It begins on the first of January 1995 and goes by the console's time, so

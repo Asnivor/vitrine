@@ -185,6 +185,7 @@ void SCpu<Bus>::internal(std::uint32_t /*address*/) {
 template <class Bus>
 std::uint8_t SCpu<Bus>::read(std::uint32_t address, W65816Read /*kind*/) {
   constexpr int kHold = 4; // the value is taken before the cycle's end
+  bus_address_ = address;
   const int clocks = cycle_clocks(address);
   begin_cycle(clocks);
   step(clocks - kHold);
@@ -201,6 +202,7 @@ std::uint8_t SCpu<Bus>::read(std::uint32_t address, W65816Read /*kind*/) {
 template <class Bus>
 void SCpu<Bus>::write(std::uint32_t address, std::uint8_t value) {
   step_arithmetic();
+  bus_address_ = address;
   const int clocks = cycle_clocks(address);
   begin_cycle(clocks);
   step(clocks);
@@ -511,6 +513,7 @@ bool SCpu<Bus>::is_own(std::uint32_t address) {
 }
 template <class Bus>
 std::uint8_t SCpu<Bus>::read_for_dma(std::uint32_t address) {
+  bus_address_ = address;
   step_dma(4);
   open_ = is_own(address) ? std::uint8_t{0} : read_bus(address);
   step_dma(4);
@@ -518,6 +521,7 @@ std::uint8_t SCpu<Bus>::read_for_dma(std::uint32_t address) {
 }
 template <class Bus>
 void SCpu<Bus>::write_for_dma(std::uint32_t address, std::uint8_t value) {
+  bus_address_ = address;
   if (!is_own(address)) {
     write_bus(address, value);
   }
@@ -833,6 +837,7 @@ void SCpu<Bus>::sync_state(emu::StateArchive& archive) {
     beam_.sync_state(archive);
     archive.sync("clock", clock_);
     archive.sync("open", open_);
+    archive.sync("bus_address", bus_address_);
     archive.sync("reset_due", reset_due_);
     archive.sync("refresh_at", refresh_at_);
     archive.sync("refreshed", refreshed_);

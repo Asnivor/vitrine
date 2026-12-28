@@ -460,7 +460,7 @@ private:
 
   void advance(int clocks) {
     advance_clock(clocks);
-    cartridge_.advance(clocks);
+    cartridge_.advance(clocks, cpu_.bus_address());
   }
 
   void begin_line(int line) {
@@ -591,7 +591,7 @@ private:
   const Model& model_;
   SnesPpu ppu_;
   SnesSound sound_;
-  Cartridge cartridge_{clock_hz_};
+  Cartridge cartridge_{clock_hz_, model_.pal};
   Processor cpu_;
   Hands hands_;
   std::array<Port, 2> ports_{};

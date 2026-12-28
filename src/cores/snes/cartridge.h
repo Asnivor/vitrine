@@ -27,13 +27,16 @@ public:
   static constexpr std::size_t kSmallest = 0x8000;
   static constexpr std::size_t kLargest = 0x1000000;
 
-  explicit Cartridge(int crystal) : crystal_(crystal) {}
+  explicit Cartridge(int crystal, bool pal = false) : crystal_(crystal), pal_(pal) {}
 
   // An empty image takes it out. `chip_rom` is the program of the cartridge's chip, for those that aren't in the image.
   void insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom = {});
   void power_on();
-  // The time that has passed, in the console's clocks.
-  void advance(int clocks) { behind_ += clocks; }
+  // The time that has passed, in the console's clocks, and where the console's access goes meanwhile.
+  void advance(int clocks, std::uint32_t address = 0) {
+    behind_ += clocks;
+    console_address_ = address;
+  }
   // The chips do what they have to up to now. Called at least once for each line.
   void follow();
 
@@ -126,18 +129,17 @@ private:
   }
 
   int crystal_;
+  bool pal_;
   int behind_ = 0; // clocks that the chips haven't had
+  std::uint32_t console_address_ = 0;
   bool lacks_chip_ = false;
   bool can_interrupt_ = false;
   Header header_;
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> ram_;
   std::array<Page, kPages> pages_{};
-  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard> board_;
+  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board> board_;
   std::optional<SharpClock> clock_;
 };
-
-// Where an address ends up in a memory whose size isn't a power of two: each of its parts is there over and over.
-[[nodiscard]] std::size_t mirrored(std::size_t address, std::size_t size);
 
 } // namespace vitrine::cores::snes

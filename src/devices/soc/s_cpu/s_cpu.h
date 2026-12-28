@@ -47,6 +47,8 @@ public:
   // The lines to the controllers, the second port's to the picture chips as well.
   [[nodiscard]] std::uint8_t io_port() const { return io_port_; }
   [[nodiscard]] bool fast_memory() const { return fast_; }
+  // Where the latest access went, a cartridge's own processor may have to wait for it.
+  [[nodiscard]] std::uint32_t bus_address() const { return bus_address_; }
   // The memory isn't free while it is refreshed; some cartridges look.
   [[nodiscard]] bool refreshing() const { return refresh_active_; }
 
@@ -133,6 +135,7 @@ private:
   SnesBeam beam_;
   std::int64_t clock_ = 0;
   std::uint8_t open_ = 0; // what the bus had last
+  std::uint32_t bus_address_ = 0;
   bool reset_due_ = true;
 
   // ---- of the line ----
