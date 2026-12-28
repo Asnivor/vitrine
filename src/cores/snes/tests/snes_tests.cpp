@@ -314,13 +314,31 @@ TEST_CASE("Super Nintendo: every console plays", "[snes]") {
 }
 
 TEST_CASE("Super Nintendo: Mario Paint finds its mouse", "[snes]") {
-  TestMachine machine("snes", "snes");
-  machine.insert_file("cartridge", kCartridges / "mariopaint.sfc");
-  machine.run(900);
-  CHECK(machine.lit_pixels() > 1000);
-  const auto before = machine.picture();
-  machine.press({"P1 Mouse Left"}, 8, 300);
-  CHECK(machine.rows_changed(before) > 30);
+  constexpr int kWalkerRows = 32; // Mario walks across the title all the time
+  // With and without a click on one of the title's letters, at the same time.
+  const auto play = [](bool click) {
+    TestMachine machine("snes", "snes");
+    machine.insert_file("cartridge", kCartridges / "mariopaint.sfc");
+    machine.run(900);
+    CHECK(machine.lit_pixels() > 1000);
+    const auto before = machine.picture();
+    auto input = machine.session().make_input();
+    input.set_axis(machine.session().controller().find_axis("P1 Mouse X").value(), -3);
+    input.set_axis(machine.session().controller().find_axis("P1 Mouse Y").value(), -3);
+    for (int frame = 0; frame < 20; ++frame) {
+      machine.session().run_frame(input);
+    }
+    machine.run(5);
+    CHECK(machine.rows_changed(before) > kWalkerRows + 16); // the hand has left one place for another
+    if (click) {
+      machine.press({"P1 Mouse Left"}, 8, 0);
+    } else {
+      machine.run(8);
+    }
+    machine.run(300);
+    return machine.picture();
+  };
+  CHECK(play(true) != play(false));
 }
 
 TEST_CASE("Super Nintendo: the same after going back to a state", "[snes][determinism]") {
