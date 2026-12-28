@@ -49,6 +49,7 @@ These are some of them. [docs/machines.md](docs/machines.md) lists every machine
 | **Soviet and Bulgarian machines** | BK, DVK, UKNC, Agat, Vector-06C, Korvet, Radio-86RK, Pravetz, Pyldin |
 | **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky, Watara Supervision, Bit Corporation Gamate |
 | **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400 |
+| **NEC consoles** | [PC Engine and TurboGrafx-16](docs/pcengine.md), CoreGrafx, Shuttle, SuperGrafx, GT, TurboExpress, LT, CD-ROM², Super CD-ROM² and Duo |
 | **Recent designs** | Commander X16, Agon Light, Neo6502, Aquarius+, Gigatron, Uzebox |
 | **Early consoles** | Magnavox Odyssey, ITT Odyssee and Overkal; Coleco Telstar and the General Instrument AY-3-8500/8550 home sets: six-game, colour (AY-3-8515) and two-axis |
 

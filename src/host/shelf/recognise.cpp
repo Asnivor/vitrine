@@ -390,6 +390,16 @@ constexpr FolderWord kFolders[] = {
     {"compact computer 40", "cc40"},
     {"gigatron", "gigatron"},
     {"gamate", "gamate"},
+    {"pc engine", "pcengine"},
+    {"pc engine cd", "pcengine", "scd"},
+    {"pcenginecd", "pcengine", "scd"},
+    {"turbografx-cd", "pcengine", "tgcd"},
+    {"pcengine", "pcengine"},
+    {"pce", "pcengine"},
+    {"sgx", "pcengine", "sgx"},
+    {"supergrafx", "pcengine", "sgx"},
+    {"tg16", "pcengine", "tg16"},
+    {"turbografx-16", "pcengine", "tg16"},
     {"uzebox", "uzebox"},
     {"mcb-216", "cromemco"},
     {"mcb216", "cromemco"},
@@ -1449,6 +1459,8 @@ struct ExtensionCores {
 
 const std::vector<ExtensionCores>& extensions() {
   static const std::vector<ExtensionCores> table{
+      {"pce", {"pcengine"}},
+      {"sgx", {"pcengine"}},
       {"tzx", {"zxspectrum"}},
       {"z80", {"zxspectrum"}},
       {"szx", {"zxspectrum"}},
@@ -1745,6 +1757,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
+  if (core == "pcengine" && (ext == "sgx" || folder_core(path).preset == "sgx")) {
+    return "sgx";
+  }
+  if (core == "pcengine" && folder_core(path).preset == "tg16") {
+    return "tg16";
+  }
   if (core == "iq151" && ext == "iqd") {
     // The command processor starts on the fourteenth sector with a jump into itself: with 32K it lies below &8000.
     constexpr std::size_t kSystem = 0x680;
@@ -2111,9 +2129,10 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 16> kKeptAsBin = {
+  constexpr std::array<std::string_view, 17> kKeptAsBin = {
       "tutor", "z88",        "psion3", "rx78", "vip", "elf2", "telmac",  "astrocade",
-      "apf",   "videobrain", "nc100",  "px8",  "px4", "x07",  "svision", "gamate"};
+      "apf",   "videobrain", "nc100",  "px8",  "px4", "x07",  "svision", "gamate",
+      "pcengine"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};

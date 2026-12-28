@@ -2090,10 +2090,25 @@ add_library(vitrine_xerox820 STATIC
 target_link_libraries(vitrine_xerox820 PUBLIC vitrine::emu PRIVATE vitrine_cpm vitrine_cores_shared)
 vitrine_target_defaults(vitrine_xerox820)
 
+add_library(vitrine_pcengine STATIC
+  pcengine/arcade_card.h
+  pcengine/cd_unit.h
+  pcengine/cd_unit.cpp
+  pcengine/huc6202.h
+  pcengine/huc6202.cpp
+  pcengine/hucard.h
+  pcengine/hucard.cpp
+  pcengine/us_cards.h
+  pcengine/pcengine.h
+  pcengine/pcengine.cpp)
+target_link_libraries(vitrine_pcengine PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pcengine)
+
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
+target_link_libraries(vitrine_cores PRIVATE vitrine_pcengine)
 add_library(vitrine_zx81 STATIC
   zx81/keyboard.cpp
   zx81/keyboard.h

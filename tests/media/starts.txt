@@ -380,6 +380,8 @@ vector06 ramdisk edd : never, what a RAM disk held: a program that uses it is st
 vip tape csw wav : never, a tape has no header: the monitor wants its first page and length typed
 pyldin disk1 dsk imd img td0 : itself, from a UniDOS system disk in drive A; another disk's programs are run by name from A: (docs/pyldin.md)
 horizon disk1 nsi : itself, from a double density system disk in drive 1; a single density DOS wants the single density controller chosen (docs/horizon.md)
+pcengine cartridge * : itself
+# pcengine cd uses the System Card RUN script in loading.cpp.
 uzebox game uze hex bin : itself, reset into the game in flash
 uzebox sd img : never, data for the game in flash
 gamate cartridge * : itself

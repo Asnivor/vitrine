@@ -473,6 +473,9 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.prg", bytes("10 i\r20 t\"HELLO\"\r")) == "astrocade");
   CHECK(first("g/x.prg", bytes("\x01\x08")) == "c64?");
   CHECK(first("Bally Professional Arcade & Astrocade - Games/x.prg", bytes("i\r")) == "astrocade");
+  CHECK(first("g/game.pce", bytes("")) == "pcengine");
+  CHECK(first("g/game.sgx", bytes("")) == "pcengine");
+  CHECK(first("PC Engine/board/game.bin", bytes("")) == "pcengine");
   // the cartridges of three consoles, by their folders alone
   CHECK(first("astrocde/muncher/muncher.bin", bytes("")) == "astrocade");
   CHECK(first("vidbrain/tennis/tennis.bin", bytes("")) == "videobrain");

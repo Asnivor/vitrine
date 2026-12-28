@@ -322,6 +322,16 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         continue;
       }
       auto debugged = make();
+      if (f->info().id == "pcengine") {
+        // INC A, BRA back. A populated reset vector keeps both sessions on the HuCard.
+        std::vector<std::uint8_t> card(8192);
+        card[0] = 0x1a;
+        card[1] = 0x80;
+        card[2] = 0xfd;
+        card[8191] = 0xe0;
+        plain->insert_media(0, card, "step.pce");
+        debugged->insert_media(0, card, "step.pce");
+      }
       if (debugged->core().service<emu::ExecHooks>() == nullptr) {
         continue;  // (testcore: no CPU)
       }

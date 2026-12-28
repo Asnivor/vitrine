@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include <string_view>
+
+namespace vitrine::cores::pcengine {
+// SHA-1 of each unheadered US HuCard in the local test collection.
+inline constexpr std::string_view kUsCards[] = {
+    "1bfa4b5139612b0c33e3282c23e56c1dfc08ed52", // acrush
+    "bea7a4e5445d3a4f8610524471b83216e57f48e2", // advislnd
+    "23b7da6a6067563af5fdf303d83adeae818cdcdf", // aeroblst
+    "eb2a75daab0c22a397d448c2daa8a52aac3fb612", // airzonk
+    "1ee94b6016ffdf996409955287e8799019a68658", // airzonk
+    "8f65c5b459b477adc97ab7809ca8e85329f25769", // ballistx
+    "07b39d5315aa07bf880b89b10dc3c01ed7ced5ab", // batlroyl
+    "13712aaee596ad96ab743d5e82ed96895089afeb", // blazlazr
+    "45f8762414fb6b581b6159908cc35b2607ecf237", // blodwolf
+    "dc63680e579764bbacb7f07514f4f49ab888d3b1", // bombman
+    "709b47de6e0ebc18fb80c951d5cfaa6ce82d6ce0", // bombmn93
+    "403c4fbdb617cea5b8cd0c8d06ae988f6aef93bd", // bonk
+    "1f6c2766507d72fb55fbf84d2a8b45cf86709c0b", // bonk2
+    "b966df0281f7fab4536afc166278e1bec0d926c4", // bonk3
+    "7e165324d735a20156fd90ac97d0bf1c115e0a02", // boxyboy
+    "6fb31af03a5370c5c9bc280e0f8f8169d114150b", // bravoman
+    "31c9692ba8c7eab995a6d3ab1e2079b69b47847f", // cadash
+    "2bea3dac98f84b2f2f469fa77ea720b8770d598d", // cdsys
+    "d29a7440573324b5560185e6e012cb54a77e88f2", // chasehq
+    "5c742fe5d5af5628ba0e598cb88abd892dc87682", // chewman
+    "1933869f66f30da4bc07b9ff6b6c2897b32088f2", // chinawar
+    "2fa767e37f3d2a272861f969bdc7a3435f207fbf", // cratermz
+    "d0765259b06b12dfda66d8b861954ebc62022440", // cybrcore
+    "8c0cf2b058daef3ff5438808bfd48b9393c23b58", // darkwing
+    "7e3ad77375d9c62e060cd6f6e57493196a4a739d", // daviscup
+    "4e81f6cfa47ed941922492889be432041ff99e25", // ddungw
+    "b289533a795ef874cc9bac158e3035101f892475", // deadmoon
+    "91b8dd861d848033bb95b0c8c5e878ee827fef41", // deepblue
+    "1c54fb80e5acf82d7346dd7f2e8db8c74c58f4ba", // devlcrsh
+    "39b382725e38d6303ae2b19f1cabbd96ca661b07", // dragcrse
+    "54bb6ea11aca4ca6a16ba439828ba1f6fada3623", // dropoff
+    "3bdd082360335232715633b469da71ab2597279d", // dspirit
+    "d6d18128d55d886a9b6a8c8ea65af76e783001f9", // dungexpl
+    "f02871ef343a59723f1eaf7aee36c626f15e12b2", // falcon
+    "7c419163d860691dfea9720639921190e20e3c97", // fantzone
+    "7ec6e816c4d89943d06dc88108ee415ed1f57be9", // finallap
+    "db7005b4679276bc65d04a45da131db7b47bae75", // forevbox
+    "ff73a144eb2da537d0e1a3c8c56ef197fd6ce1ce", // galaga90
+    "7092a265599194a280eca9314b496079cc49dcbd", // ghostman
+    "bbfdcaaed7ed9c96364e3ca36807b9ac3bac8622", // griffon
+    "0df6ede67061f5bca487fa01a8ea71640ef673a5", // gunboat
+    "19f201ffeb790c4d5685e5241cf5b37c25e15480", // hitice
+    "bda974dfebe28c125f081363da3bbe96777404d7", // impossam
+    "33ee18e3cd6ba59ffca70fa7a1322d6e44a08682", // jchan
+    "18ae2d9031f49e54145d83ff90df4189c36adef1", // jjnjeff
+    "09f37cf6ddbbf202994d88ac62225ca027e791ac", // keithcor
+    "b3bca08f73e6e1949b1f969a3d3e8a71b705673a", // kingcasn
+    "4f032fdf7d836d021315bcd9b9903fdad4907f31", // klax
+    "fc9829a802e400a088652b331e8522472f7ab2a0", // legaxe
+    "3d537fbd2a7181639d297b829ce3f7d7556e831b", // legaxe2
+    "a87586ae18bd36f1c32e08b8b7a55afc6532fb3e", // loht
+    "50c940cc9b52167cb99dd760c25079a19fc0aa2b", // magchase
+    "01cf6be3fc11af874d25fc64bfb74f2f044f1bce", // miltrymd
+    "bd92a8e6a1e860305a0943878a3b4a56ddde5478", // motoroad
+    "d916c84955438b6fdfaea5b7696472ce479d4ff1", // neutopi2
+    "95d5fdbd6c9d6da2f288312309c2badd92f89cf4", // neutopia
+    "49d240ec70e4f7cc98a14e4e4e5a0857bc1ee737", // nicklaus
+    "16c4b43f92f5bc6c99fe84f71daff76cf1c0d0a6", // nightcr
+    "515eb414fc404d798206faad33fbcc5985fbbccb", // nspirit
+    "06880cfeaf9a495cefa49e8c4fc2e94887d1543b", // ordyne
+    "ff74f1812196ec5c64df4b9a78a4697d3b53ef1a", // pacland
+    "b21023fcf1b16b8ef9890e8087bab71a43253700", // panzakb
+    "c87524b4bd6e628e6f0551e8e50fded206ebe137", // parasol
+    "a9a05cacbcae9031fc95b54ace08864a97affd6e", // pgolf
+    "1cfcfc95bb01b24755e1fc9c3dfea393cb3cc3a9", // psychos
+    "910e7346976b7a6e83ddb7e68b49d33ced9dbc2c", // raiden
+    "7e3d4dc9e8d880ac8d813fa69af0c6804b75cd9a", // rtype
+    "f6f26d8e4caafa7378f2756dd46569de4042dbbb", // samuraig
+    "d02611d99921986147c753df14c7349b31d71950", // scdsys
+    "948e6a5c30dcf945ab8332009ae4fa3ab231255a", // sharrier
+    "f3e0f9546afe257748496a652f138dbc318bed05", // shockman
+    "773a372ef5ee599ebd6f048fddb86739e255583e", // sidearms
+    "c010ba9ff55a2558bba94ac39aa0160c76daff0c", // silentd
+    "65defeeecfe60564a214b6572f94243fcfea78e0", // sinistrn
+    "3b4cc242f68a1d61c83a1a0dbdee23d2ae8f1427", // soldblad
+    "bb6b5a59106bd60fbe7b1d7def7f73253440b49a", // somerass
+    "e2167b5d67a065ec97763d3ee843ac2b2328c082", // splatth
+    "e0c487782e155b1cf50f5fb4c8d6a24be0301a6e", // sssoldr
+    "de71722255d0136b47f63e93bedb2ed8b3d0d4f0", // svolley
+    "1f36230efde7025730c1a0dbf3aa47b887440ecd", // taknhoop
+    "987d16a0f329fc6831fc9b6dea1234684925aab4", // talespin
+    "2535994f2be5d7b80cf5725505a4b8e30daef236", // tigerrod
+    "55557a972375e58e5fcc5ee113d0ca40b332bbb2", // timcrus
+    "bd11ef42d932a1cf89fe7dc81a2f4b7a3ee06e4e", // timeball
+    "3fb1ba72af0e7ae33e35ae30ce0b7319adece208", // tricky
+    "a5830c0d5cd94e3c6f33e1799bb123857400b1bc", // turrican
+    "b37e446f0bf62c582c82f32dc3f2fc080acf2cbc", // tvbasebl
+    "6c0fdeafa9dc1c4b7f935866e5bc620dd3151f3c", // tvbasket
+    "b73f44ad60e0f4b13c6b80f5509cb51245cc8106", // tvfootbl
+    "f5cde3af4fac59e402a9c96c4adbbc9e55ce5936", // tvhockey
+    "88a858feeba77031e7d2fb85e563aafcbd9b0b39", // veigues
+    "bab16031a16490415cedd5ba47cbe4cadc3d8727", // victoryr
+    "f77d83af4f1e733faf813b5e78ecc2cbb19d3b25", // vigilant
+    "5a74eead0593190979028ef99a19519bab00b3ab", // wbeach
+    "fab372a908533fd444b6c829f881f2de103d93b6", // wcbasebl
+    "d302676c409a59628935298b95c7ba43359b29bb", // wctennis
+    "1f301c468197c382c98692712db2fdee0a29525f", // wscomp
+    "efff8d352af6c1d08899bac77fc3ddc994e0a3ba", // yobro
+};
+} // namespace vitrine::cores::pcengine

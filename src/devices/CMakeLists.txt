@@ -330,6 +330,8 @@ add_library(vitrine_devices STATIC
   storage/ide/ide_channel.h
   storage/scsi/apple_cd/apple_cd.cpp
   storage/scsi/apple_cd/apple_cd.h
+  storage/scsi/nec_cd/nec_cd.cpp
+  storage/scsi/nec_cd/nec_cd.h
   storage/scsi/bus_target/scsi_bus_target.cpp
   storage/scsi/bus_target/scsi_bus_target.h
   storage/scsi/bus_disk/scsi_bus_disk.cpp
@@ -1105,6 +1107,20 @@ target_sources(vitrine_devices PRIVATE
   video/upd7220/upd7220.h
   video/upd7220/upd7220_impl.h)
 
+target_sources(vitrine_devices PRIVATE
+  sound/huc6280_psg/huc6280_psg.h
+  sound/huc6280_psg/huc6280_psg.cpp
+  video/huc6260/huc6260.cpp
+  video/huc6260/huc6260.h
+  video/huc6270/huc6270.cpp
+  video/huc6270/huc6270.h)
+
+# Hudson's PC Engine processor and disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/huc6280/huc6280.h
+  cpu/huc6280/huc6280.inl
+  cpu/huc6280/huc6280.cpp)
+
 # The Texas Instruments TMS7000 family (the Exelvision EXL 100 and Exeltel) and its disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/tms7000/tms7000.h
@@ -1453,6 +1469,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ym3802/tests/ym3802_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd4990a/tests/upd4990a_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7220/tests/upd7220_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/huc6280_psg/tests/huc6280_psg_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6260/tests/huc6260_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6270/tests/huc6270_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/huc6280/tests/huc6280_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gamate_video/tests/gamate_video_tests.cpp

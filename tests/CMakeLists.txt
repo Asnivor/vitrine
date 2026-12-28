@@ -383,6 +383,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/gamate/tests/gamate_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pc1500/tests/pc1500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cc40/tests/cc40_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pcengine/tests/pcengine_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pcengine/tests/cd_unit_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/uzebox/tests/uzebox_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey/tests/odyssey_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
@@ -557,6 +559,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/bus_disk/tests/scsi_bus_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/cdrom/tests/scsi_cdrom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/chain/tests/scsi_chain_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/nec_cd/tests/nec_cd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/ncr5380/tests/ncr5380_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mac/tests/mac_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/drives/sony35/tests/sony35_tests.cpp

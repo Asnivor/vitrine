@@ -922,6 +922,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"laser500bin", "program (Laser 500)", Kind::Program, "bin", "laser500", [](Data d, std::uint64_t size) {
              return d.size() == size && devices::is_laser500_program(d) ? kSize : kNo; }, "it starts with a line of BASIC"},
     // ---- cartridges
+    Format{"pce", "PC Engine HuCard", Kind::Cartridge, "pce", "pcengine", nullptr, ""},
+    Format{"sgx", "SuperGrafx HuCard", Kind::Cartridge, "sgx", "pcengine", nullptr, ""},
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
     Format{"ti256", "Cartridge (TI CC-40, TI-74, TI-95)", Kind::Cartridge, "256", "cc40 ti74", nullptr, ""},
     Format{"svision", "Cartridge (Watara Supervision)", Kind::Cartridge, "sv bin", "svision", svision_cartridge,

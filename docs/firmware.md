@@ -3208,6 +3208,21 @@ file can also be chosen by hand for any id.
 | `cc40.system` | System ROM | **required** | no | `HN61256PC09`, 32768, `1b5c4052a53654363c458f75eac7a27f0752def6`, ideal |
 | `cc40.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
 
+## PC Engine (`pcengine`)
+
+HuCards start without firmware on the Japanese and US consoles.
+CD models need a compatible [System Card](pcengine.md).
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pcengine.jp30` | Super System Card 3.0 (Japan) | optional | no | `jp30.pce`, 262144, `79f5ff55dd10187c7fd7b8daab0b3ffbd1f56a2c`, ideal |
+| `pcengine.us30` | Super System Card 3.0 (US) | optional | no | `us30.pce`, 262144, `d02611d99921986147c753df14c7349b31d71950`, ideal |
+| `pcengine.jp21` | System Card 2.1 (Japan) | optional | no | `jp21.pce`, 262144, `88da02e2503f7c32810f5d93a34849d470742b6d`, ideal |
+| `pcengine.jp20` | System Card 2.0 (Japan) | optional | no | `jp20.pce`, 262144, `f92ea593c8a935f58f8e1c3b2fc730951ec4fa71`, ideal |
+| `pcengine.us20` | System Card 2.0 (US) | optional | no | `us20.pce`, 262144, `2bea3dac98f84b2f2f469fa77ea720b8770d598d`, ideal |
+| `pcengine.jp10` | System Card 1.0 (Japan) | optional | no | `jp10.pce`, 262144, `a39a66da7de6ba94ab84d04eef7afeec7d4ee66a`, ideal |
+| `pcengine.express` | Games Express CD Card | optional | no | `express.pce`, 32768, `014881a959e045e00f4db8f52955200865d40280`, ideal |
+
 ## TI-74 (`ti74`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
