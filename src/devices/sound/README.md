@@ -34,6 +34,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `htmusic/` | `HtMusic`: Hybrid's Music 500/5000 synthesiser DSP (the BBC Micro) | MAME `m5000.cpp` (BSD-3); see its README |
 | `tms5220/` | `Tms5220`: the TI TMS5220 speech processor (the BBC Micro's speech system) | MAME `tms5220.cpp` (BSD-3); see its README |
 | `tms6100/` | `Tms6100`: the TI TMS6100 speech ROM's serial interface (the BBC's PHROM) | MAME `tms6100.cpp` (BSD-3); see its README |
+| `sc01a/` | `Sc01a`: Votrax's SC-01-A phoneme speech chip (Tiger's K-2-8 of 1981) | MAME `votrax.cpp` (BSD-3); see its README |
 | `music/` | The jukebox's music files: AY, SID, VGM and the tracker modules, with the modules' players | Vitrine's own, and ZXTune (LGPL-3.0); see its README |
 | `reverb/` | `Freeverb`: a listening reverb for the jukebox, never in a state | Freeverb by Jezar (public domain), rewritten |
 | `ym2413/` | `Ym2413`: the Yamaha YM2413 (OPLL) FM synthesiser (the MSX turbo R) | ymfm (BSD-3); see its README |

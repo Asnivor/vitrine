@@ -9,6 +9,8 @@ MAME files for the handheld games:
   src/devices/cpu/hmcs40/hmcs40.cpp, hmcs40op.cpp, src/devices/cpu/ucom4/ucom4.cpp, ucom4op.cpp and their headers (hap)
   src/mame/handheld/hh_hmcs40.cpp, hh_ucom4.cpp, hh_cop400.cpp, hh_pic16.cpp, hh_cops1.cpp, hh_mn1400.cpp, hh_melps4.cpp, wildfire.cpp, scrablex.cpp (hap)
   src/mame/entex/sag.cpp (hap), advision.cpp (Dan Boris, hap)
+  src/mame/tiger/k28.cpp (hap)
+  src/mame/tiger/k28o.cpp, src/devices/video/mm5445.cpp (hap)
   src/devices/cpu/mb88xx/mb88xx.cpp and its header (Ernesto Corvi)
   src/devices/cpu/amis2000/amis2000.cpp, amis2000op.cpp and their header (hap)
   src/devices/cpu/melps4/melps4.cpp, melps4op.cpp, m58846.cpp and their headers (hap)

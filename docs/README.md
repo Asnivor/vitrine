@@ -356,6 +356,7 @@ into that repo and will drift.
 | [amis2000.md](amis2000.md) | Parker Brothers' Wildfire on AMI's S2150 |
 | [mb8841.md](mb8841.md) | Selchow & Righter's Scrabble Lexor on Fujitsu's MB8841 |
 | [k28.md](k28.md) | Tiger's K-2-8, or Coleco's Talking Teacher: two processors, speech and its modules |
+| [k28o.md](k28o.md) | Tiger's K-2-8 of 1981: an 8021, a fluorescent display and a Votrax voice |
 | [selectagame.md](selectagame.md) | Entex's Select-A-Game: a fluorescent display and a processor in every cartridge |
 | [advision.md](advision.md) | Entex's Adventure Vision: forty lights and a turning mirror |
 | [cop400.md](cop400.md) | Mattel's Basketball 2, Soccer 2 and Funtronics, Head to Head Soccer, Lightfight, Battleship and others on National's COP400 |

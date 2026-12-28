@@ -123,6 +123,7 @@
 #include "cores/juku/juku.h"
 #include "cores/jupace/jupace.h"
 #include "cores/k28/k28.h"
+#include "cores/k28o/k28o.h"
 #include "cores/kaypro/kaypro.h"
 #include "cores/kc85/kc85.h"
 #include "cores/kc87/kc87.h"
@@ -416,6 +417,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &champion2711_factory(), &intellivision_factory(),
       &gamewatch_factory(),    &lcdgames_factory(),
       &vfdgames_factory(),     &microvision_factory(),
+      &k28o_factory(),
       &k28_factory(),          &selectagame_factory(),
       &advision_factory(),     &arcadia_factory(),
       &coleco_factory(),       &atari5200_factory(),

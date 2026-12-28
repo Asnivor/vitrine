@@ -3955,6 +3955,15 @@ file can also be chosen by hand for any id.
 | `k28.display` | Program of the SMC1112, for the display | **required** | no | `smc1112_d2n0`, 2048, `a0b0280920bf0ac02a1aaf02d534dddbae829433`, ideal |
 | `k28.speech` | Speech ROM | **required** | no | `cm62084`, 16384, `96fa484c392c451599bc083b8376cad9c998df7d`, ideal |
 
+## K-2-8 of 1981 (`k28o`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `k28o.program` | Program of the 8021 | **required** | no | `p8021_7-230-itl`, 1024, `fac98ce652340ffb2d00952697c3a9ce75393fa4`, ideal |
+| `k28o.speech.1` | First speech ROM | **required** | no | `cm62050u`, 16384, `e22435568ed11c6516a3b4008131f99cd4e47aa9`, ideal |
+| `k28o.speech.2` | Second speech ROM | **required** | no | `cm62051u`, 16384, `831be669423ba60c7f85a896b4b09a1295478bd9`, ideal |
+| `k28o.phonemes` | Phonemes of the Votrax SC-01-A | **required** | no | `sc01a.bin`, 512, `1d6da90b1807a01b5e186ef08476119a862b5e6d`, ideal |
+
 ## Electronic games on Matsushita's MN1400 (`mn1400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

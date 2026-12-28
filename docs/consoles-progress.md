@@ -73,6 +73,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 96 3DO (`threedo`, 4 models) | written, with a test ROM; build asked for |
 | No. 97 Jaguar (`jaguar`, 2 models) | written, with a test ROM; build asked for |
 | No. 25 LK-3000 (`lk3000`) | written, with a test ROM; build asked for |
+| No. 25 K-2-8 of 1981 (`k28o`) | written, with a test ROM; build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

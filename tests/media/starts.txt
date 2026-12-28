@@ -85,6 +85,7 @@ microvision cartridge * : itself
 selectagame cartridge * : itself
 advision cartridge * : itself
 k28 module * : never, a module has only more words for the machine's own games
+k28o module * : never, a module has only more words for the machine's own games
 studio2 cartridge * : itself
 sv8000 cartridge * : itself
 atari2600 cartridge * : itself

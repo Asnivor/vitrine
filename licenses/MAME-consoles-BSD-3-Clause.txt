@@ -18,6 +18,7 @@ MAME files for the consoles with cartridges:
   src/mame/casio/pv1000.cpp (Wilbert Pol)
   src/mame/epoch/scv.cpp, src/devices/bus/scv/rom.cpp, src/devices/cpu/upd177x/upd177x.cpp, upd177xd.cpp (Wilbert Pol)
   src/mame/misc/ctvboy.cpp (hap)
+  src/devices/sound/votrax.cpp, votrax.h (Olivier Galibert)
   src/mame/epoch/gamepock.cpp (Wilbert Pol, hap)
   src/devices/video/sed1520.cpp, sed1520.h (Sandro Ronco)
   src/mame/misc/bbcbc.cpp (Incog, Robbbert)

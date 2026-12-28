@@ -20,6 +20,7 @@ Shared video chips, timing devices and CRT presentation.
 | `hd44102/` | Hitachi HD44102 LCD column driver |
 | `hd44780/` | Hitachi HD44780 character LCD controller |
 | `hd61830/` | Hitachi HD61830 LCD controller |
+| `mm5445/` | National MM5445 driver for fluorescent displays |
 | `msm6255/` | OKI MSM6255 LCD controller |
 | `sed1520/` | Epson SED1520 LCD controller and driver |
 | `upd7227/` | NEC uPD7227 LCD controller and driver |

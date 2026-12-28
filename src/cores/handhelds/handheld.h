@@ -78,7 +78,7 @@ protected:
 
 private:
   static constexpr std::size_t kLines = 20;
-  static constexpr std::size_t kMostButtons = 48;
+  static constexpr std::size_t kMostButtons = 56;
   static constexpr std::size_t kMostSwitches = 6;
 
   [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override;
