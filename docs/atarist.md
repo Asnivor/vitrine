@@ -280,8 +280,9 @@ The floppy's DMA moves sixteen bytes at a time, as the chip does, and takes the 
 - **Hard disks:** no driver of ours for Atari's TOS, and no host folder as a drive.
 - **Vitrine's own keyboard** can't run programs loaded into the keyboard's processor, and a joystick in the mouse's port
   doesn't move the pointer by the odd step that it does on the real one.
-- **Demos:** Delirious Demo III stays at "Don't worry I'm loading" (its own loader reads some sectors again and again),
-  Delirious IV goes black, and the Cuddly Demos crash on an STE, as they are said to on a real one.
+- **Demos:** the Cuddly Demos crash on an STE, as they are said to on a real one. (Delirious Demo III hung in its own
+  loader, because TOS looks at the other drive in the middle of a read when a program hasn't set `$43E`; Delirious IV's
+  picture without borders needs 230 bytes a line on an STE as on an ST.)
 - **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
   Pasti revision 0 variable rates need more work. Turrican's sectors, one hidden half a cell out of step inside the
   other, are laid as they were, and the game runs from its original disk.

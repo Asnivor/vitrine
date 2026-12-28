@@ -63,7 +63,8 @@ void Wd1772::set_high_density(bool on) {
 }
 
 void Wd1772::select(int drive, int side, bool double_density) {
-  if (drive != drive_ || side != side_ || double_density != dden_) {
+  const bool another = drive != drive_ || side != side_ || double_density != dden_;
+  if (another) {
     marks_valid_ = false;  // another track under the head
   }
   drive_ = drive;
@@ -71,6 +72,10 @@ void Wd1772::select(int drive, int side, bool double_density) {
   dden_ = double_density;
   if (auto* d = this->drive()) {
     last_rotation_ = d->rotation_cycles();
+  }
+  if (another && busy_ && wait_ == kNever && spinning() &&
+      (phase_ == Phase::Verify || phase_ == Phase::Search || (phase_ == Phase::ReadAddress && buffer_.empty()))) {
+    wait_for_next_id(); // a search that a drive with no disk had brought to a halt goes on
   }
 }
 
@@ -160,6 +165,17 @@ std::int64_t Wd1772::read_data_delay(int size) const {
   const auto cycles = [&](int index) { return timing->nanoseconds[index] * cpu_hz_ / 1'000'000'000; };
   const auto delay = std::max<std::int64_t>(1, cycles(buffer_pos_ + 1) - cycles(buffer_pos_));
   return buffer_pos_ == 0 ? cycles_to_cell(field_cell_) + delay : delay;
+}
+
+// The chip counts a field's bytes by its own clock. If the drive goes while one passes (Atari's TOS looks at the other
+// drive for 26 us, eight times in a second), a byte is spoilt and the command goes on to its end; it neither halts nor
+// waits for the disk to come round.
+bool Wd1772::drive_gone(std::int64_t& delay) const {
+  if (delay <= 4 * byte_cycles()) {
+    return false;
+  }
+  delay = byte_cycles();
+  return true;
 }
 
 std::int64_t Wd1772::cycles_to_index() const {
@@ -463,6 +479,9 @@ void Wd1772::event() {
     data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
     set_drq(true);
     wait_ = cycles_to_cell(field_cell_ + (buffer_pos_ + 1) * cpb());
+    if (drive_gone(wait_)) {
+      buffer_[4] = static_cast<std::uint8_t>(~(crc_ >> 8)); // (the CRC read won't be the right one)
+    }
     break;
   }
   case Phase::ReadData: {
@@ -474,6 +493,9 @@ void Wd1772::event() {
       data_ = buffer_[static_cast<std::size_t>(buffer_pos_++)];
       set_drq(true);
       wait_ = read_data_delay(size);
+      if (drive_gone(wait_)) {
+        buffer_[static_cast<std::size_t>(size)] = static_cast<std::uint8_t>(~(crc_ >> 8));
+      }
       break;
     }
     // the CRC has passed the head
@@ -945,6 +967,7 @@ void Wd1772::write_data_byte() {
       // the CRC and a byte of FF follow the data
       wait_ = cycles_to_cell(field_cell_ + (off + size + 3) * cpb());
     }
+    (void)drive_gone(wait_);
     return;
   }
   end_write_field();

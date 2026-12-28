@@ -13,6 +13,7 @@
 #include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -252,6 +253,58 @@ TEST_CASE("WD1772 a byte not taken before the next comes is lost; the read goes 
   CHECK(got.size() + rest.size() < 512u);
   CHECK((rig.fdc.read(0) & kLost) == kLost);
   CHECK((rig.fdc.read(0) & kBusy) == 0);
+}
+
+// Atari's TOS selects the other drive for a moment in the middle of a program's own reads (Delirious Demo III hung).
+TEST_CASE("WD1772 a drive taken away for a moment spoils the sector, and the next read is good", "[floppy][wd1772]") {
+  Rig rig;
+  FloppyDrive other{FloppyDriveProfile::kFloppy35};
+  if (GENERATE(false, true)) {
+    other.disk = make_disk(); // both turn, not in step
+  }
+  rig.fdc.drives[1] = &other;
+  rig.ready_at(3);
+  other.clock(static_cast<int>(kRevolution / 3));
+  for (int blip = 0; blip < 8; ++blip) {
+    CAPTURE(blip);
+    rig.fdc.write(2, 4);
+    rig.command(0x88);
+    std::size_t got = 0;
+    const auto start = rig.now;
+    for (; (rig.fdc.read(0) & kBusy) != 0; rig.run(16, 16)) {
+      REQUIRE(rig.now - start < 2 * kRevolution);
+      if ((rig.fdc.read(0) & kDrq) != 0) {
+        (void)rig.fdc.read(3);
+        if (++got == 100) {
+          rig.run(blip * 14, 1);
+          rig.fdc.select(1, 0);
+          rig.run(120, 1); // longer than a byte
+          rig.fdc.select(0, 0);
+        }
+      }
+    }
+    CHECK((rig.fdc.read(0) & kCrc) == kCrc);
+    rig.fdc.write(2, 5);
+    rig.command(0x88);
+    const auto data = rig.read_bytes(16);
+    REQUIRE(data.size() == 512u);
+    CHECK(data[511] == pattern(3, 0, 5, 511));
+    CHECK((rig.fdc.read(0) & (kCrc | kRnf)) == 0);
+  }
+  // in the search for the sector's ID, too
+  for (int blip = 0; blip < 40; ++blip) {
+    CAPTURE(blip);
+    rig.fdc.write(2, 1);
+    rig.command(0x88);
+    rig.run(ms(0.7) * blip, 1);
+    if ((rig.fdc.read(0) & kDrq) == 0) {
+      rig.fdc.select(-1, 0);
+      rig.run(1000, 1);
+      rig.fdc.select(0, 0);
+    }
+    CHECK(rig.until_idle() < 3 * kRevolution);
+    CHECK((rig.fdc.read(0) & kRnf) == 0);
+  }
 }
 
 TEST_CASE("WD1772 reports a deleted data mark in S5 and a bad data CRC in S3", "[floppy][wd1772]") {

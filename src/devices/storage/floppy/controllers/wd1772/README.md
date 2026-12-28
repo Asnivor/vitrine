@@ -41,6 +41,11 @@ test depend on it is the evidence. Off by default.
 it: bytes every 16 us, step rates and delays halved. Once it has been called (on or off) the chip finds nothing on a track
 recorded at the other speed. Machines that never call it read any track, as before.
 
+**A drive taken away in the middle of a field (2026-12-28):** the chip counts bytes by its own clock, so a read goes on
+to its end with a byte spoilt and a CRC error, and a search goes on when the drive is back. It used to halt for good if
+the drive selected had no disk turning as a byte fell due. Atari's TOS does this to programs that read the disk
+themselves without setting `$43E`: it looks at the other drive's write protection for 26 us every eighth frame.
+
 **A search begun before the drive is up to speed (2026-11-01):** with the motor already on, a Type II or III
 command with h = 1 skips the six-revolution spin-up and starts its search at once, though the drive may still be
 coming up to speed. Its IDs are then read as soon as the disk is there. UNI-DOS's ROM sends a Read Address

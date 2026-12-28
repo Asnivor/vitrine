@@ -824,11 +824,18 @@ public:
   }
 
   void display_enable(bool horizontal) {
-    if (enabled_ && !horizontal && !ste_) {
-      // A border can end partway through a group. Keep only the
-      // transfers actually started, as for reads of the MMU counter.
+    if (enabled_ && !horizontal) {
+      // A border can end partway through a group: the address counter stands after the words that were due by then, one
+      // in every four cycles of a colour picture. With the STE's fine scrolling there's a group more, fetched ahead,
+      // and the pixels run that much behind the words.
       const int planes = mono_ ? 1 : (io_[kResolution & 0xffff] & 1) != 0 ? 2 : 4;
-      video_address_ = (video_address_ - (bits_left_ * planes / 16) * 2) & 0x3fffff;
+      const int scroll = ste_ ? io_[kPixelOffset & 0xffff] & 15 : 0;
+      int words = -(bits_left_ * planes / 16);
+      if (scroll != 0) {
+        const int over = (32 - scroll - bits_left_) & 15; // pixels past the last whole group of the display's time
+        words = over == 0 || planes != 4 ? 0 : (over + 3) / 4 - (over + scroll > 16 ? 4 : 0);
+      }
+      video_address_ = (video_address_ + words * 2) & 0x3fffff;
     }
     if (ste_ && enabled_ && !horizontal) {
       video_address_ = (video_address_ + 2 * io_[kLineWidth & 0xffff]) & 0x3fffff;

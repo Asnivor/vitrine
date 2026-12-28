@@ -206,6 +206,7 @@ private:
   [[nodiscard]] std::int64_t cycles_to_cell(int cell) const;
   [[nodiscard]] std::int64_t read_data_delay(int size) const;
   [[nodiscard]] std::int64_t cycles_to_index() const;
+  bool drive_gone(std::int64_t& delay) const;
   [[nodiscard]] std::int64_t byte_cycles() const { return cpu_hz_ * (dden_ ? 32 : 64) / (fast() ? 2'000'000 : 1'000'000); }
   // cells a byte takes: 16 in MFM, 32 in FM
   [[nodiscard]] int cpb() const { return dden_ ? 16 : 32; }
