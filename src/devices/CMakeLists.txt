@@ -999,6 +999,14 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/recording/flac.h
   storage/tape/recording/tape_recording.cpp
   storage/tape/recording/tape_recording.h
+  cpu/spc700/spc700.cpp
+  cpu/spc700/spc700.h
+  cpu/spc700/spc700_disassembler.cpp
+  sound/s_dsp/gaussian_table.h
+  sound/s_dsp/s_dsp.cpp
+  sound/s_dsp/s_dsp.h
+  soc/snes_sound/snes_sound.cpp
+  soc/snes_sound/snes_sound.h
   video/snk_lspc/snk_lspc.cpp
   video/snk_lspc/snk_lspc.h
   video/sed1520/sed1520.cpp
@@ -1513,6 +1521,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2610/tests/ym2610_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/spc700/tests/spc700_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/snes_sound/tests/snes_sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ez80f92/tests/ez80f92_tests.cpp
