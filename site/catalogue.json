@@ -6458,7 +6458,20 @@
       "hxcstream",
       "ipf",
       "ctr"
-     ]
+     ],
+     "typed": {
+      "ctr": "~150USER DIR\n",
+      "dsk": "~150USER DIR\n",
+      "hfe": "~150USER DIR\n",
+      "hxcstream": "~150USER DIR\n",
+      "img": "~150USER DIR\n",
+      "ipf": "~150USER DIR\n",
+      "mfl": "~150USER DIR\n",
+      "mfloppy": "~150USER DIR\n",
+      "mfm": "~150USER DIR\n",
+      "raw": "~150USER DIR\n",
+      "scp": "~150USER DIR\n"
+     }
     },
     {
      "id": "disk2",
@@ -6475,7 +6488,20 @@
       "hxcstream",
       "ipf",
       "ctr"
-     ]
+     ],
+     "typed": {
+      "ctr": "~150USER DIR\n",
+      "dsk": "~150USER DIR\n",
+      "hfe": "~150USER DIR\n",
+      "hxcstream": "~150USER DIR\n",
+      "img": "~150USER DIR\n",
+      "ipf": "~150USER DIR\n",
+      "mfl": "~150USER DIR\n",
+      "mfloppy": "~150USER DIR\n",
+      "mfm": "~150USER DIR\n",
+      "raw": "~150USER DIR\n",
+      "scp": "~150USER DIR\n"
+     }
     },
     {
      "id": "rom",
@@ -6483,7 +6509,11 @@
      "extensions": [
       "rom",
       "bin"
-     ]
+     ],
+     "typed": {
+      "bin": "~150USER DIR\n",
+      "rom": "~150USER DIR\n"
+     }
     },
     {
      "id": "run",
@@ -6755,15 +6785,11 @@
     "P1 Left": "Pad1 Left, Pad1 LStickLeft",
     "P1 Right": "Pad1 Right, Pad1 LStickRight",
     "P1 Up": "Pad1 Up, Pad1 LStickUp",
-    "P1 X": "Pad1 LStickLeft, Pad1 LStickRight",
-    "P1 Y": "Pad1 LStickUp, Pad1 LStickDown",
     "P2 Button 1": "Pad2 A",
     "P2 Down": "Pad2 Down, Pad2 LStickDown",
     "P2 Left": "Pad2 Left, Pad2 LStickLeft",
     "P2 Right": "Pad2 Right, Pad2 LStickRight",
-    "P2 Up": "Pad2 Up, Pad2 LStickUp",
-    "P2 X": "Pad2 LStickLeft, Pad2 LStickRight",
-    "P2 Y": "Pad2 LStickUp, Pad2 LStickDown"
+    "P2 Up": "Pad2 Up, Pad2 LStickUp"
    },
    "slots": [
     {
@@ -9614,7 +9640,7 @@
      "name": "C-BIOS MSX2+",
      "processor": "Zilog Z80A, 3.58 MHz",
      "video": "Yamaha V9958",
-     "sound": "General Instrument AY-3-8910",
+     "sound": "General Instrument AY-3-8910, Yamaha YM2413 (MSX-MUSIC)",
      "memory": "64K",
      "media": "cartridge, cassette, disk"
     },
@@ -9813,6 +9839,10 @@
       {
        "id": "HarryFox",
        "name": "Harry Fox"
+      },
+      {
+       "id": "FMPAC",
+       "name": "FM-PAC"
       }
      ]
     },
@@ -9873,6 +9903,46 @@
       {
        "id": "HarryFox",
        "name": "Harry Fox"
+      },
+      {
+       "id": "FMPAC",
+       "name": "FM-PAC"
+      }
+     ]
+    },
+    {
+     "key": "fm_pac",
+     "name": "FM-PAC",
+     "about": "Panasoft's FM music cartridge (MSX-MUSIC, a YM2413), in slot 2 while nothing else is there: many disk games for the MSX2 play their music on it if they find it. Its 8K of battery memory keeps some games' positions. The MSX2+ and MSX turbo R have the chip built in. It needs the cartridge's ROM (msx.fmpac).",
+     "default": "None",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "Slot2",
+       "name": "In cartridge slot 2"
+      }
+     ]
+    },
+    {
+     "key": "mouse",
+     "name": "Mouse",
+     "about": "A mouse in a joystick port, in the joystick's place. MSX2 desktops and drawing programs use one, most of them in port 1; some look in both.",
+     "default": "None",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "Port1",
+       "name": "In port 1"
+      },
+      {
+       "id": "Port2",
+       "name": "In port 2"
       }
      ]
     },
@@ -10021,12 +10091,8 @@
     {
      "key": "fm_volume",
      "name": "FM volume",
-     "about": "The volume of the MSX turbo R's MSX-MUSIC (the YM2413).",
-     "default": 75,
-     "models": [
-      "FSA1ST",
-      "FSA1GT"
-     ]
+     "about": "The volume of MSX-MUSIC: the YM2413 of an MSX2+, an MSX turbo R or an FM-PAC.",
+     "default": 75
     },
     {
      "key": "pcm_volume",
@@ -10341,6 +10407,30 @@
      ]
     },
     {
+     "id": "msx.fmbasic",
+     "about": "MSX-MUSIC ROM: FM BASIC and the music BIOS (the FS-A1WX's; the HB-F1XV's is the same)",
+     "required": false,
+     "files": [
+      {
+       "name": "fs-a1wx_fmbasic.rom",
+       "size": 16384,
+       "sha1": "aad42ba4289b33d8eed225d42cea930b7fc5c228"
+      }
+     ]
+    },
+    {
+     "id": "msx.fmpac",
+     "about": "Panasoft FM-PAC, the FM music cartridge (64K)",
+     "required": false,
+     "files": [
+      {
+       "name": "fmpac.rom",
+       "size": 65536,
+       "sha1": "9d789166e3caf28e4742fe933d962e99618c633d"
+      }
+     ]
+    },
+    {
      "id": "msx.st",
      "about": "Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB)",
      "required": false,
@@ -10409,6 +10499,18 @@
        "name": "cbios_sub.rom",
        "size": 16384,
        "sha1": "2fcb40413e7d373f0f2dbdc815ce18746ddf3684"
+      }
+     ]
+    },
+    {
+     "id": "msx.cbmusic",
+     "about": "C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx)",
+     "required": false,
+     "files": [
+      {
+       "name": "cbios_music.rom",
+       "size": 16384,
+       "sha1": "5c5eb001e6a1fe29edb7abd428a3967bb388e5db"
       }
      ]
     },
@@ -10648,14 +10750,14 @@
       "ctr"
      ],
      "typed": {
-      "ctr": "~600\n",
-      "dsk": "~600\n",
-      "hfe": "~600\n",
-      "hxcstream": "~600\n",
-      "ipf": "~600\n",
-      "mfm": "~600\n",
-      "raw": "~600\n",
-      "scp": "~600\n"
+      "ctr": "{Ctrl*400}~200\n",
+      "dsk": "{Ctrl*400}~200\n",
+      "hfe": "{Ctrl*400}~200\n",
+      "hxcstream": "{Ctrl*400}~200\n",
+      "ipf": "{Ctrl*400}~200\n",
+      "mfm": "{Ctrl*400}~200\n",
+      "raw": "{Ctrl*400}~200\n",
+      "scp": "{Ctrl*400}~200\n"
      },
      "models": [
       "Europe",
@@ -11926,6 +12028,65 @@
      "default": true
     },
     {
+     "key": "mockingboard",
+     "name": "Mockingboard",
+     "about": "Install a Mockingboard, a stereo sound card, in slot 4.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
+     ]
+    },
+    {
+     "key": "parallel_card",
+     "name": "Printer card",
+     "about": "Install Apple's parallel card in slot 1, with a printer. What it prints goes to a file.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000"
+     ]
+    },
+    {
+     "key": "mouse_card",
+     "name": "Mouse card",
+     "about": "Install Apple's mouse card, in slot 4 or, beside a Mockingboard, in slot 5.",
+     "default": false,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
+     ]
+    },
+    {
      "key": "programmers_aid",
      "name": "Programmer's Aid #1",
      "about": "Install the optional $D000 ROM on the original Apple II.",
@@ -13070,6 +13231,42 @@
        "sha1": "e5c38009b679757b410809bc09a85008ab83212b"
       }
      ]
+    },
+    {
+     "id": "apple2.parallel_card",
+     "about": "a2pic_341-0057.7b",
+     "required": false,
+     "files": [
+      {
+       "name": "a2pic_341-0057.7b",
+       "size": 512,
+       "sha1": "de8aa285dcac88b1cc80ec9128b092833f5174b6"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mouse_card",
+     "about": "a2mouse_341-0270-c.4b",
+     "required": false,
+     "files": [
+      {
+       "name": "a2mouse_341-0270-c.4b",
+       "size": 2048,
+       "sha1": "3a9d881a8a8d30f55b9719aceebbcf717f829d6f"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mouse_card_mcu",
+     "about": "a2mouse_341-0269.2b",
+     "required": false,
+     "files": [
+      {
+       "name": "a2mouse_341-0269.2b",
+       "size": 2048,
+       "sha1": "3a2baa6648efe4456d3ec3721216e57c64f7acfc"
+      }
+     ]
     }
    ],
    "keys": {
@@ -14099,6 +14296,7 @@
      ],
      "typed": {
       "csw": "~200{Left Shift+Run Stop}{Play}",
+      "t64": "~200{Left Shift+Run Stop}",
       "tap": "~200{Left Shift+Run Stop}{Play}",
       "wav": "~200{Left Shift+Run Stop}{Play}"
      }
@@ -14263,6 +14461,46 @@
       {
        "id": "no",
        "name": "Norwegian"
+      }
+     ]
+    },
+    {
+     "key": "port1",
+     "name": "Control port 1",
+     "about": "What is plugged into control port 1: a joystick, a pair of paddles (each a knob and a fire button; moving the pointer across the picture turns paddle X, up and down paddle Y, and its buttons fire them; most paddle games read port 1's), or Commodore's 1351 mouse in its proportional mode (GEOS, art programs: the host's mouse moves it; most read it on port 1).",
+     "default": "Joystick",
+     "options": [
+      {
+       "id": "Joystick",
+       "name": "Joystick"
+      },
+      {
+       "id": "Paddles",
+       "name": "Paddles"
+      },
+      {
+       "id": "Mouse",
+       "name": "1351 mouse"
+      }
+     ]
+    },
+    {
+     "key": "port2",
+     "name": "Control port 2",
+     "about": "What is plugged into control port 2: a joystick, a pair of paddles (each a knob and a fire button; moving the pointer across the picture turns paddle X, up and down paddle Y, and its buttons fire them; most paddle games read port 1's), or Commodore's 1351 mouse in its proportional mode (GEOS, art programs: the host's mouse moves it; most read it on port 1).",
+     "default": "Joystick",
+     "options": [
+      {
+       "id": "Joystick",
+       "name": "Joystick"
+      },
+      {
+       "id": "Paddles",
+       "name": "Paddles"
+      },
+      {
+       "id": "Mouse",
+       "name": "1351 mouse"
       }
      ]
     }
@@ -14662,11 +14900,19 @@
     "P1 Down": "Pad2 Down, Pad2 LStickDown",
     "P1 Fire": "Pad2 A",
     "P1 Left": "Pad2 Left, Pad2 LStickLeft",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Right": "Mouse Right",
+    "P1 Paddle X Fire": "Mouse Left",
+    "P1 Paddle Y Fire": "Mouse Right",
     "P1 Right": "Pad2 Right, Pad2 LStickRight",
     "P1 Up": "Pad2 Up, Pad2 LStickUp",
     "P2 Down": "Pad1 Down, Pad1 LStickDown",
     "P2 Fire": "Pad1 A",
     "P2 Left": "Pad1 Left, Pad1 LStickLeft",
+    "P2 Mouse Left": "Mouse Left",
+    "P2 Mouse Right": "Mouse Right",
+    "P2 Paddle X Fire": "Mouse Left",
+    "P2 Paddle Y Fire": "Mouse Right",
     "P2 Right": "Pad1 Right, Pad1 LStickRight",
     "P2 Up": "Pad1 Up, Pad1 LStickUp",
     "Play Tape": "Ctrl+Home",
@@ -14697,7 +14943,13 @@
       "t64",
       "wav",
       "csw"
-     ]
+     ],
+     "typed": {
+      "csw": "~400GO64\n~40Y\n~300{Left Shift+Run Stop}",
+      "t64": "~400GO64\n~40Y\n~300{Left Shift+Run Stop}",
+      "tap": "~400GO64\n~40Y\n~300{Left Shift+Run Stop}",
+      "wav": "~400GO64\n~40Y\n~300{Left Shift+Run Stop}"
+     }
     },
     {
      "id": "cartridge",
@@ -15101,12 +15353,6 @@
      "name": "Auto-play tape",
      "about": "Start the tape when a program reads its EAR input, and stop it when the program stops reading.",
      "default": true
-    },
-    {
-     "key": "accelerate_loaders",
-     "name": "Accelerate loaders",
-     "about": "Reserved for EXOS's loader loops: not implemented yet; the tape plays in real time.",
-     "default": false
     }
    ],
    "settings": [
@@ -20877,11 +21123,25 @@
      "name": "Drive 1",
      "extensions": [
       "fd",
-      "sap"
+      "sap",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "typed": {
+      "ctr": "~300B",
       "fd": "~300B",
-      "sap": "~300B"
+      "hfe": "~300B",
+      "hxcstream": "~300B",
+      "ipf": "~300B",
+      "mfm": "~300B",
+      "raw": "~300B",
+      "sap": "~300B",
+      "scp": "~300B"
      },
      "models": [
       "TO8",
@@ -20895,11 +21155,25 @@
      "name": "Drive 2",
      "extensions": [
       "fd",
-      "sap"
+      "sap",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "typed": {
+      "ctr": "~300B",
       "fd": "~300B",
-      "sap": "~300B"
+      "hfe": "~300B",
+      "hxcstream": "~300B",
+      "ipf": "~300B",
+      "mfm": "~300B",
+      "raw": "~300B",
+      "sap": "~300B",
+      "scp": "~300B"
      },
      "models": [
       "TO8",
@@ -21148,6 +21422,42 @@
      ]
     },
     {
+     "key": "disks",
+     "name": "Disk drives",
+     "about": "The extension board with its floppy controller and two 5.25-inch drives, and at least 48K. The machine starts a disk by a cartridge that asks for it, such as Disk BASIC's.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "two",
+       "name": "Two drives"
+      }
+     ]
+    },
+    {
+     "key": "cpm_board",
+     "name": "CP/M board",
+     "about": "Philips' board that puts RAM where the monitor is, for CP/M; with the MultiWare board's 256K as well, which some CP/M systems use as a RAM disk.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "cpm",
+       "name": "CP/M board"
+      },
+      {
+       "id": "ramdisk",
+       "name": "CP/M board and 256K RAM disk"
+      }
+     ]
+    },
+    {
      "key": "accelerate_loaders",
      "name": "Accelerate loaders",
      "about": "While the ROM's cassette loader waits for the read clock to flip, the tape is moved on to the next bit (every transition and timeout is still decoded, in order) so loading takes a fraction of the time. Off, it loads in real time.",
@@ -21192,6 +21502,66 @@
      "about": "P2000M 80-column character generator ROM (2240 bytes: 224 characters of 6 x 10; P2000M only)",
      "required": false,
      "files": []
+    },
+    {
+     "id": "p2000t.charset_upper",
+     "about": "P2000M character generator, lines 1 to 8 (with the other four, used instead of the 2240-byte copy)",
+     "required": false,
+     "files": [
+      {
+       "name": "p2000m_charrom_upper.bin",
+       "size": 2048,
+       "sha1": "07c1d6ad3815a0b5716751e38e063b672e0598c6"
+      }
+     ]
+    },
+    {
+     "id": "p2000t.charset_lower",
+     "about": "P2000M character generator, lines 9 to 12",
+     "required": false,
+     "files": [
+      {
+       "name": "p2000m_charrom_lower.bin",
+       "size": 1024,
+       "sha1": "07e6d8edef24613b68916d42b538c0484f9c7611"
+      }
+     ]
+    },
+    {
+     "id": "p2000t.disk_basic",
+     "about": "Disk BASIC cartridge (16K), put in with a disk that needs it",
+     "required": false,
+     "files": [
+      {
+       "name": "Basic-24.bin",
+       "size": 16384,
+       "sha1": "a2a0956c409ed1143604941f601d32372c0e04fb"
+      }
+     ]
+    },
+    {
+     "id": "p2000t.pascal",
+     "about": "UCSD Pascal cartridge (16K), put in with its disk",
+     "required": false,
+     "files": [
+      {
+       "name": "UCSD Pascal.bin",
+       "size": 16384,
+       "sha1": "50c405f39c084bc7346206907b3f8bcec2a2b8a0"
+      }
+     ]
+    },
+    {
+     "id": "p2000t.cpm",
+     "about": "Philips CP/M 2.2 cartridge (8K), put in with a CP/M disk",
+     "required": false,
+     "files": [
+      {
+       "name": "MCPM.bin",
+       "size": 8192,
+       "sha1": "8c81089d70c579c2a2ac558896d216254b32837c"
+      }
+     ]
     }
    ],
    "keys": {
@@ -24556,7 +24926,12 @@
       "d64",
       "d80",
       "d82"
-     ]
+     ],
+     "typed": {
+      "d64": "~600DLOAD\"*\"\n~600RUN\n",
+      "d80": "~600DLOAD\"*\"\n~600RUN\n",
+      "d82": "~600DLOAD\"*\"\n~600RUN\n"
+     }
     }
    ]
   },
@@ -27879,7 +28254,7 @@
       },
       {
        "id": "d004",
-       "name": "D004 floppy disk interface"
+       "name": "D004 floppy disk interface and drives"
       }
      ]
     },
@@ -32079,6 +32454,13 @@
       "he7",
       "he8",
       "img",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr",
       "hmd"
      ],
      "models": [
@@ -32095,7 +32477,14 @@
       "he2",
       "he7",
       "he8",
-      "img"
+      "img",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "models": [
       "hec2hrx",
@@ -32155,7 +32544,7 @@
      "video": "Acorn VIDC1a",
      "sound": "Acorn VIDC1a",
      "memory": "1M",
-     "media": "3.5-inch disk (WD1772)"
+     "media": "3.5-inch disk (WD1772), hard disk"
     },
     {
      "id": "aa4201",
@@ -32164,7 +32553,7 @@
      "video": "Acorn VIDC1a",
      "sound": "Acorn VIDC1a",
      "memory": "2M",
-     "media": "3.5-inch disk (WD1772)"
+     "media": "3.5-inch disk (WD1772), hard disk"
     },
     {
      "id": "aa4401",
@@ -32173,7 +32562,7 @@
      "video": "Acorn VIDC1a",
      "sound": "Acorn VIDC1a",
      "memory": "4M",
-     "media": "3.5-inch disk (WD1772)"
+     "media": "3.5-inch disk (WD1772), hard disk"
     },
     {
      "id": "aa540",
@@ -32182,7 +32571,7 @@
      "video": "Acorn VIDC1a",
      "sound": "Acorn VIDC1a",
      "memory": "4M",
-     "media": "3.5-inch disk (WD1772), hard disk"
+     "media": "3.5-inch disk (WD1772)"
     },
     {
      "id": "aa5000",
@@ -32209,7 +32598,7 @@
      "video": "Acorn VIDC1a",
      "sound": "Acorn VIDC1a",
      "memory": "2M",
-     "media": "3.5-inch disk (82C711)"
+     "media": "3.5-inch disk (82C711), hard disk"
     },
     {
      "id": "aa4000",
@@ -32924,6 +33313,25 @@
       "mfm",
       "raw",
       "ctr"
+     ]
+    },
+    {
+     "id": "hard_disk",
+     "name": "Hard disk",
+     "extensions": [
+      "hdf",
+      "img",
+      "hda",
+      "chd"
+     ],
+     "models": [
+      "aa440",
+      "aa4101",
+      "aa4201",
+      "aa4401",
+      "aa5000",
+      "aa3020",
+      "aa4000"
      ]
     }
    ]
@@ -36290,6 +36698,33 @@
      "extensions": [
       "hda",
       "img"
+     ],
+     "models": [
+      "plus",
+      "se",
+      "sefdhd",
+      "classic",
+      "portable",
+      "pb100",
+      "se30",
+      "ii",
+      "iix",
+      "iicx",
+      "iici",
+      "lc",
+      "lc2",
+      "q700"
+     ]
+    },
+    {
+     "id": "cdrom",
+     "name": "CD-ROM",
+     "extensions": [
+      "iso",
+      "toast",
+      "cdr",
+      "cue",
+      "chd"
      ],
      "models": [
       "plus",
@@ -46065,7 +46500,13 @@
       "vec",
       "wav",
       "csw"
-     ]
+     ],
+     "typed": {
+      "bas": "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}",
+      "cas": "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}{Play}",
+      "csw": "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}{Play}",
+      "wav": "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}{Play}"
+     }
     },
     {
      "id": "ramdisk",
@@ -51389,7 +51830,7 @@
      "id": "ut-88-board",
      "name": "UT-88 first module",
      "processor": "Soviet KR580VM80A (an Intel 8080), 1.78 MHz",
-     "video": "six seven-segment digits",
+     "video": "six seven-segment digits, LED",
      "sound": "one bit, the tape output",
      "memory": "1K",
      "media": "cassette"
@@ -52946,20 +53387,48 @@
      "id": "disk0",
      "name": "Disk drive 0",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "typed": {
-      "dsk": "~150BOOT\n"
+      "ctr": "~150BOOT\n",
+      "dsk": "~150BOOT\n",
+      "hfe": "~150BOOT\n",
+      "hxcstream": "~150BOOT\n",
+      "ipf": "~150BOOT\n",
+      "mfm": "~150BOOT\n",
+      "raw": "~150BOOT\n",
+      "scp": "~150BOOT\n"
      }
     },
     {
      "id": "disk1",
      "name": "Disk drive 1",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "typed": {
-      "dsk": "~150BOOT\n"
+      "ctr": "~150BOOT\n",
+      "dsk": "~150BOOT\n",
+      "hfe": "~150BOOT\n",
+      "hxcstream": "~150BOOT\n",
+      "ipf": "~150BOOT\n",
+      "mfm": "~150BOOT\n",
+      "raw": "~150BOOT\n",
+      "scp": "~150BOOT\n"
      }
     },
     {
@@ -70851,7 +71320,7 @@
      "id": "HUSKY",
      "name": "Husky",
      "processor": "NSC800 (a Z80), 1 MHz",
-     "video": "4 lines of 32 characters",
+     "video": "LCD, 4 lines of 32 characters",
      "sound": "beeper",
      "memory": "48K",
      "media": "files from a computer on the serial port"
@@ -72027,7 +72496,7 @@
      "id": "3a2",
      "name": "Series 3a, 2 MB (1995)",
      "processor": "NEC V30H, 7.68 MHz, in ASIC9",
-     "video": "480 x 160, black and grey",
+     "video": "LCD, 480 x 160, black and grey",
      "sound": "digital sound and a buzzer",
      "memory": "2 MB",
      "media": "Solid State Disks, two drives"
@@ -72036,7 +72505,7 @@
      "id": "3a",
      "name": "Series 3a (1993)",
      "processor": "NEC V30H, 7.68 MHz, in ASIC9",
-     "video": "480 x 160, black and grey",
+     "video": "LCD, 480 x 160, black and grey",
      "sound": "digital sound and a buzzer",
      "memory": "512K",
      "media": "Solid State Disks, two drives"
@@ -72045,7 +72514,7 @@
      "id": "3",
      "name": "Series 3 (1991)",
      "processor": "NEC V30, 3.84 MHz",
-     "video": "240 x 80",
+     "video": "LCD, 240 x 80",
      "sound": "PCD3311 tones and a buzzer",
      "memory": "256K",
      "media": "Solid State Disks, two drives"
@@ -72054,7 +72523,7 @@
      "id": "3s",
      "name": "Series 3s (1994)",
      "processor": "NEC V30, 3.84 MHz",
-     "video": "240 x 80",
+     "video": "LCD, 240 x 80",
      "sound": "PCD3311 tones and a buzzer",
      "memory": "256K",
      "media": "Solid State Disks, two drives"
@@ -72063,7 +72532,7 @@
      "id": "3c",
      "name": "Series 3c (1996)",
      "processor": "NEC V30H, 7.68 MHz, in ASIC9",
-     "video": "480 x 160, black and grey",
+     "video": "LCD, 480 x 160, black and grey",
      "sound": "digital sound and a buzzer",
      "memory": "2 MB",
      "media": "Solid State Disks, two drives"
@@ -72072,7 +72541,7 @@
      "id": "3mx",
      "name": "Series 3mx (1998)",
      "processor": "NEC V30MX, 27.6 MHz, in ASIC9MX",
-     "video": "480 x 160, black and grey",
+     "video": "LCD, 480 x 160, black and grey",
      "sound": "digital sound and a buzzer",
      "memory": "2 MB",
      "media": "Solid State Disks, two drives"
@@ -72081,7 +72550,7 @@
      "id": "pocketbook",
      "name": "Acorn Pocket Book (1992)",
      "processor": "NEC V30, 3.84 MHz",
-     "video": "240 x 80",
+     "video": "LCD, 240 x 80",
      "sound": "PCD3311 tones and a buzzer",
      "memory": "256K",
      "media": "Solid State Disks, two drives"
@@ -72090,7 +72559,7 @@
      "id": "pocketbook2",
      "name": "Acorn Pocket Book II (1994)",
      "processor": "NEC V30H, 7.68 MHz, in ASIC9",
-     "video": "480 x 160, black and grey",
+     "video": "LCD, 480 x 160, black and grey",
      "sound": "digital sound and a buzzer",
      "memory": "1 MB",
      "media": "Solid State Disks, two drives"
@@ -72099,7 +72568,7 @@
      "id": "siena",
      "name": "Siena (1996)",
      "processor": "NEC V30H, 7.68 MHz, in ASIC9",
-     "video": "240 x 160, black and grey",
+     "video": "LCD, 240 x 160, black and grey",
      "sound": "buzzer",
      "memory": "512K",
      "media": "Solid State Disks, one drive in a box"
@@ -72108,7 +72577,7 @@
      "id": "workabout",
      "name": "Workabout (1995)",
      "processor": "NEC V30H, 7.68 MHz, in ASIC9",
-     "video": "240 x 100, black and grey",
+     "video": "LCD, 240 x 100, black and grey",
      "sound": "buzzer",
      "memory": "1 MB",
      "media": "Solid State Disks, two drives"
@@ -72117,7 +72586,7 @@
      "id": "workaboutmx",
      "name": "Workabout mx (1998)",
      "processor": "NEC V30MX, 27.6 MHz, in ASIC9MX",
-     "video": "240 x 100, black and grey",
+     "video": "LCD, 240 x 100, black and grey",
      "sound": "buzzer",
      "memory": "2 MB",
      "media": "Solid State Disks, two drives"
@@ -72126,7 +72595,7 @@
      "id": "hc100",
      "name": "HC 100 (1991)",
      "processor": "NEC V30, 3.84 MHz",
-     "video": "160 x 80",
+     "video": "LCD, 160 x 80",
      "sound": "buzzer",
      "memory": "128K",
      "media": "Solid State Disks, two drives"
@@ -72135,7 +72604,7 @@
      "id": "hc110",
      "name": "HC 110 (1991)",
      "processor": "NEC V30, 3.84 MHz",
-     "video": "160 x 80",
+     "video": "LCD, 160 x 80",
      "sound": "buzzer",
      "memory": "256K",
      "media": "Solid State Disks, two drives"
@@ -72144,7 +72613,7 @@
      "id": "hc120",
      "name": "HC 120 (1991)",
      "processor": "NEC V30, 3.84 MHz",
-     "video": "160 x 80",
+     "video": "LCD, 160 x 80",
      "sound": "buzzer",
      "memory": "512K",
      "media": "Solid State Disks, two drives"
@@ -72153,7 +72622,7 @@
      "id": "mc200",
      "name": "MC 200 (1989)",
      "processor": "Intel 80C86, 7.68 MHz",
-     "video": "640 x 200",
+     "video": "LCD, 640 x 200",
      "sound": "buzzer",
      "memory": "128K",
      "media": "Solid State Disks, four drives"
@@ -72162,7 +72631,7 @@
      "id": "mc400",
      "name": "MC 400 (1989)",
      "processor": "Intel 80C86, 7.68 MHz",
-     "video": "640 x 400",
+     "video": "LCD, 640 x 400",
      "sound": "buzzer",
      "memory": "256K",
      "media": "Solid State Disks, four drives"
@@ -72171,7 +72640,7 @@
      "id": "mcword",
      "name": "MC Word (1992)",
      "processor": "Intel 80C86, 7.68 MHz",
-     "video": "640 x 400",
+     "video": "LCD, 640 x 400",
      "sound": "buzzer",
      "memory": "256K",
      "media": "Solid State Disks, four drives"
@@ -74481,7 +74950,14 @@
      "id": "disk",
      "name": "Internal drive (8)",
      "extensions": [
-      "d81"
+      "d81",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
@@ -74755,14 +75231,28 @@
      "id": "disk",
      "name": "Internal drive (8)",
      "extensions": [
-      "d81"
+      "d81",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
      "id": "serial",
      "name": "Commodore 1581",
      "extensions": [
-      "d81"
+      "d81",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
@@ -79011,6 +79501,95 @@
      }
     }
    ]
+  },
+  {
+   "id": "pong",
+   "system": "Pong consoles",
+   "maker": "General Instrument",
+   "year": 1976,
+   "about": "General Instrument's AY-3-8500 one-chip Pong consoles: Coleco's Telstar and the six-game, colour and two-axis sets built round it.",
+   "models": [
+    {
+     "id": "telstar",
+     "name": "Coleco Telstar (three games, 525 lines)",
+     "processor": "none (one game chip does everything)",
+     "video": "AY-3-8500-1, 525 lines, 128 clocks a line, black and white: tennis, hockey, handball",
+     "sound": "AY-3-8500 tone generator (488, 976 and 1950 Hz)",
+     "memory": "none",
+     "media": "none (the games are in the chip)"
+    },
+    {
+     "id": "six625",
+     "name": "Binatone TV Master MK 6 (six games, 625 lines)",
+     "processor": "none (one game chip does everything)",
+     "video": "AY-3-8500, 625 lines, 128 clocks a line, black and white: six games",
+     "sound": "AY-3-8500 tone generator (488, 976 and 1950 Hz)",
+     "memory": "none",
+     "media": "none (the games are in the chip)"
+    },
+    {
+     "id": "six525",
+     "name": "Unisonic Tournament 2000 (six games, 525 lines)",
+     "processor": "none (one game chip does everything)",
+     "video": "AY-3-8500-1, 525 lines, 128 clocks a line, black and white: six games",
+     "sound": "AY-3-8500 tone generator (488, 976 and 1950 Hz)",
+     "memory": "none",
+     "media": "none (the games are in the chip)"
+    },
+    {
+     "id": "colour525",
+     "name": "Colour console (four games, 525 lines)",
+     "processor": "none (one game chip does everything)",
+     "video": "AY-3-8500-1 and AY-3-8515 colour converter, 525 lines, four colours: four games",
+     "sound": "AY-3-8500 tone generator (488, 976 and 1950 Hz)",
+     "memory": "none",
+     "media": "none (the games are in the chip)"
+    },
+    {
+     "id": "twaxis525",
+     "name": "Two-axis console (six games, 525 lines)",
+     "processor": "none (one game chip does everything)",
+     "video": "AY-3-8550-1, 525 lines, horizontal bat motion, black and white, composite output",
+     "sound": "AY-3-8550 tone generator (488, 976 and 1950 Hz)",
+     "memory": "none",
+     "media": "none (the games are in the chip)"
+    },
+    {
+     "id": "twaxis625",
+     "name": "Two-axis console (six games, 625 lines)",
+     "processor": "none (one game chip does everything)",
+     "video": "AY-3-8550, 625 lines, horizontal bat motion, black and white, composite output",
+     "sound": "AY-3-8550 tone generator (488, 976 and 1950 Hz)",
+     "memory": "none",
+     "media": "none (the games are in the chip)"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Sound volume",
+     "about": "The three tones the chip makes.",
+     "default": 50
+    }
+   ],
+   "firmware": [],
+   "keys": {
+    "Ball Angles": "C, Pad1 LB",
+    "Ball Speed": "V, Pad1 RB",
+    "Bat Size": "B, Pad1 Y",
+    "Fire": "F, Pad1 A, Mouse Left",
+    "Game Select": "Tab, Pad1 X, Pad1 Back, Mouse Middle",
+    "Horizontal Motion": "H, Pad1 Right",
+    "P1 Paddle Down": "Pad1 Down, Pad1 LStickDown, S",
+    "P1 Paddle Up": "Pad1 Up, Pad1 LStickUp, W",
+    "P2 Paddle Down": "Pad2 Down, Pad2 LStickDown, Down",
+    "P2 Paddle Up": "Pad2 Up, Pad2 LStickUp, Up",
+    "Reset": "R, Pad1 Guide, Mouse Right",
+    "Serve": "Space, Pad1 A, Pad1 Start, Mouse Left",
+    "Serve Mode": "M, Pad1 B",
+    "Skill Level": "K, Pad1 Y"
+   }
   },
   {
    "id": "hp85",
@@ -84203,28 +84782,56 @@
      "id": "dsk1",
      "name": "Disk drive DSK1",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
      "id": "dsk2",
      "name": "Disk drive DSK2",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
      "id": "dsk3",
      "name": "Disk drive DSK3",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
      "id": "dsk4",
      "name": "Disk drive DSK4",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     }
    ]
@@ -84721,20 +85328,48 @@
      "id": "disk1",
      "name": "Disk drive 1",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "typed": {
-      "dsk": "~250 ~100{A}"
+      "ctr": "~250 ~100{A}",
+      "dsk": "~250 ~100{A}",
+      "hfe": "~250 ~100{A}",
+      "hxcstream": "~250 ~100{A}",
+      "ipf": "~250 ~100{A}",
+      "mfm": "~250 ~100{A}",
+      "raw": "~250 ~100{A}",
+      "scp": "~250 ~100{A}"
      }
     },
     {
      "id": "disk2",
      "name": "Disk drive 2",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ],
      "typed": {
-      "dsk": "~250 ~100{A}"
+      "ctr": "~250 ~100{A}",
+      "dsk": "~250 ~100{A}",
+      "hfe": "~250 ~100{A}",
+      "hxcstream": "~250 ~100{A}",
+      "ipf": "~250 ~100{A}",
+      "mfm": "~250 ~100{A}",
+      "raw": "~250 ~100{A}",
+      "scp": "~250 ~100{A}"
      }
     }
    ]
@@ -84977,14 +85612,28 @@
      "id": "disk1",
      "name": "Disk drive 1",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     },
     {
      "id": "disk2",
      "name": "Disk drive 2",
      "extensions": [
-      "dsk"
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
      ]
     }
    ]
@@ -88286,6 +88935,178 @@
    ]
   },
   {
+   "id": "odyssey",
+   "system": "Odyssey",
+   "maker": "Magnavox",
+   "year": 1972,
+   "about": "The first home games console. The Magnavox 1TL200, BK12 and ITT Odyssee use cards to connect four spots of light. The Spanish Overkal uses buttons.",
+   "models": [
+    {
+     "id": "odyssey",
+     "name": "Magnavox Odyssey 1TL200",
+     "processor": "none",
+     "video": "703493-2 spot generators, monochrome TV",
+     "sound": "none",
+     "memory": "none",
+     "media": "jumper cards"
+    },
+    {
+     "id": "bk12",
+     "name": "Magnavox Odyssey 1TL200BK12",
+     "processor": "none",
+     "video": "703493-3 spot generators, monochrome TV",
+     "sound": "none",
+     "memory": "none",
+     "media": "jumper cards"
+    },
+    {
+     "id": "odyssee",
+     "name": "ITT Schaub-Lorenz Odyssee",
+     "processor": "none",
+     "video": "703493-2 spot generators, monochrome TV",
+     "sound": "none",
+     "memory": "none",
+     "media": "jumper cards"
+    },
+    {
+     "id": "overkal",
+     "name": "Inter Electrónica Overkal",
+     "processor": "none",
+     "video": "Discrete spot generators, monochrome TV",
+     "sound": "none",
+     "memory": "none",
+     "media": "game switches"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "card",
+     "name": "Game card",
+     "about": "0 uses your own links. Change cards during play with the number keys.",
+     "default": 1
+    },
+    {
+     "key": "links",
+     "name": "Custom card",
+     "about": "Join pins with a dash. Separate groups with a semicolon.",
+     "default": "2-4;6-8"
+    },
+    {
+     "key": "width",
+     "name": "Width trim (kilohms)",
+     "about": "Resistance added to each width control.",
+     "default": 5
+    },
+    {
+     "key": "height",
+     "name": "Height trim (kilohms)",
+     "about": "Resistance added to the player and ball height controls.",
+     "default": 2
+    }
+   ],
+   "settings": [
+    {
+     "key": "overlay",
+     "name": "Screen overlay",
+     "about": "Choose the matching card separately. Off gives a bare TV picture.",
+     "default": "off",
+     "options": [
+      {
+       "id": "off",
+       "name": "Off"
+      },
+      {
+       "id": "table",
+       "name": "Table Tennis (1)"
+      },
+      {
+       "id": "hockey",
+       "name": "Hockey (3)"
+      },
+      {
+       "id": "football",
+       "name": "Football (3 and 4)"
+      },
+      {
+       "id": "ski",
+       "name": "Ski (2)"
+      },
+      {
+       "id": "simon",
+       "name": "Simon Says (2)"
+      },
+      {
+       "id": "cat",
+       "name": "Cat and Mouse (4)"
+      },
+      {
+       "id": "house",
+       "name": "Haunted House (4)"
+      },
+      {
+       "id": "sub",
+       "name": "Submarine (5)"
+      },
+      {
+       "id": "roulette",
+       "name": "Roulette (6)"
+      },
+      {
+       "id": "analogic",
+       "name": "Analogic (3)"
+      },
+      {
+       "id": "states",
+       "name": "States (6)"
+      },
+      {
+       "id": "tennis",
+       "name": "Tennis (3)"
+      }
+     ]
+    }
+   ],
+   "firmware": [],
+   "keys": {
+    "Card 1": "1",
+    "Card 10": "0",
+    "Card 11": "-",
+    "Card 12": "=",
+    "Card 2": "2",
+    "Card 3": "3",
+    "Card 4": "4",
+    "Card 5": "5",
+    "Card 6": "6",
+    "Card 7": "7",
+    "Card 8": "8",
+    "Card 9": "9",
+    "Center +": "M, Pad2 RStickRight",
+    "Center -": "N, Pad2 RStickLeft",
+    "Custom Card": "C",
+    "Move P1": "Mouse Left",
+    "Move P2": "Mouse Right",
+    "P1 English +": "E, Pad1 RStickDown",
+    "P1 English -": "Q, Pad1 RStickUp",
+    "P1 Horizontal +": "D, Pad1 LStickRight",
+    "P1 Horizontal -": "A, Pad1 LStickLeft",
+    "P1 Reset": "Space, Pad1 A",
+    "P1 Vertical +": "S, Pad1 LStickDown",
+    "P1 Vertical -": "W, Pad1 LStickUp",
+    "P2 English +": "L, Pad2 RStickDown",
+    "P2 English -": "K, Pad2 RStickUp",
+    "P2 Horizontal +": "Right, Pad2 LStickRight",
+    "P2 Horizontal -": "Left, Pad2 LStickLeft",
+    "P2 Reset": "Return, Pad2 A",
+    "P2 Vertical +": "Down, Pad2 LStickDown",
+    "P2 Vertical -": "Up, Pad2 LStickUp",
+    "Set Console": "Mouse X1",
+    "Set English": "Mouse Middle",
+    "Speed +": "X, Pad1 RStickRight",
+    "Speed -": "Z, Pad1 RStickLeft",
+    "Trigger": "Mouse Left, Pad1 B"
+   }
+  },
+  {
    "id": "jukebox",
    "system": "Jukebox",
    "maker": "Vitrine",
@@ -90068,6 +90889,18 @@
     "iso"
    ],
    "machines": []
+  },
+  {
+   "id": "maccd",
+   "name": "Macintosh CD",
+   "extensions": [
+    "toast",
+    "cdr",
+    "iso"
+   ],
+   "machines": [
+    "mac"
+   ]
   },
   {
    "id": "tzx",
@@ -91908,6 +92741,17 @@
    ],
    "machines": [
     "agon"
+   ]
+  },
+  {
+   "id": "exos",
+   "name": "program (Enterprise)",
+   "extensions": [
+    "com",
+    "bas"
+   ],
+   "machines": [
+    "enterprise"
    ]
   },
   {

@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 223 systems, 766 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 225 systems, 776 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -85,6 +85,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Fujitsu | Fujitsu FM-11 | 1982 | FM-11EX, FM-11AD2 |
 | Fujitsu | Fujitsu FM-7 / FM-77AV | 1982 | FM-7, FM-NEW7, FM-77AV, FM-8 |
 | Fujitsu | Fujitsu FM Towns | 1989 | FM Towns model 1 and 2, FM Towns II UX, FM Towns Marty, FM Towns II HR |
+| General Instrument | Pong consoles | 1976 | Coleco Telstar (three games, 525 lines), Binatone TV Master MK 6 (six games, 625 lines), Unisonic Tournament 2000 (six games, 525 lines), Colour console (four games, 525 lines), Two-axis console (six games, 525 lines), Two-axis console (six games, 625 lines) |
 | Grundy | Grundy NewBrain | 1982 | NewBrain A, NewBrain AD |
 | Heath | Heathkit | 1977 | H8, H88, H89 |
 | Heathkit | ET-3400 | 1976 | ET-3400, ET-3400A |
@@ -102,6 +103,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Luxor | ABC 80 | 1978 |  |
 | Luxor | ABC 800 | 1981 | ABC 800 C, ABC 800 M, ABC 802, ABC 806, Facit DTC |
 | Luxor | Luxor ABC 1600 | 1985 | ABC 1600 |
+| Magnavox | Odyssey | 1972 | Magnavox Odyssey 1TL200, Magnavox Odyssey 1TL200BK12, ITT Schaub-Lorenz Odyssee, Inter Electrónica Overkal |
 | Marcel van Kervinck and Walter Belgers | Gigatron TTL | 2018 |  |
 | Mattel | Mattel Aquarius | 1983 | Aquarius (NTSC), Aquarius (PAL), Aquarius II |
 | MEGA | MEGA65 | 2022 | MEGA65 (PAL), MEGA65 (NTSC) |

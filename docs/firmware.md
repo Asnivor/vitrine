@@ -330,12 +330,15 @@ file can also be chosen by hand for any id.
 | `msx.xvdisk` | Sony HB-F1XV disk ROM (WD2793) | optional | no | `f1xvdisk.rom`, 16384, `5a4e7dbbfb759109c7d2a3b38bda9c60bf6ffef5`, ideal |
 | `msx.xvfont` | Sony HB-F1XV kanji font (JIS levels 1 and 2) | optional | no | `f1xvkfn.rom`, 262144, `218d91eb6df2823c924d3774a9f455492a10aecb`, ideal |
 | `msx.xvkanji` | Sony HB-F1XV Kanji BASIC | optional | no | `f1xvkdr.rom`, 32768, `dcc3a67732aa01c4f2ee8d1ad886444a4dbafe06`, ideal |
+| `msx.fmbasic` | MSX-MUSIC ROM: FM BASIC and the music BIOS (the FS-A1WX's; the HB-F1XV's is the same) | optional | no | `fs-a1wx_fmbasic.rom`, 16384, `aad42ba4289b33d8eed225d42cea930b7fc5c228`, ideal |
+| `msx.fmpac` | Panasoft FM-PAC, the FM music cartridge (64K) | optional | no | `fmpac.rom`, 65536, `9d789166e3caf28e4742fe933d962e99618c633d`, ideal |
 | `msx.st` | Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1stfirm.rom`, 4194304, `c212b11fda13f83dafed688c54d098e7e47ab225`, ideal |
 | `msx.gt` | Panasonic FS-A1GT firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1gtfirm.rom`, 4194304, `e779c338eb91a7dea3ff75f3fde76b8af22c4a3a`, ideal |
 | `msx.cb2eu` | C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_eu.rom`, 32768, `d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886`, ideal |
 | `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, ideal |
 | `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, ideal |
 | `msx.cbsub` | C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_sub.rom`, 16384, `2fcb40413e7d373f0f2dbdc815ce18746ddf3684`, ideal |
+| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, ideal |
 | `msx.cb2logo` | C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2.rom`, 16384, `d4e5b98ce23573669fb44447582d656e390791c0`, ideal |
 | `msx.cbpluslogo` | C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2+.rom`, 16384, `db2635ef7e3f8589518dca65f2e3b515edc5372d`, ideal |
 | `msx.cbios_main_eu` | C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_eu.rom`, 32768, `baf2e9c69252fd9b350b488d89c71887b9d05eec`, ideal |
@@ -467,6 +470,9 @@ file can also be chosen by hand for any id.
 | `apple2.programmers_aid` | apple2_341-0016-00.d0 | optional | no | `apple2_341-0016-00.d0`, 2048, `c9a81d704dc2f0c3416c20f9c4ab71fedda937ed`, ideal |
 | `apple2.disk2` | a2diskii_341-0027-a.p5 | optional | no | `a2diskii_341-0027-a.p5`, 256, `d4181c9f046aafc3fb326b381baac809d9e38d16`, ideal |
 | `apple2.disk2_sequencer` | a2diskii_341-0028-a.rom | optional | no | `a2diskii_341-0028-a.rom`, 256, `e5c38009b679757b410809bc09a85008ab83212b`, ideal |
+| `apple2.parallel_card` | a2pic_341-0057.7b | optional | no | `a2pic_341-0057.7b`, 512, `de8aa285dcac88b1cc80ec9128b092833f5174b6`, ideal |
+| `apple2.mouse_card` | a2mouse_341-0270-c.4b | optional | no | `a2mouse_341-0270-c.4b`, 2048, `3a9d881a8a8d30f55b9719aceebbcf717f829d6f`, ideal |
+| `apple2.mouse_card_mcu` | a2mouse_341-0269.2b | optional | no | `a2mouse_341-0269.2b`, 2048, `3a2baa6648efe4456d3ec3721216e57c64f7acfc`, ideal |
 
 ## Commodore PET / CBM (`pet`)
 
@@ -830,6 +836,11 @@ file can also be chosen by hand for any id.
 | `p2000t.monitor` | P2000T/P2000M monitor ROM (4K, both models) | **required** | no | `p2000.rom (MAME p2000t/p2000m)`, 4096, `4dbb28adad30587f2ea536ba116898d459faccac`, ideal |
 | `p2000t.basic` | P2000T BASIC cartridge ROM (16K, Philips Cassette BASIC 1.1) | **required** | no | `p2000t_basic.rom`, 16384, `fb5100436c99634a2592a10dff867f85bcff7aec`, ideal |
 | `p2000t.charset` | P2000M 80-column character generator ROM (2240 bytes: 224 characters of 6 x 10; P2000M only) | optional | no | `p2000.chr (MAME p2000m, bad dump)`, 2240, `4e1c59dc484505de1dc0b1ba7e5f70a54b0d4ccc`, bad |
+| `p2000t.charset_upper` | P2000M character generator, lines 1 to 8 (with the other four, used instead of the 2240-byte copy) | optional | no | `p2000m_charrom_upper.bin`, 2048, `07c1d6ad3815a0b5716751e38e063b672e0598c6`, ideal |
+| `p2000t.charset_lower` | P2000M character generator, lines 9 to 12 | optional | no | `p2000m_charrom_lower.bin`, 1024, `07e6d8edef24613b68916d42b538c0484f9c7611`, ideal |
+| `p2000t.disk_basic` | Disk BASIC cartridge (16K), put in with a disk that needs it | optional | no | `Basic-24.bin`, 16384, `a2a0956c409ed1143604941f601d32372c0e04fb`, ideal |
+| `p2000t.pascal` | UCSD Pascal cartridge (16K), put in with its disk | optional | no | `UCSD Pascal.bin`, 16384, `50c405f39c084bc7346206907b3f8bcec2a2b8a0`, ideal |
+| `p2000t.cpm` | Philips CP/M 2.2 cartridge (8K), put in with a CP/M disk | optional | no | `MCPM.bin`, 8192, `8c81089d70c579c2a2ac558896d216254b32837c`, ideal |
 
 ## Galaksija (`galaksija`)
 

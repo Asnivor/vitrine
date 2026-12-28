@@ -50,7 +50,7 @@ std::string at_address(std::string_view what, unsigned start, std::optional<unsi
 // A file as it is put together from its blocks.
 struct File {
   std::string name = {}, kind = {};
-  Bytes bytes;
+  Bytes bytes = {};
   std::size_t expected = 0; // 0: not known
   bool bad_sum = false;
   bool cut = false; // it ends too soon, by how much can't be told
