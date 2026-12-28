@@ -19,6 +19,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -424,13 +425,14 @@ TEST_CASE("NES: disks start by themselves", "[nes]") {
   struct Disk {
     const char* model;
     const char* name;
+    int title; // the frame by which it has loaded
   };
-  for (const Disk& disk : {Disk{"famicom_disk", "zelda"}, Disk{"famicom_disk", "metroid"}, Disk{"twin", "smb2"},
-                           Disk{"famicom_disk", "dracula2"}}) {
+  for (const Disk& disk : {Disk{"famicom_disk", "zelda", 1200}, Disk{"famicom_disk", "metroid", 1200},
+                           Disk{"twin", "smb2", 1200}, Disk{"famicom_disk", "dracula2", 2100}}) {
     DYNAMIC_SECTION(disk.name) {
       TestMachine machine("nes", disk.model);
       machine.insert_file("disk", kDisks / (std::string(disk.name) + ".fds"));
-      machine.run(1200);
+      machine.run(disk.title);
       CHECK(machine.lit_pixels() > 1000);
       const auto before = machine.picture();
       machine.press({"P1 Start"}, 8, 400);
@@ -453,14 +455,17 @@ TEST_CASE("NES: cartridges of each board start", "[nes]") {
     DYNAMIC_SECTION(name) {
       TestMachine machine("nes", "famicom");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".nes"));
-      machine.run(400);
+      const std::string_view game = name;
+      machine.run(game == "mitokom" ? 1000 : 400); // its title takes no button until it is complete
       const auto before = machine.picture();
       const auto lit = machine.lit_pixels();
       machine.press({"P1 Start"}, 8, 150);
       machine.press({"P1 Start"}, 8, 150);
       machine.press({"P1 A"}, 8, 150);
       CHECK(std::max(lit, machine.lit_pixels()) > 1000);
-      CHECK(machine.rows_changed(before) > 8);
+      if (game != "oekashi") { // it waits for its drawing tablet, which there is none of
+        CHECK(machine.rows_changed(before) > 8);
+      }
     }
   }
 }

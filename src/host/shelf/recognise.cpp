@@ -179,6 +179,8 @@ constexpr FolderWord kFolders[] = {
     {"segamastersystem", "sms"},
     {"markiii", "sms"},
     {"segamarkiii", "sms"},
+    {"gamegear", "sms", "gg"},
+    {"segagamegear", "sms", "gg"},
     {"atari 7800", "atari7800"},
     {"atari - 7800", "atari7800"},
     {"atari7800", "atari7800"},
@@ -407,6 +409,7 @@ constexpr FolderWord kFolders[] = {
     {"sg-1000", "sc3000"},
     {"master system", "sms"},
     {"mark iii", "sms"},
+    {"game gear", "sms", "gg"},
     {"svi-318", "svi"},
     {"svi-328", "svi"},
     {"svi-3x8", "svi"},
@@ -1283,10 +1286,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
     return {"atari7800"};
   }
-  // Sega's mark, at one of three places, with the region and size after it: from 5 on they are a Game Gear's
+  // Sega's mark, at one of three places, with the region and size after it: from 5 to 7 they are a Game Gear's
   for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
     constexpr std::size_t kRegion = 15;
-    if (starts(d, "TMR SEGA", mark) && d.size() > mark + kRegion && d[mark + kRegion] >> 4 < 5) {
+    if (starts(d, "TMR SEGA", mark) && d.size() > mark + kRegion && d[mark + kRegion] >> 4 < 8) {
       return {"sms"};
     }
   }
@@ -1610,6 +1613,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"mtw", {"mz2500", "mz80b"}},
       {"sg", {"sc3000", "sms"}},
       {"sms", {"sms"}},
+      {"gg", {"sms"}},
       {"nes", {"nes"}},
       {"fds", {"nes"}},
       {"md", {"megadrive"}},
@@ -1840,6 +1844,24 @@ std::string nes_preset(std::string_view name, std::string_view ext, std::span<co
   return has("(europe") || has("(eu)") || has("(pal)") ? "nes-pal" : "";
 }
 
+// A Game Gear, by the file's kind or by the region beside Sega's mark: 5 is Japan, 6 and 7 the rest of the world.
+std::string gear_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  constexpr unsigned kJapan = 5;
+  constexpr unsigned kLast = 7;
+  constexpr std::size_t kRegion = 15;
+  unsigned region = 0;
+  for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
+    if (starts(start, "TMR SEGA", mark) && start.size() > mark + kRegion) {
+      region = start[mark + kRegion] >> 4;
+    }
+  }
+  if (ext != "gg" && (ext == "sms" || region < kJapan || region > kLast)) {
+    return "";
+  }
+  const bool japan = name.find("(japan)") != std::string_view::npos || name.find("(jp)") != std::string_view::npos;
+  return japan || region == kJapan ? "gg-jp" : "gg";
+}
+
 // By the names that collectors give their files, or else by the regions in the header: letters, or one digit of bits.
 std::string megadrive_preset(std::string_view name, std::span<const std::uint8_t> start) {
   const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
@@ -1898,6 +1920,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "megadrive") {
     return megadrive_preset(n, start);
+  }
+  if (core == "sms") {
+    return gear_preset(n, ext, start);
   }
   if (core == "nes") {
     return nes_preset(n, ext, start);

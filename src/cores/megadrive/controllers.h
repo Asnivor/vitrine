@@ -62,6 +62,7 @@ class Pad {
 public:
   void set_six(bool six) { six_ = six; }
   [[nodiscard]] bool six() const { return six_; }
+  [[nodiscard]] bool th() const { return th_; }
   // The six lower lines, low for what is pressed.
   [[nodiscard]] std::uint8_t lines(unsigned held, std::int64_t clock) const;
   void set_th(bool high, std::int64_t clock);

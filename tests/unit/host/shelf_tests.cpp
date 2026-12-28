@@ -462,6 +462,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("BBCBC/x.bin", bytes("")) == "bbcbc");
   CHECK(first("SMS/x.bin", bytes("")) == "sms");
   CHECK(first("g/x.sms", bytes("")) == "sms");
+  CHECK(first("g/x.gg", bytes("")) == "sms");
+  CHECK(recognise("g/x.gg", "x.gg", bytes(""), 0x8000).machines.front().preset == "gg");
+  CHECK(recognise("g/x (Japan).gg", "x (Japan).gg", bytes(""), 0x8000).machines.front().preset == "gg-jp");
+  CHECK(recognise("Game Gear/x.bin", "x.bin", bytes(""), 0x8000).machines.front().preset == "gg");
   CHECK(first("Atari 7800/x.bin", bytes("")) == "atari7800");
   CHECK(first("g/x.a78", bytes("")) == "atari7800");
   CHECK(first("Video Art/x.bin", bytes("")) == "videoart");

@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -22,6 +23,7 @@ using cores::testing::TestMachine;
 namespace {
 
 const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/sms/unpacked";
+const std::filesystem::path kGearCartridges = cores::testing::kLocalData / "consoles/gamegear/unpacked";
 const TestMachine::Sync kNoRom = {{"bios", std::string("None")}};
 
 } // namespace
@@ -60,6 +62,48 @@ TEST_CASE("Master System: each console starts by its own ROM", "[sms]") {
       CHECK(machine.rows_changed(before) > 8);
     }
   }
+}
+
+TEST_CASE("Game Gear: a cartridge of each board starts", "[sms]") {
+  // Sega's own; with a serial memory; Codemasters'; and two that make a Master System of it
+  for (const char* name : {"sonic.gg", "wsb95.gg", "micromac.gg", "castlill.gg", "fantdizz.gg"}) {
+    DYNAMIC_SECTION(name) {
+      TestMachine machine("sms", "gg", kNoRom);
+      machine.insert_file("cartridge", kGearCartridges / name);
+      machine.run(500);
+      CHECK(machine.session().core().video().width == 160);
+      const auto before = machine.picture();
+      const auto lit = machine.lit_pixels();
+      machine.press({"Start"}, 10, 200);
+      machine.press({"P1 B1"}, 10, 300);
+      CHECK(std::max(lit, machine.lit_pixels()) > 1000);
+      CHECK(machine.rows_changed(before) > 8);
+    }
+  }
+}
+
+TEST_CASE("Game Gear: a Master System's cartridge in the adaptor, by its name", "[sms]") {
+  const auto rom = cores::testing::read_file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/sms/sms.bin");
+  // It looks at port 3Fh for where the console is from, which is there for a Master System's cartridge only.
+  for (const auto& [name, japan] : {std::pair{"test.sms", false}, std::pair{"test.gg", true}}) {
+    TestMachine machine("sms", "gg", kNoRom);
+    machine.insert("cartridge", rom, name);
+    machine.run(400);
+    constexpr std::uint16_t kReport = 0x200;
+    std::string report;
+    for (std::uint16_t place = kReport; place < kReport + 0x100; ++place) {
+      report.push_back(static_cast<char>(machine.peek(place, "RAM")));
+    }
+    CHECK((report.find("ASIA") != std::string::npos) == japan);
+  }
+}
+
+TEST_CASE("Game Gear: the same after going back to a state", "[sms][determinism]") {
+  TestMachine machine("sms", "gg", kNoRom);
+  machine.insert_file("cartridge", kGearCartridges / "sonic.gg");
+  cores::testing::check_replay(machine, 1200, [](int frame) {
+    return frame % 90 < 8 ? std::vector<std::string>{"Start"} : std::vector<std::string>{"P1 Right", "P1 B2"};
+  });
 }
 
 TEST_CASE("Master System: the same after going back to a state", "[sms][determinism]") {

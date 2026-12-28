@@ -152,7 +152,13 @@
             "P2 Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "3c7dbf8e52aa5300",
+        "audio": "7e9e70adb490d2b7",
+        "memory": "3a868dd193a1236e",
+        "lag_frames": 72
+      }
     },
     {
       "name": "three buttons, Europe",
@@ -222,7 +228,13 @@
             "P1 Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "8381ac4b5e18f4d6",
+        "audio": "767a3bd395a1da86",
+        "memory": "684f4df0a8ab4c93",
+        "lag_frames": 62
+      }
     },
     {
       "name": "a later console's sound chip and version",
@@ -233,7 +245,13 @@
         "cartridge": "megadrive.bin"
       },
       "frames": 220,
-      "keys": []
+      "keys": [],
+      "digests": {
+        "video": "333b999522272f8b",
+        "audio": "d6b1f997074ab8bc",
+        "memory": "77fbb45f47dcf133",
+        "lag_frames": 72
+      }
     },
     {
       "name": "the last one, which takes TAS's write",
@@ -244,7 +262,13 @@
         "cartridge": "megadrive.bin"
       },
       "frames": 220,
-      "keys": []
+      "keys": [],
+      "digests": {
+        "video": "3641b64d50ceb095",
+        "audio": "d1745ddb6721d561",
+        "memory": "febca317098845b3",
+        "lag_frames": 72
+      }
     },
     {
       "name": "the mouse and the Team Player",
@@ -267,7 +291,13 @@
             "P4 B"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "8ec4c6932ca5ba0e",
+        "audio": "72ff7180876a3807",
+        "memory": "8391282ec2bc95c6",
+        "lag_frames": 72
+      }
     },
     {
       "name": "two planes, a window, sprites, light, both sounds",
@@ -277,16 +307,22 @@
       "media": {
         "cartridge": "megadrive.bin"
       },
-      "frames": 160,
+      "frames": 200,
       "keys": [
         {
           "from": 0,
-          "to": 30,
+          "to": 80,
           "press": [
             "P1 C"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "506c24f5b05096d4",
+        "audio": "53e1779640774d9d",
+        "memory": "3e2a50a7fb8350a5",
+        "lag_frames": 199
+      }
     },
     {
       "name": "the same in Europe",
@@ -296,16 +332,22 @@
       "media": {
         "cartridge": "megadrive.bin"
       },
-      "frames": 160,
+      "frames": 200,
       "keys": [
         {
           "from": 0,
-          "to": 30,
+          "to": 80,
           "press": [
             "P1 C"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "083e564c374e73a8",
+        "audio": "53bad09b64d6d3bc",
+        "memory": "aa106a6d4d5df8e1",
+        "lag_frames": 199
+      }
     }
   ]
 }

@@ -230,7 +230,7 @@ Hardware:
 | 78 | Gamate (Bit Corp.) | 1990 [W, M]; Taiwan, Europe | 6502 core (UMC), 2.2 MHz | 160x152 LCD, 4 greys | AY-3-8910 type | 1K, video 16K | cards |
 | 79 | Game Master / Systema 2000 (Hartung) | 1990 [S, M]; Hong Kong, Germany, UK | uPD78C11, 12 MHz crystal | 64x64 LCD, unverified: two SED1520-type drivers | piezo | unverified: 2K | cartridges |
 | 81 | Neo Geo AES (SNK); the MVS arcade boards share it | unverified: 26 Apr 1990 rental, Jul 1991 sale; W says 18 Jun 1991; Japan | 68000, 12 MHz; Z80, 4 MHz | LSPC2 and NEO-B1, all sprites | YM2610 | 64K, 68K video, 2K | cartridges to 100 MB; encrypted late ones (CMC, SMA, PVC) |
-| 82 | Game Gear (Sega) | 6 Oct 1990 [W]; Japan; US, Europe Apr 1991 | Z80A, 3.58 MHz | Master System VDP, 4096 colours, 160x144 | SN76489, stereo | 8K, 16K | cartridges |
+| 82 | Game Gear (Sega) (**done**) | 6 Oct 1990 [W]; Japan; US, Europe Apr 1991 | Z80A, 3.58 MHz | Master System VDP, 4096 colours, 160x144 | SN76489, stereo | 8K, 16K | cartridges |
 | 83 | Super Famicom / Super NES (Nintendo) | 21 Nov 1990 [W]; Japan; US Aug 1991; Europe Apr 1992 | 5A22 (65C816), 3.58 MHz | S-PPU1 and 2 | SPC700 and S-DSP | 128K, 64K, 64K | cartridges: LoROM, HiROM, SuperFX, SA-1, DSP-1 to 4, CX4, S-DD1, SPC7110, OBC1, ST010, 011, 018 |
 | 85 | CDTV (Commodore) (**done**) | 1991 [W]; US, Europe | 68000 | OCS | Paula, CD | 1M | CD-ROM |
 | 86 | CD-i (Philips; also Sony, LG, Bang & Olufsen) | professional players 1990 to 1991, retail 3 Dec 1991 [W]; US; Europe Jul 1992 | SCC68070, 15.5 MHz; slave and servo 68HC05 | SCC66470 or MCD212; MPEG-1 cartridge (VMPEG, IMPEG) | CDIC or CIAP ADPCM, MCD221 | 1M, NVRAM 8K or 32K | CD-ROM, CD-i form 2, Video CD |

@@ -21,6 +21,7 @@ constexpr int kNameBit = 0x400; // of the name table's address, which the old ch
 constexpr std::array<unsigned, 4> kOldLevels = {0, 78, 160, 238};
 constexpr std::array<unsigned, 4> kOldBlueLevels = {0, 98, 160, 238};
 constexpr std::array<unsigned, 4> kNewLevels = {0, 89, 174, 255};
+constexpr std::array<unsigned, 4> kGearLevels = {0, 68, 136, 204}; // the upper two of its four bits
 
 // The old modes' sixteen colours, of the chip's own 64: two bits each of blue, green and red.
 constexpr std::array<std::uint8_t, 16> kTmsColours = {0x00, 0x00, 0x08, 0x0C, 0x10, 0x30, 0x01, 0x3C,
@@ -29,9 +30,12 @@ constexpr std::array<std::uint8_t, 16> kTmsColours = {0x00, 0x00, 0x08, 0x0C, 0x
 } // namespace
 
 Sega315Vdp::Sega315Vdp(Model model, bool pal)
-    : model_(model), pal_(pal), pixels_(static_cast<std::size_t>(kVisibleWidth) * (pal ? 294U : 243U), 0xFF000000U) {
-  const auto& levels = old_chip() ? kOldLevels : kNewLevels;
-  const auto& blue_levels = old_chip() ? kOldBlueLevels : kNewLevels;
+    : model_(model), pal_(pal), timing_(model == Model::Sega315_5377 ? kGearTiming : Timing{}),
+      wide_colours_(model == Model::Sega315_5377),
+      pixels_(static_cast<std::size_t>(kVisibleWidth) * (pal ? 294U : 243U), 0xFF000000U) {
+  const bool gear = model == Model::Sega315_5377;
+  const auto& levels = old_chip() ? kOldLevels : gear ? kGearLevels : kNewLevels;
+  const auto& blue_levels = old_chip() ? kOldBlueLevels : levels;
   for (std::size_t colour = 0; colour < levels_.size(); ++colour) {
     levels_[colour] = rgb(levels[colour & 3], levels[colour >> 2 & 3], blue_levels[colour >> 4]);
   }
@@ -69,10 +73,34 @@ void Sega315Vdp::reset() {
   find_colours();
 }
 
+void Sega315Vdp::set_master_system(bool on) {
+  wide_colours_ = model_ == Model::Sega315_5377 && !on;
+  find_colours();
+}
+
 void Sega315Vdp::find_colours() {
+  constexpr unsigned kNibble = 0x11; // four bits to eight
   for (std::size_t colour = 0; colour < kColours; ++colour) {
-    shown_colours_[colour] = levels_[colours_[colour] & 0x3FU];
+    if (wide_colours_) {
+      const unsigned low = colours_[2 * colour];
+      const unsigned high = colours_[2 * colour + 1];
+      shown_colours_[colour] = rgb((low & 0x0F) * kNibble, (low >> 4) * kNibble, (high & 0x0F) * kNibble);
+    } else {
+      shown_colours_[colour] = levels_[colours_[colour] & 0x3FU];
+    }
   }
+}
+
+// One of twelve bits waits for its second byte.
+void Sega315Vdp::write_colour(std::uint8_t value) {
+  if (!wide_colours_) {
+    colours_[address_ % kColours] = value;
+  } else if ((address_ & 1) != 0) {
+    const std::size_t place = address_ % colours_.size();
+    colours_[place - 1] = buffer_;
+    colours_[place] = value;
+  }
+  find_colours();
 }
 
 // ---- the ports ----
@@ -82,9 +110,7 @@ void Sega315Vdp::write_data(std::uint8_t value, std::int64_t dot) {
   run_to(dot);
   second_ = false;
   if (access_ == kToColours) {
-    const std::size_t colour = address_ % kColours;
-    colours_[colour] = value;
-    shown_colours_[colour] = levels_[value & 0x3FU];
+    write_colour(value);
   } else {
     vram_[address_ % kVramSize] = value;
   }
@@ -132,7 +158,7 @@ std::uint8_t Sega315Vdp::read_status(std::int64_t dot) {
 
 std::uint8_t Sega315Vdp::read_line_counter(std::int64_t dot) {
   run_to(dot);
-  const int line = dot_ >= kCounterDot ? line_ : (line_ + lines() - 1) % lines();
+  const int line = dot_ >= timing_.counter ? line_ : (line_ + lines() - 1) % lines();
   return static_cast<std::uint8_t>(line - picture_start());
 }
 
@@ -168,19 +194,21 @@ void Sega315Vdp::choose_mode() {
 // ---- time ----
 
 std::int64_t Sega315Vdp::next_event() const {
-  return line_start() + (dot_ < kFlagDot ? kFlagDot : dot_ < kLineFlagDot ? kLineFlagDot : kLineDots + kFlagDot);
+  return line_start() + (dot_ < timing_.flag        ? timing_.flag
+                         : dot_ < timing_.line_flag ? timing_.line_flag
+                                                    : kLineDots + timing_.flag);
 }
 
 // The next dot at which something changes by itself, which the drawing mustn't pass.
 int Sega315Vdp::next_dot() const {
   int next = kLineDots;
-  for (const int event : {kLineFlagDot, kBlankDot, kFlagDot, kScrollDot}) {
+  for (const int event : {timing_.line_flag, timing_.blank, timing_.flag, timing_.scroll}) {
     if (dot_ < event) {
-      next = event;
+      next = std::min(next, event);
     }
   }
   if (collision_x_ != kNone) {
-    next = std::min(next, std::max(dot_ + 1, kCollisionDot + collision_x_));
+    next = std::min(next, std::max(dot_ + 1, timing_.collision + collision_x_));
   }
   return next;
 }
@@ -202,10 +230,10 @@ void Sega315Vdp::run_to(std::int64_t dot) {
 }
 
 void Sega315Vdp::line_events() {
-  if (dot_ == kScrollDot) {
+  if (dot_ == timing_.scroll) {
     scroll_x_ = registers_[8];
   }
-  if (dot_ == kFlagDot) {
+  if (dot_ == timing_.flag) {
     if (frame_flag_due_) {
       status_ |= kFrameFlag;
     }
@@ -214,14 +242,14 @@ void Sega315Vdp::line_events() {
     }
     frame_flag_due_ = overflow_due_ = false;
   }
-  if (dot_ == kBlankDot) {
+  if (dot_ == timing_.blank) {
     blank_ = !bit(registers_[1], 6);
   }
-  if (dot_ == kLineFlagDot && line_flag_due_) {
+  if (dot_ == timing_.line_flag && line_flag_due_) {
     line_flag_ = true;
     line_flag_due_ = false;
   }
-  if (collision_x_ != kNone && dot_ >= kCollisionDot + collision_x_) {
+  if (collision_x_ != kNone && dot_ >= timing_.collision + collision_x_) {
     if (!blank_) {
       status_ |= kCollisionFlag;
     }
@@ -262,7 +290,12 @@ void Sega315Vdp::count_line(int line) {
 
 std::uint32_t Sega315Vdp::backdrop() const {
   const std::size_t colour = registers_[7] & 0x0FU;
-  return mode_ == Mode::Sega ? shown_colours_[kColours / 2 + colour] : tms_colours_[colour];
+  return mode_ == Mode::Sega ? shown_colours_[kColours / 2 + colour] : tms_colour(static_cast<std::uint8_t>(colour));
+}
+
+// The Game Gear has no sixteen fixed colours: its old modes take the second half of its own.
+std::uint32_t Sega315Vdp::tms_colour(std::uint8_t pen) const {
+  return model_ == Model::Sega315_5377 ? shown_colours_[kColours / 2 + pen] : tms_colours_[pen];
 }
 
 void Sega315Vdp::draw(int from, int to) {
@@ -297,7 +330,7 @@ std::uint32_t Sega315Vdp::dot_colour(int x) {
       fetch_tms_column(column_);
     }
     const std::uint8_t pen = sprite != kNoPen ? sprite : column_pens_[static_cast<std::size_t>(inside % width)];
-    return pen != 0 ? tms_colours_[pen] : backdrop();
+    return pen != 0 ? tms_colour(pen) : backdrop();
   }
   constexpr int kUnscrolledLines = 16;
   constexpr int kHiddenColumn = 8;

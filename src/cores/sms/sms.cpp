@@ -9,6 +9,9 @@
 //   0000h  the cartridge, or the console's own ROM, or both at once
 //   C000h  8K of RAM, twice; its last bytes set the cartridge's banks as well
 //
+// The Game Gear of 1990 is a Master System II to hold in the hand, with more colours, and has its own use for ports 00h
+// to 06h. A pin of the cartridge can turn it into a Master System.
+//
 // Ports, by their upper two bits: 00h what is in the map, and the controllers' pins; 40h the beam's counters, and the
 // tones; 80h the video chip; C0h the controllers, and in Japan the FM sound. See docs/sms.md.
 
@@ -22,6 +25,7 @@
 #include "cores/shared/z80_debug.h"
 #include "cores/sms/cartridge.h"
 #include "cores/sms/controllers.h"
+#include "cores/sms/gear.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/sound/sn76489/sn76489.h"
 #include "devices/sound/ym2413/ym2413.h"
@@ -69,7 +73,7 @@ struct Bios {
   std::size_t size;
   const char* sha1;
 };
-constexpr std::array<Bios, 9> kBioses = {
+constexpr std::array<Bios, 10> kBioses = {
     {{"13", "Master System, 1.3", "sms.bios_13", "mpr-10052", 0x2000, "c315672807d8ddb8d91443729405c766dd95cae7"},
      {"20", "Master System, European, 2.0", "sms.bios_20", "mpr-10883", 0x2000,
       "fc7eb9141f38c92bf98d9134816f64b45e811112"},
@@ -86,13 +90,15 @@ constexpr std::array<Bios, 9> kBioses = {
      {"alexkidd_kr", "Korean, with Alex Kidd in Miracle World", "sms.bios_alexkidd_kr", "akbioskr.rom", 0x20000,
       "2feafd8f1c40fdf1bd5668f8c5c02e5560945b17"},
      {"sonic", "with Sonic the Hedgehog", "sms.bios_sonic", "sonbios.rom", 0x40000,
-      "6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df"}}};
+      "6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df"},
+     {"gear", "Game Gear, with the line on Sega's licence", "sms.bios_gear", "majbios.rom", 0x400,
+      "914aa165e3d879f060be77870d345b60cfeb4ede"}}};
 
 // ---- the models ----
 struct Model {
   const char* value;
   const char* name;
-  const char* bios; // its usual one's setting; none in the Mark III
+  const char* bios; // its usual one's setting; none in the Mark III and the Game Gear
   bool old_video;   // the 315-5124
   bool pal;
   bool ports;       // it has 3Eh and 3Fh
@@ -102,8 +108,9 @@ struct Model {
   bool filled_ram; // some Asian games count on what the RAM holds at first
   bool reset_button;
   bool rapid_button;
+  bool gear = false; // a Game Gear
 };
-constexpr std::array<Model, 8> kModels = {
+constexpr std::array<Model, 10> kModels = {
     {{"sms", "Master System (America)", "13", true, false, true, true, true, false, false, true, false},
      {"sms_pal", "Master System (Europe)", "13", true, true, true, true, true, false, false, true, false},
      {"sms2", "Master System II (America)", "alexkidd", false, false, true, true, true, false, false, false, false},
@@ -112,7 +119,9 @@ constexpr std::array<Model, 8> kModels = {
      {"sms_jp", "Master System (Japan)", "j21", true, false, true, false, false, true, true, false, true},
      {"gamboy", "Samsung Gam*Boy (Korea)", "j21", true, false, true, false, false, false, true, false, true},
      {"gamboy2", "Samsung Gam*Boy II (Korea)", "alexkidd_kr", false, false, true, false, true, false, true, false,
-      false}}};
+      false},
+     {"gg", "Game Gear", nullptr, false, false, true, false, true, false, false, false, false, true},
+     {"gg_jp", "Game Gear (Japan)", nullptr, false, false, true, false, false, false, false, false, false, true}}};
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -160,21 +169,23 @@ class Console final : public MachineBase {
 public:
   Console(const Model& model, const CoreCreateParams& params)
       : MachineBase(model.name, model.pal ? kPalHz : kNtscHz, (model.pal ? 313 : 262) * kLineCycles), model_(model),
-        bios_(find_bios(model, params)), cpu_(Link{this}),
-        vdp_(model.old_video ? Sega315Vdp::Model::Sega315_5124 : Sega315Vdp::Model::Sega315_5246, model.pal),
-        ports_{{sms::Port(controller_, 1), sms::Port(controller_, 2)}},
+        bios_(find_bios(model, params)), cpu_(Link{this}), vdp_(model.gear        ? Sega315Vdp::Model::Sega315_5377
+                                                                : model.old_video ? Sega315Vdp::Model::Sega315_5124
+                                                                                  : Sega315Vdp::Model::Sega315_5246,
+                                                                model.pal),
+        ports_{{sms::Port(controller_, 1, model.gear), sms::Port(controller_, 2, model.gear)}},
         chosen_{chosen_device(params.sync_settings.get_string("port1")),
                 chosen_device(params.sync_settings.get_string("port2"))},
         fm_(model.fm && params.sync_settings.get_bool("fm")),
         cartridge_slot_(
-            {"cartridge", "Cartridge", {"sms", "bin", "rom", "sg"}, false},
+            {"cartridge", "Cartridge", {"sms", "gg", "bin", "rom", "sg"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) {
               if (image.empty() || image.size() > Cartridge::kLargest) {
                 throw std::runtime_error("a Master System cartridge has at most 2M");
               }
             },
-            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-              insert(image);
+            [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
+              insert(image, name);
               if (!restored) {
                 power_on(); // it goes in with the power off
               }
@@ -187,7 +198,7 @@ public:
                }
              }) {
     sound_.set_variant(0x0009, 16, false); // sixteen bits, taps 0 and 3
-    pause_button_ = controller_.add_button("Pause", "Console");
+    pause_button_ = controller_.add_button(model.gear ? "Start" : "Pause", "Console");
     if (model.reset_button) {
       soft_reset_button_ = controller_.add_button("Console Reset", "Console");
     }
@@ -207,7 +218,7 @@ public:
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
     put_settings(params.settings);
-    insert({});
+    insert({}, {});
     power_on();
   }
 
@@ -230,11 +241,21 @@ public:
       music_.end_frame(frame_cycles_, synth_);
     }
     tones_at_ -= frame_cycles_;
-    keep_eyes();
+    if (model_.gear) {
+      show_gear();
+    } else {
+      keep_eyes();
+    }
     return end_frame(flags);
   }
 
   [[nodiscard]] VideoView video() const override {
+    if (model_.gear) { // 160 by 144 dots on a screen of four to three
+      constexpr int kGearWidth = sms::GearScreen::kWidth;
+      constexpr int kGearHeight = sms::GearScreen::kHeight;
+      constexpr int kShownWidth = 576;
+      return {screen_.pixels(), kGearWidth, kGearHeight, kGearWidth, kShownWidth, kShownWidth * 3 / 4};
+    }
     constexpr int kWidth = Sega315Vdp::kVisibleWidth;
     const int height = vdp_.visible_lines();
     // A dot's shape against a square one at 6.136 MHz and at 7.375 MHz, with the lines doubled
@@ -245,7 +266,10 @@ public:
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
     fm_volume_ = static_cast<int>(settings.get_int("fm_volume"));
-    const std::string& glasses = settings.get_string("glasses");
+    if (model_.gear) {
+      screen_.set_slow(settings.get_bool("slow_lcd"));
+    }
+    const std::string glasses = model_.gear ? "Off" : settings.get_string("glasses");
     glasses_ = glasses == "Left"    ? Glasses::Left
                : glasses == "Right" ? Glasses::Right
                : glasses == "Red"   ? Glasses::RedCyan
@@ -283,6 +307,10 @@ public:
       archive.sync("soft_reset", soft_reset_);
       archive.sync("rapid", rapid_);
       archive.sync("rapid_seen", rapid_seen_);
+      if (model_.gear) {
+        socket_.sync_state(archive);
+        archive.sync("start", start_);
+      }
     });
     if (archive.is_reading()) {
       set_volumes();
@@ -298,16 +326,18 @@ private:
   static constexpr std::uint8_t kNoRam = 0x10;
   static constexpr std::uint8_t kNoBios = 0x08;
   static constexpr std::uint8_t kNoPorts = 0x04;
+  static constexpr std::size_t kGearRomSize = 0x400;
+  static constexpr int kPictureLines = 192;
 
   // ---- what is in it ----
   static std::vector<std::uint8_t> find_bios(const Model& model, const CoreCreateParams& params) {
     const std::string& wanted = params.sync_settings.get_string("bios");
-    if (model.bios == nullptr || wanted == "None") {
+    if ((model.bios == nullptr && (!model.gear || wanted == "Own")) || wanted == "None") {
       return {};
     }
     const auto bios = std::ranges::find_if(
         kBioses, [&](const Bios& each) { return each.value == (wanted == "Own" ? std::string(model.bios) : wanted); });
-    if (bios == kBioses.end() || !params.firmware) {
+    if (bios == kBioses.end() || (bios->size == kGearRomSize) != model.gear || !params.firmware) {
       return {};
     }
     auto rom = params.firmware(bios->id);
@@ -317,13 +347,19 @@ private:
     return std::move(*rom);
   }
 
-  void insert(std::span<const std::uint8_t> image) {
+  void insert(std::span<const std::uint8_t> image, std::string_view name) {
     batteries_.remove();
-    game_ = image.empty() ? sms::Game{} : sms::find_game(image);
+    game_ = image.empty() ? sms::Game{} : sms::find_game(image, name);
     cartridge_.insert(image, game_.board);
     cartridge_domain_.rebind(cartridge_.rom());
     if (!image.empty()) {
       batteries_.insert(sha1_hex(std::as_bytes(image)), cartridge_.ram());
+    }
+    if (model_.gear) {
+      vdp_.set_master_system(game_.master_system);
+      ports_[0].plug(PortDevice::Pad);
+      ports_[1].plug(game_.master_system && chosen_[1] != PortDevice::None ? PortDevice::Pad : PortDevice::None);
+      return;
     }
     for (std::size_t index = 0; index < ports_.size(); ++index) {
       const bool needed = index == 0 || game_.both;
@@ -352,6 +388,7 @@ private:
     map_control_ = bios_.empty() ? static_cast<std::uint8_t>((kSlotsOff & ~kNoCartridge) | kNoBios) : kSlotsOff;
     pin_control_ = 0xFF;
     sound_control_ = 0;
+    socket_.reset();
     eye_ = 0;
     light_seen_.fill(false);
     rapid_ = rapid_seen_ = 0;
@@ -376,18 +413,24 @@ private:
   }
 
   // ---- memory ----
-  [[nodiscard]] bool has_ram() const { return (map_control_ & kNoRam) == 0; }
+  // The Game Gear's register does nothing but take its ROM out.
+  [[nodiscard]] bool has_ram() const { return model_.gear || (map_control_ & kNoRam) == 0; }
+  [[nodiscard]] bool has_cartridge() const { return model_.gear || (map_control_ & kNoCartridge) == 0; }
 
   // A ROM in the console and one in the cartridge can be there at once, and pull each other's bits low.
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
     if (address >= kRamBase) {
       return has_ram() ? ram_[address % kRamSize] : kFloating;
     }
+    const bool own_rom = (map_control_ & kNoBios) == 0 && !bios_.empty();
+    if (model_.gear) { // whose ROM of 1K hides the cartridge
+      return own_rom && address < kGearRomSize ? bios_[address] : cartridge_.read(address);
+    }
     std::uint8_t value = kFloating;
-    if ((map_control_ & kNoCartridge) == 0) {
+    if (has_cartridge()) {
       value = cartridge_.read(address);
     }
-    if ((map_control_ & kNoBios) == 0 && !bios_.empty()) {
+    if (own_rom) {
       value &= read_bios(address);
     }
     return value;
@@ -400,7 +443,7 @@ private:
   }
   void write(std::uint16_t address, std::uint8_t value) {
     if (address < kRamBase) {
-      if ((map_control_ & kNoCartridge) == 0) {
+      if (has_cartridge()) {
         cartridge_.write(address, value);
       }
       return;
@@ -414,7 +457,7 @@ private:
     if (address >= kGlasses && address < kControl && model_.old_video) {
       eye_ = value & 1;
     }
-    if ((map_control_ & kNoCartridge) == 0) {
+    if (has_cartridge()) {
       cartridge_.write_above(address, value);
     }
     if (address > kControl && (map_control_ & kNoBios) == 0) {
@@ -478,7 +521,7 @@ private:
     constexpr std::uint8_t kSoundControl = 0xF2;
     switch (port >> 6) {
     case 0:
-      return kFloating;
+      return own_ports() ? read_gear(port) : kFloating;
     case 1:
       return (port & 1) != 0 ? vdp_.read_dot_counter() : vdp_.read_line_counter(dot());
     case 2: {
@@ -492,11 +535,18 @@ private:
     if (fm_ && port == kSoundControl) {
       return read_sound_control();
     }
-    if (model_.ports && (map_control_ & kNoPorts) != 0) {
+    if (model_.ports && !model_.gear && (map_control_ & kNoPorts) != 0) {
       return kFloating;
     }
-    if (model_.ports && !model_.foreign && port != 0xC0 && port != 0xC1 && port != 0xDC && port != 0xDD) {
-      return kFloating; // the Japanese console looks at the whole address
+    if (model_.ports && (!model_.foreign || model_.gear) && port != 0xC0 && port != 0xC1 && port != 0xDC &&
+        port != 0xDD) {
+      return kFloating; // the Japanese console and the Game Gear look at the whole address
+    }
+    if (own_ports()) {
+      polled_ = true;
+      const std::uint8_t others = socket_.lines(socket_inputs());
+      return (port & 1) == 0 ? static_cast<std::uint8_t>(ports_[0].lines(clock_) | others << 6)
+                             : static_cast<std::uint8_t>(0x70 | (others >> 2 & 0x0F) | (others & 0x40) << 1);
     }
     return read_controllers((port & 1) != 0);
   }
@@ -505,7 +555,9 @@ private:
     debug_.port_write(port, value);
     switch (port >> 6) {
     case 0:
-      if (model_.ports && (model_.loose_ports || port >= 0x3E)) {
+      if (model_.gear) {
+        write_gear(port, value);
+      } else if (model_.ports && (model_.loose_ports || port >= 0x3E)) {
         if ((port & 1) != 0) {
           set_pins(value);
         } else {
@@ -529,6 +581,53 @@ private:
       if (fm_) {
         write_fm(port, value);
       }
+    }
+  }
+
+  // ---- the Game Gear's own ----
+  // It has ports of its own unless the cartridge makes it a Master System.
+  [[nodiscard]] bool own_ports() const { return model_.gear && !game_.master_system; }
+  // What a pad on the socket puts on its lines; nothing else is ever there.
+  [[nodiscard]] std::uint8_t socket_inputs() const {
+    constexpr std::uint8_t kLast = 0x40;
+    return ports_[1].lines(clock_) | kLast;
+  }
+  [[nodiscard]] std::uint8_t read_gear(std::uint8_t port) {
+    constexpr std::uint8_t kStart = 0x80;
+    constexpr std::uint8_t kAbroad = 0x40;
+    if (port != 0) {
+      return socket_.read(port, socket_inputs(), clock_);
+    }
+    polled_ = true;
+    return static_cast<std::uint8_t>((start_ ? 0 : kStart) | (model_.foreign ? kAbroad : 0));
+  }
+  void write_gear(std::uint8_t port, std::uint8_t value) {
+    constexpr std::uint8_t kSides = 0x06;
+    if (port == 0x3E) {
+      map_control_ = value;
+    } else if (!own_ports()) {
+      if (port == 0x3F) {
+        set_pins(value);
+      }
+    } else if (port == kSides) {
+      play_tones();
+      sound_.set_panning(value);
+    } else {
+      socket_.write(port, value, clock_);
+    }
+  }
+  void show_gear() {
+    constexpr std::ptrdiff_t kPitch = Sega315Vdp::kVisibleWidth;
+    constexpr std::ptrdiff_t kAcross = (Sega315Vdp::kPictureWidth - Sega315Vdp::kGearWidth) / 2;
+    constexpr std::ptrdiff_t kDown = (kPictureLines - Sega315Vdp::kGearHeight) / 2;
+    // The screen stays where it is when the picture gets taller.
+    const std::ptrdiff_t top =
+        vdp_.picture_start() + (vdp_.picture_lines() - kPictureLines) / 2 - Sega315Vdp::kFirstVisibleLine;
+    const std::uint32_t* picture = vdp_.pixels() + top * kPitch + Sega315Vdp::kLeftBorder;
+    if (game_.master_system) {
+      screen_.show_master_system(picture, kPitch);
+    } else {
+      screen_.show(picture + kDown * kPitch + kAcross, kPitch);
     }
   }
 
@@ -577,8 +676,8 @@ private:
       port.sample(input);
     }
     soft_reset_ = soft_reset_button_ && input.pressed(*soft_reset_button_);
-    const bool pause = input.pressed(pause_button_);
-    cpu_.SetNonMaskableInterrupt(pause);
+    start_ = input.pressed(pause_button_);
+    cpu_.SetNonMaskableInterrupt(start_ && !own_ports());
     if (rapid_button_) {
       sample_rapid(input.pressed(*rapid_button_));
     }
@@ -691,6 +790,7 @@ private:
   std::array<bool, 2> light_seen_{};
   std::array<int, 2> gun_lines_{}; // which of its lines each gun looks at next
   bool soft_reset_ = false;
+  bool start_ = false;     // the button for a pause, which on the Game Gear is called Start
   std::uint8_t rapid_ = 0; // two bits for each port's buttons
   std::uint8_t rapid_seen_ = 0;
   std::int64_t next_event_ = 0;
@@ -700,6 +800,8 @@ private:
   std::optional<std::size_t> rapid_button_;
   int volume_ = 75;
   int fm_volume_ = 75;
+  sms::GearSocket socket_;
+  sms::GearScreen screen_;
   Glasses glasses_ = Glasses::Off;
   std::array<std::vector<std::uint32_t>, 2> eyes_; // the last picture for each
   std::vector<std::uint32_t> seen_;
@@ -736,10 +838,11 @@ public:
         "sms",
         "",
         "Master System",
-        "Sega Master System and Mark III",
+        "Sega Master System, Mark III and Game Gear",
         "Vitrine contributors",
         "Sega's console of 1985: the Mark III and the Japanese Master System with FM sound, the "
-        "Master System and its successor of America and Europe, and Samsung's Gam*Boys.",
+        "Master System and its successor of America and Europe, Samsung's Gam*Boys, and the Game Gear to hold in the "
+        "hand.",
         "Sega",
         1985};
     return kInfo;
@@ -748,6 +851,7 @@ public:
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kTones = "SN76489 in the video chip";
     static constexpr const char* kBoth = "SN76489 in the video chip, YM2413";
+    static constexpr const char* kStereo = "SN76489 in the video chip, in stereo";
     static constexpr const char* kMemory = "8K, 16K for the picture";
     static constexpr const char* kNtscZ80 = "Zilog Z80A, 3.58 MHz";
     static constexpr const char* kPalZ80 = "Zilog Z80A, 3.55 MHz";
@@ -758,7 +862,9 @@ public:
                                             {"mark3", kNtscZ80, "Sega 315-5124", kBoth, kMemory, "cartridge, card"},
                                             {"sms_jp", kNtscZ80, "Sega 315-5124", kBoth, kMemory, "cartridge, card"},
                                             {"gamboy", kNtscZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
-                                            {"gamboy2", kNtscZ80, "Sega 315-5246", kTones, kMemory, "cartridge"}};
+                                            {"gamboy2", kNtscZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
+                                            {"gg", kNtscZ80, "Sega 315-5377", kStereo, kMemory, "cartridge"},
+                                            {"gg_jp", kNtscZ80, "Sega 315-5377", kStereo, kMemory, "cartridge"}};
     return kParts;
   }
 
@@ -776,24 +882,31 @@ public:
       schema.add_enum(
           "model", "Model",
           "America and Asia have 60 pictures a second, Europe 50, and some games are too fast or lose their "
-          "last lines on the other. The Mark III and the Japanese Master System can have FM sound.",
+          "last lines on the other. The Mark III and the Japanese Master System can have FM sound. The Game Gear takes "
+          "Master System cartridges as well, as with its adaptor.",
           "sms", std::move(models));
       std::vector<SettingOption> bioses = {{"Own", "The model's usual one"},
                                            {"None", "None: start the cartridge at once"}};
       for (const Bios& bios : kBioses) {
         bioses.push_back({bios.value, bios.label});
       }
-      schema.add_enum("bios", "Console ROM",
-                      "What the console starts with: a check of the cartridge and Sega's screen, and in some a game "
-                      "that it plays without one. Without its file the cartridge starts at once.",
-                      "Own", std::move(bioses));
+      schema.add_enum(
+          "bios", "Console ROM",
+          "What the console starts with: a check of the cartridge and Sega's screen, and in some a game "
+          "that it plays without one. Without its file the cartridge starts at once. The Game Gear's is only in "
+          "some of them: choose it to see it.",
+          "Own", std::move(bioses));
       std::vector<SettingOption> devices;
       for (const auto& [value, label] : kDevices) {
         devices.push_back({value, label});
       }
-      schema.add_enum("port1", "Controller 1", "What is in the first controller port.", "Automatic", devices);
-      schema.add_enum("port2", "Controller 2", "What is in the second controller port.", "Automatic",
-                      std::move(devices));
+      schema.add_enum("port1", "Controller 1",
+                      "What is in the first controller port. The Game Gear always has its own pad.", "Automatic",
+                      devices);
+      schema.add_enum("port2", "Controller 2",
+                      "What is in the second controller port. On the Game Gear a pad can be on the socket when a "
+                      "Master System's cartridge is in.",
+                      "Automatic", std::move(devices));
       schema.add_bool("fm", "FM sound",
                       "The Mark III's FM Sound Unit, and the chip in the Japanese Master System. Games that know it "
                       "play their music on it.",
@@ -814,6 +927,11 @@ public:
                        {"Left", "The left eye's picture"},
                        {"Right", "The right eye's picture"},
                        {"Red", "Both, for red and cyan glasses"}});
+      schema.add_bool(
+          "slow_lcd", "Slow LCD",
+          "The Game Gear's screen is slow: each picture is seen together with the one before it. Games that "
+          "show things in every other picture have them flicker without this.",
+          false);
       schema.add_int("volume", "Volume", "The tone generator's.", 75, 0, 100);
       schema.add_int("fm_volume", "FM volume", "", 75, 0, 100);
       return schema;
@@ -849,6 +967,7 @@ public:
             {"P2 B1", "Pad2 A"},
             {"P2 B2", "Pad2 B"},
             {"Pause", "Return, Pad1 Start"},
+            {"Start", "Return, Pad1 Start"},
             {"Console Reset", "Backspace, Pad1 Back"},
             {"Rapid", "C, Pad1 Y"}};
   }

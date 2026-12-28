@@ -856,6 +856,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"a52", "Atari 5200 cartridge ROM", Kind::Cartridge, "a52", "atari5200", nullptr, ""},
     Format{"vec", "Vectrex cartridge ROM", Kind::Cartridge, "vec", "vectrex", nullptr, ""},
     Format{"sms", "Master System cartridge ROM", Kind::Cartridge, "sms", "sms", nullptr, ""},
+    Format{"gg", "Game Gear cartridge ROM", Kind::Cartridge, "gg", "sms", nullptr, ""},
     Format{"nes", "Famicom / NES cartridge", Kind::Cartridge, "nes", "nes", [](Data d, std::uint64_t) {
              return starts(d, "NES\x1A") ? kSignature : kNo; }, kHeader},
     Format{"fds", "Disk System disk", Kind::Disk, "fds", "nes", [](Data d, std::uint64_t) {

@@ -665,7 +665,8 @@ std::uint16_t Cartridge::read_other(std::uint32_t address, std::uint16_t open) {
     return svp_->read(address);
   }
   if (const SerialMemory* const serial = serial_memory(game_.extra); serial != nullptr && address == serial->read) {
-    const bool line = serial->size == kSmallSerial ? small_eeprom_.data() : eeprom_.data();
+    // The console and the chip pull the same line low.
+    const bool line = serial_data_ && (serial->size == kSmallSerial ? small_eeprom_.data() : eeprom_.data());
     const unsigned byte = line ? 1U << serial->read_bit : 0U;
     return static_cast<std::uint16_t>(byte << 8 | byte);
   }

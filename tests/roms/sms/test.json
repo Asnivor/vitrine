@@ -465,6 +465,158 @@
         "memory": "8c438d6beb009684",
         "lag_frames": 208
       }
+    },
+    {
+      "name": "the Game Gear",
+      "sync": {
+        "bios": "None",
+        "model": "gg"
+      },
+      "media": {
+        "cartridge": "gg.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "SOCKET GOOD",
+          "FROM ABROAD",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Game Gear from Japan",
+      "sync": {
+        "bios": "None",
+        "model": "gg_jp"
+      },
+      "media": {
+        "cartridge": "gg.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "SOCKET GOOD",
+          "FROM JAPAN",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
     }
   ]
 }

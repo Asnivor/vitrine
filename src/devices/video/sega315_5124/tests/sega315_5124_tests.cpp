@@ -170,6 +170,22 @@ TEST_CASE("Sega 315-5246: pictures of 224 and 240 lines", "[sega315]") {
   CHECK(old.vdp.picture_lines() == 192);
 }
 
+TEST_CASE("Sega 315-5377: colours of twelve bits, taken with their second byte", "[sega315]") {
+  Bench bench(Sega315Vdp::Model::Sega315_5377);
+  bench.set(7, 0);
+  bench.address(0xC000 | 32); // the border's
+  bench.vdp.write_data(0x5A, bench.now);
+  bench.go(-5, 100);
+  CHECK(bench.seen(20, -5) == 0x000000);
+  bench.vdp.write_data(0x0C, bench.now);
+  bench.go(-4, 300);
+  CHECK(bench.seen(20, -4) == 0xAA55CC);
+  bench.vdp.set_master_system(true); // six bits of one byte then
+  bench.colour(16, 0x03);
+  bench.go(-3, 300);
+  CHECK(bench.seen(20, -3) == 0xCC0000);
+}
+
 TEST_CASE("Sega 315-5124: the counter across stands where a pin stopped it", "[sega315]") {
   Bench bench;
   bench.go(50, 100);

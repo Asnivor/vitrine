@@ -72,8 +72,76 @@ constexpr std::array<Game, 54> kGames = {{
     {0xb74078c4a3e6d20d, Board::Sega, PortDevice::Paddle, false},  // Woody Pop - Shinjinrui no Block Kuzushi
 }};
 
+// The same for the Game Gear, from MAME's hash/gamegear.xml. Its other games have a board of Sega's or of Codemasters'.
+constexpr std::array<Game, 56> kGearGames = {{
+    {0xc3305d745792a931, Board::Sega, PortDevice::Pad, false, 0, true}, // Aerial Assault (Taiwan)
+    {0xda0bf41dc5fd68a1, Board::Sega, PortDevice::Pad, false, 0, true}, // Alex Kidd in Miracle World (Taiwan)
+    {0x5c1fef3b564fe137, Board::Sega, PortDevice::Pad, false, 0, true}, // Argos no Juujiken (Taiwan)
+    {0x54a8cf79fac1f4c1, Board::Sega, PortDevice::Pad, false, 0, true}, // Black Belt (Taiwan)
+    {0x06bbeb784f913b37, Board::Sega, PortDevice::Pad, false, 0,
+     true}, // Castle of Illusion Starring Mickey Mouse (Europe, USA)
+    {0xf009d56f5a47068b, Board::Sega, PortDevice::Pad, false, 0, true}, // Cave Dude (USA, prototype)
+    {0x3b411c14c38ecc4c, Board::Sega, PortDevice::Pad, false, 0, true}, // The Cyber Shinobi (Taiwan)
+    {0xe3da56644c098d07, Board::Sega, PortDevice::Pad, false, 0,
+     true}, // Doki Doki Penguin Land - Uchuu Daibouken (Taiwan)
+    {0xad438b8ed5aafab4, Board::Sega, PortDevice::Pad, false, 0, true}, // Double Dragon (Taiwan)
+    {0xdb3c068671537324, Board::Codemasters, PortDevice::Pad, false, 0,
+     true}, // The Excellent Dizzy Collection (Europe)
+    {0x09a2acf3ed90101b, Board::Codemasters, PortDevice::Pad, false, 0,
+     true}, // The Excellent Dizzy Collection (prototype)
+    {0xb6a13d51c72b5767, Board::Codemasters, PortDevice::Pad, false, 0, true}, // Fantastic Dizzy (Europe)
+    {0x3f4b02b6545a3ce0, Board::Sega, PortDevice::Pad, false, 0, true},        // Final Bubble Bobble (Taiwan)
+    {0xd5c8fc8d931b7fb3, Board::Sega, PortDevice::Pad, false, 0, true},        // Forgotten Worlds (Taiwan)
+    {0x3424fea350cde85a, Board::Sega, PortDevice::Pad, false, 0, true},        // Great Basketball (Taiwan)
+    {0x5f7ddc93de74c971, Board::Sega, PortDevice::Pad, false, 0, true},        // Hokuto no Ken (Taiwan)
+    {0x2b3bb8fd76fe706d, Board::Codemasters, PortDevice::Pad, false, 0, true}, // Jang Pung II (Kor)
+    {0x434a9a21a2662bff, Board::Codemasters, PortDevice::Pad, false, 0,
+     true},                                                             // Street Battle (US, SMS mode, prototype)
+    {0xe3bb68ce42be58fc, Board::Sega, PortDevice::Pad, false, 0, true}, // Kung Fu Kid (Taiwan)
+    {0xcb36be9b9f67966f, Board::Sega, PortDevice::Pad, false, 0, true}, // Lord of Sword (Taiwan)
+    {0x76f3c504d7170671, Board::Eeprom},                                // The Majors Pro Baseball (USA)
+    {0xd2580137c641192d, Board::Sega, PortDevice::Pad, false, 0, true}, // Mickey Mouse no Castle Illusion (Japan)
+    {0x127a7e6706f6d9b1, Board::Eeprom},                                // Nomo's World Series Baseball (Japan)
+    {0x53fd026008be77cd, Board::Sega, PortDevice::Pad, false, 0, true}, // Olympic Gold (Europe, v1)
+    {0xb7e5ae436ccaa998, Board::Sega, PortDevice::Pad, false, 0, true}, // Olympic Gold (Japan, USA, v0)
+    {0x0fb4200fa291fe57, Board::Sega, PortDevice::Pad, false, 0, true}, // Out Run Europa (Europe, Brazil)
+    {0xdd842a7294eee7ba, Board::Sega, PortDevice::Pad, false, 0, true}, // Out Run Europa (USA)
+    {0x14b19ee7f6ef3984, Board::Sega, PortDevice::Pad, false, 0, true}, // Paperboy (Taiwan)
+    {0x76464809826a0cee, Board::Sega, PortDevice::Pad, false, 0, true}, // Predator 2 (Europe, USA)
+    {0x0672814b9fb20dd2, Board::Sega, PortDevice::Pad, false, 0, true}, // Prince of Persia (Europe)
+    {0x80a5bdc835ed63a0, Board::Sega, PortDevice::Pad, false, 0, true}, // Prince of Persia (Taiwan)
+    {0x7820699ee6b214f3, Board::Sega, PortDevice::Pad, false, 0, true}, // Prince of Persia (USA)
+    {0xfaac2b420cb895ae, Board::Eeprom},                                // Pro Yakyuu GG League '94 (Japan)
+    {0xbf78122a549ad9b0, Board::Eeprom},                                // Pro Yakyuu GG League (Japan)
+    {0x7c32614ef0fb330f, Board::Sega, PortDevice::Pad, false, 0, true}, // Quartet (Taiwan)
+    {0xc789e7f9450c8eaa, Board::Sega, PortDevice::Pad, false, 0, true}, // R.C. Grand Prix (USA)
+    {0x96bf8a67919218aa, Board::Sega, PortDevice::Pad, false, 0, true}, // Rastan Saga (Japan)
+    {0x908b532564c67014, Board::Sega, PortDevice::Pad, false, 0, true}, // R-Type (Taiwan)
+    {0xb21b5ce444e483cb, Board::Sega, PortDevice::Pad, false, 0, true}, // Scramble Spirits (Taiwan)
+    {0x3b699b84b7ebaa3a, Board::Sega, PortDevice::Pad, false, 0, true}, // Secret Command (Taiwan)
+    {0x11cb726c49748289, Board::Sega, PortDevice::Pad, false, 0, true}, // Seishun Scandal (Taiwan)
+    {0xb5fabb4a9a43f749, Board::Sega, PortDevice::Pad, false, 0, true}, // Shadow Dancer (Taiwan)
+    {0xa63bdab47d3f6485, Board::Sega, PortDevice::Pad, false, 0, true}, // Shadow of the Beast (Taiwan)
+    {0x94f1113a6b19b7fa, Board::Codemasters, PortDevice::Pad, false, 0, true}, // Street Hero (USA, prototype)
+    {0x7218b455819dd965, Board::Sega, PortDevice::Pad, false, 0, true},        // Street Hero (USA, prototype alt)
+    {0x43b822bbccdc666e, Board::Sega, PortDevice::Pad, false, 0, true},        // Strider (Taiwan)
+    {0xe4e3464aa4b93787, Board::Sega, PortDevice::Pad, false, 0, true},        // Submarine Attack (Taiwan)
+    {0xcb4a08b89cc24154, Board::Sega, PortDevice::Pad, false, 0, true},        // Super Kick Off (Europe)
+    {0x3772e9dc07b15de6, Board::Sega, PortDevice::Pad, false, 0, true},        // Super Tetris (Korea)
+    {0xb757b45a07ae6530, Board::Sega, PortDevice::Pad, false, 0, true},        // Taito Chase H.Q. (Japan)
+    {0x6d6209c642b854ea, Board::Sega, PortDevice::Pad, false, 0, true},        // Taito Chase H.Q. (USA)
+    {0x93d93e3f79b7e206, Board::Sega, PortDevice::Pad, false, 0, true},        // Thunder Blade (Taiwan)
+    {0x66d31ed6bb6dfedd, Board::Eeprom},                                       // World Series Baseball '95 (USA)
+    {0x333dd99f11781d6d, Board::Eeprom},                                       // World Series Baseball (USA, v1)
+    {0xccfd03edf130f28e, Board::Eeprom},                                       // World Series Baseball (USA, v0)
+    {0x59e2fab18a0244ef, Board::Sega, PortDevice::Pad, false, 0,
+     true}, // WWF WrestleMania: Steel Cage Challenge (Europe)
+}};
+
 constexpr std::size_t kLargePage = 0x4000;
 constexpr std::uint8_t kFloating = 0xFF;
+constexpr std::uint16_t kSerial = 0x8000;
+constexpr std::uint8_t kSerialOn = 0x08;
 
 [[nodiscard]] std::uint8_t turn_round(std::uint8_t value) {
   unsigned turned = 0;
@@ -96,7 +164,7 @@ constexpr std::uint8_t kFloating = 0xFF;
 
 } // namespace
 
-Game find_game(std::span<const std::uint8_t> image) {
+Game find_game(std::span<const std::uint8_t> image, std::string_view name) {
   constexpr std::size_t kDigits = 16;
   constexpr int kHexadecimal = 16;
   const std::string digest = sha1_hex(std::as_bytes(image));
@@ -104,9 +172,17 @@ Game find_game(std::span<const std::uint8_t> image) {
   std::from_chars(digest.data(), digest.data() + kDigits, first, kHexadecimal);
   const auto found = std::ranges::find(kGames, first, &Game::sha1);
   if (found != kGames.end()) {
-    return *found;
+    Game game = *found;
+    game.master_system = true;
+    return game;
   }
-  return {first, has_codemasters_sum(image) ? Board::Codemasters : Board::Sega};
+  const auto gear = std::ranges::find(kGearGames, first, &Game::sha1);
+  if (gear != kGearGames.end()) {
+    return *gear;
+  }
+  Game game{first, has_codemasters_sum(image) ? Board::Codemasters : Board::Sega};
+  game.master_system = name.ends_with(".sms") || name.ends_with(".SMS");
+  return game;
 }
 
 void Cartridge::insert(std::span<const std::uint8_t> image, Board board) {
@@ -129,6 +205,9 @@ void Cartridge::power_on() {
     banks_[2] = 0;
   } else if (board_ == Board::Nemesis) {
     banks_[0] = 0xFF;
+  } else if (board_ == Board::Eeprom) {
+    serial_ = {};
+    serial_lines_ = 0;
   } else if (board_ == Board::HiCom || board_ == Board::Korean188 || board_ == Board::FourPak) {
     banks_.fill(0);
   }
@@ -154,6 +233,7 @@ void Cartridge::map() {
   case Board::Korean:
   case Board::Codemasters:
   case Board::Unbanked:
+  case Board::Eeprom:
     for (std::size_t bank = 0; bank < 3; ++bank) {
       map_large(bank, banks_[bank]);
     }
@@ -226,6 +306,10 @@ std::uint8_t Cartridge::read(std::uint16_t address) const {
   if (ram >= 0) {
     return ram_[static_cast<std::size_t>(ram)];
   }
+  if (board_ == Board::Eeprom && address == kSerial && (control_ & kSerialOn) != 0) {
+    constexpr std::uint8_t kLines = 0xFC;
+    return static_cast<std::uint8_t>((serial_lines_ & kLines) | 0x02 | (serial_.output() ? 1 : 0));
+  }
   const std::size_t page = address / kPageSize;
   const std::uint8_t value = rom_[pages_[page] + address % kPageSize];
   if (turned_[page]) {
@@ -244,6 +328,11 @@ void Cartridge::write(std::uint16_t address, std::uint8_t value) {
   }
   constexpr std::array<std::uint8_t, 4> kZeminaPages = {4, 5, 2, 3};
   switch (board_) {
+  case Board::Eeprom:
+    if (address == kSerial && (control_ & kSerialOn) != 0) {
+      write_serial(value);
+    }
+    return;
   case Board::Codemasters:
     if (address < 0xC000 && address % kLargePage == 0) {
       banks_[address / kLargePage] = value;
@@ -281,6 +370,28 @@ void Cartridge::write(std::uint16_t address, std::uint8_t value) {
   map();
 }
 
+// The words are kept turned over, so that a blank memory is all noughts, which the battery's file leaves out.
+void Cartridge::write_serial(std::uint8_t value) {
+  constexpr unsigned kData = 0;
+  constexpr unsigned kClock = 1;
+  constexpr unsigned kSelect = 2;
+  constexpr unsigned kBlank = 0xFFFF;
+  const auto on = [value](unsigned line) { return (value >> line & 1) != 0; };
+  serial_lines_ = value;
+  std::array<std::uint16_t, devices::Nmc93c46::kWords> words{};
+  for (std::size_t word = 0; word < words.size(); ++word) {
+    words[word] =
+        static_cast<std::uint16_t>((ram_[2 * word] | static_cast<unsigned>(ram_[2 * word + 1]) << 8) ^ kBlank);
+  }
+  serial_.set_words(words);
+  serial_.set_lines(on(kSelect), on(kClock), on(kData));
+  for (std::size_t word = 0; word < words.size(); ++word) {
+    const unsigned now = serial_.words()[word] ^ kBlank;
+    ram_[2 * word] = static_cast<std::uint8_t>(now);
+    ram_[2 * word + 1] = static_cast<std::uint8_t>(now >> 8);
+  }
+}
+
 void Cartridge::write_above(std::uint16_t address, std::uint8_t value) {
   constexpr std::uint16_t kControl = 0xFFFC;
   constexpr std::uint16_t kSeoJinGame = 0xFFF0;
@@ -288,7 +399,13 @@ void Cartridge::write_above(std::uint16_t address, std::uint8_t value) {
     return;
   }
   const std::size_t bank = address - kControl - 1U; // for those above the control
+  constexpr std::uint8_t kSerialReset = 0x80;
   switch (board_) {
+  case Board::Eeprom:
+    if (address == kControl && (value & kSerialReset) != 0) {
+      write_serial(0);
+    }
+    [[fallthrough]];
   case Board::Sega:
   case Board::Korean:
     if (address == kControl) {
@@ -326,6 +443,10 @@ void Cartridge::sync_state(emu::StateArchive& archive) {
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("banks", std::span(banks_));
     archive.sync("control", control_);
+    if (board_ == Board::Eeprom) {
+      serial_.sync_state(archive);
+      archive.sync("serial_lines", serial_lines_);
+    }
   });
   if (archive.is_reading()) {
     map();

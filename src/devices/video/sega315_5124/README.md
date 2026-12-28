@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# Sega 315-5124 and 315-5246
+# Sega 315-5124, 315-5246 and 315-5377
 
 Sega's video chips of the Mark III (1985), the Master System and the Master System II: the TMS9918A's modes, and a fourth of Sega's own with
 32 of 64 colours, tiles of 16 colours that can be turned both ways, scrolling, eight sprites on a line and an interrupt by a line counter. The
@@ -23,10 +23,12 @@ scrolled picture. No code of its drawing was taken: that draws whole lines, this
   `latch_dot_counter()`, which a rising TH pin of a controller port brings about.
 - **The two chips.** The old one masks its tile and name addresses by registers 2, 3 and 4 in Sega's mode, and doubles only the first four sprites
   across; the new one has pictures of 224 and 240 lines.
+- **The Game Gear's** is the new one with 32 colours of twelve bits, which take two bytes each, and which its old modes use as well. Its events come
+  one to five dots later in the line. `set_master_system()` gives it that console's colours. It draws the whole picture; the machine shows the middle.
 
 ## Left out
 
-- The Game Gear's 315-5377, with its smaller window and 4096 colours, and the Mega Drive's chip in this one's mode.
+- The Mega Drive's chip in this one's mode.
 - Slots for the processor's accesses: every access works at once. Programs that write too fast for the real chip aren't punished.
 - Sprite tables changed in the middle of a line show from the next.
 

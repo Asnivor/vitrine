@@ -78,6 +78,7 @@ public:
   }
   // The last line of a picture has been drawn.
   [[nodiscard]] bool take_frame() { return std::exchange(beam_.frame_done, false); }
+  [[nodiscard]] bool frame_ready() const { return beam_.frame_done; }
   // It has the 68000's bus.
   [[nodiscard]] bool holds_bus() const { return dma_.active; }
   // The 68000's interrupt: 2 the light gun's, 4 the lines', 6 the blank's.

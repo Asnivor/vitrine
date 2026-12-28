@@ -234,6 +234,13 @@ public:
     cartridge_.restore_kept(); // if what the battery kept has just been loaded
     locked_.restore_kept();
     while (!vdp_.take_frame()) {
+      if (stalled_) {
+        if (has_to_wait()) {
+          cpu_.sync(1);
+          continue;
+        }
+        stalled_ = false;
+      }
       debug_.instruction(cpu_.getPC(), false);
       cpu_.execute_instruction();
     }
@@ -292,6 +299,7 @@ public:
       archive.sync("z80_time", z80_time_);
       archive.sync("tone_time", tone_time_);
       archive.sync("bus_free", bus_free_);
+      archive.sync("stalled", stalled_);
       archive.sync("stolen", stolen_);
       archive.sync("ram_refresh", ram_refresh_);
       archive.sync("cartridge_refresh", cartridge_refresh_);
@@ -509,6 +517,7 @@ private:
   void start() {
     vdp_time_ = z80_time_ = clock_ * kCpuClocks;
     bus_free_ = 0;
+    stalled_ = false;
     stolen_ = 0;
     z80_runs_ = false;
     z80_held_ = false;
@@ -558,10 +567,15 @@ private:
       stolen_ -= cycles * kCpuClocks;
       cpu_.sync(cycles);
     }
-    while (vdp_.holds_bus() || clock_ * kCpuClocks < bus_free_) {
+    while (has_to_wait()) {
+      if (vdp_.frame_ready()) {
+        stalled_ = true; // a copy can take many frames: the rest of the wait comes after this instruction
+        return;
+      }
       cpu_.sync(1);
     }
   }
+  [[nodiscard]] bool has_to_wait() const { return vdp_.holds_bus() || clock_ * kCpuClocks < bus_free_; }
 
   // The memories have to be refreshed: an access that comes then is held up.
   static int refresh_wait(int& count, int first, int period, int most) {
@@ -756,7 +770,7 @@ private:
     polled_ = true;
     const std::uint8_t third = cartridge_pads_[0].lines(players_[2].held(), clock_);
     const std::uint8_t fourth = cartridge_pads_[1].lines(players_[3].held(), clock_);
-    return static_cast<std::uint16_t>((fourth | 0x40) << 8 | third | 0x40);
+    return static_cast<std::uint16_t>(fourth << 8 | third | (cartridge_pads_[0].th() ? 0x40 : 0));
   }
 
   // ---- the video chip's ports ----
@@ -890,7 +904,7 @@ private:
     constexpr int kOwnWait = 3;
     constexpr int kTheOthersWait = 68;
     z80_time_ += std::int64_t{kOwnWait} * kZ80Clocks;
-    while (vdp_.holds_bus()) {
+    while (vdp_.holds_bus() && !vdp_.frame_ready()) {
       step_video();
       z80_time_ = std::max(z80_time_, vdp_time_);
       bus_free_ = vdp_time_;
@@ -1034,6 +1048,7 @@ private:
   std::int64_t z80_time_ = 0;
   std::int64_t tone_time_ = 0;
   std::int64_t bus_free_ = 0; // when a copy ended that the Z80 has waited for
+  bool stalled_ = false;      // the 68000 still has to wait for the bus
   int stolen_ = 0;            // by the Z80, from the 68000
   int ram_refresh_ = 0;       // cycles since the last
   int cartridge_refresh_ = 0;

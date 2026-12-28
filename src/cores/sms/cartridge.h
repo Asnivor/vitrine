@@ -4,12 +4,14 @@
 
 #pragma once
 
+#include "devices/nvram/nmc93c46/nmc93c46.h"
 #include "emu/state_archive.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores::sms {
@@ -17,7 +19,7 @@ namespace vitrine::cores::sms {
 // What a controller port may have in it.
 enum class PortDevice : std::uint8_t { Pad, Gun, Paddle, Ball, None };
 
-// The boards of Mark III and Master System cartridges.
+// The boards of Mark III, Master System and Game Gear cartridges.
 enum class Board : std::uint8_t {
   Sega,        // three banks of 16K by FFFDh to FFFFh, and RAM by FFFCh
   Codemasters, // the same banks by 0000h, 4000h and 8000h
@@ -30,6 +32,7 @@ enum class Board : std::uint8_t {
   FourPak,     // four games
   SeoJin,      // eleven games, their bits changed
   Unbanked,
+  Eeprom, // the Game Gear's baseball games: Sega's banks, and a serial memory at 8000h by FFFCh
 };
 
 // What a game needs besides Sega's own board and a control pad: known by its image, or by the maker's checksum.
@@ -37,10 +40,12 @@ struct Game {
   std::uint64_t sha1 = 0; // the first eight bytes
   Board board = Board::Sega;
   PortDevice first = PortDevice::Pad;
-  bool both = false;  // the second port has the same device
-  int gun_delay = 19; // how many dots later than the light the game expects the counter to stop
+  bool both = false;          // the second port has the same device
+  int gun_delay = 19;         // how many dots later than the light the game expects the counter to stop
+  bool master_system = false; // in a Game Gear: it tells the console to be a Master System
 };
-[[nodiscard]] Game find_game(std::span<const std::uint8_t> image);
+// By its image, and one for the Game Gear's adaptor by its name's ending.
+[[nodiscard]] Game find_game(std::span<const std::uint8_t> image, std::string_view name);
 
 class Cartridge {
 public:
@@ -71,12 +76,15 @@ private:
   [[nodiscard]] int ram_place(std::uint16_t address) const; // below nought where there is ROM
   void map();
   void map_large(std::size_t bank, int number); // of 16K
+  void write_serial(std::uint8_t value);
 
   Board board_ = Board::Sega;
   std::vector<std::uint8_t> rom_;
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, 6> banks_{}; // as the program wrote them
   std::uint8_t control_ = 0;            // FFFCh, or the board's own
+  devices::Nmc93c46 serial_;            // whose words are the first of the RAM, for the battery's file
+  std::uint8_t serial_lines_ = 0;
 
   // From these: the ROM's place of each 8K, whether its bits are turned round, and of the first 1K.
   std::array<std::size_t, 6> pages_{};

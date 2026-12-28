@@ -30,7 +30,8 @@ public:
   static constexpr std::uint8_t kFirst = 0x10;  // TL: the first button
   static constexpr std::uint8_t kSecond = 0x20; // TR: the second
 
-  Port(emu::ControllerDefinition& controller, int player);
+  // `pads_only`: nothing with an axis goes into it.
+  Port(emu::ControllerDefinition& controller, int player, bool pads_only);
 
   void plug(PortDevice device) { device_ = device; }
   [[nodiscard]] PortDevice device() const { return device_; }
@@ -51,6 +52,7 @@ public:
 
 private:
   std::array<std::size_t, 6> buttons_{};
+  bool axes_ = false;
   std::size_t gun_x_ = 0;
   std::size_t gun_y_ = 0;
   std::size_t paddle_ = 0;

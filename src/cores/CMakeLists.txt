@@ -1423,6 +1423,8 @@ add_library(vitrine_sms STATIC
   sms/cartridge.h
   sms/controllers.cpp
   sms/controllers.h
+  sms/gear.cpp
+  sms/gear.h
   sms/sms.cpp
   sms/sms.h
 )

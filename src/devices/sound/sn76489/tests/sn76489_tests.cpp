@@ -5,6 +5,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 using vitrine::devices::Sn76489;
@@ -49,6 +52,29 @@ TEST_CASE("Sn76489: a tone's half period is its register value in ticks", "[sn76
   REQUIRE(edges.size() >= 3);
   CHECK(edges[1] - edges[0] == 5);
   CHECK(edges[2] - edges[1] == 5);
+}
+
+TEST_CASE("Sn76489: the Game Gear's register puts a tone on one side", "[sn76489]") {
+  Sn76489 sn;
+  StereoSynth out;
+  out.set_rates(250000.0, 48000.0);
+  std::uint32_t t = 0;
+  for (const int v : {0x85, 0x00, 0x90, 0xBF, 0xDF, 0xFF}) { // the first tone alone
+    write(sn, out, static_cast<std::uint8_t>(v), t);
+  }
+  sn.set_panning(0x10); // on the left
+  for (int tick = 0; tick < 5000; ++tick) {
+    sn.tick(false, 0, out, t++);
+  }
+  const auto samples = out.end_frame(t);
+  int left = 0;
+  int right = 0;
+  for (std::size_t sample = samples.size() / 2; sample + 1 < samples.size(); sample += 2) {
+    left += std::abs(samples[sample]);
+    right += std::abs(samples[sample + 1]);
+  }
+  CHECK(left > 0);
+  CHECK(right < left / 10);
 }
 
 TEST_CASE("Sn76489: power-on beeps, and the MOS's silence stops it", "[sn76489]") {

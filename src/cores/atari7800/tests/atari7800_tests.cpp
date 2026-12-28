@@ -137,7 +137,7 @@ TEST_CASE("Atari 7800: what an image is", "[atari7800]") {
 
 TEST_CASE("Atari 7800: a cartridge of each board starts and takes the joystick", "[atari7800]") {
   for (const char* name : {"asteroid", "ballblaz", "commando", "ddragon", "f18", "impmiss", "xevious", "alienbrg",
-                           "fractal", "dkongxm", "foodf"}) {
+                           "fractal", "dkongxmu", "foodf"}) {
     DYNAMIC_SECTION(name) {
       TestMachine machine("atari7800", "ntsc", {{"bios", false}});
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".bin"));

@@ -17,16 +17,18 @@ constexpr std::uint8_t kBallRoll = 6;   // the same for the ball
 
 } // namespace
 
-Port::Port(emu::ControllerDefinition& controller, int player) {
+Port::Port(emu::ControllerDefinition& controller, int player, bool pads_only) : axes_(!pads_only) {
   const std::string start = "P" + std::to_string(player) + " ";
   const std::string group = "Controller " + std::to_string(player);
   constexpr std::array<const char*, 6> kNames = {"Up", "Down", "Left", "Right", "B1", "B2"};
   for (std::size_t index = 0; index < kNames.size(); ++index) {
     buttons_[index] = controller.add_button(start + kNames[index], group);
   }
-  gun_x_ = controller.add_axis(start + "Gun X", {0, kAimMost, kAimMost / 2}, group);
-  gun_y_ = controller.add_axis(start + "Gun Y", {0, kAimMost, kAimMost / 2}, group);
-  paddle_ = controller.add_axis(start + "Paddle X", {0, kPaddleMost, kMiddle}, group);
+  if (axes_) {
+    gun_x_ = controller.add_axis(start + "Gun X", {0, kAimMost, kAimMost / 2}, group);
+    gun_y_ = controller.add_axis(start + "Gun Y", {0, kAimMost, kAimMost / 2}, group);
+    paddle_ = controller.add_axis(start + "Paddle X", {0, kPaddleMost, kMiddle}, group);
+  }
   reset();
 }
 
@@ -48,6 +50,9 @@ void Port::sample(const emu::InputFrame& input) {
     if (input.pressed(buttons_[index])) {
       held_ = static_cast<std::uint8_t>(held_ | 1U << index);
     }
+  }
+  if (!axes_) {
+    return;
   }
   aim_x_ = input.axis(gun_x_);
   aim_y_ = input.axis(gun_y_);

@@ -172,7 +172,7 @@ TEST_CASE("Mega Drive: a cartridge of each board starts", "[megadrive]") {
   };
   // plain ones; Sega's banks; the SVP; serial memories; J-Cart; the odd ones; unlicensed boards
   for (const Game& game : {Game{"sonic", "genesis"},      Game{"gunstaru", "genesis"},   Game{"goldnaxe", "genesis"},
-                           Game{"tf4", "megadrive_jp"},   Game{"ssf2u", "genesis"},      Game{"vru", "genesis"},
+                           Game{"tf4", "megadrive"},      Game{"ssf2u", "genesis"},      Game{"vru", "genesis"},
                            Game{"wboymw", "megadrive"},   Game{"nbajamte", "genesis"},   Game{"nbajam1", "genesis"},
                            Game{"brianl96", "megadrive"}, Game{"micromc2", "megadrive"}, Game{"microm96", "megadrive"},
                            Game{"sampras", "megadrive"},  Game{"tplay96", "genesis"},    Game{"quacksht", "genesis"},
@@ -199,7 +199,7 @@ TEST_CASE("Mega Drive: every console plays", "[megadrive]") {
     DYNAMIC_SECTION(model) {
       TestMachine machine("megadrive", model);
       machine.insert_file("cartridge", kCartridges / "sonic2.md");
-      machine.run(600);
+      machine.run(750); // the title is there
       CHECK(machine.lit_pixels() > 1000);
       const auto before = machine.picture();
       machine.press({"P1 Start"}, 8, 400);

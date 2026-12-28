@@ -395,6 +395,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "apf") {
     return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
   }
+  if (core == "sms" && sync.get_string("model").starts_with("gg")) {
+    return nullptr; // the Game Gear's own screen
+  }
   if (core == "astrocade" || core == "uzebox" || core == "mps7600" || core == "mm57100" || core == "channelf" ||
       core == "studio2" || core == "sv8000" || core == "atari2600" || core == "vc4000" || core == "arcadia" ||
       core == "coleco" || core == "bbcbc" || core == "atari5200" || core == "myvision" || core == "pv1000" ||

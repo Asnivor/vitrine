@@ -17,6 +17,8 @@ namespace vitrine::devices {
 
 // Sega's video chips of the Mark III and the Master System: the 315-5124 and its successor of the Master System II, the
 // 315-5246. They have the TMS9918A's modes, and a fourth of their own with 32 colours, scrolling and a line interrupt.
+// The Game Gear's 315-5377 is the second one with 4096 colours to choose from, and an LCD on which only the middle of
+// the picture shows; with a Master System cartridge in it takes that console's colours.
 //
 // Time is the chip's dot (its crystal over two), counted from the start. A line has 342 of them and begins with its
 // sync; the picture's 256 are at kPictureDot. The chip is lazy: every access brings it up to its dot first, and the
@@ -25,7 +27,7 @@ namespace vitrine::devices {
 // display's switch are latched at the line's start, the vertical scroll at the frame's.
 class Sega315Vdp {
 public:
-  enum class Model : std::uint8_t { Sega315_5124, Sega315_5246 };
+  enum class Model : std::uint8_t { Sega315_5124, Sega315_5246, Sega315_5377 };
 
   static constexpr int kLineDots = 342;
   static constexpr int kBorderDot = 50; // where the visible part of a line begins
@@ -37,8 +39,13 @@ public:
   static constexpr int kFirstVisibleLine = 16; // after the sync and the blanking
   static constexpr std::size_t kVramSize = 0x4000;
   static constexpr std::size_t kColours = 32;
+  // What the Game Gear's screen shows, from the middle of the picture.
+  static constexpr int kGearWidth = 160;
+  static constexpr int kGearHeight = 144;
 
   Sega315Vdp(Model model, bool pal);
+  // The Game Gear's chip: whether it takes the Master System's colours, as a pin of the cartridge tells it.
+  void set_master_system(bool on);
 
   [[nodiscard]] int lines() const { return pal_ ? 313 : 262; }
   [[nodiscard]] int visible_lines() const { return pal_ ? 294 : 243; }
@@ -76,7 +83,9 @@ public:
 
   // ---- for debuggers and tests ----
   [[nodiscard]] std::span<std::uint8_t> vram() { return vram_; }
-  [[nodiscard]] std::span<std::uint8_t> colours() { return colours_; }
+  [[nodiscard]] std::span<std::uint8_t> colours() {
+    return std::span(colours_).first(model_ == Model::Sega315_5377 ? 2 * kColours : kColours);
+  }
   [[nodiscard]] std::uint8_t reg(std::size_t number) const { return registers_[number & 0x0F]; }
 
   void sync_state(emu::StateArchive& archive);
@@ -92,12 +101,15 @@ private:
   enum class Mode : std::uint8_t { Graphics1, Text, Graphics2, Multicolour, Sega };
 
   // What happens in a line, at which dot.
-  static constexpr int kScrollDot = 22;
-  static constexpr int kCounterDot = 23;
-  static constexpr int kFlagDot = 24;
-  static constexpr int kBlankDot = 25;
-  static constexpr int kLineFlagDot = 26;
-  static constexpr int kCollisionDot = 59; // for the leftmost column
+  struct Timing {
+    int scroll = 22;
+    int counter = 23;
+    int flag = 24;
+    int blank = 25;
+    int line_flag = 26;
+    int collision = 59; // for the leftmost column
+  };
+  static constexpr Timing kGearTiming = {25, 28, 26, 25, 27, 62};
 
   [[nodiscard]] bool old_chip() const { return model_ == Model::Sega315_5124; }
   [[nodiscard]] std::uint8_t at(int address) const { return vram_[static_cast<std::size_t>(address) % kVramSize]; }
@@ -112,6 +124,7 @@ private:
   // ---- drawing ----
   void draw(int from, int to);
   [[nodiscard]] std::uint32_t backdrop() const;
+  [[nodiscard]] std::uint32_t tms_colour(std::uint8_t pen) const;
   [[nodiscard]] std::uint32_t dot_colour(int x);
   void fetch_sega_column(int column);
   void fetch_tms_column(int column);
@@ -129,15 +142,18 @@ private:
   void find_tms_sprites(int line);
   void overflow(int line, int number);
   void lay_dot(int x, std::uint8_t pen);
+  void write_colour(std::uint8_t value);
   void find_colours();
 
   Model model_;
   bool pal_;
+  Timing timing_;
+  bool wide_colours_ = false;                   // twelve bits each, in two bytes
   std::array<std::uint32_t, 64> levels_{};      // each colour that the chip can show
   std::array<std::uint32_t, 16> tms_colours_{}; // those of the old modes
 
   std::array<std::uint8_t, kVramSize> vram_{};
-  std::array<std::uint8_t, kColours> colours_{};
+  std::array<std::uint8_t, 2 * kColours> colours_{};
   std::array<std::uint32_t, kColours> shown_colours_{}; // from colours_
   std::array<std::uint8_t, 16> registers_{};
   std::uint16_t address_ = 0;

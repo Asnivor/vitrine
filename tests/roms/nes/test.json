@@ -102,6 +102,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "70119b8b55fc0a9b",
+        "audio": "3d0bd70f463c7f26",
+        "memory": "3514e5bcc59e805a",
+        "lag_frames": 100
       }
     },
     {
@@ -191,6 +197,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "efc81331afe77e3f",
+        "audio": "bbbb42ad8fcd5144",
+        "memory": "389fe75a2c18b1ad",
+        "lag_frames": 97
       }
     },
     {
@@ -280,6 +292,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "8e63cd5b69d38ed0",
+        "audio": "27eb3a2de2faf5ae",
+        "memory": "3d6c2b036ef7fea1",
+        "lag_frames": 95
       }
     },
     {
@@ -369,6 +387,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "9c21ffb00efc1f94",
+        "audio": "3d0bd70f463c7f26",
+        "memory": "3514e5bcc59e805a",
+        "lag_frames": 100
       }
     },
     {
@@ -394,7 +418,7 @@
         "wanted": [
           "RAM GOOD",
           "*NINTENDO-HVC* VIT GOOD",
-          "A FILE FROM THE DISK. GOOD",
+          "A FILE FROM THE DISK GOOD",
           "WRITTEN 5A GOOD",
           "TURN IT 01 GOOD",
           "VOICE DONE"
@@ -402,6 +426,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "b916962ca4e48700",
+        "audio": "fa2e0fde16fd7eba",
+        "memory": "4de7af251240354c",
+        "lag_frames": 1500
       }
     },
     {
@@ -427,7 +457,7 @@
         "wanted": [
           "RAM GOOD",
           "*NINTENDO-HVC* VIT GOOD",
-          "A FILE FROM THE DISK. GOOD",
+          "A FILE FROM THE DISK GOOD",
           "WRITTEN 5A GOOD",
           "TURN IT 01 GOOD",
           "VOICE DONE"
@@ -435,6 +465,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "b916962ca4e48700",
+        "audio": "fa2e0fde16fd7eba",
+        "memory": "4de7af251240354c",
+        "lag_frames": 1500
       }
     }
   ]
