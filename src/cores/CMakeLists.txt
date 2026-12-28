@@ -1437,6 +1437,14 @@ target_link_libraries(vitrine_cpschanger PUBLIC vitrine::emu
   PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_cpschanger)
 vitrine_target_defaults(vitrine_cpschanger)
 
+add_library(vitrine_vboy STATIC
+  vboy/ports.h
+  vboy/vboy.cpp
+  vboy/vboy.h
+)
+target_link_libraries(vitrine_vboy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_vboy)
+
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
   neogeocd/drive.h
@@ -3239,6 +3247,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_neogeo
                                             vitrine_neogeocd
                                             vitrine_cpschanger
+                                            vitrine_vboy
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

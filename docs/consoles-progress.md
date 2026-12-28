@@ -79,6 +79,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 25 K-2-8 of 1981 (`k28o`) | done (b599659): digest pinned (2f62d43) |
 | No. 100 Neo Geo CD (`neogeocd`, 3 models) | done: test ROM and disc pinned; Puzzle Bobble and League Bowling play on all three (the front and the top loader wait for Start) |
 | No. 103 CPS Changer (`cpschanger`) | written, build asked for |
+| No. 110 Virtual Boy (`vboy`) | written, build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
@@ -87,3 +88,7 @@ Asked for as well: the Famicom's Datach Joint ROM System with its barcode reader
 interface for a Barcode Battler II (in `snes`): done, all seven Datach cartridges start, Dragon Ball Z takes cards, and Lupin III's own routine reads them.
 
 Wanted media: No. 84 Barcode Battler (either model's NEC microcomputer): no dump within reach on 28 December 2026, so it waits.
+
+Decided on 28 December 2026: No. 106 PlayStation is another worker's (core id `psx`), and No. 123 PocketStation waits until that is in; No. 104 Saturn is
+to be done in software on one thread, in its turn; No. 116 Nintendo 64 and No. 125 64DD wait for the user's answer; No. 122 Dreamcast isn't started now.
+No. 101 Playdia waits, as no verified dump of its two controllers is known.

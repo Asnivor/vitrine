@@ -495,6 +495,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   REQUIRE(host::recognise_set(board).known());
   CHECK(host::recognise_set(board).machines.front().core == "cpschanger");
   CHECK(first("x.cps", bytes("VCPS\x01")) == "cpschanger");
+  CHECK(first("x.vb", bytes("")) == "vboy");
+  CHECK(first("Virtual Boy/x.bin", bytes("")) == "vboy");
   CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
   CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");

@@ -20,6 +20,7 @@ MAME files for the consoles with cartridges:
   src/mame/misc/ctvboy.cpp (hap)
   src/mame/capcom/cps1.cpp, cps1_v.cpp, cps1.h (Paul Leaman), src/mame/shared/kabuki.cpp (Nicola Salmoria)
   src/devices/sound/qsoundhle.cpp (superctr, Valley Bell)
+  src/devices/cpu/v810/v810.cpp (Tomasz Slanina, Angelo Salese)
   src/devices/sound/votrax.cpp, votrax.h (Olivier Galibert)
   src/mame/epoch/gamepock.cpp (Wilbert Pol, hap)
   src/devices/video/sed1520.cpp, sed1520.h (Sandro Ronco)

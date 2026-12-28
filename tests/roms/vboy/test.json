@@ -1,0 +1,133 @@
+{
+  "core": "vboy",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "Virtual Boy",
+      "sync": {},
+      "media": {
+        "cartridge": "vboy.vb"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 100,
+          "to": 107,
+          "press": [
+            "P1 L Up"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 119,
+          "press": [
+            "P1 L Down"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 131,
+          "press": [
+            "P1 L Left"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 143,
+          "press": [
+            "P1 L Right"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 155,
+          "press": [
+            "P1 R Up"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 167,
+          "press": [
+            "P1 R Down"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 179,
+          "press": [
+            "P1 R Left"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 191,
+          "press": [
+            "P1 R Right"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 203,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 215,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 227,
+          "press": [
+            "P1 L"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 239,
+          "press": [
+            "P1 R"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 251,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 263,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE VIRTUAL BOY TEST",
+          "RAM GOOD",
+          "SUMS GOOD",
+          "FLOATS GOOD",
+          "STRINGS GOOD",
+          "TRAPS GOOD",
+          "TIMER 20 IN TEN FRAMES",
+          "PICTURES GOOD",
+          "THREE VOICES",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {}
+    }
+  ]
+}

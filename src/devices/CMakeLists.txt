@@ -455,6 +455,8 @@ add_library(vitrine_devices STATIC
   sound/msm5205/msm5205.h
   sound/msm6295/msm6295.cpp
   sound/msm6295/msm6295.h
+  sound/vboy_vsu/vboy_vsu.cpp
+  sound/vboy_vsu/vboy_vsu.h
   sound/qsound/qsound.cpp
   sound/qsound/qsound.h
   sound/sn76489/sn76489.cpp
@@ -1065,6 +1067,11 @@ target_sources(vitrine_devices PRIVATE
   cpu/upd777/upd777_disassembler.cpp
   cpu/upd777/upd777_disassembler.h
   cpu/upd7725/upd7725.h
+  cpu/v810/v810.h
+  cpu/v810/v810_disassembler.cpp
+  cpu/v810/v810_disassembler.h
+  cpu/v810/v810_float.cpp
+  cpu/v810/v810_float.h
   cpu/spc700/spc700.cpp
   cpu/spc700/spc700.h
   cpu/spc700/spc700_disassembler.cpp
@@ -1089,6 +1096,8 @@ target_sources(vitrine_devices PRIVATE
   video/snes_ppu/snes_beam.h
   video/snes_ppu/snes_ppu.cpp
   video/snes_ppu/snes_ppu.h
+  video/vboy_vip/vboy_vip.cpp
+  video/vboy_vip/vboy_vip.h
   video/cps1/cps1_video.cpp
   video/cps1/cps1_video.h
   video/snk_lspc/snk_lspc.cpp
@@ -1613,6 +1622,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/cps1/tests/cps1_video_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/msm6295/tests/msm6295_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/qsound/tests/qsound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v810/tests/v810_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/vboy_vsu/tests/vboy_vsu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vboy_vip/tests/vboy_vip_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/superfx/tests/superfx_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hg51b/tests/hg51b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7725/tests/upd7725_tests.cpp
