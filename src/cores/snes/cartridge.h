@@ -165,7 +165,7 @@ private:
   std::array<SmallCartridge, 2> small_;
   std::optional<devices::BsMemory> pack_;
   std::array<Page, kPages> pages_{};
-  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board, Sdd1Board, Spc7110Board,
+  std::variant<std::monostate, NecBoard, ArmBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board, Sdd1Board, Spc7110Board,
                PackBoard, BsxBoard>
       board_;
   std::optional<SharpClock> clock_;

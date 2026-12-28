@@ -26,7 +26,8 @@ Unspecified multiply flags preserve C. No FPA is included.
 # ARM 32-bit processors (architecture 3)
 
 `Arm32<Link>` in arm32.h is the ARM610, the ARM710 and the ARM7500's processor, for the Risc PC and the A7000, and the ARM60
-(the same core without coprocessor 15, so without cache or memory management, and big-endian) for the 3DO. Written
+(the same core without coprocessor 15, so without cache or memory management): big-endian for the 3DO, little-endian for
+Seta's ST018 in a Super Nintendo cartridge. Written
 from the ARM610 data sheet (ARM DDI 0004), the ARM7500FE data sheet (ARM DDI 0077B, chapters 4 to 7) and ARM's
 Architecture Reference Manual for the 26-bit modes' vector exceptions.
 

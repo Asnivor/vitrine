@@ -4630,6 +4630,7 @@ A program of our own stands in for the sound unit's boot ROM.
 | `snes.dsp4` | `dsp4.bin` | `76fd25f7dc26c3b3f7868a3aa78c7684068713e5` | for Top Gear 3000 |
 | `snes.st010` | `st010.bin` | `cc1984e989cb94e3dcbb5f99e085b5414e18a017` | for F1 ROC II |
 | `snes.st011` | `st011.bin` | `1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8` | for Hayazashi Nidan Morita Shougi |
+| `snes.st018` | `st018.bin` | `91383b92745cc7cc4f15409ac5bc2c2f699a43f1` | for Hayazashi Nidan Morita Shougi 2: MAME's `0xf3.u3` and `0xf4.u3`, one after the other |
 | `snes.cx4` | `cx4.bin` | `a002f4efba42775a31185d443f3ed1790b0e949a` | for Mega Man X2 and Mega Man X3 |
 
 Not to be had freely: files of one's own go into `userdata/firmware/snes/`.

@@ -192,6 +192,14 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
   case Chip::St011:
     add_nec(chip_rom);
     break;
+  case Chip::St018:
+    if (!board_.emplace<ArmBoard>(crystal_).load(chip_rom)) {
+      board_ = std::monostate{};
+      lacks_chip_ = true;
+      break;
+    }
+    map_chip(kRegisters);
+    break;
   case Chip::Obc1:
     board_.emplace<Obc1Board>(std::span(ram_));
     map_chip({0x00, 0x3F, 0x6000, 0x8000});

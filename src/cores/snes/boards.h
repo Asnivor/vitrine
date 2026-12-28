@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
 // Derived from: ares @ 620acad1fa
-// ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1,hitachidsp,sdd1,spc7110,epsonrtc,mcc}/*,
+// ares/sfc/coprocessor/{necdsp,armdsp,obc1,sharprtc,superfx,sa1,hitachidsp,sdd1,spc7110,epsonrtc,mcc}/*,
 // ares/sfc/expansion/satellaview/* Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
 
 #include "cores/snes/header.h"
+#include "devices/cpu/arm/arm32.h"
 #include "devices/cpu/hg51b/hg51b.h"
 #include "devices/cpu/superfx/superfx.h"
 #include "devices/cpu/upd7725/upd7725.h"
@@ -22,6 +23,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores::snes {
@@ -70,6 +72,64 @@ private:
   devices::Upd7725 dsp_;
   std::uint32_t line_;
   Divider divider_;
+};
+
+// Seta's ST018 (Hayazashi Nidan Morita Shougi 2): an ARM60 with its ROM, RAM and a port to the console on one chip. How
+// fast its memories are isn't known, so each access is one clock.
+class ArmBoard {
+public:
+  static constexpr std::size_t kProgramSize = 0x20000;
+  static constexpr std::size_t kDataSize = 0x8000;
+  static constexpr std::size_t kRomSize = kProgramSize + kDataSize;
+
+  explicit ArmBoard(int crystal);
+
+  bool load(std::span<const std::uint8_t> rom); // the program, then the data
+  void power_on();
+  void run(int clocks);
+  std::uint8_t read(std::uint32_t address, std::uint8_t open);
+  void write(std::uint32_t address, std::uint8_t value);
+  void sync_state(emu::StateArchive& archive);
+
+  // ---- the ARM's bus ----
+  struct Page {
+    std::uint8_t* bytes;
+    bool writable;
+    std::int32_t first;
+    std::int32_t next;
+  };
+  [[nodiscard]] Page memory(std::uint32_t physical);
+  [[nodiscard]] std::uint32_t read_device(std::uint32_t address, bool byte);
+  void write_device(std::uint32_t address, std::uint32_t value, bool byte);
+
+private:
+  static constexpr std::size_t kRamSize = 0x4000;
+
+  // A byte on its way from one side to the other.
+  struct Mail {
+    std::uint8_t value = 0;
+    bool waits = false;
+
+    std::uint8_t take() { return std::exchange(waits, false) ? value : std::uint8_t{0}; }
+    void sync_state(emu::StateArchive& archive) {
+      archive.sync("mail", value);
+      archive.sync("mail_waits", waits);
+    }
+  };
+
+  void reset();
+  [[nodiscard]] std::uint8_t status() const;
+
+  std::vector<std::uint8_t> rom_;
+  std::array<std::uint8_t, kRamSize> ram_{};
+  devices::Arm32<ArmBoard> cpu_;
+  Divider divider_;
+  std::int64_t time_ = 0;   // that the ARM should have reached
+  std::int32_t starts_ = 0; // clocks until it begins, after a reset
+  Mail to_console_;
+  Mail to_arm_;
+  bool held_ = false; // in reset
+  bool signal_ = false;
 };
 
 // Nintendo's OBC1 (Metal Combat): it finds an object's bytes in a table in the cartridge's RAM.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sdd1,spc7110,epsonrtc,mcc}/*,
+// Derived from: ares @ 620acad1fa
+// ares/sfc/coprocessor/{necdsp,armdsp,obc1,sharprtc,superfx,sdd1,spc7110,epsonrtc,mcc}/*,
 // ares/sfc/expansion/satellaview/*
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
@@ -19,7 +20,165 @@ constexpr int nec_speed(Chip chip) {
   return chip == Chip::St010 ? 11'000'000 : chip == Chip::St011 ? 15'000'000 : 7'600'000;
 }
 
+constexpr int kArmSpeed = 21'440'000;
+constexpr std::uint32_t kArmPort = 0x3800; // of the console's banks
+
 } // namespace
+
+// ---- the ST018 ----
+
+ArmBoard::ArmBoard(int crystal) : cpu_(*this, devices::kArm60, 1), divider_(kArmSpeed, crystal) {}
+
+bool ArmBoard::load(std::span<const std::uint8_t> rom) {
+  if (rom.size() != kRomSize) {
+    return false;
+  }
+  rom_.assign(rom.begin(), rom.end());
+  cpu_.memory_changed();
+  return true;
+}
+
+void ArmBoard::power_on() {
+  ram_.fill(0);
+  divider_.reset();
+  held_ = false;
+  reset();
+}
+
+void ArmBoard::reset() {
+  constexpr std::int32_t kStart = 0x10000;
+  cpu_.reset();
+  starts_ = kStart;
+  signal_ = false;
+  to_console_ = to_arm_ = {};
+}
+
+void ArmBoard::run(int clocks) {
+  int left = divider_.take(clocks);
+  if (held_) {
+    return;
+  }
+  if (starts_ > 0) {
+    const int waited = std::min(left, starts_);
+    starts_ -= waited;
+    left -= waited;
+    if (starts_ > 0) {
+      return;
+    }
+  }
+  time_ += left;
+  cpu_.run(time_);
+}
+
+std::uint8_t ArmBoard::status() const {
+  return static_cast<std::uint8_t>((to_console_.waits ? 0x01U : 0U) | (signal_ ? 0x04U : 0U) |
+                                   (to_arm_.waits ? 0x08U : 0U) | (starts_ == 0 && !held_ ? 0x80U : 0U));
+}
+
+std::uint8_t ArmBoard::read(std::uint32_t address, std::uint8_t open) {
+  if ((address & 0xFF00) != kArmPort) {
+    return open;
+  }
+  switch (address & 6) {
+  case 0:
+    return to_console_.take();
+  case 2:
+    signal_ = false;
+    return 0;
+  case 4:
+    return status();
+  default:
+    return 0;
+  }
+}
+
+void ArmBoard::write(std::uint32_t address, std::uint8_t value) {
+  if ((address & 0xFF00) != kArmPort) {
+    return;
+  }
+  switch (address & 6) {
+  case 2:
+    to_arm_ = {value, true};
+    break;
+  case 4: {
+    const bool hold = (value & 1) != 0;
+    if (hold && !held_) {
+      reset();
+    }
+    held_ = hold;
+    break;
+  }
+  default:
+    break;
+  }
+}
+
+// The top three address lines choose: 0 the program, 2 (40000000h) the port, 5 the data, 7 the RAM.
+ArmBoard::Page ArmBoard::memory(std::uint32_t physical) {
+  switch (physical >> 29) {
+  case 0:
+    return {rom_.data() + (physical & (kProgramSize - 1) & ~0xFFFU), false, 1, 1};
+  case 5:
+    return {rom_.data() + kProgramSize + (physical & (kDataSize - 1) & ~0xFFFU), false, 1, 1};
+  case 7:
+    return {ram_.data() + (physical & (kRamSize - 1) & ~0xFFFU), true, 1, 1};
+  default:
+    return {nullptr, false, 1, 1};
+  }
+}
+
+std::uint32_t ArmBoard::read_device(std::uint32_t address, bool /*byte*/) {
+  constexpr std::uint32_t kPort = 0x40000000;
+  constexpr std::uint32_t kUnknown = 0x40404001; // what 60000000h answers
+  switch (address >> 29) {
+  case kPort >> 29:
+    switch (address & 0x3C) {
+    case 0x10:
+      return to_arm_.take();
+    case 0x20:
+      return status();
+    default:
+      return 0;
+    }
+  case 3:
+    return kUnknown;
+  default: { // nothing answers: what was fetched last is still on the bus
+    const std::uint32_t at = cpu_.pc() + 4;
+    if (at >= kProgramSize) {
+      return 0;
+    }
+    const auto word = std::span(rom_).subspan(at & ~3U, 4);
+    return static_cast<std::uint32_t>(word[0] | word[1] << 8 | word[2] << 16) | static_cast<std::uint32_t>(word[3])
+                                                                                    << 24;
+  }
+  }
+}
+
+// It also has a timer, at 40000020h to 4000002Ch, whose end nothing is known to see.
+void ArmBoard::write_device(std::uint32_t address, std::uint32_t value, bool /*byte*/) {
+  if (address >> 29 != 2) {
+    return;
+  }
+  if ((address & 0x3C) == 0x00) {
+    to_console_ = {static_cast<std::uint8_t>(value & 0xFF), true};
+  } else if ((address & 0x3C) == 0x10) {
+    signal_ = true;
+  }
+}
+
+void ArmBoard::sync_state(emu::StateArchive& archive) {
+  archive.section("st018", 1, [&] {
+    cpu_.sync_state(archive);
+    divider_.sync_state(archive);
+    archive.sync_array("ram", std::span(ram_));
+    archive.sync("time", time_);
+    archive.sync("starts", starts_);
+    to_console_.sync_state(archive);
+    to_arm_.sync_state(archive);
+    archive.sync("held", held_);
+    archive.sync("signal", signal_);
+  });
+}
 
 // ---- NEC's processors ----
 

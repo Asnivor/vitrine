@@ -30,7 +30,8 @@ inline constexpr Arm32Model kArm610{0x41560610, 256, 64, 32, false};
 inline constexpr Arm32Model kArm710{0x41047100, 512, 4, 64, true};
 inline constexpr Arm32Model kArm7500{0x41027100, 256, 4, 64, true};
 inline constexpr Arm32Model kArm7500fe{0x41077100, 256, 4, 64, true};
-// An ARM60 with its PROG32, DATA32 and BIGEND pins high, as in the 3DO.
+// An ARM60 with its PROG32 and DATA32 pins high, as in Seta's ST018; and with BIGEND high too, as in the 3DO.
+inline constexpr Arm32Model kArm60{0, 16, 1, 1, false, true, false};
 inline constexpr Arm32Model kArm60BigEndian{0, 16, 1, 1, false, true, true};
 
 // As arm_disassemble(), with MRS and MSR and 32-bit addresses.

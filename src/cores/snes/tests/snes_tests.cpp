@@ -152,6 +152,46 @@ TEST_CASE("Super Nintendo: each map has the ROM and the RAM in their places", "[
   }
 }
 
+TEST_CASE("Super Nintendo: the ST018 answers the console", "[snes]") {
+  // A program that sends back each byte that it gets, and one more.
+  constexpr std::array<std::uint32_t, 7> kProgram = {
+      0xE3A01440, // MOV R1, #40000000h
+      0xE5D10020, // wait: LDRB R0, [R1, #20h]
+      0xE3100008, // TST R0, #8
+      0x0AFFFFFC, // BEQ wait
+      0xE5D10010, // LDRB R0, [R1, #10h]
+      0xE2800001, // ADD R0, R0, #1
+      0xE5C10000, // STRB R0, [R1]
+  };
+  constexpr std::uint32_t kAgain = 0xEAFFFFF8; // B wait
+  std::vector<std::uint8_t> rom(ArmBoard::kRomSize);
+  for (std::size_t index = 0; index <= kProgram.size(); ++index) {
+    const std::uint32_t word = index < kProgram.size() ? kProgram[index] : kAgain;
+    for (std::size_t byte = 0; byte < 4; ++byte) {
+      rom[4 * index + byte] = static_cast<std::uint8_t>(word >> (8 * byte) & 0xFF);
+    }
+  }
+  ArmBoard chip(21'477'272);
+  CHECK_FALSE(chip.load(std::span(rom).first(100)));
+  REQUIRE(chip.load(rom));
+  chip.power_on();
+  CHECK(chip.read(0x3804, 0) == 0x00); // still starting
+  chip.run(70'000);
+  CHECK(chip.read(0x3804, 0) == 0x80);
+  for (const int value : {0x12, 0x7F}) {
+    chip.write(0x3802, static_cast<std::uint8_t>(value));
+    CHECK(chip.read(0x3804, 0) == 0x88);
+    chip.run(200);
+    CHECK(chip.read(0x3804, 0) == 0x81);
+    CHECK(chip.read(0x3800, 0) == value + 1);
+    CHECK(chip.read(0x3804, 0) == 0x80);
+  }
+  CHECK(chip.read(0x3904, 0x55) == 0x55); // it isn't there
+  chip.write(0x3804, 1);
+  chip.run(70'000);
+  CHECK(chip.read(0x3804, 0) == 0x00); // held in reset
+}
+
 TEST_CASE("Super Nintendo: the OBC1 finds an object's bytes", "[snes]") {
   Cartridge cartridge(kCrystal);
   cartridge.insert(numbered(0x80000, 0x7FB0, 0x20, 0x25, 0x03));
@@ -357,7 +397,7 @@ TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") 
 TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
   for (const char* name :
        {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom", "mariorpg", "kirby3",
-        "megamanx2", "megamanx3", "starocean", "sfa2", "metalcombat", "bsx"}) {
+        "megamanx2", "megamanx3", "starocean", "sfa2", "metalcombat", "bsx", "morita2"}) {
     DYNAMIC_SECTION(name) {
       TestMachine machine("snes", "snes");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));

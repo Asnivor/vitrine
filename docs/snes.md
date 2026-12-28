@@ -33,6 +33,7 @@ The chips that some cartridges have:
 |---|---|---|
 | DSP-1 to DSP-4 (NEC uPD7725) | Super Mario Kart, Pilotwings, Dungeon Master, SD Gundam GX, Top Gear 3000 | needed: `dsp1b.bin` (or `dsp1.bin`), `dsp2.bin`, `dsp3.bin`, `dsp4.bin` |
 | ST010, ST011 (NEC uPD96050) | F1 ROC II, Hayazashi Nidan Morita Shougi | needed: `st010.bin`, `st011.bin` |
+| ST018 (ARM60) | Hayazashi Nidan Morita Shougi 2 | needed: `st018.bin`, the 128K of its program and then the 32K of its data |
 | Super FX | Star Fox, Yoshi's Island, Doom | in the cartridge's ROM |
 | SA-1 | Super Mario RPG, Kirby's Dream Land 3 | in the cartridge's ROM |
 | Cx4 (Hitachi HG51B) | Mega Man X2, Mega Man X3 | needed: `cx4.bin`, a table; its program is in the cartridge's ROM |
@@ -42,8 +43,7 @@ The chips that some cartridges have:
 | MCC | the Satellaview's cartridge | the cartridge itself, see below |
 | Sharp's clock | Daikaijuu Monogatari II | none; both clocks begin on the first of January 1995 and go by the console's time |
 
-A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks. Not there yet: the
-ST018.
+A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks.
 
 Two more slots take the small cartridges that go into others:
 

@@ -108,7 +108,7 @@ struct ChipRom {
 };
 constexpr std::uint64_t kDspSize = 10'240;
 constexpr std::uint64_t kSetaSize = 69'632;
-constexpr std::array<ChipRom, 7> kChipRoms = {
+constexpr std::array<ChipRom, 8> kChipRoms = {
     {{Chip::Dsp1, "snes.dsp1", "Super Nintendo: the DSP-1's program (Super Mario Kart, Pilotwings)",
       "3a218b0e4572a8eba6d0121b17fdac9529609220", kDspSize, "dsp1b.bin"},
      {Chip::Dsp2, "snes.dsp2", "Super Nintendo: the DSP-2's program (Dungeon Master)",
@@ -121,6 +121,8 @@ constexpr std::array<ChipRom, 7> kChipRoms = {
       "cc1984e989cb94e3dcbb5f99e085b5414e18a017", kSetaSize, "st010.bin"},
      {Chip::St011, "snes.st011", "Super Nintendo: the ST011's program (Hayazashi Nidan Morita Shougi)",
       "1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8", kSetaSize, "st011.bin"},
+     {Chip::St018, "snes.st018", "Super Nintendo: the ST018's program (Hayazashi Nidan Morita Shougi 2)",
+      "91383b92745cc7cc4f15409ac5bc2c2f699a43f1", ArmBoard::kRomSize, "st018.bin"},
      {Chip::Cx4, "snes.cx4", "Super Nintendo: the Cx4's table (Mega Man X2 and X3)",
       "a002f4efba42775a31185d443f3ed1790b0e949a", devices::Hg51b::kTableSize, "cx4.bin"}}};
 
