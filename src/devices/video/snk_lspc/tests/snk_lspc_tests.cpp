@@ -123,7 +123,9 @@ TEST_CASE("LSPC: sprites have their place, size and turn", "[snk_lspc]") {
     bench.frame();
     CHECK(bench.lit_in_row(50) == 8);
     CHECK(bench.lit_in_row(57) == 8);
-    CHECK(bench.lit_in_row(58) == 0);
+    CHECK(bench.lit_in_row(58) == 8); // the place it has stays as high: the map's next tile
+    CHECK(bench.lit_in_row(65) == 8);
+    CHECK(bench.lit_in_row(66) == 0);
   }
   SECTION("joined to the one before") {
     bench.sprite(1, 1, 100, 50, 2, 0x07FF);

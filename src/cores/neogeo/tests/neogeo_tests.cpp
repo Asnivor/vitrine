@@ -255,7 +255,7 @@ TEST_CASE("Neo Geo: sets of ROMs start and take their controls", "[neogeo]") {
         TestMachine machine("neogeo", model);
         insert_set(machine, name);
         machine.run(900);
-        CHECK(machine.lit_pixels() > 500);
+        CHECK(machine.run_until([&] { return machine.lit_pixels() > 500; }, 900)); // dark between two scenes
         const auto before = machine.picture();
         machine.press({"P1 Start"}, 10, 200);
         machine.press({"P1 A"}, 10, 200);

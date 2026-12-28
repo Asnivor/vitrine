@@ -40,8 +40,8 @@ LOG     equ $100100
         dwbe $0010,$F300,$00C0,$0402
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
-        dwbe 0,fault,0,none,0,blank,0,times,0,cold
-        ds $80
+        dwbe 0,fault,0,fault,0,none,0,blank,0,times,0,cold
+        ds $78
         org $100
         db "NEO-GEO",0
         dwbe 0,0,$4000,0
@@ -52,7 +52,7 @@ LOG     equ $100100
 start:  lea $10F300,sp
         move.w d7,d6
         lea VARS,a0
-        move.w #$FF,d0
+        move.w #$3BFF,d0                ; all below the stack: the test before left its numbers there
 .clear: clr.l (a0)+
         dbra d0,.clear
         move.l #LOG,LOGAT

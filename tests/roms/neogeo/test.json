@@ -180,6 +180,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "10aa6a84cb816bdb",
+        "audio": "b1dfb9db72278113",
+        "memory": "296d9ffa2ac41667",
+        "lag_frames": 154
       }
     },
     {
@@ -188,7 +194,13 @@
         "model": "japan"
       },
       "media": {},
-      "frames": 60
+      "frames": 60,
+      "digests": {
+        "video": "b2ea0ab21ba61fd8",
+        "audio": "bc47a2c6b27fe4c5",
+        "memory": "bf1d773ebc959b25",
+        "lag_frames": 60
+      }
     }
   ]
 }
