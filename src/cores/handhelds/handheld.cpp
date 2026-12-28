@@ -32,7 +32,7 @@ HandheldMachine::HandheldMachine(const Game& game, emu::MessageSink message)
   for (std::size_t index = 0; index < game.switches.size(); ++index) {
     stand_[index] = game.switches[index].first;
   }
-  if (game.draw != nullptr) {
+  if (game.draw) {
     game.draw(panel_.surface());
   }
   panel_.finish(game.lights, game.buttons, game.switches);
@@ -79,6 +79,15 @@ std::uint32_t HandheldMachine::answer() {
     bits |= index < kLines ? lines_[index] : 0u;
   }
   return bits;
+}
+
+bool HandheldMachine::pressed(Button::Power power) const {
+  for (std::size_t index = 0; index < game_.buttons.size(); ++index) {
+    if (down_[index] && game_.buttons[index].power == power) {
+      return true;
+    }
+  }
+  return false;
 }
 
 void HandheldMachine::restart_handheld() {

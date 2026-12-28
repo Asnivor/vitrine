@@ -1117,7 +1117,13 @@ target_link_libraries(vitrine_handhelds PUBLIC vitrine::emu PRIVATE vitrine_boar
 vitrine_target_defaults(vitrine_handhelds)
 
 add_library(vitrine_tms1000 STATIC
+  tms1000/games/board_games.cpp
+  tms1000/games/coleco_games.cpp
+  tms1000/games/entex_games.cpp
+  tms1000/games/faces.cpp
+  tms1000/games/faces.h
   tms1000/games/games.h
+  tms1000/games/learning_games.cpp
   tms1000/games/logic_games.cpp
   tms1000/games/memory_games.cpp
   tms1000/games/sports_games.cpp

@@ -305,7 +305,7 @@ private:
 
     status_ = status;
     if (writes) {
-      ram_[cell] = written;
+      ram_[cell] = chip_.half_files && (y_ & 8) != 0 ? std::uint8_t{0} : written;
     }
     if ((micro & Do::kAuta) != 0) {
       accumulator_ = static_cast<std::uint8_t>(sum & kNibble);

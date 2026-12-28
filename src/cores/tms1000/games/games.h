@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace vitrine::cores::tms1000 {
 
@@ -25,6 +26,13 @@ struct File {
   const char* sha1 = "";
 };
 
+// Parts beside the chip that remember something.
+enum class Extra {
+  None,
+  Capacitor, // charged by R9, which K8 watches: the time it takes to run down is a game's random number
+  Drum,      // a motor on R9 turns three times eight cards behind windows; K8 sees the holes in its disc
+};
+
 struct TiGame {
   handhelds::Game game;
   devices::Tms1000Model chip = devices::Tms1000Model::Tms1000;
@@ -34,6 +42,10 @@ struct TiGame {
   File instruction_array; // the calculators' chips only
   File micro_array;
   File segment_array;
+  // The output array's words, for a chip whose array nobody has read yet.
+  std::span<const std::uint16_t> known_outputs{};
+  Extra extra = Extra::None;
+  std::uint16_t off_line = 0; // the output that switches the game off when it goes low
   // What the chip's outputs do.
   handhelds::Game::Outputs (*wire)(std::uint32_t r, std::uint32_t o) = nullptr;
 };
@@ -49,5 +61,10 @@ struct TiGame {
 [[nodiscard]] const TiGame& head_to_head_football();
 [[nodiscard]] const TiGame& bank_shot();
 [[nodiscard]] const TiGame& split_second();
+// Those of the files *_tables.cpp, in the order in which they are offered.
+[[nodiscard]] std::vector<const TiGame*> coleco_games();
+[[nodiscard]] std::vector<const TiGame*> entex_games();
+[[nodiscard]] std::vector<const TiGame*> board_games();
+[[nodiscard]] std::vector<const TiGame*> learning_games();
 
 } // namespace vitrine::cores::tms1000

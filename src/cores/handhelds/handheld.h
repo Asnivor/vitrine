@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <span>
 #include <string>
@@ -34,7 +35,7 @@ struct Game {
   std::vector<Light> lights;
   std::vector<Button> buttons;
   std::vector<Switch> switches;
-  void (*draw)(Drawing& surface) = nullptr; // the case
+  std::function<void(Drawing& surface)> draw; // the case
 
   // What reached the pins, by the game's wiring.
   struct Outputs {
@@ -43,7 +44,7 @@ struct Game {
     std::uint32_t asked = 0; // the lines of buttons that are read
     int speaker = 0;         // of kSpeakerFull, and less than 0 for the other way round
   };
-  static constexpr int kSpeakerFull = 6;
+  static constexpr int kSpeakerFull = 60;
 };
 
 // The machine around the processor. The core with the processor in it derives from this, runs it between
@@ -67,6 +68,8 @@ protected:
   [[nodiscard]] std::uint32_t line(std::size_t index) const { return lines_[index]; }
   // The clock's cycles that an instruction takes, which a switch can change.
   [[nodiscard]] int instruction_cycles() const { return cycles_; }
+  // Whether a button that switches the game on, or off, is down.
+  [[nodiscard]] bool pressed(Button::Power power) const;
   void restart_handheld();
   void sync_handheld(emu::StateArchive& archive);
 

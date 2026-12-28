@@ -115,6 +115,296 @@
       "file": "outputs.pla",
       "offset": 0,
       "size": 160
+    },
+    "tms1000.h2hbaskb": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.h2hbaskb.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.h2hhockey": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.h2hhockey.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.h2hbaseb": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.h2hbaseb.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.tc4": {
+      "file": "tms1400.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "tms1000.tc4.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.esoccer": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.esoccer.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.ebball": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.ebball.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.ebball2": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.ebball2.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.ebball3": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.ebball3.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.einvader": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.einvader.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.raisedvl": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.raisedvl.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.tcfball": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.tcfball.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.starwbc": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.starwbc.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.lostreas": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.lostreas.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.cnsector": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.cnsector.outputs": {
+      "file": "characters.pla",
+      "offset": 0,
+      "size": 100
+    },
+    "tms1000.cnsector.instructions": {
+      "file": "instructions.pla",
+      "offset": 0,
+      "size": 362
+    },
+    "tms1000.cnsector.micro": {
+      "file": "micro.pla",
+      "offset": 0,
+      "size": 284
+    },
+    "tms1000.cnsector.segments": {
+      "file": "single_segments.pla",
+      "offset": 0,
+      "size": 189
+    },
+    "tms1000.elecdet": {
+      "file": "tms0980.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "tms1000.elecdet.outputs": {
+      "file": "characters.pla",
+      "offset": 0,
+      "size": 100
+    },
+    "tms1000.elecdet.instructions": {
+      "file": "tms0980_instructions.pla",
+      "offset": 0,
+      "size": 450
+    },
+    "tms1000.elecdet.micro": {
+      "file": "tms0980_micro.pla",
+      "offset": 0,
+      "size": 338
+    },
+    "tms1000.elecdet.segments": {
+      "file": "single_segments.pla",
+      "offset": 0,
+      "size": 189
+    },
+    "tms1000.stopthief": {
+      "file": "tms0980.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "tms1000.stopthief.outputs": {
+      "file": "characters.pla",
+      "offset": 0,
+      "size": 100
+    },
+    "tms1000.stopthief.instructions": {
+      "file": "tms0980_instructions.pla",
+      "offset": 0,
+      "size": 450
+    },
+    "tms1000.stopthief.micro": {
+      "file": "tms0980_micro.pla",
+      "offset": 0,
+      "size": 338
+    },
+    "tms1000.stopthief.segments": {
+      "file": "single_segments.pla",
+      "offset": 0,
+      "size": 189
+    },
+    "tms1000.arcmania": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.arcmania.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.ditto": {
+      "file": "tms1700.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "tms1000.ditto.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
+    },
+    "tms1000.wizatron": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.wizatron.outputs": {
+      "file": "characters.pla",
+      "offset": 0,
+      "size": 100
+    },
+    "tms1000.wizatron.instructions": {
+      "file": "instructions.pla",
+      "offset": 0,
+      "size": 362
+    },
+    "tms1000.wizatron.micro": {
+      "file": "micro.pla",
+      "offset": 0,
+      "size": 284
+    },
+    "tms1000.wizatron.segments": {
+      "file": "single_segments.pla",
+      "offset": 0,
+      "size": 189
+    },
+    "tms1000.lilprof": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.lilprof.outputs": {
+      "file": "characters.pla",
+      "offset": 0,
+      "size": 100
+    },
+    "tms1000.lilprof.instructions": {
+      "file": "instructions.pla",
+      "offset": 0,
+      "size": 362
+    },
+    "tms1000.lilprof.micro": {
+      "file": "micro.pla",
+      "offset": 0,
+      "size": 284
+    },
+    "tms1000.lilprof.segments": {
+      "file": "single_segments.pla",
+      "offset": 0,
+      "size": 189
+    },
+    "tms1000.mathmagi": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.mbdtower": {
+      "file": "tms1400.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "tms1000.mbdtower.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
     }
   },
   "cases": [
@@ -1304,6 +1594,2080 @@
         "memory": "71ef9cd5f4909120",
         "lag_frames": 0
       }
+    },
+    {
+      "name": "h2hbaskb: every light, button and switch",
+      "sync": {
+        "model": "h2hbaskb"
+      },
+      "frames": 162,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Pass Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Pass Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Shoot"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Start/Display"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Defense Left"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P2 Defense Right"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Players Switch"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "h2hhockey: every light, button and switch",
+      "sync": {
+        "model": "h2hhockey"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Pass Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Pass Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Shoot"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Start/Display"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Defense Left"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P2 Defense Right"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P2 Goalie Left"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "P2 Goalie Right"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Players Switch"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "h2hbaseb: every light, button and switch",
+      "sync": {
+        "model": "h2hbaseb"
+      },
+      "frames": 162,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Swing"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Curve"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P2 Fast Pitch"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Button N"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Button B"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Button P"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Button S"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tc4: every light, button and switch",
+      "sync": {
+        "model": "tc4"
+      },
+      "frames": 428,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Aim Up"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P2 Aim Down"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P2 Aim Left"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "P2 Aim Right"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "P2 Pass/Shoot 1"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "P2 Pass/Shoot 2"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "P2 Pass/Shoot 3"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "P2 D/K"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "P1 Aim Up"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "P1 Aim Down"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "P1 Aim Left"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "P1 Aim Right"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 318,
+          "press": [
+            "P1 Pass/Shoot 1"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 332,
+          "press": [
+            "P1 Pass/Shoot 2"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 346,
+          "press": [
+            "P1 Pass/Shoot 3"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 360,
+          "press": [
+            "P1 D/K"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "Cartridge"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 388,
+          "press": [
+            "Cartridge"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 402,
+          "press": [
+            "Cartridge"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "esoccer: every light, button and switch",
+      "sync": {
+        "model": "esoccer"
+      },
+      "frames": 204,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "P2 Kick"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "P1 Kick"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ebball: every light, button and switch",
+      "sync": {
+        "model": "ebball"
+      },
+      "frames": 162,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P2 Fast Ball"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Change Up"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P2 Curve"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P2 Slider"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Knuckler"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Change Sides"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P1 Batter"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ebball2: every light, button and switch",
+      "sync": {
+        "model": "ebball2"
+      },
+      "frames": 162,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P2 Fast Ball"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Change Up"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P2 Curve"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P2 Slider"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Knuckler"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Steal"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P1 Batter"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ebball3: every light, button and switch",
+      "sync": {
+        "model": "ebball3"
+      },
+      "frames": 204,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P2 Fast Ball"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P2 Change Up"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P2 Curve"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P2 Slider"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Knuckler"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P2 Steal Defense"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P1 Bunt"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "P1 Steal"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "P1 Batter"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "einvader: every light, button and switch",
+      "sync": {
+        "model": "einvader"
+      },
+      "frames": 106,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "raisedvl: every light, button and switch",
+      "sync": {
+        "model": "raisedvl"
+      },
+      "frames": 134,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Left Flipper"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Shoot"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Right Flipper"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tcfball: every light, button and switch",
+      "sync": {
+        "model": "tcfball"
+      },
+      "frames": 176,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P1 Status"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Score"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P1 Pass"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Kick"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "starwbc: every light, button and switch",
+      "sync": {
+        "model": "starwbc"
+      },
+      "frames": 288,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Magna Scan"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Enemy Scan"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Evasive Maneuvers"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Battle Stations"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Screen Up"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Basic Game"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Intermediate Game"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Advanced Game"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Player Number"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Start Turn"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "End Turn"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Move"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Fire"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Left"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Up"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Right"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lostreas: every light, button and switch",
+      "sync": {
+        "model": "lostreas"
+      },
+      "frames": 288,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "North-South Gold"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "East-West Gold"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "North-South Silver"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "East-West Silver"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Air"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Go Up"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Value"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Clear"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cnsector: every light, button and switch",
+      "sync": {
+        "model": "cnsector"
+      },
+      "frames": 232,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Next Ship"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Recall"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Move Ship"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Left"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Right"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Evasive Sub"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Slower"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Faster"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Range"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Aim Sonar"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Fire"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Sub Finder"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Teach Mode"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "elecdet: every light, button and switch",
+      "sync": {
+        "model": "elecdet"
+      },
+      "frames": 288,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Suspect"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Private Question"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "I Accuse"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Enter"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "End Turn"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Power Off"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Power On"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stopthief: every light, button and switch",
+      "sync": {
+        "model": "stopthief"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Tip"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Arrest"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Clue"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Power Off"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Power On"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arcmania: every light, button and switch",
+      "sync": {
+        "model": "arcmania"
+      },
+      "frames": 176,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Orange 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Orange 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Orange 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Run Amuk"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Upper Yellow"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Sneak Attack"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Alien Raiders"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Lower Yellow"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Rattler"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ditto: every light, button and switch",
+      "sync": {
+        "model": "ditto"
+      },
+      "frames": 106,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Yellow Button"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Blue Button"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Red Button"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Orange Button"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wizatron: every light, button and switch",
+      "sync": {
+        "model": "wizatron"
+      },
+      "frames": 274,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Clear"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Enter"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Plus"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lilprof: every light, button and switch",
+      "sync": {
+        "model": "lilprof"
+      },
+      "frames": 288,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Level"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Set"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Go"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Plus"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mathmagi: every light, button and switch",
+      "sync": {
+        "model": "mathmagi"
+      },
+      "frames": 344,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Select Sum"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Next"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Check"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Enter"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Divide"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Times"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Minus"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Blank"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Remainder"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "Plus"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 318,
+          "press": [
+            "Players"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mbdtower: every light, button and switch",
+      "sync": {
+        "model": "mbdtower"
+      },
+      "frames": 218,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Yes/Buy"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Repeat"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "No/End"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Haggle"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Bazaar"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Clear Key"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Tomb/Ruin"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Move Piece"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Sanctuary/Citadel"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Dark Tower"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Frontier"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Inventory"
+          ]
+        }
+      ]
     }
   ]
 }

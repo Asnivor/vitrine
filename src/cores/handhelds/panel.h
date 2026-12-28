@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::cores::handhelds {
@@ -37,7 +38,7 @@ struct Light {
   double width = 0;
   double height = 0;
   Colour colour{255, 48, 32};
-  double unlit = 0.16; // how much of the colour is seen when it is off
+  double unlit = 0.16; // how much of the colour is seen when it is off; 0: nothing is
   double corner = 1;   // a Box's, or a Sector's distance from the lines that divide the ring
   Point to;
 };
@@ -53,12 +54,27 @@ struct Digit {
 };
 void add_digit(std::vector<Light>& lights, const Digit& digit);
 
+// Lettering that lights up as one.
+struct Word {
+  int grid = 0;
+  int segment = 0;
+  std::string_view text;
+  Point centre;
+  double height = 20;
+  Colour colour{255, 48, 32};
+  double weight = 0.13; // of the strokes, in the height
+  double unlit = 0.12;  // as a Light's
+};
+void add_word(std::vector<Light>& lights, const Word& word);
+
 struct Button {
   enum class Look {
     Bare, // the machine draws it, or a light lies over it: only the place is known here
     Round,
     Square,
   };
+  // What it does besides, in the games that a button switches on and off.
+  enum class Power { None, On, Off };
   std::string control; // the controller's button
   std::string host;    // its default keys and pad buttons
   int line = 0;        // the processor's line that asks for it
@@ -68,9 +84,10 @@ struct Button {
   double y = 0;
   double width = 0;
   double height = 0;
-  std::string label;
+  std::string label; // of one line, or of two with a line feed between them
   Colour cap{226, 224, 216};
   Colour ink{28, 28, 30};
+  Power power = Power::None;
 };
 
 // A slide switch. Its button moves it on by one position, and from the last to the first.

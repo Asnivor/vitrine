@@ -18,12 +18,13 @@ namespace {
 
 using Do = Tms1000Instruction;
 
-constexpr std::array<Tms1000Traits, 5> kTraits = {{
-    {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false},
-    {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false},
-    {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false},
-    {"TMS0970", 6, 2, 1, 0x400, 64, 0x7FF, false, true, true, false},
-    {"TMS0980", 7, 4, 1, 0x800, 144, 0x1FF, true, true, true, true},
+constexpr std::array<Tms1000Traits, 6> kTraits = {{
+    {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false, false},
+    {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false, false},
+    {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false, false},
+    {"TMS0970", 6, 2, 1, 0x400, 64, 0x7FF, false, true, true, false, false},
+    {"TMS0980", 7, 4, 1, 0x800, 144, 0x1FF, true, true, true, true, false},
+    {"TMS1700", 6, 2, 1, 0x200, 64, 0x1FF, false, false, false, false, true},
 }};
 
 // Opcodes that do the same, from `first` to `last`.
@@ -154,7 +155,7 @@ constexpr Name kTms0980Names[] = {
 };
 
 [[nodiscard]] std::span<const Run> standard_set(Tms1000Model model) {
-  const bool first = model == Tms1000Model::Tms1000 || model == Tms1000Model::Tms0970;
+  const bool first = model == Tms1000Model::Tms1000 || model == Tms1000Model::Tms1700 || model == Tms1000Model::Tms0970;
   return first ? std::span<const Run>(kTms1000Set) : std::span<const Run>(kTms1100Set);
 }
 

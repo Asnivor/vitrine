@@ -3193,6 +3193,64 @@ file can also be chosen by hand for any id.
 | `tms1000.comp4.segments` | Comp IV: segment array | optional | no | `tms0980_comp4_segment.pla`, 157, `311be3f95a97936b6d1a4dcfa7746da26318ce54`, ideal |
 | `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, ideal |
 | `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, ideal |
+| `tms1000.h2hbaskb` | Head to Head Basketball: program | optional | no | `mp3320a`, 1024, `14a765e42a39f8d3a465c990e09dd651e595a1c5`, ideal |
+| `tms1000.h2hbaskb.outputs` | Head to Head Basketball: output array | optional | no | `tms1000_h2hbaskb_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, ideal |
+| `tms1000.h2hhockey` | Head to Head Hockey: program | optional | no | `mp3321a`, 1024, `ed740c98ce96ad70ee5237eccae1f54a75ad8100`, ideal |
+| `tms1000.h2hhockey.outputs` | Head to Head Hockey: output array | optional | no | `tms1000_h2hhockey_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, ideal |
+| `tms1000.h2hbaseb` | Head to Head Baseball: program | optional | no | `mp1525`, 2048, `2cc9f35f077c1209c46d16ec853af87e4725c2fd`, ideal |
+| `tms1000.h2hbaseb.outputs` | Head to Head Baseball: output array | optional | no | `tms1100_h2hbaseb_output.pla`, 365, `6ab4a7c52e6010b7c7158463cb499973e52ff556`, ideal |
+| `tms1000.tc4` | Total Control 4: program | optional | no | `mp7334`, 4096, `a9ae342d7ff8dae1dedcd1e4984bcfae68586581`, ideal |
+| `tms1000.tc4.outputs` | Total Control 4: output array | optional | no | `tms1400_tc4_output.pla`, 557, `f83bf5faa5b3cb51f87adc1639b00d6f9a71ad19`, ideal |
+| `tms1000.esoccer` | Electronic Soccer: program | optional | no | `mp0158.ic1`, 1024, `5f6881f8247094abf8cffb17f6e6586e94cff38c`, ideal |
+| `tms1000.esoccer.outputs` | Electronic Soccer: output array | optional | no | `tms1000_esoccer_output.pla`, 365, `99d07902126b5a1c1abf43340f30d3390da5fa92`, ideal |
+| `tms1000.ebball` | Electronic Baseball: program | optional | no | `mp0914`, 1024, `b2fe4b3ca72d6b4c9bfa84d67f64afdc215e7178`, ideal |
+| `tms1000.ebball.outputs` | Electronic Baseball: output array | optional | no | `tms1000_ebball_output.pla`, 365, `8d73ee35444299595961225528b153e3a5fe66bf`, ideal |
+| `tms1000.ebball2` | Electronic Baseball 2: program | optional | no | `mp0923`, 1024, `a294ce7614b2cdb01c754a7a50d60d807e3f0939`, ideal |
+| `tms1000.ebball2.outputs` | Electronic Baseball 2: output array | optional | no | `tms1000_ebball2_output.pla`, 365, `d69e590d288ef99293d86716498f3971528e30de`, ideal |
+| `tms1000.ebball3` | Electronic Baseball 3: program | optional | no | `6007_mp1204`, 2048, `9481ae244152187d85349d1a08e439e798182938`, ideal |
+| `tms1000.ebball3.outputs` | Electronic Baseball 3: output array | optional | no | `tms1100_ebball3_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, ideal |
+| `tms1000.einvader` | Space Invader: program | optional | no | `mp1211`, 2048, `d7d54921dab22bb0c2956c896a5d5b56b6f64969`, ideal |
+| `tms1000.einvader.outputs` | Space Invader: output array | optional | no | `tms1100_einvader_output.pla`, 365, `61cace1eb09244663de98d8fb04d9459b19668fd`, ideal |
+| `tms1000.raisedvl` | Raise the Devil: program | optional | no | `mp1221`, 2048, `214249406fcaf44efc6350022bd534e59ec69c88`, ideal |
+| `tms1000.raisedvl.outputs` | Raise the Devil: output array | optional | no | `tms1100_raisedvl_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, ideal |
+| `tms1000.tcfball` | Championship Football: program | optional | no | `mp1193`, 2048, `bb6af47b42d989494f21475a73f072cddf58c99f`, ideal |
+| `tms1000.tcfball.outputs` | Championship Football: output array | optional | no | `tms1100_tcfball_output.pla`, 365, `df0e706c552bf74123aa65e71b0c9b4d33cddb2b`, ideal |
+| `tms1000.starwbc` | Star Wars Electronic Battle Command: program | optional | no | `mp3438a`, 2048, `d1f39c69a543c128023ba11cc6228bacdfab04de`, ideal |
+| `tms1000.starwbc.outputs` | Star Wars Electronic Battle Command: output array | optional | no | `tms1100_starwbc_output.pla`, 365, `06b60b207540e9b726439141acadea9aba718013`, ideal |
+| `tms1000.lostreas` | Lost Treasure: program | optional | no | `m34038`, 2048, `ebbaa8b2f909f4300887aa2dbdb7185eedc75d3f`, ideal |
+| `tms1000.lostreas.outputs` | Lost Treasure: output array | optional | no | `tms1100_lostreas_output.pla`, 365, `d25974e6901eb10c52cdda12e6d4a13e26745e6f`, ideal |
+| `tms1000.cnsector` | Code Name: Sector: program | optional | no | `mp0905bnl_za0379`, 1024, `b37fef86bb2bceaf0ac8bb3745b4702d17366914`, ideal |
+| `tms1000.cnsector.outputs` | Code Name: Sector: output array | optional | no | `tms0980_cnsector_output.pla`, 352, `30c3c73cec194debdcb1dd01b4adfefaeddf9516`, ideal |
+| `tms1000.cnsector.instructions` | Code Name: Sector: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, ideal |
+| `tms1000.cnsector.micro` | Code Name: Sector: micro-instruction array | optional | no | `tms0970_common3_micro.pla`, 860, `2653766f9fd74d41d44013bb6f54c0973a6080c9`, ideal |
+| `tms1000.cnsector.segments` | Code Name: Sector: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, ideal |
+| `tms1000.elecdet` | Electronic Detective: program | optional | no | `mp6100a`, 4096, `240bdb44b7d67d3b13ebf75851635ac4b4ca2bfd`, ideal |
+| `tms1000.elecdet.outputs` | Electronic Detective: output array | optional | no | `tms0980_elecdet_output.pla`, 352, `e486802151a704c6273d4a8682c9c374d27d1e6d`, ideal |
+| `tms1000.elecdet.instructions` | Electronic Detective: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, ideal |
+| `tms1000.elecdet.micro` | Electronic Detective: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, ideal |
+| `tms1000.elecdet.segments` | Electronic Detective: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, ideal |
+| `tms1000.stopthief` | Stop Thief: program | optional | no | `mp6101b`, 4096, `481f8653064c142fe5d9314b750bcd73797b92b2`, ideal |
+| `tms1000.stopthief.outputs` | Stop Thief: output array | optional | no | `tms0980_stopthief_output.pla`, 352, `dea6365f2e6b50a52f1a8f1d8417176b905d2bc9`, ideal |
+| `tms1000.stopthief.instructions` | Stop Thief: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, ideal |
+| `tms1000.stopthief.micro` | Stop Thief: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, ideal |
+| `tms1000.stopthief.segments` | Stop Thief: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, ideal |
+| `tms1000.arcmania` | Electronic Arcade Mania: program | optional | no | `m34078a`, 2048, `9780c9c1ba89300b1bbe72c47e5fec68d8bb6a77`, ideal |
+| `tms1000.arcmania.outputs` | Electronic Arcade Mania: output array | optional | no | `tms1100_arcmania_output.pla`, 365, `72eedd7fd41de9c9102219f325fe8668a7c02663`, ideal |
+| `tms1000.ditto` | Ditto: program | optional | no | `mp1801`, 512, `4ec334be6835688413637ff9d9d7a5f0d61eba27`, ideal |
+| `tms1000.ditto.outputs` | Ditto: output array | optional | no | `tms1000_ditto_output.pla`, 365, `e95415e51ffbe5da3bde1484fcd20467dde9f09a`, ideal |
+| `tms1000.wizatron` | Wiz-A-Tron: program | optional | no | `tmc0907nl_za0379_bsp`, 1024, `b1f27e1f13f4db3b052dd50fb08dbf9c4d8db26e`, ideal |
+| `tms1000.wizatron.outputs` | Wiz-A-Tron: output array | optional | no | `tms0980_wizatron_output.pla`, 352, `e9fadcef688309adbe6c1c0545aac6883ce4a1ac`, ideal |
+| `tms1000.wizatron.instructions` | Wiz-A-Tron: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, ideal |
+| `tms1000.wizatron.micro` | Wiz-A-Tron: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, ideal |
+| `tms1000.wizatron.segments` | Wiz-A-Tron: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, ideal |
+| `tms1000.lilprof` | Little Professor: program | optional | no | `tmc1993nl`, 1024, `7e1542045d1e731cea81a639c9ac9e91bb233b15`, ideal |
+| `tms1000.lilprof.outputs` | Little Professor: output array | optional | no | `tms0980_lilprof_output.pla`, 352, `57891ffeaf34aafe8a915086c6d2feb78f5113af`, ideal |
+| `tms1000.lilprof.instructions` | Little Professor: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, ideal |
+| `tms1000.lilprof.micro` | Little Professor: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, ideal |
+| `tms1000.lilprof.segments` | Little Professor: segment array | optional | no | `tms0980_common3_segment.pla`, 157, `e0145c729695a4f962970aee0571d42cee6f5a9e`, ideal |
+| `tms1000.mathmagi` | Mathemagician: program | optional | no | `mp1030`, 2048, `4756ce42f1ea28ce5fe6498312f8306f10370969`, ideal |
+| `tms1000.mbdtower` | Dark Tower: program | optional | no | `mp7332`, 4096, `7edbff437da371390fa8f28b3d183f833eaa9be9`, ideal |
+| `tms1000.mbdtower.outputs` | Dark Tower: output array | optional | no | `tms1400_mbdtower_output.pla`, 557, `72ce6d24cedf9c606f1742cd5620f75907246e87`, ideal |
 
 ## Nintendo Game & Watch (`gamewatch`)
 

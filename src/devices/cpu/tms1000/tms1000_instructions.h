@@ -15,7 +15,7 @@
 
 namespace vitrine::devices {
 
-enum class Tms1000Model { Tms1000, Tms1100, Tms1400, Tms0970, Tms0980 };
+enum class Tms1000Model { Tms1000, Tms1100, Tms1400, Tms0970, Tms0980, Tms1700 };
 
 // How the chips differ.
 struct Tms1000Traits {
@@ -30,6 +30,7 @@ struct Tms1000Traits {
   bool segment_array;      // the calculators' outputs: a segment is chosen, and the characters that have it light up
   bool programmed_decoder; // the instructions come from two logic arrays that must be given
   bool direct_memory;      // the TMS0980's sixteen cells beside the others
+  bool half_files;         // the TMS1700's RAM ends in the middle of each file: Y's highest bit finds nothing
 };
 [[nodiscard]] const Tms1000Traits& tms1000_traits(Tms1000Model model);
 

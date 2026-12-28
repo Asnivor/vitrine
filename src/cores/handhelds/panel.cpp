@@ -58,6 +58,9 @@ struct Extent {
 
 void draw_unlit(Drawing& surface, std::span<const Light> lights) {
   for (const Light& light : lights) {
+    if (light.unlit <= 0) {
+      continue;
+    }
     const Extent extent = light_extent(light);
     const Colour off = boards::mix(kShade, light.colour, light.unlit);
     surface.fill(
@@ -91,7 +94,16 @@ void draw_button(Drawing& surface, const Button& button, bool down) {
     surface.shaded_box(button.x + 2, button.y + 2 + sink, button.width - 4, button.height - 7, 5,
                        boards::mix(cap, kShine, 0.18), cap);
   }
-  label(surface, button.label, {centre.x, centre.y - 1 + sink}, button.width * 0.78, button.height * 0.36, button.ink);
+  const double room = button.width * 0.78;
+  const auto fold = button.label.find('\n');
+  if (fold == std::string::npos) {
+    label(surface, button.label, {centre.x, centre.y - 1 + sink}, room, button.height * 0.36, button.ink);
+  } else {
+    const double apart = button.height * 0.18;
+    const double height = button.height * 0.22;
+    label(surface, button.label.substr(0, fold), {centre.x, centre.y - 1 + sink - apart}, room, height, button.ink);
+    label(surface, button.label.substr(fold + 1), {centre.x, centre.y - 1 + sink + apart}, room, height, button.ink);
+  }
 }
 
 void draw_switch(Drawing& surface, const Switch& item, std::size_t stand) {
@@ -130,6 +142,21 @@ void draw_switch_labels(Drawing& surface, const Switch& item) {
 }
 
 } // namespace
+
+void add_word(std::vector<Light>& lights, const Word& word) {
+  for (const Drawing::Stroke& stroke : Drawing::text_strokes(word.text, word.centre, word.height)) {
+    Light light;
+    light.grid = word.grid;
+    light.segment = word.segment;
+    light.shape = Light::Shape::Stroke;
+    light.at = stroke.from;
+    light.to = stroke.to;
+    light.width = word.height * word.weight;
+    light.colour = word.colour;
+    light.unlit = word.unlit;
+    lights.push_back(light);
+  }
+}
 
 void add_digit(std::vector<Light>& lights, const Digit& digit) {
   const double tall = digit.height / 2;

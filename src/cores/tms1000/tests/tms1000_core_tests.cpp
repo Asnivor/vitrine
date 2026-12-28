@@ -107,12 +107,35 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
     std::size_t grids;
     std::vector<std::string> buttons;
   };
-  const std::vector<Play> plays = {{"ssimon", 1, {"Start"}},
-                                   {"copycat", 1, {"Play"}},
-                                   {"comp4", 1, {"Key 7", "Key 8", "Key 9", "Enter", "Key 0", "Key 1", "Key 4", "Enter"}},
-                                   {"amaztron", 4, {"Game Select", "Game Start"}},
-                                   {"bankshot", 9, {"Select/Score", "Cue Up/Shoot"}},
-                                   {"splitsec", 8, {"Select", "Start"}}};
+  const std::vector<Play> plays = {
+      {"ssimon", 1, {"Start"}},
+      {"copycat", 1, {"Play"}},
+      {"comp4", 1, {"Key 7", "Key 8", "Key 9", "Enter", "Key 0", "Key 1", "Key 4", "Enter"}},
+      {"amaztron", 4, {"Game Select", "Game Start"}},
+      {"bankshot", 9, {"Select/Score", "Cue Up/Shoot"}},
+      {"splitsec", 8, {"Select", "Start"}},
+      {"h2hbaskb", 12, {"Start/Display"}},
+      {"h2hhockey", 12, {"Start/Display"}},
+      {"h2hbaseb", 9, {"P1 Swing", "Button P"}},
+      {"tc4", 10, {"P1 D/K", "P1 Pass/Shoot 1"}},
+      {"esoccer", 10, {"P1 Kick", "P1 Up"}},
+      {"ebball", 9, {"Change Sides", "P2 Fast Ball", "P1 Batter"}},
+      {"ebball2", 10, {"P2 Fast Ball", "P1 Batter"}},
+      {"ebball3", 10, {"P2 Fast Ball", "P1 Batter"}},
+      {"einvader", 10, {"P1 Fire", "P1 Left"}},
+      {"raisedvl", 10, {"Shoot"}},
+      {"tcfball", 11, {"P1 Status", "P1 Score"}},
+      {"starwbc", 9, {"Basic Game", "Start Turn"}},
+      {"lostreas", 1, {"Key 1", "Air"}},
+      {"cnsector", 10, {"Recall", "Next Ship"}},
+      {"elecdet", 7, {"Power On", "Key 1", "Enter"}},
+      {"stopthief", 3, {"Power On", "Clue"}},
+      {"arcmania", 1, {"Orange 1", "Alien Raiders"}},
+      {"mbdtower", 9, {"Yes/Buy", "Repeat"}},
+      {"ditto", 1, {"Yellow Button"}},
+      {"wizatron", 9, {"Key 1", "Plus"}},
+      {"lilprof", 9, {"Set", "Go"}},
+      {"mathmagi", 11, {"Key 1", "Select Sum"}}};
   for (const Play& play : plays) {
     DYNAMIC_SECTION(play.model) {
       TestMachine machine("tms1000", play.model);
@@ -128,6 +151,43 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
       CHECK(most > 0);
     }
   }
+}
+
+TEST_CASE("TMS1000: a game that is switched off stays dark until its button is pressed", "[tms1000]") {
+  for (const char* model : {"elecdet", "stopthief"}) {
+    DYNAMIC_SECTION(model) {
+      TestMachine machine("tms1000", model);
+      machine.run(60);
+      machine.press({"Power Off"}, 10, 30);
+      CHECK(count_lights(machine, 7) == 0);
+      machine.press({"Key 1"}, 10, 30);
+      CHECK(count_lights(machine, 7) == 0);
+      machine.press({"Power On"}, 10, 0);
+      CHECK(machine.run_until([&] { return count_lights(machine, 7) != 0; }, 300));
+    }
+  }
+}
+
+TEST_CASE("TMS1000: Dark Tower's drum turns", "[tms1000]") {
+  TestMachine machine("tms1000", "mbdtower");
+  // the windows' lamps show cards from more than one side of the drum
+  unsigned sides = 0;
+  const auto watch = [&](int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      machine.run(1);
+      for (unsigned side = 0; side < 8; ++side) {
+        if (machine.peek(static_cast<std::uint16_t>((side + 2) * 2 + 1), "Display") != 0) {
+          sides |= 1u << side;
+        }
+      }
+    }
+  };
+  machine.run(60);
+  for (const char* button : {"Yes/Buy", "Yes/Buy", "Move Piece", "Tomb/Ruin", "Yes/Buy", "Bazaar"}) {
+    machine.press({button}, 10, 0);
+    watch(600);
+  }
+  CHECK(std::popcount(sides) > 1);
 }
 
 TEST_CASE("TMS1000: a game is the same after going back to a state", "[tms1000][determinism]") {

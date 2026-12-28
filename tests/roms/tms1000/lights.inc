@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Vitrine contributors
 ;
-; Drives the lines R0 to R10 one after another, each with a number on the outputs O that grows from round to round, so
+; Drives the lines from R0 up to LINES - 1 one after another, each with a number on the outputs O that grows from round to round, so
 ; that every light and the loudspeaker get their turn. What the buttons on a line answer is added to its number.
 ; File 1 of the RAM has the numbers, file 2 what is left of each line's time.
 
@@ -24,6 +24,6 @@ done:   tam                 ; nought again
         br next             ; whether there is a carry or not
 next:   tam
         iyc
-        ynec 11
+        ynec LINES
         br line
         br start
