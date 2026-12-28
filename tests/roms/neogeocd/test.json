@@ -180,6 +180,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "bb6c9499f69af4a1",
+        "audio": "3b51f9e6f764bdb7",
+        "memory": "bda778c8de409a21",
+        "lag_frames": 263
       }
     },
     {
@@ -207,6 +213,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "4e66fceb21c2930e",
+        "audio": "fff05fb38df8e7c0",
+        "memory": "4c810bedc8c35695",
+        "lag_frames": 215
       }
     },
     {
@@ -230,6 +242,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "3680120e8ee5c449",
+        "audio": "dd781e429a3a59c7",
+        "memory": "98343c0ce0541713",
+        "lag_frames": 100
       }
     }
   ]

@@ -10,6 +10,7 @@
 #include "devices/storage/floppy/formats/sorcerer/sorcerer_formats.h"
 #include "devices/storage/floppy/formats/vtech/vtech_disk.h"
 #include "devices/storage/floppy/media/flux_disk.h"
+#include "devices/storage/optical/cd_image/cd_image.h"
 #include "devices/storage/quickdisk/quickdisk.h"
 #include "media/edit/edit.h"
 #include "media/filesystems/filing_system.h"
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -271,6 +273,19 @@ TEST_CASE("Media: an A2R is a Macintosh's if its disk is of 3.5 inches", "[media
   CHECK(first().empty());
   head[49] = 2;
   CHECK(first() == "a2r");
+}
+
+TEST_CASE("Media: a LaserDisc shows its sides and its digital tracks", "[media][disk]") {
+  const auto medium =
+      media::open_medium_file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/megadrive/laserdisc.mmi");
+  REQUIRE(medium.format() != nullptr);
+  CHECK(medium.format()->id == "mmi");
+  CHECK(medium.problem.empty());
+  REQUIRE(medium.disc != nullptr);
+  CHECK(medium.disc->tracks().size() == 2);
+  REQUIRE(medium.facts.size() == 3);
+  CHECK(medium.facts[0].value == "MegaLD");
+  CHECK(medium.facts[2].value == "150 pictures, no digital tracks");
 }
 
 TEST_CASE("Media: a Deep Thought disk gives its files", "[media][disk]") {

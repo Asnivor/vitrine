@@ -138,8 +138,8 @@ ImageEdit::ImageEdit(const Medium& medium) {
   }
   // those whose sectors can be put back where they were
   if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "td0",   "anadisk", "copyqm", "nfd", "scl",
-                        "g64", "g71",    "p64", "stx", "iso",   "chd", "chdhd", "rshdf",   "cue",    "nib", "atx",
-                        "dcm", "woz",    "apd", "jfd", "sad",   "sdf", "sbt",   "c64nib",  "nbz"})) {
+                        "g64", "g71",    "p64", "stx", "iso",   "chd", "chdhd", "mmi",     "rshdf",  "cue", "nib",
+                        "atx", "dcm",    "woz", "apd", "jfd",   "sad", "sdf",   "sbt",     "c64nib", "nbz"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }
   if ((is_one_of(f->id, {"dsk", "edsk"}) || can_patch_recorded(f->id)) && !medium.layout) {

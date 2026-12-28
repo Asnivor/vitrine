@@ -20,9 +20,9 @@
 
 #include "Moira.h"
 #include "cores/megadrive/cd_drive.h"
-#include "cores/megadrive/laser_player.h"
 #include "cores/megadrive/rotation.h"
 #include "devices/sound/rf5c68/rf5c68.h"
+#include "devices/storage/optical/laserdisc/laser_player.h"
 #include "devices/storage/optical/lc8951/lc8951.h"
 
 #include <algorithm>
@@ -93,7 +93,7 @@ public:
   std::array<std::uint16_t, Rotation::kWords> words_{};
   std::array<std::uint8_t, kBackupBytes> backup_{};
   CdDrive drive_;
-  std::optional<LaserPlayer> player_; // of a LaserActive
+  std::optional<devices::optical::LaserPlayer> player_; // of a LaserActive
   devices::Rf5c68 samples_{devices::Rf5c68::Part::Rf5c164};
   std::uint16_t copied_ = 0; // the last word that the console's side read of the word RAM
   std::int64_t frame_start_ = 0;
@@ -1043,14 +1043,14 @@ void MegaCd::Unit::play_disc(std::int64_t end) {
     return count / kSampleGroup * kSampleGroupClocks + count % kSampleGroup * kSampleGroupClocks / kSampleGroup;
   };
   while (time(sample_count_) <= end) {
-    if (drive_.silent() && heard_.left == 0 && heard_.right == 0) {
+    if ((player_ ? player_->silent() : drive_.silent()) && heard_.left == 0 && heard_.right == 0) {
       while (time(sample_count_) <= end) {
         sample_count_ += std::max<std::int64_t>(1, (end - time(sample_count_)) / 300);
       }
       return;
     }
     constexpr int kWhole = 256;
-    CdDrive::Sample next = player_ ? player_->mix(drive_.sample()) : drive_.sample();
+    CdDrive::Sample next = player_ ? player_->sample() : drive_.sample();
     next.left = next.left * disc_gain_ / kWhole;
     next.right = next.right * disc_gain_ / kWhole;
     const std::int64_t at = std::max<std::int64_t>(0, console_time(time(sample_count_)) - frame_start_);
@@ -1282,15 +1282,29 @@ void MegaCd::power_on(std::int64_t now) { unit_->power_on(now, true); }
 void MegaCd::reset(std::int64_t now) { unit_->power_on(now, false); }
 void MegaCd::insert(const devices::optical::CdImage* disc, bool restored) {
   unit_->drive_.insert(disc, restored);
-  if (unit_->player_ && !restored) {
-    unit_->player_->change_disc(disc != nullptr);
+  if (unit_->player_) {
+    unit_->player_->change_disc(nullptr, restored);
   }
+}
+void MegaCd::insert(const devices::optical::LaserSide* side, bool restored) {
+  unit_->drive_.insert(side != nullptr ? &side->sectors() : nullptr, restored);
+  if (unit_->player_) {
+    unit_->player_->change_disc(side, restored);
+  }
+}
+devices::optical::LaserPicture MegaCd::laser_picture() const {
+  return unit_->player_ ? unit_->player_->picture() : devices::optical::LaserPicture{};
 }
 void MegaCd::set_levels(int disc, int samples) {
   unit_->disc_gain_ = disc;
   unit_->samples_.set_gain(samples);
 }
-void MegaCd::begin_frame(std::int64_t frame_start) { unit_->frame_start_ = frame_start; }
+void MegaCd::begin_frame(std::int64_t frame_start) {
+  unit_->frame_start_ = frame_start;
+  if (unit_->player_) {
+    unit_->player_->begin_picture();
+  }
+}
 void MegaCd::run_to(std::int64_t now) { unit_->run_to(now); }
 void MegaCd::finish_sound(std::int64_t now) { unit_->play_to(now); }
 

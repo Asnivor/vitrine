@@ -75,6 +75,19 @@ add_library(vitrine_devices STATIC
   sound/sound_blaster/sound_blaster.cpp
   storage/optical/atapi_drive/atapi_drive.cpp
   storage/optical/cd_image/cd_image.cpp
+  storage/optical/cd_image/disc_file.cpp
+  io/barcode/barcode.cpp
+  io/barcode/barcode.h
+  storage/optical/cd_image/disc_file.h
+  storage/optical/laserdisc/disc_head.h
+  storage/optical/laserdisc/laser_disc.cpp
+  storage/optical/laserdisc/laser_disc.h
+  storage/optical/laserdisc/laser_picture.cpp
+  storage/optical/laserdisc/laser_picture.h
+  storage/optical/laserdisc/laser_player.cpp
+  storage/optical/laserdisc/laser_player.h
+  storage/optical/laserdisc/qoi2.cpp
+  storage/optical/laserdisc/qoi2.h
   nvram/nmc93c46/nmc93c46.cpp
   storage/hard_disk/disk_image.cpp
   storage/hard_disk/apple_blocks/block_disk.cpp
@@ -738,9 +751,10 @@ add_library(vitrine_devices STATIC
   video/ted7360/ted7360_palette.h)
 add_library(vitrine::devices ALIAS vitrine_devices)
 find_package(miniz CONFIG REQUIRED)
+find_package(nlohmann_json CONFIG REQUIRED)
 target_link_libraries(vitrine_devices PUBLIC vitrine::emu PRIVATE miniz::miniz)
 find_package(WavPack CONFIG REQUIRED)
-target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr lhasa)
+target_link_libraries(vitrine_devices PRIVATE WavPack::WavPack chdr lhasa nlohmann_json::nlohmann_json)
 vitrine_target_defaults(vitrine_devices)
 
 # The MCS-48 microcontrollers (the PCW's keyboard controller).
@@ -1720,6 +1734,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dspp/tests/dspp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/jrisc/tests/jrisc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/laserdisc/tests/laser_disc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/barcode/tests/barcode_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp

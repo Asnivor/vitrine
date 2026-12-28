@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/storage/optical/laserdisc/laser_picture.h"
 #include "emu/services.h"
 
 #include <algorithm>
@@ -100,6 +101,64 @@ template <class Vdp, class Over = NothingOver>
     }
   }
   return {picture.data(), kFineWidth, rows.height, kFineWidth, full, lines};
+}
+
+// The same before a LaserDisc's picture, for which 1280 dots and both of its fields are worth it. American rows only.
+template <class Vdp>
+[[nodiscard]] emu::VideoView arrange_before_laser(const Vdp& vdp, bool border, std::vector<std::uint32_t>& picture,
+                                                  const devices::optical::LaserPicture& laser) {
+  constexpr int kFineWidth = 1280;
+  constexpr int kShown = 585; // as above
+  constexpr int kSide = Vdp::kLeftBorder + Vdp::kRightBorder;
+  constexpr int kFieldLines = 263;
+  // A disc's line of 910 dots against a console's one, whose narrow dots are 5 units and whose wide ones 4: the picture
+  // begins 118 dots into it, and 1495 units go on what is left. The first line of the console's picture is its 31st.
+  // All by eye, on a console, by ares's authors.
+  constexpr int kDiscDots = 910;
+  constexpr int kBlankDots = 118;
+  constexpr int kUnits = 1495;
+  constexpr int kFirstLine = 30;
+  constexpr int kNarrowDot = 5, kWideDot = 4;
+  constexpr int kNarrowFirst = 8 * kNarrowDot, kWideFirst = 17 * kWideDot; // units before the left border
+  const typename Vdp::Rows rows = vdp.picture(border);
+  const int weave = rows.woven ? 2 : 1;
+  const int lines = rows.height / weave;
+  const auto top = static_cast<int>((vdp.picture(false).pixels - rows.pixels) / Vdp::kPitch) / weave;
+  const int first_row = static_cast<int>((rows.pixels - vdp.picture(true).pixels) / Vdp::kPitch);
+  picture.resize(static_cast<std::size_t>(kFineWidth) * static_cast<std::size_t>(lines) * 2);
+  for (int y = 0; y < lines * 2; ++y) {
+    const int source = rows.woven ? y : y / 2;
+    const bool wide = vdp.wide_rows()[static_cast<std::size_t>(first_row + source)] != 0;
+    const std::uint32_t* const from =
+        rows.pixels + static_cast<std::ptrdiff_t>(source) * Vdp::kPitch + (border ? 0 : Vdp::kLeftBorder);
+    const std::span<std::uint32_t> to =
+        std::span(picture).subspan(static_cast<std::size_t>(y) * kFineWidth, kFineWidth);
+    const int width = (wide ? Vdp::kWideDots : Vdp::kNarrowDots) + (border ? kSide : 0);
+    for (int x = 0; x < kFineWidth; ++x) {
+      to[static_cast<std::size_t>(x)] = from[x * width / kFineWidth];
+    }
+    if (!laser.mixed) {
+      for (std::uint32_t& dot : to) {
+        dot |= 0xFF000000U;
+      }
+      continue;
+    }
+    const int unit = wide ? kWideDot : kNarrowDot;
+    const std::int64_t first = (wide ? kWideFirst : kNarrowFirst) + (border ? 0 : Vdp::kLeftBorder * unit);
+    const std::int64_t scale = std::int64_t{laser.width} * 0x10000;
+    const auto place = [scale](std::int64_t units, std::int64_t of) {
+      return static_cast<std::int32_t>(units * (kDiscDots - kBlankDots) * scale /
+                                       (std::int64_t{kUnits} * kDiscDots * of));
+    };
+    const bool second = laser.woven ? (y & 1) != 0 : laser.even;
+    devices::optical::LaserRow where;
+    where.line = std::clamp(y / 2 - top + kFirstLine, 0, kFieldLines - 2) + (second ? kFieldLines : 0);
+    where.first = static_cast<std::int32_t>(std::int64_t{kBlankDots} * scale / kDiscDots) + place(first, 1);
+    where.dot = place(std::int64_t{width} * unit, kFineWidth);
+    devices::optical::put_laser_behind(laser, where, to);
+  }
+  const int full = border ? kShown * (Vdp::kWideDots + kSide) / Vdp::kWideDots : kShown;
+  return {picture.data(), kFineWidth, lines * 2, kFineWidth, full, lines * 2};
 }
 
 } // namespace vitrine::cores::megadrive

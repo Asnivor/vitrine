@@ -2,7 +2,8 @@
 
 ## Playing a disc
 
-Put the disc in and wait: a game starts by itself. Discs of music play as well, with the console's own player on the screen.
+Put the disc in and wait. The CDZ starts a game by itself. The front and the top loader show their CD player first: once it has looked at the disc,
+press Start. Games that Vitrine starts from your library get that press for you. Discs of music play as well, on the same player.
 
 Loading takes a while, as it did then. The front and the top loader have a drive of single speed, and some fighting games load before every round. The
 CDZ reads twice as fast. Vitrine's fast-forward helps with all three.

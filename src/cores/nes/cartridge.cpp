@@ -8,7 +8,11 @@
 
 #include "cores/nes/cartridge.h"
 
+#include "common/sha1.h"
+
 #include <algorithm>
+#include <span>
+#include <string_view>
 #include <utility>
 
 namespace vitrine::cores::nes {
@@ -187,7 +191,10 @@ void Cartridge::set_up() {
   } else if (mapper_ == 159) {
     kept_.assign(devices::X24c01::kSize, 0);
   } else if (mapper_ == 157 || (mapper_ == 16 && submapper_ != 4)) {
-    kept_.assign(eeprom_.contents().size(), 0);
+    // One small cartridge for the Datach has an EEPROM of its own besides the adapter's: Battle Rush.
+    constexpr std::string_view kBattleRush = "29cc759d5ca214eefc0cc1c6ce0f8b9111e58124";
+    second_eeprom_ = mapper_ == 157 && sha1_hex(std::as_bytes(std::span(game_.prg))) == kBattleRush;
+    kept_.assign(eeprom_.contents().size() + (second_eeprom_ ? devices::X24c01::kSize : 0), 0);
   } else if (mapper_ == 19 && game_.battery) {
     kept_.assign(devices::N163::kRamSize, 0);
   }
@@ -225,6 +232,7 @@ void Cartridge::power_on(int host_clock_hz) {
   vrc7_.reset();
   eeprom_ = devices::I2cEeprom(256);
   small_eeprom_ = {};
+  card_ = {};
   if (mapper_ == kDiskSystem) {
     disk_system_.power_on();
   }
@@ -512,8 +520,13 @@ std::uint8_t Cartridge::read_special(std::uint16_t address, std::uint8_t open) {
   case 157:
   case 159:
     if (address >= 0x6000 && address < 0x8000) {
-      const bool bit = mapper_ == 159 ? small_eeprom_.data() : eeprom_.data();
-      return static_cast<std::uint8_t>((open & ~kEepromBit) | (bit ? kEepromBit : 0U));
+      const bool bit = mapper_ == 159 ? small_eeprom_.data() : eeprom_.data() && small_eeprom_.data();
+      unsigned value = (open & ~kEepromBit) | (bit ? kEepromBit : 0U);
+      if (mapper_ == 157) {
+        constexpr unsigned kReaderBit = 0x08;
+        value = (value & ~kReaderBit) | (card_is_light() ? kReaderBit : 0U);
+      }
+      return static_cast<std::uint8_t>(value);
     }
     break;
   case 19:
@@ -869,11 +882,24 @@ std::span<std::uint8_t> Cartridge::kept() {
   const std::size_t size = std::min(game_.kept_ram, ram_.size());
   return std::span(ram_).subspan(mapper_ == 5 ? 0 : ram_.size() - size, size);
 }
+// The reader's eye sees the card's white edge, the bars, and white again. Nothing comes back from an empty slot. How
+// fast a hand draws a card isn't measured: a bar takes 1000 of the processor's cycles, as other emulators have it.
+bool Cartridge::card_is_light() const {
+  constexpr std::int64_t kBarCycles = 1000;
+  constexpr int kEdge = 33;
+  const std::int64_t place = (cycle_ - card_start_) / kBarCycles;
+  const int width = card_.width();
+  return width != 0 && place < width + 2 * kEdge && !card_.dark(static_cast<int>(place) - kEdge);
+}
+
 void Cartridge::store_kept() {
   if (mapper_ == 159) {
     std::ranges::copy(small_eeprom_.contents(), kept_.begin());
   } else if (mapper_ == 157 || mapper_ == 16) {
-    std::ranges::copy_n(eeprom_.contents().begin(), static_cast<std::ptrdiff_t>(kept_.size()), kept_.begin());
+    std::ranges::copy(eeprom_.contents(), kept_.begin());
+    if (second_eeprom_) {
+      std::ranges::copy(small_eeprom_.contents(), kept_.end() - devices::X24c01::kSize);
+    }
   } else if (mapper_ == 19 && !kept_.empty()) {
     std::ranges::copy(n163_.ram(), kept_.begin());
   }
@@ -885,7 +911,11 @@ void Cartridge::restore_kept() {
   if (mapper_ == 159) {
     std::ranges::copy(kept_, small_eeprom_.contents().begin());
   } else if (mapper_ == 157 || mapper_ == 16) {
-    eeprom_.set_contents(kept_);
+    const std::span<const std::uint8_t> kept(kept_);
+    eeprom_.set_contents(kept.first(eeprom_.contents().size()));
+    if (second_eeprom_) {
+      std::ranges::copy(kept.last(devices::X24c01::kSize), small_eeprom_.contents().begin());
+    }
   } else if (mapper_ == 19) {
     std::ranges::copy(kept_, n163_.ram().begin());
   }
@@ -950,6 +980,11 @@ void Cartridge::sync_state(emu::StateArchive& archive) {
       small_eeprom_.sync_state(archive);
     } else if (mapper_ == 157 || mapper_ == 16) {
       eeprom_.sync_state(archive);
+      if (mapper_ == 157) {
+        small_eeprom_.sync_state(archive);
+        card_.sync_state(archive);
+        archive.sync("card_start", card_start_);
+      }
     }
   });
   if (archive.is_reading()) {

@@ -15,6 +15,7 @@
 #include "cores/nes/controllers.h"
 #include "cores/nes/disk_slot.h"
 #include "cores/nes/image.h"
+#include "cores/shared/barcode_keys.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/m6502_debug.h"
@@ -93,15 +94,21 @@ struct PluggedName {
   const char* value;
   const char* label;
 };
-constexpr std::array<PluggedName, 5> kPlugged = {{{Plugged::Pads, "pads", "Two controllers"},
-                                                  {Plugged::Four, "four", "Four controllers, by an adapter"},
-                                                  {Plugged::Zapper, "zapper", "Controller and Zapper (light gun)"},
-                                                  {Plugged::Paddle, "paddle", "Controller and Arkanoid paddle"},
-                                                  {Plugged::PowerPad, "powerpad", "Controller and Power Pad (mat)"}}};
+constexpr std::array<PluggedName, 6> kPlugged = {
+    {{Plugged::Pads, "pads", "Two controllers"},
+     {Plugged::Four, "four", "Four controllers, by an adapter"},
+     {Plugged::Zapper, "zapper", "Controller and Zapper (light gun)"},
+     {Plugged::Paddle, "paddle", "Controller and Arkanoid paddle"},
+     {Plugged::PowerPad, "powerpad", "Controller and Power Pad (mat)"},
+     {Plugged::BarcodeBattler, "barcode", "Barcode Battler II (Barcode World)"}}};
 
 // What an NES 2.0 file says that a game wants.
-Plugged wanted(std::uint8_t expansion) {
-  switch (expansion) {
+Plugged wanted(const nes::Game& game) {
+  constexpr std::string_view kBarcodeWorld = "92f055653d33b8e31ec91b458357e75ad2336c33"; // most files don't say so
+  if (game.mapper == 69 && sha1_hex(std::as_bytes(std::span(game.prg))) == kBarcodeWorld) {
+    return Plugged::BarcodeBattler;
+  }
+  switch (game.expansion) {
   case 0x02:
   case 0x03:
     return Plugged::Four;
@@ -113,6 +120,8 @@ Plugged wanted(std::uint8_t expansion) {
   case 0x0F:
   case 0x10:
     return Plugged::Paddle;
+  case 0x17:
+    return Plugged::BarcodeBattler;
   default:
     return Plugged::Pads;
   }
@@ -125,7 +134,7 @@ public:
 
   Console(const CoreCreateParams& params, const Model& model)
       : MachineBase(model.name, model.timing.clock_hz, model.frame), model_(model), time_(model.timing),
-        message_(params.message), controllers_(controller_, model.famicom),
+        message_(params.message), controllers_(controller_, model.famicom), barcodes_(controller_, params.message),
         cpu_(*this, devices::M6502Variant::Ricoh2A03), ppu_(*this, model.ppu), sound_(model.region == nes::Region::Pal),
         cartridge_slot_(
             {"cartridge", "Cartridge", {"nes"}, false},
@@ -184,6 +193,7 @@ public:
     begin_frame(input);
     controllers_.sample(input);
     turn_disk(input);
+    draw_card(input);
     cartridge_.restore_kept(); // if what the battery kept has just been loaded
     drawn_ = false;
     while (!drawn_) {
@@ -233,6 +243,8 @@ public:
       sound_.sync_state(archive);
       cartridge_.sync_state(archive);
       controllers_.sync_state(archive);
+      barcodes_.sync_state(archive);
+      battler_.sync_state(archive);
       archive.sync_array("ram", std::span(ram_));
       archive.sync("bus", bus_);
       archive.sync("master", master_);
@@ -327,7 +339,7 @@ private:
       adapter.detailed = true;
       cartridge_.insert(std::move(adapter));
     }
-    controllers_.plug(chosen_.value_or(wanted(cartridge_.game().expansion)));
+    controllers_.plug(chosen_.value_or(wanted(cartridge_.game())));
     cartridge_ram_domain_.rebind(cartridge_.ram());
     prg_domain_.rebind(cartridge_.prg());
     chr_domain_.rebind(cartridge_.chr());
@@ -341,6 +353,19 @@ private:
     disk_rom_.assign(kSize, 0xFF);
     if (message_) {
       message_("The Disk System's ROM is missing: only cartridges start.");
+    }
+  }
+  void draw_card(const InputFrame& input) {
+    const bool battler = controllers_.plugged() == Plugged::BarcodeBattler;
+    if (!battler && !cartridge_.reads_cards()) {
+      return;
+    }
+    if (const auto card = barcodes_.sample(input)) {
+      if (battler) {
+        battler_.send(*card, clock_);
+      } else {
+        cartridge_.swipe(*card);
+      }
     }
   }
   void turn_disk(const InputFrame& input) {
@@ -463,7 +488,11 @@ private:
     const bool clocks = pad_read_[port] != clock_ - 1;
     pad_read_[port] = clock_;
     constexpr unsigned kDriven = 0x1F;
-    return static_cast<std::uint8_t>((bus_ & ~kDriven) | controllers_.read(port, clocks, sees_light()));
+    unsigned value = controllers_.read(port, clocks, sees_light());
+    if (port == 1 && controllers_.plugged() == Plugged::BarcodeBattler) {
+      value |= battler_.active(clock_, time_.clock_hz / devices::BarcodeBattlerLine::kBaud) ? 4U : 0U;
+    }
+    return static_cast<std::uint8_t>((bus_ & ~kDriven) | value);
   }
   // A Zapper answers to a bright dot for about twenty lines after the beam has been there.
   [[nodiscard]] bool sees_light() const {
@@ -537,6 +566,8 @@ private:
   MessageSink message_;
   std::optional<Plugged> chosen_;
   Controllers controllers_;
+  BarcodeKeys barcodes_;
+  devices::BarcodeBattlerLine battler_;
   nes::Cartridge cartridge_;
   Cpu cpu_;
   Ppu ppu_;

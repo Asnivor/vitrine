@@ -67,19 +67,22 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 86 CD-i (`cdi`, 2 models) | done (b599659): test ROM pinned, the local discs start |
 | No. 87 Mega-CD (in `megadrive`, 12 models) | done (b599659): five discs start, Sonic CD played; test ROM pinned |
 | No. 93 Pico (`pico`, 3 models) | done (b599659): thirteen books in the tests; test ROM pinned |
-| No. 98 Copera (`pico`, model `copera`) | books hung on the MIDI interrupt until 2f62d43; to be built again and its digest pinned |
+| No. 98 Copera (`pico`, model `copera`) | done: test ROM pinned; no book of it is at hand |
 | No. 99 Super Game Boy (a cartridge of `snes`) | done (b599659): both versions, frames, colours and the menu; digests pinned (2f62d43) |
 | No. 89 VIS (`vis`) | done (b599659): test ROM pinned |
 | No. 90 Picno, Picno 2 | waits for the H8's program (`docs/wanted-media.md`); MAME's driver is a skeleton, and Konami's chip isn't documented |
-| No. 94 LaserActive (a model of `megadrive`) | Sega's module with CDs and cartridges written, with a test ROM; to be built. LaserDiscs and NEC's module wait: no captured disc is at hand |
-| No. 102 32X (3 models of `megadrive`) | written, with the SH-2 (`devices/cpu/sh2`), a test ROM and boot ROMs of our own; to be built. No CD of it is at hand |
+| No. 94 LaserActive (2 models of `megadrive`) | Sega's module with CDs, cartridges and LaserDiscs (`.mmi`) done, with two test ROMs and a disc of our own, pinned; a real LaserDisc's image is still to be tried whole. Open: LD-ROM² needs NEC's module, so the PC Engine first; the player, the image and the mixing are shared code already (`devices/storage/optical/laserdisc`) |
+| No. 102 32X (3 models of `megadrive`) | done: the SH-2 (`devices/cpu/sh2`), a test ROM and boot ROMs of our own, pinned; Doom, Kolibri and others play. No CD of it is at hand |
 | No. 96 3DO (`threedo`, 4 models) | done (b599659): four discs, test ROM pinned; no PAL or Japanese models |
 | No. 97 Jaguar (`jaguar`, 2 models) | done (b599659): test ROM pinned, the local cartridges looked at |
 | No. 25 LK-3000 (`lk3000`) | done (b599659): the calculator calculates; test ROM pinned |
 | No. 25 K-2-8 of 1981 (`k28o`) | done (b599659): digest pinned (2f62d43) |
-| No. 100 Neo Geo CD (`neogeocd`, 3 models) | written, with a test ROM and disc; build asked for |
+| No. 100 Neo Geo CD (`neogeocd`, 3 models) | done: test ROM and disc pinned; Puzzle Bobble and League Bowling play on all three (the front and the top loader wait for Start) |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
+
+Asked for as well: the Famicom's Datach Joint ROM System with its barcode reader and the Barcode Battler II's lead (in `nes`), and the Super Famicom's
+interface for a Barcode Battler II (in `snes`): done, all seven Datach cartridges start, Dragon Ball Z takes cards, and Lupin III's own routine reads them.
 
 Wanted media: No. 84 Barcode Battler (either model's NEC microcomputer): no dump within reach on 28 December 2026, so it waits.

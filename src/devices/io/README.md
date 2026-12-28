@@ -10,6 +10,7 @@ Shared input, output and bus-controller devices.
 | `adc0844/` | ADC0844 analogue-to-digital converter |
 | `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them; `adb/` takes whole transactions |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
+| `barcode/` | Barcodes: their check sums and bars, and the lead of Epoch's Barcode Battler II |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |

@@ -25,6 +25,12 @@
       "size": 8192,
       "times": 16
     },
+    "megadrive.laseractive_jp": {
+      "file": "laserdisc.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
     "megadrive.32x_vectors": {
       "file": "mega32x_boot.bin",
       "offset": 0,
@@ -526,6 +532,44 @@
         "unwanted": [
           "NO ANSWER"
         ]
+      },
+      "digests": {
+        "video": "0ded70a785739c27",
+        "audio": "3123d0f32c884059",
+        "memory": "c7680147a1ab9e29",
+        "lag_frames": 700
+      }
+    },
+    {
+      "name": "a LaserActive's player with a LaserDisc",
+      "sync": {
+        "model": "laseractive_jp"
+      },
+      "media": {
+        "cdrom": "laserdisc.mmi"
+      },
+      "frames": 1500,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE DISC       8000",
+          "KIND, SIDE     C548",
+          "TO PICTURE 50  1550",
+          "IT STOPS AT 60 0360",
+          "ONE MORE       2061",
+          "THE DISC STOPS 0120",
+          "AT PICTURE     0101",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "NO ANSWER"
+        ]
+      },
+      "digests": {
+        "video": "2c342473ffc81caa",
+        "audio": "4c558ba5a729fb52",
+        "memory": "d51df934d0782bc5",
+        "lag_frames": 1500
       }
     },
     {
@@ -555,6 +599,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "a744718f5712ec78",
+        "audio": "efddc70b794c2f81",
+        "memory": "027aa671e9096ad8",
+        "lag_frames": 300
       }
     },
     {
@@ -584,6 +634,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "8c0aa40a12aa6294",
+        "audio": "556abd5d0d0d5bcc",
+        "memory": "8987507815511441",
+        "lag_frames": 300
       }
     }
   ]

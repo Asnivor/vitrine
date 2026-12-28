@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <numeric>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -114,11 +115,15 @@ TEST_CASE("Neo Geo CD's drive: another disc goes in through the open lid", "[neo
   CHECK(ask(drive, {12})[0] == 0);
 }
 
-TEST_CASE("Neo Geo CD: a disc starts by itself in each model (local)", "[neogeocd]") {
+TEST_CASE("Neo Geo CD: a disc starts in each model (local)", "[neogeocd]") {
   for (const char* const model : {"top", "front", "cdz"}) {
     INFO(model);
     TestMachine machine("neogeocd", model);
     machine.insert_file("cdrom", kDiscs / kPuzzle);
+    if (std::string_view(model) != "cdz") { // the others' player waits for Start
+      machine.run(950);
+      machine.press({"P1 Start"}, 10, 0);
+    }
     CHECK(machine.run_until([&] { return machine.peek(0x100, "RAM") == 'N'; }, 4000)); // the program's header
   }
 }

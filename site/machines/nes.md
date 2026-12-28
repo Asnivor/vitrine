@@ -11,4 +11,8 @@ Choose the Family Computer with Disk System or the Twin Famicom and put the `.fd
 
 ## Zapper, paddle and four players
 
-The Zapper follows the mouse, and the left button fires. If an old game file doesn't get the right controller by itself, choose the Zapper, the paddle or four players in the machine's settings.
+The Zapper follows the mouse, and the left button fires. Most cartridge files don't say what has to be plugged in. If a game ignores your controller, set "Controllers" in the machine's settings to the Zapper, the paddle or four players.
+
+## Cards with barcodes
+
+The Datach games, and Barcode World, read cards with a barcode. When the game asks for a card, type the digits under its bars with the number keys and press Insert. Press Insert again to use the same card once more. Dragon Ball Z takes any barcode, even the ones on food packets; others, such as J.League Super Top Players, want their own cards.

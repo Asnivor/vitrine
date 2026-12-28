@@ -18,6 +18,9 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
 - **The Q subcode** a drive reports (track, index, the times relative to the track and absolute), made from the table
   of contents: the pregap counts down to INDEX 01, and past the end is the lead-out (track 0xAA).
 
+`disc_file.h` is what the tracks are read from: bytes in memory, a file on the disk, a part of either, or silence.
+`CdImage::from_cue_streams` takes a cue sheet with such files, as a LaserDisc's image has them inside (`../laserdisc/`).
+
 `cd_bundle.h` makes one medium of a cue sheet and its files, as the cores' CD slots take it, and reads any of these back.
 
 The image has no timing: a drive reads it at its own pace (seek, spin-up, read rate, audio latency), which

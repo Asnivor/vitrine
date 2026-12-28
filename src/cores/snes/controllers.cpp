@@ -22,6 +22,7 @@ constexpr int kPadBits = 16;
 constexpr int kMouseBits = 32;
 constexpr int kScopeBits = 8;
 constexpr int kJustifierBits = 32;
+constexpr int kCardBits = 80;
 
 } // namespace
 
@@ -159,6 +160,7 @@ void Port::power_on() {
   scope_bits_ = 0;
   turbo_ = turbo_held_ = trigger_held_ = pause_held_ = false;
   second_gun_ = false;
+  has_card_ = false;
 }
 
 void Port::latch(bool on) {
@@ -213,6 +215,17 @@ unsigned Port::read(bool select) {
   case PortDevice::Justifier: {
     const unsigned bit = read_justifier();
     next(count_[0], kJustifierBits);
+    return bit;
+  }
+  case PortDevice::Barcodes: {
+    if (latched_) {
+      return 0;
+    }
+    const unsigned bit = read_barcode();
+    next(count_[0], kCardBits);
+    if (count_[0] == kCardBits) {
+      has_card_ = false; // it has gone over
+    }
     return bit;
   }
   default:
@@ -280,6 +293,29 @@ unsigned Port::read_justifier() const {
   return bits >> (kJustifierBits - 1 - count_[0]) & 1U;
 }
 
+// Twelve noughts, the box's number, eight noughts more, whether there is a card, three flags, and its digits as four
+// bits each: by nocash, who has it from the games.
+unsigned Port::read_barcode() {
+  constexpr unsigned kNumber = 0x000E'0000; // the first bit is the uppermost of 32
+  constexpr unsigned kThere = 0x0000'0080;
+  constexpr int kHead = 28;
+  const int bit = count_[0];
+  if (bit < kHead) {
+    return (kNumber | (has_card_ ? kThere : 0U)) >> (31 - bit) & 1U;
+  }
+  if (!has_card_ || bit >= kCardBits) {
+    return 0;
+  }
+  return card_[static_cast<std::size_t>(bit - kHead) / 4] >> (3 - (bit - kHead) % 4) & 1U;
+}
+
+void Port::send(const devices::Barcode& card) {
+  card_.fill(0); // the blanks before a short number come as noughts
+  std::ranges::transform(card.digits(), card_.end() - static_cast<std::ptrdiff_t>(card.digits().size()),
+                         [](char digit) { return static_cast<std::uint8_t>(digit - '0'); });
+  has_card_ = true;
+}
+
 Port::Target Port::target(int lines) const {
   const GunHand* gun = nullptr;
   if (device_ == PortDevice::SuperScope) {
@@ -305,6 +341,8 @@ void Port::sync_state(emu::StateArchive& archive) {
     archive.sync("trigger_held", trigger_held_);
     archive.sync("pause_held", pause_held_);
     archive.sync("second_gun", second_gun_);
+    archive.sync_array("card", std::span(card_));
+    archive.sync("has_card", has_card_);
   });
 }
 

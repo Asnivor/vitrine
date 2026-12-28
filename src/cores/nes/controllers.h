@@ -14,7 +14,7 @@
 
 namespace vitrine::cores::nes {
 
-enum class Plugged : std::uint8_t { Pads, Four, Zapper, Paddle, PowerPad };
+enum class Plugged : std::uint8_t { Pads, Four, Zapper, Paddle, PowerPad, BarcodeBattler };
 
 // What is at the two ports, or on a Famicom's own leads and its expansion port. All of it is read a bit at a time after
 // the program has written a 1 and a 0 to 4016h.

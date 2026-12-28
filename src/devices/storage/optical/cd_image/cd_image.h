@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "devices/storage/optical/cd_image/disc_file.h"
+
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -56,6 +58,9 @@ public:
 
   // A cue sheet and its files. Throws std::runtime_error when the sheet can't be read or a file is missing.
   [[nodiscard]] static CdImage from_cue(std::string_view cue, const FileSource& files);
+  // The same with files that are read as the disc turns, null for one that isn't there. BINARY and MOTOROLA only.
+  using StreamSource = std::function<DiscFile::Ptr(std::string_view name)>;
+  [[nodiscard]] static CdImage from_cue_streams(std::string_view cue, const StreamSource& files);
   // An ISO 9660 image: one Mode 1 data track of 2048-byte sectors.
   [[nodiscard]] static CdImage from_iso(std::vector<std::uint8_t> data);
   // A CHD (MAME's compressed format, through libchdr), its hunks decoded as they are read. Throws std::runtime_error
@@ -78,9 +83,11 @@ public:
   [[nodiscard]] QSubcode subcode_q(std::int32_t lba) const;
 
 private:
+  static CdImage from_sheet(std::string_view cue,
+                            const std::function<DiscFile::Ptr(std::string_view name, std::string_view type)>& files);
   struct Chd; // a CHD and the hunk last decoded (cd_image.cpp)
   struct Source {
-    std::shared_ptr<const std::vector<std::uint8_t>> file;
+    DiscFile::Ptr file;
     std::shared_ptr<Chd> chd; // instead of `file`: the CHD and the frame of the stored first sector
     std::uint32_t chd_frame = 0;
     std::int32_t chd_frames = 0; // the frames it holds (a POSTGAP after them is silence)

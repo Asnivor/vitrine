@@ -271,7 +271,7 @@ Hardware:
 |---|---|---|---|---|---|---|---|
 | 92 | FM Towns Marty (Fujitsu) (**done**) | 20 Feb 1993 [W]; Japan | 80386SX | FM Towns | YM3438, RF5C68 | 2M | CD, floppy |
 | 93 | Pico (Sega; Majesco); Korean and Chinese models (**done**) | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
-| 94 | LaserActive (Pioneer), Sega and NEC PACs (Sega's with CDs: **done**, in `megadrive`; LaserDiscs wait) | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
+| 94 | LaserActive (Pioneer), Sega and NEC PACs (Sega's: **done**, in `megadrive`, with CDs and LaserDiscs; NEC's waits for the PC Engine) | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
 | 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) (**done**) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
 | 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
@@ -1053,7 +1053,7 @@ making a dump. For the ball games of 1972 to 1976 it is schematics.
 
 **Film as part of the machine.** Action Max, Video Challenger, VideoSmarts, Terebikko, Family Driver and Interactive Vision
 play a VHS tape, and LaserActive and Halcyon a laser disc. The core would need a video file kept in step with the frame. Raw
-captures of a laser disc run to tens or hundreds of gigabytes (unverified: no figure was checked). Interactive Vision hides data in the
+captures of a laser disc run to tens of gigabytes: 30 for a side of the LaserActive's, which Vitrine reads as it plays (`.mmi`). Interactive Vision hides data in the
 picture, so an ordinary video file isn't enough.
 
 **Large optical discs.** The optical code now reads CD images. DVD discs hold up to 8.5 GB, Blu-ray 25 to 100 GB. Compressed images

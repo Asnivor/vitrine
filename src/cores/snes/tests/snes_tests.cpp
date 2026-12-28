@@ -99,6 +99,26 @@ struct Bench {
 
 } // namespace
 
+TEST_CASE("Super Nintendo: the Barcode Battler's interface", "[snes][barcode]") {
+  Bench bench(PortDevice::Barcodes);
+  bench.latch();
+  CHECK(bench.read(32) == 0x000E0000); // it is there, without a card
+  bench.port.send(*devices::Barcode::from_digits("4006381333931"));
+  bench.latch();
+  CHECK(bench.read(16) == 0x000E); // what the console reads by itself leaves the card there
+  bench.latch();
+  CHECK(bench.read(28) == 0x000E008);
+  CHECK(bench.read(28) == 0x4006381);
+  CHECK(bench.read(24) == 0x333931);
+  bench.latch();
+  CHECK(bench.read(32) == 0x000E0000); // once
+  bench.port.send(*devices::Barcode::from_digits("73513537"));
+  bench.latch();
+  CHECK(bench.read(28) == 0x000E008);
+  CHECK(bench.read(28) == 0x0000073);
+  CHECK(bench.read(24) == 0x513537);
+}
+
 TEST_CASE("Super Nintendo: a cartridge's header is found, and says what it is", "[snes]") {
   const Header low = read_header(numbered(0x80000, 0x7FB0, 0x20, 0x02, 0x03));
   CHECK(low.found);

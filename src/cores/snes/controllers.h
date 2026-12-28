@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "devices/io/barcode/barcode.h"
 #include "emu/controller.h"
 #include "emu/state_archive.h"
 
@@ -21,6 +22,7 @@ enum class PortDevice : std::uint8_t {
   Multitap,   // four pads
   SuperScope, // Nintendo's light gun
   Justifier,  // Konami's, with room for a second one
+  Barcodes,   // Epoch's interface for its Barcode Battler II
 };
 
 // What a player holds: a pad's twelve buttons, in the order they are sent.
@@ -114,6 +116,10 @@ public:
   };
   [[nodiscard]] Target target(int lines) const;
 
+  // A card has gone through a Barcode Battler that is here.
+  [[nodiscard]] bool reads_cards() const { return device_ == PortDevice::Barcodes; }
+  void send(const devices::Barcode& card);
+
   void sync_state(emu::StateArchive& archive);
 
 private:
@@ -122,6 +128,7 @@ private:
   [[nodiscard]] unsigned read_justifier() const;
   void latch_mouse();
   void look_at_scope();
+  [[nodiscard]] unsigned read_barcode();
 
   PortDevice device_ = PortDevice::None;
   std::array<const Player*, 4> players_{};
@@ -142,6 +149,9 @@ private:
   bool pause_held_ = false;
   // the Justifier
   bool second_gun_ = false;
+  // the Barcode Battler
+  std::array<std::uint8_t, 13> card_{};
+  bool has_card_ = false;
 };
 
 } // namespace vitrine::cores::snes

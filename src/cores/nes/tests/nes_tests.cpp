@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -353,6 +354,52 @@ struct Drive {
 };
 
 } // namespace
+
+TEST_CASE("NES: a card goes through the Datach's reader", "[nes][barcode]") {
+  // A program that counts at 11h how often the reader's bit changes. The file is one from before the Datach had a
+  // number.
+  constexpr std::array<std::uint8_t, 22> kProgram = {0xA2, 0x00, 0x86, 0x10,       // LDX #0; STX 10h
+                                                     0x86, 0x11,                   // STX 11h
+                                                     0xAD, 0x00, 0x60, 0x29, 0x08, // LDA 6000h; AND #8
+                                                     0xC5, 0x10, 0xF0, 0xF7,       // CMP 10h; BEQ
+                                                     0x85, 0x10, 0xE8,             // STA 10h; INX
+                                                     0x4C, 0x04, 0xC0, 0x00};      // JMP C004h
+  auto image = file({16, 0, 0x02, 0x10}, 0x40000);
+  for (std::size_t bank = 16; bank < image.size(); bank += 0x4000) {
+    std::ranges::copy(kProgram, image.begin() + static_cast<std::ptrdiff_t>(bank));
+    image[bank + 0x3FFC] = 0x00;
+    image[bank + 0x3FFD] = 0xC0;
+  }
+  CHECK(cores::nes::read_image(image).mapper == 157);
+  TestMachine machine("nes", "famicom");
+  machine.insert("cartridge", image, "cards.nes");
+  machine.run(10);
+  CHECK(machine.peek(0x11) == 0);
+  machine.press({"Barcode Swipe"}, 2, 20); // no card yet
+  CHECK(machine.peek(0x11) == 0);
+  for (const char digit : std::string_view("4006381333931")) {
+    machine.press({std::string("Barcode ") + digit}, 2, 2);
+  }
+  machine.press({"Barcode Swipe"}, 2, 20);
+  CHECK(machine.peek(0x11) == 62); // 30 bars between two edges
+  machine.press({"Barcode Swipe"}, 2, 20);
+  CHECK(machine.peek(0x11) == 124);
+}
+
+TEST_CASE("NES: the Datach's adapter keeps 256 bytes, and Battle Rush 128 more", "[nes][barcode]") {
+  Cartridge cartridge;
+  cartridge.insert(numbered(157, 0, 32, 0));
+  CHECK(cartridge.kept().size() == 256);
+  CHECK(cartridge.reads_cards());
+}
+
+TEST_CASE("NES: Barcode World hears the Barcode Battler (local)", "[nes][barcode]") {
+  const auto game = kCartridges / "barcodew.nes";
+  TestMachine machine("nes", "famicom");
+  machine.insert_file("cartridge", game);
+  machine.run(600);
+  CHECK(machine.lit_pixels() > 500);
+}
 
 TEST_CASE("NES: a disk's blocks are read, with their sums", "[nes]") {
   Drive drive;

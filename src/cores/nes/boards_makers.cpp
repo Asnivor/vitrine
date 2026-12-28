@@ -37,6 +37,10 @@ bool Cartridge::write_makers(std::uint16_t address, std::uint8_t value) {
     const std::size_t reg = address & 15U;
     if (reg < 10) {
       reg_[reg] = value;
+      if (second_eeprom_ && reg < 4) { // any of the four sets its clock
+        reg_[0] = value;
+        small_eeprom_.update((value & 0x08) != 0, (reg_[13] & 0xC0) != 0);
+      }
       map();
     } else if (reg == 10) {
       c.on = (value & 1) != 0;
@@ -48,11 +52,15 @@ bool Cartridge::write_makers(std::uint16_t address, std::uint8_t value) {
       std::int32_t& to = newer ? c.latch : c.count;
       to = reg == 11 ? (to & 0xFF00) | value : (to & 0x00FF) | value << 8;
     } else if (reg == 13) {
+      reg_[13] = value;
       const bool data = (value & 0xC0) != 0; // the top bit lets go of the line
       if (mapper_ == 159) {
         small_eeprom_.update((value & 0x20) != 0, data);
       } else if (mapper_ != 153) {
         eeprom_.update((value & 0x20) != 0, data);
+        if (second_eeprom_) { // the data line is the same, the clock is another
+          small_eeprom_.update((reg_[0] & 0x08) != 0, data);
+        }
       } else {
         reg_[10] = value;
         map();

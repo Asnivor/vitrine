@@ -120,6 +120,13 @@ Game read_image(std::span<const std::uint8_t> bytes) {
   if (chr_size != 0) {
     game.chr = part(bytes, at, chr_size, 1);
   }
+  // Files from before the Datach had a number of its own. No other game on that board is as large and has no CHR ROM.
+  constexpr std::size_t kDatachSize = 0x40000;
+  if (game.mapper == 16 && game.prg.size() == kDatachSize && game.chr.empty()) {
+    game.mapper = 157;
+    game.submapper = 0;
+    game.chr_ram = std::max<std::size_t>(game.chr_ram, 0x2000);
+  }
   return game;
 }
 
