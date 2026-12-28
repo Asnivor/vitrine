@@ -403,3 +403,68 @@ TEST_CASE("V9938 mouse counts and switches", "[v9938]") {
   rig.write_register(8, 0);
   CHECK((rig.read_status(1) & 0xC0) == 0);
 }
+
+// /RESET restores the V9958's power-on registers and status, but leaves VRAM changed.
+TEST_CASE("V9938 reset restores control and status state", "[v9938]") {
+  V9938 chip(V9938::Model::V9958, false);
+  chip.vram()[0] = 0xA5;
+  chip.write_control(0x32, 0);
+  chip.write_control(0xA0, 0);
+  chip.write_control(0xD6, 0);
+  chip.write_control(0xB5, 0);
+  chip.reset();
+
+  CHECK(chip.vram()[0] == 0xA5);
+  CHECK(chip.reg(0) == 0);
+  CHECK(chip.reg(1) == 0);
+  CHECK(chip.reg(14) == 0);
+  CHECK(chip.status() == 0x1F);
+  chip.write_control(0x00, 0);
+  chip.write_control(0x8F, 0);
+  CHECK(chip.read_status(0) == 0x1F);
+  chip.write_control(0x01, 0);
+  chip.write_control(0x8F, 0);
+  CHECK(chip.read_status(0) == 0x04);
+  chip.write_control(0x02, 0);
+  chip.write_control(0x8F, 0);
+  CHECK(chip.read_status(0) == 0x4C);
+}
+
+// Reading S0 clears the frame flag and reading S1 clears the line flag.
+
+// SRCH stops at the edge: it advances beyond x = 255, reports no match and leaves S8/S9 with the edge coordinate.
+TEST_CASE("V9938 search reports the end of the bitmap range", "[v9938]") {
+  Rig rig;
+  rig.write_register(32, 255); // SX low
+  rig.write_register(33, 0);   // SX high
+  rig.write_register(34, 0);   // SY low
+  rig.write_register(35, 0);   // SY high
+  rig.write_register(40, 2);   // NX
+  rig.write_register(44, 3);   // target
+  rig.write_register(45, 0);   // EQ: equal pixels only
+
+  rig.run_command(0x60);
+  CHECK((rig.read_status(2) & 0x10) == 0);
+  CHECK(rig.read_status(8) == 0);
+  CHECK(rig.read_status(9) == 0xFF);
+  CHECK((rig.read_status(2) & 0x01) == 0);
+}
+
+// HMMC writes one byte, sets TR while waiting for R44, then resumes once R44 is supplied.
+TEST_CASE("V9938 HMMC waits for each CPU colour byte", "[v9938]") {
+  Rig rig;
+  rig.write_register(40, 6); // NX
+  rig.write_register(42, 1); // NY
+  rig.write_register(44, 10);
+  rig.run_command(0xF0);
+
+  CHECK(rig.chip.vram()[0] == 10);
+  CHECK((rig.read_status(2) & 0x81) == 0x81);
+  rig.write_register(44, 1);
+  rig.dot += 400;
+  rig.chip.run_to(rig.dot);
+  CHECK(rig.chip.vram()[1] == 1);
+  CHECK((rig.read_status(2) & 0x81) == 0x81);
+}
+
+// LMMV with two rows is saved mid-operation and restored into a second chip; both continue identically.

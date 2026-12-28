@@ -97,3 +97,62 @@ TEST_CASE("HP82937 reset and state round-trip stop and continue the 8049", "[hp8
   CHECK_FALSE(b.service());
   CHECK_FALSE(b.halt());
 }
+
+TEST_CASE("HP82937 control reset holds the 8049 and control attention is inverted", "[hp82937]") {
+  AmigoDrive unit(0);
+  const auto rom = program({0x23, 0x01, 0x90});
+  Hp82937 card(rom, unit, 1'000'000);
+  card.reset();
+
+  card.write(0, 0x80); // bit 7 holds RESET low on the 8049
+  card.run(10'000);
+  CHECK_FALSE(card.service());
+
+  card.write(0, 0x01); // bit 0 high makes T1 high and releases RESET
+  card.interrupts_enabled();
+  card.run(1'000);
+  CHECK(card.service());
+}
+
+TEST_CASE("HP82937 OB wait is enabled by status and ends after MOVX reads OB", "[hp82937]") {
+  AmigoDrive unit(0);
+  const auto rom = program({0x23, 0x80, 0x90, 0xB9, 0x01, 0x81});
+  Hp82937 card(rom, unit, 1'000'000);
+  card.reset();
+  card.interrupts_enabled();
+  card.run(1'000);
+  card.write(1, 0x5A);
+
+  // Status 0x80 sets the 8049 halt enable, and OB full makes the wait.
+  CHECK(card.halt());
+  card.run(100'000);
+  CHECK_FALSE(card.halt());
+  CHECK((card.read(0) & 0x80) == 0);
+}
+
+TEST_CASE("HP82937 a halted OB wait continues alike after a state restore", "[hp82937]") {
+  AmigoDrive unit(0);
+  const auto rom = program({0x23, 0x80, 0x90, 0xB9, 0x01, 0x81});
+  Hp82937 a(rom, unit, 1'000'000);
+  a.reset();
+  a.interrupts_enabled();
+  a.run(1'000);
+  a.write(1, 0x5A);
+  REQUIRE(a.halt());
+
+  std::vector<std::byte> bytes;
+  auto writer = vitrine::emu::StateArchive::writer(bytes);
+  a.sync_state(writer);
+
+  AmigoDrive other_unit(0);
+  Hp82937 b(rom, other_unit, 1'000'000);
+  auto reader = vitrine::emu::StateArchive::reader(bytes);
+  b.sync_state(reader);
+  REQUIRE(b.halt());
+
+  a.run(100'000);
+  b.run(100'000);
+  CHECK(a.halt() == b.halt());
+  CHECK(a.service() == b.service());
+  CHECK(a.read(0) == b.read(0));
+}

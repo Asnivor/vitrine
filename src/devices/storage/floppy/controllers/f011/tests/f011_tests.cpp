@@ -230,3 +230,42 @@ TEST_CASE("F011: RES ends a command and leaves the motor on; the power stops it"
   CHECK(board.fdc.peek(kTrack) == 0);
   CHECK(board.fdc.peek(kStep) == 0xFF);
 }
+
+TEST_CASE("F011: clearing the pointers takes a 60 microsecond round trip", "[c65][f011]") {
+  Board board;
+
+  board.fdc.write(kCommand, 0x01);
+  // 0x80 busy, 0x20 equal, and 0x01 track zero make status A 0xA1 immediately.
+  CHECK(board.fdc.peek(kStatusA) == 0xA1);
+  CHECK(board.finish() == 60);
+  // The round trip has ended, so busy is clear; equal and track zero remain.
+  CHECK(board.fdc.peek(kStatusA) == 0x21);
+  CHECK((board.fdc.peek(kStatusB) & 0x09) == 0x09);
+}
+
+TEST_CASE("F011: a disk change is reported and cleared by a remote drive selection", "[c65][f011]") {
+  Board board;
+
+  board.fdc.disk_changed();
+  CHECK((board.fdc.peek(kStatusB) & 0x01) != 0);
+  board.fdc.write(kControl, kMotor | 0x01);
+  CHECK((board.fdc.peek(kStatusB) & 0x01) == 0);
+}
+
+TEST_CASE("F011: the 512-byte CPU buffer wraps and SWAP selects the second half", "[c65][f011]") {
+  Board board;
+  board.fdc.write(kCommand, 0x01);
+  board.finish();
+
+  for (int i = 0; i < 512; ++i) {
+    // The first half is 0x11 and the second is 0x22.
+    board.fdc.write(kData, i < 256 ? static_cast<std::uint8_t>(0x11) : static_cast<std::uint8_t>(0x22));
+  }
+
+  // After 512 writes the CPU pointer wraps to 0, so equal is set.
+  CHECK((board.fdc.peek(kStatusA) & kDataRequest) == 0);
+  CHECK((board.fdc.peek(kStatusA) & 0x20) != 0);
+  CHECK(board.fdc.peek(kData) == 0x11);
+  board.fdc.write(kControl, kMotor | 0x10);
+  CHECK(board.fdc.peek(kData) == 0x22);
+}

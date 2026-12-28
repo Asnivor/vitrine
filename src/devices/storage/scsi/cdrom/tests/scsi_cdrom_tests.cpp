@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/scsi/cdrom/scsi_cdrom.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -36,6 +37,22 @@ struct Rig {
       cdrom.acknowledge(value);
       cdrom.release_acknowledge(clock);
     }
+  }
+
+  std::vector<std::uint8_t> receive(std::size_t count) {
+    std::vector<std::uint8_t> answer;
+    answer.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+      while (!cdrom.request()) {
+        clock += 100;
+        cdrom.run_to(clock);
+      }
+      REQUIRE(cdrom.phase() == ScsiCdrom::Phase::kDataIn);
+      answer.push_back(cdrom.data());
+      cdrom.acknowledge(cdrom.data());
+      cdrom.release_acknowledge(clock);
+    }
+    return answer;
   }
 
   std::uint8_t status() {

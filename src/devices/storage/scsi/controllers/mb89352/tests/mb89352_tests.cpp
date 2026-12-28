@@ -221,3 +221,106 @@ TEST_CASE("MB89352: a state taken in a transfer goes on the same", "[mb89352]") 
     }
   }
 }
+
+TEST_CASE("MB89352: reset values leave it disabled with an empty 24-bit counter", "[mb89352]") {
+  Rig rig;
+  rig.spc.reset();
+
+  CHECK(rig.read(0) == 0x80); // BDID is ID 7, one-hot: 1 << 7
+  CHECK(rig.read(1) == 0x80); // SCTL has disable set and interrupts off
+  CHECK(rig.read(2) == 0);
+  CHECK(rig.read(4) == 0);
+  CHECK(rig.read(5) == 0);
+  CHECK(rig.read(6) == 0x05); // count zero and FIFO empty
+  CHECK(rig.read(7) == 0);
+  CHECK(rig.read(8) == 0);
+  CHECK(rig.read(12) == 0);
+  CHECK(rig.read(13) == 0);
+  CHECK(rig.read(14) == 0);
+  CHECK_FALSE(rig.spc.irq());
+}
+
+TEST_CASE("MB89352: the transfer counter is three bytes and MBC is its low nibble", "[mb89352]") {
+  Rig rig;
+  rig.count(0x123456);
+
+  CHECK(rig.read(12) == 0x12);
+  CHECK(rig.read(13) == 0x34);
+  CHECK(rig.read(14) == 0x56);
+  CHECK(rig.read(9) == 0x06);       // MBC exposes the low four bits only
+  CHECK((rig.read(6) & 0x04) == 0); // the 24-bit counter is not zero
+
+  rig.write(12, 0xFF);
+  rig.write(13, 0xFF);
+  rig.write(14, 0xFF);
+  CHECK(rig.read(12) == 0xFF);
+  CHECK(rig.read(13) == 0xFF);
+  CHECK(rig.read(14) == 0xFF);
+  CHECK(rig.read(9) == 0x0F);
+  CHECK((rig.read(6) & 0x04) == 0);
+}
+
+TEST_CASE("MB89352: the FIFO holds eight bytes and ignores a ninth", "[mb89352]") {
+  Rig rig;
+  for (int value = 1; value <= 8; ++value) {
+    rig.write(10, value);
+  }
+
+  CHECK((rig.read(6) & 0x02) != 0); // FIFO full
+  CHECK((rig.read(6) & 0x01) == 0);
+  rig.write(10, 0x99);
+  CHECK((rig.read(6) & 0x02) != 0);
+
+  for (int value = 1; value <= 8; ++value) {
+    CHECK(rig.read(10) == value);
+  }
+  CHECK((rig.read(6) & 0x01) != 0); // FIFO empty
+  CHECK((rig.read(6) & 0x02) == 0);
+}
+
+TEST_CASE("MB89352: transfer without a connection starts no transfer", "[mb89352]") {
+  Rig rig;
+  rig.write(8, 1);
+  rig.count(6);
+  rig.write(2, 0x84); // transfer command, program transfer; no selection has connected
+
+  CHECK(rig.read(4) == 0);
+  CHECK((rig.read(6) & 0x10) == 0);
+  CHECK((rig.read(6) & 0x20) == 0);
+  CHECK(rig.read(12) == 0);
+  CHECK(rig.read(13) == 0);
+  CHECK(rig.read(14) == 6);
+}
+
+TEST_CASE("MB89352: a state midway in a DMA transfer continues with the same FIFO", "[mb89352]") {
+  Rig rig;
+  rig.select();
+  rig.send(2, {0x12, 0, 0, 0, 36, 0});
+  rig.wait_request();
+  rig.write(8, 1);
+  rig.count(36);
+  rig.write(2, 0x80);
+  rig.run(40);
+
+  std::vector<std::byte> bytes;
+  auto writer = emu::StateArchive::writer(bytes);
+  rig.spc.sync_state(writer);
+
+  Rig other;
+  auto reader = emu::StateArchive::reader(bytes);
+  other.spc.sync_state(reader);
+  other.clock = rig.clock;
+
+  for (int i = 0; i < 400; ++i) {
+    rig.run(1);
+    other.run(1);
+    REQUIRE(rig.spc.data_request() == other.spc.data_request());
+    if (rig.spc.data_request()) {
+      REQUIRE(rig.read(10) == other.read(10));
+    }
+  }
+  CHECK(rig.read(6) == other.read(6));
+  CHECK(rig.read(12) == other.read(12));
+  CHECK(rig.read(13) == other.read(13));
+  CHECK(rig.read(14) == other.read(14));
+}

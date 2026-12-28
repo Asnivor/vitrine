@@ -199,3 +199,134 @@ TEST_CASE("Atari 8-bit: missing and out-of-range sectors never report data", "[a
 }
 
 } // namespace vitrine::devices::atari8
+
+TEST_CASE("Atari 8-bit: formatting single density makes 720 blank sectors", "[atari8][floppy]") {
+  std::vector<std::uint8_t> image(16 + 720 * 128);
+  image[0] = 0x96;
+  image[1] = 0x02;
+  const std::uint16_t paragraphs = static_cast<std::uint16_t>((image.size() - 16) / 16);
+  image[2] = static_cast<std::uint8_t>(paragraphs);
+  image[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+  image[4] = 128;
+  auto disk = vitrine::devices::atari8::DiskImage::load(image, "blank.atr");
+  disk.format(128, 18);
+
+  CHECK(disk.format() == vitrine::devices::atari8::DiskImage::Format::Atr);
+  CHECK(disk.sector_count() == 720);
+  CHECK(disk.sectors_per_track() == 18);
+  CHECK(disk.sector_size() == 128);
+  CHECK(disk.tracks() == 40); // 720 sectors is 40 full 18-sector tracks
+  CHECK(disk.size_of(1) == 128);
+  CHECK(disk.size_of(720) == 128);
+  CHECK(disk.track_of(1) == 0);
+  CHECK(disk.track_of(720) == 39);
+  CHECK(disk.track(0).sectors.size() == 18);
+  CHECK(disk.dirty());
+  CHECK(disk.changes() == 1);
+  const auto sector = disk.sector_data(720);
+  REQUIRE(sector.size() == 128);
+  CHECK(sector.front() == 0);
+  CHECK(sector.back() == 0);
+}
+
+TEST_CASE("Atari 8-bit: formatting enhanced and double density selects the right sizes", "[atari8][floppy]") {
+  vitrine::devices::atari8::DiskImage disk;
+
+  disk.format(128, 26);
+  CHECK(disk.sector_count() == 1040); // 40 tracks by 26 sectors
+  CHECK(disk.sectors_per_track() == 26);
+  CHECK(disk.enhanced());
+  CHECK(disk.size_of(3) == 128);
+  CHECK(disk.size_of(4) == 128);
+
+  disk.format(256, 18);
+  CHECK(disk.sector_count() == 720); // double density has 18 sectors per track
+  CHECK(disk.sectors_per_track() == 18);
+  CHECK_FALSE(disk.enhanced());
+  CHECK(disk.sector_size() == 256);
+  CHECK(disk.size_of(3) == 128); // the three boot sectors stay 128 bytes
+  CHECK(disk.size_of(4) == 256);
+  CHECK(disk.track_of(4) == 0);
+  CHECK(disk.track_of(19) == 1);
+}
+
+TEST_CASE("Atari 8-bit: sector writes are ranged and update dirty change state", "[atari8][floppy]") {
+  std::vector<std::uint8_t> atr(16 + 720 * 128);
+  atr[0] = 0x96;
+  atr[1] = 0x02;
+  const std::uint16_t paragraphs = static_cast<std::uint16_t>((atr.size() - 16) / 16);
+  atr[2] = static_cast<std::uint8_t>(paragraphs);
+  atr[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+  atr[4] = 128;
+  auto disk = vitrine::devices::atari8::DiskImage::load(atr, "writes.atr");
+
+  CHECK_FALSE(disk.write(0, std::span<const std::uint8_t>{}));
+  CHECK_FALSE(disk.write(721, std::span<const std::uint8_t>{}));
+  CHECK_FALSE(disk.dirty());
+  CHECK(disk.changes() == 0);
+
+  std::vector<std::uint8_t> data(128, 0xA5);
+  REQUIRE(disk.write(720, data));
+  // Sectors are numbered 1 through 720, and a successful write is one visible change.
+  CHECK(disk.dirty());
+  CHECK(disk.changes() == 1);
+  CHECK(disk.sector_data(720)[0] == 0xA5);
+  CHECK(disk.sector_data(720).back() == 0xA5);
+  CHECK(disk.track(39).numbers.size() == 18);
+}
+
+TEST_CASE("Atari 8-bit: unpadded double-density ATR keeps all 720 sector sizes", "[atari8][floppy]") {
+  std::vector<std::uint8_t> atr(16 + 183936);
+  atr[0] = 0x96;
+  atr[1] = 0x02;
+  const std::uint16_t paragraphs = static_cast<std::uint16_t>(183936 / 16);
+  atr[2] = static_cast<std::uint8_t>(paragraphs);
+  atr[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+  atr[4] = 0;
+  atr[5] = 1;
+  atr[16] = 0x11;
+  atr[16 + 128] = 0x22;
+  atr[16 + 256] = 0x33;
+  atr[16 + 384] = 0x44;
+
+  REQUIRE(vitrine::devices::atari8::DiskImage::is_disk(atr, "double.atr"));
+  const auto disk = vitrine::devices::atari8::DiskImage::load(atr, "double.atr");
+  CHECK(disk.sector_size() == 256);
+  CHECK(disk.sector_count() == 720);
+  CHECK(disk.sectors_per_track() == 18);
+  CHECK(disk.size_of(1) == 128);
+  CHECK(disk.size_of(2) == 128);
+  CHECK(disk.size_of(3) == 128);
+  CHECK(disk.size_of(4) == 256);
+  CHECK(disk.sector_data(1)[0] == 0x11);
+  CHECK(disk.sector_data(2)[0] == 0x22);
+  CHECK(disk.sector_data(3)[0] == 0x33);
+  CHECK(disk.sector_data(4)[0] == 0x44);
+  CHECK(disk.to_atr() == atr);
+}
+
+TEST_CASE("Atari 8-bit: an ATR savestate continues the same sector writes", "[atari8][floppy]") {
+  std::vector<std::uint8_t> atr(16 + 720 * 128);
+  atr[0] = 0x96;
+  atr[1] = 0x02;
+  const std::uint16_t paragraphs = static_cast<std::uint16_t>((atr.size() - 16) / 16);
+  atr[2] = static_cast<std::uint8_t>(paragraphs);
+  atr[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+  atr[4] = 128;
+
+  auto first = vitrine::devices::atari8::DiskImage::load(atr, "save.atr");
+  std::vector<std::uint8_t> halfway(128, 0x37);
+  REQUIRE(first.write(4, halfway));
+  const auto saved = first.to_atr();
+  auto second = vitrine::devices::atari8::DiskImage::load(saved, "restore.atr");
+
+  std::vector<std::uint8_t> next(128, 0xC9);
+  REQUIRE(first.write(5, next));
+  REQUIRE(second.write(5, next));
+  // Both halves continue from the same sector data and produce identical later writes.
+  CHECK(first.sector_data(4)[0] == 0x37);
+  CHECK(second.sector_data(4)[0] == 0x37);
+  CHECK(first.sector_data(5)[0] == 0xC9);
+  CHECK(second.sector_data(5)[0] == 0xC9);
+  CHECK(first.to_atr() == second.to_atr());
+}

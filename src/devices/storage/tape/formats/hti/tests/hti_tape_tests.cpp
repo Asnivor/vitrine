@@ -85,3 +85,80 @@ TEST_CASE("HTI tape: the holes at both ends", "[hti][capricorn]") {
   CHECK_FALSE(HtiTape::next_hole(1800 * HtiTape::kInch, true).has_value());
   CHECK_FALSE(HtiTape::next_hole(HtiTape::kInch, false).has_value());
 }
+
+TEST_CASE("HTI tape: forward writes leave zero slacks but backward writes leave gaps", "[hti][capricorn]") {
+  HtiTape forward;
+  forward.write_word(0, kStart + 100000, 0xA55A, false);
+  forward.write_word(0, kStart, 0xFFFF, true);
+
+  // 0xFFFF has no zero bits, so it is 16 * 1083 tape units long.
+  const HtiTape::Position end = kStart + 16 * HtiTape::kOneBit;
+  const HtiTape::Position next = kStart + 100000;
+  REQUIRE(forward.words(0) == 3);
+  CHECK(forward.word(0, 0).position == kStart);
+  CHECK(forward.word(0, 1).position == end);
+  CHECK(forward.word(0, 1).bits == 0x0000);
+  CHECK(forward.word(0, 2).position == next);
+
+  HtiTape backward;
+  backward.write_word(0, kStart + 100000, 0xA55A, false);
+  backward.write_word(0, kStart, 0xFFFF, false);
+  CHECK(backward.words(0) == 2);
+  CHECK(backward.find(0, end) == HtiTape::kNone);
+}
+
+TEST_CASE("HTI tape: replacing and erasing a word are exact at word boundaries", "[hti][capricorn]") {
+  HtiTape tape;
+  tape.write_word(0, kStart, 0xFFFF, false);
+
+  tape.write_word(0, kStart, 0x0001, false);
+  CHECK(tape.words(0) == 1);
+  CHECK(tape.word(0, 0).bits == 0x0001);
+
+  const HtiTape::Position replaced_end = kStart + HtiTape::word_length(0x0001);
+  // Reversed erasure bounds still erase the whole word covered by the range.
+  tape.write_gap(0, replaced_end, kStart);
+  CHECK(tape.words(0) == 0);
+  CHECK(tape.just_gap(0, kStart - 100, kStart + 100));
+}
+
+TEST_CASE("HTI tape: a write sequence saved halfway continues alike", "[hti][capricorn]") {
+  HtiTape first;
+  first.write_word(0, kStart, 0x1234, true);
+  first.write_word(1, kStart + HtiTape::kInch, 0x8001, false);
+
+  const std::vector<std::uint8_t> snapshot = first.write();
+  const auto restored = HtiTape::read(snapshot);
+  REQUIRE(restored.has_value());
+  HtiTape second = *restored;
+
+  const HtiTape::Position later = kStart + 2 * HtiTape::kInch;
+  first.write_word(0, later, 0xFEDC, true);
+  second.write_word(0, later, 0xFEDC, true);
+  CHECK(first.same_words(second));
+  CHECK(first.words(0) == 2);
+  CHECK(second.words(1) == 1);
+}
+
+TEST_CASE("HTI tape: an out-of-range word makes an image unreadable", "[hti][capricorn]") {
+  std::vector<std::uint8_t> image(4 + 4 + 4 + 2 + 4 + 4, 0);
+  image[0] = 'H';
+  image[1] = 'T';
+  image[2] = 'I';
+  image[3] = '0';
+  image[4] = 1;
+  for (int i = 0; i < 4; ++i) {
+    image[8 + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((HtiTape::kLength + 1) >> (8 * i));
+  }
+  image[12] = 0;
+  image[13] = 0;
+  image[14] = 0xFF;
+  image[15] = 0xFF;
+  image[16] = 0xFF;
+  image[17] = 0xFF;
+  image[18] = 0xFF;
+  image[19] = 0xFF;
+  image[20] = 0xFF;
+  image[21] = 0xFF;
+  CHECK_FALSE(HtiTape::read(image).has_value());
+}

@@ -138,3 +138,55 @@ TEST_CASE("TMS5501 input 7 interrupts in timer 5's place", "[tms5501]") {
   chip.set_input7(true);
   CHECK_FALSE(chip.interrupt()); // only its rise
 }
+
+TEST_CASE("TMS5501 timer loads in 128-clock units", "[tms5501]") {
+  Lines lines;
+  Chip chip(lines, kClock);
+  chip.power_on(0);
+  chip.write(4, 0x08, 0);
+  chip.write(8, 0x01, 0);
+  chip.write(9, 2, 0);
+
+  chip.run_to(255);
+  CHECK_FALSE(chip.interrupt());
+  chip.run_to(256);
+  CHECK(chip.interrupt());
+  CHECK(chip.vector() == 0xC7); // timer 1 is interrupt level 0
+  CHECK(chip.acknowledge() == 0xC7);
+  CHECK_FALSE(chip.interrupt());
+
+  chip.write(9, 0, 300);
+  CHECK(chip.interrupt());
+  CHECK(chip.acknowledge() == 0xC7);
+}
+
+TEST_CASE("TMS5501 serial transmit state resumes alike after restoration", "[tms5501]") {
+  Lines original_lines;
+  Chip original(original_lines, kClock);
+  original.power_on(0);
+  original.write(4, 0x08, 0);
+  original.write(5, 0xC0, 0);
+  original.write(6, 0x55, 1000);
+
+  original.run_to(1000 + kBit * 3);
+  std::vector<std::byte> state;
+  {
+    auto archive = vitrine::emu::StateArchive::writer(state);
+    original.sync_state(archive);
+  }
+
+  Lines restored_lines;
+  Chip restored(restored_lines, kClock);
+  restored.power_on(0);
+  {
+    auto archive = vitrine::emu::StateArchive::reader(state);
+    restored.sync_state(archive);
+    archive.finish();
+  }
+
+  original.run_to(1000 + kBit * 11);
+  restored.run_to(1000 + kBit * 11);
+  CHECK(restored_lines.level == original_lines.level);
+  CHECK((restored.read(3, 1000 + kBit * 11) & 0x10) != 0);
+  CHECK((original.read(3, 1000 + kBit * 11) & 0x10) != 0);
+}

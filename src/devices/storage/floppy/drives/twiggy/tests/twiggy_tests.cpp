@@ -261,3 +261,123 @@ TEST_CASE("Twiggy drive: the lowest speed bit is shifted in first and motor angl
 }
 
 } // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("Twiggy drive: a pulse shorter than the motor hold does not move the carriage", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  auto disk = std::make_shared<TwiggyDisk>();
+  drive.insert(disk, 0);
+  drive.set_enabled(0, true);
+
+  CHECK(drive.place() == 1);
+  drive.set_phases(0, 0x03);
+  drive.set_phases(50, 0);
+  CHECK(drive.place() == 1);
+  CHECK(drive.disk() == disk);
+}
+
+TEST_CASE("Twiggy drive: side and phase select the four sense switches", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  auto disk = std::make_shared<TwiggyDisk>();
+  drive.insert(disk, 0);
+  Stepper stepper(drive);
+
+  drive.set_side(1);
+  drive.set_phases(stepper.time, 0x01);
+  CHECK(drive.sense(stepper.time));
+  drive.set_phases(stepper.time, 0);
+  drive.set_button(false);
+  CHECK_FALSE(drive.sense(stepper.time));
+  drive.set_button(true);
+  CHECK(drive.sense(stepper.time));
+
+  drive.set_side(0);
+  stepper.go(-8);
+  drive.set_phases(stepper.time, 0x01);
+  CHECK(drive.sense(stepper.time));
+  drive.set_phases(stepper.time, 0);
+  disk->write_protected = false;
+  CHECK_FALSE(drive.sense(stepper.time));
+  disk->write_protected = true;
+  CHECK(drive.sense(stepper.time));
+}
+
+TEST_CASE("Twiggy drive: stopping and restarting shifts the next motor speed bit", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  auto disk = std::make_shared<TwiggyDisk>();
+  drive.insert(disk, 0);
+  drive.set_enabled(100, true);
+  drive.set_motor(true, true, 100);
+  CHECK(drive.motor_on());
+
+  drive.set_motor(false, false, 1000);
+  CHECK_FALSE(drive.motor_on());
+  CHECK(drive.next_flux(1001, kClock) == IwmDrive::kNever);
+
+  drive.set_motor(true, false, 2000);
+  CHECK(drive.motor_on());
+  // 0xdc is 220; with the first bit held, a second zero shifts 220 to 64.
+  CHECK(drive.speed() == 313'595);
+}
+
+TEST_CASE("Twiggy drive: the released clamp ejects once", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  auto disk = std::make_shared<TwiggyDisk>();
+  drive.insert(disk, 0);
+  Stepper stepper(drive);
+
+  stepper.go(8 * 46);
+  CHECK(drive.place() == 46);
+  CHECK(drive.disk() == disk);
+  CHECK_FALSE(drive.take_ejected());
+
+  stepper.go(100);
+  CHECK(drive.disk() == nullptr);
+  CHECK(drive.take_ejected());
+  CHECK_FALSE(drive.take_ejected());
+}
+
+TEST_CASE("Twiggy drive: a write restores mid-track and both copies continue alike", "[twiggy]") {
+  TwiggyDrive original(kClock);
+  TwiggyDrive restored(kClock);
+  auto original_disk = std::make_shared<TwiggyDisk>();
+  auto restored_disk = std::make_shared<TwiggyDisk>();
+  original.insert(original_disk, 0);
+  restored.insert(restored_disk, 0);
+  original.set_enabled(0, true);
+  restored.set_enabled(0, true);
+  original.set_motor(true, true, 0);
+  restored.set_motor(true, true, 0);
+
+  original.begin_write(1000);
+  restored.begin_write(1000);
+  for (std::uint32_t cell = 0; cell < 3; ++cell) {
+    original.write_cell(1000, (cell & 1) != 0);
+    restored.write_cell(1000, (cell & 1) != 0);
+  }
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  original.sync_state(writer);
+  auto reader = emu::StateArchive::reader(state);
+  restored.sync_state(reader);
+
+  for (std::uint32_t cell = 0; cell < 16; ++cell) {
+    original.write_cell(1000, (cell & 1) == 0);
+    restored.write_cell(1000, (cell & 1) == 0);
+  }
+  original.end_write(1000);
+  restored.end_write(1000);
+
+  const TwiggyDisk::Track& original_track = original_disk->track(original.place(), 0);
+  const TwiggyDisk::Track& restored_track = restored_disk->track(restored.place(), 0);
+  REQUIRE(original_track.cell_count == restored_track.cell_count);
+  for (std::uint32_t cell = 0; cell < original_track.cell_count; ++cell) {
+    CHECK(original_track.cell(cell) == restored_track.cell(cell));
+  }
+  CHECK(original_disk->has_writes());
+  CHECK(restored_disk->has_writes());
+}
+
+} // namespace vitrine::devices

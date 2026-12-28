@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/dafb/dafb.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -22,10 +23,12 @@ constexpr std::uint32_t kMode = 0x100;
 constexpr std::uint32_t kInterruptEnable = 0x104;
 constexpr std::uint32_t kInterruptStatus = 0x108;
 constexpr std::uint32_t kClearBlanking = 0x114;
+constexpr std::uint32_t kClearCursor = 0x10c;
 constexpr std::uint32_t kCursorLine = 0x118;
 constexpr std::uint32_t kPaletteAddress = 0x200;
 constexpr std::uint32_t kPaletteData = 0x210;
 constexpr std::uint32_t kPixelBus = 0x220;
+constexpr std::uint32_t kTest = 0x2c;
 
 void set_colour(Dafb& video, int entry, std::uint32_t colour) {
   video.write(kPaletteAddress, static_cast<std::uint32_t>(entry));
@@ -108,4 +111,103 @@ TEST_CASE("DAFB: the SCSI gate, and a monochrome monitor's palette", "[dafb]") {
   set_colour(video, 0, 0x112233);
   video.write(kMode, 0);
   CHECK(line(video, 0)[0] == 0xff333333); // on the blue output
+}
+
+TEST_CASE("DAFB: reset restores its visible registers and picture controls", "[dafb]") {
+  Dafb video(Dafb::Monitor::kRgb13);
+  video.write(kBaseHigh, 0xfff);
+  video.write(kBaseLow, 0xf);
+  video.write(kStride, 0x123);
+  video.write(kMode, 0);
+  video.write(kInterruptEnable, 5);
+  video.write(kScsi, 0x180);
+  video.reset();
+
+  CHECK(video.peek(kBaseHigh) == 0);
+  CHECK(video.peek(kBaseLow) == 0);
+  CHECK(video.peek(kStride) == 256);
+  CHECK(video.peek(kTest) == (1u << 9));
+  CHECK(video.read(kInterruptStatus) == 0);
+  CHECK(video.read(kScsi) == 0);
+  CHECK_FALSE(video.interrupt());
+  CHECK(line(video, 0)[0] == 0xff000000);
+}
+
+TEST_CASE("DAFB: base and stride registers keep their chip-sized fields", "[dafb]") {
+  Dafb video(Dafb::Monitor::kRgb13);
+  video.write(kBaseHigh, 0xffff);
+  video.write(kBaseLow, 0xffff);
+  CHECK(video.peek(kBaseHigh) == 0xfff);
+  CHECK(video.peek(kBaseLow) == 0xf);
+
+  video.write(kStride, 0xffff);
+  CHECK(video.peek(kStride) == 0xfff);
+
+  // Address 0x400 aliases address 0 because the register window is 1024 bytes, with longword reads aligned down.
+  video.write(kBaseLow, 0);
+  video.write(0x400, 0);
+  CHECK(video.peek(kBaseHigh) == 0);
+  CHECK(video.peek(kBaseLow) == 0);
+}
+
+TEST_CASE("DAFB: enabling and acknowledging blanking and cursor interrupts", "[dafb]") {
+  Dafb video(Dafb::Monitor::kRgb13);
+  video.write(kInterruptEnable, 5);
+  video.write(kCursorLine, 480);
+
+  video.start_line(479);
+  CHECK(video.read(kInterruptStatus) == 0);
+  video.start_line(480);
+  CHECK(video.read(kInterruptStatus) == 5);
+
+  video.write(kClearCursor, 0);
+  CHECK(video.read(kInterruptStatus) == 1);
+  video.write(kClearBlanking, 0);
+  CHECK(video.read(kInterruptStatus) == 0);
+
+  video.write(kInterruptEnable, 4);
+  video.start_line(479);
+  CHECK(video.read(kInterruptStatus) == 0);
+  video.write(kInterruptEnable, 1);
+  CHECK_FALSE(video.interrupt());
+}
+
+TEST_CASE("DAFB: a midway palette state restores and both copies advance alike", "[dafb]") {
+  Dafb video(Dafb::Monitor::kRgb13);
+  video.write(kBaseHigh, 0x1000 >> 9);
+  video.write(kBaseLow, (0x1000 >> 5) & 0xf);
+  video.write(kStride, 0x400 >> 2);
+  video.write(kPixelBus, 0x1c);
+  video.write(kMode, 0);
+  video.memory_write(0x1000, 0x12345678, 4);
+  video.write(kPaletteAddress, 7);
+  video.write(kPaletteData, 0x12);
+  video.write(kPaletteData, 0x34);
+
+  std::vector<std::byte> state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    video.sync_state(writer);
+  }
+  Dafb copy(Dafb::Monitor::kRgb13);
+  {
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    copy.sync_state(reader);
+  }
+
+  video.write(kPaletteData, 0x56);
+  copy.write(kPaletteData, 0x56);
+  CHECK(line(video, 0)[0] == 0xff345678);
+  CHECK(line(copy, 0)[0] == 0xff345678);
+  CHECK(video.peek(kPaletteAddress) == copy.peek(kPaletteAddress));
+  CHECK(video.peek(kPaletteAddress) == 8);
+
+  video.write(kPaletteAddress, 7);
+  copy.write(kPaletteAddress, 7);
+  CHECK(video.read(kPaletteData) == 0x12);
+  CHECK(copy.read(kPaletteData) == 0x12);
+  CHECK(video.read(kPaletteData) == 0x34);
+  CHECK(copy.read(kPaletteData) == 0x34);
+  CHECK(video.read(kPaletteData) == 0x56);
+  CHECK(copy.read(kPaletteData) == 0x56);
 }

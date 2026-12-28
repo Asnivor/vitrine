@@ -195,6 +195,67 @@ TEST_CASE("Macintosh disk: a state holds the written tracks, and an older one un
   CHECK(disk.disk.has_writes());
 }
 
+TEST_CASE("Macintosh disk: a blank disk has no readable sectors", "[mac-disk]") {
+  for (const bool double_sided : {false, true}) {
+    MacDisk disk = blank_mac_disk(double_sided);
+    CHECK(disk.disk.double_sided == double_sided);
+    CHECK_FALSE(disk.disk.has_writes());
+    const auto sectors = read_mac_track(disk.disk, 0, 0);
+    REQUIRE(sectors.size() == 12);
+    for (const auto& sector : sectors) {
+      CHECK_FALSE(sector.has_value());
+    }
+  }
+}
+
+TEST_CASE("Macintosh disk: DiskCopy format zero selects 400K or 800K by size", "[mac-disk]") {
+  for (const std::size_t size : {kSingle, kDouble}) {
+    std::vector<std::uint8_t> image(kDiskCopyHeader, 0);
+    image[0x52] = 1;
+    put_be32(image, 0x40, size);
+    put_be32(image, 0x44, 0);
+    image.insert(image.end(), size, 0);
+
+    MacDisk disk = load_mac_disk(image);
+    CHECK(disk.format == MacDiskFormat::kDiskCopy);
+    CHECK(disk.disk.double_sided == (size == kDouble));
+    const WrittenMacDisk written = write_mac_disk(disk);
+    CHECK(written.extension == "dc42");
+    CHECK(written.bytes[0x50] == (size == kDouble ? 1 : 0));
+  }
+}
+
+TEST_CASE("Macintosh disk: restoring a state midway through a write continues from the same tracks", "[mac-disk]") {
+  MacDisk disk = load_mac_disk(pattern(kDouble));
+  const auto original = disk.disk.track(7, 1).bits;
+  const auto save = [&] {
+    std::vector<std::byte> out;
+    auto archive = emu::StateArchive::writer(out);
+    disk.disk.sync_writes(archive);
+    return out;
+  };
+  const auto restore = [&](const std::vector<std::byte>& state) {
+    auto archive = emu::StateArchive::reader(state);
+    disk.disk.sync_writes(archive);
+    archive.finish();
+  };
+
+  disk.disk.write_cell(7, 1, 100, !disk.disk.track(7, 1).cell(100));
+  disk.disk.end_write();
+  const auto midpoint = save();
+
+  disk.disk.write_cell(7, 1, 101, !disk.disk.track(7, 1).cell(101));
+  disk.disk.end_write();
+  const auto changed = disk.disk.track(7, 1).bits;
+
+  restore(midpoint);
+  CHECK(disk.disk.track(7, 1).bits != original);
+  const bool wanted = (changed[101 / 8] & (1u << (101 & 7))) != 0;
+  disk.disk.write_cell(7, 1, 101, wanted);
+  disk.disk.end_write();
+  CHECK(disk.disk.track(7, 1).bits == changed);
+}
+
 } // namespace vitrine::devices
 
 namespace vitrine::devices {

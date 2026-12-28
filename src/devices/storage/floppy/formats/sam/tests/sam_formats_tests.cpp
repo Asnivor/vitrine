@@ -129,4 +129,33 @@ TEST_CASE("SAM formats: SBT is a bootable in-memory MGT disk", "[sam][floppy]") 
   CHECK(is_sam_disk(file, "IMAGE.SBT"));
 }
 
+TEST_CASE("SAM formats: SAD rejects out-of-range geometry and sizes", "[sam][floppy]") {
+  CHECK_FALSE(is_sad(make_sad(3, 3, 4, 256)));
+  CHECK_FALSE(is_sad(make_sad(1, 128, 4, 256)));
+  CHECK_FALSE(is_sad(make_sad(1, 3, 256, 256)));
+  CHECK_FALSE(is_sad(make_sad(1, 3, 4, 192)));
+  CHECK_FALSE(is_sad(make_sad(1, 3, 4, 8192)));
+}
+
+TEST_CASE("SAM formats: SDF rejects a sector record past the track end", "[sam][floppy]") {
+  std::vector<std::uint8_t> sdf(80u * 2u * 6144u);
+  auto* track = sdf.data();
+  track[0] = 1;
+  track[1] = 0;
+  track[2] = 0;
+  track[3] = 0;
+  track[4] = 0;
+  track[5] = 1;
+  track[6] = 7;
+  track[7] = 0;
+  CHECK_THROWS_AS(flux_from_sdf(sdf), DiskFormatError);
+}
+
+TEST_CASE("SAM formats: SBT name recognition is case-insensitive and suffix exact", "[sam][floppy]") {
+  CHECK(is_sam_disk(std::vector<std::uint8_t>{}, "BOOT.SBT"));
+  CHECK(is_sam_disk(std::vector<std::uint8_t>{}, "boot.sbt"));
+  CHECK_FALSE(is_sam_disk(std::vector<std::uint8_t>{}, "boot.sbtx"));
+  CHECK_FALSE(is_sam_disk(std::vector<std::uint8_t>{}, "sbtx"));
+}
+
 } // namespace vitrine::devices

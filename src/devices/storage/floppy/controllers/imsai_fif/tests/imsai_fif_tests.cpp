@@ -4,6 +4,7 @@
 #include "devices/storage/floppy/controllers/imsai_fif/imsai_fif.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/imsai_dsk/imsai_dsk.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -102,4 +103,82 @@ TEST_CASE("IMSAI disk: a descriptor elsewhere, and what can't be done", "[imsai_
   computer.put(kDescriptor, {0x21, 0, 0, 0, 27});
   CHECK(computer.run() > 0x01);
   CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>(1000)), DiskFormatError);
+}
+
+TEST_CASE("IMSAI disk: execution follows the first descriptor that was started", "[imsai_fif]") {
+  Computer computer;
+  computer.put(kDescriptor, {0x21, 0, 0, 0, 1, 0x00, 0x40});
+  computer.put(0x1000, {0x21, 0, 0, 0, 1, 0x00, 0x41});
+  computer.controller.write(0x01, computer.clock); // start descriptor 1
+  computer.controller.write(0x00, computer.clock); // descriptor 0 waits behind it
+  CHECK(computer.controller.busy());
+  computer.controller.run_to(kSecond);
+  CHECK(computer.controller.busy() == false);
+  CHECK(computer.memory[kDescriptor + 1] == 0x01);
+  CHECK(computer.memory[0x1001] == 0x01);
+}
+
+TEST_CASE("IMSAI disk: protection masks each selected drive bit", "[imsai_fif]") {
+  Computer computer;
+  std::vector<std::uint8_t> image(kImsaiDiskSize);
+  computer.controller.drive(2).disk = std::make_shared<HardSectorDisk>(read_imsai_dsk(image));
+  computer.controller.write(0x35, computer.clock); // protect drives 0 and 2
+  computer.put(kDescriptor, {0x11, 0, 0, 0, 1, 0x00, 0x20});
+  CHECK(computer.run() == 0xA2);
+  computer.memory[kDescriptor] = 0x14;
+  CHECK(computer.run() == 0xA2);
+  computer.controller.write(0x41, computer.clock); // unprotect drive 0 only
+  computer.memory[kDescriptor] = 0x11;
+  CHECK(computer.run() == 0x01);
+  computer.memory[kDescriptor] = 0x14;
+  CHECK(computer.run() == 0xA2);
+}
+
+TEST_CASE("IMSAI disk: restore returns selected heads and counts their steps", "[imsai_fif]") {
+  Computer computer;
+  computer.put(kDescriptor, {0x41, 0, 0, 5, 1, 0x00, 0x20});
+  CHECK(computer.run() == 0x01);
+  CHECK(computer.controller.drive(0).cylinder == 5);
+  CHECK(computer.controller.drive(0).steps == 5);
+  computer.controller.write(0x21, computer.clock); // restore drive 0
+  CHECK(computer.controller.drive(0).cylinder == 0);
+  CHECK(computer.controller.drive(0).steps == 10);
+}
+
+TEST_CASE("IMSAI disk: an operation continues after its saved state", "[imsai_fif]") {
+  Computer computer;
+  computer.put(kDescriptor, {0x21, 0, 0, 1, 1, 0x00, 0x40});
+  computer.controller.write(0x00, computer.clock);
+  computer.controller.run_to(3 * kSecond / 1000);
+  CHECK(computer.memory[kResult] == 0);
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  computer.controller.sync_state(writer);
+  Computer other;
+  other.clock = computer.clock;
+  other.put(kDescriptor, {0x21, 0, 0, 1, 1, 0x00, 0x40});
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  other.controller.sync_state(reader);
+  computer.controller.run_to(kSecond);
+  other.controller.run_to(kSecond);
+  CHECK(computer.controller.busy() == false);
+  CHECK(other.controller.busy() == false);
+  CHECK(computer.memory[kResult] == 0x01);
+  CHECK(other.memory[kResult] == 0x01);
+  CHECK(computer.controller.drive(0).cylinder == 1);
+  CHECK(other.controller.drive(0).cylinder == 1);
+}
+
+TEST_CASE("IMSAI disk: a descriptor address has low and high bytes", "[imsai_fif]") {
+  Computer computer;
+  computer.controller.write(0x1C, 0); // descriptor 12
+  computer.controller.write(0x34, 0); // low byte 34h
+  computer.controller.write(0x12, 0); // high byte 12h
+  computer.put(0x1234, {0x21, 0, 0, 0, 1, 0x00, 0x30});
+  computer.controller.write(0x0C, 0);
+  computer.controller.run_to(kSecond);
+  CHECK(computer.memory[0x1235] == 0x01);
+  computer.controller.reset();
+  computer.put(kDescriptor, {0x21, 0, 0, 0, 1, 0x00, 0x30});
+  CHECK(computer.run() == 0x01);
 }

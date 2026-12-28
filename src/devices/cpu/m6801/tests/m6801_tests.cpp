@@ -1113,3 +1113,49 @@ TEST_CASE("MB8861: the MC6800's instructions are as they were", "[m6800][mb8861]
   CHECK(rig.run(2) == 4);
   CHECK(rig.cpu.A == 0x42);
 }
+
+TEST_CASE("M6803: reset clears I/O but keeps internal RAM", "[m6801]") {
+  Rig rig;
+  rig.cpu.power_on();
+  CHECK(rig.cpu.poke_internal(0x0090, 0x5A));
+  rig.cpu.PC = 0x1000;
+  rig.bus.mem[0x1000] = 0x86;
+  rig.bus.mem[0x1001] = 0xFF;
+  rig.bus.mem[0x1002] = 0x97;
+  rig.bus.mem[0x1003] = 0x00;
+  rig.bus.mem[0x1004] = 0x86;
+  rig.bus.mem[0x1005] = 0x02;
+  rig.bus.mem[0x1006] = 0x97;
+  rig.bus.mem[0x1007] = 0x11;
+  for (int count = 0; count < 4; ++count) {
+    rig.run_one();
+  }
+
+  rig.cpu.reset();
+  std::uint8_t value = 0;
+  REQUIRE(rig.cpu.peek_internal(0x0090, value));
+  CHECK(value == 0x5A);
+  REQUIRE(rig.cpu.peek_internal(0x0008, value));
+  CHECK(value == 0);
+  REQUIRE(rig.cpu.peek_internal(0x0011, value));
+  CHECK(value == 0x20); // TDRE is set after reset
+  CHECK(rig.cpu.PC == 0x1000);
+}
+
+TEST_CASE("M6803: serial reset status and transmit register are set in the right registers", "[m6801]") {
+  Rig rig;
+  rig.cpu.power_on();
+  rig.cpu.PC = 0x1000;
+  const std::uint8_t program[] = {0x86, 0x04, 0x97, 0x10, 0x86, 0x02, 0x97, 0x11, 0x86, 0x55, 0x97, 0x13};
+  std::copy(std::begin(program), std::end(program), rig.bus.mem.begin() + 0x1000);
+  for (std::size_t count = 0; count < 6; ++count) {
+    rig.run_one();
+  }
+
+  std::uint8_t rmcr = 0;
+  std::uint8_t trcsr = 0;
+  REQUIRE(rig.cpu.peek_internal(0x0010, rmcr));
+  REQUIRE(rig.cpu.peek_internal(0x0011, trcsr));
+  CHECK(rmcr == 0x04);
+  CHECK(trcsr == 0x22); // TDRE and transmit-enable
+}

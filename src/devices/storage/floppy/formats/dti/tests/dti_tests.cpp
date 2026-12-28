@@ -110,4 +110,60 @@ TEST_CASE("DTI damage throws runtime_error", "[dti]") {
   CHECK_THROWS_AS(write_dti(too_large), std::runtime_error);
 }
 
+// A cylinder and side are addressed as side * tracks_per_side + cylinder.
+TEST_CASE("DTI geometry finds tracks and rejects out-of-range positions", "[dti]") {
+  DtiImage image = blank_dti(3, 2, 32);
+  image.tracks[0].flags = 1;
+  image.tracks[2].flags = 2;
+  image.tracks[3].flags = 4;
+  image.tracks[5].flags = 8;
+
+  CHECK(image.find(0, 0)->flags == 1);
+  CHECK(image.find(2, 0)->flags == 2);
+  CHECK(image.find(0, 1)->flags == 4);
+  CHECK(image.find(2, 1)->flags == 8);
+  CHECK(image.find(-1, 0) == nullptr);
+  CHECK(image.find(3, 0) == nullptr);
+  CHECK(image.find(0, 2) == nullptr);
+}
+
+// Only an FF run followed immediately by 2A marks the start of the DOS block.
+TEST_CASE("DTI block data follows the first FF FF 2A sync", "[dti]") {
+  DtiTrack track;
+  track.data = {0x7F, 0xFF, 0xFF, 0x2A, 0xAA, 0xBB};
+  const auto block = dti_block_data(track);
+  REQUIRE(block.size() == 2);
+  CHECK(block[0] == 0xAA);
+  CHECK(block[1] == 0xBB);
+
+  track.data = {0xFF, 0x00, 0xFF, 0x2A, 0xCC};
+  const auto later = dti_block_data(track);
+  REQUIRE(later.size() == 1);
+  CHECK(later[0] == 0xCC);
+
+  track.data = {0x00, 0x2A, 0xFF};
+  CHECK(dti_block_data(track).empty());
+}
+
+// Cylinder 1 is tried when cylinder 0 has no complete DOS catalogue block.
+TEST_CASE("DTI catalogue falls back from cylinder zero to cylinder one", "[dti]") {
+  DtiImage image = blank_dti(4, 1, 64);
+  image.tracks[0].data = {0xFF, 0xFF, 0x2A, 0x03};
+  image.tracks[1].data = {0xFF, 0xFF, 0x2A, 4, 16, 0, 1, 0, 1, 'Z', 3, 0, 0x40, 0x50, 0};
+
+  const auto found = dti_catalogue(image);
+  REQUIRE(found.has_value());
+  CHECK(found->tracks == 4);
+  CHECK(found->block_length == 16);
+  CHECK(found->track_files == std::vector<std::uint8_t>({1, 0}));
+  CHECK(found->free_bytes == 16);
+  REQUIRE(found->files.size() == 1);
+  CHECK(found->files[0].number == 1);
+  CHECK(found->files[0].name == "Z");
+  CHECK(found->files[0].length == 3);
+  CHECK(found->files[0].address == 0x5040);
+}
+
+// The catalogue name table stops at length 0 and ignores bytes after that terminator.
+
 } // namespace vitrine::devices

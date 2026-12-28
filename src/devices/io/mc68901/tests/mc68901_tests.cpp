@@ -5,6 +5,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
+#include <vector>
+
 namespace vitrine::devices {
 TEST_CASE("MC68901 timer reload and software EOI", "[mc68901]") {
   Mc68901 chip;
@@ -108,5 +111,41 @@ TEST_CASE("MC68901 Timer B can clock the serial port", "[mc68901]") {
   chip.receive(0x1E);
   CHECK_FALSE(chip.receiver_ready());
   CHECK(chip.read(Mc68901::kUdr) == 0x1E);
+}
+
+TEST_CASE("MC68901 reset exposes idle pins and empty serial registers", "[mc68901]") {
+  Mc68901 chip;
+
+  // GPIP is not driven by the AER direction registers; all eight lines float high.
+  CHECK(chip.read(Mc68901::kGpip) == 0xff);
+  CHECK(chip.read(Mc68901::kAer) == 0);
+  CHECK(chip.read(Mc68901::kDdr) == 0);
+  CHECK(chip.read(Mc68901::kIera) == 0);
+  CHECK(chip.read(Mc68901::kImra) == 0);
+  CHECK(chip.read(Mc68901::kIpra) == 0);
+  CHECK(chip.read(Mc68901::kTsr) == 0x80); // the transmit shift register is empty
+  CHECK(chip.read(Mc68901::kRsr) == 0);
+  CHECK(chip.read(Mc68901::kUdr) == 0);
+  CHECK(chip.read(Mc68901::kTacr) == 0);
+  CHECK(chip.read(Mc68901::kTadr) == 0); // zero in a timer data register means 256
+  CHECK_FALSE(chip.irq());
+}
+
+TEST_CASE("MC68901 Timer C wraps at zero and raises its channel", "[mc68901]") {
+  Mc68901 chip;
+  chip.write(Mc68901::kIerb, 0x20);
+  chip.write(Mc68901::kImrb, 0x20);
+  chip.write(Mc68901::kVr, 0x40);
+  chip.write(Mc68901::kTcdr, 1);
+  chip.write(Mc68901::kTcdcr, 0x11);
+
+  chip.clock(3);
+  CHECK(chip.read(Mc68901::kTcdr) == 1);
+  CHECK_FALSE(chip.irq());
+  chip.clock(1);
+  // A prescaler divide of 4 and a data value of 1 count 4 input clocks: zero reloads to 1.
+  CHECK(chip.read(Mc68901::kTcdr) == 1);
+  CHECK(chip.acknowledge() == 0x45); // Timer C is interrupt channel 5
+  CHECK_FALSE(chip.irq());
 }
 } // namespace vitrine::devices

@@ -120,3 +120,24 @@ TEST_CASE("TRS-80 malformed images are refused", "[trs80]") {
 }
 
 } // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("TRS-80 JV1 geometry rejects sizes that are not whole tracks", "[trs80]") {
+  for (const int tracks : {35, 40, 80}) {
+    const auto image = jv1_sample(tracks);
+    const auto disk = load_trs80_disk(image, "disk.jv1");
+    CHECK(disk.cylinders() == tracks);
+    CHECK(disk.sides() == 1);
+  }
+
+  auto cut = jv1_sample(35);
+  cut.pop_back();
+  CHECK_THROWS_AS(load_trs80_disk(cut, "cut.jv1"), DiskFormatError);
+
+  auto extra = jv1_sample(35);
+  extra.push_back(0);
+  CHECK_THROWS_AS(load_trs80_disk(extra, "extra.jv1"), DiskFormatError);
+}
+
+} // namespace vitrine::devices

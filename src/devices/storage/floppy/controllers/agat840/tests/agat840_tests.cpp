@@ -4,9 +4,11 @@
 // The controller driven as its programmer's manual shows (agatcomp.ru, section 5), a cycle at a time.
 
 #include "devices/storage/floppy/controllers/agat840/agat840.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -141,4 +143,83 @@ TEST_CASE("The Agat's 840K drives tell of themselves", "[agat840]") {
   controller.write(9, 0); // against the stop
   CHECK(controller.drive(1).cylinder == 0);
   CHECK(controller.drive(1).bumps == 1);
+}
+
+TEST_CASE("The Agat 840K reset status has no drive or sync field", "[agat840]") {
+  Agat840 controller;
+  controller.reset();
+
+  // 0x10 means no index hole, 0x80 means not ready, and 0x40 means no sync byte is visible.
+  CHECK(controller.peek(1) == 0x90);
+  CHECK(controller.peek(2) == 0);
+  CHECK((controller.peek(6) & 0x40) != 0);
+  CHECK((controller.peek(6) & 0x80) == 0);
+}
+
+TEST_CASE("The Agat 840K steps inward until the last cylinder", "[agat840]") {
+  Agat840 controller;
+  controller.reset();
+  auto disk = agat_disk::Image::load(Bench::blank(), "dsk");
+  controller.mount(0, &disk);
+  controller.write(3, 0x05); // set port C bit 2: step inward
+
+  for (int step = 0; step < agat_disk::kCylinders + 5; ++step) {
+    controller.write(9, 0);
+  }
+
+  // One step is permitted for each port write, and cylinder 79 is the final position.
+  CHECK(controller.drive(0).cylinder == agat_disk::kCylinders - 1);
+  CHECK(controller.drive(0).steps == agat_disk::kCylinders + 5);
+  CHECK(controller.drive(0).bumps == 0);
+  CHECK((controller.peek(1) & 0x40) != 0);
+
+  controller.write(3, 0x04); // clear port C bit 2: step outward
+  controller.write(9, 0);
+  CHECK(controller.drive(0).cylinder == agat_disk::kCylinders - 2);
+  CHECK(controller.drive(0).steps == agat_disk::kCylinders + 6);
+}
+
+TEST_CASE("The Agat 840K sync flip-flop stays armed until a sync byte", "[agat840]") {
+  Bench bench;
+
+  bench.controller.write(10, 0); // arm the clock-missing flip-flop
+  CHECK((bench.controller.peek(6) & 0x40) != 0);
+  bench.find_sync();
+  CHECK((bench.controller.peek(6) & 0x40) == 0);
+  bench.controller.write(10, 0);
+  CHECK((bench.controller.peek(6) & 0x40) != 0);
+  bench.find_sync();
+  CHECK((bench.controller.peek(6) & 0x40) == 0);
+}
+
+TEST_CASE("The Agat 840K savestate continues a byte operation alike", "[agat840]") {
+  Bench first_bench;
+  first_bench.controller.write(3, 0x0D); // set writing
+  first_bench.controller.write(5, 0xA5);
+  for (int cycle = 0; cycle < 100; ++cycle) {
+    first_bench.controller.tick();
+  }
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first_bench.controller.sync_state(writer);
+  writer.finish();
+
+  Agat840 second;
+  second.reset();
+  auto second_disk = agat_disk::Image::load(Bench::blank(), "dsk");
+  second.mount(0, &second_disk);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  for (int cycle = 0; cycle < 100; ++cycle) {
+    first_bench.controller.tick();
+    second.tick();
+  }
+
+  // 200 CPU cycles make 14,000 master-clock parts, or six 32 us bytes; both heads must advance alike.
+  CHECK(second.drive(0).position == first_bench.controller.drive(0).position);
+  CHECK(second.peek(6) == first_bench.controller.peek(6));
+  CHECK(second.peek(1) == first_bench.controller.peek(1));
 }

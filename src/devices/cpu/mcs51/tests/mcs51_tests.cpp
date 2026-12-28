@@ -301,3 +301,73 @@ TEST_CASE("MCS-51: a state comes back as it was", "[mcs51]") {
   CHECK(bench.cpu.a() == a);
   CHECK(bench.cpu.ram()[0] == a);
 }
+
+TEST_CASE("MCS-51: reset restores the visible reset values", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x74, 0x42, 0x75, 0xD0, 0x18, 0x75, 0x81, 0x20, 0x90, 0x12, 0x34, 0x75, 0x90, 0x55});
+  bench.run_to(14);
+  bench.cpu.ram()[0x30] = 0x99;
+
+  bench.cpu.reset();
+
+  // Reset sets the working registers and ports to zero or 0xFF, but does not clear internal RAM.
+  CHECK(bench.cpu.pc() == 0);
+  CHECK(bench.cpu.a() == 0);
+  CHECK(bench.cpu.b() == 0);
+  CHECK(bench.cpu.psw() == 0);
+  CHECK(bench.cpu.sp() == 7);
+  CHECK(bench.cpu.dptr() == 0);
+  CHECK(bench.cpu.port(0) == 0xFF);
+  CHECK(bench.cpu.port(1) == 0xFF);
+  CHECK(bench.cpu.port(2) == 0xFF);
+  CHECK(bench.cpu.port(3) == 0xFF);
+  CHECK(bench.cpu.special(0xA8) == 0); // IE
+  CHECK(bench.cpu.special(0x88) == 0); // TCON
+  CHECK(bench.cpu.special(0x98) == 0); // SCON
+  CHECK(bench.cpu.ram()[0x30] == 0x99);
+}
+
+TEST_CASE("MCS-51: serial receive rejects occupied, ninth-bit, and address-only cases", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x75, 0x98, 0x30}); // SM1, SM2 and REN
+  bench.run_to(3);
+
+  bench.cpu.receive(0x55, true);
+  bench.cpu.receive(0x66, true);  // Lost while RI is still set
+  bench.cpu.receive(0x77, false); // Lost by SM2 without the address ninth bit
+
+  CHECK(bench.cpu.special(0x99) == 0x55);
+  // RB8 is set, RI is set, and the receive keeps SM1, SM2 and REN.
+  CHECK(bench.cpu.special(0x98) == 0x35);
+}
+
+TEST_CASE("MCS-51: a saved serial send continues from halfway", "[mcs51]") {
+  Bench first;
+  Bench second;
+  for (Bench* bench : {&first, &second}) {
+    bench->place(0, {0x75, 0x98, 0x00}); // Serial mode 0
+    bench->place(3, {0x75, 0x99, 0x41}); // Start SBUF 41h
+    bench->place(6, {0x80, 0xFE});       // SJMP $
+    bench->run_to(6);
+  }
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.cpu.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.cpu.sync_state(reader);
+
+  for (Bench* bench : {&first, &second}) {
+    bench->cpu.step();
+    bench->cpu.step();
+    bench->cpu.step();
+  }
+
+  // The saved send has six bits left after 24 clock units; three SJMP cycles send the remaining six.
+  REQUIRE(first.outside.sent.size() == 1);
+  REQUIRE(second.outside.sent.size() == 1);
+  CHECK((first.outside.sent[0] & 0xFF) == 0x41);
+  CHECK(second.outside.sent[0] == first.outside.sent[0]);
+  CHECK((first.cpu.special(0x98) & 0x02) != 0); // TI
+  CHECK((second.cpu.special(0x98) & 0x02) != 0);
+}

@@ -6,7 +6,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdlib>
+#include <vector>
 
 namespace vitrine::devices {
 namespace {
@@ -33,12 +35,19 @@ std::shared_ptr<SonyDisk> filled_disk(bool double_sided) {
   return std::make_shared<SonyDisk>(loaded.disk);
 }
 
+constexpr int kDirection = 0;
 constexpr int kStep = 1;
+constexpr int kStopMotor = 6;
 constexpr int kMotor = 2;
 constexpr int kInwards = 0;
 constexpr int kOutwards = 4;
 constexpr int kEject = 7;
+constexpr int kChanged = 3;
 constexpr int kNoDisk = 8;
+constexpr int kClearChanged = 12;
+constexpr int kMfmCommand = 9;
+constexpr int kGcrCommand = 13;
+constexpr int kMfmMode = 13;
 constexpr int kNotTrackZero = 10;
 constexpr int kTachometer = 11;
 constexpr int kNotReady = 14;
@@ -185,6 +194,114 @@ TEST_CASE("Sony 3.5\" drive: what is written is read back from the same place", 
     ++seen;
   }
   CHECK(std::abs(seen - kCells * 2 / 3) <= 3);
+}
+
+TEST_CASE("Sony 3.5\" drive: only a rising LSTRB strobe accepts a command", "[sony35]") {
+  Sony35Drive drive(Sony35Drive::Model::k800K, kClock);
+  drive.set_enabled(0, true);
+
+  drive.set_select(false);
+  drive.set_phases(0, static_cast<std::uint8_t>(kOutwards));
+  CHECK_FALSE(sense(drive, kDirection, 0));
+
+  drive.set_phases(0, static_cast<std::uint8_t>(kOutwards | kStrobe));
+  CHECK(sense(drive, kDirection, 0));
+  drive.set_phases(0, static_cast<std::uint8_t>(kOutwards));
+  CHECK(sense(drive, kDirection, 0));
+}
+
+TEST_CASE("Sony 3.5\" drive: an 800K motor stays not ready for two revolutions", "[sony35]") {
+  Sony35Drive drive(Sony35Drive::Model::k800K, kClock);
+  drive.set_enabled(0, true);
+  command(drive, kMotor, 0);
+
+  // Two revolutions at the inner-zone 394 rpm are 2 * 60 * 7833600 / 394 clocks.
+  constexpr std::uint64_t kReadyClocks = 2 * 60 * kClock / 394;
+  CHECK(sense(drive, kNotReady, kReadyClocks - 1));
+  CHECK_FALSE(sense(drive, kNotReady, kReadyClocks));
+  command(drive, kStopMotor, kReadyClocks);
+  CHECK(sense(drive, kNotReady, kReadyClocks));
+}
+
+TEST_CASE("Sony 3.5\" drive: eject and clear changed are separate latched actions", "[sony35]") {
+  Sony35Drive drive(Sony35Drive::Model::k800K, kClock);
+  drive.set_enabled(0, true);
+  drive.insert(filled_disk(true), 0);
+  command(drive, kClearChanged, 0);
+  CHECK_FALSE(sense(drive, kChanged, 0));
+
+  command(drive, kEject, 0);
+  CHECK(drive.take_ejected());
+  CHECK_FALSE(drive.take_ejected());
+  CHECK(sense(drive, kNoDisk, 0));
+  CHECK(sense(drive, kChanged, 0));
+  command(drive, kClearChanged, 0);
+  CHECK_FALSE(sense(drive, kChanged, 0));
+}
+
+TEST_CASE("Sony 3.5\" drive: SuperDrive mode chooses GCR or MFM speed", "[sony35]") {
+  Sony35Drive drive(Sony35Drive::Model::kSuperDrive, kClock);
+  drive.set_enabled(0, true);
+  drive.insert(std::make_shared<SonyDisk>(SonyDisk::Kind::kGcr), 0);
+
+  command(drive, kGcrCommand, 0);
+  CHECK(drive.speed() == 394000);
+  CHECK_FALSE(sense(drive, kMfmMode, 0));
+  command(drive, kMfmCommand, 0);
+  CHECK(drive.speed() == 600000);
+  CHECK(sense(drive, kMfmMode, 0));
+
+  SonyDisk::Kind high_density = SonyDisk::Kind::kHighDensity;
+  drive.insert(std::make_shared<SonyDisk>(high_density), 0);
+  CHECK(drive.speed() == 300000);
+  CHECK(sense(drive, kMfmMode, 0));
+  command(drive, kGcrCommand, 0);
+  CHECK(drive.speed() == 394000);
+  CHECK_FALSE(sense(drive, kMfmMode, 0));
+}
+
+TEST_CASE("Sony 3.5\" drive: saved GCR writes continue at the saved write position", "[sony35]") {
+  Sony35Drive original(Sony35Drive::Model::k800K, kClock);
+  Sony35Drive restored(Sony35Drive::Model::k800K, kClock);
+  auto original_disk = std::make_shared<SonyDisk>(SonyDisk::Kind::kGcr);
+  auto restored_disk = std::make_shared<SonyDisk>(SonyDisk::Kind::kGcr);
+  original.set_enabled(0, true);
+  restored.set_enabled(0, true);
+  original.insert(original_disk, 0);
+  restored.insert(restored_disk, 0);
+  command(original, kMotor, 0);
+  command(restored, kMotor, 0);
+
+  constexpr std::uint64_t kStart = 100000;
+  constexpr std::uint64_t kCell = 16;
+  original.begin_write(kStart);
+  restored.begin_write(kStart);
+  for (int i = 0; i < 5; ++i) {
+    original.write_cell(kStart + static_cast<std::uint64_t>(i) * kCell, i % 2 == 0);
+    restored.write_cell(kStart + static_cast<std::uint64_t>(i) * kCell, i % 2 == 0);
+  }
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  original.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  restored.sync_state(reader);
+  reader.finish();
+
+  for (int i = 5; i < 15; ++i) {
+    const std::uint64_t time = kStart + static_cast<std::uint64_t>(i) * kCell;
+    original.write_cell(time, i % 3 != 1);
+    restored.write_cell(time, i % 3 != 1);
+  }
+  original.end_write(kStart + 15 * kCell);
+  restored.end_write(kStart + 15 * kCell);
+
+  const SonyDisk::Track& original_track = original_disk->track(0, 0);
+  const SonyDisk::Track& restored_track = restored_disk->track(0, 0);
+  REQUIRE(original_track.cell_count == restored_track.cell_count);
+  for (std::uint32_t cell = 0; cell < 20; ++cell) {
+    CHECK(original_track.cell(cell) == restored_track.cell(cell));
+  }
 }
 
 } // namespace vitrine::devices

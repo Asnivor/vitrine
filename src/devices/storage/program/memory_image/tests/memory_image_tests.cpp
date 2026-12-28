@@ -55,3 +55,48 @@ TEST_CASE("Memory image: a dump with its listing", "[memory_image]") {
   CHECK_FALSE(is_memory_image(Bytes{0x00, 0x01, 0x02}));
   CHECK_THROWS_AS(read_memory_image(text("nothing here\n")), std::runtime_error);
 }
+
+TEST_CASE("Memory image: Intel HEX rejects a segment above 64K", "[memory_image]") {
+  // 02 + 00 + 00 + 02 + 01 + 23 = 40 decimal, so D8 makes the record checksum zero.
+  CHECK_THROWS_AS(read_memory_image(text(":020000020123D8\r\n")), std::runtime_error);
+
+  const auto file = text(":020000020000FC\r\n:01000000AA55\r\n");
+  CHECK(is_intel_hex(file));
+  const auto image = read_memory_image(file);
+  REQUIRE(image.blocks.size() == 1);
+  CHECK(image.blocks[0].address == 0x0000);
+  CHECK(image.blocks[0].data == Bytes{0xAA});
+}
+
+TEST_CASE("Memory image: Intel HEX reads the linear start address", "[memory_image]") {
+  // 04 + 00 + 00 + 05 + 00 + 00 + 12 + 34 = 79 decimal, and B1 completes the checksum.
+  const auto file = text(":0400000500001234B1\r\n:01000000AA55\r\n:00000001FF\r\n");
+  const auto image = read_memory_image(file);
+  REQUIRE(image.blocks.size() == 1);
+  CHECK(image.blocks[0].address == 0x0000);
+  CHECK(image.blocks[0].data == Bytes{0xAA});
+  REQUIRE(image.start.has_value());
+  CHECK(*image.start == 0x1234);
+}
+
+TEST_CASE("Memory image: MOS paper tape uses a counted terminal record", "[memory_image]") {
+  // A9 and the 16-bit checksum 00AC. The sum of length, address and data is 172 decimal.
+  const auto file = text(";010200A900AC\r\n;0000010001\r\n");
+  CHECK(is_mos_paper_tape(file));
+  const auto image = read_memory_image(file);
+  REQUIRE(image.blocks.size() == 1);
+  CHECK(image.blocks[0].address == 0x0200);
+  CHECK(image.blocks[0].data == Bytes{0xA9});
+  CHECK(image.size() == 1);
+}
+
+TEST_CASE("Memory image: a dump keeps high addresses separate", "[memory_image]") {
+  const auto file = text("FFFF: FF 00\n0000: 01\n");
+  CHECK(is_hex_dump(file));
+  const auto image = read_memory_image(file);
+  REQUIRE(image.blocks.size() == 2);
+  CHECK(image.blocks[0].address == 0xFFFF);
+  CHECK(image.blocks[0].data == Bytes{0xFF, 0x00});
+  CHECK(image.blocks[1].address == 0x0000);
+  CHECK(image.blocks[1].data == Bytes{0x01});
+}

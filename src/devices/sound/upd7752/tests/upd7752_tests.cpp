@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/sound/upd7752/upd7752.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -109,4 +110,106 @@ TEST_CASE("A uPD7752 state replays its speech", "[upd7752][pc6001]") {
   }
   CHECK(bench.sound == other.sound);
 }
+
+TEST_CASE("The uPD7752 reset clears mode, status and parameter writes", "[upd7752][pc6001]") {
+  Bench bench;
+  bench.chip.write(2, 7);
+  bench.chip.write(3, 0xFE);
+  CHECK(bench.chip.read(0) == 0xE0);
+
+  bench.chip.reset();
+
+  CHECK(bench.chip.read(0) == 0);
+  bench.chip.write(0, 0xFF);
+  CHECK(bench.chip.read(0) == 0);
+  bench.chip.write(3, 5);
+  CHECK(bench.chip.read(0) == 0x10);
+  bench.chip.write(3, 0xFF);
+  CHECK(bench.chip.read(0) == 0);
+}
+
+TEST_CASE("The uPD7752 requests every external parameter and flags each edge", "[upd7752][pc6001]") {
+  Bench bench;
+  bench.chip.write(2, 0);
+  bench.chip.write(3, 0xFE);
+
+  CHECK(bench.chip.read(0) == 0xE0);
+  CHECK(bench.chip.take_request());
+  CHECK_FALSE(bench.chip.take_request());
+
+  for (int i = 0; i < 6; ++i) {
+    bench.chip.write(0, static_cast<std::uint8_t>(i));
+    CHECK((bench.chip.read(0) & Upd7752::kRequest) != 0);
+    CHECK(bench.chip.take_request());
+  }
+  bench.chip.write(0, 0xF0);
+  CHECK(bench.chip.read(0) == 0xA0);
+  CHECK_FALSE(bench.chip.take_request());
+}
+
+TEST_CASE("The uPD7752 ignores parameters outside an external message", "[upd7752][pc6001]") {
+  Bench bench;
+  bench.chip.write(0, 0x55);
+  bench.chip.write(2, 3);
+  bench.chip.write(0, 0x55);
+  CHECK(bench.chip.read(0) == 0);
+
+  bench.chip.write(3, 0xFE);
+  bench.chip.write(3, 0xFF);
+  bench.chip.write(0, 0x55);
+  CHECK(bench.chip.read(0) == 0);
+}
+
+TEST_CASE("The uPD7752 rejects unsupported ROM phrase commands", "[upd7752][pc6001]") {
+  Bench bench;
+  bench.chip.write(3, 4);
+  CHECK(bench.chip.read(0) == 0);
+  bench.chip.write(3, 5);
+  CHECK(bench.chip.read(0) == Upd7752::kError);
+  bench.chip.write(3, 0xFE);
+  CHECK(bench.chip.read(0) == 0xE0);
+  bench.chip.write(3, 0xFF);
+  CHECK(bench.chip.read(0) == 0);
+}
+
+TEST_CASE("A uPD7752 saved between parameter bytes continues the same frame", "[upd7752][pc6001]") {
+  Bench bench;
+  bench.chip.write(2, 0);
+  bench.chip.write(3, 0xFE);
+  bench.chip.write(0, 0x09);
+  bench.chip.write(0, 0x10);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  bench.chip.sync_state(writer);
+  bench.synth.sync_state(writer);
+
+  Bench other;
+  other.chip.write(2, 0);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  other.chip.sync_state(reader);
+  other.synth.sync_state(reader);
+  reader.finish();
+
+  for (Bench* one : {&bench, &other}) {
+    for (const std::uint8_t value :
+         {std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{0}, std::uint8_t{0xF0}}) {
+      REQUIRE((one->chip.read(0) & Upd7752::kRequest) != 0);
+      one->chip.write(0, value);
+    }
+  }
+  bench.run();
+  other.run();
+
+  for (Bench* one : {&bench, &other}) {
+    one->send({0, 0, 0, 0, 0, 0, 0});
+  }
+  bench.run();
+  other.run();
+
+  CHECK(bench.chip.read(0) == 0x20);
+  CHECK(other.chip.read(0) == 0x20);
+  CHECK(bench.sound == other.sound);
+}
+
 } // namespace

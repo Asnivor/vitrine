@@ -245,3 +245,121 @@ TEST_CASE("AT fixed disk: a read resumes alike after a state reload", "[at_fixed
 }
 
 } // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("AT fixed disk: reset exposes the normal registers", "[at_fixed_disk]") {
+  AtFixedDisk adapter(AtFixedDisk::Kind::kIde);
+  auto disk = numbered_disk();
+  adapter.attach(0, disk.get());
+  adapter.write_control(0x04);
+  adapter.write_control(0);
+
+  CHECK(adapter.read(7, 0) == 0x50);
+  CHECK(adapter.read(1, 0) == 1);
+  CHECK(adapter.read(2, 0) == 1);
+  CHECK(adapter.read(3, 0) == 1);
+  CHECK(adapter.read(4, 0) == 0);
+  CHECK(adapter.read(5, 0) == 0);
+  CHECK(adapter.read(6, 0) == 0);
+  CHECK_FALSE(adapter.busy());
+  CHECK_FALSE(adapter.interrupt());
+}
+
+TEST_CASE("AT fixed disk: CHS addressing advances through the next head", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kWd1003);
+  rig.start(0x20, 0, 0, 2, kSectors);
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x58);
+  // Sector 17 in CHS is the seventeenth 512-byte sector, whose linear index is 16.
+  CHECK(rig.adapter.read_data(rig.time) == kSectors - 1);
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read_data(rig.time);
+  }
+
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x58);
+  // After the last sector of head 0, the next logical sector is cylinder 0, head 1, sector 1.
+  CHECK(rig.adapter.read_data(rig.time) == kSectors);
+  CHECK(rig.adapter.read(2, rig.time) == 0);
+  CHECK(rig.adapter.read(3, rig.time) == 1);
+  CHECK(rig.adapter.read(6, rig.time) == 0xA1);
+}
+
+TEST_CASE("AT fixed disk: sector and head outside the geometry are not found", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kWd1003);
+  rig.start(0x20, 0, kHeads, 1, 1);
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x51);
+  CHECK(rig.adapter.read(1, rig.time) == 0x10);
+}
+
+TEST_CASE("AT fixed disk: Set Multiple Count accepts only powers of two through sixteen", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kIde);
+  rig.adapter.write(2, 3, rig.time);
+  rig.adapter.write(7, 0xC6, rig.time);
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x51);
+  CHECK(rig.adapter.read(1, rig.time) == 0x04);
+
+  rig.adapter.write(2, 2, rig.time);
+  rig.adapter.write(7, 0xC6, rig.time);
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x50);
+  CHECK(rig.adapter.read(1, rig.time) == 0);
+}
+
+TEST_CASE("AT fixed disk: interrupt enable masks and status read acknowledges", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kIde);
+  rig.adapter.write_control(0x02);
+  rig.start(0xEC, 0, 0, 0, 0);
+  rig.wait();
+  CHECK(rig.adapter.interrupt() == false);
+  CHECK(rig.adapter.read(7, rig.time) == 0x58);
+  CHECK(rig.adapter.interrupt() == false);
+
+  rig.adapter.write_control(0);
+  rig.start(0xEC, 0, 0, 0, 0);
+  rig.wait();
+  CHECK(rig.adapter.interrupt());
+  CHECK(rig.adapter.read(7, rig.time) == 0x58);
+  CHECK(rig.adapter.interrupt() == false);
+}
+
+TEST_CASE("AT fixed disk: a write restores mid-block and both copies finish alike", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kWd1003);
+  auto restored_disk = numbered_disk();
+  rig.start(0x30, 0, 0, 1, 1);
+  for (int at = 0; at < 128; ++at) {
+    rig.adapter.write_data(0x1111, rig.time);
+  }
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  rig.adapter.sync_state(writer);
+  AtFixedDisk restored(AtFixedDisk::Kind::kWd1003);
+  restored.attach(0, restored_disk.get());
+  auto reader = emu::StateArchive::reader(state);
+  restored.sync_state(reader);
+
+  for (int at = 0; at < 128; ++at) {
+    rig.adapter.write_data(0x2222, rig.time);
+    restored.write_data(0x2222, rig.time);
+  }
+  rig.wait();
+  restored.run_to(1'000'000);
+
+  DiskImage::Sector original_sector{};
+  DiskImage::Sector restored_sector{};
+  REQUIRE(rig.disk->read(0, original_sector));
+  REQUIRE(restored_disk->read(0, restored_sector));
+  CHECK(original_sector == restored_sector);
+  CHECK(original_sector[0] == 0x11);
+  CHECK(original_sector[255] == 0x11);
+  CHECK(original_sector[256] == 0x22);
+  CHECK(original_sector[511] == 0x22);
+  CHECK(rig.adapter.read(7, rig.time) == 0x50);
+  CHECK(restored.read(7, 1'000'000) == 0x50);
+}
+
+} // namespace vitrine::devices

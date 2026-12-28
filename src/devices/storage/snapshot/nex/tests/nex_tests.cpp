@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
@@ -67,6 +68,143 @@ TEST_CASE("NEX damaged files are refused", "[nex]") {
   image[7] = '2';
   image[18 + 5] = 1;
   CHECK_THROWS_AS(read_nex(image), std::runtime_error); // bank 5 is missing
+}
+
+TEST_CASE("NEX wide Layer 2 loads five banks after its palette", "[nex]") {
+  constexpr std::size_t kWideBanks = 5;
+  std::vector<std::uint8_t> image(512 + 512 + kWideBanks * 0x4000);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '3';
+  image[10] = 0x40;
+  image[152] = 1;
+  image[512] = 0x12;
+  image[512 + 511] = 0x34;
+  image[512 + 512] = 0x56;
+  image.back() = 0x78;
+
+  const NexProgram program = read_nex(image);
+
+  CHECK(program.version == "V1.3");
+  CHECK(program.screen == NexProgram::Screen::Layer2Wide);
+  CHECK(program.palette.size() == 512);
+  CHECK(program.palette.front() == 0x12);
+  CHECK(program.palette.back() == 0x34);
+  REQUIRE(program.blocks.size() == kWideBanks);
+  for (std::size_t place = 0; place < kWideBanks; ++place) {
+    CHECK(program.blocks[place].bank == static_cast<int>(9 + place));
+    CHECK(program.blocks[place].offset == 0);
+  }
+  CHECK(program.blocks.front().data.front() == 0x56);
+  CHECK(program.blocks.back().data.back() == 0x78);
+  CHECK(program.appended == 0);
+}
+
+TEST_CASE("NEX tilemap records all four hardware registers", "[nex]") {
+  std::vector<std::uint8_t> image(512);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '3';
+  image[10] = 0x40;
+  image[152] = 3;
+  // Tilemap uses Next registers 6Bh, 6Ch, 6Eh and 6Fh, in that order.
+  image[154] = 0x12;
+  image[155] = 0x34;
+  image[156] = 0x56;
+  image[157] = 0x78;
+
+  const NexProgram program = read_nex(image);
+
+  CHECK(program.screen == NexProgram::Screen::Tilemap);
+  CHECK(program.tilemap == std::array<std::uint8_t, 4>{0x12, 0x34, 0x56, 0x78});
+  CHECK(program.palette.empty());
+  CHECK(program.blocks.empty());
+  CHECK(program.banks == 0);
+}
+
+TEST_CASE("NEX LoRes loads both halves of bank 5", "[nex]") {
+  constexpr std::size_t kTimexHalf = 0x1800;
+  std::vector<std::uint8_t> image(512 + kTimexHalf * 2);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '2';
+  // Bit 2 selects LoRes and bit 7 suppresses a separate palette.
+  image[10] = 0x04 | 0x80;
+  image[512] = 0x11;
+  image[512 + kTimexHalf - 1] = 0x22;
+  image[512 + kTimexHalf] = 0x33;
+  image.back() = 0x44;
+
+  const NexProgram program = read_nex(image);
+
+  CHECK(program.screen == NexProgram::Screen::LoRes);
+  CHECK(program.palette.empty());
+  REQUIRE(program.blocks.size() == 2);
+  CHECK(program.blocks[0].bank == 5);
+  CHECK(program.blocks[0].offset == 0);
+  CHECK(program.blocks[0].data.front() == 0x11);
+  CHECK(program.blocks[0].data.back() == 0x22);
+  CHECK(program.blocks[1].bank == 5);
+  CHECK(program.blocks[1].offset == 0x2000);
+  CHECK(program.blocks[1].data.front() == 0x33);
+  CHECK(program.blocks[1].data.back() == 0x44);
+}
+
+TEST_CASE("NEX bank map follows the five common banks in format order", "[nex]") {
+  std::vector<std::uint8_t> image(512 + 0x4000 * 2);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '2';
+  // Bank 5 comes before bank 0 in the format's loading order.
+  image[18 + 5] = 1;
+  image[18 + 0] = 1;
+  image[512] = 0x55;
+  image[512 + 0x4000] = 0x66;
+  image.back() = 0x77;
+
+  const NexProgram program = read_nex(image);
+
+  REQUIRE(program.blocks.size() == 2);
+  CHECK(program.blocks[0].bank == 5);
+  CHECK(program.blocks[0].data.front() == 0x55);
+  CHECK(program.blocks[1].bank == 0);
+  CHECK(program.blocks[1].data.front() == 0x66);
+  CHECK(program.blocks[1].data.back() == 0x77);
+  CHECK(program.banks == 2);
+  CHECK(program.appended == 0);
+}
+
+TEST_CASE("NEX header keeps file handle registers and entry values", "[nex]") {
+  std::vector<std::uint8_t> image(512);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '3';
+  image[10] = 0x40 | 0x80;
+  image[134] = 1;
+  image[138] = 0xA5;
+  image[139] = 7;
+  image[140] = 0xCD;
+  image[141] = 0xAB;
+  image[152] = 0;
+
+  const NexProgram program = read_nex(image);
+
+  CHECK(program.keeps_registers);
+  CHECK(program.screen_colour == 0xA5);
+  CHECK(program.entry_bank == 7);
+  CHECK(program.file_handle == 0xABCD);
+  CHECK(program.screen == NexProgram::Screen::None);
+  CHECK(program.appended == 0);
 }
 
 } // namespace vitrine::devices

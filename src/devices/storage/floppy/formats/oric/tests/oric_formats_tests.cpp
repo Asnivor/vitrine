@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <vector>
 
@@ -108,6 +109,54 @@ TEST_CASE("Oric formats: MFM writer and damaged inputs", "[oric][floppy]") {
   CHECK_FALSE(is_oric_disk(cut));
   CHECK_THROWS_AS(flux_from_oric_mfm_disk(cut), DiskFormatError);
   CHECK_THROWS_AS(flux_from_oric_jasmin_raw(std::vector<std::uint8_t>(178)), DiskFormatError);
+}
+
+} // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("Oric formats: MFM_DISK rejects invalid geometry and ORICDISK rejects invalid counts", "[oric][floppy]") {
+  std::vector<std::uint8_t> mfm(256);
+  std::memcpy(mfm.data(), "MFM_DISK", 8);
+  put_le32(mfm, 8, 0);
+  put_le32(mfm, 12, 1);
+  CHECK_FALSE(is_oric_mfm_disk(mfm));
+  put_le32(mfm, 8, 3);
+  CHECK_FALSE(is_oric_mfm_disk(mfm));
+  put_le32(mfm, 8, 1);
+  put_le32(mfm, 12, 101);
+  CHECK_FALSE(is_oric_mfm_disk(mfm));
+
+  std::vector<std::uint8_t> old(256);
+  std::memcpy(old.data(), "ORICDISK", 8);
+  put_le32(old, 8, 1);
+  put_le32(old, 12, 1);
+  put_le32(old, 16, 0);
+  CHECK_FALSE(is_oric_old_disk(old));
+  put_le32(old, 16, 20);
+  CHECK_FALSE(is_oric_old_disk(old));
+  put_le32(old, 16, 17);
+  CHECK(is_oric_old_disk(old));
+}
+
+TEST_CASE("Oric formats: ORICDISK sectors keep track and side addresses", "[oric][floppy]") {
+  std::vector<std::uint8_t> old(256 + 2 * 2 * 17 * 256);
+  std::memcpy(old.data(), "ORICDISK", 8);
+  put_le32(old, 8, 2);
+  put_le32(old, 12, 2);
+  put_le32(old, 16, 17);
+  const std::size_t side_one_track_one = static_cast<std::size_t>(256) + (1 * 2 * 17 + 1 * 17) * 256;
+  old[side_one_track_one] = 0x71;
+  old.back() = 0x72;
+
+  const FluxDisk disk = flux_from_oric_old_disk(old);
+  WeakBitRng rng;
+  const auto side_one = mfm_format::decode_sectors(*disk.track(1, 1), rng);
+  REQUIRE(side_one.size() == 17);
+  CHECK(side_one.front().c == 1);
+  CHECK(side_one.front().h == 1);
+  CHECK(side_one.front().r == 1);
+  CHECK(side_one.front().data[0] == 0x71);
 }
 
 } // namespace vitrine::devices

@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <vector>
 
 using vitrine::devices::Z8536;
 using Address = Z8536::Address;
@@ -199,4 +200,34 @@ TEST_CASE("Z8536: a counter's interrupt gives the counters' vector with its numb
   REQUIRE(chip.interrupt());
   CHECK(chip.acknowledge() == 0x40);
   CHECK((get_register(chip, 0x0C) & 0x80) != 0);
+}
+
+TEST_CASE("Z8536: save restores a half-counted counter and both continue alike", "[devices][z8536]") {
+  auto chip = started();
+  set_register(chip, 0x16, 0x00);
+  set_register(chip, 0x17, 0x0A);
+  set_register(chip, 0x1C, 0x80);
+  set_register(chip, 0x01, 0x40);
+  set_register(chip, 0x0A, 0xC6);
+
+  chip.tick();
+  chip.tick(); // load 10
+  chip.tick();
+  chip.tick(); // count 9
+  CHECK(chip.current_count(0) == 9);
+
+  std::vector<std::byte> blob;
+  auto writer = vitrine::emu::StateArchive::writer(blob);
+  chip.sync_state(writer);
+
+  Z8536 restored;
+  auto reader = vitrine::emu::StateArchive::reader(blob);
+  restored.sync_state(reader);
+  for (int tick = 0; tick < 20; ++tick) {
+    chip.tick();
+    restored.tick();
+  }
+  CHECK(restored.current_count(0) == chip.current_count(0));
+  CHECK(restored.interrupt() == chip.interrupt());
+  CHECK(restored.acknowledge().has_value() == chip.acknowledge().has_value());
 }

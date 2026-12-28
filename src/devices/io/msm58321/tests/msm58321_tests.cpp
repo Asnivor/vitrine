@@ -80,3 +80,57 @@ TEST_CASE("MSM58321 counts twelve hours, and clears its divider", "[fmtowns][msm
   copy.run_to(1'000'000);
   CHECK(digits(copy) == digits(clock));
 }
+
+TEST_CASE("MSM58321 wraps at midnight and over the century", "[fmtowns][msm58321]") {
+  Msm58321 clock;
+  REQUIRE(clock.start("1999-12-31 23:59:59"));
+  CHECK(digit(clock, 6) == 5); // Zeller gives Friday, where 0 is Sunday
+  clock.run_to(32768);
+  CHECK(digit(clock, 0) == 0);
+  CHECK(digit(clock, 2) == 0);
+  CHECK(digit(clock, 4) == 0);
+  CHECK(digit(clock, 5) == 8); // midnight in 24-hour mode keeps the mode bit
+  CHECK(digit(clock, 7) == 1);
+  CHECK(digit(clock, 9) == 1);
+  CHECK(digit(clock, 11) == 0);
+  CHECK(digit(clock, 12) == 0);
+  CHECK(digit(clock, 6) == 6); // Friday becomes Saturday
+}
+
+TEST_CASE("MSM58321 keeps 12-hour PM and AM registers consistent", "[fmtowns][msm58321]") {
+  Msm58321 clock;
+  REQUIRE(clock.start("2000-01-01 12:00:00"));
+  set(clock, 5, 5); // PM bit 4 plus ten-hour digit 1
+  set(clock, 4, 1); // 11 PM
+  set(clock, 3, 0);
+  set(clock, 2, 0);
+  CHECK(digit(clock, 5) == 5);
+  CHECK(digit(clock, 4) == 1);
+  set(clock, 5, 1); // PM off: twelve AM is ten-hour digit 1 and hour digit 2
+  set(clock, 4, 2);
+  CHECK(digit(clock, 5) == 1);
+  CHECK(digit(clock, 4) == 2);
+  set(clock, 5, 8); // 24-hour mode again
+  set(clock, 4, 3);
+  CHECK(digit(clock, 5) == 8);
+  CHECK(digit(clock, 4) == 3);
+}
+
+TEST_CASE("MSM58321 continues alike after a mid-second state restore", "[fmtowns][msm58321]") {
+  Msm58321 clock;
+  REQUIRE(clock.start("2001-06-30 12:34:56"));
+  clock.run_to(5 * 32768 + 16384);
+  CHECK(digit(clock, 0) == 1); // five whole seconds have passed
+
+  std::vector<std::byte> bytes;
+  auto writer = vitrine::emu::StateArchive::writer(bytes);
+  clock.sync_state(writer);
+  Msm58321 copy;
+  auto reader = vitrine::emu::StateArchive::reader(bytes);
+  copy.sync_state(reader);
+
+  clock.run_to(20 * 32768);
+  copy.run_to(20 * 32768);
+  CHECK(digits(copy) == digits(clock));
+  CHECK(copy.busy() == clock.busy());
+}

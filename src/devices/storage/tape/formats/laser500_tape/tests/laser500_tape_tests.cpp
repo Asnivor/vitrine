@@ -78,3 +78,56 @@ TEST_CASE("Laser 500 tapes: damaged and other files", "[tape][laser500]") {
   CHECK_FALSE(devices::is_laser500_cas(std::vector<std::uint8_t>(100, 0x80)));
   CHECK_THROWS_AS(devices::laser500_tape_blocks(std::vector<std::uint8_t>(3), "x.bin"), devices::TapeFormatError);
 }
+
+TEST_CASE("Laser 500 tapes: a memory program keeps a complete end address", "[tape][laser500]") {
+  std::vector<std::uint8_t> program = kProgram;
+  program[0] = 0xFF;
+  const auto bytes = bytes_of(devices::laser500_tape_blocks(program, "end.bin"));
+  const auto files = devices::laser500_tape_files(bytes);
+
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].type == devices::Laser500TapeFile::kMemory);
+  CHECK(files[0].start == devices::kLaser500Program);
+  CHECK(files[0].end == static_cast<std::uint16_t>(devices::kLaser500Program + program.size()));
+  CHECK(files[0].data == program);
+  CHECK(files[0].sum_right);
+}
+
+TEST_CASE("Laser 500 tapes: a short data range is zero and never wrapped", "[tape][laser500]") {
+  std::vector<std::uint8_t> bytes(255, 0x80);
+  bytes.insert(bytes.end(), 5, 0xFE);
+  bytes.push_back(devices::Laser500TapeFile::kMemory);
+  bytes.insert(bytes.end(), {'X', '\0'});
+  bytes.insert(bytes.end(), 10, 0x80);
+  bytes.push_back(0xFF);
+  bytes.push_back(0x04);
+  bytes.push_back(0x00);
+  bytes.push_back(0x01);
+  bytes.push_back(0x00);
+  bytes.push_back(0x7A);
+  bytes.push_back(0x00);
+
+  const auto files = devices::laser500_tape_files(bytes);
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].start == 0x0004);
+  CHECK(files[0].end == 0x0001);
+  CHECK(files[0].data.empty());
+  CHECK_FALSE(files[0].sum_right);
+}
+
+TEST_CASE("Laser 500 tapes: the ROM's first loaded FF byte is put back in a bin", "[tape][laser500]") {
+  std::vector<std::uint8_t> program = kProgram;
+  program[0] = 0xF1;
+  REQUIRE(devices::is_laser500_program(program));
+
+  const auto blocks = devices::laser500_tape_blocks(program, "first.bin");
+  const auto bytes = bytes_of(blocks);
+  const auto files = devices::laser500_tape_files(bytes);
+
+  REQUIRE(files.size() == 1);
+  std::vector<std::uint8_t> wanted = program;
+  // A saved memory image replaces &F1 only after &FF has been loaded as &F1 by the ROM.
+  wanted[0] = 0xFF;
+  CHECK(files[0].data == wanted);
+  CHECK(files[0].sum_right);
+}

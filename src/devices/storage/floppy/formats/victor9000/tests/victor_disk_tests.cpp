@@ -79,3 +79,75 @@ TEST_CASE("Victor disk: a state holds what was written", "[victordisk]") {
   CHECK(disk.has_writes());
   CHECK_FALSE(disk.read_sector(0, 5, 0).has_value());
 }
+
+TEST_CASE("Victor disk: the image label and accepted sizes", "[victordisk]") {
+  auto image = sample_image(kOneSide);
+  image[26] = 0x00;
+  image[27] = 0x02;
+  CHECK(VictorDisk::is_image_size(kOneSide));
+  CHECK(VictorDisk::is_image(image));
+
+  image = sample_image(kTwoSides);
+  image[26] = 0x00;
+  image[27] = 0x02;
+  CHECK(VictorDisk::is_image_size(kTwoSides));
+  CHECK(VictorDisk::is_image(image));
+
+  CHECK_FALSE(VictorDisk::is_image_size(kOneSide - 1));
+  CHECK_FALSE(VictorDisk::is_image_size(kOneSide + VictorDisk::kSectorBytes));
+}
+
+TEST_CASE("Victor disk: sectors at side and track boundaries read exactly", "[victordisk]") {
+  const auto image = sample_image(kTwoSides);
+  const VictorDisk disk = VictorDisk::from_sectors(image);
+  const auto first = disk.read_sector(0, 0, 0);
+  REQUIRE(first.has_value());
+  CHECK(first->size() == VictorDisk::kSectorBytes);
+  CHECK(first->front() == 0);
+  CHECK(first->back() == static_cast<std::uint8_t>((511 * 7 + 511 / 512) & 0xFF));
+
+  const auto upper_first = disk.read_sector(1, 0, 0);
+  REQUIRE(upper_first.has_value());
+  // 626688 is divisible by 256, and 626688 / 512 = 1224 = 200 modulo 256.
+  CHECK(upper_first->front() == 0xC8);
+  const auto last_lower_sector = disk.read_sector(1, 79, 10);
+  REQUIRE(last_lower_sector.has_value());
+  CHECK(last_lower_sector->size() == VictorDisk::kSectorBytes);
+}
+
+TEST_CASE("Victor disk: out-of-range sectors are not readable", "[victordisk]") {
+  const VictorDisk disk = VictorDisk::from_sectors(sample_image(kOneSide));
+  CHECK_FALSE(disk.read_sector(0, 0, 19).has_value());
+  CHECK_FALSE(disk.read_sector(0, 79, 12).has_value());
+  CHECK_FALSE(disk.read_sector(1, 0, 0).has_value());
+}
+
+TEST_CASE("Victor disk: a saved write resumes like an unsaved second disk", "[victordisk]") {
+  VictorDisk original = VictorDisk::from_sectors(sample_image(kOneSide));
+  VictorDisk restored = VictorDisk::from_sectors(sample_image(kOneSide));
+
+  for (std::uint32_t at = 0; at < 10'000; ++at) {
+    original.write_bit(0, 5, at, (at & 1) != 0);
+  }
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  original.sync_writes(writer);
+
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  restored.sync_writes(reader);
+
+  for (std::uint32_t at = 10'000; at < 20'000; ++at) {
+    const bool bit = (at & 1) != 0;
+    original.write_bit(0, 5, at, bit);
+    restored.write_bit(0, 5, at, bit);
+  }
+
+  const auto& original_track = original.track(0, 5);
+  const auto& restored_track = restored.track(0, 5);
+  CHECK(original_track.bit_count == restored_track.bit_count);
+  CHECK(original_track.bits == restored_track.bits);
+  CHECK(original.has_writes());
+  CHECK(restored.has_writes());
+  CHECK_FALSE(original.read_sector(0, 5, 0).has_value());
+  CHECK_FALSE(restored.read_sector(0, 5, 0).has_value());
+}
