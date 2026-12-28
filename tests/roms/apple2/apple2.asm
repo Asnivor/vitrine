@@ -8,6 +8,7 @@
 ;   the IIe's switches, read back; the loops counted in a frame, at each speed of the Laser 128EX; two paddles;
 ;   what is in each slot's page and in the 2K that the slots share; the IIc's second bank;
 ;   the IIc Plus's MIG, built-in drive and accelerator;
+;   a Mockingboard in slot 4: its timers, their interrupt, its sound chips' registers, and a tone on each side;
 ;   the interrupts of the vertical blanking, the serial chip, the memory expansion, the EX/2's clock and drive bank;
 ;   letters inverse, flashing and plain; the three push buttons; and the code of each key.
         cpu 6502
@@ -847,7 +848,7 @@ ports:  lda KIND
         cmp #2
         beq .iic
         bcs .there
-        rts
+        jmp mocking
 .iic:   ldx #10
         lda #lo(t_bank)
         ldy #hi(t_bank)
@@ -1379,8 +1380,119 @@ none:   lda #lo(t_none)
         ldy #hi(t_none)
         jmp print
 
+; ---- a Mockingboard in slot 4 ----
+mocking:
+        ldx #11
+        lda #lo(t_mocking)
+        ldy #hi(t_mocking)
+        jsr line
+        lda $C404               ; its first timer's low byte, four cycles apart
+        ldx $C404
+        stx SAVE
+        ldx $C484               ; and the second's
+        ldy $C484
+        sec
+        sbc SAVE
+        cmp #4
+        bne .none
+        sty SAVE
+        txa
+        sec
+        sbc SAVE
+        cmp #4
+        beq .there
+.none:  jmp none
+.there: lda #0
+        sta FAULT
+        ldy #0                  ; each half: its page's $00, then $80
+.half:  lda #$FF
+        sta $C403,y
+        lda #7
+        sta $C402,y
+        lda #0
+        sta $C400,y             ; /RESET
+        lda #4
+        sta $C400,y
+        ldx #14                 ; the sound chip's registers, written and read back
+.put:   dex
+        bmi .read
+        txa
+        jsr .latch
+        lda psg_values,x
+        sta $C401,y
+        lda #6
+        jsr .strobe
+        jmp .put
+.read:  ldx #14
+.get:   dex
+        bmi .timer
+        txa
+        jsr .latch
+        lda #0
+        sta $C403,y
+        lda #5
+        sta $C400,y
+        lda $C401,y
+        cmp psg_reads,x
+        beq .right
+        inc FAULT
+.right: lda #4
+        sta $C400,y
+        lda #$FF
+        sta $C403,y
+        jmp .get
+.timer: lda #0                  ; one interrupt from its first timer
+        sta TICKS
+        sta $C40B,y
+        lda #$C0
+        sta $C40E,y
+        sta $C404,y
+        lda #$10
+        sta $C405,y
+        cli
+        lda #60                 ; the tone, for five frames
+        jsr .wait
+        sei
+        lda TICKS
+        cmp #1
+        beq .once
+        inc FAULT
+.once:  lda #$7F
+        sta $C40E,y
+        lda #0                  ; quiet
+        sta $C400,y
+        cpy #$80
+        beq .done
+        ldy #$80
+        jmp .half
+.done:  lda FAULT
+        jmp verdict
+
+.latch: sta $C401,y
+        lda #7
+.strobe:
+        sta $C400,y
+        lda #4
+        sta $C400,y
+        rts
+.wait:  sta COUNT
+.outer: ldx #0
+.inner: dex
+        bne .inner
+        dec COUNT
+        bne .outer
+        rts
+
+; a tone, noise and an envelope, all channels different; and what the chip gives back of them
+psg_values:
+        db $80,$F1,$55,$02,$AA,$03,$FF,$F0,$FF,$0C,$0A,$34,$12,$FE
+psg_reads:
+        db $80,$01,$55,$02,$AA,$03,$1F,$F0,$1F,$0C,$0A,$34,$12,$0E
+
 irq:    inc TICKS
         sta $C070
+        bit $C404               ; a Mockingboard's timers let go
+        bit $C484
 nmi:    rti
 
 t_title:
@@ -1414,6 +1526,8 @@ t_slots:
         db "SLOTS ",0
 t_bank: db "SECOND BANK",0
 t_irq:  db "INTERRUPTS",0
+t_mocking:
+        db "MOCKINGBOARD",0
 t_serial:
         db "SERIAL",0
 t_expansion:

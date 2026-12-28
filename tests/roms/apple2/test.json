@@ -1004,6 +1004,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "II OR II PLUS 6502",
@@ -1016,10 +1017,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "0e8d11a0320addaf",
-        "audio": "fb42772224b081af",
-        "memory": "ce864f029f963ae8",
-        "lag_frames": 268
+        "video": "bf49db2f8a6bb8a6",
+        "audio": "bb4538bd18509178",
+        "memory": "9ef5568669f9d71f",
+        "lag_frames": 278
       }
     },
     {
@@ -1041,6 +1042,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO 4000 GOOD",
           "LANGUAGE CARD NONE",
@@ -1052,10 +1054,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "dac1f9a4e9ec69ac",
-        "audio": "41bcf41425136e12",
-        "memory": "7c4803857550fc5c",
-        "lag_frames": 141
+        "video": "1bb63679eb2ca497",
+        "audio": "dbb94ac23cb2d4af",
+        "memory": "7e753687c730fd13",
+        "lag_frames": 150
       }
     },
     {
@@ -1077,6 +1079,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD"
@@ -1087,10 +1090,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "42c5e65593305e29",
-        "audio": "28f249dd331a9af4",
-        "memory": "09c8ca2d1103a62b",
-        "lag_frames": 236
+        "video": "ce6da346da495410",
+        "audio": "91bffa10cbc7e9ad",
+        "memory": "59599ae296746145",
+        "lag_frames": 245
       }
     },
     {
@@ -1426,6 +1429,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD"
         ],
@@ -1435,10 +1439,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "36e78600c74f92bd",
-        "audio": "57405ae136adf3dc",
-        "memory": "cada79066440b01a",
-        "lag_frames": 236
+        "video": "19966d0230ea39e8",
+        "audio": "c267eedba5af5135",
+        "memory": "210efce9f397f7a7",
+        "lag_frames": 245
       }
     },
     {
@@ -1459,6 +1463,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD"
         ],
@@ -1468,10 +1473,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "b43a8aa1709fd663",
-        "audio": "45f359d73d06142b",
-        "memory": "308209b379a4e855",
-        "lag_frames": 268
+        "video": "86ece32d7c92b2a2",
+        "audio": "666aafd2272dfddc",
+        "memory": "22429e5480590def",
+        "lag_frames": 278
       }
     },
     {
@@ -1870,6 +1875,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "IIE 6502",
@@ -1884,10 +1890,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "dd16273e1be3a311",
-        "audio": "62494c0934f8d01b",
-        "memory": "259913e7acd57e87",
-        "lag_frames": 516
+        "video": "10225028fc46de30",
+        "audio": "2b96fe90dc7e675e",
+        "memory": "8311215abfe35a42",
+        "lag_frames": 526
       }
     },
     {
@@ -1910,6 +1916,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "AUXILIARY RAM 1K GOOD"
@@ -1920,10 +1927,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "1f8f1d862190bb5a",
-        "audio": "153f145b698df8e9",
-        "memory": "1d51a373e5bf2fd1",
-        "lag_frames": 304
+        "video": "01e906fb7ffe18d2",
+        "audio": "e78b196be866cd0b",
+        "memory": "b5dc7b74704a1f0c",
+        "lag_frames": 314
       }
     },
     {
@@ -1944,6 +1951,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "IIE 65C02",
@@ -1958,10 +1966,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "8a5b26451992f43c",
-        "audio": "9c8ecc433bbdc09b",
-        "memory": "cbb1cda015800909",
-        "lag_frames": 517
+        "video": "ead3d131adc70844",
+        "audio": "d7c367b8e06ea8b9",
+        "memory": "bc0600763294aff6",
+        "lag_frames": 527
       }
     },
     {
@@ -2377,9 +2385,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "5ebecda911af8c3b",
-        "audio": "76a204e988c22464",
-        "memory": "74efe1011ad669e5",
+        "video": "cd13f5b8e8d10256",
+        "audio": "8088a8f829ef6a5a",
+        "memory": "d93a847c2ea0186c",
         "lag_frames": 522
       }
     },
@@ -2418,9 +2426,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "511cfce1e703eb13",
-        "audio": "9fc4d404aa8dd4ec",
-        "memory": "45159a7610e20920",
+        "video": "5df022582c19dcc6",
+        "audio": "1ad9e6136c47c8da",
+        "memory": "b7c745de6394a5c6",
         "lag_frames": 522
       }
     },
@@ -3028,9 +3036,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "698b933aa9a4ba48",
-        "audio": "02871b29bbf27a64",
-        "memory": "91d59a94ae228fdc",
+        "video": "1c6f91eb62d45caf",
+        "audio": "dbd2f35225fc01f9",
+        "memory": "da00789be0cc30b4",
         "lag_frames": 526
       }
     },
@@ -3449,9 +3457,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "f537349897a7f65f",
-        "audio": "bc8b602934c721ce",
-        "memory": "8284bfcbac4f4937",
+        "video": "f48d8465779f1c74",
+        "audio": "50b340fec9c645ff",
+        "memory": "ccf4ce23913ae5e9",
         "lag_frames": 526
       }
     },
@@ -3490,9 +3498,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "5b1917a100ebebc3",
-        "audio": "fee5d30e278562ea",
-        "memory": "a182219ab102c1d2",
+        "video": "7fdf30728292630d",
+        "audio": "2f937b67cd08972d",
+        "memory": "46e5bdf2c8f8da3e",
         "lag_frames": 526
       }
     },
@@ -3533,9 +3541,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "31830d17c9c0fa93",
-        "audio": "1cf3fb2b9d5920ff",
-        "memory": "8f90828ad7599ba3",
+        "video": "5f977dc0017f1320",
+        "audio": "257a93573bae3b1e",
+        "memory": "77152a2864b5dd12",
         "lag_frames": 526
       }
     },
@@ -4026,6 +4034,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -4037,10 +4046,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "b4cc576abc9b32c4",
-        "audio": "7292bb70993f914b",
-        "memory": "a7afcb288a5b3e94",
-        "lag_frames": 268
+        "video": "eb9b5705f4aaa44e",
+        "audio": "a2ab4d5f851daf48",
+        "memory": "ee7c5442d1f5a6b4",
+        "lag_frames": 278
       }
     },
     {
@@ -4061,6 +4070,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -4072,10 +4082,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "5effccc4d6f1e21c",
-        "audio": "60d441708a52d8cf",
-        "memory": "728798ba53cbb91d",
-        "lag_frames": 268
+        "video": "fc0ed3d2e6cbee66",
+        "audio": "8077bbcccd7e60d0",
+        "memory": "3cf5bd0031bdb3b4",
+        "lag_frames": 278
       }
     },
     {
@@ -4558,6 +4568,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -4569,10 +4580,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "45e7a14f4656e8c4",
-        "audio": "3d7b33c391311d1f",
-        "memory": "faa022d3900b46da",
-        "lag_frames": 268
+        "video": "6894ef01d4fb9946",
+        "audio": "db6c8f299ac88900",
+        "memory": "92efbbfbe804840c",
+        "lag_frames": 278
       }
     },
     {
@@ -4594,6 +4605,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD"
@@ -4604,10 +4616,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "bc704340b6167e27",
-        "audio": "60d441708a52d8cf",
-        "memory": "1396350a787b1595",
-        "lag_frames": 268
+        "video": "e6c5d5bd30e5b386",
+        "audio": "8077bbcccd7e60d0",
+        "memory": "bf857b80b8c9616c",
+        "lag_frames": 278
       }
     },
     {
@@ -5084,9 +5096,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "639d1e68c5cac292",
-        "audio": "b49c18c03e2824e5",
-        "memory": "ef2c5d1bbe586c11",
+        "video": "377c11b71b76f0c5",
+        "audio": "75d4e44f3acc1b14",
+        "memory": "49894659861aca4e",
         "lag_frames": 300
       }
     },
@@ -5124,9 +5136,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "097fc88286a2f4cd",
+        "audio": "74038b53d673f22c",
+        "memory": "cb7ec8329258f74c",
         "lag_frames": 300
       }
     },
@@ -5164,9 +5176,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "097fc88286a2f4cd",
+        "audio": "74038b53d673f22c",
+        "memory": "cb7ec8329258f74c",
         "lag_frames": 300
       }
     },
@@ -5203,9 +5215,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "097fc88286a2f4cd",
+        "audio": "74038b53d673f22c",
+        "memory": "cb7ec8329258f74c",
         "lag_frames": 300
       }
     },
@@ -5242,9 +5254,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "097fc88286a2f4cd",
+        "audio": "74038b53d673f22c",
+        "memory": "cb7ec8329258f74c",
         "lag_frames": 300
       }
     },
@@ -5281,9 +5293,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "84d43f272e839968",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "3283c72357e2ae6f",
+        "audio": "74038b53d673f22c",
+        "memory": "cb7ec8329258f74c",
         "lag_frames": 300
       }
     },
@@ -5320,9 +5332,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "1dfecefc9fb64e92",
-        "audio": "08015718eec884fd",
-        "memory": "e52c31d6bf5c8b70",
+        "video": "097fc88286a2f4cd",
+        "audio": "74038b53d673f22c",
+        "memory": "cb7ec8329258f74c",
         "lag_frames": 300
       }
     },
@@ -5827,6 +5839,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -5841,10 +5854,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "9307500a931b42d4",
-        "audio": "e2fcbacb7e9b9987",
-        "memory": "e54afdebbec21847",
-        "lag_frames": 517
+        "video": "095db2bf806daae4",
+        "audio": "ed1751daa0971e91",
+        "memory": "101efbd2df08b7f0",
+        "lag_frames": 527
       }
     },
     {
@@ -6243,6 +6256,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -6258,10 +6272,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "23edf2e19dd25151",
-        "audio": "1aaf5c54fce7d1ca",
-        "memory": "e9d64ec8491d4de1",
-        "lag_frames": 517
+        "video": "71e7ccae2ecc4281",
+        "audio": "2b96fe90dc7e675e",
+        "memory": "172f5a1e1fd16b94",
+        "lag_frames": 527
       }
     },
     {
@@ -6298,9 +6312,9 @@
         "mask": 127
       },
       "digests": {
-        "video": "b81272cf6a61e557",
-        "audio": "cb7cb56180dec125",
-        "memory": "42b5c12e76a82f78",
+        "video": "cb768f6e1819be34",
+        "audio": "6b148828762fca54",
+        "memory": "053cfed008d5191c",
         "lag_frames": 522
       }
     },
@@ -6341,8 +6355,8 @@
       },
       "digests": {
         "video": "d08cbfb3403e2fe6",
-        "audio": "f66df8eee8bf597c",
-        "memory": "11ef34da4126f900",
+        "audio": "af1065d4cee10d71",
+        "memory": "c5bd858f8b229210",
         "lag_frames": 245
       }
     },
@@ -6770,6 +6784,7 @@
       "text": {
         "domain": "Main RAM",
         "wanted": [
+          "MOCKINGBOARD GOOD",
           "VITRINE TEST ROM - APPLE II",
           "RAM 0000 TO C000 GOOD",
           "ROM AT D000 GOOD",
@@ -6781,10 +6796,10 @@
         "mask": 127
       },
       "digests": {
-        "video": "d1e8872225b4db32",
-        "audio": "b2af0b3aa31d47db",
-        "memory": "82e0b5071e4a9ee1",
-        "lag_frames": 268
+        "video": "0f210d53bd0196a6",
+        "audio": "1ea13aaee973fea0",
+        "memory": "f7aa87e1b593b700",
+        "lag_frames": 278
       }
     }
   ]

@@ -8,8 +8,7 @@ Every position, size, speed, angle and tone comes from General Instrument's 1978
 sheet is silent are listed under [Choices where the data sheet is silent](#choices-where-the-data-sheet-is-silent).
 The tests `[ay38500]` and `[pong]` pass, as do `[allcores]` and the `[testrom]` core check. Left out: Atari's Home
 Pong and Super Pong (the reference has too little to model honestly), the undocumented seventh "handicap" game, the
-external random-speed, grey-background and four-player circuits, and the launcher's model cards and site screenshots
-(they need the network).
+external random-speed, grey-background and four-player circuits.
 
 ## The chip as emulated
 
@@ -203,8 +202,8 @@ Each is a value of the `model` sync setting.
 | `model` | Console | Chip and lines | Games | Switches and picture |
 |---|---|---|---|---|
 | `telstar` | Coleco Telstar | AY-3-8500-1, 525 | tennis, hockey (soccer), handball (squash) | game select, a three-level skill switch (bat size, speed and angles in combination), serve mode; black and white |
-| `six625` (default) | Generic six-game console | AY-3-8500, 625 | all six, with the rifle games | game select, bat size, ball speed, ball angles, serve mode, serve, gun and fire; black and white |
-| `six525` | Generic six-game console | AY-3-8500-1, 525 | all six, with the rifle games | as `six625` |
+| `six625` (default) | Binatone TV Master MK 6 (Britain), one of many alike | AY-3-8500, 625 | all six, with the rifle games | game select, bat size, ball speed, ball angles, serve mode, serve, gun and fire; black and white |
+| `six525` | Unisonic Tournament 2000 (USA), one of many alike | AY-3-8500-1, 525 | all six, with the rifle games | as `six625` |
 | `colour525` | Generic colour console | AY-3-8500-1 with the AY-3-8515 colour converter, 525 | tennis, soccer, squash, practice | game select, bat size, ball speed, ball angles, serve mode, serve; the AY-3-8515's colours |
 | `twaxis525` | Two-axis console | AY-3-8550-1, 525 | all six, with the rifle games | as `six625` plus the horizontal paddle axes and a horizontal-motion switch; black and white from the composite pin |
 | `twaxis625` | Two-axis console | AY-3-8550, 625 | all six, with the rifle games | as `twaxis525` |
@@ -234,8 +233,7 @@ and the reference set has no screenshots of either. There is not enough for an h
 
 ### Left out, and open items
 
-- The launcher's model cards (`ui/models/pong/*.png`): they need a photograph from the network, which is not
-  available here.
+- Launcher cards for the Telstar and the colour and two-axis consoles: Commons has no photograph that fits.
 - The documentation site's screenshots for this core (`tools/site/shots.py --core pong`): left for the same reason;
   `site/catalogue.json` and `docs/machines.md` are up to date.
 - The seventh "handicap" game (no game pin grounded): not in the data sheet.

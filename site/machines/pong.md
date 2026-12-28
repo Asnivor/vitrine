@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 ## Which model to use
 
-The two six-game consoles are the plainest way in: pick the 525-line one for the American televisions and the 625-line one for the European ones. They play tennis, football, squash, practice and the two rifle games, in black and white. The two-axis consoles do the same with paddles that move sideways as well as up and down. The colour console has the colours of the AY-3-8515 for the four bat games. Coleco's Telstar is the first home console of 1976: it plays tennis, hockey and handball with three skill levels.
+Start with one of the two six-game consoles: Binatone's TV Master MK 6 is for European televisions and Unisonic's Tournament 2000 for American ones. Both play tennis, football, squash, practice and two shooting games, in black and white. The two-axis consoles do the same with paddles that move sideways as well as up and down. The colour console has the four bat games, each in its own colours. Coleco's Telstar of 1976 plays tennis, hockey and handball at three skill levels.
 
 ## Playing
 

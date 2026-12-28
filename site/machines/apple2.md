@@ -17,3 +17,7 @@ Type in capitals on the early models, as they have no lower case.
 ## Disk images
 
 The `.dsk`, `.do` and `.po` formats only store the data on a disk, so copy-protected software won't run from them. Look for a `.woz` image of it.
+
+## Sound card
+
+The Apple II to the IIe have a Mockingboard in slot 4. Games that support it, such as *Skyfox* and *Ultima IV*, find it and play their music in stereo. To take it out, turn off **Mockingboard** in the machine's settings.

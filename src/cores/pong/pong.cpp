@@ -10,9 +10,9 @@
 // The picture is the whole raster less blanking: lines 0 to 305 (625) or 257 (525) and clocks 0 to 115 (58 us) of
 // each line, each clock two pixels wide. The sound is the chip's square-wave pin through StereoSynth.
 //
-// Models: Coleco's Telstar (AY-3-8500-1, tennis, hockey, handball and three skill levels), generic six-game
-// consoles at 625 and 525 lines with rifle games, a colour console with the AY-3-8515, and two-axis consoles with
-// the AY-3-8550. See docs/pong.md for what the references support and what they don't.
+// Models: Coleco's Telstar (AY-3-8500-1, tennis, hockey, handball and three skill levels), Binatone's TV Master MK 6
+// and Unisonic's Tournament 2000 (625 and 525 lines) with six games, a colour console with the AY-3-8515, and two-axis
+// consoles with the AY-3-8550. See docs/pong.md for what the references support and what they don't.
 
 #include "cores/pong/pong.h"
 
@@ -507,12 +507,12 @@ public:
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "The console built round the chip.", "six625",
-                      {{"telstar", "Coleco Telstar (525 lines, AY-3-8500-1)"},
-                       {"six625", "Six-game console, 625 lines (AY-3-8500)"},
-                       {"six525", "Six-game console, 525 lines (AY-3-8500-1)"},
-                       {"colour525", "Colour console, 525 lines (AY-3-8500-1 and AY-3-8515)"},
-                       {"twaxis525", "Two-axis console, 525 lines (AY-3-8550-1)"},
-                       {"twaxis625", "Two-axis console, 625 lines (AY-3-8550)"}});
+                      {{"telstar", "Coleco Telstar (three games, 525 lines)"},
+                       {"six625", "Binatone TV Master MK 6 (six games, 625 lines)"},
+                       {"six525", "Unisonic Tournament 2000 (six games, 525 lines)"},
+                       {"colour525", "Colour console (four games, 525 lines)"},
+                       {"twaxis525", "Two-axis console (six games, 525 lines)"},
+                       {"twaxis625", "Two-axis console (six games, 625 lines)"}});
       return schema;
     }();
     return kSync;
