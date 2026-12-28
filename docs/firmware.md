@@ -3822,6 +3822,16 @@ file can also be chosen by hand for any id.
 | `b6000.mbaseb` | Baseball: program | optional | no | `b6101-12`, 896, `cd43126db7c6262f659f325aa58420e1a8a1a659`, ideal |
 | `b6000.gravity` | Gravity: program | optional | no | `b6102-11`, 896, `593224d3a2a5b6022f0d73b6e6fb9093d2d54f68`, ideal |
 
+## Electronic games on NEC's uCOM-4 (`ucom4`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ucom4.grobot9` | Game Robot 9: program | **required** | no | `ttgr-511`, 2048, `55ae7e23f6dd46cc6e1a65839327726678410c3a`, ideal |
+| `ucom4.tactix` | Tactix: program | optional | no | `d557lc_512`, 2048, `15a5de28a3c03e6894d29c56b5b424983569ccf2`, ideal |
+| `ucom4.ctntune` | Name That Tune: program | optional | no | `d557lc_513`, 2048, `32b8fc8cb92fc1fd27da9148788a09d3bcd46a92`, ideal |
+| `ucom4.mvbfree` | Mini-Vid: Break Free: program | optional | no | `d553c_049`, 2048, `97887e486fa29b1fc4a5a40cacf3c960f67aacbf`, ideal |
+| `ucom4.efball` | Electronic Football: program | optional | no | `d553c_080`, 2048, `6cc98074dae9361fa8c0ed6501b6a57ad325ccbd`, ideal |
+
 ## ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

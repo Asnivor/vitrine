@@ -10,7 +10,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 1. Telstar Arcade, Color TV-Game, TV Jack, TV Game System 10, SN76460 | can't be built: see `wanted-media.md` |
 | 2. LED handhelds: `tms1000` (61 games), `b6000` (Mattel's 5) | written, build asked for |
 | 2. Fluorescent games on HMCS40 and uCOM-4 (`vfdgames`, 50 models) | written, build asked for |
-| 2. LED games on uCOM-4, Pair Match, and more TMS1000 games | next |
+| 2. Games with lamps and LEDs on uCOM-4 (`ucom4`, 5 models) | written, build asked for |
+| 2. Pair Match (two HMCS45), and TMS1000 games with parts beside the chip | open |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |
 | 4. Game Machine (`gamemachine`) | written |

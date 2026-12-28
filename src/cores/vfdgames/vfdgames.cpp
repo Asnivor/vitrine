@@ -4,6 +4,7 @@
 #include "cores/vfdgames/vfdgames.h"
 
 #include "cores/shared/machine_base.h"
+#include "cores/shared/ucom4_debug.h"
 #include "cores/vfdgames/debug.h"
 #include "cores/vfdgames/games.h"
 #include "cores/vfdgames/pins.h"
@@ -318,7 +319,7 @@ public:
 
 private:
   using Cpu = std::conditional_t<kHitachi, devices::Hmcs40<VfdMachine>, devices::Ucom4<VfdMachine>>;
-  using Debug = std::conditional_t<kHitachi, vfdgames::Hmcs40Debug<Cpu>, vfdgames::Ucom4Debug<Cpu>>;
+  using Debug = std::conditional_t<kHitachi, vfdgames::Hmcs40Debug<Cpu>, Ucom4Debug<Cpu>>;
   static constexpr int kFramesASecond = 60; // the machine has none of its own
   static constexpr int kLoudest = 12000;
   static constexpr int kFullSound = 0x10000;

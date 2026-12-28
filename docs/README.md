@@ -320,6 +320,7 @@ into that repo and will drift.
 | [lcdgames.md](lcdgames.md) | Konami's, Tiger's, Elektronika's, Tronica's and VTech's pocket games on the same chips as the Game & Watch |
 | [gamewatch.md](gamewatch.md) | Nintendo's Game & Watch and Micro Vs. System on Sharp's SM5A and SM510 to SM512: the glass from drawings, the buttons |
 | [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
+| [ucom4.md](ucom4.md) | Fabulous Fred, Tactix, Name That Tune, Break Free and Epoch's Electronic Football on NEC's uCOM-4 |
 | [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
 | [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |

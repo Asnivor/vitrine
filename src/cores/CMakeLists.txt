@@ -591,6 +591,7 @@ add_library(vitrine_cores_shared STATIC
   shared/vdg_screen.h
   shared/vp128_station.cpp
   shared/vp128_station.h
+  shared/ucom4_debug.h
   shared/x86_debug.h
   shared/z80_debug.h
   shared/z80_tape_skip.h)
@@ -1145,6 +1146,15 @@ add_library(vitrine_b6000 STATIC
 target_link_libraries(vitrine_b6000 PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
   vitrine::devices)
 vitrine_target_defaults(vitrine_b6000)
+
+add_library(vitrine_ucom4 STATIC
+  ucom4/games.cpp
+  ucom4/games.h
+  ucom4/ucom4.cpp
+  ucom4/ucom4.h)
+target_link_libraries(vitrine_ucom4 PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
+  vitrine::devices)
+vitrine_target_defaults(vitrine_ucom4)
 
 add_library(vitrine_microvision STATIC
   microvision/cartridges.cpp
@@ -2725,7 +2735,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
 target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_psion3 vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_rainbow vitrine_dream6800 vitrine_swtpc vitrine_altair680 vitrine_pyldin vitrine_horizon vitrine_poly88 vitrine_cromemco vitrine_gigatron vitrine_cc40 vitrine_ti74 vitrine_pc1500 vitrine_laser500 vitrine_excalibur64 vitrine_uzebox)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
-target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_channelf vitrine_studio2
+target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_ucom4 vitrine_channelf vitrine_studio2
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
                                             vitrine_microvision)
