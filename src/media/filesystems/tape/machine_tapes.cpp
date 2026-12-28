@@ -317,8 +317,8 @@ std::size_t basic_end(View d, std::size_t at) {
     }
     // Lines end with a 0, which a number within one may hold as well: the links say how far apart lines are, except
     // in programs that a tool wrote.
-    const auto next = std::ranges::find(d.subspan(at + 4), 0) - d.begin();
-    auto line = static_cast<std::size_t>(next) + 1;
+    const auto rest = d.subspan(at + 4);
+    auto line = at + 4 + static_cast<std::size_t>(std::ranges::find(rest, 0) - rest.begin()) + 1;
     for (std::size_t guess = line; guess + 2 <= d.size() && guess < at + 260; ++guess) {
       if (d[guess - 1] == 0 && word(d, at) != 0xFFFF && word(d, guess) > word(d, at) &&
           word(d, guess) - word(d, at) < 260) {
@@ -346,8 +346,8 @@ void nec(View d, TapeFiles& out, bool pc6001) {
     }
   };
   for (std::size_t at = 0; at + 16 < d.size();) {
-    const auto marks = std::ranges::find_if(d.subspan(at), [&](std::uint8_t b) { return b != d[at]; }) - d.begin() -
-                       static_cast<std::ptrdiff_t>(at);
+    const auto left = d.subspan(at);
+    const auto marks = std::ranges::find_if(left, [&](std::uint8_t b) { return b != d[at]; }) - left.begin();
     if ((d[at] == 0xD3 || d[at] == 0x9C) && marks >= 9 && marks <= 12) {
       unclaimed(at);
       const auto body = at + static_cast<std::size_t>(marks) + 6;
@@ -495,8 +495,8 @@ View after_rk_sync(View d) {
 
 void orion_tape(View d, TapeFiles& out) {
   // a name and zeros, then E6 and the program as the Radio-86RK has it, itself with a name and its addresses in front
-  const auto mark = std::ranges::find(d.first(std::min<std::size_t>(d.size(), 256)), 0xE6);
-  const auto at = static_cast<std::size_t>(mark - d.begin()) + 1;
+  const auto start = d.first(std::min<std::size_t>(d.size(), 256));
+  const auto at = static_cast<std::size_t>(std::ranges::find(start, 0xE6) - start.begin()) + 1;
   if (at + 4 > d.size()) {
     return;
   }
