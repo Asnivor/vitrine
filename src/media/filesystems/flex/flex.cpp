@@ -5,16 +5,22 @@
 // the system record and sector five starts the directory; directory and file sectors link with track/sector pairs.
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <format>
 #include <set>
+#include <stdexcept>
 
 namespace vitrine::media {
 namespace {
 
 constexpr std::size_t kSector = 256;
+constexpr std::size_t kLink = 4, kData = kSector - kLink; // the next sector's place and a record's number come first
+constexpr std::size_t kInformation = 2 * kSector;         // the system record: 29 the free chain's ends, 33 its length
+constexpr std::size_t kFirstEntry = 16, kEntry = 24, kEntries = 10; // of a directory's sector
 
 class Flex : public FilingSystem {
 public:
@@ -189,7 +195,179 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  // The free sectors are a chain like a file's: a new file takes its first ones.
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const auto name = new_name(file.name, {});
+    auto system = source_->bytes(kInformation, kSector);
+    auto slot = std::uint64_t{0};
+    std::uint64_t directory = 0; // its last sector
+    for (const auto at : entries()) {
+      const auto status = source_->bytes(at, 1)[0];
+      directory = at / kSector * kSector;
+      if (status == 0 || status == 0xFF) {
+        slot = at;
+        break;
+      }
+    }
+    if (slot == 0) { // the directory grows by a sector
+      const auto more = take(system);
+      disk.write(*source_, place(more), std::vector<std::uint8_t>(kSector));
+      disk.write(*source_, directory, more);
+      slot = place(more) + kFirstEntry;
+    }
+    std::vector<std::uint8_t> e(kEntry);
+    std::ranges::copy(name, e.begin());
+    const auto need = (file.bytes.size() + kData - 1) / kData;
+    Link last{};
+    for (std::size_t n = 0; n < need; ++n) {
+      const auto here = take(system);
+      std::vector<std::uint8_t> sector(kSector);
+      if (n + 1 < need) {
+        std::ranges::copy(Link{system[29], system[30]}, sector.begin());
+      }
+      put_be16(sector, 2, n + 1);
+      const auto part = std::span(file.bytes).subspan(n * kData);
+      std::ranges::copy(part.first(std::min(part.size(), kData)), sector.begin() + kLink);
+      if (n == 0) {
+        std::ranges::copy(here, e.begin() + 13);
+      }
+      last = here;
+      disk.write(*source_, place(here), sector);
+    }
+    std::ranges::copy(last, e.begin() + 15);
+    put_be16(e, 17, need);
+    unsigned year = 0, month = 0, day = 0;
+    if (std::sscanf(file.date.c_str(), "%4u-%2u-%2u", &year, &month, &day) != 3) {
+      year = system[37]; // the disk's own date
+      month = system[35];
+      day = system[36];
+    }
+    e[21] = static_cast<std::uint8_t>(month);
+    e[22] = static_cast<std::uint8_t>(day);
+    e[23] = static_cast<std::uint8_t>(year % 100);
+    disk.write(*source_, slot, e);
+    disk.write(*source_, kInformation, system);
+    return shown(e);
+  }
+
+  // Its sectors go to the end of the free ones.
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    const auto at = find(file);
+    const auto e = source_->bytes(at, kEntry);
+    if (const Link first{e[13], e[14]}, none{}; first != none) {
+      std::uint64_t count = 0;
+      std::set<Link> seen;
+      Link last = first;
+      for (auto next = first; next != none; ++count) {
+        if (!valid_track_sector(next[0], next[1]) || !seen.insert(next).second) {
+          throw std::runtime_error("the file's chain of sectors is damaged, so deleting it isn't safe");
+        }
+        last = next;
+        const auto link = source_->bytes(place(next), 2);
+        next = {link[0], link[1]};
+      }
+      auto system = source_->bytes(kInformation, kSector);
+      if (const Link end{system[31], system[32]}; end != none && be16(system, 33) != 0) {
+        disk.write(*source_, place(end), first);
+      } else {
+        std::ranges::copy(first, system.begin() + 29);
+      }
+      std::ranges::copy(last, system.begin() + 31);
+      put_be16(system, 33, be16(system, 33) + count);
+      disk.write(*source_, kInformation, system);
+    }
+    disk.write(*source_, at, std::array<std::uint8_t, 1>{0xFF});
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    const auto name = new_name(wanted, file.name);
+    disk.write(*source_, find(file), name);
+    return shown(name);
+  }
+
 private:
+  using Link = std::array<std::uint8_t, 2>; // a track and a sector; none: both 0
+  using Name = std::array<std::uint8_t, 11>;
+
+  [[nodiscard]] std::uint64_t place(const Link& link) const { return sector_offset(link[0], link[1]); }
+  // Where the directory's entries are, used or not.
+  [[nodiscard]] std::vector<std::uint64_t> entries() const {
+    std::vector<std::uint64_t> out;
+    std::set<std::uint64_t> seen;
+    for (Link link{0, 5}; valid_track_sector(link[0], link[1]) && seen.insert(place(link)).second;) {
+      for (std::size_t n = 0; n < kEntries; ++n) {
+        out.push_back(place(link) + kFirstEntry + n * kEntry);
+      }
+      const auto next = source_->bytes(place(link), 2);
+      link = {next[0], next[1]};
+    }
+    return out;
+  }
+  [[nodiscard]] static std::string shown(std::span<const std::uint8_t> entry) {
+    const auto ending = padded(entry, 8, 3, 0);
+    return padded(entry, 0, 8, 0) + (ending.empty() ? "" : "." + ending);
+  }
+  [[nodiscard]] std::uint64_t find(const FileEntry& file) const {
+    for (const auto at : entries()) {
+      const auto e = source_->bytes(at, kEntry);
+      if (e[0] == 0) {
+        break;
+      }
+      if (e[0] != 0xFF && shown(e) == file.name) {
+        return at;
+      }
+    }
+    throw std::runtime_error("that file isn't on the disk");
+  }
+  // The first free sector, which the next one then is.
+  [[nodiscard]] Link take(std::span<std::uint8_t> system) const {
+    const Link here{system[29], system[30]};
+    const auto count = be16(system, 33);
+    if (count == 0 || here == Link{}) {
+      throw std::runtime_error("there isn't enough room on the disk");
+    }
+    if (!valid_track_sector(here[0], here[1])) {
+      throw std::runtime_error("the disk's chain of free sectors is damaged");
+    }
+    const auto next = source_->bytes(place(here), 2);
+    system[29] = next[0];
+    system[30] = next[1];
+    if (count == 1) {
+      std::ranges::fill(system.subspan(29, 4), std::uint8_t{0});
+    }
+    put_be16(system, 33, count - 1);
+    return here;
+  }
+  // Eight letters, digits, '-' and '_', the first a letter, and an ending of three.
+  [[nodiscard]] Name new_name(std::string_view wanted, std::string_view but) const {
+    auto [stem, ending] = split_name(upper(plain_letters(wanted, "")));
+    for (auto* part : {&stem, &ending}) {
+      for (auto& c : *part) {
+        c = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' ? c : '_';
+      }
+    }
+    if (stem.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    if (stem.front() < 'A' || stem.front() > 'Z') {
+      stem.insert(stem.begin(), 'X');
+    }
+    Name name{};
+    std::copy_n(stem.begin(), std::min<std::size_t>(stem.size(), 8), name.begin());
+    ending = ending.empty() ? "DAT" : ending; // FLEX's own programs all want one
+    std::copy_n(ending.begin(), std::min<std::size_t>(ending.size(), 3), name.begin() + 8);
+    const auto shown = Flex::shown(name);
+    for (const auto& f : list(nullptr)) {
+      if (f.name == shown && f.name != but) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
+      }
+    }
+    return name;
+  }
+
   [[nodiscard]] std::uint64_t sector_offset(std::uint64_t track, std::uint64_t sector) const {
     return (track * sectors_per_track_ + sector - 1) * kSector;
   }

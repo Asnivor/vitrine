@@ -491,6 +491,28 @@ TEST_CASE("Media: an Opus Discovery disk lists its files", "[media]") {
   CHECK(files.read(list[1]).bytes == Bytes{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'});
 }
 
+TEST_CASE("Media: an Opus Discovery disk says which programs start by themselves", "[media]") {
+  Bytes d(40 * 18 * 256, 0xE5);
+  put(d, 256, {0xFF, 0, 0, 0, 6, 0});
+  put(d, 262, "TESTDISK  ");
+  put(d, 272, {15, 0, 7, 0, 7, 0}); // as the machine saved 10 REM hi
+  put(d, 278, "plain     ");
+  put(d, 288, {15, 0, 8, 0, 8, 0}); // and with LINE 10
+  put(d, 294, "starts    ");
+  put(d, 304, {0xFF, 0, 0xCF, 2, 0xFF, 0xFF});
+  put(d, 310, "TESTDISK  ");
+  put(d, 8 * 256, {0, 9, 0, 0, 0x80, 9, 0, 0, 10, 5, 0, 0xEA, 0x20, 0x68, 0x69, 0x0D});
+  put(d, 9 * 256, {0, 9, 0, 10, 0, 9, 0, 0, 10, 5, 0, 0xEA, 0x20, 0x68, 0x69, 0x0D});
+  const auto m = media::open_medium(d, "a.opd");
+  REQUIRE(m.volumes.size() == 1);
+  REQUIRE(m.volumes[0].files);
+  const auto list = m.volumes[0].files->list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].size == 9);
+  CHECK(list[1].kind == "BASIC LINE 10");
+}
+
 TEST_CASE("Media: a TRSDOS disk gives its files, in as many parts as they have", "[media]") {
   constexpr std::size_t kTrack = 10 * 256, kDirectory = 17 * kTrack;
   Bytes d(35 * kTrack, 0xE5);

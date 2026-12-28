@@ -235,13 +235,13 @@ to 64 MB. They have been tried so:
 | QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
-| UCSD p-System | the Apple II's in either sector order, and others with their words either way round | no |
-| Adam EOS | the Coleco Adam's disks (DSK) and digital data packs (DDP) | no |
+| UCSD p-System | the Apple II's in either sector order, and others with their words either way round | yes, while a file finds room in one piece |
+| Adam EOS | the Coleco Adam's disks (DSK) and digital data packs (DDP) | yes |
 | Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
 | SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | no |
-| Opus Discovery | OPD | no |
-| TI-99 DOS | the TI-99/4A's disks, up to 400K | no |
-| FLEX | the 6800s' and 6809s' | no |
+| Opus Discovery | OPD | yes, while a file finds room in one piece |
+| TI-99 DOS | the TI-99/4A's disks, up to 400K | yes |
+| FLEX | the 6800s' and 6809s' | yes |
 | North Star DOS | the Horizon's, single and double density (NSI) | no |
 | HP LIF | Hewlett-Packard's: the Series 80's and others' disks | no |
 | Sedoric | the Oric's, one or two sides, with the command the disk starts by itself | no |

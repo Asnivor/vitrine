@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <format>
+#include <stdexcept>
 
 // Coleco Adam EOS: 1024-byte blocks. Block 1 starts the directory, with 39 entries of 26 bytes per block. The first
 // entry is the volume; file names end in 03h and the entry carries a contiguous block run and the date.
@@ -14,6 +17,7 @@ namespace vitrine::media {
 namespace {
 
 constexpr std::size_t kBlock = 1024, kEntry = 26, kPerBlock = 39;
+constexpr std::uint8_t kLast = 0x01, kDeleted = 0x04, kUser = 0x10; // of a file's attributes
 
 // A floppy's image has each track's eight sectors in the order that the drive meets them, five apart.
 class FloppyOrder : public Source {
@@ -81,6 +85,7 @@ public:
       }
       if ((entry[12] & 1) != 0) { // "BLOCKS LEFT"
         free_bytes_ = le16(entry, 17) * kBlock;
+        last_ = slot;
         ended = true;
         break;
       }
@@ -127,6 +132,7 @@ public:
       const std::uint64_t used = le16(entry, 19);
       const auto last_bytes = std::min<std::uint64_t>(le16(entry, 21), kBlock); // copiers leave rubbish
       file.where = first * kBlock;
+      file.more = slot;
       file.size = used == 0 ? 0 : (used - 1) * kBlock + last_bytes;
       file.attributes = attributes_text(attributes);
       const unsigned year = entry[23];
@@ -143,7 +149,106 @@ public:
     return read_run(*source_, file.where, file.size);
   }
 
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  // A file goes in the place of a deleted one that is large enough, as EOS has it, or else after the last.
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const auto name = new_name(file.name, file.kind.starts_with("binary") ? 'H' : 'A', {});
+    const auto used = (file.bytes.size() + kBlock - 1) / kBlock, need = std::max<std::size_t>(used, 1);
+    auto d = directory_;
+    std::size_t slot = 1;
+    while (slot < last_ && ((entry(d, slot)[12] & kDeleted) == 0 || le16(entry(d, slot), 17) < need)) {
+      ++slot;
+    }
+    const auto e = entry(d, slot);
+    if (slot == last_) {
+      const std::uint64_t start = le32(e, 13), room = le16(e, 17);
+      if (need > room) {
+        throw std::runtime_error("there isn't enough room on the disk");
+      }
+      if (last_ + 1 >= directory_blocks_ * kPerBlock) {
+        throw std::runtime_error("the disk's directory is full");
+      }
+      std::ranges::copy(e, entry(d, last_ + 1).begin()); // "BLOCKS LEFT" moves on
+      put_left(entry(d, last_ + 1), start + need, room - need);
+      put_le16(e, 17, need);
+    }
+    std::ranges::fill(e.first(12), std::uint8_t{0});
+    std::ranges::copy(name, e.begin());
+    e[name.size()] = 0x03;
+    e[12] = kUser;
+    put_le16(e, 19, used);
+    put_le16(e, 21, file.bytes.empty() ? 0 : (file.bytes.size() - 1) % kBlock + 1);
+    unsigned year = 0, month = 0, day = 0;
+    (void)std::sscanf(file.date.c_str(), "%4u-%2u-%2u", &year, &month, &day);
+    e[23] = static_cast<std::uint8_t>(year % 100);
+    e[24] = static_cast<std::uint8_t>(month);
+    e[25] = static_cast<std::uint8_t>(day);
+    auto data = file.bytes;
+    data.resize(used * kBlock);
+    disk.write(*source_, std::uint64_t{le32(e, 13)} * kBlock, data);
+    disk.write(*source_, kBlock, d);
+    return name.substr(0, name.size() - 1);
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    auto d = directory_;
+    entry(d, file.more)[12] |= kDeleted;
+    // the last ones' room goes back to what is left
+    auto last = last_;
+    std::uint64_t start = le32(entry(d, last), 13), room = le16(entry(d, last), 17);
+    while (last > 1 && (entry(d, last - 1)[12] & kDeleted) != 0) {
+      const auto e = entry(d, --last);
+      room += le16(e, 17);
+      start = le32(e, 13);
+    }
+    if (last != last_) {
+      std::ranges::copy(entry(d, last_), entry(d, last).begin());
+      put_left(entry(d, last), start, room);
+      for (auto slot = last + 1; slot <= last_; ++slot) {
+        std::ranges::fill(entry(d, slot), std::uint8_t{0});
+      }
+    }
+    disk.write(*source_, kBlock, d);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    auto d = directory_;
+    const auto e = entry(d, file.more);
+    const auto old = name_at(e, 12, false).value_or("A");
+    const bool typed = !file.kind.empty();
+    const auto name = new_name(wanted, typed ? old.back() : 'A', file.name);
+    std::ranges::fill(e.first(12), std::uint8_t{0});
+    std::ranges::copy(name, e.begin());
+    e[name.size()] = 0x03;
+    disk.write(*source_, kBlock, d);
+    return name.substr(0, name.size() - 1);
+  }
+
 private:
+  [[nodiscard]] static std::span<std::uint8_t> entry(std::vector<std::uint8_t>& directory, std::size_t slot) {
+    return std::span(directory).subspan(slot / kPerBlock * kBlock + slot % kPerBlock * kEntry, kEntry);
+  }
+  static void put_left(std::span<std::uint8_t> e, std::uint64_t start, std::uint64_t room) {
+    put_le16(e, 13, start);
+    put_le16(e, 15, start >> 16);
+    put_le16(e, 17, room);
+  }
+  // Up to ten letters, and the one that says what sort of file it is.
+  [[nodiscard]] std::string new_name(std::string_view wanted, char type, std::string_view but) const {
+    const auto shown = plain_letters(wanted, "").substr(0, 10);
+    if (shown.empty()) {
+      throw std::runtime_error("a file needs a name");
+    }
+    for (const auto& f : list(nullptr)) {
+      if (f.name == shown && f.name != but) {
+        throw std::runtime_error("there is a file called \"" + f.name + "\" on it already");
+      }
+    }
+    return shown + type;
+  }
+
   [[nodiscard]] static std::optional<std::string> name_at(std::span<const std::uint8_t> entry, std::size_t limit,
                                                           bool require_03) {
     // 03h ends a name; a few programs' end in another control code, and rubbish may follow
@@ -192,6 +297,7 @@ private:
   std::string label_;
   std::uint64_t free_bytes_ = 0, total_blocks_ = 0;
   unsigned directory_blocks_ = 0;
+  std::size_t last_ = 0; // the entry of what is left
 };
 
 } // namespace
