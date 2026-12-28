@@ -438,11 +438,23 @@ timer:  long $FFFFFE10
 sums:   mov.l @(many,pc),r1     ; a division bit by bit
         mov #7,r0
         shll16 r0
-        mov #16,r2
-        div0u
-.bit:   div1 r0,r1
-        dt r2
-        bf .bit
+        div0u                   ; the quotient's bits come out of T, so nothing else may change it
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
+        div1 r0,r1
         rotcl r1
         extu.w r1,r0
         mov.w r0,@(2,r8)
@@ -765,8 +777,9 @@ vblank: mov.l r0,@-sp
 back:   mov.w @r2,r0            ; so that the clearing has arrived
         mov.l @sp+,r2
         mov.l @sp+,r1
-        rte
         mov.l @sp+,r0
+        rte
+        nop
 
 line:   mov.l r0,@-sp
         mov.l r1,@-sp

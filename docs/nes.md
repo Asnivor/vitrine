@@ -52,7 +52,8 @@ A file for another board is refused with its number.
 - **Zapper**: the mouse points, its left button fires. It looks at the picture that is being drawn.
 - **Arkanoid paddle**: the mouse's place across. **Power Pad**: twelve keys. **Four players**: Nintendo's adapter on the NES, the Famicom's own way there.
 - **Cards with barcodes**: type a card's digits with the number keys, then press Insert to draw it through ("Barcode Swipe"). Insert again takes the
-  same card. This works with the seven small cartridges for Bandai's Datach, each of which is a whole `.nes` file here, and with Epoch's Barcode
+  same card. This works with the seven small cartridges for Bandai's Datach (all seven start; Dragon Ball Z makes a fighter of any barcode), each of which is
+  a whole `.nes` file here, and with Epoch's Barcode
   Battler II for Barcode World ("Controllers" in the machine's settings, where the game isn't recognised).
 - **Microphone**: M, for the few Famicom games that listen.
 

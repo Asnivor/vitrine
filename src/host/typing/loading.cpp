@@ -1538,6 +1538,7 @@ constexpr Loading kLoading[] = {
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
     {"megadrive", "", "iso cue chd mmi", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
+    {"neogeocd", "top front", "iso cue chd", "~950{P1 Start*10}"}, // once the player has looked at the disc
     {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"}, // the pointer is on "Play CD-i" to begin with
     {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
     {"zx81", "tk85", "p 81", "~380J\"\"\n"},

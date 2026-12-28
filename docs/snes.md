@@ -73,7 +73,7 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 
 Epoch's Barcode Battler II goes into either port with its interface box ("Barcode Battler II", mostly the second). About ten Japanese games hear it, such as
 Barcode Battler Senki and Doraemon 2 to 4. Type a card's digits with the number keys and press Insert to draw it through ("Barcode Swipe"). What the box
-sends is from nocash's fullsnes; the reader itself has no dump and isn't emulated.
+sends is from nocash's fullsnes, and Lupin III's own routine reads all three lengths of code from it; the reader itself has no dump and isn't emulated.
 "Automatic" is a pad in each, and the mouse in the first one for Mario Paint.
 
 ## Open
