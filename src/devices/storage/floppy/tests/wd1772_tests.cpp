@@ -158,6 +158,20 @@ TEST_CASE("WD1772 a search begun as the drive comes up to speed finds the IDs on
   CHECK((rig.fdc.read(0) & (kRnf | kCrc)) == 0);
 }
 
+TEST_CASE("WD1772 a search goes on when the machine changes to the disk's density", "[floppy][wd1772]") {
+  Rig rig;
+  rig.ready_at(0);
+  rig.fdc.set_high_density(true); // the disk is double density
+  rig.command(0xC8);              // read address
+  rig.run(kRevolution / 2);
+  REQUIRE((rig.fdc.read(0) & kBusy) != 0);
+  rig.fdc.set_high_density(false); // the command still running, as the Sprinter's BIOS does it
+  const auto bytes = rig.read_bytes();
+  REQUIRE(bytes.size() == 6);
+  CHECK(bytes[3] == 2); // 512 bytes
+  CHECK((rig.fdc.read(0) & (kRnf | kCrc)) == 0);
+}
+
 TEST_CASE("WD1772 steps at 6, 12, 2 and 3 ms", "[floppy][wd1772]") {
   for (const auto& [rate, step_ms] : {std::pair{0, 6}, {1, 12}, {2, 2}, {3, 3}}) {
     INFO("rate " << rate);

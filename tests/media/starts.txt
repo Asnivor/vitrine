@@ -418,8 +418,10 @@ apricot drive_a * : itself
 apricot hard_disk * : open
 z100 drive_a * : itself
 victor9000 drive_a * : itself, from a system disk
-sprinter disk1 * : open
-sprinter hdd1 * : open
+# A disk with Estex DSS on it; a lone .exe needs the system started from another
+sprinter disk1 exe : open
+sprinter disk1 * : itself
+sprinter hdd1 * : itself
 sprinter cdrom * : open
 sprinter tape * : open
 fm11 disk1 * : itself

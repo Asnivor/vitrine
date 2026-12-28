@@ -1716,6 +1716,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint64_t kDoubleDensity = 1'000'000;
     return ext == "adf" && size > kDoubleDensity ? "a5000" : "a420";
   }
+  if (core == "sprinter" && (ext == "vhd" || ext == "hdf" || ext == "hdd" || ext == "chd")) {
+    return "sprinter-306"; // a hard disk made up today has a DSS that wants it
+  }
   if (core == "fm11") {
     return fm11_preset(ext, start);
   }

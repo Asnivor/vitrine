@@ -102,6 +102,23 @@ TEST_CASE("Sprinter BIOS versions start (local)", "[sprinter][local]") {
   }
 }
 
+// The loader of DSS leaves the BIOS's black screen for its menu, or its file manager, on blue.
+TEST_CASE("Sprinter starts Estex DSS from a floppy and from a hard disk (local)", "[sprinter][local]") {
+  constexpr std::size_t kMenu = 30'000; // dots lit: the BIOS's own text has fewer than 10,000
+  SECTION("the first floppy drive") {
+    TestMachine machine("sprinter", "sp2000");
+    machine.insert("disk1", software_or_skip("floppy/dss_1_60.img"), "dss_1_60.img");
+    machine.run(2300);
+    CHECK(machine.lit_pixels() > kMenu);
+  }
+  SECTION("a hard disk") {
+    TestMachine machine("sprinter", "sp2000", {{"bios", std::string("3.06")}});
+    machine.insert("hdd1", software_or_skip("hdd/dss.vhd"), "dss.vhd");
+    machine.run(3000);
+    CHECK(machine.lit_pixels() > kMenu);
+  }
+}
+
 TEST_CASE("Sprinter picture timing (local)", "[sprinter][local]") {
   TestMachine machine("sprinter", "sp2000");
   // 320 lines of 896 dots at 14 MHz

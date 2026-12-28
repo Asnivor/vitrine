@@ -59,6 +59,7 @@ void Wd1772::set_high_density(bool on) {
   if (high_density_ != on) {
     high_density_ = on;
     marks_valid_ = false;
+    resume_search(); // it found nothing at the other speed (the Sprinter's BIOS changes it during a Read Address)
   }
 }
 
@@ -73,9 +74,15 @@ void Wd1772::select(int drive, int side, bool double_density) {
   if (auto* d = this->drive()) {
     last_rotation_ = d->rotation_cycles();
   }
-  if (another && busy_ && wait_ == kNever && spinning() &&
+  if (another) {
+    resume_search(); // a drive with no disk had brought it to a halt
+  }
+}
+
+void Wd1772::resume_search() {
+  if (busy_ && wait_ == kNever && spinning() &&
       (phase_ == Phase::Verify || phase_ == Phase::Search || (phase_ == Phase::ReadAddress && buffer_.empty()))) {
-    wait_for_next_id(); // a search that a drive with no disk had brought to a halt goes on
+    wait_for_next_id();
   }
 }
 

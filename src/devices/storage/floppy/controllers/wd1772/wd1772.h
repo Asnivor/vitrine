@@ -223,6 +223,7 @@ private:
   void scan_marks();
   [[nodiscard]] int next_id_after(int cell) const;
   void wait_for_next_id();
+  void resume_search();
 
   void set_motor(bool on);
   void set_intrq(bool on);

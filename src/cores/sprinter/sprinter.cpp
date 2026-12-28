@@ -1412,6 +1412,13 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
+    return {{"sprinter-306",
+             "Sprinter with BIOS 3.06",
+             "The Sprinter with its enthusiasts' BIOS of 2025, which Estex DSS 1.70 and later need.",
+             {{"bios", std::string("3.06")}}}};
+  }
+
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"sp2000", "Zilog Z84C15 (Z80), 21 or 3.5 MHz, and an accelerator",
@@ -1431,8 +1438,7 @@ public:
         versions.push_back({version.value, version.name});
       }
       schema.add_enum("bios", "BIOS",
-                      "What is in its flash ROM. Estex DSS 1.70 and later want 3.05 or 3.06, which its enthusiasts "
-                      "wrote.",
+                      "What is in its flash ROM. Estex DSS 1.70 and later want 3.06, which its enthusiasts wrote.",
                       kFirstVersion, std::move(versions));
       return schema;
     }();
