@@ -1,0 +1,135 @@
+{
+  "core": "bbcbc",
+  "firmware": {
+    "bbcbc.rom": {
+      "file": "bbcbc.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "each button",
+      "frames": 400,
+      "keys": [
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Pass"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "No Trumps"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Double"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Redouble"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Spades"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Hearts"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Diamonds"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Clubs"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Start"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Back"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Play Yes"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Play No"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "CARTRIDGE NONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "with a cartridge",
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 290,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "CARTRIDGE FOUND"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

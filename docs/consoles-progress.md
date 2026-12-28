@@ -50,5 +50,6 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 49 Digi Casse, No. 50 Super Micro, No. 54 Halcyon | not dumped (`docs/wanted-media.md`) |
 | No. 47 Compact Vision TV Boy (`ctvboy`) | written, build asked for |
 | No. 52 Game Pocket Computer (`gamepock`) | written, build asked for |
+| No. 53 BBC Bridge Companion (`bbcbc`) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

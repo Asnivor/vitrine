@@ -98,6 +98,7 @@ pv1000 cartridge * : itself
 scv cartridge * : itself
 ctvboy cartridge * : itself
 gamepock cartridge * : itself
+bbcbc cartridge * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself
 intellivision cartridge * : itself

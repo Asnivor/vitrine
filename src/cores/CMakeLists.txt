@@ -1351,6 +1351,13 @@ add_library(vitrine_atari5200 STATIC
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
 
+add_library(vitrine_bbcbc STATIC
+  bbcbc/bbcbc.cpp
+  bbcbc/bbcbc.h
+)
+target_link_libraries(vitrine_bbcbc PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_bbcbc)
+
 add_library(vitrine_gamepock STATIC
   gamepock/gamepock.cpp
   gamepock/gamepock.h
@@ -2927,7 +2934,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_pv1000
                                             vitrine_scv
                                             vitrine_ctvboy
-                                            vitrine_gamepock)
+                                            vitrine_gamepock
+                                            vitrine_bbcbc)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

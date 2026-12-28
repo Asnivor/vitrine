@@ -4491,3 +4491,9 @@ This core uses no firmware.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `gamepock.rom` | Processor ROM (uPD78C06) | **required** | no | `uPD78C06AG`, 4096, `9c7731b5ead721d2cc7f7e2655c5fed9e56db8b0`, ideal |
+
+## BBC Bridge Companion (`bbcbc`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `bbcbc.rom` | System ROM | **required** | no | `br_4_1.ic3 + br_4_2.ic4`, 16384, `3ff9578dfa8600ff74da7a585dc018cd73143eeb`, ideal |
