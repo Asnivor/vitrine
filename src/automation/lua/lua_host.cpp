@@ -26,7 +26,11 @@ namespace {
 constexpr const char* kPrelude = R"lua(
 function emu.frameadvance() coroutine.yield("frame") end
 function emu.yield() coroutine.yield("tick") end
-function client.exit(code) __vitrine_exit(code or 0); coroutine.yield("exit") end
+function client.exit(code)
+  __vitrine_exit(code or 0)
+  -- a callback can't yield: an error ends it, and the host knows that it was asked for
+  if coroutine.isyieldable() then coroutine.yield("exit") else error("exit", 0) end
+end
 print = console.log
 )lua";
 
@@ -88,9 +92,12 @@ struct LuaHost::Impl {
     mem_hooks.clear();
   }
 
+  // The script ends on an error, or as a callback called client.exit().
   void fail(const std::string& what) {
-    log("lua error: " + what);
-    exit_code = 1;
+    if (!exit_code) {
+      log("lua error: " + what);
+      exit_code = 1;
+    }
     wait = Wait::Done;
     on_frame_start.clear();
     on_frame_end.clear();
@@ -116,8 +123,9 @@ struct LuaHost::Impl {
     }
   }
 
-  void fire(std::vector<std::pair<std::string, sol::protected_function>>& handlers) {
-    for (auto& [name, fn] : handlers) {
+  // (by value: a callback may register others, or unregister itself)
+  void fire(std::vector<std::pair<std::string, sol::protected_function>> handlers) {
+    for (const auto& [name, fn] : handlers) {
       const auto r = fn();
       if (!r.valid()) {
         const sol::error err = r;
