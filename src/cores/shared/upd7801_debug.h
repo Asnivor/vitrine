@@ -17,8 +17,8 @@
 
 namespace vitrine::cores {
 
-// The debugger's services over a machine's one uPD7801 (devices::Upd7801), whose states the machine counts.
-template <class Cpu>
+// The debugger's services over a machine's one uPD7801 (devices::Upd7801) or uPD7810, whose states the machine counts.
+template <class Cpu, auto kDisassemble = &devices::disassemble_upd7801>
 class Upd7801Debug final : public CpuDebug {
 public:
   using Peek = std::function<std::uint8_t(std::uint16_t)>;
@@ -34,10 +34,20 @@ public:
     for (std::size_t index = 0; index < kNames.size(); ++index) {
       out.push_back({std::string(1, kNames[index]) + "'", cpu_.shadow[index], 8});
     }
+    if constexpr (kIsWide) {
+      out.push_back({"EA", cpu_.ea, 16});
+      out.push_back({"EA'", cpu_.shadow_ea, 16});
+    }
     return out;
   }
   bool set_register(std::string_view name, std::uint64_t value) override {
     const auto byte = static_cast<std::uint8_t>(value & 0xFF);
+    if constexpr (kIsWide) {
+      if (name == "EA" || name == "EA'") {
+        (name.size() == 2 ? cpu_.ea : cpu_.shadow_ea) = static_cast<std::uint16_t>(value & 0xFFFF);
+        return true;
+      }
+    }
     if (name == "PC") {
       cpu_.pc = static_cast<std::uint16_t>(value & 0xFFFF);
     } else if (name == "SP") {
@@ -59,7 +69,7 @@ public:
   [[nodiscard]] std::string cpu_name() const override { return name_; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
-    auto instruction = devices::disassemble_upd7801(static_cast<std::uint16_t>(address), peek_);
+    auto instruction = kDisassemble(static_cast<std::uint16_t>(address), peek_);
     return {std::move(instruction.text), instruction.length};
   }
   [[nodiscard]] std::string trace_header() const override {
@@ -67,7 +77,8 @@ public:
   }
 
 private:
-  static constexpr std::string_view kNames = "VABCDEHL"; // as Cpu's registers are numbered
+  static constexpr std::string_view kNames = "VABCDEHL";                 // as Cpu's registers are numbered
+  static constexpr bool kIsWide = requires(Cpu& cpu) { cpu.shadow_ea; }; // with an accumulator of 16 bits
 
   [[nodiscard]] std::uint32_t stack_pointer() const override { return cpu_.sp; }
   [[nodiscard]] std::string trace_instruction(std::uint32_t pc) const override {
@@ -84,6 +95,9 @@ private:
     std::string out;
     for (std::size_t index = 0; index < kNames.size(); ++index) {
       out += std::string(1, kNames[index]) + "=" + hex(cpu_.r[index], 2) + " ";
+    }
+    if constexpr (kIsWide) {
+      out += "EA=" + hex(cpu_.ea, 4) + " ";
     }
     return out + "SP=" + hex(cpu_.sp, 4) + " PSW=" + hex(cpu_.psw, 2);
   }

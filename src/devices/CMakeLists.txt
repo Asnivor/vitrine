@@ -794,6 +794,10 @@ target_sources(vitrine_devices PRIVATE
   cpu/upd7801/upd7801.inl
   cpu/upd7801/upd7801_disassembler.cpp
   cpu/upd7801/upd7801_disassembler.h
+  cpu/upd7810/upd7810.h
+  cpu/upd7810/upd7810.inl
+  cpu/upd7810/upd7810_disassembler.cpp
+  cpu/upd7810/upd7810_disassembler.h
   sound/upd1771/upd1771.cpp
   sound/upd1771/upd1771.h)
 
@@ -994,6 +998,8 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/recording/flac.h
   storage/tape/recording/tape_recording.cpp
   storage/tape/recording/tape_recording.h
+  video/sed1520/sed1520.cpp
+  video/sed1520/sed1520.h
   video/upd7227/upd7227.cpp
   video/upd7227/upd7227.h
   video/ef9367/ef9367.cpp
@@ -1283,6 +1289,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_capture_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7801/tests/upd7801_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7810/tests/upd7810_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
@@ -1534,6 +1541,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44102/tests/hd44102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd61830/tests/hd61830_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/msm6255/tests/msm6255_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/sed1520/tests/sed1520_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7227/tests/upd7227_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd7759/tests/upd7759_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/recording/tests/tape_recording_tests.cpp

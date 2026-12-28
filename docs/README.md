@@ -330,6 +330,7 @@ into that repo and will drift.
 | [megadrive.md](megadrive.md) | Sega's Mega Drive, Genesis and their later models: what is modelled, the cartridge boards, controllers, sources |
 | [gameboy.md](gameboy.md) | The Game Boy, the Pocket, the Light and the Color (`gameboy`): one chip and the cartridges' boards |
 | [atarilynx.md](atarilynx.md) | The Atari Lynx and the Lynx II (`atarilynx`): the chips, the cards, what is missing. Not Camputers' Lynx, which is [lynx.md](lynx.md) |
+| [gamemaster.md](gamemaster.md) | Hartung's Game Master, a handheld of 1990: the machine, playing, open items |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

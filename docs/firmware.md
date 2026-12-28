@@ -4567,3 +4567,11 @@ itself. The folder is `atarilynx`, as `lynx` is Camputers' computer.
 |---|---|---|---|
 | `atarilynx.boot` | `lynxa.bin` | `e4ed47fae31693e016b081c6bda48da5b70d7ccb` | no |
 | | `lynx.bin` (another dump, which differs in one byte) | `de60f2263851bbe10e5801ef8f6c357a4bc077e6` | |
+
+## Hartung Game Master (`gamemaster`)
+
+| id | file | SHA-1 | needed |
+|---|---|---|---|
+| `gamemaster.rom` | `d78c11agf_e19.u1`, the 4K inside the uPD78C11 | `05d73638dea9657ccc2791c0202d9074a4782c1e` | **yes** |
+
+Not to be had freely: a file of one's own goes into `userdata/firmware/gamemaster/`.

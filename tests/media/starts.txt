@@ -107,6 +107,7 @@ nes cartridge * : itself
 megadrive cartridge * : itself
 gameboy cartridge * : itself
 atarilynx cartridge * : itself
+gamemaster cartridge * : itself
 megadrive locked * : itself
 nes disk * : itself
 odyssey2 cartridge * : itself

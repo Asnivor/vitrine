@@ -36,6 +36,7 @@
 #include "cores/atari5200/atari5200.h"
 #include "cores/atari7800/atari7800.h"
 #include "cores/atari800/atari800.h"
+#include "cores/atarilynx/atarilynx.h"
 #include "cores/atarist/atarist.h"
 #include "cores/atom/atom.h"
 #include "cores/attache/attache.h"
@@ -96,7 +97,9 @@
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/fp1100/fp1100.h"
 #include "cores/galaksija/galaksija.h"
+#include "cores/gameboy/gameboy.h"
 #include "cores/gamemachine/gamemachine.h"
+#include "cores/gamemaster/gamemaster.h"
 #include "cores/gamepock/gamepock.h"
 #include "cores/geneve/geneve.h"
 #include "cores/gigatron/gigatron.h"
@@ -136,8 +139,6 @@
 #include "cores/mc1000/mc1000.h"
 #include "cores/mega65/mega65.h"
 #include "cores/megadrive/megadrive.h"
-#include "cores/gameboy/gameboy.h"
-#include "cores/atarilynx/atarilynx.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/microvision/microvision.h"
@@ -414,8 +415,10 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bbcbc_factory(),        &sms_factory(),
       &atari7800_factory(),    &videoart_factory(),
       &socrates_factory(),     &nes_factory(),
-      &megadrive_factory(), &gameboy_factory(), &atarilynx_factory(),    &abc1600_factory(),
-      &jukebox_factory(),      &testcore_factory(),
+      &megadrive_factory(),    &gameboy_factory(),
+      &atarilynx_factory(),    &gamemaster_factory(),
+      &abc1600_factory(),      &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

@@ -18,6 +18,7 @@ MAME files for the consoles with cartridges:
   src/mame/epoch/scv.cpp, src/devices/bus/scv/rom.cpp, src/devices/cpu/upd177x/upd177x.cpp, upd177xd.cpp (Wilbert Pol)
   src/mame/misc/ctvboy.cpp (hap)
   src/mame/epoch/gamepock.cpp (Wilbert Pol, hap)
+  src/devices/video/sed1520.cpp, sed1520.h (Sandro Ronco)
   src/mame/misc/bbcbc.cpp (Incog, Robbbert)
   src/mame/sega/sms.cpp, sms_m.cpp, src/devices/bus/sega8/rom.cpp, sega8_slot.cpp, src/devices/bus/sms_ctrl/
     (Wilbert Pol, Charles MacDonald, Mathis Rosenhauer, Brad Oliver, Michael Luong, Fabio Priuli, Enik Land)

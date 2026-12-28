@@ -1,0 +1,106 @@
+{
+  "core": "gamemaster",
+  "firmware": {
+    "gamemaster.rom": {
+      "file": "gamemaster.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "each control",
+      "frames": 400,
+      "keys": [
+        {
+          "from": 130,
+          "to": 155,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 183,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 211,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 214,
+          "to": 239,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 267,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 295,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 323,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 351,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "NO CART",
+          "SUM 011D64",
+          "TIME 01",
+          "KEYS FF",
+          "KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "with a cartridge",
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 120,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

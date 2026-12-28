@@ -1356,6 +1356,13 @@ vitrine_target_defaults(vitrine_atari5200)
 
 vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_gamemaster STATIC
+  gamemaster/gamemaster.cpp
+  gamemaster/gamemaster.h
+)
+target_link_libraries(vitrine_gamemaster PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_gamemaster)
+
 add_library(vitrine_atarilynx STATIC
   atarilynx/atarilynx.cpp
   atarilynx/atarilynx.h
@@ -3039,7 +3046,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_nes
                                             vitrine_megadrive
                                             vitrine_gameboy
-                                            vitrine_atarilynx)
+                                            vitrine_atarilynx
+                                            vitrine_gamemaster)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

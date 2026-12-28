@@ -474,6 +474,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Mega Drive/x.bin", bytes("")) == "megadrive");
   CHECK(first("x.smd", bytes("")) == "megadrive");
   CHECK(first("x.gbc", bytes("")) == "gameboy");
+  CHECK(first("Game Master/x.bin", bytes("")) == "gamemaster");
   CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
   CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");

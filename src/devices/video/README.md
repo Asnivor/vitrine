@@ -21,6 +21,7 @@ Shared video chips, timing devices and CRT presentation.
 | `hd44780/` | Hitachi HD44780 character LCD controller |
 | `hd61830/` | Hitachi HD61830 LCD controller |
 | `msm6255/` | OKI MSM6255 LCD controller |
+| `sed1520/` | Epson SED1520 LCD controller and driver |
 | `upd7227/` | NEC uPD7227 LCD controller and driver |
 | `i8275/` | Intel 8275 CRT controller |
 | `k1801vp037/` | 1801VP1-037, the Elektronika BK's video and memory controller |

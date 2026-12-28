@@ -344,6 +344,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/megadrive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gameboy/tests/gameboy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarilynx/tests/atarilynx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamemaster/tests/gamemaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp
