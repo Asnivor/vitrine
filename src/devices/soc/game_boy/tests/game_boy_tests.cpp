@@ -87,7 +87,8 @@ TEST_CASE("Game Boy chip: a picture takes 70224 periods", "[game_boy]") {
     }
     return ticks;
   };
-  next();
+  next(); // one was there already
+  next(); // the one that the first program ended in
   int four = 0;
   for (int picture = 0; picture < 4; ++picture) {
     four += next();

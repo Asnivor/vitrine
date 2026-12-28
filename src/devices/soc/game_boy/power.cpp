@@ -188,9 +188,10 @@ void GameBoyChip::skip_boot_rom() {
       objects_by_index_ = false;
       io_[kObjPriority] = 1;
       choose_compatible_palettes();
+      io_[kButtons] = 0xFF; // it looked at the cross for the player's choice, and has neither half chosen now
     }
-    io_[kBgPaletteIndex] = 0x88;
-    io_[kObjPaletteIndex] = 0x90;
+    io_[kBgPaletteIndex] = color_mode_ ? 0xC0 : 0x88;
+    io_[kObjPaletteIndex] = color_mode_ ? 0x81 : 0x90;
   } else {
     unsigned sum = 0; // of the header, which leaves its traces in the flags
     for (unsigned at = kTitle; at < 0x014D; ++at) {
