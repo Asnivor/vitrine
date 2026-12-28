@@ -16,19 +16,18 @@ SHA-1.
 | HP-87 | its system ROMs | not in MAME's sets; twenty option ROMs of the HP-85 and HP-87 are here (28 December 2026); the HP-85 and HP-86B are built |
 | North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the boot ROMs, revisions A and B, are here with a disassembly (github.com/k0x2e/nsci-advantageroms, 181161d), so the machine can be built without it |
 | FM R-50 | its ROMs | not found |
-| Atari ST Book | its ROM | not found |
-| Microprofessor MPF-III | MAME's set `mpf3` | dumped, but no copy found |
+| Atari ST Book | its own TOS: 256K, version 2.08 (or 2.06 of an early machine) | never dumped, says MAME; the ordinary TOS 2.06 isn't it. Its start-up code, ROM disk and registers are listed at github.com/sarnau/AtariSTRomListings, without GEMDOS, VDI, AES and desktop |
 | Konami Picno, Picno 2 | `hd6435328f10.u5`, 32K (`d4ab3e932fd513f0ef9d9f03097e59a8d3baffdc`, and `9aa7672738f6b7d82557792ce12cd70335278673` for the Picno 2) | dumped, but every copy of the sets found lacks it |
-| Epson QX-16 | the BIOS of the two-floppy model | not found |
-| NEC PC-9821 | the first model's true ROM | the common copies are of later models |
-| Sanyo MBC-555 | the keyboard's 8049 dump | the keyboard is modelled by behaviour |
-| Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found |
+| Epson QX-16 | the BIOS of the two-floppy model | not found; the copies in circulation (`bios2.26h.bin`) are the hard disk model's, which is here |
+| NEC PC-9821 | the first model's true ROM (1992, 80386SX) | the copies in circulation, MAME's `pc9821` among them, are of an altered PC-9801BX4 |
+| Sanyo MBC-555 | the keyboard's 8049 dump | a mask ROM that nobody has dumped well; the keyboard is modelled by behaviour, and works |
+| Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found, and the card works with it; mdfs.net/System/ROMs/Torch lists 0.94 but the file is gone |
 
 ## Media (disks, tapes, cartridges, programs)
 
 | Machine | What | Why |
 |---|---|---|
-| HP-85, HP-86 | tape and disk images | the sites that hold them refuse scripts (series80.org, kaser.com) |
+| HP-85, HP-86 | more tape and disk images | series80.org's programs are here, from the Internet Archive (28 December 2026): two whole packs and some 350 single programs; kaser.com refuses scripts |
 | SWTPC 6809 | a FLEX 9 system disk | the 6809 model waits for it |
 | Commander X16 | `.crt` cartridges and games | the forum refuses scripts |
 | Fujitsu FM-11 | disks | none found |

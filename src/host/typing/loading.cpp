@@ -2334,10 +2334,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "svi" && tape) {
     return svi_tape(data);
   }
-  if (core == "c65" && ext == "d81") {
+  // the MEGA65 with its own ROM is a C65; the Open ROMs can't read the built-in drive
+  const bool c65 = core == "c65" || (core == "mega65" && sync.get_string("rom") != "open");
+  if (c65 && ext == "d81") {
     return c65_disk(data, name);
   }
-  if (core == "c65" && one_of(ext, "d64 g64")) {
+  if (c65 && one_of(ext, "d64 g64")) {
     return c65_serial_disk(data, name, sync.get_string("drive_unit"));
   }
   if (core == "husky" && model != "HUSKY") {

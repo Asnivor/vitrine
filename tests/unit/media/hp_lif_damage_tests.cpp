@@ -68,6 +68,23 @@ void exercise(const FilingSystem& files) {
 
 } // namespace
 
+TEST_CASE("HP LIF reads the HP-85's files, which have nines for a date", "[media]") {
+  constexpr std::size_t kSector = 256;
+  auto image = hp_lif(2, 14);
+  add_hp_entry(image, 2 * kSector, "BLACKJ", 16, 3);
+  put_be16(image, 2 * kSector + 10, 0xE022);
+  std::fill_n(image.begin() + 2 * kSector + 20, 6, std::uint8_t{0x99});
+  put_be16(image, 2 * kSector + 32 + 10, 0xFFFF);
+  const auto files = vitrine::media::open_hp_lif(std::make_shared<MemorySource>(image));
+  REQUIRE(files);
+  const auto top = files->list();
+  REQUIRE(top.size() == 1);
+  CHECK(top[0].name == "BLACKJ");
+  CHECK(top[0].kind == "HP-80 BASIC");
+  CHECK(top[0].date.empty());
+  CHECK(top[0].size == 3 * kSector);
+}
+
 TEST_CASE("HP LIF rejects a directory cut short", "[media][damage]") {
   auto image = hp_lif(20, 2);
   const auto source = std::make_shared<MemorySource>(Bytes(image.begin(), image.begin() + 21 * 256));

@@ -62,7 +62,9 @@ The 8088 runs at 14.31818 / 4 MHz and never waits. The 8K ROM is at FC000h and a
   pieces. The 6845 has 80 cells of a byte across and 50 rows of four lines down; a cell's four lines are four bytes in a row.
   A frame is 904 dots by 264 lines, 60 a second.
 - **The monochrome socket** makes red blink and everything without blue dimmer, if its two switches say so.
-- **Keyboard.** 1200 baud with even parity. CTRL is said by the wrong parity.
+- **Keyboard.** 1200 baud with even parity. CTRL is said by the wrong parity. The codes were compared with John Elliott's
+  list (seasip.info/VintagePC/sanyo.html, 28 December 2026): they agree, but for his 01, End, which no key sends here. The
+  keypad's 1 sends 0A, as in MAME; what the real one sends isn't known.
 - **Loudspeaker.** It hangs on the 8251's sending line: a program sends bytes, and their bits are the sound.
 - **Joysticks.** Bit 7 of the printer's port starts four timers, which the program watches until they end.
 - **Floppy disks.** There is no DMA. FORMAT's program waits for a command to be under way *before* the controller asks for

@@ -71,7 +71,7 @@ TEST_CASE("Media check: a new disk is sound, and so is one with files on it", "[
     INFO(all_of(empty));
     CHECK(empty.sound());
     CHECK_FALSE(empty.can_repair());
-    CHECK(empty.volumes[0].looked);
+    CHECK(empty.volumes[0].looked == m.volumes[0].files->can_check()); // some are only read so far (backlog 65)
     CHECK(empty.volumes[0].files == 0);
 
     const auto used = media::check_medium(disk_of(std::string(blank.id).c_str()).open());

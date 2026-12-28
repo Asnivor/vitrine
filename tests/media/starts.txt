@@ -59,8 +59,8 @@ iq151 tape bas txt : by its contents
 
 # The monitors' tape commands are in the machines' documents; none has been tried with a real tape yet
 sym1 tape * : never, the command names the record's number: .L2 and its number
-mega65 disk d81 : open
-mega65 serial d64 d81 g64 : open
+mega65 disk d81 : by its contents, with the MEGA65's own ROM (the setting System ROM); the Open ROMs can't read the built-in drive
+mega65 serial d64 d81 g64 : by its contents, with the MEGA65's own ROM; with the Open ROMs, LOAD"*",8 and RUN
 aim65 tape * : never, the command names the file: L, T and its name
 tec1 tape * : never, the tape routine is chosen in the monitor and asks for the file
 pmi80 tape * : never, L wants the file's number typed after it

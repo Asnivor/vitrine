@@ -156,16 +156,7 @@ private:
       file.where = static_cast<std::uint64_t>(first) * kSector;
       file.size = static_cast<std::uint64_t>(length) * kSector;
       file.kind = kind_of(type);
-      file.date = date_of(entry.data() + 20);
-      bool all_zero = true;
-      bool valid_bcd = true;
-      for (std::size_t i = 20; i < 26; ++i) {
-        all_zero = all_zero && entry[i] == 0;
-        valid_bcd = valid_bcd && bcd(entry[i]);
-      }
-      if (!all_zero && (!valid_bcd || file.date.empty())) {
-        return false;
-      }
+      file.date = date_of(entry.data() + 20); // empty for none: all zero, or all nines from the HP-85
       files_.push_back(std::move(file));
     }
     return end;

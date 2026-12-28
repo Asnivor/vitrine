@@ -282,7 +282,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Dynacom and Microdigital Apple II clones | **ready** | yes, work | yes: the Apple II's | not found, and hardly needed | the `apple2` core: new models |
 | [ ] | VTech Socrates | good, with a gap | one ROM undumped (`socrates`) | yes: 8 cartridges (MAME) | part: MAME's driver only | the Z80 |
 | [ ] | Itautec I-7000 | good, with a gap | yes, preliminary (`i7000`) | yes: 11 cards (MAME); no start-up disk | part: magazines | the Z80 (NSC800), 6845 |
-| [ ] | MPF-III | **waits for a ROM** | in part (`mprof3`): two of its three system chips and the keyboard's weren't found anywhere (2026-12-25) | yes: the Apple II's, in part | not found | the `apple2` core: a new model |
+| [ ] | MPF-III | **ready** | yes, local (28 December 2026): all of MAME's `mpf3`, from its dumper's github.com/BrettHallen/MicroProfessor (51ed0496), with the keyboard's protocol and schematic | yes: the Apple II's, in part | not found | the `apple2` core: a new model |
 | [ ] | Dulmont Magnum | thin | yes, imperfect (`magnum`) | part: WordStar and others in its ROMs | not found | the 80186 of the Nimbus |
 | [ ] | Goldstar FC-100 | thin | one ROM undumped (`fc100`) | not found | not found | the Z80, 6847, AY |
 | [ ] | Goldstar FC-80 and FC-150 | thin | not found; the FC-150 is a Sord M5 by z88dk's page | yes for the FC-150: the M5's | not found | the `m5` core |

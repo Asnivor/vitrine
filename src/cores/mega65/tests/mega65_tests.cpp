@@ -9,7 +9,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -34,16 +33,17 @@ void type(TestMachine& machine, std::string_view text) {
   }
 }
 
-// Whether READY. is in the first 128K, in screen codes: wherever the ROM keeps its screen (the Open ROMs: in bank 1).
-[[nodiscard]] bool ready(TestMachine& machine) {
-  constexpr std::array<std::uint8_t, 6> kReady{18, 5, 1, 4, 25, 46};
+// Whether `text` is in the first 128K, in screen codes: wherever the ROM keeps its screen (the Open ROMs: in bank 1).
+[[nodiscard]] bool shows(TestMachine& machine, std::string_view text) {
+  std::vector<std::uint8_t> codes(text.size());
+  std::ranges::transform(text, codes.begin(), [](char c) { return static_cast<std::uint8_t>(c >= 'A' ? c - '@' : c); });
   auto* ram = machine.session().core().service<emu::MemoryDomains>()->find("Chip RAM");
   REQUIRE(ram != nullptr);
   std::vector<std::uint8_t> low(0x20000);
   for (std::size_t address = 0; address < low.size(); ++address) {
     low[address] = ram->peek(address);
   }
-  return !std::ranges::search(low, kReady).empty();
+  return !std::ranges::search(low, codes).empty();
 }
 
 } // namespace
@@ -55,7 +55,7 @@ TEST_CASE("MEGA65 starts the Open ROMs' BASIC, which answers (local)", "[mega65]
       const bool pal = std::string_view(model) == "Mega65Pal";
       CHECK(machine.session().core().refresh_rate().to_double() == Catch::Approx(pal ? 50.08 : 59.83).margin(0.01));
       machine.run(kStartFrames);
-      CHECK(ready(machine));
+      CHECK(shows(machine, "READY."));
       type(machine, "POKE 49152,42\n");
       CHECK(machine.peek(kSpare) == 42);
       CHECK(machine.lit_pixels() > 1000);
@@ -69,4 +69,19 @@ TEST_CASE("MEGA65 replays from a state (local)", "[mega65][local]") {
   cores::testing::check_replay(machine, 240, [](int frame) {
     return frame >= 200 && frame < 204 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
   });
+}
+
+TEST_CASE("MEGA65 with its own ROM: BASIC 65 takes its keys in PETSCII and reads the clock (local)",
+          "[mega65][local]") {
+  TestMachine machine("mega65", "", {{"rom", "920413"}, {"clock", "2024-02-29 23:59:58"}});
+  machine.run(150);
+  CHECK(shows(machine, "READY."));
+  type(machine, "POKE 6144,42\n");
+  CHECK(machine.peek(0x1800) == 42); // which BASIC 65 leaves for programs
+
+  // the title has the clock's date and time
+  CHECK(shows(machine, "29-FEB-2024 23:59:5"));
+  machine.run(60); // into the next month
+  machine.press({"Reset"}, 4, 150);
+  CHECK(shows(machine, "01-MAR-2024 00:00:0"));
 }
