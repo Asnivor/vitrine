@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "cores/amis2000/amis2000.h"
 #include "cores/atari2600/atari2600.h"
 #include "cores/mm5799/mm5799.h"
 #include "cores/mn1400/mn1400.h"
@@ -315,7 +316,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
       &mps7600_factory(),    &mm57100_factory(),
-      &tms1000_factory(),    &b6000_factory(), &ucom4_factory(),        &cop400_factory(), &pic165x_factory(), &mm5799_factory(), &mn1400_factory(),
+      &tms1000_factory(),    &b6000_factory(), &ucom4_factory(),        &cop400_factory(), &pic165x_factory(), &mm5799_factory(), &mn1400_factory(), &amis2000_factory(),
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),

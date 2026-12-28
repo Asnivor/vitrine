@@ -323,6 +323,7 @@ into that repo and will drift.
 | [pic165x.md](pic165x.md) | Atari's Touch Me, Ideal's Maniac and Flash, Le Boom, Rocket Pinball, Toytronic's Football and others on General Instrument's PIC |
 | [mm5799.md](mm5799.md) | Mattel's Basketball, Soccer and Hockey, the QuizKid Racer and Speller and the Cambridge Programmable on National's MM5799 |
 | [mn1400.md](mn1400.md) | Computer Perfection and Tomy's Basketball on Matsushita's MN1400 |
+| [amis2000.md](amis2000.md) | Parker Brothers' Wildfire on AMI's S2150 |
 | [cop400.md](cop400.md) | Mattel's Basketball 2, Soccer 2 and Funtronics, Head to Head Soccer, Lightfight, Battleship and others on National's COP400 |
 | [ucom4.md](ucom4.md) | Fabulous Fred, Tactix, Name That Tune, Break Free and Epoch's Electronic Football on NEC's uCOM-4 |
 | [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |

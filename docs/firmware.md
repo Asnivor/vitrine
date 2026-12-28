@@ -3908,6 +3908,12 @@ file can also be chosen by hand for any id.
 | `mm5799.cambrp` | Cambridge Programmable: program | optional | no | `mm5799nbp_n`, 1536, `04b7bf24e994cd453584d233405621f8110feded`, ideal |
 | `mm5799.cambrp.figures` | Cambridge Programmable: figures of the display | optional | no | `mm5799_cambrp_output.pla`, 254, `acd77c066a7b7d18c3ea10f137a45ab83d1c53e1`, ideal |
 
+## Wildfire (`amis2000`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `amis2000.wildfire` | Wildfire: program | **required** | no | `us4334679`, 1536, `1e00ddd402acfc2cc267c34eed4b89d863e2144f`, ideal |
+
 ## Electronic games on Matsushita's MN1400 (`mn1400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

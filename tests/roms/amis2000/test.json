@@ -1,0 +1,42 @@
+{
+  "core": "amis2000",
+  "firmware": {
+    "amis2000.wildfire": {
+      "file": "amis2000.bin",
+      "offset": 0,
+      "size": 1536
+    }
+  },
+  "cases": [
+    {
+      "name": "wildfire: every light and button, and the sound with its fading",
+      "sync": {
+        "model": "wildfire"
+      },
+      "frames": 240,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "Left Flipper"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 100,
+          "press": [
+            "Right Flipper"
+          ]
+        },
+        {
+          "from": 110,
+          "to": 140,
+          "press": [
+            "Shooter"
+          ]
+        }
+      ]
+    }
+  ]
+}
