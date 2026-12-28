@@ -4,6 +4,7 @@
 #include "cores/shared/cartridge_batteries.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace vitrine::cores {
 namespace {
@@ -40,36 +41,43 @@ std::span<const std::uint8_t> take(std::span<const std::uint8_t>& data) {
 
 void CartridgeBatteries::insert(std::string cartridge, std::span<std::uint8_t> memory) {
   remove();
-  cartridge_ = std::move(cartridge);
-  memory_ = memory;
-  fill_memory();
+  add(std::move(cartridge), memory);
+}
+
+void CartridgeBatteries::add(std::string cartridge, std::span<std::uint8_t> memory,
+                             std::span<const std::uint8_t> original) {
+  present_.push_back({std::move(cartridge), memory, {original.begin(), original.end()}});
+  fill(present_.back());
 }
 
 void CartridgeBatteries::remove() {
-  if (!cartridge_.empty()) {
-    keep(kept_, cartridge_, memory_);
+  for (const Present& present : present_) {
+    keep(kept_, present);
   }
-  cartridge_.clear();
-  memory_ = {};
+  present_.clear();
 }
 
-void CartridgeBatteries::fill_memory() {
-  std::ranges::fill(memory_, std::uint8_t{0});
-  const auto found = std::ranges::find(kept_, cartridge_, &Kept::cartridge);
-  if (found != kept_.end()) {
-    const std::size_t count = std::min(found->bytes.size(), memory_.size());
-    std::copy_n(found->bytes.begin(), count, memory_.begin());
-  }
+void CartridgeBatteries::fill(const Present& present) const {
+  std::ranges::fill(present.memory, std::uint8_t{0});
+  const auto found = std::ranges::find(kept_, present.cartridge, &Kept::cartridge);
+  const std::vector<std::uint8_t>& bytes = found != kept_.end() ? found->bytes : present.original;
+  std::copy_n(bytes.begin(), std::min(bytes.size(), present.memory.size()), present.memory.begin());
 }
 
-void CartridgeBatteries::keep(std::vector<Kept>& all, const std::string& cartridge,
-                              std::span<const std::uint8_t> memory) {
-  std::erase_if(all, [&](const Kept& kept) { return kept.cartridge == cartridge; });
-  while (!memory.empty() && memory.back() == 0) {
-    memory = memory.first(memory.size() - 1);
+void CartridgeBatteries::keep(std::vector<Kept>& all, const Present& present) {
+  std::erase_if(all, [&](const Kept& kept) { return kept.cartridge == present.cartridge; });
+  std::span<const std::uint8_t> memory = present.memory;
+  if (!present.original.empty()) {
+    if (std::ranges::equal(memory, present.original)) {
+      return;
+    }
+  } else {
+    while (!memory.empty() && memory.back() == 0) {
+      memory = memory.first(memory.size() - 1);
+    }
   }
   if (!memory.empty()) {
-    all.push_back({cartridge, {memory.begin(), memory.end()}});
+    all.push_back({present.cartridge, {memory.begin(), memory.end()}});
   }
 }
 
@@ -98,15 +106,17 @@ std::vector<CartridgeBatteries::Kept> CartridgeBatteries::unpack(std::span<const
 
 std::vector<std::uint8_t> CartridgeBatteries::save_ram() const {
   std::vector<Kept> all = kept_;
-  if (!cartridge_.empty()) {
-    keep(all, cartridge_, memory_);
+  for (const Present& present : present_) {
+    keep(all, present);
   }
   return pack(all);
 }
 
 void CartridgeBatteries::load_save_ram(std::span<const std::uint8_t> data) {
   kept_ = unpack(data);
-  fill_memory();
+  for (const Present& present : present_) {
+    fill(present);
+  }
 }
 
 void CartridgeBatteries::sync_state(emu::StateArchive& archive) {

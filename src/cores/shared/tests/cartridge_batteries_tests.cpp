@@ -40,6 +40,24 @@ TEST_CASE("Cartridge batteries: each cartridge gets its own memory back", "[batt
   CHECK(later.save_ram().empty());
 }
 
+TEST_CASE("Cartridge batteries: two at once, and one that begins with something", "[batteries]") {
+  const std::array<std::uint8_t, 4> original = {9, 9, 9, 9};
+  std::array<std::uint8_t, 4> first{};
+  std::array<std::uint8_t, 4> second{};
+  CartridgeBatteries batteries("Console-cartridges");
+  batteries.insert("one", first);
+  batteries.add("flash", second, original);
+  CHECK(second == original);
+  CHECK(batteries.save_ram().empty()); // nothing has changed
+  first[0] = 1;
+  second = {};
+  batteries.remove();
+  batteries.insert("flash", first);
+  CHECK(first == std::array<std::uint8_t, 4>{});
+  batteries.add("one", second);
+  CHECK(second[0] == 1);
+}
+
 TEST_CASE("Cartridge batteries: a file cut short gives what is whole in it", "[batteries]") {
   std::array<std::uint8_t, 4> memory{};
   CartridgeBatteries batteries("Console-cartridges");

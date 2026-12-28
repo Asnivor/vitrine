@@ -23,6 +23,9 @@ public:
   // A cartridge goes in: `memory` gets what it held before, or noughts. It stays the machine's, and has to outlive
   // the cartridge's stay.
   void insert(std::string cartridge, std::span<std::uint8_t> memory);
+  // One more, beside those that are in. `original` is what a memory that can be written begins with, for noughts.
+  void add(std::string cartridge, std::span<std::uint8_t> memory, std::span<const std::uint8_t> original = {});
+  // All of them.
   void remove();
 
   // ---- emu::SaveRam ----
@@ -30,7 +33,7 @@ public:
   [[nodiscard]] std::vector<std::uint8_t> save_ram() const override;
   void load_save_ram(std::span<const std::uint8_t> data) override;
 
-  // The other cartridges' memories; the present one's is the machine's to save, after this.
+  // The other cartridges' memories; those of the present ones are the machine's to save, after this.
   void sync_state(emu::StateArchive& archive);
 
 private:
@@ -38,16 +41,20 @@ private:
     std::string cartridge;
     std::vector<std::uint8_t> bytes; // without the noughts at its end
   };
+  struct Present {
+    std::string cartridge;
+    std::span<std::uint8_t> memory;
+    std::vector<std::uint8_t> original;
+  };
 
-  static void keep(std::vector<Kept>& all, const std::string& cartridge, std::span<const std::uint8_t> memory);
+  static void keep(std::vector<Kept>& all, const Present& present);
   static std::vector<std::uint8_t> pack(const std::vector<Kept>& all);
   static std::vector<Kept> unpack(std::span<const std::uint8_t> data);
-  void fill_memory();
+  void fill(const Present& present) const;
 
   std::string name_;
   std::vector<Kept> kept_;
-  std::string cartridge_; // empty without one
-  std::span<std::uint8_t> memory_;
+  std::vector<Present> present_;
 };
 
 } // namespace vitrine::cores

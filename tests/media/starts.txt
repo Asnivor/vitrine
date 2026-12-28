@@ -111,6 +111,9 @@ gamemaster cartridge * : itself
 megaduck cartridge * : itself
 neogeo cartridge * : itself
 snes cartridge * : itself
+snes small st : itself
+snes small bs : never, what is in a pack is chosen in the Satellaview's own town
+snes small2 * : itself
 megadrive locked * : itself
 nes disk * : itself
 odyssey2 cartridge * : itself

@@ -121,7 +121,8 @@ Chip find_chip(std::span<const std::uint8_t> header, const Header& so_far) {
   if (so_far.serial == "042J") {
     return Chip::SuperGameBoy;
   }
-  if (so_far.memory_slot || low < 3) {
+  constexpr unsigned kSa1 = 3;
+  if (low < 3 || (so_far.memory_slot && high != kSa1)) {
     return Chip::None;
   }
   switch (high) {
@@ -131,7 +132,7 @@ Chip find_chip(std::span<const std::uint8_t> header, const Header& so_far) {
     return Chip::SuperFx;
   case 0x2:
     return Chip::Obc1;
-  case 0x3:
+  case kSa1:
     return Chip::Sa1;
   case 0x4:
     return Chip::Sdd1;
@@ -179,8 +180,12 @@ std::span<const std::uint8_t> without_copier(std::span<const std::uint8_t> image
   return image.size() > kPart && image.size() % kPart == kCopier ? image.subspan(kCopier) : image;
 }
 
+bool is_sufami(std::span<const std::uint8_t> rom) {
+  constexpr std::string_view kMark = "BANDAI SFC-ADX";
+  return rom.size() >= kMark.size() && std::ranges::equal(rom.first(kMark.size()), kMark);
+}
+
 Header read_header(std::span<const std::uint8_t> rom) {
-  constexpr std::string_view kSufamiTurbo = "BANDAI SFC-ADX";
   constexpr std::array<std::uint8_t, 6> kNtscRegions = {0x00, 0x01, 0x0B, 0x0D, 0x0F, 0x10};
   Header header;
   const int low = score(rom, kLoPlace);
@@ -204,7 +209,7 @@ Header read_header(std::span<const std::uint8_t> rom) {
                        header.serial != "ZBSJ";
   header.map = find_map(bytes, header.at, header.title);
   header.chip = find_chip(bytes, header);
-  if (std::ranges::equal(rom.first(kSufamiTurbo.size()), kSufamiTurbo)) {
+  if (is_sufami(rom)) {
     header.chip = Chip::SufamiTurbo;
   }
   const unsigned type = bytes[kType];

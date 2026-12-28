@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx}/*
+// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sdd1,spc7110,epsonrtc,mcc}/*,
+// ares/sfc/expansion/satellaview/*
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/snes/boards.h"
+
+#include "common/mirrored.h"
 
 #include <algorithm>
 #include <array>
@@ -163,8 +166,6 @@ void SuperFxBoard::sync_state(emu::StateArchive& archive) {
   divider_.sync_state(archive);
 }
 
-// ---- Sharp's clock ----
-
 // ---- S-DD1 ----
 
 namespace {
@@ -286,6 +287,255 @@ void Spc7110Board::sync_state(emu::StateArchive& archive) {
     clock_->sync_state(archive);
   }
   divider_.sync_state(archive);
+}
+
+// ---- the Satellaview ----
+
+void BsxBoard::power_on() {
+  switches_.fill(false);
+  for (const Switch on : {kHighMap, kRamLow, kRamPlace, kRomLow, kRomHigh, kOutsideLow, kOutsidePlace}) {
+    switches_[on] = true;
+  }
+  switches_[kRamPlace + 1] = true;
+  next_ = switches_;
+  receiver_.fill(0);
+  time_place_ = 0;
+  clocks_ = 0;
+  second_ = told_second_ = 0;
+  std::ranges::fill(download_, std::uint8_t{0});
+  if (pack_ != nullptr) {
+    pack_->power_on();
+  }
+  commit();
+}
+
+void BsxBoard::commit() {
+  switches_ = next_;
+  if (pack_ != nullptr) {
+    pack_->set_writable(switches_[kPackWritable]);
+  }
+}
+
+void BsxBoard::run(int clocks) {
+  constexpr std::int32_t kDay = 24 * 60 * 60;
+  if (pack_ != nullptr) {
+    pack_->run(clocks);
+  }
+  clocks_ += clocks;
+  if (clocks_ >= crystal_) {
+    clocks_ -= crystal_;
+    second_ = (second_ + 1) % kDay;
+  }
+}
+
+bool BsxBoard::is_ram(std::uint32_t address, bool high_half) const {
+  if (!switches_[high_half ? kRamHigh : kRamLow]) {
+    return false;
+  }
+  const unsigned place = (switches_[kRamPlace] ? 1U : 0U) | (switches_[kRamPlace + 1] ? 2U : 0U);
+  const unsigned bank = address >> 16 & 0x7F;
+  const bool upper = (address & 0x8000) != 0;
+  if (!switches_[kHighMap]) {
+    constexpr std::array<std::uint8_t, 4> kBanks = {0x00, 0x20, 0x40, 0x60};
+    return ((bank & 0x70) == kBanks[place] && (upper || place >= 2)) || ((bank & 0x70) == 0x70 && !upper);
+  }
+  return ((bank & 0x78) == place << 4 && upper) || (bank & 0x78) == (0x40 | place << 4) ||
+         ((bank & 0x60) == 0x20 && (address & 0xE000) == 0x6000);
+}
+
+bool BsxBoard::is_outside(std::uint32_t address, bool high_half) const {
+  if (!switches_[high_half ? kOutsideHigh : kOutsideLow]) {
+    return false;
+  }
+  const unsigned bank = address >> 16 & 0x7F;
+  const bool upper = (address & 0x8000) != 0;
+  const bool second = switches_[kOutsidePlace];
+  if (!switches_[kHighMap]) {
+    return second ? (bank & 0x60) == 0x40 : (bank & 0x60) == 0 && upper;
+  }
+  const unsigned wanted = second ? 0x20 : 0x00;
+  return ((bank & 0x70) == wanted && upper) || (bank & 0x70) == (0x40 | wanted);
+}
+
+BsxBoard::Found BsxBoard::find(std::uint32_t address) const {
+  const bool high_half = (address & 0x800000) != 0;
+  const bool far_bank = (address & 0x400000) != 0;
+  const bool upper = (address & 0x8000) != 0;
+  const std::uint32_t halves = (address & 0x3F0000) >> 1 | (address & 0x7FFF); // only the banks' upper halves
+  if (!far_bank && upper && switches_[high_half ? kRomHigh : kRomLow]) {
+    return {Place::Rom, halves};
+  }
+  if (is_ram(address, high_half)) {
+    const bool small = switches_[kHighMap] && !far_bank && !upper; // 8K in each bank
+    return {Place::Download, small                 ? (address & 0x3F0000) >> 3 | (address & 0x1FFF)
+                             : switches_[kHighMap] ? address
+                                                   : halves};
+  }
+  if (is_outside(address, high_half) || (!far_bank && !upper)) {
+    return {Place::Nothing, 0};
+  }
+  return {pack_ != nullptr ? Place::Pack : Place::Nothing, switches_[kHighMap] ? address & 0x3FFFFF : halves};
+}
+
+std::uint8_t BsxBoard::read(std::uint32_t address, std::uint8_t open) {
+  const std::uint32_t number = address & 0xFFFF;
+  if ((address & 0x40FFFF) >= kReceiver && (address & 0x40FFFF) < kReceiver + kReceiverSize) {
+    return read_receiver(number - kReceiver, open);
+  }
+  if ((address & 0xF0F000) == 0x005000) {
+    const std::size_t index = address >> 16;
+    return index < kCommit && switches_[index] ? 0x80 : 0;
+  }
+  if ((address & 0xF8F000) == 0x105000) {
+    return ram_[(address & 0x070000) >> 4 | (address & 0x0FFF)];
+  }
+  const Found found = find(address);
+  switch (found.what) {
+  case Place::Rom:
+    return rom_[mirrored(found.at, rom_.size())];
+  case Place::Download:
+    return download_[found.at % kDownload];
+  case Place::Pack:
+    return pack_->read(found.at);
+  case Place::Nothing:
+    break;
+  }
+  return open;
+}
+
+void BsxBoard::write(std::uint32_t address, std::uint8_t value) {
+  const std::uint32_t number = address & 0xFFFF;
+  if ((address & 0x40FFFF) >= kReceiver && (address & 0x40FFFF) < kReceiver + kReceiverSize) {
+    write_receiver(number - kReceiver, value);
+    return;
+  }
+  if ((address & 0xF0F000) == 0x005000) {
+    const std::size_t index = address >> 16;
+    const bool on = (value & 0x80) != 0;
+    if (index == kInterrupt) {
+      next_[index] = switches_[index] = on;
+    } else if (index == kCommit) {
+      if (on) {
+        commit();
+      }
+    } else if (index != 0) {
+      next_[index] = on;
+    }
+    return;
+  }
+  if ((address & 0xF8F000) == 0x105000) {
+    ram_[(address & 0x070000) >> 4 | (address & 0x0FFF)] = value;
+    return;
+  }
+  const Found found = find(address);
+  if (found.what == Place::Download) {
+    download_[found.at % kDownload] = value;
+  } else if (found.what == Place::Pack && switches_[kPackCommands]) {
+    pack_->write(found.at, value);
+  }
+}
+
+std::uint8_t BsxBoard::peek(std::uint32_t address) const {
+  if ((address & 0xF8F000) == 0x105000) {
+    return ram_[(address & 0x070000) >> 4 | (address & 0x0FFF)];
+  }
+  const Found found = find(address);
+  switch (found.what) {
+  case Place::Rom:
+    return rom_[mirrored(found.at, rom_.size())];
+  case Place::Download:
+    return download_[found.at % kDownload];
+  case Place::Pack:
+    return pack_->peek(found.at);
+  case Place::Nothing:
+    break;
+  }
+  return 0xFF;
+}
+
+// The time of day comes a byte at a time, among others that are always the same.
+std::uint8_t BsxBoard::next_of_time() {
+  constexpr std::uint8_t kBytes = 18;
+  constexpr std::int32_t kMinute = 60;
+  const std::uint8_t place = time_place_;
+  time_place_ = static_cast<std::uint8_t>((time_place_ + 1) % kBytes);
+  switch (place) {
+  case 0:
+    told_second_ = second_;
+    return 0;
+  case 5:
+  case 6:
+    return 1;
+  case 10:
+    return static_cast<std::uint8_t>(told_second_ % kMinute);
+  case 11:
+    return static_cast<std::uint8_t>(told_second_ / kMinute % kMinute);
+  case 12:
+    return static_cast<std::uint8_t>(told_second_ / (kMinute * kMinute));
+  default:
+    return 0;
+  }
+}
+
+std::uint8_t BsxBoard::read_receiver(unsigned number, std::uint8_t open) {
+  switch (number + kReceiver) {
+  case 0x218B:
+  case 0x218D:
+  case 0x2191:
+  case 0x2195:
+  case 0x2198:
+    return open;
+  case 0x2192:
+    return next_of_time();
+  case 0x2193:
+    return receiver_[number] & 0xF3;
+  default:
+    return number + kReceiver < 0x219A ? receiver_[number] : open;
+  }
+}
+
+void BsxBoard::write_receiver(unsigned number, std::uint8_t value) {
+  constexpr std::size_t kFirstCount = 0x218E - kReceiver;
+  constexpr std::size_t kSecondCount = 0x218F - kReceiver;
+  constexpr std::size_t kTimeState = 0x2190 - kReceiver;
+  switch (number + kReceiver) {
+  case 0x218F:
+    receiver_[kFirstCount] = static_cast<std::uint8_t>(receiver_[kSecondCount] - (receiver_[kFirstCount] >> 1));
+    receiver_[kSecondCount] >>= 1;
+    break;
+  case 0x2191:
+    receiver_[number] = value;
+    time_place_ = 0;
+    break;
+  case 0x2192:
+    receiver_[kTimeState] = 0x80;
+    break;
+  case 0x218D: // these do nothing
+  case 0x2190:
+  case 0x2195:
+  case 0x2196:
+  case 0x2198:
+    break;
+  default:
+    receiver_[number] = value;
+    break;
+  }
+}
+
+void BsxBoard::sync_state(emu::StateArchive& archive) {
+  archive.section("bsx", 1, [&] {
+    archive.sync_array("download", std::span(download_));
+    archive.sync_array("switches", std::span(switches_));
+    archive.sync_array("next", std::span(next_));
+    archive.sync_array("receiver", std::span(receiver_));
+    archive.sync("time_place", time_place_);
+    archive.sync("clocks", clocks_);
+    archive.sync("second", second_);
+    archive.sync("told_second", told_second_);
+    if (pack_ != nullptr) {
+      pack_->sync_state(archive);
+    }
+  });
 }
 
 // ---- Sharp's clock ----

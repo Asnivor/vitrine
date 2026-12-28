@@ -866,6 +866,9 @@ const auto kFormats = std::to_array<Format>({
     Format{"neo", "Neo Geo cartridge", Kind::Cartridge, "neo", "neogeo", [](Data d, std::uint64_t) {
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"sfc", "Super Nintendo cartridge ROM", Kind::Cartridge, "sfc smc swc fig", "snes", nullptr, ""},
+    Format{"sufami", "Sufami Turbo cartridge", Kind::Cartridge, "st", "snes", [](Data d, std::uint64_t) {
+             return starts(d, "BANDAI SFC-ADX") ? kSignature : kNo; }, kHeader},
+    Format{"bs", "Satellaview memory pack", Kind::Cartridge, "bs", "snes", nullptr, ""},
     Format{"smd", "Mega Drive cartridge (Super Magic Drive)", Kind::Cartridge, "smd", "megadrive", nullptr, ""},
     Format{"lnx", "Atari Lynx card", Kind::Cartridge, "lnx", "atarilynx", [](Data d, std::uint64_t) {
              return starts(d, "LYNX", 0) ? kSignature : kNo; }, kHeader},

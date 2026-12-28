@@ -7,6 +7,7 @@
 
 #include "cores/snes/boards.h"
 #include "cores/snes/header.h"
+#include "devices/storage/cartridge/bs_memory/bs_memory.h"
 #include "emu/state_archive.h"
 
 #include <array>
@@ -29,8 +30,13 @@ public:
 
   explicit Cartridge(int crystal, bool pal = false) : crystal_(crystal), pal_(pal) {}
 
+  // The small cartridges that go into some of the others: two into the Sufami Turbo, a memory pack into the
+  // Satellaview's and a few more.
+  using Small = std::array<std::span<const std::uint8_t>, 2>;
+
   // An empty image takes it out. `chip_rom` is the program of the cartridge's chip, for those that aren't in the image.
-  void insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom = {});
+  void insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom = {},
+              const Small& small = {});
   void power_on();
   // What the program writes to the console's DMA registers.
   void watch_dma(unsigned number, std::uint8_t value) {
@@ -52,6 +58,12 @@ public:
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   // The part that a battery keeps: the RAM, and a clock's time after it.
   [[nodiscard]] std::span<std::uint8_t> kept();
+  // How many small cartridges go into this one, their RAM, and the memory pack.
+  [[nodiscard]] std::size_t small_slots() const {
+    return header_.chip == Chip::SufamiTurbo ? 2 : header_.chip == Chip::BsX || header_.memory_slot ? 1 : 0;
+  }
+  [[nodiscard]] std::span<std::uint8_t> small_ram(std::size_t slot) { return small_[slot].ram; }
+  [[nodiscard]] std::span<std::uint8_t> pack() { return pack_ ? pack_->memory() : std::span<std::uint8_t>(); }
   // Its chip isn't emulated, or the chip's program is missing.
   [[nodiscard]] bool lacks_chip() const { return lacks_chip_; }
 
@@ -112,10 +124,13 @@ private:
   void map(std::span<std::uint8_t> memory, bool writable, Range range, std::uint32_t left_out, std::size_t base = 0);
   // The same in the banks from 80h on.
   void map_twice(std::span<std::uint8_t> memory, bool writable, Range range, std::uint32_t left_out);
-  // The chip's places, in the banks from 80h on as well.
+  // The chip's places, and the same in the banks from 80h on.
+  void map_chip_once(Range range);
   void map_chip(Range range);
   void lay_out();
   void lay_out_ram();
+  void lay_out_with_slot();
+  void lay_out_sufami();
   void add_chip(std::span<const std::uint8_t> chip_rom);
   void add_nec(std::span<const std::uint8_t> chip_rom);
   std::uint8_t read_chip(std::uint32_t address, std::uint8_t open);
@@ -143,8 +158,16 @@ private:
   Header header_;
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> ram_;
+  struct SmallCartridge {
+    std::vector<std::uint8_t> rom;
+    std::vector<std::uint8_t> ram;
+  };
+  std::array<SmallCartridge, 2> small_;
+  std::optional<devices::BsMemory> pack_;
   std::array<Page, kPages> pages_{};
-  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board, Sdd1Board, Spc7110Board> board_;
+  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board, Sdd1Board, Spc7110Board,
+               PackBoard, BsxBoard>
+      board_;
   std::optional<SharpClock> clock_;
 };
 

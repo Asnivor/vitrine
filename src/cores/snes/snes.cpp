@@ -54,6 +54,8 @@ constexpr std::uint32_t kAddressMask = 0xFFFFFF;
 constexpr std::size_t kRamSize = 0x20000;
 constexpr std::size_t kLowRam = 0x2000; // that is in every bank
 constexpr const char* kBootRom = "snes.ipl";
+constexpr const char* kSufamiRom = "snes.sufami";
+constexpr const char* kSatellaviewRom = "snes.bsx";
 
 struct Model {
   const char* value;
@@ -148,8 +150,19 @@ public:
                 chosen_device(params.sync_settings.get_string("port2"))},
         cartridge_slot_({"cartridge", "Cartridge", {"sfc", "smc", "swc", "fig", "bin"}, false}, check_image,
                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-                          insert(image, restored);
+                          image_.assign(image.begin(), image.end());
+                          insert(restored);
                         }),
+        small_slot_({"small", "Small cartridge (Sufami Turbo A, Satellaview)", {"st", "bs"}, false}, check_small,
+                    [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+                      small_images_[0].assign(image.begin(), image.end());
+                      insert(restored);
+                    }),
+        second_slot_({"small2", "Second small cartridge (Sufami Turbo B)", {"st"}, false}, check_small,
+                     [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+                       small_images_[1].assign(image.begin(), image.end());
+                       insert(restored);
+                     }),
         message_(params.message), firmware_(params.firmware) {
     add_power_buttons();
     if (params.firmware) {
@@ -158,6 +171,8 @@ public:
       }
     }
     bay_.attach(cartridge_slot_);
+    bay_.attach(small_slot_);
+    bay_.attach(second_slot_);
     add_domain(ram_domain_);
     add_domain(bus_);
     add_domain(sound_domain_);
@@ -170,7 +185,7 @@ public:
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
     put_settings(params.settings);
-    insert({}, true);
+    insert(true);
     power_on();
   }
 
@@ -211,6 +226,8 @@ public:
     sync_base(archive);
     archive.section("snes", 1, [&] {
       cartridge_slot_.sync_state(archive);
+      small_slot_.sync_state(archive);
+      second_slot_.sync_state(archive);
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
       cpu_.sync_state(archive);
@@ -293,11 +310,37 @@ private:
     }
   }
 
-  void insert(std::span<const std::uint8_t> image, bool restored) {
+  static void check_small(std::span<const std::uint8_t> image, const std::string& /*name*/) {
+    if (image.size() < Cartridge::kSmallest || image.size() > devices::BsMemory::kLargest) {
+      throw std::runtime_error("a small cartridge for the Super Nintendo has 32K to 4M");
+    }
+  }
+
+  // Without a cartridge, a small one brings the one that it goes into, if we have its ROM.
+  [[nodiscard]] std::vector<std::uint8_t> with_base() const {
+    const auto& small = small_images_[0].empty() ? small_images_[1] : small_images_[0];
+    if (!image_.empty() || small.empty() || !firmware_) {
+      return image_;
+    }
+    return firmware_(is_sufami(small) ? kSufamiRom : kSatellaviewRom).value_or(std::vector<std::uint8_t>());
+  }
+
+  void insert(bool restored) {
     batteries_.remove();
-    cartridge_.insert(image, chip_rom(image));
+    const std::vector<std::uint8_t> image = with_base();
+    cartridge_.insert(image, chip_rom(image), {small_images_[0], small_images_[1]});
+    const auto name = [](std::span<const std::uint8_t> bytes) { return sha1_hex(std::as_bytes(bytes)); };
     if (const auto memory = cartridge_.kept(); !memory.empty()) {
-      batteries_.insert(sha1_hex(std::as_bytes(cartridge_.rom())), memory);
+      batteries_.add(name(cartridge_.rom()), memory);
+    }
+    for (std::size_t slot = 0; slot < small_images_.size(); ++slot) {
+      if (const auto memory = cartridge_.small_ram(slot); !memory.empty()) {
+        batteries_.add(name(small_images_[slot]), memory);
+      }
+    }
+    if (const auto memory = cartridge_.pack(); !memory.empty()) {
+      const std::vector<std::uint8_t> fresh(memory.begin(), memory.end());
+      batteries_.add(name(small_images_[0]), memory, fresh);
     }
     cartridge_domain_.rebind(cartridge_.rom());
     cartridge_ram_domain_.rebind(cartridge_.ram());
@@ -319,10 +362,21 @@ private:
 
   void tell_of_cartridge() {
     const Header& header = cartridge_.header();
-    if (!message_ || !header.found) {
+    if (!message_) {
       return;
     }
-    if (cartridge_.lacks_chip()) {
+    const std::vector<std::uint8_t>& small = small_images_[0].empty() ? small_images_[1] : small_images_[0];
+    if (!small.empty() && !cartridge_.is_there()) {
+      message_(is_sufami(small) ? "This goes into the Sufami Turbo, whose ROM isn't there: sufami.sfc."
+                                : "This goes into the Satellaview's cartridge, whose ROM isn't there: bsx.sfc.");
+      return;
+    }
+    if (!header.found) {
+      return;
+    }
+    if (!small.empty() && cartridge_.small_slots() == 0) {
+      message_("This cartridge has no slot for a small one.");
+    } else if (cartridge_.lacks_chip()) {
       const ChipRom* const chip = find_chip_rom(header.chip);
       message_(std::string("This cartridge's chip, the ") + chip_name(header.chip) + ", " +
                (chip != nullptr ? "needs its ROM: " + std::string(chip->file) + "." : "isn't there yet."));
@@ -617,7 +671,12 @@ private:
   bool interrupted_ = false; // for the debugger
   VideoView view_{};
 
+  // What is in the slots.
+  std::vector<std::uint8_t> image_;
+  std::array<std::vector<std::uint8_t>, 2> small_images_;
   ImageSlot cartridge_slot_;
+  ImageSlot small_slot_;
+  ImageSlot second_slot_;
   SlotBay bay_;
   MessageSink message_;
   decltype(CoreCreateParams::firmware) firmware_;
@@ -712,7 +771,15 @@ public:
           {kBootRom,
            "Super Nintendo: the sound unit's boot ROM (without it, a program of ours does the same)",
            false,
-           {{"97e352553e94242ae823547cd853eecda55c20f0", 64, "spc700.rom"}}}};
+           {{"97e352553e94242ae823547cd853eecda55c20f0", 64, "spc700.rom"}}},
+          {kSufamiRom,
+           "Super Nintendo: Bandai's Sufami Turbo, for its small cartridges",
+           false,
+           {{"ef86ea192eed03d5c413fdbbfd46043be1d7a127", 0x40000, "sufami.sfc"}}},
+          {kSatellaviewRom,
+           "Super Nintendo: the Satellaview's cartridge, for its memory packs",
+           false,
+           {{"604556b2e62860af18db5a77f2956ebc75450020", 0x100000, "bsx.sfc"}}}};
       for (const ChipRom& chip : kChipRoms) {
         FirmwareRequirement rom{chip.id, chip.name, false, {{chip.sha1, chip.size, chip.file}}};
         if (chip.chip == Chip::Dsp1) { // its first version, with a fault in one of the commands

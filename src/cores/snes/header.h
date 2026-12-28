@@ -54,6 +54,8 @@ struct Header {
 
 // Without the 512 bytes that some copiers put in front.
 [[nodiscard]] std::span<const std::uint8_t> without_copier(std::span<const std::uint8_t> image);
+// A small cartridge for the Sufami Turbo, or its base.
+[[nodiscard]] bool is_sufami(std::span<const std::uint8_t> rom);
 [[nodiscard]] Header read_header(std::span<const std::uint8_t> rom);
 // Some images have the ROM of the cartridge's chip at their end: its size, or 0.
 [[nodiscard]] std::size_t chip_rom_size(std::span<const std::uint8_t> rom, const Header& header);

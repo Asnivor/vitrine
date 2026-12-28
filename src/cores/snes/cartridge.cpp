@@ -26,10 +26,13 @@ std::uint32_t reduced(std::uint32_t address, std::uint32_t left_out) {
 
 } // namespace
 
-void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom) {
+void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom,
+                       const Small& small) {
   pages_.fill({});
   board_ = std::monostate{};
   clock_.reset();
+  pack_.reset();
+  small_ = {};
   behind_ = 0;
   lacks_chip_ = can_interrupt_ = false;
   ram_.clear();
@@ -49,6 +52,22 @@ void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std:
   rom_.resize((rom_.size() + kPageSize - 1) / kPageSize * kPageSize); // whole pages
   if (header_.chip == Chip::Obc1) {
     header_.ram = kPageSize;
+  } else if (header_.chip == Chip::BsX) {
+    header_.ram = BsxBoard::kSaveRam;
+    header_.battery = true;
+  }
+  if (header_.chip == Chip::SufamiTurbo) {
+    constexpr std::size_t kRamUnits = 0x37; // a place in the small cartridge's header
+    constexpr std::size_t kUnit = 0x800;
+    for (std::size_t slot = 0; slot < small.size(); ++slot) {
+      if (small[slot].size() >= kPageSize) {
+        small_[slot].rom.assign(small[slot].begin(), small[slot].end());
+        small_[slot].rom.resize((small[slot].size() + kPageSize - 1) / kPageSize * kPageSize);
+        small_[slot].ram.assign(small[slot][kRamUnits] * kUnit, 0);
+      }
+    }
+  } else if (small_slots() != 0 && !small.front().empty()) {
+    pack_.emplace(crystal_).insert(small.front());
   }
   const std::size_t clock = header_.clock == Clock::Sharp   ? SharpClock::kKept
                             : header_.clock == Clock::Epson ? devices::Rtc4513::kKept
@@ -148,6 +167,22 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
   }
   switch (header_.chip) {
   case Chip::None:
+    if (pack_) {
+      board_.emplace<PackBoard>(*pack_);
+      if (header_.map == Map::Hi) {
+        map_chip({0x20, 0x3F, 0x8000, 0x10000});
+        map_chip({0x60, 0x7F, 0x0000, 0x10000});
+      } else {
+        map_chip_once({0xC0, 0xEF, 0x0000, 0x10000});
+      }
+    }
+    break;
+  case Chip::SufamiTurbo: // memories only
+    break;
+  case Chip::BsX:
+    board_.emplace<BsxBoard>(std::span(rom_), std::span(ram_), pack_ ? &*pack_ : nullptr, crystal_);
+    map_chip({0x00, 0x3F, 0x2000, 0x10000});
+    map_chip({0x40, 0x7F, 0x0000, 0x10000});
     break;
   case Chip::Dsp1:
   case Chip::Dsp2:
@@ -240,14 +275,19 @@ void Cartridge::add_nec(std::span<const std::uint8_t> chip_rom) {
 
 // ---- the map ----
 
-void Cartridge::map_chip(Range range) {
-  for (const unsigned half : {0x00U, 0x80U}) {
-    for (unsigned bank = range.first | half; bank <= (range.last | half); ++bank) {
-      for (std::uint32_t low = range.low; low < range.high; low += kPageSize) {
-        pages_[(bank << 16 | low) / kPageSize] = {nullptr, 0, false, true};
-      }
+void Cartridge::map_chip_once(Range range) {
+  for (unsigned bank = range.first; bank <= range.last; ++bank) {
+    for (std::uint32_t low = range.low; low < range.high; low += kPageSize) {
+      pages_[(bank << 16 | low) / kPageSize] = {nullptr, 0, false, true};
     }
   }
+}
+
+void Cartridge::map_chip(Range range) {
+  map_chip_once(range);
+  range.first |= 0x80;
+  range.last |= 0x80;
+  map_chip_once(range);
 }
 
 void Cartridge::map(std::span<std::uint8_t> memory, bool writable, Range range, std::uint32_t left_out,
@@ -276,6 +316,14 @@ void Cartridge::map_twice(std::span<std::uint8_t> memory, bool writable, Range r
 void Cartridge::lay_out() {
   constexpr std::uint32_t kHalves = 0x8000; // only the banks' upper halves are used
   constexpr std::size_t kFar = 0x400000;
+  if (header_.chip == Chip::SufamiTurbo) {
+    lay_out_sufami();
+    return;
+  }
+  if (header_.memory_slot && header_.chip == Chip::None && header_.map == Map::Lo) {
+    lay_out_with_slot();
+    return;
+  }
   switch (header_.map) {
   case Map::Lo:
     map_twice(rom_, false, {0x00, 0x7D, 0x8000, 0x10000}, kHalves);
@@ -300,6 +348,32 @@ void Cartridge::lay_out() {
   lay_out_ram();
 }
 
+// With a slot for a memory pack, half of the space is the pack's.
+void Cartridge::lay_out_with_slot() {
+  constexpr std::uint32_t kLines = 0xE08000;
+  constexpr std::size_t kPart = 0x100000;
+  struct Part {
+    unsigned first;
+    std::size_t base;
+  };
+  for (const Part& part : {Part{0x00, 0}, Part{0x20, kPart}, Part{0x80, 2 * kPart}, Part{0xA0, kPart}}) {
+    map(rom_, false, {part.first, part.first + 0x1F, 0x8000, 0x10000}, kLines, mirrored(part.base, rom_.size()));
+  }
+  const std::span<std::uint8_t> ram = std::span(ram_).first(header_.ram);
+  map_twice(ram, true, {0x70, 0x7D, 0x0000, 0x8000}, 0x8000);
+  map(ram, true, {0xFE, 0xFF, 0x0000, 0x8000}, 0x8000);
+}
+
+void Cartridge::lay_out_sufami() {
+  constexpr std::uint32_t kHalves = 0x8000;
+  map_twice(rom_, false, {0x00, 0x1F, 0x8000, 0x10000}, kHalves);
+  map_twice(small_[0].rom, false, {0x20, 0x3F, 0x8000, 0x10000}, kHalves);
+  map_twice(small_[1].rom, false, {0x40, 0x5F, 0x0000, 0x10000}, kHalves);
+  map_twice(small_[0].ram, true, {0x60, 0x6F, 0x0000, 0x10000}, 0);
+  map_twice(small_[1].ram, true, {0x70, 0x7D, 0x0000, 0x10000}, 0);
+  map(small_[1].ram, true, {0xFE, 0xFF, 0x0000, 0x10000}, 0);
+}
+
 void Cartridge::lay_out_ram() {
   constexpr std::size_t kSmallRom = 0x200000;
   const std::span<std::uint8_t> ram = std::span(ram_).first(header_.ram);
@@ -316,6 +390,9 @@ void Cartridge::lay_out_ram() {
 void Cartridge::sync_state(emu::StateArchive& archive) {
   archive.section("cartridge", 1, [&] {
     archive.sync_array("ram", std::span(ram_));
+    for (SmallCartridge& small : small_) {
+      archive.sync_array("small_ram", std::span(small.ram));
+    }
     archive.sync("behind", behind_);
     with_board([&](auto& board) { board.sync_state(archive); });
     if (clock_) {

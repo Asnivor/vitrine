@@ -39,10 +39,18 @@ The chips that some cartridges have:
 | S-DD1 | Star Ocean, Street Fighter Alpha 2 | in the cartridge's ROM |
 | SPC7110, one with Epson's clock | Far East of Eden Zero, Super Power League 4, Momotaro Dentetsu Happy | in the cartridge's ROM |
 | OBC1 | Metal Combat | none |
+| MCC | the Satellaview's cartridge | the cartridge itself, see below |
 | Sharp's clock | Daikaijuu Monogatari II | none; both clocks begin on the first of January 1995 and go by the console's time |
 
-A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks. Not there yet: ST018,
-the Satellaview's memory and the Sufami Turbo.
+A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks. Not there yet: the
+ST018.
+
+Two more slots take the small cartridges that go into others:
+
+- Bandai's Sufami Turbo (`.st`): one or two of its cartridges, each with its own RAM. Without a cartridge in the console the Sufami Turbo itself goes in,
+  if `sufami.sfc` is there.
+- The Satellaview's memory packs (`.bs`), a flash memory whose changes are saved like a battery's: into the Satellaview's cartridge (`bsx.sfc`, in the
+  same way) or into a game with a slot for one. The receiver gets no broadcasts, only a clock that begins at midnight.
 
 ## Controllers
 
@@ -51,8 +59,9 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 
 ## Open
 
-- The other chips of cartridges, as above. No cartridge with the OBC1, the S-DD1 or Sharp's clock was at hand.
+- The other chips of cartridges, as above. No cartridge with Sharp's clock and no memory pack was at hand.
 - The sets of MAME's list whose program is in two or more ROMs: the parts have to be joined first.
+- A memory pack in a cartridge with an SA-1; the Satellaview's broadcasts.
 - The first processor chip's fault (a DMA that ends as HDMA begins).
 - The NTT keypad, the twin tap, the rumble pad; the MSU-1.
 
@@ -61,7 +70,7 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 - `tests/roms/snes`: a cartridge of our own: the memories, copies, product and quotient, a change of colour by HDMA, both interrupts, layers, objects, the
   turned layer, the sound unit with a program of its own, and every button of two pads.
 - `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`,
-  `[upd7725]`, `[superfx]`, `[sa1]`, `[hg51b]`, `[sdd1]`, `[spc7110]`, `[rtc4513]`: the chips.
+  `[upd7725]`, `[superfx]`, `[sa1]`, `[hg51b]`, `[sdd1]`, `[spc7110]`, `[rtc4513]`, `[bs_memory]`: the chips.
 
 ## Sources
 

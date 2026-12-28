@@ -170,6 +170,78 @@ TEST_CASE("Super Nintendo: the OBC1 finds an object's bytes", "[snes]") {
   CHECK(cartridge.ram()[0x1C00 + 6 * 4] == 0x33);
 }
 
+TEST_CASE("Super Nintendo: the Sufami Turbo's two cartridges lie beside its ROM", "[snes]") {
+  const auto marked = [](std::size_t size) {
+    constexpr std::string_view kMark = "BANDAI SFC-ADX";
+    auto image = numbered(size, 0x7FB0, 0x20, 0x00, 0);
+    std::ranges::copy(kMark, image.begin());
+    return image;
+  };
+  auto first = marked(0x80000);
+  auto second = marked(0x20000);
+  first[0x37] = 1; // 2K of RAM
+  second[0x37] = 4;
+  Cartridge cartridge(kCrystal);
+  cartridge.insert(marked(0x40000), {}, {first, second});
+  CHECK(cartridge.small_slots() == 2);
+  CHECK_FALSE(cartridge.lacks_chip());
+  CHECK(part_at(cartridge, 0x01A000) == 5);
+  CHECK(part_at(cartridge, 0x21A000) == 5);
+  CHECK(part_at(cartridge, 0xAFE000) == 0x3F);
+  CHECK(part_at(cartridge, 0x41A000) == 5);
+  CHECK(part_at(cartridge, 0x412000) == 5); // here the lower halves are the same
+  cartridge.write(0x600801, 0x5A);
+  CHECK(cartridge.small_ram(0).size() == 0x800);
+  CHECK(cartridge.small_ram(0)[1] == 0x5A);
+  cartridge.write(0xF01FFF, 0xA5);
+  CHECK(cartridge.small_ram(1)[0x1FFF] == 0xA5);
+}
+
+TEST_CASE("Super Nintendo: the Satellaview's cartridge puts its memories where it is told", "[snes]") {
+  auto image = numbered(0x100000, 0x7FB0, 0x20, 0x00, 0);
+  constexpr std::string_view kCodes = "01ZBSJ";
+  std::ranges::copy(kCodes, image.begin() + 0x7FB0);
+  image[0x7FB0 + 0x2A] = 0x33;
+  const std::vector<std::uint8_t> pack = numbered(0x100000, 0xFFB0, 0x21, 0x00, 0);
+  Cartridge cartridge(kCrystal);
+  cartridge.insert(image, {}, {pack, {}});
+  cartridge.power_on();
+  CHECK(cartridge.small_slots() == 1);
+  CHECK(part_at(cartridge, 0x00A000) == 1);
+  CHECK(part_at(cartridge, 0xC14000) == 0x0A); // the pack
+  cartridge.write(0x700005, 0x5A);
+  CHECK(cartridge.read(0x700005, 0xEE) == 0x5A);
+  CHECK(cartridge.read(0x500005, 0xEE) != 0x5A);
+  cartridge.write(0x055000, 0x00); // the RAM to the first of its places,
+  cartridge.write(0x065000, 0x00);
+  CHECK(cartridge.read(0x700005, 0xEE) == 0x5A); // but not yet
+  cartridge.write(0x0E5000, 0x80);
+  CHECK(cartridge.read(0x400005, 0xEE) == 0x5A);
+  CHECK(cartridge.read(0x055000, 0xEE) == 0);
+  CHECK(cartridge.read(0x025000, 0xEE) == 0x80);
+  cartridge.write(0x115001, 0x77); // with a battery
+  CHECK(cartridge.kept()[0x1001] == 0x77);
+  cartridge.write(0x085000, 0x00); // the ROM's upper half away: there is the pack
+  cartridge.write(0x0E5000, 0x80);
+  CHECK(part_at(cartridge, 0x81A000) == 0x0D);
+  CHECK(part_at(cartridge, 0x01A000) == 5);
+}
+
+TEST_CASE("Super Nintendo: a game with a slot for a memory pack", "[snes]") {
+  auto image = numbered(0x100000, 0x7FB0, 0x20, 0x02, 3);
+  constexpr std::string_view kCodes = "01ZXXJ";
+  std::ranges::copy(kCodes, image.begin() + 0x7FB0);
+  image[0x7FB0 + 0x2A] = 0x33;
+  Cartridge cartridge(kCrystal);
+  cartridge.insert(image, {}, {numbered(0x100000, 0x7FB0, 0x20, 0x00, 0), {}});
+  cartridge.power_on();
+  CHECK(cartridge.small_slots() == 1);
+  CHECK(part_at(cartridge, 0x018000) == 4);
+  CHECK(part_at(cartridge, 0xC18000) == 0x0C);
+  cartridge.write(0x700005, 0x5A);
+  CHECK(cartridge.read(0xF02005, 0xEE) == 0x5A);
+}
+
 TEST_CASE("Super Nintendo: Sharp's clock is read, set, and goes on", "[snes]") {
   std::array<std::uint8_t, SharpClock::kKept> digits{};
   SharpClock clock(digits, kCrystal);
@@ -283,8 +355,9 @@ TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") 
 }
 
 TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
-  for (const char* name : {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom",
-                           "mariorpg", "kirby3", "megamanx2", "megamanx3", "tengai"}) {
+  for (const char* name :
+       {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom", "mariorpg", "kirby3",
+        "megamanx2", "megamanx3", "tengai", "starocean", "sfa2", "metalcombat", "bsx"}) {
     DYNAMIC_SECTION(name) {
       TestMachine machine("snes", "snes");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
@@ -298,6 +371,19 @@ TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
       CHECK(machine.rows_changed(before) > 30);
     }
   }
+}
+
+TEST_CASE("Super Nintendo: a Sufami Turbo cartridge brings its base along", "[snes]") {
+  TestMachine machine("snes", "sfc");
+  machine.insert_file("small", kCartridges / "poipoi.st");
+  machine.run(900);
+  CHECK(machine.run_until([&] { return machine.lit_pixels() > 1000; }, 600));
+  const auto before = machine.picture();
+  for (int count = 0; count < 5; ++count) {
+    machine.press({"P1 Start"}, 8, 100);
+    machine.press({"P1 B"}, 8, 100);
+  }
+  CHECK(machine.rows_changed(before) > 30);
 }
 
 TEST_CASE("Super Nintendo: every console plays", "[snes]") {

@@ -258,6 +258,8 @@ add_library(vitrine_devices STATIC
   sound/music/vgm/vgm.h
   storage/cartridge/atari_car/atari_car.cpp
   storage/cartridge/atari_car/atari_car.h
+  storage/cartridge/bs_memory/bs_memory.cpp
+  storage/cartridge/bs_memory/bs_memory.h
   storage/cartridge/cbm_crt/cbm_crt.cpp
   storage/cartridge/cbm_crt/cbm_crt.h
   storage/cartridge/cpc/cpc_cartridge.cpp
@@ -1389,6 +1391,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm5832/tests/msm5832_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/bs_memory/tests/bs_memory_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/psion_datapack/tests/psion_datapack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44780/tests/hd44780_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/nsc810/tests/nsc810_tests.cpp

@@ -4606,6 +4606,8 @@ A program of our own stands in for the sound unit's boot ROM.
 | id | file | SHA-1 | needed |
 |---|---|---|---|
 | `snes.ipl` | `spc700.rom` | `97e352553e94242ae823547cd853eecda55c20f0` | no: with it the sound unit starts as in the console |
+| `snes.sufami` | `sufami.sfc` | `ef86ea192eed03d5c413fdbbfd46043be1d7a127` | for the Sufami Turbo's small cartridges |
+| `snes.bsx` | `bsx.sfc` | `604556b2e62860af18db5a77f2956ebc75450020` | for the Satellaview's memory packs |
 | `snes.dsp1` | `dsp1b.bin` | `3a218b0e4572a8eba6d0121b17fdac9529609220` | for the cartridges with a DSP-1 |
 | | `dsp1.bin` | `0a03ccb1fd2bea91151c745a4d1f217ae784f889` | its first version |
 | `snes.dsp2` | `dsp2.bin` | `06dd9fcb118d18f6bbe234e013cb8780e06d6e63` | for Dungeon Master |

@@ -1278,6 +1278,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "prg" && devices::is_bally_prg(d)) { // else a Commodore's, or a Bally program that isn't a listing
     return {"astrocade"};
   }
+  if (starts(d, "BANDAI SFC-ADX")) { // a small cartridge for the Sufami Turbo; else .st is an Atari ST's disk
+    return {"snes"};
+  }
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
@@ -1665,6 +1668,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"gen", {"megadrive"}},
       {"smd", {"megadrive"}},
       {"sfc", {"snes"}},
+      {"bs", {"snes"}},
       {"smc", {"snes"}},
       {"swc", {"snes"}},
       {"fig", {"snes"}},

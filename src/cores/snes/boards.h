@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
 // Derived from: ares @ 620acad1fa
-// ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1,hitachidsp,sdd1,spc7110,epsonrtc}/* Modifications: Copyright
-// (C) 2026 Vitrine contributors, GPL-3.0-or-later
+// ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1,hitachidsp,sdd1,spc7110,epsonrtc,mcc}/*,
+// ares/sfc/expansion/satellaview/* Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
 
@@ -14,12 +14,15 @@
 #include "devices/logic/spc7110/spc7110.h"
 #include "devices/rtc/rtc4513/rtc4513.h"
 #include "devices/soc/sa1/sa1.h"
+#include "devices/storage/cartridge/bs_memory/bs_memory.h"
 #include "emu/state_archive.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 
 namespace vitrine::cores::snes {
 
@@ -205,6 +208,86 @@ private:
   devices::Spc7110 chip_;
   std::optional<devices::Rtc4513> clock_;
   Divider divider_;
+};
+
+// A Satellaview memory pack in a cartridge with a game of its own, which can only read it.
+class PackBoard {
+public:
+  explicit PackBoard(devices::BsMemory& pack) : pack_(&pack) {}
+
+  void power_on() { pack_->power_on(); }
+  void run(int clocks) { pack_->run(clocks); }
+  [[nodiscard]] std::uint8_t read(std::uint32_t address, std::uint8_t /*open*/) const { return pack_->read(address); }
+  void write(std::uint32_t address, std::uint8_t value) { pack_->write(address, value); }
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const { return pack_->peek(address); }
+  void sync_state(emu::StateArchive& archive) { pack_->sync_state(archive); }
+
+private:
+  devices::BsMemory* pack_;
+};
+
+// The Satellaview's base cartridge with its MCC, which puts the ROM, half a megabyte of RAM and the memory pack where
+// the program wants them; and the receiver under the console, which gets nothing but the time.
+class BsxBoard {
+public:
+  static constexpr std::size_t kSaveRam = 0x8000;
+
+  BsxBoard(std::span<const std::uint8_t> rom, std::span<std::uint8_t> ram, devices::BsMemory* pack, int crystal)
+      : rom_(rom), ram_(ram), pack_(pack), download_(kDownload), crystal_(crystal) {}
+
+  void power_on();
+  void run(int clocks);
+  std::uint8_t read(std::uint32_t address, std::uint8_t open);
+  void write(std::uint32_t address, std::uint8_t value);
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const;
+  void sync_state(emu::StateArchive& archive);
+
+private:
+  static constexpr std::size_t kDownload = 0x80000;
+  static constexpr std::size_t kSwitches = 16;
+  static constexpr std::uint32_t kReceiver = 0x2188;
+  static constexpr std::size_t kReceiverSize = 0x18;
+  enum class Place : std::uint8_t { Nothing, Rom, Download, Pack };
+  // What the bank of a write to 5000h chooses.
+  enum Switch : std::uint8_t {
+    kInterrupt = 1,
+    kHighMap = 2,
+    kRamLow = 3,
+    kRamHigh = 4,
+    kRamPlace = 5, // two bits
+    kRomLow = 7,
+    kRomHigh = 8,
+    kOutsideLow = 9, // a memory that this cartridge hasn't got
+    kOutsideHigh = 10,
+    kOutsidePlace = 11,
+    kPackCommands = 12,
+    kPackWritable = 13,
+    kCommit = 14
+  };
+  struct Found {
+    Place what;
+    std::uint32_t at;
+  };
+  [[nodiscard]] Found find(std::uint32_t address) const;
+  [[nodiscard]] bool is_ram(std::uint32_t address, bool high_half) const;
+  [[nodiscard]] bool is_outside(std::uint32_t address, bool high_half) const;
+  void commit();
+  std::uint8_t read_receiver(unsigned number, std::uint8_t open);
+  void write_receiver(unsigned number, std::uint8_t value);
+  std::uint8_t next_of_time();
+
+  std::span<const std::uint8_t> rom_;
+  std::span<std::uint8_t> ram_;
+  devices::BsMemory* pack_;
+  std::vector<std::uint8_t> download_;
+  std::array<bool, kSwitches> switches_{}; // as they are
+  std::array<bool, kSwitches> next_{};     // and will be when the program says so
+  std::array<std::uint8_t, kReceiverSize> receiver_{};
+  std::uint8_t time_place_ = 0;
+  std::int64_t crystal_;
+  std::int64_t clocks_ = 0;
+  std::int32_t second_ = 0; // of the day: it begins at midnight when the console is switched on
+  std::int32_t told_second_ = 0;
 };
 
 // Sharp's clock (Daikaijuu Monogatari II). It begins on the first of January 1995 and goes by the console's time, so
