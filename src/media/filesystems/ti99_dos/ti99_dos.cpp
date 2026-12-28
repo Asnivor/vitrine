@@ -244,7 +244,7 @@ public:
       return;
     }
 
-    const auto mapped = std::min(sectors_, kMostSectors);
+    const auto mapped = std::min<std::uint64_t>(sectors_, kMostSectors);
     if (use.compare_map(faults, 0, mapped, [&](std::uint64_t sector) {
           return (boot_[kMap + sector / 8] & static_cast<std::uint8_t>(1u << (sector & 7))) == 0;
         })) {
