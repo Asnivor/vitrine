@@ -76,9 +76,12 @@ bare:   lb 0,SUM
 last:   exc 0
         lg round
 
-        org $7C0
-wait:   0ta
+        org $780                ; where a `go` of the last page leads
 loop:   adx 1
         go done
         go loop
 done:   ret
+
+        org $7C0
+wait:   0ta
+        go loop

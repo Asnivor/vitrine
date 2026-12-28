@@ -34,14 +34,15 @@ bool audible(TestMachine& machine) {
 TEST_CASE("Games on the COP400 light up and are heard", "[cop400]") {
   struct Play {
     const char* model;
-    int grids;                        // 0: no lights
+    int grids;                        // 0: no lights, or none before a hit
     std::vector<std::string> buttons; // one after another
     bool sound = true;
+    int held = 8; // frames
   };
   const std::vector<Play> plays = {{"h2hbaskbc", 14, {"Start/Display", "P1 Pass Right", "P1 Shoot"}},
                                    {"h2hhockeyc", 14, {"Start/Display", "P1 Pass Right", "P1 Shoot"}},
                                    {"h2hsoccerc", 14, {"Start/Display", "P1 Pass Right", "P1 Shoot"}},
-                                   {"mbaskb2", 8, {"P1 Up", "P1 Right", "Pass", "Shoot"}},
+                                   {"mbaskb2", 8, {"Defense Man", "P1 Up", "P1 Right", "Pass", "Shoot"}},
                                    {"msoccer2", 8, {"Score", "P1 Up", "P1 Right", "Pass", "Shoot"}},
                                    {"lafootb", 4, {"Kick", "P1 Up", "P1 Right", "Pass"}},
                                    {"ctstein", 1, {"Start", "Red Button", "Blue Button"}},
@@ -50,9 +51,9 @@ TEST_CASE("Games on the COP400 light up and are heard", "[cop400]") {
                                    {"funrlgl", 4, {"Start", "P1 Button", "P2 Button"}},
                                    {"funtag", 4, {"Start", "Button 1", "Button 2", "Button 3"}},
                                    {"minspace", 6, {"Fire", "Left", "Fire", "Right"}},
-                                   {"plus1", 0, {"Red Side", "Yellow Side", "Green Side", "Blue Side"}},
+                                   {"plus1", 0, {"Red Side", "Yellow Side", "Green Side", "Blue Side"}, true, 30},
                                    {"lightfgt", 5, {"P1 Button 6", "P2 Button 7", "P1 Button 1", "P1 Button 8"}},
-                                   {"bshipg", 1, {"P1 A", "P1 1", "P1 Fire", "Load/Go Switch", "P1 Fire", "P2 Fire"}},
+                                   {"bshipg", 0, {"P1 A", "P1 1", "P1 Fire", "Load/Go Switch", "P1 Fire", "P2 Fire"}},
                                    {"lilcomp", 4, {"Code 1", "Go", "Up", "Right"}},
                                    {"mdallas", 8, {"Key 2", "Enter", "Start Game", "Key 7"}},
                                    {"copspa", 8, {"Reset Key", "Modify", "Key 1", "Key 2"}, false},
@@ -64,7 +65,7 @@ TEST_CASE("Games on the COP400 light up and are heard", "[cop400]") {
       int most = 0;
       bool heard = false;
       for (int turn = 0; turn < 12; ++turn) {
-        machine.press({play.buttons[static_cast<std::size_t>(turn) % play.buttons.size()]}, 8, 0);
+        machine.press({play.buttons[static_cast<std::size_t>(turn) % play.buttons.size()]}, play.held, 0);
         for (int frame = 0; frame < 40; ++frame) {
           machine.run(1);
           most = std::max(most, count_lights(machine, play.grids));
@@ -84,7 +85,12 @@ TEST_CASE("The Dimension adds", "[cop400]") {
     machine.press({key}, 8, 8);
   }
   machine.run(30);
-  CHECK((machine.peek(0, "Display") & 0x7F) == 0x7F); // an 8 in the last digit
+  // feet, inches and fractions: "8.0-"
+  bool eight = false;
+  for (int digit = 0; digit < 8; ++digit) {
+    eight = eight || (machine.peek(static_cast<std::uint16_t>(digit * 2), "Display") & 0x7F) == 0x7F;
+  }
+  CHECK(eight);
 }
 
 TEST_CASE("Basketball 2, with its two processors, is the same after going back to a state", "[cop400][determinism]") {

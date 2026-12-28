@@ -392,7 +392,13 @@
             "Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "d0a6d74e6baf7c95",
+        "audio": "205e513287e4f711",
+        "memory": "497b7c134a6d2ec1",
+        "lag_frames": 4
+      }
     },
     {
       "name": "gjungler: M58846, G0 and G1 as the keys' strobes, and U as a plate",
@@ -417,7 +423,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "f7436eb6906a23ed",
+        "audio": "66ea0971bec37471",
+        "memory": "896d2df8b607fb9c",
+        "lag_frames": 0
+      }
     },
     {
       "name": "eturtles: HMCS45A with a COP411 for the sound, and a plate on two pins",
@@ -441,7 +453,13 @@
             "Players Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "41f6a413f2b47ca7",
+        "audio": "bfa9c34a20b875d2",
+        "memory": "79e994033c38a2ed",
+        "lag_frames": 0
+      }
     },
     {
       "name": "estargte: HMCS45A with a COP411 that sets the loudness",
@@ -465,7 +483,13 @@
             "Players Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "3960fb63e5cc787c",
+        "audio": "f2631a51640121c9",
+        "memory": "223753c69a717bf9",
+        "lag_frames": 0
+      }
     }
   ]
 }

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Vitrine contributors
 """AMI's S2000 family, for asm.py; use --size $800 and --scattered, which leaves out the addresses $400 to $5FF that the
 S2150 doesn't have. The mnemonics are AMI's. `pp` and the file of `xci` and the others are written as what the chip makes of
-them. `jmp` stays in its page of 64 bytes and `jms` calls the page 15; `ljmp` and `ljms` go anywhere, with two PP."""
+them. `jmp` stays in its page of 64 bytes and `jms` calls the page 15 of its 1 KB; `ljmp` and `ljms` go anywhere, with two PP."""
 
 PLAIN = {name: code for code, name in enumerate(
     "nop halt rt rts psh psl and sos sbe szc stc rsc lae xae inp eur cma xabu lab xab adcs xor add sam disb mvs out disn"
@@ -31,7 +31,7 @@ def assemble(asm, op, args):
         jump = [JUMPS[op] | value & 63]
         if op.startswith("l"):
             return [0x60 | ~(value >> 6) & 15, 0x60 | ~(value >> 10) & 7] + jump
-        if asm.passno == 2 and value >> 6 != (15 if op == "jms" else asm.pc >> 6):
+        if asm.passno == 2 and value >> 6 != (asm.pc >> 6 | 15 if op == "jms" else asm.pc >> 6):
             raise ValueError(f"{op} can't reach {args[0]}")
         return jump
     return None

@@ -68,7 +68,7 @@ shown:  lbz 0
         xab
         lae
         disb
-        jms wait
+        jms wait2
         ljmp next
 
         org $640
@@ -101,3 +101,14 @@ more:   lbz 3
         jmp done
         jmp more
 done:   rt
+
+        org $7C0                ; a call from the second half reaches the page 15 of that
+wait2:  lai 0
+more2:  lbz 3
+        xc 0
+        lam 0
+        xc 0
+        adis 1
+        jmp done2
+        jmp more2
+done2:  rt

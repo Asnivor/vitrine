@@ -36,7 +36,13 @@
             "Shooter"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "e1448f4c4fe41ffd",
+        "audio": "5a610a2b10f2b93f",
+        "memory": "71cf42e92a3c33b3",
+        "lag_frames": 0
+      }
     }
   ]
 }

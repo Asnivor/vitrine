@@ -660,7 +660,7 @@ PicGame make_le_boom() {
   game.height = 476;
   game.behind = {58, 60, 64};
   game.draw = [](Drawing& surface) {
-    draw_face(surface, {{52, 54, 60}, {"LE BOOM", {728, 60}, 16}, kLeBoomScale, kLeBoomPrints});
+    draw_face(surface, {{52, 54, 60}, {"LE BOOM", {732, 60}, 13}, kLeBoomScale, kLeBoomPrints});
   };
   add_lamps(game.lights, kLeBoomLamps, kLeBoomScale);
   game.buttons = {

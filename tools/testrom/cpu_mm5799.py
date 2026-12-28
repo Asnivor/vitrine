@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vitrine contributors
-"""National's MM5799, for asm.py; use --scattered and --size $800. Memory is written row,digit. `go` stays in its page and
-`call` reaches the last one, page $7C0; `lg` and `lgcall` reach all. `ldf` takes the pins to set and what they get. The
-file leaves out the addresses $200 to $3FF, which the chip doesn't have."""
+"""National's MM5799, for asm.py; use --scattered and --size $800. Memory is written row,digit. `go` stays in its page, and
+from the last one, page $7C0, leads to the one before. `call` reaches the last one; `lg` and `lgcall` reach all. `ldf`
+takes the pins to set and what they get. The file leaves out the addresses $200 to $3FF, which the chip doesn't have."""
 from shift_counter import Pages
 
 
@@ -26,6 +26,9 @@ def assemble(asm, op, args):
         return [PLAIN[op]]
     if op in ("go", "call"):
         if op == "go":
+            to = asm.value(args[0])
+            if asm.pc >= 0x780 and to >> 6 == 0x780 >> 6:  # from the last page too
+                return [0xC0 | PAGES.places[to & 63]]
             return [0xC0 | PAGES.place(asm, args[0])]
         to = asm.value(args[0])
         if asm.passno == 2 and to >> 6 != 0x7C0 >> 6:

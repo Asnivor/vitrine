@@ -404,6 +404,7 @@ components listed below, each under its own licence. See `docs/licensing.md` for
 | MAME's Hitachi HMCS40 family, ported | MAME `src/devices/cpu/hmcs40/*`, copyright-holder hap | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/devices/cpu/hmcs40/hmcs40.h` |
 | MAME's PIC1650 and PIC1655, ported | MAME `src/devices/cpu/pic16c5x/pic16c5x.cpp`, copyright-holder Tony La Porta | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/devices/cpu/pic165x/pic165x.h` |
 | MAME's MM5799, ported | MAME `src/devices/cpu/cops1/*`, copyright-holder hap | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/devices/cpu/mm5799/mm5799.h` |
+| MAME's DS8874 display driver, ported | MAME `src/devices/video/ds8874.cpp`, copyright-holder hap | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/cores/mm5799/mm5799.cpp`, `src/cores/tms1000/tms1000.cpp` |
 | MAME's MN1400, ported | MAME `src/devices/cpu/mn1400/*`, copyright-holder hap | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/devices/cpu/mn1400/mn1400.h` |
 | MAME's AMI S2000 family, ported | MAME `src/devices/cpu/amis2000/*`, copyright-holder hap | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/devices/cpu/amis2000/amis2000.h` |
 | MAME's Fujitsu MB88xx, ported | MAME `src/devices/cpu/mb88xx/*`, copyright-holder Ernesto Corvi | BSD-3-Clause (`licenses/MAME-handhelds-BSD-3-Clause.txt`) | `src/devices/cpu/mb88xx/mb88xx.h` |

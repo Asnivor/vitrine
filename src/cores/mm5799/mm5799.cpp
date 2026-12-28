@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
+// The DS8874 is derived from: MAME src/devices/video/ds8874.cpp, BSD-3-Clause, copyright-holder hap
+// (licenses/MAME-handhelds-BSD-3-Clause.txt)
 
 #include "cores/mm5799/mm5799.h"
 
@@ -119,11 +121,15 @@ public:
   [[nodiscard]] bool do3_in(bool held) const { return held && !mm_.do3_low; }
   void digits_out(std::uint8_t value) {
     if (mm_.walker) {
-      // DO1 is the DS8874's clock, which moves the chosen digits on as it rises, and DO4 its input: a low one chooses
-      if ((value & ~pins_.digits & 1) != 0) {
-        constexpr unsigned kDigits = 0x1FF;
-        const unsigned entering = (pins_.digits & 8) == 0 ? 1 : 0;
-        pins_.walk = static_cast<std::uint16_t>(((unsigned{pins_.walk} << 1) | entering) & kDigits);
+      // DO1 is the DS8874's clock: each of its edges moves on to the next of the nine digits, and it stays with the
+      // last. As its input, DO4, falls, it begins again with the first.
+      constexpr std::uint16_t kLast = 0x100;
+      const int changed = value ^ pins_.digits;
+      if ((changed & 1) != 0 && pins_.walk != kLast) {
+        pins_.walk = static_cast<std::uint16_t>(pins_.walk << 1);
+      }
+      if ((changed & 8) != 0 && (value & 8) == 0) {
+        pins_.walk = 1;
       }
     }
     pins_.digits = value;

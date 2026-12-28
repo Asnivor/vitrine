@@ -77,7 +77,7 @@ MnGame make_computer_perfection() {
   game.draw = [](Drawing& surface) {
     draw_face(
         surface,
-        {{60, 64, 72}, {"COMPUTER PERFECTION", {332, 226}, 13}, kComputerPerfectionScale, kComputerPerfectionPrints});
+        {{60, 64, 72}, {"COMPUTER PERFECTION", {332, 226}, 11}, kComputerPerfectionScale, kComputerPerfectionPrints});
   };
   add_lamps(game.lights, kComputerPerfectionLamps, kComputerPerfectionScale);
   game.buttons = {

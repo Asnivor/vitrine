@@ -163,7 +163,7 @@ CopGame make_chicken() {
   game.grids = 4;
   game.share = 6;
   game.width = 490;
-  game.height = 836;
+  game.height = 852;
   game.behind = {58, 60, 64};
   game.draw = [](Drawing& surface) { draw_face(surface, {{150, 96, 44}, {}, kChickenScale, kChickenPrints}); };
   add_lamps(game.lights, kChickenLamps, kChickenScale);
