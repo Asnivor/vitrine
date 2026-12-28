@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vitrine contributors
 """The uPD7801's instructions, for asm.py, by NEC's names. The registers are v a b c d e h l, the pairs sp b d h (va for push and
-pop), and a pair as an address may step: d+ h+ d- h-. The ports and masks are pa pb pc mk mb mc tm0 tm1 s: `mov` and the
+pop), and a pair as an address may step: d+ h+ d- h-. The ports and masks are pa pb pc mk mb mc tm0 tm1 s, and the uPD78C06's tmm: `mov` and the
 immediate instructions take the first four. `jr` reaches 32 bytes and `jre` 256. `mov a, [word]` has a whole address, and the
 names that end in w an address in V's page. An `mvi a` right after another does nothing, and so an `mvi l` or `lxi h`."""
 
 REGISTERS = "v a b c d e h l".split()
 PAIRS = {"sp": 0, "b": 1, "d": 2, "h": 3}
 ADDRESSES = {"b": 1, "d": 2, "h": 3, "d+": 4, "h+": 5, "d-": 6, "h-": 7}
-SPECIALS = "pa pb pc mk mb mc tm0 tm1 s".split()
+SPECIALS = "pa pb pc mk mb mc tm0 tm1 s tmm".split()
 PLAIN = {
     "nop": [0x00], "hlt": [0x01], "ret": [0x08], "sio": [0x09], "ex": [0x10], "exx": [0x11], "rets": [0x18], "stm": [0x19],
     "table": [0x21], "block": [0x31], "daa": [0x61], "reti": [0x62], "calb": [0x63], "softi": [0x72], "jb": [0x73],

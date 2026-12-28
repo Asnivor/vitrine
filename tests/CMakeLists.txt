@@ -334,6 +334,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pv1000/tests/pv1000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/scv/tests/scv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ctvboy/tests/ctvboy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamepock/tests/gamepock_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp

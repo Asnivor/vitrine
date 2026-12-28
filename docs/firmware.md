@@ -4485,3 +4485,9 @@ This core uses no firmware.
 ## TV Boy (`ctvboy`)
 
 This core uses no firmware.
+
+## Game Pocket Computer (`gamepock`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gamepock.rom` | Processor ROM (uPD78C06) | **required** | no | `uPD78C06AG`, 4096, `9c7731b5ead721d2cc7f7e2655c5fed9e56db8b0`, ideal |

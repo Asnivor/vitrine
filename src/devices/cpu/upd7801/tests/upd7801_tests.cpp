@@ -64,6 +64,39 @@ TEST_CASE("uPD7801: a skipped instruction is passed over whole and takes its tim
   CHECK(board.cpu.r[Cpu::B] == 0x55);
 }
 
+TEST_CASE("uPD78C06: its times, and the timer that turns a pin", "[upd7801][gamepock]") {
+  struct Machine {
+    std::array<std::uint8_t, 0x10000> memory{};
+    std::vector<int> turns;
+    int states = 0;
+    devices::Upd78c06<Machine> cpu{*this};
+
+    std::uint8_t read(std::uint16_t address) { return memory[address]; }
+    void write(std::uint16_t address, std::uint8_t value) { memory[address] = value; }
+    std::uint8_t read_port(int /*port*/) { return 0xFF; }
+    void write_port(int /*port*/, std::uint8_t /*value*/) {}
+    void serial_out(bool /*level*/) {}
+    void timer_out(bool /*level*/) { turns.push_back(states); }
+  };
+  Machine machine;
+  constexpr std::array<std::uint8_t, 13> kProgram = {0x69, 0x0A, 0x4D, 0xC6,  // MVI A,0A; MOV TM0,A
+                                                     0x69, 0x00, 0x4D, 0xC9,  // MVI A,0; MOV TMM,A
+                                                     0x19, 0x54, 0x09, 0x00}; // STM; JMP 0009
+  for (std::size_t at = 0; at < kProgram.size(); ++at) {
+    machine.memory[at] = kProgram[at];
+  }
+  machine.cpu.reset();
+  for (int count = 0; count < 5; ++count) {
+    machine.states += machine.cpu.execute();
+  }
+  CHECK(machine.states == 11 + 14 + 11 + 14 + 6);
+  for (int count = 0; count < 100; ++count) {
+    machine.states += machine.cpu.execute(); // JMP takes 16
+  }
+  REQUIRE(machine.turns.size() >= 10);
+  CHECK(machine.turns[9] - machine.turns[1] == 8 * 80);
+}
+
 TEST_CASE("uPD7801: of several loads of A or HL in a row the first counts", "[upd7801]") {
   Board board({0x69, 0x01, 0x69, 0x02,             // MVI A twice
                0x34, 0x11, 0x11, 0x34, 0x22, 0x22, // LXI H twice

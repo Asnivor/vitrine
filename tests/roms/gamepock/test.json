@@ -1,0 +1,120 @@
+{
+  "core": "gamepock",
+  "firmware": {
+    "gamepock.rom": {
+      "file": "gamepock.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "each control",
+      "frames": 330,
+      "keys": [
+        {
+          "from": 120,
+          "to": 134,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 150,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 166,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 182,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 198,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 214,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 230,
+          "press": [
+            "P1 B3"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 246,
+          "press": [
+            "P1 B4"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 262,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 278,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "NO CART",
+          "TIME 01",
+          "SOUND",
+          "KEYS 1F1F",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "with a cartridge",
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 120,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "CARTRIDGE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

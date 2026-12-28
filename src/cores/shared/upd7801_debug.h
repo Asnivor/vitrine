@@ -23,7 +23,8 @@ class Upd7801Debug final : public CpuDebug {
 public:
   using Peek = std::function<std::uint8_t(std::uint16_t)>;
 
-  Upd7801Debug(Cpu& cpu, const std::int64_t& states, Peek peek) : cpu_(cpu), states_(states), peek_(std::move(peek)) {}
+  Upd7801Debug(Cpu& cpu, const std::int64_t& states, Peek peek, std::string_view name = "uPD7801")
+      : cpu_(cpu), states_(states), peek_(std::move(peek)), name_(name) {}
 
   [[nodiscard]] std::vector<emu::RegisterValue> registers() const override {
     std::vector<emu::RegisterValue> out = {{"PC", cpu_.pc, 16}, {"SP", cpu_.sp, 16}, {"PSW", cpu_.psw, 8}};
@@ -55,14 +56,14 @@ public:
   }
   [[nodiscard]] std::uint64_t total_cycles() const override { return static_cast<std::uint64_t>(states_); }
 
-  [[nodiscard]] std::string cpu_name() const override { return "uPD7801"; }
+  [[nodiscard]] std::string cpu_name() const override { return name_; }
   [[nodiscard]] std::string pc_register() const override { return "PC"; }
   [[nodiscard]] emu::Disassembly disassemble(std::uint64_t address) const override {
     auto instruction = devices::disassemble_upd7801(static_cast<std::uint16_t>(address), peek_);
     return {std::move(instruction.text), instruction.length};
   }
   [[nodiscard]] std::string trace_header() const override {
-    return "uPD7801 PC, opcode bytes, instruction; V A B C D E H L SP PSW CY";
+    return name_ + " PC, opcode bytes, instruction; V A B C D E H L SP PSW CY";
   }
 
 private:
@@ -90,6 +91,7 @@ private:
   Cpu& cpu_;
   const std::int64_t& states_;
   Peek peek_;
+  std::string name_;
 };
 
 } // namespace vitrine::cores

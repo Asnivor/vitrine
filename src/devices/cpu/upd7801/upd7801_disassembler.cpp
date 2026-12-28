@@ -13,7 +13,7 @@ namespace {
 constexpr std::array<std::string_view, 8> kRegisters = {"V", "A", "B", "C", "D", "E", "H", "L"};
 constexpr std::array<std::string_view, 4> kPairs = {"SP", "B", "D", "H"};
 constexpr std::array<std::string_view, 8> kAddresses = {"", "B", "D", "H", "D+", "H+", "D-", "H-"};
-constexpr std::array<std::string_view, 9> kSpecials = {"PA", "PB", "PC", "MK", "MB", "MC", "TM0", "TM1", "S"};
+constexpr std::array<std::string_view, 10> kSpecials = {"PA", "PB", "PC", "MK", "MB", "MC", "TM0", "TM1", "S", "TMM"};
 constexpr std::array<std::string_view, 5> kInterrupts = {"F0", "FT", "F1", "F2", "FS"};
 // The operations as in an opcode's bits 3 to 6: with a byte and with a register.
 constexpr std::array<std::string_view, 16> kImmediate = {"",    "ANI", "XRI", "ORI",  "ADINC", "GTI", "SUINB", "LTI",

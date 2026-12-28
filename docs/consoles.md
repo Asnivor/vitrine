@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 41 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 42 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -157,7 +157,7 @@ Hardware:
 | 49 | Digi Casse (Bandai) | 1984 [S]; Japan; Europe 1986 | in each cartridge | segment LCD in each cartridge | piezo | in the CPU | 8 or 10 cartridges [S disagree] |
 | 50 | Super Micro / PVS (Palmtex, HCS) | May 1984 [W]; US | a microcontroller in each cartridge | 32x16 LCD | unverified: piezo | in the CPU | unverified: 3 cartridges |
 | 51 | Super Cassette Vision (Epoch; Yeno) (**done**) | 17 Jul 1984 [W]; Japan, then France | uPD7801G, 4 MHz | EPOCH TV-1 | uPD1771C | 128 bytes and 4K video | 30 cartridges |
-| 52 | Game Pocket Computer (Epoch) | Nov 1984 [W]; Japan | uPD78C06, 6 MHz | 75x64 LCD, unverified: three HD44102-type drivers | piezo | 2K | unverified: 5 cartridges |
+| 52 | Game Pocket Computer (Epoch) (**done**) | Nov 1984 [W]; Japan | uPD78C06, 6 MHz | 75x64 LCD, unverified: three HD44102-type drivers | piezo | 2K | unverified: 5 cartridges |
 | 53 | Bridge Companion (BBC, Heber, Unicard) | 1985 [S]; UK | Z80, 3.56 MHz | TMS9129 | none known; collector source says simple sound | unverified: 2K and 16K | cartridges |
 | 54 | Halcyon (RDI) | unverified: Jan 1985, a handful sold; US | unverified: Z80 | LaserDisc | LaserDisc, speech | unknown | LaserDisc and program cartridge |
 | 55 | Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later | 20 Oct 1985 [W]; Japan; US Oct 1986; Europe 1987 | Z80A, 3.58 MHz | 315-5124, 5246: a TMS9918 with mode 4 | SN76489 variant in the VDP; YM2413 in Japan | 8K, 16K | cartridges, cards, 3D glasses |
@@ -1129,7 +1129,7 @@ Where only the year is known, the system stands at the start of that year. Group
 49. Digi Casse (Bandai), 1984: group 2, small
 50. Super Micro / PVS (Palmtex, HCS), 1984: group 22, small
 51. Super Cassette Vision (Epoch; Yeno), 1984: group 12, done
-52. Game Pocket Computer (Epoch), 1984: group 12, small
+52. Game Pocket Computer (Epoch), 1984: group 12, done
 53. Bridge Companion (BBC, Heber, Unicard), 1985: group 9, small
 54. Halcyon (RDI), 1985: group 30, medium
 55. Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later, 1985: group 16, medium

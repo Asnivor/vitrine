@@ -67,7 +67,13 @@ constexpr bool is_prefix(int opcode) {
 //   std::uint8_t read_port(Port port);                 // the pins; of port C only bits 0-2 and 7 are looked at
 //   void write_port(Port port, std::uint8_t value);    // the latch
 //   void serial_out(bool level);                       // SO
-template <class Link>
+//
+// With `Cmos` (alias Upd78c06 below) it is the uPD78C06 of a few years later: some fewer instructions, other times, and
+// a timer of 8 bits that runs from the start and can turn a pin. Its state is four of the crystal's periods, and its
+// Link has one more:
+//
+//   void timer_out(bool level);                        // TO
+template <class Link, bool Cmos = false>
 class Upd7801 {
 public:
   enum Port : std::uint8_t { kPortA, kPortB, kPortC };
@@ -155,7 +161,14 @@ private:
   void instruction_70(int code);
   void instruction_74(int code);
 
-  [[nodiscard]] int timer_period() const { return kTimerStates * (timer_ + 1); }
+  [[nodiscard]] int timer_period() const {
+    if constexpr (Cmos) {
+      constexpr std::uint8_t kSlow = 0x04;
+      const int count = (timer_ & 0xFF) != 0 ? timer_ & 0xFF : 0x100;
+      return kTimerStates * count * ((timer_mode_ & kSlow) != 0 ? 16 : 1);
+    }
+    return kTimerStates * (timer_ + 1);
+  }
   [[nodiscard]] bool serial_enabled();
   void shift_serial_in();
   void run_serial(int states);
@@ -181,14 +194,19 @@ private:
   bool wait_ = false;
   bool int1_ = false;
   bool int2_ = false;
-  std::uint16_t timer_ = 0; // its reload value
-  int timer_left_ = 0;      // the states until it runs out; 0 stopped
+  std::uint16_t timer_ = 0;     // its reload value
+  int timer_left_ = 0;          // the states until it runs out; 0 stopped
+  std::uint8_t timer_mode_ = 0; // (Cmos)
+  bool timer_out_ = false;      // (Cmos)
   std::uint8_t serial_ = 0;
   std::uint8_t serial_bits_ = 0;
   int serial_left_ = 0; // the states until the next bit by the chip's own clock; 0 stopped
   bool serial_in_ = false;
   bool serial_clock_ = false;
 };
+
+template <class Link>
+using Upd78c06 = Upd7801<Link, true>;
 
 } // namespace vitrine::devices
 
