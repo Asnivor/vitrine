@@ -6,11 +6,8 @@
 namespace vitrine::host {
 
 InputChain::InputChain(const emu::ControllerDefinition& def)
-    : def_(&def),
-      button_bindings_(def.buttons().size()),
-      button_overrides_(def.buttons().size()),
-      axis_overrides_(def.axes().size()),
-      frame_(def) {
+    : def_(&def), button_bindings_(def.buttons().size()), axis_bindings_(def.axes().size()),
+      button_overrides_(def.buttons().size()), axis_overrides_(def.axes().size()), frame_(def) {
   // the ports' matching controls: "P1 Up" with "P2 Up", and so on
   const auto buttons = def.buttons();
   for (std::size_t i = 0; i < buttons.size(); ++i) {
@@ -21,15 +18,28 @@ InputChain::InputChain(const emu::ControllerDefinition& def)
       }
     }
   }
+  const auto axes = def.axes();
+  for (std::size_t i = 0; i < axes.size(); ++i) {
+    if (axes[i].name.starts_with("P1 ")) {
+      if (const auto other = def.find_axis("P2 " + axes[i].name.substr(3))) {
+        axis_pairs_.emplace_back(i, *other);
+      }
+    }
+  }
 }
 
 void InputChain::set_bindings(const std::map<std::string, std::string>& bindings) {
   for (auto& b : button_bindings_) {
     b = {};
   }
+  for (auto& b : axis_bindings_) {
+    b = {};
+  }
   for (const auto& [control, text] : bindings) {
     if (const auto index = def_->find_button(control)) {
       button_bindings_[*index] = Binding::parse(text);
+    } else if (const auto axis = def_->find_axis(control)) {
+      axis_bindings_[*axis] = AxisBinding::parse(text);
     }
   }
 }
@@ -39,6 +49,10 @@ std::map<std::string, std::string> InputChain::bindings() const {
   const auto buttons = def_->buttons();
   for (std::size_t i = 0; i < buttons.size(); ++i) {
     out[buttons[i].name] = button_bindings_[i].to_string();  // "" = deliberately unbound
+  }
+  const auto axes = def_->axes();
+  for (std::size_t i = 0; i < axes.size(); ++i) {
+    out[axes[i].name] = axis_bindings_[i].to_string();
   }
   return out;
 }
@@ -56,7 +70,11 @@ std::unordered_set<std::string> InputChain::bound_names() const {
 bool InputChain::set_binding(const std::string& control, const std::string& text) {
   const auto index = def_ != nullptr ? def_->find_button(control) : std::nullopt;
   if (!index) {
-    return false;
+    const auto axis = def_ != nullptr ? def_->find_axis(control) : std::nullopt;
+    if (axis) {
+      axis_bindings_[*axis] = AxisBinding::parse(text);
+    }
+    return axis.has_value();
   }
   button_bindings_[*index] = Binding::parse(text);
   return true;
@@ -65,6 +83,10 @@ bool InputChain::set_binding(const std::string& control, const std::string& text
 void InputChain::override_button(std::size_t button, bool pressed) { button_overrides_[button] = pressed; }
 
 void InputChain::override_axis(std::size_t axis, std::int32_t value) { axis_overrides_[axis] = value; }
+
+bool InputChain::axis_pushed(std::size_t axis, const HostInput& host) const {
+  return axis_bindings_[axis].value(host) != 0.0f;
+}
 
 void InputChain::apply_overrides() {
   for (std::size_t i = 0; i < button_overrides_.size(); ++i) {
@@ -88,7 +110,17 @@ const emu::InputFrame& InputChain::latch(const HostInput& host) {
       frame_.set_pressed(i, true);
     }
   }
+  for (std::size_t i = 0; i < axis_bindings_.size(); ++i) {
+    if (const float value = axis_bindings_[i].value(host); value != 0.0f) {
+      frame_.set_axis(i, axis_position(def_->axes()[i].spec, value));
+    }
+  }
   if (ports_swapped_) {
+    for (const auto& [one, two] : axis_pairs_) {
+      const auto a = frame_.axis(one), b = frame_.axis(two);
+      frame_.set_axis(one, b);
+      frame_.set_axis(two, a);
+    }
     for (const auto& [one, two] : port_pairs_) {
       const bool a = frame_.pressed(one), b = frame_.pressed(two);
       frame_.set_pressed(one, b);

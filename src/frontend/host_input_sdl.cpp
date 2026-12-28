@@ -140,11 +140,16 @@ host::HostInput SdlHostInput::poll() const {
     const auto stick = [&](SDL_GamepadAxis x, SDL_GamepadAxis y, const char* name) {
       const float ax = axis(pad, x);
       const float ay = axis(pad, y);
+      in.axes[prefix + name + "X"] = ax;
+      in.axes[prefix + name + "Y"] = ay;
       if (ax <= -kAxisThreshold) in.pressed.insert(prefix + name + "Left");
       if (ax >= kAxisThreshold) in.pressed.insert(prefix + name + "Right");
       if (ay <= -kAxisThreshold) in.pressed.insert(prefix + name + "Up");
       if (ay >= kAxisThreshold) in.pressed.insert(prefix + name + "Down");
     };
+    const auto held = [&](SDL_GamepadButton button) { return SDL_GetGamepadButton(pad, button) ? 1.0f : 0.0f; };
+    in.axes[prefix + "DPadX"] = held(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) - held(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    in.axes[prefix + "DPadY"] = held(SDL_GAMEPAD_BUTTON_DPAD_DOWN) - held(SDL_GAMEPAD_BUTTON_DPAD_UP);
     stick(SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, "LStick");
     stick(SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, "RStick");
     if (axis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >= kAxisThreshold) {

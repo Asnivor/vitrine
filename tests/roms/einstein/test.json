@@ -513,9 +513,9 @@
         ]
       },
       "digests": {
-        "video": "ab1a088e7ee3620b",
-        "audio": "41f3c15fb9802135",
-        "memory": "bda3760ca6d88f6c",
+        "video": "3459cc5c1bf68d3b",
+        "audio": "1352084ecfc8f5f3",
+        "memory": "c04322ba52b164e0",
         "lag_frames": 259
       }
     },

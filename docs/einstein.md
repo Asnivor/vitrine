@@ -129,7 +129,7 @@ MFM. The 3" drives are single-sided 40-track, 300 rpm, 12 ms a step, 400 ms to s
 (and plain) CPC/DSK that TOSEC's Einstein set uses; a disk the machine writes is offered back as an extended DSK.
 
 ### Joysticks and the ADC
-Two analogue joysticks: the ADC0844's channels 1-4 are P1 X/Y and P2 X/Y. A write to &38 starts a 40 us
+Two analogue joysticks: the ADC0844's channels 1-4 are P1 X/Y and P2 X/Y, of which Y reads high for up. A write to &38 starts a 40 us
 conversion and raises the ADC daisy request; a read takes the result. The fire buttons are port &20 bits 0-1 and
 also the fire daisy.
 

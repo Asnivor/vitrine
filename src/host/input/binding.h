@@ -5,6 +5,7 @@
 
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -13,9 +14,11 @@ namespace vitrine::host {
 // The host's physical input this instant, by name: keyboard keys ("Z", "Left Shift", "F5"), the
 // modifier aliases "Shift"/"Ctrl"/"Alt"/"Gui" (either side), gamepad buttons and axis directions
 // ("Pad1 A", "Pad1 Up", "Pad1 LStickLeft") and mouse buttons ("Mouse Left"). The frontend fills it
-// from SDL; the host only ever sees names, so bindings are plain strings in config files.
+// from SDL; the host only ever sees names, so bindings are plain strings in config files. How far a stick is pushed is
+// there besides, by axis ("Pad1 LStickX", "Pad1 DPadY"): -1 to 1, right and down above 0.
 struct HostInput {
   std::unordered_set<std::string> pressed;
+  std::unordered_map<std::string, float> axes;
 
   [[nodiscard]] bool is_pressed(const std::string& name) const { return pressed.contains(name); }
 };

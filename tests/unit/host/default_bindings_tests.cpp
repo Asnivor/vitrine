@@ -4,6 +4,7 @@
 #include "cores/registry.h"
 #include "emu/controller.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/input/analogue.h"
 #include "host/input/default_bindings.h"
 #include "host/session.h"
 
@@ -101,5 +102,63 @@ TEST_CASE("Default bindings: every machine's joystick and mouse can be used at o
       }
     }
     CHECK(stick == stick_bound);
+  }
+}
+
+TEST_CASE("Default bindings: analogue joysticks and paddles get the gamepad's sticks", "[host][binds]") {
+  SECTION("a joystick with keys for its ends keeps the pad's cross for them") {
+    emu::ControllerDefinition controls("test");
+    for (const char* name : {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire"}) {
+      controls.add_button(name, "Joystick");
+    }
+    controls.add_axis("P1 X", {-127, 127, 0}, "Joystick");
+    controls.add_axis("P1 Y", {-127, 127, 0}, "Joystick");
+    const auto bindings = host::default_bindings({}, controls);
+    CHECK(bindings.at("P1 X") == "Pad1 LStickX");
+    CHECK(bindings.at("P1 Y") == "Pad1 LStickY");
+    CHECK(bindings.at("P1 Left") == "Pad1 Left");
+    CHECK(bindings.at("P1 Up") == "Pad1 Up");
+    CHECK(host::pointer_axes(controls).empty());
+  }
+  SECTION("a joystick without keys gets the cross as well, and the pointer moves the first") {
+    emu::ControllerDefinition controls("test");
+    for (const char* name : {"P1 X", "P1 Y", "P2 X", "P2 Y"}) {
+      controls.add_axis(name, {0, 255, 128}, "Joystick");
+    }
+    const auto bindings = host::default_bindings({}, controls);
+    CHECK(bindings.at("P1 X") == "Pad1 LStickX, Pad1 DPadX");
+    CHECK(bindings.at("P2 Y") == "Pad2 LStickY, Pad2 DPadY");
+    CHECK(host::pointer_axes(controls).size() == 2);
+  }
+  SECTION("paddles numbered through are two to a joystick") {
+    emu::ControllerDefinition controls("test");
+    for (const char* name : {"P1 Left", "P1 Right", "P2 Left", "P2 Right"}) {
+      controls.add_button(name, "Game port");
+    }
+    for (int paddle = 0; paddle < 4; ++paddle) {
+      controls.add_axis("Paddle " + std::to_string(paddle), {0, 255, 127}, "Game port");
+    }
+    const auto bindings = host::default_bindings({{"P1 Left", "Left, Pad1 Left, Pad1 LStickLeft"}}, controls);
+    CHECK(bindings.at("P1 Left") == "Left, Pad1 Left");
+    CHECK(bindings.at("Paddle 1") == "Pad1 LStickY");
+    CHECK(bindings.at("Paddle 2") == "Pad2 LStickX");
+  }
+  SECTION("a pair of paddles in the second port is the first gamepad's") {
+    emu::ControllerDefinition controls("test");
+    controls.add_button("P2 Paddle A Button", "Paddles 2");
+    controls.add_axis("P2 Paddle A", {0, 228, 114}, "Paddles 2");
+    controls.add_axis("P2 Paddle B", {0, 228, 114}, "Paddles 2");
+    const auto bindings = host::default_bindings({{"P2 Paddle A Button", "Mouse Left"}}, controls);
+    CHECK(bindings.at("P2 Paddle A") == "Pad1 LStickX");
+    CHECK(bindings.at("P2 Paddle B") == "Pad1 RStickX");
+    CHECK(bindings.at("P2 Paddle A Button") == "Mouse Left, Pad1 A");
+    CHECK(host::pointer_axes(controls).size() == 2);
+  }
+  SECTION("a knob with keys that turn it is left to them") {
+    emu::ControllerDefinition controls("test");
+    controls.add_button("P1 Knob Left", "Hand control 1");
+    controls.add_button("P1 Knob Right", "Hand control 1");
+    controls.add_axis("P1 Knob", {0, 255, 128}, "Hand control 1");
+    CHECK_FALSE(host::default_bindings({}, controls).contains("P1 Knob"));
   }
 }

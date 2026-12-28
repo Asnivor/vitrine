@@ -42,6 +42,8 @@ add_library(vitrine_host STATIC
   frame_digest.h
   input/binding.cpp
   input/binding.h
+  input/analogue.cpp
+  input/analogue.h
   input/default_bindings.cpp
   input/default_bindings.h
   input/input_chain.cpp

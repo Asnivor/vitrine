@@ -583,6 +583,8 @@ private:
   std::optional<Uint64> frame_advance_held_since_;  // set while the frame-advance hotkey is held
   Uint64 last_ticks_ns_ = 0;
   Uint64 last_mouse_move_ns_ = 0;
+  float pointer_x_ = -1.0f, pointer_y_ = -1.0f;    // where the pointer was, and whether it moves the picture's controls
+  bool pointer_leads_ = true;                      // or a gamepad's stick, whichever moved last
   float mouse_rel_x_ = 0.0f, mouse_rel_y_ = 0.0f;  // movement since the last frame, for a mouse's axes
   // A machine's mouse (the SAM's, the C64's 1351: relative axes) takes the host's once the picture is clicked: hidden
   // and held in the window, every movement its own. The menu (or anything that stops the machine) gives it back.

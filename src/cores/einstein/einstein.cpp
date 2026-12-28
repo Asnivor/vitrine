@@ -980,7 +980,7 @@ private:
         continue;
       }
       stick_x_[p] = static_cast<std::uint8_t>(input.axis(stick_axis_[p][0]));
-      stick_y_[p] = static_cast<std::uint8_t>(input.axis(stick_axis_[p][1]));
+      stick_y_[p] = static_cast<std::uint8_t>(255 - input.axis(stick_axis_[p][1])); // up reads high
       fire_[p] = input.pressed(stick_button_[p]);
     }
     adc_.inputs = {stick_x_[0], stick_y_[0], stick_x_[1], stick_y_[1]};
@@ -1595,8 +1595,6 @@ public:
     for (int p = 1; p <= 2; ++p) {
       const auto pad = "Pad" + std::to_string(p) + " ";
       const auto n = "P" + std::to_string(p) + " ";
-      b[n + "X"] = pad + "LStickLeft, " + pad + "LStickRight";
-      b[n + "Y"] = pad + "LStickUp, " + pad + "LStickDown";
       b[n + "Button 1"] = pad + "A";
       for (const char* direction : {"Up", "Down", "Left", "Right"}) { // the Einstein 256's switched joysticks
         b[n + direction] = pad + direction + ", " + pad + "LStick" + direction;

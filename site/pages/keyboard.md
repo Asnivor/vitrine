@@ -30,3 +30,7 @@ You can change these in **Settings > Hotkeys**, which helps if the machine itsel
 ## Joysticks
 
 Plug in a game controller and it works as the first joystick. A second controller is the second joystick. Machines with two ports are a nuisance here, because games didn't agree on which one to use. If the joystick does nothing, press `Shift+F1` to swap them. Vitrine remembers the choice for that game.
+
+Some machines had analogue joysticks or paddles: the Apple II, the Dragon and the IBM PC, for example. There the controller's left stick moves them by as much as you push it, and the cross pushes them all the way. If the machine's settings let you plug in paddles, the left stick turns the first paddle and the right stick the second. On the Commodore 64, VIC-20 and Atari 8-bit machines the mouse turns the paddles too.
+
+You can choose other sticks and buttons in the machine's own settings, under **Controls**.

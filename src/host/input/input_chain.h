@@ -4,6 +4,7 @@
 #pragma once
 
 #include "emu/controller.h"
+#include "host/input/analogue.h"
 #include "host/input/binding.h"
 
 #include <cstddef>
@@ -37,6 +38,8 @@ public:
   // Forces a button or axis for the next latched frame only (Lua joypad.set semantics).
   void override_button(std::size_t button, bool pressed);
   void override_axis(std::size_t axis, std::int32_t value);
+  // Whether a stick bound to this control is off its middle.
+  [[nodiscard]] bool axis_pushed(std::size_t axis, const HostInput& host) const;
 
   // Builds this frame's input and clears the one-frame overrides.
   const emu::InputFrame& latch(const HostInput& host);
@@ -57,10 +60,12 @@ private:
 
   const emu::ControllerDefinition* def_ = nullptr;
   std::vector<Binding> button_bindings_;
+  std::vector<AxisBinding> axis_bindings_;
   std::vector<std::optional<bool>> button_overrides_;
   std::vector<std::optional<std::int32_t>> axis_overrides_;
   emu::InputFrame frame_;
   std::vector<std::pair<std::size_t, std::size_t>> port_pairs_;  // ("P1 x", "P2 x") buttons
+  std::vector<std::pair<std::size_t, std::size_t>> axis_pairs_;  // and axes
   bool ports_swapped_ = false;
 };
 

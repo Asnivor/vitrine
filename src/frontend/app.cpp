@@ -3,24 +3,19 @@
 
 #include "frontend/app.h"
 
-#include "frontend/filmed_picture.h"
-#include "frontend/monitors.h"
-#include "cores/jukebox/vgm.h"
 #include "common/compress.h"
 #include "common/hash.h"
-#include "jukebox/rip/vgm_recorder.h"
-
 #include "common/md5.h"
 #include "common/version.h"
+#include "cores/jukebox/vgm.h"
 #include "cores/registry.h"
 #include "cores/zxspectrum/media/rzx.h"
 #include "cores/zxspectrum/tools/tape_to_disk.h"
-#include "window/program_files.h"
-#include "window/window_chrome.h"
+#include "frontend/filmed_picture.h"
+#include "frontend/monitors.h"
 #include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
-#include "jukebox/rip/rip.h"
-#include "jukebox/track.h"
+#include "host/input/analogue.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/media/recent_media.h"
@@ -28,25 +23,30 @@
 #include "host/startup_screen.h"
 #include "host/state/codec.h"
 #include "host/state/savestate_file.h"
+#include "jukebox/rip/rip.h"
+#include "jukebox/rip/vgm_recorder.h"
+#include "jukebox/track.h"
+#include "window/program_files.h"
+#include "window/window_chrome.h"
 
 #include <SDL3_image/SDL_image.h>
 
 #include <algorithm>
-#include <cmath>
 #include <array>
-#include <map>
-#include <unordered_set>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
-#include <format>
-#include <sstream>
 #include <filesystem>
+#include <format>
 #include <fstream>
+#include <map>
+#include <sstream>
 #include <stdexcept>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace vitrine::frontend {
@@ -2155,6 +2155,12 @@ void App::open_core_settings(const std::string& tab) {
     const auto it = bindings.find(button.name);
     controls.rows.push_back({button.name, button.name, it != bindings.end() ? it->second : ""});
   }
+  for (const auto& axis : session_->controller().axes()) {
+    if (axis.category != "Mouse" && !host::points_at_picture(axis.name)) {
+      const auto it = bindings.find(axis.name);
+      controls.rows.push_back({axis.name, axis.name + " (push a stick)", it != bindings.end() ? it->second : ""});
+    }
+  }
   binding_pages.push_back(std::move(controls));
   SettingsScreen::BindingPage keys{"hotkeys", "Panel keys", "Vitrine's keys for the " + system + "'s panels.", {}};
   const auto add_key = [&](bool has, Hotkey h) {
@@ -2218,7 +2224,22 @@ void App::process_capture(const host::HostInput& raw) {
   }
 
   std::string key;
+  const bool analogue = cap.page == "controls" && session_ && session_->controller().find_axis(cap.name).has_value();
+  if (analogue) { // the first stick pushed most of the way: reversed if that was left or up
+    constexpr float kPushed = 0.7f;
+    for (const auto& [name, value] : raw.axes) {
+      if (std::abs(value) < kPushed) {
+        cap.baseline.axes.erase(name);
+      } else if (!cap.baseline.axes.contains(name)) {
+        key = (value < 0.0f ? "-" : "") + name;
+        break;
+      }
+    }
+  }
   for (const auto& name : raw.pressed) {
+    if (analogue && name != "Escape" && name != "Delete") {
+      continue;
+    }
     if (!cap.baseline.is_pressed(name) && !is_modifier(name) &&
         (cap.page == "controls" || !name.starts_with("Mouse "))) {
       key = name;
@@ -3308,22 +3329,33 @@ void App::pointer_axes() {
   for (std::size_t i = 0; i < axes.size(); ++i) {
     const auto& a = axes[i];
     const bool is_x = a.name.ends_with(" X"), is_y = a.name.ends_with(" Y");
-    if (!is_x && !is_y) {
-      continue;
-    }
-    if (a.category == "Mouse") {
+    if (a.category == "Mouse" && (is_x || is_y)) {
       // relative: the movement since the last frame, in the machine's counts
       float& rel = is_x ? mouse_rel_x_ : mouse_rel_y_;
       const auto v = static_cast<std::int32_t>(std::lround(rel));
       input_chain_.override_axis(i, std::clamp(v, a.spec.min, a.spec.max));
       rel = 0.0f;
-    } else if (a.spec.min >= 0 && pic.w > 0 && pic.h > 0) {
-      // absolute: where the pointer is over the picture, as a fraction of the axis's range
-      const float at = is_x ? (mx * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w)
-                            : (my * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
-      const auto v = static_cast<std::int32_t>(at * static_cast<float>(a.spec.max - a.spec.min + 1)) + a.spec.min;
-      input_chain_.override_axis(i, std::clamp(v, a.spec.min, a.spec.max));
     }
+  }
+  constexpr float kMoved = 2.0f; // pixels: a table that shakes isn't a hand
+  if (std::abs(mx - pointer_x_) >= kMoved || std::abs(my - pointer_y_) >= kMoved) {
+    pointer_x_ = mx;
+    pointer_y_ = my;
+    pointer_leads_ = true;
+  }
+  const auto pointed = host::pointer_axes(session_->controller());
+  if (std::ranges::any_of(pointed, [&](const auto& p) { return input_chain_.axis_pushed(p.axis, host_state_); })) {
+    pointer_leads_ = false;
+  }
+  if (!pointer_leads_ || pic.w <= 0 || pic.h <= 0) {
+    return;
+  }
+  for (const auto& p : pointed) { // where the pointer is over the picture, as a fraction of the axis's range
+    const auto& spec = axes[p.axis].spec;
+    const float at = p.x ? (mx * density - static_cast<float>(pic.x)) / static_cast<float>(pic.w)
+                         : (my * density - static_cast<float>(pic.y)) / static_cast<float>(pic.h);
+    const auto v = static_cast<std::int32_t>(at * static_cast<float>(spec.max - spec.min + 1)) + spec.min;
+    input_chain_.override_axis(p.axis, std::clamp(v, spec.min, spec.max));
   }
 }
 

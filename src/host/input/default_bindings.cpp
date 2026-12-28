@@ -3,6 +3,7 @@
 
 #include "host/input/default_bindings.h"
 
+#include "host/input/analogue.h"
 #include "host/input/binding.h"
 
 #include <algorithm>
@@ -162,6 +163,106 @@ void bind_mouse(Bindings& bindings, const emu::ControllerDefinition& controls) {
   }
 }
 
+// ---- analogue controls ----
+
+std::string pad_name(int number) { return "Pad" + std::to_string(number) + " "; }
+
+// A stick that moves a control all the way no longer presses the direction as well, which would put it at its end at
+// once.
+void give_up_stick(Bindings& bindings, const std::string& prefix, const std::string& pad) {
+  for (const std::string direction : {"Up", "Down", "Left", "Right"}) {
+    const auto at = bindings.find(prefix + direction);
+    if (at == bindings.end()) {
+      continue;
+    }
+    std::string kept;
+    for (std::string_view rest = at->second; !rest.empty();) { // the alternatives, by their commas
+      const auto comma = rest.find(", ");
+      const auto one = rest.substr(0, comma);
+      if (one != pad + "LStick" + direction) {
+        kept += (kept.empty() ? "" : ", ") + std::string(one);
+      }
+      rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 2);
+    }
+    at->second = kept;
+  }
+}
+
+// The fire button on a paddle: "P1 Paddle X Fire", "P1 Paddle A Button".
+void bind_paddle_button(Bindings& bindings, const emu::ControllerDefinition& controls, const std::string& paddle,
+                        const std::string& pad) {
+  for (const auto& button : controls.buttons()) {
+    if (button.name.starts_with(paddle + " ") && pad_in(bindings[button.name]) == 0) {
+      add_binding(bindings, button.name, pad);
+    }
+  }
+}
+
+// "Paddle 3" of the machines that number them through. With keys for the joysticks they are the joysticks' (two or
+// three of them each); otherwise each is a player's own.
+void bind_numbered_paddles(Bindings& bindings, const emu::ControllerDefinition& controls) {
+  std::vector<const emu::ControllerDefinition::Axis*> paddles;
+  for (const auto& axis : controls.axes()) {
+    if (axis.name.starts_with("Paddle ")) {
+      paddles.push_back(&axis);
+    }
+  }
+  if (paddles.empty()) {
+    return;
+  }
+  std::size_t sticks = 0;
+  for (const auto& button : controls.buttons()) {
+    const int player = emu::player_number(button.name);
+    sticks += player > 0 && button.name == "P" + std::to_string(player) + " Left" &&
+              (button.category == paddles.front()->category || paddles.front()->category == "Game port");
+  }
+  const std::size_t each = sticks == 0 ? 1 : std::max<std::size_t>(paddles.size() / sticks, 1);
+  constexpr std::array<const char*, 3> kSticks = {"LStickX", "LStickY", "RStickX"};
+  for (std::size_t i = 0; i < paddles.size(); ++i) {
+    const int number = static_cast<int>(i / each) + 1;
+    if (number > kPads || i % each >= kSticks.size() || !bindings[paddles[i]->name].empty()) {
+      continue;
+    }
+    bindings[paddles[i]->name] = pad_name(number) + kSticks[i % each];
+    if (sticks != 0) {
+      give_up_stick(bindings, "P" + std::to_string(number) + " ", pad_name(number));
+    }
+  }
+}
+
+void bind_axes(Bindings& bindings, const emu::ControllerDefinition& controls) {
+  bind_numbered_paddles(bindings, controls);
+  std::vector<int> paddle_players;
+  for (const auto& axis : controls.axes()) {
+    const int player = emu::player_number(axis.name);
+    if (axis.category == "Mouse" || player == 0 || player > kPads || points_at_picture(axis.name) ||
+        !bindings[axis.name].empty() || has_direction_buttons(controls, axis.name + " ")) {
+      continue; // a knob or bat with keys of its own is turned by them, which suits a stick better
+    }
+    const std::string prefix = "P" + std::to_string(player) + " ";
+    if (axis.name.starts_with(prefix + "Paddle")) {
+      if (std::ranges::find(paddle_players, player) == paddle_players.end()) {
+        paddle_players.push_back(player);
+      }
+      const auto rank = std::ranges::find(paddle_players, player) - paddle_players.begin();
+      const auto pad = pad_name(static_cast<int>(rank) + 1);
+      const bool second = axis.name.ends_with(" B") || axis.name.ends_with(" Y");
+      bindings[axis.name] = pad + (second ? "RStickX" : "LStickX");
+      bind_paddle_button(bindings, controls, axis.name, pad + (second ? "B" : "A"));
+      continue;
+    }
+    const bool vertical = axis.name.ends_with(" Y") || axis.name == prefix + "Y";
+    const bool keys = has_direction_buttons(controls, prefix);
+    const int own = keys ? pad_in(bindings[prefix + "Left"]) : 0;
+    const auto pad = pad_name(own != 0 ? own : player);
+    const std::string end = vertical ? "Y" : "X";
+    bindings[axis.name] = pad + "LStick" + end + (keys ? "" : ", " + pad + "DPad" + end);
+    if (keys) {
+      give_up_stick(bindings, prefix, pad);
+    }
+  }
+}
+
 } // namespace
 
 Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefinition& controls) {
@@ -190,6 +291,8 @@ Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefini
       bind_joystick(bindings, joystick, number++);
     }
   }
+  bind_axes(bindings, controls);
+  std::erase_if(bindings, [](const auto& b) { return b.second.empty(); });
   return bindings;
 }
 

@@ -70,7 +70,8 @@ TEST_CASE("InputChain maps host input onto the core's controls", "[host][input]"
 
   host::InputChain chain(def);
   chain.set_bindings({{"P1 Up", "Up, Pad1 Up"}, {"P1 Fire", "Z"}, {"No Such Control", "Q"}});
-  CHECK(chain.bindings() == std::map<std::string, std::string>{{"P1 Fire", "Z"}, {"P1 Up", "Up, Pad1 Up"}});
+  CHECK(chain.bindings() ==
+        std::map<std::string, std::string>{{"P1 Fire", "Z"}, {"P1 Paddle", ""}, {"P1 Up", "Up, Pad1 Up"}});
 
   const auto& a = chain.latch(held({"Pad1 Up"}));
   CHECK(a.pressed(up));
@@ -170,4 +171,32 @@ TEST_CASE("InputChain swaps the joystick ports", "[host][input]") {
   CHECK_FALSE(one.can_swap_ports());
   one.set_ports_swapped(true);
   CHECK_FALSE(one.ports_swapped());
+}
+
+TEST_CASE("InputChain moves an analogue control with a stick", "[host][input]") {
+  emu::ControllerDefinition controls("test");
+  const auto x = controls.add_axis("P1 X", {0, 255, 128}, "Joystick");
+  const auto y = controls.add_axis("P2 X", {-127, 127, 0}, "Joystick");
+  host::InputChain chain(controls);
+  chain.set_bindings({{"P1 X", "Pad1 LStickX,Pad1 DPadX"}, {"P2 X", "-Pad2 LStickX"}});
+  CHECK(chain.bindings().at("P1 X") == "Pad1 LStickX, Pad1 DPadX");
+  CHECK(chain.bindings().at("P2 X") == "-Pad2 LStickX");
+
+  host::HostInput host;
+  host.axes = {{"Pad1 LStickX", 0.05f}, {"Pad2 LStickX", 1.0f}}; // at rest, and all the way right
+  CHECK_FALSE(chain.axis_pushed(x, host));
+  CHECK(chain.latch(host).axis(x) == 128);
+  CHECK(chain.current().axis(y) == -127);
+
+  host.axes = {{"Pad1 LStickX", -0.52f}}; // halfway between the play in the middle and the end
+  CHECK(chain.latch(host).axis(x) == 64);
+  host.axes = {{"Pad1 LStickX", -0.52f}, {"Pad1 DPadX", 1.0f}};
+  CHECK(chain.latch(host).axis(x) == 255);
+
+  chain.set_ports_swapped(true);
+  if (chain.can_swap_ports()) {
+    CHECK(chain.latch(host).axis(y) == 255);
+  }
+  chain.override_axis(x, 3); // a script's or the pointer's is what counts
+  CHECK(chain.latch(host).axis(x) == 3);
 }
