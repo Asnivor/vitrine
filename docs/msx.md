@@ -269,7 +269,7 @@ cartridge's range maps nothing.
   synthesiser's DAC.
 - **Cartridges still failing** (good dumps): Harry Fox MSX Special, Ski Command [a2] and Soukoban (no header), Scope
   On.
-- **Disks that crash** back to the banner: Hype, Demonia, Pacman 84 (of the sample).
+- **Disks that crash** back to the banner: Hype, Pacman 84 (of the sample).
 - **Other disk interfaces:** National/Panasonic's at &7FB8, Spectravideo's SVI-738, Toshiba's. A DMK image format.
 - **Loader acceleration's other loops:** the header search at &1B34 and the level waits that check STOP. Today's
   acceleration covers the two timing loops.
@@ -361,7 +361,10 @@ for commands, diagnosis and individual results.
   remain open.
 - Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
   started it twice and it took twice the memory. At &8000 only the controller's registers show now.
-- The disk of *007 - A View to a Kill* restarts in a loop.
+- *007 - A View to a Kill* restarted in a loop: with one drive the disk ROM also keeps memory for a pretend second
+  one, and the game's files load over it. On a real machine Ctrl is held at power-on to drop it, and Vitrine's own disk
+  start does that since 2026-12-28 (400 frames: 250 is too short on every model). *Demonia* and *007* start with it, and so
+  does a disk that asks for Ctrl on its screen.
 - F-1 Spirit 3D Special's opening disk stalled on both MSX2+ models. Further TOSEC testing is needed.
 
 ### MSX2 firmware

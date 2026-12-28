@@ -1709,7 +1709,9 @@ constexpr Loading kLoading[] = {
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
     {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
-    {"msx", "", "dsk", "~600\n"},             // to "Enter date", which a disk without AUTOEXEC asks
+    // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which a
+    // disk without AUTOEXEC asks.
+    {"msx", "", "dsk", "{Ctrl*400}~200\n"},
     {"tvc", "", kTapes, "~500 ~100 LOAD\n"},  // the title waits for a key; a space before a command does no harm
     {"sol20", "", "svt wav csw", "~100XE\n"}, // SOLOS runs the tape's motor
     {"primo", "", "ptp pri wav csw", "~150LOAD\n"},
