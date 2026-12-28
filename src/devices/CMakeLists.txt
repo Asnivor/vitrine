@@ -999,6 +999,8 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/recording/flac.h
   storage/tape/recording/tape_recording.cpp
   storage/tape/recording/tape_recording.h
+  video/snk_lspc/snk_lspc.cpp
+  video/snk_lspc/snk_lspc.h
   video/sed1520/sed1520.cpp
   video/sed1520/sed1520.h
   video/upd7227/upd7227.cpp
@@ -1509,6 +1511,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2610/tests/ym2610_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ez80f92/tests/ez80f92_tests.cpp
@@ -1612,6 +1616,11 @@ add_library(vitrine_ym2413 STATIC sound/ym2413/ym2413.cpp sound/ym2413/ym2413.h)
 target_link_libraries(vitrine_ym2413 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2413)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2413)
+
+add_library(vitrine_ym2610 STATIC sound/ym2610/ym2610.cpp sound/ym2610/ym2610.h)
+target_link_libraries(vitrine_ym2610 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ym2610)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ym2610)
 
 add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
 target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)

@@ -31,6 +31,8 @@ struct Recognised {
 inline constexpr std::size_t kRecogniseBytes = 0x1800;
 [[nodiscard]] Recognised recognise(const std::filesystem::path& path, std::string_view name,
                                    std::span<const std::uint8_t> start, std::uint64_t size);
+// An archive that holds a cartridge's ROMs one by one, by its files' names.
+[[nodiscard]] Recognised recognise_set(std::span<const std::string> names);
 // Whether a file of this name could be a game at all, before anything is read.
 [[nodiscard]] bool may_be_game(std::string_view name);
 

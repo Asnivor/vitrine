@@ -476,6 +476,11 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.gbc", bytes("")) == "gameboy");
   CHECK(first("Game Master/x.bin", bytes("")) == "gamemaster");
   CHECK(first("Mega Duck/x.bin", bytes("")) == "megaduck");
+  CHECK(first("x.neo", bytes("NEO\x01")) == "neogeo");
+  const std::vector<std::string> set = {"201-c1.c1", "201-c2.c2", "201-m1.m1", "201-p1.p1"};
+  REQUIRE(host::recognise_set(set).known());
+  CHECK(host::recognise_set(set).machines.front().core == "neogeo");
+  CHECK_FALSE(host::recognise_set(std::span(set).first(2)).known());
   CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
   CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");

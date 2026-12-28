@@ -226,6 +226,13 @@ constexpr FolderWord kFolders[] = {
     {"megaduck", "megaduck"},
     {"cougar boy", "megaduck"},
     {"cougarboy", "megaduck"},
+    {"neogeo", "neogeo"},
+    {"neo geo", "neogeo"},
+    {"neo-geo", "neogeo"},
+    {"neogeoaes", "neogeo"},
+    {"neogeo aes", "neogeo"},
+    {"neo geo aes", "neogeo"},
+    {"snk neo geo", "neogeo"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1641,6 +1648,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"gg", {"sms"}},
       {"nes", {"nes"}},
       {"fds", {"nes"}},
+      {"neo", {"neogeo"}},
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
       {"smd", {"megadrive"}},
@@ -2316,6 +2324,18 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
                      std::uint64_t size) {
   auto result = by_tables(path, name, start, size);
   return result.known() ? result : by_registry(path, name, start, size);
+}
+
+Recognised recognise_set(std::span<const std::string> names) {
+  Recognised result;
+  const auto holds = [&](std::string_view ext) {
+    return std::ranges::any_of(names, [&](const std::string& name) { return extension_of(name) == ext; });
+  };
+  if (holds("c1") && holds("m1")) { // a Neo Geo's graphics and sound program
+    result.machines.push_back({"neogeo", {}});
+    result.sure = true;
+  }
+  return result;
 }
 
 GameName game_name(std::string_view file_name) {

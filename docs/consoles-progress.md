@@ -62,6 +62,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 75 Atari Lynx, Lynx II (`atarilynx`, 2 models) | written, build asked for |
 | No. 79 Game Master | written, build asked for |
 | No. 91 Mega Duck | written, build asked for |
+| No. 81 Neo Geo AES | written, build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

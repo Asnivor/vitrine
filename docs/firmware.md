@@ -4579,3 +4579,22 @@ Not to be had freely: a file of one's own goes into `userdata/firmware/gamemaste
 ## Welback Mega Duck (`megaduck`)
 
 This core uses no firmware.
+
+## Neo Geo (`neogeo`)
+
+The console's own ROM, 128K, one for each model: it starts the cartridges and has the routines that they call. The files are as MAME's `aes` set has
+them, with the low byte of a word first.
+
+| id | file | SHA-1 | needed |
+|---|---|---|---|
+| `neogeo.export` | `neo-epo.bin` | `1b3b22092f30c4d1b2c15f04d1670eb1e9fbea07` | **yes**, for the export model |
+| `neogeo.japan` | `neo-po.bin` | `4e4a440cae46f3889d20234aebd7f8d5f522e22c` | for the Japanese model |
+| `neogeo.universe` | `uni-bios_4_0.rom` | `938a0bda7d9a357240718c2cec319878d36b8f72` | no |
+| | `uni-bios_3_3.rom` | `0ad92efb0c2338426635e0159d1f60b4473d0785` | |
+| | `uni-bios_3_2.rom` | `c92f18c3f1edda543d264ecd0ea915240e7c8258` | |
+| | `uni-bios_3_1.rom` | `29329a3448c2505e1ff45ffa75e61e9693165153` | |
+| | `uni-bios_3_0.rom` | `97a5eff3b119062f10e31ad6f04fe4b90d366e7f` | |
+| | `uni-bios_2_3.rom` | `5b02900a3ccf3df168bdcfc98458136fd2b92ac0` | |
+
+Not to be had freely: files of one's own go into `userdata/firmware/neogeo/`. The table of the sprites' heights (`000-lo.lo`) isn't needed, as the
+core works it out. The Universe BIOS isn't ours to ship either; it is used when "Console's ROM" is set to it.

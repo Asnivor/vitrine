@@ -332,6 +332,7 @@ into that repo and will drift.
 | [atarilynx.md](atarilynx.md) | The Atari Lynx and the Lynx II (`atarilynx`): the chips, the cards, what is missing. Not Camputers' Lynx, which is [lynx.md](lynx.md) |
 | [gamemaster.md](gamemaster.md) | Hartung's Game Master, a handheld of 1990: the machine, playing, open items |
 | [megaduck.md](megaduck.md) | Welback's Mega Duck and Cougar Boy: what differs from the Game Boy, playing, open items |
+| [neogeo.md](neogeo.md) | SNK's Neo Geo of 1990: cartridges and their boards, sets of ROMs, the video chip, what is open |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |
