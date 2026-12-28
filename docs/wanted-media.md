@@ -23,7 +23,6 @@ SHA-1.
 | Atari ST Book | its ROM | not found |
 | Microprofessor MPF-III | MAME's set `mpf3` | dumped, but no copy found |
 | Konami Picno, Picno 2 | `hd6435328f10.u5`, 32K (`d4ab3e932fd513f0ef9d9f03097e59a8d3baffdc`, and `9aa7672738f6b7d82557792ce12cd70335278673` for the Picno 2) | dumped, but every copy of the sets found lacks it |
-| Epoch Cassette Vision | MAME's list `cassvisn_cart`, 11 cartridges with a program and patterns each; the first, `d777c005prog.s01`, is 0F00h bytes (`b26baf2fd9b961b5a0e0475dfac93c18bd54cc4d`) | dumped, but no copy found |
 | Epson QX-16 | the BIOS of the two-floppy model | not found |
 | NEC PC-9821 | the first model's true ROM | the common copies are of later models |
 | Sanyo MBC-555 | the keyboard's 8049 dump | the keyboard is modelled by behaviour |
@@ -41,10 +40,10 @@ SHA-1.
 | NABU | cycles (programs from the network) | none found |
 | Prológica CP-500 | disks | none found |
 | Meritum | software | none found |
-| Olivetti M10 | programs | none found; the PC-8201's are in MAME's list `pc8201`, not tried yet |
+| Olivetti M10 | programs | none found |
 | Mindset | an MS-DOS disk of its own | none found |
 | Video Genie III | disks: MAME's list `genie3_flop` has twelve | no copy found |
-| DEC Rainbow | a whole CP/M-86/80 1.1 dump | MAME's list `rainbow` has one (`cpm8011`), not tried yet |
+| DEC Rainbow | a whole CP/M-86/80 1.1 dump | MAME's `cpm8011` lacks sector 5 of tracks 1 and 2, like the other copies |
 | Husky | software | none found |
 | Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks | no copy found |
 | Wren (Thorn EMI) | its eight disks, 200K images; above all `Operating_System.img` (SHA-1 `ae938464e9d9d790916212c603f2146b8310b3c7`) | MAME's `wren_flop` list names them, but no copy was found. With them the machine can be built: its ROM is here and MAME's driver works |
