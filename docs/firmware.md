@@ -624,6 +624,8 @@ file can also be chosen by hand for any id.
 | `trs80.genie_a` | Video Genie BASIC ROM A (4K, Z10) | optional | no | `eg3003 3001.z10`, 4096, `d8c052be5a2d0ec74433043684791d0554bf203b`, ideal |
 | `trs80.genie_b` | Video Genie BASIC ROM B (4K, Z11) | optional | no | `eg3003 3002.z11`, 4096, `a3ca32757f269e09316e1e91ba1502774e2f5155`, ideal |
 | `trs80.genie_ext` | Genie I and II extension ROM (2K, Z13) | optional | no | `sys80.z13`, 2048, `dad21ec60973eb66e499fe0ecbd469118826a715`, ideal<br>`tcs-ext.z13 (TCS, Germany)`, 2048, `be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb`, acceptable |
+| `trs80.genie3` | Genie III boot ROM (2K) | optional | no | `5100-01.bin`, 2048, `5a6ad3e0a80b8c5eee7b235f6ecaba07bfca8267`, ideal |
+| `trs80.genie3_chargen` | Genie III character generator (2K, German) | optional | no | `genie3de_cg.bin`, 2048, `60071dea1177202fa727dc12c828fe097f0c7952`, ideal |
 | `trs80.ht1080z_chargen` | HT-1080Z Series I character generator (2K, Z25) | optional | no | `ht1080z.z25`, 2048, `a15f30a543e53d3e30927a2e5b766fcf80f0ae31`, ideal |
 | `trs80.ht1080z2_ext` | HT-1080Z Series II extension ROM (2K, Z13) | optional | no | `ht1080z2.z13`, 2048, `b08746b187946e78c4971295c0aefc4e3de97115`, ideal |
 | `trs80.ht1080z2_chargen` | HT-1080Z Series II character generator (2K, Z25) | optional | no | `ht1080z2.z25`, 2048, `1ba949f8596f1976546f99a3fdcd3beb7aded2c5`, ideal |
@@ -2382,6 +2384,7 @@ file can also be chosen by hand for any id.
 | `heathkit.h19_keys` | Heathkit H19: keyboard | **required** | no | `Heath 444-37`, 2048, `df49ce64ae48652346a91648c58178a34fb37d3c`, ideal |
 | `swtpc.swtbug` | SWTPC 6800: SWTBUG monitor | **required** | no | `SWTBUG 1.00`, 1024, `089b2d2a56ce9526c3e78ce5d49ce368b9eabc0c`, ideal |
 | `swtpc.mikbug` | SWTPC 6800: MIKBUG monitor | optional | no | `MIKBUG 1.0`, 1024, `5ad585218f9c9c70f38b3c74e3ed5dfe0357621c`, ideal |
+| `swtpc.sbug` | SWTPC 6809: SBUG monitor | optional | no | `SBUG 1.8`, 2048, `de547b77653951c7424a069520d52c5b0432e98d`, ideal<br>`SBUG 1.9`, 2048, `da52ce76ac8b848d6c9580bd5ada4864eeb21e58`, ideal |
 
 ## Altair 680b (`altair680`)
 
@@ -2407,6 +2410,13 @@ file can also be chosen by hand for any id.
 | `rom_2.ic24` | Excalibur 64 BASIC 1.1, second ROM | **required** | no | `Excalibur 64 BASIC 1.1, second ROM`, 8192, `91c527cce963481b7bebf077e955ca89578bb553`, ideal |
 | `genex_3.ic43` | Excalibur 64 characters | **required** | no | `Excalibur 64 characters`, 4096, `2ced636cb7b94ba9d329868d7ecf79963cefe9d9`, ideal |
 | `hm7603.ic55` | Excalibur 64 colours | **required** | no | `Excalibur 64 colours`, 32, `331ff3c913846191ddd97cacb80bd19438c1ff71`, ideal |
+
+## Wren Executive (`wren`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `wren.u105` | Wren ROM, U105 | **required** | no | `Wren ROM, U105`, 8192, `3412cd8b3a03f68d564a2da04ec3fc7d68cb6b99`, ideal |
+| `wren.u120` | Wren ROM, U120 | **required** | no | `Wren ROM, U120`, 8192, `d979c33c1607fbf7048f46ef22e2030935f9eb59`, ideal |
 
 ## Epson HX-20 (`hx20`)
 
@@ -3027,6 +3037,7 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `mega65.rom.open` | MEGA65 Open ROMs | **required** | yes | `mega65_orfont.rom`, 131072, `0be99b0a499b52856c67caa8b6ad0f189edcfee3`, ideal<br>`mega65.rom (PXLfont)`, 131072, `bbdfca752a6e7b81fbbf70c5555444d82fad8af7`, ideal<br>`mega65.rom of 23.08.2021`, 131072, `caee5a94479704b3aee6369f7f4469198a136df2`, ideal |
+| `mega65.rom.920413` | MEGA65 ROM 920413 | optional | no | `920413.bin`, 131072, `4214ba4615a6ad852ddfc48b51a1d0ceca34a622`, ideal |
 | `mega65.1541ii` | 1541-II DOS ROM | optional | no | `251968-03`, 16384, `d3b78c3dbac55f5199f33f3fe0036439811f7fb3`, ideal |
 | `mega65.1581` | 1581 DOS ROM | optional | no | `318045-02`, 32768, `01228eae6f066bd9b7b2b6a7fa3f667e41dad393`, ideal |
 
@@ -3207,21 +3218,6 @@ file can also be chosen by hand for any id.
 | `cc40.cpu` | The processor's own ROM | **required** | no | `C11002`, 2048, `3da8435ecbee143e7fa149ee8e1c92949bade1d8`, ideal |
 | `cc40.system` | System ROM | **required** | no | `HN61256PC09`, 32768, `1b5c4052a53654363c458f75eac7a27f0752def6`, ideal |
 | `cc40.lcd_font` | HD44780 character generator | **required** | no | `hd44780_a00.bin`, 4096, `65cf075a988cdcbb316b9afdd0529b374a1a65ec`, ideal |
-
-## PC Engine (`pcengine`)
-
-HuCards start without firmware on the Japanese and US consoles.
-CD models need a compatible [System Card](pcengine.md).
-
-| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
-|---|---|---|---|---|
-| `pcengine.jp30` | Super System Card 3.0 (Japan) | optional | no | `jp30.pce`, 262144, `79f5ff55dd10187c7fd7b8daab0b3ffbd1f56a2c`, ideal |
-| `pcengine.us30` | Super System Card 3.0 (US) | optional | no | `us30.pce`, 262144, `d02611d99921986147c753df14c7349b31d71950`, ideal |
-| `pcengine.jp21` | System Card 2.1 (Japan) | optional | no | `jp21.pce`, 262144, `88da02e2503f7c32810f5d93a34849d470742b6d`, ideal |
-| `pcengine.jp20` | System Card 2.0 (Japan) | optional | no | `jp20.pce`, 262144, `f92ea593c8a935f58f8e1c3b2fc730951ec4fa71`, ideal |
-| `pcengine.us20` | System Card 2.0 (US) | optional | no | `us20.pce`, 262144, `2bea3dac98f84b2f2f469fa77ea720b8770d598d`, ideal |
-| `pcengine.jp10` | System Card 1.0 (Japan) | optional | no | `jp10.pce`, 262144, `a39a66da7de6ba94ab84d04eef7afeec7d4ee66a`, ideal |
-| `pcengine.express` | Games Express CD Card | optional | no | `express.pce`, 32768, `014881a959e045e00f4db8f52955200865d40280`, ideal |
 
 ## TI-74 (`ti74`)
 
@@ -3647,6 +3643,18 @@ CD models need a compatible [System Card](pcengine.md).
 | `gamate.bios` | Gamate BIOS: the UMC ICASC00002 or the BIT ICASC00001 | **required** | no | `gamate_bios_umc.bin`, 4096, `ea449dc607601f9a68d855ad6ab53800d2e99297`, ideal<br>`gamate_bios_bit.bin`, 4096, `4e9dfbfe916ca485530ef4221593ab68738e2217`, ideal |
 | `gamate.bios_umc` | Gamate BIOS, UMC ICASC00002 (what the BIOS setting asks for) | optional | no | `gamate_bios_umc.bin`, 4096, `ea449dc607601f9a68d855ad6ab53800d2e99297`, ideal |
 | `gamate.bios_bit` | Gamate BIOS, BIT ICASC00001 (what the BIOS setting asks for) | optional | no | `gamate_bios_bit.bin`, 4096, `4e9dfbfe916ca485530ef4221593ab68738e2217`, ideal |
+
+## PC Engine (`pcengine`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pcengine.jp30` | Super System Card 3.0 (Japan) | optional | no | `jp30.pce`, 262144, `79f5ff55dd10187c7fd7b8daab0b3ffbd1f56a2c`, ideal |
+| `pcengine.us30` | Super System Card 3.0 (US) | optional | no | `us30.pce`, 262144, `d02611d99921986147c753df14c7349b31d71950`, ideal |
+| `pcengine.jp21` | System Card 2.1 (Japan) | optional | no | `jp21.pce`, 262144, `88da02e2503f7c32810f5d93a34849d470742b6d`, ideal |
+| `pcengine.jp20` | System Card 2.0 (Japan) | optional | no | `jp20.pce`, 262144, `f92ea593c8a935f58f8e1c3b2fc730951ec4fa71`, ideal |
+| `pcengine.us20` | System Card 2.0 (US) | optional | no | `us20.pce`, 262144, `2bea3dac98f84b2f2f469fa77ea720b8770d598d`, ideal |
+| `pcengine.jp10` | System Card 1.0 (Japan) | optional | no | `jp10.pce`, 262144, `a39a66da7de6ba94ab84d04eef7afeec7d4ee66a`, ideal |
+| `pcengine.express` | Games Express CD Card | optional | no | `express.pce`, 32768, `014881a959e045e00f4db8f52955200865d40280`, ideal |
 
 ## Jukebox (`jukebox`)
 
