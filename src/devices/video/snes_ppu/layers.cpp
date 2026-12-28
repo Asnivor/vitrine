@@ -15,20 +15,18 @@ constexpr int kShortEnd = 225; // the first line after a picture without oversca
 
 constexpr bool bit(unsigned value, unsigned number) { return (value >> number & 1U) != 0; }
 
-// A row of a character is a byte for each bit of its dots. This puts a byte's bits into every second place, the left
+// A row of a character is a byte for each bit of its dots. This gives each of a byte's bits a byte of its own, the left
 // dot lowest.
-constexpr std::array<std::uint16_t, 256> make_spread(bool mirrored) {
-  std::array<std::uint16_t, 256> spread{};
+constexpr std::array<std::uint64_t, 256> make_spread(bool mirrored) {
+  std::array<std::uint64_t, 256> spread{};
   for (unsigned byte = 0; byte < spread.size(); ++byte) {
-    unsigned value = 0;
     for (unsigned dot = 0; dot < 8; ++dot) {
-      value |= (byte >> (mirrored ? dot : 7 - dot) & 1U) << dot * 2;
+      spread[byte] |= std::uint64_t{byte >> (mirrored ? dot : 7 - dot) & 1U} << dot * 8;
     }
-    spread[byte] = static_cast<std::uint16_t>(value);
   }
   return spread;
 }
-constexpr std::array<std::array<std::uint16_t, 256>, 2> kSpread = {make_spread(false), make_spread(true)};
+constexpr std::array<std::array<std::uint64_t, 256>, 2> kSpread = {make_spread(false), make_spread(true)};
 
 constexpr int sign13(unsigned value) { return static_cast<int>((value & 0x1FFFU) ^ 0x1000U) - 0x1000; }
 
@@ -155,27 +153,43 @@ void SnesPpu::fetch_characters(std::size_t index, unsigned plane, int clock, boo
   Tile& tile = layers_[index].tiles[number];
   const unsigned data = memory_[(tile.address + plane * 8) % kVideoWords];
   const auto& spread = kSpread[tile.mirrored ? 1 : 0];
-  tile.data[plane] = static_cast<std::uint16_t>(spread[data & 0xFF] | spread[data >> 8] << 1);
+  constexpr std::uint64_t kTwoBits = 0x0303030303030303;
+  const unsigned shift = plane * 2;
+  tile.dots = (tile.dots & ~(kTwoBits << shift)) | (spread[data & 0xFF] | spread[data >> 8] << 1) << shift;
 }
 
 // The columns that are already past the picture's edge go.
 void SnesPpu::begin_dots() {
   for (Layer& layer : layers_) {
-    for (std::uint16_t& data : layer.tiles[0].data) {
-      data = static_cast<std::uint16_t>(data >> (layer.dot & 7) * 2);
+    layer.tiles[0].dots >>= (layer.dot & 7) * 8;
+  }
+}
+
+// One dot, or the half before one.
+void SnesPpu::run_dot(bool half, int x) {
+  const bool first = half || !half_dots();
+  for (std::size_t layer = 0; layer < used_layers_; ++layer) {
+    if (first) {
+      layers_[layer].out = {};
+    }
+    run_layer(layer, half ? kSub : kMain, x);
+  }
+  if (half) {
+    return;
+  }
+  object_out_ = {};
+  for (const Screen screen : {kMain, kSub}) {
+    if (object_on_[screen]) {
+      object_out_[screen] = object_dots_[static_cast<std::size_t>(x)];
     }
   }
+  run_windows(x);
+  add_screens(x);
 }
 
 void SnesPpu::run_layer(std::size_t index, Screen screen, int x) {
   Layer& layer = layers_[index];
   const bool half = half_dots();
-  if (screen == kSub) {
-    layer.out = {};
-    if (!half) {
-      return;
-    }
-  }
   if (layer.depth == Depth::None) {
     return;
   }
@@ -185,12 +199,9 @@ void SnesPpu::run_layer(std::size_t index, Screen screen, int x) {
   }
 
   Tile& tile = layer.tiles[layer.at];
-  unsigned color = 0;
-  const std::size_t planes = std::size_t{1} << static_cast<unsigned>(layer.depth);
-  for (std::size_t plane = 0; plane < planes; ++plane) {
-    color |= (tile.data[plane] & 3U) << plane * 2;
-    tile.data[plane] = static_cast<std::uint16_t>(tile.data[plane] >> 2);
-  }
+  constexpr std::array<unsigned, 3> kMasks = {0x03, 0x0F, 0xFF};
+  const unsigned color = static_cast<unsigned>(tile.dots) & kMasks[static_cast<std::size_t>(layer.depth)];
+  tile.dots >>= 8;
   Pixel pixel{tile.priority, static_cast<std::uint8_t>(color != 0 ? tile.color + color : 0), tile.group};
   layer.dot = (layer.dot + 1) & 7;
   if (layer.dot == 0 && layer.at + 1U < layer.tiles.size()) {
@@ -428,7 +439,7 @@ void SnesPpu::run_windows(int x) {
     inside[window] = window_begun_[window] && !window_ended_[window];
     window_ended_[window] = window_ended_[window] || x == window_right_[window];
   }
-  for (std::size_t layer = 0; layer <= kObjectLayer; ++layer) {
+  for (std::size_t layer = 0; uses_windows_ && layer <= kObjectLayer; ++layer) {
     const Window& window = windows_[layer];
     if ((window.hides[kMain] || window.hides[kSub]) && in_window(window, inside[0], inside[1])) {
       std::array<Pixel, 2>& out = layer == kObjectLayer ? object_out_ : layers_[layer].out;
@@ -509,7 +520,7 @@ std::uint16_t SnesPpu::color_of(std::size_t layer, const Pixel& pixel) {
 std::size_t SnesPpu::front(Screen screen, Pixel& pixel) const {
   unsigned priority = 0;
   std::size_t layer = kBackLayer;
-  for (std::size_t index = 0; index < kLayers; ++index) {
+  for (std::size_t index = 0; index < used_layers_; ++index) {
     const Pixel& candidate = layers_[index].out[screen];
     if (candidate.priority > priority) {
       priority = candidate.priority;

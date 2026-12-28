@@ -89,7 +89,7 @@ private:
     std::uint8_t group = 0;
     std::uint8_t priority = 0;
     bool mirrored = false;
-    std::array<std::uint16_t, 4> data{}; // two bits a dot, the left one lowest
+    std::uint64_t dots = 0; // a byte for each, the left one lowest
   };
   struct Layer {
     // set by the registers
@@ -144,8 +144,11 @@ private:
   };
 
   // ---- the line's course ----
+  void prepare();
+  [[nodiscard]] int idle_clocks(int most) const;
   void cycle();
   void begin_line();
+  void run_dot(bool half, int x);
   void fetch_layers(int step, int clock);
   void begin_dots();
 
@@ -207,6 +210,9 @@ private:
   // The objects of the line that is being shown: made from what was fetched, not kept in a state.
   std::array<Pixel, 256> object_dots_{};
   std::array<Pixel, 2> object_out_{};
+  // What the registers say, found again before each run and not kept in a state.
+  std::size_t used_layers_ = 0;
+  bool uses_windows_ = false;
 
   // ---- the registers ----
   std::uint8_t brightness_ = 0;

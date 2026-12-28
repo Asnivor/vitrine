@@ -65,13 +65,40 @@ void SCpu<Bus>::execute() {
 
 // ---- time ----
 
+// Whether nothing happens in the next clocks but that they pass: no line begins, no interrupt comes, and the pads
+// aren't due. A shorter way for most of the processor's cycles.
+template <class Bus>
+bool SCpu<Bus>::is_quiet(int clocks) const {
+  constexpr int kSettled = 10; // from here on the interrupts see this line and not the one before
+  if (beam_.clock() < kSettled || clocks >= beam_.clocks_left() || (clock_ ^ (clock_ + clocks)) >= kPadsTime ||
+      nmi_held_ || nmi_valid_ != (beam_.line() >= bus_.end_line())) {
+    return false;
+  }
+  if (!line_irq_) {
+    return !dot_irq_;
+  }
+  const bool its_line = beam_.line() == line_time_;
+  return its_line ? !dot_irq_ && irq_valid_ : !irq_valid_;
+}
+
 template <class Bus>
 void SCpu<Bus>::step(int clocks) {
-  constexpr int kPadsTime = 128;
   constexpr int kLinesAt = 1104;
   locked_ = false;
   bus_.advance(clocks);
-  for (int left = clocks; left > 0; left -= 2) {
+  int left = clocks;
+  if (is_quiet(clocks)) {
+    left = 0;
+    const bool polled = clocks >= 4 || (beam_.clock() & 2) == 0;
+    clock_ += clocks;
+    beam_.skip(clocks);
+    if (polled) {
+      irq_held_ = false;
+      irq_valid_ = irq_valid_ && line_irq_;
+      irq_due_ = irq_due_ || (line_irq_ && irq_line_);
+    }
+  }
+  for (; left > 0; left -= 2) {
     clock_ += 2;
     if (beam_.tick()) {
       begin_line();

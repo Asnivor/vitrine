@@ -110,7 +110,15 @@ void SnesPpu::reset() {
 // ---- the line's course ----
 
 void SnesPpu::run(int clocks) {
+  prepare();
   for (; clocks > 0; clocks -= 2) {
+    if (const int idle = idle_clocks(clocks); idle > 0) {
+      beam_.skip(idle);
+      clocks -= idle;
+      if (clocks <= 0) {
+        return;
+      }
+    }
     if (beam_.line() <= kLastLine) {
       cycle();
     }
@@ -118,6 +126,35 @@ void SnesPpu::run(int clocks) {
       begin_line();
     }
   }
+}
+
+// The registers stay as they are during a run.
+void SnesPpu::prepare() {
+  used_layers_ = 0;
+  for (std::size_t layer = 0; layer < kLayers; ++layer) {
+    if (layers_[layer].depth != Depth::None) {
+      used_layers_ = layer + 1;
+    }
+  }
+  for (std::size_t layer = used_layers_; layer < kLayers; ++layer) {
+    layers_[layer].out = {};
+  }
+  uses_windows_ = false;
+  for (std::size_t layer = 0; layer <= kObjectLayer; ++layer) {
+    uses_windows_ = uses_windows_ || windows_[layer].hides[kMain] || windows_[layer].hides[kSub];
+  }
+}
+
+// Outside the picture nothing happens until the line's end, and behind its dots only the objects are fetched.
+int SnesPpu::idle_clocks(int most) const {
+  const int clock = beam_.clock();
+  int until = clock;
+  if (beam_.line() > kLastLine || (clock >= kFirstFetch && fetch_clock_ < clock)) {
+    until = clock + beam_.clocks_left() - 2;
+  } else if (clock >= kFirstFetch) {
+    until = std::min(fetch_clock_, clock + beam_.clocks_left() - 2);
+  }
+  return std::min(until - clock, most);
 }
 
 void SnesPpu::begin_line() {
@@ -178,19 +215,8 @@ void SnesPpu::cycle() {
   if (clock == kFirstDot) {
     begin_dots();
   }
-  const int x = (clock - kFirstDot) >> 2;
-  for (std::size_t layer = 0; layer < kLayers; ++layer) {
-    run_layer(layer, on_dot ? kSub : kMain, x);
-  }
-  if (!on_dot) {
-    object_out_ = {};
-    for (const Screen screen : {kMain, kSub}) {
-      if (object_on_[screen]) {
-        object_out_[screen] = object_dots_[static_cast<std::size_t>(x)];
-      }
-    }
-    run_windows(x);
-    add_screens(x);
+  if (!on_dot || half_dots()) {
+    run_dot(on_dot, (clock - kFirstDot) >> 2);
   }
 }
 
@@ -754,7 +780,7 @@ void SnesPpu::sync_state(emu::StateArchive& archive) {
         archive.sync("group", tile.group);
         archive.sync("priority", tile.priority);
         archive.sync("mirrored", tile.mirrored);
-        archive.sync_array("data", std::span(tile.data));
+        archive.sync("dots", tile.dots);
       }
       for (Pixel& out : layer.out) {
         pixel(out);

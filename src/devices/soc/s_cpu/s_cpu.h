@@ -61,6 +61,7 @@ public:
 
 private:
   static constexpr int kPadsDone = 33;
+  static constexpr int kPadsTime = 128;
   static constexpr int kChannels = 8;
 
   struct Channel {
@@ -89,6 +90,7 @@ private:
 
   // ---- time ----
   void step(int clocks);
+  [[nodiscard]] bool is_quiet(int clocks) const;
   void begin_line();
   void refresh();
   [[nodiscard]] int dma_phase() const { return static_cast<int>(clock_ & 7); }

@@ -36,6 +36,11 @@ public:
     return true;
   }
 
+  // Until the next line begins.
+  [[nodiscard]] int clocks_left() const { return length_ - clock_; }
+  // Within a line: fewer than clocks_left().
+  void skip(int clocks) { clock_ += clocks; }
+
   // At kInterlaceLine: the first field of an interlaced picture has a line more.
   void set_interlaced(bool on) {
     interlaced_ = on;
