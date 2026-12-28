@@ -71,7 +71,7 @@ TEST_CASE("Primo damaged files are refused", "[primo]") {
   CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>(38, 0)), std::runtime_error);
   CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>{'P', 'S', '0', '1', 1, 2}), std::runtime_error);
   CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>{0, 0, 0, 0, 1}), std::runtime_error);
-  std::vector<std::uint8_t> overflow{0xFF, 0xFF, 0x00, 0x00, 1};
+  std::vector<std::uint8_t> overflow{0xFF, 0xFF, 0x00, 0x00, 1, 2};
   CHECK_THROWS_AS(read_primo_program(overflow), std::runtime_error);
 }
 

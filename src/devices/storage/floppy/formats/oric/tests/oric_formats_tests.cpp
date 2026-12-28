@@ -39,6 +39,11 @@ TEST_CASE("Oric formats: MFM_DISK has a 256-byte header and 6400-byte track slot
   image[263] = 1;
   image[264] = 0x12;
   image[265] = 0x34;
+  image[266] = 0xA1;
+  image[267] = 0xA1;
+  image[268] = 0xA1;
+  image[269] = 0xFB;
+  std::fill_n(image.begin() + 270, 128, 0xA5);
   REQUIRE(is_oric_mfm_disk(image));
   const auto disk = flux_from_oric_mfm_disk(image);
   REQUIRE(disk.track(0, 0));

@@ -152,6 +152,12 @@ void describe(TapeBlock& b, std::span<const std::uint8_t> chunk) {
 
 bool is_uef(std::span<const std::uint8_t> data) {
   if (is_gzip(data)) {
+    if (data.size() >= 4) {
+      const std::uint32_t size = le32(data, data.size() - 4);
+      if (size > 64 * 1024 * 1024) {
+        return false;
+      }
+    }
     const auto inner = gunzip(data);
     return inner && inner->size() >= 12 && std::memcmp(inner->data(), "UEF File!", 10) == 0;
   }
@@ -161,6 +167,10 @@ bool is_uef(std::span<const std::uint8_t> data) {
 std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data) {
   std::vector<std::uint8_t> inflated;
   if (is_gzip(data)) {
+    const std::uint32_t size = le32(data, data.size() - 4);
+    if (size > 64 * 1024 * 1024) {
+      throw TapeFormatError("the gzip UEF file asks for too much memory");
+    }
     auto inner = gunzip(data);
     if (!inner) {
       throw TapeFormatError("the UEF file's compression is damaged");
@@ -202,6 +212,9 @@ std::vector<TapeBlock> read_uef(std::span<const std::uint8_t> data) {
         break;
       }
       sig.begin(TapeBlockType::UefData);
+      if (static_cast<std::size_t>(chunk[0]) > (length - 1) * 8) {
+        throw TapeFormatError("a UEF explicit-bit chunk is shorter than its unused-bit count");
+      }
       const std::size_t bits = (length - 1) * 8 - chunk[0];
       for (std::size_t i = 0; i < bits; ++i) {
         sig.bit(((chunk[1 + i / 8] >> (i % 8)) & 1) != 0);

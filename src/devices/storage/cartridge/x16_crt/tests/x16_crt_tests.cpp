@@ -53,7 +53,7 @@ TEST_CASE("[x16_crt] Every bank type is read with or without file data", "[x16_c
   CHECK(cartridge.banks[1].writable());
   CHECK(cartridge.banks[2].data.front() == 0x56);
   CHECK(cartridge.banks[3].battery());
-  CHECK(cartridge.banks[3].data.empty());
+  CHECK(cartridge.banks[3].data == std::vector<std::uint8_t>(X16Cartridge::kBankSize)); // nothing in it yet
   CHECK(cartridge.banks[4].battery());
   CHECK(cartridge.banks[4].data.front() == 0x78);
   CHECK_FALSE(cartridge.banks[0].writable());

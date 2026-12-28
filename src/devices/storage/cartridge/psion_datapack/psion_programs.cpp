@@ -110,7 +110,8 @@ std::optional<std::string> psion_main_program(std::span<const std::uint8_t> file
   const Procedure* best = nullptr;
   std::size_t most = 0;
   for (std::size_t index = 0; index < procedures.size(); ++index) {
-    if (std::string_view("$%").find(procedures[index].name.back()) != std::string_view::npos) {
+    if (procedures[index].name.empty() ||
+        std::string_view("$%").find(procedures[index].name.back()) != std::string_view::npos) {
       continue; // it gives a value to another
     }
     // Among equals, one that no other calls.

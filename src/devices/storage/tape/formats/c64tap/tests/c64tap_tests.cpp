@@ -45,7 +45,7 @@ TEST_CASE("C64 TAP versions and overflow pulses", "[c64tap]") {
   file[22] = 8;
   file[23] = 12;
   const auto paired = read_c64_tap_pulses(file, 985'248);
-  CHECK(paired == std::vector<std::uint32_t>{10, 20});
+  CHECK(paired == std::vector<std::uint32_t>{80, 160});
 }
 
 TEST_CASE("C64 TAP rejects bad signatures and versions", "[c64tap]") {

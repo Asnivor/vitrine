@@ -48,7 +48,7 @@ TEST_CASE("X1 modern TAP heading and bit count", "[x1_tape]") {
 }
 
 TEST_CASE("X1 CAS runs and name variants", "[x1_tape]") {
-  std::vector<std::uint8_t> file = {0x86, 0x8c, 0x06, 0x0c};
+  std::vector<std::uint8_t> file = {0x86, 0x8c, 0x06, 0x0c, 0x86};
   const auto upper = read_x1_tape(file, "SATELLITE.CAS");
   const auto lower = read_x1_tape(file, "satellite.cas");
   REQUIRE_FALSE(upper.empty());

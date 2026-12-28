@@ -58,7 +58,7 @@ TEST_CASE("AMSDOS header fields and names", "[amsdos]") {
   file[2] = 'E';
   file[3] = 'S';
   file[4] = 'T';
-  file[5] = ' ';
+  file[5] = '.';
   file[6] = 'T';
   file[7] = 'X';
   file[8] = 'T';

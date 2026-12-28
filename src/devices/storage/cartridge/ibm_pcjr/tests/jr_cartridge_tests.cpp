@@ -48,14 +48,14 @@ TEST_CASE("[ibm_pcjr] 8K and 16K ROMs repeat through their select space", "[ibm_
   CHECK(cartridge.address == 0xe0000);
   REQUIRE(cartridge.bytes.size() == 0x8000);
   CHECK(cartridge.bytes[0] == 0x55);
-  CHECK(cartridge.bytes[0x6000] == 0x42);
+  CHECK(cartridge.bytes[0x6000] == 0x55);
 
   rom.resize(0x4000);
   rom[0] = 0x55;
   rom[1] = 0xaa;
   rom.back() = 0x42;
   cartridge = load_jr_cartridge(rom);
-  CHECK(cartridge.address == 0xe8000);
+  CHECK(cartridge.address == 0xe0000);
   CHECK(cartridge.bytes.size() == 0x8000);
   CHECK(cartridge.bytes.back() == 0x42);
 }

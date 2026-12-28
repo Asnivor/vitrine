@@ -9,6 +9,7 @@
 #include <cstring>
 #include <libchdr/cdrom.h>
 #include <libchdr/chd.h>
+#include <limits>
 #include <stdexcept>
 
 namespace vitrine::devices::optical {
@@ -142,6 +143,9 @@ std::int32_t parse_msf(const std::string& text) {
       f > 74 || m < 0 || s < 0 || f < 0) {
     throw std::runtime_error("The cue sheet has a bad time: " + text);
   }
+  if (m > 999) {
+    throw std::runtime_error("The cue sheet has a bad time: " + text);
+  }
   return (m * 60 + s) * 75 + f;
 }
 
@@ -255,6 +259,10 @@ CdImage CdImage::from_chd(std::vector<std::uint8_t> data) {
   if (header == nullptr || header->hunkbytes == 0 || header->hunkbytes % CD_FRAME_SIZE != 0) {
     throw std::runtime_error("The CHD is not a CD image");
   }
+  constexpr std::uint32_t kLargestHunk = 64u << 20;
+  if (header->hunkbytes > kLargestHunk) {
+    throw std::runtime_error("The CHD has an unreasonable hunk size");
+  }
   chd->frames_per_hunk = header->hunkbytes / CD_FRAME_SIZE;
   chd->hunk.resize(header->hunkbytes);
 
@@ -279,6 +287,11 @@ CdImage CdImage::from_chd(std::vector<std::uint8_t> data) {
       }
     } else {
       break;
+    }
+    constexpr int kLargestTrackFrames = 5'000'000;
+    if (frames < 0 || frames > kLargestTrackFrames || pregap < 0 || pregap > kLargestTrackFrames || postgap < 0 ||
+        postgap > kLargestTrackFrames) {
+      throw std::runtime_error("The CHD has unreasonable track lengths");
     }
     const std::string kind(type);
     TrackKind track_kind = TrackKind::Mode1;
@@ -440,7 +453,14 @@ CdImage CdImage::from_cue(std::string_view cue, const FileSource& files) {
       }
       const std::int32_t first_stored = p.index0 >= 0 ? p.index0 : p.index1;
       if (i > 0) {
-        bytes_at += static_cast<std::size_t>(first_stored - frame_at) * size_at;
+        if (first_stored < frame_at) {
+          throw std::runtime_error("The cue sheet tracks go backwards");
+        }
+        const std::int32_t advance = first_stored - frame_at;
+        if (static_cast<std::uint64_t>(advance) > (std::numeric_limits<std::size_t>::max() - bytes_at) / size_at) {
+          throw std::runtime_error("The cue sheet is too large");
+        }
+        bytes_at += static_cast<std::size_t>(advance) * size_at;
       } else {
         bytes_at = static_cast<std::size_t>(first_stored) * p.sector_size;
       }

@@ -58,7 +58,8 @@ TEST_CASE("SPG plain block and header", "[spg]") {
 TEST_CASE("SPG compression packing variants", "[spg]") {
   CHECK(unpack_megalz(std::vector<std::uint8_t>{0x42}, 1) == std::vector<std::uint8_t>{0x42});
   CHECK(unpack_megalz(std::vector<std::uint8_t>{0x42, 0x80, 0x99}, 2) == std::vector<std::uint8_t>{0x42, 0x99});
-  CHECK(unpack_hrust(std::vector<std::uint8_t>{0x43, 0, 0}, 1) == std::vector<std::uint8_t>{0x43});
+  // the first two bytes are bits
+  CHECK(unpack_hrust(std::vector<std::uint8_t>{0, 0, 0x43}, 1) == std::vector<std::uint8_t>{0x43});
 }
 
 TEST_CASE("SPG damaged files are refused", "[spg]") {

@@ -130,6 +130,9 @@ A2rImage parse_a2r(std::span<const std::uint8_t> image) {
     } else if (tag == "RWCP" || tag == "SLVD") {
       read_entries(result, chunk, tag == "SLVD");
     }
+    if (size > rest.size() - kChunkHeader) {
+      throw A2rError("The A2R chunk lies about its size");
+    }
     rest = rest.subspan(kChunkHeader + size);
   }
   return result;

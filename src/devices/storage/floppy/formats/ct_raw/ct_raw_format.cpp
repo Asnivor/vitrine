@@ -183,7 +183,7 @@ std::vector<std::uint8_t> infer_weak(std::span<const std::uint8_t> d, std::size_
 }
 
 std::shared_ptr<const MfmTrack> decode_track(std::span<const std::uint8_t> d, std::size_t offset, std::size_t length) {
-  if (length < 8) {
+  if (length < 8 || offset > d.size() || length > d.size() - offset) {
     return nullptr;
   }
   const std::size_t density_size = be32(d, offset);

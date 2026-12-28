@@ -164,6 +164,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/brazil_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/lambda8300_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/hxc_stream/tests/hxc_stream_format_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/scp/tests/scp_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/td0/tests/td0_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/imd/tests/imd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/x68000_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/pc98/tests/pc98_formats_tests.cpp

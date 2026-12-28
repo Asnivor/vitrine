@@ -98,8 +98,8 @@ TEST_CASE("JVC/VDK: damaged signatures, headers and sizes are rejected", "[jvc_v
   compressed.insert(compressed.end(), 40 * 18 * 256, 0);
   CHECK_THROWS_AS(flux_from_vdk(compressed), DiskFormatError);
 
-  CHECK_FALSE(is_jvc_size(std::vector<std::uint8_t>(17 * 256)));
-  CHECK_THROWS_AS(flux_from_jvc(std::vector<std::uint8_t>(17 * 256)), DiskFormatError);
+  CHECK_FALSE(is_jvc_size(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(flux_from_jvc(std::vector<std::uint8_t>{}), DiskFormatError);
 }
 
 } // namespace vitrine::devices

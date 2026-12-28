@@ -40,6 +40,12 @@ std::vector<TapeBlock> read_csw(std::span<const std::uint8_t> data) {
   if (major == 2) {
     sample_rate = int32(data, 0x19);
     total_pulses = int32(data, 0x1D);
+    if (total_pulses < 0) {
+      throw TapeFormatError("the CSW file has a negative pulse count");
+    }
+    if (static_cast<std::size_t>(total_pulses) > 200'000'000) {
+      throw TapeFormatError("the CSW file asks for too many pulses");
+    }
     const int compression = byte(data, 0x21);
     flags = byte(data, 0x22);
     const int ext = byte(data, 0x23);

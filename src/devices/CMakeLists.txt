@@ -1146,6 +1146,7 @@ target_sources(vitrine_devices PRIVATE
 
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/music/tests/music_reader_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/amsdos/tests/amsdos_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/atari_dos/tests/atari_dos_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/headersave/tests/headersave_tests.cpp

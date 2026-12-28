@@ -46,11 +46,11 @@ TEST_CASE("[timex_dck] chunks have bank, index and file bytes", "[timex_dck]") {
 TEST_CASE("[timex_dck] more banks and all nothing chunks are accepted", "[timex_dck]") {
   std::vector<std::uint8_t> image(18);
   image[0] = 255;
-  image[10] = 254;
+  image[9] = 254;
   for (std::size_t at = 1; at < 9; ++at) {
     image[at] = 0;
   }
-  for (std::size_t at = 11; at < 18; ++at) {
+  for (std::size_t at = 10; at < 18; ++at) {
     image[at] = 0;
   }
   const std::vector<DckChunk> chunks = read_dck(image);

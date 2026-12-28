@@ -143,7 +143,11 @@ private:
       t.type = TapeBlockType::CustomInfo;
       t.add_info(TapeInfo::CustomInfo, ascii(data_, pos_, 0x10));
       pos_ += 0x10;
-      const auto len = static_cast<std::size_t>(int32(data_, pos_));
+      const int signed_len = int32(data_, pos_);
+      if (signed_len < 0) {
+        throw TapeFormatError("a TZX custom-info block has a negative length");
+      }
+      const auto len = static_cast<std::size_t>(signed_len);
       pos_ += 4 + len;
       blocks_.push_back(std::move(t));
       zero_vars();
@@ -331,7 +335,11 @@ private:
     t_ = {};
     t_.set_block_id(0x4B);
     t_.type = TapeBlockType::TurboSpeedData;
-    const auto length = static_cast<std::size_t>(int32(data_, pos_));
+    const int signed_length = int32(data_, pos_);
+    if (signed_length < 0) {
+      throw TapeFormatError("a TZX block 4B has a negative length");
+    }
+    const auto length = static_cast<std::size_t>(signed_length);
     const auto start = pos_ + 4;
     pause_len_ = word(data_, start);
     const int pilot = word(data_, start + 2);
@@ -414,6 +422,9 @@ private:
     t_.set_block_id(0x18);
     t_.type = TapeBlockType::CswRecording;
     block_len_ = int32(data_, pos_);
+    if (block_len_ < 10) {
+      throw TapeFormatError("a TZX CSW block has no data");
+    }
     pos_ += 4;
     pause_len_ = word(data_, pos_);
     t_.pause_ms = pause_len_;
@@ -423,6 +434,12 @@ private:
     pos_ += 3;
     const int compression = byte(data_, pos_++);
     const int pulses = int32(data_, pos_);
+    if (pulses < 0) {
+      throw TapeFormatError("a TZX CSW block has a negative pulse count");
+    }
+    if (static_cast<std::size_t>(pulses) > 200'000'000) {
+      throw TapeFormatError("a TZX CSW block asks for too many pulses");
+    }
     pos_ += 4;
     const auto data_len = static_cast<std::size_t>(block_len_ - 10);
     const auto src = bytes(data_, pos_, data_len);
@@ -457,8 +474,15 @@ private:
     t_ = {};
     t_.set_block_id(0x19);
     t_.type = TapeBlockType::GeneralizedData;
-    const auto len = static_cast<std::size_t>(int32(data_, pos_));
+    const int signed_len = int32(data_, pos_);
+    if (signed_len < 0) {
+      throw TapeFormatError("a TZX generalized block has a negative length");
+    }
+    const auto len = static_cast<std::size_t>(signed_len);
     pos_ += 4;
+    if (pos_ > data_.size() || len > data_.size() - pos_) {
+      throw TapeFormatError("a TZX generalized block runs past the end of the file");
+    }
     const std::size_t block_end = pos_ + len;
     pause_len_ = word(data_, pos_);
     pos_ += 2;

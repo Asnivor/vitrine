@@ -75,18 +75,17 @@ TEST_CASE("[cpc] A raw whole-bank image is split into 16K slots", "[cpc]") {
 }
 
 TEST_CASE("[cpc] CPC expansion ROM names are terminated with bit seven", "[cpc]") {
-  std::vector<std::uint8_t> rom(0x100);
+  std::vector<std::uint8_t> rom(0x105);
   rom[0] = 1; // 1 is the extension type
   rom[4] = 0x00;
   rom[5] = 0xc1; // C100, name table offset 256
   rom[256] = 'D';
   rom[257] = 'I';
   rom[258] = 'S';
-  rom[259] = 'C';
-  rom[260] = 0x84; // C with bit 7 set
+  rom[259] = 'C' | 0x80;
   REQUIRE(is_cpc_rom(rom));
   CHECK(cpc_rom_name(rom) == "DISC");
-  rom[260] = 'C';
+  rom[259] = 'C';
   CHECK_FALSE(is_cpc_rom(rom));
   CHECK(cpc_rom_name({}).empty());
 }

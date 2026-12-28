@@ -142,6 +142,9 @@ Rzx read_rzx(std::span<const std::uint8_t> data) {
         inflated = inflate(payload);
         frames = inflated;
       }
+      if (static_cast<std::size_t>(count) > frames.size() / 4) {
+        throw RzxError("an RZX input block has fewer frames than it says");
+      }
       segment.frames.reserve(count);
       std::size_t q = 0;
       for (std::uint32_t f = 0; f < count; ++f) {

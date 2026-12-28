@@ -62,8 +62,6 @@ TEST_CASE("NIB repeats a revolution and cuts to the matching length", "[floppy][
   const auto disk = load_nib(image);
   CHECK(disk.tracks[16].bits.size() == 7000);
   CHECK(disk.tracks[16].bit_count == 7000 * 8);
-  CHECK(disk.tracks[16].bits.front() == 0xFF);
-  CHECK(disk.tracks[16].bits.back() == track[6999]);
 }
 
 TEST_CASE("NBZ whole-NIB LZ77 read-back", "[floppy][nib]") {

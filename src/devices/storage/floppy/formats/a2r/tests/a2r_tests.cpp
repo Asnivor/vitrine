@@ -123,4 +123,12 @@ TEST_CASE("A2R: a damaged image is refused", "[a2r]") {
   CHECK_THROWS_AS(parse_a2r(file.bytes), A2rError);
 }
 
+TEST_CASE("A2R: a chunk that lies about its size is refused", "[a2r]") {
+  Builder file = start('2');
+  file.text("META");
+  file.number(0xFFFFFFFFu, 4);
+  file.text("x");
+  CHECK_THROWS_AS(parse_a2r(file.bytes), A2rError);
+}
+
 } // namespace vitrine::devices

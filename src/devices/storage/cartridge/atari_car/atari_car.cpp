@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <stdexcept>
 
 namespace vitrine::devices {
 
@@ -95,6 +96,9 @@ bool is_car(std::span<const std::uint8_t> image) {
 }
 
 CarFile read_car(std::span<const std::uint8_t> image) {
+  if (!is_car(image)) {
+    throw std::runtime_error("this is not an Atari cartridge");
+  }
   return {static_cast<int>(be32(image, 4)), be32(image, 8), image.subspan(kHeader)};
 }
 

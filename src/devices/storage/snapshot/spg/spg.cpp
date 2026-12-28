@@ -287,6 +287,9 @@ SpgProgram read_spg(Bytes image) {
   program.speed = static_cast<std::uint8_t>(std::min(image[0x35] & 3, 2));
   program.interrupts = (image[0x35] & 4) != 0;
 
+  if (kBlocksAt + kMostBlocks * 3 > image.size()) {
+    throw std::runtime_error("This .spg file ends before its block table.");
+  }
   std::size_t at = kHeader;
   for (std::size_t number = 0; number < kMostBlocks; ++number) {
     const Bytes entry = image.subspan(kBlocksAt + number * 3, 3);

@@ -45,7 +45,7 @@ TEST_CASE("Headersave truncates a short body and rejects invalid headers", "[hea
   std::vector<std::uint8_t> file(32 + 2);
   file[0] = 0x00;
   file[1] = 0x20;
-  file[2] = 0x03;
+  file[2] = 0x00;
   file[3] = 0x20;
   file[13] = 0xd3;
   file[14] = 0xd3;

@@ -18,7 +18,7 @@ namespace {
 std::vector<std::uint8_t> jv1_sample(int tracks = 35) {
   std::vector<std::uint8_t> image(static_cast<std::size_t>(tracks) * 10 * 256, 0);
   for (std::size_t i = 0; i < image.size(); ++i) {
-    image[i] = static_cast<std::uint8_t>(i);
+    image[i] = static_cast<std::uint8_t>(i + 3); // a DMK begins with 00 or FF
   }
   return image;
 }
@@ -64,7 +64,7 @@ TEST_CASE("TRS-80 JV1 uses 256-byte sectors and its directory mark", "[trs80]") 
   CHECK(directory.front().n == 1);
   CHECK(directory.front().data.size() == 256);
   CHECK(directory.front().deleted);
-  CHECK(directory.back().data.back() == static_cast<std::uint8_t>((17 * 10 + 9) * 256 + 255));
+  CHECK(directory.back().data.back() == static_cast<std::uint8_t>((17 * 10 + 9) * 256 + 255 + 3));
 }
 
 TEST_CASE("TRS-80 JV3 descriptor table chooses sectors and flags", "[trs80]") {
@@ -90,17 +90,17 @@ TEST_CASE("TRS-80 DMK header is recognised and JV1 writes back", "[trs80]") {
   dmk[1] = 1;
   dmk[2] = 0;
   dmk[3] = 1;
-  dmk[4] = 0;
+  dmk[4] = 0x10;
   REQUIRE(is_dmk(dmk));
   const auto disk = load_trs80_disk(dmk, "disk.dmk");
   CHECK(disk.cylinders() == 1);
-  CHECK(disk.sides() == 2);
+  CHECK(disk.sides() == 1);
 
   const auto source = load_trs80_disk(jv1_sample(35), "disk.jv1");
   const auto written = trs80_disk_from_flux(source, "disk.jv1");
   CHECK(written.extension == "jv1");
   CHECK(written.image.size() == 35 * 10 * 256);
-  CHECK(written.image.front() == 0);
+  CHECK(written.image.front() == 3);
   CHECK(load_trs80_disk(written.image, "disk.jv1").cylinders() == 35);
 }
 

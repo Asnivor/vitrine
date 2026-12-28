@@ -67,7 +67,11 @@ void read_elements(std::span<const std::uint8_t> d, std::size_t start, std::size
     DataElement e;
     e.type = static_cast<DataType>(head & 0x1F);
     for (int i = 0; i < size_width && p < limit; ++i) {
-      e.size = (e.size << 8) | d[p++];
+      const std::uint32_t size = static_cast<std::uint32_t>(e.size) << 8 | d[p++];
+      if (size > 16 * 1024 * 1024) {
+        throw DiskFormatError("an IPF element is too large");
+      }
+      e.size = static_cast<int>(size);
     }
     e.size_in_bits = block.data_in_bit();
     if (e.type != DataType::Fuzzy) {

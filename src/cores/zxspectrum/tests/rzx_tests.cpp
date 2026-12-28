@@ -67,6 +67,20 @@ void run(host::Session& s, int frames) {
 
 } // namespace
 
+TEST_CASE("RZX input frame count cannot exceed the frame payload", "[zx][rzx]") {
+  std::vector<std::uint8_t> file{'R', 'X', 'Z', '!', 0, 13, 0, 0, 0, 0};
+  file.push_back(0x80); // input block
+  for (const std::uint8_t byte : {18, 0, 0, 0}) {
+    file.push_back(byte);
+  }
+  file.insert(file.end(), {0xFF, 0xFF, 0xFF, 0xFF}); // count
+  file.insert(file.end(), {0, 0, 0, 0});             // tstates
+  file.insert(file.end(), {0, 0, 0, 0});             // flags
+  file.insert(file.end(), {0, 0, 0, 0});             // one 4-byte frame header
+  // The count still lies about 0xFFFFFFFF frames.
+  CHECK_THROWS_AS(cores::zx::read_rzx(file), cores::zx::RzxError);
+}
+
 TEST_CASE("RZX files write and read back, repeated frames and segments included", "[zx][rzx]") {
   cores::zx::Rzx rzx;
   rzx.creator = "Vitrine";

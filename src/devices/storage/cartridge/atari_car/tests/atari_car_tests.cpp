@@ -59,6 +59,7 @@ TEST_CASE("[atari_car] Every known board number has one type table entry", "[ata
 TEST_CASE("[atari_car] damaged images are refused safely", "[atari_car]") {
   CHECK_FALSE(is_car({}));
   CHECK_FALSE(is_car(std::vector<std::uint8_t>(15, 0)));
+  CHECK_THROWS_AS(read_car(std::vector<std::uint8_t>(15, 0)), std::runtime_error);
   std::array<std::uint8_t, 16> wrong = {'X', 'A', 'R', 'T', 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0};
   CHECK_FALSE(is_car(wrong));
   std::array<std::uint8_t, 16> empty_rom = {'C', 'A', 'R', 'T', 0, 0, 0, 57, 0, 0, 0, 0, 0, 0, 0, 0};

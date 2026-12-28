@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <stdexcept>
 #include <utility>
 
 namespace vitrine::devices {
@@ -131,8 +132,15 @@ bool is_crt(View image, std::string_view machine) {
 }
 
 CrtFile read_crt(View image) {
+  if (image.size() < kHeader) {
+    throw std::runtime_error("the CRT cartridge heading is cut short");
+  }
   CrtFile crt;
-  crt.machine = std::ranges::find_if(kMarks, [&](const auto& mark) { return has(image, 0, mark.first); })->second;
+  const auto mark = std::ranges::find_if(kMarks, [&](const auto& entry) { return has(image, 0, entry.first); });
+  if (mark == kMarks.end()) {
+    throw std::runtime_error("the CRT cartridge heading is missing");
+  }
+  crt.machine = mark->second;
   crt.header = std::max(be32(image, 0x10), kHeader);
   crt.type = be16(image, 0x16);
   crt.exrom = image[0x18] == 0;

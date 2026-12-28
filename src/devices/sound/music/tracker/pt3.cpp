@@ -198,7 +198,7 @@ std::optional<Pt3Module> parse_pt3(std::span<const std::uint8_t> d, std::string*
   m.tempo = d[100] != 0 ? d[100] : 3;
   m.loop = d[102];
   const std::size_t patterns_at = le16(d, 103);
-  for (std::size_t i = 201; i < d.size() && d[i] != 0xFF; ++i) {
+  for (std::size_t i = 201; i < d.size() && d[i] != 0xFF && m.positions.size() < 255; ++i) {
     if (d[i] % 3 != 0) {
       return fail("a ProTracker 3 module with a bad position list");
     }

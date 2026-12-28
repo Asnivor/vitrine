@@ -98,12 +98,23 @@ std::shared_ptr<const CdImage> cd_from_image(std::span<const std::uint8_t> image
   std::size_t at = kCdBundleMagic.size();
   const std::uint32_t count = get_u32(image, at);
   at += 4;
+  if (at > image.size() || count > (image.size() - at) / 8) {
+    throw std::runtime_error("The CD bundle has a damaged file table");
+  }
   for (std::uint32_t i = 0; i < count; ++i) {
+    if (at + 4 > image.size()) {
+      throw std::runtime_error("The CD bundle has a damaged file table");
+    }
     const std::uint32_t name_size = get_u32(image, at);
     at += 4;
-    const std::string name(reinterpret_cast<const char*>(image.data() + at),
-                           std::min<std::size_t>(name_size, image.size() - at));
+    if (name_size > image.size() - at) {
+      throw std::runtime_error("The CD image is cut short");
+    }
+    const std::string name(reinterpret_cast<const char*>(image.data() + at), static_cast<std::size_t>(name_size));
     at += name_size;
+    if (at + 4 > image.size()) {
+      throw std::runtime_error("The CD bundle has a damaged file table");
+    }
     const std::uint32_t size = get_u32(image, at);
     at += 4;
     if (at + size > image.size()) {

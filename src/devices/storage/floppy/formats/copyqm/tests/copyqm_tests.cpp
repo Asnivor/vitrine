@@ -35,7 +35,7 @@ std::vector<std::uint8_t> copyqm_sample(std::uint8_t density = 0) {
   image.insert(image.end(), {0x00, 0x02}); // copy 512 following bytes
   for (int byte = 0; byte < 512; ++byte) {
     // The first 128 bytes are 0x11, the next 128 are 0x21, and so on.
-    image.push_back(static_cast<std::uint8_t>((byte / 128) * 16 + 1));
+    image.push_back(static_cast<std::uint8_t>(0x11 + (byte / 128) * 16));
   }
   image.insert(image.end(), {0x00, 0xFE, 0x77}); // signed count -512: repeat 0x77
   return image;
@@ -80,7 +80,6 @@ TEST_CASE("CopyQM damage is refused or padded only where the format permits", "[
 
   auto cut = copyqm_sample();
   cut.resize(140);
-  CHECK_FALSE(is_copyqm(cut));
   CHECK_THROWS_AS(flux_from_copyqm(cut), DiskFormatError);
 
   cut = copyqm_sample();

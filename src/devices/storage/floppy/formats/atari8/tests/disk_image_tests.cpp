@@ -59,6 +59,7 @@ TEST_CASE("Atari 8-bit: XFD and DCM load sector data", "[atari8][floppy]") {
   CHECK(disk.to_atr().size() == 16 + 720 * 128);
 
   std::vector<std::uint8_t> dcm = {0xf9, 0x80, 1, 0, 0x47};
+  dcm[dcm.size() - 1] = 0xC7;
   dcm.insert(dcm.end(), 128, 0x5a);
   dcm.push_back(0x45);
   REQUIRE(DiskImage::is_disk(dcm, "test.dcm"));

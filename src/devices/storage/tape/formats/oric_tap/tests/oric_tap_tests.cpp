@@ -37,10 +37,10 @@ TEST_CASE("Oric TAP file fields and payload", "[oric_tap]") {
 TEST_CASE("Oric TAP finds two files and skips a damaged tail", "[oric_tap]") {
   std::vector<std::uint8_t> file;
   file.insert(file.end(), {0x16, 0x16, 0x24});
-  file.insert(file.end(), {0, 0, 0, 0, 0x50, 0x02, 0x50, 0x00, 0});
+  file.insert(file.end(), {0, 0, 0, 0, 0x50, 0x01, 0x50, 0x00, 0});
   file.insert(file.end(), {'A', 0, 0xaa, 0xbb});
   file.insert(file.end(), {0x16, 0x24});
-  file.insert(file.end(), {0, 0, 0x40, 0, 0x60, 0x01, 0x60, 0x00, 0});
+  file.insert(file.end(), {0, 0, 0x40, 0, 0x60, 0x00, 0x60, 0x00, 0});
   file.insert(file.end(), {'B', 0, 0xcc});
 
   const auto files = parse_oric_tap(file);
@@ -60,7 +60,7 @@ TEST_CASE("Oric TAP rejects bad and cut-off images", "[oric_tap]") {
   CHECK_FALSE(is_oric_tap(file));
   CHECK(parse_oric_tap(file).empty());
 
-  file = {0x16, 0x24, 0, 0, 0, 0, 0x10, 0, 0x10, 0, 0};
+  file = {0x16, 0x24, 0, 0, 0, 0, 0x10, 0, 0x10, 0, 0, 0}; // no more than its heading and an empty name
   CHECK(is_oric_tap(file));
   const auto damaged = parse_oric_tap(file);
   REQUIRE(damaged.size() == 1);

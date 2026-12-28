@@ -66,8 +66,6 @@ TEST_CASE("Sorcerer SNP registers and 64K memory", "[sorcerer]") {
 TEST_CASE("Sorcerer SNP damaged files are refused", "[sorcerer]") {
   CHECK_FALSE(is_sorcerer_snapshot(std::vector<std::uint8_t>{}));
   CHECK_FALSE(is_sorcerer_snapshot(std::vector<std::uint8_t>(28 + 0xFFFF)));
-  // FAILS: read_sorcerer_snapshot reads its header and memory without a size guard.
-  // FAILS: read_sorcerer_snapshot has no exact-size guard and accepts a cut image.
   CHECK_THROWS_AS(read_sorcerer_snapshot(std::vector<std::uint8_t>(28 + 0xFFFF)), std::runtime_error);
 }
 

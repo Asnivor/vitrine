@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/optical/cd_image/cd_bundle.h"
 #include "devices/storage/optical/cd_image/cd_image.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -52,6 +53,11 @@ std::vector<std::uint8_t> wav(std::size_t sample_frames, std::uint8_t fill) {
 }
 
 } // namespace
+
+TEST_CASE("CD image: a bundle with an enormous file count is refused", "[optical]") {
+  std::vector<std::uint8_t> bundle{'V', 'T', 'R', 'C', 'D', 'I', 'M', '1', 0xFF, 0xFF, 0xFF, 0xFF};
+  CHECK_THROWS_AS(cd_from_image(bundle), std::runtime_error);
+}
 
 TEST_CASE("CD image: a Mode 1 sector rebuilt from 2048 bytes has its sync, header, EDC and ECC", "[optical]") {
   const auto raw = mode1_sector(300, 3);

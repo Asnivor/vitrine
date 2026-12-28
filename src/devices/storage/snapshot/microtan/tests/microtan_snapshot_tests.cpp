@@ -37,7 +37,7 @@ TEST_CASE("Microtan DMP snapshot bytes and registers", "[microtan]") {
 }
 
 TEST_CASE("Microtan M65 whole snapshot sections", "[microtan]") {
-  std::vector<std::uint8_t> image(169);
+  std::vector<std::uint8_t> image(159);
   image[2] = 1; // memory ends at &0001
   image[3] = 0;
   image[4] = 0x11;
@@ -70,7 +70,7 @@ TEST_CASE("Microtan M65 whole snapshot sections", "[microtan]") {
 
 TEST_CASE("Microtan Intel and Zillion hex dumps", "[microtan]") {
   const std::string intel = ":020000001234CC\n"
-                            ":0702000001A5F0F1122345\n";
+                            ":0702000001A5F0F112234500\n";
   std::vector<std::uint8_t> bytes(intel.begin(), intel.end());
   const MicrotanDump intel_dump = read_microtan_hex(bytes);
   CHECK(intel_dump[0] == 0x12);
@@ -78,12 +78,12 @@ TEST_CASE("Microtan Intel and Zillion hex dumps", "[microtan]") {
   CHECK(intel_dump[8192 + 64] == 0x01);
   CHECK(intel_dump[8192 + 64 + 6] == 0x45);
 
-  const std::string zillion = "G1234\n{\n2000 11 22 33\n}";
+  const std::string zillion = "G1234\n{\n0400 11 22 33\n}";
   bytes.assign(zillion.begin(), zillion.end());
   const MicrotanDump zillion_dump = read_microtan_hex(bytes);
-  CHECK(zillion_dump[0x2000] == 0x11);
-  CHECK(zillion_dump[0x2001] == 0x22);
-  CHECK(zillion_dump[0x2002] == 0x33);
+  CHECK(zillion_dump[0x400] == 0x11);
+  CHECK(zillion_dump[0x401] == 0x22);
+  CHECK(zillion_dump[0x402] == 0x33);
   CHECK(zillion_dump[8192 + 64] == 0x34);
   CHECK(zillion_dump[8192 + 64 + 1] == 0x12);
 }

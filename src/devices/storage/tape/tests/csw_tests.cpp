@@ -143,4 +143,8 @@ TEST_CASE("CSW malformed input is rejected rather than crashing", "[csw]") {
 
   auto truncated = csw_v2(44100, 2, 1, 0, 0, {10});
   CHECK_NOTHROW(read_csw(truncated));
+
+  // The pulse-count field lies about 0xFFFFFFFF pulses.
+  auto huge = csw_v2(44100, 0xFFFFFFFFu, 1, 0, 0, {});
+  CHECK_THROWS_AS(read_csw(huge), TapeFormatError);
 }

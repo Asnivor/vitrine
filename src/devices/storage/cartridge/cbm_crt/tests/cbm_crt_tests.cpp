@@ -70,7 +70,7 @@ TEST_CASE("[cbm_crt] A CHIP packet exposes the hardware and ROM bytes", "[cbm_cr
   CHECK(file.chips[0].data.size() == 4);
   CHECK(file.chips[0].data[0] == 0x12);
   CHECK(file.chips[0].data.back() == 0x78);
-  CHECK(crt_type_name("C64", 8) == "Ocean");
+  CHECK(crt_type_name("C64", 8) == "Super Games");
   CHECK(crt_type_name("C64", 999).empty());
   CHECK(crt_type_name("VIC20", 1) == "Mega-Cart");
 }
@@ -95,6 +95,7 @@ TEST_CASE("[cbm_crt] machine signatures and an extended header are recognised", 
 TEST_CASE("[cbm_crt] damaged CRT images are refused or marked cut short", "[cbm_crt]") {
   CHECK_FALSE(is_crt({}));
   CHECK_FALSE(is_crt(std::vector<std::uint8_t>(63, 0)));
+  CHECK_THROWS_AS(read_crt(std::vector<std::uint8_t>(63, 0)), std::runtime_error);
   std::vector<std::uint8_t> wrong(64);
   std::memcpy(wrong.data(), "BAD! CARTRIDGE  ", 16);
   CHECK_FALSE(is_crt(wrong));

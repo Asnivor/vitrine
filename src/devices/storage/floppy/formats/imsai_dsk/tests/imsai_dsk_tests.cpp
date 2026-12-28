@@ -33,7 +33,7 @@ TEST_CASE("IMSAI DSK sectors stay in their disk order", "[floppy][imsai_dsk]") {
   const std::size_t first = 3 * 26 * 128;
   const std::size_t last = 76 * 26 * 128 + 25 * 128;
   image[first] = 0xA5;
-  image[last] = 0x5A;
+  image[last + 127] = 0x5A;
   HardSectorDisk disk = read_imsai_dsk(image);
   CHECK(disk.sector(3, 0, 0)[0] == 0xA5);
   CHECK(disk.sector(76, 0, 25)[127] == 0x5A);
