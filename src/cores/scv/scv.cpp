@@ -231,6 +231,7 @@ public:
       archive.sync("sound_left", sound_left_);
       archive.sync("beam", beam_);
       archive.sync("line", line_);
+      archive.sync("level", level_);
     });
   }
 

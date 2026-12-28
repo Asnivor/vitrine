@@ -168,6 +168,7 @@ public:
       archive.sync("irq_ends", irq_ends_);
       archive.sync("loudness", loudness_);
       archive.sync("until_quieter", until_quieter_);
+      archive.sync("level", level_);
     });
   }
 

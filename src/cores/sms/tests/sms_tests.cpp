@@ -8,10 +8,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -32,11 +34,12 @@ TEST_CASE("Master System: a cartridge of each board starts", "[sms]") {
     DYNAMIC_SECTION(name) {
       TestMachine machine("sms", "gamboy", kNoRom);
       machine.insert_file("cartridge", kCartridges / name);
-      machine.run(900);
-      CHECK(machine.lit_pixels() > 1000);
+      machine.run(500);
       const auto before = machine.picture();
-      machine.press({"P1 B1"}, 10, 120);
-      machine.press({"P1 B1"}, 10, 120);
+      const auto lit = machine.lit_pixels();
+      machine.press({"P1 B1"}, 10, 200);
+      machine.press({"P1 B1"}, 10, 300);
+      CHECK(std::max(lit, machine.lit_pixels()) > 1000); // some are black between two pictures at either time
       CHECK(machine.rows_changed(before) > 8);
     }
   }
@@ -48,7 +51,9 @@ TEST_CASE("Master System: each console starts by its own ROM", "[sms]") {
       TestMachine machine("sms", model);
       machine.run(400);
       CHECK(machine.lit_pixels() > 500); // it asks for a cartridge, or has a game
-      machine.insert_file("cartridge", kCartridges / "alexkidd_3.ic1");
+      // the western ones take no cartridge without the mark that only theirs have
+      const bool western = std::string_view(model).starts_with("sms") && std::string_view(model) != "sms_jp";
+      machine.insert_file("cartridge", kCartridges / (western ? "alexkidd.bin" : "alexkidd_3.ic1"));
       machine.run(700);
       const auto before = machine.picture();
       machine.press({"P1 B1"}, 10, 200);

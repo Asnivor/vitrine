@@ -161,6 +161,7 @@ public:
       archive.sync("control", control_);
       archive.sync("data", data_);
       archive.sync("tone", tone_);
+      archive.sync("level", level_);
     });
     if (archive.is_reading()) {
       draw();
