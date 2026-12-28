@@ -52,6 +52,7 @@ SHA-1.
 | Robotron A 7100 | a disk of SCP 1700, their CP/M-86 | TOSEC has names for some, but the copies on the Internet Archive lack them. The A 7150 has MUTOS 1700 and DCP 3.20 |
 | Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks (`msdos211_5500.zip` and `msdos211_5500o.zip` fit the machine) | the list is of July 2025, and the collections on the Internet Archive (up to MAME 0.228, and `mame-sl`) are older. The technical reference is here |
 | Sanyo MBC-555 | flux dumps of Mudpies and Major Motion (MichTron), or clean unprotected copies | the TeleDisk dumps marked `[cp]` hold only pieces of the protected track 1, and some of their other sectors are damaged or missing |
+| Pioneer LaserActive | whole captures (`.mmi`) of more discs: Mega LD and LD-ROM², Japanese and American | on 28 December 2026 *Vajra* (Japan, LD-ROM²) and *Ghost Rush!* (America, Mega LD) are being fetched into `tests/data/local/consoles/laseractive`, about 30 GB each |
 
 bitsavers.org refuses scripts, but its mirror doesn't: https://ftp.mirrorservice.org/sites/www.bitsavers.org/. Look there
 before asking for one of its files. (Its DIAB folder, with the ABC 1600's disks, was fetched on 28 December 2026.)
