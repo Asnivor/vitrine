@@ -105,7 +105,7 @@ void Ncr53c96::reset(std::uint64_t now) {
 
 void Ncr53c96::collect() {
   targets_ = {};
-  for (const ScsiBusDisk* disk : disks_) {
+  for (const ScsiBusTarget* disk : disks_) {
     if (disk == nullptr) {
       continue;
     }
@@ -123,7 +123,7 @@ void Ncr53c96::run(std::uint64_t now) {
   // Each turn is one change of the lines on each side; a FIFO's worth of bytes takes four a byte.
   constexpr int kMostTurns = 128;
   for (int turn = 0; turn < kMostTurns; ++turn) {
-    for (ScsiBusDisk* disk : disks_) {
+    for (ScsiBusTarget* disk : disks_) {
       if (disk != nullptr) {
         disk->update(initiator_, now);
       }

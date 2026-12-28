@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/ata/ata_device.h"
+#include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
 #include "devices/storage/scsi/controllers/ncr53c96/ncr53c96.h"
 
 #include <catch2/catch_test_macros.hpp>

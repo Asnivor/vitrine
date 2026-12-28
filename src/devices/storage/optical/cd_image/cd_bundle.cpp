@@ -4,6 +4,7 @@
 #include "devices/storage/optical/cd_image/cd_bundle.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstring>
 #include <map>
@@ -79,6 +80,16 @@ std::shared_ptr<const CdImage> cd_from_image(std::span<const std::uint8_t> image
                            image.begin() + static_cast<std::ptrdiff_t>(std::min<std::size_t>(image.size(), 512)));
     if (lower_name(head).find("file") != std::string::npos && lower_name(head).find("track") != std::string::npos) {
       throw std::runtime_error("A cue sheet needs its files: open it from its folder, or a zip with them all");
+    }
+    // whole sectors, as a CD writer's program saves them: one data track
+    constexpr std::array<std::uint8_t, 12> kSync{0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0};
+    if (image.size() % kRawSectorBytes == 0 && image.size() > kRawSectorBytes &&
+        std::ranges::equal(image.first(kSync.size()), kSync)) {
+      constexpr std::size_t kModeAt = 15;
+      const std::string cue = std::string("FILE \"disc\" BINARY\nTRACK 01 MODE") + (image[kModeAt] == 2 ? "2" : "1") +
+                              "/2352\nINDEX 01 00:00:00\n";
+      return std::make_shared<const CdImage>(CdImage::from_cue(
+          cue, [&](std::string_view) { return std::optional(std::vector<std::uint8_t>(image.begin(), image.end())); }));
     }
     return std::make_shared<const CdImage>(CdImage::from_iso(std::vector<std::uint8_t>(image.begin(), image.end())));
   }

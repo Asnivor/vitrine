@@ -40,7 +40,7 @@ void Ncr5380::reset(std::uint64_t now) {
 
 void Ncr5380::collect() {
   targets_ = {};
-  for (const ScsiBusDisk* disk : disks_) {
+  for (const ScsiBusTarget* disk : disks_) {
     if (disk == nullptr) {
       continue;
     }
@@ -121,7 +121,7 @@ void Ncr5380::run(std::uint64_t now) {
   constexpr int kMostTurns = 32;
   for (int turn = 0; turn < kMostTurns; ++turn) {
     drive();
-    for (ScsiBusDisk* disk : disks_) {
+    for (ScsiBusTarget* disk : disks_) {
       if (disk != nullptr) {
         disk->update(initiator_, now);
       }

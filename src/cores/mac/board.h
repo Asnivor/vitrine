@@ -106,6 +106,7 @@ public:
     const std::uint64_t length = end - frame_start_;
     storage_.set_time(end);
     audio_.samples = synth_.end_frame(static_cast<std::uint32_t>(length));
+    audio_ = storage_.end_frame(audio_, length);
     frame_start_ = end;
     ++counters_.frame;
     counters_.is_lag = !polled_;

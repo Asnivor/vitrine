@@ -323,6 +323,10 @@ add_library(vitrine_devices STATIC
   storage/ide/atapi_cd.h
   storage/ide/ide_channel.cpp
   storage/ide/ide_channel.h
+  storage/scsi/apple_cd/apple_cd.cpp
+  storage/scsi/apple_cd/apple_cd.h
+  storage/scsi/bus_target/scsi_bus_target.cpp
+  storage/scsi/bus_target/scsi_bus_target.h
   storage/scsi/bus_disk/scsi_bus_disk.cpp
   storage/scsi/bus_disk/scsi_bus_disk.h
   storage/scsi/xebec_s1410/xebec_s1410.cpp

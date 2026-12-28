@@ -3,6 +3,8 @@
 
 #include "cores/atari030/clocks.h"
 #include "cores/atari030/tt_scsi.h"
+
+#include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
 #include "devices/storage/ata/ata_device.h"
 
 #include <catch2/catch_test_macros.hpp>

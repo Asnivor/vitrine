@@ -831,7 +831,7 @@ public:
     }
     const std::uint64_t end = time();
     storage_.set_time(end);
-    audio_ = sound_.end_frame(start, end);
+    audio_ = storage_.end_frame(sound_.end_frame(start, end), end - start);
     ++counters_.frame;
     counters_.is_lag = !polled_;
     if (!polled_) {

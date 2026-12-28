@@ -35,7 +35,7 @@ public:
   // Bytes come no faster than this, in master clocks: about 1.5 MB a second, a disk's of 1990.
   static constexpr std::int64_t kByteTime = 21;
 
-  void connect(int id, devices::ScsiBusDisk* disk) { chip_.connect(id, disk); }
+  void connect(int id, devices::ScsiBusTarget* disk) { chip_.connect(id, disk); }
   void reset(std::int64_t now);
 
   // FF8700 to FF8717.

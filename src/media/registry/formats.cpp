@@ -659,6 +659,8 @@ const auto kFormats = std::to_array<Format>({
            "it lists a CD's tracks"},
     Format{"iso", "ISO 9660 CD", Kind::Cd, "iso", "", [](Data d, std::uint64_t) {
              return starts(d, "CD001", 0x8001) ? kSignature : kNo; }, "it has an ISO 9660 volume"},
+    Format{"maccd", "Macintosh CD", Kind::Cd, "toast cdr iso", "mac", [](Data d, std::uint64_t) {
+             return starts(d, "PM", 512) || starts(d, "BD", 1024) ? kSignature : kNo; }, "it has a Macintosh volume"},
     // ---- tapes
     Format{"tzx", "TZX", Kind::Tape, "tzx cdt tsx", "", probe<devices::is_tzx>, kHeader},
     Format{"pzx", "PZX", Kind::Tape, "pzx", "", probe<devices::is_pzx>, kHeader},

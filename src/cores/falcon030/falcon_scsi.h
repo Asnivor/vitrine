@@ -23,7 +23,7 @@ public:
   static constexpr std::int64_t kByteTime = 21;
 
   explicit FalconScsi(atarist::Disks& dma) : dma_(dma) {}
-  void connect(int id, devices::ScsiBusDisk* disk) { chip_.connect(id, disk); }
+  void connect(int id, devices::ScsiBusTarget* disk) { chip_.connect(id, disk); }
   void reset(std::int64_t now);
 
   // FF8604 and FF8605 are the 5380's just now, or the sector count, which has its high byte here.

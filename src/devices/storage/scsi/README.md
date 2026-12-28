@@ -10,5 +10,7 @@
 | `chain/` | Several targets on one bus: hard disks by ID and a CD-ROM drive |
 | `cdrom/` | A SCSI-2 CD-ROM drive as a bus target |
 | `disk/` | A SCSI hard disk as a bus target |
+| `bus_target/` | What a drive that answers on the bus's own lines has in common: the phases and the sense data |
+| `apple_cd/` | Apple's CD-ROM drive, at the level of the bus's lines (the Macintosh's) |
 | `bus_disk/` | A SCSI-1 hard disk at the level of the bus's lines (the Macintosh's) |
 | `ncr5380/` | NCR 5380 controller |
