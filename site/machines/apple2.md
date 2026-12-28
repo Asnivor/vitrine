@@ -20,7 +20,7 @@ The `.dsk`, `.do` and `.po` formats only store the data on a disk, so copy-prote
 
 ## Sound card
 
-The Apple II to the IIe have a Mockingboard in slot 4. Games that support it, such as *Skyfox* and *Ultima IV*, find it and play their music in stereo. To take it out, turn off **Mockingboard** in the machine's settings.
+The Apple II to the IIe have a Mockingboard in slot 4. Games that support it, such as *Skyfox*, play their music on it in stereo. To take it out, turn off **Mockingboard** in the machine's settings.
 
 ## Printing
 
