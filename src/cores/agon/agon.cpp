@@ -171,7 +171,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("agon", 1, [&] {
+    archive.section("agon", 2, [&] {
       archive.sync("turn", turn_);
       archive.sync("ram_first", ram_first_);
       archive.sync("ram_last", ram_last_);

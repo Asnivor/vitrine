@@ -265,6 +265,7 @@ public:
     });
     if (archive.is_reading()) {
       next_picture_event_ = vdp_.next_event();
+      interrupt_ = vdp_.interrupt();
     }
   }
 

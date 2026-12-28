@@ -346,7 +346,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("JupiterAce", 1, [&] {
+    ar.section("JupiterAce", 2, [&] {
       cpu_.sync_state(ar);
       ar.sync_array("VideoRAM", std::span(video_ram_));
       ar.sync_array("CharacterRAM", std::span(char_ram_));
@@ -386,6 +386,9 @@ public:
         load_tape();
       }
       deck_.sync_state(ar);
+      if (ar.section_version() >= 2) {
+        ar.sync_array("Speech board port", std::span(ppi_));
+      }
     });
   }
 

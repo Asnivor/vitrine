@@ -1438,6 +1438,9 @@ void Vdp::sync_state(emu::StateArchive& ar) {
   need_ = static_cast<std::size_t>(need);
   ar.sync("starved", starved_);
   ar.sync("peeking", peeking_);
+  if (ar.section_version() >= 2) {
+    ar.sync("peek_expired", peek_expired_);
+  }
   ar.sync("path_open", path_open_);
   sync_count(ar, programs_, kDeepest);
   for (Program& program : programs_) {

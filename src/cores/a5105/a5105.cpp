@@ -191,7 +191,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("a5105", 1, [&] {
+    archive.section("a5105", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("slots", slots_);
       archive.sync("port_c", port_c_);
@@ -209,6 +209,9 @@ public:
       tape_sound_.sync_state(archive);
       cassette_.sync_state(archive);
       disks_.sync_state(archive);
+      if (archive.section_version() >= 2) {
+        archive.sync("interrupt_vector", interrupt_vector_);
+      }
     });
   }
 
