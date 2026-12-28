@@ -226,6 +226,32 @@ Sources: Lobo's Technical Reference Manual, Operation Manual and schematics, and
 (all on [Tim Mann's](https://www.tim-mann.org/max80.html) and Lobo collectors' pages); MAME's `max80.cpp` (BSD-3-Clause,
 Robbbert) for the matrix. The key rows are from photographs.
 
+## The EACA Genie III
+
+EACA's business machine of 1982 (`model` = `GenieIII`), sold in Germany by Trommeschläger: a Z80A at 4 MHz with 64K, a
+6845, two 80-track drives, a serial and a printer port and a clock with a battery. It has the TRS-80's keyboard and disk
+registers at their addresses and little else of it, so it is a class of its own (`genie3.cpp`). There is no BASIC in ROM:
+it starts from a disk made for it. Without one the screen stays dark until a disk is put in.
+
+- **Memory**: RAM everywhere, over which port &FA lays the 2K boot ROM, the video RAM (&3C00, and 1K more at &4000 with the
+  characters' RAM at &4400) and the devices (&37E0 to &3BFF). Writes under the ROM and the keyboard go to the RAM.
+- **Picture**: 64 or 80 columns in green, by the 6845. Codes &80 to &BF are blocks of two by three, &C0 to &FF 64 characters
+  that programs draw. In the inverse mode (port &F5) the top bit turns light into dark instead.
+- **Disks**: an MB8876, whose inverted bus the board turns back, so programs see it as usual. A command of &F8 or more sets
+  the density, and a sector number with its top bit the chip's clock. The motors run for three seconds after the last
+  selection.
+- **Interrupts**: a 25 ms heartbeat, which also holds the clock chip still for two thirds of the time, and the disk
+  controller's. Reading &37E0 answers the heartbeat.
+- **Clock**: an MSM5832 on ports &E0 and &E1, which starts at `max80_clock` and runs on the machine's time.
+- **Sound**: each access to &3860 pulls the loudspeaker. How long a pull lasts isn't documented. The boot ROM's beep makes
+  eight, 35 T-states apart, and rests as long, so a pull is taken as 40 T-states, which joins the eight.
+- **Keyboard**: German, 11 rows, with F1 to F8 and a keypad. RESET is the processor's NMI.
+
+Not modelled: a serial device (the 8250 has nothing plugged in), 8-inch drives and drives 2 and 3. The Genie IIIs, a later
+machine by Trommeschläger alone with other circuits, is not this one. It has no launcher card: Commons has no photograph.
+
+Source: MAME's `genie3.cpp` (BSD-3-Clause, Dirk Best, commit 774a180df2b6), and the boot ROM itself for the beep.
+
 ## References and licences
 
 - Radio Shack, *TRS-80 Model 4/4P Technical Reference Manual* (Tandy, 1983-85) for everything in the section above.
@@ -283,7 +309,7 @@ arrows are the PC's, and LEFT also takes Backspace.
 
 Sync settings: `model` (`LevelI`, `LevelII`, `ModelIII`, `Model4`, `Model4P`), `model4_memory` (`64`, `128`), `graphics_board`, `expansion_interface` (Model I: 48K, the timer, the
 printer and the disks), `disk_drives` (`None`, `1`, `2`), `accelerate_loaders`, `auto_tape` (the motor line runs the
-deck) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
+deck), `meritum_clock` (`1.67`, `2.5`) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
 
 ## Media
 
@@ -292,6 +318,9 @@ deck) and `printer`. Cosmetic: `volume` (the cassette-port speaker).
   its two fixed `DJNZ` delays are accelerated (the tape moves on, the passes are accounted for, and the edge is
   still read from the signal): `CLOAD Magazine 79-06` loads to the same memory in 209 frames accelerated and 1,431
   in real time. Tapes recorded on the deck are written back as CSW.
+- **Tapes of a real Meritum**: a jumper on the board sets the processor to 1.67 or 2.5 MHz. The recordings found
+  (oldcomputer.info) were made at 1.67, which is the default; at 2.5 the ROM's delays are too short for them. A recording
+  whose pulses are upside down, as some cards and decks leave them, is turned over when it is put in.
 - **Programs**: `.cmd` load modules (`01` data, `02` transfer address, any other record a comment), loaded into RAM
   and entered at the transfer address. *Space Raiders* reaches its title screen; *3-D Tic-Tac-Toe* runs. Programs
   that call TRSDOS's own loader (RST 28/20) need the DOS.
@@ -330,6 +359,8 @@ The `[allcores]` debugger test, `[testcore]` and the `[floppy]` device suite (11
   with no disk, the keys and a replay. By hand (2026-12-24): CP/M 2.2 and CP/M 3 with `DIR`, LDOS 5.1.3 with `DIR` and
   `COPY`, the beep measured at 2,000 Hz for 66 ms, and a savestate from the middle of CP/M 3's start. The disks
   `cpm302.imd` and `cpm32.imd` have an empty boot sector and are for a running system;
+- the Genie III (`genie3_tests.cpp`, tag `[genie3]`): CP/M 2.2 and its `DIR`, G-DOS 2.1 and 2.4 to their prompts, a disk
+  put in after the start, and the keys;
 - the Aster CT-80 (`ct80_tests.cpp`, tag `[ct80]`): BASIC, a Model I tape, both pictures, the deglitcher, HALT, CP/M and
   its `DIR`, savestates. By hand: CP/M's `STAT`, `ERA`, `SAVE` and drive B, and a tape with the typed start.
 

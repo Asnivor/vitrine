@@ -17,16 +17,17 @@
 // own at &3000, a second cassette (port &FE bit 4), the printer at port &FD, a hardware switch for 32 columns and a
 // reset key that is an NMI; the HT-1080Z adds an AY-3-8910 at ports &1E and &1F (EACA's Video Genie service manual,
 // the EG3014 expander's manual and MAME's drivers).
-// The LNW80 is LNW Research's: a Model I with its interface built in, a Z80A at 4 MHz or 1.77 MHz, 480 x 192 graphics and
-// colour at port &FE, and a second disk controller for double density (its technical and operations manuals).
-// The CP-500 is Prologica's Model III, with a machine code monitor in its ROM beneath the keyboard and the screen. The
-// Meritum I and II are Mera-Elzab's Model I's with a 2.5 MHz U880 and the boards in meritum.h.
+// The LNW80 is LNW Research's: a Model I with its interface built in, a Z80A at 4 MHz or 1.77 MHz, 480 x 192 graphics
+// and colour at port &FE, and a second disk controller for double density (its technical and operations manuals). The
+// CP-500 is Prologica's Model III, with a machine code monitor in its ROM beneath the keyboard and the screen. The
+// Meritum I and II are Mera-Elzab's Model I's with a U880 at 1.67 or 2.5 MHz and the boards in meritum.h.
 
 #include "cores/trs80/trs80.h"
 
 #include "common/hash.h"
 #include "cores/trs80/aster_video.h"
 #include "cores/trs80/disk.h"
+#include "cores/trs80/genie3.h"
 #include "cores/trs80/graphics_board.h"
 #include "cores/trs80/keyboard.h"
 #include "cores/trs80/lnw80_video.h"
@@ -98,10 +99,10 @@ constexpr std::int64_t kLnw80AutoLowTicks = kLnw80Hz;
 constexpr int kAsterFastHz = 3'548'150;
 constexpr int kAsterFrameTicks = 71'304;
 // The Meritums count their picture and their processor from one 10 MHz crystal: 107 cells of 6 dots by 312 lines, and a
-// quarter of it (MAME's meritum.cpp).
-constexpr int kMeritumDotsPerCycle = 4;
-constexpr int kMeritumHz = 10'000'000 / kMeritumDotsPerCycle;
-constexpr int kMeritumFrameCycles = 107 * 6 * 312 / kMeritumDotsPerCycle;
+// quarter or a sixth of it, by a jumper (MAME's meritum.cpp). Tapes saved by a real one have a bit every 2.153 ms,
+// which the ROM's 3,580 cycles make at a sixth.
+constexpr int kMeritumDots = 10'000'000;
+constexpr int kMeritumFrameDots = 107 * 6 * 312;
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 
 enum class Machine {
@@ -171,36 +172,44 @@ Machine machine_of(const std::string& value) {
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("model", "Model",
-               "The machine: the Model I with Level I BASIC (4K) or Level II BASIC (16K), the Model III "
-               "(48K, its Level II BASIC and built-in disk controller), the Model 4 (a Model III with a 4 MHz clock, "
-               "an 80 x 24 screen and all its memory RAM for TRSDOS 6) or the portable Model 4P (which starts from a "
-               "disk: it has no BASIC and no cassette port). The others are EACA's Model I compatibles: the Video Genie "
-               "with its built-in cassette deck (sold as the System 80 and the PMC-80), the later Genie I with lower "
-               "case and a machine code monitor, the Genie II with a numeric keypad in place of the deck, and the "
-               "HT-1080Z of Hungary's schools with an AY-3-8910 sound chip. The LNW80 is LNW Research's: 48K and the disk "
-               "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours. The Aster CT-80 is Dutch: "
-               "64K, 80-track drives, and a second memory map with an 80 x 25 screen for CP/M. The Lobo MAX-80 is American, with "
-               "128K, a 5 MHz Z80B, an 80 x 24 screen and drives of both sizes: it has no BASIC in ROM, and starts from an "
-               "LDOS or CP/M disk of its own. The CP-500 is Prologica's Model III from Brazil, with a machine code "
-               "monitor. The Meritum I and II are Polish, from Mera-Elzab: Model I's with a 2.5 MHz processor, a "
-               "printer port and Polish letters, the II with 48K and a disk unit.",
-               "LevelII", {{"LevelI", "Model I (Level I BASIC, 4K)"},
-                           {"LevelII", "Model I (Level II BASIC, 16K)"},
-                           {"ModelIII", "Model III (48K)"},
-                           {"Model4", "Model 4"},
-                           {"Model4P", "Model 4P (portable)"},
-                           {"VideoGenie", "EACA Video Genie (System 80, PMC-80)"},
-                           {"GenieI", "EACA Genie I (System 80 blue label)"},
-                           {"GenieII", "EACA Genie II (System 80 Mark II, PMC-81)"},
-                           {"HT1080Z", "HT-1080Z Series I"},
-                           {"HT1080Z2", "HT-1080Z Series II"},
-                           {"LNW80", "LNW Research LNW80"},
-                           {"CT80", "Aster CT-80"},
-                           {"MAX80", "Lobo MAX-80"},
-                           {"CP500", "Prologica CP-500"},
-                           {"MeritumI", "Mera-Elzab Meritum I"},
-                           {"MeritumII", "Mera-Elzab Meritum II"}});
+    s.add_enum(
+        "model", "Model",
+        "The machine: the Model I with Level I BASIC (4K) or Level II BASIC (16K), the Model III "
+        "(48K, its Level II BASIC and built-in disk controller), the Model 4 (a Model III with a 4 MHz clock, "
+        "an 80 x 24 screen and all its memory RAM for TRSDOS 6) or the portable Model 4P (which starts from a "
+        "disk: it has no BASIC and no cassette port). The others are EACA's Model I compatibles: the Video Genie "
+        "with its built-in cassette deck (sold as the System 80 and the PMC-80), the later Genie I with lower "
+        "case and a machine code monitor, the Genie II with a numeric keypad in place of the deck, and the "
+        "HT-1080Z of Hungary's schools with an AY-3-8910 sound chip. The LNW80 is LNW Research's: 48K and the disk "
+        "interface built in, a 4 MHz clock, and 480 x 192 graphics with eight colours. The Aster CT-80 is Dutch: "
+        "64K, 80-track drives, and a second memory map with an 80 x 25 screen for CP/M. The Lobo MAX-80 is American, "
+        "with "
+        "128K, a 5 MHz Z80B, an 80 x 24 screen and drives of both sizes: it has no BASIC in ROM, and starts from an "
+        "LDOS or CP/M disk of its own. The CP-500 is Prologica's Model III from Brazil, with a machine code "
+        "monitor. The Meritum I and II are Polish, from Mera-Elzab: Model I's with a U880 processor, a "
+        "printer port and Polish letters, the II with 48K and a disk unit. The Genie III is EACA's business machine: a "
+        "Z80A "
+        "at 4 MHz, 64K, 80 columns, two 80-track drives and no BASIC in ROM. It starts from a disk of its own, G-DOS "
+        "or "
+        "CP/M.",
+        "LevelII",
+        {{"LevelI", "Model I (Level I BASIC, 4K)"},
+         {"LevelII", "Model I (Level II BASIC, 16K)"},
+         {"ModelIII", "Model III (48K)"},
+         {"Model4", "Model 4"},
+         {"Model4P", "Model 4P (portable)"},
+         {"VideoGenie", "EACA Video Genie (System 80, PMC-80)"},
+         {"GenieI", "EACA Genie I (System 80 blue label)"},
+         {"GenieII", "EACA Genie II (System 80 Mark II, PMC-81)"},
+         {"GenieIII", "EACA Genie III (Germany)"},
+         {"HT1080Z", "HT-1080Z Series I"},
+         {"HT1080Z2", "HT-1080Z Series II"},
+         {"LNW80", "LNW Research LNW80"},
+         {"CT80", "Aster CT-80"},
+         {"MAX80", "Lobo MAX-80"},
+         {"CP500", "Prologica CP-500"},
+         {"MeritumI", "Mera-Elzab Meritum I"},
+         {"MeritumII", "Mera-Elzab Meritum II"}});
     s.add_bool("expansion_interface", "Expansion Interface",
                "The Model I's Expansion Interface: 32K more RAM (48K in all), the 25 ms interrupt, the "
                "FD1771 disk controller and the printer port. Without it the Model I has 16K, no disks and "
@@ -247,16 +256,23 @@ const SettingsSchema& sync_schema_instance() {
                "disk that survives stops when it finds none.",
                true)
         .for_models({"CT80"});
+    s.add_enum(
+         "meritum_clock", "Meritum clock",
+         "The jumper on the Meritum's board that sets its processor's speed. Tapes saved by a real Meritum were made "
+         "at 1.67 MHz. At 2.5 MHz it needs tapes that run half as fast again.",
+         "1.67", {{"1.67", "1.67 MHz"}, {"2.5", "2.5 MHz"}})
+        .for_models({"MeritumI", "MeritumII"});
     s.add_enum("max80_boot", "MAX-80 starts from",
                "The Lobo MAX-80's switches, which name the kind of drive its boot ROM reads. Automatic follows the disk in "
                "the first drive.",
                "auto", {{"auto", "Automatic"}, {"5", "A 5.25-inch drive"}, {"8", "An 8-inch drive"}})
         .for_models({"MAX80"});
-    s.add_string("max80_clock", "MAX-80 clock start",
-                 "The date and time the MAX-80's battery clock begins with: YYYY-MM-DD HH:MM:SS. It is fixed so that a "
+    s.add_string("max80_clock", "Clock start",
+                 "The date and time the battery clock of the MAX-80 and the Genie III begins with: YYYY-MM-DD "
+                 "HH:MM:SS. It is fixed so that a "
                  "recording replays alike.",
                  "1983-12-23 12:00:00")
-        .for_models({"MAX80"});
+        .for_models({"MAX80", "GenieIII"});
     return s;
   }();
   return schema;
@@ -279,6 +295,7 @@ struct Setup {
   int cpu_hz = kModelICpuHz;
   double cpu_hz_exact = kModelICpuHzExact;
   int frame_cycles = kModelIFrameCycles;
+  int meritum_dots = 6; // of its crystal, for each of the processor's cycles
   int ram_kb = 16;
   bool graphics_board = false;
   std::vector<std::uint8_t> rom;      // 0x3800 bytes (the CP-500 0x4000), &FF where the machine has none
@@ -312,8 +329,9 @@ struct Setup {
     return model_iii() ? Rational{60, 1}
            : lnw80()   ? Rational{kLnw80Hz, kLnw80FrameTicks}
            : aster()   ? Rational{kAsterFastHz, kAsterFrameTicks}
-           : meritum() ? Rational{kMeritumHz, kMeritumFrameCycles}
-           : pal ? Rational{10'480'000, 209'664} : Rational{10'644'500, 177'408};
+           : meritum() ? Rational{kMeritumDots, kMeritumFrameDots}
+           : pal       ? Rational{10'480'000, 209'664}
+                       : Rational{10'644'500, 177'408};
   }
 };
 
@@ -420,9 +438,10 @@ Setup make_setup(const CoreCreateParams& params) {
     }
     s.chargen = s.meritum_ii() ? require_firmware(params, "trs80.meritum2_chargen", 0x1000)
                                : require_firmware(params, "trs80.meritum_chargen", 0x800);
-    s.cpu_hz = kMeritumHz;
-    s.cpu_hz_exact = kMeritumHz;
-    s.frame_cycles = kMeritumFrameCycles;
+    s.meritum_dots = sync.get_string("meritum_clock") == "2.5" ? 4 : 6;
+    s.cpu_hz = kMeritumDots / s.meritum_dots;
+    s.cpu_hz_exact = static_cast<double>(kMeritumDots) / s.meritum_dots;
+    s.frame_cycles = kMeritumFrameDots / s.meritum_dots;
     s.ram_kb = s.meritum_ii() ? 48 : 16;
   } else if (s.cp500()) {
     s.rom = require_firmware(params, "trs80.cp500", 0x4000);
@@ -1641,6 +1660,7 @@ public:
     const auto next = deck().cycles_to_next_edge(now());
     tape_next_ = next < 0 ? kNever : now() + std::max<std::int64_t>(1, next);
   }
+  static constexpr std::int64_t kLongestPulse = 3'500'000 / 2000; // half a millisecond of the tape's T-states
   void tape_edge(bool level) {
     if (level == tape_level_) {
       return;
@@ -1654,7 +1674,10 @@ public:
       // measured in tape T-states, so accelerated loading sees the same hold.
       tape_latch_ = true;
       const auto at = deck().elapsed_tstates();
-      const auto width = tape_pulse_start_ > 0 && at > tape_pulse_start_ ? at - tape_pulse_start_ : 0;
+      auto width = tape_pulse_start_ > 0 && at > tape_pulse_start_ ? at - tape_pulse_start_ : 0;
+      if (width > kLongestPulse) { // a recording upside down: the time since the last pulse, and this one is to come
+        width = kLongestPulse / 4;
+      }
       tape_latch_until_ = at + 2 * width;
       if (setup_.model_iii()) {
         cass_data_ = 0;
@@ -1760,7 +1783,7 @@ public:
       update_irq();
     };
     events.print = [this](std::uint8_t v) { printer_write(v); };
-    meritum_ = std::make_unique<trs80::Meritum>(kMeritumDotsPerCycle, std::move(events));
+    meritum_ = std::make_unique<trs80::Meritum>(setup_.meritum_dots, std::move(events));
     meritum_->set_printer(printer_fitted_);
     if (setup_.drive_count > 0) {
       // (its drives are held where the other machines' are)
@@ -2100,9 +2123,9 @@ public:
     }
     schedule_tape();
   }
-  // A Meritum's tapes run as much faster as its processor does, since the ROM's timing loops are the Model I's.
+  // The ROM's timing loops are the Model I's, so a Meritum set to 2.5 MHz reads and writes faster tapes.
   [[nodiscard]] double cassette_speed() const {
-    return setup_.meritum() ? setup_.cpu_hz_exact / kModelICpuHzExact : 1.0;
+    return setup_.meritum() && setup_.meritum_dots == 4 ? setup_.cpu_hz_exact / kModelICpuHzExact : 1.0;
   }
   void load_tape(std::size_t d) {
     in_deck_[d] = tapes_[d].current();
@@ -3058,6 +3081,7 @@ public:
         {"Model4|Model4P", "Zilog Z80A, 4 MHz", "Motorola 6845 CRTC", "beeper", "64K or 128K",
          "5.25-inch disk (WD1793)"},
         {"VideoGenie|GenieI|GenieII", "Zilog Z80, 1.75 MHz", "", "", "16K or 48K", ""},
+        {"GenieIII", "Zilog Z80A, 4 MHz", "Hitachi HD6845S CRTC", "beeper", "64K", "5.25-inch disk (Fujitsu MB8876)"},
         {"LNW80", "Zilog Z80A, 4 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1771 and WD1791)"},
         {"CT80", "Zilog Z80A, 3.55 MHz", "Motorola 6845 CRTC", "", "64K, 512K RAM disk",
          "cassette, 5.25-inch disk (WD1771 and WD1791)"},
@@ -3065,8 +3089,8 @@ public:
          "5.25-inch and 8-inch disk (Fujitsu MB8876)"},
         {"HT1080Z|HT1080Z2", "Zilog Z80, 1.75 MHz", "", "AY-3-8910", "16K or 48K", ""},
         {"CP500", "Zilog Z80, 2.03 MHz", "", "", "48K", "cassette, 5.25-inch disk (WD1793)"},
-        {"MeritumI", "MME U880, 2.5 MHz", "", "", "16K", "cassette"},
-        {"MeritumII", "MME U880, 2.5 MHz", "", "", "48K", "cassette, 5.25-inch disk"},
+        {"MeritumI", "MME U880, 1.67 or 2.5 MHz", "", "", "16K", "cassette"},
+        {"MeritumII", "MME U880, 1.67 or 2.5 MHz", "", "", "48K", "cassette, 5.25-inch disk"},
     };
     return kParts;
   }
@@ -3111,8 +3135,7 @@ public:
          false,
          {{"6f395bba822d39d3cd2b73c8ea25aab4c4c26da7", 2048, "trs80m3_8040316c.u106 (rev C)", S::Ideal},
           {"297dca756a9d3c6fd13e0fa6f93d172ff795b520", 2048, "trs80m3_8040316b.u106 (rev B)", S::Acceptable},
-          {"bef621e5ae2a8c1f9e7f6325b7841f5ab8ab7e6a", 2048, "trs80m3_276a.u106 (Network III v2)",
-           S::Acceptable}}},
+          {"bef621e5ae2a8c1f9e7f6325b7841f5ab8ab7e6a", 2048, "trs80m3_276a.u106 (Network III v2)", S::Acceptable}}},
         {"trs80.m3chargen",
          "TRS-80 Model III character generator (2K, U36)",
          false,
@@ -3146,6 +3169,14 @@ public:
          false,
          {{"dad21ec60973eb66e499fe0ecbd469118826a715", 2048, "sys80.z13", S::Ideal},
           {"be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb", 2048, "tcs-ext.z13 (TCS, Germany)", S::Acceptable}}},
+        {"trs80.genie3",
+         "Genie III boot ROM (2K)",
+         false,
+         {{"5a6ad3e0a80b8c5eee7b235f6ecaba07bfca8267", 2048, "5100-01.bin", S::Ideal}}},
+        {"trs80.genie3_chargen",
+         "Genie III character generator (2K, German)",
+         false,
+         {{"60071dea1177202fa727dc12c828fe097f0c7952", 2048, "genie3de_cg.bin", S::Ideal}}},
         {"trs80.ht1080z_chargen",
          "HT-1080Z Series I character generator (2K, Z25)",
          false,
@@ -3201,8 +3232,7 @@ public:
         {"trs80.cp500",
          "Prologica CP-500 BASIC and monitor ROM (16K, CI111)",
          false,
-         {{"0eb07baee80f1ee1f28a609eb63a9245dcb68adb", 16384, "s_8407_cn62516n_cp500a_prologica_83.ci111",
-           S::Ideal}}},
+         {{"0eb07baee80f1ee1f28a609eb63a9245dcb68adb", 16384, "s_8407_cn62516n_cp500a_prologica_83.ci111", S::Ideal}}},
         {"trs80.cp500_chargen",
          "Prologica CP-500 character generator (2K, CI36)",
          false,
@@ -3266,11 +3296,14 @@ public:
     if (params.sync_settings.get_string("model") == "MAX80") {
       return trs80::make_max80(params);
     }
+    if (params.sync_settings.get_string("model") == "GenieIII") {
+      return trs80::make_genie3(params);
+    }
     return std::make_unique<Trs80>(params);
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> b{
-        {"Key @", "2"},
+        {"Key @", "["},
         {"Key Colon", "-"},
         {"Key Semicolon", ";"},
         {"Key Comma", ","},
@@ -3295,16 +3328,31 @@ public:
         {"Key F4", "Delete"},
         {"Key Page", "Tab"},
         {"Key High Low", "Tab"},
-        {"Key Left Bracket", "["},
-        {"Key Right Bracket", "]"},
+        {"Key Left Bracket", "Keypad /"},
+        {"Key Right Bracket", "Keypad *"},
         {"Key Backslash", "Tab"},
         {"Key Caret", "'"},
         {"Key Escape", "`"},
         {"Key Shift Lock", "Caps Lock"},
         {"Key NMI", "Insert"},
+        {"Key F5", "Left Alt + 5"},
+        {"Key F6", "Left Alt + 6"},
+        {"Key F7", "Left Alt + 7"},
+        {"Key F8", "Left Alt + 8"},
+        {"Key Reset", "Scroll Lock"},
+        {"Key Lock", "Caps Lock"},
+        {"Key Ü", "]"},
+        {"Key Ö", "'"},
+        {"Key Ä", "\\"},
+        {"Key ß", "Keypad *"},
+        {"Key Keypad 00", "Keypad /"},
+        {"Key Keypad Comma", "Keypad +"},
+        {"Key Keypad Minus", "Keypad -"},
+        {"Key Keypad Period", "Keypad ."},
     };
     for (char c = '0'; c <= '9'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);
+      b[std::string("Key Keypad ") + c] = std::string("Keypad ") + c;
     }
     for (char c = 'A'; c <= 'Z'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);
