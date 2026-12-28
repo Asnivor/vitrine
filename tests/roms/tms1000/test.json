@@ -7692,7 +7692,13 @@
             "Quiz Cartridge"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "d64544b4851f3312",
+        "audio": "8d085ca8fb1dae1b",
+        "memory": "cc19fc81eb2fb27b",
+        "lag_frames": 0
+      }
     }
   ]
 }

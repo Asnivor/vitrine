@@ -882,7 +882,7 @@ const auto kFormats = std::to_array<Format>({
                             starts(d, std::string_view("\0\0\x55\xAA", 4)) ? kContents : kNo; }, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin int itv ramdisk crt a26 chf st2 cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15 mvc", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin int itv ramdisk crt a26 chf st2 cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15 mvc vsm sag", "",
            nullptr, ""},
     Format{"px8capsule", "Epson ROM capsule (PX-8, PX-4)", Kind::Cartridge, "rom bin", "px8 px4", [](Data d, std::uint64_t) {
              constexpr std::size_t kSecondHalf = 0x4000;

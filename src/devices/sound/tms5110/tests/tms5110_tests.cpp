@@ -126,6 +126,7 @@ TEST_CASE("TMS5110A: READ BIT collects four bits of the speech ROM", "[tms5110]"
   std::vector<std::uint8_t> rom(256);
   rom[0x12] = 0x0D; // 1, 0, 1, 1 from the lowest
   Tms5110 chip(rom);
+  command(chip, kReadBit); // the ROM takes a whole address only after a read
   load_address(chip, 0x12);
   command(chip, kReadBit); // only starts the ROM
   for (int bit = 0; bit < 4; ++bit) {

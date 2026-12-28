@@ -42,7 +42,7 @@ TEST_CASE("K-2-8: it shows something, answers its keys, and goes off and on", "[
   machine.run(120);
   const auto before = machine.picture();
   machine.press({"Select"}, 10, 120);
-  machine.press({"Key A"}, 10, 120);
+  machine.press({"Key A"}, 10, 240); // while it speaks it doesn't look at the keys
   CHECK(machine.rows_changed(before) > 10);
   machine.press({"Off"}, 10, 60);
   CHECK(ink(machine) == 0);
