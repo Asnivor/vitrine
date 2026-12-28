@@ -90,6 +90,7 @@ sv8000 cartridge * : itself
 atari2600 cartridge * : itself
 vc4000 cartridge * : itself
 arcadia cartridge * : itself
+coleco cartridge * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself
 intellivision cartridge * : itself

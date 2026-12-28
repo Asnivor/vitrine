@@ -872,7 +872,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"nabucycle", "NABU network programs (zipped)", Kind::Program, "npz", "nabu", nullptr, ""},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
-    Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},
+    Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "coleco", whole<is_coleco_rom, kContents>, kRomMark},
     Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 c65 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},

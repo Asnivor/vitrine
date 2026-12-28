@@ -203,6 +203,8 @@ add_library(vitrine_devices STATIC
   nvram/am29f040/am29f040.h
   nvram/i28f008sa/i28f008sa.cpp
   nvram/i28f008sa/i28f008sa.h
+  nvram/i2c_eeprom/i2c_eeprom.cpp
+  nvram/i2c_eeprom/i2c_eeprom.h
   nvram/pcd8572/pcd8572.cpp
   nvram/pcd8572/pcd8572.h
   printer/cbm_serial_printer/cbm_serial_printer.cpp
@@ -1309,6 +1311,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1581/tests/cbm1581_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/epson_m160/tests/epson_m160_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/serial_printer/tests/serial_printer_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/i2c_eeprom/tests/i2c_eeprom_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp

@@ -9,4 +9,5 @@ Shared nonvolatile memory devices.
 | `am29f040/` | AMD Am29F040 flash memory |
 | `i28f008sa/` | Intel 28F008SA flash memory |
 | `nmc93c46/` | National Semiconductor NMC93C46 EEPROM |
+| `i2c_eeprom/` | Atmel 24C02 to 24C256 I2C EEPROMs |
 | `pcd8572/` | Philips PCD8572 EEPROM |

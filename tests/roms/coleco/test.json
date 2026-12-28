@@ -1,0 +1,454 @@
+{
+  "core": "coleco",
+  "firmware": {
+    "coleco.bios": {
+      "file": "coleco.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "coleco.bios_pal": {
+      "file": "coleco.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "coleco.bios_splice": {
+      "file": "coleco.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "both controllers' sticks, buttons and keys once, with the Super Game Module",
+      "sync": {
+        "controllers": "super_action"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 200,
+          "to": 203,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 206,
+          "to": 209,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 215,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 218,
+          "to": 221,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 227,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 233,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 239,
+          "press": [
+            "P1 Keypad 0"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 245,
+          "press": [
+            "P1 Keypad 1"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 251,
+          "press": [
+            "P1 Keypad 2"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 257,
+          "press": [
+            "P1 Keypad 3"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 263,
+          "press": [
+            "P1 Keypad 4"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 269,
+          "press": [
+            "P1 Keypad 5"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 275,
+          "press": [
+            "P1 Keypad 6"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 281,
+          "press": [
+            "P1 Keypad 7"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 287,
+          "press": [
+            "P1 Keypad 8"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 293,
+          "press": [
+            "P1 Keypad 9"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 299,
+          "press": [
+            "P1 Keypad *"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 305,
+          "press": [
+            "P1 Keypad #"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 311,
+          "press": [
+            "P1 B3"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 317,
+          "press": [
+            "P1 B4"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 323,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 329,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 335,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 341,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 347,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 353,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 359,
+          "press": [
+            "P2 Keypad 0"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 365,
+          "press": [
+            "P2 Keypad 1"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 371,
+          "press": [
+            "P2 Keypad 2"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 377,
+          "press": [
+            "P2 Keypad 3"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 383,
+          "press": [
+            "P2 Keypad 4"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 389,
+          "press": [
+            "P2 Keypad 5"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 395,
+          "press": [
+            "P2 Keypad 6"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 401,
+          "press": [
+            "P2 Keypad 7"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 407,
+          "press": [
+            "P2 Keypad 8"
+          ]
+        },
+        {
+          "from": 410,
+          "to": 413,
+          "press": [
+            "P2 Keypad 9"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 419,
+          "press": [
+            "P2 Keypad *"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 425,
+          "press": [
+            "P2 Keypad #"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 431,
+          "press": [
+            "P2 B3"
+          ]
+        },
+        {
+          "from": 434,
+          "to": 437,
+          "press": [
+            "P2 B4"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "7000 1K GOOD, EIGHT TIMES GOOD",
+          "MODULE 2000 GOOD, 0000 GOOD",
+          "PICTURE MEMORY GOOD",
+          "CHIP 5A",
+          "DONE.",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the European console without the module",
+      "sync": {
+        "model": "coleco_pal",
+        "super_game_module": "false"
+      },
+      "frames": 230,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "P1 Up",
+            "P1 Keypad 1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "7000 1K GOOD, EIGHT TIMES GOOD",
+          "MODULE 2000 NOTHING",
+          "PICTURE MEMORY GOOD",
+          "CHIP FF",
+          "DONE."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the steering wheel and its pedal, and one driver's other hand",
+      "sync": {
+        "controllers": "driving"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 215,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 230,
+          "press": [
+            "P1 Left",
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 240,
+          "press": [
+            "P1 Up",
+            "P1 Keypad 2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Roller Controller's ball",
+      "sync": {
+        "controllers": "roller"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 215,
+          "press": [
+            "P1 Turn Right"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 230,
+          "press": [
+            "P1 Turn Up",
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 235,
+          "to": 240,
+          "press": [
+            "P1 Turn Left",
+            "P1 Turn Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Splice's console",
+      "sync": {
+        "model": "splice"
+      },
+      "frames": 120,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "7000 1K GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

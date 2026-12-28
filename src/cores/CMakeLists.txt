@@ -528,6 +528,9 @@ add_library(vitrine_cores_shared STATIC
   shared/calendar.h
   shared/cassette.cpp
   shared/cassette.h
+  shared/coleco_cartridge.cpp
+  shared/coleco_cartridge.h
+  shared/coleco_pad.h
   shared/cbm_drive.cpp
   shared/cbm_drive.h
   shared/cell_video.cpp
@@ -1333,6 +1336,14 @@ add_library(vitrine_arcadia STATIC
   arcadia/cartridge.h)
 target_link_libraries(vitrine_arcadia PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_arcadia)
+
+add_library(vitrine_coleco STATIC
+  coleco/coleco.cpp
+  coleco/coleco.h
+  coleco/controls.cpp
+  coleco/controls.h)
+target_link_libraries(vitrine_coleco PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_coleco)
 
 add_library(vitrine_tvgc STATIC
   tvgc/tvgc.cpp
@@ -2242,7 +2253,7 @@ add_library(vitrine_adam STATIC
   adam/firmware.h
   adam/keyboard.cpp
   adam/keyboard.h)
-target_link_libraries(vitrine_adam PUBLIC vitrine::emu PRIVATE vitrine::devices vitrine_adamnet)
+target_link_libraries(vitrine_adam PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_adamnet)
 vitrine_target_defaults(vitrine_adam)
 
 add_library(vitrine_tvc STATIC
@@ -2846,7 +2857,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
                                             vitrine_microvision vitrine_k28 vitrine_selectagame
-                                            vitrine_advision vitrine_arcadia)
+                                            vitrine_advision vitrine_arcadia vitrine_coleco)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

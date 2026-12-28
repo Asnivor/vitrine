@@ -12,6 +12,11 @@ MAME files for the consoles with cartridges:
   src/devices/video/i8244.cpp (Peter Trauner, Wilbert Pol, hap)
   src/devices/video/ef9340_1.cpp (Wilbert Pol, hap)
   src/mame/philips/odyssey2.cpp (Wilbert Pol, hap)
+  src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)
+  src/devices/bus/coleco/cartridge/megacart.cpp (Mark/Space Inc.)
+  src/devices/bus/coleco/cartridge/xin1.cpp (Wilbert Pol)
+  src/devices/bus/coleco/cartridge/{activision,sgc}.cpp, expansion/sgm.cpp (Dirk Best)
+  src/devices/bus/coleco/controller/{hand,sac}.cpp (Curt Coder)
   src/devices/bus/odyssey2/{rom,rally,4in1,ktaa,voice,chess,homecomp}.cpp (Wilbert Pol, hap)
 license:BSD-3-Clause
 copyright-holders: as above

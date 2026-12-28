@@ -10,6 +10,7 @@ made with them; older cores have their own copies of the same code.
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
 | `image_file_slot.h` | A slot for a hard disk's or a memory card's image that stays in its file |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
+| `coleco_pad.h`, `coleco_cartridge.h` | The ColecoVision's hand controllers and what turns on its others; its cartridge boards, for the machines that take them |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
 | `luxor_drives.h` | Luxor's disk units on the ABC bus, for the ABC 80 and ABC 800: the card, two slots and their status |
 | `flux_station.h` | A WD1772 family controller with two drives that read tracks as flux: single density, any sector sizes, protected disks |

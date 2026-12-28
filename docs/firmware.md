@@ -3128,6 +3128,14 @@ file can also be chosen by hand for any id.
 | `champion2711.exec` | Champion 2711 program (9501-01009) | **required** | no | `9501-01009`, 4096, `f4d126d3462ad351da4b75d76c75942d5a6f27ef`, ideal |
 | `champion2711.charset` | AY-3-8800-1 character set | **required** | no | `AY-3-8800-1, drawn by hand`, 512, `60ef45d51d102cd3af78787008d9aed848137bee`, ideal |
 
+## ColecoVision (`coleco`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `coleco.bios` | ColecoVision ROM | **required** | no | `ColecoVision ROM`, 8192, `45bedc4cbdeac66c7df59e9e599195c778d86a92`, ideal |
+| `coleco.bios_pal` | European ColecoVision ROM | optional | no | `European ColecoVision ROM`, 8192, `160077afb139943725c634d6539898db59f33657`, ideal |
+| `coleco.bios_splice` | Splice Vision ROM | optional | no | `Splice Vision ROM`, 8192, `faffd3f2a42d38e13638c2d69d8e06f83de267c7`, ideal |
+
 ## Magnavox Odyssey 2 and Philips Videopac (`odyssey2`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

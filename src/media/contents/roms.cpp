@@ -70,7 +70,7 @@ struct Slot {
 };
 constexpr std::size_t K = 1024;
 constexpr auto kSlots = std::to_array<Slot>({
-    {"Adam, ColecoVision", "col rom bin", 1, 32 * K, 1},
+    {"ColecoVision, Adam, Bit 90", "col rom bin", 1, 32 * K, 1},
     {"Amstrad CPC", "rom", 256, 16 * K, 1},
     {"Amstrad Plus and GX4000", "bin", 16 * K, 512 * K, 16 * K},
     {"Aquarius", "bin rom", 4 * K, 16 * K, 4 * K},
@@ -136,6 +136,9 @@ void add_acorn(View d, std::vector<Fact>& facts) {
 
 // "PRESENTS/THE GAME/1983": the second line of the ColecoVision's title screen first, then the first.
 void add_coleco(View d, std::vector<Fact>& facts) {
+  if (d.size() > 32 * K && !has(d, 0, {0xAA, 0x55})) {
+    d = d.last(16 * K); // a MegaCart
+  }
   if (!has(d, 0, {0xAA, 0x55})) {
     return; // it starts without a title screen
   }
@@ -161,9 +164,15 @@ void add_coleco(View d, std::vector<Fact>& facts) {
 
 bool is_msx_rom(View d) { return msx_heading(d).has_value(); }
 
+// At its start or, where it is more than the machine shows at once, at the start of its last 16K or 32K.
 bool is_coleco_rom(View d) {
-  return d.size() >= 0x100 && d.size() <= 1024 * K && (has(d, 0, {0xAA, 0x55}) || has(d, 0, {0x55, 0xAA})) &&
-         word(d, 10) >= 0x8000;
+  const auto starts = [&](std::size_t at) {
+    return (has(d, at, {0xAA, 0x55}) || has(d, at, {0x55, 0xAA})) && word(d, at + 10) >= 0x8000;
+  };
+  if (d.size() < 0x100 || d.size() > 4096 * K) {
+    return false;
+  }
+  return starts(0) || (d.size() > 32 * K && (starts(d.size() - 16 * K) || starts(d.size() - 32 * K)));
 }
 
 bool is_cbm_rom(View d) {
