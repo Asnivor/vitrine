@@ -11,7 +11,7 @@
 #include <vector>
 
 // Cases and displays as tables. A table counts in units of its own, and says where in the picture they lie.
-namespace vitrine::cores::tms1000 {
+namespace vitrine::cores::handhelds {
 
 // Something printed on a case. Boxes are given by their top left corner; a disc or lettering fills its box.
 struct Print {
@@ -21,7 +21,7 @@ struct Print {
   double y = 0;
   double width = 0;
   double height = 0;
-  handhelds::Colour colour;
+  Colour colour;
   std::string_view text{};
 };
 
@@ -44,6 +44,7 @@ struct Lamp {
     Spade,
     Diamond,
     Club,
+    Player, // seen from behind, running
   };
   int grid = 0;
   int segment = 0;
@@ -63,21 +64,20 @@ struct Scale {
 
 struct Title {
   std::string_view text;
-  handhelds::Point centre;
+  Point centre;
   double height = 20;
 };
 
 struct Face {
-  handhelds::Colour body;
+  Colour body;
   Title title;
   Scale scale;
   std::span<const Print> prints;
 };
 
-void draw_face(handhelds::Drawing& surface, const Face& face);
-void draw_prints(handhelds::Drawing& surface, std::span<const Print> prints, const Scale& scale);
-void add_lamps(std::vector<handhelds::Light>& lights, std::span<const Lamp> lamps, const Scale& scale,
-               const handhelds::Colour& colour = handhelds::kRedLight,
-               const handhelds::Colour& digits = handhelds::kRedLight);
+void draw_face(Drawing& surface, const Face& face);
+void draw_prints(Drawing& surface, std::span<const Print> prints, const Scale& scale);
+void add_lamps(std::vector<Light>& lights, std::span<const Lamp> lamps, const Scale& scale,
+               const Colour& colour = kRedLight, const Colour& digits = kRedLight);
 
-} // namespace vitrine::cores::tms1000
+} // namespace vitrine::cores::handhelds

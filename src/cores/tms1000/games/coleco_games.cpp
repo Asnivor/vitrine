@@ -7,8 +7,8 @@
 
 // Coleco's Head to Head games and Total Control 4.
 
+#include "cores/handhelds/faces.h"
 #include "cores/handhelds/shapes.h"
-#include "cores/tms1000/games/faces.h"
 #include "cores/tms1000/games/games.h"
 
 #include <cstdint>

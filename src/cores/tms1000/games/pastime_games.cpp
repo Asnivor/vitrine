@@ -9,8 +9,8 @@
 
 // Games of quick hands and of thought, pinball, and machines that know the stars.
 
+#include "cores/handhelds/faces.h"
 #include "cores/handhelds/shapes.h"
-#include "cores/tms1000/games/faces.h"
 #include "cores/tms1000/games/games.h"
 
 #include <bit>

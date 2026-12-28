@@ -66,6 +66,7 @@ protected:
   // What the buttons and switches answer on the lines asked, and on one line.
   [[nodiscard]] std::uint32_t answer();
   [[nodiscard]] std::uint32_t line(std::size_t index) const { return lines_[index]; }
+  [[nodiscard]] std::span<const std::uint32_t> lines() const { return lines_; }
   // The clock's cycles that an instruction takes, which a switch can change.
   [[nodiscard]] int instruction_cycles() const { return cycles_; }
   // Whether a button that switches the game on, or off, is down.
@@ -77,7 +78,7 @@ protected:
 
 private:
   static constexpr std::size_t kLines = 20;
-  static constexpr std::size_t kMostButtons = 40;
+  static constexpr std::size_t kMostButtons = 48;
   static constexpr std::size_t kMostSwitches = 6;
 
   [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override;

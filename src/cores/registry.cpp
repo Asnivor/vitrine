@@ -65,6 +65,7 @@
 #include "cores/compucolor/compucolor.h"
 #include "cores/comx35/comx35.h"
 #include "cores/concept/concept.h"
+#include "cores/cop400/cop400.h"
 #include "cores/cortex/cortex.h"
 #include "cores/cromemco/cromemco.h"
 #include "cores/crvision/crvision.h"
@@ -311,7 +312,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
       &mps7600_factory(),    &mm57100_factory(),
-      &tms1000_factory(),    &b6000_factory(), &ucom4_factory(),
+      &tms1000_factory(),    &b6000_factory(), &ucom4_factory(),        &cop400_factory(),
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),

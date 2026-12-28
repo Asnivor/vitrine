@@ -31,7 +31,9 @@ struct TestLink {
 };
 
 struct Bench {
-  explicit Bench(std::initializer_list<std::uint8_t> program) {
+  explicit Bench(std::initializer_list<std::uint8_t> program,
+                 vitrine::devices::Cop400Model model = vitrine::devices::Cop400Model::Cop420)
+      : cpu(TestLink{&pins}, model) {
     std::ranges::copy(program, rom.begin());
     cpu.set_rom(rom);
     cpu.reset();
@@ -42,8 +44,8 @@ struct Bench {
     }
   }
   Pins pins;
-  std::vector<std::uint8_t> rom = std::vector<std::uint8_t>(1024, 0x44);
-  vitrine::devices::Cop420<TestLink> cpu{TestLink{&pins}};
+  std::vector<std::uint8_t> rom = std::vector<std::uint8_t>(2048, 0x44);
+  vitrine::devices::Cop420<TestLink> cpu;
 };
 
 } // namespace
@@ -169,4 +171,34 @@ TEST_CASE("COP420: IN1 falling interrupts, and RET takes the next instruction up
   bench.run(8);
   CHECK(bench.cpu.pc() == 8);
   CHECK(bench.cpu.a() == 6);
+}
+
+TEST_CASE("COP410: 32 nibbles and two levels of stack", "[cop400]") {
+  using vitrine::devices::Cop400Model;
+  // LBI 1,9; STII 5; CLRA; AISC 1; CAB; LD
+  Bench bench{{0x18, 0x75, 0x00, 0x51, 0x50, 0x05}, Cop400Model::Cop410};
+  bench.run(6);
+  CHECK(bench.cpu.b() == 0x11);
+  CHECK(bench.cpu.a() == 5); // digit 9 is digit 1
+
+  // JMP can't reach past 512 bytes, so 62 is no jump and takes one byte
+  Bench short_jump{{0x62, 0x00, 0x54}, Cop400Model::Cop410};
+  short_jump.run(3);
+  CHECK(short_jump.cpu.a() == 4);
+}
+
+TEST_CASE("COP444: 2 KB and 128 nibbles", "[cop400]") {
+  using vitrine::devices::Cop400Model;
+  // LBI 5,3 (long); STII 9; LDD 5,3; JMP 600
+  Bench bench{{0x33, 0xd3, 0x79, 0x23, 0x53, 0x66, 0x00}, Cop400Model::Cop444};
+  bench.run(3);
+  CHECK(bench.cpu.ram()[0x53] == 9);
+  bench.run(2);
+  CHECK(bench.cpu.a() == 9);
+  bench.run(2);
+  CHECK(bench.cpu.pc() == 0x600);
+
+  Bench registers{{0x57, 0x12}, Cop400Model::Cop444};
+  registers.run(2);
+  CHECK(registers.cpu.b() == 0x70);
 }

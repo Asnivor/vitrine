@@ -3834,6 +3834,33 @@ file can also be chosen by hand for any id.
 | `ucom4.mvbfree` | Mini-Vid: Break Free: program | optional | no | `d553c_049`, 2048, `97887e486fa29b1fc4a5a40cacf3c960f67aacbf`, ideal |
 | `ucom4.efball` | Electronic Football: program | optional | no | `d553c_080`, 2048, `6cc98074dae9361fa8c0ed6501b6a57ad325ccbd`, ideal |
 
+## Electronic games on National's COP400 (`cop400`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cop400.h2hbaskbc` | Head to Head Basketball (slower): program | **required** | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, ideal |
+| `cop400.h2hhockeyc` | Head to Head Hockey (slower): program | optional | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, ideal |
+| `cop400.h2hsoccerc` | Head to Head Soccer: program | optional | no | `cop420l-nmy`, 1024, `acdb869b65d49b3b9855a557ed671cbbb0f61e2c`, ideal |
+| `cop400.mbaskb2` | Basketball 2: first program | optional | no | `cop420l_nmp`, 1024, `e96435bd1d0b2bea5140efdfe21f4684f2525075`, ideal |
+| `cop400.mbaskb2.second` | Basketball 2: second program | optional | no | `cop420l_nmq`, 1024, `3f711d8b7c7c5dd13c68bf1ef980d2f784b748f4`, ideal |
+| `cop400.msoccer2` | Soccer 2: first program | optional | no | `cop420l_nnm`, 1024, `525486e8a18ec6132e53f9be582b2667172230a9`, ideal |
+| `cop400.msoccer2.second` | Soccer 2: second program | optional | no | `cop420l_nnk`, 1024, `5d269816248319a2bca1708d5022af455d52682d`, ideal |
+| `cop400.lafootb` | Look Alive! Football: program | optional | no | `cop421l_hcj`, 1024, `7a39f5a5f10b8a2bd72da3ff3f3fcfaad35ead5f`, ideal |
+| `cop400.ctstein` | Einstein: program | optional | no | `cop421-nez_n`, 1024, `b2b74891d36813d9a1eefd56a925054997c4b7f7`, ideal |
+| `cop400.lchicken` | I Took a Lickin' From a Chicken: program | optional | no | `cop421-njc_n`, 1024, `9714327518f65ebefe38ac7911bed2b9b9c77307`, ideal |
+| `cop400.funjacks` | Funtronics: Jacks: program | optional | no | `cop410l_b_ngs`, 512, `f116cc27ae721b3a3e178fa13765808bdc275663`, ideal |
+| `cop400.funrlgl` | Funtronics: Red Light Green Light: program | optional | no | `cop410l_b_nhz`, 512, `f0bc8125d922949e0d7ab1ba89c805a836d20e09`, ideal |
+| `cop400.funtag` | Funtronics: Tag: program | optional | no | `cop410l_b_gtj`, 512, `34e5f39e32f220007d353c93787c1a6d117592c1`, ideal |
+| `cop400.minspace` | Invasion From Space: program | optional | no | `cop421_us4345764`, 1024, `4e5fd566a5a26c066cc14623a9bd01e109ebf797`, ideal |
+| `cop400.plus1` | Plus One: program | optional | no | `cop410l_b_nne`, 512, `8e7284b526dc6b99b9d921c9ad608972a761dc36`, ideal |
+| `cop400.lightfgt` | Lightfight: program | optional | no | `cop421l-hla_n`, 1024, `2328cbb195faf93c575f3afa3a1fe0079180edd7`, ideal |
+| `cop400.bshipg` | Electronic Battleship: program | optional | no | `cop420-jwe_n`, 1024, `34931463b806b48dce4f8ae2361512510bae0ebf`, ideal |
+| `cop400.lilcomp` | My Little Computer: program | optional | no | `cop444l_1066666`, 2048, `2c38c2f0bd4222166298a50dec88339b06362005`, ideal |
+| `cop400.mdallas` | Dalla$: program | optional | no | `cop444l-hyn_n`, 2048, `778d24512180892f58c49df3c72ca77b2618d63b`, ideal |
+| `cop400.copspa` | COPS Pocket Assistant: program | optional | no | `cop444l-jxy_n`, 2048, `d557a5ede206fa0dff7b549acef9e0ef48e48c8a`, ideal |
+| `cop400.dimension` | The Dimension: program | optional | no | `nmc27c16q`, 2048, `f593b7bcd1b0217d3b7bce23a58271e651aa7b2e`, ideal |
+| `cop400.solution` | The Solution: program | optional | no | `etc2716q`, 2048, `6d505fdc94028cbdf6445df9e9451156a9d5f372`, ideal |
+
 ## ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

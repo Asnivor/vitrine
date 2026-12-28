@@ -11,7 +11,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 2. LED handhelds: `tms1000` (61 games), `b6000` (Mattel's 5) | written, build asked for |
 | 2. Fluorescent games on HMCS40 and uCOM-4 (`vfdgames`, 51 models) | written, build asked for |
 | 2. Games with lamps and LEDs on uCOM-4 (`ucom4`, 5 models) | written, build asked for |
-| 2. Games on COP400, PIC, MN1400, MELPS 4 and MM5799 | next; their files are asked for |
+| 2. Games on COP400 (`cop400`, 20 models) | written, build asked for |
+| 2. Games on PIC, MN1400, MELPS 4, MM5799 and AMI's S2000 | next; their files are there |
 | 2. TMS1000 games with parts beside the chip or a fluorescent drawing | open |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |

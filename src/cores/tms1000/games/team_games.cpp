@@ -9,8 +9,8 @@
 
 // Team sports that Coleco, Conic, Entex, Fonas, Tiger, Tomy and U.S. Games sold, some with several in one case.
 
+#include "cores/handhelds/faces.h"
 #include "cores/handhelds/shapes.h"
-#include "cores/tms1000/games/faces.h"
 #include "cores/tms1000/games/games.h"
 
 #include <cstdint>

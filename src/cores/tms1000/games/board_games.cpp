@@ -7,8 +7,8 @@
 
 // Games that take a board, a set of cards or a friend beside them, and one more football.
 
+#include "cores/handhelds/faces.h"
 #include "cores/handhelds/shapes.h"
-#include "cores/tms1000/games/faces.h"
 #include "cores/tms1000/games/games.h"
 
 #include <array>

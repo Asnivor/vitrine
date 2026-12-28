@@ -7,8 +7,8 @@
 
 // Entex's sports, Space Invader and pinball.
 
+#include "cores/handhelds/faces.h"
 #include "cores/handhelds/shapes.h"
-#include "cores/tms1000/games/faces.h"
 #include "cores/tms1000/games/games.h"
 
 #include <cstdint>

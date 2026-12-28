@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/tms1000/games/faces.h"
+#include "cores/handhelds/faces.h"
 
 #include <algorithm>
 #include <array>
 
-namespace vitrine::cores::tms1000 {
+namespace vitrine::cores::handhelds {
 namespace {
-
-using namespace handhelds;
 
 struct Box {
   double x;
@@ -61,6 +59,16 @@ constexpr std::array<Line, 4> kDiamond = {
 constexpr std::array<Line, 4> kClub = {
     {{{5, 1}, {5, 9}}, {{1, 5.5}, {9, 5.5}}, {{3.5, 2.5}, {6.5, 2.5}}, {{3, 9}, {7, 9}}}};
 
+constexpr std::array<Line, 9> kPlayer = {{{{4.6, 1}, {5.4, 1}},
+                                          {{2.4, 2.6}, {7.6, 2.6}},
+                                          {{3.6, 4}, {6.4, 4}},
+                                          {{4.2, 5.4}, {5.8, 5.4}},
+                                          {{2.2, 2.8}, {1.4, 4.8}},
+                                          {{7.8, 2.8}, {8.6, 4.8}},
+                                          {{4.2, 5.8}, {3.6, 9.4}},
+                                          {{5.8, 5.8}, {6.6, 7.4}},
+                                          {{6.6, 7.4}, {5.8, 9}}}};
+
 [[nodiscard]] std::span<const Line> strokes_of(Lamp::Shape shape) {
   switch (shape) {
   case Lamp::Shape::Rising:
@@ -83,6 +91,8 @@ constexpr std::array<Line, 4> kClub = {
     return kDiamond;
   case Lamp::Shape::Club:
     return kClub;
+  case Lamp::Shape::Player:
+    return kPlayer;
   default:
     return {};
   }
@@ -156,4 +166,4 @@ void add_lamps(std::vector<Light>& lights, std::span<const Lamp> lamps, const Sc
   }
 }
 
-} // namespace vitrine::cores::tms1000
+} // namespace vitrine::cores::handhelds
