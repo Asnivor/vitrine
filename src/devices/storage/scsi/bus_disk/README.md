@@ -21,3 +21,5 @@ Vitrine's own, from ANSI X3.131-1986 (SCSI-1).
 ## Tests
 
 With the controller: `../ncr5380/tests/ncr5380_tests.cpp`, tag `[scsi]`.
+
+Direct tests: `tests/scsi_bus_disk_tests.cpp`, tag `[bus_disk]`.

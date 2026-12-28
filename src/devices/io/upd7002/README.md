@@ -20,3 +20,5 @@ b2 by Tom Seddon (github.com/tom-seddon/b2), `src/beeb/src/adc.cpp`, GPL-3.0:
   On a BBC joystick, left and up read high.
 
 Not modelled: the VREF and analogue ground pins (a channel's level is simply its number).
+
+Tests: `src/devices/io/upd7002/tests/upd7002_tests.cpp`.

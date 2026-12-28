@@ -1238,6 +1238,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/disk_protection_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/hard_disk/profile/tests/profile_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/hard_disk/apple_blocks/tests/apple_block_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/hard_disk/xt_fixed_disk/tests/xt_fixed_disk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/hard_disk/at_fixed_disk/tests/at_fixed_disk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/nib_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/nib/tests/nib_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/p64_tests.cpp
@@ -1339,6 +1342,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/cosmac/tests/cosmac_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1861/tests/cdp1861_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/cdp1869/tests/cdp1869_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms6100/tests/tms6100_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/beeper/tests/beeper_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/hp82937/tests/hp82937_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/hx5102/tests/hx5102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cdp1871/tests/cdp1871_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/comx/tests/comx_program_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/comx/tests/comx_disk_tests.cpp

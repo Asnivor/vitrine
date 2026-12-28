@@ -19,3 +19,4 @@ an edge of the tone and counting the tone's edges in one period (eight is a 0, s
 The machine passes the ports' inputs when it reads, and asks for the pins and the interrupt line when it needs them.
 
 Used by: `pc1500`.
+Tests: `src/devices/io/lh5810/tests/lh5810_tests.cpp`.

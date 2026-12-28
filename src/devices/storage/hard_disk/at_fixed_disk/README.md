@@ -16,4 +16,4 @@
 - Errors: no such sector, no such command. The disk itself has none, and formatting a track leaves its data as it is.
 
 Written for Vitrine from the WD1003-WA2 manual, IBM's AT Technical Reference and the ATA standard; nothing is ported.
-Tests are in `../tests/`.
+Tests are in `tests/at_fixed_disk_tests.cpp` (`[at_fixed_disk]`).

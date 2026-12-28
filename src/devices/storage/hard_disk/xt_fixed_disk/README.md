@@ -14,3 +14,5 @@ registers; the ROM on the board, which the machine maps at C8000h, is what diffe
 - Read long and write long (E5h, E6h), which only diagnostics use, are refused.
 
 Written for Vitrine from IBM's Options and Adapters Technical Reference; nothing is ported.
+
+Tests are in `tests/xt_fixed_disk_tests.cpp` (`[xt_fixed_disk]`).

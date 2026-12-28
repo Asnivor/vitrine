@@ -463,6 +463,11 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/m20/tests/m20_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sorcerer/tests/sorcerer_format_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80ctc/tests/z80ctc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/ppi8255/tests/ppi8255_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/lh5810/tests/lh5810_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/upd7002/tests/upd7002_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/io/mos6702/tests/mos6702_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/logic/pal16l8/tests/pal16l8_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80dart/tests/z80dart_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/z80sio/tests/z80sio_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/archive/lha/tests/lha_tests.cpp
@@ -486,6 +491,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/kr2376/tests/kr2376_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/sff96364/tests/sff96364_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/quickdisk/tests/quickdisk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/super80_ql/tests/super80_ql_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/atom_atm/tests/atom_atm_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/program/mtx_run/tests/mtx_run_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6850/tests/mc6850_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mos6551/tests/mos6551_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/mc146818/tests/mc146818_tests.cpp
@@ -501,6 +509,10 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/rtc/macrtc/tests/macrtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/adb/tests/adb_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/apple_cd/tests/apple_cd_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/bus_target/tests/scsi_bus_target_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/bus_disk/tests/scsi_bus_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/cdrom/tests/scsi_cdrom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/chain/tests/scsi_chain_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/scsi/ncr5380/tests/ncr5380_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/mac/tests/mac_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/drives/sony35/tests/sony35_tests.cpp

@@ -24,3 +24,6 @@ the wait circuit and the times of the two one-shots.
 - `step()` runs one instruction and returns its cycles of 3 MHz.
 
 Used by `src/cores/ti998`, whose tests cover it.
+
+`tests/hx5102_tests.cpp` covers the ROM/RAM map, controller register aliases, disk insertion, track access and
+savestate continuity without a firmware ROM.

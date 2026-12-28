@@ -17,4 +17,5 @@ clock's falling edge when M0 or M1 has just risen:
 - **Ported from MAME's `src/devices/machine/tms6100.cpp`** (BSD-3-Clause, copyright-holders hap and Couriersud;
   commit 1aea20ce). Only the TMS6100's 1-bit mode is kept: not the M58819S's reversed bits or the TMS6125's
   4-bit mode. The licence is in `licenses/MAME-tms6100-BSD-3-Clause.txt`, and THIRD-PARTY-NOTICES has its row.
-- **Tests:** through the TMS5220's (`../tms5220/tests`), which load an address and read bytes back.
+- **Tests:** `tests/tms6100_tests.cpp`, with protocol and state tests; the TMS5220 tests (`../tms5220/tests`) also
+  exercise speech-ROM reads.

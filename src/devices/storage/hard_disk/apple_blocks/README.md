@@ -9,4 +9,4 @@ The image is held twice, as it is and as it was loaded, so that a state has only
 the file back, header included, once something has been written.
 
 Used by the Apple IIGS's SmartPort disks and the Apple II's [hard disk card](../../../bus/apple2/block_card/README.md). The
-tests are with the IIGS's (`src/cores/apple2gs/tests/apple2gs_tests.cpp`) and the card's.
+Tests are in `tests/apple_block_disk_tests.cpp` (`[apple_block_disk]`), with the IIGS and card integration tests alongside.
