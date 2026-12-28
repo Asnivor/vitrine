@@ -859,6 +859,12 @@ void find_volumes(Medium& m, std::size_t atari) {
     }
     v.source = v.offset == 0 && v.size == m.sectors->size() ? m.sectors
                                                             : std::make_shared<PartSource>(m.sectors, v.offset, v.size);
+    if (v.source == m.sectors) {
+      if (auto view = open_fat_geometry(m.sectors)) {
+        v.size = view->size();
+        v.source = std::move(view);
+      }
+    }
     if (atari != 0) {
       v.files = open_sparta_dos(v.source, atari);
       if (v.files == nullptr) {

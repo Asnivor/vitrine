@@ -124,6 +124,8 @@ struct Saved {
   bool medium = false;
   bool automatic = false; // a program that it starts itself
   std::vector<Window> windows;
+  std::optional<Window> next;          // where the first window to be opened goes
+  int drive_column = 0, drive_row = 0; // drive A's icon: "#M 00 01 00 FF A FLOPPY DISK@ @"
 };
 
 Saved read_saved(std::string_view text, int cell) {
@@ -147,11 +149,24 @@ Saved read_saved(std::string_view text, int cell) {
       saved.medium = (hex(line, 1) & 15) == 2;
     } else if (line.starts_with("#Z")) {
       saved.automatic = true;
-    } else if (const auto path = line.find("A:\\"); line.starts_with("#W") && path != std::string_view::npos) {
-      const auto mask = line.substr(path + 3, line.find('@', path) - path - 3);
-      if (mask.find('\\') == std::string_view::npos) { // the root's
-        saved.windows.push_back({hex(line, 0), hex(line, 1), hex(line, 2) * 8, std::max(hex(line, 3) * cell, cell + 3),
-                                 hex(line, 4) * 8, hex(line, 5) * cell, upper(mask)});
+    } else if (line.starts_with("#M") && line.size() > 15 && line[15] == 'A') {
+      saved.drive_column = hex(line, 0);
+      saved.drive_row = hex(line, 1);
+    } else if (line.starts_with("#W")) {
+      constexpr std::size_t kPath = 24;
+      const auto path = line.size() > kPath ? line.substr(kPath, line.find('@', kPath) - kPath) : std::string_view{};
+      Window window{hex(line, 0),
+                    hex(line, 1),
+                    hex(line, 2) * 8,
+                    std::max(hex(line, 3) * cell, cell + 3),
+                    hex(line, 4) * 8,
+                    hex(line, 5) * cell,
+                    {}};
+      if (path.starts_with("A:\\") && path.find('\\', 3) == std::string_view::npos) { // the root's
+        window.mask = upper(path.substr(3));
+        saved.windows.push_back(window);
+      } else if (path.empty() && !saved.next) {
+        saved.next = window;
       }
     }
   }
@@ -316,8 +331,16 @@ std::string st_desktop_script(const media::FilingSystem& disk, std::string_view 
   if (index < 0) {
     return {};
   }
-  pointer.click(36, desk.mono ? 34 : 28, true, kOpening); // drive A
-  pointer.click(l.open_x, l.open_y, false, kDrawing);
+  constexpr int kIconColumn = 80;
+  constexpr int kIconRow = 47;
+  pointer.click(36 + saved.drive_column * kIconColumn, (desk.mono ? 34 : 28) + saved.drive_row * kIconRow, true,
+                kOpening);
+  if (saved.next) {
+    pointer.click(std::min(saved.next->x + saved.next->width, l.width) - 7, saved.next->y + l.cell / 2 + 1, false,
+                  kDrawing);
+  } else {
+    pointer.click(l.open_x, l.open_y, false, kDrawing);
+  }
   open_from_full(pointer, l, saved.text, index, static_cast<int>(files.size()), 0);
   return pointer.script();
 }
