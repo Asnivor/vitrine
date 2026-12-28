@@ -125,6 +125,7 @@
 #include "cores/mega65/mega65.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
+#include "cores/microvision/microvision.h"
 #include "cores/mindset/mindset.h"
 #include "cores/mm57100/mm57100.h"
 #include "cores/mpf2/mpf2.h"
@@ -313,6 +314,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),
       &intellivision_factory(), &gamewatch_factory(),
+      &microvision_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

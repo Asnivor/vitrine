@@ -527,6 +527,8 @@ constexpr FolderWord kFolders[] = {
     {"astrocade", "astrocade"},
     {"videobrain", "videobrain"},
     {"channelf", "channelf"},
+    {"microvision", "microvision"},
+    {"micro vision", "microvision"},
     {"channel f", "channelf"},
     {"videoplay", "channelf"},
     {"visicom", "studio2", "visicom"},
@@ -1422,6 +1424,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"cdt", {"amstradcpc"}},
       {"a26", {"atari2600"}},
       {"chf", {"channelf"}},
+      {"mvc", {"microvision"}},
       {"st2", {"studio2"}},
       {"int", {"intellivision"}},
       {"itv", {"intellivision"}},
@@ -2023,7 +2026,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 22> kKeptAsBin = {"atari2600", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 23> kKeptAsBin = {"atari2600", "microvision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

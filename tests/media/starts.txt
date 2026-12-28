@@ -81,6 +81,7 @@ alphatronic cartridge * : itself
 apf cartridge * : itself
 astrocade cartridge * : itself
 channelf cartridge * : itself
+microvision cartridge * : itself
 studio2 cartridge * : itself
 sv8000 cartridge * : itself
 atari2600 cartridge * : itself

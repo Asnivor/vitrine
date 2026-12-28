@@ -1,0 +1,192 @@
+{
+  "core": "microvision",
+  "cases": [
+    {
+      "name": "TMS1100: the display, the buttons, the knob and the buzzer",
+      "sync": {
+        "knob": "yes",
+        "outputs": "straight"
+      },
+      "media": {
+        "cartridge": "tms1100.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 5",
+            "P1 Button 9"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 46,
+          "press": [
+            "P1 Button 3",
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 60,
+          "press": [
+            "P1 Button 10",
+            "P1 Button 11",
+            "P1 Button 12"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 76,
+          "press": [
+            "P1 Button 2",
+            "P1 Button 4",
+            "P1 Button 8",
+            "P1 Button 7"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 156,
+          "press": [
+            "P1 Knob Left"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TMS1100: its data lines turned round",
+      "sync": {
+        "outputs": "turned"
+      },
+      "media": {
+        "cartridge": "tms1100.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 5",
+            "P1 Button 9"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 46,
+          "press": [
+            "P1 Button 3",
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 60,
+          "press": [
+            "P1 Button 10",
+            "P1 Button 11",
+            "P1 Button 12"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 76,
+          "press": [
+            "P1 Button 2",
+            "P1 Button 4",
+            "P1 Button 8",
+            "P1 Button 7"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 156,
+          "press": [
+            "P1 Knob Left"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8021: the display, the buttons, the knob and the buzzer",
+      "sync": {
+        "knob": "yes"
+      },
+      "media": {
+        "cartridge": "i8021.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 5",
+            "P1 Button 9"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 46,
+          "press": [
+            "P1 Button 3",
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 60,
+          "press": [
+            "P1 Button 10",
+            "P1 Button 11",
+            "P1 Button 12"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 76,
+          "press": [
+            "P1 Button 2",
+            "P1 Button 4",
+            "P1 Button 8",
+            "P1 Button 7"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 156,
+          "press": [
+            "P1 Knob Left"
+          ]
+        }
+      ]
+    }
+  ]
+}

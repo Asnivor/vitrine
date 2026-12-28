@@ -691,6 +691,7 @@ target_sources(vitrine_devices PRIVATE
   video/i8244/i8244.cpp
   video/i8244/i8244.h
   video/i8244/i8244_characters.inl
+  video/hlcd0488/hlcd0488.h
   video/lcd_glass/lcd_glass.cpp
   video/lcd_glass/lcd_glass.h
   video/lcd_glass/svg.cpp
@@ -1152,6 +1153,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38900/tests/ay38900_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/b6000/tests/b6000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm510/tests/sm510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/hlcd0488/tests/hlcd0488_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/lcd_glass/tests/lcd_glass_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms1000/tests/tms1000_tests.cpp

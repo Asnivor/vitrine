@@ -6,6 +6,7 @@ MAME files for the handheld games:
   src/devices/cpu/sm510/sm510base.cpp, sm510.cpp, sm510op.cpp, sm511.cpp, sm500.cpp, sm500op.cpp, sm5a.cpp and their
   headers (hap)
   src/mame/handheld/hh_sm510.cpp (hap, Henrik Algestam)
+  src/mame/miltonbradley/microvision.cpp, src/devices/video/hlcd0488.cpp and its header (Wilbert Pol, hap)
 license:BSD-3-Clause
 copyright-holders: as above
 

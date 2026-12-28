@@ -235,6 +235,7 @@ Tms1000Program::Tms1000Program(Tms1000Model model, const Tms1000Files& files) : 
       outputs_[index] = static_cast<std::uint16_t>(outputs.read(static_cast<std::uint32_t>(index)));
     }
   }
+  std::copy_n(files.outputs.begin(), std::min(files.outputs.size(), outputs_.size()), outputs_.begin());
   if (chip.programmed_decoder) {
     decode_arrays(files);
   } else {

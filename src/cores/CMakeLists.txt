@@ -1138,6 +1138,16 @@ target_link_libraries(vitrine_b6000 PUBLIC vitrine::emu PRIVATE vitrine_handheld
   vitrine::devices)
 vitrine_target_defaults(vitrine_b6000)
 
+add_library(vitrine_microvision STATIC
+  microvision/cartridges.cpp
+  microvision/cartridges.h
+  microvision/microvision.cpp
+  microvision/microvision.h
+  microvision/microvision_debug.h)
+target_link_libraries(vitrine_microvision PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
+                                          vitrine::devices)
+vitrine_target_defaults(vitrine_microvision)
+
 add_library(vitrine_lcdgames STATIC
   lcdgames/games.h
   lcdgames/lcdgames.cpp
@@ -2694,7 +2704,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vit
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_channelf vitrine_studio2
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
-                                            vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames)
+                                            vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_microvision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

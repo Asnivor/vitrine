@@ -113,6 +113,7 @@ struct Tms1000Instruction {
 struct Tms1000Files {
   std::span<const std::uint8_t> rom;               // a byte an instruction, or two, the high one first, for nine bits
   std::span<const std::uint8_t> output_array;      // what TDO puts on the O outputs; empty: they aren't used
+  std::span<const std::uint16_t> outputs;          // the same worked out, for each of the 32 values, instead
   std::span<const std::uint8_t> instruction_array; // TMS0970 and TMS0980
   std::span<const std::uint8_t> micro_array;       // the same
   std::span<const std::uint8_t> segment_array;     // the same
