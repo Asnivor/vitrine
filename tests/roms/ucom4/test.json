@@ -140,7 +140,13 @@
             "Hit"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "b067119511dcd672",
+        "audio": "0f239a9d377cc3fb",
+        "memory": "52b5adc358b6a9c5",
+        "lag_frames": 3
+      }
     },
     {
       "name": "tactix: every light, button and switch",
@@ -275,7 +281,13 @@
             "New Game"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "05559b37990ca36b",
+        "audio": "6aeee34d14d2cba8",
+        "memory": "e2a94c39b198fb29",
+        "lag_frames": 2
+      }
     },
     {
       "name": "ctntune: every light, button and switch",
@@ -382,7 +394,13 @@
             "Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "af7d66303a158920",
+        "audio": "099c4aabb594d981",
+        "memory": "5717e9a4a042e3db",
+        "lag_frames": 0
+      }
     },
     {
       "name": "mvbfree: every light, button and switch",
@@ -433,7 +451,13 @@
             "Game Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "bf81861fcfc868ec",
+        "audio": "15886eab11e83ca3",
+        "memory": "b002163dac6aaddf",
+        "lag_frames": 0
+      }
     },
     {
       "name": "efball: every light, button and switch",
@@ -526,7 +550,13 @@
             "Players Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "9d49715d7088b1fb",
+        "audio": "101339c870d01a27",
+        "memory": "1377ce612d86b4ab",
+        "lag_frames": 0
+      }
     }
   ]
 }
