@@ -1,0 +1,139 @@
+{
+  "core": "pv1000",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "each contact",
+      "media": {
+        "cartridge": "pv1000.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 150,
+          "to": 154,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 160,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 166,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 172,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 178,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 184,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 190,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 196,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 202,
+          "press": [
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 208,
+          "press": [
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 214,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 220,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 226,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 232,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 238,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 244,
+          "press": [
+            "P2 B2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "INTERRUPTS IN 4 FRAMES 40",
+          "DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

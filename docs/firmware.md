@@ -4467,3 +4467,7 @@ file can also be chosen by hand for any id.
 ## My Vision (`myvision`)
 
 This core uses no firmware.
+
+## PV-1000 (`pv1000`)
+
+This core uses no firmware.

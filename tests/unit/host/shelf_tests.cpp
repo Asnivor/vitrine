@@ -455,6 +455,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("qix.a52", bytes("")) == "atari5200");
   CHECK(first("Vectrex/x.bin", bytes("")) == "vectrex");
   CHECK(first("My Vision/x.bin", bytes("")) == "myvision");
+  CHECK(first("PV-1000/x.bin", bytes("")) == "pv1000");
   CHECK(first("g/x.vec", bytes("")) == "vectrex");
   CHECK(first("g/x.bin", bytes("g GCE 1983\x80", 4096)) == "vectrex");
   CHECK(first("g/x.car", bytes(std::string_view("CART\0\0\0\6", 8), 16)) == "atari5200");

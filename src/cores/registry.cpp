@@ -7,6 +7,7 @@
 #include "cores/coleco/coleco.h"
 #include "cores/vectrex/vectrex.h"
 #include "cores/myvision/myvision.h"
+#include "cores/pv1000/pv1000.h"
 #include "cores/mb8841/mb8841.h"
 #include "cores/mm5799/mm5799.h"
 #include "cores/mn1400/mn1400.h"
@@ -331,7 +332,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),
       &intellivision_factory(), &gamewatch_factory(), &lcdgames_factory(), &vfdgames_factory(),
       &microvision_factory(), &k28_factory(), &selectagame_factory(), &advision_factory(), &arcadia_factory(), &coleco_factory(),
-      &atari5200_factory(), &vectrex_factory(), &myvision_factory(),
+      &atari5200_factory(), &vectrex_factory(), &myvision_factory(), &pv1000_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

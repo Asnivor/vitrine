@@ -54,14 +54,14 @@ constexpr std::size_t kKeyLines = 4;
 
 // The lines are numbered as port B's bits 7 to 4 choose them.
 std::vector<MatrixRow> key_rows() {
-  return {{{{"P1 Up", "B", "", "", 1, 3, "Up, Pad1 D-Pad Up, Pad1 Left Stick Up"}}, 7.0f},
-          {{{"P1 Left", "A", "", "", 3, 3, "Left, Pad1 D-Pad Left, Pad1 Left Stick Left"},
+  return {{{{"P1 Up", "B", "", "", 1, 3, "Up, Pad1 Up, Pad1 LStickUp"}}, 7.0f},
+          {{{"P1 Left", "A", "", "", 3, 3, "Left, Pad1 Left, Pad1 LStickLeft"},
             {},
-            {"P1 Right", "D", "", "", 2, 4, "Right, Pad1 D-Pad Right, Pad1 Left Stick Right"},
+            {"P1 Right", "D", "", "", 2, 4, "Right, Pad1 Right, Pad1 LStickRight"},
             {},
             {"P1 Fire", "E", "", "", 3, 4, "Space, Pad1 A"}},
            6.0f},
-          {{{"P1 Down", "C", "", "", 0, 4, "Down, Pad1 D-Pad Down, Pad1 Left Stick Down"}}, 7.0f},
+          {{{"P1 Down", "C", "", "", 0, 4, "Down, Pad1 Down, Pad1 LStickDown"}}, 7.0f},
           {{{"Key 1", "1", "", "", 0, 7, "1, Pad1 X"},
             {"Key 2", "2", "", "", 2, 7, "2, Pad1 Y"},
             {"Key 3", "3", "", "", 3, 7, "3, Pad1 B"},
