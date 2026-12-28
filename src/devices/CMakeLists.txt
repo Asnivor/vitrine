@@ -410,6 +410,8 @@ add_library(vitrine_devices STATIC
   video/tea1002/tea1002.cpp
   video/tea1002/tea1002.h
   video/v9938/v9938.cpp
+  video/vector_screen/vector_screen.cpp
+  video/vector_screen/vector_screen.h
   video/vera/vera.cpp
   video/vera/vera.h
   video/vera/vera_draw.cpp
@@ -1369,6 +1371,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tia/tests/tia_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/s2636/tests/s2636_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/s2637/tests/s2637_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vector_screen/tests/vector_screen_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8244/tests/i8244_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ef9340/tests/ef9340_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gime/tests/gime_tests.cpp

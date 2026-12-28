@@ -13,6 +13,8 @@ MAME files for the consoles with cartridges:
   src/devices/video/ef9340_1.cpp (Wilbert Pol, hap)
   src/mame/philips/odyssey2.cpp (Wilbert Pol, hap)
   src/devices/bus/a800/cart/{rom,bbsb,a5200_supercart}.cpp (Fabio Priuli, Angelo Salese)
+  src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp (Mathis Rosenhauer)
+  src/devices/bus/vectrex/rom.cpp (Fabio Priuli)
   src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)
   src/devices/bus/coleco/cartridge/megacart.cpp (Mark/Space Inc.)
   src/devices/bus/coleco/cartridge/xin1.cpp (Wilbert Pol)

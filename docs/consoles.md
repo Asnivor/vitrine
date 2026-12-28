@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 33 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 34 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -108,7 +108,7 @@ Hardware:
 | 36 | Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more (**done**) | May 1982 [W]; US; Japan 1983 | 2650, 0.895 MHz | 2637 UVI | 2637, one voice and noise | 512 bytes | cartridges, 4 shapes |
 | 37 | ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers (**done**) | Aug 1982 [W]; US | Z80A, 3.58 MHz | TMS9928A | SN76489A | 1K, 16K | cartridges; Super Game Module (homebrew) |
 | 38 | Atari 5200 SuperSystem (Atari) (**done**) | Nov 1982 [W]; US | 6502C, 1.79 MHz | ANTIC, GTIA | POKEY | 16K | cartridges |
-| 39 | Vectrex (GCE, Milton Bradley); 3D Imager, light pen | Nov 1982 [W]; US | 68A09, 1.5 MHz | vector CRT drawn by a DAC and 6522 | AY-3-8912 | 1K | cartridges |
+| 39 | Vectrex (GCE, Milton Bradley); 3D Imager, light pen (**done**) | Nov 1982 [W]; US | 68A09, 1.5 MHz | vector CRT drawn by a DAC and 6522 | AY-3-8912 | 1K | cartridges |
 
 Firmware, documents, software and open source:
 
@@ -1116,7 +1116,7 @@ Where only the year is known, the system stands at the start of that year. Group
 36. Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more, 1982: group 6, done
 37. ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers, 1982: group 9, done
 38. Atari 5200 SuperSystem (Atari), 1982: group 10, done
-39. Vectrex (GCE, Milton Bradley); 3D Imager, light pen, 1982: group 13, medium
+39. Vectrex (GCE, Milton Bradley); 3D Imager, light pen, 1982: group 13, done
 40. My Vision KH-1000 (Nichibutsu), 1983: group 9, small
 41. Pyuuta Jr. (Tomy), 1983: group 9, done
 42. RX-78 Gundam (Bandai), 1983: group 14, done

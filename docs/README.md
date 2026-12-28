@@ -315,6 +315,7 @@ into that repo and will drift.
 | [arcadia.md](arcadia.md) | The Emerson Arcadia 2001 and its relatives, among them the MPT-03 and the Palladium: the 2637, the boards, cartridges and what is open |
 | [coleco.md](coleco.md) | The ColecoVision, American, European and Splice's: cartridge boards, the wheel, ball and Super Action Controllers, the Super Game Module and what is open |
 | [atari5200.md](atari5200.md) | The Atari 5200 SuperSystem: its map, the keypads and sticks on POKEY, its cartridge boards and what is open |
+| [vectrex.md](vectrex.md) | The Vectrex: its beam and frames, the light pen and the 3D Imager, and what is open |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

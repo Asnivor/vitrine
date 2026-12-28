@@ -1,0 +1,127 @@
+{
+  "core": "vectrex",
+  "firmware": {
+    "vectrex.rom": {
+      "file": "vectrex.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "vectrex.rom_intl": {
+      "file": "vectrex.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "every button and way, and the sounds",
+      "frames": 160,
+      "keys": [
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Button 1",
+            "P2 Button 4",
+            "P1 Up",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 120,
+          "press": [
+            "P1 Button 2",
+            "P2 Button 3",
+            "P1 Right",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 132,
+          "press": [
+            "P1 Button 3",
+            "P2 Button 2",
+            "P1 Down",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 144,
+          "press": [
+            "P1 Button 4",
+            "P2 Button 1",
+            "P1 Left",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 170,
+          "press": [
+            "P1 Button 2",
+            "P1 Up",
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD X2 GOOD",
+          "TIMER",
+          "KEYS FD FF"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "the MB model with the light pen",
+      "sync": {
+        "model": "mb",
+        "second_socket": "light_pen"
+      },
+      "frames": 80,
+      "keys": [
+        {
+          "from": 30,
+          "to": 70,
+          "press": [
+            "Light Pen Touch"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD X2 GOOD",
+          "TIMER"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "the 3D Imager",
+      "sync": {
+        "second_socket": "imager"
+      },
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD X2 GOOD",
+          "TIMER"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    }
+  ]
+}

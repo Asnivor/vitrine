@@ -854,6 +854,7 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800 atari5200", probe<devices::is_car>, kHeader},
     Format{"a52", "Atari 5200 cartridge ROM", Kind::Cartridge, "a52", "atari5200", nullptr, ""},
+    Format{"vec", "Vectrex cartridge ROM", Kind::Cartridge, "vec", "vectrex", nullptr, ""},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"opk", "Psion Datapak (Organiser II)", Kind::Cartridge, "opk", "psion2", [](Data d, std::uint64_t) {
              return starts(d, "OPK") ? kSignature : kNo; }, kHeader},

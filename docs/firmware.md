@@ -4455,3 +4455,10 @@ file can also be chosen by hand for any id.
 | `c64.chargen` | C64 character ROM | optional | yes | `Character ROM 901225-01`, 4096, `adc7c31e18c7c7413d54802ef2f4193da14711aa`, ideal<br>`MEGA65 Open ROMs character set`, 4096, `466e399a5e994b52f6cef6019b32b9f6b504cd14`, acceptable |
 | `c64.openroms_kernal` | MEGA65 Open ROMs KERNAL | optional | yes | `Open ROMs KERNAL (generic)`, 8192, `2ecf1bf1553bf77ba8a007a18a1a7c291d215b33`, acceptable |
 | `c64.openroms_basic` | MEGA65 Open ROMs BASIC | optional | yes | `Open ROMs BASIC (generic)`, 8192, `4468852d4fde3394ca750f45d1c83914e218dac5`, acceptable |
+
+## Vectrex (`vectrex`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vectrex.rom` | Vectrex ROM | **required** | no | `Vectrex ROM`, 8192, `65d07426b520ddd3115d40f255511e0fd2e20ae7`, ideal |
+| `vectrex.rom_intl` | Vectrex ROM, Europe | optional | no | `Vectrex ROM (284001-1)`, 8192, `77a220d5d98846b606dff608f7b5d00183ec3bab`, ideal |
