@@ -17,7 +17,8 @@ namespace vitrine::frontend {
 //             ("Keypad Plus") so it can't collide with the chord separator; plus the side-agnostic
 //             aliases "Shift", "Ctrl", "Alt", "Gui".
 //   gamepads: "Pad<n> A|B|X|Y|Back|Guide|Start|LStick|RStick|LB|RB|Up|Down|Left|Right|LT|RT"
-//             and "Pad<n> LStickUp/Down/Left/Right", "Pad<n> RStick...", n from 1 in connection order.
+//             and "Pad<n> LStickUp/Down/Left/Right", "Pad<n> RStick...", n from 1: the first that no
+//             connected pad has.
 //   mouse:    "Mouse Left|Middle|Right|X1|X2".
 class SdlHostInput {
 public:
@@ -33,8 +34,10 @@ public:
 
 private:
   void open(SDL_JoystickID id);
+  // Gives a joystick that isn't known as a gamepad a gamepad's layout, so that it plays as one.
+  void learn(SDL_JoystickID id);
 
-  std::vector<SDL_Gamepad*> pads_;
+  std::vector<SDL_Gamepad*> pads_; // null: one that was unplugged, whose number the next gets
 };
 
 } // namespace vitrine::frontend

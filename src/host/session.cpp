@@ -63,6 +63,7 @@ Session::Session(const emu::CoreFactory& factory, emu::SettingsValues sync_setti
   options_ = std::move(options);
   image_changes_.set_policy(options_.image_changes);
   core_ = factory.create(params);
+  choose_midi_module();
 }
 
 emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags flags) {
@@ -104,6 +105,7 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
   }
   const auto result = core_->run_frame(*in, flags);
   last_lagged_ = result.lagged;
+  mixed_.reset();
   // a system's own input recording (an RZX) being made: the frame's share of it
   if (auto* rec = core_->service<emu::InputRecording>(); rec != nullptr && rec->recording()) {
     rec->collect_recorded_frame();
@@ -130,6 +132,7 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
         midi_sink_(m->midi_sent());
       }
     }
+    play_midi_module();
   }
   // Last: the debugger may leave the core held part-way through this frame (at a breakpoint).
   if (debugger_ != nullptr) {
@@ -172,6 +175,54 @@ void Session::put_settings(emu::SettingsValues settings) {
   }
   settings_ = std::move(settings);
   core_->put_settings(settings_);
+  choose_midi_module();
+}
+
+void Session::choose_midi_module() {
+  const auto choice = emu::midi_module_choice(settings_).value_or(emu::MidiModuleChoice{});
+  if (choice.module != midi_choice_.module) {
+    midi_module_.reset();
+    midi_module_tried_ = false;
+  }
+  midi_choice_ = choice;
+  if (midi_module_) {
+    midi_module_->set_volume(choice.volume);
+  }
+}
+
+void Session::play_midi_module() {
+  if (midi_choice_.module == emu::MidiModule::None) {
+    return;
+  }
+  const auto* out = core_->service<emu::MidiOut>();
+  if (out == nullptr) {
+    return;
+  }
+  const auto sent = out->midi_sent();
+  if (!midi_module_ && !midi_module_tried_ && !sent.empty()) {
+    midi_module_tried_ = true;
+    const auto roms = emu::midi_module_roms(midi_choice_.module);
+    const auto rom = [&](std::string_view id) {
+      return options_.firmware ? options_.firmware(id) : std::optional<std::vector<std::uint8_t>>{};
+    };
+    if (const auto control = rom(roms.control), pcm = rom(roms.pcm); control && pcm) {
+      midi_module_ = RolandModule::open(*control, *pcm, [this](std::string_view text) {
+        if (options_.message) {
+          options_.message(std::format("On the sound module's display: {}", text));
+        }
+      });
+    }
+    if (midi_module_) {
+      midi_module_->set_volume(midi_choice_.volume);
+    } else if (options_.message) {
+      options_.message("The machine is sending MIDI, but the sound module's ROMs are missing: see Firmware.");
+    }
+  }
+  if (midi_module_) {
+    const Rational rate = core_->refresh_rate();
+    mixed_ =
+        midi_module_->play(sent, core_->audio(), static_cast<std::size_t>(emu::kAudioSampleRate * rate.den / rate.num));
+  }
 }
 
 std::vector<std::byte> Session::save_state() {
@@ -710,7 +761,11 @@ void Session::load_state_keep_rewind(std::span<const std::byte> state) {
     sync_with_header(restore);
     throw;
   }
+  mixed_.reset();
   reconcile_media();
+  if (midi_module_) {
+    midi_module_->silence();
+  }
 }
 
 // ---- the timeline ----

@@ -315,7 +315,7 @@ sound card, a converter or a printer at the printer port, and a MIDI interface (
 | Sound Blaster 16 | YMF262, 16-bit samples | 220h, interrupt 5, DMA 1 and 5 |
 | Covox Speech Thing, Disney Sound Source | a converter of 8 bits; Disney's has a queue of 16 bytes at 7 kHz | the printer port |
 | Gravis UltraSound, 1 MB (286, 386 and 486 clones, beside another card) | the GF1's 32 voices (`devices/sound/gf1`) | 240h; a program chooses its interrupt and DMA channel |
-| Roland MPU-401 | its UART mode, kept as a MIDI file | 330h, interrupt 2 (9) |
+| Roland MPU-401 (`devices/io/mpu401`) | both its modes, with an MT-32 or CM-32L on it ([midi-module.md](midi-module.md)); kept as a MIDI file | 330h, interrupt 2 (9) |
 
 On an XT the 16's interrupt is the hard disk's, so it is for the clones only. The mixer starts where Creative's set-up program would
 leave it, with everything at the top. The FM chips are ymfm's.

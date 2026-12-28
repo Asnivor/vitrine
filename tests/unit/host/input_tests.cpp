@@ -44,6 +44,23 @@ TEST_CASE("Binding tolerates empty parts and round-trips", "[host][input]") {
   CHECK(Binding::parse("Ctrl+Backspace").names() == std::vector<std::string>{"Ctrl", "Backspace"});
 }
 
+TEST_CASE("Bindings: a key and a gamepad button for the same control, each changed alone", "[input]") {
+  using Device = Binding::Device;
+  const auto fire = Binding::parse("Pad1 A, Keypad 0, Shift+X");
+  CHECK(fire.on(Device::Gamepad).to_string() == "Pad1 A");
+  CHECK(fire.on(Device::Keys).to_string() == "Keypad 0, Shift+X");
+  const auto changed = fire.replaced(Device::Keys, Binding::parse("Space"));
+  CHECK(changed.to_string() == "Pad1 A, Space");
+  CHECK(changed.replaced(Device::Gamepad, Binding::parse("Pad2 B")).to_string() == "Pad2 B, Space");
+  CHECK(changed.replaced(Device::Gamepad, {}).to_string() == "Space");
+  CHECK(Binding().replaced(Device::Gamepad, Binding::parse("Pad1 A")).to_string() == "Pad1 A");
+  CHECK(fire.replaced(Device::Keys, fire.on(Device::Keys)) == fire);
+  // an analogue control's
+  const auto stick = Binding::parse("-Pad1 LStickX, Left to Right");
+  CHECK(stick.on(Device::Gamepad).to_string() == "-Pad1 LStickX");
+  CHECK(stick.replaced(Device::Keys, Binding::parse("A to D")).to_string() == "-Pad1 LStickX, A to D");
+}
+
 TEST_CASE("Binding to the comma key (SDL names it \",\")", "[host][input]") {
   const auto comma = Binding::parse(",");
   CHECK(comma.names() == std::vector<std::string>{","});

@@ -14,9 +14,10 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Apple II cassettes load by themselves. Where a recording's first copy is damaged, the next one is used.
 - The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.
 - The Apple II runs CP/M with a SoftCard: put the disk in and it starts.
+- Games written for the Roland MT-32 play their music on one (or on a CM-32L), on the Atari ST family, PCs, PC-98, SAM Coupé and FS-A1GT. You need its ROMs.
 - A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
-- Gamepads and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does.
+- Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
 - Without a gamepad, the first joystick is on the numeric keypad, or on the cursor keys at the press of `Shift+F2`.
 - Every machine with a tape deck, disk drive, hard disk, CD drive or cartridge slot has a panel that shows what is in it and what is on it.
 - The Macintosh Plus and later have a CD-ROM drive, and the MSX and Commodore 128 can have a mouse.

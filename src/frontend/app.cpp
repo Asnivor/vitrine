@@ -577,8 +577,8 @@ App::App(Options options)
                   restart_machine(true);
                 }
               },
-              [this](const std::string& page, const std::string& name) {
-                capture_ = Capture{page, name, host_input_->poll(), SDL_GetTicksNS()};
+              [this](const std::string& page, const std::string& name, host::Binding::Device column) {
+                capture_ = Capture{page, name, column, host_input_->poll(), SDL_GetTicksNS()};
               },
               [this](const std::string& page) { restore_default_bindings(page); },
               [this] {
@@ -2146,14 +2146,14 @@ void App::open_core_settings(const std::string& tab) {
   }
 
   std::vector<SettingsScreen::BindingPage> binding_pages;
-  SettingsScreen::BindingPage controls{
-      "controls",
-      "Controls",
-      "The " + system +
-          "'s controls. Click one, then press a key or a gamepad button, or click it again with a "
-          "mouse button.",
-      {},
-      true};
+  SettingsScreen::BindingPage controls{"controls",
+                                       "Controls",
+                                       "The " + system +
+                                           "'s controls. Each can have a key or mouse button and a gamepad button at "
+                                           "the same time. Click one, then press "
+                                           "what you want there.",
+                                       {},
+                                       true};
   const auto bindings = input_chain_.bindings();
   for (const auto& button : session_->controller().buttons()) {
     const auto it = bindings.find(button.name);
@@ -2213,8 +2213,9 @@ void App::restore_default_bindings(const std::string& page) {
 }
 
 // Rebinding: the first key or pad button pressed after capture began (with any modifiers held as
-// a chord) becomes the binding. Escape cancels, Delete unbinds. A machine's control takes a mouse button
-// too, clicked on its own row: a click anywhere else ends the capture (handle_event).
+// a chord) becomes the binding, in place of what its device (keyboard and mouse, or gamepad) had. Escape cancels,
+// Delete clears the column that was clicked. A machine's control takes a mouse button too, clicked on its own column: a
+// click anywhere else ends the capture (handle_event).
 void App::process_capture(const host::HostInput& raw) {
   auto& cap = *capture_;
   // Keys released since capture began may count again when re-pressed.
@@ -2268,6 +2269,7 @@ void App::process_capture(const host::HostInput& raw) {
   }
   const std::string page = cap.page;
   const std::string target = cap.name;
+  const auto clicked = cap.column;
   capture_.reset();
   if (key == "Escape") {
     ui_->settings().cancel_capture();
@@ -2284,15 +2286,26 @@ void App::process_capture(const host::HostInput& raw) {
     }
     text += key;
   }
+  const auto change = [&](const std::string& now) {
+    using Device = host::Binding::Device;
+    const auto bound = host::Binding::parse(text);
+    const auto device = bound.empty() ? clicked : bound.on(Device::Gamepad).empty() ? Device::Keys : Device::Gamepad;
+    return host::Binding::parse(now).replaced(device, bound).to_string();
+  };
+  std::string whole;
   if (page == "controls" && session_) {
-    input_chain_.set_binding(target, text);
+    const auto bindings = input_chain_.bindings();
+    const auto now = bindings.find(target);
+    whole = change(now != bindings.end() ? now->second : std::string());
+    input_chain_.set_binding(target, whole);
   } else if (page == "hotkeys") {
     if (const auto h = find_hotkey(target)) {
-      hotkeys_.set_binding(*h, text);
+      whole = change(hotkeys_.binding_text(*h));
+      hotkeys_.set_binding(*h, whole);
     }
   }
-  ui_->settings().set_binding(page, target, text);
-  std::string message = text.empty() ? target + " is now unbound" : target + " bound to " + text;
+  ui_->settings().set_binding(page, target, whole);
+  std::string message = whole.empty() ? target + " is now unbound" : target + " bound to " + whole;
   // Warn about a key that is now both a hotkey and a machine control.
   if (!text.empty() && page == "controls") {
     for (const auto h : hotkeys_.using_name(key)) {
@@ -3982,7 +3995,7 @@ void App::dump_frame() {
     } else if (dump_crop_) {
       video = host::crop_view(video, *dump_crop_);
     }
-    dumper_->add(video, session_->core().audio(), session_->core().refresh_rate(), session_->core().counters().frame);
+    dumper_->add(video, session_->audio(), session_->core().refresh_rate(), session_->core().counters().frame);
   } catch (const std::exception& e) {
     dumper_.reset();
     ui_->set_video_active(false);
@@ -4535,7 +4548,7 @@ void App::run_frames(int count, bool with_audio, bool direct, bool racing) {
       lua_->after_frame();
     }
     if (heard) {
-      const auto samples = session_->core().audio().samples;
+      const auto samples = session_->audio().samples;
       mixed_audio_.assign(samples.begin(), samples.end());
       drive_sound_frame(mixed_audio_);
       if (!with_audio) {
@@ -4639,7 +4652,7 @@ void App::run_unthrottled(Uint64 budget_ns) {
     session_->run_frame(latch_input(), frame_flags(render, heard));
     dump_frame();
     if (heard) {
-      const auto samples = session_->core().audio().samples;
+      const auto samples = session_->audio().samples;
       mixed_audio_.assign(samples.begin(), samples.end());
       drive_sound_frame(mixed_audio_);
       audio_->push_racing(mixed_audio_);

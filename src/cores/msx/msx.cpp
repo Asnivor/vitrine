@@ -38,6 +38,7 @@
 #include "devices/video/tv_decoder/tv_decoder.h"
 #include "devices/video/v9938/v9938.h"
 #include "emu/media_queue.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <array>
@@ -221,6 +222,7 @@ const SettingsSchema& settings_schema_instance() {
               75, 0, 100);
     s.add_int("pcm_volume", "PCM volume", "The volume of the MSX turbo R's sampled sound.", 75, 0, 100)
         .for_models({"FSA1ST", "FSA1GT"});
+    emu::add_midi_module_settings(s, {"FSA1GT"});
     s.add_bool("record_midi", "Record MIDI out",
                "Keep what the FS-A1GT sends out of its MIDI port as a MIDI file (in userdata/midi).", false)
         .for_models({"FSA1GT"});
@@ -2860,7 +2862,7 @@ public:
   [[nodiscard]] const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   [[nodiscard]] std::span<const FirmwareRequirement> firmware() const override {
     using S = KnownDump::Status;
-    static const std::vector<FirmwareRequirement> kFirmware = {
+    static const auto kFirmware = emu::with_midi_module_firmware({
         {"msx.bios_eu",
          "MSX1 BIOS and BASIC, European (32K)",
          false,
@@ -3015,7 +3017,7 @@ public:
          "C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx)",
          false,
          {{"9fbbe400dbaf186aeba42e170d9424b032412c42", 16384, "cbios_logo_msx1.rom", S::Ideal}}},
-    };
+    });
     return kFirmware;
   }
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {

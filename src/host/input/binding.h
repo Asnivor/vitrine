@@ -39,6 +39,12 @@ public:
   // Every host name mentioned.
   [[nodiscard]] std::vector<std::string> names() const;
 
+  // The alternatives of one device, and the same binding with those replaced (by none: `with` is empty). An analogue
+  // control's binding (AxisBinding) can be taken apart in the same way.
+  enum class Device { Keys, Gamepad }; // the keyboard and mouse; a gamepad's part in a chord makes it the gamepad's
+  [[nodiscard]] Binding on(Device device) const;
+  [[nodiscard]] Binding replaced(Device device, const Binding& with) const;
+
   friend bool operator==(const Binding&, const Binding&) = default;
 
 private:

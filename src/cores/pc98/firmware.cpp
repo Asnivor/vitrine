@@ -3,6 +3,8 @@
 
 #include "cores/pc98/firmware.h"
 
+#include "emu/midi_module.h"
+
 #include <stdexcept>
 #include <string>
 
@@ -109,7 +111,7 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
   // The hashes are MAME's (src/mame/nec/pc9801.cpp and src/devices/bus/cbus/pc9801_26.cpp).
   // Its "bad" dumps are of ROMs read out of a running machine: they work, and nothing better is known.
   constexpr auto kFromMachine = emu::KnownDump::Status::Acceptable;
-  static const std::vector<emu::FirmwareRequirement> kFiles{
+  static const auto kFiles = emu::with_midi_module_firmware({
       {"pc98.characters",
        "character ROM (main_board_12f_d2364ec.bin)",
        true,
@@ -241,7 +243,7 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin)",
        false,
        {{"50b6c3e288eaa12ad275d4f323267bb72b0445df", 8192, "ym2608_ym2608_adpcm_rom.bin"}}},
-  };
+  });
   return kFiles;
 }
 

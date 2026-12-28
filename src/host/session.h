@@ -4,9 +4,11 @@
 #pragma once
 
 #include "emu/core.h"
+#include "emu/midi_module.h"
 #include "host/frame_digest.h"
 #include "host/media/image_changes.h"
 #include "host/media/media_files.h"
+#include "host/midi/roland_module.h"
 #include "host/movie/movie_session.h"
 #include "host/rewind/rewinder.h"
 #include "host/timeline/timeline.h"
@@ -88,6 +90,9 @@ public:
 
   // Digest of the most recent frame's video and audio.
   [[nodiscard]] FrameDigest digest() const;
+  // The most recent frame's sound as the user hears it: the machine's, with its MIDI sound module's if it has one. The
+  // digest is the machine's alone.
+  [[nodiscard]] emu::AudioView audio() const { return mixed_ ? *mixed_ : core_->audio(); }
 
   void put_settings(emu::SettingsValues settings);
 
@@ -301,6 +306,13 @@ private:
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
   std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
+  // the sound module on the MIDI out (emu/midi_module.h), made when the machine first plays a note
+  std::unique_ptr<RolandModule> midi_module_;
+  emu::MidiModuleChoice midi_choice_;
+  bool midi_module_tried_ = false;
+  std::optional<emu::AudioView> mixed_; // this frame's sound with the module's
+  void play_midi_module();
+  void choose_midi_module();
   bool rewound_ = false;  // the next frame redraws a rewind step: its printing is not passed on
   Debugger* debugger_ = nullptr;
   std::unique_ptr<Debugger> own_debugger_;  // (declared after core_: it goes first, while the core is there)

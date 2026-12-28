@@ -832,24 +832,33 @@ input.field {
 input.field:focus { border-color: #5b8cff; }
 input.field.invalid { border-color: #ff6b6b; }
 
-.bind {
+.bind, .bind-head {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 12dp 12dp;
+  padding: 4dp 4dp 4dp 12dp;
   margin-bottom: 4dp;
-  border-radius: 10dp;
-  background-color: #182030;
-  tab-index: auto;
-  nav: vertical;
-  cursor: pointer;
-  transition: background-color 0.12s linear-in-out;
 }
-.bind:hover, .bind:focus { background-color: #212b40; }
-.bind.capturing { background-color: #2a3a66; }
+.bind { border-radius: 10dp; background-color: #182030; }
+.bind-head { font-size: 12dp; color: #8390a8; }
 .bind-label { flex: 1; font-weight: 500; }
-.bind-value { font-size: 13dp; color: #aeb7c7; }
-.bind.capturing .bind-value { color: #ffffff; }
+.bind-head .bind-label { font-weight: 400; }
+.bind-title { width: 190dp; padding: 0 10dp; box-sizing: border-box; margin-left: 4dp; }
+.bind-value {
+  width: 190dp;
+  box-sizing: border-box;
+  margin-left: 4dp;
+  padding: 8dp 10dp;
+  border-radius: 7dp;
+  font-size: 13dp;
+  color: #aeb7c7;
+  background-color: #1d273a;
+  tab-index: auto;
+  nav: auto;
+  cursor: pointer;
+}
+.bind-value:hover, .bind-value:focus { background-color: #2a3650; }
+.bind-value.capturing { background-color: #2a3a66; color: #ffffff; }
 
 scrollbarvertical { width: 8dp; margin-left: 4dp; }
 scrollbarvertical slidertrack { background-color: transparent; }

@@ -7,6 +7,7 @@
 #include "cores/pc98/processors.h"
 #include "devices/cpu/x86/x86_trace.h"
 #include "devices/video/multisync_monitor/multisync_monitor.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -451,11 +452,10 @@ public:
                      {"speakboard", "Speak Board (YM2608)"},
                      {"none", "None"}})
           .for_models({"vm", "ux", "us", "fs", "bx2"});
-      schema.add_bool(
-          "midi", "MIDI interface",
-          "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. What it sends is kept as a "
-          "MIDI file; Vitrine has no synthesiser to play it.",
-          false);
+      schema.add_bool("midi", "MIDI interface",
+                      "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. Vitrine plays it on "
+                      "the MIDI sound module chosen under Sound, and can keep it as a MIDI file.",
+                      false);
       schema.add_enum("monitor", "Monitor",
                       "The 24.8 kHz monitor shows 400 lines; the 15.7 kHz one, or a television, shows 200.", "24",
                       {{"24", "24.8 kHz, 400 lines"}, {"15", "15.7 kHz, 200 lines"}});
@@ -499,6 +499,7 @@ public:
           "On the 24.8 kHz monitor a 200-line picture has a dark line under each of its own. This draws the "
           "line above there instead.",
           false);
+      emu::add_midi_module_settings(schema);
       schema.add_bool("record_midi", "Record MIDI out",
                       "Keep what the MIDI interface sends as a MIDI file, in userdata/midi.", false);
       return schema;

@@ -3,6 +3,8 @@
 
 #include "cores/atari030/firmware.h"
 
+#include "emu/midi_module.h"
+
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -85,7 +87,7 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
         files.push_back({std::string("atari030.") + dump.file, dump.file, false, {{dump.hash, kRomSize, dump.file}}});
       }
     }
-    return files;
+    return emu::with_midi_module_firmware(std::move(files));
   }();
   return kFiles;
 }

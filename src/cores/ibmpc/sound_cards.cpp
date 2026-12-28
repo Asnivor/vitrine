@@ -25,8 +25,6 @@ constexpr std::uint8_t kDisneyFull = 0x40;
 constexpr std::uint8_t kPrinterIdle = 0x9F;
 constexpr std::uint8_t kSelectPrinter = 0x08;
 
-constexpr std::uint8_t kMidiAcknowledge = 0xFE;
-
 SoundCards::Card card_from(const std::string& name) {
   return name == "adlib"          ? SoundCards::Card::kAdLib
          : name == "game-blaster" ? SoundCards::Card::kGameBlaster
@@ -98,9 +96,7 @@ void SoundCards::reset() {
   dac_control_ = 0;
   queue_count_ = 0;
   queue_event_ = kNever;
-  midi_answers_ = 0;
-  midi_parameters_ = 0;
-  uart_ = false;
+  mpu401_.reset(0);
   update_gains();
 }
 
@@ -143,16 +139,7 @@ std::uint8_t SoundCards::read(int port, std::int64_t time) {
     return opl_->read(port & 3);
   }
   if ((port & ~1) == kMpuBase) {
-    if ((port & 1) != 0) {
-      return static_cast<std::uint8_t>(midi_answers_ != 0 ? 0x3F : 0xBF);
-    }
-    if (midi_answers_ == 0) {
-      return kMidiAcknowledge;
-    }
-    const std::uint8_t value = midi_answer_[0];
-    std::shift_left(midi_answer_.begin(), midi_answer_.end(), 1);
-    --midi_answers_;
-    return value;
+    return (port & 1) != 0 ? mpu401_.status() : mpu401_.read_data();
   }
   const int place = port & 15;
   if (!blaster_) {
@@ -187,7 +174,12 @@ void SoundCards::write(int port, std::uint8_t value, std::int64_t time) {
     return;
   }
   if ((port & ~1) == kMpuBase) {
-    write_midi(port & 1, value, time);
+    if ((port & 1) != 0) {
+      mpu401_.write_command(value, time);
+    } else {
+      mpu401_.write_data(value, time);
+    }
+    take_midi();
     return;
   }
   const int place = port & 15;
@@ -235,41 +227,11 @@ void SoundCards::send_midi(std::uint8_t value, std::int64_t time) {
   midi_sent_.push_back({static_cast<std::uint64_t>(time / kMicrosecond), value});
 }
 
-void SoundCards::answer_midi(std::uint8_t value) {
-  if (midi_answers_ < midi_answer_.size()) {
-    midi_answer_[midi_answers_++] = value;
+void SoundCards::take_midi() {
+  for (const auto& sent : mpu401_.sent()) {
+    send_midi(sent.value, sent.clock);
   }
-}
-
-// The MPU-401 as nearly every game uses it: reset, and then as a plain serial port (its "UART mode"). In its own mode
-// the commands are acknowledged and what is to be sent at once is sent; its sequencer isn't there.
-void SoundCards::write_midi(int port, std::uint8_t value, std::int64_t time) {
-  if (port == 0) {
-    if (midi_parameters_ != 0) {
-      --midi_parameters_;
-    } else {
-      send_midi(value, time);
-    }
-    return;
-  }
-  constexpr std::uint8_t kReset = 0xFF;
-  constexpr std::uint8_t kUart = 0x3F;
-  if (uart_ && value != kReset) {
-    return;
-  }
-  midi_answers_ = value == kReset ? std::uint8_t{0} : midi_answers_;
-  const bool was_uart = uart_;
-  uart_ = value == kUart;
-  midi_parameters_ = (value & 0xF0) == 0xE0 ? 1 : 0;
-  if (value == kReset && was_uart) {
-    return; // leaving that mode isn't acknowledged
-  }
-  answer_midi(kMidiAcknowledge);
-  if (value == 0xAC) {
-    answer_midi(0x15);
-  } else if (value == 0xAD) {
-    answer_midi(0x01);
-  }
+  mpu401_.sent().clear();
 }
 
 // ---- the printer port's converter ----
@@ -329,10 +291,15 @@ void SoundCards::run_to(std::int64_t time) {
   if (ultrasound_) {
     ultrasound_->run_to(time);
   }
+  if (config_.midi) {
+    mpu401_.run_to(time);
+    take_midi();
+  }
 }
 
 std::int64_t SoundCards::next_event() const {
-  const std::int64_t others = ultrasound_ ? std::min(queue_event_, ultrasound_->next_event()) : queue_event_;
+  std::int64_t others = config_.midi ? std::min(queue_event_, mpu401_.next_event()) : queue_event_;
+  others = ultrasound_ ? std::min(others, ultrasound_->next_event()) : others;
   return blaster_ ? std::min(others, blaster_->next_event()) : others;
 }
 
@@ -360,7 +327,7 @@ void SoundCards::end_frame(std::int64_t end) {
 }
 
 void SoundCards::sync_state(emu::StateArchive& archive) {
-  archive.section("SoundCards", 1, [&] {
+  archive.section("SoundCards", 2, [&] {
     if (opl_) {
       opl_->sync_state(archive);
     }
@@ -381,10 +348,7 @@ void SoundCards::sync_state(emu::StateArchive& archive) {
     archive.sync("queue_count", queue_count_);
     archive.sync("queue_event", queue_event_);
     archive.sync("dac_level", dac_level_);
-    archive.sync_array("midi_answer", std::span(midi_answer_));
-    archive.sync("midi_answers", midi_answers_);
-    archive.sync("midi_parameters", midi_parameters_);
-    archive.sync("uart", uart_);
+    mpu401_.sync_state(archive);
   });
 }
 

@@ -515,6 +515,7 @@ from its vcpkg port's own copyright file when the package is built (`cmake/Vitri
 |---|---|---|
 | SDL3 | zlib | window, input, audio, GPU (GUI) |
 | SDL3_image | zlib | UI image loading (GUI) |
+| libmt32emu (Munt) | LGPL-2.1-or-later, with BSD-3-Clause parts | the Roland MT-32 and CM-32L |
 | libpng | libpng licence | PNG decoding, via SDL3_image (GUI) |
 | libspng | BSD-2-Clause | PNG decoding, via SDL3_image (GUI) |
 | zlib | zlib | compression, via libpng/FreeType (GUI) |

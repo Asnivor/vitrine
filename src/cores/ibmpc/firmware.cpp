@@ -3,6 +3,8 @@
 
 #include "cores/ibmpc/firmware.h"
 
+#include "emu/midi_module.h"
+
 #include <algorithm>
 #include <optional>
 #include <stdexcept>
@@ -189,7 +191,7 @@ Model model_from(std::string_view name) {
 
 std::span<const emu::FirmwareRequirement> firmware_files() {
   // The hashes are MAME's (src/mame/pc/ibmpc.cpp and ibmpcjr.cpp, src/mame/pc/tandy1t.cpp and src/devices/bus/isa).
-  static const std::vector<emu::FirmwareRequirement> kFiles{
+  static const auto kFiles = emu::with_midi_module_firmware({
       {"ibmpc.characters",
        "display adapters' character generator (5788005)",
        true,
@@ -624,7 +626,7 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
        "Tseng ET4000AX BIOS",
        false,
        {{"945d405b0fb4b8f26830d495881f8587d90e5ef9", 32768, "et4000.bin"}}},
-  };
+  });
   return kFiles;
 }
 

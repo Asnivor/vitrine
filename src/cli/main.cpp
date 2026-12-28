@@ -1239,7 +1239,7 @@ void dump_frame(host::AvDumper* dumper, host::Session& session, const Args& args
   }
   const auto whole = session.core().video();
   const auto video = args.dump_crop ? host::crop_view(whole, *args.dump_crop) : whole;
-  dumper->add(film ? film(video) : video, session.core().audio(),
+  dumper->add(film ? film(video) : video, session.audio(),
               session.core().refresh_rate(), number);
 }
 

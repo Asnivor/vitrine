@@ -7,6 +7,7 @@
 #include "cores/ibmpc/board.h"
 #include "devices/cpu/i8086/i8086.h"
 #include "devices/cpu/x86/x86_trace.h"
+#include "emu/midi_module.h"
 
 #include <algorithm>
 #include <functional>
@@ -799,9 +800,7 @@ public:
               "ULTRASND=240,3,3,11,12.",
               false)
           .for_models({"at286", "at386", "at486"});
-      schema
-          .add_bool("mpu401", "MIDI interface", "Roland's MPU-401 at 330h. What is sent to it is kept as a MIDI file.",
-                    false)
+      schema.add_bool("mpu401", "MIDI interface", "Roland's MPU-401 at 330h, with the MIDI sound module on it.", false)
           .for_models({"es1840", "es1841", "es1845", "iskra1030", "iskra1031", "to16", "5150", "5160", "1000sx",
                        "1000tx", "1000tl", "1000sl2", "pc1512", "pc1640", "m24", "5170", "at286", "at386", "at486"});
       schema
@@ -862,6 +861,7 @@ public:
                       "The CGA's colour burst is badly placed in its 80-column modes. Some composite displays find it "
                       "all the same; others show grey unless the program sets a border colour. Off: grey.",
                       true);
+      emu::add_midi_module_settings(schema);
       schema.add_bool("record_midi", "Record MIDI out",
                       "With a MIDI interface: what a program sends is kept as a MIDI file in userdata/midi.", true);
       return schema;

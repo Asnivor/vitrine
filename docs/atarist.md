@@ -263,7 +263,8 @@ counter as the key (Dark Side of the Spoon, Syntax Terror) crashed for want of t
 
 `ports.cpp`. **MIDI out** sends each byte in its own 320 microseconds and interrupts for the next; what goes out can be kept
 as a MIDI file (`record_midi` in the ST's own menu, or `vitrine-cli run --midi`). Until 23 December 2026 the ACIA never took a second
-byte unless it was written to, so a program that sends by interrupt stopped. Nothing can be plugged into MIDI in yet.
+byte unless it was written to, so a program that sends by interrupt stopped. A Roland MT-32 plays it
+([midi-module.md](midi-module.md)). Nothing can be plugged into MIDI in yet.
 
 The `parallel` setting puts a **printer** there (its text goes to a file) or the **four-player adapter** for Gauntlet II and
 Leatherneck: players 3 and 4 are on the printer's data lines, their buttons on BUSY and STROBE (Hatari's `psg.c` and

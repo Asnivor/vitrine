@@ -6,6 +6,7 @@ find_package(zstd CONFIG REQUIRED)
 find_package(miniz CONFIG REQUIRED)
 find_package(CURL CONFIG REQUIRED)
 find_package(libjpeg-turbo CONFIG REQUIRED)
+find_package(MT32Emu CONFIG REQUIRED)
 
 add_library(vitrine_host STATIC
   artwork/artwork_service.cpp
@@ -48,6 +49,8 @@ add_library(vitrine_host STATIC
   input/default_bindings.h
   input/input_chain.cpp
   input/input_chain.h
+  midi/roland_module.cpp
+  midi/roland_module.h
   movie/input_log.cpp
   movie/input_log.h
   movie/movie.cpp
@@ -142,7 +145,7 @@ add_library(vitrine::host ALIAS vitrine_host)
 
 target_link_libraries(vitrine_host
   PUBLIC vitrine::emu vitrine::media
-  PRIVATE CURL::libcurl nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz
+  PRIVATE CURL::libcurl MT32Emu::mt32emu nlohmann_json::nlohmann_json $<IF:$<TARGET_EXISTS:zstd::libzstd_shared>,zstd::libzstd_shared,zstd::libzstd_static> miniz::miniz
     $<IF:$<TARGET_EXISTS:libjpeg-turbo::turbojpeg>,libjpeg-turbo::turbojpeg,libjpeg-turbo::turbojpeg-static>)
 if(WIN32)
   target_sources(vitrine_host PRIVATE avdump/avi_writer.cpp)

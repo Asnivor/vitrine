@@ -515,6 +515,7 @@ private:
   struct Capture {
     std::string page;  // "controls" | "hotkeys"
     std::string name;
+    host::Binding::Device column; // the one clicked, which Delete clears: a key or button goes in its own
     host::HostInput baseline;
     std::uint64_t started_ns = 0;
     std::string first_key; // an analogue control's key for left or up, while the other is waited for

@@ -45,10 +45,46 @@ float axis(SDL_Gamepad* pad, SDL_GamepadAxis a) {
   return static_cast<float>(SDL_GetGamepadAxis(pad, a)) / 32767.0f;
 }
 
+// A joystick or an adapter that SDL has no layout for: the stick or cross moves, and the buttons are in their order.
+std::string plain_layout(SDL_Joystick* joystick) {
+  const int axes = SDL_GetNumJoystickAxes(joystick);
+  const int buttons = SDL_GetNumJoystickButtons(joystick);
+  const int hats = SDL_GetNumJoystickHats(joystick);
+  if ((axes < 2 && hats == 0) || buttons == 0) {
+    return {};
+  }
+  std::array<char, 33> guid{};
+  SDL_GUIDToString(SDL_GetJoystickGUID(joystick), guid.data(), static_cast<int>(guid.size()));
+  const char* given = SDL_GetJoystickName(joystick);
+  std::string name = given != nullptr ? given : "Joystick";
+  std::ranges::replace(name, ',', ' ');
+  std::string layout = std::string(guid.data()) + "," + name + ",";
+  constexpr std::array kInOrder = {"a", "b", "x", "y", "leftshoulder", "rightshoulder", "back", "start"};
+  for (int i = 0; i < std::min(buttons, static_cast<int>(kInOrder.size())); ++i) {
+    layout += std::string(kInOrder[static_cast<std::size_t>(i)]) + ":b" + std::to_string(i) + ",";
+  }
+  if (axes >= 2) {
+    layout += "leftx:a0,lefty:a1,";
+  }
+  if (axes >= 4) { // a third alone is a throttle
+    layout += "rightx:a2,righty:a3,";
+  }
+  if (hats > 0) {
+    layout += "dpup:h0.1,dpright:h0.2,dpdown:h0.4,dpleft:h0.8,";
+  }
+  return layout;
+}
+
 } // namespace
 
 SdlHostInput::SdlHostInput() {
   int count = 0;
+  if (SDL_JoystickID* ids = SDL_GetJoysticks(&count)) {
+    for (int i = 0; i < count; ++i) {
+      learn(ids[i]);
+    }
+    SDL_free(ids);
+  }
   if (SDL_JoystickID* ids = SDL_GetGamepads(&count)) {
     for (int i = 0; i < count; ++i) {
       open(ids[i]);
@@ -63,27 +99,51 @@ SdlHostInput::~SdlHostInput() {
   }
 }
 
+void SdlHostInput::learn(SDL_JoystickID id) {
+  if (SDL_IsGamepad(id)) {
+    return;
+  }
+  if (SDL_Joystick* joystick = SDL_OpenJoystick(id)) {
+    const auto layout = plain_layout(joystick);
+    if (!layout.empty()) {
+      SDL_AddGamepadMapping(layout.c_str());
+    }
+    SDL_CloseJoystick(joystick);
+  }
+}
+
 void SdlHostInput::open(SDL_JoystickID id) {
   for (SDL_Gamepad* pad : pads_) {
-    if (SDL_GetGamepadID(pad) == id) {
+    if (pad != nullptr && SDL_GetGamepadID(pad) == id) {
       return;
     }
   }
   if (SDL_Gamepad* pad = SDL_OpenGamepad(id)) {
-    pads_.push_back(pad);
-    SDL_Log("Vitrine: gamepad Pad%zu connected: %s", pads_.size(), SDL_GetGamepadName(pad));
+    auto place = std::ranges::find(pads_, nullptr);
+    if (place == pads_.end()) {
+      place = pads_.insert(place, nullptr);
+    }
+    *place = pad;
+    SDL_Log("Vitrine: gamepad Pad%d connected: %s", static_cast<int>(place - pads_.begin()) + 1,
+            SDL_GetGamepadName(pad));
   }
 }
 
 void SdlHostInput::handle_event(const SDL_Event& event) {
-  if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
+  if (event.type == SDL_EVENT_JOYSTICK_ADDED && !SDL_IsGamepad(event.jdevice.which)) {
+    learn(event.jdevice.which);
+    if (SDL_IsGamepad(event.jdevice.which)) {
+      open(event.jdevice.which);
+    }
+  } else if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
     open(event.gdevice.which);
   } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
-    const auto it = std::find_if(pads_.begin(), pads_.end(),
-                                 [&](SDL_Gamepad* pad) { return SDL_GetGamepadID(pad) == event.gdevice.which; });
+    const auto it = std::find_if(pads_.begin(), pads_.end(), [&](SDL_Gamepad* pad) {
+      return pad != nullptr && SDL_GetGamepadID(pad) == event.gdevice.which;
+    });
     if (it != pads_.end()) {
       SDL_CloseGamepad(*it);
-      pads_.erase(it);
+      *it = nullptr; // the others keep their numbers
     }
   }
 }
@@ -131,6 +191,9 @@ host::HostInput SdlHostInput::poll() const {
 
   for (std::size_t n = 0; n < pads_.size(); ++n) {
     SDL_Gamepad* pad = pads_[n];
+    if (pad == nullptr) {
+      continue;
+    }
     const std::string prefix = "Pad" + std::to_string(n + 1) + " ";
     for (const auto& [button, name] : kPadButtons) {
       if (SDL_GetGamepadButton(pad, button)) {

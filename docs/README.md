@@ -62,6 +62,7 @@ into that repo and will drift.
 | [ulaplus.md](ulaplus.md) | ULAplus on the ZX Spectrum: the 64-colour palette, its ports, drawing, snapshots (SZX PLTT) and RZX, the sources, and the test software |
 | [rzx.md](rzx.md) | RZX input recordings on the ZX Spectrum: the format, how playback and recording follow Fuse's interrupt rules, the core menu, test files and results |
 | [jukebox.md](jukebox.md) | Design: a top-level jukebox; one `jukebox` core for every sound chip (`.ay` files, PT3/PT2/STC modules, VGM/VGZ logs for the AY and the SAA 1099) with an optional reverb; and ripping music from tapes, disks and snapshots, by player signatures (after ZXTune), by watching the machine play (PLAY/INIT from AY writes and call stacks, written out as `.ay`), or as a savestate of the machine for beeper and paged music |
+| [midi-module.md](midi-module.md) | The Roland MT-32 and CM-32L on machines with a MIDI port: settings, ROMs, how the host plays them |
 | [session-timeline.md](session-timeline.md) | The session timeline (backlog 39): everything played kept as input, states and pictures; going back to any moment; takes; saving a stretch as a movie or a video; what makes a moment unreachable |
 | [re-shoot.md](re-shoot.md) | A recording filmed again in other looks: the machine's monitor, sizes up to 4K, vertical; the off-screen drawing shared by the window and `vitrine-cli --film` |
 | [remaining-machines.md](remaining-machines.md) | Home and personal computers Vitrine has no core for, and models missing from the cores it has: a list to choose from. |

@@ -38,8 +38,10 @@ constexpr const char* kPresetKey = "__preset";
 struct BindView {
   Rml::String name;
   Rml::String label;
-  Rml::String display;
-  bool capturing = false;
+  Rml::String keys; // on the keyboard and mouse
+  Rml::String pad;
+  bool capturing_keys = false;
+  bool capturing_pad = false;
 };
 
 struct TabView {
@@ -178,7 +180,13 @@ struct SettingsScreen::Impl {
       note = bpage->note;
       defaults_visible = bpage->has_defaults;
       for (const auto& r : bpage->rows) {
-        binds.push_back({r.name, r.label, r.binding.empty() ? Rml::String("Unbound") : r.binding, false});
+        using Device = host::Binding::Device;
+        const auto binding = host::Binding::parse(r.binding);
+        const auto shown = [&](Device device) {
+          const auto text = binding.on(device).to_string();
+          return text.empty() ? Rml::String("none") : text;
+        };
+        binds.push_back({r.name, r.label, shown(Device::Keys), shown(Device::Gamepad)});
       }
     }
     model.DirtyAllVariables();
@@ -248,8 +256,10 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   if (auto bind = ctor.RegisterStruct<BindView>()) {
     bind.RegisterMember("name", &BindView::name);
     bind.RegisterMember("label", &BindView::label);
-    bind.RegisterMember("display", &BindView::display);
-    bind.RegisterMember("capturing", &BindView::capturing);
+    bind.RegisterMember("keys", &BindView::keys);
+    bind.RegisterMember("pad", &BindView::pad);
+    bind.RegisterMember("capturing_keys", &BindView::capturing_keys);
+    bind.RegisterMember("capturing_pad", &BindView::capturing_pad);
   }
   ctor.RegisterArray<Rml::Vector<BindView>>();
   if (auto tab = ctor.RegisterStruct<TabView>()) {
@@ -317,19 +327,23 @@ SettingsScreen::SettingsScreen(Rml::Context* context, const std::filesystem::pat
   });
   ctor.BindEventCallback("capture", [&s](Rml::DataModelHandle, Rml::Event&, Args args) {
     BindingPage* page = s.current_binding_page();
-    if (page == nullptr || args.empty()) {
+    if (page == nullptr || args.size() < 2) {
       return;
     }
     const auto name = args[0].Get<Rml::String>();
+    const bool pad = args[1].Get<bool>();
+    s.rebuild(); // (another may be waiting)
     for (auto& b : s.binds) {
-      b.capturing = b.name == name;
-      if (b.capturing) {
-        b.display = page->id == "controls" ? "Press a key or button, or click here…   Esc cancels, Delete clears"
-                                           : "Press a key or button…   Esc cancels, Delete clears";
+      if (b.name == name) {
+        b.capturing_keys = !pad;
+        b.capturing_pad = pad;
+        (pad ? b.pad : b.keys) = pad                      ? "Press a button…"
+                                 : page->id == "controls" ? "Press a key, or click here…"
+                                                          : "Press a key…";
       }
     }
     s.model.DirtyVariable("binds");
-    s.callbacks.capture(page->id, name);
+    s.callbacks.capture(page->id, name, pad ? host::Binding::Device::Gamepad : host::Binding::Device::Keys);
   });
   ctor.BindEventCallback("restart", [&s](Rml::DataModelHandle, Rml::Event&, Args) {
     if (SettingsPage* page = s.current_page()) {

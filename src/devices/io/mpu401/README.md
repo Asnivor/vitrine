@@ -13,4 +13,4 @@ where the chip takes some time, and MIDI bytes are stamped with the time they ar
 **Not there:** MIDI IN, so also recording and MIDI THRU; the metronome; synchronising to tape; the send-to-host
 filters. Their commands are acknowledged and have no effect.
 
-Used by `cores/pc98`. Tests: `tests/mpu401_tests.cpp`.
+Used by `cores/pc98` and `cores/ibmpc`. Tests: `tests/mpu401_tests.cpp`.
