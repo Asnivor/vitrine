@@ -130,6 +130,15 @@ TEST_CASE("MSA run coding and sector write-back", "[atarist]") {
   CHECK_THROWS_AS(load_st(bytes), DiskFormatError);
 }
 
+TEST_CASE("A raw image of an odd size without a parameter block is measured by its length", "[atarist]") {
+  std::vector<std::uint8_t> image(79 * 10 * 512); // one side of ten sectors
+  image[24] = 0x4E;                               // no count of sectors
+  image[26] = 0x75;
+  image.back() = 0x42;
+  CHECK(write_st(load_st(image)) == image);
+  CHECK_THROWS_AS(load_st(std::vector<std::uint8_t>(79 * 10 * 512 + 512)), DiskFormatError);
+}
+
 TEST_CASE("A program's own disc, of either density", "[atarist]") {
   std::vector<std::uint8_t> program(800 * 1024);
   program[0] = 0x60;

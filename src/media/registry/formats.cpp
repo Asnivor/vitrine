@@ -77,6 +77,7 @@
 #include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
 #include "devices/storage/tape/formats/cuts_tape/cuts_tape.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
+#include "devices/storage/tape/formats/ep128_tape/ep128_tape.h"
 #include "devices/storage/tape/formats/h8t/h8t.h"
 #include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
@@ -679,6 +680,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"flac", "FLAC sound", Kind::Tape, "flac", "segaai", probe<devices::is_flac>, kHeader},
     Format{"wv", "WavPack sound", Kind::Tape, "wv", "", probe<devices::is_wavpack>, kHeader},
     Format{"uef", "UEF", Kind::Tape, "uef", "bbcmicro electron atom acornsys", probe<devices::is_uef>, kHeader},
+    Format{"ep128tape", "TAP (ep128emu)", Kind::Tape, "tap", "enterprise", probe<devices::is_ep128_tape>, kHeader},
     Format{"c64tap", "C64 TAP", Kind::Tape, "tap", "c64 c128 vic20 c16 pet", probe<devices::is_c64_tap>, kHeader},
     Format{"tap", "TAP (ZX Spectrum)", Kind::Tape, "tap", "zxspectrum sprinter", [](Data d, std::uint64_t size) {
              // blocks: a length, then as many bytes, whose exclusive-or is 0

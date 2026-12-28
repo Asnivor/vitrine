@@ -52,9 +52,20 @@ DiskGeometry raw_geometry(std::span<const std::uint8_t> data) {
   if (data.size() > 28) {
     const int sectors = data[24];
     const int heads = data[26];
-    if (sectors != 0 && heads != 0 && bytes % (static_cast<std::size_t>(sectors) * heads * kSectorBytes) == 0) {
+    if (sectors >= 8 && sectors <= kHighDensity && (heads == 1 || heads == 2) &&
+        bytes % (static_cast<std::size_t>(sectors) * heads * kSectorBytes) == 0) {
       return geometry(static_cast<int>(bytes / (static_cast<std::size_t>(sectors) * heads * kSectorBytes)), heads,
                       sectors);
+    }
+  }
+  // the same without a parameter block to go by (Return to Genesis, 79 tracks of ten sectors on one side)
+  constexpr std::size_t kFewest = 77;
+  for (int heads : {2, 1}) {
+    for (int sectors : {9, 10, 11}) {
+      const auto stride = static_cast<std::size_t>(heads) * static_cast<std::size_t>(sectors) * kSectorBytes;
+      if (bytes % stride == 0 && bytes / stride >= kFewest && bytes / stride < 80) {
+        return geometry(static_cast<int>(bytes / stride), heads, sectors);
+      }
     }
   }
   throw DiskFormatError("The image size does not match an Atari ST disc.");

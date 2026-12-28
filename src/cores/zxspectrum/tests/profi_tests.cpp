@@ -89,6 +89,6 @@ TEST_CASE("Profi: PQ-DOS starts from its disk on the later board", "[zx][profi]"
   const auto disk = media("profi/pqdos1.fdi");
   TestMachine machine("zxspectrum", "", profi("PQ-DOS"));
   machine.insert("disk", disk, "pqdos1.fdi");
-  machine.run(2500);
+  machine.run(3700); // the disk turns at its real speed
   CHECK(colours(machine) >= 5);
 }

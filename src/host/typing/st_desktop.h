@@ -26,8 +26,9 @@ struct StDesk {
   bool memory_test = false; // the Mega STE's, which a key cuts short
 };
 
-// The typist's script that starts a program in the disk's root: `program` with its extension, or if that is empty the
-// one that the disk's own desktop shows by itself. Nothing if there is none, or if the disk starts by itself.
+// The typist's script that starts a program in the disk's root, or in a folder there ("FOLDER\GAME.PRG"): `program`
+// with its extension, or if that is empty the one that the disk's own desktop shows by itself. Nothing if there is
+// none, or if the disk starts by itself.
 [[nodiscard]] std::string st_desktop_script(const media::FilingSystem& disk, std::string_view program,
                                             const StDesk& desk);
 

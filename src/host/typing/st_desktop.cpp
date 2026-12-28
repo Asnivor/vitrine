@@ -226,8 +226,8 @@ constexpr int kOpening = 400; // frames for a disk's folder to be read and shown
 constexpr int kDrawing = 60;
 constexpr int kScrolling = 30;
 
-// Out of the window on top: made as large as the screen and scrolled down to the program.
-void open_from_full(Pointer& pointer, const Layout& l, bool text, int index, int count, int first_row) {
+// Out of the window on top: made as large as the screen and scrolled down to the program or the folder.
+void open_from_full(Pointer& pointer, const Layout& l, bool text, int index, int count, int first_row, int wait) {
   Window full{0, first_row, 0, l.menu(), l.width, l.height - l.menu(), {}};
   const int columns = text ? 1 : l.columns();
   const int rows = (count + columns - 1) / columns;
@@ -243,8 +243,27 @@ void open_from_full(Pointer& pointer, const Layout& l, bool text, int index, int
     at = place(index, full, l, text);
   }
   if (at) {
-    pointer.click(at->x, at->y, true, 0);
+    pointer.click(at->x, at->y, true, wait);
   }
+}
+
+// What is opened: a program in the root, or a folder there and then the program in it, which the same window shows.
+struct Wanted {
+  std::string name; // in the root
+  std::string inner;
+  Files files; // the folder's
+
+  // After the double click on `name`, in a window as large as the screen.
+  void open_inner(Pointer& pointer, const Layout& l, bool text) const {
+    if (const auto at = std::ranges::find(files, inner, &media::FileEntry::name); at != files.end()) {
+      open_from_full(pointer, l, text, static_cast<int>(at - files.begin()), static_cast<int>(files.size()), 0, 0);
+    }
+  }
+  [[nodiscard]] int wait() const { return inner.empty() ? 0 : kOpening; }
+};
+
+void click_full_box(Pointer& pointer, const Layout& l, const Window& window) {
+  pointer.click(std::min(window.x + window.width, l.width) - 7, window.y + l.cell / 2 + 1, false, kDrawing);
 }
 
 } // namespace
@@ -275,9 +294,22 @@ std::string st_desktop_script(const media::FilingSystem& disk, std::string_view 
   }
   const auto l = layout(desk, saved.medium && !desk.mono);
   const std::string wait = desk.memory_test ? "~200{Key Space*5}~100{Key Space*5}~500" : "~800";
-  const std::string wanted = upper(program);
+  Wanted wanted{upper(program), {}, {}};
+  if (const auto slash = wanted.name.find('\\'); slash != std::string::npos) {
+    wanted.inner = wanted.name.substr(slash + 1);
+    wanted.name.resize(slash);
+    const auto folder = std::ranges::find(all, wanted.name, &media::FileEntry::name);
+    if (folder == all.end()) {
+      return {};
+    }
+    auto files = disk.list(&*folder);
+    for (auto& file : files) {
+      file.name = upper(file.name);
+    }
+    wanted.files = shown(files, saved.sort, "");
+  }
   const auto index_of = [&wanted](const Files& files) {
-    const auto at = std::ranges::find(files, wanted, &media::FileEntry::name);
+    const auto at = std::ranges::find(files, wanted.name, &media::FileEntry::name);
     return at == files.end() ? -1 : static_cast<int>(at - files.begin());
   };
 
@@ -287,7 +319,7 @@ std::string st_desktop_script(const media::FilingSystem& disk, std::string_view 
   for (const auto& window : saved.windows) {
     const auto files = shown(all, saved.sort, window.mask);
     int index = index_of(files);
-    if (wanted.empty()) { // several programs: the one that the window was made to show, if it shows no other
+    if (wanted.name.empty()) { // several programs: the one that the window was made to show, if it shows no other
       int seen = 0;
       for (int i = 0; i < static_cast<int>(files.size()); ++i) {
         if (place(i, window, l, saved.text)) {
@@ -307,20 +339,25 @@ std::string st_desktop_script(const media::FilingSystem& disk, std::string_view 
       if (saved.windows.size() > 1) {
         pointer.click(at->x, at->y, false, kDrawing); // to the top
       }
-      pointer.click(at->x, at->y, true, 0);
+      pointer.click(at->x, at->y, true, wanted.wait());
+      if (!wanted.inner.empty()) {
+        click_full_box(pointer, l, window);
+        wanted.open_inner(pointer, l, saved.text);
+      }
       return pointer.script();
     }
     covered = &window;
     covered_index = index;
     covered_count = static_cast<int>(files.size());
   }
-  if (wanted.empty()) {
+  if (wanted.name.empty()) {
     return {};
   }
   Pointer pointer(l, wait);
   if (covered != nullptr) {
-    pointer.click(std::min(covered->x + covered->width, l.width) - 7, covered->y + l.cell / 2 + 1, false, kDrawing);
-    open_from_full(pointer, l, saved.text, covered_index, covered_count, covered->first_row);
+    click_full_box(pointer, l, *covered);
+    open_from_full(pointer, l, saved.text, covered_index, covered_count, covered->first_row, wanted.wait());
+    wanted.open_inner(pointer, l, saved.text);
     return pointer.script();
   }
   if (!saved.windows.empty() || saved.medium) {
@@ -336,12 +373,12 @@ std::string st_desktop_script(const media::FilingSystem& disk, std::string_view 
   pointer.click(36 + saved.drive_column * kIconColumn, (desk.mono ? 34 : 28) + saved.drive_row * kIconRow, true,
                 kOpening);
   if (saved.next) {
-    pointer.click(std::min(saved.next->x + saved.next->width, l.width) - 7, saved.next->y + l.cell / 2 + 1, false,
-                  kDrawing);
+    click_full_box(pointer, l, *saved.next);
   } else {
     pointer.click(l.open_x, l.open_y, false, kDrawing);
   }
-  open_from_full(pointer, l, saved.text, index, static_cast<int>(files.size()), 0);
+  open_from_full(pointer, l, saved.text, index, static_cast<int>(files.size()), 0, wanted.wait());
+  wanted.open_inner(pointer, l, saved.text);
   return pointer.script();
 }
 

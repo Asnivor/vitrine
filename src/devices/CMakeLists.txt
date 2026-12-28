@@ -969,6 +969,8 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/cjr/cjr.cpp
   storage/tape/formats/cjr/cjr.h
   storage/tape/formats/fsk_writer.h
+  storage/tape/formats/ep128_tape/ep128_tape.cpp
+  storage/tape/formats/ep128_tape/ep128_tape.h
   storage/tape/formats/jr100_prg/jr100_prg.cpp
   storage/tape/formats/jr100_prg/jr100_prg.h
   storage/tape/formats/l3_tape/l3_tape.cpp
@@ -1338,6 +1340,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/homelab_htp/tests/homelab_htp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/ct2_tape/tests/ct2_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/orao_tap/tests/orao_tap_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/ep128_tape/tests/ep128_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/jr100_prg/tests/jr100_prg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/l3_tape/tests/l3_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/s1_tape/tests/s1_tape_tests.cpp

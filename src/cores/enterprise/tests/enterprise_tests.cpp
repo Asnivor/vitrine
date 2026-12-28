@@ -720,3 +720,29 @@ TEST_CASE("Enterprise: a game's program files load by themselves (local)", "[ent
   }
   CHECK(started);
 }
+
+TEST_CASE("Enterprise: a game's recording in ep128emu's format loads by itself (local)", "[enterprise][local]") {
+  const std::vector<std::filesystem::path> files{kLocal / "enterprise/ep128_tape/nodes_of_yesod.tap"};
+  if (!have_firmware() || !std::filesystem::exists(files[0])) {
+    SKIP("Nodes of Yesod or the Enterprise's ROMs aren't here");
+  }
+  auto s = boot("Ep128");
+  host::insert_game(*s, files);
+  host::Typist typist(s->core(), "enterprise");
+  typist.type(host::game_loading(*s, files));
+  auto input = s->make_input();
+  bool loading = false;
+  bool started = false;
+  constexpr int kLongest = 14000; // frames: the tape is read at its real speed
+  for (int frame = 0; frame < kLongest && !started; ++frame) {
+    typist.fill(input);
+    s->run_frame(input);
+    if (frame % 50 == 0) {
+      const bool shown = has_text(*s, "LOADING");
+      started = loading && !shown;
+      loading = loading || shown;
+    }
+  }
+  CHECK(loading);
+  CHECK(started);
+}

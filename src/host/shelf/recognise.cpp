@@ -12,6 +12,7 @@
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
+#include "devices/storage/tape/formats/ep128_tape/ep128_tape.h"
 #include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
@@ -23,6 +24,7 @@
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x07_tape/x07_tape.h"
+#include "host/shelf/vic20_memory.h"
 #include "host/typing/apple2_tapes.h"
 #include "media/registry/formats.h"
 
@@ -1028,6 +1030,15 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
     return {"altair"};
   }
+  if (devices::is_ep128_tape(d)) {
+    return {"enterprise"};
+  }
+  if (ext == "dsk" && (starts(d, "MFM_DISK") || starts(d, "ORICDISK"))) {
+    return {"oric"};
+  }
+  if (ext == "dsk" && starts(d, "DSK", 0x0D) && d[0x0C] != ' ') { // a TI-99's: a name, the sectors in a track, and this
+    return {"ti99"};
+  }
   if (starts(d, "C64-TAPE-RAW") && d.size() > 13) {
     return {d[13] == 1 ? "vic20" : d[13] == 2 ? "c16" : "c64"};
   }
@@ -1849,6 +1860,25 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
     return "comx35p-box";
+  }
+  constexpr std::uint64_t kLargeCaq = 19'000; // more than the 16K cartridge has beside BASIC's own
+  if (core == "aquarius" && ext == "caq" && size > kLargeCaq) {
+    return "aquarius-32k";
+  }
+  if (core == "vic20" && (ext == "prg" || ext == "tap" || ext == "d64")) {
+    const auto lower_name = "x." + std::string(ext);
+    auto memory =
+        vic20_memory(size <= start.size() ? std::vector(start.begin(), start.end()) : whole_file(path), lower_name);
+    memory = std::max(memory, vic20_memory_by_name(n));
+    return memory == Vic20Memory::Three   ? "vic-3k"
+           : memory == Vic20Memory::Eight ? "vic-8k"
+           : memory == Vic20Memory::All   ? "vic-35k"
+                                          : "";
+  }
+  if (core == "msx" && has("(jp)")) { // its kana are other letters on a European machine
+    const auto folder = folder_core(path);
+    const std::string_view preset = folder.core == core ? folder.preset : std::string_view{};
+    return preset.empty() ? "japan" : preset == "nms8245" ? "hbf1xd" : std::string(preset);
   }
   if (core == "amstradcpc" && ext == "cpr") {
     return "gx4000";

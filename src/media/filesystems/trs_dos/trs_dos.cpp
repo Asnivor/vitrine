@@ -72,6 +72,13 @@ public:
   [[nodiscard]] bool plausible() const { return good_; }
   [[nodiscard]] std::string name() const override { return old_ ? "TRSDOS 1.3" : "TRSDOS"; }
   [[nodiscard]] std::string label() const override { return plain(kDiskName, 8); }
+  [[nodiscard]] std::string startup_command() const override { // AUTO's, up to a carriage return
+    constexpr std::size_t kAuto = 0xE0;
+    const auto field = std::span(directory_).subspan(kAuto, kSector - kAuto);
+    const std::string command(field.begin(), std::ranges::find(field, 0x0D));
+    const bool text = std::ranges::all_of(command, [](char c) { return c >= 0x20 && c < 0x7F; });
+    return text && command.size() < field.size() && !command.starts_with(' ') ? command : std::string{};
+  }
   [[nodiscard]] std::optional<std::uint64_t> free_bytes() const override {
     std::uint64_t free = 0;
     for (std::size_t c = 0; c < std::min(cylinders_, 96u); ++c) {

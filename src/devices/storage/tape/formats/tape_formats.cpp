@@ -6,10 +6,9 @@
 
 #include "devices/storage/tape/formats/tape_formats.h"
 
-#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
-
 #include "common/compress.h"
-
+#include "devices/storage/tape/formats/ep128_tape/ep128_tape.h"
+#include "devices/storage/tape/formats/wavpack/wavpack_format.h"
 
 #include <algorithm>
 #include <cmath>
@@ -116,6 +115,9 @@ std::vector<TapeBlock> read_tape(std::span<const std::uint8_t> data) {
   }
   if (is_uef(data)) {
     return read_uef(data);
+  }
+  if (is_ep128_tape(data)) {
+    return read_ep128_tape(data);
   }
   return read_tap(data);
 }

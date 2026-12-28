@@ -720,6 +720,7 @@ std::string hx20_file(std::string_view ext, std::string_view model, std::string_
 
 struct DiskFile {
   std::string name, extension, kind;
+  bool hidden = false;
 };
 
 std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
@@ -732,7 +733,7 @@ std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
     for (const auto& file : medium.volumes.front().files->list()) {
       const auto dot = file.name.rfind('.');
       out.push_back({file.name.substr(0, dot), dot == std::string::npos ? "" : lower(file.name.substr(dot + 1)),
-                     lower(file.kind)});
+                     lower(file.kind), file.attributes.find("hidden") != std::string::npos});
     }
   } catch (const std::exception&) {
     out.clear(); // no disk that can be read: nothing to go by
@@ -740,7 +741,26 @@ std::vector<DiskFile> disk_files(Bytes data, std::string_view name) {
   return out;
 }
 
-// The file its user would run: one named for it, else the first of BASIC's, else the first that is code.
+// The first with one of these extensions ("-" for none) that is wanted.
+const DiskFile* first_of(const std::vector<DiskFile>& files, std::string_view extensions, auto&& wanted) {
+  const auto it = std::ranges::find_if(
+      files, [&](const auto& f) { return one_of(f.extension.empty() ? "-" : f.extension, extensions) && wanted(f); });
+  return it == files.end() ? nullptr : &*it;
+}
+
+// The letters and figures alone, to hold a file's name against an image's.
+std::string letters(std::string_view text) {
+  std::string out;
+  for (const char c : lower(text)) {
+    if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
+      out += c;
+    }
+  }
+  return out;
+}
+
+// The file its user would run: one of the names in `first_choices`, else the first of BASIC's, else the first that is
+// code.
 const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view basic, std::string_view code,
                           std::string_view first_choices) {
   for (const auto& f : files) {
@@ -748,15 +768,9 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
       return &f;
     }
   }
-  for (const auto& extensions : {basic, code}) {
-    const auto it = std::ranges::find_if(files, [&](const auto& f) {
-      return one_of(f.extension.empty() ? "-" : f.extension, extensions);
-    });
-    if (it != files.end()) {
-      return &*it;
-    }
-  }
-  return nullptr;
+  constexpr auto kAny = [](const DiskFile&) { return true; };
+  const auto* file = first_of(files, basic, kAny);
+  return file != nullptr ? file : first_of(files, code, kAny);
 }
 
 std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
@@ -794,7 +808,23 @@ std::string amstrad_disk(Bytes data, std::string_view name) {
   if (files.empty()) {
     return "~150|CPM\n"; // a disk of its own format, or CP/M's
   }
-  const auto* file = main_file(files, "bas", "bin -", "disc disk");
+  constexpr std::size_t kTelling = 3; // letters
+  const auto any = [](const DiskFile&) { return true; };
+  const auto first = [](const DiskFile& f) { return one_of(lower(f.name), "disc disk"); };
+  const auto named = [title = letters(name)](const DiskFile& f) {
+    return f.name.size() >= kTelling && title.starts_with(letters(f.name));
+  };
+  // What CAT doesn't show is a part of the program, unless it shows nothing that runs.
+  std::vector<DiskFile> shown;
+  std::ranges::copy_if(files, std::back_inserter(shown), [](const DiskFile& f) { return !f.hidden; });
+  if (first_of(shown, "bas bin -", any) == nullptr) {
+    shown = files;
+  }
+  const DiskFile* file = first_of(shown, "bas bin -", first);
+  file = file != nullptr ? file : first_of(shown, "bas -", named);
+  file = file != nullptr ? file : first_of(shown, "bas", any);
+  file = file != nullptr ? file : first_of(shown, "bin", named);
+  file = file != nullptr ? file : first_of(shown, "bin -", any);
   return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
 }
 
@@ -1069,6 +1099,40 @@ std::string acorn_disk(Bytes data, std::string_view name) {
     return boot;
   }
   return it->basic ? "~100CHAIN\"" + it->name + "\"\n" : "~100*RUN " + it->name + "\n";
+}
+
+// A UEF for the BBC and the Electron: a file saved "locked" can only be started with *RUN, as machine code is.
+std::string acorn_tape(Bytes data, std::string_view name, std::string_view core) {
+  bool code = false;
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      const auto files = medium.volumes.front().files->list();
+      code = !files.empty() && files.front().attributes.find("locked") != std::string::npos;
+    }
+  } catch (const std::exception&) {
+    code = false; // no files that can be read: the machine says what it finds
+  }
+  return std::string(core == "bbcmicro" ? "~100*TAPE\n" : "~100") + (code ? "*RUN \"\"\n" : "CHAIN\"\"\n") + "{Play}";
+}
+
+// An Aquarius's machine code is on a tape as the contents of an array, which a program in BASIC loads and calls. Here
+// that is done by hand: the array, CLOAD*, and USR's address (at 14340) seven bytes past the array's (at 14552), where
+// its header ends. The carry is worked out, since POKE takes no more than 255.
+std::string aquarius_tape(Bytes data) {
+  constexpr std::size_t kSync = 13; // twelve times FF, and 00
+  constexpr std::string_view kArray = "######";
+  constexpr std::size_t kElement = 4; // bytes
+  const std::size_t start = kSync + kArray.size();
+  if (data.size() < start + kElement || !std::ranges::equal(data.subspan(kSync, kArray.size()), kArray)) {
+    return "~150\n~60CLOAD\n~30\n{Play}{Tape}RUN\n"; // Return for "Press RETURN key to start"
+  }
+  // They run at 3978h, where the length of their own loader puts the array. Without it, where the variables begin
+  // (38D6h) is moved up: X takes six bytes and the array's heading seven.
+  return std::format("~150\n~60POKE14550,107\nPOKE14551,57\nCLEAR\nX=0\nDIM "
+                     "A({})\n~90CLOAD*A\n~30\n{{Play}}{{Tape}}POKE14340,(PEEK(14552)+7)AND255\n"
+                     "POKE14341,PEEK(14553)-(PEEK(14552)>248)\nX=USR(0)\n",
+                     (data.size() - start) / kElement - 1); // the first is number 0
 }
 
 // A Commodore disk's first program: the first of its files, or by its name where a file that is no program comes first.
@@ -1472,15 +1536,6 @@ bool has_dos(const media::FilingSystem& disk, const std::vector<media::FileEntry
 // that doesn't settle it: the prompt is there for the user.
 std::string program_on(const std::vector<media::FileEntry>& files, std::string_view image, std::string_view kinds) {
   constexpr std::string_view kNotTheGame = "command ibmbio ibmdos ibmio msbio msdos install uninstal setup config";
-  const auto letters = [](std::string_view text) {
-    std::string out;
-    for (const char c : lower(text)) {
-      if (std::isalnum(static_cast<unsigned char>(c)) != 0) {
-        out += c;
-      }
-    }
-    return out;
-  };
   const std::string title = letters(image);
   std::string named;
   std::string only;
@@ -1533,6 +1588,80 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
   }
 }
 
+// TRSDOS on the Model III and 4, and LDOS, ask for the date and the time, and then do the disk's AUTO command. Where it
+// has none, the program is named for them. A disk whose TRSDOS had the questions taken out is left alone.
+std::string trs80_disk(Bytes data, std::string_view name) {
+  constexpr std::string_view kPartOfTheSystem = "basic convert xfersys lpc memtest patch backup format log repair";
+  // TRSDOS 1.3: LD HL,"Enter Date"; CALL 021Bh, which prints it; LD HL,the answer; CALL the input
+  constexpr std::array<std::uint8_t, 12> kAsks = {0x21, 0x2D, 0x51, 0xCD, 0x1B, 0x02,
+                                                  0x21, 0x3B, 0x51, 0xCD, 0x84, 0x4F};
+  constexpr std::string_view kLdosAsks = "Date ?";
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files ||
+        !medium.volumes.front().files->name().starts_with("TRSDOS") ||
+        (std::ranges::search(data, kAsks).empty() &&
+         std::ranges::search(data, kLdosAsks, {}, [](std::uint8_t c) { return static_cast<char>(c); }).empty())) {
+      return {};
+    }
+    const auto& disk = *medium.volumes.front().files;
+    std::string run;
+    if (disk.startup_command().empty()) {
+      auto files = disk.list();
+      std::erase_if(files, [&](const media::FileEntry& f) {
+        return !f.attributes.empty() || one_of(lower(f.name.substr(0, f.name.find('/'))), kPartOfTheSystem);
+      });
+      for (auto& file : files) {
+        std::ranges::replace(file.name, '/', '.');
+      }
+      run = program_on(files, name, "cmd");
+    }
+    return "~600{}07/01/83\n~60{}12:00:00\n" + (run.empty() ? "" : "~200" + run + "\n");
+  } catch (const std::exception&) {
+    return {}; // no disk that can be read: nothing to go by
+  }
+}
+
+// The program among these files with its extension, in small letters, as program_on() finds it.
+std::string st_program(const std::vector<media::FileEntry>& files, std::string_view image) {
+  const std::string program = lower(program_on(files, image, "prg tos app"));
+  for (const auto& file : files) {
+    const std::string whole = lower(file.name);
+    if (!program.empty() && !file.folder &&
+        (whole == program + ".prg" || whole == program + ".tos" || whole == program + ".app")) {
+      return whole;
+    }
+  }
+  return {};
+}
+
+// The same in the only folder that has programs, on a disk with none in its root: "folder\\program.prg".
+std::string st_program_in_folder(const media::FilingSystem& disk, const std::vector<media::FileEntry>& root,
+                                 std::string_view image) {
+  const auto is_program = [](const media::FileEntry& file) {
+    const std::string whole = lower(file.name);
+    return !file.folder && (whole.ends_with(".prg") || whole.ends_with(".tos") || whole.ends_with(".app"));
+  };
+  if (std::ranges::any_of(root, is_program)) {
+    return {};
+  }
+  std::string found;
+  int folders = 0;
+  for (const auto& folder : root) {
+    if (!folder.folder) {
+      continue;
+    }
+    const auto files = disk.list(&folder);
+    if (std::ranges::any_of(files, is_program)) {
+      ++folders;
+      if (const auto program = st_program(files, image); !program.empty()) {
+        found = lower(folder.name) + "\\" + program;
+      }
+    }
+  }
+  return folders == 1 ? found : std::string{};
+}
+
 // TOS starts a disk's boot sector or the programs in its AUTO folder. Any other program waits on the desktop.
 std::string st_disk(Bytes data, std::string_view name, const emu::SettingsValues& sync, std::string_view model) {
   constexpr std::size_t kSector = 512;
@@ -1558,14 +1687,9 @@ std::string st_disk(Bytes data, std::string_view name, const emu::SettingsValues
     }
     const auto& disk = *medium.volumes.front().files;
     const auto files = disk.list();
-    std::string program = lower(program_on(files, name, "prg tos app"));
-    for (const auto& file : files) {
-      const std::string whole = lower(file.name);
-      if (!program.empty() && !file.folder &&
-          (whole == program + ".prg" || whole == program + ".tos" || whole == program + ".app")) {
-        program = whole;
-        break;
-      }
+    std::string program = st_program(files, name);
+    if (program.empty()) {
+      program = st_program_in_folder(disk, files, name);
     }
     const std::string rom =
         sync.get_string(model.ends_with("ste") ? (model == "megaste" ? "megaste_rom" : "ste_rom") : "rom");
@@ -1746,7 +1870,6 @@ constexpr Loading kLoading[] = {
     {"mtx", "", kTapes, "~150LOAD \"\"\n"},
     {"aquariusplus", "", "img", "~200\n"}, // the same prompt; then a card's own "autoexec"
     {"aquariusplus", "", "caq wav csw", "~200\n~60CLOAD\n~30\n"},
-    {"aquarius", "", "caq wav csw", "~150\n~60CLOAD\n~30\n"},          // Return for "Press RETURN key to start"
     {"microbee", "mbee mbeeic mbeepc85", "tap wav csw", "~150LOAD\n"}, // it starts what it has loaded
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
     {"kc85", "", "img dsk edsk td0 imd hfe scp ipf a2r raw",
@@ -2141,6 +2264,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (one_of(core, "ibmpc mbc55x") && (dump || one_of(ext, "img ima dsk 360 vfd flp imd td0 fdi"))) {
     return pc_disk(data, name, sync, model);
   }
+  if (core == "trs80" && one_of(model, "ModelIII Model4 Model4P CP500") && one_of(ext, "dsk dmk jv1 jv3")) {
+    return trs80_disk(data, name);
+  }
   if (core == "pet" && one_of(ext, "d64 d80 d82")) {
     return model == "superpet" ? superpet_disk(data, name) : commodore_disk(data, name, false);
   }
@@ -2244,6 +2370,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if ((core == "dragon" || core == "mc10") && tape) {
     return coco_program(data) == Program::Code ? "~150CLOADM:EXEC\n{Play}" : "~150CLOAD\n{Play}{Tape}RUN\n";
+  }
+  if (one_of(core, "bbcmicro electron") && ext == "uef") {
+    return acorn_tape(data, name, core);
+  }
+  if (core == "aquarius" && (tape || ext == "caq")) {
+    return aquarius_tape(data);
   }
   if (core == "poisk" && model != "ms1502" && tape) {
     return poisk_tape(data, ext);
@@ -2578,7 +2710,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       if (one_of(core, "galaksija sc3000 pc88 tvc primo vg5000 pasopia phc25 rx78 apf x07")) {
         script += "{Tape}RUN\n";
       }
-      if (core == "aquarius" || core == "aquariusplus") {
+      if (core == "aquariusplus") {
         script += "{Tape}RUN\n";
       }
       if (tape && one_of(core, "alphatronic comx35 pecom tmc600")) {

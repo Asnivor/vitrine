@@ -1327,6 +1327,11 @@ public:
                        "Mattel Aquarius with the Quick Disk",
                        "The Aquarius (NTSC) with the Mini Expander and the Quick Disk.",
                        {{"model", emu::SettingValue(std::string("NTSC"))}, {"quick_disk", emu::SettingValue(true)}}});
+    presets.push_back(
+        {"aquarius-32k",
+         "Mattel Aquarius with 32K",
+         "The Aquarius (NTSC) with the Mini Expander and a 32K RAM cartridge.",
+         {{"model", emu::SettingValue(std::string("NTSC"))}, {"ram_cart", emu::SettingValue(std::string("32K"))}}});
     return presets;
   }
 

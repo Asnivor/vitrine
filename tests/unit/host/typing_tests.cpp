@@ -422,6 +422,53 @@ TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT hel
   CHECK(loading("amstradcpc", "a.dsk", disk, aleste).empty());
 }
 
+TEST_CASE("A CPC's disk runs what CAT shows, by the image's name where that tells", "[typing][amstradcpc]") {
+  // the data format of 40 tracks: two blocks of entries of 32 bytes; a hidden file has the top bit of its extension's
+  // second letter
+  const auto disk = [](const std::vector<std::string_view>& names) {
+    constexpr std::size_t kHeader = 256, kTrack = kHeader + 9 * 512, kTracks = 40;
+    std::vector<std::uint8_t> d(kHeader + kTracks * kTrack, 0xE5);
+    std::fill_n(d.begin(), kHeader, std::uint8_t{0});
+    std::ranges::copy(std::string_view("MV - CPCEMU Disk-File\r\nDisk-Info\r\n"), d.begin());
+    d[48] = kTracks;
+    d[49] = 1;
+    d[50] = kTrack & 0xFF;
+    d[51] = kTrack >> 8;
+    for (std::size_t t = 0; t < kTracks; ++t) {
+      auto* track = &d[kHeader + t * kTrack];
+      std::fill_n(track, kHeader, std::uint8_t{0});
+      std::ranges::copy(std::string_view("Track-Info\r\n"), track);
+      track[16] = static_cast<std::uint8_t>(t);
+      track[20] = 2;
+      track[21] = 9;
+      for (std::size_t s = 0; s < 9; ++s) {
+        track[24 + s * 8] = static_cast<std::uint8_t>(t);
+        track[26 + s * 8] = static_cast<std::uint8_t>(0xC1 + s);
+        track[27 + s * 8] = 2;
+      }
+    }
+    for (std::size_t i = 0; i < names.size(); ++i) {
+      auto* entry = &d[2 * kHeader + i * 32];
+      std::fill_n(entry, 32, std::uint8_t{0});
+      std::ranges::copy(names[i].substr(0, 11), entry + 1);
+      entry[10] |= names[i].size() > 11 ? 0x80 : 0; // marked with a further letter
+      entry[15] = 1;
+      entry[16] = static_cast<std::uint8_t>(2 + i);
+    }
+    return d;
+  };
+  const auto on = [&](const std::vector<std::string_view>& names) {
+    return loading("amstradcpc", "Qabbalah.dsk", disk(names));
+  };
+  CHECK(on({"LOADER  BAS", "QABBALAHBIN"}) == "~150RUN\"LOADER\n");
+  CHECK(on({"8       BAS", "QABBALAHBAS"}) == "~150RUN\"QABBALAH\n");
+  CHECK(on({"QAB1    BIN", "QABBALAHBIN"}) == "~150RUN\"QABBALAH\n");
+  CHECK(on({"ZERO    BINh", "APB        "}) == "~150RUN\"APB\n");
+  CHECK(on({"PARTS   BASh", "QAB        "}) == "~150RUN\"QAB\n");
+  CHECK(on({"DISC    BAS", "QABBALAHBAS"}) == "~150RUN\"DISC\n");
+  CHECK(on({"ONE     BINh"}) == "~150RUN\"ONE\n");
+}
+
 TEST_CASE("A PC's disk has DOS on it or needs it, and its program is found by name", "[typing]") {
   const auto disk = fat_disk;
   const File bios{"IBMBIO  COM", "\xFA\x33"};
@@ -502,6 +549,24 @@ TEST_CASE("An Atari ST's program that only shows on the desktop is clicked there
   CHECK(on({demo, other}).empty());
   CHECK(on({text}).empty());
   CHECK(on({demo}, {{"port0", "joystick"}}).empty());
+  // the one program in a folder: the folder is opened, and the program in the same window, after "." and ".."
+  const auto in_folder = [&](const std::vector<File>& files, std::string_view inside) {
+    constexpr std::size_t kFirstCluster = 12 * 512, kEntry = 32;
+    auto image = fat_disk(files);
+    const auto at = [&](std::size_t i) {
+      return image.begin() + static_cast<std::ptrdiff_t>(kFirstCluster + i * kEntry);
+    };
+    std::ranges::copy(std::string_view(".          "), at(0));
+    std::ranges::copy(std::string_view("..         "), at(1));
+    at(0)[11] = at(1)[11] = 0x10;
+    std::ranges::copy(inside, at(2));
+    at(2)[26] = 3; // its cluster
+    at(2)[28] = 1; // its length
+    return clicks(loading("atarist", "disk.st", image));
+  };
+  const File folder{"GAME       ", "", 0x10};
+  CHECK(in_folder({folder, text}, "DEMO    PRG") == "36,28x2 297,61x1 36,51x2 36,51x2");
+  CHECK(in_folder({folder, text}, "DEMO    TXT").empty());
   // a boot sector that starts
   auto boots = fat_disk({demo});
   unsigned sum = 0;
@@ -526,6 +591,51 @@ TEST_CASE("An Atari ST's program that only shows on the desktop is clicked there
   const File list{"DESKTOP INF", "#E D8 11 \r\n#W 00 00 04 03 20 11 08 A:\\*.*@\r\n"};
   CHECK(on({{"BIG     TXT", "xxxxxxxx"}, demo, list}) == "72,70x2");
   CHECK(on({demo, {"DESKTOP INF", "#E 18 11 \r\n#Z 01 A:\\DEMO.PRG@\r\n"}}).empty());
+}
+
+TEST_CASE("An Aquarius's machine code is loaded into an array and called", "[typing]") {
+  auto tape = bytes(std::string(12, '\xFF') + std::string(1, '\0') + "######");
+  tape.resize(tape.size() + 400);
+  const auto script = loading("aquarius", "a.caq", tape);
+  CHECK(script.starts_with("~150\n~60POKE14550,107\nPOKE14551,57\nCLEAR\nX=0\nDIM A(99)\n~90CLOAD*A\n"));
+  CHECK(script.ends_with("X=USR(0)\n"));
+  tape[13] = 'G';
+  CHECK(loading("aquarius", "a.caq", tape) == "~150\n~60CLOAD\n~30\n{Play}{Tape}RUN\n");
+}
+
+TEST_CASE("A TRS-80's DOS is told the date, and the program named for its disk", "[typing]") {
+  constexpr std::size_t kTrack = 10 * 256;
+  constexpr std::size_t kDirectory = 17 * kTrack;
+  std::vector<std::uint8_t> disk(35 * kTrack);
+  const auto put = [&](std::size_t at, std::string_view text) {
+    std::ranges::copy(text, disk.begin() + static_cast<std::ptrdiff_t>(at));
+  };
+  disk[1] = 0xFE;
+  disk[2] = 17;
+  std::fill_n(disk.begin() + kDirectory, 256, std::uint8_t{0xFC});
+  put(kDirectory + 0xE0, "\r");
+  const auto entry = [&](std::size_t sector, unsigned attributes, std::string_view name) {
+    const auto at = kDirectory + sector * 256;
+    disk[at] = static_cast<std::uint8_t>(attributes);
+    put(at + 5, name);
+    std::fill_n(disk.begin() + static_cast<std::ptrdiff_t>(at) + 22, 10, std::uint8_t{0xFF});
+  };
+  entry(2, 0x5D, "BOOT    SYS");
+  entry(3, 0x5D, "DIR     SYS");
+  disk[kDirectory + 3 * 256 + 20] = 10; // its sectors
+  entry(4, 0x18, "HIDDEN  CMD");
+  entry(5, 0x10, "LPC     CMD");
+  entry(6, 0x10, "ZORK3   CMD");
+  const auto script = [&](std::string_view model) {
+    return loading("trs80", "Zork III.jv1", disk, {{"model", std::string(model)}});
+  };
+  CHECK(script("Model4").empty()); // nothing that asks
+  put(5 * 256, "Date ?");
+  const std::string answers = "~600{}07/01/83\n~60{}12:00:00\n";
+  CHECK(script("Model4") == answers + "~200ZORK3\n");
+  CHECK(script("LevelII").empty());
+  put(kDirectory + 0xE0, "DO START\r"); // AUTO's
+  CHECK(script("ModelIII") == answers);
 }
 
 TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {

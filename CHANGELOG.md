@@ -10,6 +10,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
+- More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
 - Apple II cassettes load by themselves, at eight times the real speed. Where a recording's first copy is damaged, the next one is used.
 - The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.

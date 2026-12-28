@@ -163,6 +163,33 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   boot[1] = 0xFE;
   CHECK(first("g/x.dsk", boot) == "msx"); // the jump to itself
   CHECK(first("MSX/x.dsk", boot) == "msx");
+  // disks and tapes that say what they are
+  CHECK(first("g/x.dsk", bytes("MFM_DISK")) == "oric");
+  CHECK(first("g/x.dsk", bytes("BLORP!    12\x09"
+                               "DSK (")) == "ti99");
+  CHECK(first("g/x.tap", bytes("\x02\x75\xCD\x72\x1C\x44\x51\x26")) == "enterprise");
+  // a VIC-20's memory, by where its programs go
+  const auto vic = [](const std::string& name, unsigned start, std::size_t length) {
+    std::vector<std::uint8_t> program(length + 2);
+    program[0] = static_cast<std::uint8_t>(start);
+    program[1] = static_cast<std::uint8_t>(start >> 8);
+    return recognise("VIC-20/" + name, name, program, program.size()).machines.front().preset;
+  };
+  CHECK(vic("x.prg", 0x1001, 3000).empty());
+  CHECK(vic("x.prg", 0x0401, 3000) == "vic-3k");
+  CHECK(vic("x.prg", 0x1201, 3000) == "vic-8k");
+  CHECK(vic("x.prg", 0x1001, 8000) == "vic-8k");
+  CHECK(vic("x.prg", 0x1201, 12000) == "vic-35k");
+  CHECK(vic("x [16k].prg", 0x1201, 3000) == "vic-35k");
+  CHECK(vic("x.prg", 0xA000, 8192).empty()); // a cartridge
+  // a Japanese game's kana are a Japanese machine's
+  const auto msx = [](const std::filesystem::path& path) {
+    const std::vector<std::uint8_t> cartridge{'A', 'B', 0x10, 0x40};
+    return recognise(path, path.filename().string(), cartridge, 32768).machines.front().preset;
+  };
+  CHECK(msx("MSX/Game (1986)(Enix)(JP).rom") == "japan");
+  CHECK(msx("MSX2/Game (1986)(Enix)(JP).rom") == "hbf1xd");
+  CHECK(msx("MSX2/Game (1986)(Enix).rom") == "nms8245");
   CHECK(first("IBM PC/x.img", bytes("")) == "ibmpc");
   // MS-DOS machines that aren't PCs: by their images' header or size, or by the folder
   CHECK(first("g/x.dsk", bytes("ACT Apricot disk image\x1A\x04")) == "apricot");

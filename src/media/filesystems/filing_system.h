@@ -57,6 +57,8 @@ public:
 
   [[nodiscard]] virtual std::string name() const = 0; // "Commodore DOS (1541)"
   [[nodiscard]] virtual std::string label() const { return {}; }
+  // The command that the disk itself has its system run once it has started, or empty.
+  [[nodiscard]] virtual std::string startup_command() const { return {}; }
   [[nodiscard]] virtual std::optional<std::uint64_t> free_bytes() const { return std::nullopt; }
   // The files in `folder`, or at the top.
   [[nodiscard]] virtual std::vector<FileEntry> list(const FileEntry* folder = nullptr) const = 0;

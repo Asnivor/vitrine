@@ -162,8 +162,9 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
    tape 1). The IS-DOS disk boots IS-DOS (date and time prompts), its `BASIC` command starts the cartridge, and
    `SAVE "T.BAS"` writes the program to the disk (written back), which `LOAD "T.BAS"` reads after a reset and `RUN`s
    to 42; a savestate then replays (test).
-4. **Tape loader acceleration** for EXOS's tape loader: not built. No real recorded Enterprise tape exists locally,
-   so tape playback has not been checked against a capture. ~~**The SAVE round trip does not load yet**~~ (done
+4. **Tape loader acceleration** for EXOS's tape loader: not built, so a game takes the minutes that it took. Real tapes in
+   ep128emu's format (TOSEC's `.tap`; `devices/storage/tape/formats/ep128_tape/`) load since 2026-12-28: *Nodes of Yesod*,
+   *Airwolf* and *3D Star Fighter*. ~~**The SAVE round trip does not load yet**~~ (done
    2026-12-21, its test now `[enterprise]`). What was wrong: Dave's selectable interrupt clocked by a tone channel
    latched only on the rising edge of B4 bit 0, so it came every second tone-0 overflow. EXOS drives its tape output
    and times its tape input with that interrupt (and HALTs on it): the recorded half-pulses were twice the hardware

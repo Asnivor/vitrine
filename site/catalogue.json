@@ -92272,6 +92272,16 @@
    ]
   },
   {
+   "id": "ep128tape",
+   "name": "TAP (ep128emu)",
+   "extensions": [
+    "tap"
+   ],
+   "machines": [
+    "enterprise"
+   ]
+  },
+  {
    "id": "c64tap",
    "name": "C64 TAP",
    "extensions": [

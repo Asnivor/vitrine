@@ -930,7 +930,9 @@ private:
       autoload_.files.clear();
     } else if (autoload_.phase == kAutoTypeTapeLoad) {
       autoload_.row = m.peek(kCursorRow);
-      type_keys("LOAD\r");
+      // at its own address: a loader that starts itself over the stack is lost by a plain LOAD, which moves it to
+      // BASIC's
+      type_keys("LOAD\"\",1,1\r");
       machine_->tape_press_play();
       autoload_.phase = kAutoTypeRun;
     } else if (autoload_.phase == kAutoTypeLoad) {

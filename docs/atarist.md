@@ -204,7 +204,8 @@ hash. No firmware is embedded.
   and moves the mouse there: from the disk's folder in the order the desktop sorts it, and its DESKTOP.INF's windows,
   scroll bars, view and mode. Without a window it opens drive A, makes that window as large as the screen and scrolls it.
   The places were measured on TOS 1.00, 1.02, 1.04, 1.62, 2.06 and EmuTOS, in colour and in monochrome. With several
-  programs it goes by the image's name, or by the one program that the disk's own window was made to show.
+  programs it goes by the image's name, or by the one program that the disk's own window was made to show. A disk whose
+  only programs are in one folder has the folder opened first.
 - Two faults came to light on the way. The blitter started its word over whenever TOS set the busy bit again, so every
   menu that closed on an STE or Mega ST smeared what was under it. And the HD6301 took serial bits where its own clock
   happened to tick: at 3 of 128 alignments the ST's bytes came through spoilt and the mouse stayed dead.
