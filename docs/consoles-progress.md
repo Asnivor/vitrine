@@ -68,6 +68,9 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 87 Mega-CD (in `megadrive`, 12 models) | written, with a test ROM; build asked for |
 | No. 93 Pico (`pico`, 3 models) | written, with a test ROM; build asked for |
 | No. 89 VIS (`vis`) | written, with a test ROM; build asked for |
+| No. 90 Picno, Picno 2 | waits for the H8's program (`docs/wanted-media.md`); MAME's driver is a skeleton, and Konami's chip isn't documented |
+| No. 94 LaserActive | after the Mega-CD has been checked; no captured LaserDisc is at hand |
+| No. 96 3DO | next: MAME's driver is read, nothing written |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

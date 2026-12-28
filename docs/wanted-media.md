@@ -29,6 +29,8 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Lexicon LK-3000 | its cartridges (the programs are in them) | not in the sets we have, so there is no core yet |
 | K-2-8 | the speech ROMs of its modules (`cm62214` to `cm62217`, `cm62219`) | the core takes them, but none has been tried |
 | Cassette Vision (Epoch) | each cartridge's uPD777C or uPD778: its program (2K words of 12 bits) and its two pattern ROMs | no set in the archives we use; MAME names one, `cassvisn` |
+| Picno, Picno 2 (Konami) | the H8/532's program: MAME's `hd6435328f10.u5` of the sets `picno` and `picno2`; anything about Konami's chip 054715 | the mask ROMs are at hand, the program isn't |
+| Barcode Battler (Epoch) | the program of either model's NEC microcomputer | no dump found |
 | Splice Vision (Splice, Brazil) | `placa1_bios.bin`, 8K | in MAME's set `splice`; asked for |
 | Digi Casse (Bandai) | each cartridge's processor ROM and a picture of its LCD | not dumped, as far as was found |
 | Super Micro (Palmtex, Home Computer Software) | each cartridge's microcontroller | not dumped, as far as was found |

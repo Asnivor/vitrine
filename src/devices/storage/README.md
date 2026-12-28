@@ -14,6 +14,7 @@ Shared storage devices, media formats and drives.
 | `floppy/` | Floppy |
 | `ide/` | IDE hard disks and ATAPI CD-ROM drives |
 | `hard_disk/` | Hard disk images (raw and CHD), and the hard disk interfaces of the PC/XT and of the AT; Apple's ProFile |
+| `memory_card/` | Memory cards: the DS6417 of the VIS |
 | `microdrive/` | Sinclair Microdrive |
 | `optical/` | Optical discs (CD images) |
 | `program/` | Programs with the address they go to |

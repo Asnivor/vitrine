@@ -354,4 +354,88 @@ TEST_CASE("ET4000: banks of 64 KB and a byte for a dot", "[ega_vga]") {
   CHECK(bench.card.read_memory(0xA0000) == 123);
 }
 
+namespace {
+
+// The fifth access after four reads of the palette's mask is to the converter's own register.
+void set_converter(Bench& bench, int value) {
+  for (int knock = 0; knock < 4; ++knock) {
+    (void)bench.card.read_port(0x3C6);
+  }
+  bench.card.write_port(0x3C6, static_cast<std::uint8_t>(value));
+}
+
+// Mode 13h with 320 dots of `bytes` bytes, four to a character, through the window on the whole memory.
+void set_vis_mode(Bench& bench, int bytes) {
+  Mode mode = kMode13;
+  mode.crtc[0x13] = static_cast<std::uint8_t>(0x28 * bytes);
+  bench.set(mode);
+  bench.indexed(0x3D4, 0x30, 0x80);
+  bench.indexed(0x3C4, 0x1F, 0x10);
+  bench.indexed(0x3C4, 0x25, 0x40);
+}
+
+std::uint32_t shade(const Bench& bench, int x, int y) {
+  return bench.card.video().row(kTop + y)[static_cast<std::size_t>(kBorder + x)] & 0xFFFFFF;
+}
+
+} // namespace
+
+TEST_CASE("VIS: a byte for a dot, through two windows of 64 bytes' steps", "[ega_vga]") {
+  Bench bench(EgaVga::Kind::kTandyVis);
+  set_vis_mode(bench, 1);
+  bench.card.write_memory(0xA0001, 17);
+  bench.indexed(0x3C4, 0x19, 5); // the window for writing starts at the second row
+  bench.card.write_memory(0xA0000, 200);
+  bench.draw();
+  CHECK(bench.dot(0, 0) == 0);
+  CHECK(bench.dot(2, 0) == 17);
+  CHECK(bench.dot(3, 1) == 17);
+  CHECK(bench.dot(0, 2) == 200);
+  CHECK(bench.card.read_memory(0xA0001) == 17); // the other one, still at the start
+  bench.indexed(0x3C4, 0x1E, 3);
+  CHECK(bench.card.read_memory(0xA0000) == 200);
+}
+
+TEST_CASE("VIS: colours without a palette", "[ega_vga]") {
+  Bench bench(EgaVga::Kind::kTandyVis);
+  set_vis_mode(bench, 2);
+  bench.card.write_memory(0xA0000, 0x00);
+  bench.card.write_memory(0xA0001, 0xF8);
+  set_converter(bench, 0xC0); // 5, 6 and 5 bits
+  bench.draw();
+  CHECK(shade(bench, 0, 0) == 0xFF0000);
+  CHECK(shade(bench, 2, 0) == 0);
+  set_converter(bench, 0x80); // 5 bits each: the top one isn't used
+  bench.draw();
+  CHECK(shade(bench, 0, 0) == 0xF70000);
+}
+
+TEST_CASE("VIS: YUV with the colour of two dots together", "[ega_vga]") {
+  Bench bench(EgaVga::Kind::kTandyVis);
+  set_vis_mode(bench, 1);
+  const std::array<std::uint8_t, 4> pair = {40, 128, 200, 128}; // Y, U, Y, V: two greys
+  for (std::uint32_t index = 0; index < pair.size(); ++index) {
+    bench.card.write_memory(0xA0000 + index, pair[index]);
+  }
+  set_converter(bench, 0xC3);
+  bench.draw();
+  CHECK(shade(bench, 0, 0) == 0x282828);
+  CHECK(shade(bench, 3, 0) == 0x282828);
+  CHECK(shade(bench, 4, 0) == 0xC8C8C8);
+}
+
+TEST_CASE("VIS: two fields make an interlaced picture", "[ega_vga]") {
+  Bench bench(EgaVga::Kind::kTandyVis);
+  set_vis_mode(bench, 1);
+  bench.indexed(0x3D4, 0x30, 0x90);
+  bench.indexed(0x3D4, 0x09, 0x40); // a row is one line
+  bench.card.write_memory(0xA0000, 200);
+  bench.card.write_memory(0xA0000 + 320, 17);
+  bench.draw();
+  CHECK(bench.card.video().height == 800 + 2 * kTop);
+  CHECK(bench.dot(0, 0) == 200);
+  CHECK(bench.dot(0, 1) == 17);
+  CHECK(bench.dot(0, 2) == 0);
+}
+
 } // namespace vitrine::devices
