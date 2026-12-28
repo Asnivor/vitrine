@@ -100,10 +100,10 @@ void Controls::begin_frame(const emu::InputFrame& input, std::int64_t clock, int
     second = held(input, first.up, first.down) + static_cast<int>(input.axis(mouse_y_));
     break;
   default:
-    second = held(input, turning_[1].left, turning_[1].right);
+    second = -held(input, turning_[1].left, turning_[1].right);
     break;
   }
-  spinners_[0].turn(across);
+  spinners_[0].turn(-across); // to the right counts down, as Turbo and Slither have it
   spinners_[1].turn(second);
   // The two sockets share the interrupt, and the routine in ROM looks at both: their steps are kept apart
   constexpr int kLead = 500;

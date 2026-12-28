@@ -103,7 +103,7 @@ start:  ld d,$70
         ld a,b
         push af                 ; 0 good, 1 a fault, 2 nothing there
         ld hl,ram_test
-        ld de,MOVED
+        ld de,MOVED+3
         ld bc,ram_test_end-ram_test
         ldir
         ld hl,.back
@@ -113,8 +113,11 @@ start:  ld d,$70
         ld d,0
         ld c,$20
         ld ix,MOVED+$80
+        ld a,$D3                ; the ROM goes away under this, so the OUT is in the RAM too
+        ld (MOVED),a
+        ld hl,LOWER             ; the port, and a NOP
+        ld (MOVED+1),hl
         xor a
-        out (LOWER),a
         jp MOVED
 .back:  ld a,$0F
         out (LOWER),a

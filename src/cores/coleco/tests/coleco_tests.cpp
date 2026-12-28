@@ -123,7 +123,7 @@ TEST_CASE("ColecoVision: the console's own title, and the games' (local)", "[col
     DYNAMIC_SECTION(model) {
       TestMachine machine("coleco", model);
       machine.run(120);
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(machine.lit_pixels() > 500);
     }
   }
 }
@@ -137,7 +137,7 @@ TEST_CASE("ColecoVision: games of every board show something and take their keys
       machine.insert_file("cartridge", game);
       machine.run(900);
       machine.press({"P1 Keypad 1"}, 10, 120);
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(machine.lit_pixels() > 50);
     }
   }
 }

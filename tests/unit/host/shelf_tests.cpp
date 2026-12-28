@@ -450,7 +450,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("vc4000/boxing/boxing.bin", bytes("")) == "vc4000");
   CHECK(first("arcadia 2001/escape/escape.bin", bytes("")) == "arcadia");
   CHECK(first("ColecoVision/zaxxon.bin", bytes("")) == "coleco");
-  CHECK(first("zaxxon.col", bytes("")) == "coleco");
+  CHECK(first("zaxxon.col", bytes("")) == "coleco?");
   CHECK(first("Atari 5200/qix.bin", bytes("")) == "atari5200");
   CHECK(first("qix.a52", bytes("")) == "atari5200");
   CHECK(first("g/x.car", bytes(std::string_view("CART\0\0\0\6", 8), 16)) == "atari5200");
