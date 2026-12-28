@@ -90921,6 +90921,420 @@
    ]
   },
   {
+   "id": "pcengine",
+   "system": "PC Engine",
+   "maker": "NEC",
+   "year": 1987,
+   "about": "NEC and Hudson's HuCard console, including TurboGrafx-16, CoreGrafx, SuperGrafx, Shuttle, GT, TurboExpress, LT, CD-ROM² and Duo.",
+   "models": [
+    {
+     "id": "PCE",
+     "name": "PC Engine (1987)",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "TG16",
+     "name": "TurboGrafx-16 (1989)",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "Shuttle",
+     "name": "PC Engine Shuttle",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "CoreGrafx",
+     "name": "CoreGrafx",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "CoreGrafxII",
+     "name": "CoreGrafx II",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "SGX",
+     "name": "SuperGrafx",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "Two HuC6270, HuC6202 and HuC6260",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "32K RAM, 128K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "GT",
+     "name": "PC Engine GT",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260, a liquid crystal display",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "Express",
+     "name": "TurboExpress",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260, a liquid crystal display",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "LT",
+     "name": "PC Engine LT",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260, a liquid crystal display",
+     "sound": "HuC6280, six stereo channels",
+     "memory": "8K RAM, 64K VRAM",
+     "media": "HuCard"
+    },
+    {
+     "id": "PCECD",
+     "name": "PC Engine CD-ROM²",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 64K CD RAM",
+     "media": "HuCard and CD-ROM²"
+    },
+    {
+     "id": "TGCD",
+     "name": "TurboGrafx-CD",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 64K CD RAM",
+     "media": "HuCard and CD-ROM²"
+    },
+    {
+     "id": "SCD",
+     "name": "Super CD-ROM²",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "HuCard and Super CD-ROM²"
+    },
+    {
+     "id": "Duo",
+     "name": "PC Engine Duo",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "HuCard and Super CD-ROM²"
+    },
+    {
+     "id": "DuoR",
+     "name": "PC Engine Duo-R",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "HuCard and Super CD-ROM²"
+    },
+    {
+     "id": "DuoRX",
+     "name": "PC Engine Duo-RX",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "HuCard and Super CD-ROM²"
+    },
+    {
+     "id": "TurboDuo",
+     "name": "TurboDuo",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260",
+     "sound": "HuC6280, MSM5205 and CD audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "HuCard and Super CD-ROM²"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "system_card",
+     "name": "System Card",
+     "about": "Firmware for the CD drive.",
+     "default": "Auto",
+     "options": [
+      {
+       "id": "Auto",
+       "name": "Newest compatible card"
+      },
+      {
+       "id": "HuCard",
+       "name": "Use cartridge slot"
+      },
+      {
+       "id": "pcengine.jp30",
+       "name": "Super System Card 3.0 (Japan)"
+      },
+      {
+       "id": "pcengine.us30",
+       "name": "Super System Card 3.0 (US)"
+      },
+      {
+       "id": "pcengine.jp21",
+       "name": "System Card 2.1 (Japan)"
+      },
+      {
+       "id": "pcengine.jp20",
+       "name": "System Card 2.0 (Japan)"
+      },
+      {
+       "id": "pcengine.us20",
+       "name": "System Card 2.0 (US)"
+      },
+      {
+       "id": "pcengine.jp10",
+       "name": "System Card 1.0 (Japan)"
+      },
+      {
+       "id": "pcengine.express",
+       "name": "Games Express CD Card"
+      }
+     ]
+    },
+    {
+     "key": "arcade",
+     "name": "Arcade Card",
+     "about": "2 MB expansion for CD games.",
+     "default": "Off",
+     "options": [
+      {
+       "id": "Off",
+       "name": "Off"
+      },
+      {
+       "id": "Duo",
+       "name": "Arcade Card Duo"
+      },
+      {
+       "id": "Pro",
+       "name": "Arcade Card Pro"
+      }
+     ]
+    },
+    {
+     "key": "pad",
+     "name": "Controller",
+     "about": "The pad in each port.",
+     "default": "Default",
+     "options": [
+      {
+       "id": "Default",
+       "name": "Supplied controller"
+      },
+      {
+       "id": "Two",
+       "name": "Two buttons"
+      },
+      {
+       "id": "Six",
+       "name": "Avenue Pad 6"
+      },
+      {
+       "id": "Mouse",
+       "name": "Mouse on port 1"
+      }
+     ]
+    },
+    {
+     "key": "tap",
+     "name": "TurboTap",
+     "about": "Connect five controllers.",
+     "default": false
+    },
+    {
+     "key": "detect_region",
+     "name": "Detect US HuCards",
+     "about": "Set the US port bit for recognised TurboGrafx-16 games.",
+     "default": true
+    }
+   ],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "pcengine.jp30",
+     "about": "Super System Card 3.0 (Japan)",
+     "required": false,
+     "files": [
+      {
+       "name": "jp30.pce",
+       "size": 262144,
+       "sha1": "79f5ff55dd10187c7fd7b8daab0b3ffbd1f56a2c"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.us30",
+     "about": "Super System Card 3.0 (US)",
+     "required": false,
+     "files": [
+      {
+       "name": "us30.pce",
+       "size": 262144,
+       "sha1": "d02611d99921986147c753df14c7349b31d71950"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.jp21",
+     "about": "System Card 2.1 (Japan)",
+     "required": false,
+     "files": [
+      {
+       "name": "jp21.pce",
+       "size": 262144,
+       "sha1": "88da02e2503f7c32810f5d93a34849d470742b6d"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.jp20",
+     "about": "System Card 2.0 (Japan)",
+     "required": false,
+     "files": [
+      {
+       "name": "jp20.pce",
+       "size": 262144,
+       "sha1": "f92ea593c8a935f58f8e1c3b2fc730951ec4fa71"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.us20",
+     "about": "System Card 2.0 (US)",
+     "required": false,
+     "files": [
+      {
+       "name": "us20.pce",
+       "size": 262144,
+       "sha1": "2bea3dac98f84b2f2f469fa77ea720b8770d598d"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.jp10",
+     "about": "System Card 1.0 (Japan)",
+     "required": false,
+     "files": [
+      {
+       "name": "jp10.pce",
+       "size": 262144,
+       "sha1": "a39a66da7de6ba94ab84d04eef7afeec7d4ee66a"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.express",
+     "about": "Games Express CD Card",
+     "required": false,
+     "files": [
+      {
+       "name": "express.pce",
+       "size": 32768,
+       "sha1": "014881a959e045e00f4db8f52955200865d40280"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Mouse Left": "Mouse Left",
+    "Mouse Right": "Mouse Right",
+    "P1 Down": "Down, Pad1 Down",
+    "P1 I": "X, Pad1 A",
+    "P1 II": "Z, Pad1 B",
+    "P1 III": "C, Pad1 X",
+    "P1 IV": "A, Pad1 Y",
+    "P1 Left": "Left, Pad1 Left",
+    "P1 Right": "Right, Pad1 Right",
+    "P1 Run": "Return, Pad1 Start",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Turbo I": "V, Pad1 LT",
+    "P1 Turbo II": "B, Pad1 RT",
+    "P1 Up": "Up, Pad1 Up",
+    "P1 V": "S, Pad1 LB",
+    "P1 VI": "D, Pad1 RB",
+    "P2 Down": "Pad2 Down",
+    "P2 I": "Pad2 A",
+    "P2 II": "Pad2 B",
+    "P2 III": "Pad2 X",
+    "P2 IV": "Pad2 Y",
+    "P2 Left": "Pad2 Left",
+    "P2 Right": "Pad2 Right",
+    "P2 Run": "Pad2 Start",
+    "P2 Select": "Pad2 Back",
+    "P2 Turbo I": "Pad2 LT",
+    "P2 Turbo II": "Pad2 RT",
+    "P2 Up": "Pad2 Up",
+    "P2 V": "Pad2 LB",
+    "P2 VI": "Pad2 RB"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "HuCard",
+     "extensions": [
+      "pce",
+      "sgx",
+      "bin"
+     ]
+    },
+    {
+     "id": "cd",
+     "name": "CD-ROM²",
+     "extensions": [
+      "cue",
+      "iso",
+      "chd"
+     ],
+     "typed": {
+      "chd": "~150{P1 Run*12}",
+      "cue": "~150{P1 Run*12}",
+      "iso": "~150{P1 Run*12}"
+     },
+     "models": [
+      "PCE",
+      "TG16",
+      "CoreGrafx",
+      "CoreGrafxII",
+      "SGX",
+      "LT",
+      "PCECD",
+      "TGCD",
+      "SCD",
+      "Duo",
+      "DuoR",
+      "DuoRX",
+      "TurboDuo"
+     ]
+    }
+   ]
+  },
+  {
    "id": "jukebox",
    "system": "Jukebox",
    "maker": "Vitrine",
@@ -93656,6 +94070,26 @@
    ],
    "machines": [
     "laser500"
+   ]
+  },
+  {
+   "id": "pce",
+   "name": "PC Engine HuCard",
+   "extensions": [
+    "pce"
+   ],
+   "machines": [
+    "pcengine"
+   ]
+  },
+  {
+   "id": "sgx",
+   "name": "SuperGrafx HuCard",
+   "extensions": [
+    "sgx"
+   ],
+   "machines": [
+    "pcengine"
    ]
   },
   {

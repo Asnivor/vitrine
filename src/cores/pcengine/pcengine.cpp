@@ -948,7 +948,9 @@ public:
   }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"PCE|TG16|Shuttle|CoreGrafx|CoreGrafxII|GT|Express|LT", "Hudson HuC6280, 7.16 MHz", "HuC6270 and HuC6260",
+        {"PCE|TG16|Shuttle|CoreGrafx|CoreGrafxII", "Hudson HuC6280, 7.16 MHz", "HuC6270 and HuC6260",
+         "HuC6280, six stereo channels", "8K RAM, 64K VRAM", "HuCard"},
+        {"GT|Express|LT", "Hudson HuC6280, 7.16 MHz", "HuC6270 and HuC6260, a liquid crystal display",
          "HuC6280, six stereo channels", "8K RAM, 64K VRAM", "HuCard"},
         {"SGX", "Hudson HuC6280, 7.16 MHz", "Two HuC6270, HuC6202 and HuC6260", "HuC6280, six stereo channels",
          "32K RAM, 128K VRAM", "HuCard"},

@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 228 systems, 781 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 229 systems, 797 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -132,6 +132,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | NEC | NEC PC-6001 | 1981 | PC-6001, PC-6001A Trek, PC-6001mkII, PC-6001mkIISR, PC-6601, PC-6601SR |
 | NEC | NEC PC-98 | 1982 | PC-9801VM, PC-9801UX, PC-9801US, PC-9801FS, PC-9801BX2, PC-9821As, PC-9821Ce2 |
 | NEC | NEC PC-88VA | 1987 | PC-88VA2, PC-88VA |
+| NEC | PC Engine | 1987 | PC Engine (1987), TurboGrafx-16 (1989), PC Engine Shuttle, CoreGrafx, CoreGrafx II, SuperGrafx, PC Engine GT, TurboExpress, PC Engine LT, PC Engine CD-ROM², TurboGrafx-CD, Super CD-ROM², PC Engine Duo, PC Engine Duo-R, PC Engine Duo-RX, TurboDuo |
 | NedoPC | ZX Evolution (TS-Conf) | 2011 | ZX Evolution with the TS-Configuration |
 | Netronics | ELF II | 1977 |  |
 | North Star Computers | North Star Horizon | 1977 |  |
