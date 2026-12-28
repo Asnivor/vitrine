@@ -70,7 +70,8 @@ TedSignal ted_signal(std::uint8_t colour, bool ntsc) {
   s.y = kBrightnessToY[c != 0 ? b + 1 : 0] - kBrightnessToY[0];
   s.y = s.y * (kYMax - kYMin) / (kBrightnessToY[8] - kBrightnessToY[0]) + kYMin;
   if (c > 1) {
-    const float phase = (ntsc ? kPhaseNtsc[c] : kPhasePal[c]) * (3.14159265f / 180.0f);
+    // (in double precision: the single-precision functions differ between C libraries, and with them a colour)
+    const double phase = (ntsc ? kPhaseNtsc[c] : kPhasePal[c]) * (3.14159265358979 / 180.0);
     s.u = static_cast<float>(std::cos(phase)) * 0.19f;
     s.v = static_cast<float>(std::sin(phase)) * 0.19f;
   }
