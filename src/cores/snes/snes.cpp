@@ -16,6 +16,7 @@
 #include "cores/snes/snes.h"
 
 #include "common/sha1.h"
+#include "cores/shared/barcode_keys.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -85,13 +86,14 @@ struct DeviceChoice {
   bool two;
   bool either; // for the first port too
 };
-constexpr std::array<DeviceChoice, 7> kDevices = {
+constexpr std::array<DeviceChoice, 8> kDevices = {
     {{"Pad", "Controller", PortDevice::Pad, false, true},
      {"Mouse", "Super NES Mouse", PortDevice::Mouse, false, true},
      {"Multitap", "Super Multitap, with four controllers", PortDevice::Multitap, false, true},
      {"SuperScope", "Super Scope", PortDevice::SuperScope, false, false},
      {"Justifier", "Justifier (Konami's light gun)", PortDevice::Justifier, false, false},
      {"Justifiers", "Two Justifiers", PortDevice::Justifier, true, false},
+     {"Barcodes", "Barcode Battler II with its interface", PortDevice::Barcodes, false, true},
      {"None", "Nothing", PortDevice::None, false, true}}};
 
 std::optional<DeviceChoice> chosen_device(std::string_view value) {
@@ -156,8 +158,8 @@ public:
       : MachineBase(model.name, model.pal ? kPalCrystal : kNtscCrystal,
                     (model.pal ? SnesBeam::kPalLines : SnesBeam::kNtscLines) * SnesBeam::kLineClocks),
         model_(model), ppu_(model.pal), cpu_(*this, model.pal), hands_(controller_),
-        chosen_{chosen_device(params.sync_settings.get_string("port1")),
-                chosen_device(params.sync_settings.get_string("port2"))},
+        barcodes_(controller_, params.message), chosen_{chosen_device(params.sync_settings.get_string("port1")),
+                                                        chosen_device(params.sync_settings.get_string("port2"))},
         cartridge_slot_({"cartridge", "Cartridge", {"sfc", "smc", "swc", "fig", "bin"}, false}, check_image,
                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
                           image_.assign(image.begin(), image.end());
@@ -218,6 +220,11 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     hands_.sample(input);
+    if (ports_[0].reads_cards() || ports_[1].reads_cards()) {
+      if (const auto card = barcodes_.sample(input)) {
+        ports_[ports_[1].reads_cards() ? 1 : 0].send(*card);
+      }
+    }
     renders_ = flags.render_video;
     if (ended_ != 0) {
       paint();
@@ -253,6 +260,7 @@ public:
       ppu_.sync_state(archive);
       sound_.sync_state(archive);
       hands_.sync_state(archive);
+      barcodes_.sync_state(archive);
       for (Port& port : ports_) {
         port.sync_state(archive);
       }
@@ -703,6 +711,7 @@ private:
   Cartridge cartridge_{clock_hz_, model_.pal};
   Processor cpu_;
   Hands hands_;
+  BarcodeKeys barcodes_;
   std::array<Port, 2> ports_{};
   std::array<std::optional<DeviceChoice>, 2> chosen_;
   CartridgeBatteries batteries_{"SNES-cartridges"};
@@ -893,6 +902,7 @@ public:
     keys["Super Scope Pause"] = "P";
     keys["Justifier 1 Trigger"] = "Mouse Left";
     keys["Justifier 1 Start"] = "Mouse Right";
+    BarcodeKeys::add_bindings(keys);
     return keys;
   }
 

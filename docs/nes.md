@@ -51,13 +51,17 @@ A file for another board is refused with its number.
 - **Pads**: a gamepad, or the arrow keys and those that the Controls page shows. The second gamepad is player 2.
 - **Zapper**: the mouse points, its left button fires. It looks at the picture that is being drawn.
 - **Arkanoid paddle**: the mouse's place across. **Power Pad**: twelve keys. **Four players**: Nintendo's adapter on the NES, the Famicom's own way there.
+- **Cards with barcodes**: type a card's digits with the number keys, then press Insert to draw it through ("Barcode Swipe"). Insert again takes the
+  same card. This works with the seven small cartridges for Bandai's Datach, each of which is a whole `.nes` file here, and with Epoch's Barcode
+  Battler II for Barcode World ("Controllers" in the machine's settings, where the game isn't recognised).
 - **Microphone**: M, for the few Famicom games that listen.
 
 "Controllers" is chosen by the file if it is NES 2.0. For an old file choose the Zapper, the paddle or four players in the machine's settings.
 
 ## Open
 
-- Family BASIC's keyboard, the Family Trainer mat and other things for the Famicom's expansion port; Datach's barcode reader.
+- Family BASIC's keyboard, the Family Trainer mat and other things for the Famicom's expansion port.
+- How fast a card goes through the Datach's reader isn't measured: other emulators' 1000 cycles for the narrowest bar.
 - Boards of later pirated games and collections (the numbers 90, 163, 176, 178, 209, 211, 224 and others), `.unf` files, writing to UNROM 512's flash.
 - The speech chips of Jaleco's and Bandai's baseball games, whose contents aren't dumped.
 - The Disk System's plug at the back, and disks with a copy protection that lies in the gaps.

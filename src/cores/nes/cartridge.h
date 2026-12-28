@@ -7,6 +7,7 @@
 
 #include "cores/nes/disk_system.h"
 #include "cores/nes/image.h"
+#include "devices/io/barcode/barcode.h"
 #include "devices/nvram/i2c_eeprom/i2c_eeprom.h"
 #include "devices/nvram/x24c01/x24c01.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -80,6 +81,14 @@ public:
     }
   }
   [[nodiscard]] bool interrupt() const { return interrupt_; }
+
+  // ---- Bandai's Datach, whose adapter reads cards with barcodes ----
+  [[nodiscard]] bool reads_cards() const { return mapper_ == 157; }
+  void swipe(const devices::Barcode& card) {
+    card_ = card;
+    card_start_ = cycle_;
+  }
+  [[nodiscard]] bool card_is_light() const;
 
   // ---- the picture's side: 0000h to 3EFFh ----
   std::uint8_t ppu_read(std::uint16_t address, const PictureState& now) {
@@ -257,6 +266,9 @@ private:
   devices::Vrc7 vrc7_;
   devices::I2cEeprom eeprom_{256};
   devices::X24c01 small_eeprom_;
+  devices::Barcode card_; // of a Datach
+  std::int64_t card_start_ = 0;
+  bool second_eeprom_ = false;
   DiskSystem disk_system_;
 };
 

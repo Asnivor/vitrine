@@ -3,6 +3,8 @@
 
 #include "cores/nes/controllers.h"
 
+#include "cores/shared/barcode_keys.h"
+
 #include <algorithm>
 #include <span>
 
@@ -35,10 +37,12 @@ Controllers::Controllers(emu::ControllerDefinition& definition, bool famicom) : 
 }
 
 std::map<std::string, std::string> Controllers::bindings() {
-  return {{"Zapper Trigger", "Mouse Left"},
-          {"Paddle Fire", "Mouse Left"},
-          {"P2 Microphone", "M"},
-          {"Disk Side", "Backspace"}};
+  std::map<std::string, std::string> all{{"Zapper Trigger", "Mouse Left"},
+                                         {"Paddle Fire", "Mouse Left"},
+                                         {"P2 Microphone", "M"},
+                                         {"Disk Side", "Backspace"}};
+  BarcodeKeys::add_bindings(all);
+  return all;
 }
 
 void Controllers::power_on() {
@@ -90,6 +94,7 @@ void Controllers::latch() {
   }
   switch (plugged_) {
   case Plugged::Pads:
+  case Plugged::BarcodeBattler: // its lead is at the console's side
     break;
   case Plugged::Four:
     if (famicom_) { // they are on lines of their own
@@ -158,6 +163,7 @@ std::uint8_t Controllers::read(std::size_t port, bool clocks, bool light) {
   }
   switch (plugged_) {
   case Plugged::Pads:
+  case Plugged::BarcodeBattler: // its lead is at the console's side
     break;
   case Plugged::Four:
     value |= famicom_ ? extra << 1 : 0U;

@@ -82,7 +82,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
 
-Asked for as well, and to be had without any dump: the Famicom's Datach Joint ROM System with its barcode reader (in `nes`), and the Super Famicom's link to a
-Barcode Battler II (in `snes`), both with a barcode typed in as a number.
+Asked for as well: the Famicom's Datach Joint ROM System with its barcode reader and the Barcode Battler II's lead (in `nes`), and the Super Famicom's
+interface for a Barcode Battler II (in `snes`): written, to be built and tried with real cartridges.
 
 Wanted media: No. 84 Barcode Battler (either model's NEC microcomputer): no dump within reach on 28 December 2026, so it waits.

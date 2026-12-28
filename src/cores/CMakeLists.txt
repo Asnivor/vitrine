@@ -528,6 +528,8 @@ add_library(vitrine_cores_shared STATIC
   shared/bus_domain.h
   shared/capricorn_debug.h
   shared/calendar.cpp
+  shared/barcode_keys.cpp
+  shared/barcode_keys.h
   shared/disc_slot.cpp
   shared/disc_slot.h
   shared/laser_disc_slot.cpp

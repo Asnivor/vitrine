@@ -76,6 +76,8 @@ add_library(vitrine_devices STATIC
   storage/optical/atapi_drive/atapi_drive.cpp
   storage/optical/cd_image/cd_image.cpp
   storage/optical/cd_image/disc_file.cpp
+  io/barcode/barcode.cpp
+  io/barcode/barcode.h
   storage/optical/cd_image/disc_file.h
   storage/optical/laserdisc/disc_head.h
   storage/optical/laserdisc/laser_disc.cpp
@@ -1624,6 +1626,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/jrisc/tests/jrisc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/laserdisc/tests/laser_disc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/barcode/tests/barcode_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
