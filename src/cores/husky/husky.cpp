@@ -670,7 +670,7 @@ public:
     static constexpr ModelParts kParts[] = {
         {"", "NSC800 (a Z80), 4 MHz", "HD61830, 240 x 64, 8 lines of 40 characters", "beeper", "208K",
          "files from a computer on the serial port"},
-        {"HUSKY", "NSC800 (a Z80), 1 MHz", "4 lines of 32 characters", "", "48K", ""},
+        {"HUSKY", "NSC800 (a Z80), 1 MHz", "LCD, 4 lines of 32 characters", "", "48K", ""},
         {"HUNTER2", "", "", "", "352K", ""},
     };
     return kParts;

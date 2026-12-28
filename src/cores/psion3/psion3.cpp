@@ -707,21 +707,21 @@ public:
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"", "NEC V30H, 7.68 MHz, in ASIC9", "480 x 160, black and grey", "digital sound and a buzzer", "2 MB",
+        {"", "NEC V30H, 7.68 MHz, in ASIC9", "LCD, 480 x 160, black and grey", "digital sound and a buzzer", "2 MB",
          "Solid State Disks, two drives"},
         {"3a", "", "", "", "512K", ""},
-        {"3|3s|pocketbook", "NEC V30, 3.84 MHz", "240 x 80", "PCD3311 tones and a buzzer", "256K", ""},
+        {"3|3s|pocketbook", "NEC V30, 3.84 MHz", "LCD, 240 x 80", "PCD3311 tones and a buzzer", "256K", ""},
         {"3mx", "NEC V30MX, 27.6 MHz, in ASIC9MX", "", "", "", ""},
         {"pocketbook2", "", "", "", "1 MB", ""},
-        {"siena", "", "240 x 160, black and grey", "buzzer", "512K", "Solid State Disks, one drive in a box"},
-        {"workabout", "", "240 x 100, black and grey", "buzzer", "1 MB", ""},
-        {"workaboutmx", "NEC V30MX, 27.6 MHz, in ASIC9MX", "240 x 100, black and grey", "buzzer", "", ""},
-        {"hc100|hc110|hc120", "NEC V30, 3.84 MHz", "160 x 80", "buzzer", "128K", ""},
+        {"siena", "", "LCD, 240 x 160, black and grey", "buzzer", "512K", "Solid State Disks, one drive in a box"},
+        {"workabout", "", "LCD, 240 x 100, black and grey", "buzzer", "1 MB", ""},
+        {"workaboutmx", "NEC V30MX, 27.6 MHz, in ASIC9MX", "LCD, 240 x 100, black and grey", "buzzer", "", ""},
+        {"hc100|hc110|hc120", "NEC V30, 3.84 MHz", "LCD, 160 x 80", "buzzer", "128K", ""},
         {"hc110", "", "", "", "256K", ""},
         {"hc120", "", "", "", "512K", ""},
-        {"mc200|mc400|mcword", "Intel 80C86, 7.68 MHz", "640 x 400", "buzzer", "256K",
+        {"mc200|mc400|mcword", "Intel 80C86, 7.68 MHz", "LCD, 640 x 400", "buzzer", "256K",
          "Solid State Disks, four drives"},
-        {"mc200", "", "640 x 200", "", "128K", ""},
+        {"mc200", "", "LCD, 640 x 200", "", "128K", ""},
     };
     return kParts;
   }

@@ -157,6 +157,33 @@ start:  move.w #$2700,sr
         bsr notes
         moveq #9,d0
         bsr samples
+        lea t_sync,a0
+        moveq #10,d0
+        bsr line
+        bsr standstill
+        lea t_video,a0          ; what the picture's registers keep of FF, the STE's own among them
+        bsr print
+        lea registers,a2
+        move.l #.refused,RESUME
+        move.l sp,SAVED
+.register: move.w (a2)+,d2
+        beq .colour3
+        movea.w d2,a1
+        move.b (a1),d3
+        move.b #$FF,(a1)
+        move.b (a1),d0
+        move.b d3,(a1)
+        bsr hex2
+        bsr space
+        bra .register
+.refused: lea t_refused,a0      ; a bus error: the Mega ST's chips have fewer addresses that nothing answers
+        bsr print
+        bra .register
+.colour3: move.w #0,PALETTE+4   ; and a colour of one byte
+        move.b #$25,PALETTE+4
+        move.w PALETTE+4,d0
+        and.w #$777,d0
+        bsr hex4
         lea SCREEN+130*160,a0   ; (which is line 260 in monochrome)
 .fill:  move.l a0,d0
         lsr.w #3,d0
@@ -177,6 +204,22 @@ count:  bsr space
 .count: addq.l #1,d0
         cmp.w FRAMES,d1
         beq .count
+        bra hex4
+
+; How long the picture's address stands at the screen's start before the first line takes from it: from the vertical sync,
+; three lines before the frame's end
+standstill: lea VIDEO+9,a0
+        move.b -6(a0),d1        ; the start's middle byte: a picture is longer than 256 of them
+.moving: tst.b (a0)
+        beq .moving
+.still: tst.b (a0)
+        bne .still
+        cmp.b -2(a0),d1
+        bne .still
+        moveq #0,d0
+.stands: addq.l #1,d0
+        tst.b (a0)
+        beq .stands
         bra hex4
 
 ; The STE's two ports, or what is there without them
@@ -231,9 +274,13 @@ colours: dwbe $000,$700,$070,$770,$007,$707,$077,$777,$333,$733,$373,$773,$337,$
         include "../common/atari68000.asm"
         include "../common/ram68000.asm"
         include "../common/text68000.asm"
+registers: dwbe $820B,$820D,$820F,$8265,0
+t_refused: db "-- ",0
 t_title: db "VITRINE TESTS THE ATARI ST",0
 t_ram:  db "RAM TO ",0
 t_clock: db "CLOCK ",0
 t_fast: db "  AT 16 MHZ",0
+t_sync: db "PICTURE ADDRESS STANDS ",0
+t_video: db "  REGISTERS ",0
 t_ready: db "READY",0
 font:   font 8

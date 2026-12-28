@@ -45,13 +45,14 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == kFirstModule; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "Soviet KR580VM80A (an Intel 8080), 2 MHz", "discrete logic, 64x32 characters, monochrome",
          "one bit, the tape output", "64K", "cassette"},
         {kUt88, "Soviet KR580VM80A (an Intel 8080), 1.78 MHz", "discrete logic, 64x28 characters, monochrome", "",
          "58K and a quasi-disk of up to 256K", ""},
-        {kFirstModule, "Soviet KR580VM80A (an Intel 8080), 1.78 MHz", "six seven-segment digits", "", "1K", ""},
+        {kFirstModule, "Soviet KR580VM80A (an Intel 8080), 1.78 MHz", "six seven-segment digits, LED", "", "1K", ""},
         {kMicro80, "", "", "", "62K and a quasi-disk of up to 512K", "cassette, ROM disk"},
         {kRadio99, "", "", "one-bit speaker", "", ""},
     };

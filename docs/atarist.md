@@ -107,7 +107,11 @@ Moira is built privately with precise timing and address and bus errors. Bus
 transfers align to four CPU cycles. GLUE counts 512 clocks by 313 lines for PAL,
 508 by 263 for NTSC and 224 by 501 for monochrome. The display comparators
 use the STF WS1 positions from Hatari video.c. Palette writes can change colour
-during a group of plane words. Timer B sees display enable transitions. The
+during a group of plane words, and the Shifter looks a pixel's colour up 19
+cycles after the address counter says it was fetched, which is what Spectrum 512
+pictures need. The MMU's address counter takes the screen's base as the vertical
+sync starts (line 310 at 50 Hz, 260 at 60 Hz) and again at its end, and programs
+that open the top border wait for that. Timer B sees display enable transitions. The
 monitor timebase checks the signal and the virtual picture stays 4:3.
 
 The MFP prescalers use a fractional 2.4576 MHz clock. Timer D clocks the
@@ -190,8 +194,11 @@ hash. No firmware is embedded.
   Xenon 2 STX reached the title and request for the other disc by frame 4000
   on the 1040 STFM. Only the first disc was available.
 - The Cuddly Demos and Mindbomb showed their intros by frame 1800. Syntax
-  Terror stayed black at $02fc0b50 on the 1040 STFM. Full demo overscan
-  and Spectrum 512 remain unverified.
+  Terror stayed black at $02fc0b50 on the 1040 STFM at first; it runs now.
+- Some thirty demos of TOSEC's collection were run and looked at, the borderless ones of Dark Side of the Spoon,
+  Enchanted Land, the Overscan Demos and Nostalgic among them. No Cooper once took the ST for an STE, by a palette
+  register that kept a fourth bit. Spectrum 512 pictures come out clean at 50 Hz (a slideshow, on ST and STE) and at
+  60 Hz (Place to Be Again's title, STE).
 - Grotesque requires OMEGA_92.PRG in AUTO on the 1 MB STE, as described in
   OMEGA.TXT. A temporary copy with that layout showed the Omega graphic after
   the XSINT fix. Its 600-frame WAV lasted 12.003 seconds with nonzero samples.
@@ -273,8 +280,8 @@ The floppy's DMA moves sixteen bytes at a time, as the chip does, and takes the 
 - **Hard disks:** no driver of ours for Atari's TOS, and no host folder as a drive.
 - **Vitrine's own keyboard** can't run programs loaded into the keyboard's processor, and a joystick in the mouse's port
   doesn't move the pointer by the odd step that it does on the real one.
-- **Demos:** full overscan and Spectrum 512 pictures are unverified (Dark Side of the Spoon, Syntax Terror and the NICCC
-  demo run since the wait states went in).
+- **Demos:** Delirious Demo III stays at "Don't worry I'm loading" (its own loader reads some sectors again and again),
+  Delirious IV goes black, and the Cuddly Demos crash on an STE, as they are said to on a real one.
 - **Protections:** Dungeon Master's later checks and other STX originals past their titles are unverified;
   Pasti revision 0 variable rates need more work. Turrican's sectors, one hidden half a cell out of step inside the
   other, are laid as they were, and the game runs from its original disk.
