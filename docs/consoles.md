@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 26 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 28 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -98,7 +98,7 @@ Hardware:
 | 22 | Visicom COM-100 (Toshiba) (**done**) | 1977 [S, MobyGames] or 1978 [M]; Japan | CDP1802 | CDP1861 with colour | beeps | unverified: 1K | cartridges |
 | 23 | Bally Professional Arcade / Astrocade (**done**) | Apr 1978 [S]; US | Z80, 1.79 MHz | Data and Address chips | I/O chip | 4K | cartridges, tape |
 | 24 | Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later (**done**) | Dec 1978 Europe, Feb 1979 US [W] | 8048, 1.79 MHz (PAL 1.97) | 8244 or 8245 | 24-bit shift register | 64 and 128 bytes | cartridges; The Voice (SP0256) |
-| 26 | Microvision (Milton Bradley) | Nov 1979 [W]; US | TMS1100 or 8021 in each cartridge, 100 kHz | 16x16 LCD | piezo | 64 bytes in the CPU | cartridges |
+| 26 | Microvision (Milton Bradley) (**done**) | Nov 1979 [W]; US | TMS1100 or 8021 in each cartridge, 100 kHz | 16x16 LCD | piezo | 64 bytes in the CPU | cartridges |
 | 27 | Super Vision 8000 / TV Jack 8000 (Bandai) (**done**) | Dec 1979 [S]; Japan | Z80 (NEC D780C), 1.79 MHz | S68047 (a 6847 relation) | AY-3-8910 | 1K, 4K video | unverified: 7 cartridges |
 | 29 | Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS (**done**) | test sales 1979, national Jan 1980 [W]; US | CP1610, 0.89 MHz | AY-3-8900 STIC, 160x96 | AY-3-8914; ECS a second | 352 x 16, 240 and 512 bytes | cartridges; ECS tape |
 | 31 | CreatiVision and clones (VTech) (**done**) | 1981 [W]; Hong Kong, Australia, Europe | 6502A, 2 MHz | TMS9929A | SN76489A | 1K, 16K | cartridges |
@@ -519,11 +519,11 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 8 | Mattel, Coleco, Entex, Bandai, Tomy LED and fluorescent handhelds, Simon, Merlin | 1976 on [W]; worldwide | TMS1000, HMCS40, uCOM-4, COP400, PIC, MN1400 | LEDs, fluorescent displays | piezo | in the CPU | built in |
-| 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
+| 8 | Mattel, Coleco, Entex, Bandai, Tomy LED and fluorescent handhelds, Simon, Merlin (**done**) | 1976 on [W]; worldwide | TMS1000, HMCS40, uCOM-4, COP400, PIC, MN1400 | LEDs, fluorescent displays | piezo | in the CPU | built in |
+| 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges (K28 and Quiz Wiz **done**, the LK-3000 waits for its files) | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
 | 28 | OMNI Entertainment System (Milton Bradley) | 1980 [S]; US | unknown | number displays | 8-track tape sound | unknown | 8-track cartridges with data |
 | 30 | Game & Watch (Nintendo) (**done**); Mini Classics | 1980 [W]; unverified: 28 Apr; Japan | Sharp SM5A, SM510, SM511 | segment LCD over a printed picture | piezo | in the CPU, 64 to 128 bytes | built in |
-| 33 | Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996) | 1981 on; worldwide | SM510 kin, KS56, E0C6200, COB chips | segment LCD | piezo | in the CPU | built in |
+| 33 | Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996) (104 LCD games **done**) | 1981 on; worldwide | SM510 kin, KS56, E0C6200, COB chips | segment LCD | piezo | in the CPU | built in |
 | 67 | Etch A Sketch Animator 2000 (Ohio Art) | 1988 [S]; US | unknown | LCD | piezo | 196K [S] | 4 cartridges [S] |
 | 84 | Barcode Battler (Epoch); II (1992) | 1991 [W]; Japan, Europe | unverified: NEC uPD75316 | LCD | piezo | in the CPU | barcode cards |
 | 152 | Monon Color (M&D, China), C2 Color and other Chinese learning handhelds | unverified: 2005 to 2014; China | unverified: Mythroad and AX208 types; 8051 kin | small colour LCD | in the chip | in the chip | cartridges |

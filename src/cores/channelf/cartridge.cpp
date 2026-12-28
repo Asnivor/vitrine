@@ -22,7 +22,6 @@ constexpr std::uint16_t kRamEnd = 0x3000;
 constexpr std::uint16_t kBankLatch = 0x3000;
 constexpr std::uint16_t kLightOff = 0x3800;
 constexpr std::uint16_t kLightOn = 0x8000;
-constexpr std::size_t kUnit = 0x400;
 constexpr std::size_t kMostRom = 0x10000 - kRomBase;
 constexpr std::size_t kBank = 0x2000;
 constexpr std::size_t kHalfBank = 0x1000;

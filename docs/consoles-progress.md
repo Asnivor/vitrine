@@ -8,7 +8,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 1. One-chip games: `mps7600`, `mm57100` | built and looked at |
 | 1. PC-50x cartridges | wait until the AY-3-8500 family (`pong`) is merged. PC-501 is an AY-3-8610, 502 motorcycles, 503 an AY-3-8710, 504 a race, 505 a submarine, 506 a wipeout, 507 and 508 shooting |
 | 1. Telstar Arcade, Color TV-Game, TV Jack, TV Game System 10, SN76460 | can't be built: see `wanted-media.md` |
-| 2. LED handhelds: `tms1000` (61 games), `b6000` (Mattel's 5) | written, build asked for |
+| 2. LED handhelds: `tms1000` (64 games), `b6000` (Mattel's 5) | written, build asked for |
 | 2. Fluorescent games on HMCS40, uCOM-4 and MELPS 4 (`vfdgames`, 55 models) | 51 done; Frogger, Jungler, Turtles and Stargate written |
 | 2. Games with lamps and LEDs on uCOM-4 (`ucom4`, 5 models) | written, build asked for |
 | 2. Games on COP400 (`cop400`, 20 models) | written, build asked for |
@@ -22,7 +22,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |
 | 4. Game Machine (`gamemachine`) | written |
 | 4. Super Vision 8000 (`sv8000`) | written |
-| 5. Atari 2600 (`atari2600`) | written; tapes for the Supercharger to do |
+| 5. Atari 2600 (`atari2600`) | written; the Supercharger's tapes: build asked for |
 | 5. VC 4000 family (`vc4000`, 5 models) | written |
 | 5. Elektor TV Games Computer (`tvgc`, 2 models) | written |
 | 5. Odyssey 2 and Videopac (`odyssey2`, 6 models, 3 modules) | written |

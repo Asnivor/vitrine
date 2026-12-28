@@ -263,8 +263,8 @@ void S2636::draw_dot(std::size_t dot) {
   unsigned colour = 0;
   if ((layers & (kObjectBits | kDigitBit)) != 0) {
     // Those that overlap give the sum of their light. Their colours are kept the other way up: 0 is on.
-    const std::array<unsigned, kObjects> colours = {registers_[kColours12] >> 3u, registers_[kColours12],
-                                                    registers_[kColours34] >> 3u, registers_[kColours34]};
+    const std::array<unsigned, kObjects> colours = {unsigned{registers_[kColours12]} >> 3, registers_[kColours12],
+                                                    unsigned{registers_[kColours34]} >> 3, registers_[kColours34]};
     for (std::size_t index = 0; index < kObjects; ++index) {
       colour |= ((objects >> index) & 1) != 0 ? ~colours[index] : 0u;
     }
