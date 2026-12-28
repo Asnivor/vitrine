@@ -281,15 +281,15 @@ class Site:
                 text += part
         oldest = min(s["year"] for s in self.systems if s["year"])
         self.page("index.html", "Vitrine", f"""
-<section class="hero"><div class="say"><h1>An emulator for {self.model_count} computers</h1>
-<p>Vitrine runs software for home computers, business machines and hobby kits from {oldest} onwards. It is free, and works on
+<section class="hero"><div class="say"><h1>An emulator for {self.model_count} computers, consoles and handhelds</h1>
+<p>Vitrine runs software for home computers, games consoles, handhelds, business machines and hobby kits, from {oldest} onwards. It is free, and works on
 Windows, Linux and Macs with Apple silicon.</p>
 <form class="find" action="machines/index.html"><label for="q">Find a machine</label><input id="q" name="q" type="search"
-placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
+placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">Getting started</a></p></div>
 <div class="case">{cases}</div></section>
 <section class="prose wide">{text}</section>""",
-                  f"Vitrine is a free emulator of {len(self.systems)} computer systems in {self.model_count} models.")
+                  f"Vitrine is a free emulator of {len(self.systems)} systems in {self.model_count} models: computers, consoles and handhelds.")
 
     def machines(self):
         rows = ""
@@ -304,7 +304,7 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
                      f'<b>{esc(s["system"])}</b><small>{esc(about)}</small></a>')
         self.page("machines/index.html", "Machines", f"""
 <section class="head"><h1>Machines</h1><p><span id="count">{len(self.systems)}</span> systems. You can search by name, maker, year or chip.</p>
-<div class="find"><label for="q">Find a machine</label><input id="q" type="search" placeholder="Spectrum, 1982, 6502, Acorn">
+<div class="find"><label for="q">Find a machine</label><input id="q" type="search" placeholder="Spectrum, Mega Drive, 1982, 6502">
 <label for="sort">Order</label><select id="sort"><option value="maker">By maker</option><option value="year">By year</option>
 <option value="name">By name</option></select></div></section>
 <section class="grid" id="list">{rows}</section><p class="empty" id="empty" hidden>No machines match. Try fewer words, or just the maker's name.</p>""",
