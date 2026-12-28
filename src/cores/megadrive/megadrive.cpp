@@ -22,7 +22,9 @@
 #include "common/sha1.h"
 #include "cores/megadrive/cartridge.h"
 #include "cores/megadrive/controllers.h"
+#include "cores/megadrive/mega_cd.h"
 #include "cores/shared/cartridge_batteries.h"
+#include "cores/shared/disc_slot.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -75,12 +77,13 @@ struct Model {
   const char* name;
   const char* video;
   bool pal;
-  bool abroad;       // not Japan
-  bool later;        // a second version, with the licence check, and the sound chip made anew
-  bool locked_write; // the 68000's TAS can write to the RAM
-  bool pads_only;    // the first pad is part of it
+  bool abroad;                // not Japan
+  bool later;                 // a second version, with the licence check, and the sound chip made anew
+  bool locked_write;          // the 68000's TAS can write to the RAM
+  bool pads_only;             // the first pad is part of it
+  const char* bios = nullptr; // with a Mega-CD: its ROM
 };
-constexpr std::array<Model, 9> kModels = {
+constexpr std::array<Model, 21> kModels = {
     {{"genesis", "Genesis (America)", "Sega 315-5313", false, true, false, false, false},
      {"megadrive", "Mega Drive (Europe)", "Sega 315-5313", true, true, false, false, false},
      {"megadrive_jp", "Mega Drive (Japan)", "Sega 315-5313", false, false, false, false, false},
@@ -89,7 +92,26 @@ constexpr std::array<Model, 9> kModels = {
      {"megadrive2_jp", "Mega Drive 2 (Japan)", "Sega 315-5660", false, false, true, false, false},
      {"megajet", "Mega Jet (Japan)", "Sega 315-5660", false, false, true, false, true},
      {"nomad", "Nomad (America)", "Sega 315-5700", false, true, true, false, false},
-     {"genesis3", "Genesis 3 (America)", "Sega 315-6123", false, true, true, true, false}}};
+     {"genesis3", "Genesis 3 (America)", "Sega 315-6123", false, true, true, true, false},
+     {"segacd", "Genesis with Sega CD (America)", "Sega 315-5313", false, true, false, false, false,
+      "megadrive.segacd"},
+     {"megacd", "Mega Drive with Mega-CD (Europe)", "Sega 315-5313", true, true, false, false, false,
+      "megadrive.megacd"},
+     {"megacd_jp", "Mega Drive with Mega-CD (Japan)", "Sega 315-5313", false, false, false, false, false,
+      "megadrive.megacd_jp"},
+     {"segacd2", "Genesis with Sega CD, second models (America)", "Sega 315-5660", false, true, true, false, false,
+      "megadrive.segacd2"},
+     {"megacd2", "Mega Drive II with Mega-CD II (Europe)", "Sega 315-5660", true, true, true, false, false,
+      "megadrive.megacd2"},
+     {"megacd2_jp", "Mega Drive 2 with Mega-CD 2 (Japan)", "Sega 315-5660", false, false, true, false, false,
+      "megadrive.megacd2_jp"},
+     {"wondermega", "Wondermega (Japan)", "Sega 315-5313", false, false, false, false, false, "megadrive.wondermega"},
+     {"wondermega2", "Wondermega M2 (Japan)", "Sega 315-5660", false, false, true, false, false,
+      "megadrive.wondermega2"},
+     {"xeye", "JVC X'Eye (America)", "Sega 315-5660", false, true, true, false, false, "megadrive.xeye"},
+     {"cdx", "Genesis CDX (America)", "Sega 315-5660", false, true, true, false, false, "megadrive.cdx"},
+     {"multimega", "Multi-Mega (Europe)", "Sega 315-5660", true, true, true, false, false, "megadrive.multimega"},
+     {"csdg1m", "Aiwa CSD-G1M (Japan)", "Sega 315-5660", false, false, true, false, false, "megadrive.csdg1m"}}};
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -190,6 +212,12 @@ public:
                        locked_image_ = image.empty() ? std::vector<std::uint8_t>{} : megadrive::as_in_cartridge(image);
                        insert(restored);
                      }),
+        disc_slot_("cdrom", "CD",
+                   [this](const devices::optical::CdImage* disc, bool restored) {
+                     if (cd_) {
+                       cd_->insert(disc, restored);
+                     }
+                   }),
         message_(params.message) {
     constexpr int kNoiseTaps = 0x0009;
     constexpr int kNoiseLength = 16;
@@ -201,6 +229,10 @@ public:
         rom->resize(kTmssSize);
         tmss_rom_ = std::move(*rom);
       }
+    }
+    if (model_.bios != nullptr) {
+      add_mega_cd(params);
+      bay_.attach(disc_slot_);
     }
     bay_.attach(cartridge_slot_);
     bay_.attach(locked_slot_);
@@ -215,6 +247,16 @@ public:
     offer<MediaBay>(bay_);
     offer<SaveRam>(batteries_);
     offer_debugger(debug_);
+    if (cd_) {
+      program_domain_.emplace("CD Program RAM", cd_->program_ram());
+      word_domain_.emplace("CD Word RAM", cd_->word_ram());
+      sample_domain_.emplace("CD Sample RAM", cd_->sample_ram());
+      backup_domain_.emplace("CD Backup RAM", cd_->backup_ram());
+      add_domain(*program_domain_);
+      add_domain(*word_domain_);
+      add_domain(*sample_domain_);
+      add_domain(*backup_domain_);
+    }
     put_settings(params.settings);
     insert(true);
     power_on();
@@ -228,6 +270,9 @@ public:
 
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
+    if (cd_) {
+      cd_->begin_frame(clock_ - frame_cycle_);
+    }
     for (megadrive::Player& player : players_) {
       player.sample(input);
     }
@@ -253,6 +298,10 @@ public:
       paint();
     }
     play_to(clock_ * kCpuClocks);
+    if (cd_) {
+      cd_->run_to(clock_);
+      cd_->finish_sound(clock_);
+    }
     const FrameResult result = end_frame(flags, frame_cycle_);
     filter();
     return result;
@@ -268,6 +317,11 @@ public:
     const auto volume = static_cast<int>(settings.get_int("volume"));
     music_.set_gain(static_cast<int>(settings.get_int("fm")) * volume * kFmUnits / (kFull * 100));
     tones_.set_volume(static_cast<int>(settings.get_int("tones")) * volume * kToneLevel / (kFull * 100));
+    if (cd_) {
+      // Of 16 bits each: the disc's sound at a half, the samples' at a quarter
+      const int level = static_cast<int>(settings.get_int("cd")) * volume;
+      cd_->set_levels(level * kFmUnits / 2 / (kFull * 100), level * kFmUnits / 4 / (kFull * 100));
+    }
     filters_ = settings.get_bool("filter");
     border_ = settings.get_bool("border");
     paint();
@@ -280,6 +334,12 @@ public:
       locked_slot_.sync_state(archive);
       batteries_.sync_state(archive);
       cartridge_.sync_state(archive);
+      if (cd_) {
+        disc_slot_.sync_state(archive);
+        cd_->sync_state(archive);
+        archive.sync_array("extra_ram", std::span(extra_ram_));
+        archive.sync("extra_open", extra_open_);
+      }
       archive.section("locked", 1, [&] { locked_.sync_state(archive); });
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
@@ -363,6 +423,8 @@ public:
     std::uint16_t word = kNothing;
     if (address >= kRam) {
       word = ram_[address >> 1 & (kRamWords - 1)];
+    } else if (cd_ && in_mega_cd(address)) {
+      word = cd_->peek(address);
     } else if (address < 0x400000) {
       word = read_cartridge(address & ~1U, kNothing);
     } else if (address >= 0xA00000 && address < 0xA10000 && (address & 0x7FFF) < 0x4000) {
@@ -426,6 +488,46 @@ private:
     }
   }
 
+  void add_mega_cd(const CoreCreateParams& params) {
+    std::optional<std::vector<std::uint8_t>> bios;
+    if (params.firmware) {
+      bios = params.firmware(model_.bios);
+    }
+    if (!bios || bios->size() != megadrive::MegaCd::kBiosBytes) {
+      throw std::runtime_error(std::string(model_.name) + " needs its boot ROM, of 128K");
+    }
+    cd_ = std::make_unique<megadrive::MegaCd>(*bios, model_.pal ? kPalCrystal : kNtscCrystal, synth_);
+    if (params.sync_settings.get_bool("cd_ram")) {
+      extra_ram_.resize(kExtraRamBytes);
+    }
+  }
+  // The CD's 4M are the first while no cartridge is in, else the second.
+  [[nodiscard]] bool in_mega_cd(std::uint32_t address) const {
+    return (address & 0xC00000) == (cartridge_.present() ? 0x400000U : 0U);
+  }
+  // Sega's cartridge with 128K for what the CD's games keep: its size at 400001h, the RAM from 600001h, a switch at
+  // 700001h. It leaves the CD in its place.
+  std::uint16_t read_extra_ram(std::uint32_t address, std::uint16_t open) const {
+    constexpr std::uint16_t kSizeCode = 4; // 8K, doubled so often
+    if (extra_ram_.empty() || address < 0x400000 || address >= 0x800000) {
+      return open;
+    }
+    if (address >= 0x700000) {
+      return extra_open_ ? 1 : 0;
+    }
+    return address < 0x600000 ? kSizeCode : extra_ram_[address >> 1 & (kExtraRamBytes - 1)];
+  }
+  void write_extra_ram(std::uint32_t address, std::uint8_t value) {
+    if (extra_ram_.empty() || address < 0x600000 || address >= 0x800000) {
+      return;
+    }
+    if (address >= 0x700000) {
+      extra_open_ = (value & 1) != 0;
+    } else if (extra_open_) {
+      extra_ram_[address >> 1 & (kExtraRamBytes - 1)] = value;
+    }
+  }
+
   void insert(bool restored) {
     batteries_.remove();
     const megadrive::Game game = image_.empty() ? megadrive::Game{} : megadrive::find_game(image_);
@@ -440,6 +542,12 @@ private:
       batteries_.insert(sha1_hex(std::as_bytes(std::span(image_))), memory);
     } else if (const auto other = locked_.kept(); !other.empty()) {
       batteries_.insert(sha1_hex(std::as_bytes(second)), other);
+    }
+    if (cd_) {
+      batteries_.add("Mega-CD", cd_->backup_ram());
+      if (!extra_ram_.empty()) {
+        batteries_.add("Mega-CD RAM cartridge", extra_ram_);
+      }
     }
     cartridge_domain_.rebind(image_);
     cartridge_ram_domain_.rebind(cartridge_.kept().empty() ? locked_.kept() : cartridge_.kept());
@@ -507,11 +615,19 @@ private:
     licensed_.fill(!licence_check_);
     rom_shown_ = tmss_rom_.empty();
     ram_refresh_ = cartridge_refresh_ = 0;
+    extra_open_ = false;
+    if (cd_) {
+      cd_->begin_frame(clock_ - frame_cycle_);
+      cd_->power_on(clock_);
+    }
     start();
   }
   void reset_line() override {
     vdp_.reset();
     cartridge_.reset();
+    if (cd_) {
+      cd_->reset(clock_);
+    }
     start();
   }
   void start() {
@@ -603,6 +719,14 @@ private:
       const std::size_t at = address % kTmssSize;
       return static_cast<std::uint16_t>(tmss_rom_[at] << 8 | tmss_rom_[at + 1]);
     }
+    if (cd_) {
+      if (in_mega_cd(address)) {
+        return cd_->read(address & 0x3FFFFE, open, clock_);
+      }
+      if (!cartridge_.present()) {
+        return read_extra_ram(address, open);
+      }
+    }
     if (cartridge_.has_pads() && is_cartridge_pads(address)) {
       return read_cartridge_pads();
     }
@@ -640,6 +764,14 @@ private:
       std::uint16_t& word = ram_[address >> 1 & (kRamWords - 1)];
       word = static_cast<std::uint16_t>((word & ~mask) | (value & mask));
     } else if (address < 0xA00000) {
+      if (cd_ && in_mega_cd(address)) {
+        cd_->write(address & 0x3FFFFE, value, lanes, clock_);
+        return;
+      }
+      if (cd_ && !cartridge_.present()) {
+        write_extra_ram(address, static_cast<std::uint8_t>(value));
+        return;
+      }
       if (cartridge_.has_pads() && is_cartridge_pads(address)) {
         for (megadrive::Pad& pad : cartridge_pads_) {
           pad.set_th((value & 1) != 0, clock_);
@@ -668,6 +800,7 @@ private:
   static constexpr std::uint32_t kPortRegisters = 0xA10000;
   static constexpr std::uint32_t kBusRequest = 0xA11100;
   static constexpr std::uint32_t kSoundReset = 0xA11200;
+  static constexpr std::uint32_t kMegaCd = 0xA12000;
   static constexpr std::uint32_t kLicence = 0xA14000;
   static constexpr std::uint32_t kLicenceMap = 0xA14100;
   static constexpr std::uint32_t kBlock = 0xFFFF00;
@@ -683,6 +816,9 @@ private:
     if ((address & kBlock) == kBusRequest) {
       return static_cast<std::uint16_t>((open & ~0x0100) | (has_z80_bus() ? 0 : 0x0100));
     }
+    if (cd_ && (address & kBlock) == kMegaCd) {
+      return cd_->read_register(address, clock_);
+    }
     if (megadrive::Svp* const svp = cartridge_.svp()) {
       svp->run_to(clock_);
     }
@@ -693,7 +829,7 @@ private:
   std::uint8_t read_port_register(std::uint32_t number) {
     constexpr std::uint8_t kNoExpansion = 0x20;
     if (number == 0) {
-      return static_cast<std::uint8_t>((model_.later ? 1 : 0) | kNoExpansion | (model_.pal ? 0x40 : 0) |
+      return static_cast<std::uint8_t>((model_.later ? 1 : 0) | (cd_ ? 0 : kNoExpansion) | (model_.pal ? 0x40 : 0) |
                                        (model_.abroad ? 0x80 : 0));
     }
     if (number <= 3) {
@@ -728,6 +864,8 @@ private:
       if ((lanes & 2) != 0) {
         set_z80_reset((value & 0x100) == 0);
       }
+    } else if (cd_ && (address & kBlock) == kMegaCd) {
+      cd_->write_register(address, value, lanes, clock_);
     } else if (address == kLicence || address == kLicence + 2) {
       constexpr std::array<std::uint16_t, 2> kName = {0x5345, 0x4741}; // SEGA
       const std::size_t half = address >> 1 & 1;
@@ -845,6 +983,9 @@ private:
       return ram_[address >> 1 & (kRamWords - 1)];
     }
     if (address < 0xA00000) {
+      if (cd_ && in_mega_cd(address)) {
+        return cd_->read_copying(address & 0x3FFFFE, clock_);
+      }
       if (megadrive::Svp* const svp = cartridge_.svp()) {
         svp->run_to(clock_);
         return cartridge_.read_copying(address);
@@ -1035,6 +1176,10 @@ private:
   std::vector<std::uint8_t> locked_image_; // the second slot's
   Cartridge cartridge_;
   Cartridge locked_;
+  std::unique_ptr<megadrive::MegaCd> cd_;
+  static constexpr std::size_t kExtraRamBytes = 0x20000;
+  std::vector<std::uint8_t> extra_ram_;
+  bool extra_open_ = false;
   CartridgeBatteries batteries_{"MegaDrive-cartridges"};
   std::array<megadrive::Player, 5> players_;
   std::array<megadrive::Port, 3> ports_{};
@@ -1069,6 +1214,7 @@ private:
 
   ImageSlot cartridge_slot_;
   ImageSlot locked_slot_;
+  DiscSlot disc_slot_;
   SlotBay bay_;
   MessageSink message_;
   M68000Debug<Processor> debug_{cpu_, clock_};
@@ -1080,6 +1226,10 @@ private:
   WordDomain scroll_domain_{"Scroll RAM", vdp_.scroll_ram()};
   ByteSpanDomain cartridge_domain_{"Cartridge", std::span<std::uint8_t>{}, false};
   ByteSpanDomain cartridge_ram_domain_{"Cartridge RAM", std::span<std::uint8_t>{}};
+  std::optional<WordDomain> program_domain_;
+  std::optional<WordDomain> word_domain_;
+  std::optional<ByteSpanDomain> sample_domain_;
+  std::optional<ByteSpanDomain> backup_domain_;
 };
 
 std::uint8_t SoundLink::FetchMemory(std::uint16_t address) { return machine_->z80_read(address); }
@@ -1136,7 +1286,7 @@ public:
                                 "Sega Mega Drive and Genesis",
                                 "ares team, Fabio Priuli, Vas Crabb, MetalliC, Vitrine contributors",
                                 "Sega's console of 1988 with a 68000: the Mega Drives of Japan and Europe, the "
-                                "Geneses of America, the Mega Jet and the Nomad.",
+                                "Geneses of America, the Mega Jet and the Nomad, and those with a Mega-CD.",
                                 "Sega",
                                 1988};
     return kInfo;
@@ -1146,13 +1296,24 @@ public:
     static const std::vector<ModelParts> kParts = [] {
       std::vector<ModelParts> parts;
       for (const Model& model : kModels) {
-        parts.push_back(
-            {model.value,
-             model.pal ? "Motorola 68000, 7.60 MHz; Zilog Z80, 3.55 MHz"
-                       : "Motorola 68000, 7.67 MHz; Zilog Z80, 3.58 MHz",
-             model.video,
-             model.later ? "Yamaha YM3438, SN76489 in the video chip" : "Yamaha YM2612, SN76489 in the video chip",
-             "64K, 64K for the picture, 8K for the sound", "cartridge"});
+        const bool cd = model.bios != nullptr;
+        ModelParts part{model.value,
+                        model.pal ? "Motorola 68000, 7.60 MHz; Zilog Z80, 3.55 MHz"
+                                  : "Motorola 68000, 7.67 MHz; Zilog Z80, 3.58 MHz",
+                        model.video,
+                        model.later ? "Yamaha YM3438, SN76489 in the video chip"
+                                    : "Yamaha YM2612, SN76489 in the video chip",
+                        "64K, 64K for the picture, 8K for the sound",
+                        "cartridge"};
+        if (cd) {
+          part.processor = model.pal ? "Motorola 68000, 7.60 MHz; Motorola 68000, 12.5 MHz; Zilog Z80, 3.55 MHz"
+                                     : "Motorola 68000, 7.67 MHz; Motorola 68000, 12.5 MHz; Zilog Z80, 3.58 MHz";
+          part.sound = model.later ? "Yamaha YM3438, SN76489 in the video chip, Ricoh RF5C164, CD"
+                                   : "Yamaha YM2612, SN76489 in the video chip, Ricoh RF5C164, CD";
+          part.memory = "64K, 64K for the picture, 8K for the sound; the CD's 512K, 256K, 64K for samples, 8K kept";
+          part.media = "CD, cartridge";
+        }
+        parts.push_back(part);
       }
       return parts;
     }();
@@ -1193,6 +1354,8 @@ public:
           "The later models show Sega's licence screen, and keep the picture off until a game has given its "
           "maker's name. Some early games don't, and stop there.",
           false);
+      schema.add_bool("cd_ram", "Backup RAM cartridge",
+                      "Models with a CD drive: 128K more for what the games keep, in the cartridge slot.", false);
       return schema;
     }();
     return kSync;
@@ -1206,6 +1369,7 @@ public:
       schema.add_int("volume", "Volume", "", 75, 0, 100);
       schema.add_int("fm", "FM level", "The YM2612's part, in percent.", 100, 0, 100);
       schema.add_int("tones", "Tone level", "The tone generator's part, in percent.", 100, 0, 100);
+      schema.add_int("cd", "CD level", "The disc's sound and the Mega-CD's samples, in percent.", 100, 0, 100);
       return schema;
     }();
     return kSettings;
@@ -1216,7 +1380,71 @@ public:
         {kTmssRom,
          "Mega Drive: the licence check's ROM",
          false,
-         {{"453fca4e1db6fae4a10657c4451bccbb71955628", 0x4000, "tmss_usa.bin"}}}};
+         {{"453fca4e1db6fae4a10657c4451bccbb71955628", 0x4000, "tmss_usa.bin"}}},
+        {"megadrive.megacd",
+         "Mega-CD, Europe: the boot ROM",
+         false,
+         {{"f891e0ea651e2232af0c5c4cb46a0cae2ee8f356", megadrive::MegaCd::kBiosBytes,
+           "megacd_model1_bios_1_00_e.bin"}}},
+        {"megadrive.segacd",
+         "Sega CD: the boot ROM",
+         false,
+         {{"f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed", megadrive::MegaCd::kBiosBytes, "mpr-15045b.bin"}}},
+        {"megadrive.megacd_jp",
+         "Mega-CD, Japan: the boot ROM",
+         false,
+         {{"204758d5a64c24e96e1a9fe6bd82e1878fef7ade", megadrive::MegaCd::kBiosBytes, "mpr-14837.bin"},
+          {"bbf729a1aaa1667b783749299e1ad932aaf5f253", megadrive::MegaCd::kBiosBytes, "mpr-14088h.bin"},
+          {"4846f448160059a7da0215a5df12ca160f26dd69", megadrive::MegaCd::kBiosBytes, "epr-14088e.bin"},
+          {"d60cb5a53f26d6b13e354bc149217587f2301718", megadrive::MegaCd::kBiosBytes, "mpr-14088c.bin"},
+          {"27d11c3836506f01ee81cd142c0cd8b51abebbd2", megadrive::MegaCd::kBiosBytes, "epr-14088b.bin"},
+          {"e13666c76fa0a2e94e2f651b26b0fd625bf55f07", megadrive::MegaCd::kBiosBytes, "epr-14088d.bin"},
+          {"f30d109d1c2f7c9feaf38600c65834261db73d1f", megadrive::MegaCd::kBiosBytes, "100c.bin"},
+          {"e4193c6ae44c3cea002707d2a88f1fbcced664de", megadrive::MegaCd::kBiosBytes, "epr-14536h.bin"}}},
+        {"megadrive.segacd2",
+         "Sega CD, second model: the boot ROM",
+         false,
+         {{"328a3228c29fba244b9db2055adc1ec4f7a87e6b", megadrive::MegaCd::kBiosBytes, "mpr-15764-t.bin"},
+          {"5a8c4b91d3034c1448aac4b5dc9a6484fce51636", megadrive::MegaCd::kBiosBytes, "us_scd2_930314.bin"},
+          {"5adb6c3af218c60868e6b723ec47e36bbdf5e6f0", megadrive::MegaCd::kBiosBytes, "segacd_model2_bios_2_00w_u.bin"},
+          {"bd3ee0c8ab732468748bf98953603ce772612704", megadrive::MegaCd::kBiosBytes,
+           "segacd_model2_bios_2_00_u.bin"}}},
+        {"megadrive.megacd2",
+         "Mega-CD II, Europe: the boot ROM",
+         false,
+         {{"aa4bb1803b06714fbc04d8a209161876796dd511", megadrive::MegaCd::kBiosBytes, "mpr-15811-t.bin"},
+          {"67bf3970ca5a05fd5ce3d6c446789c5d971b98a4", megadrive::MegaCd::kBiosBytes, "mpr-15512a.bin"},
+          {"939f173cadc41e996a3c34498da1bf55e7e18ff8", megadrive::MegaCd::kBiosBytes, "mpr-15512.bin"}}},
+        {"megadrive.megacd2_jp",
+         "Mega-CD 2, Japan: the boot ROM",
+         false,
+         {{"4d1251a6973d932e734ae5e8c6b9b55eb40e4143", megadrive::MegaCd::kBiosBytes, "mpr-15398.bin"}}},
+        {"megadrive.wondermega",
+         "Wondermega: the boot ROM",
+         false,
+         {{"3fc9358072f74bd24e3e297ea11b2bf15a7af891", megadrive::MegaCd::kBiosBytes, "g301.bin"}}},
+        {"megadrive.wondermega2",
+         "Wondermega M2: the boot ROM",
+         false,
+         {{"b3f32e409bd5508c89ed8be33d41a58d791d0e5d", megadrive::MegaCd::kBiosBytes,
+           "wondermega_m2_bios_2_00_j.bin"}}},
+        {"megadrive.xeye",
+         "X'Eye: the boot ROM",
+         false,
+         {{"651f14d5a5e0ecb974a60c0f43b1d2006323fb09", megadrive::MegaCd::kBiosBytes, "g304.bin"}}},
+        {"megadrive.cdx",
+         "CDX: the boot ROM",
+         false,
+         {{"2b125c0545afa089b617f2558e686ea723bdc06e", megadrive::MegaCd::kBiosBytes, "segacdx_bios_2_21_u.bin"}}},
+        {"megadrive.multimega",
+         "Multi-Mega: the boot ROM",
+         false,
+         {{"75548ac9aaa6e81224499f9a1403b2b42433f5b7", megadrive::MegaCd::kBiosBytes, "opr-16140.bin"},
+          {"73fc9c014ad803e9e7d8076b3642a8a5224b3e51", megadrive::MegaCd::kBiosBytes, "multimega_bios_2_21_e.bin"}}},
+        {"megadrive.csdg1m",
+         "CSD-G1M: the boot ROM",
+         false,
+         {{"219d284dcf63ce366a4dc6d1ff767a0d2eea283d", megadrive::MegaCd::kBiosBytes, "mpr-15768-t.bin"}}}};
     return kFirmware;
   }
 

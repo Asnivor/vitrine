@@ -12,6 +12,9 @@ Sega's console of 1988 with a 68000, a Z80 for the sound, a YM2612 and its own v
 | Mega Jet (Japan) | 315-5660 | a pad with six buttons built in; the television is outside |
 | Nomad (America) | 315-5700 | a Genesis in the hand, with its own screen |
 | Genesis 3 (America) | 315-6123 | the 68000's TAS writes to the RAM, which other models don't let it |
+| Sega CD (America), Mega-CD (Europe, Japan) under a first console | 315-5313 | see [megacd.md](megacd.md); each needs its boot ROM |
+| Their second models beside a second console | 315-5660 | the same with a later boot ROM |
+| Wondermega and Wondermega M2 (Japan), X'Eye and CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan) | either | both in one case |
 
 American and Japanese ones have 262 lines and a 68000 at 7.67 MHz, European ones 313 lines and 7.60 MHz. Many games look at the region and refuse
 another console.
@@ -54,7 +57,7 @@ Left on Automatic, a port has what the cartridge's header asks for.
 
 - Light guns (the Menacer and the Justifier), the Activator, the tablet.
 - Pier Solar's board; the Game Genie.
-- Mega-CD and 32X are entries of their own. The Multi-Mega and the TeraDrive aren't here.
+- The 32X is an entry of its own. The TeraDrive isn't here.
 - The YM2612's voices are ymfm's, in time with the chip's own clock.
 
 ## Checked

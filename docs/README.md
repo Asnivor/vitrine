@@ -328,6 +328,7 @@ into that repo and will drift.
 | [socrates.md](socrates.md) | Video Technology's Socrates (`socrates`): the models, the keyboard, what is missing |
 | [nes.md](nes.md) | Nintendo's Famicom and NES (`nes`): models, boards, controllers, what is missing |
 | [megadrive.md](megadrive.md) | Sega's Mega Drive, Genesis and their later models: what is modelled, the cartridge boards, controllers, sources |
+| [megacd.md](megacd.md) | Sega's Mega-CD, Sega CD and the consoles with it built in: what is modelled, what was measured, sources |
 | [gameboy.md](gameboy.md) | The Game Boy, the Pocket, the Light and the Color (`gameboy`): one chip and the cartridges' boards |
 | [atarilynx.md](atarilynx.md) | The Atari Lynx and the Lynx II (`atarilynx`): the chips, the cards, what is missing. Not Camputers' Lynx, which is [lynx.md](lynx.md) |
 | [gamemaster.md](gamemaster.md) | Hartung's Game Master, a handheld of 1990: the machine, playing, open items |

@@ -190,6 +190,12 @@ constexpr FolderWord kFolders[] = {
     {"ljnvideoart", "videoart"},
     {"socrates", "socrates"},
     {"vtechsocrates", "socrates"},
+    {"mega-cd", "megadrive", "megacd"},
+    {"mega cd", "megadrive", "megacd"},
+    {"megacd", "megadrive", "megacd"},
+    {"sega cd", "megadrive", "segacd"},
+    {"sega-cd", "megadrive", "segacd"},
+    {"segacd", "megadrive", "segacd"},
     {"megadrive", "megadrive"},
     {"mega drive", "megadrive"},
     {"mega-drive", "megadrive"},
@@ -1329,6 +1335,11 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "\xCE\xED\x66\x66\xCC\x0D", kGameBoyLogo)) {
     return {"gameboy"};
   }
+  constexpr std::string_view kMegaCdDisc = "SEGADISCSYSTEM";
+  constexpr std::size_t kRawHeader = 0x10; // of a sector with all its bytes
+  if (starts(d, kMegaCdDisc) || starts(d, kMegaCdDisc, kRawHeader)) {
+    return {"megadrive"};
+  }
   if (starts(d, "SEGA", kSegaHeader) || starts(d, "SEGA", kSegaHeader + 1)) {
     if (!starts(d, "SEGA 32X", kSegaHeader) && !starts(d, "SEGA PICO", kSegaHeader)) {
       return {"megadrive"};
@@ -1925,8 +1936,14 @@ std::string gear_preset(std::string_view name, std::string_view ext, std::span<c
 }
 
 // By the names that collectors give their files, or else by the regions in the header: letters, or one digit of bits.
-std::string megadrive_preset(std::string_view name, std::span<const std::uint8_t> start) {
+std::string megadrive_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
   const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (ext == "chd" || ext == "cue" || ext == "iso") {
+    return has("(usa") || has("(us)")        ? "segacd"
+           : has("(japan") || has("(jp")     ? "megacd-jp"
+           : has("(europe") || has("(eu)") ? "megacd"
+                                             : "";
+  }
   if (has("(usa") || has("(us)") || has("(world")) {
     return "genesis";
   }
@@ -2017,7 +2034,7 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     return start.size() > kColorFlag && (start[kColorFlag] & 0x80) != 0 ? "color" : "";
   }
   if (core == "megadrive") {
-    return megadrive_preset(n, start);
+    return megadrive_preset(n, ext, start);
   }
   if (core == "snes") {
     return snes_preset(n, start);

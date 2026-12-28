@@ -63,9 +63,9 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 79 Game Master | done (5faa45f) |
 | No. 91 Mega Duck | done (5faa45f) |
 | No. 81 Neo Geo AES | done (5faa45f) |
-| No. 83 Super Famicom / Super NES | console, all chips but the ST018 (no dump), Sufami Turbo and Satellaview packs written; the games with chips looked at; build asked for |
-| No. 86 CD-i | next |
-| No. 86 CD-i (`cdi`, 2 models) | written, build asked for |
+| No. 83 Super Famicom / Super NES | console, all chips but the ST018 (no dump), Sufami Turbo and Satellaview packs; the games with chips looked at (6fda4e7) |
+| No. 86 CD-i (`cdi`, 2 models) | written, with a test ROM; build asked for |
+| No. 87 Mega-CD (in `megadrive`, 12 models) | written, with a test ROM; build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

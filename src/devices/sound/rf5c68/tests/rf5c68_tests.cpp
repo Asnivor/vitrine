@@ -20,7 +20,7 @@ struct Bench {
     chip.reset();
   }
 
-  void channel(int number, int start, int loop, int step, int pan) {
+  void channel(int number, int from, int loop, int step, int pan) {
     chip.write(7, static_cast<std::uint8_t>(0xC0 | number));
     chip.write(0, 0xFF);
     chip.write(1, static_cast<std::uint8_t>(pan));
@@ -28,7 +28,7 @@ struct Bench {
     chip.write(3, static_cast<std::uint8_t>(step >> 8));
     chip.write(4, static_cast<std::uint8_t>(loop));
     chip.write(5, static_cast<std::uint8_t>(loop >> 8));
-    chip.write(6, static_cast<std::uint8_t>(start >> 8));
+    chip.write(6, static_cast<std::uint8_t>(from >> 8));
   }
 
   std::vector<std::int16_t> run(int frames) {
@@ -109,4 +109,21 @@ TEST_CASE("RF5C68's window follows its bank", "[fmtowns][rf5c68]") {
   CHECK(bench.chip.memory()[0x5123] == 0x77);
   bench.chip.write(7, 0x43); // a channel, which leaves the bank
   CHECK(bench.chip.read_memory(0x123) == 0x77);
+}
+
+TEST_CASE("RF5C164 tells where its channels are, and rewinds them while it is off", "[megadrive][rf5c68]") {
+  Rf5c68 chip(Rf5c68::Part::Rf5c164);
+  std::ranges::fill(chip.memory(), std::uint8_t{0x10});
+  chip.write(7, 0xC2); // on, the third channel
+  chip.write(6, 0x12); // its start
+  chip.write(3, 0x08); // a byte for each sample
+  chip.write(8, 0xFB);
+  CHECK(chip.read_address(5) == 0x12);
+  CHECK(chip.read_address(4) == 0x00);
+  vitrine::devices::StereoSynth synth;
+  synth.set_rates(12'500'000, 44'100);
+  chip.run_to(std::int64_t{Rf5c68::kClocksPerSample} * 5, synth, 0);
+  CHECK(chip.read_address(4) == 0x05);
+  chip.write(7, 0x00);
+  CHECK(chip.read_address(4) == 0x00);
 }

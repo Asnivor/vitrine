@@ -492,6 +492,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");
   CHECK(first("Game Boy/x.bin", bytes("")) == "gameboy");
   CHECK(first("g/x.bin", bytes(std::string(0x100, '\0') + "SEGA GENESIS", 4096)) == "megadrive");
+  CHECK(first("g/x.iso", bytes("SEGADISCSYSTEM  ")) == "megadrive");
+  CHECK(first("Sega CD/x.chd", bytes("")) == "megadrive");
   CHECK(first("x.fds", bytes("\x01*NINTENDO-HVC*")) == "nes");
   CHECK(first("g/x.bin", bytes("\x03"
                                "ATARI7800",
@@ -745,6 +747,10 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Thomson/TO7/a.k7", "a.k7"},
       {"Thomson/TO9/a.fd", "a.fd"},
       {"Thomson/MO6/a.k7", "a.k7"},
+      {"Mega-CD/a.chd", "a.chd"},
+      {"Mega-CD/a (USA).chd", "a (USA).chd"},
+      {"Mega-CD/a (Japan).chd", "a (Japan).chd"},
+      {"Mega-CD/a (Europe).chd", "a (Europe).chd"},
       {"Acorn A7000/a.adf", "a.adf"},
       {"Risc PC/a.adf", "a.adf"},
   };

@@ -1,6 +1,25 @@
 {
   "core": "megadrive",
-  "firmware": {},
+  "firmware": {
+    "megadrive.segacd": {
+      "file": "megacd.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.megacd": {
+      "file": "megacd.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.megacd2_jp": {
+      "file": "megacd.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    }
+  },
   "cases": [
     {
       "name": "each button of six",
@@ -347,6 +366,98 @@
         "audio": "53bad09b64d6d3bc",
         "memory": "aa106a6d4d5df8e1",
         "lag_frames": 199
+      }
+    },
+    {
+      "name": "a Sega CD with a disc",
+      "sync": {
+        "model": "segacd"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 700,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINE VECTOR    GOOD",
+          "PROGRAM RAM    GOOD",
+          "SECOND 68000   CD68",
+          "WORD RAM       GOOD",
+          "ITS HALVES     GOOD",
+          "LEVEL 2        000A",
+          "SAMPLE RAM     GOOD",
+          "BACKUP RAM     GOOD",
+          "ALL SEEN",
+          "0101",
+          "VITRINE TEST DISC",
+          "ITS COPIES     GOOD"
+        ],
+        "unwanted": [
+          "BAD",
+          "NO ANSWER"
+        ]
+      }
+    },
+    {
+      "name": "a Mega-CD with a disc",
+      "sync": {
+        "model": "megacd"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 700,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINE VECTOR    GOOD",
+          "PROGRAM RAM    GOOD",
+          "SECOND 68000   CD68",
+          "WORD RAM       GOOD",
+          "ITS HALVES     GOOD",
+          "LEVEL 2        000A",
+          "SAMPLE RAM     GOOD",
+          "BACKUP RAM     GOOD",
+          "ALL SEEN",
+          "0101",
+          "VITRINE TEST DISC",
+          "ITS COPIES     GOOD"
+        ],
+        "unwanted": [
+          "BAD",
+          "NO ANSWER"
+        ]
+      }
+    },
+    {
+      "name": "a Mega-CD 2 without one",
+      "sync": {
+        "model": "megacd2_jp"
+      },
+      "media": {},
+      "frames": 700,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINE VECTOR    GOOD",
+          "PROGRAM RAM    GOOD",
+          "SECOND 68000   CD68",
+          "WORD RAM       GOOD",
+          "ITS HALVES     GOOD",
+          "LEVEL 2        000A",
+          "SAMPLE RAM     GOOD",
+          "BACKUP RAM     GOOD",
+          "ALL SEEN",
+          "DISC           0B 0000"
+        ],
+        "unwanted": [
+          "BAD",
+          "NO ANSWER"
+        ]
       }
     }
   ]

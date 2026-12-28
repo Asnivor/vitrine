@@ -1429,6 +1429,19 @@ add_library(vitrine_gameboy STATIC
 target_link_libraries(vitrine_gameboy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_gameboy)
 
+vitrine_add_moira(vitrine_moira_megacd vitrine::cores::megacd
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_megacd STATIC
+  megadrive/mega_cd.cpp
+  megadrive/mega_cd.h
+  megadrive/cd_drive.cpp
+  megadrive/cd_drive.h
+  megadrive/rotation.cpp
+  megadrive/rotation.h
+)
+target_link_libraries(vitrine_megacd PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_megacd)
+vitrine_target_defaults(vitrine_megacd)
+
 add_library(vitrine_megadrive STATIC
   megadrive/megadrive.cpp
   megadrive/megadrive.h
@@ -1440,7 +1453,7 @@ add_library(vitrine_megadrive STATIC
   megadrive/svp.h
 )
 target_link_libraries(vitrine_megadrive PUBLIC vitrine::emu
-  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_megadrive)
+  PRIVATE vitrine_megacd vitrine_cores_shared vitrine::devices vitrine_moira_megadrive)
 vitrine_target_defaults(vitrine_megadrive)
 
 add_library(vitrine_nes STATIC

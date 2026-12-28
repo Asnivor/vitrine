@@ -4546,6 +4546,21 @@ This core uses no firmware.
 | id | file | SHA-1 | needed |
 |---|---|---|---|
 | `megadrive.tmss` | `tmss_usa.bin` | `453fca4e1db6fae4a10657c4451bccbb71955628` | no: only for the licence screen of the later models, with the setting "Licence check" |
+| `megadrive.megacd` | `megacd_model1_bios_1_00_e.bin` | `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356` | for Mega-CD, Europe |
+| `megadrive.segacd` | `mpr-15045b.bin` | `f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed` | for Sega CD |
+| `megadrive.megacd_jp` | `mpr-14837.bin`<br>`mpr-14088h.bin`<br>`epr-14088e.bin`<br>`mpr-14088c.bin`<br>`epr-14088b.bin`<br>`epr-14088d.bin`<br>`100c.bin`<br>`epr-14536h.bin` | `204758d5a64c24e96e1a9fe6bd82e1878fef7ade`<br>`bbf729a1aaa1667b783749299e1ad932aaf5f253`<br>`4846f448160059a7da0215a5df12ca160f26dd69`<br>`d60cb5a53f26d6b13e354bc149217587f2301718`<br>`27d11c3836506f01ee81cd142c0cd8b51abebbd2`<br>`e13666c76fa0a2e94e2f651b26b0fd625bf55f07`<br>`f30d109d1c2f7c9feaf38600c65834261db73d1f`<br>`e4193c6ae44c3cea002707d2a88f1fbcced664de` | for Mega-CD, Japan |
+| `megadrive.segacd2` | `mpr-15764-t.bin`<br>`us_scd2_930314.bin`<br>`segacd_model2_bios_2_00w_u.bin`<br>`segacd_model2_bios_2_00_u.bin` | `328a3228c29fba244b9db2055adc1ec4f7a87e6b`<br>`5a8c4b91d3034c1448aac4b5dc9a6484fce51636`<br>`5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`<br>`bd3ee0c8ab732468748bf98953603ce772612704` | for Sega CD, second model |
+| `megadrive.megacd2` | `mpr-15811-t.bin`<br>`mpr-15512a.bin`<br>`mpr-15512.bin` | `aa4bb1803b06714fbc04d8a209161876796dd511`<br>`67bf3970ca5a05fd5ce3d6c446789c5d971b98a4`<br>`939f173cadc41e996a3c34498da1bf55e7e18ff8` | for Mega-CD II, Europe |
+| `megadrive.megacd2_jp` | `mpr-15398.bin` | `4d1251a6973d932e734ae5e8c6b9b55eb40e4143` | for Mega-CD 2, Japan |
+| `megadrive.wondermega` | `g301.bin` | `3fc9358072f74bd24e3e297ea11b2bf15a7af891` | for Wondermega |
+| `megadrive.wondermega2` | `wondermega_m2_bios_2_00_j.bin` | `b3f32e409bd5508c89ed8be33d41a58d791d0e5d` | for Wondermega M2 |
+| `megadrive.xeye` | `g304.bin` | `651f14d5a5e0ecb974a60c0f43b1d2006323fb09` | for X'Eye |
+| `megadrive.cdx` | `segacdx_bios_2_21_u.bin` | `2b125c0545afa089b617f2558e686ea723bdc06e` | for CDX |
+| `megadrive.multimega` | `opr-16140.bin`<br>`multimega_bios_2_21_e.bin` | `75548ac9aaa6e81224499f9a1403b2b42433f5b7`<br>`73fc9c014ad803e9e7d8076b3642a8a5224b3e51` | for Multi-Mega |
+| `megadrive.csdg1m` | `mpr-15768-t.bin` | `219d284dcf63ce366a4dc6d1ff767a0d2eea283d` | for CSD-G1M |
+
+The Mega-CD's names are MAME's; an image with the two bytes of each word exchanged is as good. They are not to be had freely: files of one's own
+go into `userdata/firmware/megadrive/`.
 
 ## Game Boy (`gameboy`)
 
