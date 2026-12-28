@@ -1,7 +1,9 @@
 {
   "core": "tvgc",
   "firmware": {
-    "tvgc.monitor": "tvgc.bin"
+    "tvgc.monitor": {
+      "file": "tvgc.bin"
+    }
   },
   "cases": [
     {
@@ -206,6 +208,12 @@
         "unwanted": [
           "BAD PVI"
         ]
+      },
+      "digests": {
+        "video": "2ace6ff7d72a4b7f",
+        "audio": "82deed15d591dfa9",
+        "memory": "424ebfd41e36fe50",
+        "lag_frames": 67
       }
     },
     {
@@ -410,6 +418,12 @@
         "unwanted": [
           "BAD PVI"
         ]
+      },
+      "digests": {
+        "video": "d9df458522406f70",
+        "audio": "f5145eb29f0993df",
+        "memory": "ff5bc2d9ba4d857d",
+        "lag_frames": 52
       }
     }
   ]

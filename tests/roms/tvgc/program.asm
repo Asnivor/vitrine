@@ -19,6 +19,7 @@ check:  loda r0,PVI+$50,r1-
         brnr r1,check
         lodi r1,7
 good:   loda r0,word_good,r1-
+        eori r0,$80             ; its own words mustn't be found in the RAM
         stra r0,TEXT,r1
         brnr r1,good
         lodi r0,$1A
@@ -26,11 +27,12 @@ good:   loda r0,word_good,r1-
 idle:   bctr un,idle
 bad:    lodi r1,7
 more:   loda r0,word_bad,r1-
+        eori r0,$80
         stra r0,TEXT,r1
         brnr r1,more
 stop:   bctr un,stop
-word_good: db "PROGRAM"
-word_bad: db "BAD PVI"
+word_good: db 'P'+$80,'R'+$80,'O'+$80,'G'+$80,'R'+$80,'A'+$80,'M'+$80
+word_bad: db 'B'+$80,'A'+$80,'D'+$80,' '+$80,'P'+$80,'V'+$80,'I'+$80
 
         org $1F50
         db "ABCDEFGHIJKLMNOP"

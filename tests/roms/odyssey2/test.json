@@ -1,20 +1,38 @@
 {
   "core": "odyssey2",
   "firmware": {
-    "odyssey2.bios": "bios.bin",
-    "odyssey2.bios_c52": "bios.bin",
-    "odyssey2.bios_g7400": "bios.bin",
-    "odyssey2.bios_jo7400": "bios.bin",
-    "odyssey2.bios_odyssey3": "bios.bin",
-    "odyssey2.charset": "charset.bin",
-    "odyssey2.chess": "odyssey2.bin",
-    "odyssey2.c7420": "odyssey2.bin",
+    "odyssey2.bios": {
+      "file": "bios.bin"
+    },
+    "odyssey2.bios_c52": {
+      "file": "bios.bin"
+    },
+    "odyssey2.bios_g7400": {
+      "file": "bios.bin"
+    },
+    "odyssey2.bios_jo7400": {
+      "file": "bios.bin"
+    },
+    "odyssey2.bios_odyssey3": {
+      "file": "bios.bin"
+    },
+    "odyssey2.charset": {
+      "file": "charset.bin"
+    },
+    "odyssey2.chess": {
+      "file": "odyssey2.bin"
+    },
+    "odyssey2.c7420": {
+      "file": "odyssey2.bin"
+    },
     "odyssey2.chess_nsc800": {
       "file": "module.bin",
       "offset": 0,
       "size": 8192
     },
-    "odyssey2.c7420_basic": "module.bin"
+    "odyssey2.c7420_basic": {
+      "file": "module.bin"
+    }
   },
   "cases": [
     {

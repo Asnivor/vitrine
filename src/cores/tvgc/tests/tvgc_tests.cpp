@@ -61,6 +61,7 @@ TEST_CASE("TV Games Computer: a program file starts with PC and + (local)", "[tv
       machine.insert_file("program", kPrograms / name);
       start_monitor(machine);
       machine.press({"Key PC"}, 4, 15);
+      CHECK((machine.peek(0x08BE) != 0 || machine.peek(0x08BF) != 0));
       const auto monitor = machine.picture();
       machine.press({"Key Plus"}, 4, 100);
       CHECK(machine.rows_changed(monitor) > 20);
