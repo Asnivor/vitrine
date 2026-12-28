@@ -57,8 +57,10 @@ standalone disassembler.
   transmit/receive bit state machines at a coarse tick (as MAME models them), and the RAM control register.
 
 What it doesn't do: the 6801's ROM/modes and expansion bus, the MC6801U4's extra compares, the HD63701's
-own extras, the external serial clock, and the exact bit sampling instant of the SCI (MAME's
-TODO; it samples on the divider tick).
+own extras and the external serial clock. The receiver samples on the divider's tick, as MAME's does, unless the
+machine asks for `kStartBitSync`: then it looks at the line eight times a bit, starts at a start bit's edge and takes
+each bit in its middle, as the chip does. A machine whose sender isn't clocked by this processor needs that, or bytes
+are lost whenever the two clocks happen to fall together.
 
 ## Tests
 

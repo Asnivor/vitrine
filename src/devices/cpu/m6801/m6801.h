@@ -66,6 +66,15 @@ public:
     l.serial_rx_at(time);
   };
   static constexpr int kRxQueueSize = 256;
+  // A Link with `static constexpr bool kStartBitSync = true` has the receiver of the real chip: it looks at the line
+  // eight times a bit, starts at the start bit's edge and takes every bit in its middle. Otherwise a bit is taken
+  // where the transmitter's clock happens to tick, which is safe only for a sender on that same clock.
+  static constexpr bool kStartBitSync = [] {
+    if constexpr (requires { Link::kStartBitSync; }) {
+      return Link::kStartBitSync;
+    }
+    return false;
+  }();
   // A Link with `static constexpr bool kExternalPage = true` answers &0020-&007F too: in its expanded modes the chip
   // leaves them to the machine (the Epson HX-20's ports and clock are there). Otherwise they read &FF.
   static constexpr std::uint16_t kInternalEnd = requires { requires Link::kExternalPage; } ? 0x20 : kRamStart;
@@ -337,6 +346,10 @@ private:
       ar.sync("sci_divisor", sci_divisor_);
       ar.sync("cycles_total", cycles_total_);
       ar.sync("last_txd", last_txd_);
+      if constexpr (kStartBitSync) {
+        ar.sync("rx_clocks", rx_clocks_);
+        ar.sync("rx_wait", rx_wait_);
+      }
       ar.sync("rx_queue_head", rx_queue_head_);
       ar.sync("rx_queue_count", rx_queue_count_);
       {
@@ -469,6 +482,8 @@ private:
     sci_divisor_ = 0;
     cycles_total_ = 0;
     last_txd_ = 1;
+    rx_clocks_ = 0;
+    rx_wait_ = 0;
     rx_queue_head_ = 0;
     rx_queue_count_ = 0;
     reset_extended_io();
@@ -510,6 +525,8 @@ private:
     sci_clocks_ = 0;
     sci_divisor_ = 0;
     last_txd_ = 1;
+    rx_clocks_ = 0;
+    rx_wait_ = 0;
     rx_queue_head_ = 0;
     rx_queue_count_ = 0;
   }
@@ -895,7 +912,32 @@ private:
           sci_clocks_ = 0;
           sci_tick();
         }
+        if constexpr (kStartBitSync) {
+          clock_receiver();
+        }
       }
+    }
+  }
+  void clock_receiver() {
+    constexpr int kLooks = 8; // in a bit
+    if (++rx_clocks_ < sci_divisor_ / kLooks) {
+      return;
+    }
+    rx_clocks_ = 0;
+    if ((trcsr_ & kTrcsrRe) == 0) {
+      rx_wait_ = 0;
+      return;
+    }
+    const auto bit = serial_rx();
+    if (rx_wait_ == 0) { // between bytes
+      if (bit == 0 || (trcsr_ & kTrcsrWu) != 0) {
+        rx_wait_ = kLooks / 2;
+      }
+      return;
+    }
+    if (--rx_wait_ == 0) {
+      process_serial_rx_bit(bit);
+      rx_wait_ = rxbits_ != kSerialStart || (trcsr_ & kTrcsrWu) != 0 ? kLooks : 0;
     }
   }
   void check_second_compare() {
@@ -1184,7 +1226,9 @@ private:
         return;
       }
     }
-    serial_receive();
+    if constexpr (!kStartBitSync) {
+      serial_receive();
+    }
   }
   void serial_transmit() {
     if ((trcsr_ & kTrcsrTe) == 0) {
@@ -1976,6 +2020,8 @@ private:
   std::int64_t cycles_total_ = 0;
   int instruction_cycles_ = 0; // (MC6800)
   int last_txd_ = 1;
+  int rx_clocks_ = 0; // since the receiver last looked at the line, and the looks until its next bit (kStartBitSync)
+  int rx_wait_ = 0;
   std::array<std::int64_t, kRxQueueSize> rx_queue_{};
   int rx_queue_head_ = 0, rx_queue_count_ = 0;
 };

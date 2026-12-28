@@ -599,6 +599,49 @@ TEST_CASE("M6803: internal RAM, ports and DDR", "[m6801]") {
   CHECK(r.bus.port_out_ddr[1] == 0x01);
 }
 
+// A sender with a clock of its own, whose bits change only between instructions, as a machine that runs the chip an
+// instruction at a time has them.
+struct SerialBus : Bus {
+  static constexpr bool kStartBitSync = true;
+  std::int64_t start = 0;
+  std::uint8_t byte = 0;
+  std::int64_t now = 0;
+  std::uint8_t port_in(int port) {
+    if (port != 1) {
+      return 0xff;
+    }
+    constexpr int kBit = 128;
+    const auto bit = now < start ? 9 : (now - start) / kBit;
+    const bool high = bit == 0 ? false : bit > 8 || ((byte >> (bit - 1)) & 1) != 0;
+    return high ? 0xff : 0xf7;
+  }
+};
+
+TEST_CASE("HD6301: a byte is received whole wherever its bits fall against the chip's clock", "[m6801][atarist]") {
+  for (int offset = 0; offset < 128; ++offset) {
+    SerialBus bus;
+    M6801<SerialBus, true> cpu(bus);
+    const std::uint8_t program[] = {0x86, 0x05, 0x97, 0x10, 0x86, 0x08, 0x97, 0x11}; // 128 cycles a bit; receive
+    std::copy(std::begin(program), std::end(program), bus.mem.begin() + 0x1000);
+    const auto loop = bus.mem.begin() + 0x1000 + std::size(program);
+    const std::uint8_t kLoop[] = {0x01, 0x3d, 0x01, 0x01, 0x20, 0xfa}; // instructions of one, seven and three cycles
+    std::copy(std::begin(kLoop), std::end(kLoop), loop);
+    cpu.power_on();
+    bus.start = 1000 + offset;
+    bus.byte = 0x35;
+    while (bus.now < bus.start + 1300) {
+      bus.now += cpu.step();
+    }
+    INFO("offset " << offset);
+    std::uint8_t status = 0;
+    std::uint8_t received = 0;
+    CHECK(cpu.peek_internal(0x11, status));
+    CHECK(cpu.peek_internal(0x12, received));
+    CHECK((status & 0xc0) == 0x80); // a byte, and neither an overrun nor a bad stop bit
+    CHECK(received == 0x35);
+  }
+}
+
 TEST_CASE("M6803: the free-running timer, output compare, overflow and input capture", "[m6801]") {
   // Write the counter high and low (a value) then read it back through the internal RAM.
   {
