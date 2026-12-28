@@ -303,6 +303,7 @@ into that repo and will drift.
 | [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
+| [odyssey.md](odyssey.md) | Magnavox Odyssey, ITT Odyssee and Overkal, their circuits, game cards and overlays |
 | [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |
 | [pong.md](pong.md) | The Pong consoles core (`pong`; status first): General Instrument's AY-3-8500 and AY-3-8550 one-chip games as emulated with each figure's source page, the six models, controls, settings, tests, left-out items and decisions |
 | [pc1500.md](pc1500.md) | The Sharp PC-1500 core: the LH5801 and its timer, the display's memory, the keys and their prefix SHIFT, the memory modules; the CE-150 and tape are open |
@@ -423,3 +424,4 @@ into that repo and will drift.
 | 58 | 2026-12-23 | **The Atari TT030 and Falcon030 are cores of their own**, `atari030` and `falcon030`, not models of `atarist`: the ST core is built round a 68000's bus cycles against its shifter. They use the ST core's parts, and the ST models are unchanged. No hard disk driver of ours and no host folder as a drive. | [atari030.md](atari030.md) |
 | 59 | 2026-12-23 | **The Risc PC and the A7000 are a core of their own, `riscpc`**, and not models of `archimedes`: IOMD, VIDC20 and the 32-bit ARMs share nothing with MEMC, VIDC1 and IOC but their purpose. No StrongARM: an interpreter can't run it at the machine's speed. | [riscpc.md](riscpc.md) |
 | 60 | 2026-12-27 | **Games consoles too, all of them, in order of first release** (the user): the aim is a museum without gaps, and what counts is accuracy, usability and coverage, not what other emulators already do. They start once the missing test ROMs and the current cores' open items are done. The list and plan are in [consoles.md](consoles.md). |
+| 61 | 2026-12-28 | Odyssey cards are pin links. The initial wiring is a sync setting, live card changes are recorded controls and the optional sheet affects only the displayed picture. | [odyssey.md](odyssey.md) |

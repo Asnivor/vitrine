@@ -97,6 +97,7 @@
 #include "cores/iq151/iq151.h"
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
+#include "cores/odyssey/odyssey.h"
 #include "cores/jukebox/jukebox.h"
 #include "cores/juku/juku.h"
 #include "cores/jupace/jupace.h"
@@ -294,7 +295,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
-      &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
+      &abc1600_factory(),    &odyssey_factory(),     &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;
 }
