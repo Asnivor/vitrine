@@ -11,6 +11,7 @@
 #include "devices/soc/game_boy/registers.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace vitrine::devices {
 
@@ -79,6 +80,8 @@ void GameBoyChip::Fifo::overlay_row(std::uint8_t low, std::uint8_t high, std::ui
 
 // ---- interrupts and modes ----
 bool GameBoyChip::lcdc(unsigned bit) const { return (io_[kLcdc] & bit) != 0; }
+
+bool GameBoyChip::take_picture() { return std::exchange(picture_done_, false); }
 
 void GameBoyChip::set_mode(unsigned mode) { io_[kStat] = low8((io_[kStat] & ~3U) | mode); }
 
