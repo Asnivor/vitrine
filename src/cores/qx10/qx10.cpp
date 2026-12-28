@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/epson/qx10.cpp (BSD-3-Clause, copyright-holders Mariusz Wojcieszek, Angelo Salese,
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/qx10.cpp (BSD-3-Clause, copyright-holders Mariusz Wojcieszek, Angelo Salese,
 //               Brian Johnson)
 
 // The Epson QX-10: a desktop CP/M computer of 1983. A Z80 with 256K in four banks, a uPD7220 with its own memory for

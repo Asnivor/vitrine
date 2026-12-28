@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders: Juergen Buchmueller, Nigel Barnes
-// Derived from: MAME src/mame/tangerine/microtan_m.cpp (the .m65 and .dmp snapshots and the .hex files)
+// Derived from: MAME @ db241df3f0 src/mame/tangerine/microtan_m.cpp (the .m65 and .dmp snapshots and the .hex files)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/snapshot/microtan/microtan_snapshot.h"

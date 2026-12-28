@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Antoine Mine
-// Derived from: MAME src/mame/thomson/to_kbd.cpp
+// Derived from: MAME @ db241df3f0 src/mame/thomson/to_kbd.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/thomson/key_link.h"

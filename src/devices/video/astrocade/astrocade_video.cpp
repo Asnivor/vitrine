@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nicola Salmoria, Mike Coates, Frank Palazzolo, Aaron Giles
-// Derived from: MAME src/mame/bally/astrocde_v.cpp (the magic functions and the palette's formula)
+// Derived from: MAME @ db241df3f0 src/mame/bally/astrocde_v.cpp (the magic functions and the palette's formula)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/astrocade/astrocade_video.h"

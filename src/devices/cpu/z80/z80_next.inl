@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Juergen Buchmueller, Andrei I. Holub
-// Derived from: MAME src/devices/cpu/z80/z80.lst (what the Z80N's instructions do and how long they take)
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/z80/z80.lst (what the Z80N's instructions do and how long they take)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 //
 // The ZX Spectrum Next's Z80N: 29 more instructions behind the ED prefix. Included inside the Z80 class body, and

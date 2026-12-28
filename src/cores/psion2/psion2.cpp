@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/mame/psion/psion.cpp (the Organiser I's address map, the banks and the display's layout)
+// Derived from: MAME @ db241df3f0
+//               src/mame/psion/psion.cpp (the Organiser I's address map, the banks and the display's layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Psion Organisers: the first (1984) and the Organiser II (1986 to 1989), pocket computers with a line or a few of

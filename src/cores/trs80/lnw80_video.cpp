@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/mame/trs/lnw80.cpp (the character generator's wiring and the graphics RAM's layout)
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/lnw80.cpp (the character generator's wiring and the graphics RAM's layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The modes are the LNW80 technical manual's ("Video Modes"), which goes further than MAME: mode 1 shows the text with
 // the graphics, mode 2's colours show only where the text screen is lit, and the graphics RAM's last quarter has a set

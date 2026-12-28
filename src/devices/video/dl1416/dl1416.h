@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/video/dl1416.cpp (BSD-3-Clause, Dirk Best and Vas Crabb)
+// Derived from: MAME @ db241df3f0 src/devices/video/dl1416.cpp (BSD-3-Clause, Dirk Best and Vas Crabb)
 // Modifications: rewritten as a plain class with no callbacks; the segment table is MAME's
 
 #pragma once

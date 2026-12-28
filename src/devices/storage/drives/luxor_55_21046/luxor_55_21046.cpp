@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/devices/bus/abcbus/lux21046.cpp, lux21046.h (the card's memory and port maps, its latches
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/abcbus/lux21046.cpp, lux21046.h (the card's memory and port maps, its latches
 //               and status bits, the bus's commands and the units' switches)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

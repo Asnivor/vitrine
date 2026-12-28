@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/lib/formats/trs_cas.cpp (the slow format's cell and the fast format's tones)
+// Derived from: MAME @ db241df3f0 src/lib/formats/trs_cas.cpp (the slow format's cell and the fast format's tones)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The .cas signal, from MAME's trs_cas.cpp (BSD-3-Clause, Wilbert Pol): the slow format's 44-sample
 // cell (32 of silence, then a 6-sample signal pulse) and the fast format's 16 or 32 samples a bit,

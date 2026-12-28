@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osborne/vixen.cpp (BSD-3-Clause, copyright-holders Curt Coder and Robbbert)
+// Derived from: MAME @ db241df3f0
+//               src/mame/osborne/vixen.cpp (BSD-3-Clause, copyright-holders Curt Coder and Robbbert)
 
 // The Osborne 4 Vixen (1984): the company's last, smaller and lighter, for CP/M 2.2. A Z80A at 3.99 MHz with 64K, a
 // 7-inch screen of 80 columns by 26, and two half-height drives of 400K. docs/osborne.md has the details.

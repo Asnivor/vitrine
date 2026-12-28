@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/kyocera/kyocera.cpp (the ports' wiring and the banks)
+// Derived from: MAME @ db241df3f0 src/mame/kyocera/kyocera.cpp (the ports' wiring and the banks)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The TRS-80 Model 100 (1983), Kyocera's notebook computer as Tandy sold it, the Tandy 102 (1986) and the Tandy 200

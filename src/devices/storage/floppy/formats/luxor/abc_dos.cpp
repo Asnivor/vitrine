@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/lib/formats/abc800i_dsk.cpp (the table of an ABC 830 track's sectors as DOS counts them)
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/abc800i_dsk.cpp (the table of an ABC 830 track's sectors as DOS counts them)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/luxor/abc_dos.h"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Miodrag Milanovic
-// Derived from: MAME src/mame/iskradelta/idpartner.cpp and src/devices/bus/idpartner/sasi.cpp
+// Derived from: MAME @ db241df3f0 src/mame/sfrj/idpartner.cpp and src/devices/bus/idpartner/sasi.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Iskra Delta's Partner of 1983 to 1988, a Yugoslav computer for CP/M Plus. docs/idpartner.md has the details.

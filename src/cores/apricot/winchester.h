@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/devices/bus/apricot/expansion/winchester.cpp (the board's ports and buffer)
+// Derived from: MAME @ db241df3f0 src/devices/bus/apricot/expansion/winchester.cpp (the board's ports and buffer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

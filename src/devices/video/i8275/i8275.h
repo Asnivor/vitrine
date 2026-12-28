@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, AJR
-// Derived from: MAME src/devices/video/i8275.cpp and i8275.h (the Intel 8275 CRT controller's commands,
+// Derived from: MAME @ db241df3f0 src/devices/video/i8275.cpp and i8275.h (the Intel 8275 CRT controller's commands,
 //   registers, character attributes, row buffers, DMA requests and timing)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A Vitrine device driven in character clocks (run_to) with a Host interface instead of MAME's

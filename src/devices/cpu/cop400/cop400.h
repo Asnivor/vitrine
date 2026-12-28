@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Curt Coder
-// Derived from: MAME src/devices/cpu/cop400/cop400.cpp and cop400op.hxx, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/cpu/cop400/cop400.cpp and cop400op.hxx, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/mame/casio/pv2000.cpp (the machine's port wiring, keyboard matrix and cassette interface)
+// Derived from: MAME @ db241df3f0
+//               src/mame/casio/pv2000.cpp (the machine's port wiring, keyboard matrix and cassette interface)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Casio PV-2000 (1983), Vitrine's own. Written from MAME's pv2000 driver (BSD-3-Clause: the machine's

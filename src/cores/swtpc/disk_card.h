@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:68bit
-// Derived from: MAME src/devices/bus/ss50/dc5.cpp (the drive register), commit
+// Derived from: MAME @ db241df3f0 src/devices/bus/ss50/dc5.cpp (the drive register), commit
 // 5f4e3730d9dc978730a53e6369312b931c250390. Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C)
 // 2026 Vitrine contributors
 

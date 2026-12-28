@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/microcraft/dim68k.cpp (BSD-3-Clause, R. Belmont), for the memory map, the ports, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/microcraft/dim68k.cpp (BSD-3-Clause, R. Belmont), for the memory map, the ports, the
 // video control register's bits, the colours and how the picture is read from memory
 // Modifications: written anew as a machine of Vitrine's
 

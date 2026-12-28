@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Juergen Buchmueller, Robbbert
-// Derived from: MAME src/mame/trs/trs80.cpp, trs80_m.cpp, trs80_v.cpp, trs80_quik.cpp, trs80m3.cpp,
+// Derived from: MAME @ db241df3f0 src/mame/trs/trs80.cpp, trs80_m.cpp, trs80_v.cpp, trs80_quik.cpp, trs80m3.cpp,
 //               trs80m3_m.cpp and trs80m3_v.cpp (the machine's wiring, memory map, ports, interrupts,
 //               cassette port, display and /CMD quickload)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

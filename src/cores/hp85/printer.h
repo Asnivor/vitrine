@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:F. Ulivi
-// Derived from: MAME src/mame/hp/hp80.cpp (the printer's registers, and how a line of characters or of dots becomes
+// Derived from: MAME @ db241df3f0
+//               src/mame/hp/hp80.cpp (the printer's registers, and how a line of characters or of dots becomes
 // rows of the print head)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew for Vitrine as a paper roll
 // that the host keeps.

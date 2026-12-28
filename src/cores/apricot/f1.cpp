@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/act/apricotf.cpp (the memory, the ports, the wiring and the display)
+// Derived from: MAME @ db241df3f0 src/mame/act/apricotf.cpp (the memory, the ports, the wiring and the display)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Apricot F1 and F2 (1984): the family's cheaper machines, with a colour display out of the main memory, Zilog's

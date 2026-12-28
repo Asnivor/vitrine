@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Dirk Best, Nigel Barnes (ADFS), Nigel Barnes (JFD and APD)
-// Derived from: MAME src/lib/formats/acorn_dsk.cpp, jfd_dsk.cpp and apd_dsk.cpp
+// Derived from: MAME @ db241df3f0 src/lib/formats/acorn_dsk.cpp, jfd_dsk.cpp and apd_dsk.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/acorn/archimedes_formats.h"

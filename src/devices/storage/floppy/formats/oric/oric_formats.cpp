@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright-holders: Olivier Galibert
-// Derived from: MAME src/lib/formats/oric_dsk.cpp (the MFM_DISK track bytes to cells: the A1 and C2 syncs, the
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/oric_dsk.cpp (the MFM_DISK track bytes to cells: the A1 and C2 syncs, the
 //   fields copied after a mark; the Jasmin image's layout and interleave), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later: Vitrine's FluxDisk, the ORICDISK
 //   format and the MFM_DISK writer.

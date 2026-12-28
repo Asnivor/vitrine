@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/multitech/mpf1p.cpp (BSD-3-Clause, Wilbert Pol, Curt Coder), for the ports' and the keys'
+// Derived from: MAME @ db241df3f0
+//               src/mame/multitech/mpf1p.cpp (BSD-3-Clause, Wilbert Pol, Curt Coder), for the ports' and the keys'
 // wiring
 // Modifications: written anew as a machine of Vitrine's
 

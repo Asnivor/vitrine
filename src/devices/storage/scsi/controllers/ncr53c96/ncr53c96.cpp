@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert
-// Derived from: MAME src/devices/machine/ncr53c90.cpp, BSD-3-Clause (see ncr53c96.h)
+// Derived from: MAME @ db241df3f0 src/devices/machine/ncr53c90.cpp, BSD-3-Clause (see ncr53c96.h)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/scsi/controllers/ncr53c96/ncr53c96.h"

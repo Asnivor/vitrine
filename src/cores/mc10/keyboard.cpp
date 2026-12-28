@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods, Dirk Best, tim lindner
-// Derived from: MAME src/mame/trs/mc10.cpp (the MC-10, Alice and Alice 32/90 keyboard matrices and their key legends)
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/mc10.cpp (the MC-10, Alice and Alice 32/90 keyboard matrices and their key legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 
 #include "cores/mc10/keyboard.h"

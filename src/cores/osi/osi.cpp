@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osi/osi.cpp, osi.h and osi_v.cpp (copyright-holders Curt Coder, Robbbert,
+// Derived from: MAME @ db241df3f0 src/mame/osi/osi.cpp, osi.h and osi_v.cpp (copyright-holders Curt Coder, Robbbert,
 //               Wilbert Pol; BSD-3-Clause): the memory maps, keyboard matrix, video modes, sound
 //               interfaces, cassette timers and machine descriptions.
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

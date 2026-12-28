@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Fabio Priuli
-// Derived from: MAME src/lib/formats/pc88_t88.cpp (T88 tags and serial framing)
+// Derived from: MAME @ db241df3f0 src/lib/formats/pc88_t88.cpp (T88 tags and serial framing)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/tape/formats/pc88_tape/pc88_tape.h"

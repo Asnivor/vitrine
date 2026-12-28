@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:F. Ulivi
-// Derived from: MAME src/devices/bus/hp80_io/82937.cpp and src/devices/machine/1mb5.cpp
+// Derived from: MAME @ db241df3f0 src/devices/bus/hp80_io/82937.cpp and src/devices/machine/1mb5.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/io/hp82937/hp82937.h"

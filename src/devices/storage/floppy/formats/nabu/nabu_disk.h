@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Brian Johnson
-// Derived from: MAME src/lib/formats/nabupc_dsk.cpp (the three formats, their gaps and the bytes before track 0)
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/nabupc_dsk.cpp (the three formats, their gaps and the bytes before track 0)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

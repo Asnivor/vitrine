@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/next/specnext.cpp, specnext_dma.cpp, specnext_im2.cpp, specnext_ctc.cpp and
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/next/specnext.cpp, specnext_dma.cpp, specnext_im2.cpp, specnext_ctc.cpp and
 //               snapshot_nex.cpp (the registers, ports, resets and interrupts)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

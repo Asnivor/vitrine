@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Raphael Nabet,Robbbert
-// Derived from: MAME src/mame/exelv/exelv.cpp (the X0..X7 input ports: each key's channel, bit and
+// Derived from: MAME @ db241df3f0 src/mame/ti/exelv.cpp (the X0..X7 input ports: each key's channel, bit and
 //               legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

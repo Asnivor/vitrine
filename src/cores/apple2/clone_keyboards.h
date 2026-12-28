@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/apple/apple2e.cpp and src/devices/bus/a2kbd/videnh2.cpp
+// Derived from: MAME @ db241df3f0 src/mame/apple/apple2e.cpp and src/devices/bus/a2kbd/videnh2.cpp
 // (BSD-3-Clause, copyright-holders R. Belmont and AJR)
-// Derived from: MAME src/devices/bus/a2kbd/ivelultrkb.cpp (BSD-3-Clause, copyright-holders AJR)
+// Derived from: MAME @ db241df3f0 src/devices/bus/a2kbd/ivelultrkb.cpp (BSD-3-Clause, copyright-holders AJR)
 
 #pragma once
 

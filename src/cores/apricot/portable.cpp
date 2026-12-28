@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/act/apricotp.cpp (the ports, the video latch and the interrupts)
+// Derived from: MAME @ db241df3f0 src/mame/act/apricotp.cpp (the ports, the video latch and the interrupts)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Apricot Portable (1984): an 8086 at 5 MHz with a liquid crystal display of 640 by 200 dots, one disk drive and

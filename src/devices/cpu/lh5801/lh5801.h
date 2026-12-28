@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Peter Trauner
-// Derived from: MAME src/devices/cpu/lh5801/lh5801.cpp, 5801tbl.hxx (`lh5801_cpu_device`)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/lh5801/lh5801.cpp, 5801tbl.hxx (`lh5801_cpu_device`)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

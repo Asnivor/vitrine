@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Kevin Thacker, Sandro Ronco
-// Derived from: MAME src/mame/ddr/kc_keyb.cpp, kc_keyb.h (the key matrix, the U807 pulse protocol and
+// Derived from: MAME @ db241df3f0 src/mame/ddr/kc_keyb.cpp, kc_keyb.h (the key matrix, the U807 pulse protocol and
 //   the scan-code bit order)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

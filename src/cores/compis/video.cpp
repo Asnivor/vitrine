@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Curt Coder
-// Derived from: MAME src/devices/bus/compis/hrg.cpp
+// Derived from: MAME @ db241df3f0 src/devices/bus/compis/hrg.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/compis/video.h"

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese, Curt Coder, Olivier Galibert
-// Derived from: MAME src/mame/sharp/mz2500.cpp and mz2500.h (memory banking, I/O map, video and keyboard)
-// Derived from: MAME src/devices/machine/rp5c15.cpp (the clock model behind src/devices/io/rp5c15)
-// Derived from: MAME src/devices/machine/wd_fdc.cpp (the MB8876's inverted bus)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sharp/mz2500.cpp and mz2500.h (memory banking, I/O map, video and keyboard)
+// Derived from: MAME @ db241df3f0 src/devices/machine/rp5c15.cpp (the clock model behind src/devices/io/rp5c15)
+// Derived from: MAME @ db241df3f0 src/devices/machine/wd_fdc.cpp (the MB8876's inverted bus)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mz2500/mz2500.h"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:F. Ulivi
-// Derived from: MAME src/mame/hp/hp80.cpp (the memory map, the interrupt priorities and vectors, the keyboard's
+// Derived from: MAME @ db241df3f0
+//               src/mame/hp/hp80.cpp (the memory map, the interrupt priorities and vectors, the keyboard's
 // matrix and codes, the timers with their test mode, and the CRT controller's registers and memory)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a machine of Vitrine's.
 

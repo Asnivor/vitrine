@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Raphael Nabet, Sergey Svishchev
-// Derived from: MAME src/devices/machine/mm58174.cpp (github.com/mamedev/mame): the registers, what stopping the clock
+// Derived from: MAME @ db241df3f0
+//               src/devices/machine/mm58174.cpp (github.com/mamedev/mame): the registers, what stopping the clock
 //   clears and the leap year register
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

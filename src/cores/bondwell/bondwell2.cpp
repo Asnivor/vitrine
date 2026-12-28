@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/bondwell/bw2.cpp (BSD-3-Clause, copyright-holders Curt Coder)
+// Derived from: MAME @ db241df3f0 src/mame/bondwell/bw2.cpp (BSD-3-Clause, copyright-holders Curt Coder)
 
 // The Bondwell 2, a laptop for CP/M with an LCD of 640 by 200 dots and a 3.5-inch drive. docs/bondwell.md has the
 // details.

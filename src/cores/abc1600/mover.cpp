@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/luxor/abc1600_v.cpp (BSD-3-Clause, Curt Coder), for the mover's registers, the order of
+// Derived from: MAME @ db241df3f0
+//               src/mame/luxor/abc1600_v.cpp (BSD-3-Clause, Curt Coder), for the mover's registers, the order of
 // its steps, how its three PROMs are addressed and how the 6845's address reaches the video memory
 // Modifications: written anew as a part of Vitrine's; a move is done at once and only its length is timed
 

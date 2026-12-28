@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/sega/sg1000.cpp, src/devices/bus/sg1000_exp/sk1100.cpp and
+// Derived from: MAME @ db241df3f0 src/mame/sega/sg1000.cpp, src/devices/bus/sg1000_exp/sk1100.cpp and
 // src/lib/formats/sc3000_bit.cpp (the machine's memory and I/O maps, the SK-1100 keyboard, the .bit tape)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

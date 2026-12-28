@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later AND GPL-3.0-or-later
 // copyright-holders:Michael Zapf
-// Derived from: MAME src/devices/bus/ti99/internal/992board.cpp (where the text, the letters and the colours are, the
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/ti99/internal/992board.cpp (where the text, the letters and the colours are, the
 // lines'
 //   times and what ends a row early)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

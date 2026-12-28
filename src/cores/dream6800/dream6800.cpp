@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/mame/ausnz/d6800.cpp (the PIA's lines, the keypad's wiring and how the cassette's tones are
+// Derived from: MAME @ db241df3f0
+//               src/mame/ausnz/d6800.cpp (the PIA's lines, the keypad's wiring and how the cassette's tones are
 // told apart) Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Michael Bauer's DREAM 6800 of 1979, from Electronics Australia: a 6800 with a 6821, 1K of ROM (CHIPOS, with a CHIP-8

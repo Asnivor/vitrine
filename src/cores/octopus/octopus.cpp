@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Barry Rodewald
-// Derived from: MAME src/mame/lsi/octopus.cpp (where the processors, chips and ports are, and the clock chip's lines)
+// Derived from: MAME @ db241df3f0
+//               src/mame/lsi/octopus.cpp (where the processors, chips and ports are, and the clock chip's lines)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The LSI Octopus of 1984: an 8088 for CP/M-86, Concurrent DOS and MS-DOS and a Z80 for CP/M's older programs, which

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (c) Kevin Thacker (MAME's PCW driver)
-// Derived from: MAME src/mame/amstrad/pcw.cpp (license:GPL-2.0+, copyright-holders:Kevin Thacker): the printer
+// Derived from: MAME @ db241df3f0
+//               src/mame/amstrad/pcw.cpp (license:GPL-2.0+, copyright-holders:Kevin Thacker): the printer
 //               controller's port wiring (the pins, the serial shift register driving the two steppers, the 555
 //               monostables timing the steppers and the pins, the bail bar, the head's sensor), the steppers' tables.
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later

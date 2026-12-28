@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Zsolt Vasvari, Derrick Renaud
-// Derived from: MAME src/devices/sound/sn76477.h (the pin interface and the chip's model)
+// Derived from: MAME @ db241df3f0 src/devices/sound/sn76477.h (the pin interface and the chip's model)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //   A plain C++ class instead of a MAME device: the pins are the same, the output is generated at a
 //   fixed internal sample rate and level changes go to the machine's StereoSynth at their host times.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best, Paul Danials
-// Derived from: MAME src/mame/nascom/nascom1.cpp (the Nascom 1/2 memory map, ports, keyboard matrix,
+// Derived from: MAME @ db241df3f0 src/mame/nascom/nascom1.cpp (the Nascom 1/2 memory map, ports, keyboard matrix,
 //               UART wiring, cassette modulation, character layouts and reset address)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/devices/bus/isa/cga.cpp (github.com/mamedev/mame), `isa8_cga_m24_device`: the second mode
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/isa/cga.cpp (github.com/mamedev/mame), `isa8_cga_m24_device`: the second mode
 //   register, what it does to the graphics modes' addresses, and the status register
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/sharp/mz2000.cpp (mz80be and mz80bj key matrices)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/mz2000.cpp (mz80be and mz80bj key matrices)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mz80b/keyboard.h"

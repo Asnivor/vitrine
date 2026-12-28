@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Olivier Galibert, AJR
-// Derived from: MAME src/devices/bus/thomson/extension/cd90_640.cpp, cd90_351.cpp and src/lib/formats/thom_dsk.cpp,
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/thomson/cd90_640.cpp, cd90_351.cpp and src/lib/formats/thom_dsk.cpp,
 // sap_dsk.cpp Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/thomson/disk.h"

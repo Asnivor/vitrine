@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/devices/bus/segaai/rom.cpp (the 256K card's banks)
+// Derived from: MAME @ db241df3f0 src/devices/bus/segaai/rom.cpp (the 256K card's banks)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/segaai/card.h"

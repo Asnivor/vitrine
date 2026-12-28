@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders: Nathan Woods, Nigel Barnes
-// Derived from: MAME src/mame/mattel/aquarius.cpp, aquarius.h and aquarius_v.cpp (the memory map and its CP/M
+// Derived from: MAME @ db241df3f0
+//               src/mame/mattel/aquarius.cpp, aquarius.h and aquarius_v.cpp (the memory map and its CP/M
 // swap, the ports, the keyboard matrix, the character and colour RAM, the display's 44 x 29 tiles and border) and
 // src/devices/bus/aquarius/{slot,rom,ram,mini}.cpp (the cartridge port, the ROM and RAM cartridges, the Mini
 // Expander's AY-3-8910 and the hand controllers' input masks)

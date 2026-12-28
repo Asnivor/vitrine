@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/vtech/vtech2.cpp (GPL-2.0-or-later, copyright-holder Juergen Buchmueller)
+// Derived from: MAME @ db241df3f0 src/mame/vtech/vtech2.cpp (GPL-2.0-or-later, copyright-holder Juergen Buchmueller)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 // The matrix is MAME's, checked with the ROM; the rows are a photograph's of a Laser 700.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (c) Kevin Thacker (MAME's PCW driver)
-// Derived from: MAME src/mame/amstrad/pcw.cpp, pcw_v.cpp (license:GPL-2.0+, copyright-holders:Kevin Thacker): the
+// Derived from: MAME @ db241df3f0
+//               src/mame/amstrad/pcw.cpp, pcw_v.cpp (license:GPL-2.0+, copyright-holders:Kevin Thacker): the
 //               I/O map, the paging registers, the roller RAM's line entries, the system control commands, the
 //               boot program's place in the printer controller's ROM, the keyboard controller's wiring and its
 //               serial link to the gate array.

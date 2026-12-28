@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/act/apricot.cpp (the memory, the ports and the wiring)
+// Derived from: MAME @ db241df3f0 src/mame/act/apricot.cpp (the memory, the ports and the wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // ACT's Apricot PC (1983) and Xi (1984): an 8086 at 5 MHz with an Intel 8089 beside it that moves the disks' data. They

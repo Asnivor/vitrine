@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont, Tim Douglas
-// Derived from: MAME src/devices/sound/asc.cpp and asc.h, BSD-3-Clause (see easc.h)
+// Derived from: MAME @ db241df3f0 src/devices/sound/asc.cpp and asc.h, BSD-3-Clause (see easc.h)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/sound/easc/easc.h"

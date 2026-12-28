@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:AJR
-// Derived from: MAME src/mame/sanyo/mbc55x_kbd.cpp (where each key is in the matrix, and its characters)
+// Derived from: MAME @ db241df3f0 src/mame/sanyo/mbc55x_kbd.cpp (where each key is in the matrix, and its characters)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mbc55x/keyboard.h"

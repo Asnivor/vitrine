@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME @ db241df3f0 src/mame/misc/lk3000.cpp (the keys, what stands on them and their lines)
+// Derived from: MAME @ db241df3f0 src/mame/handheld/lk3000.cpp (the keys, what stands on them and their lines)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A table for Vitrine's own machine; the
 // picture of the case is ours, after photographs of Nixdorf's.
 

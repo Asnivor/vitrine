@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Wilbert Pol, Kevin Thacker, Dirk Best
 //
-// Derived from: MAME src/mame/amstrad/nc.cpp (GPL-2.0-or-later): the NC200's ports, its interrupts' bits and the known
+// Derived from: MAME @ db241df3f0
+//               src/mame/amstrad/nc.cpp (GPL-2.0-or-later): the NC200's ports, its interrupts' bits and the known
 //               ROMs. The rest was written from Cliff Lawson's I/O specification of the NC100.
 
 // The Amstrad Notepad computers: the NC100 (1992), the NC150 with twice its memory, sold in France and Italy, and the

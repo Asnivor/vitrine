@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osi/osi.cpp (the 4800 Hz Kansas City modulator and the 40 kHz tone sampler)
+// Derived from: MAME @ db241df3f0
+//               src/mame/osi/osi.cpp (the 4800 Hz Kansas City modulator and the 40 kHz tone sampler)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

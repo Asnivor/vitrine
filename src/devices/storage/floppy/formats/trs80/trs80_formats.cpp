@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Dirk Best, Wilbert Pol, tim lindner
-// Derived from: MAME src/lib/formats/trs80_dsk.cpp (JV1 and JV3) and dmk_dsk.cpp (DMK): the sector
+// Derived from: MAME @ db241df3f0 src/lib/formats/trs80_dsk.cpp (JV1 and JV3) and dmk_dsk.cpp (DMK): the sector
 //               orders, sizes and flags, JV1's deleted directory track, and DMK's IDAM table and
 //               doubled single-density bytes
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/epson/hx20.cpp (the ports' wiring)
+// Derived from: MAME @ db241df3f0 src/mame/epson/hx20.cpp (the ports' wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Epson HX-20 (1982), the first notebook computer: two HD6301s, a display of four lines of twenty characters, a

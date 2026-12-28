@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Vas Crabb
-// Derived from: MAME src/devices/bus/a2bus/a2pic.cpp, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/bus/a2bus/a2pic.cpp, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later (the printer)
 
 #pragma once

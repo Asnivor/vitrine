@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/devices/video/hd44780.cpp (the address counter, the instructions and their times)
+// Derived from: MAME @ db241df3f0
+//               src/devices/video/hd44780.cpp (the address counter, the instructions and their times)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/hd44780/hd44780.h"

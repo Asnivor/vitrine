@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Raphael Nabet,Robbbert
-// Derived from: MAME src/mame/exelv/exelv.cpp (the EXL 100/Exeltel model and firmware declarations,
+// Derived from: MAME @ db241df3f0 src/mame/ti/exelv.cpp (the EXL 100/Exeltel model and firmware declarations,
 //               cartridge socket and media set, and the keyboard/timer_k arrangement)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/sinclair/mk14.cpp (BSD-3-Clause, Miodrag Milanovic and Robbbert), for the address map,
+// Derived from: MAME @ db241df3f0
+//               src/mame/trainer/mk14.cpp (BSD-3-Clause, Miodrag Milanovic and Robbbert), for the address map,
 // the keys' wiring and the video board
 // Modifications: written anew as a machine of Vitrine's
 

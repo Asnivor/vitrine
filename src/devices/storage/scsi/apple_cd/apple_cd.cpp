@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Olivier Galibert
-// Derived from: MAME src/devices/bus/nscsi/cd.cpp (the Apple drive's commands and answers)
+// Derived from: MAME @ db241df3f0 src/devices/bus/nscsi/cd.cpp (the Apple drive's commands and answers)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/scsi/apple_cd/apple_cd.h"

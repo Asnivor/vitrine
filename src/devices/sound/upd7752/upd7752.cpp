@@ -4,7 +4,7 @@
 // copyright-holders: Angelo Salese
 // Derived from: d7752.c by cisc, as in PC6001V's src/device/pd7752.cpp (the synthesis: its tables, start values,
 //   filters and interpolation)
-// Derived from: MAME src/devices/sound/upd7752.cpp (external message register descriptions)
+// Derived from: MAME @ db241df3f0 src/devices/sound/upd7752.cpp (external message register descriptions)
 // This is an altered version: rewritten as a device that runs in the machine's time, one sample at a time.
 
 #include "devices/sound/upd7752/upd7752.h"

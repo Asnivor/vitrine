@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders: Nigel Barnes
-// Derived from: MAME src/mame/tangerine/bus/tanbus/keyboard/mt009.cpp (the key table and scan),
+// Derived from: MAME @ db241df3f0 src/devices/bus/tanbus/keyboard/mt009.cpp (the key table and scan),
 //   mt006.cpp (the hex keypad) and keyboard.cpp (the keyboard interface)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

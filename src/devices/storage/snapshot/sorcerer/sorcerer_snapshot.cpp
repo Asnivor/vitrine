@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Kevin Thacker, Robbbert
-// Derived from: MAME src/mame/exidy/sorcerer_m.cpp (the .snp snapshots)
+// Derived from: MAME @ db241df3f0 src/mame/exidy/sorcerer_m.cpp (the .snp snapshots)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/snapshot/sorcerer/sorcerer_snapshot.h"

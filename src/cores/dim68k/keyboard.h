@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/microcraft/dim68k_kbd.cpp (BSD-3-Clause, AJR), for the processor's wiring and for which
+// Derived from: MAME @ db241df3f0
+//               src/mame/microcraft/dim68k_kbd.cpp (BSD-3-Clause, AJR), for the processor's wiring and for which
 // key is where in the matrix
 // Modifications: written anew as a part of Vitrine's
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Sergey Svishchev
-// Derived from: MAME src/mame/pc/poisk1.cpp and src/devices/bus/isa/p1_fdc.cpp (the memory, the ports, the trap and the
+// Derived from: MAME @ db241df3f0
+//               src/mame/pc/poisk1.cpp and src/devices/bus/isa/p1_fdc.cpp (the memory, the ports, the trap and the
 //   picture)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

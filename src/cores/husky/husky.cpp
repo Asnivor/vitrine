@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Nigel Barnes, Barry Rodewald
-// Derived from: MAME src/mame/husky/husky.cpp and hunter2.cpp (the memory's banks, the ports and the first display)
+// Derived from: MAME @ db241df3f0
+//               src/mame/husky/husky.cpp and hunter2.cpp (the memory's banks, the ports and the first display)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Husky (1981), a computer for work out of doors in a sealed metal case, and its successors, the Husky Hunters of

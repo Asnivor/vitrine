@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ti/ti74.cpp and src/devices/cpu/tms7000/tms7000.cpp (BSD-3-Clause, hap), for the
+// Derived from: MAME @ db241df3f0
+//               src/mame/ti/ti74.cpp and src/devices/cpu/tms7000/tms7000.cpp (BSD-3-Clause, hap), for the
 // memory map, the TMS70C46's own registers, the keys' wiring and the displays' layouts
 // Modifications: written anew as a machine of Vitrine's
 

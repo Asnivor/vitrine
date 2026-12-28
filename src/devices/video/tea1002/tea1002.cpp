@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders: Dirk Best
-// Derived from: MAME src/devices/video/tea1002.cpp (the luminance, phase and amplitude tables and the -6 degree tint)
+// Derived from: MAME @ db241df3f0
+//               src/devices/video/tea1002.cpp (the luminance, phase and amplitude tables and the -6 degree tint)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
 // Colours evaluated from those tables: luminance (Y), phase and amplitude per index;

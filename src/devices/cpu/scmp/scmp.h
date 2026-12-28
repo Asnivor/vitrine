@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Miodrag Milanovic
-// Derived from: MAME src/devices/cpu/scmp/scmp.cpp (the instructions and their timing)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/scmp/scmp.cpp (the instructions and their timing)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a C++ class template over
 // the machine's bus (no virtual calls), with the decimal adder's half carry and IEN's delay put right, savestates in
 // Vitrine's archive.

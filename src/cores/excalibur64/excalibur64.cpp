@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ausnz/excali64.cpp (BSD-3-Clause, copyright-holder Robbbert)
+// Derived from: MAME @ db241df3f0 src/mame/ausnz/excali64.cpp (BSD-3-Clause, copyright-holder Robbbert)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 // The Excalibur 64, an Australian kit computer of 1984 by BGR Computers: a Z80, a 6845 with 40 or 80 columns and

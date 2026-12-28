@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // copyright-holders:Raphael Nabet
-// Derived from: MAME src/mame/tomy/tutor.cpp (the memory map, the cartridge's banks and the ports)
+// Derived from: MAME @ db241df3f0 src/mame/tomy/tutor.cpp (the memory map, the cartridge's banks and the ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Tomy's Pyuuta (1982), Pyuuta Jr (1983) and Tutor (1983): a TMS9995 with no RAM but its own 256 bytes, a TMS9918A with

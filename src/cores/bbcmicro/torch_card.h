@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Nigel Barnes
-// Derived from: MAME src/devices/bus/bbc/tube/tube_zep100.cpp (the Torch Z80 Communicator)
+// Derived from: MAME @ db241df3f0 src/devices/bus/bbc/tube/tube_zep100.cpp (the Torch Z80 Communicator)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

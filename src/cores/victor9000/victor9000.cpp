@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/act/victor9k.cpp (the memory and the wiring)
+// Derived from: MAME @ db241df3f0 src/mame/act/victor9k.cpp (the memory and the wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Victor 9000 of 1982, sold in Europe as the Sirius 1: Chuck Peddle's 8088 machine, which runs MS-DOS and CP/M-86

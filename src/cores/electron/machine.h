@@ -4,7 +4,8 @@
 //               ULA's video timing, its clock stretching, its cassette and sound logic), GPL-3.0
 // Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
 //               wiring), MIT
-// Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
+// Derived from: MAME @ db241df3f0
+//               src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
 //               and Nigel Barnes (the expansions' memory maps), BSD-3-Clause
 
 #pragma once

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/devices/machine/z80pio.cpp, z80pio.h (Curt Coder)
+// Derived from: MAME @ db241df3f0 src/devices/machine/z80pio.cpp, z80pio.h (Curt Coder)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/z80pio/z80pio.h"

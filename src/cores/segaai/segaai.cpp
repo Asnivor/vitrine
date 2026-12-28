@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol, Fabio Priuli
-// Derived from: MAME src/mame/sega/segaai.cpp (the memory and port maps, the interrupts and the ports' wiring)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sega/segaai.cpp (the memory and port maps, the interrupts and the ports' wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Sega AI Computer (1986), a computer for small children, sold to schools and by Kumon in Japan: cards, tapes that

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Juergen Buchmueller
-// Derived from: MAME src/devices/cpu/s2650/s2650.cpp (the instructions, their flags and their timing)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/s2650/s2650.cpp (the instructions, their flags and their timing)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a C++ class template over
 // the machine's bus (no virtual calls), decoded by field, savestates in Vitrine's archive.
 

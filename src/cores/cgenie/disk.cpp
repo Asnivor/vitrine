@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/bus/cgenie/expansion/floppy.cpp and floppy.h (the EG2013's memory map,
+// Derived from: MAME @ db241df3f0 src/devices/bus/cgenie/expansion/floppy.cpp and floppy.h (the EG2013's memory map,
 //               its drive/side latch, the 25 ms timer interrupt and the WD2793's commands)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The EG2013 disk controller, from MAME's floppy.cpp (GPL-2.0-or-later, Dirk Best). MAME's chip is a

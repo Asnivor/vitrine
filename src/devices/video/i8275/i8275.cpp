@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, AJR
-// Derived from: MAME src/devices/video/i8275.cpp and i8275.h
+// Derived from: MAME @ db241df3f0 src/devices/video/i8275.cpp and i8275.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 
 #include "devices/video/i8275/i8275.h"

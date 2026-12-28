@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/machine/kr2376.cpp, BSD-3-Clause, Copyright Roberto Lavarone
+// Derived from: MAME @ db241df3f0 src/devices/machine/kr2376.cpp, BSD-3-Clause, Copyright Roberto Lavarone
 
 #pragma once
 

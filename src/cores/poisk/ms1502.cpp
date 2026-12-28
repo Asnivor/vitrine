@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Sergey Svishchev
-// Derived from: MAME src/mame/pc/mc1502.cpp and src/devices/bus/isa/mc1502_fdc.cpp and cga.cpp (the memory, the ports,
+// Derived from: MAME @ db241df3f0
+//               src/mame/pc/mc1502.cpp and src/devices/bus/isa/mc1502_fdc.cpp and cga.cpp (the memory, the ports,
 //   the keyboard's interrupt, the disk card)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

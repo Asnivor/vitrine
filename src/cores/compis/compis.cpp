@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Curt Coder
-// Derived from: MAME src/mame/telenova/compis.cpp and src/devices/bus/compis/fdc.cpp (the ports and the wiring)
+// Derived from: MAME @ db241df3f0
+//               src/mame/telenova/compis.cpp and src/devices/bus/isbx/compis_fdc.cpp (the ports and the wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // TeleNova's Compis (1985), the computer that Sweden had made for its upper secondary schools: an 80186 at 7.68 MHz

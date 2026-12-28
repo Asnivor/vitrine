@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Aaron Giles
-// Derived from: MAME src/devices/cpu/m6800/m6800.h, m6800.cpp, 6800ops.hxx, src/devices/cpu/m6800/m6801.h,
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/m6800/m6800.h, m6800.cpp, 6800ops.hxx, src/devices/cpu/m6800/m6801.h,
 // m6801.cpp (the 6800/6801 instruction tables, flags, timer, ports and serial port)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 // A C++ class template over the machine's bus (no virtual calls), instruction-stepped, internal RAM and I/O

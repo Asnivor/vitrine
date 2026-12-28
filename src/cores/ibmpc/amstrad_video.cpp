@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/amstrad/ams40041.cpp (github.com/mamedev/mame): the registers, how the four planes share
+// Derived from: MAME @ db241df3f0
+//               src/mame/amstrad/ams40041.cpp (github.com/mamedev/mame): the registers, how the four planes share
 //   the memory with the CGA's modes, and the status register
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

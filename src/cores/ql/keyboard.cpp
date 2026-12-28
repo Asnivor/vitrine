@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder, Phill Harvey-Smith
-// Derived from: MAME src/mame/sinclair/ql.cpp (the key matrix and the national legends)
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/ql.cpp (the key matrix and the national legends)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/ql/keyboard.h"

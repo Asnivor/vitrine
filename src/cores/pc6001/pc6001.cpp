@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders: Angelo Salese
-// Derived from: MAME src/mame/nec/pc6001.cpp (memory map and I/O)
-// Derived from: MAME src/mame/nec/pc6001_v.cpp (VDG attributes and palette)
-// Derived from: MAME src/mame/nec/pc6001_kbd.cpp (cursor report and kana table)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc6001.cpp (memory map and I/O)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc6001_v.cpp (VDG attributes and palette)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc6001_kbd.cpp (cursor report and kana table)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc6001/pc6001.h"

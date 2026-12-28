@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Michael Zapf
-// Derived from: MAME src/devices/bus/hexbus/hx5102.cpp
+// Derived from: MAME @ db241df3f0 src/devices/bus/hexbus/hx5102.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/drives/hx5102/hx5102.h"

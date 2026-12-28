@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // copyright-holders:Angelo Salese, Barry Rodewald
-// Derived from: MAME src/mame/sharp/x1.cpp and x1_v.cpp (PCG addressing and display mixer)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/x1.cpp and x1_v.cpp (PCG addressing and display mixer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/x1/video.h"

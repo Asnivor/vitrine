@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Barry Rodewald
-// Derived from: MAME src/mame/sharp/x68k_hdc.cpp (the registers and the commands the X68000 uses)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/x68k_hdc.cpp (the registers and the commands the X68000 uses)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/x68000/sasi.h"

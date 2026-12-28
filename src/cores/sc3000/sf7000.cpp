@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/sega/sf7000.cpp (the SF-7000's RAM, IPL switch, 8255 and uPD765A wiring) and
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/sega8/sf7000.cpp (the SF-7000's RAM, IPL switch, 8255 and uPD765A wiring) and
 // src/lib/formats/sf7000_dsk.cpp (the 16 x 256-byte .sf7 layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

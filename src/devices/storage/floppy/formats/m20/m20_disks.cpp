@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/lib/formats/m20_dsk.cpp (BSD-3-Clause, copyright-holders Olivier Galibert)
+// Derived from: MAME @ db241df3f0 src/lib/formats/m20_dsk.cpp (BSD-3-Clause, copyright-holders Olivier Galibert)
 
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 

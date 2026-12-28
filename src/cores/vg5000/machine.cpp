@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/mame/philips/vg5k.cpp (the memory map, I/O ports, keyboard and joystick wiring, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/philips/vg5k.cpp (the memory map, I/O ports, keyboard and joystick wiring, the
 //               EF9345, tape and sound wiring and the M1 wait state)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

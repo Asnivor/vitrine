@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/misc/cgenie.cpp (the PORT_START("KEY.n") keyboard matrix: each key's
+// Derived from: MAME @ db241df3f0 src/mame/eaca/cgenie.cpp (the PORT_START("KEY.n") keyboard matrix: each key's
 //               row and bit)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The Colour Genie's keyboard: the scanned matrix of MAME's cgenie driver (GPL-2.0-or-later, Dirk

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND LGPL-2.1-or-later AND GPL-3.0-or-later
 // copyright-holders:Raphael Nabet, Michael Zapf
-// Derived from: MAME src/mame/ti/ti99_2.cpp and src/devices/bus/ti99/internal/992board.cpp (the memory map, the wait,
+// Derived from: MAME @ db241df3f0
+//               src/mame/ti/ti99_2.cpp and src/devices/bus/ti99/internal/992board.cpp (the memory map, the wait,
 // and
 //   the serial bus's switches)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

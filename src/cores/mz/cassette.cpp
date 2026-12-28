@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods
-// Derived from: MAME src/lib/formats/mz_cas.cpp (MZ700_PARAMS, MZ80B_PARAMS and Sharp PWM)
+// Derived from: MAME @ db241df3f0 src/lib/formats/mz_cas.cpp (MZ700_PARAMS, MZ80B_PARAMS and Sharp PWM)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mz/cassette.h"

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Miodrag Milanovic, Karl-Ludwig Deisenhofer
-// Derived from: MAME src/mame/dec/vtvideo.cpp (the attributes' brightness, the row of the underline and the stretched
+// Derived from: MAME @ db241df3f0
+//               src/mame/dec/vtvideo.cpp (the attributes' brightness, the row of the underline and the stretched
 // dot) Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

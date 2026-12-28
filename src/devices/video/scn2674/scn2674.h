@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Carl
-// Derived from: MAME src/devices/video/scn2674.cpp and scn2674.h (the registers, the commands and the row table)
+// Derived from: MAME @ db241df3f0
+//               src/devices/video/scn2674.cpp and scn2674.h (the registers, the commands and the row table)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

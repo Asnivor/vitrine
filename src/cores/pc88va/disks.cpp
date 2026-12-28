@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/nec/pc88va.cpp (the floppy interface's ports)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc88va.cpp (the floppy interface's ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc88va/disks.h"

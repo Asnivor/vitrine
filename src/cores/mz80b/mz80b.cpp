@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/sharp/mz2000.cpp (memory overlays, video, keyboard and peripheral wiring)
+// Derived from: MAME @ db241df3f0 src/mame/sharp/mz2000.cpp (memory overlays, video, keyboard and peripheral wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mz80b/mz80b.h"

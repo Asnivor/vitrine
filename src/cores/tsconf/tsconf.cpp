@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/evo/tsconf.cpp, tsconf_m.cpp and tsconf_beta.cpp (the ports, the registers, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/evo/tsconf.cpp, tsconf_m.cpp and tsconf_beta.cpp (the ports, the registers, the
 //               resets, the interrupts and the drives that a program plays the part of)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

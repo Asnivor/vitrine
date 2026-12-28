@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/apple/apple2e.cpp (BSD-3-Clause, copyright-holders R. Belmont and others): the MIG and
+// Derived from: MAME @ db241df3f0
+//               src/mame/apple/apple2e.cpp (BSD-3-Clause, copyright-holders R. Belmont and others): the MIG and
 // the accelerator's registers. What selects the external 3.5-inch drive is as in M.G.'s notes on the MIG (README.md),
 // the other way round from MAME.
 

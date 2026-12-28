@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert, R. Belmont
-// Derived from: MAME src/lib/formats/ap_dsk35.cpp, as_dsk.cpp and flopimg.cpp, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/lib/formats/ap_dsk35.cpp, as_dsk.cpp and flopimg.cpp, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

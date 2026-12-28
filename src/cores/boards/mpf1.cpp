@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/multitech/mpf1.cpp (BSD-3-Clause, Wilbert Pol, Curt Coder) and
+// Derived from: MAME @ db241df3f0 src/mame/multitech/mpf1.cpp (BSD-3-Clause, Wilbert Pol, Curt Coder) and
 // src/devices/bus/multitech/mpf1/{prt,sgb,ssb}.cpp (BSD-3-Clause, Nigel Barnes), for the ports', the keys' and the
 // add-on boards' wiring
 // Modifications: written anew as a machine of Vitrine's

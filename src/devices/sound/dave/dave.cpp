@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Curt Coder (MAME)
-// Derived from: MAME src/mame/enterprise/dave.cpp (Curt Coder), BSD-3-Clause: the interrupt controller, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/enterprise/dave.cpp (Curt Coder), BSD-3-Clause: the interrupt controller, the
 // paging and the ports
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

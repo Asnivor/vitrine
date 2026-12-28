@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/sharp/pc1500.cpp (BSD-3-Clause, Sandro Ronco), for the memory map, the keys' wiring
+// Derived from: MAME @ db241df3f0
+//               src/mame/sharp/pc1500.cpp (BSD-3-Clause, Sandro Ronco), for the memory map, the keys' wiring
 // and the display's layout
 // Modifications: written anew as a machine of Vitrine's
 

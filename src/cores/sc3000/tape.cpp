@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/lib/formats/sc3000_bit.cpp (the .bit modulation: a 0 is one cycle of 1200 Hz, a 1 is
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/sc3000_bit.cpp (the .bit modulation: a 0 is one cycle of 1200 Hz, a 1 is
 // two cycles of 2400 Hz, a space a 1/1200 s gap)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

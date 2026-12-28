@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, Erwin Jansen
-// Derived from: MAME src/devices/machine/mdcr.cpp, mdcr.h (the Philips MDCR220 mini digital cassette
+// Derived from: MAME @ db241df3f0 src/devices/machine/mdcr.cpp, mdcr.h (the Philips MDCR220 mini digital cassette
 //               recorder: its transport, phase decoder, ports and recording) and
 //               src/lib/formats/p2000t_cas.cpp (the .cas tape waveform)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.

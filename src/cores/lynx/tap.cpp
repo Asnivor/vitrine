@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert, Nigel Barnes
-// Derived from: MAME src/lib/formats/camplynx_cas.cpp (the .tap signal)
+// Derived from: MAME @ db241df3f0 src/lib/formats/camplynx_cas.cpp (the .tap signal)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The signal of a Lynx .tap, made as MAME's camplynx_cas.cpp makes it (BSD-3-Clause, Robert and Nigel Barnes):

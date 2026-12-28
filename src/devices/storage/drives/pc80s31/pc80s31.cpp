@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese, Olivier Galibert
-// Derived from: MAME src/devices/bus/nec_fdd/pc80s31k.cpp (memory map and crossed PPIs)
+// Derived from: MAME @ db241df3f0 src/devices/bus/nec_fdd/pc80s31k.cpp (memory map and crossed PPIs)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/drives/pc80s31/pc80s31.h"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol, Curt Coder
-// Derived from: MAME src/mame/vtech/crvision.cpp (memory map, PIA wiring and input tables)
+// Derived from: MAME @ db241df3f0 src/mame/vtech/crvision.cpp (memory map, PIA wiring and input tables)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/crvision/crvision.h"

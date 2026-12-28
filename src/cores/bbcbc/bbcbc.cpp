@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME @ db241df3f0 src/mame/misc/bbcbc.cpp (the map, the ports, the buttons' lines), copyright-holders
+// Derived from: MAME @ db241df3f0 src/mame/unicard/bbcbc.cpp (the map, the ports, the buttons' lines), copyright-holders
 // Incog, Robbbert
 
 // The BBC Bridge Companion of 1985: a console that teaches bridge, made by Unicard, with twelve buttons and cartridges

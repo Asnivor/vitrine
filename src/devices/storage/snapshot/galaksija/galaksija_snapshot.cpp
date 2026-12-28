@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Krzysztof Strzecha, Miodrag Milanovic
-// Derived from: MAME galaxy.cpp (the .gal snapshots)
+// Derived from: MAME @ db241df3f0 galaxy.cpp (the .gal snapshots)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/snapshot/galaksija/galaksija_snapshot.h"
