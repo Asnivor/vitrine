@@ -329,6 +329,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/coleco/tests/coleco_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari5200/tests/atari5200_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vectrex/tests/vectrex_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/myvision/tests/myvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp

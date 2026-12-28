@@ -4462,3 +4462,7 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `vectrex.rom` | Vectrex ROM | **required** | no | `Vectrex ROM`, 8192, `65d07426b520ddd3115d40f255511e0fd2e20ae7`, ideal |
 | `vectrex.rom_intl` | Vectrex ROM, Europe | optional | no | `Vectrex ROM (284001-1)`, 8192, `77a220d5d98846b606dff608f7b5d00183ec3bab`, ideal |
+
+## My Vision (`myvision`)
+
+This core uses no firmware.

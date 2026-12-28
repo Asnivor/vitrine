@@ -1351,6 +1351,13 @@ add_library(vitrine_atari5200 STATIC
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
 
+add_library(vitrine_myvision STATIC
+  myvision/myvision.cpp
+  myvision/myvision.h
+)
+target_link_libraries(vitrine_myvision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_myvision)
+
 add_library(vitrine_vectrex STATIC
   vectrex/beam.h
   vectrex/controls.h
@@ -2882,7 +2889,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
                                             vitrine_microvision vitrine_k28 vitrine_selectagame
                                             vitrine_advision vitrine_arcadia vitrine_coleco
-                                            vitrine_atari5200 vitrine_vectrex)
+                                            vitrine_atari5200 vitrine_vectrex
+                                            vitrine_myvision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

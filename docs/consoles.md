@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 34 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 35 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -145,7 +145,7 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 40 | My Vision KH-1000 (Nichibutsu) | 1983 [W, M]; Japan | Z80, 3.58 MHz | TMS9918A | AY-3-8910 | 2K, 16K | unverified: 6 cartridges |
+| 40 | My Vision KH-1000 (Nichibutsu) (**done**) | 1983 [W, M]; Japan | Z80, 3.58 MHz | TMS9918A | AY-3-8910 | 2K, 16K | unverified: 6 cartridges |
 | 41 | Pyuuta Jr. (Tomy) (**done**) | 1983 [W]; Japan | TMS9995 | TMS9918A | SN76489A | as the Tutor | cartridges |
 | 42 | RX-78 Gundam (Bandai) (**done**) | 1983; Japan | Z80A | six planes | SN76489A | 30K | cartridges, tape |
 | 43 | Videopac+ G7400 (Philips), Jopac JO7400 | 1983 [W, M]; Europe | 8048, 5.911 MHz crystal | 8245 and EF9340/41 | 8245 | 64 bytes, 128, and character RAM | cartridges, Videopac+ with two layers |
@@ -1117,7 +1117,7 @@ Where only the year is known, the system stands at the start of that year. Group
 37. ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers, 1982: group 9, done
 38. Atari 5200 SuperSystem (Atari), 1982: group 10, done
 39. Vectrex (GCE, Milton Bradley); 3D Imager, light pen, 1982: group 13, done
-40. My Vision KH-1000 (Nichibutsu), 1983: group 9, small
+40. My Vision KH-1000 (Nichibutsu), 1983: group 9, done
 41. Pyuuta Jr. (Tomy), 1983: group 9, done
 42. RX-78 Gundam (Bandai), 1983: group 14, done
 43. Videopac+ G7400 (Philips), Jopac JO7400, 1983: group 7, small

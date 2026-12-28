@@ -162,6 +162,8 @@ constexpr FolderWord kFolders[] = {
     {"atari - 2600", "atari2600"},
     {"atari2600", "atari2600"},
     {"a2600", "atari2600"},
+    {"my vision", "myvision"},
+    {"myvision", "myvision"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1212,8 +1214,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       }
     }
   }
-  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
+  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 &&
+      ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
+  }
+  constexpr std::array<std::uint8_t, 6> kMyVisionStart = {0xF3, 0xED, 0x56, 0xC3, 0x3B, 0x00};
+  if (d.size() >= kMyVisionStart.size() && std::equal(kMyVisionStart.begin(), kMyVisionStart.end(), d.begin())) {
+    return {"myvision"};
   }
   if (starts(d, "g GCE")) { // the copyright line that a Vectrex's ROM looks for
     return {"vectrex"};
@@ -2060,7 +2067,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 29> kKeptAsBin = {"atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 30> kKeptAsBin = {"myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

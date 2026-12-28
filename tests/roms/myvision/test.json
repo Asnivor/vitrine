@@ -1,0 +1,161 @@
+{
+  "core": "myvision",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "each key",
+      "media": {
+        "cartridge": "myvision.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key 10"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key 11"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key 12"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key 13"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "Key 14"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "SOUND CHIP GOOD",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

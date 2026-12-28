@@ -41,5 +41,6 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 38 Atari 5200 (`atari5200`, 2 models) | done: `[atari5200]` passes, all 101 cartridges start |
 | No. 39 Vectrex (`vectrex`, 2 models) | written, build asked for |
 | No. 34 Cassette Vision | no dumps to be had: see `wanted-media.md` |
+| No. 40 My Vision (`myvision`) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
