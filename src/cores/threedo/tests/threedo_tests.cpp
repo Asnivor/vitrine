@@ -13,6 +13,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -225,8 +226,18 @@ TEST_CASE("3DO: discs start", "[threedo]") {
     DYNAMIC_SECTION(disc) {
       TestMachine machine("threedo", "");
       machine.insert_file("cdrom", kDiscs / disc);
-      machine.run(2400);
-      CHECK(machine.lit_pixels() > 5000);
+      machine.run(1500); // the machine's own animation, which ends in its name standing still, is over by then
+      auto lit = machine.lit_pixels();
+      int pictures = 0;
+      for (int i = 0; i < 8; ++i) {
+        const auto before = machine.picture();
+        machine.press({"P1 A"}, 10);
+        machine.run(290);
+        lit = std::max(lit, machine.lit_pixels());
+        pictures += machine.rows_changed(before) > 60 ? 1 : 0;
+      }
+      CHECK(lit > 20'000);
+      CHECK(pictures >= 3);
     }
   }
 }

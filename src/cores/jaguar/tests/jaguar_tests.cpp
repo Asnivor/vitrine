@@ -9,6 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -142,6 +143,29 @@ TEST_CASE("Jaguar: the DRAM is there twice, and the boot ROM leaves address 0", 
   CHECK(board->host_read(4, 0) == 0x7777);
 }
 
+TEST_CASE("Jaguar: a line begins with an even count of half lines, whenever the picture is turned on", "[jaguar]") {
+  for (const int wait : {0, 900, 1800, 2700}) {
+    Bench bench;
+    bench.board->host_write(0xF0002E, 844, 0);
+    bench.board->host_write(0xF0003E, 523, 0);
+    while (bench.time < wait)
+      bench.time = bench.board->begin_slice(bench.time);
+    bench.board->host_write(0xF00028, 0x6C1, bench.time);
+    int seen = 0;
+    for (const std::int64_t end = bench.time + 40'000; bench.time < end;) {
+      bench.time = bench.board->begin_slice(bench.time);
+      bench.board->run_rest();
+      const bool second = (bench.board->host_read(0xF00004, bench.time) & 0x400) != 0;
+      const int count = bench.board->host_read(0xF00006, bench.time) & 0x7FF;
+      if (count > 1) {
+        CHECK((count & 1) == (second ? 1 : 0));
+        ++seen;
+      }
+    }
+    CHECK(seen > 0);
+  }
+}
+
 TEST_CASE("Jaguar: a state goes on as the console did", "[jaguar]") {
   TestMachine machine("jaguar", "ntsc");
   if (const auto file = kCartridges / "tempst2k/tempest 2000 (world).j64"; std::filesystem::exists(file))
@@ -162,11 +186,13 @@ TEST_CASE("Jaguar: its cartridges start (local)", "[jaguar]") {
     INFO(name);
     TestMachine machine("jaguar", "ntsc");
     machine.insert_file("cartridge", kCartridges / name);
-    machine.run(900); // the console's own title, and the game's first pictures
-    for (int i = 0; i < 6; ++i) {
+    machine.run(900);                 // the console's own title, and the game's first pictures
+    auto most = machine.lit_pixels(); // the games fade out and in again
+    for (int i = 0; i < 12; ++i) {
       machine.press({"P1 B"}, 5);
-      machine.run(120);
+      machine.run(60);
+      most = std::max(most, machine.lit_pixels());
     }
-    CHECK(machine.lit_pixels() > 2000);
+    CHECK(most > 2000);
   }
 }

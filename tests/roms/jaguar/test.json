@@ -34,13 +34,13 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          "RAM GOOD",
-          "GPU 00000000",
-          "DSP 00000000",
-          "BLITTER GOOD",
-          "EEPROM GOOD",
+          "RAM       GOOD",
+          "GPU       00000000",
+          "DSP       00000000",
+          "BLITTER   GOOD",
+          "EEPROM    GOOD",
           "CARTRIDGE VITRINE CARTRIDGE",
-          "OBJECT 08"
+          "OBJECT    08"
         ]
       }
     },
@@ -63,10 +63,10 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          "RAM GOOD",
-          "GPU 00000000",
-          "DSP 00000000",
-          "BLITTER GOOD",
+          "RAM       GOOD",
+          "GPU       00000000",
+          "DSP       00000000",
+          "BLITTER   GOOD",
           "CARTRIDGE NONE"
         ]
       }

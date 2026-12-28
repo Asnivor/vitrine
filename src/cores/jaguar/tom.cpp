@@ -258,7 +258,7 @@ void Tom::begin_half_line() {
   second_half_ = !second_half_;
   if (video_on()) {
     if (line_ >= (reg(kLines) & 0x7FF)) {
-      line_ = 0;
+      line_ = static_cast<std::uint16_t>(first_count());
       odd_field_ = !odd_field_;
       field_ended_ = true;
       field_shown_ = false;
@@ -273,7 +273,11 @@ void Tom::begin_half_line() {
     field_start_ = half_start_;
     std::ranges::fill(pixels_, 0xFF000000);
   }
+  if (!video_on())
+    line_ = static_cast<std::uint16_t>(first_count());
 }
+
+int Tom::first_count() const { return (reg(kLines) & 1) != 0 && second_half_ ? 1 : 0; }
 
 // ---- the picture ----
 
@@ -315,9 +319,9 @@ std::uint32_t Tom::colour(std::uint16_t pixel) const {
   const unsigned mode = reg(kMode) >> 1 & 3;
   if (mode == 2)
     return rgb(pixel >> 8U, pixel & 0xFFU, 0);
-  if ((reg(kMode) & 0x100) != 0)
-    return (pixel & 1) != 0 ? rgb16_colour(pixel) : cry_[pixel];
-  return mode == 3 ? rgb16_colour(pixel) : cry_[pixel];
+  if (mode == 3)
+    return rgb16_colour(pixel); // whatever the bit for mixed pixels says: Rayman sets it with plain RGB ones
+  return (reg(kMode) & 0x100) != 0 && (pixel & 1) != 0 ? rgb16_colour(pixel) : cry_[pixel];
 }
 
 void Tom::show(int tick, int end) {

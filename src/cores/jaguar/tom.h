@@ -102,6 +102,9 @@ private:
   [[nodiscard]] std::int64_t event_time(std::uint8_t event) const;
   void do_event(std::uint8_t event);
   void begin_half_line();
+  // The count of half lines and the halves of a line go together when there is an odd one last (no interlace): a
+  // program that waits for an even count at the beginning of a line finds it, whenever it turned the picture on.
+  [[nodiscard]] int first_count() const;
   void begin_display(int tick);
   void show(int tick, int end);
   void begin_row();
