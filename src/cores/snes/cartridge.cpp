@@ -177,6 +177,16 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
     map_chip({0x50, 0x7D, 0x0000, 0x10000});
     map_chip({0x7E, 0x7F, 0x0000, 0x10000});
     break;
+  case Chip::Cx4:
+    if (!board_.emplace<Cx4Board>(std::span(rom_), std::span(ram_), crystal_).load(chip_rom)) {
+      board_ = std::monostate{};
+      lacks_chip_ = true;
+      break;
+    }
+    can_interrupt_ = true;
+    map_chip({0x00, 0x3F, 0x6000, 0x10000});
+    map_chip({0x70, 0x77, 0x0000, 0x8000});
+    break;
   default:
     lacks_chip_ = true;
     break;

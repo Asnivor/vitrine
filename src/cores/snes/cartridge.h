@@ -138,7 +138,7 @@ private:
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> ram_;
   std::array<Page, kPages> pages_{};
-  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board> board_;
+  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board> board_;
   std::optional<SharpClock> clock_;
 };
 

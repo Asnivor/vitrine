@@ -1001,6 +1001,8 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/recording/tape_recording.h
   cpu/superfx/superfx.cpp
   cpu/superfx/superfx.h
+  cpu/hg51b/hg51b.cpp
+  cpu/hg51b/hg51b.h
   cpu/upd7725/upd7725.cpp
   cpu/upd7725/upd7725.h
   cpu/spc700/spc700.cpp
@@ -1534,6 +1536,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2610/tests/ym2610_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/superfx/tests/superfx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hg51b/tests/hg51b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7725/tests/upd7725_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/spc700/tests/spc700_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/snes_sound/tests/snes_sound_tests.cpp

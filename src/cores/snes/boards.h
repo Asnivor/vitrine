@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1}/*
+// Derived from: ares @ 620acad1fa ares/sfc/coprocessor/{necdsp,obc1,sharprtc,superfx,sa1,hitachidsp}/*
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once
 
 #include "cores/snes/header.h"
+#include "devices/cpu/hg51b/hg51b.h"
 #include "devices/cpu/superfx/superfx.h"
 #include "devices/cpu/upd7725/upd7725.h"
 #include "devices/soc/sa1/sa1.h"
@@ -130,6 +131,34 @@ public:
 
 private:
   devices::Sa1 chip_;
+};
+
+// Capcom's Cx4, which has the ROM for itself at times.
+class Cx4Board {
+public:
+  Cx4Board(std::span<const std::uint8_t> rom, std::span<std::uint8_t> ram, int crystal)
+      : chip_(rom, ram), divider_(devices::Hg51b::kSpeed, crystal) {}
+
+  bool load(std::span<const std::uint8_t> table) { return chip_.load(table); }
+  void power_on() {
+    chip_.power_on();
+    divider_.reset();
+  }
+  void run(int clocks) { chip_.run(divider_.take(clocks)); }
+  [[nodiscard]] bool interrupts() const { return chip_.interrupts(); }
+  [[nodiscard]] std::uint8_t read(std::uint32_t address, std::uint8_t open) const {
+    return chip_.console_read(address, open);
+  }
+  void write(std::uint32_t address, std::uint8_t value) { chip_.console_write(address, value); }
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const { return chip_.peek(address); }
+  void sync_state(emu::StateArchive& archive) {
+    chip_.sync_state(archive);
+    divider_.sync_state(archive);
+  }
+
+private:
+  devices::Hg51b chip_;
+  Divider divider_;
 };
 
 // Sharp's clock (Daikaijuu Monogatari II). It begins on the first of January 1995 and goes by the console's time, so

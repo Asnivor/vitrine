@@ -35,10 +35,11 @@ The chips that some cartridges have:
 | ST010, ST011 (NEC uPD96050) | F1 ROC II, Hayazashi Nidan Morita Shougi | needed: `st010.bin`, `st011.bin` |
 | Super FX | Star Fox, Yoshi's Island, Doom | in the cartridge's ROM |
 | SA-1 | Super Mario RPG, Kirby's Dream Land 3 | in the cartridge's ROM |
+| Cx4 (Hitachi HG51B) | Mega Man X2, Mega Man X3 | needed: `cx4.bin`, a table; its program is in the cartridge's ROM |
 | OBC1 | Metal Combat | none |
 | Sharp's clock | Daikaijuu Monogatari II | none; it begins on the first of January 1995 and goes by the console's time |
 
-A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks. Not there yet: Cx4, S-DD1,
+A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks. Not there yet: S-DD1,
 SPC7110 with its clock, ST018, the Satellaview's memory and the Sufami Turbo.
 
 ## Controllers
@@ -58,7 +59,7 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 - `tests/roms/snes`: a cartridge of our own: the memories, copies, product and quotient, a change of colour by HDMA, both interrupts, layers, objects, the
   turned layer, the sound unit with a program of its own, and every button of two pads.
 - `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`,
-  `[upd7725]`, `[superfx]`, `[sa1]`: the chips.
+  `[upd7725]`, `[superfx]`, `[sa1]`, `[hg51b]`: the chips.
 
 ## Sources
 
