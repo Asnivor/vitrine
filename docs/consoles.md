@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 46 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 47 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -173,7 +173,7 @@ Hardware:
 | 65 | Video Challenger (Takara, Tomy, Bandai) | 1987 [W, S]; Japan, Europe, US | unknown | the tape's picture | tape and gun sound | unknown | VHS tapes |
 | 68 | Family Driver / Video Driver (Sega, Tyco) | 1988 [W]; Japan, US | unknown | a toy car on the tape's picture | tape sound | unknown | VHS tapes |
 | 69 | Interactive Vision (View-Master Ideal) | 1988 [S] or 1989 [W]; US | unverified: an 8051 relation | overlay on the tape's picture; unverified: TMS9918 family | tape sound, two tracks | unknown | 7 VHS tapes with data in the signal |
-| 70 | Socrates (VTech) | 1988 [W, M]; US, Europe, with a keyboard | Z80, 3.58 MHz | custom, unverified: 256x228 | custom, plus speech cartridge | 64K and 256K video | cartridges |
+| 70 | Socrates (VTech) (**done**) | 1988 [W, M]; US, Europe, with a keyboard | Z80, 3.58 MHz | custom, unverified: 256x228 | custom, plus speech cartridge | 64K and 256K video | cartridges |
 | 71 | Terebikko (Bandai), See 'n Say Video Phone (Mattel) | 1988 [S]; Japan, US | unknown | the tape's picture | tones on the tape | unknown | VHS tapes |
 | 77 | C64GS (Commodore) (**done**) | 1990 [W]; Europe | 8500 | VIC-II | SID | 64K | cartridges |
 | 80 | GX4000 (Amstrad) (**done**) | 1990 [W]; Europe | Z80A, 4 MHz | Amstrad ASIC | AY-3-8912 | 64K | cartridges |
@@ -1147,7 +1147,7 @@ Where only the year is known, the system stands at the start of that year. Group
 67. Etch A Sketch Animator 2000 (Ohio Art), 1988: group 27, small
 68. Family Driver / Video Driver (Sega, Tyco), 1988: group 30, small
 69. Interactive Vision (View-Master Ideal), 1988: group 30, medium
-70. Socrates (VTech), 1988: group 14, medium
+70. Socrates (VTech), 1988: group 14, done
 71. Terebikko (Bandai), See 'n Say Video Phone (Mattel), 1988: group 30, small
 72. Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive, 1988: group 17, large
 73. CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card, 1988: group 18, medium

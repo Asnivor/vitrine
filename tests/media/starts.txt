@@ -102,6 +102,7 @@ bbcbc cartridge * : itself
 sms cartridge * : itself
 atari7800 cartridge * : itself
 videoart cartridge * : itself
+socrates cartridge * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself
 intellivision cartridge * : itself

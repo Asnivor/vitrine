@@ -26,6 +26,7 @@ MAME files for the consoles with cartridges:
     (Dan Boris, Fabio Priuli, Mike Saarna, Robert Tuccitto)
   src/mame/ljn/videoart.cpp (hap)
   src/devices/cpu/m6805/m6805.cpp, m68705.cpp, m68705.h (Aaron Giles, Vas Crabb)
+  src/mame/vtech/socrates.cpp, socrates_a.cpp (Jonathan Gevaryahu)
   src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp (Mathis Rosenhauer)
   src/devices/bus/vectrex/rom.cpp (Fabio Priuli)
   src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)

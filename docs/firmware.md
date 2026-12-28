@@ -4525,3 +4525,11 @@ This core uses no firmware.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `videoart.rom` | Processor's ROM | required | no | `ljd091.u6`, 4096, `dec751069a6713ec2e033aed5657378ccfcddebb`, ideal |
+
+## Socrates (`socrates`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `socrates.rom` | Socrates | required | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, ideal |
+| `socrates.rom_saitout` | Socrates Saitout | for that model | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, ideal |
+| `socrates.rom_weiss` | Professor Weiss-Alles | for that model | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, ideal; `lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |

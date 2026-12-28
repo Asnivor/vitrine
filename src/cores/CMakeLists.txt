@@ -1353,6 +1353,16 @@ add_library(vitrine_atari5200 STATIC
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
 
+add_library(vitrine_socrates STATIC
+  socrates/colours.h
+  socrates/keyboard.cpp
+  socrates/keyboard.h
+  socrates/socrates.cpp
+  socrates/socrates.h
+)
+target_link_libraries(vitrine_socrates PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_socrates)
+
 add_library(vitrine_videoart STATIC
   videoart/videoart.cpp
   videoart/videoart.h
@@ -2968,7 +2978,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_bbcbc
                                             vitrine_sms
                                             vitrine_atari7800
-                                            vitrine_videoart)
+                                            vitrine_videoart
+                                            vitrine_socrates)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
