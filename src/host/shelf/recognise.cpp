@@ -387,6 +387,7 @@ constexpr FolderWord kFolders[] = {
     {"cc40", "cc40"},
     {"compact computer 40", "cc40"},
     {"gigatron", "gigatron"},
+    {"gamate", "gamate"},
     {"uzebox", "uzebox"},
     {"mcb-216", "cromemco"},
     {"mcb216", "cromemco"},
@@ -2105,9 +2106,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 15> kKeptAsBin = {"tutor", "z88",    "psion3",    "rx78", "vip",
-                                                           "elf2",  "telmac", "astrocade", "apf",  "videobrain",
-                                                           "nc100", "px8",    "px4",       "x07",  "svision"};
+  constexpr std::array<std::string_view, 16> kKeptAsBin = {
+      "tutor", "z88",        "psion3", "rx78", "vip", "elf2", "telmac",  "astrocade",
+      "apf",   "videobrain", "nc100",  "px8",  "px4", "x07",  "svision", "gamate"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};

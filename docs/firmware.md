@@ -3622,6 +3622,14 @@ file can also be chosen by hand for any id.
 | `abc1600.keyboard` | ABC 99 keyboard: the keys' 8035 (106819-09) | **required** | no | `106819-09.z3`, 4096, `fa2ce8e0216a433f9bbad0bdd6e3dc0b540f03b7`, ideal |
 | `abc1600.keyboard_mouse` | ABC 99 keyboard: the mouse's 8035 (107268-64) | **required** | no | `107268-64.z6`, 2048, `0c1d9e320f82df05f4804992ef6f6f6cd20623f3`, ideal |
 
+## Gamate (`gamate`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gamate.bios` | Gamate BIOS: the UMC ICASC00002 or the BIT ICASC00001 | **required** | no | `gamate_bios_umc.bin`, 4096, `ea449dc607601f9a68d855ad6ab53800d2e99297`, ideal<br>`gamate_bios_bit.bin`, 4096, `4e9dfbfe916ca485530ef4221593ab68738e2217`, ideal |
+| `gamate.bios_umc` | Gamate BIOS, UMC ICASC00002 (what the BIOS setting asks for) | optional | no | `gamate_bios_umc.bin`, 4096, `ea449dc607601f9a68d855ad6ab53800d2e99297`, ideal |
+| `gamate.bios_bit` | Gamate BIOS, BIT ICASC00001 (what the BIOS setting asks for) | optional | no | `gamate_bios_bit.bin`, 4096, `4e9dfbfe916ca485530ef4221593ab68738e2217`, ideal |
+
 ## Jukebox (`jukebox`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

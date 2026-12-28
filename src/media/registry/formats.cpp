@@ -423,6 +423,10 @@ int svision_cartridge(Data d, std::uint64_t size) {
   const auto hash = sha1_hex(std::as_bytes(d.first(static_cast<std::size_t>(size))));
   return std::ranges::find(kSvisionCartridges, hash) != kSvisionCartridges.end() ? kContents : kNo;
 }
+
+// A Gamate card: its header carries Bit Corporation's copyright line at offset 5.
+bool is_gamate_rom(Data d) { return starts(d, "COPYRIGHT BIT CORPORATION", 5); }
+
 constexpr std::string_view kHeader = "its header says so";
 constexpr std::string_view kBySize = "its size fits";
 constexpr std::string_view kRomMark = "it has the machine's mark for a ROM";
@@ -939,6 +943,7 @@ const auto kFormats = std::to_array<Format>({
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
     Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},
+    Format{"gamatecart", "Gamate cartridge", Kind::Cartridge, "bin", "gamate", probe<is_gamate_rom, kContents>, kRomMark},
     Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 c65 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},

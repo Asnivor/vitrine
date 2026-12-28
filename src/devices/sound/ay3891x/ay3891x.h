@@ -27,8 +27,9 @@ class Ay3891x {
 public:
   enum class Variant { AY_3_8910, AY_3_8912, AY_3_8913, YM2149 };
   // Wide: B in the middle, A on the left and C on the right as loud, those two heard at half on the other side.
-  // Left, Right: a chip on one side only.
-  enum class Pan { Mono = 0, ABC, ACB, BAC, BCA, CAB, CBA, Wide, Left, Right };
+  // Left, Right: a chip on one side only. Stereo: A hard left, B hard right, C in the middle at half (the Gamate's
+  // wiring of a headphone socket).
+  enum class Pan { Mono = 0, ABC, ACB, BAC, BCA, CAB, CBA, Wide, Left, Right, Stereo };
 
   // `chip_clock_hz`: the AY's master clock. `host_clock_hz`: the clock `frame_length` (and every
   // time passed in) is counted in.

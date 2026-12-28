@@ -303,6 +303,7 @@ into that repo and will drift.
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
 | [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
+| [gamate.md](gamate.md) | Bit Corporation's Gamate: its card protection and banks, the video chip, the timer's interrupt, the BIOS versions, cards and firmware |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
 | [svision.md](svision.md) | The Watara Supervision handheld (`svision`): what was measured on it and how that differs from the emulators, its registers, every cartridge tried |
 | [odyssey.md](odyssey.md) | Magnavox Odyssey, ITT Odyssee and Overkal, their circuits, game cards and overlays |

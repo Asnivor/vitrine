@@ -888,6 +888,8 @@ target_sources(vitrine_devices PRIVATE
 target_sources(vitrine_devices PRIVATE
   video/hd44102/hd44102.cpp
   video/hd44102/hd44102.h
+  video/gamate_video/gamate_video.cpp
+  video/gamate_video/gamate_video.h
   io/nsc810/nsc810.cpp
   io/nsc810/nsc810.h
   video/hd44780/hd44780.cpp
@@ -1450,6 +1452,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7220/tests/upd7220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/gamate_video/tests/gamate_video_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44102/tests/hd44102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/svision_lcd/tests/svision_lcd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/svision_sound/tests/svision_sound_tests.cpp

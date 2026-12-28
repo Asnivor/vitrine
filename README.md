@@ -47,7 +47,7 @@ These are some of them. [docs/machines.md](docs/machines.md) lists every machine
 | **Japanese micros** | MSX and MSX2, PC-8001 and PC-8801, PC-6001, FM-7 and FM-11, Sharp MZ, X1 and X68000, Basic Master, SC-3000, M5 |
 | **European micros** | Thomson MO and TO, Hector, EXL 100, Alice, Philips P2000, ABC 80 to 1600, Compis, Robotron KC, PMD 85, Galaksija, TVC, Primo |
 | **Soviet and Bulgarian machines** | BK, DVK, UKNC, Agat, Vector-06C, Korvet, Radio-86RK, Pravetz, Pyldin |
-| **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky, Watara Supervision |
+| **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky, Watara Supervision, Bit Corporation Gamate |
 | **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400 |
 | **Recent designs** | Commander X16, Agon Light, Neo6502, Aquarius+, Gigatron, Uzebox |
 | **Early consoles** | Magnavox Odyssey, ITT Odyssee and Overkal; Coleco Telstar and the General Instrument AY-3-8500/8550 home sets: six-game, colour (AY-3-8515) and two-axis |
