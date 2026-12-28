@@ -3,7 +3,7 @@
 # Handheld and table-top games with lights
 
 What the games of 1976 to 1982 have in common: one processor with its program inside, lights, a few buttons and a small loudspeaker.
-The cores (`tms1000`, `b6000`, `ucom4`, `cop400`, `pic165x`, `mm5799`, `mn1400`, `amis2000`) bring the processor and a table for each game.
+The cores (`tms1000`, `b6000`, `ucom4`, `cop400`, `pic165x`, `mm5799`, `mn1400`, `amis2000`, `mb8841`) bring the processor and a table for each game.
 
 - `handheld.*`: `Game` is that table, and `HandheldMachine` the machine around the processor: buttons and switches on the lines that
   the game asks for, lights, the loudspeaker, settings and state.

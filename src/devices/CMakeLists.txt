@@ -675,6 +675,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/amis2000/amis2000_disassembler.cpp
   cpu/amis2000/amis2000_disassembler.h)
 
+# Fujitsu's MB8841 (Scrabble Lexor), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/mb88xx/mb88xx.h
+  cpu/mb88xx/mb88xx_disassembler.cpp
+  cpu/mb88xx/mb88xx_disassembler.h)
+
 # Mitsubishi's M58846 (Coleco's Frogger, Gakken's Jungler), and its disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/melps4/melps4.h
@@ -1340,6 +1346,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mm5799/tests/mm5799_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mn1400/tests/mn1400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/amis2000/tests/amis2000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mb88xx/tests/mb88xx_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/melps4/tests/melps4_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp

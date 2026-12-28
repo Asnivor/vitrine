@@ -53,6 +53,9 @@ struct Digit {
   bool point = false; // an eighth, the decimal point
 };
 void add_digit(std::vector<Light>& lights, const Digit& digit);
+// A place for letters, of fourteen bars. After a to f come the left and the right half of the middle, the upper and the
+// lower half of the upright, and the slanting ones: lower left, upper left, upper right and lower right.
+void add_letter(std::vector<Light>& lights, const Digit& digit);
 
 // Lettering that lights up as one.
 struct Word {

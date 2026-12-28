@@ -158,14 +158,38 @@ void add_word(std::vector<Light>& lights, const Word& word) {
   }
 }
 
+namespace {
+
+struct Bar {
+  Point from; // from the middle of the digit
+  Point to;
+  double thickness = 0.1; // in the digit's height
+};
+void add_bars(std::vector<Light>& lights, const Digit& digit, std::span<const Bar> bars) {
+  int segment = digit.segment;
+  for (const Bar& bar : bars) {
+    const auto slanted = [&](Point point) {
+      return Point{digit.centre.x + point.x - point.y * kSlant, digit.centre.y + point.y};
+    };
+    Light light;
+    light.grid = digit.grid;
+    light.segment = segment++;
+    light.shape = Light::Shape::Stroke;
+    light.at = slanted(bar.from);
+    light.to = slanted(bar.to);
+    light.width = digit.height * bar.thickness;
+    light.colour = digit.colour;
+    light.unlit = 0.12;
+    lights.push_back(light);
+  }
+}
+
+} // namespace
+
 void add_digit(std::vector<Light>& lights, const Digit& digit) {
   const double tall = digit.height / 2;
   const double wide = digit.height * 0.27;
   const double gap = digit.height * 0.07;
-  struct Bar {
-    Point from;
-    Point to;
-  };
   const std::array<Bar, 8> bars = {{
       {{-wide + gap, -tall}, {wide - gap, -tall}},
       {{wide, -tall + gap}, {wide, -gap}},
@@ -174,27 +198,33 @@ void add_digit(std::vector<Light>& lights, const Digit& digit) {
       {{-wide, gap}, {-wide, tall - gap}},
       {{-wide, -tall + gap}, {-wide, -gap}},
       {{-wide + gap, 0}, {wide - gap, 0}},
-      {{wide + gap * 2.4, tall}, {wide + gap * 2.4, tall}},
+      {{wide + gap * 2.4, tall}, {wide + gap * 2.4, tall}, 0.13},
   }};
-  constexpr std::size_t kPoint = 7;
-  for (std::size_t bar = 0; bar < bars.size(); ++bar) {
-    if (bar == kPoint && !digit.point) {
-      continue;
-    }
-    const auto slanted = [&](Point point) {
-      return Point{digit.centre.x + point.x - point.y * kSlant, digit.centre.y + point.y};
-    };
-    Light light;
-    light.grid = digit.grid;
-    light.segment = digit.segment + static_cast<int>(bar);
-    light.shape = Light::Shape::Stroke;
-    light.at = slanted(bars[bar].from);
-    light.to = slanted(bars[bar].to);
-    light.width = digit.height * (bar == kPoint ? 0.13 : 0.1);
-    light.colour = digit.colour;
-    light.unlit = 0.12;
-    lights.push_back(light);
-  }
+  add_bars(lights, digit, std::span(bars).first(digit.point ? 8 : 7));
+}
+
+void add_letter(std::vector<Light>& lights, const Digit& digit) {
+  const double tall = digit.height / 2;
+  const double wide = digit.height * 0.32;
+  const double gap = digit.height * 0.06;
+  constexpr double kThin = 0.07;
+  const std::array<Bar, 14> bars = {{
+      {{-wide + gap, -tall}, {wide - gap, -tall}, kThin},
+      {{wide, -tall + gap}, {wide, -gap}, kThin},
+      {{wide, gap}, {wide, tall - gap}, kThin},
+      {{-wide + gap, tall}, {wide - gap, tall}, kThin},
+      {{-wide, gap}, {-wide, tall - gap}, kThin},
+      {{-wide, -tall + gap}, {-wide, -gap}, kThin},
+      {{-wide + gap, 0}, {-gap, 0}, kThin},
+      {{gap, 0}, {wide - gap, 0}, kThin},
+      {{0, -tall + gap * 1.6}, {0, -gap}, kThin},
+      {{0, gap}, {0, tall - gap * 1.6}, kThin},
+      {{-gap, gap * 1.6}, {-wide + gap * 1.5, tall - gap * 1.7}, kThin},
+      {{-wide + gap * 1.5, -tall + gap * 1.7}, {-gap, -gap * 1.6}, kThin},
+      {{gap, -gap * 1.6}, {wide - gap * 1.5, -tall + gap * 1.7}, kThin},
+      {{gap, gap * 1.6}, {wide - gap * 1.5, tall - gap * 1.7}, kThin},
+  }};
+  add_bars(lights, digit, bars);
 }
 
 void Panel::finish(std::span<const Light> lights, std::span<const Button> buttons, std::span<const Switch> switches) {

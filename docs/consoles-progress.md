@@ -16,7 +16,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 2. Games on MM5799 (`mm5799`, 7 models) | written, build asked for |
 | 2. Games on MN1400 (`mn1400`, 2 models) | written, build asked for |
 | 2. Wildfire on AMI's S2150 (`amis2000`) | written, build asked for |
-| 2. Games on MB8841 | next; their files are there |
+| 2. Scrabble Lexor on MB8841 (`mb8841`) | written, build asked for |
 | 2. TMS1000 games with parts beside the chip or a fluorescent drawing | open |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |

@@ -3914,6 +3914,12 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `amis2000.wildfire` | Wildfire: program | **required** | no | `us4334679`, 1536, `1e00ddd402acfc2cc267c34eed4b89d863e2144f`, ideal |
 
+## Scrabble Lexor (`mb8841`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mb8841.scrablex` | Scrabble Lexor: program | **required** | no | `mb8841_320m`, 2048, `44e385225c5e8818ed93c3654a294aa412042e34`, ideal |
+
 ## Electronic games on Matsushita's MN1400 (`mn1400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
