@@ -122,7 +122,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "5b5992e2c314165f",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
     },
     {
       "name": "msoccer: every light, button and switch",
@@ -173,7 +179,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "35cf81d8bd6d0c57",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
     },
     {
       "name": "mhockey: every light, button and switch",
@@ -224,7 +236,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "e2194a5fa010d253",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
     },
     {
       "name": "mhockeya: every light, button and switch",
@@ -275,7 +293,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "c5295a0142173079",
+        "audio": "0b9e86f70b9c72a5",
+        "memory": "1a85ecb197d60983",
+        "lag_frames": 0
+      }
     },
     {
       "name": "qkracer: every light, button and switch",
@@ -424,7 +448,13 @@
             "Plus"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "47d827f9cc4385ed",
+        "audio": "88aa9b8abd923461",
+        "memory": "5ed2e31c5441cae7",
+        "lag_frames": 0
+      }
     },
     {
       "name": "qkspeller: every light, button and switch",
@@ -643,7 +673,13 @@
             "Mode Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "77c31c02150a03e6",
+        "audio": "e773f2e0e174ac81",
+        "memory": "bd3691737c788786",
+        "lag_frames": 0
+      }
     },
     {
       "name": "cambrp: every light, button and switch",
@@ -785,7 +821,13 @@
             "Enter"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "1e5b4a651090e4d5",
+        "audio": "4a96d523831ea711",
+        "memory": "8870e5f5368d5794",
+        "lag_frames": 0
+      }
     }
   ]
 }

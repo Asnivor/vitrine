@@ -135,7 +135,13 @@
             "Game Select"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "69f14b7b0ea2f5e2",
+        "audio": "f9f82a46c7c3d891",
+        "memory": "cf2ec8c52a440748",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tmbaskb: every light, button and switch",
@@ -207,7 +213,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "396bc4fa424a6b4a",
+        "audio": "923c9e99ea8fc35e",
+        "memory": "aa8a115fecc0462d",
+        "lag_frames": 0
+      }
     }
   ]
 }

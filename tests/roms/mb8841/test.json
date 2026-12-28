@@ -316,7 +316,13 @@
             "Review"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "5b5a1961d3dfcaee",
+        "audio": "861620eaa467c0eb",
+        "memory": "9bf95b52dbd59b62",
+        "lag_frames": 0
+      }
     }
   ]
 }

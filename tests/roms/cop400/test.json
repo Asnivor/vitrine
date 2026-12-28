@@ -169,7 +169,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "a45417853961da40",
+        "audio": "79a164c8f396bc53",
+        "memory": "770c1ca7c53ca892",
+        "lag_frames": 0
+      }
     },
     {
       "name": "lchicken: every light, button and switch",
@@ -241,7 +247,13 @@
             "Key 9"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "a2d1d6534c16b318",
+        "audio": "bf79e1b249cff08e",
+        "memory": "22f1624da0889984",
+        "lag_frames": 0
+      }
     },
     {
       "name": "funjacks: every light, button and switch",
@@ -306,7 +318,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "4add4b2edbb6083d",
+        "audio": "8ef3808b60574281",
+        "memory": "9631bd56c22a841f",
+        "lag_frames": 0
+      }
     },
     {
       "name": "funrlgl: every light, button and switch",
@@ -343,7 +361,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "44294a96651354cd",
+        "audio": "97f5dbd2306c29f5",
+        "memory": "14911d35015fc4f8",
+        "lag_frames": 0
+      }
     },
     {
       "name": "funtag: every light, button and switch",
@@ -408,7 +432,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "7a176030beb08501",
+        "audio": "03a275ee62d911b9",
+        "memory": "58f80af11336540e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "minspace: every light, button and switch",
@@ -438,7 +468,13 @@
             "Fire"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "7b26a6df0b913941",
+        "audio": "3ee265bc1797d3d4",
+        "memory": "88c3e128df499cff",
+        "lag_frames": 0
+      }
     },
     {
       "name": "plus1: every light, button and switch",
@@ -475,7 +511,13 @@
             "Blue Side"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "4116fa38982667b5",
+        "audio": "99637f83beb04ad5",
+        "memory": "46d5a2d98c4001bd",
+        "lag_frames": 0
+      }
     },
     {
       "name": "lightfgt: every light, button and switch",
@@ -624,7 +666,13 @@
             "P2 Button 6"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "ad8118bd89cf834f",
+        "audio": "7305f367d580e83f",
+        "memory": "badc137ba37470ad",
+        "lag_frames": 0
+      }
     },
     {
       "name": "bshipg: every light, button and switch",
@@ -962,7 +1010,13 @@
             "Load/Go Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "25445a687a99434e",
+        "audio": "06cd4f968cafef19",
+        "memory": "f140422e663afa59",
+        "lag_frames": 0
+      }
     },
     {
       "name": "lilcomp: every light, button and switch",
@@ -1132,7 +1186,13 @@
             "Off"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "5b8467da0a8d4a5b",
+        "audio": "0b5385f9afa12d30",
+        "memory": "ae46b7dbabc9c90f",
+        "lag_frames": 108
+      }
     },
     {
       "name": "h2hbaskbc: every light, button and switch",
@@ -1197,7 +1257,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "afd654f9b9dba248",
+        "audio": "0cda02d5084c0299",
+        "memory": "4dd01d8ea12dd5b6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "h2hhockeyc: every light, button and switch",
@@ -1276,7 +1342,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "63ebda63fb9b58d7",
+        "audio": "798bfaf18111a714",
+        "memory": "974c6e096b85d498",
+        "lag_frames": 0
+      }
     },
     {
       "name": "h2hsoccerc: every light, button and switch",
@@ -1355,7 +1427,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "bef3e733e7e75583",
+        "audio": "798bfaf18111a714",
+        "memory": "83827f27dc3b620c",
+        "lag_frames": 0
+      }
     },
     {
       "name": "mbaskb2: every light, button and switch",
@@ -1434,7 +1512,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "64668735c8218b3a",
+        "audio": "f0c25ae2411edf9f",
+        "memory": "b352c6dd84b15946",
+        "lag_frames": 0
+      }
     },
     {
       "name": "msoccer2: every light, button and switch",
@@ -1513,7 +1597,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "84e03a136ce705b4",
+        "audio": "f0c25ae2411edf9f",
+        "memory": "b352c6dd84b15946",
+        "lag_frames": 0
+      }
     },
     {
       "name": "lafootb: every light, button and switch",
@@ -1564,7 +1654,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "8102e89799fbed59",
+        "audio": "621bcf13d975be0c",
+        "memory": "db6590d3b8df7d29",
+        "lag_frames": 0
+      }
     },
     {
       "name": "mdallas: every light, button and switch",
@@ -1734,7 +1830,13 @@
             "Enter"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "11d86c93309fd871",
+        "audio": "5674341f75be8349",
+        "memory": "087f3a8976bc6498",
+        "lag_frames": 0
+      }
     },
     {
       "name": "copspa: every light, button and switch",
@@ -1904,7 +2006,13 @@
             "Key 3"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "d43be169f0705d41",
+        "audio": "5674341f75be8349",
+        "memory": "087f3a8976bc6498",
+        "lag_frames": 0
+      }
     },
     {
       "name": "dimension: every light, button and switch",
@@ -2081,7 +2189,13 @@
             "Enter"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "154fc32c17724ab3",
+        "audio": "8c33929cc3b0a2a5",
+        "memory": "7d60635e49c172fa",
+        "lag_frames": 0
+      }
     },
     {
       "name": "solution: every light, button and switch",
@@ -2258,7 +2372,13 @@
             "Plus"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "e10693145519f626",
+        "audio": "8c33929cc3b0a2a5",
+        "memory": "7d60635e49c172fa",
+        "lag_frames": 0
+      }
     }
   ]
 }

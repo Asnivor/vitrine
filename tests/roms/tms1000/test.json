@@ -975,7 +975,7 @@
         }
       ],
       "digests": {
-        "video": "762bdfac39671b7e",
+        "video": "f95bccc347aa39b5",
         "audio": "d528f5c26d7d52d7",
         "memory": "214b81ba66a4693b",
         "lag_frames": 0
@@ -2325,7 +2325,7 @@
         }
       ],
       "digests": {
-        "video": "3ce4727f56456c27",
+        "video": "f8e0d0b4b364b3ab",
         "audio": "b067ac3f2541f0ae",
         "memory": "72f2164d4aea9c3e",
         "lag_frames": 0
@@ -7278,7 +7278,12 @@
           ]
         }
       ],
-      "digests": {}
+      "digests": {
+        "video": "d4a5af70a248f744",
+        "audio": "d32657706e0fc2ad",
+        "memory": "ceb062ad1501f40e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "xl25: every light, button and switch",
@@ -7498,7 +7503,12 @@
           ]
         }
       ],
-      "digests": {}
+      "digests": {
+        "video": "3634f3f248de73a1",
+        "audio": "2c58dfc87c590c8f",
+        "memory": "14a51dee9ef59874",
+        "lag_frames": 0
+      }
     },
     {
       "name": "quizwizc: every light, button and switch",
@@ -7682,8 +7692,7 @@
             "Quiz Cartridge"
           ]
         }
-      ],
-      "digests": {}
+      ]
     }
   ]
 }

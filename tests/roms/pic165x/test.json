@@ -138,7 +138,13 @@
             "Game Select"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "3cef5835c96ff665",
+        "audio": "159c645e4a98c392",
+        "memory": "abb84d338b748ef6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "maniac: every light, button and switch",
@@ -175,7 +181,13 @@
             "P4 Button"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "ef392b2e99d65ea9",
+        "audio": "8dfbdcae62de6f83",
+        "memory": "ca44f8f4f804f951",
+        "lag_frames": 0
+      }
     },
     {
       "name": "flash: every light, button and switch",
@@ -240,7 +252,13 @@
             "Target 8"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "aeb4867bede9c520",
+        "audio": "08ad1c6c2dd6b2ca",
+        "memory": "0ccff8b207946773",
+        "lag_frames": 0
+      }
     },
     {
       "name": "matchme: every light, button and switch",
@@ -354,7 +372,13 @@
             "Game Select"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "67948ada058eaedd",
+        "audio": "d52e0692c99e968f",
+        "memory": "880d8962d0045eb2",
+        "lag_frames": 0
+      }
     },
     {
       "name": "melodym: every light, button and switch",
@@ -559,7 +583,13 @@
             "Play a Tune"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "6925cb1fa9be9745",
+        "audio": "6149e9eb81467206",
+        "memory": "e31ead83607e2070",
+        "lag_frames": 0
+      }
     },
     {
       "name": "leboom: every light, button and switch",
@@ -736,7 +766,13 @@
             "Blue Button 8"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "a7af06d5062e66c5",
+        "audio": "20a61920755a8186",
+        "memory": "f5197b492d9e48e9",
+        "lag_frames": 0
+      }
     },
     {
       "name": "sfxphasor: every light, button and switch",
@@ -983,7 +1019,13 @@
             "Key F"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "4e6b52f66d770f05",
+        "audio": "c86c3a7a8e7d0b6b",
+        "memory": "ab2274d9c68f0144",
+        "lag_frames": 315
+      }
     },
     {
       "name": "rockpin: every light, button and switch",
@@ -1013,7 +1055,13 @@
             "Right Flipper"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "a933b071d2593d3e",
+        "audio": "5f030b975d1d2df5",
+        "memory": "897da4cc2fd0e69d",
+        "lag_frames": 0
+      }
     },
     {
       "name": "hccbaskb: every light, button and switch",
@@ -1064,7 +1112,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "f0360b865508efde",
+        "audio": "8e5b50bb72a042c8",
+        "memory": "c769f0e19b56f29e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "drdunk: every light, button and switch",
@@ -1115,7 +1169,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "7f6b48c3b37c6322",
+        "audio": "34abd29ac698af50",
+        "memory": "c769f0e19b56f29e",
+        "lag_frames": 0
+      }
     },
     {
       "name": "ttfball: every light, button and switch",
@@ -1180,7 +1240,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "41bf98c9e44291bb",
+        "audio": "198218134686ea35",
+        "memory": "d5dba11354a78690",
+        "lag_frames": 0
+      }
     },
     {
       "name": "ttfballa: every light, button and switch",
@@ -1238,7 +1304,13 @@
             "Skill Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "cce38cf5431baf45",
+        "audio": "9485ff1f824f7463",
+        "memory": "009d43b3ae074d09",
+        "lag_frames": 0
+      }
     },
     {
       "name": "us2pfball: every light, button and switch",
@@ -1338,7 +1410,13 @@
             "Play Selector"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "8384c7143c455531",
+        "audio": "fdb6f3258a14c478",
+        "memory": "4cdcdea194951600",
+        "lag_frames": 0
+      }
     }
   ]
 }
