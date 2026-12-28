@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 // The FSMZ, MZ CP/M and MRS format readers below follow michalhucik's mzdisk:
-// Derived from: mzdisk src/libs/mzdsk_ipldisk/*, src/libs/mzdsk_cpm/*, src/libs/mzdsk_mrs/* (GPL-3.0)
+// Derived from: mzdisk @ a11696a0ed src/libs/mzdsk_ipldisk/*, src/libs/mzdsk_cpm/*, src/libs/mzdsk_mrs/* (GPL-3.0)
 //   Copyright (C) 2015-2026 Michal Hucik, https://github.com/michalhucik/mzdisk
 
 #include "devices/storage/floppy/analysis/disk_info.h"

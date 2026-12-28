@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) 2024 Frank van den Hoef
-// Derived from: aquarius-plus System/emulator/esp32/Keyboard.cpp and FpgaCores/AqKeyboardDefs.h (the matrix and the
+// Derived from: aquarius-plus @ d6e72df81b
+//               System/emulator/esp32/Keyboard.cpp and FpgaCores/AqKeyboardDefs.h (the matrix and the
 //               American layout's characters)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

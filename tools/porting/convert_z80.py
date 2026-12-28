@@ -112,7 +112,7 @@ def dedent(code, tabs):
 
 HEADER = """// SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/{src}
+// Derived from: BizHawk (not upstream) src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/{src}
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 //
 // Converted mechanically from the C# (tools/porting/convert_z80.py); included inside the Z80 class body.

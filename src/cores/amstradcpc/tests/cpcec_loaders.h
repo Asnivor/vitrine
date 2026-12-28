@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: CPCEC by CNGSOFT (cngsoft.no-ip.org; github.com/cpcitor/cpcec mirror), cpcec.c
+// Derived from: CPCEC @ c025aab961 by CNGSOFT (cngsoft.no-ip.org; github.com/cpcitor/cpcec mirror), cpcec.c
 //   (z80_tape_fastload) and cpcec-k7.h (fasttape_test), GPL-3.0-or-later
 
 #pragma once

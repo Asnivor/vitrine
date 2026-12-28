@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) 2024 Frank van den Hoef
-// Derived from: aquarius-plus System/emulator/fpga_cores/aqplus/AqpVideo.cpp and
+// Derived from: aquarius-plus @ d6e72df81b System/emulator/fpga_cores/aqplus/AqpVideo.cpp and
 //               System/fpga_cores/aqplus/src/video/*.v
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

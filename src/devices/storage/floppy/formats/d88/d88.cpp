@@ -82,7 +82,7 @@ FluxDisk flux_from_d88(std::span<const std::uint8_t> image) {
     }
     auto count = little(image, offset + kCount, 2);
     // Broken VFMAN converters store 0x1000 where the sector count is 0x10.
-    // Derived from: MAME src/lib/formats/d88_dsk.cpp's broken-converter handling.
+    // Derived from: MAME @ db241df3f0 src/lib/formats/d88_dsk.cpp's broken-converter handling.
     if (count == 0x1000) {
       count = 0x10;
     }

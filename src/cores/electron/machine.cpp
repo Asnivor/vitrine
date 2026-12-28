@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ElectronFpga by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
+// Derived from: ElectronFpga @ db09714341
+//               by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
 //               ULA's video timing, its clock stretching, its cassette and sound logic), GPL-3.0
-// Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
+// Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK) @ d80960d862,
+//               Machines/Acorn/Electron (the palette's
 //               wiring), MIT
 // Derived from: MAME @ db241df3f0
 //               src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol

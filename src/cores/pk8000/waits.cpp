@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2018-2025 Viktor Pykhonin <pyk@mail.ru>
-// Derived from: Emu80 v4, src/Pk8000.cpp (Pk8000CpuWaits)
+// Derived from: Emu80 v4 @ 1e587dc838, src/Pk8000.cpp (Pk8000CpuWaits)
 // Modifications: Copyright (C) 2026 Vitrine contributors.
 //   A function of its own. A conditional call from the ROM that isn't made waits 3 states: Emu80 adds 14, which is what
 //   the instruction takes with them.

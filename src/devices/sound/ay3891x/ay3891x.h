@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Sound/AY391x.cs
+// Derived from: BizHawk (not upstream) src/BizHawk.Emulation.Cores/Sound/AY391x.cs
 //               (itself based on Unreal Speccy's sndchip by SMT, public domain)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

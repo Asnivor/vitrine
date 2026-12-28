@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/machine/adc0844.cpp by Dirk Best (the multiplexer's table), BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/machine/adc0844.cpp by Dirk Best (the multiplexer's table), BSD-3-Clause
 
 #pragma once
 

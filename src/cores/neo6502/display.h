@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (c) 2023 Paul Scott Robson and the other authors of the Neo6502 firmware (MIT)
 //
-// Derived from: neo6502-firmware core/firmware/common/sources/interface/{console,graphics,gfxcommands,efla,ellipse,
+// Derived from: neo6502-firmware @ a0bc7c9592
+//               core/firmware/common/sources/interface/{console,graphics,gfxcommands,efla,ellipse,
 // logo,sprites,sprites_xor,tilemap,turtle,cursor,mouse}.cpp
 
 #pragma once

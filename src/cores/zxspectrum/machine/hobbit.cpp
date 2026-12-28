@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: ajfa
-// Derived from: a MAME driver for the Hobbit, src/mame/sinclair/hobbit.cpp, by ajfa (THIRD-PARTY-NOTICES.md)
+// Derived from: a MAME driver for the Hobbit @ db241df3f0,
+//               src/mame/sinclair/hobbit.cpp, by ajfa (THIRD-PARTY-NOTICES.md)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/zxspectrum/machine/hobbit.h"

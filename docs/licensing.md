@@ -20,12 +20,13 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 2. **Borrowed or ported code keeps its original notice.** Leave the upstream copyright and SPDX
    identifier in the file. Add a `Derived from:` line naming the project, file and commit or
    version. The commit is not optional: a project may change its licence later, and the version that we took keeps the one it
-   had (backlog 64). Then add Vitrine's line underneath.
+   had. The commit goes into [`../licenses/sources.json`](../licenses/sources.json) too, with its date and licence; the
+   `[licences]` test checks both. Then add Vitrine's line underneath.
 
    ```cpp
    // SPDX-License-Identifier: MIT
    // Copyright (c) BizHawk team
-   // Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/Z80A/*.cs @ <commit>
+   // Derived from: BizHawk @ <commit> src/BizHawk.Emulation.Cores/CPUs/Z80A/*.cs
    // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
    ```
 

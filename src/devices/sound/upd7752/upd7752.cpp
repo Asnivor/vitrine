@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (c) 2004 cisc. All rights reserved. (licenses/d7752-zlib.txt)
 // copyright-holders: Angelo Salese
-// Derived from: d7752.c by cisc, as in PC6001V's src/device/pd7752.cpp (the synthesis: its tables, start values,
+// Derived from: d7752.c by cisc (2004), as in PC6001V's src/device/pd7752.cpp (the synthesis: its tables, start values,
 //   filters and interpolation)
 // Derived from: MAME @ db241df3f0 src/devices/sound/upd7752.cpp (external message register descriptions)
 // This is an altered version: rewritten as a device that runs in the machine's time, one sample at a time.

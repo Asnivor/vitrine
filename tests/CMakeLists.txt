@@ -39,6 +39,7 @@ add_executable(vitrine_tests
   unit/host/dump_writers_tests.cpp
   unit/host/config_tests.cpp
   unit/host/catalogue_tests.cpp
+  unit/licences/sources_tests.cpp
   unit/host/core_settings_tests.cpp
   unit/host/startup_screen_tests.cpp
   unit/host/beam_tests.cpp

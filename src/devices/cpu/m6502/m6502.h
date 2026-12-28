@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Zlib AND GPL-3.0-or-later
 // Copyright (c) 2018 Andre Weissflog
-// Derived from: floooh/chips m6502.h (the cycle-stepped 6502), zlib licence:
+// Derived from: floooh/chips @ 7ef8776f63 m6502.h (the cycle-stepped 6502), zlib licence:
 //
 //   This software is provided 'as-is', without any express or implied warranty. In no event will the
 //   authors be held liable for any damages arising from the use of this software. Permission is

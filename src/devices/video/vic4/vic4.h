@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C)2016-2026 LGB (Gábor Lénárt) <lgblgblgb@gmail.com>
 // Copyright (C)2020-2022 Hernán Di Pietro <hernan.di.pietro@gmail.com>
-// Derived from: Xemu targets/mega65/vic4.c and vic4_palette.c (how a raster is put together, and where the "hot"
+// Derived from: Xemu (as of 2026-12-26) targets/mega65/vic4.c and vic4_palette.c (how a raster is put together, and where the "hot"
 // registers put the borders and the text)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

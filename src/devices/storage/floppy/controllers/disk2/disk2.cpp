@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: apple2js js/cards/drivers/WozDiskDriver.ts
+// Derived from: apple2js @ ee0aed25f7 js/cards/drivers/WozDiskDriver.ts
 // (MIT, Copyright (c) 2010-2021 Will Scullin and contributors)
 
 #include "devices/storage/floppy/controllers/disk2/disk2.h"

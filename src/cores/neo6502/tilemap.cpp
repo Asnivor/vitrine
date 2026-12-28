@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (c) 2023 Paul Scott Robson and the other authors of the Neo6502 firmware (MIT)
 //
-// Derived from: neo6502-firmware core/firmware/common/sources/interface/tilemap.cpp
+// Derived from: neo6502-firmware @ a0bc7c9592 core/firmware/common/sources/interface/tilemap.cpp
 
 #include "cores/neo6502/display.h"
 

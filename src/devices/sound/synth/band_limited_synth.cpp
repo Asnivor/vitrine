@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Sound/BandLimitedSynth.cs, Sound/AY391x.cs (RemoveDC)
+// Derived from: BizHawk (not upstream)
+//               src/BizHawk.Emulation.Cores/Sound/BandLimitedSynth.cs, Sound/AY391x.cs (RemoveDC)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/sound/synth/band_limited_synth.h"

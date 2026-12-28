@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 2018 Nicolas Allemand
-// Derived from: github.com/superzazu/8080 (i8080.c: the instructions both processors have), and MAME
+// Derived from: github.com/superzazu/8080 @ 274ffd700b (i8080.c: the instructions both processors have), and MAME
 //   src/devices/cpu/i8085/i8085.cpp, copyright-holders Juergen Buchmueller, Roberto Fresca, Grull Osgo (the 8085's
 //   T-states, interrupts and undocumented instructions)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.

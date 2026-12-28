@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: SIMH AltairZ80/s100_mdsad.c (MIT licence, Copyright (c) 2007-2022 Howard M. Harte), for the registers,
+// Derived from: SIMH @ 990b388103
+//               AltairZ80/s100_mdsad.c (MIT licence, Copyright (c) 2007-2022 Howard M. Harte), for the registers,
 // the orders and commands, the checksum and the image's order of sides
 // Modifications: written anew as a device of Vitrine's; the sectors pass in time and not by counting questions
 
