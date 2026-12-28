@@ -483,11 +483,11 @@
       "sync": {
         "model": "96K"
       },
-      "frames": 159,
+      "frames": 219,
       "keys": [
         {
-          "from": 138,
-          "to": 144,
+          "from": 198,
+          "to": 204,
           "press": [
             "Key A"
           ]
@@ -508,10 +508,10 @@
         ]
       },
       "digests": {
-        "video": "d77ba37bed9d71cb",
-        "audio": "4c885bb772f55001",
-        "memory": "633c218246ad75a0",
-        "lag_frames": 126
+        "video": "406a67b52efb88c3",
+        "audio": "871f6281dcc5f222",
+        "memory": "e4b7a8339aa35fb8",
+        "lag_frames": 202
       }
     },
     {
@@ -519,11 +519,11 @@
       "sync": {
         "model": "128K"
       },
-      "frames": 153,
+      "frames": 213,
       "keys": [
         {
-          "from": 132,
-          "to": 138,
+          "from": 192,
+          "to": 198,
           "press": [
             "Key A"
           ]
@@ -544,10 +544,10 @@
         ]
       },
       "digests": {
-        "video": "09c6cac9b98d402e",
-        "audio": "cae345854571bbce",
-        "memory": "1ca7bd60cb1446d2",
-        "lag_frames": 121
+        "video": "3710151481d083b2",
+        "audio": "a99bcff3a8fe717b",
+        "memory": "c4f97b71232a5e9e",
+        "lag_frames": 197
       }
     }
   ]
