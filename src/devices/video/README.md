@@ -55,3 +55,4 @@ Shared video chips, timing devices and CRT presentation.
 | `cdp1861/` | RCA CDP1861, CDP1864 and CDP1862: bit-mapped video through the CPU's DMA, and colour |
 | `cdp1869/` | RCA CDP1869 and CDP1870 video system, with its sound |
 | `dl1416/` | Litronix DL1416: four characters of sixteen segments |
+| `mcd212/` | Motorola MCD212: two planes out of the memory, with lists for each line (CD-i) |
