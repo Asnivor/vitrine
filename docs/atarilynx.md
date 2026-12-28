@@ -15,7 +15,8 @@ Both have 64K of RAM, Suzy (sprites and arithmetic) and Mikey (timers, sound, th
 [their README](../src/devices/soc/atari_lynx/README.md). The picture is 160 by 102 dots, 16 of 4096 colours.
 
 The boot ROM isn't needed (`docs/firmware.md`). Without it, or with "Start-up" off, the core deciphers the card's loader itself, as the ROM
-does, and starts it in the state in which the ROM leaves the console. All 107 cards of the local set decipher with a right checksum.
+does, and starts it in the state in which the ROM leaves the console. The two routines of the ROM that loaders call (choose a page of the
+card, and decipher more) are ours then. All 107 cards of the local set decipher with a right checksum.
 
 A frame here is always 105 lines of 159 microseconds, 59.9 a second. Games set the timers themselves, and some have pictures at 75 or 50 a second:
 each frame then shows the last whole one.

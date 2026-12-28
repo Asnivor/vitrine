@@ -166,7 +166,9 @@ void GameBoyChip::skip_boot_rom() {
   write_register(kBgp, 0xFC);
   write_register(kLcdc, 0x91);
   // Two pictures, so that the panel shows what comes next, and as far into a third as the program ends.
-  run_for(2 * kFrameCycles + (is_color() ? kColorLeavesAt : kFirstLeavesAt));
+  const bool compatible = (cartridge_->peek(kColorFlag) & 0x80) == 0;
+  const ProgramEnd& end = !is_color() ? kFirstEnd : compatible ? kCompatibleEnd : kColorEnd;
+  run_for(2 * kFrameCycles + end.picture);
   write_register(kNr13, 0xC1);
   write_register(kNr14, 0x87);
   io_[kRequests] = kVblankRequest;
@@ -187,7 +189,6 @@ void GameBoyChip::skip_boot_rom() {
     }
     io_[kBgPaletteIndex] = 0x88;
     io_[kObjPaletteIndex] = 0x90;
-    divider_ = kColorDivider;
   } else {
     unsigned sum = 0; // of the header, which leaves its traces in the flags
     for (unsigned at = kTitle; at < 0x014D; ++at) {
@@ -199,8 +200,8 @@ void GameBoyChip::skip_boot_rom() {
           0x014D,
           0xFFFE,
           kEntry};
-    divider_ = kFirstDivider;
   }
+  divider_ = end.divider;
   boot_done_ = true;
 }
 

@@ -49,6 +49,8 @@ public:
   // What the console's first program does with a card: it deciphers the loader that the card begins with. The card is
   // left where that leaves it. Nothing if there is no such loader.
   [[nodiscard]] std::optional<Program> decipher_loader();
+  // And what it does for a loader that wants more: the same, from where the card is, for this place in the memory.
+  [[nodiscard]] std::optional<Program> read_loader(std::uint16_t address);
   // Prototypes begin with noughts, and the loader after them; the console's own program doesn't start those.
   [[nodiscard]] bool is_prototype() const { return loader_at_ != 0; }
 
@@ -70,6 +72,7 @@ private:
   };
 
   void read_head(std::span<const std::uint8_t> image);
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> decipher(std::span<const std::uint8_t> cipher) const;
   void look_up();
   void lay_out(std::size_t first_page, std::size_t second_page);
   [[nodiscard]] std::size_t address(std::size_t page) const { return shift_ * page + counter_ % page; }

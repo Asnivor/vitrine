@@ -239,7 +239,6 @@ void LynxCartridge::power_on() {
 
 std::optional<LynxCartridge::Program> LynxCartridge::decipher_loader() {
   constexpr std::size_t kMostBlocks = 5;
-  constexpr std::uint8_t kMark = 0x15; // which every block's text begins with
   if (rom_.empty()) {
     return std::nullopt;
   }
@@ -247,25 +246,46 @@ std::optional<LynxCartridge::Program> LynxCartridge::decipher_loader() {
   if (blocks > kMostBlocks || loader_at_ + 1 + blocks * kBlock > rom_.size()) {
     return std::nullopt;
   }
-  Program loader{kLoaderAddress, {}};
+  auto text = decipher(std::span(rom_).subspan(loader_at_ + 1, blocks * kBlock));
+  if (!text) {
+    return std::nullopt;
+  }
+  if (!is_prototype()) {
+    counter_ = static_cast<std::uint32_t>(1 + blocks * kBlock);
+  }
+  return Program{kLoaderAddress, std::move(*text)};
+}
+
+std::optional<LynxCartridge::Program> LynxCartridge::read_loader(std::uint16_t address) {
+  constexpr std::size_t kMostBlocks = 5;
+  const std::size_t blocks = 0x100U - read(0);
+  if (blocks > kMostBlocks) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> cipher(blocks * kBlock);
+  std::ranges::generate(cipher, [this] { return read(0); });
+  auto text = decipher(cipher);
+  return text ? std::optional(Program{address, std::move(*text)}) : std::nullopt;
+}
+
+// Every block is a number of 51 bytes, the lowest last, whose cube is the text.
+std::optional<std::vector<std::uint8_t>> LynxCartridge::decipher(std::span<const std::uint8_t> cipher) const {
+  constexpr std::uint8_t kMark = 0x15; // which every block's text begins with
+  std::vector<std::uint8_t> bytes;
   std::uint8_t sum = 0;
-  for (std::size_t block = 0; block < blocks; ++block) {
-    Number cipher{};
-    const auto from = rom_.begin() + static_cast<std::ptrdiff_t>(loader_at_ + 1 + block * kBlock);
-    std::copy_n(from, kBlock, cipher.rbegin());
-    const Number text = product(cipher, product(cipher, cipher));
+  for (; !cipher.empty(); cipher = cipher.subspan(kBlock)) {
+    Number number{};
+    std::ranges::copy(cipher.first(kBlock), number.rbegin());
+    const Number text = product(number, product(number, number));
     if (text[0] != kMark && !is_prototype()) {
       return std::nullopt;
     }
     for (std::size_t at = kBlock - 1; at > 0; --at) {
       sum = static_cast<std::uint8_t>(sum + text[at]);
-      loader.bytes.push_back(sum);
+      bytes.push_back(sum);
     }
   }
-  if (!is_prototype()) {
-    counter_ = static_cast<std::uint32_t>(1 + blocks * kBlock);
-  }
-  return loader;
+  return bytes;
 }
 
 // ---- the lines ----

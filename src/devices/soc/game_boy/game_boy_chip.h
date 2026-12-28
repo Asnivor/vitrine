@@ -107,11 +107,15 @@ private:
   static constexpr unsigned kNoRow = 0xFF;
   static constexpr unsigned kDmaIdle = 0xA1;
   static constexpr int kNoLine = -1; // for the comparison with LYC
-  // Where the first program ends: periods into a picture, and the divider.
-  static constexpr unsigned kFirstLeavesAt = 0;
-  static constexpr unsigned kColorLeavesAt = 0;
-  static constexpr std::uint16_t kFirstDivider = 0xABCC;
-  static constexpr std::uint16_t kColorDivider = 0x1EA0;
+  // Where the first program ends: periods into a picture, and the divider. The Color's varies a little with the cartridge's
+  // title: these are for one without.
+  struct ProgramEnd {
+    unsigned picture;
+    std::uint16_t divider;
+  };
+  static constexpr ProgramEnd kFirstEnd = {70164, 0xABCC};
+  static constexpr ProgramEnd kColorEnd = {65828, 0x2FC0};
+  static constexpr ProgramEnd kCompatibleEnd = {67840, 0x2670}; // the Color's, for a cartridge that doesn't know it
 
   enum class TimerReload : std::uint8_t { Running, Reloading, Reloaded };
 

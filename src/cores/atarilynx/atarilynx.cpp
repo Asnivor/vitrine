@@ -103,7 +103,7 @@ public:
       }
     }
     if (!has_boot_rom_) {
-      stand_still();
+      put_stand_in();
     }
     for (std::size_t index = 0; index < kButtons.size(); ++index) {
       buttons_[index] = controller_.add_button(kButtons[index].control, "Controls");
@@ -132,6 +132,9 @@ public:
       } else {
         cpu_.set_irq(mikey_.interrupts());
         debug_.tick();
+        if (!has_boot_rom_ && cpu_.sync() && cpu_.address() == kLoadMore) {
+          load_more();
+        }
       }
     }
     polled_ = suzy_.take_polled();
@@ -178,6 +181,8 @@ private:
   static constexpr std::uint16_t kMikeyAt = 0xFD00;
   static constexpr std::uint16_t kRomAt = 0xFE00;
   static constexpr std::uint16_t kRomEnd = 0xFFF8;
+  static constexpr std::uint16_t kLoadMore = 0xFE4A; // where cards expect it; the other is at the ROM's start
+  static constexpr std::uint16_t kStill = 0xFE9D;
   static constexpr std::uint16_t kMapctl = 0xFFF9;
 
   struct Link {
@@ -211,15 +216,58 @@ private:
   // The console has a switch for its power and nothing else.
   void reset_line() override { power_on(); }
 
-  // Without the console's own program: one that does nothing.
-  void stand_still() {
+  // Without the console's own program: one of ours with the two routines that cards call. Everything else, and the
+  // vectors, stand still.
+  void put_stand_in() {
     constexpr std::array<std::uint8_t, 2> kBranchToItself = {0x80, 0xFE};
+    constexpr std::array<std::uint8_t, 33> kSelectPage = {
+        0x5A,             //        PHY
+        0xA0, 0x08,       //        LDY #8
+        0xA2, 0x00,       // bit:   LDX #0
+        0x0A,             //        ASL A
+        0x90, 0x02,       //        BCC low
+        0xA2, 0x02,       //        LDX #2
+        0x8E, 0x8B, 0xFD, // low:   STX IODAT    the page's bits, the highest first
+        0xA2, 0x03,       //        LDX #3
+        0x8E, 0x87, 0xFD, //        STX SYSCTL1  and the strobe for each
+        0xA2, 0x02,       //        LDX #2
+        0x8E, 0x87, 0xFD, //        STX SYSCTL1
+        0x88,             //        DEY
+        0xD0, 0xE9,       //        BNE bit
+        0x9C, 0x8B, 0xFD, //        STZ IODAT
+        0x7A,             //        PLY
+        0xA9, 0x00,       //        LDA #0
+        0x60};            //        RTS
     constexpr std::size_t kVectors = kBootRomSize - 6;
     boot_rom_.fill(0);
-    std::ranges::copy(kBranchToItself, boot_rom_.begin());
+    std::ranges::copy(kSelectPage, boot_rom_.begin());
+    std::ranges::copy(kBranchToItself, boot_rom_.begin() + (kLoadMore - kRomAt));
+    std::ranges::copy(kBranchToItself, boot_rom_.begin() + (kStill - kRomAt));
     for (std::size_t vector = kVectors; vector < kBootRomSize; vector += 2) {
-      boot_rom_[vector + 1] = kRomAt >> 8;
+      boot_rom_[vector] = kStill & 0xFF;
+      boot_rom_[vector + 1] = kStill >> 8;
     }
+  }
+
+  // The other routine: more of a loader, to where the pointer at 5 says, and then from the loader's start again.
+  void load_more() {
+    constexpr std::size_t kPointer = 5;
+    const auto to = static_cast<std::uint16_t>(ram_[kPointer] | ram_[kPointer + 1] << 8);
+    const auto more = cartridge_.read_loader(to);
+    if (!more) {
+      return;
+    }
+    std::uint16_t address = more->address;
+    for (const std::uint8_t byte : more->bytes) {
+      ram_[address++] = byte;
+    }
+    ram_[kPointer] = static_cast<std::uint8_t>(address);
+    ram_[kPointer + 1] = static_cast<std::uint8_t>(address >> 8);
+    mikey_.write(Mikey::kIodat, 0x02);
+    cpu_.A = 0;
+    cpu_.X = 0;
+    cpu_.Y = 2;
+    cpu_.jump(LynxCartridge::kLoaderAddress, ram_[LynxCartridge::kLoaderAddress]);
   }
 
   // As the console's program leaves things when it jumps to a card's loader.

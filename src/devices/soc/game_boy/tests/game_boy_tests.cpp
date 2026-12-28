@@ -22,6 +22,7 @@ using namespace vitrine::devices;
 
 namespace {
 
+constexpr std::size_t kLogo = 0x104;
 constexpr std::size_t kType = 0x147;
 constexpr std::size_t kRamSize = 0x149;
 constexpr std::size_t kEntry = 0x100;
@@ -34,6 +35,7 @@ std::vector<std::uint8_t> image(std::uint8_t type, std::size_t banks, std::uint8
     rom[bank * kBank] = static_cast<std::uint8_t>(bank);
     rom[bank * kBank + 1] = static_cast<std::uint8_t>(bank >> 8);
   }
+  rom[kLogo] = 0xCE; // in the first bank alone: a second one would make it a cartridge of several games
   rom[kType] = type;
   rom[kRamSize] = ram;
   return rom;

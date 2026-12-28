@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 Vitrine contributors
 ;
 ; Vitrine's own test program for the Atari Lynx, in the form that goes into the memory by itself (BS93), as a card's loader has to be
-; in the console's cipher. What it says is on the panel, each letter a sprite, and for the test from LOG on in the RAM.
+; in the console's cipher. What it says is on the panel, each letter a sprite, and for the test from LOG on in the RAM, with the high bit set.
 ;   1  the title, and Mikey's number: 1 or 2
 ;   2  the RAM
 ;   3  Suzy's arithmetic: with signs, added up, a division and what is left over, a division by nought
@@ -306,7 +306,7 @@ keys:   lda #1
 .cross: lda SEEN
         eor #$FF
         and JOYSTICK
-        beq keys
+        beq .all
         sta TMP
         ora SEEN
         sta SEEN
@@ -318,7 +318,7 @@ keys:   lda #1
 .next:  iny
         cpy #8
         bne .name
-        lda SEEN
+.all:   lda SEEN
         cmp #$FF
         bne keys
         lda SEEN2
@@ -525,7 +525,10 @@ put:    phx                     ; the letter A
         plx
         rts
 
-note:   sta (LOGAT)             ; into the log
+note:   pha                     ; into the log, with the high bit to tell it from the words in the program
+        ora #$80
+        sta (LOGAT)
+        pla
         inc LOGAT
         bne .end
         inc LOGAT+1

@@ -409,9 +409,12 @@ int Upd7810<Link>::execute() {
   int states = 1;
   if (stopped_) { // even the crystal stands still, until /NMI
     stopped_ = (events_ & bit(kNmi)) == 0;
-    if (stopped_) {
-      return states;
+    interrupted_ = false;
+    if (!stopped_) {
+      take_interrupt();
+      interrupts_ = interrupts_to_be_;
     }
+    return states;
   }
   if (halted_) {
     run_timers(states);

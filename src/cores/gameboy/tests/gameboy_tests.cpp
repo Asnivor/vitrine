@@ -13,6 +13,7 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace vitrine;
@@ -25,8 +26,8 @@ const std::filesystem::path kGames = cores::testing::kLocalData / "consoles/game
 const std::filesystem::path kColorGames = cores::testing::kLocalData / "consoles/gbcolor/unpacked";
 
 // mooneye's and SameSuite's programs end with these numbers in the registers if all is well.
-bool passes(const std::string& model, const std::filesystem::path& program) {
-  TestMachine machine("gameboy", model);
+bool passes(const std::string& model, const std::filesystem::path& program, bool boot_rom = true) {
+  TestMachine machine("gameboy", model, {{"boot_rom", boot_rom}});
   machine.insert_file("cartridge", program);
   auto* registers = machine.session().core().service<emu::Debuggable>();
   const auto good = [&] {
@@ -90,6 +91,22 @@ TEST_CASE("Game Boy: mooneye's programs", "[gameboy]") {
   }
 }
 
+TEST_CASE("Game Boy: without the boot ROM, a console as that leaves it", "[gameboy]") {
+  const auto folder = kSuites / "mooneye-test-suite";
+  for (const auto& [model, name] :
+       {std::pair{"dmg", "acceptance/boot_div-dmgABCmgb.gb"}, std::pair{"dmg", "acceptance/boot_hwio-dmgABCmgb.gb"},
+        std::pair{"dmg", "acceptance/boot_regs-dmgABC.gb"}, std::pair{"pocket", "acceptance/boot_regs-mgb.gb"},
+        std::pair{"color", "misc/boot_div-cgbABCDE.gb"}, std::pair{"color", "misc/boot_hwio-C.gb"},
+        std::pair{"color", "misc/boot_regs-cgb.gb"}}) {
+    DYNAMIC_SECTION(name) {
+      if (!std::filesystem::exists(folder / name)) {
+        SKIP("A local program is missing: " << name);
+      }
+      CHECK(passes(model, folder / name, false));
+    }
+  }
+}
+
 TEST_CASE("Game Boy: mooneye's programs for the Color and for the boards", "[gameboy]") {
   SECTION("the Color") { run_all(kSuites / "mooneye-test-suite/misc", "color"); }
   SECTION("the boards") { run_all(kSuites / "mooneye-test-suite/emulator-only", "dmg"); }
@@ -120,7 +137,7 @@ TEST_CASE("Game Boy: a cartridge of each board starts", "[gameboy]") {
   // none, MBC1, MBC2, MBC3 with its clock; the Color's, MBC5, MBC7, the camera, HuC1 and HuC3
   for (const Game& game :
        {Game{"alleyway", "dmg"}, Game{"tetris", "dmg"}, Game{"aretha", "dmg"}, Game{"golf", "pocket"},
-        Game{"wario2", "light"}, Game{"tetrisdx", "color"}, Game{"commandm", "color"}, Game{"shero", "color"},
+        Game{"wario2", "light"}, Game{"tetrisdx", "color"}, Game{"commandm", "color"}, Game{"marioglf", "color"},
         Game{"nascchal", "color"}, Game{"gboycamg", "dmg"}, Game{"pockfam", "dmg"}, Game{"robopmon", "color"}}) {
     DYNAMIC_SECTION(game.name) {
       TestMachine machine("gameboy", game.model);

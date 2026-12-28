@@ -205,6 +205,7 @@ TEST_CASE("Suzy: a sprite in the picture and in the collision buffer", "[atari_l
 TEST_CASE("Mikey: a timer, one that counts its borrows, and their interrupts", "[atari_lynx]") {
   Bench bench;
   bench.mikey.write(0x04, 99); // timer 1: every 100 us
+  bench.mikey.write(0x06, 99);
   bench.mikey.write(0x0C, 9);  // timer 3 counts it: every ms
   bench.mikey.write(0x0E, 9);
   bench.mikey.write(0x0D, 0x9F);

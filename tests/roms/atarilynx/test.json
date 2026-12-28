@@ -6,7 +6,7 @@
       "name": "Lynx",
       "sync": {
         "model": "lynx",
-        "boot_rom": false
+        "boot_rom": "false"
       },
       "media": {
         "cartridge": "atarilynx.o"
@@ -79,6 +79,7 @@
       ],
       "text": {
         "domain": "RAM",
+        "add": 128,
         "wanted": [
           "VITRINE LYNX TEST 1",
           "RAM GOOD",
@@ -92,13 +93,19 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "5ad42c01a975dc49",
+        "audio": "b214e0c012124eb5",
+        "memory": "0694067888f39126",
+        "lag_frames": 164
       }
     },
     {
       "name": "Lynx II",
       "sync": {
         "model": "lynx2",
-        "boot_rom": false
+        "boot_rom": "false"
       },
       "media": {
         "cartridge": "atarilynx.o"
@@ -171,6 +178,7 @@
       ],
       "text": {
         "domain": "RAM",
+        "add": 128,
         "wanted": [
           "VITRINE LYNX TEST 2",
           "RAM GOOD",
@@ -184,6 +192,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "da422ff31ab287a9",
+        "audio": "0f4387a9601db296",
+        "memory": "f4ee88cac1fa987d",
+        "lag_frames": 164
       }
     }
   ]

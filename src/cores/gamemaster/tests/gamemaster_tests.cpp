@@ -16,7 +16,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/gamemaster/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/gmaster/unpacked";
 
 } // namespace
 

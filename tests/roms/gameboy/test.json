@@ -6,7 +6,7 @@
       "name": "Game Boy",
       "sync": {
         "model": "dmg",
-        "boot_rom": false
+        "boot_rom": "false"
       },
       "media": {
         "cartridge": "gameboy.bin"
@@ -84,13 +84,19 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "2ca2ad4d9a7d303e",
+        "audio": "3370c0898d6a7572",
+        "memory": "d6de2e817870e4a4",
+        "lag_frames": 154
       }
     },
     {
       "name": "Game Boy Pocket",
       "sync": {
         "model": "pocket",
-        "boot_rom": false
+        "boot_rom": "false"
       },
       "media": {
         "cartridge": "gameboy.bin"
@@ -168,13 +174,19 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "277da61d4a9090bb",
+        "audio": "f0b5b742e049b149",
+        "memory": "ef50bf337515d1d3",
+        "lag_frames": 154
       }
     },
     {
       "name": "Game Boy Light",
       "sync": {
         "model": "light",
-        "boot_rom": false
+        "boot_rom": "false"
       },
       "media": {
         "cartridge": "gameboy.bin"
@@ -252,13 +264,19 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "c48b5b9ede7d3b1d",
+        "audio": "f0b5b742e049b149",
+        "memory": "ef50bf337515d1d3",
+        "lag_frames": 154
       }
     },
     {
       "name": "Game Boy Color",
       "sync": {
         "model": "color",
-        "boot_rom": false
+        "boot_rom": "false"
       },
       "media": {
         "cartridge": "gameboy.bin"
@@ -337,6 +355,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "5d94e549234641c0",
+        "audio": "03ba1044a5521e57",
+        "memory": "693c186247cb5034",
+        "lag_frames": 158
       }
     }
   ]
