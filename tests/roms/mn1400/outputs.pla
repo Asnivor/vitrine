@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Ours: each bit of a digit pulls a pin of its own down, and PS some more
+.i 5
+.o 8
+.p 6
+1---- 10000000
+-1--- 00100000
+--1-- 01000000
+---1- 00000100
+----1 00011000
+0---1 00000010
+.e

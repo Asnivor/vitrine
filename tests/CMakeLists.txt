@@ -337,6 +337,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/cop400/tests/cop400_core_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pic165x/tests/pic165x_core_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mm5799/tests/mm5799_core_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/mn1400/tests/mn1400_core_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/gamewatch_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/lcdgames_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vfdgames/tests/vfdgames_tests.cpp

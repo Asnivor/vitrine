@@ -3898,6 +3898,15 @@ file can also be chosen by hand for any id.
 | `mm5799.cambrp` | Cambridge Programmable: program | optional | no | `mm5799nbp_n`, 1536, `04b7bf24e994cd453584d233405621f8110feded`, ideal |
 | `mm5799.cambrp.figures` | Cambridge Programmable: figures of the display | optional | no | `mm5799_cambrp_output.pla`, 254, `acd77c066a7b7d18c3ea10f137a45ab83d1c53e1`, ideal |
 
+## Electronic games on Matsushita's MN1400 (`mn1400`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mn1400.compperf` | Computer Perfection: program | **required** | no | `mn1400ml`, 1024, `f6281bb5a5a7ffeead107681d68b66a4844e93ad`, ideal |
+| `mn1400.compperf.outputs` | Computer Perfection: what the D outputs show for a digit | **required** | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, ideal |
+| `mn1400.tmbaskb` | Basketball: program | optional | no | `tomy_basket_mn9008`, 1024, `17855397cf05963c1381191cd4731860b8e180a8`, ideal |
+| `mn1400.tmbaskb.outputs` | Basketball: what the D outputs show for a digit | optional | no | `mn1400_common1_output.pla`, 428, `4fe65af8ee798490ed0bbe6a77d61713a2fb28b4`, ideal |
+
 ## ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
