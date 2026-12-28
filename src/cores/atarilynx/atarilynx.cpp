@@ -249,20 +249,24 @@ private:
     }
   }
 
+  static constexpr std::size_t kPointer = 5; // where the next byte would go, which loaders count on
+  void put_program(const LynxCartridge::Program& program) {
+    std::uint16_t address = program.address;
+    for (const std::uint8_t byte : program.bytes) {
+      ram_[address++] = byte;
+    }
+    ram_[kPointer] = static_cast<std::uint8_t>(address);
+    ram_[kPointer + 1] = static_cast<std::uint8_t>(address >> 8);
+  }
+
   // The other routine: more of a loader, to where the pointer at 5 says, and then from the loader's start again.
   void load_more() {
-    constexpr std::size_t kPointer = 5;
     const auto to = static_cast<std::uint16_t>(ram_[kPointer] | ram_[kPointer + 1] << 8);
     const auto more = cartridge_.read_loader(to);
     if (!more) {
       return;
     }
-    std::uint16_t address = more->address;
-    for (const std::uint8_t byte : more->bytes) {
-      ram_[address++] = byte;
-    }
-    ram_[kPointer] = static_cast<std::uint8_t>(address);
-    ram_[kPointer + 1] = static_cast<std::uint8_t>(address >> 8);
+    put_program(*more);
     mikey_.write(Mikey::kIodat, 0x02);
     cpu_.A = 0;
     cpu_.X = 0;
@@ -293,10 +297,7 @@ private:
     for (const auto& [address, value] : kSetUp) {
       mikey_.write(address, value);
     }
-    std::uint16_t address = program.address;
-    for (const std::uint8_t byte : program.bytes) {
-      ram_[address++] = byte;
-    }
+    put_program(program);
     cpu_.A = 0;
     cpu_.X = 0;
     cpu_.Y = 2;

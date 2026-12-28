@@ -375,7 +375,7 @@ color:  xor a
         ld a,[hl]
         ldh [BCPS+1],a
         ld a,[hl+]
-        cpl
+        xor $1F
         ldh [OCPS+1],a
         dec b
         jr nz,.colors

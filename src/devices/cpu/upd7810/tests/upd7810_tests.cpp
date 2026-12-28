@@ -120,7 +120,7 @@ TEST_CASE("uPD7810: a timer turns its pin and interrupts", "[upd7810]") {
                0xFF});           // JR to itself
   board.put(0x0008, {});
   board.memory[0x001A] = 0xFF;
-  board.run(11);
+  board.run(10);
   board.turned.clear();
   const int from = board.states;
   // The vector lies in the program here: the first interrupt goes to 0008, whatever is there.
