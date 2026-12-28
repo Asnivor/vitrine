@@ -366,6 +366,8 @@ std::string file_label(std::string name) {
   return name.empty() ? "NoMedia" : name;
 }
 
+bool is_keyboard_key(const std::string& name) { return !name.starts_with("Pad") && !name.starts_with("Mouse "); }
+
 bool is_modifier(const std::string& name) {
   return name == "Shift" || name == "Ctrl" || name == "Alt" || name == "Gui" || name.ends_with(" Shift") ||
          name.ends_with(" Ctrl") || name.ends_with(" Alt") || name.ends_with(" GUI");
@@ -1246,6 +1248,9 @@ void App::handle_hotkeys() {
   }
   if (hotkeys_.pressed(Hotkey::SwapPorts)) {
     toggle_port_swap();
+  }
+  if (hotkeys_.pressed(Hotkey::KeyboardJoystick)) {
+    toggle_keyboard_joystick();
   }
   if (hotkeys_.pressed(Hotkey::DebugTools)) {
     debug_->set_visible(!debug_->visible());
@@ -2157,7 +2162,8 @@ void App::open_core_settings(const std::string& tab) {
   for (const auto& axis : session_->controller().axes()) {
     if (axis.category != "Mouse" && !host::points_at_picture(axis.name)) {
       const auto it = bindings.find(axis.name);
-      controls.rows.push_back({axis.name, axis.name + " (push a stick)", it != bindings.end() ? it->second : ""});
+      controls.rows.push_back(
+          {axis.name, axis.name + " (push a stick, or press two keys)", it != bindings.end() ? it->second : ""});
     }
   }
   binding_pages.push_back(std::move(controls));
@@ -2236,8 +2242,8 @@ void App::process_capture(const host::HostInput& raw) {
     }
   }
   for (const auto& name : raw.pressed) {
-    if (analogue && name != "Escape" && name != "Delete") {
-      continue;
+    if (analogue && (!is_keyboard_key(name) || name == cap.first_key)) {
+      continue; // (a pad's sticks and cross are axes there)
     }
     if (!cap.baseline.is_pressed(name) && !is_modifier(name) &&
         (cap.page == "controls" || !name.starts_with("Mouse "))) {
@@ -2249,6 +2255,17 @@ void App::process_capture(const host::HostInput& raw) {
     return;
   }
 
+  const bool key_pair = analogue && is_keyboard_key(key) && key != "Escape" && key != "Delete";
+  if (key_pair && cap.first_key.empty()) {
+    cap.first_key = key;
+    cap.baseline.pressed.insert(key);
+    const bool vertical = cap.name.ends_with("Y");
+    notify(key + (vertical ? " is up: now press the key for down" : " is left: now press the key for right"));
+    return;
+  }
+  if (key_pair) {
+    key = cap.first_key + " to " + key;
+  }
   const std::string page = cap.page;
   const std::string target = cap.name;
   capture_.reset();
@@ -2257,7 +2274,9 @@ void App::process_capture(const host::HostInput& raw) {
     return;
   }
   std::string text;
-  if (key != "Delete") {
+  if (analogue && key != "Delete") {
+    text = key;
+  } else if (key != "Delete") {
     for (const char* mod : {"Ctrl", "Shift", "Alt", "Gui"}) {
       if (raw.is_pressed(mod)) {
         text += std::string(mod) + "+";
@@ -2453,6 +2472,14 @@ void App::update_core_menu() {
       }
       items.push_back({"swap_ports", input_chain_.ports_swapped() ? "Joystick ports: swapped" : "Swap the joystick ports"});
     }
+    // the cursor keys as the joystick, for a machine whose own keys they are otherwise
+    if (!host::keyboard_joystick(default_bindings_, session_->controller()).empty()) {
+      if (!items.empty() && items.back().id != "swap_ports") {
+        items.push_back({"", ""});
+      }
+      items.push_back({"keyboard_joystick", input_chain_.keyboard_joystick() ? "Joystick on the cursor keys: on"
+                                                                             : "Joystick on the cursor keys"});
+    }
     // the machine's panels, shown or hidden
     std::vector<Ui::CoreMenuItem> panels;
     if (core.service<emu::OnScreenKeyboard>() != nullptr) {
@@ -2519,6 +2546,8 @@ void App::core_menu(const std::string& id) {
     open_tape_disk_tool();
   } else if (id == "swap_ports") {
     toggle_port_swap();
+  } else if (id == "keyboard_joystick") {
+    toggle_keyboard_joystick();
   } else if (id == "find_music_file") {
     choose_music_scan_file();
   } else if (id == "show_music") {
@@ -5192,13 +5221,32 @@ std::vector<std::string> App::media_sha1s() const {
   return out;
 }
 
+bool App::remembered_for_media(std::string_view key) const {
+  const auto saved = config_.get_string_map(core_path(session_->factory().info().id, std::string(key)));
+  return std::ranges::any_of(media_sha1s(), [&](const std::string& h) { return saved.contains(h); });
+}
+
+// For every medium that is in: a game's other disks or tape sides with it.
+void App::remember_for_media(std::string_view key, bool on) {
+  const auto path = core_path(session_->factory().info().id, std::string(key));
+  auto saved = config_.get_string_map(path);
+  for (const auto& h : media_sha1s()) {
+    if (on) {
+      saved[h] = "1";
+    } else {
+      saved.erase(h);
+    }
+  }
+  config_.set_string_map(path, saved);
+  save_config();
+}
+
 void App::update_port_swap() {
-  if (!session_ || !input_chain_.can_swap_ports()) {
+  if (!session_) {
     return;
   }
-  const auto sha1s = media_sha1s();
   std::string key;
-  for (const auto& h : sha1s) {
+  for (const auto& h : media_sha1s()) {
     key += h;
   }
   if (key == port_swap_media_key_) {
@@ -5206,12 +5254,19 @@ void App::update_port_swap() {
   }
   port_swap_media_key_ = key;
   // swapped if any medium in was played swapped
-  const auto saved = config_.get_string_map(core_path(session_->factory().info().id, "port_swap"));
-  const bool swapped = std::any_of(sha1s.begin(), sha1s.end(), [&](const std::string& h) { return saved.contains(h); });
+  const bool swapped = input_chain_.can_swap_ports() && remembered_for_media("port_swap");
+  const bool keys = remembered_for_media("keyboard_joystick");
   if (swapped != input_chain_.ports_swapped()) {
     input_chain_.set_ports_swapped(swapped);
     if (swapped) {
       notify("Joystick ports swapped for this game");
+    }
+    update_core_menu();
+  }
+  if (keys != input_chain_.keyboard_joystick()) {
+    set_keyboard_joystick(keys);
+    if (keys) {
+      notify("The cursor keys and Right Ctrl play the joystick for this game");
     }
     update_core_menu();
   }
@@ -5223,21 +5278,31 @@ void App::toggle_port_swap() {
   }
   const bool on = !input_chain_.ports_swapped();
   input_chain_.set_ports_swapped(on);
-  // remembered for every medium in (a game's other disks or tape sides with it)
-  const auto path = core_path(session_->factory().info().id, "port_swap");
-  auto saved = config_.get_string_map(path);
-  const auto sha1s = media_sha1s();
-  for (const auto& h : sha1s) {
-    if (on) {
-      saved[h] = "1";
-    } else {
-      saved.erase(h);
-    }
-  }
-  config_.set_string_map(path, saved);
-  save_config();
+  remember_for_media("port_swap", on);
   notify(std::string(on ? "Joystick ports swapped" : "Joystick ports as wired") +
-         (sha1s.empty() ? "" : " (remembered for this game)"));
+         (media_sha1s().empty() ? "" : " (remembered for this game)"));
+  update_core_menu();
+}
+
+void App::set_keyboard_joystick(bool on) {
+  input_chain_.set_keyboard_joystick(on ? host::keyboard_joystick(default_bindings_, session_->controller())
+                                        : host::Bindings{});
+}
+
+void App::toggle_keyboard_joystick() {
+  if (!session_) {
+    return;
+  }
+  const bool on = !input_chain_.keyboard_joystick();
+  set_keyboard_joystick(on);
+  if (on && !input_chain_.keyboard_joystick()) {
+    notify("This machine has no joystick");
+    return;
+  }
+  remember_for_media("keyboard_joystick", on);
+  notify(
+      std::string(on ? "The cursor keys and Right Ctrl play the joystick" : "The cursor keys are the machine's own") +
+      (media_sha1s().empty() ? "" : " (remembered for this game)"));
   update_core_menu();
 }
 

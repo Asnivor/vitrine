@@ -37,9 +37,9 @@ TEST_CASE("Default bindings: joysticks that the core leaves unbound get the game
   add_joystick(controls, "P2", {"Fire"});
   controls.add_button("Key A", "Keyboard");
   const auto bindings = host::default_bindings({{"Key A", "A"}}, controls);
-  CHECK(bindings.at("P1 Up") == "Pad1 Up, Pad1 LStickUp");
-  CHECK(bindings.at("P1 Fire 1") == "Pad1 A");
-  CHECK(bindings.at("P1 Fire 2") == "Pad1 B");
+  CHECK(bindings.at("P1 Up") == "Pad1 Up, Pad1 LStickUp, Keypad 8");
+  CHECK(bindings.at("P1 Fire 1") == "Pad1 A, Keypad 0");
+  CHECK(bindings.at("P1 Fire 2") == "Pad1 B, Keypad .");
   CHECK(bindings.at("P2 Fire") == "Pad2 A");
   CHECK(bindings.at("Key A") == "A");
 }
@@ -116,8 +116,8 @@ TEST_CASE("Default bindings: analogue joysticks and paddles get the gamepad's st
     const auto bindings = host::default_bindings({}, controls);
     CHECK(bindings.at("P1 X") == "Pad1 LStickX");
     CHECK(bindings.at("P1 Y") == "Pad1 LStickY");
-    CHECK(bindings.at("P1 Left") == "Pad1 Left");
-    CHECK(bindings.at("P1 Up") == "Pad1 Up");
+    CHECK(bindings.at("P1 Left") == "Pad1 Left, Keypad 4");
+    CHECK(bindings.at("P1 Up") == "Pad1 Up, Keypad 8");
     CHECK(host::pointer_axes(controls).empty());
   }
   SECTION("a joystick without keys gets the cross as well, and the pointer moves the first") {
@@ -126,7 +126,7 @@ TEST_CASE("Default bindings: analogue joysticks and paddles get the gamepad's st
       controls.add_axis(name, {0, 255, 128}, "Joystick");
     }
     const auto bindings = host::default_bindings({}, controls);
-    CHECK(bindings.at("P1 X") == "Pad1 LStickX, Pad1 DPadX");
+    CHECK(bindings.at("P1 X") == "Pad1 LStickX, Pad1 DPadX, Keypad 4 to Keypad 6");
     CHECK(bindings.at("P2 Y") == "Pad2 LStickY, Pad2 DPadY");
     CHECK(host::pointer_axes(controls).size() == 2);
   }
@@ -160,5 +160,34 @@ TEST_CASE("Default bindings: analogue joysticks and paddles get the gamepad's st
     controls.add_button("P1 Knob Right", "Hand control 1");
     controls.add_axis("P1 Knob", {0, 255, 128}, "Hand control 1");
     CHECK_FALSE(host::default_bindings({}, controls).contains("P1 Knob"));
+  }
+}
+
+TEST_CASE("Default bindings: the first joystick has keys as well as a gamepad", "[host][binds]") {
+  emu::ControllerDefinition controls("test");
+  for (const char* name : {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire", "P1 Start", "P2 Left", "P2 Right"}) {
+    controls.add_button(name, "Joystick");
+  }
+  controls.add_button("Key 4", "Keyboard");
+  SECTION("the numeric keypad's") {
+    const auto bindings = host::default_bindings({}, controls);
+    CHECK(bindings.at("P1 Down") == "Pad1 Down, Pad1 LStickDown, Keypad 2");
+    CHECK(bindings.at("P1 Fire") == "Pad1 A, Keypad 0");
+    CHECK(bindings.at("P1 Start") == "Pad1 Start, Keypad Enter");
+    CHECK(bindings.at("P2 Left").find("Keypad") == std::string::npos);
+  }
+  SECTION("the cursor keys where the machine has a keypad of its own") {
+    const auto bindings = host::default_bindings({{"Key 4", "Keypad 4"}}, controls);
+    CHECK(bindings.at("P1 Down") == "Pad1 Down, Pad1 LStickDown, Down");
+    CHECK(bindings.at("P1 Fire") == "Pad1 A, Right Ctrl");
+  }
+  SECTION("none where the machine has both") {
+    const auto bindings = host::default_bindings({{"Key 4", "Keypad 4, Left"}}, controls);
+    CHECK(bindings.at("P1 Down") == "Pad1 Down, Pad1 LStickDown");
+  }
+  SECTION("the core's own keys stay as they are") {
+    const auto bindings = host::default_bindings({{"P1 Left", "Q, Pad1 Left"}}, controls);
+    CHECK(bindings.at("P1 Left") == "Q, Pad1 Left");
+    CHECK_FALSE(bindings.contains("P1 Down"));
   }
 }

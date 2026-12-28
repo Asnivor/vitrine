@@ -33,6 +33,8 @@ constexpr std::array<HotkeyInfo, static_cast<std::size_t>(Hotkey::Count)> kHotke
     {"toggle_tape_panel", "Show or hide the tape panel", "Shift+F7"},
     {"toggle_disk_panel", "Show or hide the disk panel", "Shift+F5"},
     {"swap_ports", "Swap the joystick ports (remembered for the game)", "Shift+F1"},
+    {"keyboard_joystick", "Play the joystick with the cursor keys and Right Ctrl (remembered for the game)",
+     "Shift+F2"},
 }};
 
 } // namespace

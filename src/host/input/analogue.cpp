@@ -16,17 +16,32 @@ namespace {
 constexpr float kPlay = 0.12f;
 constexpr float kEnd = 0.92f;
 
+constexpr std::string_view kTo = " to "; // between the two keys of a pair
+
+std::string one_name(std::string_view text) { // as the frontend spells it
+  const auto names = Binding::parse(text).names();
+  return names.size() == 1 ? names.front() : std::string();
+}
+
 } // namespace
 
 AxisBinding AxisBinding::parse(std::string_view text) {
   AxisBinding out;
   for (auto name : Binding::parse(text).names()) {
+    if (const auto to = name.find(kTo); to != std::string::npos) {
+      Part keys{one_name(std::string_view(name).substr(0, to)), false,
+                one_name(std::string_view(name).substr(to + kTo.size()))};
+      if (!keys.name.empty() && !keys.high.empty()) {
+        out.parts_.push_back(std::move(keys));
+      }
+      continue;
+    }
     const bool reversed = name.starts_with('-');
     if (reversed) {
       name.erase(0, 1);
     }
     if (!name.empty()) {
-      out.parts_.push_back({std::move(name), reversed});
+      out.parts_.push_back({std::move(name), reversed, {}});
     }
   }
   return out;
@@ -35,6 +50,13 @@ AxisBinding AxisBinding::parse(std::string_view text) {
 float AxisBinding::value(const HostInput& input) const {
   float furthest = 0.0f;
   for (const auto& part : parts_) {
+    if (!part.high.empty()) {
+      const int keys = (input.is_pressed(part.high) ? 1 : 0) - (input.is_pressed(part.name) ? 1 : 0);
+      if (keys != 0) {
+        furthest = static_cast<float>(keys);
+      }
+      continue;
+    }
     const auto at = input.axes.find(part.name);
     if (at != input.axes.end() && std::abs(at->second) > std::abs(furthest)) {
       furthest = part.reversed ? -at->second : at->second;
@@ -47,7 +69,8 @@ float AxisBinding::value(const HostInput& input) const {
 std::string AxisBinding::to_string() const {
   std::string out;
   for (const auto& part : parts_) {
-    out += (out.empty() ? "" : ", ") + std::string(part.reversed ? "-" : "") + part.name;
+    out += (out.empty() ? "" : ", ") + std::string(part.reversed ? "-" : "") + part.name +
+           (part.high.empty() ? "" : std::string(kTo) + part.high);
   }
   return out;
 }
@@ -56,6 +79,9 @@ std::vector<std::string> AxisBinding::names() const {
   std::vector<std::string> out;
   for (const auto& part : parts_) {
     out.push_back(part.name);
+    if (!part.high.empty()) {
+      out.push_back(part.high);
+    }
   }
   return out;
 }

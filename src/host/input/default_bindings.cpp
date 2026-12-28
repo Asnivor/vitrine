@@ -263,6 +263,120 @@ void bind_axes(Bindings& bindings, const emu::ControllerDefinition& controls) {
   }
 }
 
+// ---- keys for the first joystick ----
+
+bool only_pads(const Bindings& bindings, const std::string& control) {
+  const auto at = bindings.find(control);
+  return at == bindings.end() || std::ranges::all_of(Binding::parse(at->second).names(),
+                                                     [](const auto& name) { return name.starts_with("Pad"); });
+}
+
+std::set<std::string> host_names(const Bindings& bindings) {
+  std::set<std::string> out;
+  for (const auto& [control, binding] : bindings) {
+    for (auto& name : Binding::parse(binding).names()) {
+      out.insert(std::move(name));
+    }
+  }
+  return out;
+}
+
+// What Pad1 plays: "P1 ", or an Amiga's "P2 ". Empty: nothing.
+std::string first_pads_joystick(const Bindings& bindings, const emu::ControllerDefinition& controls) {
+  for (const auto& button : controls.buttons()) {
+    const auto prefix = std::string(joystick_prefix(button.name));
+    if (!prefix.empty() && button.name == prefix + "Left") {
+      if (const auto at = bindings.find(button.name); at != bindings.end() && pad_in(at->second) == 1) {
+        return prefix;
+      }
+    }
+  }
+  for (const auto& axis : controls.axes()) {
+    const auto at = bindings.find(axis.name);
+    if (at != bindings.end() && at->second.starts_with("Pad1 LStickX, Pad1 DPadX")) {
+      return std::string(joystick_prefix(axis.name));
+    }
+  }
+  return {};
+}
+
+struct JoystickKeys {
+  std::array<const char*, 4> stick; // up, down, left, right
+  std::vector<const char*> buttons;
+  const char* start;
+  const char* select;
+};
+
+const std::array<JoystickKeys, 2>& joystick_keys() {
+  static const std::array<JoystickKeys, 2> kKeys = {
+      {{{"Keypad 8", "Keypad 2", "Keypad 4", "Keypad 6"},
+        {"Keypad 0", "Keypad .", "Keypad -", "Keypad *", "Keypad /", "Keypad 5"},
+        "Keypad Enter",
+        "Keypad Plus"},
+       {{"Up", "Down", "Left", "Right"}, {"Right Ctrl", "Right Alt", "Right Shift", "Left Alt"}, "Home", "End"}}};
+  return kKeys;
+}
+
+// The joystick's controls by these keys, but for the keys in `taken`.
+Bindings keys_of_joystick(const JoystickKeys& keys, const std::string& prefix, const std::set<std::string>& taken,
+                          const emu::ControllerDefinition& controls) {
+  Bindings out;
+  constexpr std::array<std::string_view, 4> kDirections = {"Up", "Down", "Left", "Right"};
+  auto next = keys.buttons.begin();
+  for (const auto& button : controls.buttons()) {
+    if (!button.name.starts_with(prefix)) {
+      continue;
+    }
+    const auto part = std::string_view(button.name).substr(prefix.size());
+    if (const auto way = std::ranges::find(kDirections, part); way != kDirections.end()) {
+      out[button.name] = keys.stick[static_cast<std::size_t>(way - kDirections.begin())];
+      continue;
+    }
+    if (on_keypad(part)) {
+      continue;
+    }
+    const auto on = by_name({}, part);
+    const char* key = on == "Start" ? keys.start : on == "Back" ? keys.select : nullptr;
+    if (key == nullptr) {
+      while (next != keys.buttons.end() && taken.contains(*next)) {
+        ++next;
+      }
+      key = next == keys.buttons.end() ? nullptr : *next++;
+    }
+    if (key != nullptr && !taken.contains(key)) {
+      out[button.name] = key;
+    }
+  }
+  if (!has_direction_buttons(controls, prefix)) {
+    for (const auto& axis : controls.axes()) {
+      if (axis.name.starts_with(prefix) && axis.category != "Mouse") {
+        const std::size_t first = axis.name.ends_with("Y") ? 0 : 2;
+        out[axis.name] = std::string(keys.stick[first]) + " to " + keys.stick[first + 1];
+      }
+    }
+  }
+  return out;
+}
+
+void bind_keys(Bindings& bindings, const emu::ControllerDefinition& controls) {
+  const auto prefix = first_pads_joystick(bindings, controls);
+  if (prefix.empty() || !only_pads(bindings, prefix + "Left")) {
+    return;
+  }
+  const auto used = host_names(bindings);
+  const auto keys = std::ranges::find_if(joystick_keys(), [&](const JoystickKeys& k) {
+    return std::ranges::none_of(k.stick, [&](const char* key) { return used.contains(key); });
+  });
+  if (keys == joystick_keys().end()) {
+    return; // the machine has both itself: keyboard_joystick() is for that
+  }
+  for (const auto& [control, key] : keys_of_joystick(*keys, prefix, used, controls)) {
+    if (only_pads(bindings, control)) {
+      add_binding(bindings, control, key);
+    }
+  }
+}
+
 } // namespace
 
 Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefinition& controls) {
@@ -292,8 +406,14 @@ Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefini
     }
   }
   bind_axes(bindings, controls);
+  bind_keys(bindings, controls);
   std::erase_if(bindings, [](const auto& b) { return b.second.empty(); });
   return bindings;
+}
+
+Bindings keyboard_joystick(const Bindings& bindings, const emu::ControllerDefinition& controls) {
+  const auto prefix = first_pads_joystick(bindings, controls);
+  return prefix.empty() ? Bindings{} : keys_of_joystick(joystick_keys().back(), prefix, {}, controls);
 }
 
 Bindings changed_bindings(const Bindings& now, const Bindings& defaults) {

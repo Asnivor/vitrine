@@ -55,8 +55,14 @@ public:
   void set_ports_swapped(bool on) { ports_swapped_ = on && can_swap_ports(); }
   [[nodiscard]] bool ports_swapped() const { return ports_swapped_; }
 
+  // While these are given (host::keyboard_joystick()), their host keys play the joystick and nothing else: the
+  // machine's own keys that are bound to them stay up. Empty: off. Only the bindings stage, as for the swapped ports.
+  void set_keyboard_joystick(const std::map<std::string, std::string>& bindings);
+  [[nodiscard]] bool keyboard_joystick() const { return !joystick_buttons_.empty() || !joystick_axes_.empty(); }
+
 private:
   void apply_overrides();
+  void apply_bindings(const HostInput& host);
 
   const emu::ControllerDefinition* def_ = nullptr;
   std::vector<Binding> button_bindings_;
@@ -67,6 +73,9 @@ private:
   std::vector<std::pair<std::size_t, std::size_t>> port_pairs_;  // ("P1 x", "P2 x") buttons
   std::vector<std::pair<std::size_t, std::size_t>> axis_pairs_;  // and axes
   bool ports_swapped_ = false;
+  std::vector<std::pair<std::size_t, Binding>> joystick_buttons_; // the keyboard joystick's controls
+  std::vector<std::pair<std::size_t, AxisBinding>> joystick_axes_;
+  std::vector<std::string> joystick_names_; // and the host keys that they take
 };
 
 } // namespace vitrine::host

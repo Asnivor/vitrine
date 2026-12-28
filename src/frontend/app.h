@@ -231,6 +231,12 @@ private:
   void update_port_swap();
   void toggle_port_swap();
   [[nodiscard]] std::vector<std::string> media_sha1s() const;
+  // The first joystick by the cursor keys (InputChain::set_keyboard_joystick), remembered the same way.
+  void set_keyboard_joystick(bool on);
+  void toggle_keyboard_joystick();
+  // Whether a medium that is in has an entry under this key of the core's; and an entry made or taken away for each.
+  [[nodiscard]] bool remembered_for_media(std::string_view key) const;
+  void remember_for_media(std::string_view key, bool on);
   std::string port_swap_media_key_;
   void toggle_cart_panel();
   void insert_blank_tape_if_empty();
@@ -511,6 +517,7 @@ private:
     std::string name;
     host::HostInput baseline;
     std::uint64_t started_ns = 0;
+    std::string first_key; // an analogue control's key for left or up, while the other is waited for
   };
   std::optional<Capture> capture_;
 

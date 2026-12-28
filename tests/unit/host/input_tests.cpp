@@ -3,6 +3,7 @@
 
 #include "cores/registry.h"
 #include "host/input/binding.h"
+#include "host/input/default_bindings.h"
 #include "host/input/input_chain.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -199,4 +200,46 @@ TEST_CASE("InputChain moves an analogue control with a stick", "[host][input]") 
   }
   chain.override_axis(x, 3); // a script's or the pointer's is what counts
   CHECK(chain.latch(host).axis(x) == 3);
+}
+
+TEST_CASE("InputChain moves an analogue control with two keys", "[host][input]") {
+  emu::ControllerDefinition controls("test");
+  const auto x = controls.add_axis("P1 X", {0, 255, 128}, "Joystick");
+  host::InputChain chain(controls);
+  chain.set_bindings({{"P1 X", "Pad1 LStickX, Keypad 4 to Keypad 6"}});
+  CHECK(chain.bindings().at("P1 X") == "Pad1 LStickX, Keypad 4 to Keypad 6");
+  CHECK(chain.bound_names().contains("Keypad 6"));
+
+  CHECK(chain.latch(held({})).axis(x) == 128);
+  CHECK(chain.latch(held({"Keypad 4"})).axis(x) == 0);
+  CHECK(chain.latch(held({"Keypad 6"})).axis(x) == 255);
+  CHECK(chain.latch(held({"Keypad 4", "Keypad 6"})).axis(x) == 128);
+}
+
+TEST_CASE("InputChain's keyboard joystick takes its keys from the machine", "[host][input]") {
+  emu::ControllerDefinition controls("test");
+  const auto cursor = controls.add_button("Key Left", "Keyboard");
+  const auto control = controls.add_button("Key Ctrl", "Keyboard");
+  const auto left = controls.add_button("P1 Left", "Joystick");
+  controls.add_button("P1 Right", "Joystick");
+  const auto fire = controls.add_button("P1 Fire", "Joystick");
+  const auto bindings =
+      host::default_bindings({{"Key Left", "Left, Keypad 4"}, {"Key Ctrl", "Left Ctrl, Right Ctrl"}}, controls);
+  host::InputChain chain(controls);
+  chain.set_bindings(bindings);
+  const auto keys = held({"Left", "Right Ctrl"});
+  CHECK(chain.latch(keys).pressed(cursor));
+  CHECK_FALSE(chain.current().pressed(left));
+
+  chain.set_keyboard_joystick(host::keyboard_joystick(bindings, controls));
+  CHECK(chain.keyboard_joystick());
+  CHECK(chain.latch(keys).pressed(left));
+  CHECK(chain.current().pressed(fire));
+  CHECK_FALSE(chain.current().pressed(cursor));
+  CHECK_FALSE(chain.current().pressed(control));
+  CHECK(chain.latch(held({"Left Ctrl"})).pressed(control));
+
+  chain.set_keyboard_joystick({});
+  CHECK_FALSE(chain.keyboard_joystick());
+  CHECK(chain.latch(keys).pressed(cursor));
 }

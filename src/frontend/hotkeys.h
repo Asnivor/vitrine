@@ -39,6 +39,7 @@ enum class Hotkey : std::size_t {
   ToggleTapePanel,
   ToggleDiskPanel,
   SwapPorts,
+  KeyboardJoystick,
   Count
 };
 

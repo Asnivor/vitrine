@@ -64,6 +64,11 @@ std::unordered_set<std::string> InputChain::bound_names() const {
       out.insert(std::move(n));
     }
   }
+  for (const auto& b : axis_bindings_) {
+    for (auto& n : b.names()) {
+      out.insert(std::move(n));
+    }
+  }
   return out;
 }
 
@@ -103,8 +108,23 @@ void InputChain::apply_overrides() {
   }
 }
 
-const emu::InputFrame& InputChain::latch(const HostInput& host) {
-  frame_.clear();
+void InputChain::set_keyboard_joystick(const std::map<std::string, std::string>& bindings) {
+  joystick_buttons_.clear();
+  joystick_axes_.clear();
+  joystick_names_.clear();
+  const auto take = [this](std::vector<std::string> names) {
+    joystick_names_.insert(joystick_names_.end(), names.begin(), names.end());
+  };
+  for (const auto& [control, text] : bindings) {
+    if (const auto button = def_->find_button(control)) {
+      take(joystick_buttons_.emplace_back(*button, Binding::parse(text)).second.names());
+    } else if (const auto axis = def_->find_axis(control)) {
+      take(joystick_axes_.emplace_back(*axis, AxisBinding::parse(text)).second.names());
+    }
+  }
+}
+
+void InputChain::apply_bindings(const HostInput& host) {
   for (std::size_t i = 0; i < button_bindings_.size(); ++i) {
     if (button_bindings_[i].active(host)) {
       frame_.set_pressed(i, true);
@@ -114,6 +134,29 @@ const emu::InputFrame& InputChain::latch(const HostInput& host) {
     if (const float value = axis_bindings_[i].value(host); value != 0.0f) {
       frame_.set_axis(i, axis_position(def_->axes()[i].spec, value));
     }
+  }
+}
+
+const emu::InputFrame& InputChain::latch(const HostInput& host) {
+  frame_.clear();
+  if (keyboard_joystick()) {
+    HostInput rest = host;
+    for (const auto& name : joystick_names_) {
+      rest.pressed.erase(name);
+    }
+    apply_bindings(rest);
+    for (const auto& [button, binding] : joystick_buttons_) {
+      if (binding.active(host)) {
+        frame_.set_pressed(button, true);
+      }
+    }
+    for (const auto& [axis, binding] : joystick_axes_) {
+      if (const float value = binding.value(host); value != 0.0f) {
+        frame_.set_axis(axis, axis_position(def_->axes()[axis].spec, value));
+      }
+    }
+  } else {
+    apply_bindings(host);
   }
   if (ports_swapped_) {
     for (const auto& [one, two] : axis_pairs_) {

@@ -15,8 +15,13 @@ using Bindings = std::map<std::string, std::string>; // by control
 // The bindings a machine starts with: the core's own, the host's mouse buttons for the machine's first mouse, and a
 // gamepad for each joystick, paddle pair or pad that the core binds to none. The first of those gets Pad1, the next
 // Pad2 and so on, leaving out the pads that the core uses. Analogue joysticks and paddles get the pad's sticks as they
-// are.
+// are. Whatever Pad1 plays has keys as well, for a host without one: the numeric keypad's, or the cursor keys, where
+// the machine's own keyboard leaves them free.
 [[nodiscard]] Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefinition& controls);
+
+// The joystick that Pad1 plays by the cursor keys and Right Ctrl, whatever the machine's keyboard does with them
+// (InputChain::set_keyboard_joystick). Empty: the machine has no joystick.
+[[nodiscard]] Bindings keyboard_joystick(const Bindings& bindings, const emu::ControllerDefinition& controls);
 
 // What the user has changed, which is all that the configuration keeps, so that better defaults reach everyone. A
 // configuration of before kept every control's: against the core's own bindings, that gives the same.

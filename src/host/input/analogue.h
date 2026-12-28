@@ -14,8 +14,9 @@
 
 namespace vitrine::host {
 
-// What an analogue control is bound to: host axes separated by commas, each reversed by a '-' before it. The one that is
-// furthest from its middle counts: "Pad1 LStickX, Pad1 DPadX".
+// What an analogue control is bound to: host axes separated by commas, each reversed by a '-' before it. The one that
+// is furthest from its middle counts: "Pad1 LStickX, Pad1 DPadX". Two keys do for an axis too, the first for left or
+// up: "Keypad 4 to Keypad 6".
 class AxisBinding {
 public:
   AxisBinding() = default;
@@ -31,6 +32,7 @@ private:
   struct Part {
     std::string name;
     bool reversed = false;
+    std::string high; // the second key of a pair, whose first is `name`; empty: an axis
   };
   std::vector<Part> parts_;
 };
