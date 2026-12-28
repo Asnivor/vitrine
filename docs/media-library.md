@@ -233,19 +233,19 @@ to 64 MB. They have been tried so:
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
 | Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | yes for S, M, L and D old-map disks; E, F and hard disks are read-only |
 | QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
-| ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
+| ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | yes |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
 | UCSD p-System | the Apple II's in either sector order, and others with their words either way round | yes, while a file finds room in one piece |
 | Adam EOS | the Coleco Adam's disks (DSK) and digital data packs (DDP) | yes |
 | Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
-| SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | no |
+| SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | yes |
 | Opus Discovery | OPD | yes, while a file finds room in one piece |
 | TI-99 DOS | the TI-99/4A's disks, up to 400K | yes |
 | FLEX | the 6800s' and 6809s' | yes |
 | North Star DOS | the Horizon's, single and double density (NSI) | no |
 | HP LIF | Hewlett-Packard's: the Series 80's and others' disks | no |
 | Sedoric | the Oric's, one or two sides, with the command the disk starts by itself | no |
-| MDOS | the Didaktik 40 and 80's D40 and D80 | no |
+| MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
@@ -258,7 +258,7 @@ to 64 MB. They have been tried so:
 | RT-11 | the disks of the UKNC, the DVK and the BK (DSK, IMG, BKD) in DEC's system, FODOS and RAFOS too; and an RX01's 8-inch disk, whose image has its sectors as they lie | no |
 | HDOS | the Heathkit's hard-sectored disks (H8D) | no |
 | CP/M on the Heathkit's and the IMSAI's disks | H8D and the IMSAI's DSK, their sectors put in CP/M's order | no |
-| Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | no |
+| Microsoft's disk BASICs | the Color Computer's Disk BASIC, Thomson's DOS (each side a volume of its own), F-BASIC on the FM-7, N88-BASIC and N-BASIC on the PC-88 and PC-98; one reader with a table of layouts | the Color Computer's only |
 | Macintosh MFS and HFS | names in UTF-8; a resource fork is listed beside its file as `name.rsrc` | no |
 | ISO 9660 | CDs as ISO, CHD, or a cue sheet with its tracks beside it, with Joliet's long names | no |
 

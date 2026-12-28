@@ -1275,11 +1275,12 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
         edit.remove(volume, f);
       }
       CHECK(edit.medium().volumes[volume].files->list().empty());
-      CHECK(free() == all_free);
+      // SpartaDOS's main folder is a file like others, which got a sector longer and stays so
+      CHECK(*free() == *all_free - (blank.id == "sparta" ? 256 : 0));
       (void)edit.image();
     }
   }
-  CHECK(kinds == 43);
+  CHECK(kinds == 47);
 }
 
 TEST_CASE("Media: a BBC disc's image that stops after its last file grows when one is added", "[media][edit]") {
@@ -1301,7 +1302,8 @@ TEST_CASE("Media: a BBC disc's image that stops after its last file grows when o
 }
 
 TEST_CASE("Media: folders are made, filled and deleted", "[media][edit]") {
-  for (const auto* id : {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800", "os9"}) {
+  for (const auto* id :
+       {"pc-360", "st", "msx", "pc-1440", "amiga", "amiga-ofs", "prodos", "prodos-800", "os9", "sparta"}) {
     INFO(id);
     const auto* blank = vitrine::media::find_blank(id);
     REQUIRE(blank != nullptr);
