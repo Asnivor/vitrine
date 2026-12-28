@@ -771,10 +771,14 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/apple/two_img.cpp
   storage/floppy/formats/apple/two_img.h)
 
-# The uPD7801, of the Casio FP-1100.
+# The uPD7801, of the Casio FP-1100 and the Super Cassette Vision, and the latter's sound chip.
 target_sources(vitrine_devices PRIVATE
   cpu/upd7801/upd7801.h
-  cpu/upd7801/upd7801.inl)
+  cpu/upd7801/upd7801.inl
+  cpu/upd7801/upd7801_disassembler.cpp
+  cpu/upd7801/upd7801_disassembler.h
+  sound/upd1771/upd1771.cpp
+  sound/upd1771/upd1771.h)
 
 # The Apple IIGS's own chips: its sound chip, the keyboard's microcontroller, the clock, the serial ports, and the IWM
 # with Apple's drives.

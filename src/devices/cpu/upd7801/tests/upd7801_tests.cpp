@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/cpu/upd7801/upd7801.h"
+#include "devices/cpu/upd7801/upd7801_disassembler.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <string>
 #include <vector>
 
 using namespace vitrine;
@@ -158,4 +160,46 @@ TEST_CASE("uPD7801: the serial port takes and sends eight bits by an outside clo
   board.run(1);
   CHECK(board.cpu.r[Cpu::A] == kIncoming);
   CHECK(board.sent == std::vector<bool>{true, false, true, false, false, true, false, true});
+}
+
+TEST_CASE("uPD7801: each form of an instruction reads as NEC writes it, with its length", "[upd7801]") {
+  struct Case {
+    std::vector<std::uint8_t> bytes;
+    std::string text;
+  };
+  const std::vector<Case> cases = {{{0x00}, "NOP"},
+                                   {{0x69, 0x12}, "MVI  A,12"},
+                                   {{0x0F}, "MOV  A,L"},
+                                   {{0x1A}, "MOV  B,A"},
+                                   {{0x34, 0x34, 0x12}, "LXI  H,1234"},
+                                   {{0x2D}, "LDAX H+"},
+                                   {{0x3A}, "STAX D"},
+                                   {{0x05, 0x80, 0x01}, "ANIW 80,01"},
+                                   {{0x55, 0x80, 0x01}, "OFFIW 80,01"},
+                                   {{0x77, 0x7F}, "EQI  A,7F"},
+                                   {{0x5B, 0x9A}, "BIT  3,9A"},
+                                   {{0x7C, 0x56}, "CALF 0C56"},
+                                   {{0x83}, "CALT 0086"},
+                                   {{0xC2}, "JR   4003"},
+                                   {{0xFE}, "JR   3FFF"},
+                                   {{0x4F, 0xFE}, "JRE  4000"},
+                                   {{0x48, 0x0E}, "PUSH VA"},
+                                   {{0x48, 0x13}, "SKNIT F2"},
+                                   {{0x4D, 0xC3}, "MOV  MK,A"},
+                                   {{0x60, 0xFA}, "EQA  A,B"},
+                                   {{0x64, 0x92, 0x08}, "XRI  PC,08"},
+                                   {{0x70, 0x3E, 0x00, 0x20}, "SHLD 2000"},
+                                   {{0x70, 0x69, 0x00, 0x36}, "MOV  A,3600"},
+                                   {{0x70, 0xFD}, "EQAX H+"},
+                                   {{0x74, 0xF8, 0x8D}, "EQAW 8D"},
+                                   {{0x06}, "ILLEGAL"}};
+  for (const Case& wanted : cases) {
+    const auto peek = [&](std::uint16_t address) {
+      const auto at = static_cast<std::size_t>(address - 0x4000);
+      return at < wanted.bytes.size() ? wanted.bytes[at] : std::uint8_t{0};
+    };
+    const auto instruction = devices::disassemble_upd7801(0x4000, peek);
+    CHECK(instruction.text == wanted.text);
+    CHECK(static_cast<std::size_t>(instruction.length) == wanted.bytes.size());
+  }
 }

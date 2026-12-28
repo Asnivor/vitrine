@@ -245,6 +245,7 @@ int Upd7801<Link>::execute() {
       requests_ |= kIntT;
     }
   }
+  interrupted_ = false;
   take_interrupt();
   return states;
 }
@@ -272,6 +273,7 @@ void Upd7801<Link>::take_interrupt() {
   push(psw);
   push_pc();
   pc = kVectors[source];
+  interrupted_ = true;
   set_flag(kSkip | kLoadedHl | kLoadedA, false);
   interrupts_ = false;
   if (source > 0) {

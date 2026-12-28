@@ -6,7 +6,8 @@
 when something is so, a working page at V, three ports, a timer of 12 bits, a serial port and five interrupts. The
 machine provides the 4K of ROM and 128 bytes of RAM inside it, with the rest of its memory.
 
-Used by the Casio FP-1100 (`cores/fp1100`), whose keyboard, picture, beeper, cassette and printer go through one.
+Used by the Casio FP-1100 (`cores/fp1100`), whose keyboard, picture, beeper, cassette and printer go through one, and by the
+Super Cassette Vision (`cores/scv`). `upd7801_disassembler.h` is for its debugger.
 
 **Ported from** MAME's `src/devices/cpu/upd7810/` (BSD-3-Clause, Juergen Buchmueller): the codes, what they do to the
 flags, and their times.

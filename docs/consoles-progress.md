@@ -44,5 +44,6 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 40 My Vision (`myvision`) | written, build asked for |
 | No. 45 Othello Multivision (in `sc3000`, 2 models) | written, build asked for |
 | No. 48 PV-1000 (`pv1000`) | written, build asked for |
+| No. 51 Super Cassette Vision (`scv`, 2 models) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

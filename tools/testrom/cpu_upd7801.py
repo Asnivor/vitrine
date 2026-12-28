@@ -103,6 +103,8 @@ def assemble(asm, op, args):
         if low[1] == "a":
             return [0x60, number << 3 | REGISTERS.index(low[0])]
         return None
+    if op.endswith("w") and op[:-1] in BY_REGISTER:
+        return [0x74, 0x80 | BY_REGISTER.index(op[:-1]) << 3, working(args[0])]
     if op.endswith("x") and op[:-1] in BY_REGISTER:
         return [0x70, 0x80 | BY_REGISTER.index(op[:-1]) << 3 | ADDRESSES[low[0]]]
     return None

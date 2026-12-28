@@ -1351,6 +1351,15 @@ add_library(vitrine_atari5200 STATIC
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
 
+add_library(vitrine_scv STATIC
+  scv/picture.cpp
+  scv/picture.h
+  scv/scv.cpp
+  scv/scv.h
+)
+target_link_libraries(vitrine_scv PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_scv)
+
 add_library(vitrine_pv1000 STATIC
   pv1000/gate_array.cpp
   pv1000/gate_array.h
@@ -2901,7 +2910,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_advision vitrine_arcadia vitrine_coleco
                                             vitrine_atari5200 vitrine_vectrex
                                             vitrine_myvision
-                                            vitrine_pv1000)
+                                            vitrine_pv1000
+                                            vitrine_scv)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

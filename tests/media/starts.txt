@@ -95,6 +95,7 @@ atari5200 cartridge * : itself
 vectrex cartridge * : itself
 myvision cartridge * : itself
 pv1000 cartridge * : itself
+scv cartridge * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself
 intellivision cartridge * : itself

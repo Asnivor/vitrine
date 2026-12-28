@@ -103,6 +103,8 @@ public:
   void set_serial_clock(bool level);
 
   [[nodiscard]] std::uint8_t requests() const { return requests_; }
+  // The last instruction ended with an interrupt: the next is its routine's first.
+  [[nodiscard]] bool interrupted() const { return interrupted_; }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -173,6 +175,7 @@ private:
   std::uint8_t port_a_ = 0;
   std::uint8_t port_c_ = 0;
   bool interrupts_ = false;
+  bool interrupted_ = false;      // for a debugger: not in the state
   bool interrupts_to_be_ = false; // EI takes effect after the next instruction
   bool halted_ = false;
   bool wait_ = false;
