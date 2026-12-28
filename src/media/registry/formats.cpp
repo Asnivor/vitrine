@@ -3,6 +3,7 @@
 
 #include "media/registry/formats.h"
 
+#include "common/sha1.h"
 #include "devices/sound/music/sid/sid_file.h"
 #include "devices/sound/music/tracker/etracker.h"
 #include "devices/storage/archive/lha/lha.h"
@@ -373,6 +374,55 @@ bool osi_text(Data d) {
 }
 bool ace_snapshot(Data d) { return d.size() < 0x8000 && devices::is_ace_snapshot(d); }
 
+// A Supervision cartridge is a plain binary of a power-of-two size with its three vectors in it: nothing in the
+// bytes marks it, so a table of the SHA-1s in MAME's software list (CC0-1.0) is what tells it from a disk image or
+// another file that happens to hold three vectors.
+constexpr std::array<std::string_view, 72> kSvisionCartridges = {
+    "00724d0275bd4ef77514468d6d04669c93125e32", "0812c859a54161f19e7160fec3c0f56ba0b33db6",
+    "08dc1bd109986d8745cfa6f1eb3c9731d736255f", "13061b97c7b6d74990b766670f59dbf1e7598120",
+    "1cc36699d11dc1ef1a7731ea5f093a23489dd2df", "1d45a437dfb8b5833ea56a42a8ed6be5e70686aa",
+    "1fa3236ad83984d922893c294ed0d9e432201fb0", "212f577b0d1df539aadfecdec4e85404e4d57201",
+    "226e8f14498be513b73f97b5e618a524209c4595", "23efa16603c540e60dc85c7442188a8b76383098",
+    "2b794e22f7d595902c515b3fd617980655a9d994", "2d58bb254bb79f47d64f1505336bf736c7b5a4d8",
+    "3412cb0d657c6c79eef71d29c6af06ac3082cb2f", "386f555fcedaaf9fc4d81ddf59ec0320f42af988",
+    "3e5de3350e3bcf75e057b970d7e1c56634699bb1", "453385ec16a50add9b3b8591e954220b679f0439",
+    "4b863616bb9b821adf397f20e0ea043a3daa026a", "4fd487ce62c8b7a6f3d4000fcd72f2a269d32fc2",
+    "517154e5340bf221392a99640733b0798c7490ee", "51f7140e53172894c3281cd2425411393d77e0c2",
+    "548938179d25ea3a8de45662b3920d8aa5e9ac55", "548dd9165edd4bc1d1f2c2b5dc519574b7f43f3b",
+    "578cdce33420facf19d2b7227b41693adde5b60e", "639c69afa4a68236dfea263b51e9c032c1aa71be",
+    "690036b386ee57c15e23a64015513a36861bd145", "6c59bc0d14a05b404292de8aba3a7da12d72f355",
+    "70f7589fdf40c851cc34c0a5f644216f3765eb8c", "721350e7c7761b9be13d2a236ebfc72e51755851",
+    "7739826471d4ac2a69d34bdbd154bb6d748e90cc", "79114c470688f972bb79f9a02d28c9450476e4c1",
+    "794ce6fb7084274c680b277a41f269840402e61b", "79873ed0ab3a1472fed3e01b5e35a6735728d91c",
+    "7d9672fd2500f2d645d0ca28417fbf9e9bac3045", "8a97572caa6cd91950bd333bcab5c61d60cf28d2",
+    "8b0550dde96661b9b7317a1d247174ecca813698", "8fab2b0d3e4485e156c78159b92fd70aabc02994",
+    "9520221d8cfd3bdfb0fb6b7fb9fed66ba027a756", "9c6282caa6b06c63f53910fdb11b7d0f83d29310",
+    "9eef723f67a91fabf3ddda6411204883c50f8574", "9f80a72d967d2a35168250ca3da3941164164bfc",
+    "9fa06b4d171d9ade2f9e4a639e80feba15c963f9", "a2fa39c871956a27dc3afa74fe368e93ef8ee99a",
+    "a5a421bfaad2837a7cee9522a59411c96dcc0827", "a5c8beecff5444183dfed9e46dd67150c12c8bfd",
+    "a6b93e0bbb0d037a0fe4b0d8056b6808aea7ae6c", "af1232c2e781ac2ae12163dc200815a8579c269d",
+    "afa267bcced763cb51599cd5605062530ede1af3", "b422814b073544b66f2ad86c76bae6403f7a4530",
+    "b7aec7d24175bdea1cfccc1359b5ab353e023d44", "baf24b026023f44968fd1352637f1c01cbb89f3e",
+    "bca1c05ebac50a1acd4a8d3b440a29867edc9826", "c292dd656860c9048935f52b8a90bba2d6f7fb99",
+    "c384062ce1284a4c80e8fbb1ad0e8fa924c6881b", "c4d61fcab3e8eb2aedb48b41bac24bf7197a7e21",
+    "d8a78bb3cb492a90464f7a16bb2486566f7d4baa", "d8f095ec94a18f4e006b4fc9480eabe98852a8fe",
+    "d9836dfe4f113dca030b0472deb7a8d8bb9065dc", "da02d8e119fbd38048f16c78ce9714abf93bbfd6",
+    "da884d97fbe7e7aca40dc1b5b0db6d7ff69377e3", "e20ae19d0555dc8d34da8f16d2d7bcce8c9856da",
+    "eb69fa9df9186a3bf3fd4f8afebdd7a6d022ab38", "ee68c188c41cf8f12f74458d6dd614afc7b8edbb",
+    "ef87ef536bd82c1a9b707ffcb173beef74953cd5", "efc3a8065d6eefd0f461c0c86ef66197d761f569",
+    "f0b5d83cff1c45c7798da65dd01c3ee0b66e78ac", "f23f53f7486857db36a959a0ecc71b6b688c7af1",
+    "f2b7902b8c522f63858c99caa81d63f4cdcb60cb", "f47972ea376dce72265d57763b17d35bb50f842d",
+    "f5476f1c663d34c3dda2bc6e9631e6f2dc661e1d", "f7311ccca24811aa3595114d50e5c1ac5772b4c9",
+    "fb6af626a6496907d02a26b9bb5132f4be88bda9", "fc64336d963b88fc29dd2ea1b987f98a99e725e9",
+};
+int svision_cartridge(Data d, std::uint64_t size) {
+  constexpr std::uint64_t kSmallest = 0x4000, kLargest = 0x80000;
+  if (size < kSmallest || size > kLargest || (size & (size - 1)) != 0 || d.size() < size) {
+    return kNo;
+  }
+  const auto hash = sha1_hex(std::as_bytes(d.first(static_cast<std::size_t>(size))));
+  return std::ranges::find(kSvisionCartridges, hash) != kSvisionCartridges.end() ? kContents : kNo;
+}
 constexpr std::string_view kHeader = "its header says so";
 constexpr std::string_view kBySize = "its size fits";
 constexpr std::string_view kRomMark = "it has the machine's mark for a ROM";
@@ -864,6 +914,8 @@ const auto kFormats = std::to_array<Format>({
     // ---- cartridges
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
     Format{"ti256", "Cartridge (TI CC-40, TI-74, TI-95)", Kind::Cartridge, "256", "cc40 ti74", nullptr, ""},
+    Format{"svision", "Cartridge (Watara Supervision)", Kind::Cartridge, "sv bin", "svision", svision_cartridge,
+           "its SHA-1 is one of the cartridges"},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
     Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},

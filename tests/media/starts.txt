@@ -424,3 +424,6 @@ tandy2000 drive_a * : itself, from a disk with MS-DOS
 sage2 disk1 * : itself, from a system disk (the p-System or CP/M-68K) in the left drive (docs/sage2.md)
 concept disk1 * : itself, from a CCOS boot disk in the first drive (docs/concept.md)
 dim68k disk1 * : itself, from a CP/M-68K system disk in the first drive (docs/dim68k.md)
+
+# Watara Supervision: a cartridge starts by itself
+svision cartridge * : itself

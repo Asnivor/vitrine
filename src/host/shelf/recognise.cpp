@@ -376,6 +376,12 @@ constexpr FolderWord kFolders[] = {
     {"pc1500", "pc1500"},
     {"ti74", "ti74"},
     {"ti-95", "ti74"},
+    {"watara supervision", "svision"},
+    {"supervision", "svision"},
+    {"svision", "svision"},
+    {"quickshot", "svision"},
+    {"hartung", "svision"},
+    {"travell mate", "svision"},
     {"ti95", "ti74"},
     {"cc-40", "cc40"},
     {"cc40", "cc40"},
@@ -1605,6 +1611,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"htp", {"homelab"}},
       {"l3b", {"bml3"}},
       {"l3c", {"bml3"}},
+      {"sv", {"svision"}},
       {"bin", {}}, // these three are known by their contents, or not at all
       {"bas", {}},
       {"wav", {}}, // an Apple I's tape, by its name; any other is a recording of anything
@@ -2098,9 +2105,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 14> kKeptAsBin = {"tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 15> kKeptAsBin = {"tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
-                                                           "nc100", "px8",    "px4",       "x07"};
+                                                           "nc100", "px8",    "px4",       "x07",  "svision"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};

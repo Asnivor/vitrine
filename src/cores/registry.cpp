@@ -188,6 +188,7 @@
 #include "cores/sprinter/sprinter.h"
 #include "cores/super80/super80.h"
 #include "cores/svi/svi.h"
+#include "cores/svision/svision.h"
 #include "cores/swtpc/swtpc.h"
 #include "cores/tandy2000/tandy2000.h"
 #include "cores/telmac/telmac.h"
@@ -295,7 +296,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &ti998_factory(),      &ti992_factory(),       &abc80_factory(),        &abc800_factory(),
       &astrocade_factory(),  &apf_factory(),         &compucolor_factory(),   &videobrain_factory(),
       &sage2_factory(),      &concept_factory(),     &dim68k_factory(),       &uzebox_factory(),
-      &abc1600_factory(),    &odyssey_factory(),     &jukebox_factory(),     &testcore_factory(),
+      &abc1600_factory(),    &odyssey_factory(),     &svision_factory(),     &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

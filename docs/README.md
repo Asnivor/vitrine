@@ -304,6 +304,7 @@ into that repo and will drift.
 | [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
+| [svision.md](svision.md) | The Watara Supervision handheld (`svision`): what was measured on it and how that differs from the emulators, its registers, every cartridge tried |
 | [odyssey.md](odyssey.md) | Magnavox Odyssey, ITT Odyssee and Overkal, their circuits, game cards and overlays |
 | [gigatron.md](gigatron.md) | The Gigatron TTL microcomputer: its processor of TTL chips, the picture and sound the ROM makes, the ROM that ships, .gt1 programs |
 | [pong.md](pong.md) | The Pong consoles core (`pong`; status first): General Instrument's AY-3-8500 and AY-3-8550 one-chip games as emulated with each figure's source page, the six models, controls, settings, tests, left-out items and decisions |

@@ -1,0 +1,92 @@
+{
+  "core": "svision",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "greys, both scrolls, each sound channel, keys, interrupts and banks",
+      "frames": 220,
+      "media": {
+        "cartridge": "svision.bin"
+      },
+      "keys": [
+        {
+          "from": 120,
+          "to": 125,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 130,
+          "to": 135,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 145,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 155,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 165,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 175,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 185,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 195,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO OK",
+          "BANK OK",
+          "TIMER OK",
+          "NMI OK",
+          "SND OK",
+          "DMA OK",
+          "KEYS OK"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "04cfaf1c1c277984",
+        "audio": "c06d01e06648d2de",
+        "memory": "f37c26a05596f224",
+        "lag_frames": 1
+      }
+    }
+  ]
+}

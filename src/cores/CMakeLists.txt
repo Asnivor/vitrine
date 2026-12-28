@@ -2928,3 +2928,10 @@ add_library(vitrine_neo6502 STATIC
 target_link_libraries(vitrine_neo6502 PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_neo6502)
 target_link_libraries(vitrine_cores PRIVATE vitrine_neo6502)
+
+add_library(vitrine_svision STATIC
+  svision/svision.cpp
+  svision/svision.h)
+target_link_libraries(vitrine_svision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_svision)
+target_link_libraries(vitrine_cores PRIVATE vitrine_svision)
