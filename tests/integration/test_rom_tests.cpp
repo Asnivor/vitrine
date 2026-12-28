@@ -6,6 +6,7 @@
 #include "cores/registry.h"
 #include "host/testrom/test_rom.h"
 
+#include <catch2/catch_template_test_macros.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
@@ -19,15 +20,24 @@ namespace {
 const auto kRoms = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests" / "roms";
 }
 
-TEST_CASE("Our test ROMs give the pinned picture, sound and memory on every platform", "[testrom][golden]") {
+// In parts, which can run at the same time: all of them take twenty minutes one after another.
+constexpr int kParts = 24;
+TEMPLATE_TEST_CASE_SIG("Our test ROMs give the pinned picture, sound and memory on every platform", "[testrom][golden]",
+                       ((int kPart), kPart), 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                       21, 22, 23) {
+  static_assert(kPart < kParts);
   const auto folders = host::find_test_roms(kRoms);
   REQUIRE_FALSE(folders.empty());
+  int number = 0; // of the case, over all the ROMs
   for (const auto& folder : folders) {
     const auto rom = host::load_test_rom(folder);
     const auto* factory = cores::find_core(rom.core);
     INFO(folder.filename().string());
     REQUIRE(factory != nullptr);
     for (const auto& c : rom.cases) {
+      if (number++ % kParts != kPart) {
+        continue;
+      }
       const auto result = host::run_test_rom(*factory, rom, c);
       std::string faults;
       for (const auto& fault : result.faults) {
