@@ -33,14 +33,14 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 6. Microvision (`microvision`) | written |
 | 6. K-2-8 (`k28`) | done; all five modules tried by hand: each speaks and spells its own words |
 | 6. Quiz Wiz Challenger (in `tms1000`) | written, build asked for |
-| 6. LK-3000 | three modules are dumped (MAME's list `lk3000`); waits for the files |
+| 6. LK-3000 | see No. 25 below |
 | No. 32 Select-A-Game (`selectagame`) | written, build asked for |
 | No. 35 Adventure Vision (`advision`) | written, build asked for |
 | No. 36 Arcadia 2001 family (`arcadia`, 5 models) | written, build asked for |
 | No. 37 ColecoVision (`coleco`, 3 models) | written, build asked for |
 | No. 38 Atari 5200 (`atari5200`, 2 models) | done: `[atari5200]` passes, all 101 cartridges start |
 | No. 39 Vectrex (`vectrex`, 2 models) | done: the test ROM and `[vectrex]` pass |
-| No. 34 Cassette Vision (`cassvisn`) | written, with a test ROM; build asked for; the twelfth cartridge isn't dumped |
+| No. 34 Cassette Vision (`cassvisn`) | done (b599659): the eleven dumped cartridges play; the twelfth isn't dumped |
 | No. 40 My Vision (`myvision`) | done: the test ROM and all four cartridges pass |
 | No. 45 Othello Multivision (in `sc3000`, 2 models) | done: the test ROM passes |
 | No. 48 PV-1000 (`pv1000`) | done: all thirteen cartridges play in the right colours |
@@ -64,18 +64,18 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 91 Mega Duck | done (5faa45f) |
 | No. 81 Neo Geo AES | done (5faa45f) |
 | No. 83 Super Famicom / Super NES | console, all chips (the ST018 plays its game), Sufami Turbo and Satellaview packs; the games with chips looked at (6fda4e7) |
-| No. 86 CD-i (`cdi`, 2 models) | written, with a test ROM; build asked for |
-| No. 87 Mega-CD (in `megadrive`, 12 models) | written, with a test ROM; build asked for |
-| No. 93 Pico (`pico`, 3 models) | written, with a test ROM; build asked for |
-| No. 98 Copera (`pico`, model `copera`) | written, with a test ROM; build asked for |
-| No. 99 Super Game Boy (a cartridge of `snes`) | written, with a test ROM; to be built |
-| No. 89 VIS (`vis`) | written, with a test ROM; build asked for |
+| No. 86 CD-i (`cdi`, 2 models) | done (b599659): test ROM pinned, the local discs start |
+| No. 87 Mega-CD (in `megadrive`, 12 models) | done (b599659): five discs start, Sonic CD played; test ROM pinned |
+| No. 93 Pico (`pico`, 3 models) | done (b599659): thirteen books in the tests; test ROM pinned |
+| No. 98 Copera (`pico`, model `copera`) | books hung on the MIDI interrupt until 2f62d43; to be built again and its digest pinned |
+| No. 99 Super Game Boy (a cartridge of `snes`) | done (b599659): both versions, frames, colours and the menu; digests pinned (2f62d43) |
+| No. 89 VIS (`vis`) | done (b599659): test ROM pinned |
 | No. 90 Picno, Picno 2 | waits for the H8's program (`docs/wanted-media.md`); MAME's driver is a skeleton, and Konami's chip isn't documented |
 | No. 94 LaserActive | after the Mega-CD has been checked; no captured LaserDisc is at hand |
-| No. 96 3DO (`threedo`, 4 models) | written, with a test ROM; build asked for |
-| No. 97 Jaguar (`jaguar`, 2 models) | written, with a test ROM; build asked for |
-| No. 25 LK-3000 (`lk3000`) | written, with a test ROM; build asked for |
-| No. 25 K-2-8 of 1981 (`k28o`) | written, with a test ROM; build asked for |
+| No. 96 3DO (`threedo`, 4 models) | done (b599659): four discs, test ROM pinned; no PAL or Japanese models |
+| No. 97 Jaguar (`jaguar`, 2 models) | done (b599659): test ROM pinned, the local cartridges looked at |
+| No. 25 LK-3000 (`lk3000`) | done (b599659): the calculator calculates; test ROM pinned |
+| No. 25 K-2-8 of 1981 (`k28o`) | done (b599659): digest pinned (2f62d43) |
 | No. 100 Neo Geo CD (`neogeocd`, 3 models) | written, with a test ROM and disc; build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
