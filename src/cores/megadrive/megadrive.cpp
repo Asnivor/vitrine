@@ -603,7 +603,7 @@ private:
       const std::size_t at = address % kTmssSize;
       return static_cast<std::uint16_t>(tmss_rom_[at] << 8 | tmss_rom_[at + 1]);
     }
-    if (cartridge_.has_pads() && address == kCartridgePads) {
+    if (cartridge_.has_pads() && is_cartridge_pads(address)) {
       return read_cartridge_pads();
     }
     if (megadrive::Svp* const svp = cartridge_.svp()) {
@@ -640,7 +640,7 @@ private:
       std::uint16_t& word = ram_[address >> 1 & (kRamWords - 1)];
       word = static_cast<std::uint16_t>((word & ~mask) | (value & mask));
     } else if (address < 0xA00000) {
-      if (cartridge_.has_pads() && address == kCartridgePads) {
+      if (cartridge_.has_pads() && is_cartridge_pads(address)) {
         for (megadrive::Pad& pad : cartridge_pads_) {
           pad.set_th((value & 1) != 0, clock_);
         }
@@ -765,7 +765,7 @@ private:
   }
 
   // Two more pads in Codemasters' cartridges: the third's lines are the lower byte.
-  static constexpr std::uint32_t kCartridgePads = 0x38FFFE;
+  static constexpr bool is_cartridge_pads(std::uint32_t address) { return address == 0x38FFFE || address == 0x3FFFFE; }
   std::uint16_t read_cartridge_pads() {
     polled_ = true;
     const std::uint8_t third = cartridge_pads_[0].lines(players_[2].held(), clock_);

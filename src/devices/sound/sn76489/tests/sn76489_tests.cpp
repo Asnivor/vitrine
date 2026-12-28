@@ -69,7 +69,7 @@ TEST_CASE("Sn76489: the Game Gear's register puts a tone on one side", "[sn76489
   const auto samples = out.end_frame(t);
   int left = 0;
   int right = 0;
-  for (std::size_t sample = samples.size() / 2; sample + 1 < samples.size(); sample += 2) {
+  for (std::size_t sample = samples.size() / 4 * 2; sample + 1 < samples.size(); sample += 2) {
     left += std::abs(samples[sample]);
     right += std::abs(samples[sample + 1]);
   }
