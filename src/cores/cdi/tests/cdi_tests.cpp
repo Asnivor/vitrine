@@ -74,7 +74,7 @@ TEST_CASE("CD-i: discs start from the menu (local)", "[cdi]") {
     for (const char* model : {"cdi220", "cdi200"}) {
       INFO(disc << " on " << model);
       TestMachine machine("cdi", model);
-      machine.insert_file("cdrom", cores::testing::kLocalData / "consoles/cdi" / disc);
+      machine.insert_file("cdrom", vitrine::cores::testing::kLocalData / "consoles/cdi" / disc);
       machine.run(690);
       const auto menu = machine.picture();
       machine.press({"P1 Button 1"}, 10); // the pointer is on "Play CD-i"
