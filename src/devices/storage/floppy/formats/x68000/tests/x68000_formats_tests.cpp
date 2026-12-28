@@ -66,7 +66,7 @@ TEST_CASE("X68000 formats: DIM header and track flags control stored tracks", "[
   CHECK(disk.track(76, 1)->cell_count() == k2HdRevolutionCells);
   CHECK(dim_from_flux(disk, dim) == dim);
 
-  std::vector<std::uint8_t> short_dim(256 + 8192 - 1);
+  std::vector<std::uint8_t> short_dim(256 + 8192);
   short_dim[0] = 0;
   std::copy_n(dim.begin() + 0xAB, 11, short_dim.begin() + 0xAB);
   short_dim[1] = 1;
