@@ -1034,9 +1034,9 @@
         ]
       },
       "digests": {
-        "video": "1e204acd69333d9c",
-        "audio": "7ab03ee993f6ae03",
-        "memory": "3f7bda20a86daca1",
+        "video": "e985ea4f48ae0d8f",
+        "audio": "2d74c95f07e569c5",
+        "memory": "2199693e855c2377",
         "lag_frames": 354
       }
     },
@@ -1070,9 +1070,9 @@
         ]
       },
       "digests": {
-        "video": "91d17c7597df6230",
-        "audio": "0db76255f0b534aa",
-        "memory": "6266b0a3731fad06",
+        "video": "97d2a6c354238cee",
+        "audio": "c423972ea6cac526",
+        "memory": "56f847f3047f7a90",
         "lag_frames": 266
       }
     },
@@ -1108,9 +1108,9 @@
         ]
       },
       "digests": {
-        "video": "4b359660d38ab9a0",
-        "audio": "5832351129fd6410",
-        "memory": "98abf91995d9607e",
+        "video": "b71d8e75cc634921",
+        "audio": "f78b55fc8ec20417",
+        "memory": "2c62ae166f0473fc",
         "lag_frames": 239
       }
     },
@@ -1145,10 +1145,48 @@
         ]
       },
       "digests": {
-        "video": "e61135c51384ae3b",
-        "audio": "5ceb7de3b440a79b",
-        "memory": "a5d18a4465c841e8",
+        "video": "ec0e8b3d4ec37e4c",
+        "audio": "35155ca33a0d02f1",
+        "memory": "64ec2fafd6da7ffe",
         "lag_frames": 220
+      }
+    },
+    {
+      "name": "the SUPER with a MIDI card",
+      "sync": {
+        "model": "super",
+        "midi": "true"
+      },
+      "frames": 302,
+      "keys": [
+        {
+          "from": 286,
+          "to": 288,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "READY",
+          "SOUND DMA GOOD",
+          "SRAM GOOD",
+          "PICTURE MEMORY GOOD",
+          "RAM TO 00200000 GOOD",
+          "HARD DISK SCSI OUR SCSI ROM",
+          "MIDI TIMER B4  SENDS 41 C0"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "30680e84e1649db4",
+        "audio": "5dcea9cce00a7311",
+        "memory": "b049f77737ffe064",
+        "lag_frames": 277
       }
     }
   ]

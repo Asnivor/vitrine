@@ -4,8 +4,8 @@
 ; Our own IPL ROM for the X68000, SUPER, XVI and X68030: these 8K, over and over in the last 128K. It finds and tests the
 ; memory and the picture's, shows 65536 colours with sprites and a background over them and then the text in its sixteen
 ; colours, times a loop by the field, plays the YM2151 and a sample that the DMA controller sends to the MSM6258, asks the
-; clock, the disk controllers and the serial chip, and shows the keyboard's codes and the joysticks. The words are in ASCII
-; from $1000 on, 96 to a row.
+; clock, the disk controllers and the serial chip, sends a note through a MIDI card and times its timer, and shows the
+; keyboard's codes and the joysticks. The words are in ASCII from $1000 on, 96 to a row.
         cpu 68000
 GRAPHIC equ $C00000
 TEXT    equ $E00000             ; four planes, 128 bytes to a line
@@ -26,6 +26,7 @@ SASI    equ $E96003
 SCSI    equ $E96021
 SCC     equ $E98001
 PORTS   equ $E9A001
+MIDI    equ $EAFA01
 SPRITES equ $EB0000
 SHAPES  equ $EB8000
 SRAM    equ $ED3F00
@@ -39,6 +40,7 @@ SAVED   equ VARS+8
 RESUME  equ VARS+12
 SIZE    equ VARS+16
 LATEST  equ VARS+20
+MIDIS   equ VARS+36
 WORDS   equ $1000
 COLUMNS equ 96
 WAVE    equ $4000
@@ -403,7 +405,39 @@ start:  move.w #$2700,sr
         lea t_dma,a0
         bsr print
         bsr verdict
-        lea t_ready,a0
+
+; ---- the MIDI card, if there is one: its timer's interrupts in ten fields, and the transmitter before and after a note ----
+        lea MIDI,a0
+        bsr probe
+        tst.w d0
+        bne .ready
+        lea t_midi,a0
+        moveq #7,d0
+        bsr line
+        move.l #midi_tick,$238
+        lea midi_set,a1
+        bsr to_midi
+        moveq #1,d0
+        bsr wait
+        move.w MIDIS,d3
+        moveq #10,d0
+        bsr wait
+        move.w MIDIS,d0
+        sub.w d3,d0
+        bsr hex2
+        lea midi_note,a1
+        bsr to_midi
+        move.b MIDI+8,d3
+        lea t_sends,a0
+        bsr print
+        move.b d3,d0
+        bsr hex2
+        bsr space
+        moveq #2,d0
+        bsr wait
+        move.b MIDI+8,d0
+        bsr hex2
+.ready: lea t_ready,a0
         moveq #8,d0
         bsr line
 
@@ -445,6 +479,16 @@ to_disk: move.b FDC,d1
         bne to_disk
         move.b d0,FDC+2
         rts
+; pairs from A1, a register's place and its value, to one of 1
+to_midi: moveq #0,d0
+        move.b (a1)+,d0
+        cmp.b #1,d0
+        beq .done
+        lea MIDI,a0
+        adda.w d0,a0
+        move.b (a1)+,(a0)
+        bra to_midi
+.done:  rts
 to_fm:  tst.b FM+2
         bmi to_fm
         move.b d0,FM
@@ -493,6 +537,9 @@ field:  addq.w #1,FIELDS
         rte
 tick:   addq.w #1,TICKS
         rte
+midi_tick: addq.w #1,MIDIS
+        move.b #$80,MIDI+6
+        rte
 
 ; the letter D0 at column D1 of row D2, from the ROM of characters, in all four planes
 show:   lsl.w #4,d0
@@ -525,6 +572,10 @@ shape:  dwbe $1111,$1111,$1234,$5678,$1234,$5678,$1234,$5678,$1234,$5678,$1234,$
 tone:   db $20,$C7, $40,$01,$48,$02,$50,$01,$58,$04, $60,$20,$68,$28,$70,$24,$78,$28
         db $80,$1F,$88,$1F,$90,$1F,$98,$1F, $A0,$08,$A8,$08,$B0,$08,$B8,$08
         db $C0,0,$C8,0,$D0,0,$D8,0, $E0,$2F,$E8,$2F,$F0,$2F,$F8,$2F, 0
+; reset; the vectors from $80 and the general timer's interrupt; the timer at a millisecond
+midi_set: db 2,$80, 2,0, 8,$80, 12,$80, 2,6, 12,2, 2,8, 8,125, 10,$80, 1
+; no more interrupts; 31,250 baud, the transmitter on, a note
+midi_note: db 2,0, 12,0, 2,4, 8,8, 2,5, 10,1, 12,$90, 12,$3C, 12,$64, 1
 t_title: db "VITRINE TESTS THE SHARP X68000",0
 t_ram:  db "RAM TO ",0
 t_picture: db "  PICTURE MEMORY ",0
@@ -541,6 +592,8 @@ t_scsi: db "SCSI ",0
 t_sasi: db "SASI ",0
 t_sound: db "SOUND ",0
 t_dma:  db "DMA ",0
+t_midi: db "MIDI TIMER ",0
+t_sends: db "  SENDS ",0
 t_ready: db "READY",0
 t_keys: db "KEYS ",0
 t_sticks: db "STICKS ",0

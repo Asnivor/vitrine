@@ -1083,6 +1083,8 @@ target_sources(vitrine_devices PRIVATE
   io/mpu401/mpu401.h
   io/upd4990a/upd4990a.cpp
   io/upd4990a/upd4990a.h
+  io/ym3802/ym3802.cpp
+  io/ym3802/ym3802.h
   video/upd7220/upd7220.h
   video/upd7220/upd7220_impl.h)
 
@@ -1397,6 +1399,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/im6402/tests/im6402_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/lk201/tests/lk201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mpu401/tests/mpu401_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/ym3802/tests/ym3802_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd4990a/tests/upd4990a_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7220/tests/upd7220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp

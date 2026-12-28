@@ -307,6 +307,70 @@ TEST_CASE("Human68k takes a typed line and makes a folder on its disk (local)", 
   }
 }
 
+// The program sends a note through the MIDI card and counts the card's timer interrupts, one a millisecond, at $3000.
+TEST_CASE("An X68000's MIDI card sends and interrupts (local)", "[x68000][midi_module]") {
+  if (!has_firmware()) {
+    SKIP("Local X68000 ROMs unavailable");
+  }
+  const auto image = boot_image(77 * 2 * 8 * 1024, 0,
+                                {
+                                    0x6002, 0x4E71,                 // bra.s past the padding
+                                    0x42B8, 0x3000,                 // clr.l $3000.w
+                                    0x41F9, 0x00EA, 0xFA00,         // lea $EAFA00,a0
+                                    0x21FC, 0x0000, 0x207C, 0x0238, // the handler at vector $8E
+                                    0x117C, 0x0080, 0x0003,         // move.b #$80,3(a0): reset
+                                    0x117C, 0x0000, 0x0003,         // group 0
+                                    0x117C, 0x0080, 0x0009,         // R04, the vectors from $80
+                                    0x117C, 0x0080, 0x000D,         // R06, the general timer's interrupt
+                                    0x117C, 0x0004, 0x0003,         // group 4
+                                    0x117C, 0x0008, 0x0009,         // R44, 31,250 baud
+                                    0x117C, 0x0005, 0x0003,         // group 5
+                                    0x117C, 0x0001, 0x000B,         // R55, transmit
+                                    0x117C, 0x0090, 0x000D,         // R56, the note
+                                    0x117C, 0x003C, 0x000D,         //
+                                    0x117C, 0x0064, 0x000D,         //
+                                    0x117C, 0x0006, 0x0003,         // group 6
+                                    0x117C, 0x0002, 0x000D,         // R66, a CLKM of 1 MHz
+                                    0x117C, 0x0008, 0x0003,         // group 8
+                                    0x117C, 0x007D, 0x0009,         // R84, 125 times 8 us
+                                    0x117C, 0x0080, 0x000B,         // R85, load it
+                                    0x46FC, 0x2300, 0x60FE,         // let level 4 in and wait
+                                    0x52B8, 0x3000,                 // the handler: addq.l #1,$3000.w
+                                    0x117C, 0x0080, 0x0007,         // R03, clear it
+                                    0x4E73,                         // rte
+                                });
+  const auto& factory = x68000_factory();
+  for (const char* model : {"x68000", "x68030"}) {
+    CAPTURE(model);
+    emu::SettingsValues sync(factory.sync_schema());
+    sync.set("model", std::string(model));
+    CHECK(make(model)->core().service<emu::MidiOut>() == nullptr);
+    sync.set("midi", true);
+    emu::SettingsValues settings(factory.settings_schema());
+    settings.set_from_string("midi_module", "None");
+    host::Session session(factory, sync, settings, options());
+    session.insert_media(0, image, "boot.xdf");
+    auto* midi = session.core().service<emu::MidiOut>();
+    REQUIRE(midi != nullptr);
+    std::vector<int> sent;
+    const auto input = session.make_input();
+    for (int i = 0; i < 600; ++i) {
+      session.run_frame(input, {});
+      for (const auto& byte : midi->midi_sent()) {
+        sent.push_back(byte.value);
+      }
+    }
+    CHECK(sent == std::vector{0x90, 0x3C, 0x64});
+    const auto before = peek(session, 0x3000, 4);
+    REQUIRE(before > 0);
+    run(session, 60);
+    const double seconds = 60.0 / session.core().refresh_rate().to_double();
+    const double counted = peek(session, 0x3000, 4) - before;
+    CHECK(counted > seconds * 1000 - 20);
+    CHECK(counted < seconds * 1000 + 20);
+  }
+}
+
 TEST_CASE("The X68000's raster interrupt comes on each of two rasters in a row", "[x68000]") {
   x68000::Video video;
   constexpr std::uint32_t kRasterCompare = 0x12;

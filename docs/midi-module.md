@@ -3,7 +3,7 @@
 
 A Roland MT-32 or CM-32L on a machine's MIDI OUT, played by Munt (`libmt32emu`, a vcpkg port). Added on 28 December 2026.
 
-- **Machines:** every core with an `emu::MidiOut` service: the Atari ST, TT and Falcon, the PCs (MPU-401), the PC-98 (MPU-PC98), the FS-A1GT
+- **Machines:** every core with an `emu::MidiOut` service: the Atari ST, TT and Falcon, the PCs (MPU-401), the PC-98 (MPU-PC98), the X68000 (CZ-6BM1), the FS-A1GT
   and the SAM Coupé. A new one calls `emu::add_midi_module_settings()` in its settings and `emu::with_midi_module_firmware()` on its firmware
   list (`src/emu/midi_module.h`), and needs nothing else.
 - **Settings**, on the core's own page: `midi_module` (None, MT32, CM32L; the MT-32 by default) and `midi_volume`. They are cosmetic: the

@@ -27,6 +27,7 @@ inline constexpr std::uint32_t kPorts = 0xE9A000;
 inline constexpr std::uint32_t kIoController = 0xE9C000;
 inline constexpr std::uint32_t kExpansion = 0xE9E000;
 inline constexpr std::uint32_t kUnusedExpansion = 0xEAE000;
+inline constexpr std::uint32_t kMidiCard = 0xEAFA00;     // the CZ-6BM1, as sold
 inline constexpr std::uint32_t kExtraAreaSet = 0xEAFA80; // the X68030's
 inline constexpr std::uint32_t kSprites = 0xEB0000;
 inline constexpr std::uint32_t kUserIo = 0xEC0000;
