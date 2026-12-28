@@ -1,0 +1,265 @@
+{
+  "core": "sv8000",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "every mode, and each key",
+      "media": {
+        "cartridge": "sv8000.bin"
+      },
+      "frames": 360,
+      "keys": [
+        {
+          "from": 100,
+          "to": 101,
+          "press": [
+            "P2 1"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 105,
+          "press": [
+            "P2 4"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 109,
+          "press": [
+            "P2 7"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 113,
+          "press": [
+            "P2 Star"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 117,
+          "press": [
+            "P1 1"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 121,
+          "press": [
+            "P1 4"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 125,
+          "press": [
+            "P1 7"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 129,
+          "press": [
+            "P1 Star"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 133,
+          "press": [
+            "P2 2"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 137,
+          "press": [
+            "P2 5"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 141,
+          "press": [
+            "P2 8"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 145,
+          "press": [
+            "P2 0"
+          ]
+        },
+        {
+          "from": 148,
+          "to": 149,
+          "press": [
+            "P1 2"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 153,
+          "press": [
+            "P1 5"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 157,
+          "press": [
+            "P1 8"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 161,
+          "press": [
+            "P1 0"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 165,
+          "press": [
+            "P2 3"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 169,
+          "press": [
+            "P2 6"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 173,
+          "press": [
+            "P2 9"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 177,
+          "press": [
+            "P2 Hash"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 181,
+          "press": [
+            "P1 3"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 185,
+          "press": [
+            "P1 6"
+          ]
+        },
+        {
+          "from": 188,
+          "to": 189,
+          "press": [
+            "P1 9"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 193,
+          "press": [
+            "P1 Hash"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 197,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 201,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 205,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 209,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 213,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 217,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 221,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 225,
+          "press": [
+            "P1 Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "11111111"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "6158f06526bf8589",
+        "audio": "aad8d74af3b0e997",
+        "memory": "fc9eddb971bc03b8",
+        "lag_frames": 56
+      }
+    },
+    {
+      "name": "nothing in it",
+      "frames": 30,
+      "digests": {
+        "video": "7e0a212e3cb814b4",
+        "audio": "572bcb64a23db541",
+        "memory": "aba4d81f99fe4b25",
+        "lag_frames": 30
+      }
+    }
+  ]
+}

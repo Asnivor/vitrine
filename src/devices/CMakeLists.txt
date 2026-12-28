@@ -28,12 +28,44 @@ add_library(vitrine_devices STATIC
   cpu/f8/f8_disassembler.cpp
   cpu/f8/f8_disassembler.h
   io/f3853/f3853.h
+  io/mk3870_timer/mk3870_timer.h
   video/uv201/uv201.h
+  video/maria/maria.cpp
+  video/maria/maria.h
+  video/ppu2c02/ppu2c02.h
+  video/sega315_5124/sega315_5124.cpp
+  video/sega315_5124/sega315_5124.h
+  games/mps7600/mps7600.cpp
+  games/mps7600/mps7600.h
+  games/mm57100/mm57100.cpp
+  games/mm57100/mm57100.h
   cpu/arm/arm.cpp
   cpu/arm/arm32.cpp
   cpu/arm/arm32_disasm.cpp
+  cpu/sh2/sh2_cache.h
+  cpu/sh2/sh2_units.cpp
+  cpu/sh2/sh2_units.h
+  cpu/sh2/sh7604.h
+  cpu/sh2/sh7604.inl
+  cpu/jrisc/jrisc.h
+  cpu/jrisc/jrisc_disassembler.cpp
+  cpu/jrisc/jrisc_disassembler.h
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
+  storage/optical/cdic/cdic.cpp
+  storage/optical/cr560b/cr560b.cpp
+  storage/optical/cr560b/cr560b.h
+  storage/optical/cdic/cdic.h
+  storage/optical/lc8951/lc8951.cpp
+  storage/optical/mitsumi_cd/mitsumi_cd.cpp
+  storage/optical/mitsumi_cd/mitsumi_cd.h
+  storage/memory_card/ds6417/ds6417.cpp
+  storage/memory_card/ds6417/ds6417.h
+  sound/dspp/dspp.cpp
+  sound/dspp/dspp.h
+  sound/sega315_5641/sega315_5641.cpp
+  sound/sega315_5641/sega315_5641.h
+  storage/optical/lc8951/lc8951.h
   storage/optical/cd_image/cd_bundle.cpp
   storage/optical/cd_image/cd_bundle.h
   sound/gf1/gravis_ultrasound.cpp
@@ -133,6 +165,8 @@ add_library(vitrine_devices STATIC
   io/mc68681/mc68681.h
   io/upd71071/upd71071.cpp
   io/upd71071/upd71071.h
+  sound/xa_adpcm/xa_adpcm.cpp
+  sound/xa_adpcm/xa_adpcm.h
   sound/rf5c68/rf5c68.cpp
   sound/rf5c68/rf5c68.h
   storage/scsi/cdrom/scsi_cdrom.cpp
@@ -204,6 +238,16 @@ add_library(vitrine_devices STATIC
   nvram/am29f040/am29f040.h
   nvram/i28f008sa/i28f008sa.cpp
   nvram/i28f008sa/i28f008sa.h
+  nvram/x24c01/x24c01.cpp
+  nvram/x24c01/x24c01.h
+  sound/rp2a03/rp2a03.cpp
+  sound/rp2a03/rp2a03.h
+  sound/rp2c33/rp2c33.cpp
+  sound/rp2c33/rp2c33.h
+  sound/vrc6/vrc6.h
+  sound/n163/n163.h
+  nvram/i2c_eeprom/i2c_eeprom.cpp
+  nvram/i2c_eeprom/i2c_eeprom.h
   nvram/pcd8572/pcd8572.cpp
   nvram/pcd8572/pcd8572.h
   printer/cbm_serial_printer/cbm_serial_printer.cpp
@@ -214,6 +258,11 @@ add_library(vitrine_devices STATIC
   printer/serial_printer/serial_printer.h
   io/tms9901/tms9901.cpp
   io/tms9901/tms9901.h
+  rtc/mk48t08/mk48t08.cpp
+  rtc/mk48t08/mk48t08.h
+  soc/scc68070/cycles.cpp
+  soc/scc68070/scc68070.cpp
+  soc/scc68070/scc68070.h
   rtc/mm58274/mm58274.cpp
   rtc/mm58274/mm58274.h
   rtc/mm58174/mm58174.cpp
@@ -245,6 +294,8 @@ add_library(vitrine_devices STATIC
   sound/music/vgm/vgm.h
   storage/cartridge/atari_car/atari_car.cpp
   storage/cartridge/atari_car/atari_car.h
+  storage/cartridge/bs_memory/bs_memory.cpp
+  storage/cartridge/bs_memory/bs_memory.h
   storage/cartridge/cbm_crt/cbm_crt.cpp
   storage/cartridge/cbm_crt/cbm_crt.h
   storage/cartridge/cpc/cpc_cartridge.cpp
@@ -401,6 +452,10 @@ add_library(vitrine_devices STATIC
   bus/nubus/nubus.h
   cpu/m6805/m6805.h
   cpu/m68705p3/m68705p3.h
+  cpu/m6805/m6805_disassembler.cpp
+  cpu/m6805/m6805_disassembler.h
+  cpu/m6805/m6805_processor.h
+  cpu/m6805/mc6805r2.h
   cpu/m68hc05/m68hc05.h
   sound/dfac/dfac.h
   sound/asc/asc.cpp
@@ -433,6 +488,8 @@ add_library(vitrine_devices STATIC
   video/tea1002/tea1002.cpp
   video/tea1002/tea1002.h
   video/v9938/v9938.cpp
+  video/vector_screen/vector_screen.cpp
+  video/vector_screen/vector_screen.h
   video/vera/vera.cpp
   video/vera/vera.h
   video/vera/vera_draw.cpp
@@ -478,10 +535,20 @@ add_library(vitrine_devices STATIC
   sound/sp0256/sp0256_clocked.h
   sound/htmusic/htmusic.cpp
   sound/htmusic/htmusic.h
+  sound/tms5110/tms5110.cpp
+  sound/tms5110/tms5110.h
+  sound/tms5220/speech_tables.h
   sound/tms5220/tms5220.cpp
   sound/tms5220/tms5220.h
   sound/tms5220/tms5220_clocked.h
   sound/tms6100/tms6100.h
+  sound/ym7128/ym7128.cpp
+  sound/ym7128/ym7128.h
+  sound/ymz263/ymz263.cpp
+  sound/ymz263/ymz263.h
+  sound/sc01a/sc01a.cpp
+  sound/sc01a/sc01a.h
+  video/mm5445/mm5445.h
   sound/beeper/one_bit_beeper.h
   sound/synth/band_limited_synth.cpp
   sound/synth/band_limited_synth.h
@@ -681,6 +748,46 @@ target_sources(vitrine_devices PRIVATE
   cpu/mcs48/mcs48.h
   cpu/mcs51/mcs51.h)
 
+# General Instrument's PIC1650 and PIC1655 (electronic games), and their disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/pic165x/pic165x.h
+  cpu/pic165x/pic165x_disassembler.cpp
+  cpu/pic165x/pic165x_disassembler.h)
+
+# National's MM5799 (Mattel's Basketball, Soccer and Hockey), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/mm5799/mm5799.h
+  cpu/mm5799/mm5799_disassembler.cpp
+  cpu/mm5799/mm5799_disassembler.h)
+
+# Matsushita's MN1400 (Lakeside's Computer Perfection, Tomy's Basketball), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/mn1400/mn1400.h
+  cpu/mn1400/mn1400_disassembler.cpp
+  cpu/mn1400/mn1400_disassembler.h)
+
+# AMI's S2152 (Parker Brothers' Wildfire), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/amis2000/amis2000.h
+  cpu/amis2000/amis2000_disassembler.cpp
+  cpu/amis2000/amis2000_disassembler.h)
+
+# Fujitsu's MB8841 (Scrabble Lexor), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/mb88xx/mb88xx.h
+  cpu/mb88xx/mb88xx_disassembler.cpp
+  cpu/mb88xx/mb88xx_disassembler.h)
+
+# Suwa Seikosha's SMC1112 (the K-2-8's display).
+target_sources(vitrine_devices PRIVATE
+  cpu/smc1102/smc1102.h)
+
+# Mitsubishi's M58846 (Coleco's Frogger, Gakken's Jungler), and its disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/melps4/melps4.h
+  cpu/melps4/melps4_disassembler.cpp
+  cpu/melps4/melps4_disassembler.h)
+
 # National's COP420 and COP421 (the Lisa's keyboard, mouse and clock controller).
 target_sources(vitrine_devices PRIVATE
   cpu/cop400/cop400.h)
@@ -712,6 +819,29 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/formats/cas/cas_format.cpp
   video/mc6847/mc6847.h
   video/mc6847/mc6847_font.inl
+  video/ef9340/ef9340.cpp
+  video/ef9340/ef9340.h
+  video/ay38900/ay38900.cpp
+  video/ay38900/ay38900.h
+  video/ay38800/ay38800.cpp
+  video/ay38800/ay38800.h
+  video/i8244/i8244.cpp
+  video/i8244/i8244.h
+  video/i8244/i8244_characters.inl
+  video/hlcd0488/hlcd0488.h
+  video/lcd_glass/lcd_glass.cpp
+  video/lcd_glass/lcd_glass.h
+  video/lcd_glass/svg.cpp
+  video/lcd_glass/svg.h
+  video/s2636/s2636.cpp
+  video/s2636/s2636.h
+  video/s2637/font.h
+  video/s2637/s2637.cpp
+  video/s2637/s2637.h
+  video/tia/audio.h
+  video/tia/sprites.h
+  video/tia/tia.cpp
+  video/tia/tia.h
   video/gime/gime.cpp
   video/gime/gime.h
   video/gime/gime_font.inl)
@@ -731,10 +861,48 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/formats/apple/two_img.cpp
   storage/floppy/formats/apple/two_img.h)
 
-# The uPD7801, of the Casio FP-1100.
+# The uPD7801, of the Casio FP-1100 and the Super Cassette Vision, and the latter's sound chip.
 target_sources(vitrine_devices PRIVATE
   cpu/upd7801/upd7801.h
-  cpu/upd7801/upd7801.inl)
+  cpu/upd7801/upd7801.inl
+  cpu/upd7801/upd7801_disassembler.cpp
+  cpu/upd7801/upd7801_disassembler.h
+  cpu/upd7810/upd7810.h
+  cpu/upd7810/upd7810.inl
+  cpu/upd7810/upd7810_disassembler.cpp
+  cpu/upd7810/upd7810_disassembler.h
+  sound/upd1771/upd1771.cpp
+  sound/upd1771/upd1771.h)
+
+# The Atari Lynx's chips and cards.
+target_sources(vitrine_devices PRIVATE
+  soc/atari_lynx/cartridge.cpp
+  soc/atari_lynx/cartridge.h
+  soc/atari_lynx/mikey.cpp
+  soc/atari_lynx/mikey.h
+  soc/atari_lynx/mikey_uart.cpp
+  soc/atari_lynx/suzy.cpp
+  soc/atari_lynx/suzy.h
+  soc/atari_lynx/suzy_ticks.h
+  soc/atari_lynx/suzy_timing.cpp)
+
+# The Game Boy's chip and cartridges.
+target_sources(vitrine_devices PRIVATE
+  soc/game_boy/bus.cpp
+  soc/game_boy/cartridge.cpp
+  soc/game_boy/cartridge.h
+  soc/game_boy/cpu.cpp
+  soc/game_boy/game_boy_chip.h
+  soc/game_boy/mega_duck.h
+  soc/game_boy/oam_fault.cpp
+  soc/game_boy/old_game_palettes.h
+  soc/game_boy/power.cpp
+  soc/game_boy/registers.h
+  soc/game_boy/sm83_disassembler.cpp
+  soc/game_boy/sm83_disassembler.h
+  soc/game_boy/sound.cpp
+  soc/game_boy/timing.cpp
+  soc/game_boy/video.cpp)
 
 # The Apple IIGS's own chips: its sound chip, the keyboard's microcontroller, the clock, the serial ports, and the IWM
 # with Apple's drives.
@@ -912,6 +1080,44 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/recording/flac.h
   storage/tape/recording/tape_recording.cpp
   storage/tape/recording/tape_recording.h
+  cpu/superfx/superfx.cpp
+  cpu/superfx/superfx.h
+  cpu/hg51b/hg51b.cpp
+  cpu/hg51b/hg51b.h
+  cpu/upd7725/upd7725.cpp
+  cpu/upd777/upd777.cpp
+  cpu/upd777/upd777.h
+  cpu/upd777/upd777_disassembler.cpp
+  cpu/upd777/upd777_disassembler.h
+  cpu/upd7725/upd7725.h
+  cpu/spc700/spc700.cpp
+  cpu/spc700/spc700.h
+  cpu/spc700/spc700_disassembler.cpp
+  sound/s_dsp/gaussian_table.h
+  sound/s_dsp/s_dsp.cpp
+  sound/s_dsp/s_dsp.h
+  soc/snes_sound/snes_sound.cpp
+  soc/snes_sound/snes_sound.h
+  soc/s_cpu/s_cpu.h
+  logic/sdd1/sdd1.cpp
+  logic/sdd1/sdd1.h
+  logic/spc7110/spc7110.cpp
+  logic/spc7110/spc7110.h
+  rtc/rtc4513/rtc4513.cpp
+  rtc/rtc4513/rtc4513.h
+  soc/sa1/sa1.cpp
+  soc/sa1/sa1.h
+  soc/s_cpu/s_cpu.inl
+  video/mcd212/mcd212.cpp
+  video/mcd212/mcd212.h
+  video/snes_ppu/layers.cpp
+  video/snes_ppu/snes_beam.h
+  video/snes_ppu/snes_ppu.cpp
+  video/snes_ppu/snes_ppu.h
+  video/snk_lspc/snk_lspc.cpp
+  video/snk_lspc/snk_lspc.h
+  video/sed1520/sed1520.cpp
+  video/sed1520/sed1520.h
   video/upd7227/upd7227.cpp
   video/upd7227/upd7227.h
   video/ef9367/ef9367.cpp
@@ -1135,9 +1341,29 @@ target_sources(vitrine_devices PRIVATE
 
 # The single-board computers' parts: their processors, ports and display, and the files their programs come in.
 target_sources(vitrine_devices PRIVATE
+  cpu/cp1610/cp1610.h
+  cpu/cp1610/cp1610_disassembler.cpp
+  cpu/cp1610/cp1610_disassembler.h
   cpu/s2650/s2650.h
   cpu/s2650/s2650_disassembler.cpp
   cpu/s2650/s2650_disassembler.h
+  cpu/hmcs40/hmcs40.h
+  cpu/hmcs40/hmcs40_disassembler.cpp
+  cpu/hmcs40/hmcs40_disassembler.h
+  cpu/ucom4/ucom4.h
+  cpu/ucom4/ucom4_disassembler.cpp
+  cpu/ucom4/ucom4_disassembler.h
+  cpu/sm510/sm510.h
+  cpu/sm510/sm510_disassembler.cpp
+  cpu/sm510/sm510_disassembler.h
+  cpu/b6000/b6000.h
+  cpu/b6000/b6000_disassembler.cpp
+  cpu/b6000/b6000_disassembler.h
+  cpu/tms1000/tms1000.h
+  cpu/tms1000/tms1000_instructions.cpp
+  cpu/tms1000/tms1000_instructions.h
+  logic/pla/berkeley_pla.cpp
+  logic/pla/berkeley_pla.h
   cpu/scmp/scmp.h
   cpu/scmp/scmp_disassembler.cpp
   cpu/scmp/scmp_disassembler.h
@@ -1188,7 +1414,18 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/hp_amigo/tests/amigo_drive_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cp1610/tests/cp1610_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38800/tests/ay38800_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38900/tests/ay38900_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/b6000/tests/b6000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hmcs40/tests/hmcs40_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ucom4/tests/ucom4_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm510/tests/sm510_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/hlcd0488/tests/hlcd0488_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/lcd_glass/tests/lcd_glass_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/scmp/tests/scmp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms1000/tests/tms1000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/logic/pla/tests/berkeley_pla_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ins8154/tests/ins8154_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mos6530/tests/mos6530_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/memory_image/tests/memory_image_tests.cpp
@@ -1213,6 +1450,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_capture_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/z8000/tests/z8001_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7801/tests/upd7801_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7810/tests/upd7810_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/adb_gs/tests/adb_gs_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/apple_rtc/tests/apple_rtc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/es5503/tests/es5503_tests.cpp
@@ -1235,6 +1473,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68705p3/tests/m68705p3_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6805/tests/m6805_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mac_pmu/tests/mac_pmu_tests.cpp
@@ -1257,7 +1496,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/antic/tests/antic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gtia/tests/gtia_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/htmusic/tests/htmusic_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5110/tests/tms5110_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5220/tests/tms5220_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/sc01a/tests/sc01a_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym7128/tests/ym7128_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ymz263/tests/ymz263_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mm5445/tests/mm5445_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/agat840/tests/agat840_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/agat/tests/agat_disk_tests.cpp
@@ -1290,6 +1534,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/atari_car/tests/atari_car_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/cpc/tests/cpc_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/ibm_pcjr/tests/jr_cartridge_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/bs_memory/tests/bs_memory_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/psion_datapack/tests/psion_datapack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/ti99_rpk/tests/rpk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/timex_dck/tests/dck_tests.cpp
@@ -1306,6 +1551,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/cbm1581/tests/cbm1581_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/epson_m160/tests/epson_m160_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/printer/serial_printer/tests/serial_printer_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/i2c_eeprom/tests/i2c_eeprom_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/pcd8572/tests/pcd8572_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/tube/tests/tube_ula_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cia6526/tests/cia6526_tests.cpp
@@ -1352,9 +1598,22 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6801/tests/m6801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop400_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/pic165x/tests/pic165x_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mm5799/tests/mm5799_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mn1400/tests/mn1400_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/amis2000/tests/amis2000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mb88xx/tests/mb88xx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/smc1102/tests/smc1102_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/melps4/tests/melps4_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/tia/tests/tia_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/s2636/tests/s2636_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/s2637/tests/s2637_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vector_screen/tests/vector_screen_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/i8244/tests/i8244_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ef9340/tests/ef9340_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gime/tests/gime_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/jvc_vdk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/cas_tests.cpp
@@ -1438,6 +1697,33 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2610/tests/ym2610_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/superfx/tests/superfx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hg51b/tests/hg51b_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7725/tests/upd7725_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd777/tests/upd777_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/spc700/tests/spc700_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/snes_sound/tests/snes_sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/s_cpu/tests/s_cpu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/logic/sdd1/tests/sdd1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/logic/spc7110/tests/spc7110_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/rtc4513/tests/rtc4513_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/sa1/tests/sa1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/snes_ppu/tests/snes_ppu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mcd212/tests/mcd212_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/scc68070/tests/scc68070_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mk48t08/tests/mk48t08_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/xa_adpcm/tests/xa_adpcm_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cdic/tests/cdic_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cr560b/tests/cr560b_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/dspp/tests/dspp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/jrisc/tests/jrisc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ez80f92/tests/ez80f92_tests.cpp
@@ -1481,6 +1767,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/svision_sound/tests/svision_sound_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd61830/tests/hd61830_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/msm6255/tests/msm6255_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/sed1520/tests/sed1520_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/upd7227/tests/upd7227_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd7759/tests/upd7759_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/recording/tests/tape_recording_tests.cpp
@@ -1524,7 +1811,21 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ez80/tests/ez80_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/f8/tests/f8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/f3853/tests/f3853_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/mk3870_timer/tests/mk3870_timer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/maria/tests/maria_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/sega315_5124/tests/sega315_5124_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/atari_lynx/tests/atari_lynx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/game_boy/tests/game_boy_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/ppu2c02/tests/ppu2c02_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2a03/tests/rp2a03_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2c33/tests/rp2c33_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/vrc6/tests/vrc6_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/vrc7/tests/vrc7_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/n163/tests/n163_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/x24c01/tests/x24c01_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/games/mps7600/tests/mps7600_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/games/mm57100/tests/mm57100_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sn76477/tests/sn76477_tests.cpp
   PARENT_SCOPE)
 
@@ -1543,10 +1844,20 @@ target_link_libraries(vitrine_ym2413 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2413)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2413)
 
+add_library(vitrine_ym2610 STATIC sound/ym2610/ym2610.cpp sound/ym2610/ym2610.h)
+target_link_libraries(vitrine_ym2610 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_ym2610)
+target_link_libraries(vitrine_devices PUBLIC vitrine_ym2610)
+
 add_library(vitrine_ym2612 STATIC sound/ym2612/ym2612.cpp sound/ym2612/ym2612.h)
 target_link_libraries(vitrine_ym2612 PUBLIC vitrine::emu PRIVATE ymfm)
 vitrine_target_defaults(vitrine_ym2612)
 target_link_libraries(vitrine_devices PUBLIC vitrine_ym2612)
+
+add_library(vitrine_vrc7 STATIC sound/vrc7/vrc7.cpp sound/vrc7/vrc7.h)
+target_link_libraries(vitrine_vrc7 PUBLIC vitrine::emu PRIVATE ymfm)
+vitrine_target_defaults(vitrine_vrc7)
+target_link_libraries(vitrine_devices PUBLIC vitrine_vrc7)
 
 add_library(vitrine_ymopl STATIC sound/ymopl/ymopl.cpp sound/ymopl/ymopl.h)
 target_link_libraries(vitrine_ymopl PUBLIC vitrine::emu PRIVATE ymfm)

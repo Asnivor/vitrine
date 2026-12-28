@@ -1,0 +1,417 @@
+{
+  "core": "arcadia",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "each key and stick, and the picture's 256 frames",
+      "sync": {
+        "model": "arcadia"
+      },
+      "media": {
+        "cartridge": "arcadia.bin"
+      },
+      "frames": 262,
+      "keys": [
+        {
+          "from": 40,
+          "to": 42,
+          "press": [
+            "P1 1"
+          ]
+        },
+        {
+          "from": 43,
+          "to": 45,
+          "press": [
+            "P1 2"
+          ]
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "press": [
+            "P1 3"
+          ]
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "press": [
+            "P1 4"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "press": [
+            "P1 5"
+          ]
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "press": [
+            "P1 6"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "press": [
+            "P1 7"
+          ]
+        },
+        {
+          "from": 61,
+          "to": 63,
+          "press": [
+            "P1 8"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 66,
+          "press": [
+            "P1 9"
+          ]
+        },
+        {
+          "from": 67,
+          "to": 69,
+          "press": [
+            "P1 Clear"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 72,
+          "press": [
+            "P1 0"
+          ]
+        },
+        {
+          "from": 73,
+          "to": 75,
+          "press": [
+            "P1 Enter"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 78,
+          "press": [
+            "P2 1"
+          ]
+        },
+        {
+          "from": 79,
+          "to": 81,
+          "press": [
+            "P2 2"
+          ]
+        },
+        {
+          "from": 82,
+          "to": 84,
+          "press": [
+            "P2 3"
+          ]
+        },
+        {
+          "from": 85,
+          "to": 87,
+          "press": [
+            "P2 4"
+          ]
+        },
+        {
+          "from": 88,
+          "to": 90,
+          "press": [
+            "P2 5"
+          ]
+        },
+        {
+          "from": 91,
+          "to": 93,
+          "press": [
+            "P2 6"
+          ]
+        },
+        {
+          "from": 94,
+          "to": 96,
+          "press": [
+            "P2 7"
+          ]
+        },
+        {
+          "from": 97,
+          "to": 99,
+          "press": [
+            "P2 8"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 102,
+          "press": [
+            "P2 9"
+          ]
+        },
+        {
+          "from": 103,
+          "to": 105,
+          "press": [
+            "P2 Clear"
+          ]
+        },
+        {
+          "from": 106,
+          "to": 108,
+          "press": [
+            "P2 0"
+          ]
+        },
+        {
+          "from": 109,
+          "to": 111,
+          "press": [
+            "P2 Enter"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 114,
+          "press": [
+            "Start"
+          ]
+        },
+        {
+          "from": 115,
+          "to": 117,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 120,
+          "press": [
+            "Option"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 124,
+          "press": [
+            "P1 Up",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 125,
+          "to": 128,
+          "press": [
+            "P1 Down",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 129,
+          "to": 132,
+          "press": [
+            "P1 Left",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 133,
+          "to": 270,
+          "press": [
+            "P1 Right",
+            "P2 Down"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK PAGE OK K "
+        ],
+        "unwanted": [
+          "RAM X",
+          "PAGE X"
+        ]
+      },
+      "digests": {
+        "video": "98aad477e0532102",
+        "audio": "be287ebf2363e55a",
+        "memory": "2e7a57634e3b7120",
+        "lag_frames": 5
+      }
+    },
+    {
+      "name": "the bandai",
+      "sync": {
+        "model": "bandai"
+      },
+      "media": {
+        "cartridge": "arcadia.bin"
+      },
+      "frames": 90,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK PAGE OK K "
+        ],
+        "unwanted": [
+          "RAM X",
+          "PAGE X"
+        ]
+      },
+      "digests": {
+        "video": "7f8544f89b92c627",
+        "audio": "11e14dc89789f372",
+        "memory": "93c54881069457bf",
+        "lag_frames": 5
+      }
+    },
+    {
+      "name": "the hmg2650",
+      "sync": {
+        "model": "hmg2650"
+      },
+      "media": {
+        "cartridge": "arcadia.bin"
+      },
+      "frames": 90,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK PAGE OK K "
+        ],
+        "unwanted": [
+          "RAM X",
+          "PAGE X"
+        ]
+      },
+      "digests": {
+        "video": "eb7c5ee302772438",
+        "audio": "a5e17a3f74968d24",
+        "memory": "25db34fb64ab3711",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the mpt03",
+      "sync": {
+        "model": "mpt03"
+      },
+      "media": {
+        "cartridge": "arcadia.bin"
+      },
+      "frames": 90,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK PAGE OK K "
+        ],
+        "unwanted": [
+          "RAM X",
+          "PAGE X"
+        ]
+      },
+      "digests": {
+        "video": "eb7c5ee302772438",
+        "audio": "a5e17a3f74968d24",
+        "memory": "25db34fb64ab3711",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "the palladium and its four more keys",
+      "sync": {
+        "model": "palladium"
+      },
+      "media": {
+        "cartridge": "arcadia.bin"
+      },
+      "frames": 100,
+      "keys": [
+        {
+          "from": 40,
+          "to": 42,
+          "press": [
+            "P1 13"
+          ]
+        },
+        {
+          "from": 43,
+          "to": 45,
+          "press": [
+            "P1 14"
+          ]
+        },
+        {
+          "from": 46,
+          "to": 48,
+          "press": [
+            "P1 15"
+          ]
+        },
+        {
+          "from": 49,
+          "to": 51,
+          "press": [
+            "P1 16"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "press": [
+            "P2 13"
+          ]
+        },
+        {
+          "from": 55,
+          "to": 57,
+          "press": [
+            "P2 14"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 60,
+          "press": [
+            "P2 15"
+          ]
+        },
+        {
+          "from": 61,
+          "to": 63,
+          "press": [
+            "P2 16"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK PAGE OK K "
+        ],
+        "unwanted": [
+          "RAM X",
+          "PAGE X"
+        ]
+      },
+      "digests": {
+        "video": "7818a8ecedc8eaa9",
+        "audio": "a6350a13cd435443",
+        "memory": "856f167a238ac90d",
+        "lag_frames": 4
+      }
+    }
+  ]
+}

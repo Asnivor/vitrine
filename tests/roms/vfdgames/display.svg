@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Vitrine contributors. Made by drawing.py -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 500">
+  <g fill="#64ffe0"><title>0.0</title><rect x="20" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.1</title><rect x="46" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.2</title><rect x="72" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.3</title><rect x="98" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.4</title><rect x="124" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.5</title><rect x="150" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.6</title><rect x="176" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.7</title><rect x="202" y="20" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>0.8</title><circle cx="29" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.9</title><circle cx="55" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.10</title><circle cx="81" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.11</title><circle cx="107" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.12</title><circle cx="133" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.13</title><circle cx="159" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.14</title><circle cx="185" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.15</title><circle cx="211" cy="53" r="9"/></g>
+  <g fill="#64ffe0"><title>0.16</title><path d="M20 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.17</title><path d="M46 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.18</title><path d="M72 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.19</title><path d="M98 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.20</title><path d="M124 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.21</title><path d="M150 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.22</title><path d="M176 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.23</title><path d="M202 86l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>0.24</title><polygon points="29,92 38,101 29,110 20,101"/></g>
+  <g fill="#64ffe0"><title>0.25</title><polygon points="55,92 64,101 55,110 46,101"/></g>
+  <g fill="#64ffe0"><title>0.26</title><polygon points="81,92 90,101 81,110 72,101"/></g>
+  <g fill="#64ffe0"><title>0.27</title><polygon points="107,92 116,101 107,110 98,101"/></g>
+  <g fill="#64ffe0"><title>0.28</title><polygon points="133,92 142,101 133,110 124,101"/></g>
+  <g fill="#64ffe0"><title>0.29</title><polygon points="159,92 168,101 159,110 150,101"/></g>
+  <g fill="#64ffe0"><title>0.30</title><polygon points="185,92 194,101 185,110 176,101"/></g>
+  <g fill="#64ffe0"><title>0.31</title><polygon points="211,92 220,101 211,110 202,101"/></g>
+  <rect x="20" y="118" width="200" height="4" fill="#64ffe0"><title>0.a</title></rect>
+  <g fill="#ff5040"><title>1.0</title><rect x="260" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.1</title><rect x="286" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.2</title><rect x="312" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.3</title><rect x="338" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.4</title><rect x="364" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.5</title><rect x="390" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.6</title><rect x="416" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.7</title><rect x="442" y="20" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>1.8</title><circle cx="269" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.9</title><circle cx="295" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.10</title><circle cx="321" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.11</title><circle cx="347" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.12</title><circle cx="373" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.13</title><circle cx="399" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.14</title><circle cx="425" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.15</title><circle cx="451" cy="53" r="9"/></g>
+  <g fill="#ff5040"><title>1.16</title><path d="M260 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.17</title><path d="M286 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.18</title><path d="M312 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.19</title><path d="M338 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.20</title><path d="M364 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.21</title><path d="M390 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.22</title><path d="M416 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.23</title><path d="M442 86l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>1.24</title><polygon points="269,92 278,101 269,110 260,101"/></g>
+  <g fill="#ff5040"><title>1.25</title><polygon points="295,92 304,101 295,110 286,101"/></g>
+  <g fill="#ff5040"><title>1.26</title><polygon points="321,92 330,101 321,110 312,101"/></g>
+  <g fill="#ff5040"><title>1.27</title><polygon points="347,92 356,101 347,110 338,101"/></g>
+  <g fill="#ff5040"><title>1.28</title><polygon points="373,92 382,101 373,110 364,101"/></g>
+  <g fill="#ff5040"><title>1.29</title><polygon points="399,92 408,101 399,110 390,101"/></g>
+  <g fill="#ff5040"><title>1.30</title><polygon points="425,92 434,101 425,110 416,101"/></g>
+  <g fill="#ff5040"><title>1.31</title><polygon points="451,92 460,101 451,110 442,101"/></g>
+  <rect x="260" y="118" width="200" height="4" fill="#ff5040"><title>1.a</title></rect>
+  <g fill="#80ff50"><title>2.0</title><rect x="500" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.1</title><rect x="526" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.2</title><rect x="552" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.3</title><rect x="578" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.4</title><rect x="604" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.5</title><rect x="630" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.6</title><rect x="656" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.7</title><rect x="682" y="20" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>2.8</title><circle cx="509" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.9</title><circle cx="535" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.10</title><circle cx="561" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.11</title><circle cx="587" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.12</title><circle cx="613" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.13</title><circle cx="639" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.14</title><circle cx="665" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.15</title><circle cx="691" cy="53" r="9"/></g>
+  <g fill="#80ff50"><title>2.16</title><path d="M500 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.17</title><path d="M526 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.18</title><path d="M552 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.19</title><path d="M578 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.20</title><path d="M604 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.21</title><path d="M630 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.22</title><path d="M656 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.23</title><path d="M682 86l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>2.24</title><polygon points="509,92 518,101 509,110 500,101"/></g>
+  <g fill="#80ff50"><title>2.25</title><polygon points="535,92 544,101 535,110 526,101"/></g>
+  <g fill="#80ff50"><title>2.26</title><polygon points="561,92 570,101 561,110 552,101"/></g>
+  <g fill="#80ff50"><title>2.27</title><polygon points="587,92 596,101 587,110 578,101"/></g>
+  <g fill="#80ff50"><title>2.28</title><polygon points="613,92 622,101 613,110 604,101"/></g>
+  <g fill="#80ff50"><title>2.29</title><polygon points="639,92 648,101 639,110 630,101"/></g>
+  <g fill="#80ff50"><title>2.30</title><polygon points="665,92 674,101 665,110 656,101"/></g>
+  <g fill="#80ff50"><title>2.31</title><polygon points="691,92 700,101 691,110 682,101"/></g>
+  <rect x="500" y="118" width="200" height="4" fill="#80ff50"><title>2.a</title></rect>
+  <g fill="#ffd040"><title>3.0</title><rect x="740" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.1</title><rect x="766" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.2</title><rect x="792" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.3</title><rect x="818" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.4</title><rect x="844" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.5</title><rect x="870" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.6</title><rect x="896" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.7</title><rect x="922" y="20" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>3.8</title><circle cx="749" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.9</title><circle cx="775" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.10</title><circle cx="801" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.11</title><circle cx="827" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.12</title><circle cx="853" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.13</title><circle cx="879" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.14</title><circle cx="905" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.15</title><circle cx="931" cy="53" r="9"/></g>
+  <g fill="#ffd040"><title>3.16</title><path d="M740 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.17</title><path d="M766 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.18</title><path d="M792 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.19</title><path d="M818 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.20</title><path d="M844 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.21</title><path d="M870 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.22</title><path d="M896 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.23</title><path d="M922 86l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>3.24</title><polygon points="749,92 758,101 749,110 740,101"/></g>
+  <g fill="#ffd040"><title>3.25</title><polygon points="775,92 784,101 775,110 766,101"/></g>
+  <g fill="#ffd040"><title>3.26</title><polygon points="801,92 810,101 801,110 792,101"/></g>
+  <g fill="#ffd040"><title>3.27</title><polygon points="827,92 836,101 827,110 818,101"/></g>
+  <g fill="#ffd040"><title>3.28</title><polygon points="853,92 862,101 853,110 844,101"/></g>
+  <g fill="#ffd040"><title>3.29</title><polygon points="879,92 888,101 879,110 870,101"/></g>
+  <g fill="#ffd040"><title>3.30</title><polygon points="905,92 914,101 905,110 896,101"/></g>
+  <g fill="#ffd040"><title>3.31</title><polygon points="931,92 940,101 931,110 922,101"/></g>
+  <rect x="740" y="118" width="200" height="4" fill="#ffd040"><title>3.a</title></rect>
+  <g fill="#64ffe0"><title>4.0</title><rect x="20" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.1</title><rect x="46" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.2</title><rect x="72" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.3</title><rect x="98" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.4</title><rect x="124" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.5</title><rect x="150" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.6</title><rect x="176" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.7</title><rect x="202" y="140" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>4.8</title><circle cx="29" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.9</title><circle cx="55" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.10</title><circle cx="81" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.11</title><circle cx="107" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.12</title><circle cx="133" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.13</title><circle cx="159" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.14</title><circle cx="185" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.15</title><circle cx="211" cy="173" r="9"/></g>
+  <g fill="#64ffe0"><title>4.16</title><path d="M20 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.17</title><path d="M46 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.18</title><path d="M72 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.19</title><path d="M98 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.20</title><path d="M124 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.21</title><path d="M150 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.22</title><path d="M176 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.23</title><path d="M202 206l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>4.24</title><polygon points="29,212 38,221 29,230 20,221"/></g>
+  <g fill="#64ffe0"><title>4.25</title><polygon points="55,212 64,221 55,230 46,221"/></g>
+  <g fill="#64ffe0"><title>4.26</title><polygon points="81,212 90,221 81,230 72,221"/></g>
+  <g fill="#64ffe0"><title>4.27</title><polygon points="107,212 116,221 107,230 98,221"/></g>
+  <g fill="#64ffe0"><title>4.28</title><polygon points="133,212 142,221 133,230 124,221"/></g>
+  <g fill="#64ffe0"><title>4.29</title><polygon points="159,212 168,221 159,230 150,221"/></g>
+  <g fill="#64ffe0"><title>4.30</title><polygon points="185,212 194,221 185,230 176,221"/></g>
+  <g fill="#64ffe0"><title>4.31</title><polygon points="211,212 220,221 211,230 202,221"/></g>
+  <rect x="20" y="238" width="200" height="4" fill="#64ffe0"><title>4.a</title></rect>
+  <g fill="#ff5040"><title>5.0</title><rect x="260" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.1</title><rect x="286" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.2</title><rect x="312" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.3</title><rect x="338" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.4</title><rect x="364" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.5</title><rect x="390" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.6</title><rect x="416" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.7</title><rect x="442" y="140" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>5.8</title><circle cx="269" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.9</title><circle cx="295" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.10</title><circle cx="321" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.11</title><circle cx="347" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.12</title><circle cx="373" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.13</title><circle cx="399" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.14</title><circle cx="425" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.15</title><circle cx="451" cy="173" r="9"/></g>
+  <g fill="#ff5040"><title>5.16</title><path d="M260 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.17</title><path d="M286 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.18</title><path d="M312 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.19</title><path d="M338 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.20</title><path d="M364 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.21</title><path d="M390 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.22</title><path d="M416 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.23</title><path d="M442 206l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>5.24</title><polygon points="269,212 278,221 269,230 260,221"/></g>
+  <g fill="#ff5040"><title>5.25</title><polygon points="295,212 304,221 295,230 286,221"/></g>
+  <g fill="#ff5040"><title>5.26</title><polygon points="321,212 330,221 321,230 312,221"/></g>
+  <g fill="#ff5040"><title>5.27</title><polygon points="347,212 356,221 347,230 338,221"/></g>
+  <g fill="#ff5040"><title>5.28</title><polygon points="373,212 382,221 373,230 364,221"/></g>
+  <g fill="#ff5040"><title>5.29</title><polygon points="399,212 408,221 399,230 390,221"/></g>
+  <g fill="#ff5040"><title>5.30</title><polygon points="425,212 434,221 425,230 416,221"/></g>
+  <g fill="#ff5040"><title>5.31</title><polygon points="451,212 460,221 451,230 442,221"/></g>
+  <rect x="260" y="238" width="200" height="4" fill="#ff5040"><title>5.a</title></rect>
+  <g fill="#80ff50"><title>6.0</title><rect x="500" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.1</title><rect x="526" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.2</title><rect x="552" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.3</title><rect x="578" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.4</title><rect x="604" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.5</title><rect x="630" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.6</title><rect x="656" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.7</title><rect x="682" y="140" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>6.8</title><circle cx="509" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.9</title><circle cx="535" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.10</title><circle cx="561" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.11</title><circle cx="587" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.12</title><circle cx="613" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.13</title><circle cx="639" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.14</title><circle cx="665" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.15</title><circle cx="691" cy="173" r="9"/></g>
+  <g fill="#80ff50"><title>6.16</title><path d="M500 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.17</title><path d="M526 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.18</title><path d="M552 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.19</title><path d="M578 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.20</title><path d="M604 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.21</title><path d="M630 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.22</title><path d="M656 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.23</title><path d="M682 206l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>6.24</title><polygon points="509,212 518,221 509,230 500,221"/></g>
+  <g fill="#80ff50"><title>6.25</title><polygon points="535,212 544,221 535,230 526,221"/></g>
+  <g fill="#80ff50"><title>6.26</title><polygon points="561,212 570,221 561,230 552,221"/></g>
+  <g fill="#80ff50"><title>6.27</title><polygon points="587,212 596,221 587,230 578,221"/></g>
+  <g fill="#80ff50"><title>6.28</title><polygon points="613,212 622,221 613,230 604,221"/></g>
+  <g fill="#80ff50"><title>6.29</title><polygon points="639,212 648,221 639,230 630,221"/></g>
+  <g fill="#80ff50"><title>6.30</title><polygon points="665,212 674,221 665,230 656,221"/></g>
+  <g fill="#80ff50"><title>6.31</title><polygon points="691,212 700,221 691,230 682,221"/></g>
+  <rect x="500" y="238" width="200" height="4" fill="#80ff50"><title>6.a</title></rect>
+  <g fill="#ffd040"><title>7.0</title><rect x="740" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.1</title><rect x="766" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.2</title><rect x="792" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.3</title><rect x="818" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.4</title><rect x="844" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.5</title><rect x="870" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.6</title><rect x="896" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.7</title><rect x="922" y="140" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>7.8</title><circle cx="749" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.9</title><circle cx="775" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.10</title><circle cx="801" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.11</title><circle cx="827" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.12</title><circle cx="853" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.13</title><circle cx="879" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.14</title><circle cx="905" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.15</title><circle cx="931" cy="173" r="9"/></g>
+  <g fill="#ffd040"><title>7.16</title><path d="M740 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.17</title><path d="M766 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.18</title><path d="M792 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.19</title><path d="M818 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.20</title><path d="M844 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.21</title><path d="M870 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.22</title><path d="M896 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.23</title><path d="M922 206l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>7.24</title><polygon points="749,212 758,221 749,230 740,221"/></g>
+  <g fill="#ffd040"><title>7.25</title><polygon points="775,212 784,221 775,230 766,221"/></g>
+  <g fill="#ffd040"><title>7.26</title><polygon points="801,212 810,221 801,230 792,221"/></g>
+  <g fill="#ffd040"><title>7.27</title><polygon points="827,212 836,221 827,230 818,221"/></g>
+  <g fill="#ffd040"><title>7.28</title><polygon points="853,212 862,221 853,230 844,221"/></g>
+  <g fill="#ffd040"><title>7.29</title><polygon points="879,212 888,221 879,230 870,221"/></g>
+  <g fill="#ffd040"><title>7.30</title><polygon points="905,212 914,221 905,230 896,221"/></g>
+  <g fill="#ffd040"><title>7.31</title><polygon points="931,212 940,221 931,230 922,221"/></g>
+  <rect x="740" y="238" width="200" height="4" fill="#ffd040"><title>7.a</title></rect>
+  <g fill="#64ffe0"><title>8.0</title><rect x="20" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.1</title><rect x="46" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.2</title><rect x="72" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.3</title><rect x="98" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.4</title><rect x="124" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.5</title><rect x="150" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.6</title><rect x="176" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.7</title><rect x="202" y="260" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>8.8</title><circle cx="29" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.9</title><circle cx="55" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.10</title><circle cx="81" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.11</title><circle cx="107" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.12</title><circle cx="133" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.13</title><circle cx="159" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.14</title><circle cx="185" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.15</title><circle cx="211" cy="293" r="9"/></g>
+  <g fill="#64ffe0"><title>8.16</title><path d="M20 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.17</title><path d="M46 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.18</title><path d="M72 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.19</title><path d="M98 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.20</title><path d="M124 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.21</title><path d="M150 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.22</title><path d="M176 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.23</title><path d="M202 326l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>8.24</title><polygon points="29,332 38,341 29,350 20,341"/></g>
+  <g fill="#64ffe0"><title>8.25</title><polygon points="55,332 64,341 55,350 46,341"/></g>
+  <g fill="#64ffe0"><title>8.26</title><polygon points="81,332 90,341 81,350 72,341"/></g>
+  <g fill="#64ffe0"><title>8.27</title><polygon points="107,332 116,341 107,350 98,341"/></g>
+  <g fill="#64ffe0"><title>8.28</title><polygon points="133,332 142,341 133,350 124,341"/></g>
+  <g fill="#64ffe0"><title>8.29</title><polygon points="159,332 168,341 159,350 150,341"/></g>
+  <g fill="#64ffe0"><title>8.30</title><polygon points="185,332 194,341 185,350 176,341"/></g>
+  <g fill="#64ffe0"><title>8.31</title><polygon points="211,332 220,341 211,350 202,341"/></g>
+  <rect x="20" y="358" width="200" height="4" fill="#64ffe0"><title>8.a</title></rect>
+  <g fill="#ff5040"><title>9.0</title><rect x="260" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.1</title><rect x="286" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.2</title><rect x="312" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.3</title><rect x="338" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.4</title><rect x="364" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.5</title><rect x="390" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.6</title><rect x="416" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.7</title><rect x="442" y="260" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>9.8</title><circle cx="269" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.9</title><circle cx="295" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.10</title><circle cx="321" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.11</title><circle cx="347" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.12</title><circle cx="373" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.13</title><circle cx="399" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.14</title><circle cx="425" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.15</title><circle cx="451" cy="293" r="9"/></g>
+  <g fill="#ff5040"><title>9.16</title><path d="M260 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.17</title><path d="M286 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.18</title><path d="M312 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.19</title><path d="M338 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.20</title><path d="M364 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.21</title><path d="M390 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.22</title><path d="M416 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.23</title><path d="M442 326l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>9.24</title><polygon points="269,332 278,341 269,350 260,341"/></g>
+  <g fill="#ff5040"><title>9.25</title><polygon points="295,332 304,341 295,350 286,341"/></g>
+  <g fill="#ff5040"><title>9.26</title><polygon points="321,332 330,341 321,350 312,341"/></g>
+  <g fill="#ff5040"><title>9.27</title><polygon points="347,332 356,341 347,350 338,341"/></g>
+  <g fill="#ff5040"><title>9.28</title><polygon points="373,332 382,341 373,350 364,341"/></g>
+  <g fill="#ff5040"><title>9.29</title><polygon points="399,332 408,341 399,350 390,341"/></g>
+  <g fill="#ff5040"><title>9.30</title><polygon points="425,332 434,341 425,350 416,341"/></g>
+  <g fill="#ff5040"><title>9.31</title><polygon points="451,332 460,341 451,350 442,341"/></g>
+  <rect x="260" y="358" width="200" height="4" fill="#ff5040"><title>9.a</title></rect>
+  <g fill="#80ff50"><title>10.0</title><rect x="500" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.1</title><rect x="526" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.2</title><rect x="552" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.3</title><rect x="578" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.4</title><rect x="604" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.5</title><rect x="630" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.6</title><rect x="656" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.7</title><rect x="682" y="260" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>10.8</title><circle cx="509" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.9</title><circle cx="535" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.10</title><circle cx="561" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.11</title><circle cx="587" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.12</title><circle cx="613" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.13</title><circle cx="639" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.14</title><circle cx="665" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.15</title><circle cx="691" cy="293" r="9"/></g>
+  <g fill="#80ff50"><title>10.16</title><path d="M500 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.17</title><path d="M526 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.18</title><path d="M552 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.19</title><path d="M578 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.20</title><path d="M604 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.21</title><path d="M630 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.22</title><path d="M656 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.23</title><path d="M682 326l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>10.24</title><polygon points="509,332 518,341 509,350 500,341"/></g>
+  <g fill="#80ff50"><title>10.25</title><polygon points="535,332 544,341 535,350 526,341"/></g>
+  <g fill="#80ff50"><title>10.26</title><polygon points="561,332 570,341 561,350 552,341"/></g>
+  <g fill="#80ff50"><title>10.27</title><polygon points="587,332 596,341 587,350 578,341"/></g>
+  <g fill="#80ff50"><title>10.28</title><polygon points="613,332 622,341 613,350 604,341"/></g>
+  <g fill="#80ff50"><title>10.29</title><polygon points="639,332 648,341 639,350 630,341"/></g>
+  <g fill="#80ff50"><title>10.30</title><polygon points="665,332 674,341 665,350 656,341"/></g>
+  <g fill="#80ff50"><title>10.31</title><polygon points="691,332 700,341 691,350 682,341"/></g>
+  <rect x="500" y="358" width="200" height="4" fill="#80ff50"><title>10.a</title></rect>
+  <g fill="#ffd040"><title>11.0</title><rect x="740" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.1</title><rect x="766" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.2</title><rect x="792" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.3</title><rect x="818" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.4</title><rect x="844" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.5</title><rect x="870" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.6</title><rect x="896" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.7</title><rect x="922" y="260" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>11.8</title><circle cx="749" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.9</title><circle cx="775" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.10</title><circle cx="801" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.11</title><circle cx="827" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.12</title><circle cx="853" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.13</title><circle cx="879" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.14</title><circle cx="905" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.15</title><circle cx="931" cy="293" r="9"/></g>
+  <g fill="#ffd040"><title>11.16</title><path d="M740 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.17</title><path d="M766 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.18</title><path d="M792 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.19</title><path d="M818 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.20</title><path d="M844 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.21</title><path d="M870 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.22</title><path d="M896 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.23</title><path d="M922 326l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>11.24</title><polygon points="749,332 758,341 749,350 740,341"/></g>
+  <g fill="#ffd040"><title>11.25</title><polygon points="775,332 784,341 775,350 766,341"/></g>
+  <g fill="#ffd040"><title>11.26</title><polygon points="801,332 810,341 801,350 792,341"/></g>
+  <g fill="#ffd040"><title>11.27</title><polygon points="827,332 836,341 827,350 818,341"/></g>
+  <g fill="#ffd040"><title>11.28</title><polygon points="853,332 862,341 853,350 844,341"/></g>
+  <g fill="#ffd040"><title>11.29</title><polygon points="879,332 888,341 879,350 870,341"/></g>
+  <g fill="#ffd040"><title>11.30</title><polygon points="905,332 914,341 905,350 896,341"/></g>
+  <g fill="#ffd040"><title>11.31</title><polygon points="931,332 940,341 931,350 922,341"/></g>
+  <rect x="740" y="358" width="200" height="4" fill="#ffd040"><title>11.a</title></rect>
+  <g fill="#64ffe0"><title>12.0</title><rect x="20" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.1</title><rect x="46" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.2</title><rect x="72" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.3</title><rect x="98" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.4</title><rect x="124" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.5</title><rect x="150" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.6</title><rect x="176" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.7</title><rect x="202" y="380" width="18" height="18"/></g>
+  <g fill="#64ffe0"><title>12.8</title><circle cx="29" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.9</title><circle cx="55" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.10</title><circle cx="81" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.11</title><circle cx="107" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.12</title><circle cx="133" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.13</title><circle cx="159" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.14</title><circle cx="185" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.15</title><circle cx="211" cy="413" r="9"/></g>
+  <g fill="#64ffe0"><title>12.16</title><path d="M20 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.17</title><path d="M46 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.18</title><path d="M72 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.19</title><path d="M98 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.20</title><path d="M124 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.21</title><path d="M150 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.22</title><path d="M176 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.23</title><path d="M202 446l9-18 9 18z"/></g>
+  <g fill="#64ffe0"><title>12.24</title><polygon points="29,452 38,461 29,470 20,461"/></g>
+  <g fill="#64ffe0"><title>12.25</title><polygon points="55,452 64,461 55,470 46,461"/></g>
+  <g fill="#64ffe0"><title>12.26</title><polygon points="81,452 90,461 81,470 72,461"/></g>
+  <g fill="#64ffe0"><title>12.27</title><polygon points="107,452 116,461 107,470 98,461"/></g>
+  <g fill="#64ffe0"><title>12.28</title><polygon points="133,452 142,461 133,470 124,461"/></g>
+  <g fill="#64ffe0"><title>12.29</title><polygon points="159,452 168,461 159,470 150,461"/></g>
+  <g fill="#64ffe0"><title>12.30</title><polygon points="185,452 194,461 185,470 176,461"/></g>
+  <g fill="#64ffe0"><title>12.31</title><polygon points="211,452 220,461 211,470 202,461"/></g>
+  <rect x="20" y="478" width="200" height="4" fill="#64ffe0"><title>12.a</title></rect>
+  <g fill="#ff5040"><title>13.0</title><rect x="260" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.1</title><rect x="286" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.2</title><rect x="312" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.3</title><rect x="338" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.4</title><rect x="364" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.5</title><rect x="390" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.6</title><rect x="416" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.7</title><rect x="442" y="380" width="18" height="18"/></g>
+  <g fill="#ff5040"><title>13.8</title><circle cx="269" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.9</title><circle cx="295" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.10</title><circle cx="321" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.11</title><circle cx="347" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.12</title><circle cx="373" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.13</title><circle cx="399" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.14</title><circle cx="425" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.15</title><circle cx="451" cy="413" r="9"/></g>
+  <g fill="#ff5040"><title>13.16</title><path d="M260 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.17</title><path d="M286 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.18</title><path d="M312 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.19</title><path d="M338 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.20</title><path d="M364 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.21</title><path d="M390 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.22</title><path d="M416 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.23</title><path d="M442 446l9-18 9 18z"/></g>
+  <g fill="#ff5040"><title>13.24</title><polygon points="269,452 278,461 269,470 260,461"/></g>
+  <g fill="#ff5040"><title>13.25</title><polygon points="295,452 304,461 295,470 286,461"/></g>
+  <g fill="#ff5040"><title>13.26</title><polygon points="321,452 330,461 321,470 312,461"/></g>
+  <g fill="#ff5040"><title>13.27</title><polygon points="347,452 356,461 347,470 338,461"/></g>
+  <g fill="#ff5040"><title>13.28</title><polygon points="373,452 382,461 373,470 364,461"/></g>
+  <g fill="#ff5040"><title>13.29</title><polygon points="399,452 408,461 399,470 390,461"/></g>
+  <g fill="#ff5040"><title>13.30</title><polygon points="425,452 434,461 425,470 416,461"/></g>
+  <g fill="#ff5040"><title>13.31</title><polygon points="451,452 460,461 451,470 442,461"/></g>
+  <rect x="260" y="478" width="200" height="4" fill="#ff5040"><title>13.a</title></rect>
+  <g fill="#80ff50"><title>14.0</title><rect x="500" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.1</title><rect x="526" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.2</title><rect x="552" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.3</title><rect x="578" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.4</title><rect x="604" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.5</title><rect x="630" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.6</title><rect x="656" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.7</title><rect x="682" y="380" width="18" height="18"/></g>
+  <g fill="#80ff50"><title>14.8</title><circle cx="509" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.9</title><circle cx="535" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.10</title><circle cx="561" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.11</title><circle cx="587" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.12</title><circle cx="613" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.13</title><circle cx="639" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.14</title><circle cx="665" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.15</title><circle cx="691" cy="413" r="9"/></g>
+  <g fill="#80ff50"><title>14.16</title><path d="M500 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.17</title><path d="M526 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.18</title><path d="M552 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.19</title><path d="M578 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.20</title><path d="M604 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.21</title><path d="M630 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.22</title><path d="M656 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.23</title><path d="M682 446l9-18 9 18z"/></g>
+  <g fill="#80ff50"><title>14.24</title><polygon points="509,452 518,461 509,470 500,461"/></g>
+  <g fill="#80ff50"><title>14.25</title><polygon points="535,452 544,461 535,470 526,461"/></g>
+  <g fill="#80ff50"><title>14.26</title><polygon points="561,452 570,461 561,470 552,461"/></g>
+  <g fill="#80ff50"><title>14.27</title><polygon points="587,452 596,461 587,470 578,461"/></g>
+  <g fill="#80ff50"><title>14.28</title><polygon points="613,452 622,461 613,470 604,461"/></g>
+  <g fill="#80ff50"><title>14.29</title><polygon points="639,452 648,461 639,470 630,461"/></g>
+  <g fill="#80ff50"><title>14.30</title><polygon points="665,452 674,461 665,470 656,461"/></g>
+  <g fill="#80ff50"><title>14.31</title><polygon points="691,452 700,461 691,470 682,461"/></g>
+  <rect x="500" y="478" width="200" height="4" fill="#80ff50"><title>14.a</title></rect>
+  <g fill="#ffd040"><title>15.0</title><rect x="740" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.1</title><rect x="766" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.2</title><rect x="792" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.3</title><rect x="818" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.4</title><rect x="844" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.5</title><rect x="870" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.6</title><rect x="896" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.7</title><rect x="922" y="380" width="18" height="18"/></g>
+  <g fill="#ffd040"><title>15.8</title><circle cx="749" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.9</title><circle cx="775" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.10</title><circle cx="801" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.11</title><circle cx="827" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.12</title><circle cx="853" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.13</title><circle cx="879" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.14</title><circle cx="905" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.15</title><circle cx="931" cy="413" r="9"/></g>
+  <g fill="#ffd040"><title>15.16</title><path d="M740 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.17</title><path d="M766 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.18</title><path d="M792 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.19</title><path d="M818 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.20</title><path d="M844 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.21</title><path d="M870 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.22</title><path d="M896 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.23</title><path d="M922 446l9-18 9 18z"/></g>
+  <g fill="#ffd040"><title>15.24</title><polygon points="749,452 758,461 749,470 740,461"/></g>
+  <g fill="#ffd040"><title>15.25</title><polygon points="775,452 784,461 775,470 766,461"/></g>
+  <g fill="#ffd040"><title>15.26</title><polygon points="801,452 810,461 801,470 792,461"/></g>
+  <g fill="#ffd040"><title>15.27</title><polygon points="827,452 836,461 827,470 818,461"/></g>
+  <g fill="#ffd040"><title>15.28</title><polygon points="853,452 862,461 853,470 844,461"/></g>
+  <g fill="#ffd040"><title>15.29</title><polygon points="879,452 888,461 879,470 870,461"/></g>
+  <g fill="#ffd040"><title>15.30</title><polygon points="905,452 914,461 905,470 896,461"/></g>
+  <g fill="#ffd040"><title>15.31</title><polygon points="931,452 940,461 931,470 922,461"/></g>
+  <rect x="740" y="478" width="200" height="4" fill="#ffd040"><title>15.a</title></rect>
+</svg>

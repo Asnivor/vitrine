@@ -88,6 +88,7 @@ Apache-2.0 and GPL-3.0-only code, which a GPLv2 project cannot.
 | Moira (Dirk W. Hoffmann) | MIT | **Usable.** The 68000 (`src/devices/cpu/m68000/`). |
 | WinUAE / UAE, FS-UAE, libretro-uae; Hatari's `cpu/` (from WinUAE) | GPL-2.0: the files name no version, the repositories ship GPL v2 | **Not usable** for porting. A binary may be run as a behavioural reference. |
 | Hatari (its own files) | GPL-2.0-or-later (stated per file) | Usable; check each file's header. |
+| 86Box | GPL-2.0-or-later (its README says so for the whole; the newer files name no licence themselves) | Usable; check the file's header for another one. |
 | Arculator | GPL-2.0 only ("Licensed under GPL v2.0") | **Not usable.** |
 | ArcEm: `armemu.c`, `arminit.c`, `armsupp.c`, `armcopro.c` (ARM's ARMulator) | GPL-2.0-or-later | Usable. ArcEm's own `arch/` files name no version and point to a GPL v2 COPYING: **not usable**. |
 | vAmigaTS | GPL-3.0 | Test data only (local, not committed). |

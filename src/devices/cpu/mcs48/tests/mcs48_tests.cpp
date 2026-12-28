@@ -254,3 +254,20 @@ TEST_CASE("MCS-48: a machine may say how the last cycle found the interrupt's pi
   }
   CHECK(cpu.a() == 0x77);
 }
+
+TEST_CASE("MCS-48: the 8021 has port 0 in place of the bus, and fewer instructions", "[mcs48]") {
+  // MOV A,#5A; OUTL P0,A; IN A,P0; then what isn't there: EN I, SEL RB1, DEC R0
+  const auto rom = program({{0x000, {0x23, 0x5A, 0x90, 0x08, 0x05, 0xD5, 0xC8}}});
+  Pins pins;
+  pins.bus = 0x3F;
+  Mcs48<TestLink> cpu(TestLink{&pins}, rom, 64, Mcs48<TestLink>::Variant::I8021);
+  cpu.reset();
+  CHECK(pins.bus_out_v == 0xFF);
+  CHECK(run(cpu, 4) == 4);
+  CHECK(pins.bus_out_v == 0x5A);
+  CHECK(run(cpu, 2) == 2);
+  CHECK(cpu.a() == 0x1A); // the pins, where the latch is high
+  CHECK(run(cpu, 3) == 3);
+  CHECK(cpu.pc() == 7);
+  CHECK(cpu.reg(0) == 0);
+}

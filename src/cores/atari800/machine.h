@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "cores/atari800/bus_timing.h"
 #include "cores/atari800/cartridge.h"
 #include "cores/atari800/sio.h"
 #include "cores/atari800/tape.h"
@@ -190,10 +191,7 @@ private:
   std::array<std::uint8_t, 256> page_kind_{};  // why a page has no pointer: 1 I/O, 2 cartridge window, 0 open bus
   std::uint8_t bus_ = 0xFF;  // the data bus's last value (what an open read returns)
   bool hook_interrupt_ = false;
-  int nmi_hold_ = 0;
-  bool rdy_armed_ = false;
-  int nmi_delay_ = 0;
-  bool pokey_irq_ = false;  // WSYNC's held read has been made at or after cycle 105
+  BusTiming timing_;
   bool reset_held_ = false;
 
   std::uint8_t console_ = 0;

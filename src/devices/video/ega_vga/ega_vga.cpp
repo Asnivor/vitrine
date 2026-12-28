@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
+// Derived from: MAME @ db241df3f0 src/mame/trs/vis.cpp (vis_vga_device, for the VIS's own modes), copyright-holders
+// Carl
 
 #include "devices/video/ega_vga/ega_vga.h"
 
@@ -37,11 +39,24 @@ enum Crtc : std::size_t {
   kCompatibility = 0x34,
   kExtendedVertical = 0x35,
   kExtendedHorizontal = 0x3F,
+  // The VIS's.
+  kTandyMode = 0x30,
 };
 constexpr std::size_t kVgaCrtcRegisters = 0x19;
 constexpr std::size_t kFirstExtended = 0x32;
 
 enum Sequencer : std::size_t { kClocking = 1, kMapMask = 2, kFontSelect = 3, kMemoryMode = 4, kAuxiliary = 7 };
+// The VIS's sequencer registers: two windows on the memory in units of 64 bytes, the high byte first.
+enum TandySequencer : std::size_t {
+  kWindowA = 0x18,
+  kWindowB = 0x1C,
+  kWindowSelect = 0x1E,
+  kLinearBytes = 0x1F,
+  kTandyControl = 0x25
+};
+constexpr std::uint8_t kLinearWindow = 0x40; // in kTandyControl
+constexpr std::uint32_t kTandyMemoryMask = 0x3FFFF;
+
 enum Graphics : std::size_t {
   kSetReset = 0,
   kEnableSetReset = 1,
@@ -117,6 +132,12 @@ void EgaVga::reset(std::int64_t time) {
   dac_component_ = 0;
   dac_reading_ = false;
   latches_.fill(0);
+  more_sequencer_.fill(0);
+  dac_type_ = 0;
+  dac_mask_reads_ = 0;
+  odd_field_ = false;
+  frame_line_ = 0;
+  yuv_y_ = yuv_u_ = yuv_v_ = 0;
   interrupt_ = false;
   time_ = line_start_ = time;
   column_ = line_ = 0;
@@ -160,6 +181,15 @@ void EgaVga::update_timing() {
   const int repeat = (sequencer_[kClocking] & 0x08) != 0 ? 2 : 1;
   character_dots_ = dots * repeat;
   character_ticks_ = std::max<std::int64_t>(1, dot_ticks_[clock] * character_dots_);
+  if (interlaced()) {
+    // A television's lines: twice as long.
+    if (direct_color() || linear_bytes()) {
+      character_dots_ = dots_per_character() * repeat;
+    }
+    character_ticks_ = std::max<std::int64_t>(1, dot_ticks_[clock] * character_dots_ * 2);
+  } else if (linear_bytes() && !direct_color()) {
+    character_dots_ = dots; // with the clock halved there are half as many, each twice as long
+  }
   constexpr int kFiveCycles = 16; // dots of the undivided clock
   processor_turn_ =
       std::max<std::int64_t>(1, dot_ticks_[clock] * kFiveCycles / ((sequencer_[kClocking] & 0x02) != 0 ? 3 : 1));
@@ -178,6 +208,9 @@ void EgaVga::update_timing() {
                 (extended(kExtendedVertical, 0) << 10);
   split_line_ = crtc_[kLineCompare] + (overflow(4) << 8) + (wide ? (crtc_[kLastRow] >> 6 & 1) << 9 : 0) +
                 (extended(kExtendedVertical, 4) << 10);
+  if (tandy() && (more_sequencer_[kTandyControl] & kLinearWindow) != 0) {
+    split_line_ |= 0x400;
+  }
 }
 
 void EgaVga::update_window() {
@@ -266,8 +299,16 @@ void EgaVga::start_field() {
   ++fields_;
   drawn_width_ = std::min(columns_ * character_dots_ + 2 * kSideBorder, kMostWidth);
   drawn_height_ = std::min(shown_lines_ + 2 * kEndBorder, kMostHeight);
-  for (int row = 0; row < drawn_height_; ++row) {
-    std::fill_n(drawing_.begin() + static_cast<std::ptrdiff_t>(row) * kMostWidth, drawn_width_, 0xFF000000U);
+  if (interlaced()) {
+    // The field before stays between this one's lines.
+    drawn_height_ = std::min(shown_lines_ * 2 + 2 * kEndBorder, kMostHeight);
+  }
+  if (interlaced() && drawn_width_ == width_ && drawn_height_ == height_) {
+    std::ranges::copy(shown_, drawing_.begin());
+  } else {
+    for (int row = 0; row < drawn_height_; ++row) {
+      std::fill_n(drawing_.begin() + static_cast<std::ptrdiff_t>(row) * kMostWidth, drawn_width_, 0xFF000000U);
+    }
   }
   frame_start_ = static_cast<std::uint32_t>(crtc_[kStartHigh] << 8 | crtc_[kStartLow]);
   if (et4000()) {
@@ -279,6 +320,9 @@ void EgaVga::start_line() {
   line_start_ = time_;
   const int above = line_ - (field_lines_ - kEndBorder);
   y_ = above >= 0 ? above : line_ + kEndBorder;
+  if (interlaced()) {
+    y_ = above >= 0 ? above : line_ * 2 + (odd_field_ ? 1 : 0) + kEndBorder;
+  }
   const bool blanked = above < 0 && line_ > std::min(blank_line_, shown_lines_ + kEndBorder - 1);
   if (blanked || y_ >= drawn_height_ || (sequencer_[kClocking] & 0x20) != 0) {
     y_ = -1;
@@ -300,6 +344,36 @@ void EgaVga::end_line() {
   }
   last_color_ = attribute_[kOverscan];
 
+  advance_row();
+  if (interlaced()) {
+    advance_row(); // the other field's
+  }
+  ++line_;
+  if (line_ >= field_lines_) {
+    line_ = 0;
+    frame_line_ = 0;
+    row_start_ = frame_start_;
+    row_scan_ = crtc_[kPresetRow] & 0x1F;
+    second_scan_ = false;
+    odd_field_ = interlaced() && !odd_field_;
+    if (odd_field_) {
+      advance_row();
+    }
+  }
+  if (retrace_ && (line_ & 15) == (crtc_[kRetraceEnd] & 15)) {
+    retrace_ = false;
+  }
+  if (line_ == retrace_line_) {
+    retrace_ = true;
+    if ((crtc_[kRetraceEnd] & 0x10) != 0 && (crtc_[kRetraceEnd] & 0x20) == 0) {
+      interrupt_ = true;
+    }
+    start_field();
+  }
+}
+
+// The row counter and the address go on by a line of the picture.
+void EgaVga::advance_row() {
   const int last_row = crtc_[kLastRow] & 0x1F;
   const bool twice = vga() && (crtc_[kLastRow] & 0x80) != 0;
   if (twice && !second_scan_) {
@@ -315,28 +389,12 @@ void EgaVga::end_line() {
     }
   }
 
-  if (line_ == split_line_) {
+  if (frame_line_ == split_line_) {
     row_start_ = 0;
     row_scan_ = 0;
     second_scan_ = false;
   }
-  ++line_;
-  if (line_ >= field_lines_) {
-    line_ = 0;
-    row_start_ = frame_start_;
-    row_scan_ = crtc_[kPresetRow] & 0x1F;
-    second_scan_ = false;
-  }
-  if (retrace_ && (line_ & 15) == (crtc_[kRetraceEnd] & 15)) {
-    retrace_ = false;
-  }
-  if (line_ == retrace_line_) {
-    retrace_ = true;
-    if ((crtc_[kRetraceEnd] & 0x10) != 0 && (crtc_[kRetraceEnd] & 0x20) == 0) {
-      interrupt_ = true;
-    }
-    start_field();
-  }
+  ++frame_line_;
 }
 
 void EgaVga::border(int from, int to) {
@@ -383,6 +441,10 @@ void EgaVga::draw_character() {
   const int x = kSideBorder + column_ * character_dots_;
   if ((attribute_index_ & 0x20) == 0) {
     plot(x, character_dots_, attribute_[kOverscan]); // the processor has the palette
+    return;
+  }
+  if (direct_color() || linear_bytes()) {
+    fetch_linear(x);
     return;
   }
   if ((graphics_[kMiscellaneous] & 0x01) == 0) {
@@ -531,6 +593,129 @@ void EgaVga::fetch_bytes(int x) {
   }
 }
 
+// ---- the VIS's own modes ----
+
+bool EgaVga::interlaced() const { return tandy() && (crtc_[kTandyMode] & 0x10) != 0; }
+
+// 256 colours from bytes one after another.
+bool EgaVga::linear_bytes() const { return tandy() && (more_sequencer_[kLinearBytes] & 0x10) != 0; }
+
+int EgaVga::dots_per_character() const {
+  const bool halved = interlaced() ? (more_sequencer_[kTandyControl] & 0x20) == 0 : (crtc_[kTandyMode] & 0x80) != 0;
+  const bool slow = linear_bytes() && !direct_color() && (sequencer_[kClocking] & 0x08) != 0;
+  return halved || slow ? 4 : 8;
+}
+
+std::uint32_t EgaVga::linear_place(std::uint32_t address, bool writing) const {
+  const bool first = writing || (more_sequencer_[kWindowSelect] & 0x0F) == 3;
+  const std::size_t window = first ? kWindowA : kWindowB;
+  const auto start = static_cast<std::uint32_t>(more_sequencer_[window] << 8 | more_sequencer_[window + 1]);
+  constexpr std::uint32_t kUnit = 64;
+  return (address - 0xA0000 + start * kUnit) & kTandyMemoryMask;
+}
+
+void EgaVga::put(int x, int dots, std::uint32_t shade) {
+  std::uint32_t* row = drawing_.data() + static_cast<std::ptrdiff_t>(y_) * kMostWidth;
+  const int end = std::min({x + dots, kSideBorder + columns_ * character_dots_, drawn_width_});
+  for (int at = std::max(x, kSideBorder); at < end; ++at) {
+    row[at] = shade;
+  }
+}
+
+// Four bytes are four dots: a step of the brightness each, by a table, and a step of each colour difference for all.
+// In Tandy's other form they are two dots' brightness and the pair's differences as they are.
+std::array<std::uint32_t, 4> EgaVga::decode_yuv(const std::array<std::uint8_t, 4>& bytes, bool first) {
+  const auto color = [](int y, int u, int v) {
+    // In 1024ths: 1.371, 0.337, 0.698 and 1.733.
+    const auto level = [](int value) { return static_cast<std::uint32_t>(std::clamp(value, 0, 255)); };
+    u -= 128;
+    v -= 128;
+    return rgb(level(y + v * 1404 / 1024), level(y - u * 345 / 1024 - v * 715 / 1024), level(y + u * 1775 / 1024));
+  };
+  std::array<std::uint32_t, 4> dots{};
+  if ((dac_type_ & 7) == 3) {
+    const std::uint8_t u = bytes[1];
+    const std::uint8_t v = bytes[3];
+    const std::uint32_t left = color(bytes[0], first ? u : (yuv_u_ + u) / 2, first ? v : (yuv_v_ + v) / 2);
+    const std::uint32_t right = color(bytes[2], u, v);
+    yuv_u_ = u;
+    yuv_v_ = v;
+    return {left, left, right, right};
+  }
+  constexpr std::array<std::uint8_t, 32> kSteps = {0,   1,   2,   3,   4,   5,   6,   9,   12,  17,  22,
+                                                   29,  38,  50,  66,  91,  128, 165, 190, 206, 218, 227,
+                                                   234, 239, 244, 247, 250, 251, 252, 253, 254, 255};
+  const auto step = [&](int index) { return kSteps[static_cast<std::size_t>(index & 31)]; };
+  std::array<std::uint8_t, 4> y{};
+  std::uint8_t u = 0;
+  std::uint8_t v = 0;
+  if (first) {
+    y[0] = static_cast<std::uint8_t>((bytes[0] & 0x1F) << 3);
+    yuv_u_ = u = static_cast<std::uint8_t>((bytes[0] >> 2 & 0x18) | (bytes[1] & 0xE0));
+    yuv_v_ = v = static_cast<std::uint8_t>((bytes[2] >> 2 & 0x18) | (bytes[3] & 0xE0));
+  } else {
+    y[0] = static_cast<std::uint8_t>(step(bytes[0]) + yuv_y_);
+    u = static_cast<std::uint8_t>(step((bytes[0] >> 5 & 3) | (bytes[1] >> 3 & 0x1C)) + yuv_u_);
+    v = static_cast<std::uint8_t>(step((bytes[2] >> 5 & 3) | (bytes[3] >> 3 & 0x1C)) + yuv_v_);
+  }
+  for (std::size_t dot = 1; dot < 4; ++dot) {
+    y[dot] = static_cast<std::uint8_t>(step(bytes[dot]) + y[dot - 1]);
+  }
+  // Two bits say at which dot the colour changes; that one is halfway.
+  const std::size_t change = (bytes[0] >> 7) | (bytes[2] >> 6 & 2);
+  for (std::size_t dot = 0; dot < 4; ++dot) {
+    const int dot_u = dot < change ? yuv_u_ : dot == change ? (yuv_u_ + u) / 2 : u;
+    const int dot_v = dot < change ? yuv_v_ : dot == change ? (yuv_v_ + v) / 2 : v;
+    dots[dot] = color(y[dot], dot_u, dot_v);
+  }
+  yuv_y_ = y[3];
+  yuv_u_ = u;
+  yuv_v_ = v;
+  return dots;
+}
+
+// The bytes of a row are one after another: one, two or three for a dot, or four dots of YUV in four.
+void EgaVga::fetch_linear(int x) {
+  const int dots = dots_per_character();
+  const int width = std::max(1, character_dots_ / dots);
+  const int type = dac_type_ & 7;
+  const bool yuv = direct_color() && (dac_type_ & 0x40) != 0 && (type == 3 || type == 4);
+  const int bytes = !direct_color() || yuv ? 1 : (dac_type_ & 0x40) != 0 && type == 5 ? 3 : 2;
+  const std::uint32_t start = row_start_ * 4 + static_cast<std::uint32_t>(column_ * dots * bytes);
+  const auto byte = [&](int offset) {
+    return memory_[(start + static_cast<std::uint32_t>(offset)) & kTandyMemoryMask & (memory_.size() - 1)];
+  };
+  if (yuv) {
+    for (int dot = 0; dot < dots; dot += 4) {
+      const auto shades =
+          decode_yuv({byte(dot), byte(dot + 1), byte(dot + 2), byte(dot + 3)}, column_ == 0 && dot == 0);
+      for (int part = 0; part < 4; ++part) {
+        put(x + (dot + part) * width, width, shades[static_cast<std::size_t>(part)]);
+      }
+    }
+    return;
+  }
+  for (int dot = 0; dot < dots; ++dot) {
+    const int at = dot * bytes;
+    std::uint32_t shade = 0xFF000000;
+    if (bytes == 1) {
+      last_color_ = byte(at);
+      shade = colors_[last_color_ & dac_mask_];
+    } else if (bytes == 3) {
+      shade = rgb(byte(at + 2), byte(at + 1), byte(at));
+    } else {
+      const int value = byte(at) | byte(at + 1) << 8;
+      const bool sixteen = (dac_type_ & 0x40) != 0;
+      shade = sixteen ? rgb(scale(value >> 11 & 31, 31), scale(value >> 5 & 63, 63), scale(value & 31, 31))
+                      : rgb(scale(value >> 10 & 31, 31), scale(value >> 5 & 31, 31), scale(value & 31, 31));
+      if (sixteen && type == 6) {
+        shade = 0xFF000000; // the converter is off
+      }
+    }
+    put(x + dot * width, width, shade);
+  }
+}
+
 // ---- memory ----
 
 EgaVga::Place EgaVga::place(std::uint32_t address, bool writing) const {
@@ -564,6 +749,9 @@ EgaVga::Place EgaVga::place(std::uint32_t address, bool writing) const {
 }
 
 std::uint8_t EgaVga::read_memory(std::uint32_t address) {
+  if (tandy() && (more_sequencer_[kTandyControl] & kLinearWindow) != 0) {
+    return peek_memory(address);
+  }
   const Place at = place(address, false);
   for (std::size_t plane = 0; plane < 4; ++plane) {
     latches_[plane] = memory_[at.offset + plane];
@@ -572,6 +760,9 @@ std::uint8_t EgaVga::read_memory(std::uint32_t address) {
 }
 
 std::uint8_t EgaVga::peek_memory(std::uint32_t address) const {
+  if (tandy() && (more_sequencer_[kTandyControl] & kLinearWindow) != 0) {
+    return memory_[linear_place(address, false) & (memory_.size() - 1)];
+  }
   const Place at = place(address, false);
   if ((graphics_[kGraphicsMode] & 0x08) != 0) {
     // Which dots have the colour asked for, in the planes that count.
@@ -608,6 +799,10 @@ std::uint8_t EgaVga::combine(std::uint8_t value, int plane) const {
 }
 
 void EgaVga::write_memory(std::uint32_t address, std::uint8_t value) {
+  if (tandy() && (more_sequencer_[kTandyControl] & kLinearWindow) != 0) {
+    memory_[linear_place(address, true) & (memory_.size() - 1)] = value;
+    return;
+  }
   const Place at = place(address, true);
   const unsigned planes = at.planes & sequencer_[kMapMask];
   const int mode = graphics_[kGraphicsMode] & 3; // the EGA has no 3
@@ -668,7 +863,7 @@ std::uint8_t EgaVga::read_crtc() const {
   if (!vga()) {
     return index >= kStartHigh && index <= kCursorLow ? crtc_[index] : 0;
   }
-  if (index < kVgaCrtcRegisters || (et4000() && index >= kFirstExtended)) {
+  if (index < kVgaCrtcRegisters || (et4000() && index >= kFirstExtended) || (tandy() && index == kTandyMode)) {
     return crtc_[index];
   }
   return 0xFF;
@@ -708,8 +903,19 @@ std::uint8_t EgaVga::read_port(int port) {
   case 0x3C4:
     return sequencer_index_;
   case 0x3C5:
+    if (tandy() && (sequencer_index_ & 0x3F) >= sequencer_.size()) {
+      return more_sequencer_[sequencer_index_ & 0x3F];
+    }
     return sequencer_[sequencer_index_ & 7];
   case 0x3C6:
+    if (tandy()) {
+      constexpr int kKnocks = 4;
+      if (dac_mask_reads_ == kKnocks) {
+        dac_mask_reads_ = 0;
+        return dac_type_;
+      }
+      ++dac_mask_reads_;
+    }
     return dac_mask_;
   case 0x3C7:
     return dac_reading_ ? 3 : 0;
@@ -787,12 +993,23 @@ void EgaVga::write_port(int port, std::uint8_t value) {
     sequencer_index_ = value;
     break;
   case 0x3C5:
-    if ((sequencer_index_ & 7) < 5 || et4000()) {
+    if (tandy() && (sequencer_index_ & 0x3F) >= sequencer_.size()) {
+      more_sequencer_[sequencer_index_ & 0x3F] = value;
+      update_timing();
+    } else if ((sequencer_index_ & 7) < 5 || et4000()) {
       sequencer_[sequencer_index_ & 7] = value;
       update_timing();
     }
     break;
   case 0x3C6:
+    if (tandy() && dac_mask_reads_ == 4) {
+      dac_mask_reads_ = 0;
+      if ((value & 0xC7) != 0xC7) { // which programs write to look for another make of converter
+        dac_type_ = value;
+        update_timing();
+      }
+      break;
+    }
     dac_mask_ = vga() ? value : std::uint8_t{0xFF};
     break;
   case 0x3C7:
@@ -836,7 +1053,8 @@ void EgaVga::write_palette(std::uint8_t value) {
 
 void EgaVga::write_crtc(std::uint8_t value) {
   const std::size_t index = crtc_index_ & 0x3F;
-  if (index >= kVgaCrtcRegisters && !(et4000() && index >= kFirstExtended && (unlocked_ || index == kExtendedStart))) {
+  if (index >= kVgaCrtcRegisters && !(tandy() && index == kTandyMode) &&
+      !(et4000() && index >= kFirstExtended && (unlocked_ || index == kExtendedStart))) {
     return;
   }
   // A bit protects the horizontal timing and the overflow register, but for the split's bit.
@@ -892,6 +1110,16 @@ void EgaVga::sync_state(emu::StateArchive& archive) {
     archive.sync("dac_component", dac_component_);
     archive.sync("dac_reading", dac_reading_);
     archive.sync_array("latches", std::span(latches_));
+    if (tandy()) {
+      archive.sync_array("more_sequencer", std::span(more_sequencer_));
+      archive.sync("dac_type", dac_type_);
+      archive.sync("dac_mask_reads", dac_mask_reads_);
+      archive.sync("odd_field", odd_field_);
+      archive.sync("yuv_y", yuv_y_);
+      archive.sync("yuv_u", yuv_u_);
+      archive.sync("yuv_v", yuv_v_);
+      archive.sync("frame_line", frame_line_);
+    }
     archive.sync("interrupt", interrupt_);
     archive.sync("time", time_);
     archive.sync("line_start", line_start_);
@@ -911,9 +1139,14 @@ void EgaVga::sync_state(emu::StateArchive& archive) {
     archive.sync("drawn_width", drawn_width_);
     archive.sync("drawn_height", drawn_height_);
     archive.sync("y", y_);
+    if (!tandy()) {
+      frame_line_ = line_;
+    }
     update_timing();
-    // A frame ends with the picture, so there is only one half drawn if the program has left out the retrace.
-    const int rows = line_ < std::min(retrace_line_, shown_lines_) ? std::clamp(y_ + 1, 0, drawn_height_) : 0;
+    // A frame ends with the picture, so there is only one half drawn if the program has left out the retrace. With two
+    // fields to a picture there is always the one before.
+    const bool part = line_ < std::min(retrace_line_, shown_lines_);
+    const int rows = interlaced() ? drawn_height_ : part ? std::clamp(y_ + 1, 0, drawn_height_) : 0;
     for (int row = 0; row < rows; ++row) {
       archive.sync_array("row", std::span(drawing_).subspan(static_cast<std::size_t>(row) * kMostWidth,
                                                             static_cast<std::size_t>(drawn_width_)));

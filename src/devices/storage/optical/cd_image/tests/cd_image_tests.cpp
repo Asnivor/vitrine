@@ -111,6 +111,34 @@ TEST_CASE("CD image: a Mode 1 sector rebuilt from 2048 bytes has its sync, heade
   CHECK(q_ok);
 }
 
+TEST_CASE("CD image: wrong bytes in a Mode 1 sector are put right by its ECC", "[optical]") {
+  const auto good = mode1_sector(300, 3);
+  // in the data, the header, the EDC, both kinds of parity
+  for (const std::size_t place : {std::size_t{16}, std::size_t{64}, std::size_t{2063}, std::size_t{13},
+                                  std::size_t{0x811}, std::size_t{0x830}, std::size_t{0x8A0}, std::size_t{0x8E0}}) {
+    INFO(place);
+    auto bad = good;
+    bad[place] ^= 0x5A;
+    if (place < 0x814) { // the check doesn't see the parity
+      CHECK_FALSE(correct_mode1_sector(bad, false, false));
+      CHECK(correct_mode1_sector(bad, true, false));
+      CHECK(bad == good);
+      bad[place] ^= 0x21;
+      CHECK(correct_mode1_sector(bad, false, true));
+      CHECK(bad == good);
+    } else {
+      CHECK(correct_mode1_sector(bad, true, true));
+    }
+  }
+  // A scratch: thirty bytes in a row are in thirty vectors of each kind.
+  auto scratched = good;
+  for (std::size_t at = 500; at < 530; ++at) {
+    scratched[at] ^= 0xFF;
+  }
+  CHECK(correct_mode1_sector(scratched, true, true));
+  CHECK(scratched == good);
+}
+
 TEST_CASE("CD image: a cue sheet's tracks, pregaps, audio and Q subcode", "[optical]") {
   std::vector<std::uint8_t> data(kRawSectorBytes * 100);
   for (std::int32_t lba = 0; lba < 100; ++lba) {
@@ -169,7 +197,16 @@ TEST_CASE("CD image: a cue sheet's tracks, pregaps, audio and Q subcode", "[opti
   const QSubcode pregap = image.subcode_q(240);
   CHECK(pregap.track == 2);
   CHECK(pregap.index == 0);
-  CHECK(pregap.relative.frames() == 10); // counting down to INDEX 01
+  CHECK(pregap.relative.frames() == 10);       // counting down to INDEX 01
+  const QSubcode before = image.subcode_q(-1); // the first track's own gap
+  CHECK(before.track == 1);
+  CHECK(before.index == 0);
+  CHECK(before.absolute == Msf{0, 1, 74});
+  REQUIRE(image.read_raw(-1, raw));
+  CHECK(raw[1] == 0xFF); // its first track is data: the sync, and a header
+  CHECK(raw[13] == 0x01);
+  CHECK(raw[14] == 0x74);
+  CHECK_FALSE(image.read_raw(-151, raw));
   const QSubcode lead_out = image.subcode_q(325);
   CHECK(lead_out.track == 0xAA);
 

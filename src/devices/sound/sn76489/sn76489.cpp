@@ -4,6 +4,8 @@
 
 #include "devices/sound/sn76489/sn76489.h"
 
+#include <span>
+
 namespace vitrine::devices {
 
 void Sn76489::set_variant(int feedback, int width, bool zero_is_1024) {
@@ -18,6 +20,7 @@ void Sn76489::reset(bool tone) {
   reg_ = 0;
   noise_seed_ = static_cast<std::uint16_t>(1 << (width_ - 1));
   noise_toggle_ = 1;
+  panning_ = 0xFF;
   if (!tone) {
     for (auto& c : ch_) {
       c.vol = 0;
@@ -67,9 +70,12 @@ std::array<int, 4> Sn76489::outputs() const {
   return r;
 }
 
-int Sn76489::mix() const {
+int Sn76489::mix(unsigned channels) const {
   int sum = 0;
   for (std::size_t i = 0; i < 4; ++i) {
+    if ((channels >> i & 1) == 0) {
+      continue;
+    }
     sum += level_[static_cast<std::size_t>(ch_[i].vol & ch_[i].mask)] * gain_[i] / 100;
   }
   return sum;
@@ -77,10 +83,11 @@ int Sn76489::mix() const {
 
 void Sn76489::tick(bool write_enabled, std::uint8_t value, StereoSynth& out, std::uint32_t time) {
   // the output is what the counters held as the tick began (b2's order)
-  const int now = mix();
-  if (now != last_out_) {
-    out.add_delta(time, now - last_out_, now - last_out_);
-    last_out_ = now;
+  const int right = mix(panning_ & 0x0FU);
+  const int left = panning_ >> 4 == (panning_ & 0x0F) ? right : mix(panning_ >> 4);
+  if (left != last_out_[0] || right != last_out_[1]) {
+    out.add_delta(time, left - last_out_[0], right - last_out_[1]);
+    last_out_ = {left, right};
   }
 
   for (std::size_t i = 0; i < 3; ++i) {
@@ -164,7 +171,7 @@ std::uint8_t Sn76489::next_periodic() {
 }
 
 void Sn76489::sync_state(emu::StateArchive& ar) {
-  ar.section("SN76489", 1, [&] {
+  ar.section("SN76489", 2, [&] {
     for (auto& c : ch_) {
       ar.sync("freq", c.freq);
       ar.sync("vol", c.vol);
@@ -174,7 +181,14 @@ void Sn76489::sync_state(emu::StateArchive& ar) {
     ar.sync("reg", reg_);
     ar.sync("noise_seed", noise_seed_);
     ar.sync("noise_toggle", noise_toggle_);
-    ar.sync("last_out", last_out_);
+    if (ar.is_reading() && ar.section_version() < 2) { // both sides had the same
+      panning_ = 0xFF;
+      ar.sync("last_out", last_out_[0]);
+      last_out_[1] = last_out_[0];
+      return;
+    }
+    ar.sync("panning", panning_);
+    ar.sync_array("last_out", std::span(last_out_));
   });
 }
 

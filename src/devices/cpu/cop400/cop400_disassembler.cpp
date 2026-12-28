@@ -102,7 +102,9 @@ Cop400Instruction disassemble_cop420(std::span<const std::uint8_t> rom, std::uin
   const auto at = [&](std::size_t index) { return index < rom.size() ? rom[index] : std::uint8_t{0}; };
   const std::uint8_t opcode = at(address);
   const std::uint8_t second = at(address + std::size_t{1});
-  const int next = address + 1;
+  // the jumps reach as far as the ROM goes: 1 KB in the COP420, 512 bytes and 2 KB in its relatives
+  const int last = rom.size() > 0x400 ? 0x7FF : 0x3FF;
+  const int next = (address + 1) & last;
   if (opcode == 0xBF) {
     return {"LQID", 1};
   }
@@ -112,10 +114,10 @@ Cop400Instruction disassemble_cop420(std::span<const std::uint8_t> rom, std::uin
   if ((opcode & 0x80) != 0) {
     const int page = next >> 6;
     if (page == 2 || page == 3) {
-      return {std::format("JP &{:03X}", (next & 0x380) | (opcode & 0x7F)), 1};
+      return {std::format("JP &{:03X}", (next & 0x780) | (opcode & 0x7F)), 1};
     }
     if ((opcode & 0x40) != 0) {
-      return {std::format("JP &{:03X}", (next & 0x3C0) | (opcode & 0x3F)), 1};
+      return {std::format("JP &{:03X}", (next & 0x7C0) | (opcode & 0x3F)), 1};
     }
     return {std::format("JSRP &{:03X}", 0x80 | (opcode & 0x3F)), 1};
   }
@@ -125,7 +127,7 @@ Cop400Instruction disassemble_cop420(std::span<const std::uint8_t> rom, std::uin
   case 5:
     return {opcode == 0x50 ? "CAB" : std::format("AISC {}", opcode & 0x0F), 1};
   case 6:
-    return {std::format("{} &{:03X}", (opcode & 0x08) != 0 ? "JSR" : "JMP", ((opcode & 0x03) << 8) | second), 2};
+    return {std::format("{} &{:03X}", (opcode & 0x08) != 0 ? "JSR" : "JMP", (((opcode & 0x07) << 8) | second) & last), 2};
   case 7:
     return {std::format("STII {}", opcode & 0x0F), 1};
   default:

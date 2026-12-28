@@ -3,6 +3,7 @@
 
 #include "host/shelf/recognise.h"
 
+#include "devices/cpu/upd777/upd777.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
@@ -60,7 +61,7 @@ struct FolderWord {
   std::string_view core;
   std::string_view preset = {}; // the machine of that core, where the name says more than the core
 };
-// The longer names first where one holds another.
+// Of several in a name the longest wins.
 constexpr FolderWord kFolders[] = {
     {"microdigital tk90x", "zxspectrum", "tk90x"},
     {"tk90x", "zxspectrum", "tk90x"},
@@ -149,6 +150,151 @@ constexpr FolderWord kFolders[] = {
     {"atari stacy", "atarist", "stacy"},
     {"atari st", "atarist"},
     {"atarist", "atarist"},
+    {"arcadia", "arcadia"},
+    {"leisure-vision", "arcadia"},
+    {"leisurevision", "arcadia"},
+    {"mpt-03", "arcadia", "mpt03"},
+    {"mpt03", "arcadia", "mpt03"},
+    {"hmg-2650", "arcadia", "hmg2650"},
+    {"hmg2650", "arcadia", "hmg2650"},
+    {"vc4000", "vc4000"},
+    {"vc 4000", "vc4000"},
+    {"interton", "vc4000"},
+    {"mpu-1000", "vc4000", "mpu1000"},
+    {"mpu1000", "vc4000", "mpu1000"},
+    {"voltmace", "vc4000", "database"},
+    {"rwtrntcs", "vc4000", "rowtron"},
+    {"atari 2600", "atari2600"},
+    {"atari - 2600", "atari2600"},
+    {"atari2600", "atari2600"},
+    {"a2600", "atari2600"},
+    {"my vision", "myvision"},
+    {"myvision", "myvision"},
+    {"pv-1000", "pv1000"},
+    {"pv1000", "pv1000"},
+    {"super cassette vision", "scv"},
+    {"scv", "scv"},
+    {"ctvboy", "ctvboy"},
+    {"gakken", "ctvboy"},
+    {"gamepock", "gamepock"},
+    {"gamepocket", "gamepock"},
+    {"bbcbc", "bbcbc"},
+    {"bridgecompanion", "bbcbc"},
+    {"sms", "sms"},
+    {"mastersystem", "sms"},
+    {"segamastersystem", "sms"},
+    {"markiii", "sms"},
+    {"segamarkiii", "sms"},
+    {"gamegear", "sms", "gg"},
+    {"segagamegear", "sms", "gg"},
+    {"atari 7800", "atari7800"},
+    {"atari - 7800", "atari7800"},
+    {"atari7800", "atari7800"},
+    {"a7800", "atari7800"},
+    {"videoart", "videoart"},
+    {"video art", "videoart"},
+    {"ljnvideoart", "videoart"},
+    {"socrates", "socrates"},
+    {"vtechsocrates", "socrates"},
+    {"copera", "pico", "copera"},
+    {"yamaha copera", "pico", "copera"},
+    {"sega pico", "pico"},
+    {"segapico", "pico"},
+    {"pico", "pico"},
+    {"mega-cd", "megadrive", "megacd"},
+    {"mega cd", "megadrive", "megacd"},
+    {"megacd", "megadrive", "megacd"},
+    {"sega cd", "megadrive", "segacd"},
+    {"sega-cd", "megadrive", "segacd"},
+    {"segacd", "megadrive", "segacd"},
+    {"sega 32x", "megadrive", "genesis-32x"},
+    {"sega - 32x", "megadrive", "genesis-32x"},
+    {"sega32x", "megadrive", "genesis-32x"},
+    {"32x", "megadrive", "genesis-32x"},
+    {"megadrive", "megadrive"},
+    {"mega drive", "megadrive"},
+    {"mega-drive", "megadrive"},
+    {"sega genesis", "megadrive"},
+    {"segamegadrive", "megadrive"},
+    {"segagenesis", "megadrive"},
+    {"segamegadrivegenesis", "megadrive"},
+    {"nes", "nes"},
+    {"famicom", "nes"},
+    {"nintendoentertainmentsystem", "nes"},
+    {"nintendofamicom", "nes"},
+    {"familycomputer", "nes"},
+    {"dendy", "nes"},
+    {"famicomdisksystem", "nes", "famicom-disk"},
+    {"familycomputerdisksystem", "nes", "famicom-disk"},
+    {"fds", "nes", "famicom-disk"},
+    {"twinfamicom", "nes", "twin"},
+    {"genesis", "megadrive"},
+    {"megadriv", "megadrive"},
+    {"gameboy", "gameboy"},
+    {"game boy", "gameboy"},
+    {"gameboycolor", "gameboy", "color"},
+    {"game boy color", "gameboy", "color"},
+    {"nintendo game boy", "gameboy"},
+    {"gbcolor", "gameboy", "color"},
+    {"atarilynx", "atarilynx"},
+    {"atari lynx", "atarilynx"},
+    {"atari - lynx", "atarilynx"},
+    {"game master", "gamemaster"},
+    {"gamemaster", "gamemaster"},
+    {"gmaster", "gamemaster"},
+    {"hartung", "gamemaster"},
+    {"mega duck", "megaduck"},
+    {"megaduck", "megaduck"},
+    {"cougar boy", "megaduck"},
+    {"cougarboy", "megaduck"},
+    {"neogeo", "neogeo"},
+    {"neo geo", "neogeo"},
+    {"neo-geo", "neogeo"},
+    {"neogeoaes", "neogeo"},
+    {"neogeo aes", "neogeo"},
+    {"neo geo aes", "neogeo"},
+    {"snk neo geo", "neogeo"},
+    {"snes", "snes"},
+    {"sfc", "snes"},
+    {"super nintendo", "snes"},
+    {"super nes", "snes"},
+    {"super famicom", "snes"},
+    {"superfamicom", "snes"},
+    {"supernintendo", "snes"},
+    {"super nintendo entertainment system", "snes"},
+    {"nintendo super nintendo", "snes"},
+    {"nintendo super famicom", "snes"},
+    {"nintendo super nintendo entertainment system", "snes"},
+    {"nintendo super entertainment system", "snes"},
+    {"cdi", "cdi"},
+    {"cd-i", "cdi"},
+    {"philips cd-i", "cdi"},
+    {"philips cdi", "cdi"},
+    {"tandy vis", "vis"},
+    {"memorex vis", "vis"},
+    {"vis", "vis"},
+    {"3do", "threedo"},
+    {"3do interactive multiplayer", "threedo"},
+    {"panasonic 3do", "threedo"},
+    {"jaguar", "jaguar"},
+    {"atari jaguar", "jaguar"},
+    {"lk3000", "lk3000"},
+    {"lk-3000", "lk3000"},
+    {"lexicon lk-3000", "lk3000"},
+    {"cassette vision", "cassvisn"},
+    {"epoch cassette vision", "cassvisn"},
+    {"cassvisn", "cassvisn"},
+    {"neo geo cd", "neogeocd"},
+    {"neogeocd", "neogeocd"},
+    {"neocd", "neogeocd"},
+    {"neo-geo cd", "neogeocd"},
+    {"snk neo geo cd", "neogeocd"},
+    {"neo geo cdz", "neogeocd"},
+    {"vectrex", "vectrex"},
+    {"atari 5200", "atari5200"},
+    {"atari - 5200", "atari5200"},
+    {"atari5200", "atari5200"},
+    {"a5200", "atari5200"},
     {"atari 8bit", "atari800"},
     {"atari 8-bit", "atari800"},
     {"atari800", "atari800"},
@@ -344,12 +490,19 @@ constexpr FolderWord kFolders[] = {
     {"sc-3000", "sc3000"},
     {"sf-7000", "sc3000"},
     {"sg-1000", "sc3000"},
+    {"master system", "sms"},
+    {"mark iii", "sms"},
+    {"game gear", "sms", "gg"},
     {"svi-318", "svi"},
     {"svi-328", "svi"},
     {"svi-3x8", "svi"},
     {"spectravideo", "svi"},
     {"colecovision adam", "adam"},
     {"coleco adam", "adam"},
+    {"colecovision", "coleco"},
+    {"coleco_homebrew", "coleco"},
+    {"splice vision", "coleco", "splice"},
+    {"splicevision", "coleco", "splice"},
     {"genmod", "geneve", "genmod"},
     {"geneve", "geneve", "geneve"},
     {"ti-99-2", "ti992"},
@@ -382,7 +535,6 @@ constexpr FolderWord kFolders[] = {
     {"supervision", "svision"},
     {"svision", "svision"},
     {"quickshot", "svision"},
-    {"hartung", "svision"},
     {"travell mate", "svision"},
     {"ti95", "ti74"},
     {"cc-40", "cc40"},
@@ -541,6 +693,24 @@ constexpr FolderWord kFolders[] = {
     {"apfm1000", "apf", "m1000"},
     {"astrocade", "astrocade"},
     {"videobrain", "videobrain"},
+    {"channelf", "channelf"},
+    {"microvision", "microvision"},
+    {"selectagame", "selectagame"},
+    {"select-a-game", "selectagame"},
+    {"entex_sag", "selectagame"},
+    {"advision", "advision"},
+    {"adventure vision", "advision"},
+    {"adventurevision", "advision"},
+    {"micro vision", "microvision"},
+    {"channel f", "channelf"},
+    {"videoplay", "channelf"},
+    {"visicom", "studio2", "visicom"},
+    {"mpt-02", "studio2", "mpt02"},
+    {"studio2", "studio2"},
+    {"studio ii", "studio2"},
+    {"sv8000", "sv8000"},
+    {"super vision 8000", "sv8000"},
+    {"tv jack 8000", "sv8000"},
     {"vidbrain", "videobrain"},
     {"compucolor", "compucolor"},
     {"compclr2", "compucolor"},
@@ -629,6 +799,22 @@ constexpr FolderWord kFolders[] = {
     {"mk-14", "mk14"},
     {"mk14", "mk14"},
     {"instructor 50", "instructor50"},
+    {"elektor", "tvgc"},
+    {"intvecs", "intellivision", "ecs"},
+    {"intellivision", "intellivision"},
+    {"intv", "intellivision"},
+    {"champion 2711", "champion2711"},
+    {"champion2711", "champion2711"},
+    {"unichamp", "champion2711"},
+    {"videopac+", "odyssey2", "g7400"},
+    {"videopac plus", "odyssey2", "g7400"},
+    {"g7400", "odyssey2", "g7400"},
+    {"jopac", "odyssey2", "jo7400"},
+    {"videopac", "odyssey2", "g7000"},
+    {"g7000", "odyssey2", "g7000"},
+    {"odyssey2", "odyssey2"},
+    {"odyssey 2", "odyssey2"},
+    {"odyssey^2", "odyssey2"},
     {"elf ii", "elf2"},
     {"elf2", "elf2"},
     {"netronics", "elf2"},
@@ -876,10 +1062,14 @@ FolderWord folder_core(const std::filesystem::path& path) {
     if (name.starts_with('[') || name.find("(19") != std::string::npos || name.find("(20") != std::string::npos) {
       continue;
     }
+    FolderWord found; // the longest: "Super NES" isn't an NES
     for (const auto& entry : kFolders) {
-      if (has_word(name, entry.word)) {
-        return entry;
+      if (entry.word.size() > found.word.size() && has_word(name, entry.word)) {
+        found = entry;
       }
+    }
+    if (!found.word.empty()) {
+      return found;
     }
   }
   return {};
@@ -1109,6 +1299,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};
   }
+  if ((ext == "bin" || ext == "chf") && size % 0x400 == 0 && size <= 0x10000 &&
+      (starts(d, "\x55\x2B") || starts(d, "\x55\x08"))) {
+    return {"channelf"}; // the byte that its console looks for, and what follows it on nearly every cartridge
+  }
   if (ext == "bin" && size >= 0x18000 && starts(d, std::string_view("\0\0\x55\xAA", 4))) {
     return {"segaai"}; // the mark that its ROM looks for on a card
   }
@@ -1186,6 +1380,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "prg" && devices::is_bally_prg(d)) { // else a Commodore's, or a Bally program that isn't a listing
     return {"astrocade"};
   }
+  if (starts(d, "BANDAI SFC-ADX")) { // a small cartridge for the Sufami Turbo; else .st is an Atari ST's disk
+    return {"snes"};
+  }
   if (starts(d, "RSY")) {
     return {"atarist"};
   }
@@ -1206,8 +1403,68 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       }
     }
   }
-  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
+  if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 &&
+      ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
+  }
+  constexpr std::array<std::uint8_t, 6> kMyVisionStart = {0xF3, 0xED, 0x56, 0xC3, 0x3B, 0x00};
+  if (d.size() >= kMyVisionStart.size() && std::equal(kMyVisionStart.begin(), kMyVisionStart.end(), d.begin())) {
+    return {"myvision"};
+  }
+  if (ext == "bin" && devices::is_upd777_image(d, size)) {
+    return {"cassvisn"};
+  }
+  if (ext == "bin" && (starts(d, "HH$") || starts(d, "H\x04\xD2\xFF") || starts(d, "H\x04\xD0\xFF") ||
+                       starts(d, "H\x10h\xFF"))) {
+    return {"scv"}; // its ROM looks for the H, and most programs then set the stack or forbid interrupts
+  }
+  if (starts(d, "NES\x1A") || starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1)) {
+    return {"nes"};
+  }
+  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  constexpr std::size_t kLynxProgramMark = 6;
+  if (starts(d, std::string_view("LYNX\0", 5)) || starts(d, "BS93", kLynxProgramMark)) {
+    return {"atarilynx"};
+  }
+  constexpr std::size_t kGameBoyLogo = 0x104;
+  if (starts(d, "\xCE\xED\x66\x66\xCC\x0D", kGameBoyLogo)) {
+    return {"gameboy"};
+  }
+  constexpr std::string_view kMegaCdDisc = "SEGADISCSYSTEM";
+  constexpr std::size_t kRawHeader = 0x10; // of a sector with all its bytes
+  if (starts(d, kMegaCdDisc) || starts(d, kMegaCdDisc, kRawHeader)) {
+    return {"megadrive"};
+  }
+  constexpr std::string_view kOperaDisc = "\x01ZZZZZ\x01"; // the file system of the 3DO's discs
+  if (starts(d, kOperaDisc) || starts(d, kOperaDisc, kRawHeader)) {
+    return {"threedo"};
+  }
+  for (const std::string_view name : {"SEGA PICO", "SEGATOYS PICO", "SAMSUNG PICO"}) {
+    if (starts(d, name, kSegaHeader)) {
+      return {"pico"};
+    }
+  }
+  if (starts(d, "SEGA", kSegaHeader) || starts(d, "SEGA", kSegaHeader + 1)) {
+    return {"megadrive"};
+  }
+  if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
+    return {"atari7800"};
+  }
+  // Sega's mark, at one of three places, with the region and size after it: from 5 to 7 they are a Game Gear's
+  for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
+    constexpr std::size_t kRegion = 15;
+    if (starts(d, "TMR SEGA", mark) && d.size() > mark + kRegion && d[mark + kRegion] >> 4 < 8) {
+      return {"sms"};
+    }
+  }
+  if (starts(d, "g GCE")) { // the copyright line that a Vectrex's ROM looks for
+    return {"vectrex"};
+  }
+  if (starts(d, "CART") && d.size() > 7 && d[4] == 0 && d[5] == 0 && d[6] == 0) { // with its board's number
+    constexpr std::array<std::uint8_t, 10> kConsole = {4, 6, 7, 16, 19, 20, 71, 72, 73, 74};
+    if (std::ranges::find(kConsole, d[7]) != kConsole.end()) {
+      return {"atari5200"};
+    }
   }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
@@ -1471,6 +1728,13 @@ const std::vector<ExtensionCores>& extensions() {
       {"opd", {"zxspectrum"}},
       {"rzx", {"zxspectrum"}},
       {"cdt", {"amstradcpc"}},
+      {"a26", {"atari2600"}},
+      {"chf", {"channelf"}},
+      {"mvc", {"microvision"}},
+      {"sag", {"selectagame"}},
+      {"st2", {"studio2"}},
+      {"int", {"intellivision"}},
+      {"itv", {"intellivision"}},
       {"cpr", {"amstradcpc"}},
       {"d64", {"c64", "c128", "vic20", "c16"}},
       {"g64", {"c64", "c128", "vic20", "c16"}},
@@ -1495,6 +1759,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"atx", {"atari800"}},
       {"xex", {"atari800"}},
       {"car", {"atari800"}},
+      {"a52", {"atari5200"}},
+      {"a78", {"atari7800"}},
+      {"vec", {"vectrex"}},
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
@@ -1541,7 +1808,28 @@ const std::vector<ExtensionCores>& extensions() {
       {"mzt", {"mz", "mz80b"}},
       {"m12", {"mz"}},
       {"mtw", {"mz2500", "mz80b"}},
-      {"sg", {"sc3000"}},
+      {"sg", {"sc3000", "sms"}},
+      {"sms", {"sms"}},
+      {"gg", {"sms"}},
+      {"nes", {"nes"}},
+      {"fds", {"nes"}},
+      {"neo", {"neogeo", "neo6502"}},
+      {"md", {"megadrive"}},
+      {"gen", {"megadrive"}},
+      {"32x", {"megadrive"}},
+      {"smd", {"megadrive"}},
+      {"j64", {"jaguar"}},
+      {"jag", {"jaguar"}},
+      {"sfc", {"snes"}},
+      {"bs", {"snes"}},
+      {"smc", {"snes"}},
+      {"swc", {"snes"}},
+      {"fig", {"snes"}},
+      {"gb", {"gameboy"}},
+      {"lnx", {"atarilynx"}},
+      {"lyx", {"atarilynx"}},
+      {"gbc", {"gameboy"}},
+      {"sgb", {"gameboy"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -1557,7 +1845,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"fd", {"thomson"}},
       {"c10", {"mc10"}},
       {"ddp", {"adam"}},
-      {"col", {"adam", "pv2000", "bit90"}},
+      {"col", {"coleco", "adam", "pv2000", "bit90"}},
       {"kcc", {"kc85", "kc87"}},
       {"sss", {"kc85", "kc87"}},
       {"ba", {"m100"}},
@@ -1596,7 +1884,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"comx", {"comx35"}},
       {"kim", {"kim1", "sym1", "aim65"}},
       {"z26", {"aim65"}},
-      {"pgm", {"instructor50"}},
+      {"pgm", {"instructor50", "tvgc"}},
+      {"tvc", {"tvgc"}},
       {"pecom", {"pecom"}},
       {"tmc600", {"tmc600"}},
       {"dai", {"dai"}},
@@ -1610,7 +1899,6 @@ const std::vector<ExtensionCores>& extensions() {
       {"aqx", {"aquariusplus"}},
       {"baq", {"aquariusplus"}},
       {"bbc", {"agon"}},
-      {"neo", {"neo6502"}},
       {"cx16", {"x16"}},
       {"basl", {"x16"}},
       {"x16", {"x16"}},    // AUTOBOOT.X16, which its KERNAL starts
@@ -1753,6 +2041,118 @@ std::vector<std::uint8_t> whole_file(const std::filesystem::path& path) {
   return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
+// By the file's header if it says, or else by the names that collectors give their files.
+std::string nes_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  if (ext == "fds" || starts(start, "FDS\x1A") || starts(start, "*NINTENDO-HVC*", 1)) {
+    return "famicom-disk";
+  }
+  constexpr std::size_t kHeader = 16;
+  constexpr std::array<std::string_view, 4> kByTiming = {"", "nes-pal", "", "dendy"};
+  if (start.size() >= kHeader && (start[7] & 0x0C) == 0x08 && !kByTiming[start[12] & 3U].empty()) {
+    return std::string(kByTiming[start[12] & 3U]);
+  }
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "nes";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "famicom";
+  }
+  return has("(europe") || has("(eu)") || has("(pal)") ? "nes-pal" : "";
+}
+
+// A Game Gear, by the file's kind or by the region beside Sega's mark: 5 is Japan, 6 and 7 the rest of the world.
+std::string gear_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  constexpr unsigned kJapan = 5;
+  constexpr unsigned kLast = 7;
+  constexpr std::size_t kRegion = 15;
+  unsigned region = 0;
+  for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
+    if (starts(start, "TMR SEGA", mark) && start.size() > mark + kRegion) {
+      region = start[mark + kRegion] >> 4;
+    }
+  }
+  if (ext != "gg" && (ext == "sms" || region < kJapan || region > kLast)) {
+    return "";
+  }
+  const bool japan = name.find("(japan)") != std::string_view::npos || name.find("(jp)") != std::string_view::npos;
+  return japan || region == kJapan ? "gg-jp" : "gg";
+}
+
+// By the names that collectors give their files, or else by the regions in the header: letters, or one digit of bits.
+std::string megadrive_preset(std::string_view name, std::string_view ext, std::span<const std::uint8_t> start) {
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (ext == "chd" || ext == "cue" || ext == "iso") {
+    return has("(usa") || has("(us)")        ? "segacd"
+           : has("(japan") || has("(jp")     ? "megacd-jp"
+           : has("(europe") || has("(eu)") ? "megacd"
+                                             : "";
+  }
+  constexpr std::size_t kConsole = 0x100;
+  const bool with_32x = ext == "32x" || starts(start, "SEGA 32X", kConsole);
+  const std::string america = with_32x ? "genesis-32x" : "genesis";
+  const std::string europe = with_32x ? "megadrive-32x" : "megadrive";
+  const std::string japan = with_32x ? "megadrive-32x-jp" : "megadrive-jp";
+  if ((with_32x && has("usa)")) || has("(usa") || has("(us)") || has("(world")) {
+    return america;
+  }
+  if (has("(japan") || has("(jp")) {
+    return japan;
+  }
+  if (has("(europe") || has("(eu)") || has("(pal)")) {
+    return europe;
+  }
+  constexpr std::size_t kRegions = 0x1F0;
+  constexpr std::size_t kLetters = 3;
+  if (start.size() < kRegions + kLetters) {
+    return with_32x ? america : "";
+  }
+  if (starts(start, "EUROPE", kRegions)) {
+    return europe;
+  }
+  std::string regions;
+  for (const std::uint8_t letter : start.subspan(kRegions, kLetters)) {
+    regions.push_back(static_cast<char>(letter));
+  }
+  const auto in = [&](std::string_view letters) { return regions.find_first_of(letters) != std::string::npos; };
+  if (in("U4567CDF")) {
+    return america;
+  }
+  return in("E89AB") ? europe : in("J13") ? japan : with_32x ? america : "";
+}
+
+// By the names that collectors give their files, or else by the region in the header, wherever one adds up.
+std::string snes_preset(std::string_view name, std::span<const std::uint8_t> start) {
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "snes";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "sfc";
+  }
+  if (has("(europe") || has("(eu)") || has("(pal)")) {
+    return "snes-pal";
+  }
+  constexpr std::size_t kCopier = 0x200;
+  constexpr std::size_t kSums = 7; // up to the end of the complement and the sum
+  for (const std::size_t region : {0x7FD9, 0xFFD9}) {
+    for (const std::size_t at : {region, region + kCopier}) {
+      if (start.size() < at + kSums) {
+        continue;
+      }
+      const auto word = [&](std::size_t place) { return start[at + place] | start[at + place + 1] << 8; };
+      if (word(3) + word(5) == 0xFFFF && word(3) != 0) {
+        constexpr std::uint8_t kFirstPal = 0x02;
+        constexpr std::uint8_t kLastPal = 0x0C;
+        return start[at] == 0                                      ? "sfc"
+               : start[at] >= kFirstPal && start[at] <= kLastPal ? "snes-pal"
+                                                                   : "snes";
+      }
+    }
+  }
+  return "";
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1811,6 +2211,22 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "jupace" && ext == "tap") { // more than the bare machine's 1K, or than a 16K pack
     constexpr std::uint64_t kBare = 800, kSmallPack = 15'000;
     return size <= kBare ? "ace" : size <= kSmallPack ? "ace16k" : "ace48k";
+  }
+  if (core == "gameboy") {
+    constexpr std::size_t kColorFlag = 0x143;
+    return start.size() > kColorFlag && (start[kColorFlag] & 0x80) != 0 ? "color" : "";
+  }
+  if (core == "megadrive") {
+    return megadrive_preset(n, ext, start);
+  }
+  if (core == "snes") {
+    return snes_preset(n, start);
+  }
+  if (core == "sms") {
+    return gear_preset(n, ext, start);
+  }
+  if (core == "nes") {
+    return nes_preset(n, ext, start);
   }
   if (core == "nc100" && (ext == "img" || ext == "ima" || ext == "dsk")) {
     return "nc200"; // the one with a drive
@@ -2113,6 +2529,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
       cores = {std::string(folder.core)};
     }
   }
+  if (ext == "pgm" && !start.empty()) { // the Instructor's begins with a mark, and the other is memory from 0 up
+    cores = {start.front() == 0xC5 ? "instructor50" : "tvgc"};
+  }
   if (ext == "fdd" && folder.core == "pk8000") { // a plain image, as the Vector's
     cores = {"pk8000"};
   }
@@ -2129,10 +2548,13 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 17> kKeptAsBin = {
-      "tutor", "z88",        "psion3", "rx78", "vip", "elf2", "telmac",  "astrocade",
-      "apf",   "videobrain", "nc100",  "px8",  "px4", "x07",  "svision", "gamate",
-      "pcengine"};
+  constexpr std::array<std::string_view, 53> kKeptAsBin = {
+      "tutor", "z88", "psion3", "rx78", "vip", "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8",
+      "px4", "x07", "svision", "gamate", "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck",
+      "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc",
+      "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco",
+      "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf",
+      "studio2", "sv8000"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
@@ -2188,6 +2610,18 @@ Recognised recognise(const std::filesystem::path& path, std::string_view name, s
                      std::uint64_t size) {
   auto result = by_tables(path, name, start, size);
   return result.known() ? result : by_registry(path, name, start, size);
+}
+
+Recognised recognise_set(std::span<const std::string> names) {
+  Recognised result;
+  const auto holds = [&](std::string_view ext) {
+    return std::ranges::any_of(names, [&](const std::string& name) { return extension_of(name) == ext; });
+  };
+  if (holds("c1") && holds("m1")) { // a Neo Geo's graphics and sound program
+    result.machines.push_back({"neogeo", {}});
+    result.sure = true;
+  }
+  return result;
 }
 
 GameName game_name(std::string_view file_name) {

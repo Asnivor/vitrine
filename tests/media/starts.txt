@@ -69,6 +69,7 @@ mpf1 tape * : never, the monitor asks for the recording's four-figure number
 mpf1p tape * : never, the monitor asks for the recording's name
 mk14 tape * : never, a tape has no header: the monitor wants the address typed
 instructor50 tape * : never, RCAS wants the file's number typed after it
+tvgc tape * : open
 # The monitor starts what is in a socket with a key of its own (5, 6 or N), and only the ROM's owner knows which
 aim65 z26 * : never, a ROM: 5 enters BASIC
 aim65 z25 * : never, a ROM: 5 enters BASIC
@@ -82,6 +83,57 @@ bit90 cartridge * : itself
 alphatronic cartridge * : itself
 apf cartridge * : itself
 astrocade cartridge * : itself
+channelf cartridge * : itself
+microvision cartridge * : itself
+selectagame cartridge * : itself
+advision cartridge * : itself
+k28 module * : never, a module has only more words for the machine's own games
+k28o module * : never, a module has only more words for the machine's own games
+studio2 cartridge * : itself
+sv8000 cartridge * : itself
+atari2600 cartridge * : itself
+vc4000 cartridge * : itself
+arcadia cartridge * : itself
+coleco cartridge * : itself
+atari5200 cartridge * : itself
+vectrex cartridge * : itself
+myvision cartridge * : itself
+pv1000 cartridge * : itself
+scv cartridge * : itself
+ctvboy cartridge * : itself
+gamepock cartridge * : itself
+bbcbc cartridge * : itself
+sms cartridge * : itself
+atari7800 cartridge * : itself
+videoart cartridge * : itself
+socrates cartridge * : itself
+nes cartridge * : itself
+megadrive cartridge * : itself
+pico cartridge * : itself
+jaguar cartridge * : itself
+cassvisn cartridge * : itself
+lk3000 module * : itself
+vis cdrom * : itself
+threedo cdrom * : itself
+neogeocd cdrom * : itself
+gameboy cartridge * : itself
+atarilynx cartridge * : itself
+gamemaster cartridge * : itself
+megaduck cartridge * : itself
+neogeo cartridge * : itself
+snes cartridge * : itself
+snes small st : itself
+snes small gb : itself
+snes small gbc : itself
+snes small sgb : itself
+snes small bs : never, what is in a pack is chosen in the Satellaview's own town
+snes small2 * : itself
+megadrive locked * : itself
+nes disk * : itself
+odyssey2 cartridge * : itself
+champion2711 cartridge * : itself
+intellivision cartridge * : itself
+odyssey2 tape * : open
 nabu network * : itself
 pk8000 tape cas : by its contents
 pk8000 tape wav csw : never, BASIC wants the name of what is on the tape

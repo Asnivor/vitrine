@@ -1,0 +1,87 @@
+{
+  "core": "jaguar",
+  "firmware": {
+    "jaguar.boot": {
+      "file": "jaguar.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    }
+  },
+  "cases": [
+    {
+      "name": "NTSC with a cartridge and both controllers",
+      "sync": {
+        "model": "ntsc"
+      },
+      "media": {
+        "cartridge": "cartridge.j64"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 300,
+          "press": [
+            "P1 Up",
+            "P1 B",
+            "P1 Hash",
+            "P2 Option",
+            "P2 7"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM       GOOD",
+          "GPU       00000000",
+          "DSP       00000000",
+          "BLITTER   GOOD",
+          "EEPROM    GOOD",
+          "CARTRIDGE VITRINE CARTRIDGE",
+          "OBJECT    08"
+        ]
+      },
+      "digests": {
+        "video": "dab02ca26c41b30f",
+        "audio": "a909c9a750cda55a",
+        "memory": "10d7abc89f4109ca",
+        "lag_frames": 250
+      }
+    },
+    {
+      "name": "PAL in the console's own colours, without a cartridge",
+      "sync": {
+        "model": "pal"
+      },
+      "media": {},
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 300,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM       GOOD",
+          "GPU       00000000",
+          "DSP       00000000",
+          "BLITTER   GOOD",
+          "CARTRIDGE NONE"
+        ]
+      },
+      "digests": {
+        "video": "690129d716609cfe",
+        "audio": "556e4af3ee04a286",
+        "memory": "a06fd1d598bc6607",
+        "lag_frames": 221
+      }
+    }
+  ]
+}

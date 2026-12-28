@@ -27,6 +27,8 @@
 #include "cores/bit90/keyboard.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/cassette.h"
+#include "cores/shared/coleco_cartridge.h"
+#include "cores/shared/coleco_pad.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/parallel_printer.h"
@@ -99,23 +101,6 @@ constexpr std::array<RomSet, 2> kRomSets = {
         {"bit90.30_u3", "Bit 90 U3 (BASIC 3.0, first part)", "25cac13627c0916d3ed2b92f0b2218b405de5be4"},
         {"bit90.30_u2", "Bit 90 U2 (BASIC 3.0, second part)", "c7dd96a1944fac40cbae20630f303a69de7e6313"}}}}}};
 
-// A controller: its stick and first button on one side of the switch, its keypad and second button on the other.
-constexpr std::array<const char*, 5> kStickNames = {"Up", "Right", "Down", "Left", "B1"};
-constexpr std::array<std::uint8_t, 5> kStickBits = {0x01, 0x02, 0x04, 0x08, 0x40};
-constexpr std::uint8_t kSecondButton = 0x40;
-constexpr std::uint8_t kPadIdle = 0x7F;
-constexpr std::array<const char*, 12> kPadKeys = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "#"};
-constexpr std::array<std::uint8_t, 12> kPadCodes = {0x0A, 0x0D, 0x07, 0x0C, 0x02, 0x03,
-                                                    0x0E, 0x05, 0x01, 0x0B, 0x06, 0x09};
-
-struct Controller {
-  std::array<std::size_t, kStickNames.size()> stick{};
-  std::size_t second = 0;
-  std::array<std::size_t, kPadKeys.size()> keys{};
-  std::uint8_t stick_lines = kPadIdle;
-  std::uint8_t pad_lines = kPadIdle;
-};
-
 std::vector<devices::TapeBlock> no_other_tape(std::span<const std::uint8_t> /*image*/, std::string_view /*name*/) {
   throw devices::TapeFormatError("The Bit 90's tapes are WAV or CSW recordings");
 }
@@ -150,13 +135,9 @@ public:
         keyboard_(controller_, bit90::keyboard_rows()), reset_key_(keyboard_.key_index("Key Rst")),
         cartridge_slot_(
             {"cartridge", "Cartridge", {"col", "rom", "bin"}, true},
-            [](std::span<const std::uint8_t> image, const std::string&) {
-              if (image.empty() || image.size() > kCardSpace) {
-                throw std::runtime_error("A cartridge holds up to 32K");
-              }
-            },
+            [](std::span<const std::uint8_t> image, const std::string&) { ColecoCartridge::check(image); },
             [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-              cartridge_.assign(image.begin(), image.end());
+              cartridge_.insert(image);
               if (!restored && running_) {
                 power_on(); // it goes in with the power off
               }
@@ -171,9 +152,6 @@ public:
     card_ram_.resize(card == "32k" ? kCardSpace : card == "16k" ? kCardSpace / 2 : 0);
     sound_.set_variant(0x0009, 16, false); // an SN76489A
 
-    for (std::size_t player = 0; player < controllers_.size(); ++player) {
-      add_controller(controllers_[player], "P" + std::to_string(player + 1) + " ");
-    }
     cassette_.add_buttons(controller_);
     add_power_buttons();
     bay_.attach(cartridge_slot_);
@@ -204,8 +182,8 @@ public:
     printer_.begin_frame();
     cassette_.sample(input);
     keyboard_.sample(input);
-    for (Controller& controller : controllers_) {
-      sample(controller, input);
+    for (ColecoPad& pad : pads_) {
+      pad.sample(input);
     }
     const bool reset = keyboard_.pressed(reset_key_);
     if (reset && !reset_key_down_) {
@@ -246,6 +224,7 @@ public:
     sync_base(archive);
     archive.section("bit90", 1, [&] {
       cartridge_slot_.sync_state(archive);
+      cartridge_.sync_state(archive);
       cassette_.sync_state(archive);
       cpu_.sync_state(archive);
       vdp_.sync_state(archive);
@@ -301,6 +280,7 @@ private:
     card_on_ = false;
     latch_ = 0;
     stall_ = 0;
+    cartridge_.reset();
     cpu_.ResetLine();
     picture_changed();
   }
@@ -349,13 +329,18 @@ private:
     }
     const std::size_t at = address - kCardBase;
     if (at < cartridge_.size()) {
-      return cartridge_[at];
+      return cartridge_.peek(at);
     }
     return card_on_ && at < card_ram_.size() ? card_ram_[at] : kFloating;
+  }
+  std::uint8_t read(std::uint16_t address) {
+    const bool inside = address >= kCardBase && address < kCardBase + cartridge_.size();
+    return inside ? cartridge_.read(address - kCardBase) : peek(address);
   }
   void poke(std::uint16_t address, std::uint8_t value) {
     if (address >= kCardBase) {
       const std::size_t at = address - kCardBase;
+      cartridge_.write(at, value);
       if (card_on_ && at < card_ram_.size()) {
         card_ram_[at] = value;
       }
@@ -446,39 +431,9 @@ private:
   }
 
   // ---- the controllers and the tape ----
-  void add_controller(Controller& controller, const std::string& player) {
-    for (std::size_t index = 0; index < kStickNames.size(); ++index) {
-      controller.stick[index] = controller_.add_button(player + kStickNames[index], "Controllers");
-    }
-    controller.second = controller_.add_button(player + "B2", "Controllers");
-    for (std::size_t index = 0; index < kPadKeys.size(); ++index) {
-      controller.keys[index] = controller_.add_button(player + "Keypad " + kPadKeys[index], "Keypads");
-    }
-  }
-
-  static void sample(Controller& controller, const InputFrame& input) {
-    controller.stick_lines = kPadIdle;
-    controller.pad_lines = kPadIdle;
-    const auto close = [](std::uint8_t& lines, std::uint8_t bits) { lines = static_cast<std::uint8_t>(lines & ~bits); };
-    for (std::size_t index = 0; index < kStickNames.size(); ++index) {
-      if (input.pressed(controller.stick[index])) {
-        close(controller.stick_lines, kStickBits[index]);
-      }
-    }
-    if (input.pressed(controller.second)) {
-      close(controller.pad_lines, kSecondButton);
-    }
-    for (std::size_t index = 0; index < kPadKeys.size(); ++index) {
-      if (input.pressed(controller.keys[index])) {
-        close(controller.pad_lines, static_cast<std::uint8_t>(~kPadCodes[index] & 0x0F));
-      }
-    }
-  }
-
   std::uint8_t read_controller(std::size_t player) {
     polled_ = true;
-    const Controller& controller = controllers_[player];
-    const std::uint8_t lines = sticks_ ? controller.stick_lines : controller.pad_lines;
+    const std::uint8_t lines = pads_[player].lines(sticks_);
     const bool tape = player == 1 && cassette_.playing() && cassette_.ear();
     if (player == 1) {
       tape_skip_.seen(tape);
@@ -494,7 +449,8 @@ private:
   Tms9918 vdp_;
   MatrixKeyboard keyboard_;
   std::size_t reset_key_;
-  std::array<Controller, 2> controllers_;
+  std::array<ColecoPad, 2> pads_{ColecoPad(controller_, 1), ColecoPad(controller_, 2)};
+  ColecoCartridge cartridge_;
   ImageSlot cartridge_slot_;
   Cassette cassette_;
   SlotBay bay_;
@@ -505,7 +461,6 @@ private:
   std::vector<std::uint8_t> rom_; // U4, U3 and U2
   std::array<std::uint8_t, kInnerRam> ram_{};
   std::vector<std::uint8_t> card_ram_;
-  std::vector<std::uint8_t> cartridge_;
 
   bool basic_low_ = false; // U3 at &0000 in the place of U4
   bool card_on_ = false;
@@ -532,13 +487,13 @@ private:
 // Every opcode fetch waits a cycle, as in the ColecoVision.
 std::uint8_t Link::FetchMemory(std::uint16_t address) {
   ++machine_->stall_;
-  return machine_->peek(address);
+  return machine_->read(address);
 }
 std::uint8_t Link::ReadMemory(std::uint16_t address) {
   if (address >= kRamBase) {
     machine_->debug_.ram_access(address, false);
   }
-  return machine_->peek(address);
+  return machine_->read(address);
 }
 void Link::WriteMemory(std::uint16_t address, std::uint8_t value) {
   if (address >= kRamBase) {
@@ -629,20 +584,7 @@ public:
 
   std::map<std::string, std::string> default_bindings() const override {
     auto bindings = MatrixKeyboard::bindings(bit90::keyboard_rows());
-    for (const char* player : {"1", "2"}) {
-      const std::string control = std::string("P") + player + " ";
-      const std::string pad = std::string("Pad") + player + " ";
-      for (const char* way : {"Up", "Down", "Left", "Right"}) {
-        bindings[control + way] = pad + way + ", " + pad + "LStick" + way;
-      }
-      bindings[control + "B1"] = pad + "A";
-      bindings[control + "B2"] = pad + "B";
-    }
-    for (std::size_t digit = 0; digit < 10; ++digit) {
-      bindings[std::string("P1 Keypad ") + kPadKeys[digit]] = std::string("Keypad ") + kPadKeys[digit];
-    }
-    bindings["P1 Keypad *"] = "Keypad *";
-    bindings["P1 Keypad #"] = "Keypad Enter";
+    ColecoPad::bind(bindings);
     return bindings;
   }
 

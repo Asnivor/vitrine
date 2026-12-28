@@ -116,7 +116,7 @@ void Machine::power_on() {
   }
   play_down_ = false;
   update_tape();
-  nmi_hold_ = 0;
+  timing_.reset();
   bus_ = 0xFF;
   update_pia_inputs();
   update_map();
@@ -521,28 +521,7 @@ void Machine::update_tape() {
 
 void Machine::run_cycle() {
   const bool halted = antic_.step(*this, gtia_);
-  // ANTIC's NMI reaches the CPU's pin a cycle after the cycle it is raised in (Acid800's DLI timing)
-  if (nmi_delay_ && --nmi_delay_ == 0) {
-    cpu_.set_nmi(true);
-    nmi_hold_ = 1;
-  }
-  if (antic_.take_nmi()) {
-    nmi_delay_ = 1;
-  }
-  // (POKEY's IRQ reaches the CPU a cycle after IRQST shows it: Acid800's IRQ timing, IRQST to the IRQ's first
-  // cycle 2-3 cycles)
-  cpu_.set_irq(pokey_irq_ || pia_.irq_a() || pia_.irq_b());
-  pokey_irq_ = pokey_.irq();
-  if (!halted && antic_.wsync_releasing()) {
-    // the held read happens on the first cycle from 105 that ANTIC leaves the CPU; the CPU goes on after it
-    if (rdy_armed_) {
-      cpu_.set_rdy(false);
-      antic_.wsync_done();
-      rdy_armed_ = false;
-    } else {
-      rdy_armed_ = true;
-    }
-  }
+  timing_.before_cpu(cpu_, antic_, halted, pokey_.irq(), pia_.irq_a() || pia_.irq_b());
   if (!halted) {
     if (step_hook) {
       const bool starting = cpu_.sync() && !cpu_.rdy_pin();
@@ -560,13 +539,9 @@ void Machine::run_cycle() {
     } else {
       cpu_.tick();
     }
-    if (nmi_hold_ > 0 && --nmi_hold_ == 0) {
-      cpu_.set_nmi(false);
-    }
+    timing_.after_cpu(cpu_);
   }
-  if (antic_.wsync_assert_tick()) {
-    cpu_.set_rdy(true);
-  }
+  timing_.end_cycle(cpu_, antic_);
   pokey_.tick(synth_, frame_cycle_);
   std::uint8_t sent = 0;
   const bool did_send = pokey_.take_sent_byte(sent);
@@ -628,10 +603,7 @@ void Machine::sync_state(emu::StateArchive& ar) {
     ar.sync("tape_moving", tape_moving_);
     ar.sync_vector("ram", ram_);
     ar.sync("bus", bus_);
-    ar.sync("nmi_hold", nmi_hold_);
-    ar.sync("rdy_armed", rdy_armed_);
-    ar.sync("nmi_delay", nmi_delay_);
-    ar.sync("pokey_irq", pokey_irq_);
+    timing_.sync_state(ar);
     ar.sync("console", console_);
     ar.sync_array("sticks", std::span(sticks_));
     for (auto& t : triggers_) {

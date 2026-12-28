@@ -14,9 +14,16 @@
 
 namespace vitrine::devices {
 
-// National Semiconductor's COP420 and COP421 microcontrollers: four bits wide, with 1 KB of ROM and 64 nibbles of
-// RAM. (The COP421 is the COP420 in a smaller package, without the four IN lines; a machine with a COP421 leaves
-// them low.) See README.md.
+enum class Cop400Model : std::uint8_t {
+  Cop410, // 512 bytes of ROM and 32 nibbles of RAM; no IN lines, timer or interrupt, and two levels of stack
+  Cop420, // 1 KB and 64
+  Cop444, // 2 KB and 128
+};
+
+// National Semiconductor's COP400 family of microcontrollers, by the name of its best known member: four bits wide,
+// with 1 KB of ROM and 64 nibbles of RAM in the COP420. (The COP421 is the COP420 in a smaller package, without the
+// four IN lines, as the COP411 is the COP410 with fewer lines; a machine leaves those that aren't there low.) See
+// README.md.
 //
 // step() runs one instruction cycle: a byte of an instruction, since every instruction takes as many cycles as it has
 // bytes, but for JID and LQID, which take two.
@@ -28,14 +35,23 @@ namespace vitrine::devices {
 //   bool si();                          // the serial input
 //   void d_out(std::uint8_t value);     // the D latch was written
 //   void g_out(std::uint8_t value);     // the G latch was written
+// and, where the machine wants them,
+//   bool cko();                         // the CKO pin as an input, which INIL sees
+//   void instruction(std::uint16_t pc); // before each that isn't skipped, for debugging
 // The L outputs, SO and SK are read back from l_out(), l_enabled(), so() and sk() after a step.
 template <class Link>
 class Cop420 {
 public:
-  static constexpr std::size_t kRomBytes = 1024;
-  static constexpr std::size_t kRamNibbles = 64;
+  explicit Cop420(Link link, Cop400Model model = Cop400Model::Cop420)
+      : link_(link), model_(model), pc_mask_(static_cast<std::uint16_t>(rom_bytes(model) - 1)) {}
 
-  explicit Cop420(Link link) : link_(link) {}
+  [[nodiscard]] static constexpr std::size_t rom_bytes(Cop400Model model) {
+    return model == Cop400Model::Cop410 ? 512 : model == Cop400Model::Cop420 ? 1024 : 2048;
+  }
+  [[nodiscard]] static constexpr std::size_t ram_nibbles(Cop400Model model) {
+    // the COP410's 32 lie in half of the digits of each register, and answer in the other half too
+    return model == Cop400Model::Cop444 ? 128 : 64;
+  }
 
   void set_rom(std::span<const std::uint8_t> rom) { rom_ = rom; }
 
@@ -60,8 +76,13 @@ public:
   }
 
   void step() {
+    if constexpr (requires(Link link) { link.instruction(std::uint16_t{}); }) {
+      if (!second_byte_ && !skip_) {
+        link_.instruction(pc_);
+      }
+    }
     const std::uint8_t operand = rom_[pc_];
-    pc_ = (pc_ + 1) & kPcMask;
+    pc_ = (pc_ + 1) & pc_mask_;
     if (!second_byte_) {
       opcode_ = operand;
     }
@@ -77,7 +98,7 @@ public:
       if (opcode_ == kLqid) {
         push(pc_);
       }
-      pc_ = static_cast<std::uint16_t>((pc_ & 0x700) | (a_ << 4) | ram_[b_]) & kPcMask;
+      pc_ = static_cast<std::uint16_t>((pc_ & 0x700) | (a_ << 4) | cell()) & pc_mask_;
       second_byte_ = true;
     } else {
       execute(operand);
@@ -98,6 +119,8 @@ public:
   [[nodiscard]] std::uint8_t l_out() const { return q_; }
   [[nodiscard]] bool l_enabled() const { return (enable_ & 4) != 0; }
   [[nodiscard]] bool so() const { return so_; }
+  // Whether SIO counts and SK holds a level of the program's; else SIO shifts and SK is its clock.
+  [[nodiscard]] bool counting() const { return (enable_ & 1) != 0; }
   // As a shift clock (EN0 clear, SKL set) it pulses once a cycle, and this is its level at the end of one.
   [[nodiscard]] bool sk() const { return sk_; }
 
@@ -106,7 +129,12 @@ public:
   [[nodiscard]] std::uint8_t a() const { return a_; }
   [[nodiscard]] std::uint8_t b() const { return b_; }
   [[nodiscard]] bool carry() const { return carry_; }
-  [[nodiscard]] std::span<std::uint8_t, kRamNibbles> ram() { return ram_; }
+  [[nodiscard]] std::span<std::uint8_t> ram() { return std::span(ram_).first(ram_nibbles(model_)); }
+  [[nodiscard]] std::span<const std::uint8_t> rom() const { return rom_; }
+  void set_pc(std::uint16_t value) { pc_ = value & pc_mask_; }
+  void set_a(std::uint8_t value) { a_ = value & 15; }
+  void set_b(std::uint8_t value) { b_ = value & b_mask(); }
+  void set_carry(bool value) { carry_ = value; }
 
   void sync_state(emu::StateArchive& archive) {
     archive.section("Cop420", 1, [&] {
@@ -132,33 +160,48 @@ public:
       archive.sync("LbiRun", lbi_run_);
       archive.sync("SecondByte", second_byte_);
       archive.sync("Opcode", opcode_);
-      archive.sync_array("RAM", std::span(ram_));
+      archive.sync_array("RAM", ram());
     });
   }
 
 private:
-  static constexpr std::uint16_t kPcMask = kRomBytes - 1;
   static constexpr std::uint16_t kTimerPeriod = 1024;
   static constexpr std::uint8_t kJid = 0xff;
   static constexpr std::uint8_t kLqid = 0xbf;
   static constexpr std::uint16_t kInterruptEntry = 0x0ff;
 
-  static bool is_two_bytes(std::uint8_t opcode) {
-    return opcode == 0x23 || opcode == 0x33 || (opcode & 0xf4) == 0x60;
+  // JMP and JSR carry the upper bits of the address, one, two or three of them by the size of the ROM.
+  [[nodiscard]] bool is_long_jump(std::uint8_t opcode) const {
+    return (opcode & 0xf0) == 0x60 && (opcode & 7) <= (pc_mask_ >> 8);
   }
-  static bool is_transfer(std::uint8_t opcode) {
-    return (opcode >= 0x80 && opcode != kLqid) || (opcode & 0xf4) == 0x60 || opcode == 0x48 || opcode == 0x49;
+  [[nodiscard]] bool is_two_bytes(std::uint8_t opcode) const {
+    return opcode == 0x23 || opcode == 0x33 || is_long_jump(opcode);
+  }
+  [[nodiscard]] bool is_transfer(std::uint8_t opcode) const {
+    return (opcode >= 0x80 && opcode != kLqid) || is_long_jump(opcode) || opcode == 0x48 || opcode == 0x49;
   }
 
+  [[nodiscard]] std::uint8_t b_mask() const { return model_ == Cop400Model::Cop444 ? 0x7f : 0x3f; }
+  [[nodiscard]] std::uint8_t row() const { return b_ & 0x70; }
+  // The nibble at an address, and at B.
+  [[nodiscard]] std::uint8_t& cell(std::uint8_t address) {
+    return ram_[address & (model_ == Cop400Model::Cop410 ? 0x37 : b_mask())];
+  }
+  [[nodiscard]] std::uint8_t& cell() { return cell(b_); }
+
   void push(std::uint16_t address) {
-    stack_[2] = stack_[1];
+    if (model_ != Cop400Model::Cop410) {
+      stack_[2] = stack_[1];
+    }
     stack_[1] = stack_[0];
     stack_[0] = address;
   }
   void pop() {
     pc_ = stack_[0];
     stack_[0] = stack_[1];
-    stack_[1] = stack_[2];
+    if (model_ != Cop400Model::Cop410) {
+      stack_[1] = stack_[2];
+    }
   }
 
   // EN1 lets IN1 interrupt, between instructions that don't jump.
@@ -169,7 +212,7 @@ private:
     input_latches_ &= static_cast<std::uint8_t>(~2);
     last_skip_ = skip_;
     skip_ = false;
-    push((pc_ - 1) & kPcMask);  // the instruction just fetched runs after it
+    push((pc_ - 1) & pc_mask_);  // the instruction just fetched runs after it
     pc_ = kInterruptEntry;
     enable_ &= static_cast<std::uint8_t>(~2);
   }
@@ -208,20 +251,20 @@ private:
   }
 
   void add_with_carry(int value) {
-    const int sum = value + ram_[b_] + (carry_ ? 1 : 0);
+    const int sum = value + cell() + (carry_ ? 1 : 0);
     carry_ = sum > 15;
     skip_ = carry_;
     a_ = static_cast<std::uint8_t>(sum & 15);
   }
   void exchange(int step_digit) {
     const std::uint8_t row_flip = opcode_ & 0x30;
-    std::swap(a_, ram_[b_]);
+    std::swap(a_, cell());
     const auto digit = static_cast<std::uint8_t>((b_ + step_digit) & 15);
-    b_ = static_cast<std::uint8_t>((b_ & 0x30) | digit) ^ row_flip;
+    b_ = static_cast<std::uint8_t>(row() | digit) ^ row_flip;
     skip_ = (step_digit > 0 && digit == 0) || (step_digit < 0 && digit == 15);
   }
-  void set_bit(int bit) { ram_[b_] |= static_cast<std::uint8_t>(1 << bit); }
-  void clear_bit(int bit) { ram_[b_] &= static_cast<std::uint8_t>(~(1 << bit)); }
+  void set_bit(int bit) { cell() |= static_cast<std::uint8_t>(1 << bit); }
+  void clear_bit(int bit) { cell() &= static_cast<std::uint8_t>(~(1 << bit)); }
   void skip_if_clear(std::uint8_t value, int bit) { skip_ = ((value >> bit) & 1) == 0; }
 
   // Only the first LBI of a run counts.
@@ -231,7 +274,7 @@ private:
       return;
     }
     ++lbi_run_;
-    b_ = address & 0x3f;
+    b_ = address & b_mask();
   }
 
   void jump_in_page() {
@@ -261,18 +304,18 @@ private:
       return;
     }
     if (opcode_ >= 0x70) {  // STII
-      ram_[b_] = opcode_ & 15;
-      b_ = static_cast<std::uint8_t>((b_ & 0x30) | ((b_ + 1) & 15));
+      cell() = opcode_ & 15;
+      b_ = static_cast<std::uint8_t>(row() | ((b_ + 1) & 15));
       return;
     }
     if (opcode_ >= 0x60) {  // JMP, JSR
-      if ((opcode_ & 0xf4) != 0x60) {
+      if (!is_long_jump(opcode_)) {
         return;
       }
       if ((opcode_ & 8) != 0) {
         push(pc_);
       }
-      pc_ = static_cast<std::uint16_t>(((opcode_ & 3) << 8) | operand);
+      pc_ = static_cast<std::uint16_t>(((opcode_ & 7) << 8) | operand);
       return;
     }
     if (opcode_ > 0x50) {  // AISC
@@ -287,37 +330,37 @@ private:
     }
     switch (opcode_) {
     case 0x00: a_ = 0; break;
-    case 0x01: skip_if_clear(ram_[b_], 0); break;
-    case 0x02: a_ ^= ram_[b_]; break;
-    case 0x03: skip_if_clear(ram_[b_], 2); break;
+    case 0x01: skip_if_clear(cell(), 0); break;
+    case 0x02: a_ ^= cell(); break;
+    case 0x03: skip_if_clear(cell(), 2); break;
     case 0x10: add_with_carry(a_ ^ 15); break;
-    case 0x11: skip_if_clear(ram_[b_], 1); break;
+    case 0x11: skip_if_clear(cell(), 1); break;
     case 0x12: {  // XABR
-      const auto row = static_cast<std::uint8_t>(a_ & 3);
+      const auto register_number = static_cast<std::uint8_t>(a_ & (b_mask() >> 4));
       a_ = b_ >> 4;
-      b_ = static_cast<std::uint8_t>((row << 4) | (b_ & 15));
+      b_ = static_cast<std::uint8_t>((register_number << 4) | (b_ & 15));
       break;
     }
-    case 0x13: skip_if_clear(ram_[b_], 3); break;
+    case 0x13: skip_if_clear(cell(), 3); break;
     case 0x20: skip_ = carry_; break;
-    case 0x21: skip_ = a_ == ram_[b_]; break;
+    case 0x21: skip_ = a_ == cell(); break;
     case 0x22: carry_ = true; break;
     case 0x23:
-      if ((operand & 0x40) == 0) {
+      if (model_ == Cop400Model::Cop444 || (operand & 0x40) == 0) {
         if ((operand & 0x80) != 0) {
-          std::swap(a_, ram_[operand & 0x3f]);
+          std::swap(a_, cell(operand));
         } else {
-          a_ = ram_[operand & 0x3f];
+          a_ = cell(operand);
         }
       }
       break;
     case 0x30: add_with_carry(a_); break;
-    case 0x31: a_ = (a_ + ram_[b_]) & 15; break;
+    case 0x31: a_ = (a_ + cell()) & 15; break;
     case 0x32: carry_ = false; break;
     case 0x33: execute_33(operand); break;
     case 0x04: case 0x14: case 0x24: case 0x34: exchange(1); break;
     case 0x05: case 0x15: case 0x25: case 0x35:
-      a_ = ram_[b_];
+      a_ = cell();
       b_ ^= opcode_ & 0x30;
       break;
     case 0x06: case 0x16: case 0x26: case 0x36: exchange(0); break;
@@ -351,15 +394,15 @@ private:
       skl_ = carry_;
       update_sk();
       break;
-    case 0x50: b_ = static_cast<std::uint8_t>((b_ & 0x30) | a_); break;
+    case 0x50: b_ = static_cast<std::uint8_t>(row() | a_); break;
     default: break;
     }
   }
 
   void execute_33(std::uint8_t operand) {
     if (operand >= 0x80) {
-      if (operand < 0xc0) {
-        load_b(operand & 0x3f);
+      if (model_ == Cop400Model::Cop444 || operand < 0xc0) {
+        load_b(operand & 0x7f);
       }
       return;
     }
@@ -381,21 +424,24 @@ private:
     case 0x28: a_ = link_.in_in() & 15; break;
     case 0x29:
       a_ = input_latches_ & 9;
+      if constexpr (requires(Link link) { link.cko(); }) {
+        a_ |= static_cast<std::uint8_t>(link_.cko() ? 4 : 0);
+      }
       input_latches_ = 0;
       break;
     case 0x2a: a_ = read_g(); break;
     case 0x2c:
-      ram_[b_] = q_ >> 4;
+      cell() = q_ >> 4;
       a_ = q_ & 15;
       break;
     case 0x2e: {
       const std::uint8_t lines = link_.l_in();
-      ram_[b_] = lines >> 4;
+      cell() = lines >> 4;
       a_ = lines & 15;
       break;
     }
-    case 0x3a: write_g(ram_[b_]); break;
-    case 0x3c: q_ = static_cast<std::uint8_t>((a_ << 4) | ram_[b_]); break;
+    case 0x3a: write_g(cell()); break;
+    case 0x3c: q_ = static_cast<std::uint8_t>((a_ << 4) | cell()); break;
     case 0x3e: link_.d_out(b_ & 15); break;
     default: break;
     }
@@ -403,7 +449,9 @@ private:
 
   Link link_;
   std::span<const std::uint8_t> rom_;
-  std::array<std::uint8_t, kRamNibbles> ram_{};
+  Cop400Model model_;
+  std::uint16_t pc_mask_;
+  std::array<std::uint8_t, 128> ram_{};
   std::uint16_t pc_ = 0;
   std::uint8_t a_ = 0;
   std::uint8_t b_ = 0;

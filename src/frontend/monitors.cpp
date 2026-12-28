@@ -33,7 +33,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     const auto& display = settings.get_string("display");
     if (display == "Auto") {
       return find_bezel(model == "GX4000"                                 ? "whitetv"
-                        : model == "Aleste520EX"                          ? "tv"  // (its manual: a television)
+                        : model == "Aleste520EX"                          ? "tv" // (its manual: a television)
                         : model == "CPC464Plus" || model == "CPC6128Plus" ? "plus"
                                                                           : "ctm644");
     }
@@ -58,13 +58,13 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     std::string display = settings.get_string("monitor");
     if (display == "auto") {
       const auto& model = sync.get_string("model");
-      display = model == "a500plus" || model == "a600" ? "1084S-D"
-                : model == "a1200"                     ? "1085S"
-                : model == "a4000"                     ? "1942"
+      display = model == "a500plus" || model == "a600"  ? "1084S-D"
+                : model == "a1200"                      ? "1085S"
+                : model == "a4000"                      ? "1942"
                 : model == "a3000" || model == "a3000t" ? "1950"
-                : model == "a1000"                     ? "1080"
-                : model == "cd32" || model == "cdtv"   ? "TV"
-                                                       : "1084S";
+                : model == "a1000"                      ? "1080"
+                : model == "cd32" || model == "cdtv"    ? "TV"
+                                                        : "1084S";
     }
     static const std::map<std::string, std::string, std::less<>> kAmigaBezels{
         {"1080", "c1080"},   {"1081", "c1081"},    {"1084S", "c1084s"}, {"1084S-D", "c1084sd"},
@@ -409,7 +409,16 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "apf") {
     return find_bezel("tv"); // an aerial lead, the Imagination Machine's too
   }
-  if (core == "astrocade" || core == "uzebox" || core == "pcengine") {
+  if (core == "sms" && sync.get_string("model").starts_with("gg")) {
+    return nullptr; // the Game Gear's own screen
+  }
+  if (core == "astrocade" || core == "uzebox" || core == "pcengine" || core == "mps7600" || core == "mm57100" || core == "channelf" ||
+      core == "studio2" || core == "sv8000" || core == "atari2600" || core == "vc4000" || core == "arcadia" ||
+      core == "coleco" || core == "bbcbc" || core == "atari5200" || core == "myvision" || core == "pv1000" || core == "cassvisn" ||
+      core == "scv" || core == "ctvboy" || core == "sms" || core == "atari7800" || core == "videoart" ||
+      core == "socrates" || core == "nes" || core == "megadrive" || core == "neogeo" || core == "neogeocd" || core == "snes" ||
+      core == "cdi" || core == "pico" || core == "vis" || core == "threedo" || core == "jaguar" || core == "tvgc" ||
+      core == "odyssey2" || core == "champion2711" || core == "intellivision") {
     return find_bezel("tv"); // it had an aerial lead only
   }
   if (core == "vip") {
@@ -473,7 +482,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return find_bezel(monitor == "colour" ? "cub" : "gt65"); // schools had the Cub, and green Sanyo sets before it
   }
   if (core == "alphatronic") {
-    return find_bezel(settings.get_string("monitor") == "amber" ? "gt65" : "cm8833"); // a green-screen set, or a colour one
+    return find_bezel(settings.get_string("monitor") == "amber" ? "gt65"
+                                                                : "cm8833"); // a green-screen set, or a colour one
   }
   if (core == "wren") {
     return find_bezel(settings.get_string("monitor") == "amber" ? "gt65" : "cm8833"); // its own case isn't drawn
@@ -652,8 +662,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "bondwell" && sync.get_string("model") == "bw2") {
     return nullptr; // its own flat display, which hasn't been drawn yet
   }
-  if (core == "xerox820" || core == "zorba" || core == "bondwell" || core == "attache" || core == "v1050" || core == "rc702" ||
-      core == "idpartner" || core == "ampro") {
+  if (core == "xerox820" || core == "zorba" || core == "bondwell" || core == "attache" || core == "v1050" ||
+      core == "rc702" || core == "idpartner" || core == "ampro") {
     return find_bezel("bwtv"); // their own cases have the computer in them, and aren't drawn yet
   }
   if (core == "kaypro") {
@@ -679,8 +689,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
 
   // a TV of the period where the machine had no monitor of its own in common use
-  return find_bezel(core == "thomson" || core == "ti99" || core == "ti998" || core == "zxspectrum" || core == "mtx" || core == "m5" ||
-                            core == "enterprise" || core == "pv2000"
+  return find_bezel(core == "thomson" || core == "ti99" || core == "ti998" || core == "zxspectrum" || core == "mtx" ||
+                            core == "m5" || core == "enterprise" || core == "pv2000"
                         ? "tv"
                     : core == "samcoupe" ? "whitetv"
                                          : "off");

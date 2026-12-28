@@ -1,0 +1,703 @@
+{
+  "core": "channelf",
+  "firmware": {
+    "channelf.sl31253": {
+      "file": "channelf.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "channelf.sl90025": {
+      "file": "channelf.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "channelf.sl31254": {
+      "file": "channelf.bin",
+      "offset": 1024,
+      "size": 1024
+    }
+  },
+  "cases": [
+    {
+      "name": "the first console: the picture, the tones, each button once",
+      "sync": {
+        "model": "channelf"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "TIME"
+          ]
+        },
+        {
+          "from": 183,
+          "to": 186,
+          "press": [
+            "MODE"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 189,
+          "press": [
+            "HOLD"
+          ]
+        },
+        {
+          "from": 189,
+          "to": 192,
+          "press": [
+            "START"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 201,
+          "press": [
+            "P1 Back"
+          ]
+        },
+        {
+          "from": 201,
+          "to": 204,
+          "press": [
+            "P1 Forward"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 207,
+          "press": [
+            "P1 CCW"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 210,
+          "press": [
+            "P1 CW"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "P1 Pull"
+          ]
+        },
+        {
+          "from": 213,
+          "to": 216,
+          "press": [
+            "P1 Push"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 219,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 219,
+          "to": 222,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 225,
+          "press": [
+            "P2 Back"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "P2 Forward"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 231,
+          "press": [
+            "P2 CCW"
+          ]
+        },
+        {
+          "from": 231,
+          "to": 234,
+          "press": [
+            "P2 CW"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 237,
+          "press": [
+            "P2 Pull"
+          ]
+        },
+        {
+          "from": 237,
+          "to": 240,
+          "press": [
+            "P2 Push"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "CHANNEL F PAD OK KEYS F FF FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "86edf901e81339df",
+        "audio": "29185407443717db",
+        "memory": "0e340f7a4afb9fb9",
+        "lag_frames": 137
+      }
+    },
+    {
+      "name": "the second: the picture, the tones, each button once",
+      "sync": {
+        "model": "channelf2"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "TIME"
+          ]
+        },
+        {
+          "from": 183,
+          "to": 186,
+          "press": [
+            "MODE"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 189,
+          "press": [
+            "HOLD"
+          ]
+        },
+        {
+          "from": 189,
+          "to": 192,
+          "press": [
+            "START"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 201,
+          "press": [
+            "P1 Back"
+          ]
+        },
+        {
+          "from": 201,
+          "to": 204,
+          "press": [
+            "P1 Forward"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 207,
+          "press": [
+            "P1 CCW"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 210,
+          "press": [
+            "P1 CW"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "P1 Pull"
+          ]
+        },
+        {
+          "from": 213,
+          "to": 216,
+          "press": [
+            "P1 Push"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 219,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 219,
+          "to": 222,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 225,
+          "press": [
+            "P2 Back"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "P2 Forward"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 231,
+          "press": [
+            "P2 CCW"
+          ]
+        },
+        {
+          "from": 231,
+          "to": 234,
+          "press": [
+            "P2 CW"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 237,
+          "press": [
+            "P2 Pull"
+          ]
+        },
+        {
+          "from": 237,
+          "to": 240,
+          "press": [
+            "P2 Push"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "CHANNEL F PAD OK KEYS F FF FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "86edf901e81339df",
+        "audio": "212846be5d3549fa",
+        "memory": "0e340f7a4afb9fb9",
+        "lag_frames": 137
+      }
+    },
+    {
+      "name": "the first at 50 Hz: the picture, the tones, each button once",
+      "sync": {
+        "model": "videoplay"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "TIME"
+          ]
+        },
+        {
+          "from": 183,
+          "to": 186,
+          "press": [
+            "MODE"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 189,
+          "press": [
+            "HOLD"
+          ]
+        },
+        {
+          "from": 189,
+          "to": 192,
+          "press": [
+            "START"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 201,
+          "press": [
+            "P1 Back"
+          ]
+        },
+        {
+          "from": 201,
+          "to": 204,
+          "press": [
+            "P1 Forward"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 207,
+          "press": [
+            "P1 CCW"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 210,
+          "press": [
+            "P1 CW"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "P1 Pull"
+          ]
+        },
+        {
+          "from": 213,
+          "to": 216,
+          "press": [
+            "P1 Push"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 219,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 219,
+          "to": 222,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 225,
+          "press": [
+            "P2 Back"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "P2 Forward"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 231,
+          "press": [
+            "P2 CCW"
+          ]
+        },
+        {
+          "from": 231,
+          "to": 234,
+          "press": [
+            "P2 CW"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 237,
+          "press": [
+            "P2 Pull"
+          ]
+        },
+        {
+          "from": 237,
+          "to": 240,
+          "press": [
+            "P2 Push"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "CHANNEL F PAD OK KEYS F FF FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "90612be2cb310279",
+        "audio": "1d7a9ec9c13c5fd7",
+        "memory": "406c6a4c344b59f6",
+        "lag_frames": 99
+      }
+    },
+    {
+      "name": "the second at 50 Hz: the picture, the tones, each button once",
+      "sync": {
+        "model": "videoplay2"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 180,
+          "to": 183,
+          "press": [
+            "TIME"
+          ]
+        },
+        {
+          "from": 183,
+          "to": 186,
+          "press": [
+            "MODE"
+          ]
+        },
+        {
+          "from": 186,
+          "to": 189,
+          "press": [
+            "HOLD"
+          ]
+        },
+        {
+          "from": 189,
+          "to": 192,
+          "press": [
+            "START"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 195,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 195,
+          "to": 198,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 201,
+          "press": [
+            "P1 Back"
+          ]
+        },
+        {
+          "from": 201,
+          "to": 204,
+          "press": [
+            "P1 Forward"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 207,
+          "press": [
+            "P1 CCW"
+          ]
+        },
+        {
+          "from": 207,
+          "to": 210,
+          "press": [
+            "P1 CW"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 213,
+          "press": [
+            "P1 Pull"
+          ]
+        },
+        {
+          "from": 213,
+          "to": 216,
+          "press": [
+            "P1 Push"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 219,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 219,
+          "to": 222,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 222,
+          "to": 225,
+          "press": [
+            "P2 Back"
+          ]
+        },
+        {
+          "from": 225,
+          "to": 228,
+          "press": [
+            "P2 Forward"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 231,
+          "press": [
+            "P2 CCW"
+          ]
+        },
+        {
+          "from": 231,
+          "to": 234,
+          "press": [
+            "P2 CW"
+          ]
+        },
+        {
+          "from": 234,
+          "to": 237,
+          "press": [
+            "P2 Pull"
+          ]
+        },
+        {
+          "from": 237,
+          "to": 240,
+          "press": [
+            "P2 Push"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "CHANNEL F PAD OK KEYS F FF FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "7e36569dd382ea9e",
+        "audio": "f243651807035348",
+        "memory": "9a50daeb593b4aa2",
+        "lag_frames": 116
+      }
+    },
+    {
+      "name": "a cartridge with memory and a timer",
+      "sync": {
+        "model": "channelf"
+      },
+      "frames": 90,
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "CARTRIDGE RAM OK TIMER "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "cfa88ea345ef600d",
+        "audio": "49a92bebd0491bcd",
+        "memory": "7aeea0437810ba94",
+        "lag_frames": 90
+      }
+    }
+  ]
+}

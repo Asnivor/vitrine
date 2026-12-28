@@ -15,19 +15,24 @@
 
 namespace vitrine::devices {
 
-// What tells the ARM610, ARM710 and ARM7500 apart (their data sheets, chapters 6 to 9).
+// What tells the processors apart (their data sheets, chapters 6 to 9).
 struct Arm32Model {
-  std::uint32_t id;       // coprocessor 15, register 0
-  unsigned cache_lines;   // of 16 bytes
+  std::uint32_t id;     // coprocessor 15, register 0
+  unsigned cache_lines; // of 16 bytes
   unsigned cache_ways;
   unsigned tlb_entries;
   bool always_late_abort; // the ARM610 has a control bit for it
+  bool core_only = false; // no coprocessor 15: no cache, no memory management, and pins for its control bits
+  bool big_endian = false;
 };
 
 inline constexpr Arm32Model kArm610{0x41560610, 256, 64, 32, false};
 inline constexpr Arm32Model kArm710{0x41047100, 512, 4, 64, true};
 inline constexpr Arm32Model kArm7500{0x41027100, 256, 4, 64, true};
 inline constexpr Arm32Model kArm7500fe{0x41077100, 256, 4, 64, true};
+// An ARM60 with its PROG32 and DATA32 pins high, as in Seta's ST018; and with BIGEND high too, as in the 3DO.
+inline constexpr Arm32Model kArm60{0, 16, 1, 1, false, true, false};
+inline constexpr Arm32Model kArm60BigEndian{0, 16, 1, 1, false, true, true};
 
 // As arm_disassemble(), with MRS and MSR and 32-bit addresses.
 std::string arm32_disassemble(std::uint32_t address, std::uint32_t instruction);
@@ -123,6 +128,7 @@ protected:
   static constexpr std::uint8_t kVectorFault = 0;
   static constexpr std::uint8_t kAlignmentFault = 1;
   static constexpr std::uint8_t kTranslationFault = 5;
+  static constexpr std::uint8_t kExternalFault = 8;
   static constexpr std::uint8_t kDomainFault = 9;
   static constexpr std::uint8_t kPermissionFault = 13;
   static constexpr std::uint8_t kPageFault = 2;
@@ -138,6 +144,10 @@ protected:
     std::uint8_t page = 0;   // 1: from a second-level table
   };
 
+  // The control bits after a reset: pins, where there is no coprocessor 15.
+  [[nodiscard]] std::uint32_t first_control() const { return model_.core_only ? k32BitProgram | k32BitData : 0; }
+  // Which of a word's bytes in memory, whose words are little-endian whatever the processor is, has an address.
+  [[nodiscard]] std::uint32_t lane(std::uint32_t address) const { return model_.big_endian ? address ^ 3 : address; }
   [[nodiscard]] bool is_26_bit() const { return (cpsr_ & k32Bit) == 0; }
   // The status bits that R15 has in the 26-bit modes.
   [[nodiscard]] std::uint32_t psr26() const {
@@ -214,6 +224,8 @@ public:
     fiq_ = fiq;
     update_attention();
   }
+  // The access that the Link is answering fails (the ABORT pin). During read_device() and write_device() only.
+  void refuse_access() { refused_ = true; }
   // Pages have come, gone or changed speed.
   void memory_changed() { forget_pages(); }
 
@@ -332,8 +344,9 @@ private:
   bool attention_ = false;
   bool watching_ = false;
   bool abort_address_ = false;   // the last failed access was an address exception
-  std::uint8_t fault_code_ = 0; // what translate() refused an access for
-  std::uint32_t line_ = kNoLine;             // the tag of the line that instructions are coming from
+  bool refused_ = false;         // refuse_access() was called
+  std::uint8_t fault_code_ = 0;  // what translate() refused an access for
+  std::uint32_t line_ = kNoLine; // the tag of the line that instructions are coming from
   const std::uint8_t* line_memory_ = nullptr;
   std::array<Page, kPages> pages_{};
   Page odd_page_; // one whose quarters have different permissions

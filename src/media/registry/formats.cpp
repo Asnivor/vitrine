@@ -4,6 +4,7 @@
 #include "media/registry/formats.h"
 
 #include "common/sha1.h"
+#include "devices/cpu/upd777/upd777.h"
 #include "devices/sound/music/sid/sid_file.h"
 #include "devices/sound/music/tracker/etracker.h"
 #include "devices/storage/archive/lha/lha.h"
@@ -930,7 +931,36 @@ const auto kFormats = std::to_array<Format>({
            "its SHA-1 is one of the cartridges"},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
              return starts(d, "CX16 CARTRIDGE") ? kSignature : kNo; }, kHeader},
-    Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800", probe<devices::is_car>, kHeader},
+    Format{"car", "CAR cartridge (Atari 8-bit)", Kind::Cartridge, "car", "atari800 atari5200", probe<devices::is_car>, kHeader},
+    Format{"a52", "Atari 5200 cartridge ROM", Kind::Cartridge, "a52", "atari5200", nullptr, ""},
+    Format{"vec", "Vectrex cartridge ROM", Kind::Cartridge, "vec", "vectrex", nullptr, ""},
+    Format{"sms", "Master System cartridge ROM", Kind::Cartridge, "sms", "sms", nullptr, ""},
+    Format{"gg", "Game Gear cartridge ROM", Kind::Cartridge, "gg", "sms", nullptr, ""},
+    Format{"nes", "Famicom / NES cartridge", Kind::Cartridge, "nes", "nes", [](Data d, std::uint64_t) {
+             return starts(d, "NES\x1A") ? kSignature : kNo; }, kHeader},
+    Format{"fds", "Disk System disk", Kind::Disk, "fds", "nes", [](Data d, std::uint64_t) {
+             return starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1) ? kSignature : kNo; }, kHeader},
+    Format{"md", "Mega Drive or Pico cartridge", Kind::Cartridge, "md gen", "megadrive pico", [](Data d, std::uint64_t) {
+             return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) || starts(d, "SAMSUNG PICO", 0x100) ? kSignature : kNo; }, kHeader},
+    Format{"neogeo", "Neo Geo cartridge", Kind::Cartridge, "neo", "neogeo", [](Data d, std::uint64_t) {
+             return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {
+             return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
+    Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64 jag", "jaguar", nullptr, ""},
+    Format{"sfc", "Super Nintendo cartridge ROM", Kind::Cartridge, "sfc smc swc fig", "snes", nullptr, ""},
+    Format{"sufami", "Sufami Turbo cartridge", Kind::Cartridge, "st", "snes", [](Data d, std::uint64_t) {
+             return starts(d, "BANDAI SFC-ADX") ? kSignature : kNo; }, kHeader},
+    Format{"bs", "Satellaview memory pack", Kind::Cartridge, "bs", "snes", nullptr, ""},
+    Format{"smd", "Mega Drive cartridge (Super Magic Drive)", Kind::Cartridge, "smd", "megadrive", nullptr, ""},
+    Format{"32x", "32X cartridge", Kind::Cartridge, "32x", "megadrive", nullptr, ""},
+    Format{"lnx", "Atari Lynx card", Kind::Cartridge, "lnx", "atarilynx", [](Data d, std::uint64_t) {
+             return starts(d, "LYNX", 0) ? kSignature : kNo; }, kHeader},
+    Format{"lyx", "Atari Lynx card (the bare ROM)", Kind::Cartridge, "lyx", "atarilynx", nullptr, ""},
+    Format{"lynxo", "Atari Lynx program", Kind::Cartridge, "o", "atarilynx", [](Data d, std::uint64_t) {
+             return starts(d, "BS93", 6) ? kSignature : kNo; }, kHeader},
+    Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy snes", [](Data d, std::uint64_t) {
+             return starts(d, "\xCE\xED\x66\x66\xCC\x0D", 0x104) ? kSignature : kNo; }, kHeader},
+    Format{"a78", "Atari 7800 cartridge ROM", Kind::Cartridge, "a78", "atari7800", nullptr, ""},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"opk", "Psion Datapak (Organiser II)", Kind::Cartridge, "opk", "psion2", [](Data d, std::uint64_t) {
              return starts(d, "OPK") ? kSignature : kNo; }, kHeader},
@@ -951,8 +981,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"nabuhdd", "Hard disk image (NABU)", Kind::HardDisk, "hdd", "nabu", nullptr, ""},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
-    Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},
     Format{"gamatecart", "Gamate cartridge", Kind::Cartridge, "bin", "gamate", probe<is_gamate_rom, kContents>, kRomMark},
+    Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "coleco", whole<is_coleco_rom, kContents>, kRomMark},
     Format{"cbmrom", "Commodore cartridge ROM", Kind::Cartridge, "bin rom prg crt a0 e0", "c64 c128 c65 vic20", whole<is_cbm_rom, kContents>, kRomMark},
     Format{"bbcrom", "Acorn sideways ROM", Kind::Cartridge, "rom bin", "bbcmicro electron", whole<is_acorn_rom, kContents>, kRomMark},
     Format{"qlrom", "QL cartridge ROM", Kind::Cartridge, "rom bin", "ql", whole<is_ql_rom, kContents>, kRomMark},
@@ -962,7 +992,7 @@ const auto kFormats = std::to_array<Format>({
                             starts(d, std::string_view("\0\0\x55\xAA", 4)) ? kContents : kNo; }, kRomMark},
     Format{"cpcrom", "Amstrad CPC expansion ROM", Kind::Cartridge, "rom", "amstradcpc", cpc_rom, kRomMark},
     Format{"ti99rom", "TI-99/4A command module ROM", Kind::Cartridge, "g c d", "ti99", nullptr, ""},
-    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin ramdisk crt cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15", "",
+    Format{"rom", "ROM, or plain memory", Kind::Cartridge, "rom bin int itv ramdisk crt a26 chf st2 cv sg col ccc dgn mx1 mx2 m5 m7 a0 b0 e0 20 40 60 70 f128 pac rmm edd bx epr 63 z26 z25 z24 z12 z13 z14 z15 mvc vsm sag", "",
            nullptr, ""},
     Format{"px8capsule", "Epson ROM capsule (PX-8, PX-4)", Kind::Cartridge, "rom bin", "px8 px4", [](Data d, std::uint64_t) {
              constexpr std::size_t kSecondHalf = 0x4000;
@@ -1091,6 +1121,10 @@ const auto kFormats = std::to_array<Format>({
            [](Data d, std::uint64_t size) {
              return size >= 0x100 && size <= 0x8000 && d.size() >= 3 && d[0] == 0xC5 &&
                             std::uint64_t{d[1]} * 256 + d[2] < size ? kSize : kNo; }, kBySize},
+    Format{"tvgcprogram", "Program (TV Games Computer)", Kind::Program, "tvc", "tvgc",
+           [](Data d, std::uint64_t size) {
+             return size > 5 && size <= 0x1800 && d.size() >= 2 && d[0] == 2 && d[1] >= 0x08 && d[1] < 0x20 ? kSize : kNo;
+           }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
     Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music

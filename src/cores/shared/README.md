@@ -10,6 +10,7 @@ made with them; older cores have their own copies of the same code.
 | `slot_bay.h` | A `MediaBay` made of slot devices, each with its own queue; `ImageSlot` for ROM modules and programs |
 | `image_file_slot.h` | A slot for a hard disk's or a memory card's image that stays in its file |
 | `cassette.h` | A cassette recorder: slot, deck, transport buttons, optional motor relay, status, recordings kept as CSW |
+| `coleco_pad.h`, `coleco_cartridge.h` | The ColecoVision's hand controllers and what turns on its others; its cartridge boards, for the machines that take them |
 | `cbm_drive.h` | A Commodore 1541 as device 8 on a serial bus, with its slot, status and firmware list |
 | `luxor_drives.h` | Luxor's disk units on the ABC bus, for the ABC 80 and ABC 800: the card, two slots and their status |
 | `flux_station.h` | A WD1772 family controller with two drives that read tracks as flux: single density, any sector sizes, protected disks |
@@ -23,6 +24,7 @@ made with them; older cores have their own copies of the same code.
 | `pc_drives.h` | Drives for PC disk images, and SCSI-sized hard disk images, with their slots and status |
 | `bit_serial_line.h` | a serial line that a program drives bit by bit from a port pin, with the terminal at the other end (MIKBUG on the MP-C card) |
 | `h19_console.h`, `h19_keyboard.h` | Heath's H19 terminal as a machine's console: picture, keyboard, beeper, switches, ROMs |
+| `paddle.h` | A potentiometer turned by two buttons, an axis or the host's pointer; and the sound pin of a one-chip television game |
 | `panel_strip.h/.cpp` | A front panel's lamps and legends drawn below a terminal's picture (the Altair's, the H8's) |
 | `usart_port.h/.cpp` | An 8251 with the H19 on its line |
 | `sector_disk_slot.h` | A floppy drive's slot for a controller that works on whole sectors |
@@ -56,6 +58,7 @@ made with them; older cores have their own copies of the same code.
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `terminal_keyboard.h` | A terminal's keyboard: ASCII with small letters, arrows and repeat |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
+| `cartridge_batteries.h` | What the batteries in a console's cartridges kept, for every cartridge that has been in, as one save RAM |
 | `calendar.h` | A date and time that counts emulated seconds, read from a setting |
 | `bus_domain.h` | The "System Bus" memory domain |
 | `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |

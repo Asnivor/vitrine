@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
+// Derived from: MAME @ db241df3f0 src/mame/trs/vis.cpp (vis_vga_device, for the VIS's own modes), copyright-holders
+// Carl
 
 #pragma once
 
@@ -13,9 +15,10 @@
 
 namespace vitrine::devices {
 
-// IBM's Enhanced Graphics Adapter and Video Graphics Array, and Tseng's ET4000AX, which is a VGA with more memory and
-// more modes: the sequencer, the CRT controller, the graphics controller, the attribute controller and, from the VGA
-// on, the palette of 256 colours. Written from IBM's Technical References and Tseng's data book.
+// IBM's Enhanced Graphics Adapter and Video Graphics Array, Tseng's ET4000AX, which is a VGA with more memory and more
+// modes, and Tandy's video chip and palette for the VIS, which add colours without a palette, YUV and interlace: the
+// sequencer, the CRT controller, the graphics controller, the attribute controller and, from the VGA on, the palette of
+// 256 colours. Written from IBM's Technical References and Tseng's data book.
 //
 // It draws by the character clock: what a program changes during the picture shows from the next character on. Time is
 // the machine's, in ticks of its own; the machine gives the length of a dot for every clock the card has.
@@ -24,7 +27,7 @@ namespace vitrine::devices {
 // own dots and lines, over the same screen in every mode.
 class EgaVga {
 public:
-  enum class Kind : std::uint8_t { kEga, kVga, kEt4000 };
+  enum class Kind : std::uint8_t { kEga, kVga, kEt4000, kTandyVis };
   // What is plugged into an EGA, which its switches say.
   enum class EgaMonitor : std::uint8_t { kEnhanced, kColor, kMonochrome };
 
@@ -88,6 +91,7 @@ private:
 
   [[nodiscard]] bool vga() const { return kind_ != Kind::kEga; }
   [[nodiscard]] bool et4000() const { return kind_ == Kind::kEt4000; }
+  [[nodiscard]] bool tandy() const { return kind_ == Kind::kTandyVis; }
   void update_timing();
   void update_window();
   void update_palette();
@@ -99,6 +103,16 @@ private:
   void fetch_text(std::uint32_t address, int x);
   void fetch_graphics(int x);
   void fetch_bytes(int x);
+  void advance_row();
+  // The VIS's own modes.
+  [[nodiscard]] bool interlaced() const;
+  [[nodiscard]] bool direct_color() const { return tandy() && (dac_type_ & 0x80) != 0; }
+  [[nodiscard]] bool linear_bytes() const;
+  [[nodiscard]] int dots_per_character() const;
+  [[nodiscard]] std::uint32_t linear_place(std::uint32_t address, bool writing) const;
+  void fetch_linear(int x);
+  std::array<std::uint32_t, 4> decode_yuv(const std::array<std::uint8_t, 4>& bytes, bool first);
+  void put(int x, int dots, std::uint32_t shade);
   void plot(int x, int dots, std::uint8_t color);
   void border(int from, int to);
   [[nodiscard]] bool eight_bytes() const;
@@ -136,6 +150,13 @@ private:
   int dac_component_ = 0;
   bool dac_reading_ = false;
   std::array<std::uint8_t, 4> latches_{};
+  // The VIS's: the sequencer's registers from 8 on, and what the palette makes of the bytes.
+  std::array<std::uint8_t, 0x40> more_sequencer_{};
+  std::uint8_t dac_type_ = 0;
+  int dac_mask_reads_ = 0; // the fifth access after four reads of the mask is to dac_type_
+  bool odd_field_ = false;
+  int frame_line_ = 0;                             // of both fields together, for the split
+  std::uint8_t yuv_y_ = 0, yuv_u_ = 0, yuv_v_ = 0; // the last ones of the group before
   bool interrupt_ = false;
 
   // From the registers.

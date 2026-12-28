@@ -141,6 +141,7 @@ void Ay3891x::reset() {
   divider_n_ = 2;  // register 6 = 0, which runs as 1 (a write of 0 to it now changes nothing, so it can't set this)
   bit0_ = bit1_ = bit2_ = bit3_ = bit4_ = bit5_ = 0;  // reg 7 = 0: every channel enabled (active low)
   e_mask_a_ = e_mask_b_ = e_mask_c_ = 0;
+  e_shift_a_ = e_shift_b_ = e_shift_c_ = 0;
   v_a_ = v_b_ = v_c_ = 1;  // volume 0 -> amplitude index 1 -> silent
   port_a_is_input_ = port_b_is_input_ = true;
   // last_l_/last_r_ are left alone: they track what the synth has been given.
@@ -148,7 +149,7 @@ void Ay3891x::reset() {
 
 int Ay3891x::read() const {
   const bool has_port_a = variant_ != Variant::AY_3_8913;
-  const bool has_port_b = variant_ == Variant::AY_3_8910 || variant_ == Variant::YM2149;
+  const bool has_port_b = variant_ == Variant::AY_3_8910 || variant_ == Variant::YM2149 || variant_ == Variant::AY_3_8914;
   if (active_register_ == 14 && has_port_a && port_a_input) {
     return port_a_is_input_ ? port_a_input() : (port_a_input() & registers_[14]);
   }
@@ -171,7 +172,8 @@ void Ay3891x::write(int value) {
   int val = value & 0xFF;
   switch (active_register_) {
   case 1: case 3: case 5: case 13: val &= 0x0F; break;
-  case 6: case 8: case 9: case 10: val &= 0x1F; break;
+  case 6: val &= 0x1F; break;
+  case 8: case 9: case 10: val &= variant_ == Variant::AY_3_8914 ? 0x3F : 0x1F; break;
   default: break;
   }
   if (active_register_ != 13 && registers_[active_register_] == val) {
@@ -198,15 +200,18 @@ void Ay3891x::write(int value) {
     port_b_is_input_ = (val & 0x80) == 0;
     break;
   case 8:
-    e_mask_a_ = (val & 0x10) != 0 ? -1 : 0;
+    e_mask_a_ = (val & 0x30) != 0 ? -1 : 0;
+    set_envelope_shifts();
     v_a_ = ((val & 0x0F) * 2 + 1) & ~e_mask_a_;
     break;
   case 9:
-    e_mask_b_ = (val & 0x10) != 0 ? -1 : 0;
+    e_mask_b_ = (val & 0x30) != 0 ? -1 : 0;
+    set_envelope_shifts();
     v_b_ = ((val & 0x0F) * 2 + 1) & ~e_mask_b_;
     break;
   case 10:
-    e_mask_c_ = (val & 0x10) != 0 ? -1 : 0;
+    e_mask_c_ = (val & 0x30) != 0 ? -1 : 0;
+    set_envelope_shifts();
     v_c_ = ((val & 0x0F) * 2 + 1) & ~e_mask_c_;
     break;
   case 11:
@@ -223,6 +228,19 @@ void Ay3891x::write(int value) {
     break;
   default: break;
   }
+}
+
+void Ay3891x::set_envelope_shifts() {
+  if (variant_ != Variant::AY_3_8914) {
+    return;
+  }
+  const auto shift = [this](std::size_t reg) {
+    const int part = (registers_[reg] >> 4) & 3;
+    return part == 0 ? 0 : 3 - part;
+  };
+  e_shift_a_ = shift(8);
+  e_shift_b_ = shift(9);
+  e_shift_c_ = shift(10);
 }
 
 void Ay3891x::update(StereoSynth& out, int host_time) {
@@ -259,9 +277,9 @@ void Ay3891x::update(StereoSynth& out, int host_time) {
       }
     }
 
-    const auto mix_a = static_cast<std::size_t>(((e_mask_a_ & e_state_) | v_a_) & ((bit_a_ | bit0_) & (bit_n_ | bit3_)));
-    const auto mix_b = static_cast<std::size_t>(((e_mask_b_ & e_state_) | v_b_) & ((bit_b_ | bit1_) & (bit_n_ | bit4_)));
-    const auto mix_c = static_cast<std::size_t>(((e_mask_c_ & e_state_) | v_c_) & ((bit_c_ | bit2_) & (bit_n_ | bit5_)));
+    const auto mix_a = static_cast<std::size_t>(((e_mask_a_ & (e_state_ >> e_shift_a_)) | v_a_) & ((bit_a_ | bit0_) & (bit_n_ | bit3_)));
+    const auto mix_b = static_cast<std::size_t>(((e_mask_b_ & (e_state_ >> e_shift_b_)) | v_b_) & ((bit_b_ | bit1_) & (bit_n_ | bit4_)));
+    const auto mix_c = static_cast<std::size_t>(((e_mask_c_ & (e_state_ >> e_shift_c_)) | v_c_) & ((bit_c_ | bit2_) & (bit_n_ | bit5_)));
     int l = static_cast<int>(volume_tables_[0][mix_a] + volume_tables_[2][mix_b] + volume_tables_[4][mix_c]);
     int r = static_cast<int>(volume_tables_[1][mix_a] + volume_tables_[3][mix_b] + volume_tables_[5][mix_c]);
     if (!output_connected_) {
@@ -336,6 +354,9 @@ void Ay3891x::sync_state(emu::StateArchive& ar) {
     ar.sync("last_l", last_l_);
     ar.sync("last_r", last_r_);
     ar.sync("tick", tick_);
+    if (ar.is_reading()) {
+      set_envelope_shifts();
+    }
     if (ar.section_version() >= 2) {
       ar.sync("phase", phase_);  // variable frames' carried fraction of a tick
     }

@@ -1,12 +1,13 @@
 # 6502 family
 
-A cycle-stepped 6502, `M6502<Link>`, in four variants:
-- **`Nmos6502`**: the NMOS 6502/6502A (the BBC Model A, B and B+; later the C64's 6510 and the
-  NES's 2A03), its undocumented opcodes included;
+A cycle-stepped 6502, `M6502<Link>`, in six variants:
+- **`Nmos6502`**: the NMOS 6502/6502A (the BBC Model A, B and B+; the C64's 6510), its undocumented opcodes included;
 - **`Cmos65C12`**: the 65C12 of the BBC Master (the 65SC02's instruction set: no Rockwell bit
   instructions, no WAI/STP);
 - **`Wdc65C02`**: WDC's W65C02S (the Commander X16): the 65C12 with RMB, SMB, BBR, BBS, WAI and STP, which `step_wdc()`
   in `m6502.h` runs;
+- **`Rockwell65C02`**: the 65C12 with RMB, SMB, BBR and BBS but without WAI and STP (the Atari Lynx II);
+- **`Ricoh2A03`**: the processor in the Famicom's 2A03 and 2A07: the NMOS part without decimal mode, though the flag is there;
 - **`Nmos6509`**: the CBM-II's, below.
 
 ## Origin

@@ -70,6 +70,12 @@ public:
   // '^' one upwards.
   void text(std::string_view text, Point centre, double height, const Colour& colour, double weight = 0.13);
   [[nodiscard]] static double text_width(std::string_view text, double height);
+  struct Stroke {
+    Point from;
+    Point to;
+  };
+  // The strokes that such a text is made of.
+  [[nodiscard]] static std::vector<Stroke> text_strokes(std::string_view text, Point centre, double height);
 
   // An integrated circuit lying along x (or, if it is higher than wide, along y), with its pins and its name.
   void chip(double x, double y, double width, double height, int pins_a_side, std::string_view name);

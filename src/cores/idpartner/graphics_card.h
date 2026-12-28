@@ -24,7 +24,7 @@ class GraphicsCard {
 public:
   static constexpr std::int64_t kCpuHz = 4'000'000;
   static constexpr std::int64_t kLineCycles = 256;
-  static constexpr int kLines = devices::Ef9367::kLines;
+  static constexpr int kLines = devices::Ef9367::k50Hz.all;
   static constexpr std::size_t kFontBytes = 0x1000;
 
   // The text's characters, 256 of 16 lines, and the graphics chip's own.

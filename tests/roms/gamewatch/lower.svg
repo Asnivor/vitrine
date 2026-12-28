@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Copyright (C) 2026 Vitrine contributors. Made by drawings.py -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 1000 220">
+  <defs><style type="text/css"><![CDATA[ .paper {fill:#ffffff} .ink {fill:black; fill-opacity:0.85} ]]></style>
+    <rect x="0" y="0" width="999" height="999"/></defs>
+  <rect class="paper" x="-20" y="-20" width="1040" height="220"/>
+  <g class="ink"><title>3.0.0</title><g transform="translate(0 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.1.0</title><g transform="translate(60 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.2.0</title><g transform="translate(120 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.3.0</title><g transform="translate(180 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.4.0</title><g transform="translate(240 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.5.0</title><g transform="translate(300 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.6.0</title><g transform="translate(360 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.7.0</title><g transform="translate(420 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.8.0</title><g transform="translate(480 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.9.0</title><g transform="translate(540 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.10.0</title><g transform="translate(600 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.11.0</title><g transform="translate(660 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.12.0</title><g transform="translate(720 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.13.0</title><g transform="translate(780 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.14.0</title><g transform="translate(840 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.15.0</title><g transform="translate(900 0) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.0.1</title><g transform="translate(0 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.1.1</title><g transform="translate(60 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.2.1</title><g transform="translate(120 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.3.1</title><g transform="translate(180 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.4.1</title><g transform="translate(240 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.5.1</title><g transform="translate(300 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.6.1</title><g transform="translate(360 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.7.1</title><g transform="translate(420 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.8.1</title><g transform="translate(480 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.9.1</title><g transform="translate(540 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.10.1</title><g transform="translate(600 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.11.1</title><g transform="translate(660 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.12.1</title><g transform="translate(720 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.13.1</title><g transform="translate(780 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.14.1</title><g transform="translate(840 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.15.1</title><g transform="translate(900 40) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.0.2</title><g transform="translate(0 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.1.2</title><g transform="translate(60 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.2.2</title><g transform="translate(120 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.3.2</title><g transform="translate(180 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.4.2</title><g transform="translate(240 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.5.2</title><g transform="translate(300 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.6.2</title><g transform="translate(360 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.7.2</title><g transform="translate(420 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.8.2</title><g transform="translate(480 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.9.2</title><g transform="translate(540 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.10.2</title><g transform="translate(600 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.11.2</title><g transform="translate(660 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.12.2</title><g transform="translate(720 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.13.2</title><g transform="translate(780 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.14.2</title><g transform="translate(840 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.15.2</title><g transform="translate(900 80) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.0.3</title><g transform="translate(0 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.1.3</title><g transform="translate(60 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.2.3</title><g transform="translate(120 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.3.3</title><g transform="translate(180 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.4.3</title><g transform="translate(240 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.5.3</title><g transform="translate(300 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.6.3</title><g transform="translate(360 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.7.3</title><g transform="translate(420 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.8.3</title><g transform="translate(480 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.9.3</title><g transform="translate(540 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.10.3</title><g transform="translate(600 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.11.3</title><g transform="translate(660 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.12.3</title><g transform="translate(720 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.13.3</title><g transform="translate(780 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.14.3</title><g transform="translate(840 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <g class="ink"><title>3.15.3</title><g transform="translate(900 120) rotate(10)"><polygon points="0,0 36,6 0,18"/></g></g>
+  <path d="M0 190H980" style="fill:none;stroke:#000;stroke-width:3"/>
+</svg>

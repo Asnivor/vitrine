@@ -13,6 +13,7 @@ packed: eight rows of five dots run together, in five bytes; fours: the first li
 `font 128, lines` puts line by line: the first line of 128 characters, of which ours are 32 to 95, then the second.
 It takes inverse and mirror as well.
 Numbers: 10, $1F, 0x1F, %1010, 'A'. Expressions: Python's operators, `$` alone for the current address, lo(x), hi(x).
+For a processor that addresses words, `db` and `dw` put a word each, and --size counts words.
 The output runs from the first org to the last byte. Each processor's instructions are in cpu_<name>.py.
 """
 import argparse
@@ -193,6 +194,10 @@ class Assembler:
         return out
 
     # ---- lines ----
+    def in_words(self):
+        """Whether the processor's addresses are of words of sixteen bits, which go out with the upper byte first."""
+        return getattr(self.cpu, "ADDRESSES_WORDS", False)
+
     def define(self, name, v):
         if name.startswith("."):
             name = self.scope + name
@@ -246,7 +251,7 @@ class Assembler:
         elif op == "dw":
             for a in args:
                 v = self.word(a)
-                self.emit([v & 0xFF, v >> 8])
+                self.emit([v] if self.in_words() else [v & 0xFF, v >> 8])
         elif op == "dwbe":
             for a in args:
                 v = self.word(a)
@@ -329,6 +334,8 @@ def main():
     p.add_argument("--crossed", nargs=2, metavar=("ADDRESS", "DATA"),
                    help="for a socket with crossed lines: which pin each of the processor's lines goes to, the highest "
                         "line first, as in 1,0,2")
+    p.add_argument("--scattered", action="store_true",
+                   help="for a processor that counts through a page with a shift register: each byte where it looks for it")
     p.add_argument("--list")
     a = p.parse_args()
     asm = Assembler()
@@ -342,7 +349,10 @@ def main():
     size = a.size or last + 1 - first
     if last + 1 - first > size:
         sys.exit(f"{last + 1 - first} bytes don't fit in {size}")
-    rom = bytes(out.get(first + i, a.fill) for i in range(size))
+    if asm.in_words():
+        rom = b"".join(out.get(first + i, a.fill * 0x101).to_bytes(2, "big") for i in range(size))
+    else:
+        rom = bytes(out.get(first + i, a.fill) for i in range(size))
     if a.halves:
         rom += bytes(b >> 4 for b in rom)
     if a.lanes:
@@ -351,6 +361,8 @@ def main():
                     for i in range(wide))
     if a.crossed:
         rom = cross_lines(rom, *([int(pin) for pin in pins.split(",")] for pins in a.crossed))
+    if a.scattered:
+        rom = asm.cpu.scatter(rom)
     if a.hex:
         rom = intel_hex(first, rom)
     with open(a.out, "wb") as f:

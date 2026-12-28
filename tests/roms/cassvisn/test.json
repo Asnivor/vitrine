@@ -1,0 +1,47 @@
+{
+  "core": "cassvisn",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "the processor, the keys, a dial and a tone",
+      "sync": {},
+      "media": {
+        "cartridge": "cassvisn.bin"
+      },
+      "frames": 90,
+      "keys": [
+        {
+          "from": 20,
+          "to": 40,
+          "press": [
+            "P1 Dial Down"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 90,
+          "press": [
+            "Start",
+            "P1 Left",
+            "Push 1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "e682e331c2a3a9d3",
+        "audio": "5c7e78500ae4118a",
+        "memory": "babff48cd5b152e2",
+        "lag_frames": 1
+      }
+    }
+  ]
+}

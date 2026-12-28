@@ -102,6 +102,25 @@ TEST_CASE("M6502: Bruce Clark's decimal mode test (Dormann's build), NMOS and 65
   }
 }
 
+TEST_CASE("M6502: the 2A03 adds in binary whatever the flag says", "[m6502]") {
+  for (const auto variant : {M6502Variant::Nmos6502, M6502Variant::Ricoh2A03}) {
+    Ram ram;
+    const std::array<std::uint8_t, 14> program = {0xF8, 0x18, 0xA9, 0x19, 0x69, 0x28, 0x85, 0x10, // SED; CLC; 19 + 28
+                                                  0x38, 0xE9, 0x09, 0x4C, 0x0B, 0x02};            // SEC; less 09
+    std::copy(program.begin(), program.end(), ram.mem.begin() + 0x200);
+    ram.mem[0xFFFC] = 0x00;
+    ram.mem[0xFFFD] = 0x02;
+    M6502<Ram> cpu(ram, variant);
+    for (int cycle = 0; cycle < 50; ++cycle) {
+      cpu.tick();
+    }
+    const bool decimal = variant == M6502Variant::Nmos6502;
+    CHECK(ram.mem[0x10] == (decimal ? 0x47 : 0x41));
+    CHECK(cpu.A == 0x38);
+    CHECK((cpu.P & 0x08) != 0);
+  }
+}
+
 TEST_CASE("M6502: reset, IRQ and NMI", "[m6502]") {
   for (const auto variant : {M6502Variant::Nmos6502, M6502Variant::Cmos65C12}) {
     Ram ram;

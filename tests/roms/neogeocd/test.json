@@ -1,0 +1,236 @@
+{
+  "core": "neogeocd",
+  "firmware": {
+    "neogeocd.top": {
+      "file": "console.bin"
+    },
+    "neogeocd.front": {
+      "file": "console.bin"
+    },
+    "neogeocd.cdz": {
+      "file": "console.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "everything, on a top loader",
+      "sync": {
+        "model": "top",
+        "region": "europe"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 1520,
+      "keys": [
+        {
+          "from": 1400,
+          "to": 1403,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 1404,
+          "to": 1407,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 1408,
+          "to": 1411,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 1412,
+          "to": 1415,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 1416,
+          "to": 1419,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 1420,
+          "to": 1423,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 1424,
+          "to": 1427,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 1428,
+          "to": 1431,
+          "press": [
+            "P1 D"
+          ]
+        },
+        {
+          "from": 1432,
+          "to": 1435,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 1436,
+          "to": 1439,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 1440,
+          "to": 1443,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 1444,
+          "to": 1447,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 1448,
+          "to": 1451,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 1452,
+          "to": 1455,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 1456,
+          "to": 1459,
+          "press": [
+            "P2 A"
+          ]
+        },
+        {
+          "from": 1460,
+          "to": 1463,
+          "press": [
+            "P2 B"
+          ]
+        },
+        {
+          "from": 1464,
+          "to": 1467,
+          "press": [
+            "P2 C"
+          ]
+        },
+        {
+          "from": 1468,
+          "to": 1471,
+          "press": [
+            "P2 D"
+          ]
+        },
+        {
+          "from": 1472,
+          "to": 1475,
+          "press": [
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 1476,
+          "to": 1479,
+          "press": [
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VECTORS GOOD",
+          "WINDOW  GOOD",
+          "DMA     GOOD",
+          "TIMER   08",
+          "THE DISC IS GOOD",
+          "MUSIC   GOOD",
+          "SOUND   GV",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "the CDZ's drive",
+      "sync": {
+        "model": "cdz",
+        "region": "japan"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 1200,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VECTORS GOOD",
+          "WINDOW  GOOD",
+          "DMA     GOOD",
+          "TIMER   08",
+          "THE DISC IS GOOD",
+          "MUSIC   GOOD",
+          "SOUND   GV"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "a front loader without a disc",
+      "sync": {
+        "model": "front",
+        "region": "america"
+      },
+      "media": {},
+      "frames": 600,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VECTORS GOOD",
+          "WINDOW  GOOD",
+          "DMA     GOOD",
+          "TIMER   08",
+          "SOUND   GV"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    }
+  ]
+}

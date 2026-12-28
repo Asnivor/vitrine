@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 18 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 70 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -87,28 +87,28 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 10 | Channel F (Fairchild; later Saba, Grandstand, Ingelen) | Nov 1976 [W]; US | F8 (3850), 1.79 MHz; PAL 2 MHz | 128x64 frame buffer, 8 colours | 3 fixed tones | 64 bytes and 2K video | cartridges |
+| 10 | Channel F (Fairchild; later Saba, Grandstand, Ingelen) (**done**) | Nov 1976 [W]; US | F8 (3850), 1.79 MHz; PAL 2 MHz | 128x64 frame buffer, 8 colours | 3 fixed tones | 64 bytes and 2K video | cartridges |
 | 14 | VideoBrain (Umtech) (**done**) | 1977; US | F8 | UV201 and UV202 | 1 channel | 1K | cartridges |
-| 15 | Studio II (RCA) and kin: MPT-02, Apollo 80, Mustang CM-1200, Sheen M1200 | Jan 1977 [S]; US; clones 1978 [M] | CDP1802, 1.76 MHz | CDP1861, 64x32; clones CDP1864, colour | beeps | 512 bytes | cartridges |
-| 17 | Atari 2600 / VCS (Atari) | Sep 1977 [W]; US | 6507, 1.19 MHz | TIA | TIA, 2 channels | 128 bytes (6532) | cartridges, about 30 bank schemes; Supercharger tapes; ARM cartridges |
-| 18 | Champion 2711 (Unisonic) | 1978 [W] or late 1977 [M]; US | CP1610, 0.89 MHz less stalls | AY-3-8800 GIC | in the GIC | unverified: 256 bytes | unverified: 4 cartridges |
-| 19 | Game Machine (VTech), Ventana 4 in 1 | 1978, 1979 [M]; Hong Kong, Europe | F8 with 38T56, 2.1 MHz | unverified: TV output by the program | beeps | inside the chip | built in |
+| 15 | Studio II (RCA) and kin: MPT-02, Apollo 80, Mustang CM-1200, Sheen M1200 (**done**) | Jan 1977 [S]; US; clones 1978 [M] | CDP1802, 1.76 MHz | CDP1861, 64x32; clones CDP1864, colour | beeps | 512 bytes | cartridges |
+| 17 | Atari 2600 / VCS (Atari) (**done**) | Sep 1977 [W]; US | 6507, 1.19 MHz | TIA | TIA, 2 channels | 128 bytes (6532) | cartridges, about 30 bank schemes; Supercharger tapes; ARM cartridges |
+| 18 | Champion 2711 (Unisonic) (**done**) | 1978 [W] or late 1977 [M]; US | CP1610, 0.89 MHz less stalls | AY-3-8800 GIC | in the GIC | unverified: 256 bytes | unverified: 4 cartridges |
+| 19 | Game Machine (VTech), Ventana 4 in 1 (**done**) | 1978, 1979 [M]; Hong Kong, Europe | F8 with 38T56, 2.1 MHz | unverified: TV output by the program | beeps | inside the chip | built in |
 | 20 | M-1000 / MP1000 (APF) (**done**) | 1978 [W]; US | 6800, 0.89 MHz | 6847 | 1 bit | 1K | cartridges |
-| 21 | VC 4000 family: Interton VC 4000, Radofin 1292 and 1392, Acetronic MPU-1000, Database and about 25 more | 1978 [W, S]; Germany, UK, France; MAME says 1976 for the 1292 | 2650A, 0.887 MHz | 2636 PVI | 2636, one voice | 37 bytes in the 2636; some cartridges add RAM | cartridges, two shapes |
-| 22 | Visicom COM-100 (Toshiba) | 1977 [S, MobyGames] or 1978 [M]; Japan | CDP1802 | CDP1861 with colour | beeps | unverified: 1K | cartridges |
+| 21 | VC 4000 family: Interton VC 4000, Radofin 1292 and 1392, Acetronic MPU-1000, Database and about 25 more (**done**) | 1978 [W, S]; Germany, UK, France; MAME says 1976 for the 1292 | 2650A, 0.887 MHz | 2636 PVI | 2636, one voice | 37 bytes in the 2636; some cartridges add RAM | cartridges, two shapes |
+| 22 | Visicom COM-100 (Toshiba) (**done**) | 1977 [S, MobyGames] or 1978 [M]; Japan | CDP1802 | CDP1861 with colour | beeps | unverified: 1K | cartridges |
 | 23 | Bally Professional Arcade / Astrocade (**done**) | Apr 1978 [S]; US | Z80, 1.79 MHz | Data and Address chips | I/O chip | 4K | cartridges, tape |
-| 24 | Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later | Dec 1978 Europe, Feb 1979 US [W] | 8048, 1.79 MHz (PAL 1.97) | 8244 or 8245 | 24-bit shift register | 64 and 128 bytes | cartridges; The Voice (SP0256) |
-| 26 | Microvision (Milton Bradley) | Nov 1979 [W]; US | TMS1100 or 8021 in each cartridge, 100 kHz | 16x16 LCD | piezo | 64 bytes in the CPU | cartridges |
-| 27 | Super Vision 8000 / TV Jack 8000 (Bandai) | Dec 1979 [S]; Japan | Z80 (NEC D780C), 1.79 MHz | S68047 (a 6847 relation) | AY-3-8910 | 1K, 4K video | unverified: 7 cartridges |
-| 29 | Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS | test sales 1979, national Jan 1980 [W]; US | CP1610, 0.89 MHz | AY-3-8900 STIC, 160x96 | AY-3-8914; ECS a second | 352 x 16, 240 and 512 bytes | cartridges; ECS tape |
+| 24 | Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later (**done**) | Dec 1978 Europe, Feb 1979 US [W] | 8048, 1.79 MHz (PAL 1.97) | 8244 or 8245 | 24-bit shift register | 64 and 128 bytes | cartridges; The Voice (SP0256) |
+| 26 | Microvision (Milton Bradley) (**done**) | Nov 1979 [W]; US | TMS1100 or 8021 in each cartridge, 100 kHz | 16x16 LCD | piezo | 64 bytes in the CPU | cartridges |
+| 27 | Super Vision 8000 / TV Jack 8000 (Bandai) (**done**) | Dec 1979 [S]; Japan | Z80 (NEC D780C), 1.79 MHz | S68047 (a 6847 relation) | AY-3-8910 | 1K, 4K video | unverified: 7 cartridges |
+| 29 | Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS (**done**) | test sales 1979, national Jan 1980 [W]; US | CP1610, 0.89 MHz | AY-3-8900 STIC, 160x96 | AY-3-8914; ECS a second | 352 x 16, 240 and 512 bytes | cartridges; ECS tape |
 | 31 | CreatiVision and clones (VTech) (**done**) | 1981 [W]; Hong Kong, Australia, Europe | 6502A, 2 MHz | TMS9929A | SN76489A | 1K, 16K | cartridges |
 | 32 | Select-A-Game (Entex) | 1981 [W, M]; US | HD38800 (HMCS40) in each cartridge | 7x16 fluorescent display | piezo | in the CPU | 6 cartridges |
-| 34 | Cassette Vision and Jr. (Epoch) | 30 Jul 1981 [S]; Japan | uPD777C or 778 in each cartridge | in the same chip, unverified: 75x60 objects | in the same chip | unverified: 32 bytes | unverified: 11 cartridges |
+| 34 | Cassette Vision and Jr. (Epoch) (**done**) | 30 Jul 1981 [S]; Japan | uPD777C or 778 in each cartridge | in the same chip, unverified: 75x60 objects | in the same chip | unverified: 32 bytes | unverified: 11 cartridges |
 | 35 | Adventure Vision (Entex) | 1982 [W, M]; US | 8048, 11 MHz crystal (0.733 MHz) | 40 LEDs and a spinning mirror, 150x40 | COP411L | 64 bytes and 1K | 4 cartridges |
-| 36 | Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more | May 1982 [W]; US; Japan 1983 | 2650, 0.895 MHz | 2637 UVI | 2637, one voice and noise | 512 bytes | cartridges, 4 shapes |
-| 37 | ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers | Aug 1982 [W]; US | Z80A, 3.58 MHz | TMS9928A | SN76489A | 1K, 16K | cartridges; Super Game Module (homebrew) |
-| 38 | Atari 5200 SuperSystem (Atari) | Nov 1982 [W]; US | 6502C, 1.79 MHz | ANTIC, GTIA | POKEY | 16K | cartridges |
-| 39 | Vectrex (GCE, Milton Bradley); 3D Imager, light pen | Nov 1982 [W]; US | 68A09, 1.5 MHz | vector CRT drawn by a DAC and 6522 | AY-3-8912 | 1K | cartridges |
+| 36 | Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more (**done**) | May 1982 [W]; US; Japan 1983 | 2650, 0.895 MHz | 2637 UVI | 2637, one voice and noise | 512 bytes | cartridges, 4 shapes |
+| 37 | ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers (**done**) | Aug 1982 [W]; US | Z80A, 3.58 MHz | TMS9928A | SN76489A | 1K, 16K | cartridges; Super Game Module (homebrew) |
+| 38 | Atari 5200 SuperSystem (Atari) (**done**) | Nov 1982 [W]; US | 6502C, 1.79 MHz | ANTIC, GTIA | POKEY | 16K | cartridges |
+| 39 | Vectrex (GCE, Milton Bradley); 3D Imager, light pen (**done**) | Nov 1982 [W]; US | 68A09, 1.5 MHz | vector CRT drawn by a DAC and 6522 | AY-3-8912 | 1K | cartridges |
 
 Firmware, documents, software and open source:
 
@@ -145,35 +145,35 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 40 | My Vision KH-1000 (Nichibutsu) | 1983 [W, M]; Japan | Z80, 3.58 MHz | TMS9918A | AY-3-8910 | 2K, 16K | unverified: 6 cartridges |
+| 40 | My Vision KH-1000 (Nichibutsu) (**done**) | 1983 [W, M]; Japan | Z80, 3.58 MHz | TMS9918A | AY-3-8910 | 2K, 16K | unverified: 6 cartridges |
 | 41 | Pyuuta Jr. (Tomy) (**done**) | 1983 [W]; Japan | TMS9995 | TMS9918A | SN76489A | as the Tutor | cartridges |
 | 42 | RX-78 Gundam (Bandai) (**done**) | 1983; Japan | Z80A | six planes | SN76489A | 30K | cartridges, tape |
-| 43 | Videopac+ G7400 (Philips), Jopac JO7400 | 1983 [W, M]; Europe | 8048, 5.911 MHz crystal | 8245 and EF9340/41 | 8245 | 64 bytes, 128, and character RAM | cartridges, Videopac+ with two layers |
-| 44 | Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV | 15 Jul 1983 [W]; Japan; US Oct 1985; Europe Sep 1986 | 2A03, 1.79 MHz; PAL 2A07, 1.66 MHz | 2C02 PPU; RGB versions | 2A03; cartridge chips VRC6, VRC7, MMC5, N163, 5B, FDS | 2K and 2K | cartridges, hundreds of boards |
-| 45 | Othello Multivision FG-1000, FG-2000 (Tsukuda) | 15 Jul 1983 [S]; Japan; FG-2000 1984 | as the SG-1000 | TMS9918A | SN76489A | as the SG-1000 | SG-1000 cartridges |
+| 43 | Videopac+ G7400 (Philips), Jopac JO7400 (**done**) | 1983 [W, M]; Europe | 8048, 5.911 MHz crystal | 8245 and EF9340/41 | 8245 | 64 bytes, 128, and character RAM | cartridges, Videopac+ with two layers |
+| 44 | Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV (**done**) | 15 Jul 1983 [W]; Japan; US Oct 1985; Europe Sep 1986 | 2A03, 1.79 MHz; PAL 2A07, 1.66 MHz | 2C02 PPU; RGB versions | 2A03; cartridge chips VRC6, VRC7, MMC5, N163, 5B, FDS | 2K and 2K | cartridges, hundreds of boards |
+| 45 | Othello Multivision FG-1000, FG-2000 (Tsukuda) (**done**) | 15 Jul 1983 [S]; Japan; FG-2000 1984 | as the SG-1000 | TMS9918A | SN76489A | as the SG-1000 | SG-1000 cartridges |
 | 46 | SG-1000, SG-1000 II (Sega) (**done**) | 15 Jul 1983 [W]; Japan | Z80A, 3.58 MHz | TMS9918A | SN76489A | 1K, 16K | cartridges, cards |
-| 47 | Compact Vision TV Boy (Gakken) | 1983 [W, M]; unverified: Oct; Japan | 6801 (MC6801U4) in each cartridge, 0.895 MHz | 6847 | by the CPU | 2K | 6 cartridges |
-| 48 | PV-1000 (Casio) | Oct 1983 [W]; Japan | Z80A, 3.58 MHz | NEC D65010G031, 8 colours | 3 square waves in the same chip | 2K | 13 cartridges [W] |
+| 47 | Compact Vision TV Boy (Gakken) (**done**) | 1983 [W, M]; unverified: Oct; Japan | 6801 (MC6801U4) in each cartridge, 0.895 MHz | 6847 | by the CPU | 2K | 6 cartridges |
+| 48 | PV-1000 (Casio) (**done**) | Oct 1983 [W]; Japan | Z80A, 3.58 MHz | NEC D65010G031, 8 colours | 3 square waves in the same chip | 2K | 13 cartridges [W] |
 | 49 | Digi Casse (Bandai) | 1984 [S]; Japan; Europe 1986 | in each cartridge | segment LCD in each cartridge | piezo | in the CPU | 8 or 10 cartridges [S disagree] |
 | 50 | Super Micro / PVS (Palmtex, HCS) | May 1984 [W]; US | a microcontroller in each cartridge | 32x16 LCD | unverified: piezo | in the CPU | unverified: 3 cartridges |
-| 51 | Super Cassette Vision (Epoch; Yeno) | 17 Jul 1984 [W]; Japan, then France | uPD7801G, 4 MHz | EPOCH TV-1 | uPD1771C | 128 bytes and 4K video | 30 cartridges |
-| 52 | Game Pocket Computer (Epoch) | Nov 1984 [W]; Japan | uPD78C06, 6 MHz | 75x64 LCD, unverified: three HD44102-type drivers | piezo | 2K | unverified: 5 cartridges |
-| 53 | Bridge Companion (BBC, Heber, Unicard) | 1985 [S]; UK | Z80, 3.56 MHz | TMS9129 | none known; collector source says simple sound | unverified: 2K and 16K | cartridges |
+| 51 | Super Cassette Vision (Epoch; Yeno) (**done**) | 17 Jul 1984 [W]; Japan, then France | uPD7801G, 4 MHz | EPOCH TV-1 | uPD1771C | 128 bytes and 4K video | 30 cartridges |
+| 52 | Game Pocket Computer (Epoch) (**done**) | Nov 1984 [W]; Japan | uPD78C06, 6 MHz | 75x64 LCD, unverified: three HD44102-type drivers | piezo | 2K | unverified: 5 cartridges |
+| 53 | Bridge Companion (BBC, Heber, Unicard) (**done**) | 1985 [S]; UK | Z80, 3.56 MHz | TMS9129 | none known; collector source says simple sound | unverified: 2K and 16K | cartridges |
 | 54 | Halcyon (RDI) | unverified: Jan 1985, a handful sold; US | unverified: Z80 | LaserDisc | LaserDisc, speech | unknown | LaserDisc and program cartridge |
-| 55 | Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later | 20 Oct 1985 [W]; Japan; US Oct 1986; Europe 1987 | Z80A, 3.58 MHz | 315-5124, 5246: a TMS9918 with mode 4 | SN76489 variant in the VDP; YM2413 in Japan | 8K, 16K | cartridges, cards, 3D glasses |
+| 55 | Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later (**done**) | 20 Oct 1985 [W]; Japan; US Oct 1986; Europe 1987 | Z80A, 3.58 MHz | 315-5124, 5246: a TMS9918 with mode 4 | SN76489 variant in the VDP; YM2413 in Japan | 8K, 16K | cartridges, cards, 3D glasses |
 | 56 | Zemmix CPC-50 to CPG-120 (Daewoo) | 10 Dec 1985 [S]; Korea | Z80A, 3.58 MHz | TMS9918A family; V9938 from 1990 | AY-3-8910 | unverified: 16K up to 128K | MSX cartridges |
-| 57 | Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin | 1986 [W] or 1988 [M]; Taiwan, US | Z80, 3.58 MHz | TMS9928A or 315-5124 type | SN76489A | 2K, 16K | ColecoVision and SG-1000 cartridges |
+| 57 | Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin (**done**) | 1986 [W] or 1988 [M]; Taiwan, US | Z80, 3.58 MHz | TMS9928A or 315-5124 type | SN76489A | 2K, 16K | ColecoVision and SG-1000 cartridges |
 | 58 | Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more | unverified: from about 1986; Dendy 1992, Pegasus 1991 [W]; Asia, Russia, Poland, Brazil | 2A03 copies (UMC UA6527P and others); later NES on a chip | copies of the PPU with other timing; VT02, VT03, VT09, VT32 | 2A03, more on the VT chips | as the NES, or more | Famicom and NES cartridges, built-in games |
 | 59 | VideoSmarts, ComputerSmarts, VideoPhone (Connor) | 1986 [S]; US | unknown | video tape | tape sound | unknown | VHS, cartridges |
-| 60 | Family Computer Disk System (Nintendo) | 1986 [W]; unverified: 21 Feb; Japan | 2C33 disk and sound chip | the Famicom's | adds one wavetable voice | 32K and 8K | Mitsumi Quick Disk, 3 inch case |
-| 61 | Atari 7800 ProSystem (Atari) | May 1986 [W]; US; Europe 1987 | 6502C "SALLY", 1.79 or 1.19 MHz | MARIA; TIA for 2600 games | TIA; POKEY or YM2151 in cartridges | 4K | cartridges |
+| 60 | Family Computer Disk System (Nintendo) (**done**) | 1986 [W]; unverified: 21 Feb; Japan | 2C33 disk and sound chip | the Famicom's | adds one wavetable voice | 32K and 8K | Mitsumi Quick Disk, 3 inch case |
+| 61 | Atari 7800 ProSystem (Atari) (**done**) | May 1986 [W]; US; Europe 1987 | 6502C "SALLY", 1.79 or 1.19 MHz | MARIA; TIA for 2600 games | TIA; POKEY or YM2151 in cartridges | 4K | cartridges |
 | 62 | Action Max (Worlds of Wonder) | 1987 [W, S]; US | HD401010, 4 MHz | the tape's picture; a light sensor and a score display | tape sound | 32 bytes [S] | 5 VHS tapes |
 | 63 | Atari XEGS (**done**) | 1987 [W]; US | 6502C | ANTIC, GTIA | POKEY | 64K | cartridges, tape, disk |
-| 64 | Video Art (LJN) | 1987 [W, M]; US | 6805R2, 3.58 MHz | EF9367 | none | unverified: 32K video | unverified: 9 cartridges |
+| 64 | Video Art (LJN) (**done**) | 1987 [W, M]; US | 6805R2, 3.58 MHz | EF9367 | none | unverified: 32K video | unverified: 9 cartridges |
 | 65 | Video Challenger (Takara, Tomy, Bandai) | 1987 [W, S]; Japan, Europe, US | unknown | the tape's picture | tape and gun sound | unknown | VHS tapes |
 | 68 | Family Driver / Video Driver (Sega, Tyco) | 1988 [W]; Japan, US | unknown | a toy car on the tape's picture | tape sound | unknown | VHS tapes |
 | 69 | Interactive Vision (View-Master Ideal) | 1988 [S] or 1989 [W]; US | unverified: an 8051 relation | overlay on the tape's picture; unverified: TMS9918 family | tape sound, two tracks | unknown | 7 VHS tapes with data in the signal |
-| 70 | Socrates (VTech) | 1988 [W, M]; US, Europe, with a keyboard | Z80, 3.58 MHz | custom, unverified: 256x228 | custom, plus speech cartridge | 64K and 256K video | cartridges |
+| 70 | Socrates (VTech) (**done**) | 1988 [W, M]; US, Europe, with a keyboard | Z80, 3.58 MHz | custom, unverified: 256x228 | custom, plus speech cartridge | 64K and 256K video | cartridges |
 | 71 | Terebikko (Bandai), See 'n Say Video Phone (Mattel) | 1988 [S]; Japan, US | unknown | the tape's picture | tones on the tape | unknown | VHS tapes |
 | 77 | C64GS (Commodore) (**done**) | 1990 [W]; Europe | 8500 | VIC-II | SID | 64K | cartridges |
 | 80 | GX4000 (Amstrad) (**done**) | 1990 [W]; Europe | Z80A, 4 MHz | Amstrad ASIC | AY-3-8912 | 64K | cartridges |
@@ -222,23 +222,23 @@ Hardware:
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
 | 66 | PC Engine / TurboGrafx-16 (NEC, Hudson); CoreGrafx, Shuttle, GT and TurboExpress, LT, Duo (**done**) | 30 Oct 1987 [W]; Japan; US Aug 1989 | HuC6280, 7.16 or 1.79 MHz | HuC6260, HuC6270 | in the HuC6280, 6 wave channels | 8K, 64K | HuCards, a few bank schemes |
-| 72 | Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive | 29 Oct 1988 [W]; Japan; US Aug 1989; Europe Nov 1990 | 68000, 7.67 MHz; Z80, 3.58 MHz | 315-5313 VDP | YM2612 or YM3438, SN76489 in the VDP | 64K, 64K video, 8K | cartridges; SVP chip (SSP1601) in one |
+| 72 | Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive (**done**) | 29 Oct 1988 [W]; Japan; US Aug 1989; Europe Nov 1990 | 68000, 7.67 MHz; Z80, 3.58 MHz | 315-5313 VDP | YM2612 or YM3438, SN76489 in the VDP | 64K, 64K video, 8K | cartridges; SVP chip (SSP1601) in one |
 | 73 | CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card (**done**) | 1988 [W]; unverified: 4 Dec; Japan; US 1990 | HuC6280; NEC controller for the drive | the console's | adds MSM5205 ADPCM and CD audio | 64K to 256K, 64K ADPCM; Arcade Card 2M | CD-ROM |
-| 74 | Game Boy (Nintendo); Pocket, Light | 21 Apr 1989 [W]; Japan; US Jul 1989; Europe Sep 1990 | SM83 (LR35902), 4.19 MHz | in the same chip, 160x144, 4 greys | 4 channels in the same chip | 8K, 8K | cartridges: MBC1 to 7, HuC1 and 3, MMM01, camera, printer |
-| 75 | Atari Lynx (Epyx, Atari); Lynx II | unverified: 1 Sep 1989; Oct 1989 [W]; US | 65SC02, 4 MHz | Suzy blitter and Mikey, 160x102 | 4 channels in Mikey | 64K | cards, serial address; ComLynx |
+| 74 | Game Boy (Nintendo); Pocket, Light (**done**) | 21 Apr 1989 [W]; Japan; US Jul 1989; Europe Sep 1990 | SM83 (LR35902), 4.19 MHz | in the same chip, 160x144, 4 greys | 4 channels in the same chip | 8K, 8K | cartridges: MBC1 to 7, HuC1 and 3, MMM01, camera, printer |
+| 75 | Atari Lynx (Epyx, Atari); Lynx II (**done**) | unverified: 1 Sep 1989; Oct 1989 [W]; US | 65SC02, 4 MHz | Suzy blitter and Mikey, 160x102 | 4 channels in Mikey | 64K | cards, serial address; ComLynx |
 | 76 | SuperGrafx (NEC) (**done**) | 8 Dec 1989 [W]; Japan | HuC6280 | two HuC6270, HuC6202 | as the PC Engine | 32K, 128K | unverified: 5 HuCards of its own |
 | 78 | Gamate (Bit Corp.) | 1990 [W, M]; Taiwan, Europe | 6502 core (UMC), 2.2 MHz | 160x152 LCD, 4 greys | AY-3-8910 type | 1K, video 16K | cards |
-| 79 | Game Master / Systema 2000 (Hartung) | 1990 [S, M]; Hong Kong, Germany, UK | uPD78C11, 12 MHz crystal | 64x64 LCD, unverified: two SED1520-type drivers | piezo | unverified: 2K | cartridges |
-| 81 | Neo Geo AES (SNK); the MVS arcade boards share it | unverified: 26 Apr 1990 rental, Jul 1991 sale; W says 18 Jun 1991; Japan | 68000, 12 MHz; Z80, 4 MHz | LSPC2 and NEO-B1, all sprites | YM2610 | 64K, 68K video, 2K | cartridges to 100 MB; encrypted late ones (CMC, SMA, PVC) |
-| 82 | Game Gear (Sega) | 6 Oct 1990 [W]; Japan; US, Europe Apr 1991 | Z80A, 3.58 MHz | Master System VDP, 4096 colours, 160x144 | SN76489, stereo | 8K, 16K | cartridges |
-| 83 | Super Famicom / Super NES (Nintendo) | 21 Nov 1990 [W]; Japan; US Aug 1991; Europe Apr 1992 | 5A22 (65C816), 3.58 MHz | S-PPU1 and 2 | SPC700 and S-DSP | 128K, 64K, 64K | cartridges: LoROM, HiROM, SuperFX, SA-1, DSP-1 to 4, CX4, S-DD1, SPC7110, OBC1, ST010, 011, 018 |
+| 79 | Game Master / Systema 2000 (Hartung) (**done**) | 1990 [S, M]; Hong Kong, Germany, UK | uPD78C11, 12 MHz crystal | 64x64 LCD, unverified: two SED1520-type drivers | piezo | unverified: 2K | cartridges |
+| 81 | Neo Geo AES (SNK); the MVS arcade boards share it (**done**) | unverified: 26 Apr 1990 rental, Jul 1991 sale; W says 18 Jun 1991; Japan | 68000, 12 MHz; Z80, 4 MHz | LSPC2 and NEO-B1, all sprites | YM2610 | 64K, 68K video, 2K | cartridges to 100 MB; encrypted late ones (CMC, SMA, PVC) |
+| 82 | Game Gear (Sega) (**done**) | 6 Oct 1990 [W]; Japan; US, Europe Apr 1991 | Z80A, 3.58 MHz | Master System VDP, 4096 colours, 160x144 | SN76489, stereo | 8K, 16K | cartridges |
+| 83 | Super Famicom / Super NES (Nintendo) (**done**) | 21 Nov 1990 [W]; Japan; US Aug 1991; Europe Apr 1992 | 5A22 (65C816), 3.58 MHz | S-PPU1 and 2 | SPC700 and S-DSP | 128K, 64K, 64K | cartridges: LoROM, HiROM, SuperFX, SA-1, DSP-1 to 4, CX4, S-DD1, SPC7110, OBC1, ST010, 011, 018 |
 | 85 | CDTV (Commodore) (**done**) | 1991 [W]; US, Europe | 68000 | OCS | Paula, CD | 1M | CD-ROM |
-| 86 | CD-i (Philips; also Sony, LG, Bang & Olufsen) | professional players 1990 to 1991, retail 3 Dec 1991 [W]; US; Europe Jul 1992 | SCC68070, 15.5 MHz; slave and servo 68HC05 | SCC66470 or MCD212; MPEG-1 cartridge (VMPEG, IMPEG) | CDIC or CIAP ADPCM, MCD221 | 1M, NVRAM 8K or 32K | CD-ROM, CD-i form 2, Video CD |
-| 87 | Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega | 12 Dec 1991 [W]; Japan; US Oct 1992; Europe Apr 1993 | 68000, 12.5 MHz, beside the console's | 315-5548 ASIC, scaling and rotation | RF5C164, CD audio | 512K, 256K, 64K, 8K | CD-ROM; backup RAM cartridge |
+| 86 | CD-i (Philips; also Sony, LG, Bang & Olufsen) (**done**) | professional players 1990 to 1991, retail 3 Dec 1991 [W]; US; Europe Jul 1992 | SCC68070, 15.5 MHz; slave and servo 68HC05 | SCC66470 or MCD212; MPEG-1 cartridge (VMPEG, IMPEG) | CDIC or CIAP ADPCM, MCD221 | 1M, NVRAM 8K or 32K | CD-ROM, CD-i form 2, Video CD |
+| 87 | Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega (**done**) | 12 Dec 1991 [W]; Japan; US Oct 1992; Europe Apr 1993 | 68000, 12.5 MHz, beside the console's | 315-5548 ASIC, scaling and rotation | RF5C164, CD audio | 512K, 256K, 64K, 8K | CD-ROM; backup RAM cartridge |
 | 88 | Supervision (Watara; QuickShot, Hartung) | 1992 [W, M]; Taiwan, US, Europe | 65C02, 4 MHz | 160x160 LCD, 4 greys | 2 tones, noise, DMA | 8K, 8K | cartridges; TV Link |
-| 89 | VIS (Tandy, Memorex) | 1992 [W]; US | 80286, 12 MHz | Cirrus Logic VGA type | YMF262, DAC | 1M | CD-ROM |
+| 89 | VIS (Tandy, Memorex) (**done**) | 1992 [W]; US | 80286, 12.5 MHz | Tandy's own VGA for the television, 256K | YMF262, DAC | 1M | CD-ROM |
 | 90 | Picno, Picno 2 (Konami) | Oct 1992 [S]; Japan; Picno 2 1993 | H8/532, 20 MHz (MAME's guess) | unverified: Konami custom | unverified | unknown | cards |
-| 91 | Mega Duck / Cougar Boy (Welback) | 1993 [W, M]; Netherlands, Germany, France, Brazil | SM83, 4.19 MHz | the Game Boy's, registers in another order | the Game Boy's, likewise | 8K, 8K | cartridges |
+| 91 | Mega Duck / Cougar Boy (Welback) (**done**) | 1993 [W, M]; Netherlands, Germany, France, Brazil | SM83, 4.19 MHz | the Game Boy's, registers in another order | the Game Boy's, likewise | 8K, 8K | cartridges |
 
 Firmware, documents, software and open source:
 
@@ -270,16 +270,16 @@ Hardware:
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
 | 92 | FM Towns Marty (Fujitsu) (**done**) | 20 Feb 1993 [W]; Japan | 80386SX | FM Towns | YM3438, RF5C68 | 2M | CD, floppy |
-| 93 | Pico (Sega; Majesco); Korean and Chinese models | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
-| 94 | LaserActive (Pioneer), Sega and NEC PACs | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
+| 93 | Pico (Sega; Majesco); Korean and Chinese models (**done**) | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
+| 94 | LaserActive (Pioneer), Sega and NEC PACs (Sega's with CDs: **done**, in `megadrive`; LaserDiscs wait) | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
-| 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
-| 97 | Jaguar (Atari) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
-| 98 | Copera, Mixt Book Player (Yamaha) | Dec 1993 [S]; Japan | 68000 | as the Pico | adds Yamaha FM and PCM, MIDI, microphone; unverified: YMZ263 and a YMF chip | as the Pico | own cartridges and Pico's |
-| 99 | Super Game Boy (Nintendo); SGB2 1998 | 1994 [W]; unverified: 14 Jun; Japan | SM83 beside the SNES | the SNES's, with borders and palettes | the Game Boy's | the Game Boy's | Game Boy cartridges |
-| 100 | Neo Geo CD, CDZ (SNK) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
+| 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) (**done**) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
+| 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
+| 98 | Copera, Mixt Book Player (Yamaha) (**done**) | Dec 1993 [S]; Japan | 68000 | as the Pico | adds Yamaha FM and PCM, MIDI, microphone: YMZ263B, YMF262, two YM7128 [M] | as the Pico | own cartridges and Pico's |
+| 99 | Super Game Boy (Nintendo); SGB2 1998 (**done**, in `snes`) | 1994 [W]; unverified: 14 Jun; Japan | SM83 beside the SNES | the SNES's, with borders and palettes | the Game Boy's | the Game Boy's | Game Boy cartridges |
+| 100 | Neo Geo CD, CDZ (SNK) (**done**) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
 | 101 | Playdia (Bandai) | 23 Sep 1994 [W]; Japan | TMP87C800F, 8 MHz; uPD78214 | Asahi Kasei AK8000 decoder | in the AK8000 | unknown | CD-ROM (own video coding) |
-| 102 | 32X (Sega) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
+| 102 | 32X (Sega) (**done**, in `megadrive`) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
 | 103 | CPS Changer / Power System (Capcom) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
 | 104 | Saturn (Sega; Hitachi, Victor) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
 | 105 | PC-FX (NEC) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |
@@ -297,7 +297,7 @@ Hardware:
 | 117 | Sufami Turbo (Bandai) | unverified: Aug 1996; Japan | the SNES's | the SNES's | the SNES's | the SNES's | two small cartridges |
 | 118 | Game.com (Tiger); Pocket, Pocket Pro | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
 | 119 | Dreamcast VMU (Sega) | 1998 [W]; unverified: 30 Jul; Japan | LC86K87 (LC8670), 32 kHz to 6 MHz | 48x32 LCD | piezo | 512 bytes, 128K flash | downloads from games |
-| 120 | Game Boy Color (Nintendo) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |
+| 120 | Game Boy Color (Nintendo) (**done**) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |
 | 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
 | 123 | PocketStation (Sony) | 1999 [M]; unverified: 23 Jan; Japan | ARM7TDMI, to 8 MHz | 32x32 LCD | DAC | 2K, 128K flash | downloads from games |
 | 124 | WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002) | 4 Mar 1999 [W]; Japan | V30MZ, 3.07 MHz | 224x144 LCD, 16 greys; Color 4096 colours | 4 waves, voice DMA | 16K; Color 64K | cartridges, RTC; WonderWitch |
@@ -313,7 +313,7 @@ Firmware, documents, software and open source:
 | 95 | Amiga CD32 | in Vitrine | in Vitrine | RD, ML | in Vitrine |
 | 96 | 3DO Interactive Multiplayer | 1M BIOS by model: dumped, needed; free replacement: none found | good: 3DO developer documents; trapexit's portfolio_os (no licence file found) | RD, ML (3do) | MAME BSD-3, mostly marked not working; 3DO_MiSTer: no licence file. Opera and FreeDO: commercial use forbidden |
 | 97 | Jaguar | 128K: dumped, needed for its start and encryption check; can be passed over | good: Atari's developer manual; unverified: netlists of the chips published | NI, TS, ML; homebrew | MAME BSD-3, works for part of the library; Virtual Jaguar GPL-3; Jaguar_MiSTer GPL-2 text |
-| 98 | Copera, Mixt Book Player | none known | poor to partial | ML (copera); few titles | none found beyond the Pico |
+| 98 | Copera, Mixt Book Player | none | poor: its registers were read from its cartridges ([pico.md](pico.md)) | ML (copera), nine titles | MAME, without its sound chips |
 | 99 | Super Game Boy | SNES program ROM and 256 byte boot ROM: dumped, needed | good: Pan Docs | NI | SameBoy MIT; bsnes GPL-3; ares ISC; Mesen2 GPL-3; SGB_MiSTer GPL-3 |
 | 100 | Neo Geo CD, CDZ | 512K BIOS by model: dumped, needed | good: neogeodev wiki | RD, ML (neocd) | MAME BSD-3; neocd_libretro LGPL-3; ares ISC (its ng folder; CD support unchecked) |
 | 101 | Playdia | both controllers' ROMs: dump unverified | poor | unverified: about 33 titles; not in the Redump copy seen | PlaydiaEmu, high level, incomplete [S]; licence unchecked |
@@ -519,11 +519,11 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 8 | Mattel, Coleco, Entex, Bandai, Tomy LED and fluorescent handhelds, Simon, Merlin | 1976 on [W]; worldwide | TMS1000, HMCS40, uCOM-4, COP400, PIC, MN1400 | LEDs, fluorescent displays | piezo | in the CPU | built in |
-| 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
+| 8 | Mattel, Coleco, Entex, Bandai, Tomy LED and fluorescent handhelds, Simon, Merlin (**done**) | 1976 on [W]; worldwide | TMS1000, HMCS40, uCOM-4, COP400, PIC, MN1400 | LEDs, fluorescent displays | piezo | in the CPU | built in |
+| 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges (K28, Quiz Wiz and LK-3000 **done**) | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
 | 28 | OMNI Entertainment System (Milton Bradley) | 1980 [S]; US | unknown | number displays | 8-track tape sound | unknown | 8-track cartridges with data |
-| 30 | Game & Watch (Nintendo); Mini Classics | 1980 [W]; unverified: 28 Apr; Japan | Sharp SM5A, SM510, SM511 | segment LCD over a printed picture | piezo | in the CPU, 64 to 128 bytes | built in |
-| 33 | Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996) | 1981 on; worldwide | SM510 kin, KS56, E0C6200, COB chips | segment LCD | piezo | in the CPU | built in |
+| 30 | Game & Watch (Nintendo) (**done**); Mini Classics | 1980 [W]; unverified: 28 Apr; Japan | Sharp SM5A, SM510, SM511 | segment LCD over a printed picture | piezo | in the CPU, 64 to 128 bytes | built in |
+| 33 | Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996) (104 LCD games **done**) | 1981 on; worldwide | SM510 kin, KS56, E0C6200, COB chips | segment LCD | piezo | in the CPU | built in |
 | 67 | Etch A Sketch Animator 2000 (Ohio Art) | 1988 [S]; US | unknown | LCD | piezo | 196K [S] | 4 cartridges [S] |
 | 84 | Barcode Battler (Epoch); II (1992) | 1991 [W]; Japan, Europe | unverified: NEC uPD75316 | LCD | piezo | in the CPU | barcode cards |
 | 152 | Monon Color (M&D, China), C2 Color and other Chinese learning handhelds | unverified: 2005 to 2014; China | unverified: Mythroad and AX208 types; 8051 kin | small colour LCD | in the chip | in the chip | cartridges |
@@ -1102,82 +1102,82 @@ Where only the year is known, the system stands at the start of that year. Group
 22. Visicom COM-100 (Toshiba), 1978: group 4, small
 23. Bally Professional Arcade / Astrocade, 1978: group 14, done
 24. Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later, 1978: group 7, medium
-25. LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges, 1979: group 2, medium
+25. LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges, 1979: group 2, done
 26. Microvision (Milton Bradley), 1979: group 22, small
 27. Super Vision 8000 / TV Jack 8000 (Bandai), 1979: group 11, small
 28. OMNI Entertainment System (Milton Bradley), 1980: group 30, small
 29. Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS, 1980: group 8, medium
 30. Game & Watch (Nintendo); Mini Classics, 1980: group 2, large
 31. CreatiVision and clones (VTech), 1981: group 9, done
-32. Select-A-Game (Entex), 1981: group 22, small
+32. Select-A-Game (Entex), 1981: group 22, done
 33. Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996), 1981: group 2, large
-34. Cassette Vision and Jr. (Epoch), 1981: group 12, medium
-35. Adventure Vision (Entex), 1982: group 7, small
-36. Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more, 1982: group 6, medium
-37. ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers, 1982: group 9, small, mostly present in the Adam core
-38. Atari 5200 SuperSystem (Atari), 1982: group 10, small
-39. Vectrex (GCE, Milton Bradley); 3D Imager, light pen, 1982: group 13, medium
-40. My Vision KH-1000 (Nichibutsu), 1983: group 9, small
+34. Cassette Vision and Jr. (Epoch), 1981: group 12, done
+35. Adventure Vision (Entex), 1982: group 7, done
+36. Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more, 1982: group 6, done
+37. ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers, 1982: group 9, done
+38. Atari 5200 SuperSystem (Atari), 1982: group 10, done
+39. Vectrex (GCE, Milton Bradley); 3D Imager, light pen, 1982: group 13, done
+40. My Vision KH-1000 (Nichibutsu), 1983: group 9, done
 41. Pyuuta Jr. (Tomy), 1983: group 9, done
 42. RX-78 Gundam (Bandai), 1983: group 14, done
-43. Videopac+ G7400 (Philips), Jopac JO7400, 1983: group 7, small
-44. Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV, 1983: group 15, large
-45. Othello Multivision FG-1000, FG-2000 (Tsukuda), 1983: group 9, small
+43. Videopac+ G7400 (Philips), Jopac JO7400, 1983: group 7, done
+44. Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV, 1983: group 15, done
+45. Othello Multivision FG-1000, FG-2000 (Tsukuda), 1983: group 9, done
 46. SG-1000, SG-1000 II (Sega), 1983: group 9, done
-47. Compact Vision TV Boy (Gakken), 1983: group 11, small
-48. PV-1000 (Casio), 1983: group 14, small
+47. Compact Vision TV Boy (Gakken), 1983: group 11, done
+48. PV-1000 (Casio), 1983: group 14, done
 49. Digi Casse (Bandai), 1984: group 2, small
 50. Super Micro / PVS (Palmtex, HCS), 1984: group 22, small
-51. Super Cassette Vision (Epoch; Yeno), 1984: group 12, medium
-52. Game Pocket Computer (Epoch), 1984: group 12, small
-53. Bridge Companion (BBC, Heber, Unicard), 1985: group 9, small
+51. Super Cassette Vision (Epoch; Yeno), 1984: group 12, done
+52. Game Pocket Computer (Epoch), 1984: group 12, done
+53. Bridge Companion (BBC, Heber, Unicard), 1985: group 9, done
 54. Halcyon (RDI), 1985: group 30, medium
-55. Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later, 1985: group 16, medium
+55. Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later, 1985: group 16, done
 56. Zemmix CPC-50 to CPG-120 (Daewoo), 1985: group 9, small
-57. Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin, 1986: group 9, small
+57. Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin, 1986: group 9, done
 58. Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more, 1986: group 15, medium
 59. VideoSmarts, ComputerSmarts, VideoPhone (Connor), 1986: group 30, small
-60. Family Computer Disk System (Nintendo), 1986: group 15, small
-61. Atari 7800 ProSystem (Atari), 1986: group 5, medium
+60. Family Computer Disk System (Nintendo), 1986: group 15, done
+61. Atari 7800 ProSystem (Atari), 1986: group 5, done
 62. Action Max (Worlds of Wonder), 1987: group 30, small
 63. Atari XEGS, 1987: group 10, done
-64. Video Art (LJN), 1987: group 14, small
+64. Video Art (LJN), 1987: group 14, done
 65. Video Challenger (Takara, Tomy, Bandai), 1987: group 30, small
 66. PC Engine / TurboGrafx-16 (NEC, Hudson); CoreGrafx, Shuttle, GT and TurboExpress, LT, Duo, 1987: group 18, medium
 67. Etch A Sketch Animator 2000 (Ohio Art), 1988: group 27, small
 68. Family Driver / Video Driver (Sega, Tyco), 1988: group 30, small
 69. Interactive Vision (View-Master Ideal), 1988: group 30, medium
-70. Socrates (VTech), 1988: group 14, medium
+70. Socrates (VTech), 1988: group 14, done
 71. Terebikko (Bandai), See 'n Say Video Phone (Mattel), 1988: group 30, small
-72. Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive, 1988: group 17, large
+72. Mega Drive / Genesis (Sega) and variants: Mega Jet, Nomad (Oct 1995), Multi-Mega, TeraDrive, 1988: group 17, done
 73. CD-ROM² / TurboGrafx-CD; Super CD-ROM², Arcade Card, 1988: group 18, medium
-74. Game Boy (Nintendo); Pocket, Light, 1989: group 21, medium
-75. Atari Lynx (Epyx, Atari); Lynx II, 1989: group 23, medium
+74. Game Boy (Nintendo); Pocket, Light, 1989: group 21, done
+75. Atari Lynx (Epyx, Atari); Lynx II, 1989: group 23, done
 76. SuperGrafx (NEC), 1989: group 18, small
 77. C64GS (Commodore), 1990: group 10, done
 78. Gamate (Bit Corp.), 1990: group 22, small
-79. Game Master / Systema 2000 (Hartung), 1990: group 12, small
+79. Game Master / Systema 2000 (Hartung), 1990: group 12, done
 80. GX4000 (Amstrad), 1990: group 10, done
-81. Neo Geo AES (SNK); the MVS arcade boards share it, 1990: group 20, large
-82. Game Gear (Sega), 1990: group 16, small
-83. Super Famicom / Super NES (Nintendo), 1990: group 19, very large
+81. Neo Geo AES (SNK); the MVS arcade boards share it, 1990: group 20, done
+82. Game Gear (Sega), 1990: group 16, done
+83. Super Famicom / Super NES (Nintendo), 1990: group 19, done
 84. Barcode Battler (Epoch); II (1992), 1991: group 2, small
 85. CDTV (Commodore), 1991: group 10, done
-86. CD-i (Philips; also Sony, LG, Bang & Olufsen), 1991: group 24, large
-87. Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega, 1991: group 17, large
+86. CD-i (Philips; also Sony, LG, Bang & Olufsen), 1991: group 24, done
+87. Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega, 1991: group 17, done
 88. Supervision (Watara; QuickShot, Hartung), 1992: group 22, small
-89. VIS (Tandy, Memorex), 1992: group 31, medium
+89. VIS (Tandy, Memorex), 1992: group 31, done
 90. Picno, Picno 2 (Konami), 1992: group 27, medium
-91. Mega Duck / Cougar Boy (Welback), 1993: group 21, small
+91. Mega Duck / Cougar Boy (Welback), 1993: group 21, done
 92. FM Towns Marty (Fujitsu), 1993: group 31, done
-93. Pico (Sega; Majesco); Korean and Chinese models, 1993: group 17, small
+93. Pico (Sega; Majesco); Korean and Chinese models, 1993: group 17, done
 94. LaserActive (Pioneer), Sega and NEC PACs, 1993: group 30, large
 95. Amiga CD32 (Commodore), 1993: group 10, done
-96. 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo), 1993: group 25, large
-97. Jaguar (Atari), 1993: group 26, large
-98. Copera, Mixt Book Player (Yamaha), 1993: group 17, small
-99. Super Game Boy (Nintendo); SGB2 1998, 1994: group 19, small
-100. Neo Geo CD, CDZ (SNK), 1994: group 20, medium
+96. 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo), 1993: group 25, done
+97. Jaguar (Atari), 1993: group 26, done
+98. Copera, Mixt Book Player (Yamaha), 1993: group 17, done
+99. Super Game Boy (Nintendo); SGB2 1998, 1994: group 19, done
+100. Neo Geo CD, CDZ (SNK), 1994: group 20, done
 101. Playdia (Bandai), 1994: group 30, large
 102. 32X (Sega), 1994: group 17, large
 103. CPS Changer / Power System (Capcom), 1994: group 20, medium
@@ -1197,7 +1197,7 @@ Where only the year is known, the system stands at the start of that year. Group
 117. Sufami Turbo (Bandai), 1996: group 19, small
 118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, small
 119. Dreamcast VMU (Sega), 1998: group 22, small
-120. Game Boy Color (Nintendo), 1998: group 21, small
+120. Game Boy Color (Nintendo), 1998: group 21, done
 121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, medium
 122. Dreamcast (Sega), 1998: group 33, very large
 123. PocketStation (Sony), 1999: group 21, small
@@ -1312,6 +1312,15 @@ a device in `src/devices/`, with the later members in mind:
 | 106 | R3000A, SPU | 129 |
 | 115 | PowerPC | 135, 163, 180 |
 | 122 | ARM7TDMI (in the sound chip) | 123, 134, 150 and the ARM toys |
+
+### Where it stops
+
+The user, 28 December 2026: pause before the 2000s, with two exceptions. The work goes on in the list's order to No. 125 (the
+64DD, 1999), then No. 134 (Game Boy Advance) and No. 151 (PSP), and stops there. Nothing else released in 2000 or later is
+started.
+
+Before a machine that needs a graphics card, a recompiler or threads (at least the Dreamcast and the PSP, perhaps the Nintendo 64
+and the Saturn), the user is asked, with a proposal.
 
 ### The stages
 

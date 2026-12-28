@@ -11,11 +11,10 @@
 #include "cores/atari800/keyboard.h"
 #include "cores/atari800/machine.h"
 #include "cores/atari800/osk.h"
-#include "cores/atari800/palette.h"
 #include "cores/atari800/program.h"
+#include "cores/atari800/screen.h"
 #include "cores/atari800/tape.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
-#include "devices/video/tv_decoder/tv_decoder.h"
 #include "emu/media_queue.h"
 #include "emu/services.h"
 
@@ -127,17 +126,7 @@ const SettingsSchema& sync_schema_instance() {
 const SettingsSchema& settings_schema_instance() {
   static const SettingsSchema schema = [] {
     SettingsSchema s;
-    s.add_enum("display", "TV or monitor",
-               "What the Atari is plugged into: a TV through its RF modulator (composite: the luma and chroma share "
-               "the signal, so on NTSC the high-resolution modes' fine detail shows the artifact colours games of the "
-               "time were drawn for), a monitor on the 800's or XL's monitor socket (luma and chroma separate: sharp, "
-               "no artifacts), or clean (the colours as the palette has them, no decoder).",
-               "Clean", {{"TV", "TV (composite)"}, {"Monitor", "Monitor (luma and chroma)"}, {"Clean", "Clean"}});
-    s.add_enum("palette", "Colours",
-               "How the GTIA's 256 colours look: as an NTSC or PAL television shows them (Altirra's measured defaults), "
-               "a warmer NTSC tint, or the 400/800's darker NTSC output. Automatic: NTSC or PAL as the machine is.",
-               "Auto", {{"Auto", "Automatic"}, {"NTSC", "NTSC"}, {"NTSCWarm", "NTSC (contemporary)"},
-                        {"NTSC800", "NTSC (400/800)"}, {"PAL", "PAL"}});
+    atari800::Screen::add_settings(s);
     s.add_bool("nonlinear_mixing", "POKEY output curve",
                "Mix POKEY's four channels through its measured output curve (uneven volume steps, the louder channels "
                "compressed) rather than adding them plainly.",
@@ -346,7 +335,7 @@ public:
       domains_.push_back(basic_domain_.get());
     }
 
-    picture_.assign(static_cast<std::size_t>(devices::Gtia::kWidth * devices::Gtia::kLines), 0xFF000000u);
+    screen_ = std::make_unique<atari800::Screen>(machine_->config().pal);
     audio_.reserve(8192);
     for (int d = 0; d < machine_->sio().drive_count(); ++d) {
       disk_slot_[static_cast<std::size_t>(d)] = media_slots_.size();
@@ -404,11 +393,7 @@ public:
   }
 
   [[nodiscard]] VideoView video() const override {
-    constexpr int w = devices::Gtia::kWidth, h = devices::Gtia::kLines;
-    // pixel aspect: the high-resolution pixel clock (7.16 MHz NTSC, 7.09 MHz PAL) against square pixels (12.27
-    // MHz NTSC, 14.75 MHz PAL), a line two square pixels tall
-    const int vw = machine_->config().pal ? w * 1475 / 1418 : w * 1227 / 1432;
-    return {picture_.data(), w, h, w, vw, h, 1};
+    return screen_->view();
   }
   [[nodiscard]] AudioView audio() const override { return {audio_}; }
   [[nodiscard]] Rational refresh_rate() const override {
@@ -419,35 +404,7 @@ public:
   void reset_counters() override { counters_ = {}; }
 
   void put_settings(const SettingsValues& s) override {
-    auto kind = s.get_string("palette");
-    atari800::PaletteKind k = atari800::PaletteKind::Ntsc;
-    if (kind == "Auto") {
-      k = machine_->config().pal ? atari800::PaletteKind::Pal : atari800::PaletteKind::Ntsc;
-    } else if (kind == "NTSCWarm") {
-      k = atari800::PaletteKind::NtscContemporary;
-    } else if (kind == "NTSC800") {
-      k = atari800::PaletteKind::Ntsc800;
-    } else if (kind == "PAL") {
-      k = atari800::PaletteKind::Pal;
-    }
-    palette_ = atari800::atari_palette(k);
-    const auto& display = s.get_string("display");
-    clean_ = display == "Clean";
-    const bool pal = machine_->config().pal;
-    devices::TvDecoder::Params p;
-    p.standard = pal ? devices::TvDecoder::Standard::Pal : devices::TvDecoder::Standard::Ntsc;
-    p.input = display == "TV" ? devices::TvDecoder::Input::Composite : devices::TvDecoder::Input::LumaChroma;
-    // the high-resolution pixel clock is twice the colour clock: on NTSC the colour clock is the subcarrier (two
-    // pixels a cycle of it: the artifacts); PAL's subcarrier is 5/4 of its colour clock
-    p.subcarrier_num = pal ? 5 : 1;
-    p.subcarrier_den = pal ? 8 : 2;
-    p.pixel_hz = pal ? 7'093'790.0 : 7'159'090.0;
-    p.luma_hz = display == "TV" ? 3'200'000.0 : 5'000'000.0;
-    p.chroma_hz = display == "TV" ? 900'000.0 : 1'200'000.0;
-    p.delay_line = pal;
-    p.chroma_scale = 1.0f;
-    decoder_.set_params(p);
-    signal_ = atari800::atari_signal(k);
+    screen_->configure(s);
     machine_->set_nonlinear_audio(s.get_bool("nonlinear_mixing"));
   }
 
@@ -640,29 +597,7 @@ protected:
 
 private:
   // ---- the picture ----
-  void render() {
-    const std::uint8_t* f = machine_->gtia().frame();
-    if (clean_) {
-      for (std::size_t i = 0; i < picture_.size(); ++i) {
-        picture_[i] = palette_[f[i]];
-      }
-      return;
-    }
-    // through the TV's or monitor's decoder: each pixel's luma and chroma as GTIA makes them
-    const auto n = picture_.size();
-    sig_y_.resize(n);
-    sig_u_.resize(n);
-    sig_v_.resize(n);
-    for (std::size_t i = 0; i < n; ++i) {
-      const auto& c = signal_[f[i]];
-      sig_y_[i] = c[0];
-      sig_u_[i] = c[1];
-      sig_v_[i] = c[2];
-    }
-    constexpr int w = devices::Gtia::kWidth, h = devices::Gtia::kLines;
-    // (the colour clock divides the line exactly: the subcarrier's phase is the same at every line's start)
-    decoder_.decode(sig_y_.data(), sig_u_.data(), sig_v_.data(), w, h, w, 0.0, 0.0, false, picture_.data(), w);
-  }
+  void render() { screen_->draw(machine_->gtia().frame()); }
 
   // ---- power and booting ----
   // The machine switched off and on. `booting` media holds BASIC off (OPTION) when BASIC is automatic, and a tape
@@ -1151,12 +1086,7 @@ private:
 
   ControllerDefinition controller_def_;
   std::unique_ptr<atari800::Machine> machine_;
-  std::array<std::uint32_t, 256> palette_{};
-  std::array<std::array<float, 3>, 256> signal_{};  // each colour's luma and chroma (u, v), for the decoder
-  devices::TvDecoder decoder_;
-  bool clean_ = false;
-  std::vector<float> sig_y_, sig_u_, sig_v_;
-  std::vector<std::uint32_t> picture_;
+  std::unique_ptr<atari800::Screen> screen_;
   std::vector<std::int16_t> audio_;
   FrameCounters counters_;
   std::string basic_mode_ = "Auto";

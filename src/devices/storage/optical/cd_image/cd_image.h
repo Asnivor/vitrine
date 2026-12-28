@@ -72,7 +72,8 @@ public:
   bool read_data(std::int32_t lba, std::span<std::uint8_t, kDataSectorBytes> out) const;
   // The whole 2352-byte sector: an audio sector's 588 stereo samples (16-bit little-endian, left first), a data
   // sector with its sync, header, user data, EDC and ECC (rebuilt when the image keeps only the 2048 bytes). A pregap
-  // or a sector off the disc reads as silence or zeros. False off the disc.
+  // or a sector off the disc reads as silence or zeros. The two seconds before the first track, from -150 on, are its
+  // gap: a drive that comes down before sector 0 reads their headers. False off the disc.
   bool read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes> out) const;
   [[nodiscard]] QSubcode subcode_q(std::int32_t lba) const;
 
@@ -96,5 +97,13 @@ private:
 
 // The EDC and ECC of a Mode 1 sector whose sync, header and user data are in place (ECMA-130 Annex A and 14.3).
 void encode_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector);
+
+// Puts a Mode 1 sector right by its ECC, as a decoder does in one pass: a wrong byte in each of the Q vectors and then
+// of the P vectors, whichever are asked for. A sector whose EDC is right stays as it is. True if it is right in the
+// end.
+bool correct_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector, bool q, bool p);
+
+// Where a sector is between the disc's inner and outer edge, as a part of 1024: the root of the area inside it.
+[[nodiscard]] int head_radius(std::int32_t lba);
 
 } // namespace vitrine::devices::optical

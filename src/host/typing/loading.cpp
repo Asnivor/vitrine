@@ -120,6 +120,7 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+      {"tvgc", "tvc pgm", "~60{Start}~30{PC}~15{Plus}"},
   };
   for (const Board& board : kBoards) {
     if (board.core == core && one_of(ext, board.extensions)) {
@@ -1910,6 +1911,8 @@ constexpr Loading kLoading[] = {
     {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
+    {"megadrive", "", "iso cue chd", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
+    {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"}, // the pointer is on "Play CD-i" to begin with
     {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
     {"zx81", "tk85", "p 81", "~380J\"\"\n"},
     {"zx81", "ringo470", kTapes, "~200A\"\"\n"}, // LOAD is on another key

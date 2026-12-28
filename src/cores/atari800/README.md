@@ -15,6 +15,8 @@ GPL-2.0-or-later for the ported code, with Vitrine modifications under GPL-3.0-o
 | File | What it holds |
 |---|---|
 | `atari800.cpp/.h` | Core factory, settings, model selection, controllers and services. |
+| `bus_timing.h` | How ANTIC's and POKEY's lines reach the processor, cycle by cycle; the 5200 (`../atari5200`) has it too. |
+| `screen.cpp/.h` | GTIA's picture as the chosen display shows it; the 5200's too. |
 | `cartridge.cpp/.h` | Cartridge banking schemes and CAR-format cartridge identities. |
 | `keyboard.h`, `osk.cpp/.h` | Keyboard and on-screen keyboard controls. |
 | `machine.cpp/.h` | CPU/bus, memory, PIA, ANTIC/GTIA and frame wiring. |

@@ -19,6 +19,11 @@ output (which can clock the serial port), all eight pins of port 2, ports 5 and 
 enables for IRQ1 and IRQ2. Not modelled: the trap for an illegal instruction, HALT, the memory-ready wait, port 7's
 pins, the second timer's external clock and the synchronous and nine-bit serial modes.
 
+`Mc6801u4<Link>` is Motorola's **MC6801U4** (the TV Boy's cartridges, `cores/ctvboy`): 192 bytes of RAM from &0040, a second and
+a third output compare at &001A and &001C with their enables at &0018, the status register at &0019, and the counter again at &0015.
+Not modelled, as in MAME: the second input capture, the compares' output pins, the first timer's enables in the second control register,
+and the counter's external clock (&0017).
+
 `Mb8861<Link>` is Fujitsu's **MB8861**, the MC6800 of the National JR-100 (`cores/jr100`), with six instructions more:
 `NIM` (71h), `OIM` (72h) and `XIM` (75h) and, or and exclusive-or an immediate byte into an indexed one, `TMM` (7Bh)
 tests one under a mask, and `ADX` (ECh, FCh) adds to X. The data sheet's table gives their operation and cycles but

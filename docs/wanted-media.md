@@ -23,6 +23,18 @@ SHA-1.
 | NEC PC-9821 | the first model's true ROM (1992, 80386SX) | the copies in circulation, MAME's `pc9821` among them, are of an altered PC-9801BX4 |
 | Sanyo MBC-555 | the keyboard's 8049 dump | a mask ROM that nobody has dumped well; the keyboard is modelled by behaviour, and works |
 | Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found, and the card works with it; mdfs.net/System/ROMs/Torch lists 0.94 but the file is gone |
+| Telstar Arcade (Coleco), cartridges 1, 3 and 4 | the inner ROM (512 words of 13 bits) and PLA of the MPS 7600-002, -003 and -004 | the dies of -001 and -002 are photographed (Sean Riddle), but no reading was found. Without one only the 001's games can be played (`mps7600`) |
+| Nintendo Color TV-Game 6, 15, Racing 112, Block Kuzushi, Computer TV Game | a die photograph or schematic of the Mitsubishi M58815P and M58816P and their successors; the Computer TV Game's ROM | only descriptions of the games were found |
+| Bandai TV Jack 1000 to 5000, Epoch TV Game System 10 and TV Block | which chips they have, and anything about those that aren't General Instrument's | nothing was found |
+| Barcode Battler (Epoch) | the program of either model's NEC microcomputer | no dump found |
+| Splice Vision (Splice, Brazil) | `placa1_bios.bin`, 8K | in MAME's set `splice`; asked for |
+| Digi Casse (Bandai) | each cartridge's processor ROM and a picture of its LCD | not dumped, as far as was found |
+| Super Micro (Palmtex, Home Computer Software) | each cartridge's microcontroller | not dumped, as far as was found |
+| Halcyon (RDI) | its ROMs, those of its cartridges and its LaserDiscs | not dumped, as far as was found |
+| Games with video tapes: VideoSmarts and its kin (Connor), Action Max, Video Challenger, Family Driver, Interactive Vision, Terebikko | their controllers' ROMs, and recordings of the tapes with the signals that the consoles read (flashes, lines in the picture, tones) | none found; a transfer from a video recorder often loses those signals |
+| Etch A Sketch Animator 2000 (Ohio Art) | its ROM and those of its four cartridges | not dumped, as far as was found |
+| OMNI Entertainment System (Milton Bradley) | the ROMs of its two processors (MP3493, MP3494) and recordings of its tapes | nobody has dumped them |
+| SN76460 consoles | Texas Instruments' data sheet | not found |
 
 ## Media (disks, tapes, cartridges, programs)
 

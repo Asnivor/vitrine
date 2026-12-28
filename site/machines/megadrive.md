@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+## Playing a Mega-CD disc
+
+Choose a model with a CD drive and put the disc in. The console shows its own screen first: press Start there.
+
+The disc and the console have to come from the same region. An American disc needs a Sega CD, a European one a European Mega-CD, and a Japanese one a Japanese model. If they differ, the console shows its music player with the disc's tracks and the game doesn't start.
+
+Use a `.chd`, or a `.cue` with its files. An `.iso` alone leaves out the music tracks.
+
+## Saved games
+
+Mega-CD games share 8K of memory in the console, which Vitrine saves for you. If a game says that it is full, delete old entries in the console's own menu, or turn on "Backup RAM cartridge" in the machine's settings for another 128K.
+
+## 32X
+
+A 32X game needs one of the three models with a 32X, of the same region as the game. The 32X also needs its three small boot ROMs in the firmware folder. Ordinary cartridges run on these models too.
+
+## LaserActive
+
+Pioneer's LaserActive opens on its own player screen, from which you start a CD. Vitrine plays CDs and cartridges on it, but no LaserDiscs yet.

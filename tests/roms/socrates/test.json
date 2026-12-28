@@ -1,0 +1,109 @@
+{
+  "core": "socrates",
+  "firmware": {
+    "socrates.rom": {
+      "file": "socrates.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "each pad, some keys, the mouse",
+      "frames": 860,
+      "keys": [
+        {
+          "from": 640,
+          "to": 642,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 650,
+          "to": 652,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 660,
+          "to": 662,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 672,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 680,
+          "to": 684,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 690,
+          "to": 694,
+          "press": [
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 704,
+          "press": [
+            "Key Shift",
+            "Key A"
+          ]
+        },
+        {
+          "from": 710,
+          "to": 714,
+          "press": [
+            "Mouse Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD ROM 5A CARTRIDGE F3F3",
+          "BEAM 30"
+        ]
+      },
+      "digests": {
+        "video": "257ae7ae7ba9de6b",
+        "audio": "396bb576c23170f6",
+        "memory": "656c5aa53bdc427f",
+        "lag_frames": 484
+      }
+    },
+    {
+      "name": "with a cartridge, in Europe",
+      "sync": {
+        "model": "socrates_pal"
+      },
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 700,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD ROM 5A CARTRIDGE C1C2",
+          "BEAM 30"
+        ]
+      },
+      "digests": {
+        "video": "fa71d85e757657d8",
+        "audio": "d7135ee37f76eeb7",
+        "memory": "a5f6f8fea8e16663",
+        "lag_frames": 433
+      }
+    }
+  ]
+}

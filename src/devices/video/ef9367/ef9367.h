@@ -24,11 +24,17 @@ class Ef9367 {
 public:
   static constexpr std::size_t kFontBytes = 480; // 96 characters of 5 by 8 dots, in a row without gaps
   static constexpr int kClocksPerLine = 96;
-  static constexpr int kLines = 312;
-  static constexpr int kClocksPerFrame = kClocksPerLine * kLines;
-  static constexpr int kBlankLines = kLines - 256;
+  // The lines of a picture, and those of them that show: at 50 Hz, or at 60.
+  struct Lines {
+    int all;
+    int shown;
+  };
+  static constexpr Lines k50Hz = {312, 256};
+  static constexpr Lines k60Hz = {262, 208};
 
-  explicit Ef9367(std::span<const std::uint8_t> font) : font_(font) {}
+  // Without a font it leaves the characters out.
+  explicit Ef9367(std::span<const std::uint8_t> font, Lines lines = k50Hz)
+      : font_(font), blank_lines_(lines.all - lines.shown), clocks_per_frame_(kClocksPerLine * lines.all) {}
 
   void reset();
   // The FMAT input: 512 lines, interlaced, and not 256.
@@ -67,6 +73,8 @@ private:
   [[nodiscard]] bool font_dot(int character, int x, int y) const;
 
   std::span<const std::uint8_t> font_;
+  int blank_lines_;
+  int clocks_per_frame_;
   std::uint8_t control1_ = 0;
   std::uint8_t control2_ = 0;
   std::uint8_t size_ = 0x11;

@@ -1,0 +1,231 @@
+{
+  "core": "atari7800",
+  "firmware": {
+    "atari7800.bios": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "atari7800.bios_pal": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "with the console's ROM, each control",
+      "media": {
+        "cartridge": "atari7800.bin"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 160,
+          "to": 168,
+          "press": [
+            "P1 Up",
+            "P2 Down",
+            "Reset"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 180,
+          "press": [
+            "P1 Down",
+            "P2 Up",
+            "Select"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "P1 Left",
+            "P2 Right",
+            "Pause"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 204,
+          "press": [
+            "P1 Right",
+            "P2 Left",
+            "Toggle Left Difficulty"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 216,
+          "press": [
+            "P1 Button",
+            "Toggle Right Difficulty"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 228,
+          "press": [
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 240,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 252,
+          "press": [
+            "P2 Button 2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CONSOLE ROM B1",
+          "RAM GOOD",
+          "DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "65d16f6c28fc2f11",
+        "audio": "1a3cf58196856741",
+        "memory": "8cd4ae68cfd32bf5",
+        "lag_frames": 103
+      }
+    },
+    {
+      "name": "the European one, without its ROM",
+      "sync": {
+        "model": "pal",
+        "bios": "false"
+      },
+      "media": {
+        "cartridge": "atari7800.bin"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 160,
+          "to": 168,
+          "press": [
+            "P1 Up",
+            "P2 Down",
+            "Reset"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 180,
+          "press": [
+            "P1 Down",
+            "P2 Up",
+            "Select"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "P1 Left",
+            "P2 Right",
+            "Pause"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 204,
+          "press": [
+            "P1 Right",
+            "P2 Left",
+            "Toggle Left Difficulty"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 216,
+          "press": [
+            "P1 Button",
+            "Toggle Right Difficulty"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 228,
+          "press": [
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 240,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 252,
+          "press": [
+            "P2 Button 2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CONSOLE ROM 00",
+          "RAM GOOD",
+          "DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "18ded12e9524645c",
+        "audio": "d1d6c4f495fc1f1f",
+        "memory": "ee5c3ae8cf11198e",
+        "lag_frames": 102
+      }
+    },
+    {
+      "name": "as a 2600",
+      "sync": {
+        "bios": "false"
+      },
+      "media": {
+        "cartridge": "../atari2600/banks.bin"
+      },
+      "frames": 40,
+      "text": {
+        "domain": "RIOT RAM",
+        "wanted": [
+          "RAM OK BANKS",
+          "ZERO ONE"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "3730beea7cc05431",
+        "audio": "c1b998969dc8d447",
+        "memory": "b93a0c83ce3b6325",
+        "lag_frames": 40
+      }
+    }
+  ]
+}

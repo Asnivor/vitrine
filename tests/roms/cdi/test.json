@@ -1,0 +1,110 @@
+{
+  "core": "cdi",
+  "firmware": {
+    "cdi.220": {
+      "file": "cdi.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 128
+    },
+    "cdi.200": {
+      "file": "cdi.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 128
+    }
+  },
+  "cases": [
+    {
+      "name": "with a disc",
+      "sync": {
+        "model": "cdi220"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 300,
+          "to": 310,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 330,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 350,
+          "press": [
+            "P1 Button 1"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 370,
+          "press": [
+            "P1 Button 2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM       GOOD",
+          "NVRAM     GOOD",
+          "DATE      920101",
+          "USER SR   0005 0005",
+          "BUS ERROR 8008",
+          "LINES     02",
+          "DISC      02 VITRINE TEST DISC",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "e3f54d8113b95e29",
+        "audio": "f12a232d36b91b06",
+        "memory": "b2a72f26c301c82d",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the American one, without a disc",
+      "sync": {
+        "model": "cdi200"
+      },
+      "media": {},
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM       GOOD",
+          "NVRAM     GOOD",
+          "DATE      920101",
+          "USER SR   0005 0005",
+          "BUS ERROR 8008",
+          "LINES     01",
+          "DISC      00 NONE"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "14b7d406aa4d1b06",
+        "audio": "c2b13b20f272e7da",
+        "memory": "0df3ffdc4d425ff2",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

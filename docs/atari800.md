@@ -203,7 +203,7 @@ Failing, and why:
 
 ## 10. Open items
 
-- The 5200 SuperSystem: deferred (open question in `docs/open-questions.md`).
+- The 5200 SuperSystem has a core of its own on these parts: `atari5200.md`.
 - Acid800's remaining failures (above): ANTIC's abnormal DMA, the hi-res collision bug, phantom P/M DMA, pseudo
   mode E, POKEY's serial output timing, DLI timing's last case.
 - POKEY: the keyboard's phantom keys.
