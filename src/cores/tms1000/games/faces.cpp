@@ -43,6 +43,23 @@ constexpr std::array<Line, 4> kRocket = {
     {{{5, 1}, {5, 7}}, {{2, 4.5}, {8, 4.5}}, {{2, 4.5}, {2, 8}}, {{8, 4.5}, {8, 8}}}};
 constexpr std::array<Line, 3> kBunker = {{{{1, 4}, {9, 4}}, {{1.5, 4}, {1.5, 8}}, {{8.5, 4}, {8.5, 8}}}};
 constexpr std::array<Line, 3> kGun = {{{{5, 2}, {5, 5}}, {{2, 6}, {8, 6}}, {{1, 8}, {9, 8}}}};
+constexpr std::array<Line, 6> kHeart = {{{{5, 9}, {1, 4}},
+                                         {{1, 4}, {3, 1.5}},
+                                         {{3, 1.5}, {5, 4}},
+                                         {{5, 4}, {7, 1.5}},
+                                         {{7, 1.5}, {9, 4}},
+                                         {{9, 4}, {5, 9}}}};
+constexpr std::array<Line, 7> kSpade = {{{{5, 1}, {1, 6}},
+                                         {{1, 6}, {3, 8}},
+                                         {{3, 8}, {5, 6}},
+                                         {{5, 6}, {7, 8}},
+                                         {{7, 8}, {9, 6}},
+                                         {{9, 6}, {5, 1}},
+                                         {{5, 6}, {5, 9.5}}}};
+constexpr std::array<Line, 4> kDiamond = {
+    {{{5, 0.5}, {1.5, 5}}, {{1.5, 5}, {5, 9.5}}, {{5, 9.5}, {8.5, 5}}, {{8.5, 5}, {5, 0.5}}}};
+constexpr std::array<Line, 4> kClub = {
+    {{{5, 1}, {5, 9}}, {{1, 5.5}, {9, 5.5}}, {{3.5, 2.5}, {6.5, 2.5}}, {{3, 9}, {7, 9}}}};
 
 [[nodiscard]] std::span<const Line> strokes_of(Lamp::Shape shape) {
   switch (shape) {
@@ -58,6 +75,14 @@ constexpr std::array<Line, 3> kGun = {{{{5, 2}, {5, 5}}, {{2, 6}, {8, 6}}, {{1, 
     return kBunker;
   case Lamp::Shape::Gun:
     return kGun;
+  case Lamp::Shape::Heart:
+    return kHeart;
+  case Lamp::Shape::Spade:
+    return kSpade;
+  case Lamp::Shape::Diamond:
+    return kDiamond;
+  case Lamp::Shape::Club:
+    return kClub;
   default:
     return {};
   }

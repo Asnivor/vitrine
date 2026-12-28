@@ -3,6 +3,7 @@
 """Writes the logic arrays that our test programs run with: python tests/roms/tms1000/arrays.py
 
 outputs.pla: the output array of all the games, which spreads its five inputs over the eight outputs.
+outputs.bin: the same as 32 bytes read from a chip, which is what some games have.
 The others make a TMS0970 that knows the instructions of lights.inc, with the TMS1000's opcodes. They are laid out from what
 the chip has (src/devices/cpu/tms1000/tms1000_instructions.cpp), not after any game's.
 tms0980*: the same for a TMS0980, and the program of lights.inc for it, whose instructions have nine bits.
@@ -108,8 +109,14 @@ def write_program_0980():
 
 
 def main():
-    write("outputs.pla", 5, 8, [("1----", "10000001"), ("-1---", "01000010"), ("--1--", "00100100"),
-                                ("---1-", "00011000"), ("----1", "10010000")])
+    spread = [0x81, 0x42, 0x24, 0x18, 0x09]  # the outputs of each input
+    write("outputs.pla", 5, 8, [("-" * line + "1" + "-" * (4 - line), pattern(out, 8)) for line, out in enumerate(spread)])
+    with open(os.path.join(HERE, "outputs.bin"), "wb") as f:
+        for number in range(32):
+            lines = 0
+            for line, out in enumerate(spread):
+                lines |= out if number >> line & 1 else 0
+            f.write(bytes([lines]))
     write_arrays("", MICRO, LOW, JOBS, INSTRUCTIONS, 8, 5)
     write_arrays("tms0980_", MICRO_0980, LOW_0980, JOBS_0980, INSTRUCTIONS_0980, 9, 6)
     write_program_0980()

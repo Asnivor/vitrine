@@ -1126,7 +1126,9 @@ add_library(vitrine_tms1000 STATIC
   tms1000/games/learning_games.cpp
   tms1000/games/logic_games.cpp
   tms1000/games/memory_games.cpp
+  tms1000/games/pastime_games.cpp
   tms1000/games/sports_games.cpp
+  tms1000/games/team_games.cpp
   tms1000/tms1000.cpp
   tms1000/tms1000.h
   tms1000/tms1000_debug.h)

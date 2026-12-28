@@ -40,6 +40,10 @@ struct Lamp {
     Rocket,
     Bunker,
     Gun,
+    Heart, // the four suits of cards
+    Spade,
+    Diamond,
+    Club,
   };
   int grid = 0;
   int segment = 0;

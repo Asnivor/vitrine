@@ -243,6 +243,31 @@ TEST_CASE("TMS1100: the lines answer only while X is less than 4; the TMS1400's 
   }
 }
 
+TEST_CASE("TMS1200: thirteen lines, where a TMS1000 has eleven", "[tms1000]") {
+  constexpr std::uint8_t kSetr = 0x0D;
+  for (const auto model : {Tms1000Model::Tms1000, Tms1000Model::Tms1200}) {
+    Chip chip(model);
+    chip.write(15, {with(kTcy, 12), kSetr});
+    chip.start();
+    chip.run(2);
+    CHECK(chip.cpu->r_lines() == (model == Tms1000Model::Tms1200 ? 0x1000u : 0x0000u));
+  }
+}
+
+TEST_CASE("TMS1000: outputs measured on a chip are taken as they are", "[tms1000]") {
+  const std::vector<std::uint8_t> rom(0x400);
+  std::vector<std::uint8_t> outputs(32);
+  outputs[0] = 0x3F;
+  outputs[31] = 0x81;
+  Tms1000Files files;
+  files.rom = rom;
+  files.output_array = outputs;
+  const Tms1000Program program(Tms1000Model::Tms1000, files);
+  CHECK(program.output(0) == 0x3F);
+  CHECK(program.output(1) == 0);
+  CHECK(program.output(31) == 0x81);
+}
+
 TEST_CASE("TMS1000: names of the instructions", "[tms1000]") {
   CHECK(disassemble_tms1000(Tms1000Model::Tms1000, with(kTcy, 3)) == "TCY 3");
   CHECK(disassemble_tms1000(Tms1000Model::Tms1000, 0x3D) == "LDX 2");

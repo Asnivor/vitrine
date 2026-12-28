@@ -3251,6 +3251,62 @@ file can also be chosen by hand for any id.
 | `tms1000.mathmagi` | Mathemagician: program | optional | no | `mp1030`, 2048, `4756ce42f1ea28ce5fe6498312f8306f10370969`, ideal |
 | `tms1000.mbdtower` | Dark Tower: program | optional | no | `mp7332`, 4096, `7edbff437da371390fa8f28b3d183f833eaa9be9`, ideal |
 | `tms1000.mbdtower.outputs` | Dark Tower: output array | optional | no | `tms1400_mbdtower_output.pla`, 557, `72ce6d24cedf9c606f1742cd5620f75907246e87`, ideal |
+| `tms1000.f2pbball` | 2 Player Baseball: program | optional | no | `mp0154`, 1024, `b2de32e83ab447b22d6828f0081843f364040b01`, ideal |
+| `tms1000.f2pbball.outputs` | 2 Player Baseball: output array | optional | no | `tms1000_f2pbball_output.pla`, 365, `db969b22475f37f083c3594f5e4f5759048377b8`, ideal |
+| `tms1000.f3in1` | 3 in 1: Football, Basketball, Soccer: program | optional | no | `mp1185`, 2048, `2249890e3a259095193b4331ca88c29ccd81eefe`, ideal |
+| `tms1000.f3in1.outputs` | 3 in 1: Football, Basketball, Soccer: output array | optional | no | `tms1100_f3in1_output.pla`, 365, `f766397d84f038be96e83d40989195c98ddcb1d9`, ideal |
+| `tms1000.cnfball` | Electronic Football (Conic): program | optional | no | `mp0170`, 1024, `fea6ae03c4ef329d825f8688e6854df15023d47e`, ideal |
+| `tms1000.cnfball.outputs` | Electronic Football (Conic): output array | optional | no | `tms1000_cnfball_output.pla`, 365, `b4cf450e4d895eddb67448aa69e4f18a5a84e033`, ideal |
+| `tms1000.cnbaskb` | Electronic Basketball (Conic): program | optional | no | `mp0907`, 1024, `744ca60bb853a2785184042e747530a9e02488f8`, ideal |
+| `tms1000.cnbaskb.outputs` | Electronic Basketball (Conic): output array | optional | no | `tms1000_cnbaskb_output.pla`, 365, `8356112da71b351420a88d7e394e7d03e429368c`, ideal |
+| `tms1000.tmvolleyb` | Volleyball: program | optional | no | `mp0159_tomy_volley`, 1024, `90f222d6a3bef7b27709ef2816c15867921a8d4c`, ideal |
+| `tms1000.tmvolleyb.outputs` | Volleyball: output array | optional | no | `tms1000_tmvolleyb_output.pla`, 365, `d90656a7884b37c7fd49989f8d38dd376b74557b`, ideal |
+| `tms1000.ssports4` | Super Sports-4: program | optional | no | `mp1219`, 2048, `12a625a13bdb57b82b35c42b175d38756a1e2e04`, ideal |
+| `tms1000.ssports4.outputs` | Super Sports-4: output array | optional | no | `tms1100_ssports4_output.bin`, 32, `3348edb697e996b5ab82be54076b9cd444e0f2b1`, ideal |
+| `tms1000.scruiser` | Space Cruiser and Strategy Football: program | optional | no | `mp1209`, 2048, `52beb30d8a5e4c85433db5722024f4011a07345b`, ideal |
+| `tms1000.scruiser.outputs` | Space Cruiser and Strategy Football: output array | optional | no | `tms1100_scruiser_output.bin`, 32, `3348edb697e996b5ab82be54076b9cd444e0f2b1`, ideal |
+| `tms1000.playmaker` | Playmaker: Hockey, Soccer, Basketball: program | optional | no | `mp1215`, 2048, `33f6e2b86fae2fd9e4b0a4b8dc842c257ca3047d`, ideal |
+| `tms1000.playmaker.outputs` | Playmaker: Hockey, Soccer, Basketball: output array | optional | no | `tms1100_playmaker_output.pla`, 365, `4a9af9f3d18af504145690cb0f6444ff1aef26ca`, ideal |
+| `tms1000.dxfootb` | Deluxe Football with Instant Replay: program | optional | no | `mp7302`, 4096, `c1318fe5c8f2db021d7d1264fc70158944045fa3`, ideal |
+| `tms1000.dxfootb.outputs` | Deluxe Football with Instant Replay: output array | optional | no | `tms1400_dxfootb_output.pla`, 557, `8030e6dcd3878b58668c98cff36d93b764e1d67f`, ideal |
+| `tms1000.fingbowl` | Finger Bowl: program | optional | no | `mp1288`, 2048, `65efe9fb25f6a5e0a1319558388d84053e003e93`, ideal |
+| `tms1000.fingbowl.outputs` | Finger Bowl: output array | optional | no | `tms1100_fingbowl_output.bin`, 32, `777c06c1ebb7884a268385b0f9d6d064400ff757`, ideal |
+| `tms1000.t7in1ss` | 7 in 1 Sports Stadium: program | optional | no | `mp7304`, 4096, `fa10e60686af6828a61f05046abc3854ab49af95`, ideal |
+| `tms1000.t7in1ss.outputs` | 7 in 1 Sports Stadium: output array | optional | no | `tms1400_t7in1ss_output.pla`, 557, `bb7d58fa04e7606ccdf5b209e1b089948bdd1e7c`, ideal |
+| `tms1000.ebaskb2` | Basketball 2: program | optional | no | `6010_mp1218`, 2048, `c8a79d5aca7e37b637a4d152150acba9f41aad96`, ideal |
+| `tms1000.ebaskb2.outputs` | Basketball 2: output array | optional | no | `tms1100_ebaskb2_output.pla`, 365, `5a9bb8e1d95a9f6919b05ff9471fa0a8014b8b81`, ideal |
+| `tms1000.h2hboxing` | Head to Head Boxing: program | optional | no | `m34018`, 2048, `aa2735088d709fa8d9188c4fb7982a53e3a8c1bc`, ideal |
+| `tms1000.h2hboxing.outputs` | Head to Head Boxing: output array | optional | no | `tms1100_h2hboxing_output.pla`, 365, `31ee3f779270a23f05f9ad508283d2569ef069f1`, ideal |
+| `tms1000.matchnum` | Match Number: program | optional | no | `mp0163`, 1024, `b1d4d8ea563e97ef378b42c44cb3ea4eb6abe0d2`, ideal |
+| `tms1000.matchnum.outputs` | Match Number: output array | optional | no | `tms1000_matchnum_output.pla`, 365, `bcec28bf25dc8c81d08851ad8a3f4e89f413017a`, ideal |
+| `tms1000.eleciq` | Electronic I.Q.: program | optional | no | `mp0908`, 1024, `c9a6bcba208969560495ad9f8775f53de16a69c3`, ideal |
+| `tms1000.eleciq.outputs` | Electronic I.Q.: output array | optional | no | `tms1000_eleciq_output.pla`, 365, `22eed6d9b1fb1e5c9974ea3df16cda71a39aad57`, ideal |
+| `tms1000.phpball` | Power House Pinball: program | optional | no | `mp1180_tomy_pinb`, 2048, `bc53d1911e88b4e89d951c6f769703105c13389c`, ideal |
+| `tms1000.phpball.outputs` | Power House Pinball: output array | optional | no | `tms1100_phpball_output.pla`, 365, `ebc7bae1352f39173f1bf0dc10cdc6f635dedab4`, ideal |
+| `tms1000.strobe` | Strobe: program | optional | no | `mp3487`, 2048, `69bba74bafc60573ed29451c3939c479851fe867`, ideal |
+| `tms1000.strobe.outputs` | Strobe: output array | optional | no | `tms1100_strobe_output.pla`, 365, `1360e9f05bac922a27379058de16c92aca3df663`, ideal |
+| `tms1000.starwlb` | Star Wars Electronic Laser Battle Game: program | optional | no | `mp3209`, 1024, `5db191462521c4ae0b6955b31d5e8c6de65dd6a0`, ideal |
+| `tms1000.starwlb.outputs` | Star Wars Electronic Laser Battle Game: output array | optional | no | `tms1000_starwlb_output.pla`, 365, `8c74ca6af5d76425ff451bb5140a8dd2cfde850a`, ideal |
+| `tms1000.pbmastm` | Electronic Master Mind: program | optional | no | `mp3200`, 1024, `20e3f6aeecce167371bda914f263daf53c50c839`, ideal |
+| `tms1000.pbmastm.outputs` | Electronic Master Mind: output array | optional | no | `tms1000_pbmastm_output.pla`, 365, `43cc971a4feacfddfe810c8983c65d9eef3ed57b`, ideal |
+| `tms1000.astro` | Astro: program | optional | no | `mp1133`, 4096, `05a433cce587d5c0c2d28b5fda5f0853ea6726bf`, ideal |
+| `tms1000.astro.outputs` | Astro: output array | optional | no | `tms1400_astro_output.pla`, 557, `62ae0d13a1eaafb34f1b27d7df51441b400ccd56`, ideal |
+| `tms1000.monkeysee` | Monkey See: program | optional | no | `mp0271`, 1024, `226f7688caf4a94a88241d3b61ddc4254e4a918c`, ideal |
+| `tms1000.monkeysee.outputs` | Monkey See: output array | optional | no | `tms1000_monkeysee_output.pla`, 365, `3ffbabc5d6c9b34cc06d290817d15b2be42d8b17`, ideal |
+| `tms1000.subwars` | Sub Wars: program | optional | no | `mp3352`, 1024, `65ef77b063c94ff4b6c83dace54ea2f75bd3d6a9`, ideal |
+| `tms1000.subwars.outputs` | Sub Wars: output array | optional | no | `tms1000_subwars_output.pla`, 365, `06a875e114b7757c6f4f1727416d1739ebe60931`, ideal |
+| `tms1000.ebknight` | Black Knight Pinball: program | optional | no | `mp1296`, 2048, `f60843779f49a8bd28291df3390086e54b9e3f40`, ideal |
+| `tms1000.ebknight.outputs` | Black Knight Pinball: output array | optional | no | `tms1100_ebknight_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, ideal |
+| `tms1000.zodiac` | Zodiac: The Astrology Computer: program | optional | no | `mp3435`, 2048, `a7e82d66314a039fcffeddf99919d9f9ad42d61d`, ideal |
+| `tms1000.zodiac.outputs` | Zodiac: The Astrology Computer: output array | optional | no | `tms1100_zodiac_output.bin`, 32, `315e7ca9a18a06ff7dc0b95c6f119e093b15a41f`, ideal |
+| `tms1000.esbattle` | Space Battle: program | optional | no | `en-6004_mp0920`, 1024, `be855054b4a98b05b34fd931d5c247c5c0f9b036`, ideal |
+| `tms1000.esbattle.outputs` | Space Battle: output array | optional | no | `tms1000_esbattle_output.pla`, 365, `a5a9dc9bef8adb761845ad548058b55e970517d3`, ideal |
+| `tms1000.blastit` | Blast It: program | optional | no | `mp0230`, 1024, `76cd8c0e04368aa2150d428018643e1d0b9adda0`, ideal |
+| `tms1000.blastit.outputs` | Blast It: output array | optional | no | `tms1000_blastit_output.pla`, 365, `99706d5ad58a76d47446576fac18964e602171c8`, ideal |
+| `tms1000.qfire` | Quickfire: program | optional | no | `mp3260`, 1024, `6129584c55a1629b458694cdc97edccb77ab00ba`, ideal |
+| `tms1000.qfire.outputs` | Quickfire: output array | optional | no | `tms1000_qfire_output.pla`, 365, `c8faeff0f88bfea8f032ce5bc583f049e8930c11`, ideal |
+| `tms1000.gpoker` | Poker: program | optional | no | `mp2105`, 2048, `d14f00ba9f57e437264d972baa14a14a28ff8719`, ideal |
+| `tms1000.gpoker.outputs` | Poker: output array | optional | no | `tms1100_gpoker_output.pla`, 365, `cc3abd89afb1d2145dc47636553ccd0ba7de70d9`, ideal |
 
 ## Nintendo Game & Watch (`gamewatch`)
 

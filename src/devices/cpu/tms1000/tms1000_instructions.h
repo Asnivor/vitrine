@@ -15,7 +15,7 @@
 
 namespace vitrine::devices {
 
-enum class Tms1000Model { Tms1000, Tms1100, Tms1400, Tms0970, Tms0980, Tms1700 };
+enum class Tms1000Model { Tms1000, Tms1100, Tms1400, Tms0970, Tms0980, Tms1700, Tms1200, Tms1370 };
 
 // How the chips differ.
 struct Tms1000Traits {
@@ -113,8 +113,9 @@ struct Tms1000Instruction {
 // The files that make one of the chips the one of a game. The arrays are texts (devices/logic/pla); those that the
 // model doesn't have are left empty.
 struct Tms1000Files {
-  std::span<const std::uint8_t> rom;               // a byte an instruction, or two, the high one first, for nine bits
-  std::span<const std::uint8_t> output_array;      // what TDO puts on the O outputs; empty: they aren't used
+  std::span<const std::uint8_t> rom; // a byte an instruction, or two, the high one first, for nine bits
+  std::span<const std::uint8_t>
+      output_array; // what TDO puts on the O outputs, or 32 bytes read from a chip; empty: they aren't used
   std::span<const std::uint8_t> instruction_array; // TMS0970 and TMS0980
   std::span<const std::uint8_t> micro_array;       // the same
   std::span<const std::uint8_t> segment_array;     // the same

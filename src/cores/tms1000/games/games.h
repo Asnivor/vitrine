@@ -19,6 +19,11 @@ inline constexpr int kPeriods = 6; // of the oscillator, for an instruction
   return level != 0 ? handhelds::Game::kSpeakerFull : 0;
 }
 
+// A loudspeaker between two outputs.
+[[nodiscard]] constexpr int two_pin_speaker(bool one, bool other) {
+  return (static_cast<int>(one) - static_cast<int>(other)) * handhelds::Game::kSpeakerFull;
+}
+
 // One of the files that make the chip a game's.
 struct File {
   const char* label = "";
@@ -30,6 +35,9 @@ struct File {
 enum class Extra {
   None,
   Capacitor, // charged by R9, which K8 watches: the time it takes to run down is a game's random number
+  Shifter,   // a DS8874 that walks along the display's grids: R1 starts it, R0 moves it on. A game sees it above R15
+  Beeper,    // an oscillator for the loudspeaker, which R15 turns on
+  Flippers,  // buttons that light a lamp of their own beside what they tell the chip
   Drum,      // a motor on R9 turns three times eight cards behind windows; K8 sees the holes in its disc
 };
 
@@ -45,6 +53,8 @@ struct TiGame {
   // The output array's words, for a chip whose array nobody has read yet.
   std::span<const std::uint16_t> known_outputs{};
   Extra extra = Extra::None;
+  std::uint32_t tied_output = 0; // an R output that is also joined to one of the inputs
+  std::uint8_t tied_input = 0;
   std::uint16_t off_line = 0; // the output that switches the game off when it goes low
   // What the chip's outputs do.
   handhelds::Game::Outputs (*wire)(std::uint32_t r, std::uint32_t o) = nullptr;
@@ -66,5 +76,7 @@ struct TiGame {
 [[nodiscard]] std::vector<const TiGame*> entex_games();
 [[nodiscard]] std::vector<const TiGame*> board_games();
 [[nodiscard]] std::vector<const TiGame*> learning_games();
+[[nodiscard]] std::vector<const TiGame*> team_games();
+[[nodiscard]] std::vector<const TiGame*> pastime_games();
 
 } // namespace vitrine::cores::tms1000

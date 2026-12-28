@@ -18,13 +18,15 @@ namespace {
 
 using Do = Tms1000Instruction;
 
-constexpr std::array<Tms1000Traits, 6> kTraits = {{
+constexpr std::array<Tms1000Traits, 8> kTraits = {{
     {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false, false, false},
     {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false, false, true},
     {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false, false, false},
     {"TMS0970", 6, 2, 1, 0x400, 64, 0x7FF, false, true, true, false, false, false},
     {"TMS0980", 7, 4, 1, 0x800, 144, 0x1FF, true, true, true, true, false, false},
     {"TMS1700", 6, 2, 1, 0x200, 64, 0x1FF, false, false, false, false, true, false},
+    {"TMS1200", 6, 2, 1, 0x400, 64, 0x1FFF, false, false, false, false, false, false},
+    {"TMS1370", 6, 3, 1, 0x800, 128, 0xFFFF, false, false, false, false, false, true},
 }};
 
 // Opcodes that do the same, from `first` to `last`.
@@ -155,8 +157,8 @@ constexpr Name kTms0980Names[] = {
 };
 
 [[nodiscard]] std::span<const Run> standard_set(Tms1000Model model) {
-  const bool first = model == Tms1000Model::Tms1000 || model == Tms1000Model::Tms1700 || model == Tms1000Model::Tms0970;
-  return first ? std::span<const Run>(kTms1000Set) : std::span<const Run>(kTms1100Set);
+  const bool small = tms1000_traits(model).x_bits == 2; // the TMS1000 and those with its memory
+  return small ? std::span<const Run>(kTms1000Set) : std::span<const Run>(kTms1100Set);
 }
 
 // What the bus CKI carries is wired to the opcode.
@@ -230,7 +232,9 @@ Tms1000Program::Tms1000Program(Tms1000Model model, const Tms1000Files& files) : 
     const auto high = static_cast<std::uint16_t>(chip.nine_bits ? (files.rom[address * 2] & 1) << 8 : 0);
     rom_[address] = static_cast<std::uint16_t>(high | files.rom[chip.nine_bits ? address * 2 + 1 : address]);
   }
-  if (!files.output_array.empty()) {
+  if (files.output_array.size() == outputs_.size()) {
+    std::ranges::copy(files.output_array, outputs_.begin());
+  } else if (!files.output_array.empty()) {
     const BerkeleyPla outputs(files.output_array);
     for (std::size_t index = 0; index < outputs_.size(); ++index) {
       outputs_[index] = static_cast<std::uint16_t>(outputs.read(static_cast<std::uint32_t>(index)));

@@ -42,8 +42,8 @@ using tms1000::TiGame;
                                       &tms1000::head_to_head_football(),
                                       &tms1000::bank_shot(),
                                       &tms1000::split_second()};
-    for (const auto& more :
-         {tms1000::coleco_games(), tms1000::entex_games(), tms1000::board_games(), tms1000::learning_games()}) {
+    for (const auto& more : {tms1000::coleco_games(), tms1000::entex_games(), tms1000::team_games(),
+                             tms1000::board_games(), tms1000::pastime_games(), tms1000::learning_games()}) {
       all.insert(all.end(), more.begin(), more.end());
     }
     return all;
@@ -94,8 +94,9 @@ class Tms1000Machine final : public handhelds::HandheldMachine {
 public:
   Tms1000Machine(const TiGame& game, const CoreCreateParams& params)
       : HandheldMachine(game.game, params.message), wire_(game.wire), off_line_(game.off_line), extra_(game.extra),
-        program_(load(game, params.firmware)), chip_(*this, program_), debug_(chip_, program_, clock_),
-        ram_domain_("RAM", chip_.ram()), program_domain_("Program", std::span(listing_), false) {
+        tied_output_(game.tied_output), tied_input_(game.tied_input), program_(load(game, params.firmware)),
+        chip_(*this, program_), debug_(chip_, program_, clock_), ram_domain_("RAM", chip_.ram()),
+        program_domain_("Program", std::span(listing_), false) {
     for (std::size_t at = 0; at < program_.traits().rom_size; ++at) {
       const std::uint32_t address = debug_.order().address(static_cast<std::uint32_t>(at));
       listing_.push_back(static_cast<std::uint8_t>(program_.opcode(static_cast<std::uint16_t>(address)) & 0xFF));
@@ -113,7 +114,7 @@ public:
     begin_handheld_frame(input);
     if (pressed(handhelds::Button::Power::Off)) {
       power_off();
-    } else if (!running_ && pressed(handhelds::Button::Power::On)) {
+    } else if (pressed(handhelds::Button::Power::Restart) || (!running_ && pressed(handhelds::Button::Power::On))) {
       power_on();
     }
     while (frame_cycle_ < frame_cycles_) {
@@ -123,6 +124,8 @@ public:
       advance_clock(instruction_cycles());
       if (extra_ == Extra::Drum) {
         turn_drum();
+      } else if (extra_ == Extra::Beeper) {
+        swing();
       }
     }
     return end_handheld_frame(flags);
@@ -141,6 +144,9 @@ public:
       archive.sync("drum", drum_);
       archive.sync("motor_speed", motor_speed_);
       archive.sync("motor_runs", motor_runs_);
+      archive.sync("shifter", shifter_);
+      archive.sync("beeper_swings_at", beeper_swings_at_);
+      archive.sync("beeper", beeper_);
     });
   }
 
@@ -153,6 +159,9 @@ public:
     } else if (extra_ == Extra::Drum && drum_sensor()) {
       lines |= kK8;
     }
+    if ((r_ & tied_output_) != 0) {
+      lines |= tied_input_;
+    }
     return lines;
   }
   void write_r(std::uint32_t lines) {
@@ -162,6 +171,8 @@ public:
       charge((lines & kR9) != 0);
     } else if (extra_ == Extra::Drum && (lines & kR9) != 0) {
       motor_runs_ = true;
+    } else if (extra_ == Extra::Shifter) {
+      shift(changed);
     }
     put_outputs();
   }
@@ -193,12 +204,18 @@ private:
     charged_until_ = 0;
     motor_speed_ = 0;
     motor_runs_ = false;
+    shifter_ = kLastOutput;
     chip_.power_on();
   }
 
   void put_outputs() {
-    handhelds::Game::Outputs outputs = wire_(r_, o_);
-    if (extra_ == Extra::Drum) {
+    constexpr int kExtraLines = 16; // what is above the chip's own
+    const std::uint32_t more = extra_ == Extra::Shifter ? shifter_ : extra_ == Extra::Beeper && beeper_ ? 1 : 0;
+    handhelds::Game::Outputs outputs = wire_(r_ | (more << kExtraLines), o_);
+    if (extra_ == Extra::Flippers) {
+      constexpr std::size_t kAlwaysRead = 19;
+      outputs.grids |= (line(kAlwaysRead) << 7) & 0x600;
+    } else if (extra_ == Extra::Drum) {
       constexpr int kFirstCard = 2; // the grids before are the digits'
       outputs.grids |= 1u << (kFirstCard + drum_ / kDrumPlaces);
     }
@@ -214,6 +231,29 @@ private:
     } else {
       const std::int64_t full = kFullMicroseconds * game_.clock_hz / 1'000'000;
       charged_until_ = clock_ + std::min(clock_ - charged_since_, full) * kSlower;
+    }
+  }
+
+  // ---- the DS8874 ----
+  // Its outputs are on when low, one at a time. Either edge of R0 moves it on as far as the last, where it stays until
+  // R1 goes low and starts it again.
+  static constexpr std::uint16_t kLastOutput = 0x0FF;
+  void shift(std::uint32_t changed) {
+    if ((changed & 1) != 0 && shifter_ != kLastOutput) {
+      shifter_ = static_cast<std::uint16_t>(((shifter_ << 1) & 0x1FF) | 1);
+    }
+    if ((changed & 2) != 0 && (r_ & 2) == 0) {
+      shifter_ = 0x1FE;
+    }
+  }
+
+  // ---- the oscillator ----
+  void swing() {
+    if (clock_ >= beeper_swings_at_) {
+      constexpr int kHertz = 2400;
+      beeper_swings_at_ += game_.clock_hz / (2 * kHertz);
+      beeper_ = !beeper_;
+      put_outputs();
     }
   }
 
@@ -256,6 +296,8 @@ private:
   handhelds::Game::Outputs (*wire_)(std::uint32_t r, std::uint32_t o);
   std::uint16_t off_line_; // the output that switches the game off by going low; 0: none
   Extra extra_;
+  std::uint32_t tied_output_;
+  std::uint8_t tied_input_;
   bool has_power_button_ = std::ranges::any_of(
       game_.buttons, [](const handhelds::Button& button) { return button.power == handhelds::Button::Power::On; });
   bool running_ = true;
@@ -265,6 +307,9 @@ private:
   std::uint8_t drum_ = 0;
   std::uint8_t motor_speed_ = 0;
   bool motor_runs_ = false;
+  std::uint16_t shifter_ = kLastOutput;
+  std::int64_t beeper_swings_at_ = 0;
+  bool beeper_ = false;
   devices::Tms1000Program program_;
   std::uint32_t r_ = 0;
   std::uint16_t o_ = 0;
@@ -314,6 +359,26 @@ public:
         {"lilprof", "TMS1990", "9 LED digits", "", "32 bytes", "built in"},
         {"elecdet", "TMS0980", "7 LED digits", "1-bit, 2 pins", "72 bytes", "built in"},
         {"stopthief", "TMS0980", "3 LED digits", "1-bit, 6 pins", "72 bytes", "built in"},
+        {"f2pbball|cnbaskb|eleciq|tmvolleyb|blastit", "TMS1000", "LED playing field and digits", "1-bit", "32 bytes",
+         "built in"},
+        {"cnfball", "TMS1000 and DS8874", "LED playing field and digits", "1-bit, 2 pins", "32 bytes", "built in"},
+        {"f3in1|ssports4|scruiser|ebaskb2|h2hboxing|phpball|ebknight", "TMS1100", "LED playing field and digits",
+         "1-bit", "64 bytes", "built in"},
+        {"playmaker", "TMS1100", "LED playing field and digits", "1-bit", "64 bytes", "3 cards, built in"},
+        {"fingbowl", "TMS1100", "3 LED digits", "1-bit", "64 bytes", "built in"},
+        {"dxfootb", "TMS1400", "Red and green LED playing field and digits", "1-bit, 2 pins", "64 bytes", "built in"},
+        {"t7in1ss", "TMS1400", "LED playing field and digits", "1-bit", "64 bytes", "built in"},
+        {"matchnum", "TMS1000", "4 LED digits and 3 LEDs", "1-bit, 2 pins", "32 bytes", "built in"},
+        {"strobe", "TMS1100", "4 lamps", "1-bit", "64 bytes", "built in"},
+        {"starwlb", "TMS1000", "12 LEDs and a lamp", "1-bit, 4 pins", "32 bytes", "built in"},
+        {"pbmastm", "TMS1000", "10 LEDs", "", "32 bytes", "built in"},
+        {"astro", "TMS1470", "9 fluorescent digits and 8 LEDs", "", "64 bytes", "built in"},
+        {"monkeysee", "TMS1000", "2 LEDs", "1-bit", "32 bytes", "built in"},
+        {"subwars", "TMS1200", "4 LED digits and 55 LEDs", "1-bit", "32 bytes", "built in"},
+        {"zodiac", "TMS1100", "8 LED digits and 12 LEDs", "1-bit", "64 bytes", "built in"},
+        {"esbattle", "TMS1000", "2 LED digits and 34 LEDs", "1-bit", "32 bytes", "built in"},
+        {"qfire", "TMS1000", "2 LED digits and 5 lamps", "1-bit", "32 bytes", "built in"},
+        {"gpoker", "TMS1370", "Fluorescent, 11 digits with the suits of cards", "Oscillator", "64 bytes", "built in"},
         {"mathmagi", "TMS1100", "10 LED digits and 4 LEDs", "", "64 bytes", "built in"},
         {"ditto", "TMS1700", "4 LEDs", "1-bit, 2 pins", "16 bytes", "built in"},
     };

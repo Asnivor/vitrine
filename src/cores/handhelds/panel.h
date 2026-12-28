@@ -74,7 +74,7 @@ struct Button {
     Square,
   };
   // What it does besides, in the games that a button switches on and off.
-  enum class Power { None, On, Off };
+  enum class Power { None, On, Off, Restart };
   std::string control; // the controller's button
   std::string host;    // its default keys and pad buttons
   int line = 0;        // the processor's line that asks for it

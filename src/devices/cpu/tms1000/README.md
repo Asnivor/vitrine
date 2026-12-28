@@ -7,7 +7,7 @@ with. `Tms1000<Link>` is a class template over the machine's pins, an instructio
 
 | File | |
 |---|---|
-| `tms1000.h` | the processor: TMS1000, TMS1100, TMS1400, TMS1700, and the calculator chips TMS0970 and TMS0980 |
+| `tms1000.h` | the processor: TMS1000, TMS1100, TMS1200, TMS1370, TMS1400, TMS1700, and the calculator chips TMS0970 and TMS0980 |
 | `tms1000_instructions.*` | how the chips differ, their instructions as micro-instructions and wired jobs, a chip's files put together (`Tms1000Program`), the disassembler |
 
 Derived from MAME's `src/devices/cpu/tms1000/` (BSD-3-Clause, Wilbert Pol and hap); see `THIRD-PARTY-NOTICES.md`.
