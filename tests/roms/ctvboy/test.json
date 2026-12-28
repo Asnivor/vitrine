@@ -72,6 +72,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "ad277a6317b152d6",
+        "audio": "6a6e1c0ea80b552a",
+        "memory": "decf695397f655cd",
+        "lag_frames": 157
       }
     }
   ]

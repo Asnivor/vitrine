@@ -39,16 +39,16 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 36 Arcadia 2001 family (`arcadia`, 5 models) | written, build asked for |
 | No. 37 ColecoVision (`coleco`, 3 models) | written, build asked for |
 | No. 38 Atari 5200 (`atari5200`, 2 models) | done: `[atari5200]` passes, all 101 cartridges start |
-| No. 39 Vectrex (`vectrex`, 2 models) | written, build asked for |
+| No. 39 Vectrex (`vectrex`, 2 models) | done: the test ROM and `[vectrex]` pass |
 | No. 34 Cassette Vision | no dumps to be had: see `wanted-media.md` |
-| No. 40 My Vision (`myvision`) | written, build asked for |
-| No. 45 Othello Multivision (in `sc3000`, 2 models) | written, build asked for |
-| No. 48 PV-1000 (`pv1000`) | written, build asked for |
-| No. 51 Super Cassette Vision (`scv`, 2 models) | written, build asked for |
+| No. 40 My Vision (`myvision`) | done: the test ROM and all four cartridges pass |
+| No. 45 Othello Multivision (in `sc3000`, 2 models) | done: the test ROM passes |
+| No. 48 PV-1000 (`pv1000`) | done: all thirteen cartridges play in the right colours |
+| No. 51 Super Cassette Vision (`scv`, 2 models) | done: all thirty cartridges start |
 | No. 43 Videopac+ G7400, Jopac JO7400 | done with `odyssey2` |
-| No. 57 Dina, Personal Arcade; the Onyx prototype (in `coleco`, 3 models) | written, build asked for; the SG-1000 mode isn't documented, and the Pencil II is a computer |
+| No. 57 Dina, Personal Arcade; the Onyx prototype (in `coleco`, 3 models) | done: the built-in game and cartridges play; the SG-1000 mode isn't documented, and the Pencil II is a computer |
 | No. 49 Digi Casse, No. 50 Super Micro, No. 54 Halcyon | not dumped (`docs/wanted-media.md`) |
-| No. 47 Compact Vision TV Boy (`ctvboy`) | written, build asked for |
+| No. 47 Compact Vision TV Boy (`ctvboy`) | done: all six cartridges play |
 | No. 52 Game Pocket Computer (`gamepock`) | written, build asked for |
 | No. 53 BBC Bridge Companion (`bbcbc`) | written, build asked for |
 

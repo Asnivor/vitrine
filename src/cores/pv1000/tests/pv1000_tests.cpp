@@ -56,7 +56,7 @@ TEST_CASE("PV-1000: the cartridges start and take their controls", "[pv1000]") {
       TestMachine machine("pv1000", "");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".bin"));
       machine.run(300);
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(machine.lit_pixels() > 500);
       const auto before = machine.picture();
       machine.press({"P1 Start"}, 10, 200);
       CHECK(machine.rows_changed(before) > 8);

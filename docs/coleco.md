@@ -89,8 +89,8 @@ port 53 is set, and 8K in the ROM's place while bit 1 of port 7F is clear. Many 
 
 ## Checked
 
-- `[coleco]`, `[i2ceeprom]`; `tests/roms/coleco`, our own ROM, in five cases.
-- Real cartridges (local).
+- `[coleco]`, `[i2ceeprom]`; `tests/roms/coleco`, our own ROM, in eight cases.
+- Real cartridges (local); the Dina's and the Personal Arcade's own game, *Meteoric Shower*; the Onyx's screen.
 
 ## Sources
 

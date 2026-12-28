@@ -133,6 +133,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "accee598be957b21",
+        "audio": "27af22e15aab761f",
+        "memory": "7c25d5495e6b3b60",
+        "lag_frames": 5
       }
     }
   ]

@@ -34,7 +34,7 @@ The arrow keys, Z or Space (A), X or Return (Start, which is B in a game) and P 
 ## Checked
 
 - `tests/roms/ctvboy`, a cartridge of our own: both memories, the interrupts, HS, the sound, every mode and each control.
-- `[ctvboy]`: all six cartridges (local).
+- `[ctvboy]`: all six cartridges (local); each has been seen in play.
 
 ## Sources
 

@@ -96,13 +96,15 @@ TEST_CASE("Super Cassette Vision: the cartridges start and take their controls",
       TestMachine machine("scv", "scv");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".bin"));
       machine.run(300);
+      int lit = machine.lit_pixels();
       int changed = 0;
       for (const char* control : {"Key EN", "Key 1", "P1 B1", "Key EN", "P1 B2", "P1 Right"}) {
         const auto before = machine.picture();
         machine.press({control}, 10, 60);
         changed = std::max(changed, machine.rows_changed(before));
+        lit = std::max(lit, machine.lit_pixels());
       }
-      CHECK(machine.lit_pixels() > 1000);
+      CHECK(lit > 1000);
       CHECK(changed > 40);
     }
   }

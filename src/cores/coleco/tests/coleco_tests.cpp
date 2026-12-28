@@ -149,7 +149,7 @@ TEST_CASE("ColecoVision: the console's own title, and the games' (local)", "[col
 TEST_CASE("ColecoVision: games of every board show something and take their keys (local)", "[coleco]") {
   for (const std::filesystem::path& game :
        {kGames / "dkong.col", kGames / "turbo.col", kGames / "zaxxon.col", kHomebrew / "mecha9.col",
-        kHomebrew / "31in1.col", kHomebrew / "blackonx.col", kHomebrew / "gradius.col", kHomebrew / "uridium.col"}) {
+        kHomebrew / "31in1.col", kHomebrew / "blackonx.col", kHomebrew / "goonies.col", kHomebrew / "uridium.col"}) {
     DYNAMIC_SECTION(game.stem().string()) {
       TestMachine machine("coleco", "coleco");
       machine.insert_file("cartridge", game);
