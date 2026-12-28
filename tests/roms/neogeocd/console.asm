@@ -56,6 +56,7 @@ COMMAND equ VARS+48
 MARK    equ VARS+64             ; "the watchdog is about to bite"
 BITE    equ VARS+68             ; turns of the loop until it did
 RESULT  equ VARS+72
+PADSAT  equ VARS+76             ; where their lines are shown
 LOG     equ $100100
 BUFFER  equ $120000
 MAGIC   equ $57444F47
@@ -203,8 +204,8 @@ again:  lea $10F300,sp
         cmp.l #$BEEFBEEF,BUFFER+$FFC
         beq .fsame
         moveq #1,d7
-.fsame: tst.w BUFFER+$1000
-        beq .fend
+.fsame: cmp.w #$BEEF,BUFFER+$1000
+        bne .fend
         moveq #1,d7
 .fend:  lea d_count,a0
         bsr dma
@@ -371,9 +372,9 @@ no_disc:
 ; the controllers, for ever
         lea t_lines,a0
         bsr print
-        move.w PLACE,SEEN+4
+        move.w PLACE,PADSAT
 .pads:  bsr frame
-        move.w SEEN+4,PLACE
+        move.w PADSAT,PLACE
         lea SEEN,a2
         move.b PORT1,d0
         bsr pad
@@ -573,6 +574,9 @@ disc:   move.b #$20,DISCACK
         dbra d1,.head
         cmp.l #$00021601,HEADER
         bne .done
+        move.b #15,DECREG               ; the block stays valid, however often one asks
+        tst.b DECDATA
+        bmi .done
         move.b #8,DECREG
         moveq #0,d1
         move.b DECDATA,d1

@@ -1313,6 +1313,15 @@ a device in `src/devices/`, with the later members in mind:
 | 115 | PowerPC | 135, 163, 180 |
 | 122 | ARM7TDMI (in the sound chip) | 123, 134, 150 and the ARM toys |
 
+### Where it stops
+
+The user, 28 December 2026: pause before the 2000s, with two exceptions. The work goes on in the list's order to No. 125 (the
+64DD, 1999), then No. 134 (Game Boy Advance) and No. 151 (PSP), and stops there. Nothing else released in 2000 or later is
+started.
+
+Before a machine that needs a graphics card, a recompiler or threads (at least the Dreamcast and the PSP, perhaps the Nintendo 64
+and the Saturn), the user is asked, with a proposal.
+
 ### The stages
 
 | Stage | Numbers | Years | What it is |

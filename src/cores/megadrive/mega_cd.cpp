@@ -529,8 +529,8 @@ void MegaCd::Unit::run_events() {
     }
   }
   if (block_end_ <= thirds) {
-    block_end_ = kNever;
-    decoder_.end_block_interrupt();
+    const int ticks = decoder_.step_block();
+    block_end_ = ticks != 0 ? block_end_ + std::int64_t{kBlockThirds} * ticks / Lc8951::kBlockTicks : kNever;
     check_decoder();
   }
   if (block_at_ <= thirds) {

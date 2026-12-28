@@ -9,6 +9,8 @@ measured the console for it, with the registers' bits as ares has them (`ares/md
 two differ, this follows the first:
 
 - The block's interrupt is there from the block's end for 940 of its 2352 bytes, or until the last status register is read.
+- The last status register says that the block's registers are valid, however often it is read, for 2048 of the 2352 bytes (a guess of
+  krikzz's). ares takes it away with the first read, and then the Neo Geo CD's ROM, which looks twice, loads no game.
 - The upper half of register 3 repeats the transfer's interrupt.
 - Without a sector the header reads 01 80 00 60.
 - The interrupt needs bit 7 of the second control register.

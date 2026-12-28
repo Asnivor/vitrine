@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 Vitrine contributors
 ;
 ; Vitrine's own test book for the Sega Pico, 8K. It tests the RAM, tells the version, plays a sound through the voice's
-; queue, half of it from the queue's interrupt, and then shows the keys, the pen's place and the page, for ever. The
+; queue, half of it from the queue's interrupt, counts the picture's line interrupts, which come at level 5 here, and then shows the keys, the pen's place and the page, for ever. The
 ; page is in the RAM as bytes as well.
         cpu 68000
 DATA    equ $C00000
@@ -14,6 +14,8 @@ TICKS   equ VARS
 PLACE   equ VARS+4
 ASKED   equ VARS+6              ; the voice's interrupts that brought it more
 LEFT    equ VARS+8              ; words of its message still to go
+LINES   equ VARS+10             ; the lines' interrupts since the last blank
+LINES1  equ VARS+12             ; and in the picture before
 LOG     equ $FF9000
 STACK   equ $FFFF00
 PLANE   equ $C000
@@ -23,7 +25,7 @@ PLANE   equ $C000
         dwbe 0,start
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
-        dwbe 0,fault,0,fault,0,none,0,none,0,none,0,voice,0,none,0,none,0,blank,0,none
+        dwbe 0,fault,0,fault,0,none,0,none,0,none,0,voice,0,fault,0,line,0,blank,0,none
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
         dwbe 0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault,0,fault
@@ -81,6 +83,20 @@ start:  move.w #$2700,sr
         lea t_version,a0
         bsr print
         move.b IO+1,d0
+        bsr hex2
+
+; ---- an interrupt every eighth line ----
+        lea t_lines,a0
+        bsr print
+        move.w #$8A07,CTRL
+        move.w #$8014,CTRL
+        moveq #3,d1
+.frame: move.w TICKS,d0
+.same8: cmp.w TICKS,d0
+        beq .same8
+        dbra d1,.frame
+        move.w #$8004,CTRL
+        move.w LINES1,d0
         bsr hex2
 
 ; ---- the voice ----
@@ -180,7 +196,11 @@ voice:  tst.w LEFT
         move.w #0,IO+$10
 .done:  movem.l (sp)+,d0-d1/a0
 .none:  rte
+line:   addq.w #1,LINES
+        rte
 blank:  addq.w #1,TICKS
+        move.w LINES,LINES1
+        clr.w LINES
         move.l d0,-(sp)
         move.w CTRL,d0
         move.l (sp)+,d0
@@ -197,6 +217,7 @@ fault:  move.w #$2700,sr
 t_title: db 10,"VITRINE PICO TEST",0
 t_ram:  db 10,10,"RAM 64K        ",0
 t_version: db 10,"VERSION        ",0
+t_lines: db 10,"LINES, LEVEL 5 ",0
 t_queue: db 10,"VOICE QUEUE    ",0
 t_busy: db 10,"IT SPEAKS      ",0
 t_waited: db 10,"ASKED AT       ",0

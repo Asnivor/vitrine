@@ -54,6 +54,10 @@ TEST_CASE("LC8951 puts a sector in its buffer and says where", "[lc8951]") {
   CHECK(chip.buffer()[0x1002] == 0x16);
   CHECK(chip.read(15) == 0x00);
   CHECK_FALSE(chip.interrupt());
+  CHECK(chip.read(15) == 0x00); // until its time is over
+  CHECK(chip.step_block() == 2048 - 940);
+  CHECK(chip.read(15) == 0x00);
+  CHECK(chip.step_block() == 0);
   CHECK(chip.read(15) == 0x80);
 
   // The next goes behind it; a block without a sector has no header.
@@ -64,7 +68,8 @@ TEST_CASE("LC8951 puts a sector in its buffer and says where", "[lc8951]") {
   chip.block();
   CHECK(chip.read(4) == 0x01);
   CHECK(chip.read(5) == 0x80);
-  chip.end_block_interrupt();
+  CHECK(chip.interrupt());
+  CHECK(chip.step_block() != 0);
   CHECK_FALSE(chip.interrupt());
 }
 

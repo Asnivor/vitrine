@@ -32,6 +32,7 @@ void Lc8951::reset() {
   subheader_ = {};
   received_ = false;
   valid_ = false;
+  interrupt_time_ = false;
   block_pending_ = false;
   transfer_pending_ = false;
   transferring_ = false;
@@ -68,12 +69,9 @@ std::uint8_t Lc8951::read(int reg) {
     return 0;
   case 14:
     return mode_;
-  case 15: {
-    const std::uint8_t status = valid_ ? 0 : 0x80;
-    valid_ = false;
+  case 15:
     block_pending_ = false;
-    return status;
-  }
+    return valid_ ? 0 : 0x80;
   default:
     return 0xFF;
   }
@@ -195,7 +193,17 @@ void Lc8951::block() {
     subheader_ = {};
   }
   valid_ = true;
+  interrupt_time_ = true;
   block_pending_ = (control_[1] & kSyncInterrupt) != 0;
+}
+
+int Lc8951::step_block() {
+  if (std::exchange(interrupt_time_, false)) {
+    block_pending_ = false;
+    return kValidTicks - kInterruptTicks;
+  }
+  valid_ = false;
+  return 0;
 }
 
 void Lc8951::end_transfer() {
@@ -222,6 +230,7 @@ void Lc8951::sync_state(emu::StateArchive& archive) {
     archive.sync("block_read", block_read_);
     archive.sync("received", received_);
     archive.sync("valid", valid_);
+    archive.sync("interrupt_time", interrupt_time_);
     archive.sync("block_pending", block_pending_);
     archive.sync("transfer_pending", transfer_pending_);
     archive.sync("transferring", transferring_);

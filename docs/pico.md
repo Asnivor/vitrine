@@ -32,6 +32,8 @@ The pages' pictures aren't in the cartridge images, so that one has to know, or 
 - **The registers** at 800000h: the version, the keys, the pen's place, a bit for each page that is turned, the voice.
 - **The voice** is a [315-5641](../src/devices/sound/sega315_5641/README.md): a uPD7759 at twice the clock, with a queue of 64 bytes and an interrupt of
   level 3 while half of that or more is free.
+- **The picture's line interrupt** comes at level 5, where the Mega Drive has it at level 4. One of the Copera's books (MAME's `mikeatmw`) and A Bug's Life
+  have their code for a line's scroll there, and an empty routine or an endless loop at level 4.
 - The books' memories and banks are the Mega Drive cartridges'.
 
 ## The Copera
@@ -59,7 +61,7 @@ was found, so they were read from its cartridges' programs:
 
 ## Open
 
-- Interrupts of levels 2 and 5: some books have code for them, but what causes them isn't known.
+- Interrupts of level 2 on Sega's consoles: some books have code for them, but what causes them isn't known.
 - What writing "SEGA" at 800018h does.
 - The lower half of the voice's control port, which holds an attenuation and a choice that isn't known: here every voice plays at full strength.
 - "Keyboard Pico" of Korea stays black. MAME lists it as not working; its number, PICO-KBD, says that it needs a keyboard of its own.
@@ -71,7 +73,7 @@ was found, so they were read from its cartridges' programs:
 
 ## Checked
 
-- `tests/roms/pico`, a book of our own: the RAM, the version, a message through the voice's queue, the keys, the pen and the pages.
+- `tests/roms/pico`, a book of our own: the RAM, the version, the line interrupt, a message through the voice's queue, the keys, the pen and the pages.
 - `tests/roms/pico/copera.asm`: the Copera's timers, MIDI, recording, samples, FM sound and echo. `[ymz263]`, `[ym7128]`: the chips.
 - `[pico]`: books of the three regions start and turn their pages (local). `[sega315_5641]`: the voice.
 

@@ -1037,10 +1037,14 @@ FolderWord folder_core(const std::filesystem::path& path) {
     if (name.starts_with('[') || name.find("(19") != std::string::npos || name.find("(20") != std::string::npos) {
       continue;
     }
+    FolderWord found; // the longest: "Super NES" isn't an NES
     for (const auto& entry : kFolders) {
-      if (has_word(name, entry.word)) {
-        return entry;
+      if (entry.word.size() > found.word.size() && has_word(name, entry.word)) {
+        found = entry;
       }
+    }
+    if (!found.word.empty()) {
+      return found;
     }
   }
   return {};

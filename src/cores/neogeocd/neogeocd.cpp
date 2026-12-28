@@ -352,8 +352,8 @@ public:
     take_video_interrupts();
     while (std::min(next_talk(), block_end_) <= clock_) {
       if (block_end_ <= next_talk()) {
-        block_end_ = kNever;
-        decoder_.end_block_interrupt();
+        const int ticks = decoder_.step_block();
+        block_end_ = ticks != 0 ? block_end_ + period() * ticks / Lc8951::kBlockTicks : kNever;
         check_decoder();
       } else {
         talk();

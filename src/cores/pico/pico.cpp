@@ -459,7 +459,7 @@ public:
     if (level == kVoiceLevel) {
       voice_asks_ = false;
     } else if (!extra_ || level != kExtraLevel) { // the YMZ263B asks until its status is read
-      vdp_.acknowledge(level);
+      vdp_.acknowledge(level == kLineLevel ? kVdpLineLevel : level);
     }
     set_level();
   }
@@ -505,6 +505,10 @@ private:
   enum Key : std::size_t { kRed = 4, kPenButton, kNextPage, kPreviousPage, kOtherPlane, kKeyCount };
   static constexpr int kVoiceLevel = 3;
   static constexpr int kExtraLevel = 2;
+  // The books that draw something new in a line have their code for it at level 5, and none, or an endless loop, at the
+  // Mega Drive's level 4.
+  static constexpr int kVdpLineLevel = 4;
+  static constexpr int kLineLevel = 5;
   // A small keyboard at the Copera's MIDI IN: an octave and a half from middle C.
   static constexpr std::array<const char*, 17> kPianoNames = {
       "Piano C4", "Piano C#4", "Piano D4", "Piano D#4", "Piano E4",  "Piano F4", "Piano F#4", "Piano G4", "Piano G#4",
@@ -705,7 +709,8 @@ private:
   // ---- the 68000's waits ----
   void set_level() {
     const int asked = std::max(voice_asks_ ? kVoiceLevel : 0, extra_ && extra_->interrupt() ? kExtraLevel : 0);
-    if (const int level = std::max(vdp_.interrupt_level(), asked); level != level_) {
+    const int picture = vdp_.interrupt_level() == kVdpLineLevel ? kLineLevel : vdp_.interrupt_level();
+    if (const int level = std::max(picture, asked); level != level_) {
       level_ = level;
       cpu_.setIPL(static_cast<std::uint8_t>(level));
     }
