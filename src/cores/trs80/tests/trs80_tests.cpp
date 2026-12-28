@@ -582,7 +582,7 @@ TEST_CASE("TRS-80: TRSDOS lists a file that the media tool puts on its disk (loc
   INFO(screen_chars(*s));
   type(*s, "KILL NOTE/TXT\n");
   run(*s, 300);
-  CHECK(screen_chars(*s).find("NOT") == std::string::npos); // FILE NOT FOUND
+  CHECK(screen_chars(*s).find("NOT FOUND") == std::string::npos);
 }
 
 TEST_CASE("TRS-80: the Model III boots TRSDOS from a DMK (local)", "[trs80][local]") {
