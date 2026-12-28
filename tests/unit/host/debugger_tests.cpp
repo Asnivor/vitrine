@@ -333,6 +333,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       static const std::map<std::string, const char*> kCartridges = {{"atari2600", "atari2600/banks.bin"},
                                                                      {"atari7800", "atari7800/atari7800.bin"},
                                                                      {"ctvboy", "ctvboy/ctvboy.bin"},
+                                                                     {"megaduck", "megaduck/megaduck.bin"},
                                                                      {"microvision", "microvision/tms1100.bin"},
                                                                      {"myvision", "myvision/myvision.bin"},
                                                                      {"nes", "nes/nes.bin"},

@@ -139,6 +139,7 @@
 #include "cores/mc1000/mc1000.h"
 #include "cores/mega65/mega65.h"
 #include "cores/megadrive/megadrive.h"
+#include "cores/megaduck/megaduck.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/microvision/microvision.h"
@@ -417,8 +418,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &socrates_factory(),     &nes_factory(),
       &megadrive_factory(),    &gameboy_factory(),
       &atarilynx_factory(),    &gamemaster_factory(),
-      &abc1600_factory(),      &jukebox_factory(),
-      &testcore_factory(),
+      &megaduck_factory(),     &abc1600_factory(),
+      &jukebox_factory(),      &testcore_factory(),
   });
   return kCores;
 }

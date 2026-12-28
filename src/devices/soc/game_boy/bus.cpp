@@ -6,6 +6,7 @@
 // The chip's memory map, its registers and the two transfers: into the OAM, and the Color's into the video memory.
 
 #include "devices/soc/game_boy/game_boy_chip.h"
+#include "devices/soc/game_boy/mega_duck.h"
 #include "devices/soc/game_boy/registers.h"
 
 namespace vitrine::devices {
@@ -56,9 +57,15 @@ std::uint8_t GameBoyChip::peek(std::uint16_t address) const {
   if (address == 0xFFFF) {
     return interrupt_enable_;
   }
-  return address >= 0xFF80              ? hram_[address & 0x7F]
-         : address == 0xFF00 + kDivider ? low8(divider_ >> 8U)
-                                        : io_[address & 0x7F];
+  if (address >= 0xFF80) {
+    return hram_[address & 0x7F];
+  }
+  if (address == 0xFF00 + kDivider) {
+    return low8(divider_ >> 8U);
+  }
+  const std::uint16_t there = register_address(address);
+  const std::uint8_t value = io_[there & 0x7F];
+  return there != address ? from_nintendo(low8(there), value) : value;
 }
 
 void GameBoyChip::poke(std::uint16_t address, std::uint8_t value) {

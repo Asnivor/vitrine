@@ -4575,3 +4575,7 @@ itself. The folder is `atarilynx`, as `lynx` is Camputers' computer.
 | `gamemaster.rom` | `d78c11agf_e19.u1`, the 4K inside the uPD78C11 | `05d73638dea9657ccc2791c0202d9074a4782c1e` | **yes** |
 
 Not to be had freely: a file of one's own goes into `userdata/firmware/gamemaster/`.
+
+## Welback Mega Duck (`megaduck`)
+
+This core uses no firmware.

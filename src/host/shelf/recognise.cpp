@@ -222,6 +222,10 @@ constexpr FolderWord kFolders[] = {
     {"gamemaster", "gamemaster"},
     {"gmaster", "gamemaster"},
     {"hartung", "gamemaster"},
+    {"mega duck", "megaduck"},
+    {"megaduck", "megaduck"},
+    {"cougar boy", "megaduck"},
+    {"cougarboy", "megaduck"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -2254,7 +2258,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 44> kKeptAsBin = {"gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 45> kKeptAsBin = {"megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

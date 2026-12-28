@@ -30,7 +30,6 @@ The arrow keys; Z and X for B and A, Return for START, Backspace for SELECT; or 
 - The processor's serial port, analogue inputs and counter pins aren't there; no known game is said to use them.
 - Whether the glass heeds the drivers' first line and the order of their columns: the first is heeded here, the second isn't.
 - The contrast control and the batteries' voltage.
-- The processor's ROM and the cartridges were not at hand yet.
 
 ## Checked
 

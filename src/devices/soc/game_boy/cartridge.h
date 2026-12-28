@@ -32,7 +32,8 @@ public:
     Huc1,
     Huc3,
     Camera,
-    WisdomTree
+    WisdomTree,
+    MegaDuck
   };
 
   static constexpr std::size_t kLargest = 0x800000;
@@ -41,6 +42,9 @@ public:
   // Throws std::runtime_error for what can't be a cartridge.
   static void check(std::span<const std::uint8_t> image);
   void insert(std::span<const std::uint8_t> image);
+  // One for the Mega Duck, which has no header.
+  static void check_mega_duck(std::span<const std::uint8_t> image);
+  void insert_mega_duck(std::span<const std::uint8_t> image);
   void remove();
   void power_on();
 

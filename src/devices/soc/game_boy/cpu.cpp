@@ -7,6 +7,7 @@
 // time before the next one starts, not after, so that what is written at its end can be placed to the period.
 
 #include "devices/soc/game_boy/game_boy_chip.h"
+#include "devices/soc/game_boy/mega_duck.h"
 #include "devices/soc/game_boy/registers.h"
 
 #include <bit>
@@ -63,12 +64,23 @@ constexpr Meeting meeting_of(std::uint8_t index, bool color, bool fast) {
 } // namespace
 
 // ---- the bus's cycles ----
+std::uint16_t GameBoyChip::register_address(std::uint16_t address) const {
+  if (registers_ == Registers::MegaDuck && (address & 0xFF80) == 0xFF00) {
+    return low16(0xFF00U | nintendo_index(low8(address)));
+  }
+  return address;
+}
+
 std::uint8_t GameBoyChip::cycle_read(std::uint16_t address) {
   if (pending_ != 0) {
     advance(pending_);
   }
-  address_bus_ = address;
-  const std::uint8_t value = read(address);
+  const std::uint16_t there = register_address(address);
+  address_bus_ = there;
+  std::uint8_t value = read(there);
+  if (there != address) {
+    value = from_nintendo(low8(there), value);
+  }
   note_access(address, value, false);
   pending_ = 4;
   return value;
@@ -92,6 +104,10 @@ void GameBoyChip::flush_cycles() {
 
 void GameBoyChip::cycle_write(std::uint16_t address, std::uint8_t value) {
   note_access(address, value, true);
+  if (const std::uint16_t there = register_address(address); there != address) {
+    address = there;
+    value = to_nintendo(low8(there), value);
+  }
   const std::uint8_t index = low8(address);
   const Meeting meeting = (address & 0xFF80) == 0xFF00 ? meeting_of(index, is_color(), double_speed_) : Meeting::Late;
   // Writes `first`, lets periods pass and writes the value itself.

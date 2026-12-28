@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 53 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 54 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -238,7 +238,7 @@ Hardware:
 | 88 | Supervision (Watara; QuickShot, Hartung) | 1992 [W, M]; Taiwan, US, Europe | 65C02, 4 MHz | 160x160 LCD, 4 greys | 2 tones, noise, DMA | 8K, 8K | cartridges; TV Link |
 | 89 | VIS (Tandy, Memorex) | 1992 [W]; US | 80286, 12 MHz | Cirrus Logic VGA type | YMF262, DAC | 1M | CD-ROM |
 | 90 | Picno, Picno 2 (Konami) | Oct 1992 [S]; Japan; Picno 2 1993 | H8/532, 20 MHz (MAME's guess) | unverified: Konami custom | unverified | unknown | cards |
-| 91 | Mega Duck / Cougar Boy (Welback) | 1993 [W, M]; Netherlands, Germany, France, Brazil | SM83, 4.19 MHz | the Game Boy's, registers in another order | the Game Boy's, likewise | 8K, 8K | cartridges |
+| 91 | Mega Duck / Cougar Boy (Welback) (**done**) | 1993 [W, M]; Netherlands, Germany, France, Brazil | SM83, 4.19 MHz | the Game Boy's, registers in another order | the Game Boy's, likewise | 8K, 8K | cartridges |
 
 Firmware, documents, software and open source:
 
@@ -1168,7 +1168,7 @@ Where only the year is known, the system stands at the start of that year. Group
 88. Supervision (Watara; QuickShot, Hartung), 1992: group 22, small
 89. VIS (Tandy, Memorex), 1992: group 31, medium
 90. Picno, Picno 2 (Konami), 1992: group 27, medium
-91. Mega Duck / Cougar Boy (Welback), 1993: group 21, small
+91. Mega Duck / Cougar Boy (Welback), 1993: group 21, done
 92. FM Towns Marty (Fujitsu), 1993: group 31, done
 93. Pico (Sega; Majesco); Korean and Chinese models, 1993: group 17, small
 94. LaserActive (Pioneer), Sega and NEC PACs, 1993: group 30, large

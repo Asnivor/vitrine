@@ -820,6 +820,7 @@ target_sources(vitrine_devices PRIVATE
   soc/game_boy/cartridge.h
   soc/game_boy/cpu.cpp
   soc/game_boy/game_boy_chip.h
+  soc/game_boy/mega_duck.h
   soc/game_boy/oam_fault.cpp
   soc/game_boy/old_game_palettes.h
   soc/game_boy/power.cpp

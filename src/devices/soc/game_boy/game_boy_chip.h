@@ -30,6 +30,10 @@ public:
     Color   // CPU CGB E
   };
 
+  // How the registers lie: the Mega Duck's chip has them in an order of its own (mega_duck.h), and it starts at 0000h
+  // without a program of its own.
+  enum class Registers : std::uint8_t { Nintendo, MegaDuck };
+
   static constexpr int kWidth = 160;
   static constexpr int kHeight = 144;
   static constexpr int kTicksPerFrame = 70'224 * 2;
@@ -50,7 +54,7 @@ public:
     virtual bool exchange(bool out) = 0;
   };
 
-  GameBoyChip(Model model, GameBoyCartridge& cartridge, StereoSynth& output);
+  GameBoyChip(Model model, GameBoyCartridge& cartridge, StereoSynth& output, Registers registers = Registers::Nintendo);
 
   // The program that runs first, 256 bytes or the Color's 2304. Without one the chip starts as it leaves it.
   void set_boot_rom(std::span<const std::uint8_t> rom);
@@ -115,6 +119,7 @@ private:
   std::uint8_t cycle_read(std::uint16_t address);
   void cycle_write(std::uint16_t address, std::uint8_t value);
   std::uint8_t cycle_write_requests(std::uint8_t value);
+  [[nodiscard]] std::uint16_t register_address(std::uint16_t address) const;
   void note_access(std::uint16_t address, std::uint8_t value, bool write) {
     if (address >= 0x8000 && access_count_ < accesses_.size()) {
       accesses_[access_count_++] = {address, value, write};
@@ -384,6 +389,7 @@ private:
   void sync_sound(emu::StateArchive& archive);
 
   Model model_;
+  Registers registers_;
   GameBoyCartridge* cartridge_;
   StereoSynth* output_;
   Link* link_ = nullptr;

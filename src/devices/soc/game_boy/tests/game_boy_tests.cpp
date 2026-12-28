@@ -10,6 +10,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -165,6 +166,38 @@ TEST_CASE("Game Boy cartridges: MBC3's clock counts the console's seconds", "[ga
   CHECK(cartridge.read(0xA000, 0xFF) == 1);
   cartridge.write(0x4000, 0x09);
   CHECK(cartridge.read(0xA000, 0xFF) == 1);
+}
+
+TEST_CASE("Game Boy chip: the Mega Duck's registers", "[game_boy]") {
+  std::vector<std::uint8_t> rom(0x18000);
+  for (std::size_t bank = 0; bank < rom.size() / kBank; ++bank) {
+    rom[bank * kBank + 0x100] = static_cast<std::uint8_t>(bank);
+  }
+  // ld a,C3h; ldh [10h],a; ldh a,[10h]; ld b,a; ld a,3Fh; ldh [21h],a; ldh a,[21h]; ld c,a; ldh a,[45h]
+  constexpr std::array<std::uint8_t, 16> kProgram = {0x3E, 0xC3, 0xE0, 0x10, 0xF0, 0x10, 0x47, 0x3E,
+                                                     0x3F, 0xE0, 0x21, 0xF0, 0x21, 0x4F, 0xF0, 0x45};
+  std::copy(kProgram.begin(), kProgram.end(), rom.begin());
+  GameBoyCartridge cartridge;
+  cartridge.insert_mega_duck(rom);
+  StereoSynth synth;
+  synth.set_rates(4'194'304.0, 48'000.0);
+  GameBoyChip chip(GameBoyChip::Model::Dmg, cartridge, synth, GameBoyChip::Registers::MegaDuck);
+  chip.power_on(0);
+  REQUIRE(chip.reg(GameBoyChip::kPC) == 0);
+  for (int step = 0; step < 9; ++step) {
+    chip.step();
+  }
+  CHECK(chip.reg(GameBoyChip::kBC) == 0xC300); // the sound is off, and takes nothing
+  CHECK(chip.peek(0xFF10) == 0xC3);
+  CHECK(chip.reg(GameBoyChip::kAF) >> 8 == 0x70);
+
+  CHECK(cartridge.peek(0x4100) == 1);
+  cartridge.write(0x0001, 3);
+  CHECK(cartridge.peek(0x0100) == 0);
+  CHECK(cartridge.peek(0x4100) == 3);
+  cartridge.write(0xB000, 2);
+  CHECK(cartridge.peek(0x0100) == 4);
+  CHECK(cartridge.peek(0x4100) == 5);
 }
 
 TEST_CASE("Game Boy cartridges: what isn't one is refused", "[game_boy]") {

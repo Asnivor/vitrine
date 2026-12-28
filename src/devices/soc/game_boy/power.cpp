@@ -50,8 +50,8 @@ private:
 
 } // namespace
 
-GameBoyChip::GameBoyChip(Model model, GameBoyCartridge& cartridge, StereoSynth& output)
-    : model_(model), cartridge_(&cartridge), output_(&output) {
+GameBoyChip::GameBoyChip(Model model, GameBoyCartridge& cartridge, StereoSynth& output, Registers registers)
+    : model_(model), registers_(registers), cartridge_(&cartridge), output_(&output) {
   shown_.fill(kPanelOff);
   io_[kButtons] = 0xCF;
   io_[kLinkControl] = 0x7E;
@@ -65,7 +65,7 @@ void GameBoyChip::set_boot_rom(std::span<const std::uint8_t> rom) {
 }
 
 void GameBoyChip::power_on(std::uint32_t seed) {
-  GameBoyChip fresh(model_, *cartridge_, *output_);
+  GameBoyChip fresh(model_, *cartridge_, *output_, registers_);
   fresh.link_ = link_;
   fresh.boot_rom_ = boot_rom_;
   fresh.has_boot_rom_ = has_boot_rom_;
@@ -80,7 +80,9 @@ void GameBoyChip::power_on(std::uint32_t seed) {
     put_level(static_cast<Channel>(channel), 0);
   }
   fill_memories(seed);
-  if (!has_boot_rom_) {
+  if (registers_ == Registers::MegaDuck) {
+    boot_done_ = true;
+  } else if (!has_boot_rom_) {
     skip_boot_rom();
   }
 }

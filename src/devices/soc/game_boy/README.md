@@ -14,10 +14,12 @@ period of the 4.19 MHz clock. `GameBoyCartridge` is what goes in the slot.
 | `video.cpp` | the picture, dot by dot, with its two queues of pixels |
 | `sound.cpp` | the four voices |
 | `power.cpp` | power-on, how the boot ROM leaves things, the state |
-| `cartridge.cpp` | MBC1, 2, 3, 5, 7, MMM01, HuC1, HuC3, the camera, Wisdom Tree's board |
+| `mega_duck.h` | where the Mega Duck's chip has these registers, and their bits |
+| `cartridge.cpp` | MBC1, 2, 3, 5, 7, MMM01, HuC1, HuC3, the camera, Wisdom Tree's board, the Mega Duck's |
 | `sm83_disassembler.cpp` | for the debugger |
 
-**Ported from** [SameBoy](https://github.com/LIJI32/SameBoy) (MIT, Lior Halphon): `Core/` and, for the Color's palettes, `BootROMs/cgb_boot.asm`.
+**Ported from** [SameBoy](https://github.com/LIJI32/SameBoy) (MIT, Lior Halphon): `Core/` and, for the Color's palettes, `BootROMs/cgb_boot.asm`. The Mega Duck's
+registers are from MAME's `gb.cpp` (BSD-3-Clause, Wilbert Pol) and SameDuck (MIT, Lior Halphon).
 
 **Different from SameBoy:** only these three revisions of the chip. The sound goes out as steps to the band-limited synthesizer. A cartridge's clock
 runs by the machine's time and not the host's. The camera sees a drawn scene. Memories come up at random from a fixed seed.

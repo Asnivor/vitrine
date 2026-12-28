@@ -1356,6 +1356,13 @@ vitrine_target_defaults(vitrine_atari5200)
 
 vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_megaduck STATIC
+  megaduck/megaduck.cpp
+  megaduck/megaduck.h
+)
+target_link_libraries(vitrine_megaduck PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_megaduck)
+
 add_library(vitrine_gamemaster STATIC
   gamemaster/gamemaster.cpp
   gamemaster/gamemaster.h
@@ -3047,7 +3054,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megadrive
                                             vitrine_gameboy
                                             vitrine_atarilynx
-                                            vitrine_gamemaster)
+                                            vitrine_gamemaster
+                                            vitrine_megaduck)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

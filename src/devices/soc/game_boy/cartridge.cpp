@@ -49,6 +49,23 @@ void GameBoyCartridge::insert(std::span<const std::uint8_t> image) {
   power_on();
 }
 
+void GameBoyCartridge::check_mega_duck(std::span<const std::uint8_t> image) {
+  constexpr std::size_t kLeast = 0x100;
+  constexpr std::size_t kMost = 0x400000; // 256 banks
+  if (image.size() < kLeast || image.size() > kMost) {
+    throw std::runtime_error("a Mega Duck cartridge has at most 4M");
+  }
+}
+
+void GameBoyCartridge::insert_mega_duck(std::span<const std::uint8_t> image) {
+  check_mega_duck(image);
+  remove();
+  rom_.assign(image.begin(), image.end());
+  rom_.resize(std::bit_ceil(std::max(rom_.size(), kSmallest)), kOpen);
+  board_ = Board::MegaDuck;
+  power_on();
+}
+
 void GameBoyCartridge::remove() { *this = {}; }
 
 void GameBoyCartridge::find_board() {
@@ -188,6 +205,8 @@ void GameBoyCartridge::power_on() {
   camera_cycles_ = 0;
   if (board_ == Board::Mbc5 || board_ == Board::Camera) {
     bank_[0] = 1;
+  } else if (board_ == Board::MegaDuck) {
+    bank_[1] = 1;
   }
   update_banks();
   if (board_ == Board::Mbc7 || board_ == Board::Huc1 || board_ == Board::Huc3) {
@@ -238,6 +257,9 @@ void GameBoyCartridge::update_banks() {
     break;
   case Board::WisdomTree:
     set_rom_banks(bank_[0] * 2U, bank_[0] * 2U + 1);
+    break;
+  case Board::MegaDuck:
+    set_rom_banks(bank_[0] * 2U, bank_[1]);
     break;
   case Board::Mmm01: {
     const Mmm01& chip = mmm01_;
@@ -300,6 +322,11 @@ void GameBoyCartridge::write_board(std::uint16_t address, std::uint8_t value) {
   switch (board_) {
   case Board::None:
     return;
+  case Board::MegaDuck: // boards of either kind: 0001h changes the upper 16K, B000h all of it
+    if (address == 0x0001) {
+      bank_[1] = value;
+    }
+    break;
   case Board::WisdomTree:
     if (quarter < 2) {
       bank_[0] = low8(address);
@@ -469,6 +496,13 @@ void GameBoyCartridge::write(std::uint16_t address, std::uint8_t value) {
     return;
   }
   switch (board_) {
+  case Board::MegaDuck:
+    if (address == 0xB000) {
+      bank_[0] = value;
+      bank_[1] = low8(value * 2U + 1);
+      update_banks();
+    }
+    return;
   case Board::Mbc7:
     write_tilt(address, value);
     return;
