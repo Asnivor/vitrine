@@ -1431,6 +1431,17 @@ vitrine_target_defaults(vitrine_gameboy)
 
 vitrine_add_moira(vitrine_moira_pico vitrine::cores::pico
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_threedo STATIC
+  threedo/board.cpp
+  threedo/cel_engine.cpp
+  threedo/clio.cpp
+  threedo/display.cpp
+  threedo/madam.cpp
+  threedo/threedo.cpp
+)
+target_link_libraries(vitrine_threedo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_threedo)
+
 add_library(vitrine_vis STATIC
   vis/vis.cpp
   vis/vis.h
@@ -3131,6 +3142,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megadrive
                                             vitrine_pico
                                             vitrine_vis
+                                            vitrine_threedo
                                             vitrine_gameboy
                                             vitrine_atarilynx
                                             vitrine_gamemaster

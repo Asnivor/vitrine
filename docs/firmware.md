@@ -4653,3 +4653,7 @@ This core uses no firmware.
 |---|---|---|---|---|
 | `vis.rom0` | the ROM's first half, Modular Windows (`p513bk0b.bin`) | 512K | `04260ef1e65e482c9c49d25ace40e22487d6aab9` | local only |
 | `vis.rom1` | its second half, with the BIOS (`p513bk1b.bin`) | 512K | `a0262109e10a07a11eca43371be9978fff060bc5` | local only |
+
+## 3DO (`threedo`)
+
+Each model needs its own system ROM of 1M: `panafz1.bin` (Panasonic FZ-1), `panafz10.bin` (Panasonic FZ-10), `goldstar.bin` (GoldStar GDO-101M) or `sanyotry.bin` (Sanyo TRY). The TRY also takes the characters' ROM, `panafz1j-kanji.bin`; it runs without it. MAME's set `3do` has the first four.

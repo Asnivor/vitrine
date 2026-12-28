@@ -403,7 +403,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
       core == "coleco" || core == "bbcbc" || core == "atari5200" || core == "myvision" || core == "pv1000" ||
       core == "scv" || core == "ctvboy" || core == "sms" || core == "atari7800" || core == "videoart" ||
       core == "socrates" || core == "nes" || core == "megadrive" || core == "neogeo" || core == "snes" || core == "cdi" || core == "pico" ||
-      core == "vis" ||
+      core == "vis" || core == "threedo" ||
       core == "tvgc" || core == "odyssey2" || core == "champion2711" || core == "intellivision") {
     return find_bezel("tv"); // it had an aerial lead only
   }

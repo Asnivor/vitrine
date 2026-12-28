@@ -107,6 +107,7 @@ nes cartridge * : itself
 megadrive cartridge * : itself
 pico cartridge * : itself
 vis cdrom * : itself
+threedo cdrom * : itself
 gameboy cartridge * : itself
 atarilynx cartridge * : itself
 gamemaster cartridge * : itself

@@ -261,6 +261,9 @@ constexpr FolderWord kFolders[] = {
     {"tandy vis", "vis"},
     {"memorex vis", "vis"},
     {"vis", "vis"},
+    {"3do", "threedo"},
+    {"3do interactive multiplayer", "threedo"},
+    {"panasonic 3do", "threedo"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1345,6 +1348,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   constexpr std::size_t kRawHeader = 0x10; // of a sector with all its bytes
   if (starts(d, kMegaCdDisc) || starts(d, kMegaCdDisc, kRawHeader)) {
     return {"megadrive"};
+  }
+  constexpr std::string_view kOperaDisc = "\x01ZZZZZ\x01"; // the file system of the 3DO's discs
+  if (starts(d, kOperaDisc) || starts(d, kOperaDisc, kRawHeader)) {
+    return {"threedo"};
   }
   for (const std::string_view name : {"SEGA PICO", "SEGATOYS PICO", "SAMSUNG PICO"}) {
     if (starts(d, name, kSegaHeader)) {

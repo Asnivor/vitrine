@@ -331,6 +331,7 @@ into that repo and will drift.
 | [megacd.md](megacd.md) | Sega's Mega-CD, Sega CD and the consoles with it built in: what is modelled, what was measured, sources |
 | [pico.md](pico.md) | Sega's Pico: the pen, the pages and the voice, how to use them, what isn't known |
 | [vis.md](vis.md) | Tandy's and Memorex's Video Information System: a PC with Modular Windows for the television, what is known of its chips, what isn't |
+| [threedo.md](threedo.md) | The 3DO: Madam's cel engine, Clio, the display list and its interpolation, what comes from the patents and what is open |
 | [gameboy.md](gameboy.md) | The Game Boy, the Pocket, the Light and the Color (`gameboy`): one chip and the cartridges' boards |
 | [atarilynx.md](atarilynx.md) | The Atari Lynx and the Lynx II (`atarilynx`): the chips, the cards, what is missing. Not Camputers' Lynx, which is [lynx.md](lynx.md) |
 | [gamemaster.md](gamemaster.md) | Hartung's Game Master, a handheld of 1990: the machine, playing, open items |
