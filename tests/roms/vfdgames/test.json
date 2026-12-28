@@ -1,0 +1,234 @@
+{
+  "core": "vfdgames",
+  "firmware": {
+    "vfdgames.bfriskyt": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.bfriskyt.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.cpacman": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.cpacman.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.vinvader": {
+      "file": "hmcs43.bin",
+      "offset": 0,
+      "size": 2176
+    },
+    "vfdgames.vinvader.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.cdkong": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.cdkong.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.galaxy2": {
+      "file": "ucom43.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "vfdgames.galaxy2.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.bgalaxn": {
+      "file": "ucom43.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "vfdgames.bgalaxn.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.tmtennis": {
+      "file": "ucom44.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "vfdgames.tmtennis.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    }
+  },
+  "cases": [
+    {
+      "name": "bfriskyt: HMCS44A, the keys on both interrupts",
+      "sync": {
+        "model": "bfriskyt"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "Start"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Button"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cpacman: HMCS45A, the keys on a port, the switch",
+      "sync": {
+        "model": "cpacman"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Up",
+            "P1 Left",
+            "P2 Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vinvader: HMCS43, the keys not on strobes",
+      "sync": {
+        "model": "vinvader"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Left",
+            "P1 Button"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cdkong: HMCS45A, a sound that fades",
+      "sync": {
+        "model": "cdkong"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Right",
+            "P1 Button"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "galaxy2: uPD553, the keys on ports",
+      "sync": {
+        "model": "galaxy2"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 40,
+          "to": 110,
+          "press": [
+            "P1 Left",
+            "P1 Button",
+            "Start"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bgalaxn: uPD553, a key on the interrupt and two leads of the loudspeaker",
+      "sync": {
+        "model": "bgalaxn"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 40,
+          "to": 60,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Left",
+            "P1 Button"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tmtennis: uPD552, the keys low, the switch on its clock",
+      "sync": {
+        "model": "tmtennis"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Place 5",
+            "P2 Serve",
+            "P2 Place 1"
+          ]
+        }
+      ]
+    }
+  ]
+}

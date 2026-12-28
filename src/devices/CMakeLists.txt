@@ -1103,6 +1103,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/s2650/s2650.h
   cpu/s2650/s2650_disassembler.cpp
   cpu/s2650/s2650_disassembler.h
+  cpu/hmcs40/hmcs40.h
+  cpu/hmcs40/hmcs40_disassembler.cpp
+  cpu/hmcs40/hmcs40_disassembler.h
+  cpu/ucom4/ucom4.h
+  cpu/ucom4/ucom4_disassembler.cpp
+  cpu/ucom4/ucom4_disassembler.h
   cpu/sm510/sm510.h
   cpu/sm510/sm510_disassembler.cpp
   cpu/sm510/sm510_disassembler.h
@@ -1152,6 +1158,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38800/tests/ay38800_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ay38900/tests/ay38900_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/b6000/tests/b6000_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hmcs40/tests/hmcs40_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ucom4/tests/ucom4_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm510/tests/sm510_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hlcd0488/tests/hlcd0488_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/lcd_glass/tests/lcd_glass_tests.cpp

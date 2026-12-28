@@ -3651,6 +3651,111 @@ file can also be chosen by hand for any id.
 | `lcdgames.nummunch.melody` | Electronic Number Muncher: melody | optional | no | `772.melody`, 256, `dcef5eee15a3f6d21e0db1b8ae3fbddc81633fc8`, ideal |
 | `lcdgames.nummunch.lcd` | Electronic Number Muncher: drawing of the display | optional | no | `nummunch.svg`, 140704, `3671d0e1b0cc788d74df0c6adb57a01729f66d7c`, ideal |
 
+## Fluorescent tabletop games (`vfdgames`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vfdgames.bambball` | Dribble Away Basketball: program | optional | no | `hd38750a08`, 2176, `73fe7ca7c6332268a3a9abc5ac88ada2991012fb`, ideal |
+| `vfdgames.bambball.display` | Dribble Away Basketball: drawing of the display | optional | no | `bambball.svg`, 281982, `cc7bd74f805cced9c14faae3cf0e3f2c85a8a001`, ideal |
+| `vfdgames.bmboxing` | Knock-Em Out Boxing: program | optional | no | `hd38750a07`, 2176, `c5fcdd6bf060c96666354f09f0570c754f6ed4e0`, ideal |
+| `vfdgames.bmboxing.display` | Knock-Em Out Boxing: drawing of the display | optional | no | `bmboxing.svg`, 257149, `bfbd791c237a89d4021dd81b7f89326cac19ab03`, ideal |
+| `vfdgames.ufombs` | UFO Master-Blaster Station: program | optional | no | `d552c_017`, 1024, `57db6566916c94325e2b67ccb94b4ea3b233487d`, ideal |
+| `vfdgames.ufombs.display` | UFO Master-Blaster Station: drawing of the display | optional | no | `ufombs.svg`, 222402, `221ea9f95af8ff30b0b83440a9f1b5302e25bce6`, ideal |
+| `vfdgames.ssfball` | Super Star Football: program | optional | no | `d553c_031`, 2048, `9b2c0ae45f1e3535108ee5fef8a9010e00c8d5c3`, ideal |
+| `vfdgames.ssfball.display` | Super Star Football: drawing of the display | optional | no | `ssfball.svg`, 331365, `61ff517c2d766dae49170c807e75f99333cf5c88`, ideal |
+| `vfdgames.bmsoccer` | Kick The Goal Soccer: program | optional | no | `d552c_043`, 1024, `6ebca7d406e22ff7a8cd529579b55a700da487b4`, ideal |
+| `vfdgames.bmsoccer.display` | Kick The Goal Soccer: drawing of the display | optional | no | `bmsoccer.svg`, 273809, `58a505ed72952ba8e37fa15b493742f6af458eee`, ideal |
+| `vfdgames.splasfgt` | Space Laser Fight: program | optional | no | `d553c_055`, 2048, `f06cfe567bf6f9ed4dcdc88acdcfad50cd370a02`, ideal |
+| `vfdgames.splasfgt.display` | Space Laser Fight: drawing of the display | optional | no | `splasfgt.svg`, 246609, `3bf059397728f6aca211ae55074fc7bc76fb9058`, ideal |
+| `vfdgames.bmsafari` | Safari: program | optional | no | `d552c_049`, 1024, `019e7ec784e977eba09997fc46af253054fb222c`, ideal |
+| `vfdgames.bmsafari.display` | Safari: drawing of the display | optional | no | `bmsafari.svg`, 275393, `11e5db6d57e2206a18eca11894d91d7ae2d41544`, ideal |
+| `vfdgames.bmcfball` | Football Classic: program | optional | no | `d553c_031`, 2048, `9b2c0ae45f1e3535108ee5fef8a9010e00c8d5c3`, ideal |
+| `vfdgames.bmcfball.display` | Football Classic: drawing of the display | optional | no | `bmcfball.svg`, 331365, `588078824e9ce27c397a536a2c6cd2b80142b50c`, ideal |
+| `vfdgames.bgunf` | Gunfighter: program | optional | no | `d553c_084`, 2048, `31a0beaf31b530ec1a7e25b316acdf22f78e4423`, ideal |
+| `vfdgames.bgunf.display` | Gunfighter: drawing of the display | optional | no | `bgunf.svg`, 140908, `b30d701bbc89a0c32f640ea734b89070bbfe4820`, ideal |
+| `vfdgames.packmon` | Packri Monster: program | optional | no | `hd38800a27`, 4352, `ac7d3c43667d5720ca513f8ff51d146d9f2af124`, ideal |
+| `vfdgames.packmon.display` | Packri Monster: drawing of the display | optional | no | `packmon.svg`, 224385, `d31a9ed5bde174df5256a77c9c1cdd6dd3d89c37`, ideal |
+| `vfdgames.bgalaxn` | Galaxian: program | optional | no | `d553c_103`, 2048, `23498346aee1de93f11045a30aa331271052c1f4`, ideal |
+| `vfdgames.bgalaxn.display` | Galaxian: drawing of the display | optional | no | `bgalaxn.svg`, 153620, `1aea3e4c8e17ceee377340e2798799158d90280d`, ideal |
+| `vfdgames.bfriskyt` | Frisky Tom: program | optional | no | `hd38800a77`, 4352, `0aaccfec90b66d27dae194d4462d88e654c41578`, ideal |
+| `vfdgames.bfriskyt.display` | Frisky Tom: drawing of the display | optional | no | `bfriskyt.svg`, 413553, `8aeb5266401850e5defd69ce08071f0536c043b7`, ideal |
+| `vfdgames.bzaxxon` | Zaxxon: program | optional | no | `hd38800b19`, 4352, `7adf079480ffd3825ad5ae1eaa4d892eecbcc42d`, ideal |
+| `vfdgames.bzaxxon.display` | Zaxxon: drawing of the display | optional | no | `bzaxxon.svg`, 521091, `804cabe09d11bf79592e25615fd6914ef0d337d8`, ideal |
+| `vfdgames.bcclimbr` | Crazy Climber: program | optional | no | `d553c_170`, 2048, `0f5cc854be7fdf105d9bd2114659d40c65f9d782`, ideal |
+| `vfdgames.bcclimbr.display` | Crazy Climber: drawing of the display | optional | no | `bcclimbr.svg`, 219983, `61495edf276b517118280f6c8bdbf0c812338ba5`, ideal |
+| `vfdgames.zackman` | Zackman: program | optional | no | `hd38820a49`, 4352, `7fe20e8107361caf9ea657e504be1f8b10b8b03f`, ideal |
+| `vfdgames.zackman.display` | Zackman: drawing of the display | optional | no | `zackman.svg`, 910695, `eec68a9f677e3ae849414278f6461929d77f3169`, ideal |
+| `vfdgames.bpengo` | Pengo: program | optional | no | `hd38820a63`, 4352, `0a322c47b9553a2739a85908ce64b9650cf93d49`, ideal |
+| `vfdgames.bpengo.display` | Pengo: drawing of the display | optional | no | `bpengo.svg`, 565069, `9ed56ff7bfbf70ead9bd7921f46d86f4b96ee9df`, ideal |
+| `vfdgames.bbtime` | Burger Time: program | optional | no | `hd38820a65`, 4352, `29b6a30ed543688d31ec2aa18f7938fa4eef30b0`, ideal |
+| `vfdgames.bbtime.display` | Burger Time: drawing of the display | optional | no | `bbtime.svg`, 461598, `a5f38cd9c5d5ba9392c5d57ac85ecc2782b6ae7a`, ideal |
+| `vfdgames.bdoramon` | Dokodemo Dorayaki Doraemon: program | optional | no | `hd38800b43`, 4352, `8937e208934b34bd9f49700aa50287dfc8bda76c`, ideal |
+| `vfdgames.bdoramon.display` | Dokodemo Dorayaki Doraemon: drawing of the display | optional | no | `bdoramon.svg`, 624751, `a9bd544a8753435bdfb8f06285aa799c47c9ff24`, ideal |
+| `vfdgames.bultrman` | Ultraman Monster Battle: program | optional | no | `hd38800b52`, 4352, `f2ac3b89be8afe6fb65914ccebe1a56316b9472a`, ideal |
+| `vfdgames.bultrman.display` | Ultraman Monster Battle: drawing of the display | optional | no | `bultrman.svg`, 405725, `193ad1138bc0b8596c42517ade3dd128bacd587e`, ideal |
+| `vfdgames.machiman` | Machine Man: program | optional | no | `hd38820a85`, 4352, `cab49638a326b031aa548301beb16f818759ef62`, ideal |
+| `vfdgames.machiman.display` | Machine Man: drawing of the display | optional | no | `machiman.svg`, 374093, `beca9bc7fb7ef31cfecdb87b258ff91cee6a05c4`, ideal |
+| `vfdgames.alnattck` | Alien Attack: program | optional | no | `hd38800a25`, 4352, `11e9d5f7b4ae818b077b0ee14a3b43190e20bff3`, ideal |
+| `vfdgames.alnattck.display` | Alien Attack: drawing of the display | optional | no | `alnattck.svg`, 564266, `d8931a9e4faa31de292a57dfae0834da8dd8fc15`, ideal |
+| `vfdgames.cpacman` | Pac-Man: program | **required** | no | `hd38820a29`, 4352, `0ef73132bd41f6ca1e4c001ae19f7f7c97eaa8d1`, ideal; `hd38820a28`, 4352, `f56f1341485ac28ea9e6cc4d162fab18d8a4c977`, acceptable |
+| `vfdgames.cpacman.display` | Pac-Man: drawing of the display | **required** | no | `cpacman.svg`, 359763, `3ddb04f8d0671e1696f0a048c4064d4d9858db59`, ideal |
+| `vfdgames.cdkong` | Donkey Kong: program | optional | no | `hd38820a45`, 4352, `da85d1eb4b048b77f3168630662ab94ec9baa262`, ideal |
+| `vfdgames.cdkong.display` | Donkey Kong: drawing of the display | optional | no | `cdkong.svg`, 359187, `32d77aa05620127e346f07a64f1fe102ecdd960e`, ideal |
+| `vfdgames.cgalaxn` | Galaxian: program | optional | no | `hd38800a70`, 4352, `0f647cb78437d7e62411febf7c9ce3c5b6753a80`, ideal |
+| `vfdgames.cgalaxn.display` | Galaxian: drawing of the display | optional | no | `cgalaxn.svg`, 712225, `de55011338deca7fb7f1a06040492b897ce2cadb`, ideal |
+| `vfdgames.cmspacmn` | Ms. Pac-Man: program | optional | no | `hd38820a61`, 4352, `9d6ff3f49b4cdaee5c9e238c1ed638bfb9b99aa7`, ideal |
+| `vfdgames.cmspacmn.display` | Ms. Pac-Man: drawing of the display | optional | no | `cmspacmn.svg`, 849283, `8bb27f23e3dbecbb4c6d31553732cfdc850da067`, ideal |
+| `vfdgames.egalaxn2` | Galaxian 2: program | optional | no | `hd38820a13`, 4352, `4a185bc57ea03fe64f61f7db4da37b16eeb0cb54`, ideal |
+| `vfdgames.egalaxn2.display` | Galaxian 2: drawing of the display | optional | no | `egalaxn2.svg`, 507935, `0009ea1a4c82041eec8168dff6181670edcac581`, ideal |
+| `vfdgames.epacman2` | Pac Man 2: program | optional | no | `hd38820a23`, 4352, `509bdd02be915089e13769f22a08e03509f03af4`, ideal |
+| `vfdgames.epacman2.display` | Pac Man 2: drawing of the display | optional | no | `epacman2.svg`, 262468, `636eed1ff8fd0371a720c31bbf24b27117f620ac`, ideal |
+| `vfdgames.epacman2r` | Pac Man 2, red Pac Man: program | optional | no | `hd38820a23`, 4352, `509bdd02be915089e13769f22a08e03509f03af4`, ideal |
+| `vfdgames.epacman2r.display` | Pac Man 2, red Pac Man: drawing of the display | optional | no | `epacman2r.svg`, 262471, `7de4f2836ad03c99fc36b59ada08aff44322beb3`, ideal |
+| `vfdgames.einvader2` | Super Space Invader 2: program | optional | no | `inv2_hd38800a31`, 4352, `41d86696e518ea071e75ed37d5dc63c0408c262e`, ideal |
+| `vfdgames.einvader2.display` | Super Space Invader 2: drawing of the display | optional | no | `einvader2.svg`, 217430, `4af77438e1e00e344966a289dab633903e9c6843`, ideal |
+| `vfdgames.einspace` | Invader From Space: program | optional | no | `d552c_054`, 1024, `f20edb5458e54d2f6d4e45e5d59efd87e05a6f3f`, ideal |
+| `vfdgames.einspace.display` | Invader From Space: drawing of the display | optional | no | `einspace.svg`, 110894, `847621c7d6c10b254b715642d63efc9c30a701c1`, ideal |
+| `vfdgames.galaxy2` | Galaxy II: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, ideal |
+| `vfdgames.galaxy2.display` | Galaxy II: drawing of the display | optional | no | `galaxy2d.svg`, 325057, `526d90762fc27e441d872e03d07d80dd727777a6`, ideal |
+| `vfdgames.galaxy2b` | Galaxy II, earlier display: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, ideal |
+| `vfdgames.galaxy2b.display` | Galaxy II, earlier display: drawing of the display | optional | no | `galaxy2b.svg`, 266375, `f6f08f2988c3069c447727841e75cc0b11e9e4f8`, ideal |
+| `vfdgames.astrocmd` | Astro Command: program | optional | no | `d553c_202.s01`, 2048, `6246d561c2df1f2124575d2ca671ef85b1819edd`, ideal |
+| `vfdgames.astrocmd.display` | Astro Command: drawing of the display | optional | no | `astrocmd.svg`, 335380, `8a8c27a4442c94f3fff82206aa48fe76e2952064`, ideal |
+| `vfdgames.edracula` | Dracula: program | optional | no | `d553c_206.s01`, 2048, `c1c89ed5dd4bb1e6e98462dc8fa5af2aa48d8ede`, ideal |
+| `vfdgames.edracula.display` | Dracula: drawing of the display | optional | no | `edracula.svg`, 793604, `8c2194824cd537073c9757207f671c35bc8614f3`, ideal |
+| `vfdgames.ghalien` | Heiankyo Alien: program | optional | no | `hd38800a04`, 4352, `9f1029c5c479f78350952c4f18747341ba5ea7a0`, ideal |
+| `vfdgames.ghalien.display` | Heiankyo Alien: drawing of the display | optional | no | `ghalien.svg`, 462751, `f3c2fa9ab9df9af038400a4fcfb2e9901eea6437`, ideal |
+| `vfdgames.gckong` | Crazy Kong: program | optional | no | `hd38800b01`, 4352, `37bb5784383daab672ed1e0e2362c7a40d8d9b3f`, ideal |
+| `vfdgames.gckong.display` | Crazy Kong: drawing of the display | optional | no | `gckong.svg`, 346544, `654b170f276e58f9a13d3a873efc12b574e377cf`, ideal |
+| `vfdgames.gscobra` | Super Cobra: program | optional | no | `hd38820a32`, 4352, `91dd280e4108fad7ba99191355364bd3217b9d17`, ideal |
+| `vfdgames.gscobra.display` | Super Cobra: drawing of the display | optional | no | `gscobra.svg`, 232919, `042d5490f6fa26e3c7071f05ac88c53163b9ffca`, ideal |
+| `vfdgames.gdigdug` | Dig Dug: program | optional | no | `hd38820a69`, 4352, `8a15d00c4aa66e870cadde33148426463560d2e6`, ideal |
+| `vfdgames.gdigdug.display` | Dig Dug: drawing of the display | optional | no | `gdigdug.svg`, 809074, `4af095cd61351348ab4b2358f134fe9161e9d626`, ideal |
+| `vfdgames.mwcbaseb` | World Championship Baseball: program | optional | no | `hd38820a09`, 4352, `69e0a867fdcf07b454b1faf835e576ae782432c0`, ideal |
+| `vfdgames.mwcbaseb.display` | World Championship Baseball: drawing of the display | optional | no | `mwcbaseb.svg`, 178441, `2de0f75d06714fe5e223f3221cfeaac213c41ca7`, ideal |
+| `vfdgames.msthawk` | Star Hawk: program | optional | no | `hd38800a73`, 4352, `465f06b02e2e7d2277218fd447830725790a816c`, ideal |
+| `vfdgames.msthawk.display` | Star Hawk: drawing of the display | optional | no | `msthawk.svg`, 191888, `23afe1a7413ce552fb74cee61dce90f7bc92a8f3`, ideal |
+| `vfdgames.pbqbert` | Q*Bert: program | optional | no | `hd38820a70`, 4352, `0617a80ef7fe188ea221de32e760d45fd4318c67`, ideal |
+| `vfdgames.pbqbert.display` | Q*Bert: drawing of the display | optional | no | `pbqbert.svg`, 456572, `26030c05b9b8c1f62050a77a26be84681ff5bdf7`, ideal |
+| `vfdgames.tccombat` | Cosmic Combat: program | optional | no | `d552c_042`, 1024, `a267be8e43b7740758eb0881b655b1cc8aec43da`, ideal |
+| `vfdgames.tccombat.display` | Cosmic Combat: drawing of the display | optional | no | `tccombat.svg`, 210933, `f479b9667d0169e383a8513cff6be948fe87cc13`, ideal |
+| `vfdgames.tmtennis` | Tennis: program | optional | no | `d552c_048`, 1024, `4d427d4dbeed901770c682338867f58c7b54eee3`, ideal |
+| `vfdgames.tmtennis.display` | Tennis: drawing of the display | optional | no | `tmtennis.svg`, 204490, `d59962245107da28047d6e1dfab00fe9b398c3d0`, ideal |
+| `vfdgames.tmtron` | Tron: program | optional | no | `hd38800a88`, 4352, `d6f747a59356526698784047bcfdbb59e79b9a23`, ideal |
+| `vfdgames.tmtron.display` | Tron: drawing of the display | optional | no | `tmtron.svg`, 384163, `87769420e8597fe5109f4011353334c57967084a`, ideal |
+| `vfdgames.kingman` | Kingman: program | optional | no | `hd38800b23`, 4352, `660610d92ae7e5f92bddf5a3bcc2296b2ec3946b`, ideal |
+| `vfdgames.kingman.display` | Kingman: drawing of the display | optional | no | `kingman.svg`, 396312, `af679a5d487248a17f2d2d2a8953d2165eca346e`, ideal |
+| `vfdgames.tmpacman` | Pac Man: program | optional | no | `d553c_160`, 2048, `e3122be1873ce76a4067386bf250802776f0c2f9`, ideal |
+| `vfdgames.tmpacman.display` | Pac Man: drawing of the display | optional | no | `tmpacman.svg`, 230222, `c3c88cb4a01a70b450fbef7e51eaeb2ffed7dc66`, ideal |
+| `vfdgames.tmscramb` | Scramble: program | optional | no | `d553c_192`, 2048, `a7771e934bf8268c83f38c7ec0acc668836e0939`, ideal |
+| `vfdgames.tmscramb.display` | Scramble: drawing of the display | optional | no | `tmscramb.svg`, 243853, `045a661dd5f8af1833fd17210fba398ec2805b41`, ideal |
+| `vfdgames.tcaveman` | Caveman: program | optional | no | `d553c_209`, 2048, `2fb12b60410f5567c5e3afab7b8f5aa855d283be`, ideal |
+| `vfdgames.tcaveman.display` | Caveman: drawing of the display | optional | no | `tcaveman.svg`, 306924, `a42506d8f82ccad7598f91603e3b264ce700ca1e`, ideal |
+| `vfdgames.alnchase` | Alien Chase: program | optional | no | `d553c_258`, 2048, `6a20aaacc9748f0e0335958f3cea482e36153704`, ideal |
+| `vfdgames.alnchase.display` | Alien Chase: drawing of the display | optional | no | `alnchase.svg`, 576555, `087e2fd66e978f9b3b10401dd0935b4b28a7823f`, ideal |
+| `vfdgames.vinvader` | Invaders: program | optional | no | `hd38750a45`, 2176, `70238c6c40c3d513f8eced1cb81bdd4dbe12f16c`, ideal |
+| `vfdgames.vinvader.display` | Invaders: drawing of the display | optional | no | `vinvader.svg`, 166391, `323efa378cd47297b55be5d93b130bb8f955fbe9`, ideal |
+
 ## Mattel Electronics handheld games (`b6000`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -17,6 +17,8 @@ namespace vitrine::devices {
 
 // The liquid crystal display of a watch or a pocket game: segments of any shape on a pane of glass, dark while a
 // voltage lies across them. The shapes come from an SVG drawing, in which a title says what each belongs to.
+//
+// A vacuum fluorescent display is the same the other way round: its segments shine on dark glass (add_lit_pane).
 class LcdGlass {
 public:
   using Colour = std::array<std::uint8_t, 3>;
@@ -26,12 +28,20 @@ public:
   // Puts a pane into the picture. `segment` turns a shape's title into the number of its segment, or a number less
   // than 0 for what is printed on the glass and always there. `paper` is the reflector's colour behind it.
   void add_pane(std::string_view svg, int x, int y, int width, int height, const Colour& paper,
-                const std::function<int(std::string_view)>& segment);
+                const std::function<int(std::string_view)>& segment) {
+    add(svg, {x, y, width, height}, paper, false, segment);
+  }
+  // The same for segments that shine in the drawing's colours, whatever is behind them.
+  void add_lit_pane(std::string_view svg, int x, int y, int width, int height, const Colour& glass,
+                    const std::function<int(std::string_view)>& segment) {
+    add(svg, {x, y, width, height}, glass, true, segment);
+  }
 
-  // How much of its darkness a segment has while it is off, out of 255: a real display shows a little at an angle.
+  // How much of its darkness, or light, a segment has while it is off, out of 255: a real display shows a little.
   void set_ghost(std::uint8_t ghost);
 
-  // Draws the picture with each segment as dark as `darkness` says, 0 to 255. It does nothing when nothing changed.
+  // Draws the picture with each segment as dark, or as bright, as `darkness` says, 0 to 255. It does nothing when
+  // nothing changed.
   void draw(std::span<const std::uint8_t> darkness);
 
   [[nodiscard]] const std::vector<std::uint32_t>& picture() const { return picture_; }
@@ -39,6 +49,12 @@ public:
   [[nodiscard]] int height() const { return height_; }
 
 private:
+  struct Place {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+  };
   struct Shape {
     std::size_t segment = 0;
     Colour colour{};
@@ -48,6 +64,8 @@ private:
     std::vector<std::uint8_t> cover; // rows of `width`
   };
 
+  void add(std::string_view svg, const Place& place, const Colour& paper, bool lit,
+           const std::function<int(std::string_view)>& segment);
   [[nodiscard]] static std::uint32_t blended(std::uint32_t under, const Colour& colour, unsigned amount);
   void paint(std::vector<std::uint32_t>& onto, const Shape& shape, unsigned darkness) const;
 

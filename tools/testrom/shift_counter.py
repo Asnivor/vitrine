@@ -5,8 +5,8 @@ its addresses are of that order; `--scattered` then puts each byte where the chi
 
 
 class Pages:
-    def __init__(self, size, following):
-        self.size, self.places, place = size, [], 0
+    def __init__(self, size, following, first=0):
+        self.size, self.places, place = size, [], first
         for _ in range(size):
             self.places.append(place)
             place = following(place)

@@ -9,7 +9,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 1. PC-50x cartridges | wait until the AY-3-8500 family (`pong`) is merged. PC-501 is an AY-3-8610, 502 motorcycles, 503 an AY-3-8710, 504 a race, 505 a submarine, 506 a wipeout, 507 and 508 shooting |
 | 1. Telstar Arcade, Color TV-Game, TV Jack, TV Game System 10, SN76460 | can't be built: see `wanted-media.md` |
 | 2. LED handhelds: `tms1000` (33 games), `b6000` (Mattel's 5) | written, build asked for |
-| 2. more games on those chips, then HMCS40 and uCOM-4 | after the first hand-over, at the end of the list |
+| 2. Fluorescent games on HMCS40 and uCOM-4 (`vfdgames`, 50 models) | written, build asked for |
+| 2. LED games on uCOM-4, Pair Match, and more TMS1000 games | next |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |
 | 4. Game Machine (`gamemachine`) | written |
@@ -22,7 +23,6 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 5. Intellivision (`intellivision`, 4 models, voice, computer) | written |
 | 6. Game & Watch (`gamewatch`, 56 models) | written |
 | 6. Other LCD games (`lcdgames`, 104 models) | written |
-| 6. Other LCD games on the same chips (Konami, Tiger, Elektronika, Tronica) | next |
 | 6. Microvision (`microvision`) | written |
 | 6. LK-3000 and others | LK-3000, Quiz Wiz and K28's modules wait for their files |
 

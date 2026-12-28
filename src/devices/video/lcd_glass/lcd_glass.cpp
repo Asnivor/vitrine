@@ -126,8 +126,9 @@ LcdGlass::LcdGlass(int width, int height, const Colour& surround)
     : width_(width), height_(height),
       base_(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), packed(surround)), picture_(base_) {}
 
-void LcdGlass::add_pane(std::string_view svg, int x, int y, int width, int height, const Colour& paper,
-                        const std::function<int(std::string_view)>& segment) {
+void LcdGlass::add(std::string_view svg, const Place& place, const Colour& paper, bool lit,
+                   const std::function<int(std::string_view)>& segment) {
+  const auto& [x, y, width, height] = place;
   for (int row = 0; row < height; ++row) {
     const auto start = base_.begin() + static_cast<std::ptrdiff_t>(y + row) * width_ + x;
     std::fill(start, start + width, packed(paper));
@@ -142,7 +143,7 @@ void LcdGlass::add_pane(std::string_view svg, int x, int y, int width, int heigh
     shape.y = y + cover.y();
     shape.width = cover.width();
     for (std::size_t part = 0; part < shape.colour.size(); ++part) { // the light goes through to the paper and back
-      shape.colour[part] = static_cast<std::uint8_t>(drawn.colour[part] * paper[part] / 255);
+      shape.colour[part] = lit ? drawn.colour[part] : static_cast<std::uint8_t>(drawn.colour[part] * paper[part] / 255);
     }
     shape.cover.reserve(cover.amounts().size());
     for (const int amount : cover.amounts()) {
