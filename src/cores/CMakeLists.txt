@@ -1237,7 +1237,7 @@ add_library(vitrine_advision STATIC
   advision/mirror.h
   advision/sound.h)
 target_link_libraries(vitrine_advision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
-vitrine_target_defaults(vitrine_advision)
+vitrine_target_defaults(vitrine_advision vitrine_arcadia)
 
 add_library(vitrine_selectagame STATIC
   selectagame/case.cpp
@@ -1326,6 +1326,13 @@ add_library(vitrine_vc4000 STATIC
   vc4000/vc4000.h)
 target_link_libraries(vitrine_vc4000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_vc4000)
+
+add_library(vitrine_arcadia STATIC
+  arcadia/arcadia.cpp
+  arcadia/arcadia.h
+  arcadia/cartridge.h)
+target_link_libraries(vitrine_arcadia PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_arcadia)
 
 add_library(vitrine_tvgc STATIC
   tvgc/tvgc.cpp

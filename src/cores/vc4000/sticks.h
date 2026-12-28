@@ -25,16 +25,21 @@ inline constexpr std::size_t kPlayers = 2;
 // on others it stays where it was left, and a few games count on the one or the other.
 class Stick {
 public:
-  static constexpr std::int32_t kLeast = 20;
-  static constexpr std::int32_t kMiddle = 105;
-  static constexpr std::int32_t kMost = 225;
+  // What the chip makes of it at its ends and let go.
+  struct Range {
+    std::int32_t least = 20;
+    std::int32_t middle = 105;
+    std::int32_t most = 225;
+  };
 
-  Stick(emu::ControllerDefinition& controller, const std::string& player)
-      : up_(controller.add_button(player + " Up", player)), down_(controller.add_button(player + " Down", player)),
-        left_(controller.add_button(player + " Left", player)),
+  Stick(emu::ControllerDefinition& controller, const std::string& player, Range range)
+      : range_(range), up_(controller.add_button(player + " Up", player)),
+        down_(controller.add_button(player + " Down", player)), left_(controller.add_button(player + " Left", player)),
         right_(controller.add_button(player + " Right", player)),
-        axes_{controller.add_axis(player + " Horizontal", {kLeast, kMost, kMiddle}, player),
-              controller.add_axis(player + " Vertical", {kLeast, kMost, kMiddle}, player)} {}
+        axes_{controller.add_axis(player + " Horizontal", {range.least, range.most, range.middle}, player),
+              controller.add_axis(player + " Vertical", {range.least, range.most, range.middle}, player)},
+        at_{range.middle, range.middle}, axes_at_{range.middle, range.middle} {}
+  Stick(emu::ControllerDefinition& controller, const std::string& player) : Stick(controller, player, Range{}) {}
 
   void sample(const emu::InputFrame& input, bool stays) {
     move(0, input.axis(axes_[0]), input.pressed(left_), input.pressed(right_), stays);
@@ -51,7 +56,7 @@ private:
   void move(std::size_t way, std::int32_t axis, bool less, bool more, bool stays) {
     constexpr std::int32_t kStep = 5;
     if (!stays) {
-      at_[way] = less == more ? axis : less ? kLeast : kMost;
+      at_[way] = less == more ? axis : less ? range_.least : range_.most;
     } else {
       if (axis != axes_at_[way]) {
         at_[way] = axis;
@@ -59,16 +64,17 @@ private:
       at_[way] += less == more ? 0 : less ? -kStep : kStep;
     }
     axes_at_[way] = axis;
-    at_[way] = std::clamp(at_[way], kLeast, kMost);
+    at_[way] = std::clamp(at_[way], range_.least, range_.most);
   }
 
+  Range range_;
   std::size_t up_;
   std::size_t down_;
   std::size_t left_;
   std::size_t right_;
   std::array<std::size_t, 2> axes_;
-  std::array<std::int32_t, 2> at_{kMiddle, kMiddle};
-  std::array<std::int32_t, 2> axes_at_{kMiddle, kMiddle};
+  std::array<std::int32_t, 2> at_;
+  std::array<std::int32_t, 2> axes_at_;
 };
 
 // The first player's are the arrow keys, the second's I, J, K and L.

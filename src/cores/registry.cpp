@@ -32,6 +32,7 @@
 #include "cores/apricot/apricot.h"
 #include "cores/aquarius/aquarius.h"
 #include "cores/aquariusplus/aquariusplus.h"
+#include "cores/arcadia/arcadia.h"
 #include "cores/archimedes/archimedes.h"
 #include "cores/astrocade/astrocade.h"
 #include "cores/atari030/atari030.h"
@@ -325,7 +326,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),
       &intellivision_factory(), &gamewatch_factory(), &lcdgames_factory(), &vfdgames_factory(),
-      &microvision_factory(), &k28_factory(), &selectagame_factory(), &advision_factory(),
+      &microvision_factory(), &k28_factory(), &selectagame_factory(), &advision_factory(), &arcadia_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

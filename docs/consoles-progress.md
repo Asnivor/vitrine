@@ -36,6 +36,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 6. LK-3000 | waits for its files |
 | No. 32 Select-A-Game (`selectagame`) | written, build asked for |
 | No. 35 Adventure Vision (`advision`) | written, build asked for |
+| No. 36 Arcadia 2001 family (`arcadia`, 5 models) | written, build asked for |
 | No. 34 Cassette Vision | no dumps to be had: see `wanted-media.md` |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

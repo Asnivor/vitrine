@@ -312,6 +312,7 @@ into that repo and will drift.
 | [champion2711.md](champion2711.md) | The Unisonic Champion 2711: memory, the picture chip's share of the time, buttons |
 | [odyssey2.md](odyssey2.md) | The Magnavox Odyssey 2, the Philips Videopac and Videopac+: the 8244, the second picture, cartridges, modules and what is open |
 | [vc4000.md](vc4000.md) | The Interton VC 4000, Radofin, Acetronic, Voltmace and Rowtron consoles: the 2636, the effects register, cartridges and what is open |
+| [arcadia.md](arcadia.md) | The Emerson Arcadia 2001 and its relatives, among them the MPT-03 and the Palladium: the 2637, the boards, cartridges and what is open |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

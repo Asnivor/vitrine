@@ -741,6 +741,9 @@ target_sources(vitrine_devices PRIVATE
   video/lcd_glass/svg.h
   video/s2636/s2636.cpp
   video/s2636/s2636.h
+  video/s2637/font.h
+  video/s2637/s2637.cpp
+  video/s2637/s2637.h
   video/tia/audio.h
   video/tia/sprites.h
   video/tia/tia.cpp
@@ -1362,6 +1365,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tia/tests/tia_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/s2636/tests/s2636_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/s2637/tests/s2637_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8244/tests/i8244_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ef9340/tests/ef9340_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gime/tests/gime_tests.cpp
