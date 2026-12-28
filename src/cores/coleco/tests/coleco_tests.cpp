@@ -55,7 +55,7 @@ TEST_CASE("ColecoVision: the Dina plays its own game without a cartridge", "[col
   }
   CHECK(changed > 40);
   TestMachine game("coleco", "arcade");
-  game.insert_file("cartridge", "consoles/coleco/unpacked/dkong.col");
+  game.insert_file("cartridge", kGames / "dkong.col");
   game.run(300);
   CHECK(game.rows_changed(own.picture()) > 40);
 }

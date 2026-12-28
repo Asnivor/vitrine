@@ -21,7 +21,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kCartridges = "consoles/a5200/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/a5200/unpacked";
 
 // Each 4K has its number all over, and the last two bytes say where to begin.
 std::vector<std::uint8_t> numbered(std::size_t size, std::uint16_t start) {

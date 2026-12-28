@@ -23,7 +23,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kCartridges = "consoles/scv/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/scv/unpacked";
 
 constexpr std::uint32_t kBlue = 0xFF0000FF; // the background here: colour 2
 constexpr std::uint32_t kWhite = 0xFFFFFFFF;

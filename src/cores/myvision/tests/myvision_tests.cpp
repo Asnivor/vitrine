@@ -16,7 +16,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kCartridges = "consoles/myvision/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/myvision/unpacked";
 
 } // namespace
 

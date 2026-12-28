@@ -20,7 +20,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kCartridges = "consoles/pv1000/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/pv1000/unpacked";
 
 } // namespace
 

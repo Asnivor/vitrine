@@ -23,7 +23,7 @@ using cores::vectrex::Imager;
 
 namespace {
 
-const std::filesystem::path kCartridges = "consoles/vectrex/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/vectrex/unpacked";
 
 } // namespace
 

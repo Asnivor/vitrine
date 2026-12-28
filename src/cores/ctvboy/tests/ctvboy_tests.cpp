@@ -16,7 +16,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kCartridges = "consoles/ctvboy/unpacked";
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/ctvboy/unpacked";
 
 } // namespace
 
