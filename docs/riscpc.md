@@ -42,8 +42,8 @@ hard disks it has and start it again. The core does that by itself. The CMOS mem
 on or reset the number of hard disks in it is made that of the ones fitted: ADFS waits a minute for a disk that isn't there. Without
 one, starting from disk is switched off as well, as RISC OS 3.60 and 3.71 stop with a message when they can't.
 
-RISC OS is in ROM and starts at its desktop. A disk's files open with a click on its drive's picture and a double click;
-nothing is typed.
+RISC OS is in ROM and starts at its desktop. A floppy disk's game starts by itself, as on the Archimedes; the files of a hard
+disk or a CD open with a click on the drive's picture and a double click.
 
 ## Tests
 

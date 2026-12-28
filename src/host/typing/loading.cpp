@@ -756,6 +756,51 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
   return nullptr;
 }
 
+// A RISC OS disk, from the command line that F12 opens on the desktop: the application named for the disk, or a !Boot
+// file, or the first application that isn't one of the system's. From any other the folder is opened for its user.
+std::string risc_os_disk(Bytes data, std::string_view name) {
+  constexpr std::string_view kCommand = "~900{F12}~30";
+  constexpr std::string_view kNotGames =
+      "!system !fonts !scrap !help !readme !read_me !info !sysmerge !maxmem !maxmemory "
+      "!control !instruct !runinfo !patches !js !joystick !decompdr !slowa3000";
+  constexpr std::size_t kAlike = 3; // letters of an application's name that start a word of the disk's
+  const auto plain = [](const std::string& text) {
+    return std::ranges::all_of(text, [](char c) { return c > ' ' && c < 0x7F && c != '{' && c != '}' && c != '~'; });
+  };
+  const auto game = lower(name);
+  const auto alike = [&](const std::string& application) {
+    const auto letters = application.substr(1, kAlike);
+    for (auto at = game.find(letters); at != std::string::npos; at = game.find(letters, at + 1)) {
+      if (at == 0 || std::isalnum(static_cast<unsigned char>(game[at - 1])) == 0) {
+        return true;
+      }
+    }
+    return false;
+  };
+  std::string boot, first, named;
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (!medium.volumes.empty() && medium.volumes.front().files) {
+      for (const auto& file : medium.volumes.front().files->list()) {
+        const auto small = lower(file.name);
+        if (!small.starts_with("!") || small.size() < 2 || !plain(file.name) || one_of(small, kNotGames)) {
+          continue;
+        }
+        if (small == "!boot") {
+          boot = file.name;
+        } else if (file.folder) {
+          first = first.empty() ? file.name : first;
+          named = named.empty() && alike(small) ? file.name : named;
+        }
+      }
+    }
+  } catch (const std::exception&) {
+    first.clear(); // no disk that can be read: its folder is opened
+  }
+  const auto& chosen = !named.empty() ? named : !boot.empty() ? boot : first;
+  return std::string(kCommand) + (chosen.empty() ? "Filer_OpenDir ADFS::0.$\n~30\n" : "Run ADFS::0.$." + chosen + "\n");
+}
+
 std::string amstrad_disk(Bytes data, std::string_view name) {
   const auto files = disk_files(data, name);
   if (files.empty()) {
@@ -1677,7 +1722,7 @@ struct Loading {
 };
 constexpr std::string_view kTapes = "c10 mtx run tap tzx pzx csw wav cas cdt uef tsx k7 k5 t77 p6 p6t t88 cmt mzf mzt m12 mtw cpf apt";
 // Dumps of a disk's tracks, which start as any other image of the disk does.
-constexpr std::string_view kDumps = "hfe scp raw ctr hxcstream mfm ipf";
+constexpr std::string_view kDumps = "hfe scp raw ctr hxcstream mfm ipf td0 imd udi fdi";
 constexpr std::string_view kSectorImages[] = {"dsk", "img", "imd", "d88", "fdd", "ldf", "fd"};
 constexpr Loading kLoading[] = {
     {"zxspectrum", "ZXSpectrum16 ZXSpectrum48", kTapes, "~110J\"\"\n"},
@@ -2040,6 +2085,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "atarist") {
     return st_disk(data, name, sync, model);
+  }
+  if (one_of(core, "archimedes riscpc") && (dump || one_of(ext, "adf jfd apd")) &&
+      !one_of(sync.get_string("rom"), "120 030 test")) { // Arthur's desktop has no command line
+    return risc_os_disk(data, name);
   }
   if (core == "amstradcpc" && (dump || one_of(ext, "dsk edsk"))) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);

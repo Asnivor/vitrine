@@ -81,8 +81,10 @@ bool is_phc_tape(std::span<const std::uint8_t> data) {
   }
   const std::uint8_t kind = data[0];
   const bool known = kind == kPhcBasic || kind == kPhcScreen || kind == kPhcOther;
-  return known && std::all_of(data.begin(), data.begin() + kKindBytes,
-                              [kind](std::uint8_t value) { return value == kind; });
+  const auto of_kind = [kind](std::uint8_t value) { return value == kind; };
+  // (a disk or a ROM can start with a run of the same byte: a tape's name comes after ten)
+  return known && std::ranges::all_of(data.first(kKindBytes), of_kind) &&
+         !std::ranges::all_of(data.first(kPhcHeaderSize), of_kind);
 }
 
 std::vector<TapeBlock> read_phc_tape(std::span<const std::uint8_t> data) {

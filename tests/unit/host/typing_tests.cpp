@@ -1010,4 +1010,17 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   }
 }
 
+TEST_CASE("A RISC OS disk starts the application that is its game's", "[typing][archimedes]") {
+  const auto start = [](std::string_view image, const std::vector<std::string>& folders) {
+    media::ImageEdit edit(media::open_medium(media::make_blank(*media::find_blank("adfs-hard-disk"), {}), "a.hdf"));
+    for (const auto& folder : folders) {
+      (void)edit.make_folder(0, "", folder);
+    }
+    return loading("archimedes", image, edit.image());
+  };
+  CHECK(start("Elite (1991).adf", {"!Help", "!Other", "!Elite"}) == "~900{F12}~30Run ADFS::0.$.!Elite\n");
+  CHECK(start("Chuck Rock.adf", {"!System", "!Game"}) == "~900{F12}~30Run ADFS::0.$.!Game\n");
+  CHECK(start("Data.adf", {"Levels"}) == "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n");
+}
+
 } // namespace vitrine::host

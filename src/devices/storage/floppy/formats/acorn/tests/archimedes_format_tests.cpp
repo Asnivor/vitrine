@@ -29,6 +29,22 @@ TEST_CASE("Archimedes ADF interleaves sides and preserves every sector", "[archi
   }
 }
 
+TEST_CASE("An ADF without the blank end of its disc, or with some bytes too many, is read", "[archimedes][floppy]") {
+  std::vector<std::uint8_t> image(159 * 5 * 1024, 0x5A);
+  auto disk = load_archimedes_disc(image);
+  WeakBitRng rng;
+  const auto last = mfm_format::decode_sectors(*disk.track(79, 1), rng);
+  REQUIRE(last.size() == 5);
+  CHECK(last.front().data == std::vector<std::uint8_t>(1024, 0));
+  image.resize(160 * 5 * 1024 + 1024, 0xFF);
+  CHECK(write_archimedes_adf(load_archimedes_disc(image), false).size() == 160 * 5 * 1024);
+  CHECK(adf_kind(image) == AdfKind::Double);
+  image.resize(159 * 10 * 1024);
+  CHECK(adf_kind(image) == AdfKind::High);
+  image.resize(2000);
+  CHECK_THROWS_AS(load_archimedes_disc(image), DiskFormatError);
+}
+
 TEST_CASE("Archimedes truncated protected images are rejected", "[archimedes][floppy]") {
   for (const std::string magic : {"APDX0001", "JFDI"}) {
     const std::vector<std::uint8_t> data(magic.begin(), magic.end());
@@ -45,7 +61,7 @@ TEST_CASE("Archimedes local ADF, JFD and APD media have readable tracks", "[arch
     }
     bool found = false;
     for (const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
-      if (entry.path().extension() != extension || (extension == ".adf" && entry.file_size() != 819200)) {
+      if (entry.path().extension() != extension) {
         continue;
       }
       CAPTURE(entry.path());

@@ -14,7 +14,6 @@ constexpr unsigned kSide = 0x10;
 constexpr unsigned kMotor = 0x20;
 constexpr unsigned kDensity = 2;
 constexpr unsigned kReset = 8;
-constexpr unsigned kAdfSize = 800 * 1024;
 constexpr unsigned kBankMask = 0x03e70000;
 constexpr unsigned kLatchMask = kBankMask | 0x7c;
 // A5000 Super I/O, aa310.cpp memc_map. RISC OS 3.11 &03821BE4
@@ -170,15 +169,16 @@ std::size_t Floppy::add(std::size_t slot, std::vector<std::uint8_t> image, std::
   if (slot != 0) {
     throw std::out_of_range("No such floppy drive.");
   }
-  const bool high_density = image.size() == 2 * kAdfSize;
-  if (high_density && !super_io_) {
-    throw std::runtime_error("This high-density ADFS F disc needs a high-density drive.");
-  }
   // SCP and SPS IPF (the protected originals' preservation formats) load as flux, read-only.
   const bool scp = devices::is_scp(image);
   const bool ipf = devices::is_ipf(image);
   const bool cells = devices::is_hfe(image) || devices::is_flux_stream_set(image);
-  const bool writable = !scp && !ipf && !cells && (image.size() == kAdfSize || high_density);
+  const auto adf = scp || ipf || cells ? devices::AdfKind::None : devices::adf_kind(image);
+  const bool high_density = adf == devices::AdfKind::High;
+  if (high_density && !super_io_) {
+    throw std::runtime_error("This high-density ADFS F disc needs a high-density drive.");
+  }
+  const bool writable = adf != devices::AdfKind::None;
   auto disk = std::make_shared<devices::FluxDisk>(scp   ? devices::flux_from_scp(image)
                                                   : ipf ? devices::flux_from_ipf(image)
                                                   : cells ? devices::load_disk_image(image)

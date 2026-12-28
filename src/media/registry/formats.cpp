@@ -133,6 +133,16 @@ bool starts(Data d, std::string_view text, std::size_t at = 0) {
   return d.size() >= at + text.size() && std::equal(text.begin(), text.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
                                                     [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
 }
+// By its size, or by the name in its root folder: images are often without the blank end of the disk.
+int adfs_disk(Data d, std::uint64_t size) {
+  constexpr std::uint64_t kMost = 1'700'000;
+  constexpr std::size_t kOldRoot = 0x201, kFormatD = 0x401, kFormatE = 0x801;
+  const auto root = [&](std::size_t at) { return starts(d, "Hugo", at) || starts(d, "Nick", at); };
+  if (size < kMost && (root(kOldRoot) || root(kFormatD) || root(kFormatE))) {
+    return kSignature;
+  }
+  return sized<163840, 327680, 655360, 819200, 1638400>(d, size);
+}
 // The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
 constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10 zorba bondwell attache v1050 rc702 rc703 rc702maxi idpartner ampro";
 bool cpm_sectors(Data d) {
@@ -484,7 +494,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"ssd", "SSD (Acorn DFS)", Kind::Disk, "ssd", "bbcmicro electron atom acornsys", sized<102400, 204800, 409600>, kBySize},
     Format{"dsd", "DSD (Acorn DFS)", Kind::Disk, "dsd", "bbcmicro electron", sized<204800, 409600>, kBySize},
     Format{"adfs", "ADFS", Kind::Disk, "adf adl ads adm", "bbcmicro electron archimedes riscpc",
-           sized<163840, 327680, 655360, 819200, 1638400>, kBySize},
+           adfs_disk, "its size fits, or its root folder is where ADFS has it"},
     Format{"sap", "SAP (Thomson)", Kind::Disk, "sap", "thomson", probe<devices::is_sap>, kHeader},
     Format{"fd", "FD (Thomson)", Kind::Disk, "fd", "thomson", sized<81920, 163840, 327680, 655360, 1310720>, kBySize},
     Format{"ldf", "LDF (Lynx)", Kind::Disk, "ldf", "lynx", [](Data d, std::uint64_t size) {

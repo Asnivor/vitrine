@@ -181,7 +181,6 @@ apple2gs disk525_1 * : itself
 apple2gs hard1 * : itself
 apple3 disk1 * : itself
 applix disk1 * : itself
-archimedes drive_0 * : itself
 archimedes hard_disk * : itself
 atari800 disk * : itself
 # EmuTOS and TOS run a program disk's or an AUTO folder's program, and a hard disk's by its desktop file
@@ -307,7 +306,6 @@ bml3 tape csw l3 wav : by its contents
 homelab tape htp : by its contents
 jr100 tape csw prg wav : by its contents
 mpf2 tape ct2 : by its contents
-mpf2 tape csw wav : open
 mpf2 disk1 * : itself
 mpf2 disk2 * : never, the machine starts from its first drive
 orao tape tap : by its contents
@@ -329,23 +327,20 @@ radio86rk tape csw g16 gam pki rk rk8 rka rkm rko rkp rkr rks rku wav : by its c
 adam ddp1 ddp : itself
 agat disk1 aim im : open
 agat tape csw wav : open
-amstradcpc drive_a bas bin ctr fdi hxcstream raw scp td0 udi : open
-amstradcpc drive_b bas ctr fdi hxcstream raw scp td0 udi : open
+amstradcpc drive_a bas bin : open
 # The name says where it goes and where it starts, as TOSEC's does: [280.FFFR, 280R]
 apple1 tape csw wav : by its contents
 apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
-bbcmicro drive_0 hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
 bk tape bin : never, the shelf puts it straight into memory
 bk tape csw wav : never, the monitor wants the file's name, and shows it as it goes by
 bml3 disk1 88d d77 d88 : open
 crvision disk dsk img : open
 crvision tape csw wav : open
-dragon drive_1 hfe scp td0 : open
 dragonbeta drive_1 dsk imd scp td0 : open
-electron drive_0 ads fsd hfe ipf scp td0 : open
+electron drive_0 ads fsd : open
 elf2 tape csw wav : open
 fp1100 disk1 d88 dsk imd td0 : open
 hector drive_0 he2 he7 he8 hmd img : open
@@ -363,7 +358,6 @@ mz2500 tape csw mtw mzf mzt wav : open
 mz80b tape csw mtw mzf mzt wav : open
 nascom tape cas : by its contents
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
-nascom tape csw wav : open
 orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it
 orion128 tape csw rk rko wav : never, the ROM disk's CH4 reads it
 pc6001 drive_0 88d d88 dsk img : open
@@ -417,15 +411,14 @@ ut88 quasidisk * : never, it holds CP/M's files but not CP/M, which four tapes l
 # The Acorn Systems' and the Risc PC's: the scripts are written from the ROMs, and nothing has been tried yet
 acornsys drive_0 * : by its contents
 acornsys rom * : open
-riscpc drive_0 * : open
-riscpc hard_disk * : open
-riscpc cdrom * : open
+riscpc hard_disk * : itself, once it has a !Boot
+riscpc cdrom * : never, it is opened from the desktop like any other disk
 # The ROMs read drive A by themselves. Seen: the Apricot PC, Xi and Portable, and the Z-100, whose ROM goes to its monitor
 # instead if "At power on" says so. An Apricot disk of files only shows Error 99
 apricot drive_a * : itself
 apricot hard_disk * : open
 z100 drive_a * : itself
-victor9000 drive_a * : open
+victor9000 drive_a * : itself, from a system disk
 sprinter disk1 * : open
 sprinter hdd1 * : open
 sprinter cdrom * : open

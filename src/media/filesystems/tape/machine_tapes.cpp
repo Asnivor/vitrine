@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "media/filesystems/tape/tape_list.h"
-
 #include "devices/storage/tape/formats/a5105_tape/a5105_tape.h"
-#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
-#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
-#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
-#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
-#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
+#include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
+#include "devices/storage/tape/formats/homelab_htp/homelab_htp.h"
+#include "devices/storage/tape/formats/iq151_tape/iq151_tape.h"
 #include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
+#include "devices/storage/tape/formats/orao_tap/orao_tap.h"
+#include "devices/storage/tape/formats/phc_tape/phc_tape.h"
 #include "devices/storage/tape/formats/pmd85_tape/pmd85_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
+#include "media/filesystems/tape/tape_list.h"
 
 #include <algorithm>
 #include <array>
@@ -890,8 +890,7 @@ bool is_machine_tape(std::string_view format, View d) {
             (format == "cmt" && d[0] == 0x3A && d[4] == 0x3A && static_cast<std::uint8_t>(d[1] + d[2] + d[3]) == 0));
   }
   if (format == "phc") {
-    return size > 16 && (d[0] == 0xA5 || d[0] == 0xEA) && // a third kind, D3, is how NEC's tapes start too
-           std::ranges::all_of(d.first(10), [&](auto b) { return b == d[0]; });
+    return devices::is_phc_tape(d) && d[0] != devices::kPhcOther; // the third kind, D3, is how NEC's tapes start too
   }
   if (format == "rk") {
     const View file = after_rk_sync(d);

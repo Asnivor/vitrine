@@ -1365,6 +1365,14 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return *first >= 0x41 ? std::vector<std::string>{"amstradcpc"}
                           : std::vector<std::string>{"zxspectrum", "amstradcpc"};
   }
+  if (ext == "adf" && size < 1'700'000) { // the root folder of RISC OS's disks, or its high density ones' size
+    constexpr std::uint64_t kHighDensity = 1'638'400;
+    constexpr std::size_t kFormatD = 0x401, kFormatE = 0x801;
+    if (size == kHighDensity || starts(d, "Hugo", kFormatD) || starts(d, "Nick", kFormatD) ||
+        starts(d, "Nick", kFormatE)) {
+      return {"archimedes", "riscpc"};
+    }
+  }
   if (ext == "ipf" && starts(d, "CAPS")) {
     // the INFO record's platforms, four of them, big-endian: 1 Amiga, 2 Atari ST, 4 CPC, 5 Spectrum, 6 SAM, 7
     // Archimedes, 8 C64
@@ -1702,6 +1710,11 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     // Telemon's first sector, after its data mark: a start of its own, at D400 (an Atmos's has 01 00 there)
     constexpr std::array<std::uint8_t, 6> kTelemon{0xFB, 0x00, 0x11, 0x2C, 0x00, 0xD4};
     return std::ranges::search(start, kTelemon).empty() ? "" : "telestrat";
+  }
+  if (core == "archimedes" && (ext == "adf" || ext == "jfd" || ext == "apd")) {
+    // Many games want more than the first models' 1 MB; the high density disks want the later drive.
+    constexpr std::uint64_t kDoubleDensity = 1'000'000;
+    return ext == "adf" && size > kDoubleDensity ? "a5000" : "a420";
   }
   if (core == "fm11") {
     return fm11_preset(ext, start);

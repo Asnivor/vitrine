@@ -18,6 +18,11 @@ What works:
 - **Discs**: ADF (D/E 800 KB, F 1.6 MB on the Super I/O machines), written back as ADF; JFD and APD (MAME's formats,
   BSD-3-Clause), SCP and IPF as flux, read-only. Repton 3 (ADF, APD), Fireball II (JFD) and Hoverbod reach their
   titles on the A310; the A5000 catalogues discs.
+  An ADF may be without the blank end of its disc, or have a sector or two too many: about one in five of TOSEC's do
+  (Elite, Lemmings and Sim City among them).
+- **Discs start by themselves**: at the desktop, F12 and `Run ADFS::0.$.!Game` start the application that is named for the
+  image, or a `!Boot` file, or the first application; any other disc has its folder opened. Arthur's desktop has no command line.
+  The shelf takes an A420/1 with 2 MB for a game, and an A5000 for a high density disc.
 - **Hard disks** (2026-12-27): ST-506 drives of 256-byte sectors on the HD63463 (A440, A410/1, A420/1, A440/1), and IDE (A5000,
   A3020, A4000). `vitrine-cli media create adfs-st506 new.hdf --size 40` (10 to 64 MB) and `adfs-hard-disk` (IDE, 10 to 500 MB)
   make them ready formatted, as does the media tool. The shape comes from the disk's ADFS record. When a disk is fitted or
