@@ -1,0 +1,343 @@
+{
+  "core": "gameboy",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "Game Boy",
+      "sync": {
+        "model": "dmg",
+        "boot_rom": false
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - 01"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Game Boy Pocket",
+      "sync": {
+        "model": "pocket",
+        "boot_rom": false
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Game Boy Light",
+      "sync": {
+        "model": "light",
+        "boot_rom": false
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Game Boy Color",
+      "sync": {
+        "model": "color",
+        "boot_rom": false
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - 11",
+          "COLOR GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

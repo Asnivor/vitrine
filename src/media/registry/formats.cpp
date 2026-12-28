@@ -864,6 +864,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"md", "Mega Drive cartridge", Kind::Cartridge, "md gen", "megadrive", [](Data d, std::uint64_t) {
              return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) ? kSignature : kNo; }, kHeader},
     Format{"smd", "Mega Drive cartridge (Super Magic Drive)", Kind::Cartridge, "smd", "megadrive", nullptr, ""},
+    Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy", [](Data d, std::uint64_t) {
+             return starts(d, "\xCE\xED\x66\x66\xCC\x0D", 0x104) ? kSignature : kNo; }, kHeader},
     Format{"a78", "Atari 7800 cartridge ROM", Kind::Cartridge, "a78", "atari7800", nullptr, ""},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"opk", "Psion Datapak (Organiser II)", Kind::Cartridge, "opk", "psion2", [](Data d, std::uint64_t) {

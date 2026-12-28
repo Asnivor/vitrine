@@ -328,6 +328,7 @@ into that repo and will drift.
 | [socrates.md](socrates.md) | Video Technology's Socrates (`socrates`): the models, the keyboard, what is missing |
 | [nes.md](nes.md) | Nintendo's Famicom and NES (`nes`): models, boards, controllers, what is missing |
 | [megadrive.md](megadrive.md) | Sega's Mega Drive, Genesis and their later models: what is modelled, the cartridge boards, controllers, sources |
+| [gameboy.md](gameboy.md) | The Game Boy, the Pocket, the Light and the Color (`gameboy`): one chip and the cartridges' boards |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

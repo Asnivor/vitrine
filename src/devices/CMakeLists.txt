@@ -797,6 +797,23 @@ target_sources(vitrine_devices PRIVATE
   sound/upd1771/upd1771.cpp
   sound/upd1771/upd1771.h)
 
+# The Game Boy's chip and cartridges.
+target_sources(vitrine_devices PRIVATE
+  soc/game_boy/bus.cpp
+  soc/game_boy/cartridge.cpp
+  soc/game_boy/cartridge.h
+  soc/game_boy/cpu.cpp
+  soc/game_boy/game_boy_chip.h
+  soc/game_boy/oam_fault.cpp
+  soc/game_boy/old_game_palettes.h
+  soc/game_boy/power.cpp
+  soc/game_boy/registers.h
+  soc/game_boy/sm83_disassembler.cpp
+  soc/game_boy/sm83_disassembler.h
+  soc/game_boy/sound.cpp
+  soc/game_boy/timing.cpp
+  soc/game_boy/video.cpp)
+
 # The Apple IIGS's own chips: its sound chip, the keyboard's microcontroller, the clock, the serial ports, and the IWM
 # with Apple's drives.
 target_sources(vitrine_devices PRIVATE
@@ -1546,6 +1563,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/maria/tests/maria_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/sega315_5124/tests/sega315_5124_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/game_boy/tests/game_boy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ppu2c02/tests/ppu2c02_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2a03/tests/rp2a03_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rp2c33/tests/rp2c33_tests.cpp

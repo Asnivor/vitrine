@@ -4546,3 +4546,14 @@ This core uses no firmware.
 | id | file | SHA-1 | needed |
 |---|---|---|---|
 | `megadrive.tmss` | `tmss_usa.bin` | `453fca4e1db6fae4a10657c4451bccbb71955628` | no: only for the licence screen of the later models, with the setting "Licence check" |
+
+## Game Boy (`gameboy`)
+
+What each console runs first: the logo, two tones and the check of the cartridge; the Color's also chooses the colours for older games. Without
+the file a cartridge starts at once, as that program would leave it.
+
+| id | file | SHA-1 | needed |
+|---|---|---|---|
+| `gameboy.dmg_boot` | `dmg_boot.bin` | `4ed31ec6b0b175bb109c0eb5fd3d193da823339f` | no |
+| `gameboy.mgb_boot` | `mgb_boot.bin` (Pocket, Light) | `4e68f9da03c310e84c523654b9026e51f26ce7f0` | no |
+| `gameboy.cgb_boot` | `cgb_boot.bin` (Color, 2304 bytes) | `1293d68bf9643bc4f36954c1e80e38f39864528d` | no |

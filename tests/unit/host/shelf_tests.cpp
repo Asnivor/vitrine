@@ -473,6 +473,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.nes", bytes("NES\x1A")) == "nes");
   CHECK(first("Mega Drive/x.bin", bytes("")) == "megadrive");
   CHECK(first("x.smd", bytes("")) == "megadrive");
+  CHECK(first("x.gbc", bytes("")) == "gameboy");
+  CHECK(first("Game Boy/x.bin", bytes("")) == "gameboy");
   CHECK(first("g/x.bin", bytes(std::string(0x100, '\0') + "SEGA GENESIS", 4096)) == "megadrive");
   CHECK(first("x.fds", bytes("\x01*NINTENDO-HVC*")) == "nes");
   CHECK(first("g/x.bin", bytes("\x03"

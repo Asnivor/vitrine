@@ -209,6 +209,12 @@ constexpr FolderWord kFolders[] = {
     {"twinfamicom", "nes", "twin"},
     {"genesis", "megadrive"},
     {"megadriv", "megadrive"},
+    {"gameboy", "gameboy"},
+    {"game boy", "gameboy"},
+    {"gameboycolor", "gameboy", "color"},
+    {"game boy color", "gameboy", "color"},
+    {"nintendo game boy", "gameboy"},
+    {"gbcolor", "gameboy", "color"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1278,6 +1284,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     return {"nes"};
   }
   constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  constexpr std::size_t kGameBoyLogo = 0x104;
+  if (starts(d, "\xCE\xED\x66\x66\xCC\x0D", kGameBoyLogo)) {
+    return {"gameboy"};
+  }
   if (starts(d, "SEGA", kSegaHeader) || starts(d, "SEGA", kSegaHeader + 1)) {
     if (!starts(d, "SEGA 32X", kSegaHeader) && !starts(d, "SEGA PICO", kSegaHeader)) {
       return {"megadrive"};
@@ -1619,6 +1629,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
       {"smd", {"megadrive"}},
+      {"gb", {"gameboy"}},
+      {"gbc", {"gameboy"}},
+      {"sgb", {"gameboy"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -1917,6 +1930,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "fm11") {
     return fm11_preset(ext, start);
+  }
+  if (core == "gameboy") {
+    constexpr std::size_t kColorFlag = 0x143;
+    return start.size() > kColorFlag && (start[kColorFlag] & 0x80) != 0 ? "color" : "";
   }
   if (core == "megadrive") {
     return megadrive_preset(n, start);
@@ -2224,7 +2241,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 41> kKeptAsBin = {"megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 42> kKeptAsBin = {"gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.
