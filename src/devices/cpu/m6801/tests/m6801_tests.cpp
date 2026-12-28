@@ -211,6 +211,41 @@ TEST_CASE("HD6303X: an interrupt pin needs its enable, and wakes it from sleep",
   CHECK(bus.last_vector == 0xFFEA);
 }
 
+TEST_CASE("MC6801U4: its memory and its second and third compare", "[m6801][ctvboy]") {
+  Bus bus;
+  // LDAA #55 : STAA <40 : LDD #0040 : STD <1A : LDD #0060 : STD <1C : LDAA #30 : STAA <18 : CLI : BRA *
+  constexpr std::array<std::uint8_t, 21> kProgram = {0x86, 0x55, 0x97, 0x40, 0xCC, 0x00, 0x40, 0xDD, 0x1A, 0xCC, 0x00,
+                                                     0x60, 0xDD, 0x1C, 0x86, 0x30, 0x97, 0x18, 0x0E, 0x20, 0xFE};
+  std::copy(kProgram.begin(), kProgram.end(), bus.mem.begin() + 0x1000);
+  // the interrupt: LDAB <19 : LDAA #FF : STAA <1A : LDAA <19 : RTI
+  constexpr std::array<std::uint8_t, 9> kInterrupt = {0xD6, 0x19, 0x86, 0xFF, 0x97, 0x1A, 0x96, 0x19, 0x3B};
+  std::copy(kInterrupt.begin(), kInterrupt.end(), bus.mem.begin() + 0x6000);
+  Mc6801u4<Bus> cpu(bus);
+  cpu.power_on();
+  cpu.S = 0x01FF;
+  const auto run_to_interrupt = [&] {
+    const int before = bus.interrupts;
+    for (int count = 0; count < 200 && bus.interrupts == before; ++count) {
+      cpu.step();
+    }
+    return cpu.cycles();
+  };
+  const auto first = run_to_interrupt();
+  CHECK(bus.last_vector == 0xFFF4);
+  CHECK((first >= 0x40 && first < 0x40 + 16));
+  cpu.step();
+  CHECK(cpu.B == 0x13); // the second compare's flag, and the two bits that read as 1
+  for (int count = 0; count < 3; ++count) {
+    cpu.step();
+  }
+  CHECK((cpu.A & 0x10) == 0); // which a write after the look has cleared
+  const auto second = run_to_interrupt();
+  CHECK((second >= 0x60 && second < 0x60 + 32));
+  std::uint8_t value = 0;
+  CHECK((cpu.peek_internal(0x40, value) && value == 0x55));
+  CHECK((cpu.peek_internal(0x18, value) && value == 0x33));
+}
+
 TEST_CASE("HD6301 bit operations, exchange and sleep", "[m6801][atarist]") {
   Bus bus;
   M6801<Bus, true> cpu(bus);

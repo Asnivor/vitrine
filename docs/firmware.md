@@ -4481,3 +4481,7 @@ This core uses no firmware.
 | `scv.rom` | Processor ROM (uPD7801G) | **required** | no | `uPD7801G`, 4096, `6e89d1227581c76441a53d605f9e324185f1da33`, ideal |
 | `scv.characters` | Characters of the Epoch TV-1 | **required** | no | `Epoch TV-1, copied from the screen`, 1024, `40b4e44838c35191f115437a14f200f052e71509`, acceptable |
 | `scv.sound` | Sound ROM (uPD1771C-017) | **required** | no | `uPD1771C-017`, 1024, `e777217c622331677ac1d6520a741d48ad9133c0`, ideal |
+
+## TV Boy (`ctvboy`)
+
+This core uses no firmware.

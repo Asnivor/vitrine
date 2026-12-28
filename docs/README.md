@@ -319,6 +319,7 @@ into that repo and will drift.
 | [myvision.md](myvision.md) | The My Vision: a console of board games with fourteen keys, and what is open |
 | [pv1000.md](pv1000.md) | The PV-1000: its gate array, how it stops the processor, and what is open |
 | [scv.md](scv.md) | the Super Cassette Vision, and Yeno's |
+| [ctvboy.md](ctvboy.md) | Gakken's Compact Vision TV Boy (`ctvboy`), with the processor in each cartridge |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

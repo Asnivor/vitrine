@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 40 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 41 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -152,7 +152,7 @@ Hardware:
 | 44 | Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV | 15 Jul 1983 [W]; Japan; US Oct 1985; Europe Sep 1986 | 2A03, 1.79 MHz; PAL 2A07, 1.66 MHz | 2C02 PPU; RGB versions | 2A03; cartridge chips VRC6, VRC7, MMC5, N163, 5B, FDS | 2K and 2K | cartridges, hundreds of boards |
 | 45 | Othello Multivision FG-1000, FG-2000 (Tsukuda) (**done**) | 15 Jul 1983 [S]; Japan; FG-2000 1984 | as the SG-1000 | TMS9918A | SN76489A | as the SG-1000 | SG-1000 cartridges |
 | 46 | SG-1000, SG-1000 II (Sega) (**done**) | 15 Jul 1983 [W]; Japan | Z80A, 3.58 MHz | TMS9918A | SN76489A | 1K, 16K | cartridges, cards |
-| 47 | Compact Vision TV Boy (Gakken) | 1983 [W, M]; unverified: Oct; Japan | 6801 (MC6801U4) in each cartridge, 0.895 MHz | 6847 | by the CPU | 2K | 6 cartridges |
+| 47 | Compact Vision TV Boy (Gakken) (**done**) | 1983 [W, M]; unverified: Oct; Japan | 6801 (MC6801U4) in each cartridge, 0.895 MHz | 6847 | by the CPU | 2K | 6 cartridges |
 | 48 | PV-1000 (Casio) (**done**) | Oct 1983 [W]; Japan | Z80A, 3.58 MHz | NEC D65010G031, 8 colours | 3 square waves in the same chip | 2K | 13 cartridges [W] |
 | 49 | Digi Casse (Bandai) | 1984 [S]; Japan; Europe 1986 | in each cartridge | segment LCD in each cartridge | piezo | in the CPU | 8 or 10 cartridges [S disagree] |
 | 50 | Super Micro / PVS (Palmtex, HCS) | May 1984 [W]; US | a microcontroller in each cartridge | 32x16 LCD | unverified: piezo | in the CPU | unverified: 3 cartridges |
@@ -1124,7 +1124,7 @@ Where only the year is known, the system stands at the start of that year. Group
 44. Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV, 1983: group 15, large
 45. Othello Multivision FG-1000, FG-2000 (Tsukuda), 1983: group 9, done
 46. SG-1000, SG-1000 II (Sega), 1983: group 9, done
-47. Compact Vision TV Boy (Gakken), 1983: group 11, small
+47. Compact Vision TV Boy (Gakken), 1983: group 11, done
 48. PV-1000 (Casio), 1983: group 14, done
 49. Digi Casse (Bandai), 1984: group 2, small
 50. Super Micro / PVS (Palmtex, HCS), 1984: group 22, small
