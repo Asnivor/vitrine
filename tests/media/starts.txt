@@ -107,6 +107,7 @@ nes cartridge * : itself
 megadrive cartridge * : itself
 pico cartridge * : itself
 jaguar cartridge * : itself
+lk3000 module * : itself
 vis cdrom * : itself
 threedo cdrom * : itself
 gameboy cartridge * : itself

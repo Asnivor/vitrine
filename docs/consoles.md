@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 62 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 63 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -520,7 +520,7 @@ Hardware:
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
 | 8 | Mattel, Coleco, Entex, Bandai, Tomy LED and fluorescent handhelds, Simon, Merlin (**done**) | 1976 on [W]; worldwide | TMS1000, HMCS40, uCOM-4, COP400, PIC, MN1400 | LEDs, fluorescent displays | piezo | in the CPU | built in |
-| 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges (K28 and Quiz Wiz **done**, the LK-3000 waits for its files) | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
+| 25 | LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges (K28, Quiz Wiz and LK-3000 **done**) | 1979 [M]; Quiz Wiz 1980 [S]; US | COP400, TMS1000 kin and others | LED or LCD | speech on some (TMS5100 kin) | in the CPU | cartridges |
 | 28 | OMNI Entertainment System (Milton Bradley) | 1980 [S]; US | unknown | number displays | 8-track tape sound | unknown | 8-track cartridges with data |
 | 30 | Game & Watch (Nintendo) (**done**); Mini Classics | 1980 [W]; unverified: 28 Apr; Japan | Sharp SM5A, SM510, SM511 | segment LCD over a printed picture | piezo | in the CPU, 64 to 128 bytes | built in |
 | 33 | Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996) (104 LCD games **done**) | 1981 on; worldwide | SM510 kin, KS56, E0C6200, COB chips | segment LCD | piezo | in the CPU | built in |
@@ -1102,7 +1102,7 @@ Where only the year is known, the system stands at the start of that year. Group
 22. Visicom COM-100 (Toshiba), 1978: group 4, small
 23. Bally Professional Arcade / Astrocade, 1978: group 14, done
 24. Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later, 1978: group 7, medium
-25. LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges, 1979: group 2, medium
+25. LK-3000, Quiz Wiz, K28 and other learning handhelds with cartridges, 1979: group 2, done
 26. Microvision (Milton Bradley), 1979: group 22, small
 27. Super Vision 8000 / TV Jack 8000 (Bandai), 1979: group 11, small
 28. OMNI Entertainment System (Milton Bradley), 1980: group 30, small

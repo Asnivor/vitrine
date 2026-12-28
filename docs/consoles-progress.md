@@ -31,7 +31,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 6. Game & Watch (`gamewatch`, 56 models) | written |
 | 6. Other LCD games (`lcdgames`, 104 models) | written |
 | 6. Microvision (`microvision`) | written |
-| 6. K-2-8 (`k28`) | written, build asked for; its modules' files aren't at hand |
+| 6. K-2-8 (`k28`) | done; all five modules tried by hand: each speaks and spells its own words |
 | 6. Quiz Wiz Challenger (in `tms1000`) | written, build asked for |
 | 6. LK-3000 | three modules are dumped (MAME's list `lk3000`); waits for the files |
 | No. 32 Select-A-Game (`selectagame`) | written, build asked for |
@@ -72,6 +72,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 94 LaserActive | after the Mega-CD has been checked; no captured LaserDisc is at hand |
 | No. 96 3DO (`threedo`, 4 models) | written, with a test ROM; build asked for |
 | No. 97 Jaguar (`jaguar`, 2 models) | written, with a test ROM; build asked for |
+| No. 25 LK-3000 (`lk3000`) | written, with a test ROM; build asked for |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

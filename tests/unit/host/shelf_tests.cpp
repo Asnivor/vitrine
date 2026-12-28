@@ -481,6 +481,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(recognise("g/x (Europe).smc", "x (Europe).smc", bytes(""), 0x8000).machines.front().preset == "snes-pal");
   CHECK(first("x.gbc", bytes("")) == "gameboy");
   CHECK(first("x.j64", bytes("")) == "jaguar");
+  CHECK(first("lk3000/x.bin", bytes("")) == "lk3000");
   CHECK(first("Atari Jaguar/x.bin", bytes("")) == "jaguar");
   CHECK(first("Game Master/x.bin", bytes("")) == "gamemaster");
   CHECK(first("Mega Duck/x.bin", bytes("")) == "megaduck");

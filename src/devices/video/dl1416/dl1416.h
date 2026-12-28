@@ -36,6 +36,8 @@ public:
 
   // What a character shows, counted from the left.
   [[nodiscard]] std::uint16_t segments(std::size_t character) const;
+  // What a code looks like: the DL1414, which has no cursor, no select line and no latch for the address, has the same.
+  [[nodiscard]] static std::uint16_t segments_of(std::uint8_t code);
   // And its code.
   [[nodiscard]] std::uint8_t code(std::size_t character) const { return codes_[kCharacters - 1 - character]; }
 

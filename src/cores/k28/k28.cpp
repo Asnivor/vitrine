@@ -111,7 +111,14 @@ public:
         module_slot_(
             {"module", "Module", {"vsm", "bin"}, false},
             [](std::span<const std::uint8_t> image, const std::string&) { check_module(image); },
-            [this](std::span<const std::uint8_t> image, const std::string&, bool /*restored*/) { plug_in(image); }) {
+            [this](std::span<const std::uint8_t> image, const std::string&, bool /*restored*/) { plug_in(image); },
+            // a zip with a module's chip under its own name, which has no ending
+            [](std::span<const NamedFile> files) -> std::optional<std::vector<std::uint8_t>> {
+              if (files.size() != 1 || files[0].data.size() != kSpeechSize) {
+                return std::nullopt;
+              }
+              return std::vector<std::uint8_t>(files[0].data.begin(), files[0].data.end());
+            }) {
     for (std::size_t at = 0; at < program_.traits().rom_size; ++at) {
       const std::uint32_t address = debug_.order().address(static_cast<std::uint32_t>(at));
       listing_.push_back(static_cast<std::uint8_t>(program_.opcode(static_cast<std::uint16_t>(address)) & 0xFF));

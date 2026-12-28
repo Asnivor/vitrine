@@ -1453,6 +1453,16 @@ add_library(vitrine_vis STATIC
 target_link_libraries(vitrine_vis PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_vis)
 
+add_library(vitrine_lk3000 STATIC
+  lk3000/case.cpp
+  lk3000/case.h
+  lk3000/lk3000.cpp
+  lk3000/lk3000.h
+)
+target_link_libraries(vitrine_lk3000 PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
+  vitrine::devices)
+vitrine_target_defaults(vitrine_lk3000)
+
 add_library(vitrine_jaguar STATIC
   jaguar/blitter.cpp
   jaguar/blitter.h
@@ -3162,6 +3172,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megadrive
                                             vitrine_pico
                                             vitrine_jaguar
+                                            vitrine_lk3000
                                             vitrine_vis
                                             vitrine_threedo
                                             vitrine_gameboy

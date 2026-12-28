@@ -1,0 +1,73 @@
+{
+  "core": "lk3000",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "8K of words and the keys",
+      "sync": {},
+      "media": {
+        "module": "words.bin"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 74,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Space"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "ROM GOOD"
+        ]
+      }
+    },
+    {
+      "name": "1K of memory, and the reset key",
+      "sync": {},
+      "media": {
+        "module": "notebook.bin"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 74,
+          "press": [
+            "Clear"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Scratchpad",
+        "wanted": [
+          "RAM GOOD"
+        ]
+      }
+    }
+  ]
+}

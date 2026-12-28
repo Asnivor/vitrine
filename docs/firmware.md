@@ -4667,3 +4667,7 @@ Each model needs its own system ROM of 1M: `panafz1.bin` (Panasonic FZ-1), `pana
 | `jaguar.wave` | `jagwave.rom` | `58117e11fd6478c521fbd3fdbe157f39567552f0` | for a few sounds |
 
 The names are those in MAME's `jaguar` set. Not to be had freely: files of one's own go into `userdata/firmware/jaguar/`.
+
+## Lexicon LK-3000 (`lk3000`)
+
+This core uses no firmware.

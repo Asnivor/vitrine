@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
@@ -72,4 +73,27 @@ TEST_CASE("K-2-8: a module has 16K at most", "[k28]") {
   TestMachine machine("k28", "");
   CHECK_THROWS(machine.insert("module", std::vector<std::uint8_t>(0x4001), "large.vsm"));
   CHECK_NOTHROW(machine.insert("module", std::vector<std::uint8_t>(0x4000), "blank.vsm"));
+}
+
+TEST_CASE("K-2-8: a module's words are spoken instead of its own (local)", "[k28]") {
+  const auto folder = cores::testing::kLocalData / "consoles/k28/unpacked/k28";
+  if (!std::filesystem::exists(folder / "spell1.bin")) {
+    SKIP("tests/data/local/consoles/k28 isn't there");
+  }
+  // After two wrong tries it spells the word itself.
+  const auto spelled = [&](const char* module) {
+    TestMachine machine("k28", "");
+    machine.insert_file("module", folder / module);
+    machine.run(600);
+    machine.press({"Enter"}, 10, 250);
+    machine.press({"Module"}, 10, 60);
+    machine.press({"Key A"}, 10, 60);
+    machine.press({"Enter"}, 10, 500);
+    machine.press({"Key Z"}, 10, 40);
+    machine.press({"Enter"}, 10, 450);
+    machine.press({"Key Z"}, 10, 40);
+    machine.press({"Enter"}, 10, 400);
+    return machine.picture();
+  };
+  CHECK((spelled("spell1.bin") != spelled("spell4.bin")));
 }

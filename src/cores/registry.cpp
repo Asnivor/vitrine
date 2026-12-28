@@ -129,6 +129,7 @@
 #include "cores/laser500/laser500.h"
 #include "cores/lcdgames/lcdgames.h"
 #include "cores/lisa/lisa.h"
+#include "cores/lk3000/lk3000.h"
 #include "cores/lviv/lviv.h"
 #include "cores/lynx/lynx.h"
 #include "cores/m100/m100.h"
@@ -424,13 +425,13 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &atari7800_factory(),    &videoart_factory(),
       &socrates_factory(),     &nes_factory(),
       &megadrive_factory(),    &pico_factory(),
-      &jaguar_factory(),       &vis_factory(),
-      &threedo_factory(),      &gameboy_factory(),
-      &atarilynx_factory(),    &gamemaster_factory(),
-      &megaduck_factory(),     &neogeo_factory(),
-      &snes_factory(),         &cdi_factory(),
-      &abc1600_factory(),      &jukebox_factory(),
-      &testcore_factory(),
+      &jaguar_factory(),       &lk3000_factory(),
+      &vis_factory(),          &threedo_factory(),
+      &gameboy_factory(),      &atarilynx_factory(),
+      &gamemaster_factory(),   &megaduck_factory(),
+      &neogeo_factory(),       &snes_factory(),
+      &cdi_factory(),          &abc1600_factory(),
+      &jukebox_factory(),      &testcore_factory(),
   });
   return kCores;
 }
