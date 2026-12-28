@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Hatari contributors, original blitter by Martin Griffiths
-// Derived from: Hatari src/blitter.c (2.6.1, Blitter_ProcessWord final-word bus behaviour)
+// Derived from: Hatari src/blitter.c (2.6.1, Blitter_ProcessWord final-word bus behaviour, Blitter_Control_WriteByte)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/atarist/blitter.h"
@@ -40,7 +40,8 @@ void Blitter::write(int reg, std::uint8_t data) {
     }
     slots_ = 0;
     cpu_slots_ = 0;
-    phase_ = Phase::Start;
+    // The word in hand goes on from where it was (Hatari, Blitter_Control_WriteByte): TOS sets the busy bit again and
+    // again to give a shared blit the bus back, and a word started over would read its source twice.
   }
 }
 
