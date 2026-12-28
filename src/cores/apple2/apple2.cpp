@@ -14,6 +14,7 @@
 #include "cores/apple2/plus.h"
 #include "cores/apple2/ports.h"
 #include "cores/apple2/video.h"
+#include "devices/bus/apple2/mockingboard/mockingboard.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -116,6 +117,9 @@ const SettingsSchema& sync_schema_instance() {
          "None", {{"None", "None"}, {"256", "256K"}, {"512", "512K"}, {"768", "768K"}, {"1024", "1024K"}})
         .for_models({"IIc", "IIc Plus", "Laser128", "Laser128EX", "Laser128EX2"});
     s.add_bool("disk_card", "Disk II card", "Install a Disk II card in slot 6 on the Apple II through IIe.", true);
+    s.add_bool("mockingboard", "Mockingboard", "Install a Mockingboard, a stereo sound card, in slot 4.", true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool("programmers_aid", "Programmer's Aid #1", "Install the optional $D000 ROM on the original Apple II.",
                false);
     return s;
@@ -253,6 +257,9 @@ public:
       media_slots_[1].label = "5.25\" drive 2";
       media_slots_.push_back({"disk35_1", "Built-in 3.5\" drive", images});
       media_slots_.push_back({"disk35_2", "External 3.5\" drive", images});
+    }
+    if (!compact_ && !is_cec(model_) && params.sync_settings.get_bool("mockingboard")) {
+      mockingboard_.emplace(static_cast<int>(kCpuHz), static_cast<int>(kMasterHz));
     }
     if (compact_ || prints_in_parallel()) {
       printed_.reserve(devices::Mos6551::kSentRoom);
@@ -396,6 +403,11 @@ public:
           tick_plus(clocks);
         } else if (laser_) {
           tick_laser(clocks);
+        } else if (mockingboard_) {
+          mockingboard_->begin_cycle();
+          cpu_.set_irq(mockingboard_->irq());
+          tick_cpu();
+          mockingboard_->end_cycle();
         } else {
           tick_cpu();
         }
@@ -421,6 +433,9 @@ public:
       sent.clear();
       ports_.modem_port.sent.clear();
     }
+    if (mockingboard_) {
+      mockingboard_->end_frame(synth_, kLines * kClocksPerLine);
+    }
     const auto samples = synth_.end_frame(kLines * kClocksPerLine);
     audio_ = flags.render_audio ? samples : std::span<const std::int16_t>{};
     ++counters_.frame;
@@ -439,7 +454,7 @@ public:
   void put_settings(const SettingsValues& settings) override { video_.settings(settings.get_string("colour")); }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("Apple2", 3, [&] {
+    ar.section("Apple2", 4, [&] {
       const bool old = ar.is_reading() && ar.section_version() < 2; // before the IIc's ports and the Laser 128
       cpu_.sync_state(ar);
       ar.sync_array("MainRam", std::span(main_));
@@ -533,6 +548,9 @@ public:
           (had_recording || recorded() || old_tape != (tapes_.current_entry() ? tapes_.current_entry()->hash : 0)))
         mount_tape();
       deck_.sync_state(ar);
+      if (mockingboard_ && !(ar.is_reading() && ar.section_version() < 4)) {
+        mockingboard_->sync_state(ar);
+      }
       synth_.sync_state(ar);
     });
   }
@@ -616,6 +634,9 @@ private:
     }
     if (board_) {
       board_->reset();
+    }
+    if (mockingboard_) {
+      mockingboard_->reset();
     }
     cpu_.set_irq(false);
   }
@@ -1255,7 +1276,7 @@ private:
     } else if ((port & 0xf0) == 0x30) {
       speaker_ = !speaker_;
       const int delta = speaker_ ? 7000 : -7000;
-      synth_.add_delta(line_ * kClocksPerLine + cycle_ * 14 + (cycle_ != 0 ? 2 : 0) + into_cycle_, delta, delta);
+      synth_.add_delta(frame_clock() + into_cycle_, delta, delta);
     } else if (port >= 0x50 && port < 0x58) {
       const bool on = (port & 1) != 0;
       switch ((port - 0x50) >> 1) {
@@ -1295,7 +1316,17 @@ private:
     const auto offset = (switches_.rom_bank ? 0x4000 : 0) + a - 0xc000;
     return firmware_.system[offset];
   }
+  // The master clocks since the frame began.
+  [[nodiscard]] std::uint32_t frame_clock() const {
+    return line_ * kClocksPerLine + cycle_ * 14 + (cycle_ != 0 ? 2 : 0);
+  }
+  [[nodiscard]] bool shows_mockingboard(std::uint16_t a) const {
+    return (a >> 8) == 0xc4 && mockingboard_ && !switches_.intcxrom;
+  }
+
   std::uint8_t peek(std::uint16_t a) {
+    if (shows_mockingboard(a))
+      return mockingboard_->peek(static_cast<std::uint8_t>(a));
     if (board_ && a >= 0x4000) {
       if (const int value = board_->peek(a, view()); value >= 0)
         return static_cast<std::uint8_t>(value);
@@ -1371,6 +1402,8 @@ private:
     }
     if (a == 0xc060 && tape_slot_)
       return status(deck_.ear_bit(static_cast<std::int64_t>(cycles_)));
+    if (shows_mockingboard(a))
+      return mockingboard_->read(static_cast<std::uint8_t>(a));
     const auto value = peek(a);
     if (laser_)
       touch_laser(a);
@@ -1400,6 +1433,10 @@ private:
         plus_->disks.write(a & 15, value, now());
         return;
       }
+    }
+    if (shows_mockingboard(a)) {
+      mockingboard_->write(static_cast<std::uint8_t>(a), value, synth_, static_cast<int>(frame_clock()));
+      return;
     }
     if (auto* data = ram(a, true)) {
       if (ram_hook_)
@@ -1779,6 +1816,7 @@ private:
   devices::M6502<Bus> cpu_;
   Video video_;
   devices::StereoSynth synth_;
+  std::optional<devices::Mockingboard> mockingboard_;
   bool compact_;
   Ports ports_;
   std::optional<LaserBoard> laser_;

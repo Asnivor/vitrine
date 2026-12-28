@@ -300,18 +300,18 @@ zxspectrum rzx * : itself
 abc80 disk0 dsk imd img td0 : by its contents
 abc800 disk0 dsk imd img td0 : by its contents
 apple1 program hex mon snp txt : by its contents
-basicmaster tape bin s : by its contents
+basicmaster tape bin csw s wav : by its contents
 c65 disk d81 : by its contents
-bml3 tape l3 : by its contents
+bml3 tape csw l3 wav : by its contents
 homelab tape htp : by its contents
-jr100 tape prg : by its contents
+jr100 tape csw prg wav : by its contents
 mpf2 tape ct2 : by its contents
 mpf2 tape csw wav : open
 mpf2 disk1 * : itself
 mpf2 disk2 * : never, the machine starts from its first drive
 orao tape tap : by its contents
 orao tape csw wav : open
-jr200 tape cjr : by its contents
+jr200 tape cjr csw wav : by its contents
 kc87 tape 853 com csw kcb kcc kcm sss tap tp2 wav : by its contents
 korvet disk1 kdi : by its contents
 m100 tape co csw wav : by its contents
@@ -335,13 +335,11 @@ apple1 tape csw wav : by its contents
 apple2 tape csw wav : open
 applix tape csw wav : open
 aquarius quick_disk_1 mzq qd qdf : open
-basicmaster tape csw wav : open
 bbcmicro drive_0 hfe ipf raw scp td0 : open
 bk disk1 bkd dsk img : open
 bk tape bin : never, the shelf puts it straight into memory
 bk tape csw wav : never, the monitor wants the file's name, and shows it as it goes by
 bml3 disk1 88d d77 d88 : open
-bml3 tape csw wav : open
 crvision disk dsk img : open
 crvision tape csw wav : open
 dragon drive_1 hfe scp td0 : open
@@ -351,8 +349,6 @@ elf2 tape csw wav : open
 fp1100 disk1 d88 dsk imd td0 : open
 hector drive_0 he2 he7 he8 hmd img : open
 hector program bin : itself
-jr100 tape csw wav : open
-jr200 tape csw wav : open
 jupace tape tap : by its contents
 jupace tape csw wav : never, LOAD wants the name, and a word of the program starts it
 kc87 disk1 dsk edsk hfe imd img td0 : open

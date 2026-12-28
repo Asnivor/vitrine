@@ -68,7 +68,7 @@ monitor's with `3A` and an address.
 | Machine code (Ruptus) | `MON`, `R`, Play, then `G8000`, the address the file starts with |
 | A loader and its program (Cross Chase) | `MON`, `R`, Play, then Ctrl+B and `DEFUSR=&HC000:MOTOR:A=USR(0)` |
 
-Vitrine types this itself, by what is in the file; for a recording (`.wav`, `.csw`), which doesn't say, you type it.
+Vitrine types this itself, by what is on the tape. It reads a recording (`.wav`, `.csw`) first, to find the same.
 
 ## 8. Checked with
 

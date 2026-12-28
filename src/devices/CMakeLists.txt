@@ -371,6 +371,8 @@ add_library(vitrine_devices STATIC
   rtc/macrtc/macrtc.h
   sound/ay3891x/ay3891x.cpp
   sound/ay3891x/ay3891x.h
+  bus/apple2/mockingboard/mockingboard.cpp
+  bus/apple2/mockingboard/mockingboard.h
   bus/nubus/nubus.cpp
   bus/nubus/nubus.h
   cpu/m68hc05/m68hc05.h
@@ -609,6 +611,8 @@ add_library(vitrine_devices STATIC
   bus/hexbus/oso.h
   bus/hexbus/tp0370.cpp
   bus/hexbus/tp0370.h
+  storage/tape/analysis/fsk_reader.cpp
+  storage/tape/analysis/fsk_reader.h
   storage/tape/analysis/tape_protection.cpp
   storage/tape/analysis/tape_protection.h
   storage/tape/formats/c64tap/cbm_tape.cpp
@@ -1121,6 +1125,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kim_tape/tests/kim_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mockingboard/tests/mockingboard_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/hexbus/tests/hexbus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
@@ -1229,6 +1234,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1772_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_command_set_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/upd765_fdc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/fsk_reader_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/tests/c64tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/filesystems/cpm/tests/cpm_volume_tests.cpp

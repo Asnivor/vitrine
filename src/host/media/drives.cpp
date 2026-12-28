@@ -3,6 +3,7 @@
 
 #include "host/media/drives.h"
 
+#include "common/hash.h"
 #include "host/session.h"
 #include "media/look/disk_map.h"
 #include "media/medium/medium.h"
@@ -12,6 +13,7 @@
 #include <exception>
 #include <filesystem>
 #include <initializer_list>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -22,6 +24,8 @@ namespace {
 constexpr std::size_t kMostFiles = 1000;                       // listed of a volume
 constexpr std::size_t kCopied = std::size_t{64} * 1024 * 1024; // a larger image is read from its file, if it has one
 constexpr std::size_t kKept = 16;                              // disks remembered
+constexpr auto kLookAgain = std::chrono::seconds(10);          // for what the machine has written, at least
+constexpr int kWorth = 200;                                    // and this many times as long as the last look took
 
 bool starts_with_any(std::string_view id, std::initializer_list<std::string_view> starts) {
   return std::ranges::any_of(starts, [id](std::string_view start) { return id.starts_with(start); });
@@ -227,6 +231,9 @@ DriveReports::Answer DriveReports::library_report(Session& session, const Drive&
     return {};
   }
   const auto key = medium->sha1 + " " + medium->name;
+  if (const auto* now = written_report(session, drive, key, wait)) {
+    return {*now, false};
+  }
   auto at = read_.find(key);
   if (at == read_.end()) {
     if (read_.size() >= kKept) {
@@ -246,6 +253,58 @@ DriveReports::Answer DriveReports::library_report(Session& session, const Drive&
     return {std::nullopt, true};
   }
   return {at->second.get(), false};
+}
+
+const DriveReports::Report* DriveReports::written_report(Session& session, const Drive& drive, const std::string& key,
+                                                         bool wait) {
+  const auto slot = *drive.slot;
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto* medium = session.current_media(slot);
+  auto& state = written_[slot];
+  if (state.medium != key) {
+    state = {};
+    state.medium = key;
+  }
+  const auto take = [&state] {
+    if (auto report = state.reading.get(); !report.filesystem.empty() || !report.tracks.empty()) {
+      state.report = std::move(report);
+    }
+    state.reading = {};
+  };
+  if (state.reading.valid() && state.reading.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+    take();
+  }
+
+  const auto now_live = live(session, drive);
+  const bool motor = now_live && now_live->motor;
+  const auto started = std::chrono::steady_clock::now();
+  const bool due = wait || (state.motor && !motor) || started >= state.next;
+  state.motor = motor;
+  if (due && !state.reading.valid() && medium->image.size() <= kCopied) {
+    auto written = bay->written(slot, *bay->current(slot));
+    if (!written) {
+      state.report.reset(); // (an earlier state loaded, say)
+      state.hash = 0;
+    } else if (!written->image.empty()) {
+      if (const auto hash = fnv1a64(std::as_bytes(std::span(written->image))); hash != state.hash) {
+        state.hash = hash;
+        // read by what it is now, shown with its own name
+        const auto as = medium->name.substr(0, medium->name.rfind('.')) + "." + written->extension;
+        state.reading =
+            std::async(std::launch::async, [image = std::move(written->image), as, name = medium->name]() mutable {
+              auto report = read_medium(std::move(image), {}, as);
+              report.name = name;
+              return report;
+            }).share();
+      }
+    }
+    const auto ended = std::chrono::steady_clock::now();
+    state.next = ended + std::max<std::chrono::steady_clock::duration>(kLookAgain, (ended - started) * kWorth);
+  }
+  if (wait && state.reading.valid()) {
+    take();
+  }
+  return state.report ? &*state.report : nullptr;
 }
 
 std::optional<emu::DiskInfo::Live> DriveReports::live(Session& session, const Drive& drive) {

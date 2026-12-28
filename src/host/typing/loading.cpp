@@ -8,6 +8,7 @@
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/apple1/apple1_program.h"
+#include "devices/storage/tape/analysis/fsk_reader.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
 #include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/ct2_tape/ct2_tape.h"
@@ -311,36 +312,102 @@ std::string mpf2_loading(Bytes data) {
   return load + "{Tape}CALL " + std::to_string(start) + "\n";
 }
 
-// A JR-100's program: MLOAD and a call for machine code.
-std::string jr100_loading(Bytes data) {
-  if (!devices::is_jr100_prg(data)) {
+// The bytes on a sound recording, for machines whose ones are 2400 Hz and zeros 1200 (or the other way round). None if
+// it isn't a recording.
+std::vector<std::uint8_t> recorded_bytes(Bytes data, int baud, bool inverted = false) {
+  constexpr int kClock = 3'500'000;
+  constexpr std::size_t kEnough = 0x10000;
+  try {
+    devices::FskTones tones;
+    tones.bit = kClock / baud;
+    tones.inverted = inverted;
+    return devices::read_fsk(devices::read_tape(data), tones, kEnough);
+  } catch (const devices::TapeFormatError&) {
     return {};
   }
-  const auto program = devices::read_jr100_prg(data);
-  if (!program.machine_code) {
-    return "~120LOAD\n{Play}{Tape}RUN\n";
+}
+
+// Takes away what comes before a mark, which is near the start: the first tone may give a false byte or two.
+bool from_mark(std::vector<std::uint8_t>& bytes, Bytes mark) {
+  constexpr std::size_t kNear = 64;
+  const auto end = bytes.begin() + static_cast<std::ptrdiff_t>(std::min(bytes.size(), kNear + mark.size()));
+  const auto at = std::search(bytes.begin(), end, mark.begin(), mark.end());
+  if (at == end) {
+    return false;
   }
-  return "~120MLOAD\n{Play}{Tape}A=USR($" + hex_address(program.address) + ")\n";
+  bytes.erase(bytes.begin(), at);
+  return true;
+}
+
+// A JR-100's program: MLOAD and a call for machine code.
+std::string jr100_loading(Bytes data) {
+  const auto script = [](bool machine_code, int address) {
+    return machine_code ? "~120MLOAD\n{Play}{Tape}A=USR($" + hex_address(address) + ")\n"
+                        : "~120LOAD\n{Play}{Tape}RUN\n";
+  };
+  if (devices::is_jr100_prg(data)) {
+    const auto program = devices::read_jr100_prg(data);
+    return script(program.machine_code, program.address);
+  }
+  // a recording: the name, the address, the length and the kind, high bytes first
+  constexpr std::size_t kHeader = 32;
+  constexpr std::size_t kAddress = 16;
+  constexpr std::size_t kKind = 20;
+  const auto bytes = recorded_bytes(data, 600);
+  return bytes.size() > kHeader ? script(bytes[kKind] == 'M', bytes[kAddress] << 8 | bytes[kAddress + 1])
+                                : std::string{};
+}
+
+// The first file's blocks on a sound recording of a JR-200's tape, as a CJR has them. The header is at 600 baud and
+// says whether the rest is at 2400.
+std::vector<std::uint8_t> jr200_recording(Bytes data) {
+  constexpr std::array<std::uint8_t, 4> kHeader{0x02, 0x2A, 0x00, 0x1A};
+  constexpr std::size_t kHeaderSize = 33;
+  constexpr std::size_t kSpeed = 23;
+  auto bytes = recorded_bytes(data, 600, true);
+  if (!from_mark(bytes, kHeader) || bytes.size() < kHeaderSize || bytes[kSpeed] != 0) {
+    return bytes;
+  }
+  bytes.resize(kHeaderSize);
+  const auto fast = recorded_bytes(data, 2400, true);
+  constexpr std::array<std::uint8_t, 3> kFirst{0x02, 0x2A, 0x01};
+  const auto rest = std::search(fast.begin(), fast.end(), kFirst.begin(), kFirst.end());
+  bytes.insert(bytes.end(), rest, fast.end());
+  return bytes;
 }
 
 // A JR-200's: machine code that writes over the ROM's hooks starts itself. The keys are small letters without SHIFT.
 std::string jr200_loading(Bytes data) {
-  const auto files = devices::cjr_files(data);
+  const bool recording = !devices::is_cjr(data);
+  const auto files = recording ? devices::cjr_files(jr200_recording(data)) : devices::cjr_files(data);
   if (files.empty()) {
     return {};
   }
+  // The ROM only listens 1.8 seconds after it has asked for Play, by when a recording's short leader may have gone.
+  const std::string play = recording ? "~120{Play}{Tape}" : "{Play}{Tape}";
   if (!files.front().machine_code) {
-    return "~120load\n{Play}{Tape}run\n";
+    return "~120load\n" + play + "run\n";
   }
-  const std::string load = "~120mload\n{Play}{Tape}";
+  const std::string load = "~120mload\n" + play;
   return files.front().patches_system ? load : load + "a=usr($" + hex_address(files.front().address) + ")\n";
 }
+
+// What a Hitachi's records come after.
+constexpr std::array<std::uint8_t, 2> kLeader{0xFF, 0xFF};
 
 // A Basic Master's: BASIC loads its own programs, the monitor the others. A tape of machine code doesn't say where it
 // starts: it is taken to be where it begins, as it is for all that were found.
 std::string basic_master_loading(Bytes data, std::string_view name) {
   std::string file;
   int start = 0;
+  std::vector<std::uint8_t> bytes; // of a recording
+  if (!devices::is_s_record_program(data) && !devices::is_bmjr_tape(data)) {
+    bytes = recorded_bytes(data, 300);
+    if (!from_mark(bytes, kLeader)) {
+      return {};
+    }
+    data = bytes;
+  }
   if (devices::is_s_record_program(data)) {
     const auto program = devices::read_s_record_program(data);
     start = program.start;
@@ -356,7 +423,15 @@ std::string basic_master_loading(Bytes data, std::string_view name) {
 }
 
 std::string bml3_loading(Bytes data) {
-  const auto file = devices::l3_tape_file(data);
+  auto file = devices::l3_tape_file(data);
+  for (const int baud : {600, 1200}) {
+    if (!file) {
+      auto bytes = recorded_bytes(data, baud);
+      if (from_mark(bytes, kLeader)) {
+        file = devices::l3_tape_file(bytes);
+      }
+    }
+  }
   if (!file || file->kind == devices::L3File::Kind::Data) {
     return {};
   }
@@ -1470,9 +1545,21 @@ std::string tvc_disk(Bytes data, std::string_view name) {
   return std::string(kToBasic) + "EXT 2\n~150DIR\n";
 }
 
+// The bytes on a sound recording of a MULTI 8's tape, as a CMT has them, or none. It is at 600 baud or 1200.
+std::vector<std::uint8_t> multi8_recording(Bytes data) {
+  for (const int baud : {600, 1200}) {
+    auto bytes = recorded_bytes(data, baud);
+    constexpr std::array<std::uint8_t, 8> kMark{0xD3, 0xD3, 0xD3, 0xD3, 0xD3, 0xD3, 0xD3, 0xD3};
+    if (from_mark(bytes, kMark) || from_mark(bytes, std::array<std::uint8_t, 1>{0x3A})) {
+      return bytes;
+    }
+  }
+  return {};
+}
+
 // A MULTI 8's CMT: machine code for the monitor, 3A and the address it goes to, high byte first, or BASIC. Where more
 // follows the first part, that part is a loader for the rest, and it is started from BASIC with the motor running.
-// CLOAD has to be given the file's name, which a recording doesn't tell: nothing is typed for one.
+// CLOAD has to be given the file's name.
 std::string multi8_tape(Bytes data) {
   constexpr std::size_t kNameAt = 10; // after as many D3s
   constexpr std::size_t kNameSize = 6;
@@ -1487,7 +1574,8 @@ std::string multi8_tape(Bytes data) {
     return "~200CLOAD\"" + name + "\"\n{Play}{Tape}RUN\n";
   }
   if (data.size() < 8 || data[0] != 0x3A) {
-    return {};
+    const auto bytes = multi8_recording(data);
+    return bytes.empty() ? std::string{} : multi8_tape(bytes);
   }
   constexpr std::string_view kDigits = "0123456789ABCDEF";
   std::string address;
@@ -2254,16 +2342,16 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "orao" && ext == "tap") {
     return orao_loading(data, model == "103");
   }
-  if (core == "jr100" && ext == "prg") {
+  if (core == "jr100" && one_of(ext, "prg wav csw")) {
     return jr100_loading(data);
   }
-  if (core == "jr200" && ext == "cjr") {
+  if (core == "jr200" && one_of(ext, "cjr wav csw")) {
     return jr200_loading(data);
   }
-  if (core == "basicmaster" && one_of(ext, "bin s")) {
+  if (core == "basicmaster" && one_of(ext, "bin s wav csw")) {
     return basic_master_loading(data, name.substr(0, dot));
   }
-  if (core == "bml3" && ext == "l3") {
+  if (core == "bml3" && one_of(ext, "l3 wav csw")) {
     return bml3_loading(data);
   }
   if (core == "bml3" && one_of(ext, "l3b l3c")) {

@@ -14,7 +14,7 @@
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Disk</div>
-        <div class="tape-name">{{ has_disk ? name : reading ? 'Reading the disk…' : 'No disk in' }}</div>
+        <div class="tape-name">{{ has_disk ? name : reading ? 'Reading the disk…' : queue.size > 0 ? 'Ejected' : 'No disk in' }}</div>
       </div>
       <div class="tape-close" data-if="placement == 'floating'" title="Back to the automatic place"
            data-event-click="reset()">↺</div>
@@ -25,11 +25,12 @@
       <div class="disk-queue-item" data-for="d : drives" data-class-in="d.in" data-event-click="drive(d.index)">{{ d.label }}</div>
     </div>
     <!-- the drive's disks, when it holds more than one (a disk's two sides): click one to put it in -->
-    <div class="disk-queue" data-if="queue.size > 1">
+    <div class="disk-queue" data-if="queue.size > 1 || (!has_disk && !reading && queue.size > 0)">
       <div class="disk-queue-item" data-for="d : queue" data-class-in="d.in" data-attr-title="d.title"
            data-event-click="insert(d.index)">{{ d.label }}</div>
     </div>
-    <div class="tape-empty" data-if="!has_disk && !reading">Insert a disk from Media to see its tracks, catalogue and protection here.</div>
+    <div class="tape-empty" data-if="!has_disk && !reading && queue.size > 0">Click a disk above to put it back in.</div>
+    <div class="tape-empty" data-if="!has_disk && !reading && queue.size == 0">Insert a disk from Media to see its tracks, catalogue and protection here.</div>
     <div data-if="has_disk">
       <div class="disk-line">{{ summary }}</div>
       <div class="disk-line" data-if="head_text != ''" data-class-motor="motor">{{ head_text }}</div>

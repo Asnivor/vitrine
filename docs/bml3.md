@@ -96,7 +96,8 @@ in the Salad Kingdom. The core's tests do the same.
 
 By hand with `vitrine-cli`: on the Mark 5, Ascend from its `.l3` and its WAV, and the disks of Insect Hunter, Tetris,
 HI-Writer, the Japanese Word Processor and Disk BASIC's utilities; on the S1, the three programs from their files, Mario
-Bros. Special from its WAV too, whose speed changes on the way, with its sound.
+Bros. Special from its WAV too, whose speed changes on the way, with its sound. Recordings start by
+themselves: Vitrine reads what is on them.
 
 Test ROMs of our own (`tests/roms/bml3`), one for each machine, test the memory and the switches or the mapper, every
 kind of picture, the timer, the sound, the keys, and the S1's planes, two speeds and sticks without the firmware. The

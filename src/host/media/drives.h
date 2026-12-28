@@ -6,6 +6,7 @@
 #include "emu/core.h"
 #include "emu/services.h"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <future>
@@ -51,6 +52,19 @@ private:
   Answer library_report(Session& session, const Drive& drive, bool wait);
 
   using Report = emu::DiskInfo::Report;
+  // A disk that the machine has written to, as it now is. Taking its image from the core has a cost, so that is done
+  // when the drive's motor stops, and else now and then.
+  struct Written {
+    std::string medium; // its key in read_
+    std::uint64_t hash = 0;
+    std::optional<Report> report;
+    std::shared_future<Report> reading;
+    bool motor = false;
+    std::chrono::steady_clock::time_point next;
+  };
+  const Report* written_report(Session& session, const Drive& drive, const std::string& key, bool wait);
+
+  std::map<std::size_t, Written> written_;                 // by slot
   std::map<std::string, std::shared_future<Report>> read_; // by the medium's name and SHA-1
 };
 

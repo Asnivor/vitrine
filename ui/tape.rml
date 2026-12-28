@@ -14,7 +14,7 @@
     <div class="tape-top">
       <div class="tape-head">
         <div class="tape-kicker">Tape</div>
-        <div class="tape-name">{{ has_tape ? name : 'No tape in' }}</div>
+        <div class="tape-name">{{ has_tape ? name : (queue.size > 0 ? 'Ejected' : 'No tape in') }}</div>
         <!-- the loading scheme recognised from the blocks (not shown when none is) -->
         <div class="tape-loader" data-if="has_tape && loader != ''">Loader: {{ loader }}</div>
       </div>
@@ -22,8 +22,8 @@
            data-event-click="reset()">↺</div>
       <div class="tape-close" data-event-click="close()">×</div>
     </div>
-    <!-- the deck's tapes, when it holds more than one (a game's sides): click one to put it in -->
-    <div class="disk-queue" data-if="queue.size > 1">
+    <!-- the deck's tapes, when it holds more than one (a game's sides) or its one is ejected: click one to put it in -->
+    <div class="disk-queue" data-if="queue.size > 1 || (!has_tape && queue.size > 0)">
       <div class="disk-queue-item" data-for="t : queue" data-class-in="t.in" data-attr-title="t.title"
            data-event-click="insert(t.index)">{{ t.label }}</div>
     </div>
@@ -38,7 +38,8 @@
       <div class="button secondary small" data-if="can_record && !playing && !recording" title="Record what the machine saves onto the tape, from here" data-event-click="transport('record')">●  Record</div>
       <div class="button secondary small" data-if="can_make_disk" data-event-click="make_disk()">Make +3 disk…</div>
     </div>
-    <div class="tape-empty" data-if="!has_tape">Insert a tape from Media to see its programs and blocks here.</div>
+    <div class="tape-empty" data-if="!has_tape && queue.size > 0">Click a tape above to put it back in.</div>
+    <div class="tape-empty" data-if="!has_tape && queue.size == 0">Insert a tape from Media to see its programs and blocks here.</div>
     <div class="tape-list" data-if="has_tape">
       <div class="tape-program" data-for="p : programs" data-class-current="p.current">
         <div class="tape-program-head" data-event-click="seek(p.first)">

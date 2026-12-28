@@ -9,6 +9,7 @@
 #include "emu/core.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/input/input_chain.h"
+#include "host/media/drives.h"
 #include "host/media/media_files.h"
 #include "host/runner.h"
 #include "host/session.h"
@@ -509,10 +510,23 @@ TEST_CASE("PET saves a program to a D64 and loads it back (local)", "[pet]") {
   auto core = session(options);
   const int disk_time = quick ? 200 : 700;
   core->insert_media(1, blank_d64(), "blank.d64", {});
+  host::DriveReports reports;
+  const auto drives = host::machine_drives(core->core());
+  const auto drive = std::ranges::find(drives, std::optional<std::size_t>(1), &host::Drive::slot);
+  REQUIRE(drive != drives.end());
+  const auto empty = reports.report(*core, *drive, true).report;
+  REQUIRE(empty.has_value());
+  CHECK(empty->files.empty());
   run(*core, 150);
   type(*core, {"1", "0", "Space", "P", "R", "I", "N", "T", "Space", "4", "2", "Return"});
   type(*core, {"S", "A", "V", "E", "\"", "T", "E", "S", "T", "\"", ",", "8", "Return"});
   run(*core, disk_time);
+  // the disk panel shows the disk as it now is
+  const auto saved = reports.report(*core, *drive, true).report;
+  REQUIRE(saved.has_value());
+  CHECK(saved->name == "blank.d64");
+  REQUIRE(saved->files.size() == 1);
+  CHECK(saved->files[0].name.starts_with("TEST"));
   auto* bay = core->core().service<emu::MediaBay>();
   const auto written = bay->written(1, 0);
   REQUIRE(written.has_value());

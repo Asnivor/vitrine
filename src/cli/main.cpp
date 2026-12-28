@@ -2168,17 +2168,20 @@ void choose_game_machine(Args& args) {
     return;
   }
   const auto found = host::recognise_file(args.game.front(), true);
-  if (!found) {
-    throw UsageError{"--game: not a game Vitrine knows: " + args.game.front()};
+  if (!found && args.core.empty()) {
+    throw UsageError{"--game: not a game Vitrine knows (name its machine with --core): " + args.game.front()};
   }
   const bool as_given = !args.sync.empty(); // the machine as the user says
-  auto machine = found->machines.front();
+  host::Recognised::Machine machine{args.core, {}};
   if (args.core.empty()) {
+    machine = found->machines.front();
     args.core = machine.core;
-  } else if (const auto it = std::ranges::find(found->machines, args.core, &host::Recognised::Machine::core); it != found->machines.end()) {
-    machine = *it;
-  } else {
-    machine = {args.core, {}};
+  } else if (found) {
+    // (a file nobody recognises is for the core the user names)
+    const auto it = std::ranges::find(found->machines, args.core, &host::Recognised::Machine::core);
+    if (it != found->machines.end()) {
+      machine = *it;
+    }
   }
   for (const auto& preset : require_core(args).presets()) {
     if (preset.id != machine.preset) {

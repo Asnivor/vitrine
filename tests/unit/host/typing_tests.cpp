@@ -2,8 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "cores/registry.h"
+#include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
+#include "devices/storage/tape/formats/cjr/cjr.h"
 #include "devices/storage/tape/formats/dai_tape/dai_tape.h"
+#include "devices/storage/tape/formats/jr100_prg/jr100_prg.h"
+#include "devices/storage/tape/formats/l3_tape/l3_tape.h"
+#include "devices/storage/tape/formats/pc88_tape/pc88_tape.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
+#include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/session.h"
 #include "host/typing/loading.h"
@@ -590,7 +596,10 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   std::vector<std::uint8_t> saved_basic(10, 0xD3);
   saved_basic.insert(saved_basic.end(), {'A', 'B', 0, 0, 0, 0, 1, 2, 3});
   CHECK(loading("multi8", "a.cas", saved_basic).ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
-  CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // CLOAD needs the file's name
+  CHECK(loading("multi8", "a.wav", bytes("RIFF")).empty()); // not a recording
+  CHECK(loading("multi8", "a.wav",
+                vitrine::devices::write_csw(vitrine::devices::read_pc88_tape(saved_basic, "a.cas", false)))
+            .ends_with("CLOAD\"AB\"\n{Play}{Tape}RUN\n"));
   CHECK(loading("trs80", "a.cas", system, {{"model", "LNW80"}}).starts_with("~150\n~200SYSTEM\n"));
   CHECK(loading("trs80", "a.cas", system, {{"model", "CP500"}}).starts_with("~1{Break*150}~150S~90B~60\n~60SYSTEM\n"));
   CHECK(loading("trs80", "a.cas", system, {{"model", "MeritumI"}}).starts_with("~150\n~60SYSTEM\n"));
@@ -630,6 +639,14 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("jr100", "a.prg", prg) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
   CHECK(loading("basicmaster", "mazy (2020).s", bytes("S107100001020304DE\r\nS9031002EA\r\n")) ==
         "~250MON\n~60L~20MAZY20\n{Play}{Tape}G1002 ");
+  // and so are sound recordings of them, of which only the tones tell
+  CHECK(loading("jr100", "a.wav",
+                vitrine::devices::write_csw(vitrine::devices::jr100_tape_blocks(
+                    vitrine::devices::read_jr100_prg(prg)))) == "~120MLOAD\n{Play}{Tape}A=USR($0300)\n");
+  const auto monitor_tape = vitrine::devices::bmjr_tape_of(
+      vitrine::devices::read_s_record_program(bytes("S107100001020304DE\r\nS9031002EA\r\n")), "mazy");
+  CHECK(loading("basicmaster", "a.wav", vitrine::devices::write_csw(vitrine::devices::read_bmjr_tape(monitor_tape))) ==
+        "~250MON\n~60L~20MAZY\n{Play}{Tape}G1000 ");
   // a Level 3's machine code says where it starts
   std::vector<std::uint8_t> level3(90, 0xFF);
   for (const int value : std::initializer_list<int>{1, 0x3C, 0, 0x14, 'M', 'A', 'Z', 'Y', ' ', ' ', ' ', ' ', 2}) {
@@ -638,10 +655,20 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   level3.resize(level3.size() + 11);
   level3.push_back(0xD7);
   CHECK(loading("bml3", "a.l3", level3) == "~300LOADM\n{Play}{Tape}EXEC\n");
+  CHECK(loading("bml3", "a.csw", vitrine::devices::write_csw(vitrine::devices::read_l3_tape(level3))) ==
+        "~300LOADM\n{Play}{Tape}EXEC\n");
   CHECK(loading("bml3", "a.d88", {}).empty());
   CHECK(loading("bml3", "a.l3b", {}) == "~400LOAD\n{Play}{Tape}RUN\n");
   const std::vector<std::uint8_t> cjr = {0x02, 0x2A, 0x01, 0x02, 0x09, 0x00, 0x10, 0x20, 0x68};
   CHECK(loading("jr200", "a.cjr", cjr) == "~120mload\n{Play}{Tape}a=usr($0900)\n");
+  // one with a header, which on a tape is at 600 baud and the rest at 2400
+  std::vector<std::uint8_t> with_header = {0x02, 0x2A, 0x00, 0x1A, 0xFF, 0xFF, 'M', 'A', 'Z', 'Y'};
+  with_header.resize(6 + 26);
+  with_header[6 + 16] = 1; // machine code
+  with_header.push_back(static_cast<std::uint8_t>(std::accumulate(with_header.begin(), with_header.end(), 0)));
+  with_header.insert(with_header.end(), cjr.begin(), cjr.end());
+  CHECK(loading("jr200", "a.wav", vitrine::devices::write_csw(vitrine::devices::read_cjr(with_header))) ==
+        "~120mload\n~120{Play}{Tape}a=usr($0900)\n");
   const std::vector<std::uint8_t> hooked = {0x02, 0x2A, 0x00, 0x02, 0x01, 0x02, 0x10, 0x20, 0x61};
   CHECK(loading("jr200", "a.cjr", hooked) == "~120mload\n{Play}{Tape}");
   // a BK-0010's monitor starts the disk's ROM, and its programs start themselves
@@ -696,12 +723,12 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
     const auto high = [](std::uint16_t value) { return static_cast<std::uint8_t>(value >> 8); };
     std::vector<std::uint8_t> file{static_cast<std::uint8_t>(type), 0, 1, 0, 'A', 0, 0, 2, 0, low(address),
                                    high(address), 0, 0, 7, 0, 0, 0, 0, 0, low(text), high(text), 0, 0};
-    file[3] = devices::dai_tape_check(std::span(file).subspan(1, 2));
-    file[5] = devices::dai_tape_check(std::span(file).subspan(4, 1));
-    file[8] = devices::dai_tape_check(std::span(file).subspan(6, 2));
-    file[11] = devices::dai_tape_check(std::span(file).subspan(9, 2));
-    file[14] = devices::dai_tape_check(std::span(file).subspan(12, 2));
-    file[22] = devices::dai_tape_check(std::span(file).subspan(15, 7));
+    file[3] = vitrine::devices::dai_tape_check(std::span(file).subspan(1, 2));
+    file[5] = vitrine::devices::dai_tape_check(std::span(file).subspan(4, 1));
+    file[8] = vitrine::devices::dai_tape_check(std::span(file).subspan(6, 2));
+    file[11] = vitrine::devices::dai_tape_check(std::span(file).subspan(9, 2));
+    file[14] = vitrine::devices::dai_tape_check(std::span(file).subspan(12, 2));
+    file[22] = vitrine::devices::dai_tape_check(std::span(file).subspan(15, 7));
     return file;
   };
   CHECK(loading("dai", "a.dai", dai('0', 0, 0)) == "~150\nLOAD\n{Play}{Tape}RUN\n");
@@ -857,7 +884,7 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
     image[0x15] = static_cast<std::uint8_t>(load >> 8);
     image.insert(image.end(), data.begin(), data.end());
     std::vector<std::uint8_t> text;
-    for (const auto bit : devices::spc1000_tape_bits(image)) {
+    for (const auto bit : vitrine::devices::spc1000_tape_bits(image)) {
       text.push_back(static_cast<std::uint8_t>('0' + bit));
     }
     return text;
