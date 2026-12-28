@@ -9,6 +9,7 @@
 #include "emu/state_archive.h"
 
 #include <cstdint>
+#include <optional>
 #include <span>
 
 namespace vitrine::devices {
@@ -156,6 +157,26 @@ public:
   [[nodiscard]] std::uint8_t x() const { return x_; }
   [[nodiscard]] std::uint8_t y() const { return y_; }
   [[nodiscard]] std::uint16_t pc() const { return pc_; }
+  // What the next clock does with the RAM, for a debugger.
+  struct Access {
+    std::uint16_t address;
+    bool write;
+  };
+  [[nodiscard]] std::optional<Access> next_access() const {
+    const bool store = instruction_ >> 5 == 6;
+    if (!store && (instruction_ & 3) != 1) {
+      return std::nullopt;
+    }
+    const int mode = instruction_ >> 5 == 7 ? 0 : instruction_ >> 2 & 7;
+    const std::uint8_t low = mode == 1 || mode == 3 || mode == 7 ? x_ : operand_;
+    const std::uint8_t high = mode == 2 || mode == 3 || mode == 7 ? y_ : std::uint8_t{0};
+    return Access{static_cast<std::uint16_t>((high << 8 | low) & (kRamSize - 1)), store};
+  }
+  void set_pc(std::uint16_t value) { pc_ = value; }
+  void set_ac(std::uint8_t value) { ac_ = value; }
+  void set_x(std::uint8_t value) { x_ = value; }
+  void set_y(std::uint8_t value) { y_ = value; }
+  void set_out(std::uint8_t value) { out_ = value; }
 
   void sync_state(emu::StateArchive& archive) {
     archive.section("gigatron_cpu", 1, [&] {

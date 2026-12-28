@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -59,4 +60,39 @@ TEST_CASE("TI-95: the calculator", "[ti74][local]") {
   type(machine, "{Key CLEAR}~30 6*7=", 400);
   INFO(shown(machine));
   CHECK(shown(machine).find("42.") != std::string::npos);
+}
+
+TEST_CASE("TI-74: debugger services, trace and disassembly", "[ti74][debugger][local]") {
+  TestMachine machine("ti74", "ti74");
+  auto& core = machine.session().core();
+  REQUIRE(core.service<emu::Debuggable>() != nullptr);
+  REQUIRE(core.service<emu::Disassembler>() != nullptr);
+  REQUIRE(core.service<emu::Tracer>() != nullptr);
+  REQUIRE(core.service<emu::ExecHooks>() != nullptr);
+
+  auto* debug = core.service<emu::Debuggable>();
+  REQUIRE(debug->set_register("A", 0x55));
+  const auto registers = debug->registers();
+  CHECK(std::find_if(registers.begin(), registers.end(), [](const emu::RegisterValue& r) { return r.name == "PC"; }) !=
+        registers.end());
+
+  auto* trace = core.service<emu::Tracer>();
+  int trace_lines = 0;
+  int executed = 0;
+  trace->set_trace_sink([&](const emu::TraceLine& line) {
+    if (!line.registers.empty()) {
+      ++trace_lines;
+    }
+  });
+  core.service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t) { ++executed; });
+  machine.run(1);
+  core.service<emu::ExecHooks>()->set_exec_hook({});
+  CHECK(trace_lines == executed);
+  CHECK(trace_lines > 0);
+  trace->set_trace_sink({});
+
+  auto* disassembler = core.service<emu::Disassembler>();
+  const auto instruction = disassembler->disassemble(0xF800);
+  CHECK(instruction.length >= 1);
+  CHECK(!instruction.text.empty());
 }

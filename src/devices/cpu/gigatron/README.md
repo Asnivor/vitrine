@@ -18,4 +18,6 @@ accumulator, X, Y, the output register and the program counter; the machine give
 After `gtemu.c` in the kit's repository (BSD-2-Clause, Marcel van Kervinck), which is the designers' own description of
 the hardware in forty lines of C.
 
+The Gigatron debugger disassembles each 16-bit instruction word from its operation, addressing mode and bus fields.
+
 Tests: `tests/gigatron_tests.cpp`, tag `[gigatron_cpu]`.

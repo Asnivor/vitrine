@@ -41,6 +41,7 @@ public:
     s_ = 0;
     a_ = 0;
     t_ = 0;
+    total_cycles_ = 0;
     timer_ = 0;
     pu_ = pv_ = display_ = false;
     bf_ = true;
@@ -69,6 +70,13 @@ public:
 
   [[nodiscard]] std::uint16_t pc() const { return p_; }
   [[nodiscard]] std::uint16_t sp() const { return s_; }
+  void set_pc(std::uint16_t value) { p_ = value; }
+  void set_sp(std::uint16_t value) { s_ = value; }
+  void set_x(std::uint16_t value) { reg_[0] = value; }
+  void set_y(std::uint16_t value) { reg_[1] = value; }
+  void set_u(std::uint16_t value) { reg_[2] = value; }
+  void set_a(std::uint8_t value) { a_ = value; }
+  void set_t(std::uint8_t value) { t_ = value; }
   [[nodiscard]] std::uint8_t a() const { return a_; }
   [[nodiscard]] std::uint8_t t() const { return t_; }
   [[nodiscard]] std::uint16_t x() const { return reg_[0]; }
@@ -81,6 +89,8 @@ public:
   [[nodiscard]] bool bf() const { return bf_; }              // reset by OFF: the machine's power
   void set_bf() { bf_ = true; }
   [[nodiscard]] bool halted() const { return halted_; }
+  [[nodiscard]] std::uint64_t total_cycles() const { return total_cycles_; }
+  [[nodiscard]] bool opcode_fetch() const { return fetching_; }
 
   int step() {
     cycles_ = 0;
@@ -96,11 +106,12 @@ public:
       }
     }
     run_timer(cycles_);
+    total_cycles_ += static_cast<std::uint64_t>(cycles_);
     return cycles_;
   }
 
   void sync_state(emu::StateArchive& archive) {
-    archive.section("lh5801", 1, [&] {
+    archive.section("lh5801", 2, [&] {
       archive.sync_array("reg", std::span(reg_));
       archive.sync("p", p_);
       archive.sync("s", s_);
@@ -116,6 +127,9 @@ public:
       archive.sync("mi", mi_);
       archive.sync("nmi", nmi_);
       archive.sync_array("requests", std::span(requests_));
+      if (archive.section_version() >= 2) {
+        archive.sync("total_cycles", total_cycles_);
+      }
     });
   }
 
@@ -129,7 +143,12 @@ private:
     const std::uint8_t high = mem(address);
     return static_cast<std::uint16_t>(high << 8 | mem(static_cast<std::uint16_t>(address + 1)));
   }
-  [[nodiscard]] std::uint8_t fetch() { return mem(p_++); }
+  [[nodiscard]] std::uint8_t fetch() {
+    fetching_ = true;
+    const std::uint8_t value = mem(p_++);
+    fetching_ = false;
+    return value;
+  }
   [[nodiscard]] std::uint16_t fetch_word() {
     const std::uint8_t high = fetch();
     return static_cast<std::uint16_t>(high << 8 | fetch());
@@ -972,12 +991,14 @@ private:
   std::uint16_t timer_ = 0;
   int divider_ = 0;
   int cycles_ = 0;
+  std::uint64_t total_cycles_ = 0;
   bool pu_ = false;
   bool pv_ = false;
   bool display_ = false;
   bool bf_ = true;
   bool halted_ = false;
   bool mi_ = false;
+  bool fetching_ = false;
   bool nmi_ = false;
   std::array<std::uint8_t, 3> requests_{}; // the non-maskable, the timer's, the maskable
 };

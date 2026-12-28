@@ -26,6 +26,7 @@
 #include "cores/pc1500/pc1500.h"
 
 #include "cores/shared/cassette.h"
+#include "cores/shared/lh5801_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
@@ -176,6 +177,7 @@ class Pc1500 final : public MachineBase, private OnScreenKeyboard {
 public:
   explicit Pc1500(const CoreCreateParams& params)
       : MachineBase("PC-1500", kClockHz, kFrameCycles), rom_(rom_of(params, "pc1500.system", kRomSize)), cpu_(*this),
+        debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         cassette_({}, no_other_tapes, clock_, kClockHz), keyboard_(controller_, keyboard_rows()),
         on_key_(keyboard_.key_index("Key ON")) {
     // The CE-150, where its ROM is to hand: without it the machine is the computer alone.
@@ -212,6 +214,7 @@ public:
     add_domain(ram_domain_);
     add_domain(display_domain_);
     offer<OnScreenKeyboard>(*this);
+    offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
   }
@@ -310,6 +313,13 @@ private:
       }
       return 0xFF;
     }
+    if (!cpu_.opcode_fetch() && address < kRamSize && present_[address >> 11]) {
+      debug_.ram_access(address, false);
+    }
+    return peek(address);
+  }
+  // The first space, where nothing notices being read.
+  [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
     if (address >= kRom) {
       return rom_[address - kRom];
     }
@@ -325,14 +335,17 @@ private:
   void write(std::uint16_t address, std::uint8_t value, bool me1) {
     if (me1) {
       if ((address & 0xFFF0) == kPorts) {
+        debug_.port_write(address, value);
         ports_.write(address, value);
         ports_changed();
       } else if (!interface_rom_.empty() && (address & 0xFFF0) == kInterfacePorts) {
+        debug_.port_write(address, value);
         interface_ports_.write(address, value); // the remote relays of port A are not followed: Play runs the tape
       }
       return;
     }
     if (address < kRamSize && present_[address >> 11]) {
+      debug_.ram_access(address, true);
       ram_[ram_at(address)] = value;
     }
   }
@@ -349,7 +362,7 @@ private:
     return static_cast<std::uint8_t>(~pressed);
   }
 
-  void instruction_start(std::uint16_t /*pc*/) {}
+  void instruction_start(std::uint16_t pc) { debug_.instruction(pc, false); }
 
   [[nodiscard]] std::uint8_t port_b_in() {
     std::uint8_t value = 0x08; // the export model
@@ -440,6 +453,7 @@ private:
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<bool, 16> present_{}; // which 2K pages of 0000-7FFF hold RAM
   Cpu cpu_;
+  Lh5801Debug<Cpu> debug_;
   devices::Lh5810 ports_;
   devices::Lh5810 interface_ports_; // the CE-150's
   Cassette cassette_;

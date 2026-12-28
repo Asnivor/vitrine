@@ -363,6 +363,8 @@ add_library(vitrine_devices STATIC
   cpu/avr8/avr8_disassembler.h
   cpu/gigatron/gigatron.h
   cpu/lh5801/lh5801.h
+  cpu/lh5801/lh5801_disassembler.cpp
+  cpu/lh5801/lh5801_disassembler.h
   io/lh5810/lh5810.h
   storage/floppy/controllers/mits_dcdd/mits_dcdd.cpp
   storage/floppy/controllers/northstar_mdsad/mdsad.cpp

@@ -32,6 +32,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/tms7000_debug.h"
 #include "devices/cpu/tms7000/tms7000.h"
 #include "devices/video/hd44780/hd44780.h"
 
@@ -209,7 +210,8 @@ public:
         system_rom_(rom_of(params, ti95_ ? "ti74.system95" : "ti74.system", kSystemRomSize)),
         // the device's Tms7040 has the Exelvision's speech chip wired to it; the plain one has the same peripherals
         cpu_(*this, devices::Tms7000Variant::Tms7020, kCpuDivider), lcd_(kClockHz),
-        keyboard_(controller_, keyboard_rows(ti95_)), on_key_(keyboard_.key_index("Key ON")) {
+        keyboard_(controller_, keyboard_rows(ti95_)), on_key_(keyboard_.key_index("Key ON")),
+        debug_(cpu_, [this](std::uint16_t address) { return address >= kRam ? read(address) : std::uint8_t{0xFF}; }) {
     lcd_.set_font(rom_of(params, "ti74.lcd_font", devices::Hd44780::kFontSize));
     add_power_buttons();
     bay_.attach(cartridge_slot_);
@@ -218,6 +220,7 @@ public:
     add_domain(text_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
   }
@@ -345,6 +348,7 @@ private:
     return static_cast<std::uint8_t>(rows);
   }
   void port_out(int port, std::uint8_t value) {
+    debug_.port_write(static_cast<std::uint32_t>(port), value);
     if (port != 1) {
       return;
     }
@@ -353,8 +357,8 @@ private:
       powered_ = false; // until ON
     }
   }
-  void instruction_start(std::uint16_t /*pc*/, std::uint8_t /*sp*/, bool /*interrupt*/) {}
-  void data_access(std::uint16_t /*address*/, bool /*write*/) {}
+  void instruction_start(std::uint16_t pc, std::uint8_t /*sp*/, bool interrupt) { debug_.instruction(pc, interrupt); }
+  void data_access(std::uint16_t address, bool write) { debug_.ram_access(address, write); }
 
   // ---- the display ----
   void fill(int x, int y, int width, int height, std::uint32_t colour) {
@@ -445,6 +449,7 @@ private:
   std::vector<std::uint8_t> cartridge_;
   std::array<std::uint8_t, kRamSize> ram_{};
   Cpu cpu_;
+  Tms7000Debug<Cpu> debug_;
   devices::Hd44780 lcd_;
   MatrixKeyboard keyboard_;
   SlotBay bay_;

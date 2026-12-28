@@ -9,6 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -109,6 +110,38 @@ TEST_CASE("PC-1500: a replay from a state", "[pc1500][local]") {
   cores::testing::check_replay(machine, 200, [](int frame) {
     return frame >= 20 && frame < 40 ? std::vector<std::string>{"Key A"} : std::vector<std::string>{};
   });
+}
+
+TEST_CASE("PC-1500: debugger services, trace and LH5801 disassembly", "[pc1500][debugger][local]") {
+  TestMachine machine("pc1500", "", {{"ce150", false}});
+  auto& core = machine.session().core();
+  REQUIRE(core.service<emu::Debuggable>() != nullptr);
+  REQUIRE(core.service<emu::Disassembler>() != nullptr);
+  REQUIRE(core.service<emu::Tracer>() != nullptr);
+  REQUIRE(core.service<emu::ExecHooks>() != nullptr);
+
+  int traced = 0;
+  int executed = 0;
+  core.service<emu::Tracer>()->set_trace_sink([&](const emu::TraceLine& line) {
+    if (!line.registers.empty()) {
+      ++traced;
+    }
+  });
+  core.service<emu::ExecHooks>()->set_exec_hook([&](std::uint64_t) { ++executed; });
+  machine.run(1);
+  core.service<emu::Tracer>()->set_trace_sink({});
+  core.service<emu::ExecHooks>()->set_exec_hook({});
+  CHECK(traced == executed);
+  CHECK(traced > 100);
+
+  auto* debug = core.service<emu::Debuggable>();
+  REQUIRE(debug->set_register("A", 0x55));
+  const auto registers = debug->registers();
+  CHECK(std::find_if(registers.begin(), registers.end(), [](const emu::RegisterValue& r) { return r.name == "P"; }) !=
+        registers.end());
+  const auto instruction = core.service<emu::Disassembler>()->disassemble(0xC000);
+  CHECK(instruction.length >= 1);
+  CHECK(!instruction.text.empty());
 }
 
 TEST_CASE("PC-1500: a program saved on tape through the CE-150 loads again", "[pc1500][local]") {

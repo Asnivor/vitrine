@@ -5,6 +5,7 @@
 // timer's sequence and its interrupt.
 
 #include "devices/cpu/lh5801/lh5801.h"
+#include "devices/cpu/lh5801/lh5801_disassembler.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -44,6 +45,42 @@ void run(Cpu& cpu, int instructions) {
 }
 
 } // namespace
+
+TEST_CASE("LH5801: a listing of both pages", "[lh5801][disassembler]") {
+  struct Case {
+    std::vector<std::uint8_t> bytes;
+    const char* text;
+  };
+  const Case cases[] = {
+      {{0x38}, "NOP"},
+      {{0x18}, "STA YH"},
+      {{0x2C}, "DCS (U)"},
+      {{0x48, 0x12}, "LDI XH,$12"},
+      {{0x6F, 0x80}, "ADI (U),$80"},
+      {{0x83, 0x10}, "BCS $1012"},
+      {{0x99, 0x02}, "BZR $1000"},
+      {{0x88, 0x05}, "LOP UL,$0FFD"},
+      {{0xA5, 0x78, 0x9A}, "LDA ($789A)"},
+      {{0xAA, 0x78, 0x4F}, "LDI S,$784F"},
+      {{0xBE, 0xE2, 0x43}, "SJP $E243"},
+      {{0xC2}, "VEJ ($C2)"},
+      {{0xCD, 0x14}, "VMJ ($14)"},
+      {{0xE9, 0x76, 0x4E, 0xFE}, "ANI ($764E),$FE"},
+      {{0x39}, "DB $39"},
+      {{0xFD, 0x5A}, "STX Y"},
+      {{0xFD, 0x0A}, "POP X"},
+      {{0xFD, 0xBA}, "ITA"},
+      {{0xFD, 0xAE, 0xF0, 0x0E}, "STA #($F00E)"},
+      {{0xFD, 0xE9, 0xF0, 0x0E, 0x01}, "ANI #($F00E),$01"},
+      {{0xFD, 0x00}, "DB $FD,$00"},
+  };
+  for (const Case& c : cases) {
+    const auto peek = [&](std::uint16_t address) { return c.bytes.at(address - 0x1000u); };
+    const auto line = devices::disassemble_lh5801(0x1000, peek);
+    CHECK(line.text == c.text);
+    CHECK(line.length == static_cast<int>(c.bytes.size()));
+  }
+}
 
 TEST_CASE("LH5801: additions, subtractions and decimal", "[lh5801]") {
   Bus bus;

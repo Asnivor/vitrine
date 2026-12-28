@@ -22,4 +22,7 @@ through a table of addresses at FF00. `ITA` reads the eight input pins, which on
 
 The cycle counts are MAME's, in machine cycles of two crystal periods.
 
+`lh5801_disassembler.h/.cpp` disassembles the instructions implemented here, including the `FD` second-page
+forms, using Sharp's mnemonics.
+
 Used by: `pc1500`. Tests: `tests/lh5801_tests.cpp`, tag `[lh5801]`.

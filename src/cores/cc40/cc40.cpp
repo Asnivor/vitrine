@@ -30,6 +30,7 @@
 #include "cores/shared/machine_base.h"
 #include "cores/shared/matrix_keyboard.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/tms7000_debug.h"
 #include "devices/cpu/tms7000/tms7000.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/video/hd44780/hd44780.h"
@@ -149,7 +150,9 @@ public:
       : MachineBase("CC-40", kClockHz, kFrameCycles), cpu_rom_(rom_of(params, "cc40.cpu", kCpuRomSize)),
         system_rom_(rom_of(params, "cc40.system", kSystemRomSize)),
         cpu_(*this, devices::Tms7000Variant::Tms7020, kCpuDivider), lcd_(kClockHz),
-        keyboard_(controller_, keyboard_rows()), on_key_(keyboard_.key_index("Key ON")) {
+        keyboard_(controller_, keyboard_rows()), on_key_(keyboard_.key_index("Key ON")),
+        debug_(cpu_,
+               [this](std::uint16_t address) { return address >= kFixedRam ? read(address) : std::uint8_t{0xFF}; }) {
     lcd_.set_font(rom_of(params, "cc40.lcd_font", devices::Hd44780::kFontSize));
     // 6K is the fixed 2K and two chips of 2K; 18K has two of 8K
     const std::size_t chip = params.sync_settings.get_string("ram") == "18" ? kLargeChip : kSmallChip;
@@ -162,6 +165,7 @@ public:
     add_domain(text_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
+    offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
   }
@@ -346,12 +350,13 @@ private:
     return static_cast<std::uint8_t>(rows);
   }
   void port_out(int port, std::uint8_t value) {
+    debug_.port_write(static_cast<std::uint32_t>(port), value);
     if (port == 1) {
       columns_ = value;
     }
   }
-  void instruction_start(std::uint16_t /*pc*/, std::uint8_t /*sp*/, bool /*interrupt*/) {}
-  void data_access(std::uint16_t /*address*/, bool /*write*/) {}
+  void instruction_start(std::uint16_t pc, std::uint8_t /*sp*/, bool interrupt) { debug_.instruction(pc, interrupt); }
+  void data_access(std::uint16_t address, bool write) { debug_.ram_access(address, write); }
 
   // ---- the display ----
   void fill(int x, int y, int width, int height, std::uint32_t colour) {
@@ -425,6 +430,7 @@ private:
   std::array<std::uint8_t, 2 * kLargeChip> chips_{}; // the two chips' cells, the second from kLargeChip
   std::array<std::size_t, 2> chip_size_{};
   Cpu cpu_;
+  Tms7000Debug<Cpu> debug_;
   devices::Hd44780 lcd_;
   MatrixKeyboard keyboard_;
   SlotBay bay_;
