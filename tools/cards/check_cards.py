@@ -34,6 +34,7 @@ ACCEPTED = {
     "threedo/goldstar.png": "holes veil: the gap round the controller's lead",
     "arcadia/arcadia.png": "holes: the gap behind the left stick's lead",
     "cassvisn/cassvisn.png": "halo: a pale case",
+    "advision/advision.png": "halo: the case's own cream edging",
     "megadrive/megadrive.png": "holes veil: the gap round the controller's lead",
     "megadrive/megadrive_jp.png": "holes veil: the gap round the controller's lead",
     "nes/famicom.png": "holes veil: the gaps round the controllers' leads",
