@@ -482,6 +482,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "c785d111f4907bf1",
+        "audio": "61d546ff014dc476",
+        "memory": "01a0c244aa1293a3",
+        "lag_frames": 12
       }
     },
     {
@@ -571,6 +577,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "e4bb5dcafcb22be1",
+        "audio": "9789a769724f2107",
+        "memory": "5ce6aaecef022a80",
+        "lag_frames": 11
       }
     }
   ]

@@ -124,6 +124,12 @@ TEST_CASE("YMZ263: MIDI goes out at its speed, and comes in", "[ymz263]") {
   REQUIRE(chip.take_sent(value));
   CHECK(value == 0x40);
   CHECK(chip.interrupt());
+  CHECK((chip.read_status() & 0x08) != 0); // with nothing more to send, that's the end of it
+  CHECK_FALSE(chip.interrupt());
+  CHECK((chip.read_status() & 0x08) != 0);
+  set(chip, kMidiData, 0x7F);
+  step(chip, 170);
+  CHECK(chip.interrupt());
   set(chip, kMidiControl, 0x3C); // receiving
   CHECK_FALSE(chip.interrupt());
   chip.receive(0x80);

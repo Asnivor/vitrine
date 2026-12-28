@@ -100,6 +100,7 @@ private:
   std::int32_t midi_wait_ = 0;
   std::uint8_t sent_ = 0;
   bool has_sent_ = false;
+  bool asks_for_more_ = false; // to send; a read of the status takes the request back, though not the bit
 };
 
 } // namespace vitrine::devices

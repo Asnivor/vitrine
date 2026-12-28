@@ -59,6 +59,7 @@ void Ymz263::reset() {
   received_count_ = sending_count_ = 0;
   midi_wait_ = 0;
   has_sent_ = false;
+  asks_for_more_ = false;
 }
 
 int Ymz263::period(const Channel& channel) {
@@ -124,6 +125,7 @@ void Ymz263::write(std::size_t index, std::uint8_t value) {
       status_ &= static_cast<std::uint8_t>(~kSendMore);
     } else if (sending_count_ == 0) {
       status_ |= kSendMore;
+      asks_for_more_ = true;
     }
     if ((value & kOverrunReset) != 0)
       status_ &= static_cast<std::uint8_t>(~kOverrun);
@@ -167,6 +169,7 @@ std::uint8_t Ymz263::read(std::size_t index) {
 std::uint8_t Ymz263::read_status() {
   const std::uint8_t status = status_;
   status_ &= kReceived | kSendMore;
+  asks_for_more_ = false; // the Copera's programs answer with nothing when they have no more to send
   return status;
 }
 
@@ -176,7 +179,7 @@ bool Ymz263::interrupt() const {
     held |= (channels_[index].format & kQueueMask) != 0 ? 1U << index : 0;
   const unsigned midi = registers_[kMidiControl];
   held |= (midi & kReceiveMask) != 0 ? kReceived : 0;
-  held |= (midi & kSendMask) != 0 ? kSendMore : 0;
+  held |= (midi & kSendMask) != 0 || !asks_for_more_ ? kSendMore : 0;
   held |= (midi & kOverrunMask) != 0 ? kOverrun : 0;
   return (status_ & ~held) != 0;
 }
@@ -341,8 +344,10 @@ void Ymz263::step_midi() {
   has_sent_ = true;
   std::copy(sending_.begin() + 1, sending_.end(), sending_.begin());
   midi_wait_ = kMidiTicks;
-  if (--sending_count_ == 0)
+  if (--sending_count_ == 0) {
     status_ |= kSendMore;
+    asks_for_more_ = true;
+  }
 }
 
 bool Ymz263::take_sent(std::uint8_t& value) {
@@ -395,6 +400,7 @@ void Ymz263::sync_state(emu::StateArchive& archive) {
     archive.sync("midi_wait", midi_wait_);
     archive.sync("sent", sent_);
     archive.sync("has_sent", has_sent_);
+    archive.sync("asks_for_more", asks_for_more_);
   });
   if (archive.is_reading()) {
     for (Channel& channel : channels_) {
