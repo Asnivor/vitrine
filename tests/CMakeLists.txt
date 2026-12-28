@@ -105,6 +105,7 @@ add_executable(vitrine_tests
   unit/media/qdos_damage_tests.cpp
   unit/media/rt11_damage_tests.cpp
   unit/media/sedoric_damage_tests.cpp
+  unit/media/sedoric_edit_tests.cpp
   unit/media/sega_dos_damage_tests.cpp
   unit/media/sparta_dos_damage_tests.cpp
   unit/media/ti99_dos_damage_tests.cpp
