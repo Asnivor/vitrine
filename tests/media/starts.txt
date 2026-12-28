@@ -122,6 +122,7 @@ neogeo cartridge * : itself
 cpschanger cartridge * : itself
 vboy cartridge * : itself
 wonderswan cartridge * : itself
+ngp cartridge * : itself
 snes cartridge * : itself
 snes small st : itself
 snes small gb : itself

@@ -344,6 +344,7 @@ into that repo and will drift.
 | [cpschanger.md](cpschanger.md) | Capcom's CPS Changer of 1994: CPS-1 boards as cartridges, sets of ROMs, both kinds of sound, what is open |
 | [vboy.md](vboy.md) | Nintendo's Virtual Boy of 1995: two pictures on one screen, playing, what is open |
 | [wonderswan.md](wonderswan.md) | Bandai's WonderSwan, WonderSwan Color and SwanCrystal: the models, held level and upright, cartridges, what is open |
+| [ngp.md](ngp.md) | SNK's Neo Geo Pocket and Neo Geo Pocket Color: the machine, its power button, what is kept, what is open |
 | [snes.md](snes.md) | Nintendo's Super Famicom and Super Nintendo of 1990: models, cartridges and their chips, controllers, what is open |
 | [cdi.md](cdi.md) | The CD-i players with the first board: the map, the SCC68070, what differs from MAME, what is left out |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |

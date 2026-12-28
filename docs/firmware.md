@@ -4717,3 +4717,14 @@ that program would leave it.
 | `wonderswan.color_boot` | `boot.rom` (8K, MAME's set `wscolor`), which the SwanCrystal uses here too | `c5ad0b8af45d762662a69f50b64161b9c8919efb` | no |
 
 Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`, under any names.
+
+## Neo Geo Pocket (`ngp`)
+
+Each console's own program. Games call it, so there is no doing without.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `ngp.bios` | `ngp_bios.ngp` (64K, MAME's set `ngp`) | `2f6429b68446536d8b03f35d02f1e98beb6460a0` | for the first model |
+| `ngp.color_bios` | `ngpcbios.rom` (64K, MAME's set `ngpc`) | `edc13192054a59be49c6d55f83b70e2510968e86` | for the Color |
+
+Not to be had freely: files of one's own go into `userdata/firmware/ngp/`, under any names.

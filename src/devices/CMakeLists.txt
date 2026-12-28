@@ -466,6 +466,14 @@ add_library(vitrine_devices STATIC
   soc/aswan/aswan_sound.h
   soc/aswan/aswan_video.cpp
   soc/aswan/aswan_video.h
+  soc/tmp95c061/tmp95c061.cpp
+  soc/tmp95c061/tmp95c061.h
+  nvram/ngp_flash/ngp_flash.cpp
+  nvram/ngp_flash/ngp_flash.h
+  sound/t6w28/t6w28.cpp
+  sound/t6w28/t6w28.h
+  video/k1ge/k1ge.cpp
+  video/k1ge/k1ge.h
   sound/vboy_vsu/vboy_vsu.cpp
   sound/vboy_vsu/vboy_vsu.h
   sound/qsound/qsound.cpp
@@ -1078,6 +1086,9 @@ target_sources(vitrine_devices PRIVATE
   cpu/upd777/upd777_disassembler.cpp
   cpu/upd777/upd777_disassembler.h
   cpu/upd7725/upd7725.h
+  cpu/tlcs900h/tlcs900h.h
+  cpu/tlcs900h/tlcs900h_disassembler.cpp
+  cpu/tlcs900h/tlcs900h_disassembler.h
   cpu/v30mz/v30mz.h
   cpu/v810/v810.h
   cpu/v810/v810_disassembler.cpp
@@ -1641,6 +1652,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/mbm29dl400/tests/mbm29dl400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/s3511/tests/s3511_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/aswan/tests/aswan_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tlcs900h/tests/tlcs900h_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/tmp95c061/tests/tmp95c061_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/ngp_flash/tests/ngp_flash_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/t6w28/tests/t6w28_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/k1ge/tests/k1ge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/superfx/tests/superfx_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hg51b/tests/hg51b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7725/tests/upd7725_tests.cpp

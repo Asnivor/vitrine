@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 70 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 71 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -298,7 +298,7 @@ Hardware:
 | 118 | Game.com (Tiger); Pocket, Pocket Pro | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
 | 119 | Dreamcast VMU (Sega) | 1998 [W]; unverified: 30 Jul; Japan | LC86K87 (LC8670), 32 kHz to 6 MHz | 48x32 LCD | piezo | 512 bytes, 128K flash | downloads from games |
 | 120 | Game Boy Color (Nintendo) (**done**) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |
-| 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
+| 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) (**done**) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
 | 123 | PocketStation (Sony) | 1999 [M]; unverified: 23 Jan; Japan | ARM7TDMI, to 8 MHz | 32x32 LCD | DAC | 2K, 128K flash | downloads from games |
 | 124 | WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002) (**done**) | 4 Mar 1999 [W]; Japan | V30MZ, 3.07 MHz | 224x144 LCD, 16 greys; Color 4096 colours | 4 waves, voice DMA | 16K; Color 64K | cartridges, RTC; WonderWitch |
 | 125 | Nintendo 64DD | 1999 [W]; unverified: 1 Dec; Japan | the N64's; a 4-bit controller | the N64's | the N64's | with 8M | 64M magnetic disks |
@@ -1198,7 +1198,7 @@ Where only the year is known, the system stands at the start of that year. Group
 118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, small
 119. Dreamcast VMU (Sega), 1998: group 22, small
 120. Game Boy Color (Nintendo), 1998: group 21, done
-121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, medium
+121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, done
 122. Dreamcast (Sega), 1998: group 33, very large
 123. PocketStation (Sony), 1999: group 21, small
 124. WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002), 1999: group 22, done

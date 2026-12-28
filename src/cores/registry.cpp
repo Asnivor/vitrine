@@ -171,6 +171,7 @@
 #include "cores/neogeo/neogeo.h"
 #include "cores/neogeocd/neogeocd.h"
 #include "cores/nes/nes.h"
+#include "cores/ngp/ngp.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/nimbus/nimbus.h"
 #include "cores/octopus/octopus.h"
@@ -440,6 +441,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &cpschanger_factory(),
       &vboy_factory(),
       &wonderswan_factory(),
+      &ngp_factory(),
       &neogeocd_factory(),     &snes_factory(),
       &cdi_factory(),
       &abc1600_factory(),      &jukebox_factory(),

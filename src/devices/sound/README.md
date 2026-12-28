@@ -53,6 +53,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `msm6295/` | `Msm6295`: Oki's MSM6295, four ADPCM voices from a ROM (the CPS Changer) | Vitrine's own, from Oki's data sheet; see its README |
 | `qsound/` | `QSound`: Capcom's QSound chip, sixteen voices with places and an echo (the CPS Changer) | MAME (BSD-3); see its README |
 | `vboy_vsu/` | `VboyVsu`: the Virtual Boy's sound, five wave voices and noise | Vitrine's own, from measurements by others; see its README |
+| `t6w28/` | Toshiba T6W28: an SN76489's voices, with a loudness for each side (Neo Geo Pocket) |
 | `cdp1863/` | RCA CDP1863 tone generator |
 
 The synth's kernel is a precomputed table (`synth/band_limited_synth_kernel.inc`, from

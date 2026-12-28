@@ -1454,6 +1454,15 @@ add_library(vitrine_wonderswan STATIC
 target_link_libraries(vitrine_wonderswan PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_wonderswan)
 
+add_library(vitrine_ngp STATIC
+  ngp/cartridge.cpp
+  ngp/cartridge.h
+  ngp/ngp.cpp
+  ngp/ngp.h
+)
+target_link_libraries(vitrine_ngp PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_ngp)
+
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
   neogeocd/drive.h
@@ -3258,6 +3267,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_cpschanger
                                             vitrine_vboy
                                             vitrine_wonderswan
+                                            vitrine_ngp
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
