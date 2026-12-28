@@ -7,26 +7,8 @@
 
         cpu hmcs40
 
-        org $7C0
-        lxi 0
-        lyi 0
-first:  lay
-        lmaiy
-        br first
-        lxi 1
-second: lai 0
-        lmaiy
-        br second
-        lxi 2
-third:  lay
-        nega
-        lmaiy
-        br third
-        lxi 3
-fourth: lay
-        lmaiy
-        br fourth
-        jmp scan
+        org 0
+        ds $80, 0
 
         org $080
 scan:   lyi 1
@@ -97,4 +79,25 @@ sound:  sedd 0
 hold:   decb
         br hold
         redd 0
+        jmp scan
+
+        org $7C0
+        lxi 0
+        lyi 0
+first:  lay
+        lmaiy
+        br first
+        lxi 1
+second: lai 0
+        lmaiy
+        br second
+        lxi 2
+third:  lay
+        nega
+        lmaiy
+        br third
+        lxi 3
+fourth: lay
+        lmaiy
+        br fourth
         jmp scan

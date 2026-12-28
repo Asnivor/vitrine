@@ -1,34 +1,113 @@
 {
   "core": "advision",
   "firmware": {
-    "advision.bios": {"file": "bios.bin", "offset": 0, "size": 1024},
-    "advision.sound": {"file": "sound.bin", "offset": 0, "size": 512}
+    "advision.bios": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "advision.sound": {
+      "file": "sound.bin",
+      "offset": 0,
+      "size": 512
+    }
   },
   "cases": [
     {
       "name": "the lights, the controls and the sound",
       "sync": {},
-      "media": {"cartridge": "cartridge.bin"},
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
       "frames": 200,
       "keys": [
-        {"from": 20, "to": 28, "press": ["P1 Up"]},
-        {"from": 36, "to": 44, "press": ["P1 Right"]},
-        {"from": 52, "to": 60, "press": ["P1 Down"]},
-        {"from": 68, "to": 76, "press": ["P1 Left"]},
-        {"from": 84, "to": 92, "press": ["P1 Button 1"]},
-        {"from": 100, "to": 108, "press": ["P1 Button 2"]},
-        {"from": 116, "to": 124, "press": ["P1 Button 3"]},
-        {"from": 132, "to": 140, "press": ["P1 Button 4"]}
-      ]
+        {
+          "from": 20,
+          "to": 28,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 44,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 60,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 76,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 92,
+          "press": [
+            "P1 Button 1"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 124,
+          "press": [
+            "P1 Button 3"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 140,
+          "press": [
+            "P1 Button 4"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "b49e825c4d52e3cd",
+        "audio": "66db4e0a85e2b800",
+        "memory": "5f45e2c55e0c3244",
+        "lag_frames": 151
+      }
     },
     {
       "name": "the stick and a button held",
       "sync": {},
-      "media": {"cartridge": "cartridge.bin"},
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
       "frames": 60,
       "keys": [
-        {"from": 20, "to": 60, "press": ["P1 Left", "P1 Button 3"]}
-      ]
+        {
+          "from": 20,
+          "to": 60,
+          "press": [
+            "P1 Left",
+            "P1 Button 3"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "967fece0ebdf8e6d",
+        "audio": "04c513e7c9dca74f",
+        "memory": "dd434b35ef37cc64",
+        "lag_frames": 46
+      }
     }
   ]
 }

@@ -7,6 +7,9 @@
 
         cpu tms1100
 
+        org 0
+        ds $3C0, $0F
+
         org $3C0
         tcy 0                   ; the status latch is 0, for the outputs
         cla
@@ -27,7 +30,17 @@ pin:    tma
         tdo
         setr
         tka
+        tka
+        tka
+        tka
+        tka
+        tka
         tdo
+        tka
+        tka
+        tka
+        tka
+        tka
         ldx 1
         tam
         ldx 0

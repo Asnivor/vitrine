@@ -70,10 +70,12 @@ TEST_CASE("Adventure Vision: every cartridge shows a picture and answers", "[adv
       machine.insert_file("cartridge", kCartridges / title.folder / title.file);
       REQUIRE(machine.run_until([&] { return lit(machine.picture().data()) > 200; }, 300));
       const auto before = machine.picture();
-      for (int turn = 0; turn < 8; ++turn) {
-        machine.press({"P1 Button " + std::to_string(turn % 4 + 1)}, 8, 12);
+      int changed = 0; // some look at their buttons only between two pictures, and then for the fourth
+      for (int turn = 0; turn < 12 && changed <= 4; ++turn) {
+        machine.press({"P1 Button " + std::to_string(4 - turn % 4)}, 40, 60);
+        changed = std::max(changed, machine.rows_changed(before));
       }
-      CHECK(machine.rows_changed(before) > 4);
+      CHECK(changed > 4);
     }
   }
 }

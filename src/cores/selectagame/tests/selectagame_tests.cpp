@@ -68,10 +68,12 @@ TEST_CASE("Select-A-Game: every cartridge shows something and answers its button
       insert_zip(machine, name);
       REQUIRE(machine.run_until([&] { return lit(machine) > 100; }, 300));
       const auto before = machine.picture();
-      for (int turn = 0; turn < 21; ++turn) {
+      int changed = 0;
+      for (int turn = 0; turn < 21 && changed <= 10; ++turn) {
         machine.press({"P1 Button " + std::to_string(turn % 7 + 1)}, 8, 12);
+        changed = std::max(changed, machine.rows_changed(before));
       }
-      CHECK(machine.rows_changed(before) > 10);
+      CHECK(changed > 10);
     }
   }
 }

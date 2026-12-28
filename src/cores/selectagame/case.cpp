@@ -106,7 +106,7 @@ void draw_case(Drawing& surface) {
   surface.box(kLeft - 22, kTop - 18, kDisplayWidth * kUnit + 44, kDisplayHeight * kUnit + 36, 10, {168, 168, 164});
   surface.box(kLeft - 14, kTop - 10, kDisplayWidth * kUnit + 28, kDisplayHeight * kUnit + 20, 6, {10, 16, 18});
   surface.line({kLeft + 5.8 * kUnit, kTop}, {kLeft + 5.8 * kUnit, kTop + kDisplayHeight * kUnit}, 2, {52, 60, 62});
-  surface.text("HOME", {470, 40}, 13, kWhite);
+  surface.text("HOME", {170, 40}, 13, kWhite);
   surface.text("VISITORS", {470, 1040}, 13, kWhite);
   surface.text("ENTEX SELECT-A-GAME", {kWidth / 2.0, 778}, 15, kWhite, 0.15);
 }

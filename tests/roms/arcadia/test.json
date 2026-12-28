@@ -243,6 +243,12 @@
           "RAM X",
           "PAGE X"
         ]
+      },
+      "digests": {
+        "video": "98aad477e0532102",
+        "audio": "be287ebf2363e55a",
+        "memory": "2e7a57634e3b7120",
+        "lag_frames": 5
       }
     },
     {
@@ -263,6 +269,12 @@
           "RAM X",
           "PAGE X"
         ]
+      },
+      "digests": {
+        "video": "7f8544f89b92c627",
+        "audio": "11e14dc89789f372",
+        "memory": "93c54881069457bf",
+        "lag_frames": 5
       }
     },
     {
@@ -283,6 +295,12 @@
           "RAM X",
           "PAGE X"
         ]
+      },
+      "digests": {
+        "video": "eb7c5ee302772438",
+        "audio": "a5e17a3f74968d24",
+        "memory": "25db34fb64ab3711",
+        "lag_frames": 4
       }
     },
     {
@@ -303,6 +321,12 @@
           "RAM X",
           "PAGE X"
         ]
+      },
+      "digests": {
+        "video": "eb7c5ee302772438",
+        "audio": "a5e17a3f74968d24",
+        "memory": "25db34fb64ab3711",
+        "lag_frames": 4
       }
     },
     {
@@ -381,6 +405,12 @@
           "RAM X",
           "PAGE X"
         ]
+      },
+      "digests": {
+        "video": "7818a8ecedc8eaa9",
+        "audio": "a6350a13cd435443",
+        "memory": "856f167a238ac90d",
+        "lag_frames": 4
       }
     }
   ]
