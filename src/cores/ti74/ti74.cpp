@@ -151,7 +151,7 @@ std::vector<MatrixRow> keyboard_rows_95() {
         key("Key HELP", "HELP", "", 0, 4, "Page Up", 1.0f, kModifier),
         key("Key ALPHA", "ALPHA", "", 1, 4, "Left Alt", 1.0f, kModifier),
         key("Key LEARN", "LEARN", "", 2, 4, "Left Ctrl", 1.0f, kModifier),
-        key("Key OLD", "OLD", "", 3, 4, "Home", 1.0f, kModifier),
+        key("Key OLD", "OLD", "", 3, 4, "Insert", 1.0f, kModifier),
         key("Key RUN", "RUN", "SPACE", 4, 4, "Space", 1.0f, kModifier),
         key("Key Left", "←", "", 5, 4, "Left, Backspace", 1.0f, kModifier),
         key("Key Right", "→", "", 6, 4, "Right", 1.0f, kModifier),

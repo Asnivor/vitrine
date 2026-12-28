@@ -163,6 +163,36 @@ TEST_CASE("Default bindings: analogue joysticks and paddles get the gamepad's st
   }
 }
 
+TEST_CASE("Default bindings: a key's second host key gives way to the key whose first it is", "[host][binds]") {
+  const Bindings core = {{"Key Insert", "Insert, Keypad +"}, {"Key Pad +", "Keypad +"}, {"Key Return", "Return, ="}};
+  emu::ControllerDefinition full("Test");
+  emu::ControllerDefinition small("Test");
+  for (const char* name : {"Key Insert", "Key Return"}) {
+    full.add_button(name, "Keyboard");
+    small.add_button(name, "Keyboard");
+  }
+  full.add_button("Key Pad +", "Keyboard");
+  CHECK(host::default_bindings(core, full).at("Key Insert") == "Insert");
+  CHECK(host::default_bindings(core, small).at("Key Insert") == "Insert, Keypad +");
+  CHECK(host::default_bindings(core, full).at("Key Return") == "Return, =");
+}
+
+TEST_CASE("Default bindings: of two keys with one host key, the one that has another gives it up", "[host][binds]") {
+  const Bindings core = {{"Key Colon", "', Right Alt+;"}, {"Key Quote", "'"}, {"Pad 1", "1, Keypad 1"}, {"Key 1", "1"}};
+  emu::ControllerDefinition both("Test");
+  emu::ControllerDefinition pad("Test");
+  for (const char* name : {"Key Colon", "Pad 1"}) {
+    both.add_button(name, "Keyboard");
+    pad.add_button(name, "Keyboard");
+  }
+  both.add_button("Key Quote", "Keyboard");
+  both.add_button("Key 1", "Keyboard");
+  CHECK(host::default_bindings(core, both).at("Key Colon") == "Right Alt+;");
+  CHECK(host::default_bindings(core, both).at("Pad 1") == "Keypad 1");
+  CHECK(host::default_bindings(core, pad).at("Key Colon") == "', Right Alt+;");
+  CHECK(host::default_bindings(core, pad).at("Pad 1") == "1, Keypad 1");
+}
+
 TEST_CASE("Default bindings: the first joystick has keys as well as a gamepad", "[host][binds]") {
   emu::ControllerDefinition controls("test");
   for (const char* name : {"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Fire", "P1 Start", "P2 Left", "P2 Right"}) {

@@ -36,6 +36,8 @@ public:
   [[nodiscard]] bool empty() const { return alternatives_.empty(); }
   // Canonical text: "A, B+C".
   [[nodiscard]] std::string to_string() const;
+  // The alternatives one by one, each in the same text.
+  [[nodiscard]] std::vector<std::string> alternatives() const;
   // Every host name mentioned.
   [[nodiscard]] std::vector<std::string> names() const;
 

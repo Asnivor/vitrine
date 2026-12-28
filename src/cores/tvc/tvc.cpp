@@ -1624,15 +1624,15 @@ public:
     for (char c = 'A'; c <= 'Z'; ++c) {
       b[std::string("Key ") + c] = std::string(1, c);
     }
-    b["Key I Acute"] = "=";
-    b["Key O Acute"] = "0";
-    b["Key O Diaeresis"] = "-";
-    b["Key U Diaeresis"] = "[";
-    b["Key E Acute"] = ";";
-    b["Key U Double Acute"] = "'";
-    b["Key A Acute"] = "\\";
-    b["Key O Double Acute"] = "]";
-    b["Key U Acute"] = "`";
+    b["Key I Acute"] = "Right Alt+I";
+    b["Key O Acute"] = "Right Alt+O";
+    b["Key O Diaeresis"] = "Right Alt+0";
+    b["Key U Diaeresis"] = "Right Alt+9";
+    b["Key E Acute"] = "Right Alt+E";
+    b["Key U Double Acute"] = "Right Alt+J";
+    b["Key A Acute"] = "Right Alt+A";
+    b["Key O Double Acute"] = "Right Alt+P";
+    b["Key U Acute"] = "Right Alt+U";
     return b;
   }
 };

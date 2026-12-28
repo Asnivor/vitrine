@@ -85,22 +85,22 @@ std::vector<MatrixRow> pad_rows(bool second) {
     const char* host;
   };
   static constexpr std::array<std::array<Cap, 4>, 4> kCaps = {{
-      {{{"Pad 1", "P2 Pad 1", "1", "", 0x1, "1"},
-        {"Pad 2", "P2 Pad 2", "2", "", 0x2, "2"},
-        {"Pad 3", "P2 Pad 3", "3", "", 0x3, "3"},
-        {"Pad C", "P2 Pad C", "C", "", 0xC, "4"}}},
-      {{{"Pad 4", "P2 Pad 4", "4", "", 0x4, "Q"},
-        {"Pad 5", "P2 Pad 5", "5", "", 0x5, "W"},
-        {"Pad 6", "P2 Pad 6", "6", "", 0x6, "E"},
-        {"Pad D", "P2 Pad D", "D", "", 0xD, "R"}}},
-      {{{"Pad 7", "P2 Pad 7", "7", "", 0x7, "A"},
-        {"Pad 8", "P2 Pad 8", "8", "", 0x8, "S"},
-        {"Pad 9", "P2 Pad 9", "9", "", 0x9, "D"},
-        {"Pad E", "P2 Pad E", "E", "", 0xE, "F"}}},
-      {{{"Pad A", "P2 Pad A", "A", "MR", 0xA, "Z"},
-        {"Pad 0", "P2 Pad 0", "0", "MW", 0x0, "X"},
-        {"Pad B", "P2 Pad B", "B", "TR", 0xB, "C"},
-        {"Pad F", "P2 Pad F", "F", "TW", 0xF, "V"}}},
+      {{{"Pad 1", "P2 Pad 1", "1", "", 0x1, "1, Keypad 1"},
+        {"Pad 2", "P2 Pad 2", "2", "", 0x2, "2, Keypad 2"},
+        {"Pad 3", "P2 Pad 3", "3", "", 0x3, "3, Keypad 3"},
+        {"Pad C", "P2 Pad C", "C", "", 0xC, "4, Left Alt+C"}}},
+      {{{"Pad 4", "P2 Pad 4", "4", "", 0x4, "Q, Keypad 4"},
+        {"Pad 5", "P2 Pad 5", "5", "", 0x5, "W, Keypad 5"},
+        {"Pad 6", "P2 Pad 6", "6", "", 0x6, "E, Keypad 6"},
+        {"Pad D", "P2 Pad D", "D", "", 0xD, "R, Left Alt+D"}}},
+      {{{"Pad 7", "P2 Pad 7", "7", "", 0x7, "A, Keypad 7"},
+        {"Pad 8", "P2 Pad 8", "8", "", 0x8, "S, Keypad 8"},
+        {"Pad 9", "P2 Pad 9", "9", "", 0x9, "D, Keypad 9"},
+        {"Pad E", "P2 Pad E", "E", "", 0xE, "F, Left Alt+E"}}},
+      {{{"Pad A", "P2 Pad A", "A", "MR", 0xA, "Z, Left Alt+A"},
+        {"Pad 0", "P2 Pad 0", "0", "MW", 0x0, "X, Keypad 0"},
+        {"Pad B", "P2 Pad B", "B", "TR", 0xB, "C, Left Alt+B"},
+        {"Pad F", "P2 Pad F", "F", "TW", 0xF, "V, Left Alt+F"}}},
   }};
   std::vector<MatrixRow> rows;
   for (const auto& caps : kCaps) {

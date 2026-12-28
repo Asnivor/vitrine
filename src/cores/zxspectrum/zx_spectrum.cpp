@@ -3456,7 +3456,7 @@ public:
         {"Key Page Up", "Page Up"},
         {"Key Page Down", "Page Down"},
         // the Elwro's: a PC's keys with the same characters (its DEL and BS are two keys)
-        {"Key Colon", "'"},
+        {"Key Colon", "', Right Alt+;"}, // the Hobbit has a quote as well
         {"Key Backspace", "Delete"},
         {"Key At", "\\"},
         {"Key Caret", "`"},

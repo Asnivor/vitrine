@@ -65,7 +65,7 @@ const std::vector<MatrixRow>& Keyboard14::rows() {
         {"Key I", "I", "", "", 1, 1, "I"},
         {"Key O", "O", "", "", 1, 2, "O"},
         {"Key P", "P", "", "", 1, 3, "P"},
-        {"Key @", "@", "\\", "", 4, 4, "\\"},
+        {"Key @", "@", "\\", "", 4, 4, "`"},
         {"Key [", "[", "{", "", 5, 7, "["},
         {"Key Del", "DEL", "", "", 5, 4, "Delete", 1.0f, kModifier},
         {"Key KP4", "4", "", "", 8, 8, "Keypad 4"},

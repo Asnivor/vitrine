@@ -78,17 +78,21 @@ std::vector<MatrixRow> keyboard_rows(bool ascii) {
   constexpr auto kModifier = MatrixKey::kModifier;
   constexpr auto kAccent = MatrixKey::kAccent;
   std::vector<MatrixRow> rows = {
-      {{pad_key("Pad C", "C", 0xC, "1"), pad_key("Pad D", "D", 0xD, "2"), pad_key("Pad E", "E", 0xE, "3"),
-        pad_key("Pad F", "F", 0xF, "4"), gap(0.5f), panel_key("Run", "RUN", "Home", kModifier)},
+      {{pad_key("Pad C", "C", 0xC, "1, Left Alt+C"), pad_key("Pad D", "D", 0xD, "2, Left Alt+D"),
+        pad_key("Pad E", "E", 0xE, "3, Left Alt+E"), pad_key("Pad F", "F", 0xF, "4, Left Alt+F"), gap(0.5f),
+        panel_key("Run", "RUN", "Home", kModifier)},
        0.0f},
-      {{pad_key("Pad 8", "8", 0x8, "Q"), pad_key("Pad 9", "9", 0x9, "W"), pad_key("Pad A", "A", 0xA, "E"),
-        pad_key("Pad B", "B", 0xB, "R"), gap(0.5f), panel_key("Load", "LOAD", "End", kModifier)},
+      {{pad_key("Pad 8", "8", 0x8, "Q, Keypad 8"), pad_key("Pad 9", "9", 0x9, "W, Keypad 9"),
+        pad_key("Pad A", "A", 0xA, "E, Left Alt+A"), pad_key("Pad B", "B", 0xB, "R, Left Alt+B"), gap(0.5f),
+        panel_key("Load", "LOAD", "PageUp", kModifier)},
        0.0f},
-      {{pad_key("Pad 4", "4", 0x4, "A"), pad_key("Pad 5", "5", 0x5, "S"), pad_key("Pad 6", "6", 0x6, "D"),
-        pad_key("Pad 7", "7", 0x7, "F"), gap(0.5f), panel_key("Memory Protect", "M/P", "PageDown", kModifier)},
+      {{pad_key("Pad 4", "4", 0x4, "A, Keypad 4"), pad_key("Pad 5", "5", 0x5, "S, Keypad 5"),
+        pad_key("Pad 6", "6", 0x6, "D, Keypad 6"), pad_key("Pad 7", "7", 0x7, "F, Keypad 7"), gap(0.5f),
+        panel_key("Memory Protect", "M/P", "PageDown", kModifier)},
        0.0f},
-      {{pad_key("Pad 0", "0", 0x0, "Z"), pad_key("Pad 1", "1", 0x1, "X"), pad_key("Pad 2", "2", 0x2, "C"),
-        pad_key("Pad 3", "3", 0x3, "V"), gap(0.5f), panel_key("Input", "IN", "Keypad Enter, Insert", kAccent)},
+      {{pad_key("Pad 0", "0", 0x0, "Z, Keypad 0"), pad_key("Pad 1", "1", 0x1, "X, Keypad 1"),
+        pad_key("Pad 2", "2", 0x2, "C, Keypad 2"), pad_key("Pad 3", "3", 0x3, "V, Keypad 3"), gap(0.5f),
+        panel_key("Input", "IN", "Keypad Enter, Insert", kAccent)},
        0.0f},
   };
   if (ascii) {
@@ -550,7 +554,9 @@ public:
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    return MatrixKeyboard::bindings(keyboard_rows(true));
+    auto bindings = MatrixKeyboard::bindings(keyboard_rows(true));
+    bindings.merge(MatrixKeyboard::bindings(keyboard_rows(false)));
+    return bindings;
   }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override { return std::make_unique<Elf2>(params); }

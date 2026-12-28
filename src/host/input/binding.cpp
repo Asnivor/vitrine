@@ -123,18 +123,24 @@ const std::vector<std::string>* Binding::matched(const HostInput& input) const {
   return best;
 }
 
-std::string Binding::to_string() const {
-  std::string out;
+std::vector<std::string> Binding::alternatives() const {
+  std::vector<std::string> list;
   for (const auto& chord : alternatives_) {
-    if (!out.empty()) {
-      out += ", ";
-    }
+    std::string& text = list.emplace_back();
     for (std::size_t i = 0; i < chord.size(); ++i) {
       if (i != 0) {
-        out += '+';
+        text += '+';
       }
-      out += chord[i];
+      text += chord[i];
     }
+  }
+  return list;
+}
+
+std::string Binding::to_string() const {
+  std::string out;
+  for (const auto& one : alternatives()) {
+    out += (out.empty() ? "" : ", ") + one;
   }
   return out;
 }

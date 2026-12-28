@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <map>
 #include <set>
 #include <string_view>
 #include <utility>
@@ -377,10 +378,54 @@ void bind_keys(Bindings& bindings, const emu::ControllerDefinition& controls) {
   }
 }
 
+// The models of a core share its table of keys, and not all of them have the same. A host key that two of a machine's
+// keys name goes to one of them: to the one that has no other, else to the one that names it first. A hexadecimal pad
+// beside a keyboard gives way in the same way.
+void share_out_keys(Bindings& bindings, const emu::ControllerDefinition& controls) {
+  struct Key {
+    std::string control;
+    std::vector<std::string> hosts;
+    bool pad = false;
+  };
+  std::vector<Key> keys;
+  std::map<std::string, const Key*> owners;
+  for (const auto& button : controls.buttons()) {
+    const bool pad = button.name.starts_with("Pad ") && joystick_prefix(button.name).empty();
+    const auto at = bindings.find(button.name);
+    if (at != bindings.end() && (pad || button.name.starts_with("Key "))) {
+      keys.push_back({button.name, Binding::parse(at->second).alternatives(), pad});
+    }
+  }
+  for (const Key& key : keys) {
+    if (key.hosts.empty() || key.pad) {
+      continue;
+    }
+    const Key*& owner = owners[key.hosts.front()];
+    if (owner == nullptr || (owner->hosts.size() > 1 && key.hosts.size() == 1)) {
+      owner = &key;
+    }
+  }
+  for (const Key& key : keys) {
+    std::string kept;
+    std::size_t count = 0;
+    for (const auto& host : key.hosts) {
+      const auto owner = owners.find(host);
+      if (owner == owners.end() || owner->second == &key) {
+        kept += (kept.empty() ? "" : ", ") + host;
+        ++count;
+      }
+    }
+    if (count > 0 && count < key.hosts.size()) {
+      bindings[key.control] = kept;
+    }
+  }
+}
+
 } // namespace
 
 Bindings default_bindings(const Bindings& cores_own, const emu::ControllerDefinition& controls) {
   auto bindings = cores_own;
+  share_out_keys(bindings, controls);
   bind_mouse(bindings, controls);
   const auto found = joysticks(cores_own, controls);
   for (const bool lettered : {false, true}) { // the STE's pads have sockets of their own: they start from Pad1 again
