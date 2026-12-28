@@ -285,6 +285,7 @@ void Panel::add_light(const Light& light) {
   glow.grid = static_cast<std::size_t>(light.grid);
   glow.segment = static_cast<std::size_t>(light.segment);
   glow.colour = {static_cast<int>(light.colour.r), static_cast<int>(light.colour.g), static_cast<int>(light.colour.b)};
+  glow.ink = light.ink;
   const Extent extent = light_extent(light);
   const double reach = light_reach(light);
   const int x0 = std::max(0, static_cast<int>(extent.top_left.x - reach));
@@ -298,7 +299,7 @@ void Panel::add_light(const Light& light) {
       const double distance = light_distance(light, {x + 0.5, y + 0.5});
       const double core = std::clamp(0.5 - distance, 0.0, 1.0);
       const double fall = std::clamp(1.0 - std::max(distance, 0.0) / reach, 0.0, 1.0);
-      const double amount = std::max(core, kHalo * fall * fall);
+      const double amount = light.ink ? core : std::max(core, kHalo * fall * fall);
       if (amount > kLeast) {
         glow.pixels.push_back(
             {static_cast<std::uint32_t>(y * base_.width() + x), static_cast<std::uint8_t>(amount * 255)});
@@ -349,7 +350,8 @@ void Panel::draw(const LightMeter& meter, std::span<const bool> down, std::span<
       const std::uint32_t old = picture_[lit.at];
       const auto blend = [&](int shift, int to) {
         const int from = static_cast<int>((old >> shift) & 0xFF);
-        return static_cast<std::uint32_t>(from + (std::max(to, from) - from) * amount / 255) << shift;
+        const int towards = glow.ink ? to : std::max(to, from); // light only adds to what is there
+        return static_cast<std::uint32_t>(from + (towards - from) * amount / 255) << shift;
       };
       picture_[lit.at] = 0xFF000000u | blend(16, glow.colour[0]) | blend(8, glow.colour[1]) | blend(0, glow.colour[2]);
     }

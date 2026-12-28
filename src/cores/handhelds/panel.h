@@ -39,6 +39,7 @@ struct Light {
   double height = 0;
   Colour colour{255, 48, 32};
   double unlit = 0.16; // how much of the colour is seen when it is off; 0: nothing is
+  bool ink = false;    // liquid crystal: it darkens what is behind it and doesn't shine
   double corner = 1;   // a Box's, or a Sector's distance from the lines that divide the ring
   Point to;
 };
@@ -138,6 +139,7 @@ private:
     std::size_t grid = 0;
     std::size_t segment = 0;
     std::array<int, 3> colour{};
+    bool ink = false;
     std::vector<Lit> pixels;
   };
   // A piece of the picture as it looks in another state.

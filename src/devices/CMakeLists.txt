@@ -453,6 +453,9 @@ add_library(vitrine_devices STATIC
   sound/sp0256/sp0256_clocked.h
   sound/htmusic/htmusic.cpp
   sound/htmusic/htmusic.h
+  sound/tms5110/tms5110.cpp
+  sound/tms5110/tms5110.h
+  sound/tms5220/speech_tables.h
   sound/tms5220/tms5220.cpp
   sound/tms5220/tms5220.h
   sound/tms5220/tms5220_clocked.h
@@ -680,6 +683,10 @@ target_sources(vitrine_devices PRIVATE
   cpu/mb88xx/mb88xx.h
   cpu/mb88xx/mb88xx_disassembler.cpp
   cpu/mb88xx/mb88xx_disassembler.h)
+
+# Suwa Seikosha's SMC1112 (the K-2-8's display).
+target_sources(vitrine_devices PRIVATE
+  cpu/smc1102/smc1102.h)
 
 # Mitsubishi's M58846 (Coleco's Frogger, Gakken's Jungler), and its disassembler.
 target_sources(vitrine_devices PRIVATE
@@ -1262,6 +1269,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/antic/tests/antic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/gtia/tests/gtia_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/htmusic/tests/htmusic_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5110/tests/tms5110_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5220/tests/tms5220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/agat840/tests/agat840_tests.cpp
@@ -1347,6 +1355,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mn1400/tests/mn1400_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/amis2000/tests/amis2000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mb88xx/tests/mb88xx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/smc1102/tests/smc1102_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/melps4/tests/melps4_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp

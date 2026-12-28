@@ -1,0 +1,38 @@
+{
+  "core": "k28",
+  "firmware": {
+    "k28.program": {"file": "main.bin", "offset": 0, "size": 4096},
+    "k28.outputs": {"file": "outputs.bin", "offset": 0, "size": 32},
+    "k28.display": {"file": "display.bin", "offset": 0, "size": 2048},
+    "k28.speech": {"file": "speech.bin", "offset": 0, "size": 64}
+  },
+  "cases": [
+    {"name": "every bar, until the timer clears them", "sync": {}, "frames": 10},
+    {
+      "name": "the keys and the speech",
+      "sync": {},
+      "frames": 500,
+      "keys": [
+        {"from": 70, "to": 74, "press": ["Key A"]},
+        {"from": 130, "to": 134, "press": ["Key K"]},
+        {"from": 190, "to": 194, "press": ["Key U"]},
+        {"from": 250, "to": 254, "press": ["Key M"]},
+        {"from": 310, "to": 314, "press": ["Key X"]},
+        {"from": 370, "to": 374, "press": ["Key H"]},
+        {"from": 430, "to": 434, "press": ["Enter"]}
+      ]
+    },
+    {
+      "name": "a module speaks, and the machine goes off and on",
+      "sync": {},
+      "media": {"module": "module.bin"},
+      "frames": 300,
+      "keys": [
+        {"from": 70, "to": 74, "press": ["Module"]},
+        {"from": 140, "to": 144, "press": ["Off"]},
+        {"from": 180, "to": 184, "press": ["On"]},
+        {"from": 250, "to": 254, "press": ["Key D"]}
+      ]
+    }
+  ]
+}

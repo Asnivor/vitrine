@@ -31,6 +31,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 6. Game & Watch (`gamewatch`, 56 models) | written |
 | 6. Other LCD games (`lcdgames`, 104 models) | written |
 | 6. Microvision (`microvision`) | written |
-| 6. LK-3000 and others | LK-3000, Quiz Wiz and K28's modules wait for their files |
+| 6. K-2-8 (`k28`) | written, build asked for; its modules' files aren't at hand |
+| 6. Quiz Wiz Challenger (in `tms1000`) | written, build asked for |
+| 6. LK-3000 | waits for its files |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

@@ -3920,6 +3920,15 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `mb8841.scrablex` | Scrabble Lexor: program | **required** | no | `mb8841_320m`, 2048, `44e385225c5e8818ed93c3654a294aa412042e34`, ideal |
 
+## K-2-8 (`k28`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `k28.program` | Program of the TMS1400 | **required** | no | `mp7324`, 4096, `d649b6477ea8634b3a3ba34dde7e5e913855801f`, ideal |
+| `k28.outputs` | Output array of the TMS1400 | **required** | no | `tms1400_k28_output.pla`, 557, `3fe5819c138a90e7fc12817415f2622ca81b40b2`, ideal |
+| `k28.display` | Program of the SMC1112, for the display | **required** | no | `smc1112_d2n0`, 2048, `a0b0280920bf0ac02a1aaf02d534dddbae829433`, ideal |
+| `k28.speech` | Speech ROM | **required** | no | `cm62084`, 16384, `96fa484c392c451599bc083b8376cad9c998df7d`, ideal |
+
 ## Electronic games on Matsushita's MN1400 (`mn1400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
