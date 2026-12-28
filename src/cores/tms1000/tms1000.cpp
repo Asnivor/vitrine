@@ -390,6 +390,7 @@ public:
         {"mathmagi", "TMS1100", "10 LED digits and 4 LEDs", "", "64 bytes", "built in"},
         {"ditto", "TMS1700", "4 LEDs", "1-bit, 2 pins", "16 bytes", "built in"},
         {"comparc", "TMS1100", "12 lamps", "1-bit", "64 bytes", "built in"},
+        {"quizwizc", "TMS1000", "4 LED digits and 17 LEDs", "1-bit", "32 bytes", "8 cartridges, built in"},
         {"xl25", "TMS1000C", "28 LEDs", "1-bit", "32 bytes", "built in"},
     };
     return kModels;

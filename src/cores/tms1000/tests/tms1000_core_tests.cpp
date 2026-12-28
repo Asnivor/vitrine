@@ -164,6 +164,7 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
       {"blastit", 10, {"Serve"}},
       {"qfire", 1, {"Trigger", "Target 1"}},
       {"comparc", 1, {"Game Selector", "Lighted Button 1", "Start", "Lighted Button 2"}},
+      {"quizwizc", 10, {"Go"}},
       {"xl25", 1, {"Random Lights", "Square 1", "Square 13"}},
       {"gpoker", 11, {"Go", "Deal"}}};
   for (const Play& play : plays) {

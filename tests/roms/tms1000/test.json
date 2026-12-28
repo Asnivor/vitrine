@@ -700,6 +700,16 @@
       "file": "awake_outputs.pla",
       "offset": 0,
       "size": 175
+    },
+    "tms1000.quizwizc": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.quizwizc.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 160
     }
   },
   "cases": [
@@ -7485,6 +7495,191 @@
           "to": 444,
           "press": [
             "Sound"
+          ]
+        }
+      ],
+      "digests": {}
+    },
+    {
+      "name": "quizwizc: every light, button and switch",
+      "sync": {
+        "model": "quizwizc"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Player 1 A"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Player 1 B"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Player 1 C"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Player 1 D"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Player 2 A"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Player 2 B"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Player 2 C"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Player 2 D"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Player 3 A"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Player 3 B"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Player 3 C"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Player 3 D"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Player 4 A"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Player 4 B"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Player 4 C"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Player 4 D"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Go"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Slow Forward"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Fast Forward"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "Game Switch"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 318,
+          "press": [
+            "Quiz Cartridge"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 332,
+          "press": [
+            "Quiz Cartridge"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 346,
+          "press": [
+            "Quiz Cartridge"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 360,
+          "press": [
+            "Quiz Cartridge"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "Quiz Cartridge"
           ]
         }
       ],

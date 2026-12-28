@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause AND CC0-1.0 AND GPL-3.0-or-later
 // copyright-holders:hap
 // Derived from: MAME src/mame/handheld/hh_tms1k.cpp (how the lights, buttons and loudspeakers are wired; BSD-3-Clause)
-// and MAME src/mame/layout/comparca.lay and xl25.lay (where the lights and the print lie; CC0-1.0).
+// and MAME src/mame/layout/comparca.lay, xl25.lay and quizwizc.lay (where the lights and the print lie; CC0-1.0).
 //
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for Vitrine's own machine, with
 // cases drawn anew.
 
-// Games whose buttons light up: Computerized Arcade and XL 25.
+// Games of rows of lamps: Computerized Arcade, XL 25 and the Quiz Wiz Challenger.
 
 #include "cores/handhelds/shapes.h"
 #include "cores/tms1000/games/games.h"
@@ -206,12 +206,132 @@ TiGame make_xl_25() {
   return made;
 }
 
+// ---- Quiz Wiz Challenger ----
+
+// The lamps stand in a cross, a row for each player: 1 is at the bottom and the others follow counterclockwise. A lamp
+// in the middle is always lit.
+constexpr double kCrossMiddle = 360;
+constexpr double kFirstLamp = 100; // from the middle
+constexpr double kLampPitch = 40;
+constexpr double kAnswerSize = 46;
+
+struct Side {
+  int line;  // of its lamps and of its buttons
+  Point out; // the way from the middle to the player
+};
+constexpr std::array<Side, 4> kSides = {{{0, {0, 1}}, {3, {1, 0}}, {2, {0, -1}}, {1, {-1, 0}}}};
+constexpr std::array<std::array<const char*, 4>, 4> kAnswerKeys = {
+    {{"Z, Pad1 A", "X, Pad1 B", "C, Pad1 X", "V, Pad1 Y"},
+     {"Keypad 1, Pad2 A", "Keypad 2, Pad2 B", "Keypad 3, Pad2 X", "Keypad 4, Pad2 Y"},
+     {"U, Pad3 A", "I, Pad3 B", "O, Pad3 X", "P, Pad3 Y"},
+     {"A, Pad4 A", "S, Pad4 B", "D, Pad4 X", "F, Pad4 Y"}}};
+
+[[nodiscard]] constexpr Point lamp_at(const Side& side, int number) {
+  const double distance = kFirstLamp + number * kLampPitch;
+  return {kCrossMiddle + side.out.x * distance, kCrossMiddle + side.out.y * distance};
+}
+
+void draw_quiz_wiz_challenger(Drawing& surface) {
+  surface.box(6, 4, 708, 852, 30, kBlack);
+  surface.shaded_box(10, 8, 700, 844, 28, {42, 62, 130}, {26, 40, 92});
+  surface.box(30, 30, 660, 660, 20, {16, 18, 26});
+  for (const Side& side : kSides) {
+    for (int number = 0; number < 4; ++number) {
+      const Point at = lamp_at(side, number);
+      const Point beside{at.x + (side.out.y != 0 ? 24 : 0), at.y + (side.out.x != 0 ? 24 : 0)};
+      surface.text(std::to_string(4 - number), beside, 12, kWhite);
+    }
+  }
+  surface.box(kCrossMiddle - 58, kCrossMiddle - 58, 116, 116, 58, kWhite);
+  surface.box(kCrossMiddle - 52, kCrossMiddle - 52, 104, 104, 52, kBlack);
+  surface.box(60, 726, 160, 80, 8, kBlack);
+  surface.text("QUIZ WIZ", {140, 822}, 18, {230, 220, 110}, 0.17);
+  surface.text("CHALLENGER", {140, 842}, 11, kWhite);
+}
+
+// What the eight cartridges that are known join to the input K1. There is nothing else in one: the questions are in its
+// book. Each has a line of its own here, after the program's.
+constexpr int kFirstCartridge = 8;
+constexpr std::array<std::uint32_t, 6> kCartridges = {0x0D0, 0x230, 0x2C0, 0x2D0, 0x2E0, 0x170};
+
+// O0 to O6 are the segments g to a, in this order, and those of the lamps too. O7 always lights the lamp in the middle.
+Game::Outputs wire_quiz_wiz_challenger(std::uint32_t r, std::uint32_t o) {
+  std::uint32_t segments = o & 0x80;
+  for (int bit = 0; bit < 7; ++bit) {
+    segments |= ((o >> bit) & 1) << (6 - bit);
+  }
+  std::uint32_t asked = r & 0x3F;
+  for (std::size_t index = 0; index < kCartridges.size(); ++index) {
+    asked |= (r & kCartridges[index]) != 0 ? 1u << (static_cast<std::size_t>(kFirstCartridge) + index) : 0u;
+  }
+  constexpr std::uint32_t kAlwaysOn = 0x400;
+  return {(r & 0x3FF) | kAlwaysOn, segments, asked, binary_speaker(r & 0x400)};
+}
+
+TiGame make_quiz_wiz_challenger() {
+  TiGame made;
+  Game& game = made.game;
+  game.id = "quizwizc";
+  game.name = "Quiz Wiz Challenger";
+  game.maker = "Coleco";
+  game.clock_hz = 300'000;
+  game.cycles = kPeriods;
+  game.grids = 11;
+  game.share = 12;
+  game.width = 720;
+  game.height = 860;
+  game.behind = {58, 60, 64};
+  game.draw = draw_quiz_wiz_challenger;
+  game.lights.push_back(disc(10, 7, kCrossMiddle, kCrossMiddle, 24));
+  for (int digit = 0; digit < 4; ++digit) {
+    add_digit(game.lights, {6 + digit, 0, {85 + digit * 36.0, 766}, 50, kRedLight, false});
+  }
+  constexpr std::array<const char*, 4> kLetters = {"A", "B", "C", "D"};
+  for (std::size_t player = 0; player < kSides.size(); ++player) {
+    const Side& side = kSides[player];
+    for (int number = 0; number < 4; ++number) {
+      const Point at = lamp_at(side, number);
+      game.lights.push_back(disc(side.line, number, at.x, at.y, 22));
+      // the buttons lie along the edge, A at the player's left
+      const double along = (number - 1.5) * (kAnswerSize + 8);
+      const double edge = 300;
+      const Point key_at{kCrossMiddle + side.out.x * edge + side.out.y * along,
+                         kCrossMiddle + side.out.y * edge - side.out.x * along};
+      game.buttons.push_back(
+          key("Player " + std::to_string(player + 1) + " " + kLetters[static_cast<std::size_t>(number)],
+              kAnswerKeys[player][static_cast<std::size_t>(number)], side.line, 1 << number, key_at.x - kAnswerSize / 2,
+              key_at.y - kAnswerSize / 2, kAnswerSize, kAnswerSize, kLetters[static_cast<std::size_t>(number)],
+              {214, 60, 48}, kWhite));
+    }
+  }
+  game.buttons.push_back(
+      key("Go", "Return, Pad1 Start, Keypad Enter", 4, 2, 250, 722, 90, 44, "GO", {60, 150, 72}, kWhite));
+  game.buttons.push_back(key("Slow Forward", "Up, Pad1 Up", 4, 8, 350, 722, 90, 44, ">", {224, 190, 60}));
+  game.buttons.push_back(key("Fast Forward", "Right, Pad1 Right", 4, 4, 450, 722, 90, 44, ">>", {224, 190, 60}));
+  game.switches.push_back(slide("Game Switch", "1, Pad1 Back", "Game", {{"1", 5, 0}, {"2", 5, 2}}, 580, 744, 80, 16));
+  constexpr int kLine = kFirstCartridge;
+  game.switches.push_back(slide("Quiz Cartridge", "4, Pad1 LB", "Cartridge",
+                                {{"1", kLine, 1},      // 1001 Questions, General Knowledge
+                                 {"2", kLine + 1, 1},  // The World of Sports
+                                 {"3", kLine + 2, 1},  // Movies and TV
+                                 {"4", kLine + 3, 1},  // People and Places, Super Heroes (10)
+                                 {"5", kLine + 4, 1},  // Trivia
+                                 {"6", kLine + 5, 1}}, // Music and Books
+                                250, 806, 290, 16));
+  made.chip = Model::Tms1000;
+  made.program = {"m32001", 1024, "38c84f7416f79aa679f434a3d35df54cd9aa528a"};
+  made.output_array = {"tms1000_quizwizc_output.pla", 365, "8f61bf736eb41d7029a6b165cc0a184ba0a70a2a"};
+  made.wire = wire_quiz_wiz_challenger;
+  return made;
+}
+
 } // namespace
 
 std::vector<const TiGame*> lighted_games() {
   static const TiGame kComputerizedArcade = make_computerized_arcade();
   static const TiGame kXl25 = make_xl_25();
-  return {&kComputerizedArcade, &kXl25};
+  static const TiGame kQuizWizChallenger = make_quiz_wiz_challenger();
+  return {&kComputerizedArcade, &kXl25, &kQuizWizChallenger};
 }
 
 } // namespace vitrine::cores::tms1000
