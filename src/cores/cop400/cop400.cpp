@@ -312,6 +312,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr const char* kCop410 = "National COP410L";
     static constexpr const char* kCop420 = "National COP420";

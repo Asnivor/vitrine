@@ -198,6 +198,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr const char* kChip = "National MM5799";
     static constexpr const char* kField = "2 LED digits and 21 LEDs";

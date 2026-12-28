@@ -153,6 +153,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kModels[] = {
         {"grobot9", "NEC uCOM-43 (uPD557L)", "9 lamps", "1-bit", "96 nibbles", "built in"},

@@ -848,6 +848,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model.starts_with("gg"); }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kTones = "SN76489 in the video chip";
     static constexpr const char* kBoth = "SN76489 in the video chip, YM2413";
@@ -855,16 +856,17 @@ public:
     static constexpr const char* kMemory = "8K, 16K for the picture";
     static constexpr const char* kNtscZ80 = "Zilog Z80A, 3.58 MHz";
     static constexpr const char* kPalZ80 = "Zilog Z80A, 3.55 MHz";
-    static constexpr ModelParts kParts[] = {{"sms", kNtscZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
-                                            {"sms_pal", kPalZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
-                                            {"sms2", kNtscZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
-                                            {"sms2_pal", kPalZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
-                                            {"mark3", kNtscZ80, "Sega 315-5124", kBoth, kMemory, "cartridge, card"},
-                                            {"sms_jp", kNtscZ80, "Sega 315-5124", kBoth, kMemory, "cartridge, card"},
-                                            {"gamboy", kNtscZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
-                                            {"gamboy2", kNtscZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
-                                            {"gg", kNtscZ80, "Sega 315-5377", kStereo, kMemory, "cartridge"},
-                                            {"gg_jp", kNtscZ80, "Sega 315-5377", kStereo, kMemory, "cartridge"}};
+    static constexpr ModelParts kParts[] = {
+        {"sms", kNtscZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
+        {"sms_pal", kPalZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
+        {"sms2", kNtscZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
+        {"sms2_pal", kPalZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
+        {"mark3", kNtscZ80, "Sega 315-5124", kBoth, kMemory, "cartridge, card"},
+        {"sms_jp", kNtscZ80, "Sega 315-5124", kBoth, kMemory, "cartridge, card"},
+        {"gamboy", kNtscZ80, "Sega 315-5124", kTones, kMemory, "cartridge, card"},
+        {"gamboy2", kNtscZ80, "Sega 315-5246", kTones, kMemory, "cartridge"},
+        {"gg", kNtscZ80, "Sega 315-5377, liquid crystal display", kStereo, kMemory, "cartridge"},
+        {"gg_jp", kNtscZ80, "Sega 315-5377, liquid crystal display", kStereo, kMemory, "cartridge"}};
     return kParts;
   }
 

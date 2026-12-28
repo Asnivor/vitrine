@@ -522,6 +522,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "Motorola 68A09, 1.5 MHz", "vector tube, MC1408 converter",
                                              "AY-3-8912, 8-bit samples", "1K", "cartridge"}};

@@ -379,6 +379,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "NEC uPD78C06, 6 MHz", "liquid crystal display of 75 by 64 dots", "beeper", "2K", "cartridge"}};

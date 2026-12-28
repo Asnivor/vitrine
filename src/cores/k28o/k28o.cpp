@@ -324,6 +324,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "Intel 8021, 3.58 MHz", "9 letters of 14 bars, fluorescent display",
                                              "Votrax SC-01-A, speech", "64 bytes", "module"}};

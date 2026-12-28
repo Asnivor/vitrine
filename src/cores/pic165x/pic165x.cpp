@@ -250,6 +250,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr const char* kPic1650 = "GI PIC1650A";
     static constexpr const char* kPic1655 = "GI PIC1655A";

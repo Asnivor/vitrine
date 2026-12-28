@@ -343,6 +343,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kModels[] = {
         {"simon|copycat", "TMS1000", "4 lamps", "1-bit", "32 bytes", "built in"},

@@ -166,6 +166,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr const char* kChip = "Matsushita MN1400";
     static constexpr const char* kMemory = "32 bytes";

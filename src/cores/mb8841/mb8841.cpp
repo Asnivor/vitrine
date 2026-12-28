@@ -175,6 +175,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kModels[] = {
         {"scrablex", "Fujitsu MB8841", "8 LED letters", "1-bit, 2 pins", "128 bytes", "built in"},

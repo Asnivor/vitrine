@@ -539,6 +539,7 @@ public:
   }
 
   const CoreInfo& info() const override { return info_; }
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override { return parts_; }
   const SettingsSchema& sync_schema() const override { return sync_; }
   const SettingsSchema& settings_schema() const override { return machine_settings(); }

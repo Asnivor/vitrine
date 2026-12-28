@@ -337,6 +337,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "Mostek MK3870 (F8) in each module, 2 MHz",
                                              "16 letters of 16 bars, LED", "none", "64 bytes; 1K in the notebook",

@@ -282,6 +282,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "HD38800 or TMS1670, in the cartridge",
                                              "7 by 16 lamps and 6 digits, fluorescent display", "1-bit",

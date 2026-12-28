@@ -317,6 +317,7 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "TMS1400 and SMC1112", "8 letters of 14 bars, liquid crystal display",
                                              "TMS5110A, speech", "64 bytes, and 64 bytes for the display", "module"}};

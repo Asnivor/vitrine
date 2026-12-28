@@ -99,7 +99,7 @@ constexpr std::array<Model, 25> kModels = {
      {"megadrive2", "Mega Drive II (Europe)", "Sega 315-5660", true, true, true, false, false},
      {"megadrive2_jp", "Mega Drive 2 (Japan)", "Sega 315-5660", false, false, true, false, false},
      {"megajet", "Mega Jet (Japan)", "Sega 315-5660", false, false, true, false, true},
-     {"nomad", "Nomad (America)", "Sega 315-5700", false, true, true, false, false},
+     {"nomad", "Nomad (America)", "Sega 315-5700, liquid crystal display", false, true, true, false, false},
      {"genesis3", "Genesis 3 (America)", "Sega 315-6123", false, true, true, true, false},
      {"segacd", "Genesis with Sega CD (America)", "Sega 315-5313", false, true, false, false, false,
       "megadrive.segacd"},
@@ -1343,6 +1343,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "nomad"; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static const std::vector<ModelParts> kParts = [] {
       std::vector<ModelParts> parts;

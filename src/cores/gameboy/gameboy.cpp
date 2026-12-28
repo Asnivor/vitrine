@@ -358,6 +358,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kProcessor = "Sharp SM83, 4.19 MHz";
     static constexpr const char* kPanel = "liquid crystal display of 160 by 144 dots, 4 greys";
