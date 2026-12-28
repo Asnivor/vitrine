@@ -2377,6 +2377,32 @@
      "default": 75
     },
     {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
+    },
+    {
      "key": "record_midi",
      "name": "Record MIDI out",
      "about": "Keep what the SAM sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs that play a synthesiser.",
@@ -2496,6 +2522,99 @@
        "sha1": "b2303b7200f5a17b54b841af9f0604db7bbdd1ab"
       }
      ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
+      }
+     ]
     }
    ],
    "keys": {
@@ -2613,6 +2732,7 @@
       "mgt": "~150{F9}",
       "raw": "~150{F9}",
       "sad": "~150{F9}",
+      "sbt": "~150{F9}",
       "scp": "~150{F9}",
       "sdf": "~150{F9}",
       "td0": "~150{F9}"
@@ -2648,6 +2768,7 @@
       "mgt": "~150{F9}",
       "raw": "~150{F9}",
       "sad": "~150{F9}",
+      "sbt": "~150{F9}",
       "scp": "~150{F9}",
       "sdf": "~150{F9}",
       "td0": "~150{F9}"
@@ -8139,8 +8260,17 @@
       "ctr"
      ],
      "typed": {
+      "ctr": "~900{8}4/12/01 10:00:00\n",
       "dmk": "~900{8}4/12/01 10:00:00\n",
+      "dsk": "~900{8}4/12/01 10:00:00\n",
       "hfe": "~900{8}4/12/01 10:00:00\n",
+      "hxcstream": "~900{8}4/12/01 10:00:00\n",
+      "imd": "~900{8}4/12/01 10:00:00\n",
+      "ipf": "~900{8}4/12/01 10:00:00\n",
+      "mfm": "~900{8}4/12/01 10:00:00\n",
+      "raw": "~900{8}4/12/01 10:00:00\n",
+      "scp": "~900{8}4/12/01 10:00:00\n",
+      "td0": "~900{8}4/12/01 10:00:00\n",
       "vdk": "~900{8}4/12/01 10:00:00\n"
      }
     },
@@ -8162,8 +8292,17 @@
       "ctr"
      ],
      "typed": {
+      "ctr": "~900{8}4/12/01 10:00:00\n",
       "dmk": "~900{8}4/12/01 10:00:00\n",
+      "dsk": "~900{8}4/12/01 10:00:00\n",
       "hfe": "~900{8}4/12/01 10:00:00\n",
+      "hxcstream": "~900{8}4/12/01 10:00:00\n",
+      "imd": "~900{8}4/12/01 10:00:00\n",
+      "ipf": "~900{8}4/12/01 10:00:00\n",
+      "mfm": "~900{8}4/12/01 10:00:00\n",
+      "raw": "~900{8}4/12/01 10:00:00\n",
+      "scp": "~900{8}4/12/01 10:00:00\n",
+      "td0": "~900{8}4/12/01 10:00:00\n",
       "vdk": "~900{8}4/12/01 10:00:00\n"
      }
     }
@@ -10113,6 +10252,38 @@
      ]
     },
     {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ],
+     "models": [
+      "FSA1GT"
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80,
+     "models": [
+      "FSA1GT"
+     ]
+    },
+    {
      "key": "record_midi",
      "name": "Record MIDI out",
      "about": "Keep what the FS-A1GT sends out of its MIDI port as a MIDI file (in userdata/midi).",
@@ -10591,6 +10762,99 @@
        "name": "cbios_logo_msx1.rom",
        "size": 16384,
        "sha1": "9fbbe400dbaf186aeba42e170d9424b032412c42"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
       }
      ]
     }
@@ -12095,6 +12359,45 @@
      ]
     },
     {
+     "key": "hard_disk_card",
+     "name": "Hard disk card",
+     "about": "Install a card for two hard disks in slot 7. It is out of the way until there is a disk in it.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
+     ]
+    },
+    {
+     "key": "softcard",
+     "name": "SoftCard",
+     "about": "Install Microsoft's SoftCard, a Z80 processor to run CP/M, in slot 2. It does nothing until a CP/M disk is started.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000"
+     ]
+    },
+    {
      "key": "programmers_aid",
      "name": "Programmer's Aid #1",
      "about": "Install the optional $D000 ROM on the original Apple II.",
@@ -13445,6 +13748,52 @@
       "CEC2000",
       "Enhanced IIe",
       "TK3000"
+     ]
+    },
+    {
+     "id": "hard1",
+     "name": "Hard disk 1",
+     "extensions": [
+      "hdv",
+      "2mg",
+      "po"
+     ],
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
+     ]
+    },
+    {
+     "id": "hard2",
+     "name": "Hard disk 2",
+     "extensions": [
+      "hdv",
+      "2mg",
+      "po"
+     ],
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
      ]
     },
     {
@@ -23430,6 +23779,7 @@
       "csw"
      ],
      "typed": {
+      "bit": "~150LOAD\n{Tape}RUN\n",
       "csw": "~150LOAD\n{Play}{Tape}RUN\n",
       "wav": "~150LOAD\n{Play}{Tape}RUN\n"
      },
@@ -24010,7 +24360,14 @@
       "tzx",
       "tap",
       "pzx"
-     ]
+     ],
+     "typed": {
+      "csw": "~200{Key 0}~20\n~180LOAD\n{Play}",
+      "pzx": "~200{Key 0}~20\n~180LOAD\n{Play}",
+      "tap": "~200{Key 0}~20\n~180LOAD\n{Play}",
+      "tzx": "~200{Key 0}~20\n~180LOAD\n{Play}",
+      "wav": "~200{Key 0}~20\n~180LOAD\n{Play}"
+     }
     }
    ]
   },
@@ -31088,6 +31445,19 @@
       "dsk",
       "img"
      ],
+     "typed": {
+      "88d": "~200{6}",
+      "ctr": "~200{6}",
+      "d88": "~200{6}",
+      "dsk": "~400{5}",
+      "hfe": "~200{6}",
+      "hxcstream": "~200{6}",
+      "img": "~400{5}",
+      "ipf": "~200{6}",
+      "mfm": "~200{6}",
+      "raw": "~200{6}",
+      "scp": "~200{6}"
+     },
      "models": [
       "pc6001mk2sr",
       "pc6601",
@@ -31110,6 +31480,19 @@
       "dsk",
       "img"
      ],
+     "typed": {
+      "88d": "~200{6}",
+      "ctr": "~200{6}",
+      "d88": "~200{6}",
+      "dsk": "~400{5}",
+      "hfe": "~200{6}",
+      "hxcstream": "~200{6}",
+      "img": "~400{5}",
+      "ipf": "~200{6}",
+      "mfm": "~200{6}",
+      "raw": "~200{6}",
+      "scp": "~200{6}"
+     },
      "models": [
       "pc6001mk2sr",
       "pc6601",
@@ -32478,6 +32861,20 @@
       "ctr",
       "hmd"
      ],
+     "typed": {
+      "ctr": "~160{4}",
+      "he2": "~160{4}",
+      "he7": "~160{4}",
+      "he8": "~160{4}",
+      "hfe": "~160{4}",
+      "hmd": "~160{4}",
+      "hxcstream": "~160{4}",
+      "img": "~160{4}",
+      "ipf": "~160{4}",
+      "mfm": "~160{4}",
+      "raw": "~160{4}",
+      "scp": "~160{4}"
+     },
      "models": [
       "hec2hrx",
       "hec2mdhrx",
@@ -32501,6 +32898,19 @@
       "ipf",
       "ctr"
      ],
+     "typed": {
+      "ctr": "~160{4}",
+      "he2": "~160{4}",
+      "he7": "~160{4}",
+      "he8": "~160{4}",
+      "hfe": "~160{4}",
+      "hxcstream": "~160{4}",
+      "img": "~160{4}",
+      "ipf": "~160{4}",
+      "mfm": "~160{4}",
+      "raw": "~160{4}",
+      "scp": "~160{4}"
+     },
      "models": [
       "hec2hrx",
       "hec2mx40",
@@ -33679,6 +34089,32 @@
    ],
    "settings": [
     {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
+    },
+    {
      "key": "record_midi",
      "name": "Record MIDI out",
      "about": "Keep what the ST sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs and games that play a synthesiser.",
@@ -34381,6 +34817,99 @@
        "sha1": "7f73d4f984735175ecdbe0c67cb20c3c88bb615c"
       }
      ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
+      }
+     ]
     }
    ],
    "keys": {
@@ -34690,9 +35219,48 @@
        "name": "Nothing"
       }
      ]
+    },
+    {
+     "key": "midi",
+     "name": "MIDI card",
+     "about": "Sharp's CZ-6BM1, for games with music for an MT-32 or CM-32L. Vitrine plays it on the MIDI sound module chosen in the machine's own settings, and can keep it as a MIDI file.",
+     "default": false
     }
    ],
-   "settings": [],
+   "settings": [
+    {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
+    },
+    {
+     "key": "record_midi",
+     "name": "Record MIDI out",
+     "about": "Keep what the MIDI card sends as a MIDI file, in userdata/midi.",
+     "default": false
+    }
+   ],
    "firmware": [
     {
      "id": "x68000.characters",
@@ -34775,6 +35343,99 @@
        "name": "rom30.dat",
        "size": 131072,
        "sha1": "80419ca72ff027fab29f0760f38b05905dd2fcae"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
       }
      ]
     }
@@ -39540,7 +40201,7 @@
     {
      "key": "midi",
      "name": "MIDI interface",
-     "about": "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. What it sends is kept as a MIDI file; Vitrine has no synthesiser to play it.",
+     "about": "Roland's MPU-PC98, for games with music for an MT-32 or a Sound Canvas. Vitrine plays it on the MIDI sound module chosen under Sound, and can keep it as a MIDI file.",
      "default": false
     },
     {
@@ -39615,6 +40276,32 @@
      "name": "Fill the gaps of 200-line pictures",
      "about": "On the 24.8 kHz monitor a 200-line picture has a dark line under each of its own. This draws the line above there instead.",
      "default": false
+    },
+    {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
     },
     {
      "key": "record_midi",
@@ -40005,6 +40692,99 @@
        "name": "ym2608_ym2608_adpcm_rom.bin",
        "size": 8192,
        "sha1": "50b6c3e288eaa12ad275d4f323267bb72b0445df"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
       }
      ]
     }
@@ -42428,7 +43208,7 @@
     {
      "key": "mpu401",
      "name": "MIDI interface",
-     "about": "Roland's MPU-401 at 330h. What is sent to it is kept as a MIDI file.",
+     "about": "Roland's MPU-401 at 330h, with the MIDI sound module on it.",
      "default": false,
      "models": [
       "es1840",
@@ -42675,6 +43455,32 @@
      "name": "Composite colour in 80 columns",
      "about": "The CGA's colour burst is badly placed in its 80-column modes. Some composite displays find it all the same; others show grey unless the program sets a border colour. Off: grey.",
      "default": true
+    },
+    {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
     },
     {
      "key": "record_midi",
@@ -43977,6 +44783,99 @@
        "name": "et4000.bin",
        "size": 32768,
        "sha1": "945d405b0fb4b8f26830d495881f8587d90e5ef9"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
       }
      ]
     }
@@ -50256,7 +51155,11 @@
      "extensions": [
       "wav",
       "csw"
-     ]
+     ],
+     "typed": {
+      "csw": "~150{Key Space}~90{Key Down}~40\n~300LOAD\n{Play}",
+      "wav": "~150{Key Space}~90{Key Down}~40\n~300LOAD\n{Play}"
+     }
     }
    ]
   },
@@ -52622,7 +53525,11 @@
      "extensions": [
       "wav",
       "csw"
-     ]
+     ],
+     "typed": {
+      "csw": "~1800tload\n{Play}",
+      "wav": "~1800tload\n{Play}"
+     }
     }
    ]
   },
@@ -75503,6 +76410,32 @@
    ],
    "settings": [
     {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
+    },
+    {
      "key": "record_midi",
      "name": "Record MIDI out",
      "about": "Keep what the machine sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs and games that play a synthesiser.",
@@ -75687,6 +76620,99 @@
        "name": "tos306pl.bin",
        "size": 524288,
        "sha1": "d122b8ceb202b52754ff0d442b1c81f8b4de3436"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
       }
      ]
     }
@@ -76096,6 +77122,32 @@
    ],
    "settings": [
     {
+     "key": "midi_module",
+     "name": "MIDI sound module",
+     "about": "What plays the machine's MIDI out: a Roland MT-32, which most games of the time wrote for, or a CM-32L, which adds sound effects that some later games use. Both need their ROMs. Choose the MT-32, CM-32L or LAPC-I in the game as well.",
+     "default": "MT32",
+     "options": [
+      {
+       "id": "None",
+       "name": "None"
+      },
+      {
+       "id": "MT32",
+       "name": "Roland MT-32"
+      },
+      {
+       "id": "CM32L",
+       "name": "Roland CM-32L"
+      }
+     ]
+    },
+    {
+     "key": "midi_volume",
+     "name": "MIDI volume",
+     "about": "How loud the sound module is.",
+     "default": 80
+    },
+    {
      "key": "record_midi",
      "name": "Record MIDI out",
      "about": "Keep what the machine sends out of its MIDI port as a MIDI file (in userdata/midi), for music programs and games that play a synthesiser.",
@@ -76268,6 +77320,99 @@
        "name": "tos404.bin",
        "size": 524288,
        "sha1": "27dcdb31b0951af99023b2fb8c370d8447ba6ebc"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_control",
+     "about": "Roland MT-32 program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.07",
+       "size": 65536,
+       "sha1": "b083518fffb7f66b03c23b7eb4f868e62dc5a987"
+      },
+      {
+       "name": "1.06",
+       "size": 65536,
+       "sha1": "a553481f4e2794c10cfe597fef154eef0d8257de"
+      },
+      {
+       "name": "1.05",
+       "size": 65536,
+       "sha1": "e17a3a6d265bf1fa150312061134293d2b58288c"
+      },
+      {
+       "name": "1.04",
+       "size": 65536,
+       "sha1": "5a5cb5a77d7d55ee69657c2f870416daed52dea7"
+      },
+      {
+       "name": "Blue Ridge",
+       "size": 65536,
+       "sha1": "7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92"
+      },
+      {
+       "name": "2.03",
+       "size": 131072,
+       "sha1": "5837064c9df4741a55f7c4d8787ac158dff2d3ce"
+      },
+      {
+       "name": "2.04",
+       "size": 131072,
+       "sha1": "2c16432b6c73dd2a3947cba950a0f4c19d6180eb"
+      },
+      {
+       "name": "2.06",
+       "size": 131072,
+       "sha1": "2869cf4c235d671668cfcb62415e2ce8323ad4ed"
+      },
+      {
+       "name": "2.07",
+       "size": 131072,
+       "sha1": "47b52adefedaec475c925e54340e37673c11707c"
+      }
+     ]
+    },
+    {
+     "id": "midi.mt32_pcm",
+     "about": "Roland MT-32 sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "MT-32",
+       "size": 524288,
+       "sha1": "f6b1eebc4b2d200ec6d3d21d51325d5b48c60252"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_control",
+     "about": "Roland CM-32L program ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "1.02",
+       "size": 65536,
+       "sha1": "a439fbb390da38cada95a7cbb1d6ca199cd66ef8"
+      },
+      {
+       "name": "1.00",
+       "size": 65536,
+       "sha1": "73683d585cd6948cc19547942ca0e14a0319456d"
+      }
+     ]
+    },
+    {
+     "id": "midi.cm32l_pcm",
+     "about": "Roland CM-32L sample ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "CM-32L",
+       "size": 1048576,
+       "sha1": "289cc298ad532b702461bfc738009d9ebe8025ea"
       }
      ]
     }
@@ -84381,7 +85526,11 @@
       "tap",
       "wav",
       "csw"
-     ]
+     ],
+     "typed": {
+      "csw": "~100BC\n~40\n~20\n~40LOAD\"\"\n{Play}{Tape}RUN\n",
+      "wav": "~100BC\n~40\n~20\n~40LOAD\"\"\n{Play}{Tape}RUN\n"
+     }
     }
    ]
   },

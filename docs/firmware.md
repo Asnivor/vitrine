@@ -92,6 +92,10 @@ file can also be chosen by hand for any id.
 | `sam.rom` | SAM Coupé ROM (32K) | **required** | yes | `ROM v3.1`, 32768, `c86601633fb61a8c517f7657aad9af4e6870f2ee`, ideal<br>`ROM v3.0`, 32768, `d390f0be420dfb12b1e54a4f528b5055d7d97e2a`, ideal |
 | `sam.sp0256al2` | SP0256-AL2 speech ROM (for the VoiceBox) | optional | no | `SP0256-AL2`, 2048, `e60fcb5fa16ff3f3b69d36c7a6e955744d3feafc`, ideal |
 | `sam.atomlite` | Atom Lite boot ROM (32K, for the Atom Lite hard disk) | optional | no | `Atom Lite boot ROM v2.2`, 32768, `b2303b7200f5a17b54b841af9f0604db7bbdd1ab`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## Amstrad CPC (`amstradcpc`)
 
@@ -345,6 +349,10 @@ file can also be chosen by hand for any id.
 | `msx.cbios_main` | C-BIOS 0.29a, MSX1 international, 60 Hz (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1.rom`, 32768, `2f997e8a57528518c82ab3693fdae243dbbcc508`, ideal |
 | `msx.cbios_main_jp` | C-BIOS 0.29a, MSX1 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_jp.rom`, 32768, `933719a975a62395068b0a251dd4395b67217630`, ideal |
 | `msx.cbios_logo` | C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx1.rom`, 16384, `9fbbe400dbaf186aeba42e170d9424b032412c42`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## Sord M5 (`m5`)
 
@@ -1429,6 +1437,10 @@ file can also be chosen by hand for any id.
 | `atarist.etos256nl.img` | etos256nl.img | optional | yes | `etos256nl.img`, 262144, `404fb67e66b74028e13891b58d1bfe287e500b41`, ideal |
 | `atarist.etos192it.img` | etos192it.img | optional | yes | `etos192it.img`, 196608, `12baec95912dc949d8d5f2093c69d8592f40f008`, ideal |
 | `atarist.etos256it.img` | etos256it.img | optional | yes | `etos256it.img`, 262144, `7f73d4f984735175ecdbe0c67cb20c3c88bb615c`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## Sharp X68000 (`x68000`)
 
@@ -1441,6 +1453,10 @@ file can also be chosen by hand for any id.
 | `x68000.scsi-xvi` | XVI's SCSI ROM (scsiinco.bin) | optional | no | `scsiinco.bin`, 8192, `101a9bba8ea4bb90965c144bcfd7182f889ab958`, ideal |
 | `x68000.ipl-x68030` | X68030's IPL ROM 1.3 (iplrom30.dat) | optional | no | `iplrom30.dat`, 131072, `239e9124568c862c31d9ec0605e32373ea74b86a`, ideal |
 | `x68000.rom-x68030` | X68030's SCSI and Human68k ROM (rom30.dat) | optional | no | `rom30.dat`, 131072, `80419ca72ff027fab29f0760f38b05905dd2fcae`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## Sinclair QL (`ql`)
 
@@ -1654,6 +1670,10 @@ file can also be chosen by hand for any id.
 | `pc98.speakboard-even` | Speak Board's sound BIOS, even half (spb lh5764 ic22_green.bin) | optional | no | `spb lh5764 ic22_green.bin`, 8192, `3def9ee386ab6c31436888261bded042cd64a0eb`, acceptable |
 | `pc98.speakboard-odd` | Speak Board's sound BIOS, odd half (spb lh5764 ic21_pink.bin) | optional | no | `spb lh5764 ic21_pink.bin`, 8192, `ae88e45d411bf5de1cb42689b12b6fca0146c586`, acceptable |
 | `pc98.rhythm` | YM2608's rhythm ROM (ym2608_ym2608_adpcm_rom.bin) | optional | no | `ym2608_ym2608_adpcm_rom.bin`, 8192, `50b6c3e288eaa12ad275d4f323267bb72b0445df`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## NEC PC-88VA (`pc88va`)
 
@@ -1800,6 +1820,10 @@ file can also be chosen by hand for any id.
 | `ibmpc.ega-bios` | Enhanced Graphics Adapter BIOS (6277356) | optional | no | `6277356.u44`, 16384, `dc0794499b3e499c5777b3aa39554bbf0f2cc19b`, ideal |
 | `ibmpc.vga-bios` | PS/2 Display Adapter BIOS, a VGA for the AT (90X8941) | optional | no | `ibm-vga.bin`, 32768, `dce6491424f1726203776dfae9a967a98a4ba7b5`, ideal |
 | `ibmpc.et4000-bios` | Tseng ET4000AX BIOS | optional | no | `et4000.bin`, 32768, `945d405b0fb4b8f26830d495881f8587d90e5ef9`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## Elektronika BK (`bk`)
 
@@ -3022,6 +3046,10 @@ file can also be chosen by hand for any id.
 | `atari030.tos306de.bin` | tos306de.bin | optional | no | `tos306de.bin`, 524288, `80af04499d1c3b8551fc4d72142ff02c2182e64a`, ideal |
 | `atari030.tos306fr.bin` | tos306fr.bin | optional | no | `tos306fr.bin`, 524288, `6bb19874e1e97dba17215d4f84b992c224a81b95`, ideal |
 | `atari030.tos306pl.bin` | tos306pl.bin | optional | no | `tos306pl.bin`, 524288, `d122b8ceb202b52754ff0d442b1c81f8b4de3436`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## Atari Falcon030 (`falcon030`)
 
@@ -3041,6 +3069,10 @@ file can also be chosen by hand for any id.
 | `falcon030.tos401.bin` | tos401.bin | optional | no | `tos401.bin`, 524288, `7157f6a8aff275cfbb5ea6aa8e788dda8a977e56`, ideal |
 | `falcon030.tos402.bin` | tos402.bin | optional | no | `tos402.bin`, 524288, `75de588f6bbc630fa9c814f738195da23b972cc6`, ideal |
 | `falcon030.tos404.bin` | tos404.bin | optional | no | `tos404.bin`, 524288, `27dcdb31b0951af99023b2fb8c370d8447ba6ebc`, ideal |
+| `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
+| `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, ideal |
+| `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
+| `midi.cm32l_pcm` | Roland CM-32L sample ROM | optional | no | `CM-32L`, 1048576, `289cc298ad532b702461bfc738009d9ebe8025ea`, ideal |
 
 ## KIM-1 (`kim1`)
 
