@@ -592,6 +592,7 @@ add_library(vitrine_cores_shared STATIC
   shared/vp128_station.cpp
   shared/vp128_station.h
   shared/cop400_debug.h
+  shared/pic165x_debug.h
   shared/ucom4_debug.h
   shared/x86_debug.h
   shared/z80_debug.h
@@ -1159,6 +1160,18 @@ add_library(vitrine_cop400 STATIC
 target_link_libraries(vitrine_cop400 PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
   vitrine::devices)
 vitrine_target_defaults(vitrine_cop400)
+
+add_library(vitrine_pic165x STATIC
+  pic165x/games.h
+  pic165x/games/games.cpp
+  pic165x/games/sport_games.cpp
+  pic165x/games/toy_games.cpp
+  pic165x/pic165x.cpp
+  pic165x/pic165x.h
+  pic165x/volume.h)
+target_link_libraries(vitrine_pic165x PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
+  vitrine::devices)
+vitrine_target_defaults(vitrine_pic165x)
 
 add_library(vitrine_ucom4 STATIC
   ucom4/games.cpp
@@ -2751,7 +2764,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vi
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_ucom4
-                                            vitrine_cop400 vitrine_channelf vitrine_studio2
+                                            vitrine_cop400 vitrine_pic165x vitrine_channelf vitrine_studio2
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
                                             vitrine_microvision)

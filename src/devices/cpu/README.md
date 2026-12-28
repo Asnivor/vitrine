@@ -37,6 +37,7 @@ CPU cores used by Vitrine's machines.
 | `tms1000/` | Texas Instruments TMS1000, TMS1100, TMS1400, TMS0970 and TMS0980 processors |
 | `hmcs40/` | Hitachi HMCS43 to 47, the processors of many fluorescent tabletop games |
 | `ucom4/` | NEC uCOM-43 and uCOM-44 (uPD553, uPD557, uPD552), of the others |
+| `pic165x/` | General Instrument PIC1650 and PIC1655, the first of the PICs |
 | `sm510/` | Sharp SM5A, SM510, SM511 and SM512, the processors of the Game & Watch and other LCD games |
 | `b6000/` | Rockwell B6000 and B6100, the processors of Mattel's first games |
 | `scmp/` | National Semiconductor SC/MP (INS8060) processor |

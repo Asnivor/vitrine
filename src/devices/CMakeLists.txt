@@ -651,6 +651,12 @@ target_sources(vitrine_devices PRIVATE
   cpu/mcs48/mcs48.h
   cpu/mcs51/mcs51.h)
 
+# General Instrument's PIC1650 and PIC1655 (electronic games), and their disassembler.
+target_sources(vitrine_devices PRIVATE
+  cpu/pic165x/pic165x.h
+  cpu/pic165x/pic165x_disassembler.cpp
+  cpu/pic165x/pic165x_disassembler.h)
+
 # National's COP420 and COP421 (the Lisa's keyboard, mouse and clock controller).
 target_sources(vitrine_devices PRIVATE
   cpu/cop400/cop400.h)
@@ -1306,6 +1312,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6801/tests/m6801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/mcs48/tests/mcs48_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cop400/tests/cop400_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/pic165x/tests/pic165x_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc6821/tests/pia6821_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/logic/mc6883/tests/mc6883_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mc6847/tests/mc6847_tests.cpp

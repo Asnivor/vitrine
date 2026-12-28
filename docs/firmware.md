@@ -3861,6 +3861,24 @@ file can also be chosen by hand for any id.
 | `cop400.dimension` | The Dimension: program | optional | no | `nmc27c16q`, 2048, `f593b7bcd1b0217d3b7bce23a58271e651aa7b2e`, ideal |
 | `cop400.solution` | The Solution: program | optional | no | `etc2716q`, 2048, `6d505fdc94028cbdf6445df9e9451156a9d5f372`, ideal |
 
+## Electronic games on General Instrument's PIC (`pic165x`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pic165x.touchme` | Touch Me: program | **required** | no | `pic_1655a-053`, 1024, `53ffe111d43db1c110847590350ef62f02ed5e0e`, ideal |
+| `pic165x.maniac` | Maniac: program | optional | no | `pic_1655a-036`, 1024, `e97ae44d3c1e74c7e1024bb0bdab03eecdc9f827`, ideal |
+| `pic165x.flash` | Flash: program | optional | no | `pic_1655a-078`, 1024, `57ac4620d87492280ab8cf69c148f98e38ecedc4`, ideal |
+| `pic165x.matchme` | Match Me: program | optional | no | `pic_1655a-049`, 1024, `57cbac18baa201927e99cd69cc2ffda4d2e642bb`, ideal |
+| `pic165x.melodym` | Melody Madness: program | optional | no | `pic_1655a-094`, 1024, `20e326085878f69a9d4ef1651ef4443f27188567`, ideal |
+| `pic165x.leboom` | Le Boom: program | optional | no | `pic_1655a-061`, 1024, `e3795b347fd5df9de084da36e33f6b70fbc0b0ae`, ideal |
+| `pic165x.sfxphasor` | Sound FX Phasor: program | optional | no | `pic_1655a-522`, 1024, `49b089681149254041c14a740cad19a619725c3c`, ideal |
+| `pic165x.rockpin` | Rocket Pinball: program | optional | no | `pic_1650a-110_69-11397`, 1024, `952feaff70fde53a9eda84c54704520d50749e78`, ideal |
+| `pic165x.hccbaskb` | Half Court Computer Basketball: program | optional | no | `69-11557`, 1024, `1933f87f82c4c53f953534dba7757c9afc52d5bc`, ideal |
+| `pic165x.drdunk` | Dr. Dunk: program | optional | no | `pic_1655a-051`, 1024, `7055e32846c913e68f7d35f279cd537f6325f4f2`, ideal |
+| `pic165x.ttfball` | Football (1655A-033): program | optional | no | `pic_1655a-033`, 1024, `f7fe464663c56e2181a31a1dc5f1f5239df57bed`, ideal |
+| `pic165x.ttfballa` | Football (1655-024): program | optional | no | `pic_1655-024`, 1024, `ef72759f20b5a99e0366863caad1e26be114263f`, ideal |
+| `pic165x.us2pfball` | Electronic 2-Player Football: program | optional | no | `pic_1650a-144`, 1024, `33f89c79e7e090710681dffe09eddaf66b5cb794`, ideal |
+
 ## ET-3400 (`et3400`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
