@@ -212,7 +212,8 @@ as the other cores. The on-screen keyboard draws the Oric-1's or the Atmos's lay
   (`formats/oric`); HFE and the other flux formats through the shared loader. A flux dump kept as one file per
   track (TOSEC's `[HXCSTREAM]` sets, a folder of `trackNN.S.hxcstream` per disk side; KryoFlux `.raw` likewise) is
   opened by any one of its files, or as a zip: the folder's files make the disk. A disk the machine wrote to
-  is written back as an MFM_DISK. The media library reads Sedoric's files.
+  is written back as an MFM_DISK. The media library reads Sedoric's files. A Sedoric *slave* disk holds files but no DOS (*Hellion*,
+  *Mushroom Mania*): started from, it says "DOS is altered !" and stops, as on the machine, until a master disk has been started.
 - **The Microdisc is fitted by default**: most Oric disks are for it. With drive A empty at power-on it starts
   BASIC (its EPROM paged out, as the EPROM's own code does once it gives up) rather than waiting at "insert system
   disc", so tapes load with it fitted; a disk then put in drive A powers the machine on again to boot it (only
