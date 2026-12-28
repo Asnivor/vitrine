@@ -35,7 +35,7 @@ Looked into on 2026-12-24: the ROM sets were opened, the software counted, and t
 | [ ] | Acorn Cambridge Workstation (ABC 210) | yes (`acw443`) | some: Panos 1.4, BCPL, REDUCE (MAME `bbc_flop_32016`) | yes: [service manual](https://www.chrisacorns.computinghistory.org.uk/docs/Acorn/Manuals/Acorn_ACW_SM.pdf), Panos manuals | the `bbcmicro` core; needs a new processor, the 32016, which would also give the BBC that second processor |
 | [ ] | Acorn Communicator | yes: English, Italian, Prestel and Spectar versions (`accomm`) | in its ROMs: View, ViewSheet, a terminal; no disks found | part: the [systems manual](https://computinghistory.org.uk/det/45230/Acorn-Communicator-Systems-Manual) is at the museum, no scan found | the 65816 and the Electron's picture chip |
 | [ ] | Gemini Galaxy and MultiBoard | part: RP/M and board ROMs on enthusiasts' pages, not opened yet | yes: CP/M 2.2 and 9 disks shared with the Nascom (MAME `nascom_flop`) | yes: board manuals and 80-Bus News ([80bus.co.uk's copy](https://juergen-loh.github.io/80bus.co.uk/)) | the `nascom` core |
-| [ ] | CST Thor 1, 20, 21 and XVI | yes, on [Dilwyn Jones's QL pages](https://dilwyn.theqlforum.com/qlrom/index.html), which refuse scripts: the user would download them | yes: most of the QL's | yes: [technical guide](https://sinclairql.net/downloads/1991_CST_Thor_Technical_Guide-THTG-SCN07-3578-0300dpi-col-SSLk-ReadIRIS-SQPP.pdf) | the `ql` core, the 68000 and 68020 |
+| [ ] | CST Thor 1, 20, 21 and XVI | yes, local (28 December 2026), from [Dilwyn Jones's QL pages](https://sinclairql.net/djw/qlrom/index.html): Thor 8 4.10 to 4.22, Thor 20 and 21 5.22, Thor XVI 6.30 to 6.41 | yes: most of the QL's | yes: [technical guide](https://sinclairql.net/downloads/1991_CST_Thor_Technical_Guide-THTG-SCN07-3578-0300dpi-col-SSLk-ReadIRIS-SQPP.pdf) | the `ql` core, the 68000 and 68020 |
 
 ### Thin
 
@@ -122,7 +122,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [x] | Franklin Ace | **ready** | yes: four work (`ace100` to `ace2200`) | yes: the Apple II's | yes: [the 1000's technical manual](https://osiweb.org/other/franklin-ace1000.pdf) | done: the `apple2` core ([apple2.md](apple2.md)) |
 | [x] | SuperPET | **ready** | yes (`superpet`) | yes: 21 disks (MAME `superpet`), OS-9 | yes: schematics, reference and [disassemblies](https://mikenaberezny.com/hardware/superpet/) | the `pet` core and the 6809 |
 | [x] | MITS 680 | **ready** | yes (`mits680b`) | some: BASIC, assembler, monitor ([deramp.com](https://deramp.com/downloads/altair/software/altair_680/)) | yes: there | done: the `altair680` core ([altair680.md](altair680.md)) |
-| [ ] | North Star Advantage | good, with a gap | not in MAME under that name; not found elsewhere yet | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
+| [ ] | North Star Advantage | good, with a gap | in part, local (28 December 2026): boot ROMs A and B with a disassembly; not the 8035's (MAME `nsadvant`) | yes: 15 disks (MAME `advantage`), 15 TOSEC files | yes: technical manual | the Z80; its own picture |
 | [ ] | Vector Graphic | good, with a gap | yes (`vector1`, `vector3`, `vector4`) | part: disk images on Bitsavers (7 files), not opened | yes: 83 on Bitsavers | the S-100 parts |
 | [ ] | Cromemco (the Single Card Computers are done: the `cromemco` core, [cromemco.md](cromemco.md); the System machines that the disks want are open) | good, with a gap | yes: `mcb216`, `cb308`, `c10` | yes: 39 TOSEC files, for the bigger System machines | yes: 44 on Bitsavers, over 100 on archive.org | the S-100 parts; no ROM set for the machines the disks need |
 | [x] | Heathkit ET-3400 (done: the `et3400` core, [et3400.md](et3400.md); the ETA-3400 accessory is not there) | good, with a gap | yes, works (`et3400`) | typed from its course books | yes: manuals on archive.org | the 6800 |
@@ -162,7 +162,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | GRiD Compass | good, with a gap | yes, imperfect (`grid1101` to `grid1139`) | part: the system's disks; little else was kept | not found | the 8086, 8087 |
 | [ ] | Fortune 32:16 | good, with a gap | yes, a skeleton in MAME (`fs3216`) | part: disk images among 95 files on Bitsavers, not opened | yes: 150 on Bitsavers | the 68000; Unix needs its own memory unit |
 | [ ] | Professional 350 | good, with a gap | not in MAME; the free emulator Xhomer has what it needs | yes: P/OS 3.2 and Venix 2, with Xhomer | yes: technical manual | the PDP-11 processor; its F-11 has a memory unit |
-| [ ] | HP 150 | thin | not in MAME, not found | yes: system disks and programs at the HP museum, 22 on archive.org | yes: technical manual | the 8088 |
+| [ ] | HP 150 | good, with a gap | yes, local (28 December 2026): all but the keyboard's 8041A, which nobody has dumped; MAME's `hp150` driver is BSD-3 | yes: system disks and programs at the HP museum, 22 on archive.org | yes: technical manual | the 8088 |
 | [ ] | Eagle | thin | yes for its PCs (`eagle1600`, `eaglepc2`, `eaglespirit`); none for the Eagle II | not found | yes: 18 on Bitsavers, service manual | the `ibmpc` core |
 
 ### Japan
@@ -202,7 +202,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | Squale | good, with a gap | yes, works (`squale`); on archive.org | few: 2 cartridges (MAME), 5 items on archive.org, FLEX | part: a museum's sheets | the 6809, 1770, AY |
 | [ ] | Olympia People | good, with a gap | one ROM undumped (`olypeopl`) | listed, not opened | yes: hardware manual | the 8086 |
 | [ ] | Triumph-Adler P2 and P3 | good, with a gap | yes, preliminary (`alphatp1` to `alphatp30`) | listed at oldcomputers.dyndns.org, not opened | yes: there | the 8085 |
-| [ ] | Philips P2000C | good, with a gap | not found | yes: disks at [electrickery.nl](https://www.electrickery.nl/comp/p2000c/index.html) and z80.eu | yes: [system and service manual](https://electrickery.nl/comp/p2000c/doc/P2000C-SystemRefServiceManual.pdf) | two Z80s |
+| [ ] | Philips P2000C | good | yes, local (28 December 2026): the main board's, the terminal's and its characters | yes: disks at [electrickery.nl](https://www.electrickery.nl/comp/p2000c/index.html) and z80.eu | yes: [system and service manual](https://electrickery.nl/comp/p2000c/doc/P2000C-SystemRefServiceManual.pdf) | two Z80s |
 | [x] | Thomson TO16 | good, with a gap | yes, preliminary (`to16`) | the PC's | part: maintenance manual linked from Wikipedia, not opened | the `ibmpc` core: a new model |
 | [ ] | NDR-Klein-Computer | good, with a gap | listed in the books, not as files | part: a 68020 collection on archive.org | yes: the books, schematics and listings | the Z80, 68000, EF9366 |
 | [ ] | Elektor SC/MP | good, with a gap | yes (`elekscmp`), and [Elbug's listing](https://bitsavers.org/components/national/scmp/elektor/ELBUG-monitor-listing.txt) | typed from Elektor | yes: Elektor of 1978 | the SC/MP of the MK14 |

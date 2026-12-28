@@ -13,12 +13,8 @@ SHA-1.
 
 | Machine | What | Why |
 |---|---|---|
-| MEGA65 | the machine's own ROM (920xxx) | only the Open ROMs' font ships; the core starts with Open ROMs alone |
-| HP-87 | its ROMs | not in MAME's sets; the HP-85 and HP-86B are built |
-| HP 150 | MAME's set `hp150`: `1818-3328.u513` (SHA-1 `75d0f282d5776486d9e33af9485611f76aab9f62`) | dumped, but no copy found |
-| Thor (QL family) | its ROMs | not found |
-| Philips P2000C | its ROM | not found |
-| North Star Advantage | MAME's set `nsadvant`: `advantage_boot_prom.bin` (`11b5fc73b4135963c495ba9500d7eb736ab0c8a2`), `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | dumped, but no copy found |
+| HP-87 | its system ROMs | not in MAME's sets; twenty option ROMs of the HP-85 and HP-87 are here (28 December 2026); the HP-85 and HP-86B are built |
+| North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the boot ROMs, revisions A and B, are here with a disassembly (github.com/k0x2e/nsci-advantageroms, 181161d), so the machine can be built without it |
 | FM R-50 | its ROMs | not found |
 | Atari ST Book | its ROM | not found |
 | Microprofessor MPF-III | MAME's set `mpf3` | dumped, but no copy found |
