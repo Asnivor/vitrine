@@ -233,6 +233,18 @@ constexpr FolderWord kFolders[] = {
     {"neogeo aes", "neogeo"},
     {"neo geo aes", "neogeo"},
     {"snk neo geo", "neogeo"},
+    {"snes", "snes"},
+    {"sfc", "snes"},
+    {"super nintendo", "snes"},
+    {"super nes", "snes"},
+    {"super famicom", "snes"},
+    {"superfamicom", "snes"},
+    {"supernintendo", "snes"},
+    {"super nintendo entertainment system", "snes"},
+    {"nintendo super nintendo", "snes"},
+    {"nintendo super famicom", "snes"},
+    {"nintendo super nintendo entertainment system", "snes"},
+    {"nintendo super entertainment system", "snes"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1652,6 +1664,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
       {"smd", {"megadrive"}},
+      {"sfc", {"snes"}},
+      {"smc", {"snes"}},
+      {"swc", {"snes"}},
       {"gb", {"gameboy"}},
       {"lnx", {"atarilynx"}},
       {"lyx", {"atarilynx"}},
@@ -1931,6 +1946,38 @@ std::string megadrive_preset(std::string_view name, std::span<const std::uint8_t
   return in("E89AB") ? "megadrive" : in("J13") ? "megadrive-jp" : "";
 }
 
+// By the names that collectors give their files, or else by the region in the header, wherever one adds up.
+std::string snes_preset(std::string_view name, std::span<const std::uint8_t> start) {
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "snes";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "sfc";
+  }
+  if (has("(europe") || has("(eu)") || has("(pal)")) {
+    return "snes-pal";
+  }
+  constexpr std::size_t kCopier = 0x200;
+  constexpr std::size_t kSums = 7; // up to the end of the complement and the sum
+  for (const std::size_t region : {0x7FD9, 0xFFD9}) {
+    for (const std::size_t at : {region, region + kCopier}) {
+      if (start.size() < at + kSums) {
+        continue;
+      }
+      const auto word = [&](std::size_t place) { return start[at + place] | start[at + place + 1] << 8; };
+      if (word(3) + word(5) == 0xFFFF && word(3) != 0) {
+        constexpr std::uint8_t kFirstPal = 0x02;
+        constexpr std::uint8_t kLastPal = 0x0C;
+        return start[at] == 0                                      ? "sfc"
+               : start[at] >= kFirstPal && start[at] <= kLastPal ? "snes-pal"
+                                                                   : "snes";
+      }
+    }
+  }
+  return "";
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1962,6 +2009,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "megadrive") {
     return megadrive_preset(n, start);
+  }
+  if (core == "snes") {
+    return snes_preset(n, start);
   }
   if (core == "sms") {
     return gear_preset(n, ext, start);
@@ -2266,7 +2316,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 45> kKeptAsBin = {"megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 46> kKeptAsBin = {"snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

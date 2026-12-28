@@ -1007,6 +1007,12 @@ target_sources(vitrine_devices PRIVATE
   sound/s_dsp/s_dsp.h
   soc/snes_sound/snes_sound.cpp
   soc/snes_sound/snes_sound.h
+  soc/s_cpu/s_cpu.h
+  soc/s_cpu/s_cpu.inl
+  video/snes_ppu/layers.cpp
+  video/snes_ppu/snes_beam.h
+  video/snes_ppu/snes_ppu.cpp
+  video/snes_ppu/snes_ppu.h
   video/snk_lspc/snk_lspc.cpp
   video/snk_lspc/snk_lspc.h
   video/sed1520/sed1520.cpp
@@ -1523,6 +1529,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/spc700/tests/spc700_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/snes_sound/tests/snes_sound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/s_cpu/tests/s_cpu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/snes_ppu/tests/snes_ppu_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ez80f92/tests/ez80f92_tests.cpp

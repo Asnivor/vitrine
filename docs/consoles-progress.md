@@ -63,6 +63,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 79 Game Master | written, build asked for |
 | No. 91 Mega Duck | written, build asked for |
 | No. 81 Neo Geo AES | written, build asked for |
+| No. 83 Super Famicom / Super NES | the console written, build asked for; the cartridges' chips come next, one by one |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

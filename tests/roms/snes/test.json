@@ -1,0 +1,381 @@
+{
+  "core": "snes",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "America",
+      "sync": {
+        "model": "snes"
+      },
+      "media": {
+        "cartridge": "snes.bin"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 B",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P1 Y",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "P1 Select",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "P1 Start",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "P1 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "P1 Left",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "P1 Right",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "P1 A",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "P1 X",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 L",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 R",
+            "P2 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VIDEO   GOOD",
+          "COLOURS GOOD",
+          "OBJECTS GOOD",
+          "SUMS    8043 0101 5B FE8CD6",
+          "DMA     GOOD",
+          "IRQ     08 64",
+          "SOUND   G",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "Europe",
+      "sync": {
+        "model": "snes_pal"
+      },
+      "media": {
+        "cartridge": "snes.bin"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 B",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P1 Y",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "P1 Select",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "P1 Start",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "P1 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "P1 Left",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "P1 Right",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "P1 A",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "P1 X",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 L",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 R",
+            "P2 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VIDEO   GOOD",
+          "COLOURS GOOD",
+          "OBJECTS GOOD",
+          "SUMS    8043 0101 5B FE8CD6",
+          "DMA     GOOD",
+          "IRQ     08 64",
+          "SOUND   G",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "Japan",
+      "sync": {
+        "model": "sfc"
+      },
+      "media": {
+        "cartridge": "snes.bin"
+      },
+      "frames": 560,
+      "keys": [
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 B",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 484,
+          "to": 486,
+          "press": [
+            "P1 Y",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 488,
+          "to": 490,
+          "press": [
+            "P1 Select",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 492,
+          "to": 494,
+          "press": [
+            "P1 Start",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 496,
+          "to": 498,
+          "press": [
+            "P1 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 502,
+          "press": [
+            "P1 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 504,
+          "to": 506,
+          "press": [
+            "P1 Left",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 508,
+          "to": 510,
+          "press": [
+            "P1 Right",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 512,
+          "to": 514,
+          "press": [
+            "P1 A",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 516,
+          "to": 518,
+          "press": [
+            "P1 X",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 520,
+          "to": 522,
+          "press": [
+            "P1 L",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 524,
+          "to": 526,
+          "press": [
+            "P1 R",
+            "P2 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM     GOOD",
+          "VIDEO   GOOD",
+          "COLOURS GOOD",
+          "OBJECTS GOOD",
+          "SUMS    8043 0101 5B FE8CD6",
+          "DMA     GOOD",
+          "IRQ     08 64",
+          "SOUND   G",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    }
+  ]
+}

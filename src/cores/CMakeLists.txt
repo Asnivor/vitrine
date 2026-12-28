@@ -1358,6 +1358,19 @@ vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_snes STATIC
+  snes/snes.cpp
+  snes/snes.h
+  snes/cartridge.cpp
+  snes/cartridge.h
+  snes/header.cpp
+  snes/header.h
+  snes/controllers.cpp
+  snes/controllers.h
+)
+target_link_libraries(vitrine_snes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_snes)
+
 add_library(vitrine_neogeo STATIC
   neogeo/neogeo.cpp
   neogeo/neogeo.h
@@ -3072,7 +3085,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_atarilynx
                                             vitrine_gamemaster
                                             vitrine_megaduck
-                                            vitrine_neogeo)
+                                            vitrine_neogeo
+                                            vitrine_snes)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

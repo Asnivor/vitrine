@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Super Nintendo's cartridges and controllers by themselves, and the consoles with their cartridges (local). Their
+// own test cartridge is in tests/roms/snes.
+
+#include "cores/shared/tests/test_machine.h"
+#include "cores/snes/cartridge.h"
+#include "cores/snes/controllers.h"
+#include "cores/snes/header.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <vector>
+
+using namespace vitrine;
+using cores::testing::TestMachine;
+using namespace cores::snes;
+
+namespace {
+
+const std::filesystem::path kCartridges = cores::testing::kLocalData / "consoles/snes/unpacked";
+
+// Each 8K begins with its number, and there is a header at `place`.
+std::vector<std::uint8_t> numbered(std::size_t size, std::size_t place, std::uint8_t mode, std::uint8_t type,
+                                   std::uint8_t ram) {
+  constexpr std::size_t kPart = 0x2000;
+  constexpr std::uint8_t kSei = 0x78;
+  constexpr std::string_view kTitle = "NUMBERS              ";
+  std::vector<std::uint8_t> image(size);
+  for (std::size_t part = 0; part * kPart < size; ++part) {
+    image[part * kPart] = static_cast<std::uint8_t>(part);
+    image[part * kPart + 1] = static_cast<std::uint8_t>(part >> 8);
+  }
+  std::ranges::copy(kTitle, image.begin() + static_cast<std::ptrdiff_t>(place) + 0x10);
+  image[place + 0x25] = mode;
+  image[place + 0x26] = type;
+  image[place + 0x28] = ram;
+  image[place + 0x2E] = image[place + 0x2F] = 0xFF;
+  image[place + 0x4C] = 0x10; // the reset vector
+  image[place + 0x4D] = 0x80;
+  image[(place & ~std::size_t{0x7FFF}) + 0x10] = kSei;
+  return image;
+}
+
+unsigned part_at(const Cartridge& cartridge, std::uint32_t address) {
+  return cartridge.read(address, 0xEE) | cartridge.read(address + 1, 0xEE) << 8;
+}
+
+// A controller port of its own, with the definition that its hands are in.
+struct Bench {
+  emu::ControllerDefinition definition{"test"};
+  Hands hands{definition};
+  Port port;
+
+  explicit Bench(PortDevice device) {
+    const auto& all = hands.players;
+    port.plug(device, {&all[1], &all[2], &all[3], &all[4]}, hands.mice[0], hands, false);
+  }
+  void hold(std::initializer_list<std::string_view> names,
+            std::initializer_list<std::pair<std::string_view, int>> axes = {}) {
+    emu::InputFrame input(definition);
+    for (const std::string_view name : names) {
+      input.set_pressed(*definition.find_button(name), true);
+    }
+    for (const auto& [name, value] : axes) {
+      input.set_axis(*definition.find_axis(name), value);
+    }
+    hands.sample(input);
+  }
+  std::uint32_t read(int count, bool select = true) {
+    std::uint32_t bits = 0;
+    for (int index = 0; index < count; ++index) {
+      bits = bits << 1 | (port.read(select) & 1);
+    }
+    return bits;
+  }
+  void latch() {
+    port.latch(true);
+    port.latch(false);
+  }
+};
+
+} // namespace
+
+TEST_CASE("Super Nintendo: a cartridge's header is found, and says what it is", "[snes]") {
+  const Header low = read_header(numbered(0x80000, 0x7FB0, 0x20, 0x02, 0x03));
+  CHECK(low.found);
+  CHECK(low.map == Map::Lo);
+  CHECK(low.title == "NUMBERS");
+  CHECK(low.ram == 0x2000);
+  CHECK(low.battery);
+  CHECK_FALSE(low.pal);
+  CHECK(read_header(numbered(0x100000, 0xFFB0, 0x31, 0x00, 0)).map == Map::Hi);
+  CHECK(read_header(numbered(0x600000, 0x40FFB0, 0x35, 0x00, 0)).map == Map::ExHi);
+  CHECK(read_header(numbered(0x600000, 0x407FB0, 0x20, 0x00, 0)).map == Map::ExLo);
+  CHECK(read_header(numbered(0x80000, 0x7FB0, 0x20, 0x03, 0)).chip == Chip::Dsp1);
+  CHECK(read_header(numbered(0x80000, 0x7FB0, 0x20, 0x15, 0)).chip == Chip::SuperFx);
+  CHECK(read_header(numbered(0x80000, 0x7FB0, 0x23, 0x35, 5)).chip == Chip::Sa1);
+  std::vector<std::uint8_t> copied(512);
+  const auto image = numbered(0x80000, 0x7FB0, 0x20, 0x00, 0);
+  copied.insert(copied.end(), image.begin(), image.end());
+  CHECK(without_copier(copied).size() == image.size());
+  CHECK(without_copier(image).size() == image.size());
+}
+
+TEST_CASE("Super Nintendo: each map has the ROM and the RAM in their places", "[snes]") {
+  Cartridge cartridge;
+  SECTION("low") {
+    cartridge.insert(numbered(0x80000, 0x7FB0, 0x20, 0x02, 0x01));
+    CHECK(part_at(cartridge, 0x008000) == 0);
+    CHECK(part_at(cartridge, 0x00A000) == 1);
+    CHECK(part_at(cartridge, 0x018000) == 4);
+    CHECK(part_at(cartridge, 0x8F8000) == 0x3C);
+    CHECK(part_at(cartridge, 0x108000) == 0); // over and over
+    CHECK(cartridge.read(0x006000, 0xEE) == 0xEE);
+    cartridge.write(0x700123, 0x5A);
+    CHECK(cartridge.read(0x700923, 0xEE) == 0x5A); // 2K, over and over
+    CHECK(cartridge.read(0xF08123, 0xEE) == 0x5A); // a small ROM leaves it the whole bank
+    cartridge.write(0x008000, 0x77);
+    CHECK(part_at(cartridge, 0x008000) == 0);
+  }
+  SECTION("high") {
+    cartridge.insert(numbered(0x180000, 0xFFB0, 0x21, 0x02, 0x03));
+    CHECK(part_at(cartridge, 0xC00000) == 0);
+    CHECK(part_at(cartridge, 0x008000) == 4);
+    CHECK(part_at(cartridge, 0xD2E000) == 0x97);
+    CHECK(part_at(cartridge, 0xD80000) == 0x80); // the half megabyte is there twice
+    CHECK(part_at(cartridge, 0x400000) == 0);
+    cartridge.write(0x206001, 0x5A);
+    CHECK(cartridge.read(0xBF6001, 0xEE) == 0x5A);
+    CHECK(cartridge.read(0x006001, 0xEE) == 0xEE);
+  }
+  SECTION("high, with more than 32 megabits") {
+    cartridge.insert(numbered(0x600000, 0x40FFB0, 0x25, 0x00, 0));
+    CHECK(part_at(cartridge, 0xC00000) == 0);
+    CHECK(part_at(cartridge, 0x400000) == 0x200);
+    CHECK(part_at(cartridge, 0x008000) == 0x204);
+    CHECK(part_at(cartridge, 0x808000) == 4);
+  }
+}
+
+TEST_CASE("Super Nintendo: a memory whose size isn't a power of two", "[snes]") {
+  CHECK(mirrored(0x000000, 0x300000) == 0x000000);
+  CHECK(mirrored(0x2FFFFF, 0x300000) == 0x2FFFFF);
+  CHECK(mirrored(0x300000, 0x300000) == 0x200000);
+  CHECK(mirrored(0x3FFFFF, 0x300000) == 0x2FFFFF);
+  CHECK(mirrored(0x140000, 0x140000) == 0x100000);
+  CHECK(mirrored(0x500000, 0x100000) == 0);
+}
+
+TEST_CASE("Super Nintendo: a controller's sixteen bits", "[snes]") {
+  Bench bench(PortDevice::Pad);
+  bench.hold({"P2 B", "P2 Up", "P2 R"});
+  bench.latch();
+  CHECK(bench.read(16) == 0x8810);
+  CHECK(bench.read(4) == 0xF);
+  bench.port.latch(true);
+  CHECK(bench.read(3) == 7); // the first over and over
+}
+
+TEST_CASE("Super Nintendo: the mouse", "[snes]") {
+  Bench bench(PortDevice::Mouse);
+  bench.hold({"P1 Mouse Left"}, {{"P1 Mouse X", 5}, {"P1 Mouse Y", -3}});
+  bench.latch();
+  CHECK(bench.read(32) == 0x0041'8305);
+  bench.port.latch(true);
+  bench.read(1); // a pulse while it is latched: the next speed
+  bench.port.latch(false);
+  bench.hold({"P1 Mouse Right"}, {{"P1 Mouse X", -10}});
+  bench.latch();
+  CHECK(bench.read(32) == 0x0091'008F);
+}
+
+TEST_CASE("Super Nintendo: the Super Multitap has two pairs", "[snes]") {
+  Bench bench(PortDevice::Multitap);
+  bench.hold({"P2 B", "P3 Y", "P4 Select", "P5 Start"});
+  bench.port.latch(true);
+  CHECK(bench.port.read(true) == 2);
+  bench.port.latch(false);
+  CHECK(bench.port.read(true) == 1);
+  CHECK(bench.port.read(true) == 2);
+  CHECK(bench.port.read(false) == 0);
+  CHECK(bench.port.read(false) == 0);
+  CHECK(bench.port.read(false) == 1);
+  CHECK(bench.port.read(false) == 2);
+}
+
+TEST_CASE("Super Nintendo: the Super Scope's switch and its place", "[snes]") {
+  Bench bench(PortDevice::SuperScope);
+  const std::initializer_list<std::pair<std::string_view, int>> kPlace = {{"Super Scope X", 100},
+                                                                          {"Super Scope Y", 50}};
+  bench.hold({"Super Scope Trigger"}, kPlace);
+  CHECK(bench.port.target(224).there);
+  CHECK(bench.port.target(224).x == 100);
+  CHECK_FALSE(bench.port.target(40).there);
+  bench.latch();
+  CHECK(bench.read(8) == 0x80);
+  bench.latch();
+  CHECK(bench.read(8) == 0); // it fires once
+  bench.hold({"Super Scope Turbo"}, kPlace);
+  bench.latch();
+  CHECK(bench.read(8) == 0x20);
+  bench.hold({"Super Scope Trigger"}, kPlace);
+  bench.latch();
+  CHECK(bench.read(8) == 0xA0);
+  bench.latch();
+  CHECK(bench.read(8) == 0xA0);
+}
+
+TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") {
+  for (const char* name : {"marioworld", "zelda3", "actraiser", "axelay", "aladdin", "ctrigger", "earthbound", "fzero",
+                           "ghouls", "kinst", "metroid", "sf2turbo", "topgear"}) {
+    DYNAMIC_SECTION(name) {
+      TestMachine machine("snes", "snes");
+      machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
+      machine.run(900);
+      CHECK(machine.run_until([&] { return machine.lit_pixels() > 1000; }, 600));
+      const auto before = machine.picture();
+      machine.press({"P1 Start"}, 8, 200);
+      machine.press({"P1 Start"}, 8, 200);
+      machine.press({"P1 B"}, 8, 200);
+      CHECK(machine.rows_changed(before) > 30);
+    }
+  }
+}
+
+TEST_CASE("Super Nintendo: every console plays", "[snes]") {
+  for (const auto& [model, name] :
+       {std::pair{"snes_pal", "fzero_eu"}, std::pair{"snes_pal", "actraiser_eu"}, std::pair{"sfc", "marioworld"},
+        std::pair{"snes2", "marioworld"}, std::pair{"sfcjr", "marioworld"}}) {
+    DYNAMIC_SECTION(model << ", " << name) {
+      TestMachine machine("snes", model);
+      machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
+      machine.run(600);
+      CHECK(machine.run_until([&] { return machine.lit_pixels() > 1000; }, 600));
+    }
+  }
+}
+
+TEST_CASE("Super Nintendo: Mario Paint finds its mouse", "[snes]") {
+  TestMachine machine("snes", "snes");
+  machine.insert_file("cartridge", kCartridges / "mariopaint.sfc");
+  machine.run(900);
+  CHECK(machine.lit_pixels() > 1000);
+  const auto before = machine.picture();
+  machine.press({"P1 Mouse Left"}, 8, 300);
+  CHECK(machine.rows_changed(before) > 30);
+}
+
+TEST_CASE("Super Nintendo: the same after going back to a state", "[snes][determinism]") {
+  const auto play = [](int frame) {
+    return frame % 90 < 6 ? std::vector<std::string>{"P1 Start"} : std::vector<std::string>{"P1 Right", "P1 B"};
+  };
+  for (const char* name : {"marioworld", "zelda3"}) {
+    DYNAMIC_SECTION(name) {
+      TestMachine machine("snes", "snes");
+      machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
+      cores::testing::check_replay(machine, 1000, play);
+    }
+  }
+}

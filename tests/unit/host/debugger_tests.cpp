@@ -338,6 +338,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
                                                                      {"myvision", "myvision/myvision.bin"},
                                                                      {"neogeo", "neogeo/cartridge.neo"},
                                                                      {"nes", "nes/nes.bin"},
+                                                                     {"snes", "snes/snes.bin"},
                                                                      {"megadrive", "megadrive/megadrive.bin"},
                                                                      {"gameboy", "gameboy/gameboy.bin"},
                                                                      {"atarilynx", "atarilynx/atarilynx.o"},

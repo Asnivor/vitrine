@@ -4598,3 +4598,13 @@ them, with the low byte of a word first.
 
 Not to be had freely: files of one's own go into `userdata/firmware/neogeo/`. The table of the sprites' heights (`000-lo.lo`) isn't needed, as the
 core works it out. The Universe BIOS isn't ours to ship either; it is used when "Console's ROM" is set to it.
+
+## Super Nintendo (`snes`)
+
+A program of our own stands in for the sound unit's boot ROM.
+
+| id | file | SHA-1 | needed |
+|---|---|---|---|
+| `snes.ipl` | `spc700.rom` | `97e352553e94242ae823547cd853eecda55c20f0` | no: with it the sound unit starts as in the console |
+
+Not to be had freely: a file of one's own goes into `userdata/firmware/snes/`.

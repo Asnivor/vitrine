@@ -110,6 +110,7 @@ atarilynx cartridge * : itself
 gamemaster cartridge * : itself
 megaduck cartridge * : itself
 neogeo cartridge * : itself
+snes cartridge * : itself
 megadrive locked * : itself
 nes disk * : itself
 odyssey2 cartridge * : itself

@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 55 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 56 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -231,7 +231,7 @@ Hardware:
 | 79 | Game Master / Systema 2000 (Hartung) (**done**) | 1990 [S, M]; Hong Kong, Germany, UK | uPD78C11, 12 MHz crystal | 64x64 LCD, unverified: two SED1520-type drivers | piezo | unverified: 2K | cartridges |
 | 81 | Neo Geo AES (SNK); the MVS arcade boards share it (**done**) | unverified: 26 Apr 1990 rental, Jul 1991 sale; W says 18 Jun 1991; Japan | 68000, 12 MHz; Z80, 4 MHz | LSPC2 and NEO-B1, all sprites | YM2610 | 64K, 68K video, 2K | cartridges to 100 MB; encrypted late ones (CMC, SMA, PVC) |
 | 82 | Game Gear (Sega) (**done**) | 6 Oct 1990 [W]; Japan; US, Europe Apr 1991 | Z80A, 3.58 MHz | Master System VDP, 4096 colours, 160x144 | SN76489, stereo | 8K, 16K | cartridges |
-| 83 | Super Famicom / Super NES (Nintendo) | 21 Nov 1990 [W]; Japan; US Aug 1991; Europe Apr 1992 | 5A22 (65C816), 3.58 MHz | S-PPU1 and 2 | SPC700 and S-DSP | 128K, 64K, 64K | cartridges: LoROM, HiROM, SuperFX, SA-1, DSP-1 to 4, CX4, S-DD1, SPC7110, OBC1, ST010, 011, 018 |
+| 83 | Super Famicom / Super NES (Nintendo) (**done**) | 21 Nov 1990 [W]; Japan; US Aug 1991; Europe Apr 1992 | 5A22 (65C816), 3.58 MHz | S-PPU1 and 2 | SPC700 and S-DSP | 128K, 64K, 64K | cartridges: LoROM, HiROM, SuperFX, SA-1, DSP-1 to 4, CX4, S-DD1, SPC7110, OBC1, ST010, 011, 018 |
 | 85 | CDTV (Commodore) (**done**) | 1991 [W]; US, Europe | 68000 | OCS | Paula, CD | 1M | CD-ROM |
 | 86 | CD-i (Philips; also Sony, LG, Bang & Olufsen) | professional players 1990 to 1991, retail 3 Dec 1991 [W]; US; Europe Jul 1992 | SCC68070, 15.5 MHz; slave and servo 68HC05 | SCC66470 or MCD212; MPEG-1 cartridge (VMPEG, IMPEG) | CDIC or CIAP ADPCM, MCD221 | 1M, NVRAM 8K or 32K | CD-ROM, CD-i form 2, Video CD |
 | 87 | Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega | 12 Dec 1991 [W]; Japan; US Oct 1992; Europe Apr 1993 | 68000, 12.5 MHz, beside the console's | 315-5548 ASIC, scaling and rotation | RF5C164, CD audio | 512K, 256K, 64K, 8K | CD-ROM; backup RAM cartridge |
@@ -1160,7 +1160,7 @@ Where only the year is known, the system stands at the start of that year. Group
 80. GX4000 (Amstrad), 1990: group 10, done
 81. Neo Geo AES (SNK); the MVS arcade boards share it, 1990: group 20, done
 82. Game Gear (Sega), 1990: group 16, done
-83. Super Famicom / Super NES (Nintendo), 1990: group 19, very large
+83. Super Famicom / Super NES (Nintendo), 1990: group 19, done
 84. Barcode Battler (Epoch); II (1992), 1991: group 2, small
 85. CDTV (Commodore), 1991: group 10, done
 86. CD-i (Philips; also Sony, LG, Bang & Olufsen), 1991: group 24, large

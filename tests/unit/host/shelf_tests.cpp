@@ -473,6 +473,10 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.nes", bytes("NES\x1A")) == "nes");
   CHECK(first("Mega Drive/x.bin", bytes("")) == "megadrive");
   CHECK(first("x.smd", bytes("")) == "megadrive");
+  CHECK(first("x.sfc", bytes("")) == "snes");
+  CHECK(first("Super Nintendo/x.bin", bytes("")) == "snes");
+  CHECK(recognise("g/x (Japan).sfc", "x (Japan).sfc", bytes(""), 0x8000).machines.front().preset == "sfc");
+  CHECK(recognise("g/x (Europe).smc", "x (Europe).smc", bytes(""), 0x8000).machines.front().preset == "snes-pal");
   CHECK(first("x.gbc", bytes("")) == "gameboy");
   CHECK(first("Game Master/x.bin", bytes("")) == "gamemaster");
   CHECK(first("Mega Duck/x.bin", bytes("")) == "megaduck");
