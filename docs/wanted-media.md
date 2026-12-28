@@ -33,6 +33,8 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Digi Casse (Bandai) | each cartridge's processor ROM and a picture of its LCD | not dumped, as far as was found |
 | Super Micro (Palmtex, Home Computer Software) | each cartridge's microcontroller | not dumped, as far as was found |
 | Halcyon (RDI) | its ROMs, those of its cartridges and its LaserDiscs | not dumped, as far as was found |
+| Games with video tapes: VideoSmarts and its kin (Connor), Action Max, Video Challenger, Family Driver, Interactive Vision, Terebikko | their controllers' ROMs, and recordings of the tapes with the signals that the consoles read (flashes, lines in the picture, tones) | none found; a transfer from a video recorder often loses those signals |
+| Etch A Sketch Animator 2000 (Ohio Art) | its ROM and those of its four cartridges | not dumped, as far as was found |
 | OMNI Entertainment System (Milton Bradley) | the ROMs of its two processors (MP3493, MP3494) and recordings of its tapes | nobody has dumped them |
 | SN76460 consoles | Texas Instruments' data sheet | not found |
 

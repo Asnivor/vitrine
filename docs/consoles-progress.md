@@ -49,12 +49,13 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 57 Dina, Personal Arcade; the Onyx prototype (in `coleco`, 3 models) | done: the built-in game and cartridges play; the SG-1000 mode isn't documented, and the Pencil II is a computer |
 | No. 49 Digi Casse, No. 50 Super Micro, No. 54 Halcyon | not dumped (`docs/wanted-media.md`) |
 | No. 47 Compact Vision TV Boy (`ctvboy`) | done: all six cartridges play |
-| No. 52 Game Pocket Computer (`gamepock`) | written, build asked for |
-| No. 53 BBC Bridge Companion (`bbcbc`) | written, build asked for |
-| No. 55 Mark III / Master System (`sms`) | written, build asked for |
-| No. 61 Atari 7800 (`atari7800`) | written, build asked for |
-| No. 64 Video Art (`videoart`) | written, build asked for |
-| No. 70 Socrates (`socrates`) | written, build asked for |
-| No. 44 Famicom / NES (`nes`) | written, build asked for |
+| No. 52 Game Pocket Computer (`gamepock`) | done: `[gamepock]` and the test ROM pass |
+| No. 53 BBC Bridge Companion (`bbcbc`) | done: `[bbcbc]` and the test ROM pass |
+| No. 55 Mark III / Master System (`sms`) | done: `[sms]` and the test ROM pass |
+| No. 61 Atari 7800 (`atari7800`) | done: the pictures of all 86 cartridges looked at; five had the wrong banks, since corrected |
+| No. 64 Video Art (`videoart`) | done: the test ROM passes; the corrected `[videoart]` test is to be run |
+| No. 70 Socrates (`socrates`) | done: the test ROM and all eight cartridges |
+| No. 59, 62, 65, 67, 68, 69, 71 (video tape consoles, Animator 2000) | not dumped (`docs/wanted-media.md`) |
+| No. 44 Famicom / NES, No. 60 Disk System (`nes`) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
