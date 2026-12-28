@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/TAP/TapConverter.cs
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/TAP/TapConverter.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // .tap: each block is a 2-byte length then the bytes as the ROM saves them (flag, data, checksum),

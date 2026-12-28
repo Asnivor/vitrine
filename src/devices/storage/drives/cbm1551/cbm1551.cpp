@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2016 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/vc1551.cpp, GPL-2.0-or-later (see cbm1551.h).
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b src/vc1551.cpp, GPL-2.0-or-later (see cbm1551.h).
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 #include "devices/storage/drives/cbm1551/cbm1551.h"

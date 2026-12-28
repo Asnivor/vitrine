@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/mc6821.c and src/mc6821.h (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later)
+// Derived from: XRoar @ 0b5fe36a src/mc6821.c and src/mc6821.h (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A class with its timed events as
 // absolute times the machine runs (no event queue or delegates), savestates in Vitrine's archive.
 

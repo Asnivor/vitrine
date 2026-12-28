@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1999-2025, NP2 developer team
-// Derived from: Neko Project II kai fdd/sxsihdd.c (the images' headers)
+// Derived from: Neko Project II kai @ 5939e0c6d5 fdd/sxsihdd.c (the images' headers)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc98/hard_disk_image.h"

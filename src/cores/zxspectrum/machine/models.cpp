@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ (ZXSpectrum16K, ZXSpectrum48K,
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ (ZXSpectrum16K, ZXSpectrum48K,
 //               ZXSpectrum128K, ZXSpectrum128KPlus2, ZXSpectrum128KPlus2a, ZXSpectrum128KPlus3, Pentagon128K)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

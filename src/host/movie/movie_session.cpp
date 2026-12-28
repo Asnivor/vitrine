@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Client.Common/movie/MovieSession.cs, bk2/Bk2Movie*.cs (behaviour)
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Client.Common/movie/MovieSession.cs, bk2/Bk2Movie*.cs (behaviour)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "host/movie/movie_session.h"

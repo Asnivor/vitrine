@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/Z80A.cs
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/CPUs/Z80AOpt/Z80A.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 //
 // Converted mechanically from the C# (tools/porting/convert_z80.py); included inside the Z80 class body.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright 2020 Soji Yamakawa (CaptainYS, http://www.ysflight.com)
-// Derived from: Tsugaru src/towns/sprite/sprite.cpp and sprite.h (the registers, the drawing and its times)
+// Derived from: Tsugaru @ 778cfd6898
+//               src/towns/sprite/sprite.cpp and sprite.h (the registers, the drawing and its times)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

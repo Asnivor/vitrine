@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1999-2011 Philip Kendall
 // Copyright (C) 2012 Alex Badea
-// Derived from: Fuse machines/hc2000.c, as extended by Alex Badea (github.com/vamposdecampos/fuse-emulator-svn): the
+// Derived from: Fuse @ 03457d4d80
+//               machines/hc2000.c, as extended by Alex Badea (github.com/vamposdecampos/fuse-emulator-svn): the
 //               configuration port and the memory map
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

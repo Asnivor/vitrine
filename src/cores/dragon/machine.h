@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/dragon/dragon.c, dragon32.c, dragon64.c, dragonpro.c, src/vdg_pal.c, src/sound.c (the mux's
+// Derived from: XRoar @ 0b5fe36a
+//               src/dragon/dragon.c, dragon32.c, dragon64.c, dragonpro.c, src/vdg_pal.c, src/sound.c (the mux's
 // measured levels) and src/dragondos.c (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine around the
 // ported chips: one clock of 14.218 MHz ticks, events run as the CPU's cycles pass, no delegates.

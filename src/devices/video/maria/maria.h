@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Atari/A7800Hawk/Maria.cs (MIT; the timing of a line and
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Consoles/Atari/A7800Hawk/Maria.cs (MIT; the timing of a line and
 // of the DMA)
 // Derived from: MAME @ db241df3f0 src/mame/atari/maria.cpp, copyright-holders Dan Boris, Fabio Priuli, Mike Saarna,
 // Robert Tuccitto

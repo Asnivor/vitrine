@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb (read_matrix)
-// Derived from: XRoar src/keyboard.c (keyboard_read_matrix) and src/dkbd.c (the Dragon's matrix), GPL-3.0-or-later
+// Derived from: XRoar @ 0b5fe36a
+//               src/keyboard.c (keyboard_read_matrix) and src/dkbd.c (the Dragon's matrix), GPL-3.0-or-later
 // Modifications and the rest: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/dragon/keyboard.h"

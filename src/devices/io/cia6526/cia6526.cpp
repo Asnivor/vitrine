@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND GPL-2.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: VirtualC64 by Dirk W. Hoffmann (github.com/dirkwhoffmann/virtualc64),
+// Derived from: VirtualC64 by Dirk W. Hoffmann (github.com/dirkwhoffmann/virtualc64) @ 27231db3ee,
 //   VCCore/Components/CIA/CIA.cpp, CIARegs.cpp, TOD.cpp, GPL-3.0-or-later (dual-licensed with MPL-2.0;
 //   taken under the GPL)
-// Derived from: VICE (github.com/VICE-Team/svn-mirror), vice/src/core/ciacore.c (the serial shift register:
+// Derived from: VICE (github.com/VICE-Team/svn-mirror) @ 24875d3bab,
+//               vice/src/core/ciacore.c (the serial shift register:
 //   ciacore_intsdr, strange_extra_sdr_flags, the SDR store), GPL-2.0-or-later, Copyright (C) the VICE team
 
 #include "devices/io/cia6526/cia6526.h"

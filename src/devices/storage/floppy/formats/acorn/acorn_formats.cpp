@@ -5,7 +5,7 @@
 // DSD (FM, 10 sectors of 256 bytes a track, sectors 0-9), and ADFS's ADF/ADS/ADM/ADL (MFM, 16 sectors of
 // 256 bytes, sectors 0-15). Double-sided images interleave by track: track 0 side 0, track 0 side 1...
 //
-// FSD (load_fsd) Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit), disc_fsd.c,
+// FSD (load_fsd) Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit) @ 0470fbca06, disc_fsd.c,
 // GPL-3.0.
 
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"

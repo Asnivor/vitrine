@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (c) 1999-2016 Philip Kendall, Fredrick Meunier, Witold Filipczyk, Darren Salt
 // Copyright (c) 2015 Stuart Brady, Adrien Destugues
-// Derived from: Fuse machines/tc2068.c, machines/tc2048.c, peripherals/scld.c (fuse-emulator.sourceforge.net)
+// Derived from: Fuse @ be08653c4b
+//               machines/tc2068.c, machines/tc2048.c, peripherals/scld.c (fuse-emulator.sourceforge.net)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

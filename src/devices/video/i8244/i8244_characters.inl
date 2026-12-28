@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2012-present BizHawk contributors (MIT)
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Magnavox/Odyssey2/PPU.cs (Internal_Graphics)
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Consoles/Magnavox/Odyssey2/PPU.cs (Internal_Graphics)
 
 // Modifications: Copyright (C) 2026 Vitrine contributors. Three dots corrected, so that the table is the chip's own ROM
 // (SHA-1 415382715455b47b69401b3d60bd8f0036dd7fef).

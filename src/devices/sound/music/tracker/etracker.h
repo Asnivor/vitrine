@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only AND GPL-3.0-or-later
 // Copyright (c) Vitamin/CAIG (ZXTune)
-// Derived from: ZXTune src/formats/chiptune/saa/etracker.cpp, src/module/players/saa/etracker.cpp,
+// Derived from: ZXTune @ 427aaa958b src/formats/chiptune/saa/etracker.cpp, src/module/players/saa/etracker.cpp,
 //               saa_base.cpp (https://github.com/vitamin-caig/zxtune, LGPL-3.0)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

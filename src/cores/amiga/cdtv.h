@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Minimig-AGA (MiSTer) rtl/cdtv_bridge.v (GPL-3.0-or-later, Copyright 2026, the CDTV native-mode
+// Derived from: Minimig-AGA (MiSTer) @ cae1196083
+//               rtl/cdtv_bridge.v (GPL-3.0-or-later, Copyright 2026, the CDTV native-mode
 // bridge): the DMAC's registers, its DMA from the sector FIFO and its interrupts, the 6525 TPI with its interrupt
 // latch and the CD audio volume shifted into port B, the command and answer FIFOs; rtl/cpu_wrapper.v: the DMAC's
 // autoconfig identity; rtl/cdtv_nvram.v: the battery-backed RAM. Main_MiSTer support/minimig/cdtv_cd.cpp

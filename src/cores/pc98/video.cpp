@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1999-2025, NP2 developer team
-// Derived from: Neko Project II kai vram/maketext.c, io/crtc.c, io/cgrom.c, io/gdc.c and mem/memtram.c
+// Derived from: Neko Project II kai @ 5939e0c6d5 vram/maketext.c, io/crtc.c, io/cgrom.c, io/gdc.c and mem/memtram.c
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc98/video.h"

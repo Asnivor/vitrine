@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2018 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/memory.cpp, src/ted_init.cpp and src/plus4vm.cpp (the
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b
+//               src/memory.cpp, src/ted_init.cpp and src/plus4vm.cpp (the
 //   memory map, the ROM banking, the 7501's I/O port and its wiring to the serial bus and the datasette),
 //   GPL-2.0-or-later.
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.

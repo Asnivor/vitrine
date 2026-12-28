@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright 2020 Soji Yamakawa (CaptainYS, http://www.ysflight.com)
-// Derived from: Tsugaru src/towns/gameport/gameport.cpp (how the pads and the mouse answer)
+// Derived from: Tsugaru @ 778cfd6898 src/towns/gameport/gameport.cpp (how the pads and the mouse answer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: VirtualC64 by Dirk W. Hoffmann (github.com/dirkwhoffmann/virtualc64),
+// Derived from: VirtualC64 by Dirk W. Hoffmann (github.com/dirkwhoffmann/virtualc64) @ 27231db3ee,
 //   VCCore/Components/VICII/VICII.h, VICII.cpp, VICIICycles.cpp, VICIIDraw.cpp, VICIIMemory.cpp,
 //   VICIISprites.cpp, VICIITable.cpp, VCCore/Infrastructure/TimeDelayed.h, GPL-3.0-or-later
 //   (dual-licensed with MPL-2.0; taken under the GPL)

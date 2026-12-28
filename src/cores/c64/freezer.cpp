@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) Andreas Boose, groepaz and the VICE team
-// Derived from: VICE src/c64/cart/actionreplay.c, atomicpower.c, final3.c, retroreplay.c and
+// Derived from: VICE @ 24875d3bab src/c64/cart/actionreplay.c, atomicpower.c, final3.c, retroreplay.c and
 // supersnapshot.c (GPL-2.0-or-later), with c64cart.c's freeze sequence
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

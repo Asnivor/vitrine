@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
 //               Screen classes (ZX48.Screen.cs, ZX128.Screen.cs, ZX128Plus2a.Screen.cs, Pentagon128.Screen.cs)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

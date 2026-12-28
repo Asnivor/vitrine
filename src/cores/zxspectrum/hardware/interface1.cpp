@@ -2,7 +2,8 @@
 // Copyright (C) 2004-2019 Gergely Szasz, Philip Kendall
 // Copyright (C) 2015 Stuart Brady
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Fuse peripherals/if1.c (the Interface 1's paging, its ULA's ports and the Microdrives), GPL-2.0-or-later
+// Derived from: Fuse @ be08653c4b
+//               peripherals/if1.c (the Interface 1's paging, its ULA's ports and the Microdrives), GPL-2.0-or-later
 
 #include "cores/zxspectrum/hardware/interface1.h"
 

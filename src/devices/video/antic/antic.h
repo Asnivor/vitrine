@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Altirra src/Altirra/source/antic.cpp (the display list sequencing, the DMA cycle map and its
+// Derived from: Altirra 4.40 src/Altirra/source/antic.cpp (the display list sequencing, the DMA cycle map and its
 //   timings, the NMI timing), GPL-2.0-or-later, Copyright (C) 2008 Avery Lee
 
 #pragma once

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/mc6847/mc6847.c and src/mc6847/mc6847.h (XRoar, a Dragon/Tandy CoCo emulator,
+// Derived from: XRoar @ 0b5fe36a src/mc6847/mc6847.c and src/mc6847/mc6847.h (XRoar, a Dragon/Tandy CoCo emulator,
 // GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A class template over its host (no
 // delegates or event queue: the host runs the VDG's two line events), savestates in Vitrine's archive.

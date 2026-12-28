@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: VICE (github.com/VICE-Team/svn-mirror), vice/src/vicii/vicii-color.c (the measurements by
+// Derived from: VICE (github.com/VICE-Team/svn-mirror) @ 24875d3bab, vice/src/vicii/vicii-color.c (the measurements by
 //   Marko Makela (luma voltages) and Tobias (chroma), John Selck, Philip "Pepto" Timmermann) and
 //   vice/src/video/video-color.c (the decoding), GPL-2.0-or-later
 

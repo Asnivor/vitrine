@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright 2020 Soji Yamakawa (CaptainYS, http://www.ysflight.com)
-// Derived from: Tsugaru src/towns/towns.cpp, townsio.cpp, memory/physmem.cpp and memory/memaccess.cpp (the maps)
+// Derived from: Tsugaru @ 778cfd6898
+//               src/towns/towns.cpp, townsio.cpp, memory/physmem.cpp and memory/memaccess.cpp (the maps)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/fmtowns/board.h"

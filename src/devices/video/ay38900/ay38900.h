@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT AND BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
 // copyright-holders:Nathan Woods, Frank Palazzolo
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Intellivision/STIC.cs (what may be reached when, the
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Consoles/Intellivision/STIC.cs (what may be reached when, the
 //               registers' bits, the interactions)
 // Derived from: MAME @ db241df3f0 src/mame/mattel/stic.cpp, stic.h, intv_m.cpp (the screen's layout, the delays, the
 // bus requests) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.

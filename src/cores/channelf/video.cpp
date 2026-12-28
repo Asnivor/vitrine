@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Fairchild/ChannelF/ChannelF.IVideoProvider.cs (MIT,
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Consoles/Fairchild/ChannelF/ChannelF.IVideoProvider.cs (MIT,
 // Asnivor): the eight colours and which of them a row's background brings
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   The counters, the blanking and the time at which a dot is written, from the schematics.

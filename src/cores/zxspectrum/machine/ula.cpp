@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/ULA.cs and the per-model
 //               Screen classes; Fuse display.c, peripherals/scld.c and libspectrum timings.c (the Timex machines),
 //               GPL-2.0-or-later, Copyright (c) 1999-2016 Philip Kendall, Thomas Harte, Witold Filipczyk, Fredrick Meunier, Stuart Brady;
 //               ZEsarUX ula.c and cores/core_spectrum.c (the TK90X's, TK95's and Inves's timings), GPL-3.0-or-later,

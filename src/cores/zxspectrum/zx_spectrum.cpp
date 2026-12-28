@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/ (ZXSpectrum.cs, ZXSpectrum.Controllers.cs,
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/ (ZXSpectrum.cs, ZXSpectrum.Controllers.cs,
 //               ZXSpectrum.ISettable.cs, ZXSpectrum.IEmulator.cs, ZXSpectrum.IStatable.cs, ZXSpectrum.IMemoryDomains.cs)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 //
-// Derived from: Hatari src/falcon/dsp_core.c
+// Derived from: Hatari @ 7deb4ff4c4 src/falcon/dsp_core.c
 //   DSP M56001 emulation, (C) 2003-2008 ARAnyM developer team, (C) Hatari developers
 //   (GPL-2.0-or-later; see licenses/Hatari-GPL-2.0-or-later.txt)
 

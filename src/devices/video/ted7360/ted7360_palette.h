@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2017 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/ted_api.cpp (TED7360::convertPixelToYUV) and
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b src/ted_api.cpp (TED7360::convertPixelToYUV) and
 //   src/display.cpp (the YUV to RGB conversion), GPL-2.0-or-later.
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 

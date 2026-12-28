@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT AND BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
 // copyright-holders:Nathan Woods, Frank Palazzolo, Fabio Priuli
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Intellivision/Intellivision.MemoryMap.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Consoles/Intellivision/Intellivision.MemoryMap.cs,
 //               Intellivision.IEmulator.cs (what answers where, and the order of a frame)
 // Derived from: MAME @ db241df3f0 src/mame/mattel/intv.cpp, intv_m.cpp, src/devices/bus/intv/{voice,ecs}.cpp (the bus
 // requests, the

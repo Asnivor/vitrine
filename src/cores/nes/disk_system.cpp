@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Nintendo/NES/FDS/ (RamAdapter.cs, FDS.cs)
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Consoles/Nintendo/NES/FDS/ (RamAdapter.cs, FDS.cs)
 
 #include "cores/nes/disk_system.h"
 

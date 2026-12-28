@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Atari/A7800Hawk/ (MIT; the map, the slow accesses, the
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Emulation.Cores/Consoles/Atari/A7800Hawk/ (MIT; the map, the slow accesses, the
 // light gun's timing)
 // Derived from: MAME @ db241df3f0 src/mame/atari/a7800.cpp (the control register, the two buttons), copyright-holders
 // Dan Boris, Fabio Priuli, Mike Saarna, Robert Tuccitto

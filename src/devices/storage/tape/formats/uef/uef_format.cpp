@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit), tape_uef.c, GPL-3.0
+// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit) @ 0470fbca06, tape_uef.c, GPL-3.0
 //
 // UEF (Unified Emulator Format, Thomas Harte's), the Acorn tape image, as beebjit reads it (tape_uef.c,
 // GPL-3.0: which chunks matter, MakeUEF's parity mix-up before V2.4), turned into the FSK signal the

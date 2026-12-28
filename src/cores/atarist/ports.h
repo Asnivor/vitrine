@@ -40,7 +40,7 @@ private:
 };
 
 // What is plugged into the parallel port: the PSG's port B, its port A bit 5 (STROBE) and the MFP's BUSY input.
-// Derived from: Hatari src/psg.c and src/mfp.c (the four-player adapter's wiring), GPL-2.0-or-later
+// Derived from: Hatari @ 7deb4ff4c4 src/psg.c and src/mfp.c (the four-player adapter's wiring), GPL-2.0-or-later
 class ParallelPort final : public emu::Printer {
 public:
   enum class Device : std::uint8_t { None, Printer, Joysticks };

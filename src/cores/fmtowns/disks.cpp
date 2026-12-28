@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright 2020 Soji Yamakawa (CaptainYS, http://www.ysflight.com)
-// Derived from: Tsugaru src/towns/fdc/fdc.cpp and src/diskdrive/diskdrive.cpp (the floppy interface's registers)
+// Derived from: Tsugaru @ 778cfd6898
+//               src/towns/fdc/fdc.cpp and src/diskdrive/diskdrive.cpp (the floppy interface's registers)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/fmtowns/disks.h"
