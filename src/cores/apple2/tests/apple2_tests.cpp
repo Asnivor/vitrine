@@ -7,10 +7,12 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -480,4 +482,39 @@ TEST_CASE("Apple II hi-res and lo-res colours have their documented hues", "[app
   check("COLOR 4, dark green", c, c.g > c.r + 40 && c.g > c.b);
   c = shown(0x88, 0x88, false);
   check("COLOR 8, brown", c, c.r > c.b + 40 && c.g > c.b);
+}
+
+TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (local)", "[apple2]") {
+  auto s = machine("II+", "255");
+  run(*s, 90);
+  host::Typist typist(s->core(), "apple2");
+  const auto type_in = [&](const char* text) {
+    typist.type(text);
+    while (typist.busy()) {
+      auto input = s->make_input();
+      typist.fill(input);
+      s->run_frame(input);
+    }
+  };
+  // the 6522s' ports as outputs, and a tone on the second one's chip
+  type_in("10 V=50304:POKE V+3,255:POKE V+2,7:POKE V,0:POKE V,4\n"
+          "20 FOR I=1 TO 3:READ R,D:POKE V+1,R:POKE V,7:POKE V,4:POKE V+1,D:POKE V,6:POKE V,4:NEXT\n"
+          "30 DATA 0,100,7,62,8,15\n"
+          "RUN\n");
+  long long level[2] = {0, 0};
+  for (int i = 0; i < 120; ++i) {
+    s->run_frame(s->make_input());
+    const auto samples = s->core().audio().samples;
+    for (std::size_t k = 0; i >= 60 && k < samples.size(); ++k) {
+      level[k & 1] += std::abs(samples[k]);
+    }
+  }
+  INFO(screen(*s));
+  INFO(level[0] << " " << level[1]);
+  CHECK(level[1] > 50 * (level[0] + 1000));
+  // a program looks for the card by its timer: 8 cycles between two reads of its low byte
+  type_in("CALL-151\n300:AD 04 C4 8D 40 03 AD 04 C4 8D 41 03 60\n300G\n");
+  run(*s, 30);
+  const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+  CHECK(static_cast<std::uint8_t>(ram->peek(0x340) - ram->peek(0x341)) == 8);
 }
