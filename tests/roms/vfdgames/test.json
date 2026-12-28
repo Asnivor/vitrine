@@ -105,7 +105,13 @@
             "P1 Button"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "93afcd9f1dd34f2d",
+        "audio": "8e839ab6fc209886",
+        "memory": "fee899f3c1e07930",
+        "lag_frames": 0
+      }
     },
     {
       "name": "cpacman: HMCS45A, the keys on a port, the switch",
@@ -130,7 +136,13 @@
             "P2 Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "dc263a7f604a28b4",
+        "audio": "b4f1451c5c274c73",
+        "memory": "df31f9be0d7b9c58",
+        "lag_frames": 0
+      }
     },
     {
       "name": "vinvader: HMCS43, the keys not on strobes",
@@ -154,7 +166,13 @@
             "P1 Button"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "ea1f077c4599bc80",
+        "audio": "4f69721026e51da9",
+        "memory": "9e713551477d9354",
+        "lag_frames": 0
+      }
     },
     {
       "name": "cdkong: HMCS45A, a sound that fades",
@@ -171,7 +189,13 @@
             "P1 Button"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "e4c21bdac893fb53",
+        "audio": "bb05afe264257ba5",
+        "memory": "452d2f84efd00ec4",
+        "lag_frames": 0
+      }
     },
     {
       "name": "galaxy2: uPD553, the keys on ports",
@@ -189,7 +213,13 @@
             "Start"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "718fc5c433ad3272",
+        "audio": "de9ed6f478485513",
+        "memory": "215ccce824dd074b",
+        "lag_frames": 0
+      }
     },
     {
       "name": "bgalaxn: uPD553, a key on the interrupt and two leads of the loudspeaker",
@@ -213,7 +243,13 @@
             "P1 Button"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "7f1d2a2047a84a8b",
+        "audio": "571b7bb3fbc99c3a",
+        "memory": "f95fbdd16a07e1bc",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tmtennis: uPD552, the keys low, the switch on its clock",
@@ -238,7 +274,13 @@
             "P2 Place 1"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "4b262651947cf9dd",
+        "audio": "286c64314d0ef18f",
+        "memory": "c694a5ad52837069",
+        "lag_frames": 0
+      }
     },
     {
       "name": "pairmtch: two HMCS45A, each with the program, and a display without a file",
@@ -263,7 +305,13 @@
             "Players Switch"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "6b1914df8cd5ccd5",
+        "audio": "5a3c76d8972a8492",
+        "memory": "1faebb22e2fce546",
+        "lag_frames": 0
+      }
     }
   ]
 }
