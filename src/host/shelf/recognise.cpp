@@ -1101,6 +1101,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "KC-TAPE by AF", 1) && d.size() > 16) {
     return d[16] == 0 ? std::vector<std::string>{"kc87"} : std::vector<std::string>{"kc85", "kc87"};
   }
+  if ((ext == "com" || ext == "bas") &&
+      (starts(d, std::string_view("\0\4", 2)) || starts(d, std::string_view("\0\5", 2)))) {
+    // an Enterprise program's header: its kind and its length, which leaves out the header's 16 bytes
+    if (d.size() > 16 && d[2] + d[3] * 256U + 16 <= size && (d[2] | d[3]) != 0) {
+      return {"enterprise"};
+    }
+  }
   if (ext == "com") { // a Z 9001's by its header record or an emulator plug-in's; else a PC's or CP/M's program
     const bool header = starts(d, "COM", 8) && d.size() > 16 && d[16] >= 2 && d[16] <= 4;
     return starts(d, "\xCD\x20" "B:") || header ? std::vector<std::string>{"kc87"} : std::vector<std::string>{};
@@ -1214,6 +1221,11 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   // A KC 85's, whose D004 looks for one of these names in the boot sector: a disk for MicroDOS, or one for CAOS.
   if ((ext == "dsk" || ext == "img") && (starts(d, "SYSL\xAF") || starts(d, "SYXL\xAF"))) {
     return {"kc85"};
+  }
+  // A P2000M's: 140K, with CP/M's loader or the UCSD p-System's first.
+  if ((ext == "dsk" || ext == "img" || ext == "bin") && size == 143'360 &&
+      (starts(d, std::string_view("\xC3\x80\x36", 3)) || starts(d, std::string_view("\0\0\xC3\x0D\x81", 5)))) {
+    return {"p2000t"};
   }
   // A DVK-2's: an 8-inch disk, whose first track is left out, with NOP and a branch at the start of the second.
   constexpr std::uint64_t kRx01Disk = 77 * 26 * 128;
@@ -1676,6 +1688,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kJump = 0xC3;
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
+  }
+  if (core == "p2000t" && ext != "cas" && ext != "wav" && ext != "csw" && ext != "rom" && size > 0x4000) {
+    return starts(start, std::string_view("\xC3\x80\x36", 3)) ? "p2000m-cpm" : "p2000m-disk";
   }
   if (core == "px4" && ext != "rom" && ext != "bin" && ext != "wav" && ext != "csw") {
     return "px4-tf20";

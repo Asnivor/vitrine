@@ -988,6 +988,13 @@ const auto kFormats = std::to_array<Format>({
              return d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1 ? kSignature : kNo; },
            kHeader},
     Format{"agonbas", "BASIC program (Agon Light)", Kind::Program, "bas bbc", "agon", nullptr, ""},
+    Format{"exos", "program (Enterprise)", Kind::Program, "com bas", "enterprise",
+           [](Data d, std::uint64_t size) {
+             return d.size() > 16 && d[0] == 0 && (d[1] == 4 || d[1] == 5) && (d[2] | d[3]) != 0 && d[2] + d[3] * 256U + 16 <= size
+                        ? kSignature
+                        : kNo;
+           },
+           kHeader},
     Format{"neo", "program (Neo6502)", Kind::Program, "neo", "neo6502",
            [](Data d, std::uint64_t) { return starts(d, "\x03NEO") ? kSignature : kNo; }, kHeader},
     Format{"neobas", "BASIC program (Neo6502)", Kind::Program, "bas", "neo6502", nullptr, ""},

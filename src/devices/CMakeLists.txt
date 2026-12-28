@@ -513,6 +513,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/formats/flux/flux_tools.cpp
   storage/floppy/formats/flux/flux_tools.h
   storage/floppy/formats/hfe/hfe_format.cpp
+  storage/floppy/formats/pc/fat12_disk.cpp
+  storage/floppy/formats/pc/fat12_disk.h
   storage/floppy/formats/pc/pc_formats.cpp
   storage/floppy/formats/hxc_stream/hxc_stream_format.cpp
   storage/floppy/formats/ipf/ipf_format.cpp

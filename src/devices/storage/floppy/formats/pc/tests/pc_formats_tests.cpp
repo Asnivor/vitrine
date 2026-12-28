@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/floppy/formats/pc/fat12_disk.h"
 #include "devices/storage/floppy/formats/pc/pc_formats.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -74,3 +75,32 @@ TEST_CASE("An IMD's tracks keep their sectors' numbers and data", "[floppy][pc]"
 }
 
 } // namespace vitrine::devices
+
+TEST_CASE("A 720K MS-DOS disk is made from files", "[pcformats][fat12]") {
+  using namespace vitrine::devices;
+  CHECK(fat12_name("Zorro (1986)(US Gold).com") == "ZORRO.COM");
+  CHECK(fat12_name("start") == "START");
+  CHECK(fat12_name("(1986).bas") == "(1986).BAS");
+
+  const std::vector<std::uint8_t> first(1500, 0x11);
+  const std::vector<std::uint8_t> second(1, 0x22);
+  const std::vector<Fat12File> files{{"one.com", first}, {"two", second}};
+  const auto disk = make_fat12_720k(files);
+  REQUIRE(disk);
+  CHECK(disk->size() == 737'280);
+  const auto geometry = pc_disk_geometry(*disk);
+  REQUIRE(geometry);
+  CHECK(geometry->cylinders == 80);
+  const std::string root(disk->begin() + 0xE00, disk->begin() + 0xE00 + 43);
+  CHECK(root.starts_with("ONE     COM "));
+  CHECK(root.substr(32) == "TWO        ");
+  // the media byte, then 2 leads to 3, the first file's last, and 4 is the second's only one
+  const std::vector<std::uint8_t> table(disk->begin() + 0x200, disk->begin() + 0x208);
+  CHECK(table == std::vector<std::uint8_t>{0xF9, 0xFF, 0xFF, 0x03, 0xF0, 0xFF, 0xFF, 0x0F});
+  CHECK((*disk)[0x1C00 + 1499] == 0x11);
+  CHECK((*disk)[0x1C00 + 2048] == 0x22);
+
+  const std::vector<std::uint8_t> large(720 * 1024);
+  CHECK_FALSE(make_fat12_720k(std::vector<Fat12File>{{"large", large}}));
+  CHECK_FALSE(make_fat12_720k(std::vector<Fat12File>{{"same", first}, {"SAME", second}}));
+}

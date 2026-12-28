@@ -14,6 +14,7 @@
 #include "cores/enterprise/enterprise.h"
 
 #include "common/hash.h"
+#include "cores/enterprise/program_disk.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
 #include "devices/sound/dave/dave.h"
@@ -23,6 +24,7 @@
 #include "devices/storage/floppy/drives/floppy_drive.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/flux/flux_tools.h"
+#include "devices/storage/floppy/formats/pc/fat12_disk.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/deck/tape_deck.h"
 #include "devices/storage/tape/formats/tape_formats.h"
@@ -77,8 +79,6 @@ const SettingsSchema& sync_schema_instance() {
         "BuiltIn", {{"BuiltIn", "Built in"}, {"Control1", "In CONTROL 1"}});
     s.add_bool("auto_tape", "Auto-play tape",
                "Start the tape when a program reads its EAR input, and stop it when the program stops reading.", true);
-    s.add_bool("accelerate_loaders", "Accelerate loaders",
-               "Reserved for EXOS's loader loops: not implemented yet; the tape plays in real time.", false);
     return s;
   }();
   return schema;
@@ -309,7 +309,11 @@ private:
   // A flux dump's files, one for each track, make a disk together.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
                                                                      std::span<const NamedFile> files) const override {
-    return disk_slot(slot) ? devices::merge_flux_streams(files) : std::nullopt;
+    if (!disk_slot(slot)) {
+      return std::nullopt;
+    }
+    auto disk = devices::merge_flux_streams(files);
+    return disk ? std::move(disk) : enterprise::disk_of_programs(files);
   }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override;
   void load_drive();
@@ -495,7 +499,7 @@ Enterprise::Enterprise(const CoreCreateParams& params)
     drive_.configure_timing(kCpuHz);
     fdc_.select(-1, 0, true);
     fdc_.reset();
-    media_slots_.push_back({"disk", "Disk drive", devices::with_flux_extensions({"img", "dsk"})});
+    media_slots_.push_back({"disk", "Disk drive", devices::with_flux_extensions({"img", "dsk", "com", "bas"})});
   }
   tape_slot_ = media_slots_.size();
   media_slots_.push_back({"tape", "Tape", {"tap", "tzx", "wav", "csw", "pzx", "cdt"}});
@@ -873,6 +877,14 @@ void Enterprise::load_drive() {
 
 std::size_t Enterprise::add(std::size_t slot, std::vector<std::uint8_t> image, std::string name) {
   if (disk_slot(slot)) {
+    if (enterprise::is_program(image)) {
+      const std::array<NamedFile, 1> alone{{{name, image}}};
+      if (auto disk = enterprise::disk_of_programs(alone)) {
+        image = std::move(*disk);
+      }
+    } else if (name.ends_with(".com") || name.ends_with(".COM") || name.ends_with(".bas") || name.ends_with(".BAS")) {
+      throw std::runtime_error("it isn't a program for EXOS (a program for IS-DOS needs a disk with IS-DOS on it)");
+    }
     devices::FluxDisk flux;
     try {
       if (image.size() == 737280) {

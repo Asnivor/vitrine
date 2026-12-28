@@ -18,7 +18,8 @@ IS-DOS); without a disk, F8 in the Word Processor, the device name `EXDOS` and R
 interpreter. IS-DOS 1.0 boots from the MAME set's `isdos.zip`, `:DIR` lists its 12 files, `CHKDSK` loads and runs,
 and `COPY EXDOS.INI TEST.INI` saves a file that survives a reset and comes out through `MediaBay::written`. The
 Reset button now warm-starts EXOS (from the Word Processor it resumes the WP, from IS-DOS it returns to `A>`).
-Open: the key matrix's labels, wait states, the tape loader's acceleration and program-file media (below).
+Program files (`.com`, `.bas`) load from a disk made in memory (2026-12-27).
+Open: the key matrix's labels, wait states and the tape loader's acceleration (below).
 
 ## The machines
 
@@ -62,8 +63,7 @@ its ROM).
 - **Tape.** A deck through EXOS's EAR input (B6 bit 7), playing the standard formats the shared tape
   formats layer reads (`.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`); auto-play when a program reads the
   EAR. Dave's B7 tape output is recorded at each level change while B5's REMOTE 1 motor bit is on;
-  stopping the deck finishes the CSW recording. Loader acceleration is a setting but is not implemented
-  yet (open item).
+  stopping the deck finishes the CSW recording. Loader acceleration is not built (open item).
 - **Cartridges.** A 16 KB cartridge slot (BASIC or another EXOS extension ROM), mapped at extension
   page 04.
 
@@ -105,8 +105,7 @@ keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 
 ## Settings
 
-- `model` (Ep64, Ep128), `ram` (64K-4M), `basic` (bool, on), `exdos` (bool), `joystick` (BuiltIn, Control1), `auto_tape` (bool),
-  `accelerate_loaders` (bool, not implemented yet).
+- `model` (Ep64, Ep128), `ram` (64K-4M), `basic` (bool, on), `exdos` (bool), `joystick` (BuiltIn, Control1), `auto_tape` (bool).
 - Cosmetic: `dave_volume`.
 
 ## Media
@@ -114,12 +113,16 @@ keyboard to these, and the on-screen keyboard uses the `enterprise` shape.
 - Disk: `.img` and `.dsk` (720K raw, 80 x 2 x 9 x 512), written back in the same 80 x 2 x 9 x 512 layout
   through `MediaBay::written`. EXDOS starts at the EXOS logo with a bootable disk (a key) or, without one, from
   the Word Processor's F8 prompt by typing `EXDOS`; IS-DOS's `:DIR` lists `A:`.
+- Programs: `.com` and `.bas` files with EXOS's header (0, then 4 for a BASIC program or 5 for machine code, then the
+  length), alone or in a zip with their other files. They go on a 720K MS-DOS disk made in memory (`program_disk.h`),
+  the program also as `START`, which IS-BASIC's START key (F1) loads and runs. Of several programs the one with the
+  game's whole title is the first, as TOSEC names them; else the only `.com`, else the only `.bas`. Such a disk can be
+  written to and saved like any other. EXDOS is fitted by itself when such a file is opened.
 - Tape: `.tap`, `.tzx`, `.wav`, `.csw`, `.pzx`, `.cdt` through the shared formats/deck. Record Tape writes a
   CSW from Dave's left-hand D/A output (register 7 bit 3, the level in register 8) while REMOTE 1 is active.
 - Cartridge: `.rom`/`.bin`, a 16 KB EXOS extension ROM (BASIC 2.1 is the familiar one).
 
-The TOSEC set's enterprise games are `.com`, `.bas`, `.dtf`, `.img` and ZX Spectrum conversions; the
-`.img` files are the 720K EXDOS images and are the ones the disk slot takes.
+Of the TOSEC set's zips about 1,640 hold such programs; its `.img` files are 720K EXDOS disks.
 
 ## Tests and results
 
@@ -173,9 +176,10 @@ ring modulator, and the noise's clock sources and `2^n - 1` lengths.
    recorded while REMOTE 1 runs; B7 carries only the serial lines. IS-BASIC's `SAVE "T"` to a blank CSW now loads
    back on a fresh machine and `RUN`s to 42. The test also found that IS-BASIC drops the first keys after it starts
    (a Return first fixes it).
-5. **`.dtf`, `.com`, `.prg`, `.bas` and the EXOS-module `.tap`** are not loader media yet; the `.img` disks and
-   the cartridge are. A program-file slot (an EXDOS disk built in memory holding the file, or the file put into RAM as
-   EXOS's loader would) would make TOSEC's 1,500 `.com` files load at once.
+5. **Program files**: `.com` and `.bas` done 2026-12-27 (Media, above). Not yet: `.dtf` (fourteen unreleased Spectrum
+   conversions, packed for one loader), programs for IS-DOS (`CD 20`-style `.com` files without EXOS's header, such as
+   Infocom's; they need the IS-DOS system disk), EXOS's kind 6 (a system extension: *Cyrus Chess II*), and the
+   EXOS-module `.tap`. A program outside a zip is put on the disk alone, without the files beside it.
 
 ## Decisions
 

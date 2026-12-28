@@ -112,7 +112,9 @@ vitrine_target_defaults(vitrine_samcoupe)
 
 add_library(vitrine_enterprise STATIC
   enterprise/enterprise.cpp
-  enterprise/enterprise.h)
+  enterprise/enterprise.h
+  enterprise/program_disk.cpp
+  enterprise/program_disk.h)
 target_link_libraries(vitrine_enterprise PUBLIC vitrine::emu PRIVATE vitrine::devices)
 vitrine_target_defaults(vitrine_enterprise)
 
@@ -1882,6 +1884,9 @@ target_link_libraries(vitrine_vg5000 PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_vg5000)
 
 add_library(vitrine_p2000t STATIC
+  p2000t/cpm_board.h
+  p2000t/disk_board.cpp
+  p2000t/disk_board.h
   p2000t/keyboard.cpp
   p2000t/keyboard.h
   p2000t/machine.cpp
