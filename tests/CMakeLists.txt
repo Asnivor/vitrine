@@ -46,7 +46,11 @@ add_executable(vitrine_tests
   unit/host/shelf_tests.cpp
   unit/host/typing_tests.cpp
   unit/media/adfs_tests.cpp
+  unit/media/adam_eos_edit_tests.cpp
   unit/media/adfs_edit_tests.cpp
+  unit/media/opus_dos_edit_tests.cpp
+  unit/media/ti99_dos_edit_tests.cpp
+  unit/media/ucsd_pascal_edit_tests.cpp
   unit/media/archive_tests.cpp
   unit/media/rom_tests.cpp
   unit/media/small_tape_tests.cpp
