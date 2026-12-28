@@ -50,6 +50,9 @@ vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
   no two have the same number (the 1541's ID, the ST's serial). Without the rest it lists the kinds. A blank PC, MSX, Apple
   or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it. Acorn's
   are the M and L discs of the BBC Master and the D disc of the Archimedes.
+  Since 28 December 2026 also: ZX Microdrive, Opus Discovery, Didaktik 80, QL, Color Computer, SpartaDOS, TI-99/4A (one
+  side and two), Adam (disk and data pack), Apple Pascal, FLEX and North Star. Each was tried on its own machine, which
+  listed it, saved a file on it and listed that.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
 - `add`, `delete`, `rename` and `make-folder` change what is on an image: see below.
 - `copy` puts files and folders of one image on another, disk or tape. What the other can't hold is listed, and then nothing

@@ -53,7 +53,7 @@ namespace vitrine::devices {
 // no motor line: the interface runs the drives' motors, and READY is tied high (status bit 7 reads 0). The h
 // bit loads the head (Type I's status bit 5; a Type I with neither h nor v unloads it, as do 15 idle
 // revolutions), Type II and III load it. Its SSO output picks the side from a Type II or III command's bit 1
-// (U), and a Type II compares the ID's side with it (as Fuse's wd_fdc). Type II's bit 3 is L: 0 reads the
+// (U); the ID's side is not compared (MDOS writes a 2 there on the second side). Type II's bit 3 is L: 0 reads the
 // ID's length code as 256, 512, 1024, 128, 1 as the IBM 128-1024.
 class Wd1772 {
 public:

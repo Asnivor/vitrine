@@ -836,3 +836,24 @@ TEST_CASE("A command to a drive that isn't ready ends at once where READY is wir
   CHECK(rig.fdc.busy());
   CHECK((rig.fdc.read(0) & kMotor) == 0);
 }
+
+TEST_CASE("The 2797 picks the side by the U bit and finds a sector whatever side its ID gives", "[floppy][wd1772]") {
+  auto disk = make_disk();
+  std::vector<TrackSector> sectors;
+  for (int r = 1; r <= 10; ++r) {
+    sectors.push_back(make_sector(3, 2, r)); // as MDOS (Didaktik 80) formats the second side
+  }
+  disk->set_track(3, 1, mfm_format::build_standard_track(sectors, 24));
+  Rig rig(disk);
+  rig.fdc.set_2797(true);
+  rig.fdc.set_external_motor(true);
+  rig.fdc.select(0, 0);
+  rig.drive.motor_on = true;
+  rig.ready_at(3);
+  rig.fdc.write(2, 4);
+  rig.command(0x8A); // read sector, L and U
+  const auto data = rig.read_bytes(16);
+  REQUIRE(data.size() == 512u);
+  CHECK(data[0] == pattern(3, 2, 4, 0));
+  CHECK((rig.fdc.read(0) & (kLost | kCrc | kRnf)) == 0);
+}

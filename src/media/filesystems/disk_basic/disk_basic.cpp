@@ -69,7 +69,9 @@ public:
     if (files.empty()) {
       const bool unused = std::ranges::all_of(directory_, [](auto b) { return b == 0xFF; });
       const bool kept = std::ranges::count(table_, 0xFE) >= 2 && std::ranges::all_of(table_, [](auto b) { return b >= 0xFE; });
-      return unused && kept;
+      // DSKINI fills the whole disk with FFh and leaves it at that
+      const bool dskini = l_.skip == 17 && std::ranges::all_of(table_, [](auto b) { return b == 0xFF; });
+      return unused && (kept || dskini);
     }
     // Most files must have blocks of their own; games have entries that lead nowhere too.
     std::set<std::uint64_t> seen;

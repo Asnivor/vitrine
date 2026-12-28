@@ -45,6 +45,13 @@ public:
   }
 
   [[nodiscard]] std::string name() const override { return "MDOS (Didaktik)"; }
+  [[nodiscard]] std::string label() const override {
+    std::string out;
+    for (std::size_t n = 0; n < 10 && boot_[0xC0 + n] >= 0x20 && boot_[0xC0 + n] < 0x7F; ++n) {
+      out += static_cast<char>(boot_[0xC0 + n]);
+    }
+    return out.erase(out.find_last_not_of(' ') + 1);
+  }
   [[nodiscard]] std::optional<std::uint64_t> free_bytes() const override {
     std::uint64_t free = 0;
     for (std::size_t n = 14; n < std::min<std::uint64_t>(source_->size() / kSector, kPerTable * 5); ++n) {

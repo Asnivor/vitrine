@@ -39,6 +39,10 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"plus3", "dsk", "Spectrum +3 disk", "also the PCW's 180K drive; 173K"},
     {"cpc", "dsk", "Amstrad CPC disk", "data format; 178K"},
     {"trdos", "trd", "TR-DOS disk", "Beta 128, 80 tracks, two sides; 640K", true},
+    {"mdr", "mdr", "Spectrum microdrive cartridge", "254 sectors; 127K", true},
+    {"opd", "opd", "Opus Discovery disk", "40 tracks, one side; 178K", true},
+    {"d80", "d80", "Didaktik 80 disk", "MDOS, 80 tracks, two sides; 713K", true},
+    {"ql", "img", "Sinclair QL disk", "80 tracks, two sides; 720K", true},
     {"plusd", "mgt", "+D, DISCiPLE or SAM Coupé disk", "800K"},
     {"bbc", "ssd", "BBC Micro disc", "DFS, 80 tracks; 200K", true},
     {"bbc-ds", "dsd", "BBC Micro disc, both sides", "DFS, drives 0 and 2; 400K", true},
@@ -51,7 +55,16 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"dragon", "vdk", "Dragon disk", "DragonDOS and SuperDOS, 40 tracks, one side; 175K"},
     {"dragon-ds", "vdk", "Dragon disk, both sides", "DragonDOS and SuperDOS, 80 tracks; 720K"},
     {"os9", "vdk", "OS-9 disk", "Dragon and Color Computer, for files, 40 tracks, two sides; 360K", true},
+    {"coco", "dsk", "Color Computer disk", "Disk BASIC, 35 tracks; 153K"},
     {"atari", "atr", "Atari 8-bit disk, DOS 2", "single density, for files; 90K"},
+    {"sparta", "atr", "Atari 8-bit disk, SpartaDOS", "single density, for files; 90K", true},
+    {"ti99", "dsk", "TI-99/4A disk", "40 tracks, one side; 90K", true},
+    {"ti99-ds", "dsk", "TI-99/4A disk, both sides", "40 tracks; 180K", true},
+    {"adam", "dsk", "Coleco Adam disk", "for files; 160K", true},
+    {"adam-ddp", "ddp", "Coleco Adam data pack", "for files; 256K", true},
+    {"ucsd", "po", "Apple II Pascal disk", "for files; 140K", true},
+    {"flex", "dsk", "FLEX disk", "SWTPC, 40 tracks, for files; 98K", true},
+    {"northstar", "nsi", "North Star disk", "North Star DOS, double density; 175K"},
     {"tap", "tap", "Spectrum tape", "TAP"},
     {"tzx", "tzx", "Spectrum tape", "TZX"},
     {"cdt", "cdt", "Amstrad CPC tape", "CDT"},
@@ -96,6 +109,11 @@ std::string plain(std::string_view label, std::size_t longest) {
 void le16(Bytes& d, std::size_t at, unsigned v) {
   d[at] = static_cast<std::uint8_t>(v);
   d[at + 1] = static_cast<std::uint8_t>(v >> 8);
+}
+
+void be16(Bytes& d, std::size_t at, unsigned v) {
+  d[at] = static_cast<std::uint8_t>(v >> 8);
+  d[at + 1] = static_cast<std::uint8_t>(v);
 }
 
 void be32(Bytes& d, std::size_t at, std::uint32_t v) {
@@ -740,6 +758,131 @@ Bytes dfs(const BlankOptions& o, bool two_sides) {
   return d;
 }
 
+// ---- the Spectrum's other drives and the QL ----
+
+// As the Interface 1's FORMAT makes one, with every sector good.
+Bytes zx_microdrive(const BlankOptions& o) {
+  constexpr std::size_t kSector = 543, kSectors = 254;
+  Bytes d(kSector * kSectors + 1); // the last byte: not write protected
+  const auto label = plain(o.label, 10);
+  for (std::size_t n = 0; n < kSectors; ++n) {
+    const auto at = n * kSector;
+    d[at] = 1;                                           // a header
+    d[at + 1] = static_cast<std::uint8_t>(kSectors - n); // the numbers fall
+    text(d, at + 4, label.empty() ? "blank" : label, 10, ' ');
+    unsigned sum = 0;
+    for (std::size_t i = 0; i < 14; ++i) {
+      sum = (sum + d[at + i]) % 255;
+    }
+    d[at + 14] = static_cast<std::uint8_t>(sum);
+  }
+  return d;
+}
+
+Bytes opus_dos(const BlankOptions& o) {
+  constexpr std::size_t kBlock = 256, kBlocks = 40 * 18, kEntry = 16;
+  Bytes d(kBlocks * kBlock, 0xE5);
+  // The Discovery's ROM calls the first block to learn the disk's shape: it copies the tracks, the sectors and the
+  // flags into the drive's table at IX.
+  constexpr std::array<std::uint8_t, 31> kShape = {
+      0x18, 0x05,                                                 // JR to the code
+      40,   18,   0x40, 0x00, 0x00,                               // the shape, at HL
+      0x7E, 0x23, 0xDD, 0x77, 0x00, 0x7E, 0x23, 0xDD, 0x77, 0x01, // LD A,(HL); INC HL; LD (IX+0),A; the next
+      0x7E, 0xE6, 0xD0, 0x57, 0xDD, 0x7E, 0x02, 0xE6, 0x2F, 0xB2, // the flags' own bits, with the table's
+      0xDD, 0x77, 0x02, 0xC9};
+  std::fill_n(d.begin(), kBlock, std::uint8_t{0});
+  std::ranges::copy(kShape, d.begin());
+  const auto label = plain(o.label, 10);
+  const auto entry = [&](std::size_t n, unsigned first, unsigned last) {
+    const auto at = kBlock + n * kEntry;
+    le16(d, at, 0x00FF);
+    le16(d, at + 2, first);
+    le16(d, at + 4, last);
+    text(d, at + 6, label.empty() ? "blank" : label, 10, ' ');
+  };
+  entry(0, 0, 6);                // the first block and the directory's six
+  entry(1, kBlocks - 1, 0xFFFF); // the end of the directory
+  return d;
+}
+
+// MDOS's, for the Didaktik 80.
+Bytes mdos(const BlankOptions& o) {
+  constexpr std::size_t kSector = 512, kSectors = 80 * 2 * 9;
+  constexpr std::size_t kTable = 1, kTables = 5, kPerTable = 341, kFirstFile = 14;
+  constexpr unsigned kReserved = 0xDDD;
+  Bytes d(kSectors * kSector, 0xE5);
+  std::fill_n(d.begin(), (kTable + kTables) * kSector, std::uint8_t{0});
+  // The two drives' shapes, as the interface keeps them, then the disk's: flags, tracks, sectors.
+  constexpr std::array<std::uint8_t, 8> kShape = {0x81, 0x18, 80, 9, 0, 0x18, 80, 9};
+  std::ranges::copy(kShape, d.begin() + 0x80);
+  std::ranges::copy(kShape, d.begin() + 0xB0);
+  const auto label = plain(o.label, 10);
+  text(d, 0xC0, label.empty() ? "blank" : label, 10, 0);
+  le16(d, 0xCA, o.serial & 0xFFFF);
+  text(d, 0xCC, "SDOS", 4, ' ');
+  for (std::size_t n = 0; n < kTables * kPerTable; ++n) { // twelve bits for each sector: 0, free
+    if (n >= kFirstFile && n < kSectors) {
+      continue;
+    }
+    const auto at = (kTable + n / kPerTable) * kSector + n % kPerTable / 2 * 3;
+    if (n % kPerTable % 2 == 0) {
+      d[at] = kReserved & 0xFF;
+      d[at + 1] |= static_cast<std::uint8_t>(kReserved >> 8 << 4);
+    } else {
+      d[at + 1] |= static_cast<std::uint8_t>(kReserved >> 8);
+      d[at + 2] = kReserved & 0xFF;
+    }
+  }
+  return d;
+}
+
+// The QL's, as the Trump Card's FORMAT makes one.
+Bytes qdos(const BlankOptions& o) {
+  constexpr std::size_t kSector = 512, kSectors = 1440, kCylinder = 18, kTrack = 9, kGroup = 3, kSkew = 5;
+  constexpr std::size_t kOrder = 40, kMap = 96, kHeader = 64;
+  Bytes d(kSectors * kSector);
+  text(d, 0, "QL5A", 4, ' ');
+  const auto label = plain(o.label, 10);
+  text(d, 4, label.empty() ? "blank" : label, 10, ' ');
+  be16(d, 14, o.serial & 0xFFFF);
+  be16(d, 20, kSectors - 2 * kGroup); // free, good and all
+  be16(d, 22, kSectors);
+  be16(d, 24, kSectors);
+  be16(d, 26, kTrack);
+  be16(d, 28, kCylinder);
+  be16(d, 30, 80);
+  be16(d, 32, kGroup);
+  be16(d, 36, kHeader); // the directory ends after its header
+  be16(d, 38, kSkew);
+  // Where each sector of a cylinder is (80h: the other side), and which one each place holds.
+  std::array<std::size_t, kCylinder> places{};
+  for (std::size_t n = 0; n < kCylinder; ++n) {
+    const auto side = n / kGroup % 2;
+    const auto sector = n / (2 * kGroup) + n % kGroup * kGroup;
+    d[kOrder + n] = static_cast<std::uint8_t>((side != 0 ? 0x80 : 0) | sector);
+    places[n] = side * kTrack + sector;
+    d[kOrder + kCylinder + places[n]] = static_cast<std::uint8_t>(n);
+  }
+  std::fill(d.begin() + kOrder + 2 * kCylinder, d.begin() + kMap, std::uint8_t{0xFF});
+  for (std::size_t group = 0; group < kSectors / kGroup; ++group) {
+    const auto at = kMap + group * 3;
+    d[at] = group == 0 ? 0xF8 : group == 1 ? 0x00 : 0xFD; // the map itself, the directory, free
+    if (group > 1) {
+      d[at + 1] = 0xFF;
+      d[at + 2] = 0xFF;
+    }
+  }
+  Bytes disk(d.size());
+  for (std::size_t n = 0; n < kSectors; ++n) {
+    const auto cylinder = n / kCylinder;
+    const auto place = places[n % kCylinder];
+    const auto there = cylinder * kCylinder + place / kTrack * kTrack + (place % kTrack + cylinder * kSkew) % kTrack;
+    std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(n * kSector), kSector,
+                disk.begin() + static_cast<std::ptrdiff_t>(there * kSector));
+  }
+  return disk;
+}
+
 // ---- Apple's and Atari's ----
 
 Bytes apple_dos(const BlankOptions& o) {
@@ -817,6 +960,158 @@ Bytes atari_dos() {
   }
   return d;
 }
+
+// SpartaDOS 2, as its XINIT makes one without a DOS file.
+Bytes sparta_dos(const BlankOptions& o) {
+  constexpr std::size_t kSectors = 720, kSector = 128, kHeader = 16;
+  constexpr std::size_t kMap = 4, kFolderMap = 5, kFolder = 6; // sectors, from 1
+  constexpr std::size_t kEntry = 23;
+  Bytes d(kHeader + kSectors * kSector);
+  le16(d, 0, 0x0296);
+  le16(d, 2, kSectors * kSector / 16);
+  le16(d, 4, kSector);
+  // Three boot sectors, which load at 3000h. SpartaDOS knows its disks by the 80h, a part of the jump.
+  constexpr std::array<std::uint8_t, 9> kBoot = {0x00, 0x03, 0x00, 0x30, 0xE0, 0x07, 0x4C, 0x80, 0x30};
+  std::ranges::copy(kBoot, d.begin() + kHeader);
+  d[kHeader + 0x80] = 0x38; // SEC, RTS: there is nothing to start
+  d[kHeader + 0x81] = 0x60;
+  le16(d, kHeader + 9, kFolderMap);
+  le16(d, kHeader + 11, kSectors);
+  le16(d, kHeader + 13, kSectors - kFolder - 1); // XINIT counts a sector too few
+  d[kHeader + 15] = 1;                           // a sector of map
+  le16(d, kHeader + 16, kMap);
+  le16(d, kHeader + 18, 0x25); // where the next file's data is looked for, and the next folder
+  le16(d, kHeader + 20, kFolder + 1);
+  text(d, kHeader + 22, plain(o.label, 8), 8, ' ');
+  d[kHeader + 30] = 40; // tracks
+  d[kHeader + 31] = kSector;
+  d[kHeader + 32] = 0x20; // version 2
+  d[kHeader + 33] = 6;    // buffers
+  d[kHeader + 34] = 1;
+  le16(d, kHeader + 35, 0xFFFF);
+  d[kHeader + 39] = static_cast<std::uint8_t>(o.serial);
+  const auto map = kHeader + (kMap - 1) * kSector;
+  for (std::size_t n = kFolder + 1; n < kSectors; ++n) {
+    d[map + n / 8] |= static_cast<std::uint8_t>(0x80 >> (n % 8));
+  }
+  le16(d, kHeader + (kFolderMap - 1) * kSector + 4, kFolder);
+  const auto folder = kHeader + (kFolder - 1) * kSector; // its first entry is itself
+  d[folder] = 0x28;
+  le16(d, folder + 3, kEntry);
+  text(d, folder + 6, "MAIN", 11, ' ');
+  return d;
+}
+
+// ---- the Color Computer's, Texas Instruments', Coleco's and others ----
+
+// DSKINI leaves nothing but FFh: a table and a directory without entries.
+Bytes coco_disk_basic() { return Bytes(35 * 18 * 256, 0xFF); }
+
+// As Disk Manager 2 makes one, in single density: the TI controller has no other.
+Bytes ti99_dos(const BlankOptions& o, std::size_t sides) {
+  constexpr std::size_t kSector = 256, kTracks = 40, kTrackSectors = 9, kMap = 56;
+  const std::size_t sectors = sides * kTracks * kTrackSectors;
+  Bytes d(sectors * kSector, 0xE5);
+  std::fill_n(d.begin(), 2 * kSector, std::uint8_t{0});
+  const auto label = plain(o.label, 10);
+  text(d, 0, label.empty() ? "BLANK" : label, 10, ' ');
+  be16(d, 10, static_cast<unsigned>(sectors));
+  d[12] = kTrackSectors;
+  text(d, 13, "DSK", 3, ' ');
+  d[16] = ' '; // not protected
+  d[17] = kTracks;
+  d[18] = static_cast<std::uint8_t>(sides);
+  d[19] = 1;      // density
+  d[kMap] = 0x03; // the disk's own two sectors
+  std::fill(d.begin() + static_cast<std::ptrdiff_t>(kMap + sectors / 8), d.begin() + kSector, std::uint8_t{0xFF});
+  return d;
+}
+
+// The Adam's EOS, as on disks and data packs of the time.
+Bytes adam_eos(const BlankOptions& o, bool data_pack) {
+  constexpr std::size_t kBlock = 1024, kEntry = 26;
+  const std::size_t blocks = data_pack ? 256 : 160;
+  Bytes d(blocks * kBlock);
+  const auto entry = [&](std::size_t n, std::string_view name, std::uint8_t attributes, unsigned start,
+                         unsigned length) {
+    const auto at = kBlock + n * kEntry;
+    text(d, at, std::string(name) + '\x03', 12, 0);
+    d[at + 12] = attributes;
+    le16(d, at + 13, start);
+    le16(d, at + 17, length);
+    return at;
+  };
+  constexpr std::array<std::uint8_t, 3> kToWriter = {0xC3, 0xE7, 0xFC}; // an Adam started with it goes to SmartWriter
+  std::ranges::copy(kToWriter, d.begin());
+  const auto label = plain(o.label, 11);
+  const auto volume = entry(0, label.empty() ? "BLANK" : label, 0x81, 0, 0); // a directory of one block
+  constexpr std::array<std::uint8_t, 4> kMark = {0x55, 0xAA, 0x00, 0xFF};
+  std::ranges::copy(kMark, d.begin() + static_cast<std::ptrdiff_t>(volume + 13));
+  le16(d, volume + 17, static_cast<unsigned>(blocks));
+  le16(d, entry(1, "BOOT", 0x88, 0, 1) + 19, 1);
+  const auto directory = entry(2, "DIRECTORY", 0xC8, 1, 1);
+  le16(d, directory + 19, 1);
+  le16(d, directory + 21, kBlock);
+  entry(3, "BLOCKS LEFT", 0x01, 2, static_cast<unsigned>(blocks - 2));
+  if (data_pack) {
+    return d;
+  }
+  // A disk's file holds each track's eight sectors in the order they pass: 0, 5, 2, 7, 4, 1, 6, 3.
+  constexpr std::size_t kSector = 512, kTrack = 8;
+  Bytes disk(d.size());
+  for (std::size_t n = 0; n < d.size() / kSector; ++n) {
+    const auto there = n / kTrack * kTrack + n % kTrack * 5 % kTrack;
+    std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(n * kSector), kSector,
+                disk.begin() + static_cast<std::ptrdiff_t>(there * kSector));
+  }
+  return disk;
+}
+
+// The UCSD p-System's, as Apple Pascal's Filer zeroes one.
+Bytes ucsd_pascal(const BlankOptions& o) {
+  constexpr std::size_t kBlock = 512, kBlocks = 280, kDirectory = 2 * kBlock;
+  Bytes d(kBlocks * kBlock);
+  le16(d, kDirectory + 2, 6); // the first block for files
+  std::string label = plain(o.label, 7);
+  std::erase_if(label, [](char c) { return std::string_view(" $=?,:#").find(c) != std::string_view::npos; });
+  if (label.empty()) {
+    label = "BLANK";
+  }
+  d[kDirectory + 6] = static_cast<std::uint8_t>(label.size());
+  std::ranges::copy(label, d.begin() + kDirectory + 7);
+  le16(d, kDirectory + 14, kBlocks);
+  return d;
+}
+
+// FLEX, without the loader that its NEWDISK puts in the first sector.
+Bytes flex_dos(const BlankOptions& o) {
+  constexpr std::size_t kSector = 256, kTracks = 40, kTrackSectors = 10;
+  constexpr std::size_t kInformation = 2 * kSector; // track 0, sector 3
+  Bytes d(kTracks * kTrackSectors * kSector);
+  const auto label = plain(o.label, 11);
+  text(d, kInformation + 16, label.empty() ? "BLANK" : label, 11, 0);
+  be16(d, kInformation + 27, o.serial & 0xFFFF);
+  d[kInformation + 29] = 1; // the first free sector and the last
+  d[kInformation + 30] = 1;
+  d[kInformation + 31] = kTracks - 1;
+  d[kInformation + 32] = kTrackSectors;
+  be16(d, kInformation + 33, (kTracks - 1) * kTrackSectors);
+  d[kInformation + 35] = 1; // the date
+  d[kInformation + 36] = 1;
+  d[kInformation + 37] = 80;
+  d[kInformation + 38] = kTracks - 1;
+  d[kInformation + 39] = kTrackSectors;
+  for (std::size_t n = 4; n + 1 < d.size() / kSector; ++n) {
+    if (n + 1 != kTrackSectors) { // the directory is a chain to the end of track 0, and the free sectors another
+      d[n * kSector] = static_cast<std::uint8_t>((n + 1) / kTrackSectors);
+      d[n * kSector + 1] = static_cast<std::uint8_t>((n + 1) % kTrackSectors + 1);
+    }
+  }
+  return d;
+}
+
+// North Star DOS's IN command fills the disk with spaces.
+Bytes north_star_dos() { return Bytes(350 * 512, ' '); }
 
 Bytes bytes(std::string_view s) { return {s.begin(), s.end()}; }
 
@@ -898,6 +1193,39 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "atari") {
     return atari_dos();
+  }
+  if (id == "sparta") {
+    return sparta_dos(o);
+  }
+  if (id == "mdr") {
+    return zx_microdrive(o);
+  }
+  if (id == "opd") {
+    return opus_dos(o);
+  }
+  if (id == "d80") {
+    return mdos(o);
+  }
+  if (id == "ql") {
+    return qdos(o);
+  }
+  if (id == "coco") {
+    return coco_disk_basic();
+  }
+  if (id == "ti99" || id == "ti99-ds") {
+    return ti99_dos(o, id == "ti99" ? 1 : 2);
+  }
+  if (id == "adam" || id == "adam-ddp") {
+    return adam_eos(o, id == "adam-ddp");
+  }
+  if (id == "ucsd") {
+    return ucsd_pascal(o);
+  }
+  if (id == "flex") {
+    return flex_dos(o);
+  }
+  if (id == "northstar") {
+    return north_star_dos();
   }
   if (id == "tap") {
     return {};

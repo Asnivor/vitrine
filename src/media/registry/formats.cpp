@@ -595,7 +595,13 @@ const auto kFormats = std::to_array<Format>({
     Format{"uze", "Uzebox game", Kind::Program, "uze", "uzebox", [](Data d, std::uint64_t) {
              return d.size() >= 12 && starts(d, "UZEBOX") ? kSignature : kNo; }, kHeader},
     Format{"gt1", "GT1 program (Gigatron)", Kind::Program, "gt1", "gigatron", nullptr, ""},
-    Format{"nsi", "NSI (North Star)", Kind::Disk, "nsi", "horizon", nullptr, ""},
+    Format{"nsi", "NSI (North Star)", Kind::Disk, "nsi", "horizon", [](Data d, std::uint64_t size) {
+             constexpr std::uint64_t kSide = 350; // sectors, of 256 bytes or 512
+             if (size != kSide * 256 && size != kSide * 512 && size != 2 * kSide * 512) {
+               return kNo;
+             }
+             const auto directory = d.first(std::min<std::size_t>(d.size(), 512));
+             return std::ranges::all_of(directory, [](auto b) { return b == ' '; }) ? kContents : kSize; }, kBySize},
     Format{"imsaidsk", "DSK (IMSAI FIF)", Kind::Disk, "dsk", "altair", sized<devices::kImsaiDiskSize>, kBySize},
     Format{"dti", "DTI (Jupiter Ace, Deep Thought)", Kind::Disk, "dti", "jupace", probe<devices::is_dti>, kHeader},
     Format{"lark", "LARK (ZX81, Larken LDOS)", Kind::Disk, "lark", "zx81", whole<devices::is_larken_image>, kBySize},
