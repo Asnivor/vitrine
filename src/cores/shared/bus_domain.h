@@ -7,6 +7,8 @@
 
 #include <cstdint>
 #include <functional>
+#include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -58,6 +60,29 @@ public:
 private:
   Peek peek_;
   Poke poke_;
+};
+
+// A memory of 16-bit words, seen the same way.
+class WordSpanDomain final : public emu::MemoryDomain {
+public:
+  WordSpanDomain(std::string name, std::span<std::uint16_t> words) : name_(std::move(name)), words_(words) {}
+
+  [[nodiscard]] std::string_view name() const override { return name_; }
+  [[nodiscard]] std::uint64_t size() const override { return 2 * words_.size(); }
+  [[nodiscard]] emu::Endian endian() const override { return emu::Endian::Big; }
+  [[nodiscard]] int word_size() const override { return 2; }
+  [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override {
+    const std::uint16_t word = words_[(address >> 1) % words_.size()];
+    return static_cast<std::uint8_t>((address & 1) != 0 ? word : word >> 8);
+  }
+  void poke(std::uint64_t address, std::uint8_t value) override {
+    std::uint16_t& word = words_[(address >> 1) % words_.size()];
+    word = static_cast<std::uint16_t>((address & 1) != 0 ? (word & 0xFF00) | value : (word & 0xFF) | (value << 8));
+  }
+
+private:
+  std::string name_;
+  std::span<std::uint16_t> words_;
 };
 
 } // namespace vitrine::cores

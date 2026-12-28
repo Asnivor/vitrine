@@ -1199,6 +1199,16 @@ add_library(vitrine_champion2711 STATIC
 target_link_libraries(vitrine_champion2711 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_champion2711)
 
+add_library(vitrine_intellivision STATIC
+  intellivision/cartridge.cpp
+  intellivision/cartridge.h
+  intellivision/controls.cpp
+  intellivision/controls.h
+  intellivision/intellivision.cpp
+  intellivision/intellivision.h)
+target_link_libraries(vitrine_intellivision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_intellivision)
+
 add_library(vitrine_studio2 STATIC
   studio2/buzzer.h
   studio2/cartridge.cpp
@@ -2674,7 +2684,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vit
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitrine_tms1000 vitrine_b6000 vitrine_channelf vitrine_studio2
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
-                                            vitrine_odyssey2 vitrine_champion2711)
+                                            vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

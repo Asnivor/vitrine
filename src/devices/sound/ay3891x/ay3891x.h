@@ -25,7 +25,7 @@ namespace vitrine::devices {
 // register write so the output up to that moment is generated with the old settings.
 class Ay3891x {
 public:
-  enum class Variant { AY_3_8910, AY_3_8912, AY_3_8913, YM2149 };
+  enum class Variant { AY_3_8910, AY_3_8912, AY_3_8913, YM2149, AY_3_8914 };
   // Wide: B in the middle, A on the left and C on the right as loud, those two heard at half on the other side.
   enum class Pan { Mono = 0, ABC, ACB, BAC, BCA, CAB, CBA, Wide };
 
@@ -36,7 +36,13 @@ public:
   // across frames, and each frame ends with end_frame(out, its length).
   void init_variable(int chip_clock_hz, int host_clock_hz);
 
+  // The AY-3-8914 (the Intellivision's) has its registers in another order, which ay8914_register() turns into this
+  // one's, and two bits for the envelope in a volume register: the envelope as it is, a half of it or a quarter.
   void set_variant(Variant v);
+  [[nodiscard]] static constexpr int ay8914_register(int address) {
+    constexpr std::array<int, 16> kOrder = {0, 2, 4, 11, 1, 3, 5, 12, 7, 6, 13, 8, 9, 10, 14, 15};
+    return kOrder[static_cast<std::size_t>(address & 15)];
+  }
   // The DAC heard, apart from the variant (whose register reads a program can see): the jukebox lets a listener
   // pick the AY's or the YM's levels for a file that doesn't say. Automatic: the variant's.
   enum class Dac { Automatic, Ay, Ym };
@@ -84,6 +90,7 @@ public:
 
 private:
   void rebuild_volume_tables();
+  void set_envelope_shifts();
 
   // configuration (not saved: set by the machine)
   Variant variant_ = Variant::AY_3_8912;
@@ -106,6 +113,7 @@ private:
   int noise_seed_ = 0xFFFF;
   int bit0_ = 0, bit1_ = 0, bit2_ = 0, bit3_ = 0, bit4_ = 0, bit5_ = 0;
   int e_mask_a_ = 0, e_mask_b_ = 0, e_mask_c_ = 0;
+  int e_shift_a_ = 0, e_shift_b_ = 0, e_shift_c_ = 0;  // from the volume registers (AY-3-8914)
   int v_a_ = 1, v_b_ = 1, v_c_ = 1;
   int count_a_ = 0, count_b_ = 0, count_c_ = 0, count_e_ = 0, count_n_ = 0;
   int divider_a_ = 0, divider_b_ = 0, divider_c_ = 0, divider_e_ = 0, divider_n_ = 0;

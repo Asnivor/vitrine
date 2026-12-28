@@ -328,6 +328,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/intellivision/tests/intellivision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gamemachine/tests/gamemachine_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/handhelds/tests/handheld_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tms1000/tests/tms1000_core_tests.cpp

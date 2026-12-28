@@ -19,7 +19,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 5. Elektor TV Games Computer (`tvgc`, 2 models) | written; card to do |
 | 5. Odyssey 2 and Videopac (`odyssey2`, 6 models, 3 modules) | written; cards to do |
 | 5. Champion 2711 (`champion2711`) | written; card to do |
-| 5. Intellivision | next |
+| 5. Intellivision (`intellivision`, 4 models, voice, computer) | written; card to do |
 | 6. Microvision, LK-3000, Game & Watch | |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

@@ -3108,6 +3108,19 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `tvgc.monitor` | TV Games Computer monitor | **required** | no | `Elektor TV Games Computer`, 2048, `6823b5a22582344016415f2a37f9f3a2dc75d2a7`, ideal |
 
+## Mattel Intellivision (`intellivision`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `intv.exec` | Intellivision EXEC | **required** | no | `RO-3-9502-011 and RO-3-9504-021`, 8192, `5a65b922b562cb1f57dab51b73151283f0e20c7a`, ideal |
+| `intv.grom` | Intellivision graphics ROM | **required** | no | `RO-3-9503-003`, 2048, `f9608bb4ad1cfe3640d02844c7ad8e0bcd974917`, ideal |
+| `intv.exec_sears` | Sears Super Video Arcade EXEC | for that model | no | `Sears EXEC`, 8192, `834339de056d42a35571cae7fd5b04d1344001e9`, ideal |
+| `intv.exec2` | Intellivision II EXEC | for that model | no | `RO-3-9506-010`, 8704, `fb821a643b7714ed4c812553cd3f668766fd44ab`, ideal |
+| `intv.voice` | Intellivoice (SP0256-012) | for the Intellivoice | no | `SP0256-012`, 2048, `618563e512ff5665183664f52270fa9606c9d289`, ideal |
+| `intv.ecs20` | Entertainment Computer System, 2000h | for the computer | no | `ecs_rom.20`, 8192, `083a3e7405b8f8b4b8a5003ca9c31b8d824b535c`, ideal |
+| `intv.ecs70` | Entertainment Computer System, 7000h | for the computer | no | `ecs_rom.70`, 8192, `eda44a8476fdada1ae90fba0d0287611e2efa074`, ideal |
+| `intv.ecse0` | Entertainment Computer System, E000h | for the computer | no | `ecs_rom.e0`, 8192, `b3c14955f56c57e6f0d8fbb695771946cfcf6582`, ideal |
+
 ## Unisonic Champion 2711 (`champion2711`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
 // The microsequencer's data-format tables (kDataFormat, kDataFormatIndex) are from MAME
-// src/devices/sound/sp0256.cpp, BSD-3-Clause, copyright-holders Joseph Zbiciak and Tim Lindner.
+// src/devices/sound/sp0256.cpp, BSD-3-Clause, copyright-holders Joseph Zbiciak and Tim Lindner. The SPB640's
+// behaviour is after the same file.
 
 #include "devices/sound/sp0256/sp0256.h"
 
@@ -9,6 +10,7 @@ namespace vitrine::devices {
 
 namespace {
 
+constexpr int kBufferAt = 0x1800; // the SPB640, in the same space
 constexpr int kRomBase = 0x1000;  // where the chip's own ROM sits in the chip's byte address space
 constexpr int kPausePeriod = 64, kNoisePeriod = 64;
 
@@ -98,6 +100,8 @@ void Sp0256::reset() {
   silent_ = true;
   sby_ = true;
   hold_pickup_ = false;
+  buffer_from_ = buffer_used_ = buffer_bit_ = 0;
+  reads_buffer_ = false;
 }
 
 void Sp0256::write(std::uint8_t allophone) {
@@ -120,9 +124,26 @@ void Sp0256::take_allophone() {
   }
 }
 
+void Sp0256::write_buffer(std::uint16_t word) {
+  if (!buffer_full()) {
+    buffer_[static_cast<std::size_t>((buffer_from_ + buffer_used_) % kBufferSize)] =
+        static_cast<std::uint16_t>(word & 0x3FF);
+    ++buffer_used_;
+  }
+}
+
+// The word in front has been read, or the rest of it is given up. An empty buffer gives what it had there before.
+void Sp0256::next_buffered() {
+  if (buffer_used_ > 0) {
+    buffer_from_ = (buffer_from_ + 1) % kBufferSize;
+    --buffer_used_;
+  }
+}
+
 void Sp0256::pick_up() {
   pc_ = ald_ | (kRomBase << 3);
   halted_ = false;
+  reads_buffer_ = false;
   lrq_ready_ = true;
   ald_ = 0;
   r_ = {};
@@ -208,6 +229,18 @@ void Sp0256::decode() {
 
 // Up to 8 bits from the ROM at the current bit address, least significant first.
 int Sp0256::get_bits(int length) {
+  if (reads_buffer_) {
+    const auto word = [this](int ahead) {
+      return static_cast<int>(buffer_[static_cast<std::size_t>((buffer_from_ + ahead) % kBufferSize)]);
+    };
+    const int bits = ((word(1) << kBufferBits) | word(0)) >> buffer_bit_;
+    buffer_bit_ += length;
+    if (buffer_bit_ >= kBufferBits) {
+      buffer_bit_ -= kBufferBits;
+      next_buffered();
+    }
+    return bits & ((1 << length) - 1);
+  }
   const int d0 = rom_byte(pc_ >> 3), d1 = rom_byte((pc_ + 8) >> 3);
   const int data = ((d1 << 8) | d0) >> (pc_ & 7);
   pc_ += length;
@@ -274,6 +307,13 @@ void Sp0256::micro() {
     }
     if (opcode != 1) {
       mode_ &= 0xF;
+    }
+    if (transfer && wiring_.buffer) {
+      reads_buffer_ = pc_ == kBufferAt << 3;
+      if (reads_buffer_ && buffer_bit_ != 0) { // it starts with a whole word
+        buffer_bit_ = 0;
+        next_buffered();
+      }
     }
     if (transfer || repeat == 0) {
       continue;
@@ -344,6 +384,15 @@ void Sp0256::sync_state(emu::StateArchive& ar) {
     ar.sync_array("z0", std::span(z0_));
     ar.sync_array("z1", std::span(z1_));
   });
+  if (wiring_.buffer) {
+    ar.section("spb640", 1, [&] {
+      ar.sync_array("words", std::span(buffer_));
+      ar.sync("from", buffer_from_);
+      ar.sync("used", buffer_used_);
+      ar.sync("bit", buffer_bit_);
+      ar.sync("read", reads_buffer_);
+    });
+  }
 }
 
 } // namespace vitrine::devices

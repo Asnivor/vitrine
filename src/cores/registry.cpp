@@ -99,6 +99,7 @@
 #include "cores/hx20/hx20.h"
 #include "cores/ibmpc/ibmpc.h"
 #include "cores/idpartner/idpartner.h"
+#include "cores/intellivision/intellivision.h"
 #include "cores/iq151/iq151.h"
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
@@ -310,6 +311,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &channelf_factory(),
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),
+      &intellivision_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

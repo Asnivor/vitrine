@@ -36,6 +36,11 @@ public:
       latch_delay_ = static_cast<int>(kLatchClocks * cpu_hz_ / chip_hz_);
     }
   }
+  // The SPB640's side, for a board with one.
+  void write_buffer(std::uint16_t word, int cycle, StereoSynth& out) {
+    run_to(cycle, out);
+    chip_.write_buffer(word);
+  }
   // The chip as it stands at `cycle`.
   const Sp0256& at(int cycle, StereoSynth& out) {
     run_to(cycle, out);
