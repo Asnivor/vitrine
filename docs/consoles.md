@@ -1352,6 +1352,6 @@ The user's answers of 27 December 2026. The first two are to be **asked again wh
 | May our own code stand in for a console's operating system? | 151 on | Yes, as long as users have a way to supply the real one |
 | Consoles still on sale | 189 on | No: too risky at present |
 | Ball games, TV toys and LCD games: an entry for each product, or for each chip? | 3, 7, 8 | One core for each chip, a model for each product that differs |
-| PCs, streaming boxes and boxes that run emulators: a card and a preset, or nothing? | 174, 178 | Open. Until it is answered: a card, and a preset on the original console's core where there is one |
+| PCs, streaming boxes, mini consoles and other boxes that run emulators: a card and a preset, or nothing? | 174, 178 | Nothing: left out altogether (28 December 2026) |
 
 **AccuracyCoin** stays out. Its author asks that Claude not use it, and the other NES tests don't carry that condition.
