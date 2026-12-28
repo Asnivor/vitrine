@@ -137,3 +137,157 @@ TEST_CASE("ANTIC: WSYNC lets go at cycle 105, VCOUNT counts pairs of lines", "[a
   CHECK(releasing == 105);
   CHECK(releasing_line == line + 1);
 }
+
+TEST_CASE("ANTIC: cold reset values and warm reset scope", "[antic]") {
+  Gtia gtia;
+  Antic antic;
+
+  CHECK(antic.x() == 0);
+  CHECK(antic.y() == 0);
+  CHECK(antic.dmactl() == 0);
+  CHECK(antic.nmien() == 0);
+  CHECK(antic.read(0x0F) == 0x7F);
+
+  antic.write(0x02, 0x34, gtia);
+  antic.write(0x03, 0x12, gtia);
+  antic.write(0x00, 0x22, gtia);
+  antic.write(0x0E, 0xC0, gtia);
+  antic.reset_warm();
+  // The warm RESET line clears counters, DMACTL and NMIEN but keeps the display-list pointer.
+  CHECK(antic.x() == 0);
+  CHECK(antic.y() == 0);
+  CHECK(antic.dmactl() == 0);
+  CHECK(antic.nmien() == 0);
+  CHECK(antic.dlist() == 0x1234);
+}
+
+TEST_CASE("ANTIC: DMA and display register writes keep only datasheet masks", "[antic]") {
+  Gtia gtia;
+  Antic antic;
+  antic.write(0x02, 0x34, gtia);
+  antic.write(0x03, 0x12, gtia);
+  antic.write(0x00, 0xFF, gtia);
+  antic.write(0x01, 0xFF, gtia);
+  antic.write(0x04, 0xFF, gtia);
+  antic.write(0x05, 0xFF, gtia);
+  antic.write(0x07, 0xFF, gtia);
+  antic.write(0x0E, 0xFF, gtia);
+
+  // DMACTL is 6 bits, CHACTL 3 bits, H/VSCROL 4 bits, PMBASE 6 bits and NMIEN 2 bits.
+  CHECK(antic.dlist() == 0x1234);
+  CHECK(antic.dmactl() == 0x3F);
+  CHECK(antic.reg(0x01) == 0x07);
+  CHECK(antic.reg(0x04) == 0x0F);
+  CHECK(antic.reg(0x05) == 0x0F);
+  CHECK(antic.reg(0x07) == 0xFC);
+  CHECK(antic.nmien() == 0xC0);
+}
+
+TEST_CASE("ANTIC: CHBASE applies after its two cycle delay", "[antic]") {
+  Rig r;
+  r.antic.write(0x09, 0xE0, r.gtia);
+  CHECK(r.antic.reg(0x09) == 0);
+
+  (void)r.antic.step(r.bus, r.gtia);
+  r.antic.advance(r.gtia);
+  CHECK(r.antic.reg(0x09) == 0);
+
+  (void)r.antic.step(r.bus, r.gtia);
+  r.antic.advance(r.gtia);
+  // CHBASE is latched on the second cycle, leaving one immediate cycle and one delay cycle.
+  CHECK(r.antic.reg(0x09) == 0xE0);
+}
+
+TEST_CASE("ANTIC: VCOUNT wraps from the selected line count", "[antic]") {
+  Gtia gtia;
+  Antic pal;
+  pal.set_pal(true);
+  for (int i = 0; i < 114 * 311 + 112; ++i) {
+    pal.advance(gtia);
+  }
+  // At cycle 112 in line 311 the half-line VCOUNT sees cycle 112 and wraps to line 0.
+  CHECK(pal.read(0x0B) == 0);
+}
+
+TEST_CASE("ANTIC: frame end is raised at line 248 and PAL reaches 312 lines", "[antic]") {
+  Gtia gtia;
+  Antic antic;
+  antic.set_pal(true);
+
+  for (int i = 0; i < 114 * 248; ++i) {
+    antic.advance(gtia);
+  }
+  CHECK(antic.y() == 248);
+  CHECK(antic.take_frame_end());
+  CHECK(!antic.take_frame_end());
+
+  while (antic.y() != 0) {
+    antic.advance(gtia);
+  }
+  CHECK(antic.y() == 0);
+  CHECK(antic.lines() == 312);
+}
+
+TEST_CASE("ANTIC: NMIRES clears status and RESET NMI appears at vertical blank", "[antic]") {
+  Rig r;
+  r.antic.write(0x0F, 0, r.gtia);
+  // $D40F is the acknowledgement register; it clears status to $1F outside cycle 7.
+  CHECK(r.antic.read(0x0F) == 0x1F);
+
+  r.antic.request_reset_nmi();
+  for (int i = 0; i < 114 * 248 + 10; ++i) {
+    (void)r.antic.step(r.bus, r.gtia);
+    r.antic.advance(r.gtia);
+  }
+  CHECK(r.antic.take_nmi());
+  // the vertical blank's bit $40 and the reset key's $20, above the $1F that always reads
+  CHECK(r.antic.read(0x0F) == 0x7F);
+}
+
+TEST_CASE("ANTIC: vertical blank NMI uses the D40E enable and D40F status", "[antic]") {
+  Rig r;
+  r.antic.write(0x0E, 0xC0, r.gtia);
+  for (int i = 0; i < 114 * 248 + 7; ++i) {
+    (void)r.antic.step(r.bus, r.gtia);
+    r.antic.advance(r.gtia);
+  }
+
+  (void)r.antic.step(r.bus, r.gtia);
+  r.antic.advance(r.gtia);
+  (void)r.antic.step(r.bus, r.gtia);
+  // NMIEN bit $40 is the vertical blank enable, so cycle 8 takes it.
+  CHECK(r.antic.take_nmi());
+  CHECK((r.antic.read(0x0F) & 0x40) != 0);
+}
+
+TEST_CASE("ANTIC: state round trip continues at the same beam position", "[antic]") {
+  Rig original;
+  for (int i = 0; i < 114 * 40 + 20; ++i) {
+    (void)original.antic.step(original.bus, original.gtia);
+    original.antic.advance(original.gtia);
+  }
+  original.antic.write(0x02, 0x34, original.gtia);
+  original.antic.write(0x03, 0x12, original.gtia);
+  original.antic.write(0x0A, 0, original.gtia);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  original.antic.sync_state(writer);
+
+  Rig restored;
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  restored.antic.sync_state(reader);
+
+  for (int i = 0; i < 230; ++i) {
+    (void)original.antic.step(original.bus, original.gtia);
+    (void)restored.antic.step(restored.bus, restored.gtia);
+    original.antic.advance(original.gtia);
+    restored.antic.advance(restored.gtia);
+  }
+
+  CHECK(restored.antic.x() == original.antic.x());
+  CHECK(restored.antic.y() == original.antic.y());
+  CHECK(restored.antic.dlist() == original.antic.dlist());
+  CHECK(restored.antic.read(0x0F) == original.antic.read(0x0F));
+  CHECK(restored.antic.wsync_releasing() == original.antic.wsync_releasing());
+}

@@ -81,3 +81,67 @@ TEST_CASE("RP5C15 banks and state round trip", "[rp5c15]") {
   CHECK(clock.read(4) == 7);
   CHECK(clock.read(5) == 1);
 }
+
+TEST_CASE("RP5C15 reset and invalid start leave only valid data", "[rp5c15]") {
+  Rp5c15 clock;
+  clock.reset();
+  CHECK_FALSE(clock.start("1985-02-29 12:00:00"));
+  CHECK(clock.read(0) == 0);
+  CHECK(clock.read(6) == 0);
+  CHECK(clock.read(13) == 0);
+  CHECK(clock.alarm_line());
+
+  REQUIRE(clock.start("1984-02-29 12:34:56"));
+  CHECK(clock.start("1984-02-30 12:34:56") == false);
+  CHECK(clock.read(7) == 9); // the previous valid date remains after the rejected date
+  CHECK(clock.read(8) == 2);
+  CHECK(clock.read(11) == 4);
+  CHECK(clock.read(12) == 8);
+}
+
+TEST_CASE("RP5C15 clock and alarm banks keep independent BCD digits", "[rp5c15]") {
+  Rp5c15 clock;
+  REQUIRE(clock.start("1985-01-01 12:34:56"));
+
+  CHECK(clock.read(2) == 4);
+  CHECK(clock.read(3) == 3);
+  CHECK(clock.read(4) == 2);
+  CHECK(clock.read(5) == 1);
+  clock.write(13, 0x01);
+  clock.write(2, 0x07);
+  clock.write(3, 0x05);
+  clock.write(4, 0x03);
+  clock.write(5, 0x02);
+  CHECK(clock.read(2) == 7);
+  CHECK(clock.read(3) == 5);
+  CHECK(clock.read(4) == 3);
+  CHECK(clock.read(5) == 2);
+
+  clock.write(13, 0x00);
+  CHECK(clock.read(2) == 4);
+  CHECK(clock.read(3) == 3);
+  CHECK(clock.read(4) == 2);
+  CHECK(clock.read(5) == 1);
+}
+
+TEST_CASE("RP5C15 reset alarm clear zeros the selected alarm digits", "[rp5c15]") {
+  Rp5c15 clock;
+  REQUIRE(clock.start("1985-01-01 12:34:56"));
+  clock.write(13, 0x01);
+  clock.write(2, 0x04);
+  clock.write(3, 0x03);
+  clock.write(4, 0x02);
+  clock.write(5, 0x01);
+  clock.write(6, 0x02);
+  clock.write(7, 0x01);
+  clock.write(8, 0x00);
+
+  clock.write(15, 0x01);
+  CHECK(clock.read(2) == 0);
+  CHECK(clock.read(3) == 0);
+  CHECK(clock.read(4) == 0);
+  CHECK(clock.read(5) == 0);
+  CHECK(clock.read(6) == 0);
+  CHECK(clock.read(7) == 0);
+  CHECK(clock.read(8) == 0);
+}
