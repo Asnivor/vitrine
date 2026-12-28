@@ -281,7 +281,7 @@ class Site:
                 text += part
         oldest = min(s["year"] for s in self.systems if s["year"])
         self.page("index.html", "Vitrine", f"""
-<section class="hero"><div class="say"><h1>An emulator for {self.model_count} computers, consoles and handhelds</h1>
+<section class="hero"><div class="say"><h1>An emulator for {self.model_count:,} computers, consoles and handhelds</h1>
 <p>Vitrine runs software for home computers, games consoles, handhelds, business machines and hobby kits, from {oldest} onwards. It is free, and works on
 Windows, Linux and Macs with Apple silicon.</p>
 <form class="find" action="machines/index.html"><label for="q">Find a machine</label><input id="q" name="q" type="search"
@@ -289,7 +289,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">Getting started</a></p></div>
 <div class="case">{cases}</div></section>
 <section class="prose wide">{text}</section>""",
-                  f"Vitrine is a free emulator of {len(self.systems)} systems in {self.model_count} models: computers, consoles and handhelds.")
+                  f"Vitrine is a free emulator of {len(self.systems)} systems in {self.model_count:,} models: computers, consoles and handhelds.")
 
     def machines(self):
         rows = ""
