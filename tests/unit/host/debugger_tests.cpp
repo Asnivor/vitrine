@@ -331,6 +331,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       // consoles without a cartridge read nothing but FF, which stops an Atari 2600's processor and has the others call
       // without end; and a Microvision and a Select-A-Game have their processors in the cartridge
       static const std::map<std::string, const char*> kCartridges = {{"atari2600", "atari2600/banks.bin"},
+                                                                     {"atari7800", "atari7800/atari7800.bin"},
                                                                      {"ctvboy", "ctvboy/ctvboy.bin"},
                                                                      {"microvision", "microvision/tms1100.bin"},
                                                                      {"myvision", "myvision/myvision.bin"},

@@ -4511,3 +4511,11 @@ This core uses no firmware.
 | `sms.bios_alexkidd` | Console ROM: with Alex Kidd in Miracle World | optional | no | `mpr-12808`, 131072, `3af7b66248d34eb26da40c92bf2fa4c73a46a051`, ideal |
 | `sms.bios_alexkidd_kr` | Console ROM: Korean, with Alex Kidd in Miracle World | optional | no | `akbioskr.rom`, 131072, `2feafd8f1c40fdf1bd5668f8c5c02e5560945b17`, ideal |
 | `sms.bios_sonic` | Console ROM: with Sonic the Hedgehog | optional | no | `sonbios.rom`, 262144, `6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df`, ideal |
+
+## Atari 7800 (`atari7800`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atari7800.bios` | Console ROM | optional | no | `7800.u7`, 4096, `d9d134bb6b36907c615a594cc7688f7bfcef5b43`, ideal; `c300558-001a.u7`, 16384, `14584b1eafe9721804782d4b1ac3a4a7313e455f`, acceptable (a prototype with Asteroids) |
+| `atari7800.bios_pal` | Console ROM (Europe, with Asteroids) | optional | no | `c300558-001b.u7`, 16384, `5a140136a16d1d83e4ff32a19409ca376a8df874`, ideal |
+| `atari7800.hsc` | High Score Cartridge | optional | no | `hiscore.bin`, 4096, `a3af676991391a6dd716c79022d4947206b78164`, ideal |

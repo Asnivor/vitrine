@@ -32,7 +32,7 @@ gamepad has them all too.
 ## Checked
 
 - `tests/roms/bbcbc`, a ROM of our own in the console's place: both memories, the picture's modes, colours and interrupts, a cartridge, each button.
-- `[bbcbc]`: eleven cartridges (local).
+- `[bbcbc]`: eleven cartridges (local), whose menus were also looked at.
 
 ## Sources
 

@@ -1,5 +1,6 @@
 {
   "core": "sms",
+  "firmware": {},
   "cases": [
     {
       "name": "each button",
@@ -126,6 +127,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "724d05241bdf0213",
+        "audio": "2f8660bcae617ff9",
+        "memory": "d27abfe3e50c9f1b",
+        "lag_frames": 208
       }
     },
     {
@@ -157,6 +164,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "67791b6c36660080",
+        "audio": "59dc9abe59658609",
+        "memory": "3494488e1eca3357",
+        "lag_frames": 398
       }
     },
     {
@@ -186,6 +199,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "e984297d3918b2e0",
+        "audio": "ed67e12d7a284656",
+        "memory": "ae8a0a1110c44e40",
+        "lag_frames": 87
       }
     },
     {
@@ -306,6 +325,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "5ab91d3731cd9614",
+        "audio": "2f8660bcae617ff9",
+        "memory": "90b19d60a8191243",
+        "lag_frames": 208
       }
     },
     {
@@ -332,6 +357,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "32c95421f2e7fb7a",
+        "audio": "0658bfdac7876d69",
+        "memory": "0a78db71a0c35a3e",
+        "lag_frames": 184
       }
     },
     {
@@ -359,6 +390,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "ba024e3f5e8a6522",
+        "audio": "472af6d0b17badd5",
+        "memory": "555dbbf06d0a09c6",
+        "lag_frames": 208
       }
     },
     {
@@ -388,6 +425,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "c81a3414d35413f4",
+        "audio": "0b9f735ccf177419",
+        "memory": "00c23732a40c92e1",
+        "lag_frames": 72
       }
     },
     {
@@ -415,6 +458,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "3ff898269b7a9d69",
+        "audio": "472af6d0b17badd5",
+        "memory": "8c438d6beb009684",
+        "lag_frames": 208
       }
     }
   ]

@@ -208,6 +208,9 @@ std::uint8_t Controllers::port_a(std::uint8_t driven) const {
       low = ~kGray[static_cast<std::size_t>(one.wheel / kWheelPerStep) & 3] & 3u;
       break;
     }
+    case Controller::LightGun:
+      low = one.buttons[0] ? 0 : kUp; // the trigger lets it go
+      break;
     default:
       low = (one.up ? kUp : 0) | (one.down ? kDown : 0) | (one.left ? kLeft : 0) | (one.right ? kRight : 0);
       break;
@@ -222,7 +225,10 @@ bool Controllers::trigger(std::size_t port, std::uint8_t driven) const {
   case Controller::Keypad:
     return (columns(port, driven) & 4) != 0;
   case Controller::Paddles:
+  case Controller::LightGun: // the pin has its light, which is the machine's to tell
     return false;
+  case Controller::ProLine:
+    return player(port).buttons[0] || player(port).buttons[1];
   default:
     return player(port).buttons[0];
   }
@@ -238,6 +244,8 @@ Pot Controllers::pot(std::size_t index, std::uint8_t driven) const {
     return ((columns(port, driven) >> which) & 1) != 0 ? kGrounded : Pot{Pot::Pull::Up, kKeypadOhms};
   case Controller::Genesis: // which a joystick isn't: its second button is read here
     return which == 1 && player(port).buttons[1] ? kGrounded : kReleased;
+  case Controller::ProLine:
+    return player(port).buttons[which == 0 ? 1 : 0] ? kReleased : kGrounded;
   case Controller::BoosterGrip:
     return player(port).buttons[which + 1] ? kReleased : kOpen;
   default:

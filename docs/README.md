@@ -323,6 +323,7 @@ into that repo and will drift.
 | [gamepock.md](gamepock.md) | Epoch's Game Pocket Computer (`gamepock`), its display and the uPD78C06 |
 | [bbcbc.md](bbcbc.md) | The BBC Bridge Companion (`bbcbc`) |
 | [sms.md](sms.md) | Sega's Mark III and Master System (`sms`): the models, the cartridges' boards, the controllers, FM sound |
+| [atari7800.md](atari7800.md) | Atari's 7800 (`atari7800`): the models, MARIA's time, the cartridges' boards, the 2600 in it |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

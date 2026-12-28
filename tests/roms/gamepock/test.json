@@ -11,74 +11,74 @@
   "cases": [
     {
       "name": "each control",
-      "frames": 330,
+      "frames": 460,
       "keys": [
         {
-          "from": 120,
-          "to": 134,
+          "from": 130,
+          "to": 155,
           "press": [
             "P1 Up"
           ]
         },
         {
-          "from": 136,
-          "to": 150,
+          "from": 158,
+          "to": 183,
           "press": [
             "P1 Down"
           ]
         },
         {
-          "from": 152,
-          "to": 166,
+          "from": 186,
+          "to": 211,
           "press": [
             "P1 Left"
           ]
         },
         {
-          "from": 168,
-          "to": 182,
+          "from": 214,
+          "to": 239,
           "press": [
             "P1 Right"
           ]
         },
         {
-          "from": 184,
-          "to": 198,
+          "from": 242,
+          "to": 267,
           "press": [
             "P1 B1"
           ]
         },
         {
-          "from": 200,
-          "to": 214,
+          "from": 270,
+          "to": 295,
           "press": [
             "P1 B2"
           ]
         },
         {
-          "from": 216,
-          "to": 230,
+          "from": 298,
+          "to": 323,
           "press": [
             "P1 B3"
           ]
         },
         {
-          "from": 232,
-          "to": 246,
+          "from": 326,
+          "to": 351,
           "press": [
             "P1 B4"
           ]
         },
         {
-          "from": 248,
-          "to": 262,
+          "from": 354,
+          "to": 379,
           "press": [
             "P1 Select"
           ]
         },
         {
-          "from": 264,
-          "to": 278,
+          "from": 382,
+          "to": 407,
           "press": [
             "P1 Start"
           ]
@@ -89,7 +89,7 @@
         "wanted": [
           "RAM GOOD",
           "NO CART",
-          "TIME 01",
+          "TIME 02",
           "SOUND",
           "KEYS 1F1F",
           "ALL KEYS SEEN"
@@ -97,6 +97,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "238c1fcccddcf3d1",
+        "audio": "cc6a87ee1ab7ddd0",
+        "memory": "b305b8c981fa86d2",
+        "lag_frames": 443
       }
     },
     {
@@ -114,6 +120,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "33a73caf207d6135",
+        "audio": "ebae3fde2ed3171d",
+        "memory": "3455a1034421add0",
+        "lag_frames": 118
       }
     }
   ]

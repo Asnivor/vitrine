@@ -30,6 +30,8 @@ add_library(vitrine_devices STATIC
   io/f3853/f3853.h
   io/mk3870_timer/mk3870_timer.h
   video/uv201/uv201.h
+  video/maria/maria.cpp
+  video/maria/maria.h
   video/sega315_5124/sega315_5124.cpp
   video/sega315_5124/sega315_5124.h
   games/mps7600/mps7600.cpp
@@ -1528,6 +1530,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/f3853/tests/f3853_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mk3870_timer/tests/mk3870_timer_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/uv201/tests/uv201_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/maria/tests/maria_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/sega315_5124/tests/sega315_5124_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/mps7600/tests/mps7600_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/mm57100/tests/mm57100_tests.cpp

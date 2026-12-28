@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 44 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 45 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -166,7 +166,7 @@ Hardware:
 | 58 | Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more | unverified: from about 1986; Dendy 1992, Pegasus 1991 [W]; Asia, Russia, Poland, Brazil | 2A03 copies (UMC UA6527P and others); later NES on a chip | copies of the PPU with other timing; VT02, VT03, VT09, VT32 | 2A03, more on the VT chips | as the NES, or more | Famicom and NES cartridges, built-in games |
 | 59 | VideoSmarts, ComputerSmarts, VideoPhone (Connor) | 1986 [S]; US | unknown | video tape | tape sound | unknown | VHS, cartridges |
 | 60 | Family Computer Disk System (Nintendo) | 1986 [W]; unverified: 21 Feb; Japan | 2C33 disk and sound chip | the Famicom's | adds one wavetable voice | 32K and 8K | Mitsumi Quick Disk, 3 inch case |
-| 61 | Atari 7800 ProSystem (Atari) | May 1986 [W]; US; Europe 1987 | 6502C "SALLY", 1.79 or 1.19 MHz | MARIA; TIA for 2600 games | TIA; POKEY or YM2151 in cartridges | 4K | cartridges |
+| 61 | Atari 7800 ProSystem (Atari) (**done**) | May 1986 [W]; US; Europe 1987 | 6502C "SALLY", 1.79 or 1.19 MHz | MARIA; TIA for 2600 games | TIA; POKEY or YM2151 in cartridges | 4K | cartridges |
 | 62 | Action Max (Worlds of Wonder) | 1987 [W, S]; US | HD401010, 4 MHz | the tape's picture; a light sensor and a score display | tape sound | 32 bytes [S] | 5 VHS tapes |
 | 63 | Atari XEGS (**done**) | 1987 [W]; US | 6502C | ANTIC, GTIA | POKEY | 64K | cartridges, tape, disk |
 | 64 | Video Art (LJN) | 1987 [W, M]; US | 6805R2, 3.58 MHz | EF9367 | none | unverified: 32K video | unverified: 9 cartridges |
@@ -1138,7 +1138,7 @@ Where only the year is known, the system stands at the start of that year. Group
 58. Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more, 1986: group 15, medium
 59. VideoSmarts, ComputerSmarts, VideoPhone (Connor), 1986: group 30, small
 60. Family Computer Disk System (Nintendo), 1986: group 15, small
-61. Atari 7800 ProSystem (Atari), 1986: group 5, medium
+61. Atari 7800 ProSystem (Atari), 1986: group 5, done
 62. Action Max (Worlds of Wonder), 1987: group 30, small
 63. Atari XEGS, 1987: group 10, done
 64. Video Art (LJN), 1987: group 14, small

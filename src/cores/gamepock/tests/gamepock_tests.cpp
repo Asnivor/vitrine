@@ -28,6 +28,7 @@ TEST_CASE("Game Pocket Computer: the cartridges start and take their controls", 
       machine.run(400);
       const auto before = machine.picture();
       machine.press({"P1 Start"}, 10, 200);
+      machine.press({"P1 B1"}, 10, 200); // which two of them wait for
       CHECK(machine.rows_changed(before) > 8);
     }
   }

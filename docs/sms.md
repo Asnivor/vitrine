@@ -49,6 +49,11 @@ What a cartridge's battery kept is saved for each cartridge by itself. All have 
 
 A setting for each port overrules what the game's entry says.
 
+## The two chips
+
+The first console's chip has no picture of 224 lines and masks a table's address where the later one doesn't. Micro Machines and other late games
+of Codemasters need the later one: on the first their titles are torn, as they are on the real console. Choose a Master System II for them.
+
 ## Open
 
 - The Graphic Board and its paint program (its cartridge starts); the Game Gear's cartridges; Terebi Oekaki, an SG-1000 game with a tablet; RAM on
@@ -63,6 +68,7 @@ A setting for each port overrules what the game's entry says.
 - `tests/roms/sms`, a cartridge of our own: both memories, the old modes and Sega's, interrupts, banks, the cartridge's RAM, region, FM sound, light
   gun, every button.
 - `[sega315]`: the video chip by itself. `[sms]`: cartridges of each board and controller, each console's ROM (local).
+- By eye: sixteen cartridges, among them Sonic, Phantasy Star, Ultima IV and Korean ones on each of their boards, on the consoles that they are for.
 
 ## Sources
 

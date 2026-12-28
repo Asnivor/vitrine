@@ -179,6 +179,10 @@ constexpr FolderWord kFolders[] = {
     {"segamastersystem", "sms"},
     {"markiii", "sms"},
     {"segamarkiii", "sms"},
+    {"atari 7800", "atari7800"},
+    {"atari - 7800", "atari7800"},
+    {"atari7800", "atari7800"},
+    {"a7800", "atari7800"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1243,6 +1247,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
                        starts(d, "H\x10h\xFF"))) {
     return {"scv"}; // its ROM looks for the H, and most programs then set the stack or forbid interrupts
   }
+  if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
+    return {"atari7800"};
+  }
   // Sega's mark, at one of three places, with the region and size after it: from 5 on they are a Game Gear's
   for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
     constexpr std::size_t kRegion = 15;
@@ -1488,7 +1495,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"opd", {"zxspectrum"}},
       {"rzx", {"zxspectrum"}},
       {"cdt", {"amstradcpc"}},
-      {"a26", {"atari2600"}},
+      {"a26", {"atari2600", "atari7800"}},
       {"chf", {"channelf"}},
       {"mvc", {"microvision"}},
       {"sag", {"selectagame"}},
@@ -1520,6 +1527,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"xex", {"atari800"}},
       {"car", {"atari800"}},
       {"a52", {"atari5200"}},
+      {"a78", {"atari7800"}},
       {"vec", {"vectrex"}},
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
@@ -2096,7 +2104,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 36> kKeptAsBin = {"sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 37> kKeptAsBin = {"atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

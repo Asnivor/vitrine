@@ -15,7 +15,8 @@
 namespace vitrine::cores::atari2600 {
 
 // What is plugged into a port.
-enum class Controller : std::uint8_t { Joystick, Paddles, Keypad, Driving, Genesis, BoosterGrip };
+// The last two are the 7800's: its joystick with two buttons, and its light gun.
+enum class Controller : std::uint8_t { Joystick, Paddles, Keypad, Driving, Genesis, BoosterGrip, ProLine, LightGun };
 
 // What a cartridge is and wants, as its image tells it: nothing in a dump says so itself.
 struct Recognised {

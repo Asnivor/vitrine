@@ -35,7 +35,7 @@ seconds to start.
 ## Checked
 
 - `tests/roms/gamepock`, a ROM of our own: both memories, a cartridge, the timer, the sound, every dot's place through the drivers, each control.
-- `[gamepock]`: the five games (local).
+- `[gamepock]`: the five games (local). All were also looked at: titles and first screens.
 
 ## Sources
 
