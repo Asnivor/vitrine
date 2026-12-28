@@ -967,6 +967,23 @@ bool is_macintosh_disk(std::span<const std::uint8_t> d) {
 // A Lisa's disk that starts: its boot block begins with a jump over the operating system's mark, or, on a disk that
 // brings its own system (MacWorks, Xenix, LisaTest), with MOVE #2700,SR. A Macintosh's begins "LK". Most images have
 // DiskCopy 4.2's header first.
+// An Apple II's hard disk, or a larger floppy: ProDOS's blocks, bare or in a 2MG file. One with GS/OS has its SYSTEM
+// folder in the volume's directory, and is the IIGS's; ProDOS 8's start from a IIe too. Empty: no volume of ProDOS's.
+std::vector<std::string> prodos_cores(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kBlock = 512, kEntry = 39, kEntries = 13;
+  const std::size_t directory = (starts(d, "2IMG") ? 64 : 0) + 2 * kBlock;
+  if (d.size() < directory + kBlock || (d[directory + 4] >> 4) != 0xf) { // the volume's own entry
+    return {};
+  }
+  constexpr std::string_view kSystem = "\xD6SYSTEM"; // a folder, and the length of its name
+  for (std::size_t entry = 1; entry < kEntries; ++entry) {
+    if (starts(d, kSystem, directory + 4 + entry * kEntry)) {
+      return {"apple2gs"};
+    }
+  }
+  return {"apple2", "apple2gs"};
+}
+
 bool is_lisa_boot_disk(std::span<const std::uint8_t> d, std::uint64_t size) {
   constexpr std::size_t kHeader = 0x54;
   constexpr std::size_t kCode = 12;
@@ -1295,6 +1312,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (devices::ProfileImage::recognise(d, size) || devices::is_twiggy_image(d, size) || is_lisa_boot_disk(d, size)) {
     return {"lisa"};
   }
+  constexpr std::uint64_t kHardDisk = 1'000'000; // more than any floppy
+  if ((ext == "hdv" || ext == "2mg" || ext == "po") && size > kHardDisk) {
+    if (auto cores = prodos_cores(d); !cores.empty()) {
+      return cores;
+    }
+  }
   if (starts(d, "2IMG")) { // a disk of 800 KB, or a hard disk, is the GS's
     return size > 200'000 ? std::vector<std::string>{"apple2gs", "apple2"} : std::vector<std::string>{"apple2"};
   }
@@ -1619,7 +1642,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"apd", {"archimedes", "riscpc"}},
       {"jfd", {"archimedes", "riscpc"}},
       {"cv", {"crvision"}},
-      {"hdv", {"apple2gs"}},
+      {"hdv", {"apple2gs", "apple2"}},
       {"dc42", {"mac", "apple2gs", "lisa"}},
       {"image", {"mac", "apple2gs", "lisa"}},
       {"moof", {"mac"}}, // a Lisa reads them too, but nobody makes them of its disks: a folder can say so
@@ -1728,6 +1751,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "apple2" && (ext == "wav" || ext == "csw")) {
     // The first Apple II's ROM has Integer BASIC, and starts in the monitor
     return wants_first_apple2(apple2_records(whole_file(path), ext == "csw")) ? "ii" : "";
+  }
+  if (core == "apple2" && size > 1'000'000 && (ext == "hdv" || ext == "2mg" || ext == "po")) {
+    return "enhanced iie"; // a hard disk, whose software is mostly later than the other models
   }
   if (core == "ti74" && !start.empty() && !starts(start, "\xA5\x5A")) {
     return "ti95"; // the TI-74's cartridges have that mark

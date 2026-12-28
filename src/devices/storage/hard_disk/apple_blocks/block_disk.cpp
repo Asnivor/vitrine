@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/apple2gs/block_disk.h"
+#include "devices/storage/hard_disk/apple_blocks/block_disk.h"
 
 #include "devices/storage/floppy/formats/apple/two_img.h"
 
 #include <algorithm>
 #include <stdexcept>
 
-namespace vitrine::cores::apple2gs {
+namespace vitrine::devices {
 
-BlockDisk BlockDisk::load(std::vector<std::uint8_t> file, std::string_view extension) {
-  BlockDisk disk;
+AppleBlockDisk AppleBlockDisk::load(std::vector<std::uint8_t> file, std::string_view extension) {
+  AppleBlockDisk disk;
   disk.extension_ = extension;
   std::size_t length = file.size();
-  if (const auto header = devices::apple_disk::TwoImg::parse(file)) {
-    if (header->order != devices::apple_disk::TwoImg::Order::ProDos) {
+  if (const auto header = apple_disk::TwoImg::parse(file)) {
+    if (header->order != apple_disk::TwoImg::Order::ProDos) {
       throw std::runtime_error("The hard disk takes images in ProDOS block order.");
     }
     disk.start_ = header->start;
@@ -34,11 +34,11 @@ BlockDisk BlockDisk::load(std::vector<std::uint8_t> file, std::string_view exten
   return disk;
 }
 
-std::span<const std::uint8_t> BlockDisk::block(std::uint32_t index) const {
+std::span<const std::uint8_t> AppleBlockDisk::block(std::uint32_t index) const {
   return std::span(file_).subspan(offset(index), kBlock);
 }
 
-void BlockDisk::write(std::uint32_t index, std::span<const std::uint8_t> data) {
+void AppleBlockDisk::write(std::uint32_t index, std::span<const std::uint8_t> data) {
   std::copy_n(data.begin(), kBlock, file_.begin() + static_cast<std::ptrdiff_t>(offset(index)));
   if (!dirty_[index]) {
     dirty_[index] = true;
@@ -46,14 +46,14 @@ void BlockDisk::write(std::uint32_t index, std::span<const std::uint8_t> data) {
   }
 }
 
-std::optional<std::vector<std::uint8_t>> BlockDisk::written() const {
+std::optional<std::vector<std::uint8_t>> AppleBlockDisk::written() const {
   if (dirty_count_ == 0) {
     return std::nullopt;
   }
   return file_;
 }
 
-void BlockDisk::sync_state(emu::StateArchive& archive) {
+void AppleBlockDisk::sync_state(emu::StateArchive& archive) {
   archive.section("Hard disk", 1, [&] {
     archive.sync("Protected", protected_);
     std::uint32_t count = dirty_count_;
@@ -88,4 +88,4 @@ void BlockDisk::sync_state(emu::StateArchive& archive) {
   });
 }
 
-} // namespace vitrine::cores::apple2gs
+} // namespace vitrine::devices

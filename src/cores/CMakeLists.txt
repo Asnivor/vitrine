@@ -1866,8 +1866,6 @@ vitrine_target_defaults(vitrine_apple2)
 add_library(vitrine_apple2gs STATIC
   apple2gs/apple2gs.cpp
   apple2gs/apple2gs.h
-  apple2gs/block_disk.cpp
-  apple2gs/block_disk.h
   apple2gs/disk_port.cpp
   apple2gs/disk_port.h
   apple2gs/firmware.cpp

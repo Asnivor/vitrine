@@ -606,6 +606,52 @@ TEST_CASE("Apple II: MousePaint's pointer follows the mouse card's interrupts (l
   CHECK(changed < 80);
 }
 
+TEST_CASE("Apple II: a hard disk starts before the floppy, and is written back (local)", "[apple2][block_card]") {
+  constexpr std::size_t kSlot = 3; // after the floppy drives and the cassette
+  constexpr std::size_t kBlock = 512;
+  std::vector<std::uint8_t> image(40 * kBlock);
+  constexpr std::uint8_t kProgram[] = {
+      0x01, 0xa2, 0x00,             // (a mark); LDX #0
+      0xfe, 0x00, 0x04,             // loop: INC $400,X
+      0xe8, 0xd0, 0xfa,             // INX; BNE loop
+      0xa9, 0x02, 0x85, 0x42,       // LDA #2; STA $42: write what is at $400
+      0xa9, 0x04, 0x85, 0x45,       // LDA #4; STA $45
+      0xa9, 0x07, 0x85, 0x46,       // LDA #7; STA $46: block 7
+      0x20, 0x2c, 0xc7,             // JSR the driver
+      0xa9, 0xc1, 0x8d, 0x00, 0x04, // LDA #"A"; STA $400
+      0x4c, 0x1e, 0x08,             // JMP itself
+  };
+  std::ranges::copy(kProgram, image.begin());
+  for (const char* model : {"II+", "IIe"}) {
+    DYNAMIC_SECTION(model) {
+      auto s = machine(model, "255", true);
+      auto* media = s->core().service<emu::MediaBay>();
+      REQUIRE(media->slots()[kSlot].id == "hard1");
+      s->insert_media(kSlot, image, "disk.hdv");
+      CHECK_FALSE(media->written(kSlot, 0));
+      run(*s, 120);
+      const auto text = screen(*s);
+      INFO(text);
+      CHECK(text.front() == 'A');
+      const auto written = media->written(kSlot, 0);
+      REQUIRE(written);
+      CHECK(written->extension == "hdv");
+      CHECK(written->image.size() == image.size());
+      CHECK(written->image[7 * kBlock] != 0);
+      std::vector<std::byte> state;
+      auto writer = emu::StateArchive::writer(state);
+      s->core().sync_state(writer);
+      auto other = machine(model, "255", true);
+      other->insert_media(kSlot, image, "disk.hdv");
+      auto reader = emu::StateArchive::reader(state);
+      other->core().sync_state(reader);
+      const auto again = other->core().service<emu::MediaBay>()->written(kSlot, 0);
+      REQUIRE(again);
+      CHECK(again->image == written->image);
+    }
+  }
+}
+
 TEST_CASE("Apple II: the SoftCard starts CP/M and BASIC-80 (local)", "[apple2][softcard]") {
   auto disk = read_file(kLocal / "apple2/cpm/softcard1980.dsk");
   if (disk.empty()) {

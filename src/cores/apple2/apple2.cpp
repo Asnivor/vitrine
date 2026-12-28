@@ -14,6 +14,7 @@
 #include "cores/apple2/plus.h"
 #include "cores/apple2/ports.h"
 #include "cores/apple2/video.h"
+#include "devices/bus/apple2/block_card/block_card.h"
 #include "devices/bus/apple2/mockingboard/mockingboard.h"
 #include "devices/bus/apple2/mouse_card/mouse_card.h"
 #include "devices/bus/apple2/parallel_card/parallel_card.h"
@@ -131,9 +132,13 @@ const SettingsSchema& sync_schema_instance() {
                "Install Apple's mouse card, in slot 4 or, beside a Mockingboard, in slot 5.", false)
         .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
                      "Enhanced IIe", "TK3000", "Ace2200"});
+    s.add_bool("hard_disk_card", "Hard disk card",
+               "Install a card for two hard disks in slot 7. It is out of the way until there is a disk in it.", true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool(
          "softcard", "SoftCard",
-         "Install Microsoft's SoftCard, a Z80 processor to run CP/M, in slot 7. It does nothing until a CP/M disk "
+         "Install Microsoft's SoftCard, a Z80 processor to run CP/M, in slot 2. It does nothing until a CP/M disk "
          "is started.",
          true)
         .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
@@ -290,6 +295,12 @@ public:
           controller_.add_button(names.play, "Cassette"),       controller_.add_button(names.stop, "Cassette"),
           controller_.add_button(names.rewind, "Cassette"),     controller_.add_button(names.next_block, "Cassette"),
           controller_.add_button(names.prev_block, "Cassette"), controller_.add_button(names.record, "Cassette")};
+    }
+    if (block_card_) {
+      hard_slot_ = media_slots_.size();
+      const std::vector<std::string> images{"hdv", "2mg", "po"};
+      media_slots_.push_back({"hard1", "Hard disk 1", images});
+      media_slots_.push_back({"hard2", "Hard disk 2", images});
     }
     if (pravetz_) {
       for (unsigned i = 0; i < std::size(kPravetzKeys); ++i) {
@@ -448,6 +459,9 @@ public:
       sent.clear();
       ports_.modem_port.sent.clear();
     }
+    if (block_card_) {
+      light_hard_disks();
+    }
     if (mockingboard_) {
       mockingboard_->end_frame(synth_, kLines * kClocksPerLine);
     }
@@ -576,6 +590,16 @@ public:
       if (softcard_ && !(ar.is_reading() && ar.section_version() < 6)) {
         softcard_->sync_state(ar);
       }
+      if (block_card_ && !(ar.is_reading() && ar.section_version() < 6)) {
+        for (auto& queue : hard_disks_) {
+          queue.sync_state(ar, "Hard disk");
+          for (auto& entry : queue.entries())
+            entry.value->sync_state(ar);
+        }
+        if (ar.is_reading())
+          mount_hard_disks();
+        block_card_->sync_state(ar);
+      }
       synth_.sync_state(ar);
     });
   }
@@ -672,6 +696,9 @@ private:
     if (softcard_) {
       softcard_->reset();
     }
+    if (block_card_) {
+      block_card_->reset();
+    }
     cpu_.set_irq(false);
   }
 
@@ -685,6 +712,9 @@ private:
       if (auto rom = load(params, kParallelCard, false); !rom.empty()) {
         parallel_card_.emplace(std::move(rom));
       }
+    }
+    if (settings.get_bool("hard_disk_card")) {
+      block_card_.emplace();
     }
     if (settings.get_bool("softcard")) {
       softcard_.emplace(bus_);
@@ -722,7 +752,8 @@ private:
   }
   [[nodiscard]] static bool in_ports(std::uint16_t a, unsigned slot) { return (a >> 4) == 0xc08U + slot; }
   static constexpr unsigned kPrinterSlot = 1;
-  static constexpr unsigned kSoftCardSlot = 7;
+  static constexpr unsigned kSoftCardSlot = 2;
+  static constexpr unsigned kHardDiskSlot = 7;
 
   // What a card shows at `a`, or -1.
   [[nodiscard]] int peek_card(std::uint16_t a) const {
@@ -742,6 +773,14 @@ private:
         return mouse_card_->peek_port(a & 15);
       }
     }
+    if (block_card_ && block_card_->present()) {
+      if (in_slot(a, kHardDiskSlot)) {
+        return devices::BlockCard::rom(static_cast<std::uint8_t>(a));
+      }
+      if (in_ports(a, kHardDiskSlot)) {
+        return block_card_->peek_port(a & 15);
+      }
+    }
     return -1;
   }
   int read_card(std::uint16_t a) {
@@ -750,6 +789,9 @@ private:
     }
     if (mouse_card_ && in_ports(a, mouse_slot_)) {
       return mouse_card_->read_port(a & 15);
+    }
+    if (block_card_ && block_card_->present() && in_ports(a, kHardDiskSlot)) {
+      return block_card_->read_port(a & 15);
     }
     const int value = peek_card(a);
     if (parallel_card_ && in_ports(a, kPrinterSlot)) {
@@ -772,6 +814,10 @@ private:
     }
     if (mouse_card_ && in_ports(a, mouse_slot_)) {
       mouse_card_->write_port(a & 15, value);
+      return true;
+    }
+    if (block_card_ && block_card_->present() && in_ports(a, kHardDiskSlot)) {
+      block_card_->write_port(a & 15, value);
       return true;
     }
     if (softcard_ && in_slot(a, kSoftCardSlot)) {
@@ -1665,6 +1711,14 @@ private:
         select(slot, index);
       return index;
     }
+    if (is_hard(slot)) {
+      auto disk = std::make_unique<devices::AppleBlockDisk>(devices::AppleBlockDisk::load(std::move(image), extension));
+      auto& queue = hard_disks_[slot - *hard_slot_];
+      const auto index = queue.add(std::move(name), hash, std::move(disk));
+      if (!queue.current())
+        select(slot, index);
+      return index;
+    }
     throw std::runtime_error("Invalid Apple II media slot");
   }
 
@@ -1676,6 +1730,9 @@ private:
       stop_recording();
       tapes_.set_current(index);
       mount_tape();
+    } else if (is_hard(slot)) {
+      hard_disks_[slot - *hard_slot_].set_current(index);
+      mount_hard_disks();
     }
   }
 
@@ -1686,16 +1743,22 @@ private:
       disks_[slot].remove(index);
     else if (slot == tape_slot_)
       tapes_.remove(index);
+    else if (is_hard(slot))
+      hard_disks_[slot - *hard_slot_].remove(index);
   }
 
   std::vector<std::string> queue(std::size_t slot) const override {
     if (slot < drive_count())
       return disks_[slot].names();
+    if (is_hard(slot))
+      return hard_disks_[slot - *hard_slot_].names();
     return slot == tape_slot_ ? tapes_.names() : std::vector<std::string>{};
   }
   std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot < drive_count())
       return disks_[slot].current();
+    if (is_hard(slot))
+      return hard_disks_[slot - *hard_slot_].current();
     return slot == tape_slot_ ? tapes_.current() : std::nullopt;
   }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
@@ -1709,13 +1772,28 @@ private:
       if (!tape.periods.empty())
         return Written{tape.export_csw(), "csw"};
     }
+    if (is_hard(slot) && index < hard_disks_[slot - *hard_slot_].size()) {
+      const auto& disk = *hard_disks_[slot - *hard_slot_].entries()[index].value;
+      if (auto data = disk.written())
+        return Written{std::move(*data), disk.extension()};
+    }
     return std::nullopt;
   }
   std::optional<bool> write_protected(std::size_t slot) const override {
+    if (is_hard(slot)) {
+      const auto* disk = hard_disks_[slot - *hard_slot_].current_entry();
+      return disk ? std::optional<bool>(disk->value->write_protected()) : std::nullopt;
+    }
     const auto* entry = slot < drive_count() ? disks_[slot].current_entry() : nullptr;
     return entry ? std::optional<bool>(entry->value->write_protected()) : std::nullopt;
   }
   bool set_write_protected(std::size_t slot, bool protect) override {
+    if (is_hard(slot)) {
+      auto* disk = hard_disks_[slot - *hard_slot_].current_entry();
+      if (disk)
+        disk->value->set_write_protected(protect);
+      return disk != nullptr;
+    }
     auto* entry = slot < drive_count() ? disks_[slot].current_entry() : nullptr;
     if (!entry)
       return false;
@@ -1729,7 +1807,7 @@ private:
       if (turning(drive))
         return true;
     }
-    return false;
+    return hard_light_ > 0;
   }
   std::string light_label() const override { return "Disk"; }
   std::vector<DriveActivity::Drive> drives() const override {
@@ -1779,6 +1857,23 @@ private:
                     : drive >= static_cast<int>(PlusDisks::kDrives525) ? "512-byte sectors, 12 to 8 a track"
                                                                        : "16 sectors of 256 bytes";
     return report;
+  }
+
+  // ---- the hard disks ----
+  [[nodiscard]] bool is_hard(std::size_t slot) const {
+    return hard_slot_ && slot >= *hard_slot_ && slot < *hard_slot_ + devices::BlockCard::kDisks;
+  }
+  void mount_hard_disks() {
+    for (std::size_t index = 0; index < hard_disks_.size(); ++index) {
+      auto* entry = hard_disks_[index].current_entry();
+      block_card_->set_disk(index, entry ? entry->value.get() : nullptr);
+    }
+  }
+  void light_hard_disks() {
+    constexpr int kFrames = 4;
+    const auto now = block_card_->accesses(0) + block_card_->accesses(1);
+    hard_light_ = now != hard_accesses_ ? kFrames : std::max(0, hard_light_ - 1);
+    hard_accesses_ = now;
   }
 
   void toggle_cassette() {
@@ -1975,6 +2070,11 @@ private:
   std::optional<devices::MouseCard> mouse_card_;
   unsigned mouse_slot_ = 0;
   std::optional<devices::SoftCard<Bus>> softcard_;
+  std::optional<devices::BlockCard> block_card_;
+  std::array<MediaQueue<std::unique_ptr<devices::AppleBlockDisk>>, devices::BlockCard::kDisks> hard_disks_;
+  std::optional<std::size_t> hard_slot_; // the first one's media slot
+  int hard_light_ = 0;                   // the frames it stays on
+  std::uint32_t hard_accesses_ = 0;
   bool compact_;
   Ports ports_;
   std::optional<LaserBoard> laser_;

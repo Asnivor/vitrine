@@ -45,6 +45,8 @@ add_library(vitrine_devices STATIC
   storage/optical/cd_image/cd_image.cpp
   nvram/nmc93c46/nmc93c46.cpp
   storage/hard_disk/disk_image.cpp
+  storage/hard_disk/apple_blocks/block_disk.cpp
+  storage/hard_disk/apple_blocks/block_disk.h
   storage/hard_disk/at_fixed_disk/at_fixed_disk.cpp
   storage/hard_disk/at_fixed_disk/at_fixed_disk.h
   storage/hard_disk/hd63463/hd63463.cpp
@@ -379,6 +381,9 @@ add_library(vitrine_devices STATIC
   bus/apple2/mockingboard/mockingboard.h
   bus/apple2/mouse_card/mouse_card.cpp
   bus/apple2/mouse_card/mouse_card.h
+  bus/apple2/block_card/block_card.cpp
+  bus/apple2/block_card/block_card.h
+  bus/apple2/block_card/firmware.h
   bus/apple2/softcard/softcard.h
   bus/apple2/parallel_card/parallel_card.h
   bus/nubus/nubus.cpp
@@ -1145,6 +1150,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/kim_tape/tests/kim_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/block_card/tests/block_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mockingboard/tests/mockingboard_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mouse_card/tests/mouse_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/parallel_card/tests/parallel_card_tests.cpp

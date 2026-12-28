@@ -12,6 +12,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
 - Apple II cassettes load by themselves. Where a recording's first copy is damaged, the next one is used.
+- The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.
 - The Apple II runs CP/M with a SoftCard: put the disk in and it starts.
 - A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.

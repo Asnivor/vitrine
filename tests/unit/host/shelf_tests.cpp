@@ -62,6 +62,14 @@ TEST_CASE("A game's machine is told by its contents, its extension and its folde
   CHECK(first("g/x.adf", bytes("DOS")) == "amiga");
   CHECK(first("g/kickstart.adf", bytes("KICKSUP0")) == "amiga"); // the A3000's SuperKickstart disk
   CHECK(recognise("g/k.adf", "k.adf", bytes("KICKSUP0"), 901120).machines.front().preset == "a3000-superkickstart");
+  // an Apple II's hard disk, and one with GS/OS
+  auto volume = bytes("", 4096);
+  volume[0x404] = 0xF6;
+  constexpr std::uint64_t kHardDisk = 32'000'000;
+  CHECK(recognise("g/x.hdv", "x.hdv", volume, kHardDisk).machines.front().core == "apple2");
+  CHECK(recognise("g/x.hdv", "x.hdv", volume, kHardDisk).machines.front().preset == "enhanced iie");
+  std::ranges::copy(std::string_view("\xD6SYSTEM"), volume.begin() + 0x404 + 39);
+  CHECK(recognise("g/x.hdv", "x.hdv", volume, kHardDisk).machines.front().core == "apple2gs");
   CHECK(first("g/x.st", bytes("")) == "atarist");
   CHECK(first("g/x.msa", bytes("\x0E\x0F")) == "atarist");
   // the TT's and the Falcon's disks are an ST's by all but the name or the folder

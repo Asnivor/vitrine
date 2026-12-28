@@ -22,9 +22,13 @@ The `.dsk`, `.do` and `.po` formats only store the data on a disk, so copy-prote
 
 The Apple II to the IIe have a Mockingboard in slot 4. Games that support it, such as *Skyfox*, play their music on it in stereo. To take it out, turn off **Mockingboard** in the machine's settings.
 
+## Hard disks
+
+The Apple II to the IIe take hard disk images of up to 32 MB (`.hdv`, `.2mg` or `.po`) in **Hard disk 1** and **Hard disk 2**. Put one in and reset the machine, and it starts from there. Collections such as *Total Replay* come this way. The disk must be ProDOS, since DOS 3.3 can't use a hard disk.
+
 ## CP/M
 
-The Apple II to the IIe have Microsoft's SoftCard, a Z80 processor, in slot 7. Put a CP/M disk for the SoftCard in drive 1 and it starts by itself. On the IIe it uses 80 columns, which programs such as WordStar expect.
+The Apple II to the IIe have Microsoft's SoftCard, a Z80 processor, in slot 2. Put a CP/M disk for the SoftCard in drive 1 and it starts by itself. On the IIe it uses 80 columns, which programs such as WordStar expect.
 
 ## Printing
 

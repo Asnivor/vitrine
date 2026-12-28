@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "cores/apple2gs/block_disk.h"
 #include "cores/apple2gs/keyboard.h"
 #include "cores/apple2gs/machine.h"
 #include "cores/registry.h"

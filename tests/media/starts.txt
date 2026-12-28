@@ -176,6 +176,7 @@ amiga df0 * : itself
 amiga dh0 * : itself
 apple2 disk1 * : itself
 apple2 disk35_1 * : itself
+apple2 hard1 * : itself, from a disk with ProDOS
 apple2 tape csw wav : by its contents
 apple2gs disk1 * : itself
 apple2gs disk525_1 * : itself
