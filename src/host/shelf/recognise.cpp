@@ -56,7 +56,7 @@ struct FolderWord {
   std::string_view core;
   std::string_view preset = {}; // the machine of that core, where the name says more than the core
 };
-// The longer names first where one holds another.
+// Of several in a name the longest wins.
 constexpr FolderWord kFolders[] = {
     {"microdigital tk90x", "zxspectrum", "tk90x"},
     {"tk90x", "zxspectrum", "tk90x"},
