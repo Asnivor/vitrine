@@ -1181,6 +1181,8 @@ add_library(vitrine_vfdgames STATIC
   vfdgames/debug.h
   vfdgames/games.h
   vfdgames/hmcs40_games.cpp
+  vfdgames/pair_match.cpp
+  vfdgames/pair_match.h
   vfdgames/pins.cpp
   vfdgames/pins.h
   vfdgames/ucom4_games.cpp

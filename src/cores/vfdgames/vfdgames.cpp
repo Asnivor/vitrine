@@ -7,6 +7,7 @@
 #include "cores/shared/ucom4_debug.h"
 #include "cores/vfdgames/debug.h"
 #include "cores/vfdgames/games.h"
+#include "cores/vfdgames/pair_match.h"
 #include "cores/vfdgames/pins.h"
 #include "cores/vfdgames/vfd_meter.h"
 #include "devices/cpu/hmcs40/hmcs40.h"
@@ -65,6 +66,8 @@ constexpr std::string_view kFirstGame = "cpacman"; // the one that the start scr
 
 [[nodiscard]] std::string program_name(const Game& game) { return "vfdgames." + std::string(game.id); }
 [[nodiscard]] std::string drawing_name(const Game& game) { return program_name(game) + ".display"; }
+[[nodiscard]] std::string sound_program_name(const Game& game) { return program_name(game) + ".sound"; }
+[[nodiscard]] bool has_sound_program(const Game& game) { return game.sound_program.size != 0; }
 
 [[nodiscard]] std::vector<std::uint8_t> load(const CoreCreateParams& params, const Game& game, const std::string& name,
                                              const vfdgames::File& file) {
@@ -73,6 +76,15 @@ constexpr std::string_view kFirstGame = "cpacman"; // the one that the start scr
     throw std::runtime_error(std::string(game.name) + " needs its firmware: " + std::string(file.label));
   }
   return std::move(*bytes);
+}
+
+// The drawing of the display: a file, or ours.
+[[nodiscard]] std::string load_drawing(const CoreCreateParams& params, const Game& game) {
+  if (game.drawing.size == 0) {
+    return vfdgames::pair_match_drawing();
+  }
+  const auto bytes = load(params, game, drawing_name(game), game.drawing);
+  return std::string(bytes.begin(), bytes.end());
 }
 
 // ---- the picture ----
@@ -286,13 +298,16 @@ public:
       stand_[index] = static_cast<std::uint8_t>(stand_[index] % game_.switches[index].positions.size());
     }
     meter_.sync_state(archive);
+    if (sound_) {
+      sound_->sync_state(archive);
+    }
   }
 
   // ---- the chip's pins ----
   void instruction_start(std::uint16_t address) { debug_.instruction(debug_.place(address), false); }
   [[nodiscard]] std::uint8_t read_r(int port) { return read_port(port); }
   [[nodiscard]] std::uint8_t read_port(int port) {
-    polled_ = true;
+    polled_ = polled_ || !sound_ || port != kReply;
     return static_cast<std::uint8_t>(inputs() >> (4 * port) & 0xF);
   }
   [[nodiscard]] std::uint16_t read_d() {
@@ -312,6 +327,10 @@ public:
   }
   void tick() {
     advance_clock(cycles_);
+    if (sound_ && sound_->run()) {
+      tell_interrupts();
+      put_speaker(sound_->speaker());
+    }
     if (fading_pin_ != vfdgames::kNoPin) {
       fade();
     }
@@ -326,12 +345,19 @@ private:
   static constexpr std::size_t kLines = 8;
   static constexpr std::size_t kMostSwitches = 2;
   static constexpr std::size_t kBytesAGrid = 4; // in the memory domain "Display"
+  // Between Pair Match's processors: a port each way, and two pins.
+  static constexpr int kReply = 5;
+  static constexpr int kSoundReset = vfdgames::kFirstD + 7;
+  static constexpr int kSoundStart = vfdgames::kFirstD + 9;
 
   VfdMachine(const Game& game, const CoreCreateParams& params, const Size& size)
       : MachineBase(std::string(game.name), game.clock_hz, game.clock_hz / kFramesASecond), game_(game),
         message_(params.message), glass_(size.width + 2 * kMargin, size.height + 2 * kMargin, kFrame),
         wiring_(game.grids, game.plates, game.strobes, game.speaker, kHitachi),
         meter_(wiring_.grid_count(), static_cast<int>(wiring_.grid_count()) * 2 * game.boost), cycles_(game.cycles),
+        sound_(has_sound_program(game) ? std::make_unique<vfdgames::SoundProcessor>(
+                                             load(params, game, sound_program_name(game), game.sound_program))
+                                       : nullptr),
         cpu_(make_cpu(*this, game, load(params, game, program_name(game), game.program))), debug_(cpu_, clock_),
         shown_(wiring_.grid_count() * kBytesAGrid), listing_(debug_.listing()), ram_domain_("RAM", cpu_.ram()),
         display_domain_("Display", std::span(shown_), false), program_domain_("Program", std::span(listing_), false) {
@@ -354,17 +380,19 @@ private:
     for (std::size_t level = 0; level < seen_.size(); ++level) { // the eye makes much of a little light
       seen_[level] = static_cast<std::uint8_t>(std::lround(255.0 * std::pow(static_cast<double>(level) / 255.0, 0.6)));
     }
-    const auto drawing = load(params, game, drawing_name(game), game.drawing);
-    glass_.add_lit_pane(std::string_view(reinterpret_cast<const char*>(drawing.data()), drawing.size()), kMargin,
-                        kMargin, size.width, size.height, kGlass, segment_of);
+    glass_.add_lit_pane(load_drawing(params, game), kMargin, kMargin, size.width, size.height, kGlass, segment_of);
     add_domain(ram_domain_);
     add_domain(display_domain_);
     add_domain(program_domain_);
+    if (sound_) {
+      sound_ram_domain_.emplace("Sound RAM", sound_->ram());
+      add_domain(*sound_ram_domain_);
+    }
     offer_debugger(debug_);
     offer<OnScreenKeyboard>(*this);
     put_settings(params.settings);
     close_contacts();
-    cpu_.power_on();
+    switch_on();
     draw();
   }
 
@@ -384,8 +412,14 @@ private:
     meter_.clear();
     std::ranges::fill(shown_, std::uint8_t{0});
     sound_left_ = kFullSound;
-    cpu_.power_on();
+    switch_on();
     tell_interrupts();
+  }
+  void switch_on() {
+    if (sound_) {
+      sound_->power_on();
+    }
+    cpu_.power_on();
   }
   // The games have no reset but their switch.
   void reset_line() override { power_on(); }
@@ -448,6 +482,10 @@ private:
     for (std::uint32_t lines = strobes_; lines != 0; lines &= lines - 1) {
       closed |= lines_[static_cast<std::size_t>(std::countr_zero(lines))];
     }
+    if (sound_) {
+      closed |= std::uint64_t{sound_->reply()} << (4 * kReply) | std::uint64_t{sound_->ready() ? 1u : 0u}
+                                                                     << vfdgames::kInt0;
+    }
     return game_.pulled_low ? ~closed & key_pins_ : closed;
   }
   void tell_interrupts() {
@@ -473,8 +511,15 @@ private:
       sound_left_ = kFullSound;
       fading_since_ = clock_;
     }
-    if (lines.speaker != speaker_) {
-      speaker_ = lines.speaker;
+    if (sound_) {
+      sound_->put_order(wiring_.values()[static_cast<std::size_t>(kReply)]);
+      sound_->put_control(wiring_.high(kSoundReset), wiring_.high(kSoundStart));
+    }
+    put_speaker(sound_ ? sound_->speaker() : lines.speaker);
+  }
+  void put_speaker(int speaker) {
+    if (speaker != speaker_) {
+      speaker_ = speaker;
       play();
     }
   }
@@ -564,6 +609,7 @@ private:
   int speaker_ = 0;
   int volume_ = 0;
   int heard_ = 0;
+  std::unique_ptr<vfdgames::SoundProcessor> sound_; // Pair Match's
   Cpu cpu_;
   Debug debug_;
   std::vector<std::uint8_t> shown_;
@@ -571,6 +617,7 @@ private:
   ByteSpanDomain ram_domain_;
   ByteSpanDomain display_domain_;
   ByteSpanDomain program_domain_;
+  std::optional<ByteSpanDomain> sound_ram_domain_;
 };
 
 // ---- the factory ----
@@ -585,7 +632,8 @@ private:
   case Chip::Hd38800:
     return made_of("Hitachi HD38800 (HMCS44)", "160 nibbles");
   case Chip::Hd38820:
-    return made_of("Hitachi HD38820 (HMCS45)", "160 nibbles");
+    return has_sound_program(game) ? made_of("2 x Hitachi HD38820 (HMCS45)", "2 x 160 nibbles")
+                                   : made_of("Hitachi HD38820 (HMCS45)", "160 nibbles");
   case Chip::D553:
     return made_of("NEC uPD553 (uCOM-43)", "96 nibbles");
   case Chip::D552:
@@ -608,7 +656,12 @@ public:
         firmware_.back().known_dumps.push_back(
             {std::string(other.sha1), other.size, std::string(other.label), KnownDump::Status::Acceptable});
       }
-      declare(*game, drawing_name(*game), "drawing of the display", game->drawing);
+      if (has_sound_program(*game)) {
+        declare(*game, sound_program_name(*game), "the sound processor's program", game->sound_program);
+      }
+      if (game->drawing.size != 0) {
+        declare(*game, drawing_name(*game), "drawing of the display", game->drawing);
+      }
     }
     sync_.add_enum("model", "Game", "The game: each is a machine of its own, with one of a few processors.",
                    std::string(kFirstGame), std::move(options));

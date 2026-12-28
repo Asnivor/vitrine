@@ -72,6 +72,7 @@ struct Game {
   std::string_view centre{}; // a pin that a pad in the middle of the stick is on
   int boost = 1;             // for a display whose dimmest parts are on for a shorter time than others'
   std::string_view fading{}; // the pin whose sound fades out after it goes low
+  File sound_program{};      // of a second processor that plays the tunes (pair_match.h); the drawing is ours then
 };
 
 [[nodiscard]] std::span<const Game> hmcs40_games();

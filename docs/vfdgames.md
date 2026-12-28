@@ -28,6 +28,7 @@ core, a model for each game. The processors are in `src/devices/cpu/hmcs40` and 
 | `bdoramon` | Dokodemo Dorayaki Doraemon | Bandai | 1983 | HMCS44 |
 | `bultrman` | Ultraman Monster Battle | Bandai | 1983 | HMCS44 |
 | `machiman` | Machine Man | Bandai | 1984 | HMCS45 |
+| `pairmtch` | Pair Match | Bandai | 1984 | two HMCS45 |
 | `alnattck` | Alien Attack | Coleco | 1981 | HMCS44 |
 | `cpacman` | Pac-Man | Coleco | 1981 | HMCS45 |
 | `cdkong` | Donkey Kong | Coleco | 1982 | HMCS45 |
@@ -75,6 +76,9 @@ model's with another display. Each game needs its program and the drawing of its
 - **The clocks** are those of MAME, most of them estimates from recordings. Sixty frames a second are ours: the machines have none.
 - Donkey Kong's sound fades after its pin has gone low (MAME's estimate). In Tomy's Tennis the skill switch slows the processor
   down on Pro 1.
+- Pair Match has a second HMCS45 that plays its tunes. The two run side by side, cycle for cycle, with a port each way and two pins on
+  which they ask and answer. No drawing of its display is known: ours shows the thirty-two places for cards, the players' four digits and the
+  two bars of dashes where MAME's description has them.
 - The slide switches are buttons here, `Skill Switch` and `Players Switch`, each press being the next position; a message says which.
   Reset is the power switch.
 
@@ -101,7 +105,6 @@ tables, the display's brightness and, with the local files, every game: it light
 ## 5. Open
 
 - Galaxian's whine for a diving alien (Coleco) comes from parts beside the processor, which aren't modelled.
-- Bandai's Pair Match has a second HMCS45 for its sounds, and MAME has no drawing of its display. The same is true of Epoch's Electronic Football
-  and of Wantame Game Man, Kiteyo Parman, Toukon Juohmaru, Go Go Dynaman, Gakken's Defender, Pucki & Monsters and Bombman.
+- MAME has no drawing of the displays of Wantame Game Man, Kiteyo Parman, Toukon Juohmaru, Go Go Dynaman, Gakken's Defender, Pucki & Monsters and Bombman.
 - Entex's Turtles and Stargate need a COP411 for their sound.
-- NEC's games with lamps (Tactix, Name That Tune, Fabulous Fred, Mini-Vid Break Free) and Mattel's Computer Gin.
+- NEC's games with lamps (Tactix, Name That Tune, Fabulous Fred, Mini-Vid Break Free) are in [ucom4.md](ucom4.md). Still open is Mattel's Computer Gin.

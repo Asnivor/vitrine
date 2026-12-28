@@ -63,7 +63,7 @@ TEST_CASE("The fluorescent games' tables name pins that are there", "[vfdgames]"
       }
     }
   }
-  CHECK(ids.size() == 50);
+  CHECK(ids.size() == 51);
 }
 
 TEST_CASE("The fluorescent games: pins by their names", "[vfdgames]") {
@@ -140,7 +140,7 @@ TEST_CASE("The fluorescent games light up, change and beep", "[vfdgames]") {
 }
 
 TEST_CASE("The fluorescent games: the same after going back to a state", "[vfdgames][determinism]") {
-  for (const char* model : {"cpacman", "cdkong", "galaxy2", "tmtennis"}) {
+  for (const char* model : {"cpacman", "cdkong", "pairmtch", "galaxy2", "tmtennis"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("vfdgames", model);
       check_replay(machine, 400, [&](int frame) {

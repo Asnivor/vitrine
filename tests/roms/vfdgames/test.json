@@ -70,6 +70,16 @@
       "file": "display.svg",
       "offset": 0,
       "size": 44575
+    },
+    "vfdgames.pairmtch": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.pairmtch.sound": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
     }
   },
   "cases": [
@@ -226,6 +236,31 @@
             "P1 Place 5",
             "P2 Serve",
             "P2 Place 1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pairmtch: two HMCS45A, each with the program, and a display without a file",
+      "sync": {
+        "model": "pairmtch"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "P2 Left",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Players Switch"
           ]
         }
       ]

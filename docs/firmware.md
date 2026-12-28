@@ -3751,6 +3751,8 @@ file can also be chosen by hand for any id.
 | `vfdgames.bultrman.display` | Ultraman Monster Battle: drawing of the display | optional | no | `bultrman.svg`, 405725, `193ad1138bc0b8596c42517ade3dd128bacd587e`, ideal |
 | `vfdgames.machiman` | Machine Man: program | optional | no | `hd38820a85`, 4352, `cab49638a326b031aa548301beb16f818759ef62`, ideal |
 | `vfdgames.machiman.display` | Machine Man: drawing of the display | optional | no | `machiman.svg`, 374093, `beca9bc7fb7ef31cfecdb87b258ff91cee6a05c4`, ideal |
+| `vfdgames.pairmtch` | Pair Match: program | optional | no | `hd38820a88`, 4352, `5a80b9025aaad2ac0ab0b1436a1355ae8cd3f868`, ideal |
+| `vfdgames.pairmtch.sound` | Pair Match: the sound processor's program | optional | no | `hd38820a89`, 4352, `556d69e78a0ee1bf766fce16ed58992d7272d57f`, ideal |
 | `vfdgames.alnattck` | Alien Attack: program | optional | no | `hd38800a25`, 4352, `11e9d5f7b4ae818b077b0ee14a3b43190e20bff3`, ideal |
 | `vfdgames.alnattck.display` | Alien Attack: drawing of the display | optional | no | `alnattck.svg`, 564266, `d8931a9e4faa31de292a57dfae0834da8dd8fc15`, ideal |
 | `vfdgames.cpacman` | Pac-Man: program | **required** | no | `hd38820a29`, 4352, `0ef73132bd41f6ca1e4c001ae19f7f7c97eaa8d1`, ideal; `hd38820a28`, 4352, `f56f1341485ac28ea9e6cc4d162fab18d8a4c977`, acceptable |
