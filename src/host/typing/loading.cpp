@@ -758,8 +758,8 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
 
 // A RISC OS disk, from the command line that F12 opens on the desktop: the application named for the disk, or a !Boot
 // file, or the first application that isn't one of the system's. From any other the folder is opened for its user.
-std::string risc_os_disk(Bytes data, std::string_view name) {
-  constexpr std::string_view kCommand = "~900{F12}~30";
+std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
+  const std::string command = risc_pc ? "~1150{F12}~30" : "~900{F12}~30"; // RISC OS 4 takes the longest
   constexpr std::string_view kNotGames =
       "!system !fonts !scrap !help !readme !read_me !info !sysmerge !maxmem !maxmemory "
       "!control !instruct !runinfo !patches !js !joystick !decompdr !slowa3000";
@@ -798,7 +798,7 @@ std::string risc_os_disk(Bytes data, std::string_view name) {
     first.clear(); // no disk that can be read: its folder is opened
   }
   const auto& chosen = !named.empty() ? named : !boot.empty() ? boot : first;
-  return std::string(kCommand) + (chosen.empty() ? "Filer_OpenDir ADFS::0.$\n~30\n" : "Run ADFS::0.$." + chosen + "\n");
+  return command + (chosen.empty() ? "Filer_OpenDir ADFS::0.$\n~30\n" : "Run ADFS::0.$." + chosen + "\n");
 }
 
 std::string amstrad_disk(Bytes data, std::string_view name) {
@@ -2088,7 +2088,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (one_of(core, "archimedes riscpc") && (dump || one_of(ext, "adf jfd apd")) &&
       !one_of(sync.get_string("rom"), "120 030 test")) { // Arthur's desktop has no command line
-    return risc_os_disk(data, name);
+    return risc_os_disk(data, name, core == "riscpc");
   }
   if (core == "amstradcpc" && (dump || one_of(ext, "dsk edsk"))) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
