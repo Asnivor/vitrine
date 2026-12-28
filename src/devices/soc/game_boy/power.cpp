@@ -79,10 +79,12 @@ void GameBoyChip::power_on(std::uint32_t seed) {
   for (std::size_t channel = 0; channel < kChannels; ++channel) {
     put_level(static_cast<Channel>(channel), 0);
   }
-  fill_memories(seed);
-  if (registers_ == Registers::MegaDuck) {
+  if (registers_ == Registers::MegaDuck) { // its RAM comes up clear: Commin's 5 in 1 counts on that
     boot_done_ = true;
-  } else if (!has_boot_rom_) {
+    return;
+  }
+  fill_memories(seed);
+  if (!has_boot_rom_) {
     skip_boot_rom();
   }
 }

@@ -28,6 +28,7 @@ The arrow keys, X and Z for A and B, Return for START, Backspace for SELECT; or 
 
 - How the chip leaves its registers when the power comes on, and whether it has the first Game Boy's faults.
 - The Super QuiQue and the other learning computers with a keyboard, and their cartridge (Bilder Lexikon).
+- Duck Adventures starts, but its first level is a jumble. MAME has the same.
 - The link cable. The panel's speed is a guess.
 
 ## Checked
