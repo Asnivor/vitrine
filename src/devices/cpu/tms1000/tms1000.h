@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol, hap
-// Derived from: MAME src/devices/cpu/tms1000/ (tms1k_base, tms1000, tms1100, tms1400, tms0970 and tms0980)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/tms1000/ (tms1k_base, tms1000, tms1100, tms1400, tms0970 and tms0980)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a C++ class template over
 // the machine's pins (no virtual calls), a whole instruction at a time, one class for five chips; the standard
 // instruction sets are tables of ours (tms1000_instructions.cpp), and savestates go in Vitrine's archive.

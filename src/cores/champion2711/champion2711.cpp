@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:David Viens
-// Derived from: MAME src/mame/unisonic/unichamp.cpp (the memory map, the buttons and the clocks)
+// Derived from: MAME @ db241df3f0 src/mame/unisonic/unichamp.cpp (the memory map, the buttons and the clocks)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 
 // Unisonic's Champion 2711 of 1978, a console for card games: the only one built from General Instrument's Gimini 8950

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Fabio Priuli
-// Derived from: MAME src/devices/bus/chanf/rom.cpp (the order of the address lines of the 2102, the banks)
+// Derived from: MAME @ db241df3f0 src/devices/bus/chanf/rom.cpp (the order of the address lines of the 2102, the banks)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   One class for every board, told from the image; the light of Saba's chess, after BizHawk's Channel F core.
 

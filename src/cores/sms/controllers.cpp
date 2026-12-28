@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/sms_ctrl/ (see controllers.h), copyright-holders Fabio Priuli, Enik Land
+// Derived from: MAME @ db241df3f0 src/devices/bus/sms_ctrl/ (see controllers.h), copyright-holders Fabio Priuli, Enik
+// Land
 
 #include "cores/sms/controllers.h"
 

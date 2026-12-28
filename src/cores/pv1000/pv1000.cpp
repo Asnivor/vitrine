@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/casio/pv1000.cpp (the map, the ports, the sticks' lines), copyright-holders Wilbert Pol
+// Derived from: MAME @ db241df3f0 src/mame/casio/pv1000.cpp (the map, the ports, the sticks' lines), copyright-holders
+// Wilbert Pol
 
 // Casio's PV-1000 of 1983: a Z80, 2K of RAM and one big chip, gate_array.h.
 //

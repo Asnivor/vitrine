@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // copyright-holders:Juergen Buchmueller, Angelo Salese (GPL-2.0-or-later)
-// Derived from: MAME src/mame/atari/atari400.cpp (the 5200's map, the keypad's codes)
+// Derived from: MAME @ db241df3f0 src/mame/atari/atari400.cpp (the 5200's map, the keypad's codes)
 // Modifications: Copyright (C) 2026 Vitrine contributors. Vitrine's own machine, on the parts of its Atari 8-bit core.
 
 // Atari's 5200 SuperSystem of 1982: the 400's processor, ANTIC, GTIA and POKEY with another map, 16K of memory, 2K of

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/epoch/scv.cpp, src/devices/bus/scv/rom.cpp (the map, the ports, the cartridges' banks),
-// copyright-holders Wilbert Pol
+// Derived from: MAME @ db241df3f0 src/mame/epoch/scv.cpp, src/devices/bus/scv/rom.cpp (the map, the ports, the
+// cartridges' banks), copyright-holders Wilbert Pol
 
 // Epoch's Super Cassette Vision of 1984, and the French one by Yeno: a uPD7801, a picture with 128 sprites (picture.h)
 // and a second microcomputer for the sound.

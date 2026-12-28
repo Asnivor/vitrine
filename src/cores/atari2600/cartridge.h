@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1995-2026 Bradford W. Mott, Stephen Anthony and the Stella Team (GPL-2.0-or-later)
-// Derived from: Stella src/emucore/Cart*.{cxx,hxx} (how each kind of cartridge switches its banks)
+// Derived from: Stella @ c0541eba79 src/emucore/Cart*.{cxx,hxx} (how each kind of cartridge switches its banks)
 // Modifications: Copyright (C) 2026 Vitrine contributors: one class with a table of the kinds, which the bus calls for
 // each access; the Supercharger's own program written anew.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/mikey.cpp, src/mikey_inline.h, src/lcd_screen_inline.h, src/audio_inline.h
+// Derived from: Gearlynx @ 142b5004f6 src/mikey.cpp, src/mikey_inline.h, src/lcd_screen_inline.h, src/audio_inline.h
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 #include "devices/soc/atari_lynx/mikey.h"

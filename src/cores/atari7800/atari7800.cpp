@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Atari/A7800Hawk/ (MIT; the map, the slow accesses, the
 // light gun's timing)
-// Derived from: MAME src/mame/atari/a7800.cpp (the control register, the two buttons), copyright-holders Dan Boris,
-// Fabio Priuli, Mike Saarna, Robert Tuccitto
+// Derived from: MAME @ db241df3f0 src/mame/atari/a7800.cpp (the control register, the two buttons), copyright-holders
+// Dan Boris, Fabio Priuli, Mike Saarna, Robert Tuccitto
 
 // Atari's 7800 of 1986: MARIA for the picture, a 6502 that it can halt, 4K of RAM, and the TIA and the RIOT of a 2600,
 // which give it its sound and its controllers, and make it a whole 2600 when such a cartridge is in.

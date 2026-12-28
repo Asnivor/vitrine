@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1995-2026 Bradford W. Mott, Stephen Anthony and the Stella Team (GPL-2.0-or-later)
-// Derived from: Stella src/common/PaletteHandler.cxx (its standard colours)
+// Derived from: Stella @ c0541eba79 src/common/PaletteHandler.cxx (its standard colours)
 
 #pragma once
 

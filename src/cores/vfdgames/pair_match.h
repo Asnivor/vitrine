@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/handheld/hh_hmcs40.cpp, src/mame/layout/pairmtch.lay
+// Derived from: MAME @ db241df3f0 src/mame/handheld/hh_hmcs40.cpp, src/mame/layout/pairmtch.lay
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The second processor as a part of its own;
 // the display as a drawing of ours.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/timing.c, Core/joypad.c
+// Derived from: SameBoy @ ea667ad79a Core/timing.c, Core/joypad.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // Time: a 16-bit counter from whose falling bits come the timer's, the link's and the sound's clocks.

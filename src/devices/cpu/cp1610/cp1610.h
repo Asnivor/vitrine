@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND MIT AND GPL-3.0-or-later
 // copyright-holders:Frank Palazzolo
-// Derived from: MAME src/devices/cpu/cp1610/cp1610.cpp (the instructions, their flags and their timing)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/cp1610/cp1610.cpp (the instructions, their flags and their timing)
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/CPUs/CP1610/CP1610.Execute.cs (MIT; what may be interrupted)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a C++ class template over
 // the machine's bus (no virtual calls), decoded by field, savestates in Vitrine's archive.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/mikey.h, src/mikey.cpp, src/mikey_inline.h, src/lcd_screen.h, src/lcd_screen_inline.h,
-// src/audio_inline.h Modifications: Copyright (C) 2026 Vitrine contributors
+// Derived from: Gearlynx @ 142b5004f6 src/mikey.h, src/mikey.cpp, src/mikey_inline.h, src/lcd_screen.h,
+// src/lcd_screen_inline.h, src/audio_inline.h Modifications: Copyright (C) 2026 Vitrine contributors
 
 // Mikey, the Atari Lynx's other chip, without the processor in it: eight timers, four sound channels that are timers as
 // well, the picture's way from the memory to the panel, the serial line, the interrupts, and the lines to the

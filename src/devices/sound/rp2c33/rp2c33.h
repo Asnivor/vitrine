@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/sound/rp2c33_snd.cpp, copyright-holders cam900, Brad Smith, Brezza
+// Derived from: MAME @ db241df3f0 src/devices/sound/rp2c33_snd.cpp, copyright-holders cam900, Brad Smith, Brezza
 
 #pragma once
 

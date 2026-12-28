@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Dan Boris, hap
-// Derived from: MAME src/mame/entex/advision.cpp (the sound processor's pins)
+// Derived from: MAME @ db241df3f0 src/mame/entex/advision.cpp (the sound processor's pins)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The processor as a part of its own.
 
 #pragma once

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Wilbert Pol, hap (BSD-3-Clause)
-// Derived from: MAME src/mame/philips/odyssey2.cpp, src/devices/bus/odyssey2/voice.cpp
+// Derived from: MAME @ db241df3f0 src/mame/philips/odyssey2.cpp, src/devices/bus/odyssey2/voice.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors. Vitrine's own machine, with the two chips' pictures mixed dot
 // by dot as they are drawn.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/display.c
+// Derived from: SameBoy @ ea667ad79a Core/display.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The picture, a pixel at a time as the chip makes it. A line of 456 periods: 80 in which the OAM is searched for ten

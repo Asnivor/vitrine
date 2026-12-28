@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/memory.c
+// Derived from: SameBoy @ ea667ad79a Core/memory.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The chip's memory map, its registers and the two transfers: into the OAM, and the Color's into the video memory.

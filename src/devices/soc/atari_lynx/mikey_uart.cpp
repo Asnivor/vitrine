@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/mikey_inline.h
+// Derived from: Gearlynx @ 142b5004f6 src/mikey_inline.h
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 // Mikey's serial line, ComLynx: eleven bits a byte (start, eight of data, parity, stop), a bit in every eight borrows

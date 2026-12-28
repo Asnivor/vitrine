@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Peter Trauner, Robbbert, Manfred Schneider (GPL-2.0-or-later)
-// Derived from: MAME src/mame/interton/vc4000.cpp (the keys' wiring, the program files)
+// Derived from: MAME @ db241df3f0 src/mame/interton/vc4000.cpp (the keys' wiring, the program files)
 // Modifications: Copyright (C) 2026 Vitrine contributors. Vitrine's own machine, with the extension board and tapes.
 
 // The TV Games Computer that Elektor's readers could build from 1979: the parts of an Interton VC 4000 with a monitor

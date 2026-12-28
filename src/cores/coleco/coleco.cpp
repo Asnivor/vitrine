@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/coleco/coleco.cpp (copyright-holders Mike Balfour, Ben Bruscella, Sean Young, Frank
-// Palazzolo) and src/devices/bus/coleco/expansion/sgm.cpp (copyright-holders Dirk Best)
+// Derived from: MAME @ db241df3f0 src/mame/coleco/coleco.cpp (copyright-holders Mike Balfour, Ben Bruscella, Sean
+// Young, Frank Palazzolo) and src/devices/bus/coleco/expansion/sgm.cpp (copyright-holders Dirk Best)
 
 // Coleco's ColecoVision of 1982: a Z80A, a TMS9928A with 16K of its own, an SN76489A, 8K of ROM and 1K of RAM. The
 // European one has a TMS9929A.

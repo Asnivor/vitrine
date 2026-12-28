@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/vtech/socrates.cpp, socrates_a.cpp (the map, the ports, the picture, the voices),
-// copyright-holders Jonathan Gevaryahu
+// Derived from: MAME @ db241df3f0 src/mame/vtech/socrates.cpp, socrates_a.cpp (the map, the ports, the picture, the
+// voices), copyright-holders Jonathan Gevaryahu
 
 // Video Technology's Socrates of 1988, a console to learn with: a Z80, 64K of RAM that is the picture's as well, and
 // one chip for the rest. See docs/socrates.md.

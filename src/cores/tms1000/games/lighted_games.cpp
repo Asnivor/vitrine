@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND CC0-1.0 AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/handheld/hh_tms1k.cpp (how the lights, buttons and loudspeakers are wired; BSD-3-Clause)
-// and MAME src/mame/layout/comparca.lay, xl25.lay and quizwizc.lay (where the lights and the print lie; CC0-1.0).
+// Derived from: MAME @ db241df3f0 src/mame/handheld/hh_tms1k.cpp (how the lights, buttons and loudspeakers are wired;
+// BSD-3-Clause) and MAME @ db241df3f0 src/mame/layout/comparca.lay, xl25.lay and quizwizc.lay (where the lights and the
+// print lie; CC0-1.0).
 //
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for Vitrine's own machine, with
 // cases drawn anew.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Peter Trauner, David Viens (GPL-2.0-or-later)
-// Derived from: MAME src/mame/arcadia/arcadia_v.cpp, arcadia_a.cpp (the registers, the objects' places, the noise)
-// Modifications: Copyright (C) 2026 Vitrine contributors: see s2637.h.
+// Derived from: MAME @ db241df3f0 src/mame/arcadia/arcadia_v.cpp, arcadia_a.cpp (the registers, the objects' places,
+// the noise) Modifications: Copyright (C) 2026 Vitrine contributors: see s2637.h.
 
 #include "devices/video/s2637/s2637.h"
 

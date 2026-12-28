@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/devices/cpu/tms1000/smc1102.cpp, smc1102.h (what the chip adds to a TMS1100, its timing and
-// its table of micro-instructions)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A processor of its own that runs whole
-// instructions.
+// Derived from: MAME @ db241df3f0 src/devices/cpu/tms1000/smc1102.cpp, smc1102.h (what the chip adds to a TMS1100, its
+// timing and its table of micro-instructions) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
+// A processor of its own that runs whole instructions.
 
 #pragma once
 

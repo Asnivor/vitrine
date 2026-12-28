@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/epoch/scv.cpp (the picture, the colours as measured there), copyright-holders Wilbert Pol
+// Derived from: MAME @ db241df3f0 src/mame/epoch/scv.cpp (the picture, the colours as measured there),
+// copyright-holders Wilbert Pol
 
 #include "cores/scv/picture.h"
 

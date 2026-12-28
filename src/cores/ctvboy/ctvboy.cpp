@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/misc/ctvboy.cpp (the map, the ports, the sound's decay), copyright-holders hap
+// Derived from: MAME @ db241df3f0 src/mame/misc/ctvboy.cpp (the map, the ports, the sound's decay), copyright-holders
+// hap
 
 // Gakken's Compact Vision TV Boy of 1983: an MC6847, 2K of RAM, a stick and two buttons. The processor is in the
 // cartridge, an MC6801U4 with the game in its own 4K of ROM.

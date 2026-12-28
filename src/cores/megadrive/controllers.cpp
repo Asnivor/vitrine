@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ares ares/md/controller/, MAME src/devices/bus/sms_ctrl/ (see controllers.h), Copyright (c) 2004-2025
-// ares team, Near et al; copyright-holders Vas Crabb
+// Derived from: ares @ 620acad1fa ares/md/controller/, MAME @ db241df3f0 src/devices/bus/sms_ctrl/ (see controllers.h),
+// Copyright (c) 2004-2025 ares team, Near et al; copyright-holders Vas Crabb
 
 #include "cores/megadrive/controllers.h"
 

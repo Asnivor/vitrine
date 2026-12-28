@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/suzy_inline.h
+// Derived from: Gearlynx @ 142b5004f6 src/suzy_inline.h
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 // How long Suzy needs for a row of a sprite. She fetches the source in bursts of four bytes, unpacks it into a queue of

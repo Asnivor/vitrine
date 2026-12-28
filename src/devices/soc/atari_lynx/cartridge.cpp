@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/media.cpp, src/media_inline.h, src/game_db.h
+// Derived from: Gearlynx @ 142b5004f6 src/media.cpp, src/media_inline.h, src/game_db.h
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 #include "devices/soc/atari_lynx/cartridge.h"

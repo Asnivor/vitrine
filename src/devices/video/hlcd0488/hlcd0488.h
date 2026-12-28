@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol, hap
-// Derived from: MAME src/devices/video/hlcd0488.cpp
+// Derived from: MAME @ db241df3f0 src/devices/video/hlcd0488.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew: the lines are set together,
 // and the outputs are read instead of sent.
 

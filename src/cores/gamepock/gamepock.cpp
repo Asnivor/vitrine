@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/epoch/gamepock.cpp (the map, the ports, the display's three drivers), copyright-holders
-// Wilbert Pol, hap
+// Derived from: MAME @ db241df3f0 src/mame/epoch/gamepock.cpp (the map, the ports, the display's three drivers),
+// copyright-holders Wilbert Pol, hap
 
 // Epoch's Game Pocket Computer of 1984: a uPD78C06 with 4K of ROM inside, a liquid crystal display of 75 by 64 dots
 // behind three HD44102s, and cartridges.

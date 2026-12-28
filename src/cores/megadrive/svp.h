@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ares ares/md/cartridge/board/svp.cpp (the memory controller, the 68000's side), Copyright (c) 2004-2025
-// ares team, Near et al
+// Derived from: ares @ 620acad1fa ares/md/cartridge/board/svp.cpp (the memory controller, the 68000's side), Copyright
+// (c) 2004-2025 ares team, Near et al
 
 #pragma once
 

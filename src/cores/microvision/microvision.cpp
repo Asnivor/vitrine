@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol, hap
-// Derived from: MAME src/mame/miltonbradley/microvision.cpp (what the processors' pins are wired to, the knob's times)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
+// Derived from: MAME @ db241df3f0 src/mame/miltonbradley/microvision.cpp (what the processors' pins are wired to, the
+// knob's times) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 
 // Milton Bradley's Microvision of 1979: a display of 16 by 16 dots, twelve buttons, a knob and a buzzer. The console
 // has no processor. Every cartridge brings its own, with the program inside: a TMS1100, or an 8021 in the first of

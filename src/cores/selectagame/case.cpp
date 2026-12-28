@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/entex/sag.cpp (the buttons, the switches and their lines) and src/mame/layout/sag.lay
-// (CC0-1.0, where the lights are)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A table for Vitrine's own machine; the
-// picture of the case is ours.
+// Derived from: MAME @ db241df3f0 src/mame/entex/sag.cpp (the buttons, the switches and their lines) and
+// src/mame/layout/sag.lay (CC0-1.0, where the lights are) Modifications: Copyright (C) 2026 Vitrine contributors,
+// GPL-3.0-or-later. A table for Vitrine's own machine; the picture of the case is ours.
 
 #include "cores/selectagame/case.h"
 

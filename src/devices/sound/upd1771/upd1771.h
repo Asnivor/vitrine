@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/cpu/upd177x/upd177x.cpp, upd177xd.cpp, copyright-holders Wilbert Pol
+// Derived from: MAME @ db241df3f0 src/devices/cpu/upd177x/upd177x.cpp, upd177xd.cpp, copyright-holders Wilbert Pol
 
 #pragma once
 

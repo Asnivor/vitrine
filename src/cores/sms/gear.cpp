@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/sega/sms_m.cpp (see gear.h), copyright-holders Wilbert Pol, Charles MacDonald, Mathis
-// Rosenhauer, Brad Oliver, Michael Luong, Fabio Priuli, Enik Land
+// Derived from: MAME @ db241df3f0 src/mame/sega/sms_m.cpp (see gear.h), copyright-holders Wilbert Pol, Charles
+// MacDonald, Mathis Rosenhauer, Brad Oliver, Michael Luong, Fabio Priuli, Enik Land
 
 #include "cores/sms/gear.h"
 

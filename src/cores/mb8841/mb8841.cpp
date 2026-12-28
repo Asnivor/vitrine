@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/handheld/scrablex.cpp (what the pins do)
+// Derived from: MAME @ db241df3f0 src/mame/handheld/scrablex.cpp (what the pins do)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine around it.
 
 #include "cores/mb8841/mb8841.h"

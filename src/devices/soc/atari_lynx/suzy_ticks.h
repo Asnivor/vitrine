@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/suzy_defines.h
+// Derived from: Gearlynx @ 142b5004f6 src/suzy_defines.h
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 // How long the parts of Suzy's work take, in ticks of 1/16 us.

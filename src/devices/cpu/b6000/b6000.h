@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/devices/cpu/rw5000/ (rw5000base, b5000, b5000op, b6000 and b6100)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/rw5000/ (rw5000base, b5000, b5000op, b6000 and b6100)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as a C++ class template over
 // the chip's pins (no virtual calls), one class for the two chips, with savestates in Vitrine's archive.
 

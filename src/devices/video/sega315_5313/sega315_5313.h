@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ares ares/md/vdp/ (the order of the accesses to the memory, the queue, DMA, the planes, the sprites and
-// the interrupts), Copyright (c) 2004-2025 ares team, Near et al
+// Derived from: ares @ 620acad1fa ares/md/vdp/ (the order of the accesses to the memory, the queue, DMA, the planes,
+// the sprites and the interrupts), Copyright (c) 2004-2025 ares team, Near et al
 
 // Sega's 315-5313, the Mega Drive's video chip (Yamaha's YM7101), access by access: the later 315-5660, 315-5700 and
 // 315-5960 have it inside. Its tone generator is devices::Sn76489. See README.md.

@@ -2,8 +2,8 @@
 // Copyright (c) BizHawk team
 // copyright-holders:Fabio Priuli
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Intellivision/Cartridge.cs, Intellicart.cs
-// Derived from: MAME src/devices/bus/intv/slot.cpp, ecs.cpp; the addresses in hash/intv.xml and intvecs.xml (CC0-1.0)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.
+// Derived from: MAME @ db241df3f0 src/devices/bus/intv/slot.cpp, ecs.cpp; the addresses in hash/intv.xml and
+// intvecs.xml (CC0-1.0) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.
 
 #include "cores/intellivision/cartridge.h"
 

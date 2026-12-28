@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/video/315_5124.cpp (see sega315_5124.h), copyright-holders Wilbert Pol, Enik Land
+// Derived from: MAME @ db241df3f0 src/devices/video/315_5124.cpp (see sega315_5124.h), copyright-holders Wilbert Pol,
+// Enik Land
 
 #include "devices/video/sega315_5124/sega315_5124.h"
 

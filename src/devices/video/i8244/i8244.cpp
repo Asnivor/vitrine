@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Peter Trauner, Wilbert Pol, hap (BSD-3-Clause)
-// Derived from: MAME src/devices/video/i8244.cpp
+// Derived from: MAME @ db241df3f0 src/devices/video/i8244.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors. Written anew: spans of dots, and objects that go on until the
 // chip has seen their end.
 

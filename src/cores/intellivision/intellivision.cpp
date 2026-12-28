@@ -3,7 +3,8 @@
 // copyright-holders:Nathan Woods, Frank Palazzolo, Fabio Priuli
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Intellivision/Intellivision.MemoryMap.cs,
 //               Intellivision.IEmulator.cs (what answers where, and the order of a frame)
-// Derived from: MAME src/mame/mattel/intv.cpp, intv_m.cpp, src/devices/bus/intv/{voice,ecs}.cpp (the bus requests, the
+// Derived from: MAME @ db241df3f0 src/mame/mattel/intv.cpp, intv_m.cpp, src/devices/bus/intv/{voice,ecs}.cpp (the bus
+// requests, the
 //               Intellivoice and the Entertainment Computer System)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 

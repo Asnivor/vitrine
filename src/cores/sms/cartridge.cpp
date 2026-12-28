@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/sega8/rom.cpp, sega8_slot.cpp (see cartridge.h), copyright-holders Fabio Priuli
+// Derived from: MAME @ db241df3f0 src/devices/bus/sega8/rom.cpp, sega8_slot.cpp (see cartridge.h), copyright-holders
+// Fabio Priuli
 
 #include "cores/sms/cartridge.h"
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 1995-2026 Bradford W. Mott, Stephen Anthony and the Stella Team (GPL-2.0-or-later)
-// Derived from: Stella src/emucore/tia/{Player,Missile,Ball,Playfield}.{cxx,hxx}, DrawCounterDecodes.cxx
+// Derived from: Stella @ c0541eba79 src/emucore/tia/{Player,Missile,Ball,Playfield}.{cxx,hxx}, DrawCounterDecodes.cxx
 // Modifications: Copyright (C) 2026 Vitrine contributors: made plain state machines of a clock at a time (no cache of
 // unchanged lines, no debug colours), their common parts taken out.
 

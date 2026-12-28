@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/apu.c
+// Derived from: SameBoy @ ea667ad79a Core/apu.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The sound: two square waves, the first with a sweep, 32 samples of four bits, and noise. It runs at 2 MHz, and what

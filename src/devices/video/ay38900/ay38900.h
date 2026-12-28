@@ -3,8 +3,8 @@
 // copyright-holders:Nathan Woods, Frank Palazzolo
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Intellivision/STIC.cs (what may be reached when, the
 //               registers' bits, the interactions)
-// Derived from: MAME src/mame/mattel/stic.cpp, stic.h, intv_m.cpp (the screen's layout, the delays, the bus requests)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.
+// Derived from: MAME @ db241df3f0 src/mame/mattel/stic.cpp, stic.h, intv_m.cpp (the screen's layout, the delays, the
+// bus requests) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.
 
 #pragma once
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/sega/sg1000.cpp (the keys' and the sticks' lines), copyright-holders Curt Coder
+// Derived from: MAME @ db241df3f0 src/mame/sega/sg1000.cpp (the keys' and the sticks' lines), copyright-holders Curt
+// Coder
 
 #pragma once
 

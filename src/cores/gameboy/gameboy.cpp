@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/display.c (the panels' colours)
+// Derived from: SameBoy @ ea667ad79a Core/display.c (the panels' colours)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // Nintendo's Game Boy of 1989, the Game Boy Pocket, the Game Boy Light and the Game Boy Color: a panel, eight buttons

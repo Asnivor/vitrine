@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/entex/sag.cpp (what the processors' pins are wired to, and their clocks)
+// Derived from: MAME @ db241df3f0 src/mame/entex/sag.cpp (what the processors' pins are wired to, and their clocks)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 
 // Entex's Select-A-Game of 1981: a fluorescent display of 7 by 16 lamps, six digits, seven buttons for each of two

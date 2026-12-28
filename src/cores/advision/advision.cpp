@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Dan Boris, hap
-// Derived from: MAME src/mame/entex/advision.cpp (what the processors' pins are wired to, the clocks and the
-// firmware set)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
+// Derived from: MAME @ db241df3f0 src/mame/entex/advision.cpp (what the processors' pins are wired to, the clocks and
+// the firmware set) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 
 // Entex's Adventure Vision of 1982: an 8048 at 11 MHz with 1K of ROM inside it, 1K of RAM beside it, a column of forty
 // red lights in a turning mirror and a COP411L for the sound.

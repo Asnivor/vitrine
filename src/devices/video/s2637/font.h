@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Peter Trauner (GPL-2.0-or-later)
-// Derived from: MAME src/mame/arcadia/arcadia_v.cpp (the shapes, which its author read from a Palladium's screen)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. As a table of its own.
+// Derived from: MAME @ db241df3f0 src/mame/arcadia/arcadia_v.cpp (the shapes, which its author read from a Palladium's
+// screen) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. As a table of its own.
 
 #pragma once
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ares ares/md/controller/ (the pads, a port's registers), Copyright (c) 2004-2025 ares team, Near et al
-// Derived from: MAME src/devices/bus/sms_ctrl/teamplayer.cpp, mouse.cpp (what the Team Player and the mouse answer),
-// copyright-holders Vas Crabb
+// Derived from: ares @ 620acad1fa ares/md/controller/ (the pads, a port's registers), Copyright (c) 2004-2025 ares
+// team, Near et al Derived from: MAME @ db241df3f0 src/devices/bus/sms_ctrl/teamplayer.cpp, mouse.cpp (what the Team
+// Player and the mouse answer), copyright-holders Vas Crabb
 
 #pragma once
 

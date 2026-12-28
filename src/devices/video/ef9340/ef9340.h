@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Wilbert Pol, hap (BSD-3-Clause)
-// Derived from: MAME src/devices/video/ef9340_1.cpp, and src/mame/philips/odyssey2.cpp (how the RAM of characters is
-// wired) Modifications: Copyright (C) 2026 Vitrine contributors.
+// Derived from: MAME @ db241df3f0 src/devices/video/ef9340_1.cpp, and src/mame/philips/odyssey2.cpp (how the RAM of
+// characters is wired) Modifications: Copyright (C) 2026 Vitrine contributors.
 
 #pragma once
 

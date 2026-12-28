@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/machine/s2636.cpp (BSD-3-Clause, Vas Crabb), for the digits' shapes and the order of
-// the objects' counters
-// Modifications: written anew: see s2636.h.
+// Derived from: MAME @ db241df3f0 src/devices/machine/s2636.cpp (BSD-3-Clause, Vas Crabb), for the digits' shapes and
+// the order of the objects' counters Modifications: written anew: see s2636.h.
 
 #include "devices/video/s2636/s2636.h"
 

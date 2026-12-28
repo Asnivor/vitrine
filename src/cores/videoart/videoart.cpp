@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ljn/videoart.cpp (what is connected to what, the colours), copyright-holders hap
+// Derived from: MAME @ db241df3f0 src/mame/ljn/videoart.cpp (what is connected to what, the colours), copyright-holders
+// hap
 
 // LJN's Video Art of 1987, with which children draw on the television. The program is in the 6805R2's own ROM; a
 // cartridge has only outlines to colour. An EF9367 draws them, and a chip of LJN's own makes 128 dots with four bits of

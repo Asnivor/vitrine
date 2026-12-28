@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap, Henrik Algestam
-// Derived from: MAME src/mame/handheld/hh_sm510.cpp (how the buttons are wired, the files and the displays' sizes)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for Vitrine's own machine.
+// Derived from: MAME @ db241df3f0 src/mame/handheld/hh_sm510.cpp (how the buttons are wired, the files and the
+// displays' sizes) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for Vitrine's own
+// machine.
 
 #include "cores/lcdgames/games.h"
 

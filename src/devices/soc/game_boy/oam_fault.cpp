@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/memory.c
+// Derived from: SameBoy @ ea667ad79a Core/memory.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The fault of the chips before the Color: while the picture searches the OAM a row at a time, an address between

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol, Robbbert
-// Derived from: MAME src/mame/bandai/sv8000.cpp (the memory and port maps, the wiring and the colours)
+// Derived from: MAME @ db241df3f0 src/mame/bandai/sv8000.cpp (the memory and port maps, the wiring and the colours)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 
 // Bandai's Super Vision 8000 of 1979, also called TV Jack 8000: Japan's first console with a processor and cartridges.

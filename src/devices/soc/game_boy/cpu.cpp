@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/sm83_cpu.c
+// Derived from: SameBoy @ ea667ad79a Core/sm83_cpu.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The SM83: something between an 8080 and a Z80, with four periods of the clock to each access. An access takes its

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Frank Palazzolo, Jarek Burczynski, Aaron Giles, Jonathan Gevaryahu, Couriersud
-// Derived from: MAME src/devices/sound/tms5110.cpp, tms5110.h, and the TMS5110A's pitch table in tms5110r.hxx
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The TMS5110A alone, with its speech ROM;
-// MAME's defaults: the loudspeaker's pin, a start at once, and the patent's interpolation in steps.
+// Derived from: MAME @ db241df3f0 src/devices/sound/tms5110.cpp, tms5110.h, and the TMS5110A's pitch table in
+// tms5110r.hxx Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. The TMS5110A alone, with its
+// speech ROM; MAME's defaults: the loudspeaker's pin, a start at once, and the patent's interpolation in steps.
 
 #include "devices/sound/tms5110/tms5110.h"
 

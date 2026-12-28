@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Fabio Priuli, Angelo Salese
-// Derived from: MAME src/devices/bus/a800/cart/{rom,bbsb,a5200_supercart}.cpp (what the boards answer with)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own class, which tells the boards
-// apart from a file's contents.
+// Derived from: MAME @ db241df3f0 src/devices/bus/a800/cart/{rom,bbsb,a5200_supercart}.cpp (what the boards answer
+// with) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own class, which tells the
+// boards apart from a file's contents.
 
 #include "cores/atari5200/cartridge.h"
 

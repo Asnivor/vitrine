@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/nichibutsu/myvision.cpp (the map, the ports, the keys' lines), copyright-holders Wilbert
-// Pol
+// Derived from: MAME @ db241df3f0 src/mame/nichibutsu/myvision.cpp (the map, the ports, the keys' lines),
+// copyright-holders Wilbert Pol
 
 // Nichibutsu's My Vision of 1983: a console for board games, with its keys on the case itself, fourteen in a row as for
 // a mahjong hand and a stick above them.

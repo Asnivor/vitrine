@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ares ares/md/bus/, ares/md/cpu/, ares/md/apu/ (the maps, the waits, who has which bus), Copyright (c)
-// 2004-2025 ares team, Near et al
+// Derived from: ares @ 620acad1fa ares/md/bus/, ares/md/cpu/, ares/md/apu/ (the maps, the waits, who has which bus),
+// Copyright (c) 2004-2025 ares team, Near et al
 
 // Sega's Mega Drive of 1988, the Genesis in America: a 68000 at 7.67 MHz with 64K of RAM, a Z80 with 8K that plays the
 // sound and starts the Master System's games, the 315-5313 video chip, a YM2612 and the tone generator.

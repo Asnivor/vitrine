@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause AND CC0-1.0 AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/handheld/hh_cop400.cpp (how the lights, buttons and loudspeakers are wired; BSD-3-Clause)
-// and MAME src/mame/layout/{h2hbaskbc, h2hhockeyc, h2hsoccerc, lafootb, mbaskb2, msoccer2}.lay (where the lights and
-// the print lie; CC0-1.0) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for
-// Vitrine's own machine, with the buttons laid out anew.
+// Derived from: MAME @ db241df3f0 src/mame/handheld/hh_cop400.cpp (how the lights, buttons and loudspeakers are wired;
+// BSD-3-Clause) and MAME @ db241df3f0 src/mame/layout/{h2hbaskbc, h2hhockeyc, h2hsoccerc, lafootb, mbaskb2,
+// msoccer2}.lay (where the lights and the print lie; CC0-1.0) Modifications: Copyright (C) 2026 Vitrine contributors,
+// GPL-3.0-or-later. Tables for Vitrine's own machine, with the buttons laid out anew.
 
 // The sports.
 

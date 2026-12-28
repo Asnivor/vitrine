@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/miltonbradley/vectrex_m.cpp (the motor, the wheels' colours), copyright-holders Mathis
-// Rosenhauer
+// Derived from: MAME @ db241df3f0 src/mame/miltonbradley/vectrex_m.cpp (the motor, the wheels' colours),
+// copyright-holders Mathis Rosenhauer
 
 #pragma once
 

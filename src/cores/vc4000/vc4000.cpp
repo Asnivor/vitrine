@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Peter Trauner, Robbbert, Manfred Schneider (GPL-2.0-or-later)
-// Derived from: MAME src/mame/interton/vc4000.cpp (the cartridges' maps, the keys' wiring, the sticks' values)
-// Modifications: Copyright (C) 2026 Vitrine contributors. Vitrine's own machine, with the effects register.
+// Derived from: MAME @ db241df3f0 src/mame/interton/vc4000.cpp (the cartridges' maps, the keys' wiring, the sticks'
+// values) Modifications: Copyright (C) 2026 Vitrine contributors. Vitrine's own machine, with the effects register.
 
 // Interton's VC 4000 of 1978, and some thirty consoles of other names with the same parts: a 2650, a 2636 PVI, and
 // nothing else, not even memory of their own. The PVI's 37 spare bytes have to do, unless the cartridge has more.

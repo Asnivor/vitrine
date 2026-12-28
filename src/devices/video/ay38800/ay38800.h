@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:David Viens
-// Derived from: MAME src/mame/unisonic/gic.cpp (the screen's layout, the clocks and the sound)
+// Derived from: MAME @ db241df3f0 src/mame/unisonic/gic.cpp (the screen's layout, the clocks and the sound)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.
 
 #pragma once

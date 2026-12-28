@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Peter Trauner, Robbbert, Manfred Schneider (GPL-2.0-or-later)
-// Derived from: MAME src/mame/interton/vc4000_v.cpp (the sticks' values)
+// Derived from: MAME @ db241df3f0 src/mame/interton/vc4000_v.cpp (the sticks' values)
 // Modifications: Copyright (C) 2026 Vitrine contributors.
 
 #pragma once

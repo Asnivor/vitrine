@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/megadrive/ (the boards: rom.cpp, eeprom.cpp, jcart.cpp, sk.cpp, tplay96.cpp),
-// copyright-holders Fabio Priuli, MetalliC
-// Derived from: ares mia/medium/mega-drive.cpp (sizes of the serial memories, QuackShot's wiring), Copyright (c)
-// 2004-2025 ares team, Near et al
+// Derived from: MAME @ db241df3f0 src/devices/bus/megadrive/ (the boards: rom.cpp, eeprom.cpp, jcart.cpp, sk.cpp,
+// tplay96.cpp), copyright-holders Fabio Priuli, MetalliC Derived from: ares @ 620acad1fa mia/medium/mega-drive.cpp
+// (sizes of the serial memories, QuackShot's wiring), Copyright (c) 2004-2025 ares team, Near et al
 
 #pragma once
 

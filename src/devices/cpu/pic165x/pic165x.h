@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Tony La Porta
-// Derived from: MAME src/devices/cpu/pic16c5x/pic16c5x.cpp (BSD-3-Clause)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/pic16c5x/pic16c5x.cpp (BSD-3-Clause)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Rewritten for Vitrine as a template on the
 // machine, for General Instrument's NMOS members alone.
 

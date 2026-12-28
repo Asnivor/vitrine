@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Atari/A7800Hawk/Maria.cs (MIT; the timing of a line and
 // of the DMA)
-// Derived from: MAME src/mame/atari/maria.cpp, copyright-holders Dan Boris, Fabio Priuli, Mike Saarna, Robert Tuccitto
+// Derived from: MAME @ db241df3f0 src/mame/atari/maria.cpp, copyright-holders Dan Boris, Fabio Priuli, Mike Saarna,
+// Robert Tuccitto
 
 #pragma once
 

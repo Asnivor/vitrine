@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp, src/devices/bus/vectrex/rom.cpp
-// (the map, the ports, the banks), copyright-holders Mathis Rosenhauer, Fabio Priuli
+// Derived from: MAME @ db241df3f0 src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp,
+// src/devices/bus/vectrex/rom.cpp (the map, the ports, the banks), copyright-holders Mathis Rosenhauer, Fabio Priuli
 
 // The Vectrex of 1982: a console with a tube of its own, 9 inches and upright, whose beam draws lines instead of a
 // picture's rows.

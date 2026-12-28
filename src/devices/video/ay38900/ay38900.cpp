@@ -2,7 +2,7 @@
 // Copyright (c) BizHawk team
 // copyright-holders:Nathan Woods, Frank Palazzolo
 // Derived from: BizHawk src/BizHawk.Emulation.Cores/Consoles/Intellivision/STIC.cs
-// Derived from: MAME src/mame/mattel/stic.cpp, stic.h, intv_m.cpp
+// Derived from: MAME @ db241df3f0 src/mame/mattel/stic.cpp, stic.h, intv_m.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew.
 
 #include "devices/video/ay38900/ay38900.h"

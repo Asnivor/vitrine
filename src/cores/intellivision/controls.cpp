@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Fabio Priuli
-// Derived from: MAME src/devices/bus/intv_ctrl/handctrl.cpp, ecs_ctrl.cpp (the codes, and the keyboards' matrix)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
+// Derived from: MAME @ db241df3f0 src/devices/bus/intv_ctrl/handctrl.cpp, ecs_ctrl.cpp (the codes, and the keyboards'
+// matrix) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later.
 
 #include "cores/intellivision/controls.h"
 

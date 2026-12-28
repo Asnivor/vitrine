@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) hap (BSD-3-Clause)
-// Derived from: MAME src/devices/bus/odyssey2/chess.cpp, homecomp.cpp
+// Derived from: MAME @ db241df3f0 src/devices/bus/odyssey2/chess.cpp, homecomp.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors. The tape's carrier.
 
 #pragma once

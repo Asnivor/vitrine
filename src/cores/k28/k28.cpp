@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/tiger/k28.cpp (what the processors' pins are wired to, the clocks and the firmware set)
-// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
+// Derived from: MAME @ db241df3f0 src/mame/tiger/k28.cpp (what the processors' pins are wired to, the clocks and the
+// firmware set) Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Vitrine's own machine.
 
 // Tiger's K-2-8 (model 7-232), which Coleco sold as the Talking Teacher and Sears as Talkatron.
 //

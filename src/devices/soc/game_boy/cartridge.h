@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Copyright (c) 2015-2026 Lior Halphon
-// Derived from: SameBoy Core/mbc.c, Core/memory.c, Core/timing.c, Core/camera.c
+// Derived from: SameBoy @ ea667ad79a Core/mbc.c, Core/memory.c, Core/timing.c, Core/camera.c
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

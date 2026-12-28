@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright-holders: Frank Palazzolo, Couriersud, Jonathan Gevaryahu
-// Derived from: MAME src/devices/sound/tms5110r.hxx @ 2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e
+// Derived from: MAME @ db241df3f0 src/devices/sound/tms5110r.hxx @ 2d5bb2dc20176f765a5fb7f1e59ff4e27a41e34e
 //   (TI_028X_LATER_ENERGY, TI_5110_5220_LPC, TI_LATER_CHIRP, TI_INTERP)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

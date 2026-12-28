@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/megadrive/, ares mia/medium/mega-drive.cpp (see cartridge.h), copyright-holders
-// Fabio Priuli, MetalliC; Copyright (c) 2004-2025 ares team, Near et al
+// Derived from: MAME @ db241df3f0 src/devices/bus/megadrive/, ares @ 620acad1fa mia/medium/mega-drive.cpp (see
+// cartridge.h), copyright-holders Fabio Priuli, MetalliC; Copyright (c) 2004-2025 ares team, Near et al
 
 #include "cores/megadrive/cartridge.h"
 

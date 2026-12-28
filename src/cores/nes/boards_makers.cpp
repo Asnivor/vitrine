@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/nes/ (what some of the registers do), copyright-holders Fabio Priuli
+// Derived from: MAME @ db241df3f0 src/devices/bus/nes/ (what some of the registers do), copyright-holders Fabio Priuli
 
 // The chips of the other makers: Bandai, Irem, Jaleco, Namco, Sunsoft, Taito and NTDEC.
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/devices/cpu/hmcs40/ (hmcs40.cpp, hmcs40op.cpp)
+// Derived from: MAME @ db241df3f0 src/devices/cpu/hmcs40/ (hmcs40.cpp, hmcs40op.cpp)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Written anew as one C++ class template over
 // the machine's pins (no virtual calls), a whole instruction at a time; the program is a table of words; savestates go
 // in Vitrine's archive.

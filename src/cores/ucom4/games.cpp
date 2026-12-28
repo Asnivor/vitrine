@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND CC0-1.0 AND GPL-3.0-or-later
 // copyright-holders:hap
-// Derived from: MAME src/mame/handheld/hh_ucom4.cpp (how the lights, buttons and loudspeakers are wired; BSD-3-Clause)
-// and MAME src/mame/layout/*.lay (where the lights and the print lie; CC0-1.0), of tactix, ctntune, grobot9, mvbfree
-// and efball.
+// Derived from: MAME @ db241df3f0 src/mame/handheld/hh_ucom4.cpp (how the lights, buttons and loudspeakers are wired;
+// BSD-3-Clause) and MAME @ db241df3f0 src/mame/layout/*.lay (where the lights and the print lie; CC0-1.0), of tactix,
+// ctntune, grobot9, mvbfree and efball.
 //
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. Tables for Vitrine's own machine; the
 // pictures of the cases are ours.

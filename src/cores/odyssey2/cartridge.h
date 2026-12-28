@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Wilbert Pol, hap (BSD-3-Clause)
-// Derived from: MAME src/devices/bus/odyssey2/rom.cpp, rally.cpp, 4in1.cpp, ktaa.cpp and hash/videopac.xml
+// Derived from: MAME @ db241df3f0 src/devices/bus/odyssey2/rom.cpp, rally.cpp, 4in1.cpp, ktaa.cpp and hash/videopac.xml
 // Modifications: Copyright (C) 2026 Vitrine contributors.
 
 #pragma once

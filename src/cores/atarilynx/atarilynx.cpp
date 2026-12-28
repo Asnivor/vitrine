@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 Ignacio Sanchez
-// Derived from: Gearlynx src/gearlynx_core.cpp, src/gearlynx_core_inline.h, src/memory.cpp, src/memory_inline.h,
-// src/bus.h,
+// Derived from: Gearlynx @ 142b5004f6 src/gearlynx_core.cpp, src/gearlynx_core_inline.h, src/memory.cpp,
+// src/memory_inline.h, src/bus.h,
 //   src/input_inline.h, src/m6502_inline.h
 // Modifications: Copyright (C) 2026 Vitrine contributors
 

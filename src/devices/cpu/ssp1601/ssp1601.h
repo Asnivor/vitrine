@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ares ares/component/processor/ssp1601/ (the instructions and flags), Copyright (c) 2004-2025 ares team,
-// Near et al
+// Derived from: ares @ 620acad1fa ares/component/processor/ssp1601/ (the instructions and flags), Copyright (c)
+// 2004-2025 ares team, Near et al
 
 // Samsung's SSP1601, a signal processor of 16-bit words with a multiplier, two memories of 256 words and eight
 // pointers. The Mega Drive's SVP chip has one inside. See README.md.

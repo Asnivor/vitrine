@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/nes/ (what some of the boards' registers do), copyright-holders Fabio Priuli
+// Derived from: MAME @ db241df3f0 src/devices/bus/nes/ (what some of the boards' registers do), copyright-holders Fabio
+// Priuli
 
 // What all boards have in common: how banks are put into place, the counters behind their interrupts, the sound chips,
 // the state. The boards themselves are in boards_*.cpp.
