@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 225 systems, 776 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 227 systems, 778 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -40,6 +40,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Bandai | RX-78 | 1983 | RX-78 GUNDAM |
 | BGR Computers | Excalibur 64 | 1984 |  |
 | Bit Corporation | Bit 90 | 1983 |  |
+| Bit Corporation | Gamate | 1990 |  |
 | Bondwell | Bondwell | 1984 | Bondwell 2, Bondwell 12, Bondwell 14 |
 | Cambridge Computer | Z88 | 1988 | Cambridge Z88 (1988) |
 | Camputers | Camputers Lynx | 1983 | Lynx 48K, Lynx 96K, Lynx 128K |
@@ -232,5 +233,6 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | VTech | VTech CreatiVision | 1982 | CreatiVision, CreatiVision (Japan), FunVision, Wizzard, Rameses, VZ 2000, CreatiVision MK-II, Laser 2001, Salora Manager |
 | VTech | VTech Laser 200 | 1983 | Laser 110, Laser 200, Laser 210, VZ-200 (Dick Smith, Oceania), Laser 310 / VZ-300 |
 | VTech | Laser 350, 500 and 700 | 1985 | Laser 350, Laser 500, Laser 700 |
+| Watara | Supervision | 1992 |  |
 | Xerox | Xerox 820 | 1981 | Xerox 820, Xerox 820-II, Big Board |
 | Zenith | Zenith Z-100 (Heathkit H-100) | 1982 | Zenith Z-100 |

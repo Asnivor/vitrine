@@ -90411,6 +90411,153 @@
    }
   },
   {
+   "id": "svision",
+   "system": "Supervision",
+   "maker": "Watara",
+   "year": 1992,
+   "about": "Watara's cheap rival to the Game Boy, sold under several names, with a 160 by 160 screen in four greys and stereo sound.",
+   "models": [
+    {
+     "id": "",
+     "name": "Supervision",
+     "processor": "WDC W65C02S (a CMOS 6502), 4 MHz",
+     "video": "liquid crystal display of 160 by 160 dots, four greys",
+     "sound": "two tone channels, noise and sampled sound",
+     "memory": "8K RAM, 8K video RAM",
+     "media": "cartridges of 16K to 512K"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 100
+    }
+   ],
+   "firmware": [],
+   "keys": {
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "sv",
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gamate",
+   "system": "Gamate",
+   "maker": "Bit Corporation",
+   "year": 1990,
+   "about": "Bit Corporation's handheld of 1990, a rival to the Game Boy with its games on cards: a 160 by 150 screen in four tones and stereo sound.",
+   "models": [
+    {
+     "id": "",
+     "name": "Gamate",
+     "processor": "NCR 65CX02 (6502), 2.2165 MHz",
+     "video": "liquid crystal, 160x150 dots, four tones",
+     "sound": "AY-3-8910, stereo",
+     "memory": "1K RAM, 16K video RAM",
+     "media": "cartridges"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "bios",
+     "name": "BIOS",
+     "about": "The 1990 version is UMC's, the 1994 one Bit Corporation's. Some games sound a little different.",
+     "default": "umc",
+     "options": [
+      {
+       "id": "umc",
+       "name": "UMC ICASC00002 (1990)"
+      },
+      {
+       "id": "bit",
+       "name": "BIT ICASC00001 (1994)"
+      }
+     ]
+    }
+   ],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "gamate.bios",
+     "about": "Gamate BIOS: the UMC ICASC00002 or the BIT ICASC00001",
+     "required": true,
+     "files": [
+      {
+       "name": "gamate_bios_umc.bin",
+       "size": 4096,
+       "sha1": "ea449dc607601f9a68d855ad6ab53800d2e99297"
+      },
+      {
+       "name": "gamate_bios_bit.bin",
+       "size": 4096,
+       "sha1": "4e9dfbfe916ca485530ef4221593ab68738e2217"
+      }
+     ]
+    },
+    {
+     "id": "gamate.bios_umc",
+     "about": "Gamate BIOS, UMC ICASC00002 (what the BIOS setting asks for)",
+     "required": false,
+     "files": [
+      {
+       "name": "gamate_bios_umc.bin",
+       "size": 4096,
+       "sha1": "ea449dc607601f9a68d855ad6ab53800d2e99297"
+      }
+     ]
+    },
+    {
+     "id": "gamate.bios_bit",
+     "about": "Gamate BIOS, BIT ICASC00001 (what the BIOS setting asks for)",
+     "required": false,
+     "files": [
+      {
+       "name": "gamate_bios_bit.bin",
+       "size": 4096,
+       "sha1": "4e9dfbfe916ca485530ef4221593ab68738e2217"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
    "id": "jukebox",
    "system": "Jukebox",
    "maker": "Vitrine",
@@ -93174,6 +93321,17 @@
    ]
   },
   {
+   "id": "svision",
+   "name": "Cartridge (Watara Supervision)",
+   "extensions": [
+    "sv",
+    "bin"
+   ],
+   "machines": [
+    "svision"
+   ]
+  },
+  {
    "id": "x16crt",
    "name": "CRT cartridge (Commander X16)",
    "extensions": [
@@ -93320,6 +93478,16 @@
    ],
    "machines": [
     "adam"
+   ]
+  },
+  {
+   "id": "gamatecart",
+   "name": "Gamate cartridge",
+   "extensions": [
+    "bin"
+   ],
+   "machines": [
+    "gamate"
    ]
   },
   {

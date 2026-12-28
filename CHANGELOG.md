@@ -5,7 +5,7 @@ Changes that users will notice. For the technical details see the commit history
 
 ## 0.1.0 (in work)
 
-The first release. It has more than two hundred systems in over seven hundred models, the oldest from 1975.
+The first release. It has more than two hundred systems in over seven hundred models, the oldest from 1972.
 
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
@@ -18,6 +18,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - The Apple II and II+ have an 80-column card: `PR#3` in BASIC, and CP/M uses it by itself.
 - The Apple II to the IIe have a clock card, which ProDOS uses to date files.
 - Games written for the Roland MT-32 play their music on one (or on a CM-32L), on the Atari ST family, PCs, PC-98, X68000, SAM Coupé and FS-A1GT. You need its ROMs.
+- The first game consoles: the Magnavox Odyssey, the Pong consoles, and the Watara Supervision and Gamate handhelds.
 - A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program. It reads the disks of more than thirty filing systems, and makes blank ones.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
 - Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
