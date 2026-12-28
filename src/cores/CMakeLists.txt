@@ -1980,6 +1980,7 @@ add_library(vitrine_sc3000 STATIC
   sc3000/cartridge.h
   sc3000/keyboard.cpp
   sc3000/keyboard.h
+  sc3000/multivision.h
   sc3000/sc3000.cpp
   sc3000/sc3000.h
   sc3000/sf7000.cpp

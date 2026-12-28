@@ -5,6 +5,11 @@
       "file": "sc3000.bin",
       "offset": 0,
       "size": 8192
+    },
+    "sc3000.multivision": {
+      "file": "multivision.bin",
+      "offset": 0,
+      "size": 16384
     }
   },
   "cases": [
@@ -594,6 +599,237 @@
         "audio": "c153687e9a0aecbc",
         "memory": "38e14a87863b5f0c",
         "lag_frames": 311
+      }
+    },
+    {
+      "name": "the Othello Multivision FG-2000, each key and stick",
+      "sync": {
+        "model": "FG-2000"
+      },
+      "frames": 440,
+      "keys": [
+        {
+          "from": 300,
+          "to": 302,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 304,
+          "to": 306,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 310,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 312,
+          "to": 314,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 316,
+          "to": 318,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 322,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 326,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 354,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 358,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 362,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 364,
+          "to": 366,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 370,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 372,
+          "to": 374,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 378,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 382,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 384,
+          "to": 386,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 388,
+          "to": 390,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 394,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 396,
+          "to": 398,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "P2 B2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "MEMORY GOOD",
+          "DONE",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
       }
     }
   ]

@@ -907,6 +907,7 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `sc3000.sf7000` | SF-7000 Super Control Station IPL ROM (8K; needed when the SF-7000 is fitted) | optional | no | `SF-7000 IPL ROM (ipl.rom)`, 8192, `77339a6db2593aadc638bed77b8e9bed5d9d87e3`, ideal |
+| `sc3000.multivision` | Othello Multivision ROM (16K; needed for the FG-1000 and FG-2000) | optional | no | `Othello Multivision ROM (omvbios.bin)`, 16384, `6d7c64dd60dee4a33061d3d3a7c2ed190d895cdb`, ideal |
 
 ## Radio-86RK (`radio86rk`)
 
