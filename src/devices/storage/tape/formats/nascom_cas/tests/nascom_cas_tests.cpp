@@ -7,6 +7,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <exception>
+#include <span>
 #include <vector>
 
 namespace vitrine::devices {
@@ -63,6 +65,69 @@ TEST_CASE("Nascom CAS damage and invalid records", "[nascom_cas]") {
   ++file[8];
   CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
   file.resize(8);
+  CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
+}
+
+TEST_CASE("Nascom CAS rejects empty and uniform damaged input", "[nascom_cas][damage]") {
+  CHECK_THROWS_AS(read_nascom_cas({}), TapeFormatError);
+  CHECK_THROWS_AS(read_nascom_cas(std::vector<std::uint8_t>(300, 0x00)), TapeFormatError);
+  CHECK_THROWS_AS(read_nascom_cas(std::vector<std::uint8_t>(300, 0xFF)), TapeFormatError);
+}
+
+TEST_CASE("Nascom CAS tolerates every short cut through its block", "[nascom_cas][damage]") {
+  std::vector<std::uint8_t> file = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x10, 0, 2, 0x11};
+  std::uint8_t data_sum = 0;
+  for (std::size_t index = 0; index < 256; ++index) {
+    const auto value = static_cast<std::uint8_t>(index);
+    file.push_back(value);
+    data_sum = static_cast<std::uint8_t>(data_sum + value);
+  }
+  file.push_back(data_sum);
+
+  for (std::size_t length = 0; length < 300; ++length) {
+    try {
+      const auto blocks = read_nascom_cas(std::span<const std::uint8_t>(file).first(length));
+      CHECK_FALSE(blocks.empty());
+    } catch (const TapeFormatError&) {
+    } catch (const std::exception&) {
+      FAIL_CHECK("Nascom CAS cut data threw an exception outside TapeFormatError");
+    } catch (...) {
+      FAIL_CHECK("Nascom CAS cut data threw a non-standard exception");
+    }
+  }
+}
+
+TEST_CASE("Nascom CAS refuses damaged header and data checksums", "[nascom_cas][damage]") {
+  std::vector<std::uint8_t> file = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00};
+  CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
+
+  file = {0xFF, 0xFF, 0xFF, 0xFF, 0x34, 0x12, 3, 1, 0xFF, 0x11, 0x22, 0x33, 0x66};
+  ++file[8];
+  CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
+  file[8] = 0x44;
+  ++file[12];
+  CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
+}
+
+TEST_CASE("Nascom CAS length and address boundary values stay usable or are refused", "[nascom_cas][damage]") {
+  std::vector<std::uint8_t> file = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0xFF, 0};
+  std::uint8_t data_sum = 0;
+  for (std::size_t index = 0; index < 256; ++index) {
+    const auto value = static_cast<std::uint8_t>(index ^ 0xA5);
+    file.push_back(value);
+    data_sum = static_cast<std::uint8_t>(data_sum + value);
+  }
+  std::uint8_t header_sum = 0;
+  for (std::size_t index = 4; index < 8; ++index) {
+    header_sum = static_cast<std::uint8_t>(header_sum + file[index]);
+  }
+  file[8] = header_sum;
+  file.push_back(data_sum);
+  CHECK(read_nascom_cas(file).size() == 1);
+
+  file = {0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0, 0};
+  CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
+  file[6] = 0xFF;
   CHECK_THROWS_AS(read_nascom_cas(file), TapeFormatError);
 }
 

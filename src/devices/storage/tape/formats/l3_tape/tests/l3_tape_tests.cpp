@@ -8,6 +8,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
+#include <new>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -80,3 +83,115 @@ TEST_CASE("Level 3 tape: what isn't one", "[tape][l3_tape]") {
   CHECK_FALSE(is_l3_tape({}));
   CHECK_FALSE(is_l3_tape(file_of("GAME", 'B'))); // a Thomson's, GAME.BAS
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("Level 3 tape damage: every prefix through the first 300 bytes", "[tape][l3_tape][damage]") {
+  const auto image = file_of("DAMAGE", 2);
+  for (std::size_t length = 0; length <= 300 && length <= image.size(); ++length) {
+    INFO("prefix length " << length);
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    const bool detected = is_l3_tape(cut);
+    CHECK(detected == l3_tape_file(cut).has_value());
+    bool accepted = false;
+    bool format_error = false;
+    try {
+      const auto blocks = read_l3_tape(cut);
+      accepted = blocks.empty() == false;
+    } catch (const TapeFormatError&) {
+      format_error = true;
+    } catch (const std::bad_alloc&) {
+      FAIL("std::bad_alloc");
+    } catch (const std::length_error&) {
+      FAIL("std::length_error");
+    } catch (const std::out_of_range&) {
+      FAIL("std::out_of_range");
+    } catch (const std::exception& error) {
+      FAIL(error.what());
+    } catch (...) {
+      FAIL("unknown exception");
+    }
+    CHECK((accepted || format_error));
+  }
+}
+
+TEST_CASE("Level 3 tape damage: cuts through the header and a record", "[tape][l3_tape][damage]") {
+  auto image = file_of("MAZY", 2);
+  image.insert(image.end() - 8, {0x01, 0x3C, 0x01, 0x03, 'A', 'B', 'C', 0xE7});
+  for (std::size_t length = 90; length <= 300 && length <= image.size(); ++length) {
+    INFO("record or header length " << length);
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    try {
+      const auto files = l3_tape_files(cut);
+      const bool harmless = files.empty() || !files[0].problem.empty() || files[0].data.size() <= 3;
+      CHECK((length < 115 ? files.empty() : harmless));
+    } catch (const std::bad_alloc&) {
+      FAIL("std::bad_alloc");
+    } catch (const std::length_error&) {
+      FAIL("std::length_error");
+    } catch (const std::out_of_range&) {
+      FAIL("std::out_of_range");
+    } catch (const std::exception& error) {
+      FAIL(error.what());
+    } catch (...) {
+      FAIL("unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Level 3 tape damage: header kind and checksum", "[tape][l3_tape][damage]") {
+  auto image = file_of("TEST", 0);
+  image[98] = 0xFF;
+  CHECK_FALSE(l3_tape_file(image).has_value());
+  CHECK_FALSE(is_l3_tape(image));
+  CHECK_THROWS_AS(read_l3_tape(image), TapeFormatError);
+
+  image = file_of("TEST", 0);
+  image[95] ^= 0x01;
+  CHECK_FALSE(l3_tape_file(image).has_value());
+  CHECK_FALSE(is_l3_tape(image));
+  CHECK_THROWS_AS(read_l3_tape(image), TapeFormatError);
+}
+
+TEST_CASE("Level 3 tape damage: hostile all-byte and empty inputs", "[tape][l3_tape][damage]") {
+  for (const std::uint8_t value : {static_cast<std::uint8_t>(0), static_cast<std::uint8_t>(0xFF)}) {
+    const std::vector<std::uint8_t> image(300, value);
+    CHECK_FALSE(is_l3_tape(image));
+    CHECK_FALSE(l3_tape_file(image).has_value());
+    CHECK_THROWS_AS(read_l3_tape(image), TapeFormatError);
+  }
+  CHECK_FALSE(is_l3_tape(std::vector<std::uint8_t>{}));
+  CHECK_FALSE(l3_tape_file(std::vector<std::uint8_t>{}).has_value());
+  CHECK_THROWS_AS(read_l3_tape(std::vector<std::uint8_t>{}), TapeFormatError);
+  CHECK(l3_tape_files(std::vector<std::uint8_t>{}).empty());
+}
+
+TEST_CASE("Level 3 tape damage: record lengths at zero and 255", "[tape][l3_tape][damage]") {
+  auto image = file_of("ZERO", 0);
+  image.insert(image.end() - 8, {0x01, 0x3C, 0x01, 0x00, 0x00});
+  try {
+    const auto zero = l3_tape_files(image);
+    CHECK(zero.empty() == false);
+  } catch (const std::exception&) {
+    FAIL("A zero record length must not throw std::exception");
+  }
+
+  image = file_of("LONG", 0);
+  image.insert(image.end() - 8, {0x01, 0x3C, 0x01, 0xFF, 'X'});
+  try {
+    const auto too_long = l3_tape_files(image);
+    CHECK(too_long.empty() == false);
+  } catch (const std::bad_alloc&) {
+    FAIL("std::bad_alloc");
+  } catch (const std::length_error&) {
+    FAIL("std::length_error");
+  } catch (const std::out_of_range&) {
+    FAIL("std::out_of_range");
+  } catch (const std::exception& error) {
+    FAIL(error.what());
+  } catch (...) {
+    FAIL("unknown exception");
+  }
+}
+
+} // namespace vitrine::devices

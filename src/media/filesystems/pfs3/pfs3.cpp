@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/amiga_dos/amiga_text.h"
 #include "media/filesystems/filing_system.h"
 
@@ -133,6 +134,32 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(sectors_, "sector");
+    if (first_reserved_ <= last_reserved_ && last_reserved_ < sectors_) {
+      use.reserve(first_reserved_, last_reserved_ - first_reserved_ + 1);
+    }
+    std::set<std::uint32_t> folders;
+    check_folder(faults, use, kRootAnode, "", 0, folders);
+    use.note_shared(faults, false);
+    if (faults.mended()) {
+      return;
+    }
+    std::uint64_t free = 0;
+    for (std::uint64_t sector = 0; sector < sectors_; ++sector) {
+      free += use.taken(sector) ? 0 : 1;
+    }
+    const std::uint64_t kept = std::min(free_, kept_free_);
+    const std::uint64_t counted = free_ - kept;
+    if (counted != free) {
+      faults.add({}, std::format("it says {} are free, but {} are free of files",
+                                 counted == 1 ? "1 sector" : std::format("{} sectors", counted),
+                                 free == 1 ? "1 sector" : std::format("{} sectors", free)));
+    }
+  }
+
 private:
   struct Entry {
     int type = 0;
@@ -140,6 +167,93 @@ private:
     std::uint64_t size = 0;
     std::string name, comment, date;
   };
+
+  bool check_chain(Faults& faults, BlockUse& use, std::uint32_t number, const std::string& path) const {
+    std::set<std::uint32_t> seen;
+    while (number != 0) {
+      const auto a = anode(number);
+      if (!a) {
+        faults.add(path, "its chain of blocks is broken");
+        return false;
+      }
+      if (!seen.insert(number).second) {
+        faults.add(path, "its chain of blocks loops");
+        return false;
+      }
+      if (a->length != 0) {
+        const std::uint64_t start = a->start;
+        const std::uint64_t length = a->length;
+        if (a->start == 0xFFFFFFFF || start >= sectors_ || length > sectors_ - start) {
+          faults.add(path, "its chain of blocks leaves the disk");
+          return false;
+        }
+        for (std::uint64_t sector = start; sector < start + length; ++sector) {
+          (void)use.claim(sector, path);
+        }
+      }
+      number = a->next;
+    }
+    return true;
+  }
+
+  void check_folder(Faults& faults, BlockUse& use, std::uint32_t folder, const std::string& above, int depth,
+                    std::set<std::uint32_t>& seen_folders) const {
+    if (depth >= 32 || !seen_folders.insert(folder).second) {
+      return;
+    }
+    const std::string folder_path = above.empty() ? above : above.substr(0, above.size() - 1);
+    const auto problem = each_run(folder, [&](const Anode& run) {
+      if (run.start == 0xFFFFFFFF || run.length == 0) {
+        return false;
+      }
+      const std::uint64_t block_count = reserved_ / sector_;
+      for (std::uint32_t i = 0; i < run.length; ++i) {
+        const std::uint64_t sector =
+            static_cast<std::uint64_t>(run.start) + static_cast<std::uint64_t>(i) * block_count;
+        if (sector > 0xFFFFFFFF) {
+          faults.add(folder_path, "a directory block leaves the disk");
+          return false;
+        }
+        const auto block = reserved_block(static_cast<std::uint32_t>(sector), "DB");
+        if (!block) {
+          faults.add(folder_path, "a directory block is damaged");
+          return false;
+        }
+        for (std::size_t at = 20; at + 18 <= block->size() && (*block)[at] != 0;) {
+          const std::size_t length = (*block)[at];
+          if (length < 20 || at + length > block->size()) {
+            faults.add(folder_path, "a directory entry is damaged");
+            break;
+          }
+          const auto e = entry(std::span(*block).subspan(at, length));
+          if (e) {
+            const std::string path = above + e->name;
+            if (e->type == kFile || e->type == kRollover || e->type == kSoftLink) {
+              if (check_chain(faults, use, e->anode, path)) {
+                FileEntry file;
+                file.name = e->name;
+                file.where = e->anode;
+                file.more = e->size;
+                const auto data = read(file);
+                if (!data.problem.empty()) {
+                  faults.add(path, data.problem);
+                } else if (!data.bad.empty()) {
+                  faults.add(path, "it has unreadable sectors");
+                }
+              }
+            } else if (e->type == kFolder) {
+              check_folder(faults, use, e->anode, path + "/", depth + 1, seen_folders);
+            }
+          }
+          at += length;
+        }
+      }
+      return true;
+    });
+    if (!problem.empty()) {
+      faults.add(folder_path, problem);
+    }
+  }
 
   // A block of the reserved area, if it is where one can be and is the kind it should be.
   [[nodiscard]] std::optional<std::vector<std::uint8_t>> reserved_block(std::uint32_t sector, const char* id) const {

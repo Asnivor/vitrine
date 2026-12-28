@@ -7,10 +7,12 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstring>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <stdexcept>
 #include <string>
 
 using namespace vitrine::devices::optical;
@@ -368,4 +370,125 @@ TEST_CASE("CD image: post-gap silence and lead-out relative time are bounded", "
   CHECK(lead_out.index == 1);
   CHECK(lead_out.relative.frames() == 0);
   CHECK(lead_out.absolute == Msf::from_frames(image.leadout() + kLeadInFrames));
+}
+
+TEST_CASE("CD image damage: every prefix of a bundle through a few hundred bytes is bounded", "[optical][damage]") {
+  const std::string cue_text = "FILE \"disc.bin\" BINARY\n"
+                               "  TRACK 01 MODE1/2048\n"
+                               "    INDEX 01 00:00:00\n";
+  std::vector<std::uint8_t> cue(cue_text.begin(), cue_text.end());
+  std::vector<std::uint8_t> sector(kDataSectorBytes * 2, 0);
+  vitrine::emu::NamedFile cue_file{"disc.cue", std::span<const std::uint8_t>(cue)};
+  vitrine::emu::NamedFile sector_file{"disc.bin", std::span<const std::uint8_t>(sector)};
+  std::array<vitrine::emu::NamedFile, 2> files{cue_file, sector_file};
+  const auto bundle = cd_bundle_from_files(files);
+  REQUIRE(bundle);
+
+  for (std::size_t length = 0; length <= std::min<std::size_t>(300, bundle->size()); ++length) {
+    const std::span<const std::uint8_t> prefix(bundle->data(), length);
+    try {
+      const auto image = cd_from_image(prefix);
+      CHECK(image != nullptr);
+    } catch (const std::runtime_error&) {
+    } catch (const std::exception& exception) {
+      FAIL("Unexpected CD bundle exception: " << exception.what());
+    } catch (...) {
+      FAIL("Unexpected non-standard CD bundle exception");
+    }
+  }
+}
+
+TEST_CASE("CD image damage: hostile bundle counts and offsets throw only runtime error", "[optical][damage]") {
+  std::vector<std::uint8_t> maximum_count{'V', 'T', 'R', 'C', 'D', 'I', 'M', '1', 0xFF, 0xFF, 0xFF, 0xFF};
+  CHECK_THROWS_AS(cd_from_image(maximum_count), std::runtime_error);
+
+  std::vector<std::uint8_t> maximum_name{'V', 'T', 'R', 'C', 'D', 'I', 'M', '1', 1, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF};
+  CHECK_THROWS_AS(cd_from_image(maximum_name), std::runtime_error);
+
+  std::vector<std::uint8_t> maximum_size{'V', 'T', 'R', 'C', 'D', 'I', 'M', '1', 1,    0,    0,    0,
+                                         4,   0,   0,   0,   'x', 'y', 'z', 'w', 0xFF, 0xFF, 0xFF, 0xFF};
+  CHECK_THROWS_AS(cd_from_image(maximum_size), std::runtime_error);
+
+  std::vector<std::uint8_t> zero_count{'V', 'T', 'R', 'C', 'D', 'I', 'M', '1', 0, 0, 0, 0};
+  CHECK_THROWS_AS(cd_from_image(zero_count), std::runtime_error);
+}
+
+TEST_CASE("CD image damage: empty, FF and zero-only ISO inputs stay usable or throw runtime error",
+          "[optical][damage]") {
+  const std::vector<std::uint8_t> empty;
+  try {
+    const auto empty_image = cd_from_image(empty);
+    CHECK(empty_image != nullptr);
+  } catch (const std::runtime_error&) {
+  }
+
+  const std::vector<std::uint8_t> all_zero(300, 0);
+  const auto zero_image = cd_from_image(all_zero);
+  CHECK(zero_image != nullptr);
+  CHECK(zero_image->leadout() == 0);
+
+  const std::vector<std::uint8_t> all_ff(300, 0xFF);
+  const auto ff_image = cd_from_image(all_ff);
+  CHECK(ff_image != nullptr);
+  CHECK(ff_image->leadout() == 0);
+}
+
+TEST_CASE("CD image damage: every cue prefix and hostile times are bounded", "[optical][damage]") {
+  const std::string cue_text = "FILE \"disc.bin\" BINARY\n"
+                               "  TRACK 01 MODE1/2048\n"
+                               "    INDEX 01 00:00:00\n";
+  const std::vector<std::uint8_t> sector(kDataSectorBytes * 2, 0);
+  for (std::size_t length = 0; length <= cue_text.size(); ++length) {
+    const std::string_view prefix(cue_text.data(), length);
+    try {
+      CdImage::from_cue(prefix, [&](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return sector; });
+    } catch (const std::runtime_error&) {
+    } catch (const std::exception& exception) {
+      FAIL("Unexpected cue exception: " << exception.what());
+    } catch (...) {
+      FAIL("Unexpected non-standard cue exception");
+    }
+  }
+
+  CHECK_THROWS_AS(
+      CdImage::from_cue("", [](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return std::nullopt; }),
+      std::runtime_error);
+  CHECK_THROWS_AS(
+      CdImage::from_cue("TRACK 01 MODE1/2048\n",
+                        [](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return std::nullopt; }),
+      std::runtime_error);
+
+  const std::string backwards = "FILE \"disc.bin\" BINARY\n"
+                                "  TRACK 01 MODE1/2048\n"
+                                "    INDEX 01 00:00:10\n"
+                                "  TRACK 02 MODE1/2048\n"
+                                "    INDEX 01 00:00:05\n";
+  CHECK_THROWS_AS(CdImage::from_cue(
+                      backwards, [&](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return sector; }),
+                  std::runtime_error);
+
+  CHECK_THROWS_AS(
+      CdImage::from_cue("FILE \"disc.bin\" BINARY\n"
+                        "  TRACK 01 MODE1/2048\n"
+                        "    INDEX 01 99:XX:FF\n",
+                        [&](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return sector; }),
+      std::runtime_error);
+}
+
+TEST_CASE("CD image damage: CHD and repeated-pause damage use the documented runtime error", "[optical][damage]") {
+  std::vector<std::uint8_t> bad_chd{'M', 'C', 'o', 'm', 'p', 'r', 'H', 'D', 0, 0, 0, 0};
+  CHECK(CdImage::is_chd(bad_chd));
+  CHECK_THROWS_AS(cd_from_image(bad_chd), std::runtime_error);
+
+  const std::vector<std::uint8_t> sector(kRawSectorBytes, 0);
+  const std::string cue = "FILE \"disc.bin\" BINARY\n"
+                          "  TRACK 01 MODE1/2352\n"
+                          "    PREGAP 00:00:00\n"
+                          "    INDEX 01 00:00:00\n"
+                          "    POSTGAP 00:00:00\n";
+  const CdImage image =
+      CdImage::from_cue(cue, [&](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return sector; });
+  CHECK(image.leadout() >= 0);
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  CHECK(image.read_raw(image.leadout(), raw) == false);
 }

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
+#include "devices/storage/floppy/formats/disk_formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -78,6 +79,70 @@ TEST_CASE("Cortex plain sizes and damaged images", "[floppy][cortexdsk]") {
   auto bad_trailer = cortex(40, 1, false);
   bad_trailer[bad_trailer.size() - 16] = 'X';
   CHECK_FALSE(has_cortex_trailer(bad_trailer));
+}
+
+TEST_CASE("Cortex every short prefix is refused or usable", "[floppy][cortexdsk][damage]") {
+  const auto image = cortex(40, 1, false);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const auto cut = std::span(image).first(length);
+    const auto geometry = cortex_geometry(cut);
+    if (geometry) {
+      try {
+        const FluxDisk disk = flux_from_cortex(cut);
+        CHECK(disk.cylinders() >= 0);
+      } catch (const DiskFormatError&) {
+      } catch (...) {
+        FAIL("Cortex cut data raised an exception other than DiskFormatError");
+      }
+    } else {
+      CHECK_THROWS_AS(flux_from_cortex(cut), DiskFormatError);
+    }
+  }
+}
+
+TEST_CASE("Cortex empty, zeroed and FF-only images", "[floppy][cortexdsk][damage]") {
+  CHECK_FALSE(has_cortex_trailer({}));
+  CHECK_FALSE(cortex_geometry(std::vector<std::uint8_t>{}).has_value());
+
+  std::vector<std::uint8_t> zeroes(40 * 16 * 128);
+  REQUIRE(cortex_geometry(zeroes).has_value());
+  CHECK_NOTHROW(flux_from_cortex(zeroes));
+
+  std::vector<std::uint8_t> ff(40 * 16 * 128, 0xFF);
+  REQUIRE(cortex_geometry(ff).has_value());
+  CHECK_NOTHROW(flux_from_cortex(ff));
+}
+
+TEST_CASE("Cortex trailer counts at zero and at their largest values", "[floppy][cortexdsk][damage]") {
+  auto bad = cortex(40, 1, false);
+  const std::size_t trailer = bad.size() - 16;
+  bad[trailer + 12] = 0;
+  bad[trailer + 13] = 0;
+  CHECK_FALSE(cortex_geometry(bad).has_value());
+  CHECK_THROWS_AS(flux_from_cortex(bad), DiskFormatError);
+
+  bad = cortex(40, 1, false);
+  bad[trailer + 12] = 0xFF;
+  bad[trailer + 13] = 0xFF;
+  bad[trailer + 14] = 0xFF;
+  CHECK_FALSE(cortex_geometry(bad).has_value());
+  CHECK_THROWS_AS(flux_from_cortex(bad), DiskFormatError);
+}
+
+TEST_CASE("Cortex cuts through the header and trailer remain bounded", "[floppy][cortexdsk][damage]") {
+  auto image = cortex(40, 1, false);
+  for (std::size_t cut = image.size() - 16; cut < image.size(); ++cut) {
+    const auto damaged = std::span(image).first(cut);
+    if (cortex_geometry(damaged)) {
+      CHECK_NOTHROW(flux_from_cortex(damaged));
+    } else {
+      CHECK_THROWS_AS(flux_from_cortex(damaged), DiskFormatError);
+    }
+  }
+
+  image.resize(127);
+  CHECK_FALSE(cortex_geometry(image).has_value());
+  CHECK_THROWS_AS(flux_from_cortex(image), DiskFormatError);
 }
 
 } // namespace vitrine::devices

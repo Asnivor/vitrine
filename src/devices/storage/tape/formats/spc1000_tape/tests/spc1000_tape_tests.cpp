@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
-
 #include "devices/storage/tape/formats/tape_formats.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <exception>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -117,4 +117,89 @@ TEST_CASE("SPC-1000 text with a bad tail still yields the file records before it
   CHECK(files[0].name == "HELLO");
   CHECK(files[0].data.empty());
   CHECK(files[0].sum_right);
+}
+
+TEST_CASE("SPC-1000: every short program prefix gives a bounded result", "[tape][spc1000][damage]") {
+  const auto image = program();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + length);
+    try {
+      const auto form = devices::spc1000_tape_form(cut);
+      if (form == devices::Spc1000TapeForm::None) {
+        CHECK_THROWS_AS(devices::spc1000_tape_bits(cut), devices::TapeFormatError);
+      } else {
+        const auto bits = devices::spc1000_tape_bits(cut);
+        const auto files = devices::spc1000_tape_files(bits);
+        for (const auto& file : files) {
+          CHECK(file.data.size() <= kSize);
+        }
+        CHECK(bits.size() < 1'000'000);
+      }
+    } catch (const devices::TapeFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("SPC-1000 short prefix threw std::exception: " << error.what());
+    } catch (...) {
+      FAIL("SPC-1000 short prefix threw an unexpected exception");
+    }
+  }
+}
+
+TEST_CASE("SPC-1000: zero and maximum program sizes are safe", "[tape][spc1000][damage]") {
+  for (const std::uint16_t size : {std::uint16_t{0}, std::uint16_t{0xFFFF}}) {
+    auto image = program();
+    image[0x12] = static_cast<std::uint8_t>(size);
+    image[0x13] = static_cast<std::uint8_t>(size >> 8);
+    if (size == 0) {
+      CHECK(devices::spc1000_tape_form(image) == devices::Spc1000TapeForm::None);
+      CHECK_THROWS_AS(devices::spc1000_tape_bits(image), devices::TapeFormatError);
+    } else {
+      CHECK(devices::spc1000_tape_form(image) == devices::Spc1000TapeForm::None);
+      CHECK_THROWS_AS(devices::spc1000_tape_bits(image), devices::TapeFormatError);
+    }
+  }
+
+  auto zero_addresses = program();
+  zero_addresses[0x14] = 0;
+  zero_addresses[0x15] = 0;
+  zero_addresses[0x16] = 0;
+  zero_addresses[0x17] = 0;
+  const auto files = devices::spc1000_tape_files(devices::spc1000_tape_bits(zero_addresses));
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].load == 0);
+  CHECK(files[0].start == 0);
+}
+
+TEST_CASE("SPC-1000: a cut heading or data record stays bounded", "[tape][spc1000][damage]") {
+  const auto bits = devices::spc1000_tape_bits(program());
+  for (std::size_t length : {1u, 127u, 128u, 129u, 23'252u, 23'253u, 30'000u}) {
+    const std::vector<std::uint8_t> cut(bits.begin(), bits.begin() + std::min(length, bits.size()));
+    const auto files = devices::spc1000_tape_files(cut);
+    for (const auto& file : files) {
+      CHECK(file.data.size() <= kSize);
+    }
+  }
+
+  std::vector<std::uint8_t> no_mark(bits.begin(), bits.begin() + std::min<std::size_t>(bits.size(), 22000));
+  CHECK(devices::spc1000_tape_files(no_mark).empty());
+}
+
+TEST_CASE("SPC-1000: hostile uniform and empty images are refused", "[tape][spc1000][damage]") {
+  const std::vector<std::uint8_t> empty;
+  const std::vector<std::uint8_t> zeros(300, 0);
+  const std::vector<std::uint8_t> ones(300, 0xFF);
+  for (const auto& image : {empty, zeros, ones}) {
+    CHECK(devices::spc1000_tape_form(image) == devices::Spc1000TapeForm::None);
+    CHECK_THROWS_AS(devices::spc1000_tape_bits(image), devices::TapeFormatError);
+  }
+
+  const std::vector<std::uint8_t> text(1000, '0');
+  CHECK(devices::spc1000_tape_form(text) == devices::Spc1000TapeForm::Text);
+  try {
+    const auto bits = devices::spc1000_tape_bits(text);
+    CHECK(devices::spc1000_tape_files(bits).empty());
+  } catch (const std::exception& error) {
+    FAIL("SPC-1000 text threw std::exception: " << error.what());
+  } catch (...) {
+    FAIL("SPC-1000 text threw an unexpected exception");
+  }
 }

@@ -92,4 +92,48 @@ TEST_CASE("NIB damaged input is refused or safely incomplete", "[floppy][nib]") 
   CHECK_THROWS_AS(load_nib(bad_nbz), GcrFormatError);
 }
 
+TEST_CASE("NIB every first part of an image is cut short or incomplete", "[floppy][nib][damage]") {
+  std::vector<std::uint8_t> good = nib(2, 3, std::vector<std::uint8_t>(0x2000, 0xFF));
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> cut = good;
+    cut.resize(length);
+    if (is_nib(cut)) {
+      const auto disk = load_nib(cut);
+      CHECK(disk.tracks[0].bits.empty());
+    } else {
+      CHECK_THROWS_AS(load_nib(cut), GcrFormatError);
+    }
+  }
+}
+
+TEST_CASE("NIB cuts in the header and the first track remain safe", "[floppy][nib][damage]") {
+  const std::vector<std::size_t> cuts = {1, 0x10, 0xFF, 0x100, 0x101, 0x200, 0x1000, 0x20FF};
+  for (const std::size_t length : cuts) {
+    std::vector<std::uint8_t> cut = nib(18, 2, std::vector<std::uint8_t>(0x2000, 0x55));
+    cut.resize(length);
+    if (is_nib(cut)) {
+      CHECK_NOTHROW(load_nib(cut));
+    } else {
+      CHECK_THROWS_AS(load_nib(cut), GcrFormatError);
+    }
+  }
+}
+
+TEST_CASE("NIB empty, zero and FF images are refused or safely incomplete", "[floppy][nib][damage]") {
+  CHECK_FALSE(is_nib(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(load_nib(std::vector<std::uint8_t>{}), GcrFormatError);
+  for (const std::uint8_t byte : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(0x2100, byte);
+    CHECK_FALSE(is_nib(image));
+    CHECK_THROWS_AS(load_nib(image), GcrFormatError);
+  }
+}
+
+TEST_CASE("NIB finding a revolution rejects a raw read shorter than 256 bytes", "[floppy][nib][damage]") {
+  for (const std::size_t size : {std::size_t{0}, std::size_t{1}, std::size_t{255}}) {
+    std::vector<std::uint8_t> raw(size, 0);
+    CHECK(find_revolution(raw, 7142).length == 0);
+  }
+}
+
 } // namespace vitrine::devices

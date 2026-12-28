@@ -255,4 +255,51 @@ TEST_CASE("ATAPI: a save halfway through a read resumes identically", "[atapi]")
   CHECK(first_rest.front() == 5);
 }
 
+TEST_CASE("ATAPI damage: all-zero and all-FF packets finish without other exceptions", "[atapi][damage]") {
+  Bench zero;
+  const std::uint8_t zero_status = zero.packet({0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+  CHECK((((zero_status & 1) == 1) || ((zero_status & 0x50) == 0x50)));
+
+  Bench hostile;
+  const std::uint8_t hostile_status =
+      hostile.packet({0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF});
+  CHECK((hostile_status & 1) == 1);
+  hostile.packet({0x03, 0, 0, 0, 18});
+  CHECK(hostile.data.size() >= 18);
+  CHECK(hostile.data[2] == 5);
+  CHECK(hostile.data[12] == 0x20);
+}
+
+TEST_CASE("ATAPI damage: zero and maximum READ 10 lengths stay bounded", "[atapi][damage]") {
+  Bench bench;
+  bench.packet({0x00});
+
+  CHECK(bench.packet({0x28, 0, 0, 0, 0, 0, 0, 0, 0}) == 0x50);
+  CHECK(bench.packet({0x28, 0, 0, 0, 0, 0, 0, 0, 1}) == 0x50);
+  CHECK(bench.data.size() == optical::kDataSectorBytes);
+
+  CHECK((bench.packet({0x28, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+
+  CHECK((bench.packet({0x28, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 1}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+}
+
+TEST_CASE("ATAPI damage: READ CD FF fields and counts do not request gigabytes", "[atapi][damage]") {
+  Bench bench;
+  bench.packet({0x00});
+
+  CHECK(bench.packet({0xBE, 0, 0, 0, 0, 0, 0, 0, 1, 0xF8}) == 0x50);
+  CHECK(bench.data.size() == optical::kRawSectorBytes);
+
+  CHECK((bench.packet({0xBE, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xF8}) & 1) == 1);
+  bench.packet({0x03, 0, 0, 0, 18});
+  CHECK(bench.data[2] == 5);
+  CHECK(bench.data[12] == 0x21);
+}
+
 } // namespace vitrine::devices

@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 namespace vitrine::devices {
@@ -92,6 +93,93 @@ TEST_CASE("Apple block disk: 2MG blocks, protection and state replay", "[apple_b
 
     CHECK(second.block(2)[511] == 0x3C);
   }
+}
+
+TEST_CASE("Apple bare block disk cuts after every first block byte", "[apple_block_disk][damage]") {
+  std::vector<std::uint8_t> image(512);
+  for (std::size_t at = 0; at < image.size(); ++at) {
+    image[at] = static_cast<std::uint8_t>(at);
+  }
+
+  for (std::size_t length = 0; length < 512; ++length) {
+    CHECK_THROWS_AS(AppleBlockDisk::load(std::vector<std::uint8_t>(image.begin(), image.begin() + length), ".hdv"),
+                    std::runtime_error);
+  }
+  AppleBlockDisk disk = AppleBlockDisk::load(image, ".hdv");
+  CHECK(disk.blocks() == 1);
+  CHECK(disk.block(0)[0] == 0);
+  CHECK(disk.block(0)[511] == 0xFF);
+}
+
+TEST_CASE("Apple 2MG cuts in every header field", "[apple_block_disk][damage]") {
+  std::vector<std::uint8_t> image = two_img(false);
+  for (std::size_t length = 0; length < 64; ++length) {
+    CHECK_THROWS_AS(AppleBlockDisk::load(std::vector<std::uint8_t>(image.begin(), image.begin() + length), ".2mg"),
+                    std::runtime_error);
+  }
+
+  AppleBlockDisk disk = AppleBlockDisk::load(image, ".2mg");
+  CHECK(disk.blocks() == kBlocks);
+  CHECK(disk.block(0)[0] == 0);
+  CHECK(disk.block(kBlocks - 1)[511] == 0xFF);
+}
+
+TEST_CASE("Apple 2MG largest and impossible offsets are refused", "[apple_block_disk][damage]") {
+  std::vector<std::uint8_t> image = two_img(false);
+  image[12] = 3;
+  CHECK_THROWS_AS(AppleBlockDisk::load(image, ".2mg"), std::runtime_error);
+
+  image = two_img(false);
+  image[24] = 0xFF;
+  image[25] = 0xFF;
+  image[26] = 0xFF;
+  image[27] = 0xFF;
+  CHECK_THROWS_AS(AppleBlockDisk::load(image, ".2mg"), std::runtime_error);
+
+  image = two_img(false);
+  image[28] = 0xFF;
+  image[29] = 0xFF;
+  image[30] = 0xFF;
+  image[31] = 0xFF;
+  CHECK_THROWS_AS(AppleBlockDisk::load(image, ".2mg"), std::runtime_error);
+
+  image = two_img(false);
+  image[20] = 0xFF;
+  image[21] = 0xFF;
+  image[22] = 0xFF;
+  image[23] = 0xFF;
+  image[28] = 0;
+  image[29] = 0;
+  image[30] = 0;
+  image[31] = 0;
+  CHECK_THROWS_AS(AppleBlockDisk::load(image, ".2mg"), std::runtime_error);
+}
+
+TEST_CASE("Apple block disk data offsets at header and back in it remain bounded", "[apple_block_disk][damage]") {
+  std::vector<std::uint8_t> image = two_img(false);
+  AppleBlockDisk normal = AppleBlockDisk::load(image, ".2mg");
+  CHECK(normal.block(0)[0] == 0);
+
+  image[24] = 63;
+  image[28] = 0;
+  image[29] = 2;
+  image[30] = 0;
+  image[31] = 0;
+  AppleBlockDisk back = AppleBlockDisk::load(image, ".2mg");
+  CHECK(back.blocks() == 1);
+  CHECK(back.block(0).size() == 512);
+}
+
+TEST_CASE("Apple empty and uniform bare disks are refused or usable", "[apple_block_disk][damage]") {
+  CHECK_THROWS_AS(AppleBlockDisk::load(std::vector<std::uint8_t>{}, ".hdv"), std::runtime_error);
+  AppleBlockDisk zero = AppleBlockDisk::load(std::vector<std::uint8_t>(512, 0), ".hdv");
+  CHECK(zero.blocks() == 1);
+  CHECK(zero.block(0).front() == 0);
+  CHECK(zero.block(0).back() == 0);
+  AppleBlockDisk ones = AppleBlockDisk::load(std::vector<std::uint8_t>(512, 0xFF), ".hdv");
+  CHECK(ones.blocks() == 1);
+  CHECK(ones.block(0).front() == 0xFF);
+  CHECK(ones.block(0).back() == 0xFF);
 }
 
 } // namespace vitrine::devices

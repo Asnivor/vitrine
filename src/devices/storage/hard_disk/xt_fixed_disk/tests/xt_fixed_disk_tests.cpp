@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
+#include <stdexcept>
 #include <vector>
 
 namespace vitrine::devices {
@@ -261,6 +262,52 @@ TEST_CASE("XT fixed disk: a read continues alike after a state reload", "[xt_fix
   loaded.run_to(rig.time);
   CHECK((rig.adapter.read(1, rig.time) & 0x20) != 0);
   CHECK((loaded.read(1, rig.time) & 0x20) != 0);
+}
+
+TEST_CASE("XT fixed disk: a plain image cut at every leading byte is rejected", "[xt_fixed_disk][damage]") {
+  for (std::size_t length = 0; length <= 511; ++length) {
+    INFO("cut length " << length);
+    CHECK_THROWS_AS(DiskImage::open(std::vector<std::uint8_t>(length)), std::runtime_error);
+  }
+}
+
+TEST_CASE("XT fixed disk: empty, zero-filled and FF-filled sectors stay usable", "[xt_fixed_disk][damage]") {
+  CHECK_THROWS_AS(DiskImage::open(std::vector<std::uint8_t>{}), std::runtime_error);
+
+  for (const std::uint8_t fill : {0x00, 0xFF}) {
+    INFO("sector fill " << static_cast<unsigned>(fill));
+    const auto disk = DiskImage::open(std::vector<std::uint8_t>(DiskImage::kSectorBytes, fill));
+    REQUIRE(disk->sectors() == 1);
+    DiskImage::Sector sector{};
+    CHECK(disk->read(0, sector));
+    CHECK(disk->read(1, sector) == false);
+  }
+}
+
+TEST_CASE("XT fixed disk: command blocks cut in the middle are never executed", "[xt_fixed_disk][damage]") {
+  for (int length = 0; length < 6; ++length) {
+    XtFixedDisk adapter;
+    adapter.write(2, 0, 0);
+    for (int at = 0; at < length; ++at) {
+      adapter.write(0, 0, 0);
+    }
+    adapter.run_to(1'000'000);
+    INFO("command bytes " << length);
+    CHECK_FALSE(adapter.interrupt());
+    CHECK(adapter.next_event() == XtFixedDisk::kNever);
+  }
+}
+
+TEST_CASE("XT fixed disk: a malformed 512-byte image does not grow or leak sectors", "[xt_fixed_disk][damage]") {
+  std::vector<std::uint8_t> bytes(DiskImage::kSectorBytes, 0);
+  bytes[510] = 0x55;
+  bytes[511] = 0xAA;
+  const auto disk = DiskImage::open(std::move(bytes));
+  REQUIRE(disk->sectors() == 1);
+  DiskImage::Sector sector{};
+  CHECK(disk->read(UINT64_MAX, sector) == false);
+  CHECK(disk->write(UINT64_MAX, sector) == false);
+  CHECK(disk->changes() == 0);
 }
 
 } // namespace vitrine::devices

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -224,6 +225,65 @@ public:
     e[name.size()] = 0x03;
     disk.write(*source_, kBlock, d);
     return name.substr(0, name.size() - 1);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto blocks = source_->size() / kBlock;
+    const auto total = std::min<std::uint64_t>(total_blocks_, blocks);
+    BlockUse use(total, "block");
+    use.reserve(0, 1 + directory_blocks_);
+
+    auto directory = directory_;
+    std::uint64_t end = 1 + directory_blocks_;
+    for (std::size_t slot = 1; slot < last_; ++slot) {
+      const auto e = entry(directory, slot);
+      if ((e[12] & kDeleted) != 0) { // it keeps its room, for a file that fits
+        end = std::max<std::uint64_t>(end, le32(e, 13) + le16(e, 17));
+        continue;
+      }
+      const auto name = name_at(e, 12, false).value_or("");
+      if ((e[12] & 0x08) != 0 && (name == "BOOT" || name == "DIRECTORY")) {
+        continue;
+      }
+      const std::uint64_t start = le32(e, 13);
+      std::uint64_t used = le16(e, 19);
+      std::string path = name;
+      if (!path.empty() && (path.back() == 'A' || path.back() == 'H' || path.back() == 'a' || path.back() == 'h')) {
+        path.pop_back();
+      }
+      if (used != 0 && (start >= total || used > total - start)) {
+        const std::uint64_t left = start < total ? total - start : 0;
+        if (faults.add(path, "it goes on past the end of the disk", "its length is put right")) {
+          put_le16(e, 17, left);
+          put_le16(e, 19, left);
+          put_le16(e, 21, left == 0 ? 0 : kBlock);
+          faults.disk().write(*source_, kBlock, directory);
+        }
+        used = left;
+      }
+      end = std::max<std::uint64_t>(end, start + std::max<std::uint64_t>(used, le16(e, 17)));
+      for (std::uint64_t block = 0; block < used && start < total; ++block) {
+        (void)use.claim(start + block, path);
+      }
+    }
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) { // what is free can't be told
+      return;
+    }
+
+    end = std::min(end, total);
+    const auto left = entry(directory, last_);
+    const std::uint64_t at = le32(left, 13);
+    const std::uint64_t room = le16(left, 17);
+    if (at != end || room != total - end) {
+      if (faults.add_minor({}, "its BLOCKS LEFT entry doesn't count the room at the end of the disk",
+                           "the room is counted again")) {
+        put_left(left, end, total - end);
+        faults.disk().write(*source_, kBlock, directory);
+      }
+    }
   }
 
 private:

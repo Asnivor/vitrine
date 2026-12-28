@@ -11,6 +11,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <new>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -167,4 +170,44 @@ TEST_CASE("CP/M disks: load COM puts the program in Kaypro data blocks", "[cpm-d
   CHECK(found->data[4096] == program[0]);
   CHECK(found->data[4096 + 1'499] == program[1'499]);
   CHECK(found->data[4096 + 1'500] == 0x1A);
+}
+
+TEST_CASE("CP/M every short prefix gives padded sectors or a format error", "[cpm-disk][damage]") {
+  const auto& format = cpm_disk_format("kaypro-2");
+  const auto whole = numbered(format.image_bytes());
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const auto cut = std::span(whole).first(length);
+    try {
+      const FluxDisk disk = flux_from_cpm_sectors(cut, format);
+      CHECK(disk.cylinders() == format.cylinders);
+      CHECK(disk.sides() == format.sides);
+    } catch (const DiskFormatError&) {
+    } catch (...) {
+      FAIL("CP/M short data raised an exception other than DiskFormatError");
+    }
+  }
+
+  const auto cut = std::span(whole).first(61'440);
+  CHECK_NOTHROW(flux_from_cpm_sectors(cut, format));
+}
+
+TEST_CASE("CP/M empty, uniform zero and uniform FF images", "[cpm-disk][damage]") {
+  CHECK(identify_cpm_sectors(std::vector<std::uint8_t>{}) == nullptr);
+  CHECK_FALSE(
+      read_cpm_disk(flux_from_cpm_sectors(std::vector<std::uint8_t>{}, cpm_disk_format("kaypro-2"))).has_value());
+
+  for (const std::uint8_t fill : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    const auto& format = cpm_disk_format("kaypro-2");
+    const std::vector<std::uint8_t> uniform(format.image_bytes(), fill);
+    CHECK(identify_cpm_sectors(uniform) == nullptr);
+    CHECK_NOTHROW(flux_from_cpm_sectors(uniform, format));
+  }
+}
+
+TEST_CASE("CP/M zero skew does not advance the sector permutation", "[cpm-disk][damage]") {
+  CpmDiskFormat format = cpm_disk_format("kaypro-2");
+  format.sectors = 10;
+  format.skew = 0;
+  const auto order = cpm_sector_order(format);
+  CHECK(order.size() == 10);
 }

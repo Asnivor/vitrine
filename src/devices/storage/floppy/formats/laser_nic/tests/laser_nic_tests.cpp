@@ -67,3 +67,53 @@ TEST_CASE("Laser .nic: other files are refused", "[floppy][laser500]") {
   CHECK_FALSE(devices::is_laser_nic(std::vector<std::uint8_t>(40 * NibbleDisk::kImageTrack, 0xE5)));
   CHECK_THROWS_AS(NibbleDisk::from_nic(image_of(39)), std::runtime_error);
 }
+
+TEST_CASE("Laser .nic: every first-byte cut is refused", "[floppy][laser500][damage]") {
+  const auto valid = image_of(40);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::vector<std::uint8_t> prefix(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(devices::is_laser_nic(prefix));
+    CHECK_THROWS_AS(NibbleDisk::from_nic(prefix), std::runtime_error);
+  }
+}
+
+TEST_CASE("Laser .nic: cuts at track boundaries and in sector data are refused", "[floppy][laser500][damage]") {
+  const auto valid = image_of(40);
+  for (const std::size_t length : {NibbleDisk::kImageTrack - 1, NibbleDisk::kImageTrack, NibbleDisk::kImageTrack + 512,
+                                   valid.size() / 2, valid.size() - 1}) {
+    const std::vector<std::uint8_t> prefix(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(devices::is_laser_nic(prefix));
+    CHECK_THROWS_AS(NibbleDisk::from_nic(prefix), std::runtime_error);
+  }
+}
+
+TEST_CASE("Laser .nic: all-FF, all-zero and empty images are refused", "[floppy][laser500][damage]") {
+  const std::vector<std::uint8_t> all_ff(40 * NibbleDisk::kImageTrack, 0xFF);
+  CHECK_FALSE(devices::is_laser_nic(all_ff));
+  CHECK_THROWS_AS(NibbleDisk::from_nic(all_ff), std::runtime_error);
+
+  const std::vector<std::uint8_t> all_zero(40 * NibbleDisk::kImageTrack, 0);
+  CHECK_FALSE(devices::is_laser_nic(all_zero));
+  CHECK_THROWS_AS(NibbleDisk::from_nic(all_zero), std::runtime_error);
+
+  CHECK_FALSE(devices::is_laser_nic(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(NibbleDisk::from_nic(std::vector<std::uint8_t>{}), std::runtime_error);
+}
+
+TEST_CASE("Laser .nic: track counts zero and below one side are refused", "[floppy][laser500][damage]") {
+  CHECK_FALSE(devices::is_laser_nic(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(NibbleDisk::from_nic(std::vector<std::uint8_t>{}), std::runtime_error);
+  CHECK_THROWS_AS(NibbleDisk::from_nic(image_of(39)), std::runtime_error);
+  const auto disk = NibbleDisk::from_nic(image_of(81));
+  CHECK(disk.sides() == 2);
+  CHECK(disk.track_at(1000, 1) == 2 * NibbleDisk::kSideTracks - 1);
+}
+
+TEST_CASE("Laser .nic: track selection at zero and large cylinder numbers is bounded", "[floppy][laser500][damage]") {
+  const auto disk = NibbleDisk::from_nic(image_of(80));
+  CHECK(disk.track_at(0, 0) == 0);
+  CHECK(disk.track_at(0, 1) == NibbleDisk::kSideTracks);
+  CHECK(disk.track_at(1000, 0) == NibbleDisk::kSideTracks - 1);
+  CHECK(disk.track_at(1000, 1) == 2 * NibbleDisk::kSideTracks - 1);
+  CHECK(disk.track_at(-1000, 0) == 0);
+}

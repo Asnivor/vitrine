@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -100,6 +101,74 @@ TEST_CASE("Microtan snapshot damage is refused or gives a zero dump", "[microtan
   const auto malformed = read_microtan_hex(std::vector<std::uint8_t>{});
   CHECK(malformed.front() == 0);
   CHECK(malformed.back() == 0);
+}
+
+TEST_CASE("Microtan M65 RAM end limits stay within the file size", "[microtan][damage]") {
+  std::vector<std::uint8_t> zero_end(158);
+  zero_end[2] = 0;
+  zero_end[3] = 0;
+  REQUIRE(is_microtan_snapshot(zero_end));
+  const MicrotanSnapshot zero = read_microtan_snapshot(zero_end);
+  CHECK(zero.whole);
+  CHECK(zero.memory.size() == 1);
+
+  std::vector<std::uint8_t> largest_end(65693);
+  largest_end[2] = 0xFF;
+  largest_end[3] = 0xFF;
+  REQUIRE(is_microtan_snapshot(largest_end));
+  const MicrotanSnapshot largest = read_microtan_snapshot(largest_end);
+  CHECK(largest.whole);
+  CHECK(largest.memory.size() == 65536);
+  REQUIRE(largest.via0.size() == 16);
+  REQUIRE(largest.via1.size() == 16);
+  REQUIRE(largest.latches.size() == 4);
+  REQUIRE(largest.sound0.size() == 16);
+  REQUIRE(largest.sound1.size() == 16);
+  REQUIRE(largest.chunky.size() == 64);
+  REQUIRE(largest.registers.size() == 7);
+  CHECK(largest.registers.back() == 0);
+}
+
+TEST_CASE("Microtan hex damage gives a zero dump or bounded updates", "[microtan][damage]") {
+  CHECK(read_microtan_hex(std::vector<std::uint8_t>{}).front() == 0);
+  CHECK(read_microtan_hex(std::vector<std::uint8_t>(300, 0)).front() == 0);
+  CHECK(read_microtan_hex(std::vector<std::uint8_t>(300, 0xFF)).back() == 0);
+
+  const std::string largest = ":FF000000";
+  std::vector<std::uint8_t> image(largest.begin(), largest.end());
+  const MicrotanDump count = read_microtan_hex(image);
+  CHECK(count.front() == 0);
+  CHECK(count.back() == 0);
+
+  const std::string out_of_range = ":00FFFF00FF";
+  image.assign(out_of_range.begin(), out_of_range.end());
+  const MicrotanDump offset = read_microtan_hex(image);
+  CHECK(offset.front() == 0);
+  CHECK(offset.back() == 0);
+
+  const std::string repeated_zero = ":0000000000";
+  image.assign(repeated_zero.begin(), repeated_zero.end());
+  const MicrotanDump repeat = read_microtan_hex(image);
+  CHECK(repeat.front() == 0);
+  CHECK(repeat.back() == 0);
+}
+
+TEST_CASE("Microtan hex prefixes never throw or resize the dump", "[microtan][damage]") {
+  const std::string intel = ":020000001234CC\n";
+  std::vector<std::uint8_t> image(intel.begin(), intel.end());
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    std::vector<std::uint8_t> cut(image.begin(), image.begin() + length);
+    const MicrotanDump dump = read_microtan_hex(cut);
+    CHECK(dump.size() == kMicrotanDump);
+  }
+
+  const std::string zillion = "G1234\n{\nFFFF 11 22 33\n}";
+  image.assign(zillion.begin(), zillion.end());
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    std::vector<std::uint8_t> cut(image.begin(), image.begin() + length);
+    const MicrotanDump dump = read_microtan_hex(cut);
+    CHECK(dump.size() == kMicrotanDump);
+  }
 }
 
 } // namespace vitrine::devices

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <stdexcept>
 #include <vector>
 
 namespace vitrine::devices {
@@ -201,5 +202,82 @@ TEST_CASE("A 77-cylinder raw disc is measured from its ten-sector one-side lengt
   CHECK(disc.geometry.heads == 1);
   CHECK(disc.geometry.sectors_per_track == 10);
   CHECK(write_st(disc) == image);
+}
+
+TEST_CASE("ST and MSA prefixes give a usable result or a format error", "[atarist][damage]") {
+  std::vector<std::uint8_t> data(300, 0);
+  for (std::size_t length = 0; length <= data.size(); ++length) {
+    try {
+      const auto disc = load_st(std::span<const std::uint8_t>(data.data(), length));
+      CHECK(disc.disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("A cut ST or MSA file asked for bad_alloc.");
+    } catch (const std::length_error&) {
+      FAIL("A cut ST or MSA file asked for length_error.");
+    } catch (const std::out_of_range&) {
+      FAIL("A cut ST or MSA file asked for out_of_range.");
+    }
+  }
+}
+
+TEST_CASE("Pasti block offsets and sector sizes stay within the file", "[atarist][damage]") {
+  std::vector<std::uint8_t> data(16 + 16 + 128, 0);
+  data[0] = 'R';
+  data[1] = 'S';
+  data[2] = 'Y';
+  data[4] = 3;
+  data[10] = 1;
+  data[16] = 144;
+  data[17] = 0;
+  data[24] = 1;
+  data[26] = 1;
+
+  for (const std::uint32_t offset : {0u, 1u, 16u, 128u, 0xfffffffcu, 0xffffffffu}) {
+    data[32] = static_cast<std::uint8_t>(offset);
+    data[33] = static_cast<std::uint8_t>(offset >> 8);
+    data[34] = static_cast<std::uint8_t>(offset >> 16);
+    data[35] = static_cast<std::uint8_t>(offset >> 24);
+    try {
+      const auto disc = load_st(data);
+      CHECK(disc.disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("A Pasti block offset asked for bad_alloc.");
+    } catch (const std::length_error&) {
+      FAIL("A Pasti block offset asked for length_error.");
+    } catch (const std::out_of_range&) {
+      FAIL("A Pasti block offset asked for out_of_range.");
+    }
+  }
+}
+
+TEST_CASE("MSA extreme words and cut compressed runs are rejected safely", "[atarist][damage]") {
+  std::vector<std::uint8_t> zero_words{0x0e, 0x0f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  CHECK_THROWS_AS(load_st(zero_words), DiskFormatError);
+
+  std::vector<std::uint8_t> max_words{0x0e, 0x0f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0};
+  CHECK_THROWS_AS(load_st(max_words), DiskFormatError);
+
+  std::vector<std::uint8_t> run{0x0e, 0x0f, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0xe5, 0x42};
+  for (std::size_t length = 0; length <= run.size(); ++length) {
+    try {
+      const auto disc = load_st(std::span<const std::uint8_t>(run.data(), length));
+      CHECK(disc.disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("A cut MSA run asked for bad_alloc.");
+    } catch (const std::length_error&) {
+      FAIL("A cut MSA run asked for length_error.");
+    } catch (const std::out_of_range&) {
+      FAIL("A cut MSA run asked for out_of_range.");
+    }
+  }
+}
+
+TEST_CASE("Empty, all-zero and all-FF raw Atari files are rejected", "[atarist][damage]") {
+  CHECK_THROWS_AS(load_st(std::vector<std::uint8_t>{}), DiskFormatError);
+  CHECK_THROWS_AS(load_st(std::vector<std::uint8_t>(300, 0)), DiskFormatError);
+  CHECK_THROWS_AS(load_st(std::vector<std::uint8_t>(300, 0xff)), DiskFormatError);
 }
 } // namespace vitrine::devices

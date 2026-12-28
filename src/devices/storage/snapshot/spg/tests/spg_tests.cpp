@@ -151,4 +151,114 @@ TEST_CASE("SPG plain block data stop at end of file not beyond it", "[spg]") {
   CHECK(program.blocks[0].data.back() == 0x34);
 }
 
+TEST_CASE("SPG cuts after every one of its first bytes", "[spg][damage]") {
+  std::vector<std::uint8_t> image(1024 + 512);
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+  image[0x100] = 0x80;
+  image[0x101] = 0;
+  image[0x102] = 0;
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    try {
+      (void)read_spg(std::span<const std::uint8_t>(image.data(), length));
+    } catch (const std::runtime_error&) {
+    } catch (...) {
+      FAIL("SPG prefix " << length << " threw an exception other than std::runtime_error");
+    }
+  }
+
+  for (std::size_t length = 1024; length < image.size(); ++length) {
+    try {
+      const SpgProgram program = read_spg(std::span<const std::uint8_t>(image.data(), length));
+      CHECK(program.blocks.size() <= 1);
+      if (!program.blocks.empty()) {
+        CHECK(program.blocks.front().data.size() <= length - 1024);
+      }
+    } catch (const std::runtime_error&) {
+    } catch (...) {
+      FAIL("SPG block prefix " << length << " threw an exception other than std::runtime_error");
+    }
+  }
+}
+
+TEST_CASE("SPG block header uses zero and largest counts safely", "[spg][damage]") {
+  std::vector<std::uint8_t> image(1024 + 512);
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+  image[0x100] = 0x80;
+  image[0x101] = 0;
+  image[0x102] = 0;
+
+  const SpgProgram zero = read_spg(image);
+  REQUIRE(zero.blocks.size() == 1);
+  CHECK(zero.blocks.front().offset == 0);
+  CHECK(zero.blocks.front().packed == 512);
+
+  image[0x100] = 0x9F;
+  image[0x101] = 31;
+  image[0x102] = 255;
+  const SpgProgram largest = read_spg(image);
+  REQUIRE(largest.blocks.size() == 1);
+  CHECK(largest.blocks.front().offset == 31 * 512);
+  CHECK(largest.blocks.front().packed == 32 * 512);
+  CHECK(largest.blocks.front().page == 255);
+  CHECK(largest.blocks.front().data.size() == 512);
+}
+
+TEST_CASE("SPG empty and uniform bytes are not accepted", "[spg][damage]") {
+  CHECK_FALSE(is_spg(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(read_spg(std::vector<std::uint8_t>{}), std::runtime_error);
+  CHECK_FALSE(is_spg(std::vector<std::uint8_t>(1024 + 512, 0)));
+  CHECK_THROWS_AS(read_spg(std::vector<std::uint8_t>(1024 + 512, 0)), std::runtime_error);
+  CHECK_FALSE(is_spg(std::vector<std::uint8_t>(1024 + 512, 0xFF)));
+  CHECK_THROWS_AS(read_spg(std::vector<std::uint8_t>(1024 + 512, 0xFF)), std::runtime_error);
+}
+
+TEST_CASE("SPG compressed data cut in a run remains bounded", "[spg][damage]") {
+  for (std::size_t length = 0; length < 32; ++length) {
+    std::vector<std::uint8_t> megalz(length, 0);
+    for (std::size_t at = 0; at < megalz.size(); ++at) {
+      megalz[at] = static_cast<std::uint8_t>(at);
+    }
+    try {
+      const std::vector<std::uint8_t> unpacked = unpack_megalz(megalz, 16);
+      CHECK(unpacked.size() <= 16);
+    } catch (const std::runtime_error&) {
+    } catch (...) {
+      FAIL("MegaLZ prefix " << length << " threw an exception other than std::runtime_error");
+    }
+
+    std::vector<std::uint8_t> hrust(length, 0);
+    for (std::size_t at = 0; at < hrust.size(); ++at) {
+      hrust[at] = static_cast<std::uint8_t>(at);
+    }
+    try {
+      const std::vector<std::uint8_t> unpacked = unpack_hrust(hrust, 16);
+      CHECK(unpacked.size() <= 16);
+    } catch (const std::runtime_error&) {
+    } catch (...) {
+      FAIL("Hrust prefix " << length << " threw an exception other than std::runtime_error");
+    }
+  }
+}
+
+TEST_CASE("SPG block table and header cut short throw runtime errors", "[spg][damage]") {
+  std::vector<std::uint8_t> image(1024);
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+
+  for (std::size_t length = 0; length < 1024; ++length) {
+    if (length < 32 || (length >= 1023)) {
+      CHECK_FALSE(is_spg(std::span<const std::uint8_t>(image.data(), length)));
+    }
+  }
+  image[0x100] = 0x80;
+  image[0x101] = 0;
+  image[0x102] = 0;
+  CHECK_THROWS_AS(read_spg(std::vector<std::uint8_t>{}), std::runtime_error);
+  CHECK_THROWS_AS(read_spg(std::vector<std::uint8_t>(1023, 0)), std::runtime_error);
+  CHECK_THROWS_AS(read_spg(std::span<const std::uint8_t>(image.data(), 1023)), std::runtime_error);
+}
+
 } // namespace vitrine::devices

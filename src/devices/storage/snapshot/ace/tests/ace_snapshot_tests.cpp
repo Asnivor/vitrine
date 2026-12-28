@@ -118,4 +118,43 @@ TEST_CASE("ACE snapshot damaged files are refused", "[ace]") {
   CHECK_NOTHROW(read_ace_snapshot(std::vector<std::uint8_t>{0xED, 0})); // the end may come early
 }
 
+TEST_CASE("ACE snapshot compressed runs cut short are refused", "[ace][damage]") {
+  const std::vector<std::vector<std::uint8_t>> damaged = {
+      {0xED, 1},
+      {0xED, 2},
+      {0xED, 255},
+      {0xED, 2, 0xAA, 0xED},
+  };
+
+  for (const auto& file : damaged) {
+    CHECK_FALSE(is_ace_snapshot(file));
+    CHECK_THROWS_AS(read_ace_snapshot(file), std::runtime_error);
+  }
+}
+
+TEST_CASE("ACE snapshot zero FF and empty images are refused or bounded", "[ace][damage]") {
+  CHECK_FALSE(is_ace_snapshot({}));
+  CHECK_THROWS_AS(read_ace_snapshot({}), std::runtime_error);
+
+  const std::vector<std::uint8_t> zero(300, 0);
+  const std::vector<std::uint8_t> ff(300, 0xFF);
+  CHECK_FALSE(is_ace_snapshot(zero));
+  CHECK_FALSE(is_ace_snapshot(ff));
+  CHECK_THROWS_AS(read_ace_snapshot(zero), std::runtime_error);
+  CHECK_THROWS_AS(read_ace_snapshot(ff), std::runtime_error);
+}
+
+TEST_CASE("ACE snapshot end marker and count 1 at short boundaries are guarded", "[ace][damage]") {
+  const std::vector<std::uint8_t> end_only = {0xED, 0};
+  const std::vector<std::uint8_t> literal_missing = {0xED, 1};
+  const std::vector<std::uint8_t> literal = {0xED, 1, 0x5A, 0xED, 0};
+
+  CHECK_NOTHROW(read_ace_snapshot(end_only));
+  CHECK_FALSE(is_ace_snapshot(end_only));
+  CHECK_THROWS_AS(read_ace_snapshot(literal_missing), std::runtime_error);
+  const AceSnapshot snapshot = read_ace_snapshot(literal);
+  CHECK(snapshot.memory[0x2000] == 0x5A);
+  CHECK(snapshot.memory[0x2001] == 0);
+}
+
 } // namespace vitrine::devices

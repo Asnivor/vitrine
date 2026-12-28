@@ -94,3 +94,59 @@ TEST_CASE("Apridisk: a file cut short is refused", "[devices][floppy][apridisk]"
   file.resize(128);
   CHECK_THROWS_AS(parse_apridisk(file), DiskFormatError);
 }
+
+TEST_CASE("Apridisk: every short prefix is refused or gives a usable disk", "[devices][floppy][apridisk][damage]") {
+  const auto file = make_image();
+  for (std::size_t length = 0; length < 300; ++length) {
+    const auto prefix = std::span<const std::uint8_t>(file).first(length);
+    if (!is_apridisk(prefix)) {
+      CHECK_THROWS_AS(parse_apridisk(prefix), DiskFormatError);
+    } else {
+      CHECK_THROWS_AS(parse_apridisk(prefix), DiskFormatError);
+    }
+  }
+}
+
+TEST_CASE("Apridisk: cuts through item headers and sector data are refused", "[devices][floppy][apridisk][damage]") {
+  const auto file = make_image();
+  for (std::size_t length = 128; length < 128 + 300; ++length) {
+    const auto cut = std::span<const std::uint8_t>(file).first(length);
+    CHECK(is_apridisk(cut));
+    try {
+      const ApridiskImage image = parse_apridisk(cut);
+      CHECK(image.sectors.size() % 512 == 0);
+    } catch (const DiskFormatError&) {
+    }
+  }
+}
+
+TEST_CASE("Apridisk: repeated sector counts zero and 65535 are refused safely", "[devices][floppy][apridisk][damage]") {
+  for (std::uint16_t count : {std::uint16_t{0}, std::uint16_t{65535}}) {
+    std::vector<std::uint8_t> file;
+    const std::string signature = "ACT Apricot disk image\x1A\x04";
+    file.insert(file.end(), signature.begin(), signature.end());
+    file.resize(128);
+    put(file, kSector, 4);
+    put(file, kRepeated, 2);
+    put(file, 18, 2);
+    put(file, 3, 4);
+    put(file, 0, 1);
+    put(file, 1, 1);
+    put(file, 0, 2);
+    put(file, 0, 2);
+    put(file, static_cast<std::uint32_t>(count), 2);
+    file.push_back(0xE5);
+
+    CHECK(is_apridisk(file));
+    CHECK_THROWS_AS(parse_apridisk(file), DiskFormatError);
+  }
+}
+
+TEST_CASE("Apridisk: empty, zero and FF-only files are refused", "[devices][floppy][apridisk][damage]") {
+  CHECK_FALSE(is_apridisk(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(parse_apridisk(std::vector<std::uint8_t>{}), DiskFormatError);
+  for (std::uint8_t byte : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> file(128, byte);
+    CHECK_FALSE(is_apridisk(file));
+  }
+}

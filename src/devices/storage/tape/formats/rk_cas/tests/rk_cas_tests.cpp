@@ -85,3 +85,59 @@ TEST_CASE("RK tape: GAM has no sync byte and the RKM/RK8 half-bits are longer", 
 TEST_CASE("RK tape: an empty image is rejected", "[rk_cas]") {
   CHECK_THROWS_AS(read_rk_cas({}, RkFormat::Rk20), TapeFormatError);
 }
+
+TEST_CASE("RK tape: every leading cut gives a bounded block or is rejected", "[rk_cas][damage]") {
+  std::vector<std::uint8_t> image;
+  for (std::size_t index = 0; index < 300; ++index) {
+    image.push_back(static_cast<std::uint8_t>(index & 0xFF));
+  }
+
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    INFO("cut length " << length);
+    if (length == 0) {
+      CHECK_THROWS_AS(read_rk_cas(cut, RkFormat::Rk20), TapeFormatError);
+    } else {
+      const auto blocks = read_rk_cas(cut, RkFormat::Rk20);
+      REQUIRE(blocks.size() == 1);
+      CHECK(blocks[0].data == cut);
+      CHECK(blocks[0].periods.size() <= (257 + cut.size()) * 16);
+    }
+  }
+}
+
+TEST_CASE("RK tape: uniform and empty images are handled safely", "[rk_cas][damage]") {
+  const std::vector<std::uint8_t> ff(4096, 0xFF);
+  const auto ff_blocks = read_rk_cas(ff, RkFormat::Gam);
+  REQUIRE(ff_blocks.size() == 1);
+  CHECK(ff_blocks[0].data.size() == 4096);
+
+  const std::vector<std::uint8_t> zero(4096, 0);
+  const auto zero_blocks = read_rk_cas(zero, RkFormat::Rk20);
+  REQUIRE(zero_blocks.size() == 1);
+  CHECK(zero_blocks[0].data.size() == 4096);
+
+  CHECK_THROWS_AS(read_rk_cas({}, RkFormat::Gam), TapeFormatError);
+}
+
+TEST_CASE("RK tape: all declared formats accept an empty data block only when data exists", "[rk_cas][damage]") {
+  const std::vector<std::uint8_t> image = {0, 0xFF};
+  for (const RkFormat format :
+       {RkFormat::Rk20, RkFormat::Rk22, RkFormat::Rk60, RkFormat::Gam, RkFormat::Rk14, RkFormat::Rk10}) {
+    const auto blocks = read_rk_cas(image, format);
+    REQUIRE(blocks.size() == 1);
+    CHECK(blocks[0].data == image);
+    CHECK_FALSE(blocks[0].periods.empty());
+  }
+}
+
+TEST_CASE("RK tape: a 4096-byte image does not ask for gigabytes", "[rk_cas][damage]") {
+  std::vector<std::uint8_t> image(4096);
+  for (std::size_t index = 0; index < image.size(); ++index) {
+    image[index] = static_cast<std::uint8_t>((index & 1) == 0 ? 0 : 0xFF);
+  }
+  const auto blocks = read_rk_cas(image, RkFormat::Rk60);
+  REQUIRE(blocks.size() == 1);
+  CHECK(blocks[0].data.size() == 4096);
+  CHECK(blocks[0].periods.size() <= (257 + image.size()) * 16);
+}

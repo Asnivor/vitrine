@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -136,3 +137,81 @@ TEST_CASE("Luxor ABC: DOS counts the sectors of each disk in its own way", "[abc
 TEST_CASE("Luxor ABC: other sizes are refused", "[abc80][abc800][disk]") {
   CHECK_THROWS_AS(load_abc_disk(std::vector<std::uint8_t>(1000)), DiskFormatError);
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("Luxor ABC: damage after every first prefix is harmless", "[abc80][abc800][disk][damage]") {
+  const auto image = patterned(163840);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    try {
+      const FluxDisk disk = load_abc_disk(std::span(image.data(), length));
+      CHECK(disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("Luxor ABC prefix threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Luxor ABC prefix threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Luxor ABC: cuts through directory and file sectors are refused", "[abc80][abc800][disk][damage]") {
+  constexpr AbcSectorOrder kOrder;
+  const auto image = with_a_file(163840, kOrder);
+  for (const std::size_t length : {std::size_t{16 * 256 - 1}, std::size_t{16 * 256}, std::size_t{17 * 256 - 1},
+                                   std::size_t{19 * 256 - 1}, std::size_t{163840 - 1}}) {
+    CAPTURE(length);
+    try {
+      const FluxDisk disk = load_abc_disk(std::span(image.data(), length));
+      CHECK(disk.cylinders() >= 0);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("Luxor ABC cut threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Luxor ABC cut threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Luxor ABC: hostile sector offsets and counts stay out of the image", "[abc80][abc800][disk][damage]") {
+  CHECK_FALSE(abc_dos_offset(163840, {}, std::numeric_limits<std::size_t>::max()).has_value());
+  CHECK_FALSE(abc_dos_offset(163840, {}, 640).has_value());
+  CHECK_FALSE(abc_dos_offset(0, {}, 0).has_value());
+  CHECK(abc_dos_offset(163840, {}, 0) == std::size_t{0});
+  CHECK(abc_dos_place(0) == -1);
+  CHECK(abc_dos_place(17) == -1);
+  const std::vector<std::uint8_t> no_files = patterned(163840);
+  CHECK(abc_dos_files(no_files, {}).empty());
+  CHECK_FALSE(abc_sector_order(no_files).has_value());
+}
+
+TEST_CASE("Luxor ABC: zero and FF-filled images do not become files", "[abc80][abc800][disk][damage]") {
+  const std::vector<std::uint8_t> empty;
+  CHECK_THROWS_AS(load_abc_disk(empty), DiskFormatError);
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    const std::vector<std::uint8_t> filled(163840, value);
+    try {
+      const FluxDisk disk = load_abc_disk(filled);
+      CHECK(disk.cylinders() == 40);
+      CHECK(disk.sides() == 1);
+    } catch (const std::exception& error) {
+      FAIL("Luxor ABC uniform input threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Luxor ABC uniform input threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Luxor ABC: short directory and part lists remain bounded", "[abc80][abc800][disk][damage]") {
+  std::vector<std::uint8_t> image = patterned(163840);
+  image[16 * 256] = 0;
+  image[16 * 256 + 1] = 0xFF;
+  const auto files = abc_dos_files(image, {});
+  CHECK(files.empty());
+  CHECK_FALSE(abc_sector_order(image).has_value());
+  std::vector<std::uint8_t> small(300, 0xFF);
+  CHECK_THROWS_AS(load_abc_disk(small), DiskFormatError);
+}
+
+} // namespace vitrine::devices

@@ -159,4 +159,72 @@ TEST_CASE("Oric formats: ORICDISK sectors keep track and side addresses", "[oric
   CHECK(side_one.front().data[0] == 0x71);
 }
 
+TEST_CASE("Oric formats: cuts at the header and track slot boundaries stay usable or throw", "[oric][floppy][damage]") {
+  std::vector<std::uint8_t> mfm(256 + 6400);
+  std::memcpy(mfm.data(), "MFM_DISK", 8);
+  put_le32(mfm, 8, 1);
+  put_le32(mfm, 12, 1);
+  put_le32(mfm, 16, 1);
+  for (const std::size_t length : {std::size_t{8}, std::size_t{255}, std::size_t{256}, std::size_t{257},
+                                   std::size_t{6250}, std::size_t{6655}, std::size_t{6656}}) {
+    std::vector<std::uint8_t> cut = mfm;
+    cut.resize(length);
+    if (is_oric_disk(cut)) {
+      CHECK_NOTHROW(load_oric_disk(cut));
+    } else {
+      CHECK_THROWS_AS(load_oric_disk(cut), DiskFormatError);
+    }
+  }
+}
+
+TEST_CASE("Oric formats: zero FF empty and largest Jasmin inputs are rejected or incomplete",
+          "[oric][floppy][damage]") {
+  CHECK_FALSE(is_oric_disk(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(load_oric_disk(std::vector<std::uint8_t>{}), DiskFormatError);
+  for (const std::uint8_t byte : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(512, byte);
+    CHECK_FALSE(is_oric_disk(image));
+  }
+  std::vector<std::uint8_t> jasmin(41u * 17u * 256u);
+  CHECK(is_oric_jasmin_raw(jasmin));
+  CHECK(jasmin.size() == 178'432);
+  CHECK_FALSE(is_oric_jasmin_raw(std::vector<std::uint8_t>(178'431)));
+  CHECK_FALSE(is_oric_jasmin_raw(std::vector<std::uint8_t>(178'433)));
+  CHECK_THROWS_AS(flux_from_oric_jasmin_raw(std::vector<std::uint8_t>(178'431)), DiskFormatError);
+}
+
+TEST_CASE("Oric formats: geometry fields reject zero and extreme values", "[oric][floppy][damage]") {
+  std::vector<std::uint8_t> mfm(256);
+  std::memcpy(mfm.data(), "MFM_DISK", 8);
+  put_le32(mfm, 8, 0);
+  put_le32(mfm, 12, 0);
+  CHECK_FALSE(is_oric_mfm_disk(mfm));
+  put_le32(mfm, 8, UINT32_MAX);
+  put_le32(mfm, 12, UINT32_MAX);
+  CHECK_FALSE(is_oric_mfm_disk(mfm));
+
+  std::vector<std::uint8_t> old(256);
+  std::memcpy(old.data(), "ORICDISK", 8);
+  put_le32(old, 8, UINT32_MAX);
+  put_le32(old, 12, UINT32_MAX);
+  put_le32(old, 16, UINT32_MAX);
+  CHECK_FALSE(is_oric_old_disk(old));
+  put_le32(old, 8, 0);
+  put_le32(old, 12, 0);
+  put_le32(old, 16, 0);
+  CHECK_FALSE(is_oric_old_disk(old));
+}
+
+TEST_CASE("Oric formats: a missing MFM track slot is left unformatted", "[oric][floppy][damage]") {
+  std::vector<std::uint8_t> mfm(256 + 6400);
+  std::memcpy(mfm.data(), "MFM_DISK", 8);
+  put_le32(mfm, 8, 2);
+  put_le32(mfm, 12, 100);
+  put_le32(mfm, 16, 1);
+  const auto disk = flux_from_oric_mfm_disk(mfm);
+  CHECK(disk.cylinders() == 100);
+  CHECK(disk.sides() == 2);
+  CHECK(disk.track(99, 1) == nullptr);
+}
+
 } // namespace vitrine::devices

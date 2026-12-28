@@ -7,6 +7,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
@@ -131,4 +132,63 @@ TEST_CASE("The MATO's tapes have pulses of two lengths", "[pmd85_tape]") {
   CHECK(tape[0].periods[1] == Catch::Approx(1211 * 3.5 / 2.048).margin(1.5));
   // after the 510 zeros, the 1 before the synchronising byte
   CHECK(tape[0].periods[1020] == Catch::Approx(1830 * 3.5 / 2.048).margin(1.5));
+}
+
+TEST_CASE("PMD 85 streams stay bounded when cut at every leading byte", "[pmd85_tape][damage]") {
+  Bytes image = header(0x03, "GAME", 4);
+  append(image, body(std::vector<std::uint8_t>(250, 0x5A)), false);
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const Bytes cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(std::min(length, image.size())));
+    INFO("cut length " << cut.size());
+    if (!is_pmd85_tape(cut)) {
+      CHECK_THROWS_AS(read_pmd85_tape(cut), TapeFormatError);
+    } else {
+      const auto blocks = read_pmd85_tape(cut);
+      REQUIRE_FALSE(blocks.empty());
+      CHECK(blocks.front().header);
+    }
+  }
+}
+
+TEST_CASE("PMD 85 PTP block lengths of zero and 0xffff are rejected", "[pmd85_tape][damage]") {
+  const Bytes zero = {0, 0};
+  CHECK_FALSE(is_pmd85_tape(zero));
+  CHECK_THROWS_AS(read_pmd85_tape(zero), TapeFormatError);
+
+  Bytes largest = {0xFF, 0xFF};
+  largest.insert(largest.end(), 300, 0);
+  CHECK_FALSE(is_pmd85_tape(largest));
+  CHECK_THROWS_AS(read_pmd85_tape(largest), TapeFormatError);
+
+  const Bytes length_one = {1, 0, 0};
+  CHECK_FALSE(is_pmd85_tape(length_one));
+  CHECK_THROWS_AS(read_pmd85_tape(length_one), TapeFormatError);
+}
+
+TEST_CASE("PMD 85 header length fields remain bounded at zero and 0xffff", "[pmd85_tape][damage]") {
+  Bytes zero_length = header(0, "ZERO", 1);
+  append(zero_length, body({0x11}), false);
+  REQUIRE(is_pmd85_tape(zero_length));
+  const auto zero_blocks = read_pmd85_tape(zero_length);
+  REQUIRE_FALSE(zero_blocks.empty());
+  CHECK(zero_blocks.front().header);
+
+  Bytes largest_length = header(0, "LARGE", 65536);
+  append(largest_length, body({0x22}), false);
+  REQUIRE(is_pmd85_tape(largest_length));
+  const auto largest_blocks = read_pmd85_tape(largest_length);
+  REQUIRE_FALSE(largest_blocks.empty());
+  CHECK(largest_blocks.front().header);
+}
+
+TEST_CASE("PMD 85 uniform and empty images are rejected", "[pmd85_tape][damage]") {
+  const Bytes ff(300, 0xFF);
+  CHECK_FALSE(is_pmd85_tape(ff));
+  CHECK_THROWS_AS(read_pmd85_tape(ff), TapeFormatError);
+  const Bytes zero(300, 0);
+  CHECK_FALSE(is_pmd85_tape(zero));
+  CHECK_THROWS_AS(read_pmd85_tape(zero), TapeFormatError);
+  CHECK_FALSE(is_pmd85_tape({}));
+  CHECK_THROWS_AS(read_pmd85_tape({}), TapeFormatError);
 }

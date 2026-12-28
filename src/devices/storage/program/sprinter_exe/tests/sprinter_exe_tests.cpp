@@ -6,8 +6,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -53,4 +55,58 @@ TEST_CASE("A Sprinter program is put on a disk of its own", "[sprinter][media]")
   CHECK(std::string(disk.begin() + kRoot, disk.begin() + kRoot + 11) == "TEST    EXE");
   constexpr std::ptrdiff_t kData = 14 * 512;
   CHECK(std::vector<std::uint8_t>(disk.begin() + kData, disk.begin() + kData + 3000) == program);
+}
+
+TEST_CASE("Sprinter EXE: every cut prefix is refused or is not recognised", "[sprinter][media][damage]") {
+  using namespace vitrine::devices;
+  const auto valid = program_of(3000);
+  for (std::size_t length = 0; length <= valid.size() && length <= 300; ++length) {
+    INFO(length);
+    std::span<const std::uint8_t> cut(valid.data(), length);
+    CHECK_FALSE(is_sprinter_exe(cut));
+  }
+}
+
+TEST_CASE("Sprinter EXE: zero, FF and empty input is refused", "[sprinter][media][damage]") {
+  using namespace vitrine::devices;
+  CHECK_FALSE(is_sprinter_exe(std::vector<std::uint8_t>{}));
+  CHECK_FALSE(is_sprinter_exe(std::vector<std::uint8_t>(300, 0)));
+  CHECK_FALSE(is_sprinter_exe(std::vector<std::uint8_t>(300, 0xFF)));
+}
+
+TEST_CASE("Sprinter EXE: short and false headers are refused", "[sprinter][media][damage]") {
+  using namespace vitrine::devices;
+  for (std::size_t length = 0; length <= 0x16; ++length) {
+    INFO(length);
+    const auto short_file = program_of(3000);
+    CHECK_FALSE(is_sprinter_exe(std::span<const std::uint8_t>(short_file.data(), length)));
+  }
+
+  std::vector<std::uint8_t> wrong{'M', 'Z', 'X'};
+  wrong.resize(0x200);
+  wrong[0] = 'M';
+  wrong[1] = 'Z';
+  wrong[2] = 'X';
+  CHECK_FALSE(is_sprinter_exe(wrong));
+
+  std::vector<std::uint8_t> code_at_end = program_of(3000);
+  code_at_end[5] = 0xA4;
+  code_at_end[6] = 0xFF;
+  CHECK_FALSE(is_sprinter_exe(code_at_end));
+}
+
+TEST_CASE("Sprinter disk: size zero and disk cluster limits throw runtime_error", "[sprinter][media][damage]") {
+  using namespace vitrine::devices;
+  const std::vector<std::uint8_t> empty;
+  CHECK_THROWS_AS(disk_with_sprinter_exe(empty, "empty.exe"), std::runtime_error);
+
+  constexpr std::size_t kCluster = 1024;
+  constexpr std::size_t kClusters = 713;
+  const std::vector<std::uint8_t> largest(kCluster * kClusters, 0);
+  const auto disk = disk_with_sprinter_exe(largest, "largest.exe");
+  REQUIRE(disk.size() == 737280);
+  CHECK(std::ranges::equal(std::span<const std::uint8_t>(disk).subspan(14 * 512, largest.size()), largest));
+
+  const std::vector<std::uint8_t> too_large(kCluster * (kClusters + 1), 0);
+  CHECK_THROWS_AS(disk_with_sprinter_exe(too_large, "too-large.exe"), std::runtime_error);
 }

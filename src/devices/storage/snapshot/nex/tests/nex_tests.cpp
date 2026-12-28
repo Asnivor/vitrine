@@ -207,4 +207,79 @@ TEST_CASE("NEX header keeps file handle registers and entry values", "[nex]") {
   CHECK(program.appended == 0);
 }
 
+TEST_CASE("NEX cuts after every header and screen prefix throw safely", "[nex][damage]") {
+  std::vector<std::uint8_t> image(512 + 0x1B00 + 0x4000);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '2';
+  image[10] = 0x02;
+  image[18 + 5] = 1;
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    image.resize(length);
+    CHECK_THROWS_AS(read_nex(image), std::runtime_error);
+  }
+}
+
+TEST_CASE("NEX header words accept the largest values and zero", "[nex][damage]") {
+  std::vector<std::uint8_t> image(512);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '3';
+  image[12] = 0xFF;
+  image[13] = 0xFF;
+  image[14] = 0xFF;
+  image[15] = 0xFF;
+  image[140] = 0xFF;
+  image[141] = 0xFF;
+  image[152] = 0;
+
+  const NexProgram program = read_nex(image);
+  CHECK(program.stack_pointer == 0xFFFF);
+  CHECK(program.program_counter == 0xFFFF);
+  CHECK(program.file_handle == 0xFFFF);
+  CHECK(program.border == 0);
+  CHECK(program.entry_bank == 0);
+  CHECK(program.banks == 0);
+  CHECK(program.appended == 0);
+}
+
+TEST_CASE("NEX FF and zero headers are handled without allocation", "[nex][damage]") {
+  CHECK_FALSE(is_nex(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(read_nex(std::vector<std::uint8_t>{}), std::runtime_error);
+  CHECK_THROWS_AS(read_nex(std::vector<std::uint8_t>(512, 0)), std::runtime_error);
+
+  std::vector<std::uint8_t> hostile(512, 0xFF);
+  std::copy_n(std::string("NextV").begin(), 5, hostile.begin());
+  REQUIRE(is_nex(hostile));
+  CHECK_THROWS_AS(read_nex(hostile), std::runtime_error);
+}
+
+TEST_CASE("NEX cuts through the header data and bank data are refused", "[nex][damage]") {
+  std::vector<std::uint8_t> image(512 + 0x1B00 + 0x4000);
+  std::copy_n(std::string("NextV").begin(), 5, image.begin());
+  image[4] = 'V';
+  image[5] = '1';
+  image[6] = '.';
+  image[7] = '2';
+  image[10] = 0x02;
+  image[18 + 5] = 1;
+  image[18 + 2] = 1;
+
+  for (std::size_t length = 4; length < 512; ++length) {
+    std::vector<std::uint8_t> cut(image.begin(), image.begin() + length);
+    CHECK_THROWS_AS(read_nex(cut), std::runtime_error);
+  }
+
+  for (const std::size_t length : {512 + 0x1800, 512 + 0x1B00 + 0x2000}) {
+    std::vector<std::uint8_t> cut(image.begin(), image.begin() + length);
+    CHECK(is_nex(cut));
+    CHECK_THROWS_AS(read_nex(cut), std::runtime_error);
+  }
+}
+
 } // namespace vitrine::devices

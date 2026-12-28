@@ -152,3 +152,98 @@ TEST_CASE("CCVF: FCS sector numbers outside ten reject the heading", "[ccvf]") {
   CHECK_FALSE(sectors.good[0]);
   CHECK_FALSE(sectors.good[9]);
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("CCVF prefixes give a result or a documented runtime error", "[ccvf][damage]") {
+  CcvfDisk disk;
+  disk.heading = "Compucolor Virtual Floppy Disk Image\r\nLabel CUT\r\n";
+  std::ranges::fill(disk.levels, 0);
+  const auto image = write_ccvf(disk);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    try {
+      const CcvfDisk again = read_ccvf(std::span<const std::uint8_t>(image.data(), length));
+      CHECK(again.levels.size() == kCcvfTracks * kCcvfTrackBytes);
+    } catch (const std::runtime_error&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("A cut CCVF file asked for bad_alloc.");
+    } catch (const std::length_error&) {
+      FAIL("A cut CCVF file asked for length_error.");
+    } catch (const std::out_of_range&) {
+      FAIL("A cut CCVF file asked for out_of_range.");
+    }
+  }
+}
+
+TEST_CASE("CCVF empty, zero and FF input is rejected or not identified", "[ccvf][damage]") {
+  const std::vector<std::uint8_t> empty{};
+  const std::vector<std::uint8_t> zero(300, 0);
+  const std::vector<std::uint8_t> ff(300, 0xff);
+  CHECK_FALSE(is_ccvf(empty));
+  CHECK_FALSE(is_ccvf(zero));
+  CHECK_FALSE(is_ccvf(ff));
+  CHECK_THROWS_AS(read_ccvf(empty), std::runtime_error);
+  CHECK_THROWS_AS(read_ccvf(zero), std::runtime_error);
+  CHECK_THROWS_AS(read_ccvf(ff), std::runtime_error);
+}
+
+TEST_CASE("CCVF track and hex fields reject extreme counts and digits", "[ccvf][damage]") {
+  const auto bytes = [](const std::string& text) { return std::vector<std::uint8_t>(text.begin(), text.end()); };
+  const std::string name = "Compucolor Virtual Floppy Disk Image\n";
+  CHECK_THROWS_AS(read_ccvf(bytes(name + "Track 4294967295\n")), std::runtime_error);
+  CHECK_THROWS_AS(read_ccvf(bytes(name + "Track 18446744073709551615\n")), std::runtime_error);
+  CHECK_THROWS_AS(read_ccvf(bytes(name + "Track 0\nGG\n")), std::runtime_error);
+  CHECK_THROWS_AS(read_ccvf(bytes(name + "Track 0\n" + std::string(4000, 'F') + "\n")), std::runtime_error);
+  CHECK_THROWS_AS(read_ccvf(bytes(name + "Track 41\n")), std::runtime_error);
+}
+
+TEST_CASE("CCVF FCS directory fields at 0 and the maximum stay bounded", "[ccvf][damage]") {
+  FcsSectors sectors;
+  std::ranges::fill(sectors.bytes, std::uint8_t{0});
+  std::ranges::fill(sectors.good, false);
+
+  sectors.bytes[0] = 0;
+  sectors.bytes[1] = 0;
+  sectors.bytes[2] = 0x41;
+  sectors.good[0] = true;
+  CHECK(read_fcs_directory(sectors).has_value());
+
+  sectors.bytes[1] = 0xff;
+  CHECK_FALSE(read_fcs_directory(sectors).has_value());
+
+  sectors.bytes[1] = 99;
+  sectors.bytes[2] = 0x41;
+  sectors.good[0] = true;
+  const auto directory = read_fcs_directory(sectors);
+  CHECK(directory.has_value());
+}
+
+TEST_CASE("CCVF short sector storage does not escape its span", "[ccvf][damage]") {
+  FcsSectors sectors;
+  sectors.bytes.clear();
+  sectors.good.clear();
+  try {
+    const auto directory = read_fcs_directory(sectors);
+    CHECK_FALSE(directory.has_value());
+  } catch (const std::out_of_range&) {
+    FAIL("read_fcs_directory reads outside a short sector span.");
+  } catch (const std::length_error&) {
+    FAIL("read_fcs_directory allocates beyond the sector span.");
+  } catch (const std::bad_alloc&) {
+    FAIL("read_fcs_directory asked for bad_alloc.");
+  }
+
+  CcvfDisk disk;
+  disk.levels.clear();
+  try {
+    (void)read_fcs_sectors(disk);
+  } catch (const std::out_of_range&) {
+    FAIL("read_fcs_sectors reads outside a short track span.");
+  } catch (const std::length_error&) {
+    FAIL("read_fcs_sectors allocates beyond the track span.");
+  } catch (const std::bad_alloc&) {
+    FAIL("read_fcs_sectors asked for bad_alloc.");
+  }
+}
+
+} // namespace vitrine::devices

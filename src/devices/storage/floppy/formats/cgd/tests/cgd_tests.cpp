@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 namespace vitrine::devices {
@@ -84,6 +85,62 @@ TEST_CASE("CGD rejects empty, truncated and invalid headings", "[cgd]") {
   auto bad_sector = cgd_sample();
   put32(bad_sector, 8, 17);
   CHECK_FALSE(is_cgd(bad_sector));
+}
+
+TEST_CASE("CGD is false for every cut in the first header bytes", "[cgd][damage]") {
+  const auto image = cgd_sample();
+  for (std::size_t length = 0; length <= 300 && length <= image.size(); ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    CHECK_FALSE(is_cgd(cut));
+  }
+  for (std::size_t length = 0; length <= 300 && length <= image.size(); ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    try {
+      (void)flux_from_cgd(cut);
+    } catch (const DiskFormatError&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("A cut CGD header asked for bad_alloc.");
+    } catch (const std::length_error&) {
+      FAIL("A cut CGD header asked for length_error.");
+    } catch (const std::out_of_range&) {
+      FAIL("A cut CGD header read outside the file.");
+    }
+  }
+}
+
+TEST_CASE("CGD payload cuts and missing sectors become bounded tracks", "[cgd][damage]") {
+  auto image = cgd_sample(35, 1);
+  const auto disk = flux_from_cgd(image);
+  REQUIRE(disk.track(34, 0) != nullptr);
+  const auto track = disk.track(34, 0);
+  WeakBitRng rng;
+  CHECK(mfm_format::decode_sectors(*track, rng).size() <= 18);
+  for (std::size_t length = image.size() - 300; length <= image.size(); ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    try {
+      const auto partial = flux_from_cgd(cut);
+      CHECK(partial.cylinders() >= 35);
+    } catch (const DiskFormatError&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("A cut CGD payload asked for bad_alloc.");
+    } catch (const std::length_error&) {
+      FAIL("A cut CGD payload asked for length_error.");
+    } catch (const std::out_of_range&) {
+      FAIL("A cut CGD payload read outside the file.");
+    }
+  }
+}
+
+TEST_CASE("Empty, all-zero and all-FF CGD input is not a disk", "[cgd][damage]") {
+  const std::vector<std::uint8_t> empty{};
+  const std::vector<std::uint8_t> zero(300, 0);
+  const std::vector<std::uint8_t> ff(300, 0xff);
+  CHECK_FALSE(is_cgd(empty));
+  CHECK_FALSE(is_cgd(zero));
+  CHECK_FALSE(is_cgd(ff));
+  CHECK_THROWS_AS(flux_from_cgd(empty), DiskFormatError);
+  CHECK_THROWS_AS(flux_from_cgd(zero), DiskFormatError);
+  CHECK_THROWS_AS(flux_from_cgd(ff), DiskFormatError);
 }
 
 } // namespace vitrine::devices

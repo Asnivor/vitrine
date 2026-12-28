@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -10,6 +11,7 @@
 #include <cstdio>
 #include <format>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <utility>
 
@@ -256,6 +258,49 @@ public:
     return name;
   }
 
+  [[nodiscard]] bool can_check() const override { return !cartridge_ || mapped_; }
+
+  // The map says whose each unit is, so what can be wrong is a unit of no file's, or two for one place in a file.
+  void check(Faults& faults) const override {
+    std::set<unsigned> files{0};
+    bool broken = false;
+    look_at(nullptr, files, faults, broken);
+
+    std::vector<std::size_t> lost;
+    std::set<std::pair<unsigned, unsigned>> seen;
+    std::uint64_t free = 0;
+    for (std::size_t u = 0; u < units(); ++u) {
+      const auto whose = owner(map_, u);
+      if (is_free(map_, u)) {
+        free += group_;
+      } else if (whose.first < (cartridge_ ? 0xF0u : 0xF00u) &&
+                 (!files.contains(whose.first) || !seen.insert(whose).second)) {
+        lost.push_back(u);
+      }
+    }
+    bool write = false;
+    if (!lost.empty()) {
+      const std::string what = cartridge_ ? "sector" : "group";
+      write = faults.add_minor({},
+                               std::format("{} {}{} marked as used, but no file has {}", lost.size(), what,
+                                           lost.size() == 1 ? " is" : "s are", lost.size() == 1 ? "it" : "them"),
+                               broken ? "" : "marked as free; what is there stays until something is saved there");
+    }
+    if (!cartridge_ && be16(map_, 20) != free) {
+      write = faults.add_minor({}, std::format("it says that {} sectors are free, but {} are", be16(map_, 20), free),
+                               "the free sectors are counted again") ||
+              write;
+    }
+    if (write) {
+      Change change(*this);
+      if (!broken) {
+        change.release_units(lost);
+      }
+      auto directory = blocks(0, directory_size_).bytes;
+      change.save(faults.disk(), directory);
+    }
+  }
+
 private:
   static constexpr std::uint64_t kNowhere = ~std::uint64_t{0};
 
@@ -347,6 +392,12 @@ private:
       }
     }
 
+    void release_units(const std::vector<std::size_t>& units) {
+      for (const auto u : units) {
+        set(u, on_.cartridge_ ? kFree : kFree << 4 | 15, on_.cartridge_ ? 0 : 0xFFF);
+      }
+    }
+
   private:
     void set(std::size_t unit, unsigned file, unsigned block) {
       if (on_.cartridge_) {
@@ -403,6 +454,25 @@ private:
     std::map<std::pair<unsigned, unsigned>, std::size_t> units_;
   };
 
+  // The numbers of all files and folders, and whether each file has all its blocks.
+  void look_at(const FileEntry* folder, std::set<unsigned>& files, Faults& faults, bool& broken) const {
+    for (const auto& file : list(folder)) {
+      const auto number = static_cast<unsigned>(file.where);
+      if (!files.insert(number).second) {
+        continue;
+      }
+      for (std::uint64_t n = 0; n * kSector < file.size + kEntry; ++n) {
+        if (!blocks_.contains({number, n})) {
+          faults.add(file.name, "a part of it isn't there");
+          broken = true;
+          break;
+        }
+      }
+      if (file.folder) {
+        look_at(&file, files, faults, broken);
+      }
+    }
+  }
   // How many the map has, but for a cartridge's last pair.
   [[nodiscard]] std::size_t units() const { return cartridge_ ? units_ - 1 : units_; }
   static void not_in_folders(const FileEntry* folder) {

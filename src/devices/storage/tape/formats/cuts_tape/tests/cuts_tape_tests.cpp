@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <format>
@@ -158,3 +159,70 @@ TEST_CASE("CUTS tape: missing a block check leaves a complete partial block cut 
   CHECK(files[0].bad_blocks == 0);
   CHECK(files[0].cut_short);
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("CUTS tape: damaged headers and hex lines are refused or reported", "[cuts][tape][damage]") {
+  CHECK_FALSE(is_svt(bytes_of("")));
+  CHECK_THROWS_AS(read_svt(bytes_of("")), TapeFormatError);
+  CHECK_THROWS_AS(read_svt(bytes_of("SVT1:\nH TEST\n")), TapeFormatError);
+  CHECK_THROWS_AS(read_svt(bytes_of("SVT1:\nH TEST GG 0001 0000 0000\n")), TapeFormatError);
+  CHECK_THROWS_AS(read_svt(bytes_of("SVT1:\nH TEST 41 0001 0000 0000\nD XY\n")), TapeFormatError);
+
+  const auto odd = svt_files(bytes_of("SVT1:\nH ODD 41 0002 0000 0000\nD 010\n"));
+  REQUIRE(odd.size() == 1);
+  CHECK(odd[0].data == std::vector<std::uint8_t>{0x01});
+  CHECK(odd[0].cut_short);
+}
+
+TEST_CASE("CUTS tape: zero and FF only inputs are not SVT", "[cuts][tape][damage]") {
+  const std::vector<std::uint8_t> zeros(400, 0);
+  const std::vector<std::uint8_t> ff(400, 0xFF);
+  CHECK_FALSE(is_svt(zeros));
+  CHECK_FALSE(is_svt(ff));
+  CHECK_THROWS_AS(read_svt(zeros), TapeFormatError);
+  CHECK_THROWS_AS(read_svt(ff), TapeFormatError);
+  CHECK(svt_files(zeros).empty());
+  CHECK(svt_files(ff).empty());
+}
+
+TEST_CASE("CUTS tape: extreme and zero header fields stay bounded", "[cuts][tape][damage]") {
+  const auto maximum = svt_files(bytes_of("SVT1:\nH ABCDEFG 4A FFFF FFFF FFFF\nD FFFFFFFFFFFFFFFFFFFF\n"));
+  REQUIRE(maximum.size() == 1);
+  CHECK(maximum[0].name == "ABCDE");
+  CHECK(maximum[0].type == 0x4A);
+  CHECK(maximum[0].size == 0xFFFF);
+  CHECK(maximum[0].load == 0xFFFF);
+  CHECK(maximum[0].start == 0xFFFF);
+  CHECK(maximum[0].cut_short);
+
+  const auto zero = svt_files(bytes_of("SVT1:\nH ZERO 00 0000 0000 0000\nD 0000\n"));
+  REQUIRE(zero.size() == 1);
+  CHECK(zero[0].name == "ZERO");
+  CHECK(zero[0].type == 0);
+  CHECK(zero[0].size == 0);
+  CHECK(zero[0].load == 0);
+  CHECK(zero[0].start == 0);
+  CHECK(zero[0].data.empty());
+  CHECK_FALSE(zero[0].cut_short);
+}
+
+TEST_CASE("CUTS tape: repeated checks and missing data do not loop", "[cuts][tape][damage]") {
+  std::string text = "SVT1:\nH BLOCK 41 0100 1000 1000\nD ";
+  for (std::size_t index = 0; index < 256; ++index) {
+    text += "FF";
+  }
+  text += "\nD 00\n";
+  const auto files = svt_files(bytes_of(text));
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].data.size() == 256);
+  CHECK(files[0].bad_blocks == 0);
+  CHECK_FALSE(files[0].cut_short);
+
+  const auto partial = svt_files(bytes_of("SVT1:\nH BLOCK 41 0101 1000 1000\nD FF\n"));
+  REQUIRE(partial.size() == 1);
+  CHECK(partial[0].data == std::vector<std::uint8_t>{0xFF});
+  CHECK(partial[0].cut_short);
+}
+
+} // namespace vitrine::devices

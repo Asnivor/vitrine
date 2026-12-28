@@ -8,6 +8,8 @@
 
 #include <cstdint>
 #include <memory>
+#include <new>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -205,6 +207,79 @@ TEST_CASE("WD1002: a saved write in the program-driven buffer finishes identical
   REQUIRE(bench.disk->read(sector, data));
   CHECK(data[0] == 0x40);
   CHECK(data[511] == 0x3F);
+}
+
+TEST_CASE("WD1002 damage: empty, cut and filled disk images are handled", "[wd1002][damage]") {
+  CHECK_THROWS_AS(DiskImage::open(std::vector<std::uint8_t>{}), std::runtime_error);
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    try {
+      (void)DiskImage::open(std::vector<std::uint8_t>(length, 0));
+    } catch (const std::runtime_error&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("Opening a cut WD1002 disk asked for unreasonable memory");
+    } catch (const std::length_error&) {
+      FAIL("Opening a cut WD1002 disk threw length_error");
+    } catch (const std::out_of_range&) {
+      FAIL("Opening a cut WD1002 disk threw out_of_range");
+    }
+  }
+
+  for (const std::uint8_t value : {0x00u, 0xffu}) {
+    Bench bench;
+    const auto filled = DiskImage::open(std::vector<std::uint8_t>(512, value));
+    bench.board.attach(filled.get());
+    DiskImage::Sector sector{};
+    REQUIRE(filled->read(0, sector));
+    CHECK(sector[0] == value);
+    CHECK(sector[511] == value);
+  }
+}
+
+TEST_CASE("WD1002 damage: zero and largest task-file addresses are bounded", "[wd1002][damage]") {
+  Bench bench;
+  bench.address(0, 0, 0);
+  bench.board.write(2, 0, bench.time);
+  bench.board.write(7, 0x20, bench.time);
+  CHECK((bench.wait() & 0x01) == 0);
+
+  bench.address(65535, 7, 255);
+  bench.board.write(2, 255, bench.time);
+  bench.board.write(7, 0x20, bench.time);
+  CHECK((bench.wait() & 0x01) != 0);
+  CHECK(bench.board.read(1, bench.time) == 0x10);
+}
+
+TEST_CASE("WD1002 damage: a zero-sector shape does not divide by zero", "[wd1002][damage]") {
+  Bench bench;
+  bench.board.set_shape(DiskShape{306, 4, 0});
+  bench.address(0, 0, 0);
+  bench.board.write(7, 0x20, bench.time);
+  bench.wait();
+  CHECK((bench.board.read(7, bench.time) & 0x01) != 0);
+  CHECK(bench.board.read(1, bench.time) == 0x10);
+}
+
+TEST_CASE("WD1002 damage: zero and largest multiple counts stay bounded", "[wd1002][damage]") {
+  Bench bench;
+  for (const std::uint8_t count : {0u, 255u}) {
+    bench.address(0, 0, 0);
+    bench.board.write(2, count, bench.time);
+    bench.board.write(7, 0x24, bench.time);
+    bench.wait();
+    CHECK(bench.board.read(7, bench.time) != 0xff);
+  }
+}
+
+TEST_CASE("WD1002 damage: zero heads, one sector and largest cylinder stay usable", "[wd1002][damage]") {
+  Bench bench;
+  bench.board.set_shape(DiskShape{1023, 0, 1});
+  bench.address(1023, 0, 0);
+  bench.board.write(2, 1, bench.time);
+  bench.board.write(7, 0x20, bench.time);
+  bench.wait();
+  CHECK(bench.board.read(7, bench.time) != 0xff);
+  CHECK(bench.board.read(1, bench.time) == 0x10);
 }
 
 } // namespace vitrine::devices

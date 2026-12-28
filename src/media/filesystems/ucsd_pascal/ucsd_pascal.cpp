@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 #include "media/volume/source.h"
@@ -170,6 +171,61 @@ public:
     set_name(std::span(d).subspan(find(file) * kEntry, kEntry), name);
     disk.write(*source_, 2 * kBlock, d);
     return name;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto blocks = source_->size() / kBlock;
+    const auto total = std::min<std::uint64_t>(total_, blocks);
+    BlockUse use(total, "block");
+    use.reserve(0, std::min<std::uint64_t>(6, total));
+
+    unsigned found = 0;
+    for (unsigned n = 1; n <= kMostFiles; ++n) {
+      const std::size_t at = n * kEntry;
+      if (at + kEntry > directory_.size()) {
+        break;
+      }
+      const std::uint64_t first = word(at);
+      const std::uint64_t end = word(at + 2);
+      const unsigned kind = word(at + 4) & 0xF;
+      const unsigned name_length = directory_[at + 6];
+      if (first < 6 || end <= first || end > total_ || kind > 7 || name_length < 1 || name_length > 15 ||
+          !printable(at + 7, name_length)) {
+        continue;
+      }
+      ++found;
+      const auto name = text(at + 7, name_length);
+      std::uint64_t used_end = end;
+      if (end > total) {
+        used_end = std::max(first, total);
+        if (faults.add(name, "it goes on past the end of the disk", "its length is put right")) {
+          auto d = directory_;
+          put(std::span(d).subspan(at, kEntry), 2, used_end);
+          put(std::span(d).subspan(at, kEntry), 22, used_end == first ? 0 : kBlock);
+          faults.disk().write(*source_, 2 * kBlock, d);
+        }
+      }
+      for (std::uint64_t block = first; block < used_end; ++block) {
+        (void)use.claim(block, name);
+      }
+    }
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) { // what is free can't be told
+      return;
+    }
+
+    if (file_count_ != found) {
+      if (faults.add_minor({},
+                           std::format("it says it has {} file{}, but the directory has {}", file_count_,
+                                       file_count_ == 1 ? "" : "s", found),
+                           "the files are counted again")) {
+        auto d = directory_;
+        put(d, 16, found);
+        faults.disk().write(*source_, 2 * kBlock, d);
+      }
+    }
   }
 
 private:

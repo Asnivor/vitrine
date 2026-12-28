@@ -66,4 +66,88 @@ TEST_CASE("Larken damaged and wrong-sized images are safe", "[floppy][larken]") 
   CHECK(read_larken_directory(blank_larken_image()).files.empty());
 }
 
+TEST_CASE("Larken every first-byte cut is the wrong size", "[floppy][larken][damage]") {
+  const auto valid = blank_larken_image();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::vector<std::uint8_t> prefix(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(is_larken_image(prefix));
+    const auto directory = read_larken_directory(prefix);
+    CHECK(directory.files.empty());
+    CHECK(directory.free_tracks == 0);
+  }
+}
+
+TEST_CASE("Larken directory cell track bytes at zero and the largest values are bounded", "[floppy][larken][damage]") {
+  auto image = blank_larken_image();
+  const std::size_t cell = 24 + 80;
+  image[cell] = 0xFF;
+  image[cell + 10] = 0xFD;
+
+  image[cell + 11] = 0;
+  image[cell + 12] = 0x7F;
+  image[cell + 13] = 0x80;
+  image[cell + 14] = 0x81;
+  image[cell + 15] = 0xFF;
+  image[cell + 16] = 0xF9;
+
+  const std::size_t header = kLarkenTrackBytes;
+  image[header] = 0xFF;
+  image[header + 1] = 1;
+  image[header + 14] = 0xFF;
+  image[header + 15] = 0xFF;
+
+  const auto directory = read_larken_directory(image);
+  REQUIRE(directory.files.size() == 1);
+  CHECK(directory.files[0].tracks == std::vector<int>{1});
+  CHECK(directory.files[0].blocks == 5);
+  CHECK(directory.files[0].size == 65535);
+}
+
+TEST_CASE("Larken all-FF and all-zero images are usable as directories", "[floppy][larken][damage]") {
+  const std::vector<std::uint8_t> all_ff(kLarkenImageBytes, 0xFF);
+  REQUIRE(is_larken_image(all_ff));
+  const auto ff_directory = read_larken_directory(all_ff);
+  CHECK(ff_directory.files.empty());
+  CHECK(ff_directory.free_tracks == 0);
+
+  const std::vector<std::uint8_t> all_zero(kLarkenImageBytes, 0);
+  REQUIRE(is_larken_image(all_zero));
+  const auto zero_directory = read_larken_directory(all_zero);
+  CHECK(zero_directory.files.empty());
+  CHECK(zero_directory.free_tracks == 79);
+}
+
+TEST_CASE("Larken an empty image produces an empty directory", "[floppy][larken][damage]") {
+  CHECK_FALSE(is_larken_image(std::vector<std::uint8_t>{}));
+  const auto directory = read_larken_directory(std::vector<std::uint8_t>{});
+  CHECK(directory.files.empty());
+  CHECK(directory.free_tracks == 0);
+}
+
+TEST_CASE("Larken header lengths of zero and 65535 are taken literally", "[floppy][larken][damage]") {
+  auto image = blank_larken_image();
+  const std::size_t cell = 24 + 80;
+  image[cell] = 0xFF;
+  image[cell + 10] = 0xFD;
+  image[cell + 11] = 0x81;
+  image[cell + 12] = 0x82;
+  image[cell + 13] = 0xF9;
+
+  image[kLarkenTrackBytes] = 0xFF;
+  image[kLarkenTrackBytes + 1] = 1;
+  image[kLarkenTrackBytes + 14] = 0;
+  image[kLarkenTrackBytes + 15] = 0;
+
+  image[2 * kLarkenTrackBytes] = 0xFF;
+  image[2 * kLarkenTrackBytes + 1] = 2;
+  image[2 * kLarkenTrackBytes + 14] = 0xFF;
+  image[2 * kLarkenTrackBytes + 15] = 0xFF;
+
+  const auto directory = read_larken_directory(image);
+  REQUIRE(directory.files.size() == 1);
+  CHECK(directory.files[0].tracks == std::vector<int>{1, 2});
+  CHECK(directory.files[0].blocks == 2);
+  CHECK(directory.files[0].size == 65535);
+}
+
 } // namespace vitrine::devices

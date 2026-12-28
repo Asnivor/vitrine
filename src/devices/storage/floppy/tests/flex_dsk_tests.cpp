@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -32,7 +33,7 @@ TEST_CASE("FLEX disk images: every size comes back as it was", "[flexdsk]") {
     int cylinders;
     int sectors;
   };
-  for (const Size size : {Size{77, 15}, Size{77, 30}, Size{35, 10}, Size{40, 20}}) {
+  for (const Size size : {Size{77, 15}, Size{77, 30}, Size{35, 10}, Size{40, 20}, Size{40, 18}, Size{40, 36}}) {
     CAPTURE(size.cylinders, size.sectors);
     const auto image = image_of(size.cylinders, size.sectors);
     REQUIRE(devices::is_flex_disk(image));
@@ -40,6 +41,26 @@ TEST_CASE("FLEX disk images: every size comes back as it was", "[flexdsk]") {
     CHECK(disk.cylinders() == size.cylinders);
     CHECK(devices::flex_from_flux(disk) == image);
   }
+}
+
+TEST_CASE("FLEX disk images: track 0 of a double-density disk is in single density", "[flexdsk]") {
+  auto image = image_of(40, 36);
+  constexpr std::size_t kSide = 18 * 256;
+  constexpr std::size_t kSpare = 10 * 256;
+  for (const std::size_t side : {std::size_t{0}, kSide}) {
+    std::fill(image.begin() + static_cast<std::ptrdiff_t>(side + kSpare),
+              image.begin() + static_cast<std::ptrdiff_t>(side + kSide), std::uint8_t{0});
+    image[side + 9 * 256] = 0; // the end of the directory's chain
+    image[side + 9 * 256 + 1] = 0;
+  }
+  const auto disk = devices::flux_from_flex(image);
+  devices::WeakBitRng rng;
+  CHECK(devices::fm_format::decode_sectors(*disk.track(0, 0), rng).size() == 10);
+  const auto second = devices::fm_format::decode_sectors(*disk.track(0, 1), rng);
+  REQUIRE(second.size() == 10);
+  CHECK(second[0].r == 11);
+  CHECK(devices::fm_format::decode_sectors(*disk.track(1, 0), rng).empty());
+  CHECK(devices::flex_from_flux(disk) == image);
 }
 
 TEST_CASE("FLEX disk images: a 6800's boot sector is numbered 0, and comes back in its place", "[flexdsk]") {

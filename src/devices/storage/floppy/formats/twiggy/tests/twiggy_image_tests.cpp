@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -75,6 +76,60 @@ TEST_CASE("Twiggy disk: an image's sectors and tags survive the GCR", "[twiggy]"
 TEST_CASE("Twiggy disk: an image without tags, or of another disk, is refused", "[twiggy]") {
   CHECK_THROWS_AS(load_twiggy_image(twiggy_image(false)), TwiggyImageError);
   CHECK_THROWS_AS(load_twiggy_image(std::vector<std::uint8_t>(409600)), TwiggyImageError);
+}
+
+TEST_CASE("Twiggy disk: every cut prefix before and through the header is refused", "[twiggy][damage]") {
+  const auto image = twiggy_image(true);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    CHECK_THROWS_AS(load_twiggy_image(cut), TwiggyImageError);
+  }
+  auto middle = image;
+  middle.resize(42);
+  CHECK_FALSE(is_twiggy_image(middle, middle.size()));
+  middle = image;
+  middle.resize(kHeader + kSectorBytes);
+  CHECK_FALSE(is_twiggy_image(middle, middle.size()));
+}
+
+TEST_CASE("Twiggy disk: zero and maximum header counts and sizes are refused", "[twiggy][damage]") {
+  auto data_size = twiggy_image(true);
+  data_size[0x40] = 0;
+  data_size[0x41] = 0;
+  data_size[0x42] = 0;
+  data_size[0x43] = 0;
+  CHECK_FALSE(is_twiggy_image(data_size, data_size.size()));
+  CHECK_THROWS_AS(load_twiggy_image(data_size), TwiggyImageError);
+
+  auto maximum = twiggy_image(true);
+  maximum[0x40] = 0xFF;
+  maximum[0x41] = 0xFF;
+  maximum[0x42] = 0xFF;
+  maximum[0x43] = 0xFF;
+  CHECK_FALSE(is_twiggy_image(maximum, maximum.size()));
+  CHECK_THROWS_AS(load_twiggy_image(maximum), TwiggyImageError);
+
+  auto no_tags = twiggy_image(true);
+  no_tags[0x44] = 0;
+  no_tags[0x45] = 0;
+  no_tags[0x46] = 0;
+  no_tags[0x47] = 0;
+  CHECK_THROWS_AS(load_twiggy_image(no_tags), TwiggyImageError);
+}
+
+TEST_CASE("Twiggy disk: empty, zeroed and FF-filled images are refused", "[twiggy][damage]") {
+  CHECK_FALSE(is_twiggy_image({}, 0));
+  CHECK_THROWS_AS(load_twiggy_image(std::vector<std::uint8_t>{}), TwiggyImageError);
+
+  auto zeros(twiggy_image(true));
+  std::ranges::fill(zeros, std::uint8_t{0});
+  CHECK_FALSE(is_twiggy_image(zeros, zeros.size()));
+  CHECK_THROWS_AS(load_twiggy_image(zeros), TwiggyImageError);
+
+  auto ones(twiggy_image(true));
+  std::ranges::fill(ones, std::uint8_t{0xFF});
+  CHECK_FALSE(is_twiggy_image(ones, ones.size()));
+  CHECK_THROWS_AS(load_twiggy_image(ones), TwiggyImageError);
 }
 
 } // namespace vitrine::devices

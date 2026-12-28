@@ -66,4 +66,42 @@ TEST_CASE("VTech disks: damaged headers and cut-off data are refused safely", "[
   CHECK(read_vtech_disk(bad_sector).empty());
 }
 
+TEST_CASE("VTech disks: zero, FF and empty inputs have no sector mark", "[vtech][floppy][damage]") {
+  CHECK_FALSE(is_vtech_disk(std::vector<std::uint8_t>{}));
+  CHECK(read_vtech_disk(std::vector<std::uint8_t>{}).empty());
+
+  CHECK_FALSE(is_vtech_disk(std::vector<std::uint8_t>(300, 0)));
+  CHECK(read_vtech_disk(std::vector<std::uint8_t>(300, 0)).empty());
+
+  CHECK_FALSE(is_vtech_disk(std::vector<std::uint8_t>(300, 0xFF)));
+  CHECK(read_vtech_disk(std::vector<std::uint8_t>(300, 0xFF)).empty());
+}
+
+TEST_CASE("VTech disks: track and sector numbers at zero and maximum are bounded", "[vtech][floppy][damage]") {
+  const auto zero = one_sector(0, 0);
+  const auto first = read_vtech_disk(zero);
+  REQUIRE(first.size() == 1);
+  CHECK(first[0].track == 0);
+  CHECK(first[0].sector == 0);
+
+  CHECK(read_vtech_disk(one_sector(39, 15)).size() == 1);
+  CHECK(read_vtech_disk(one_sector(40, 0)).empty());
+  CHECK(read_vtech_disk(one_sector(255, 255)).empty());
+  CHECK(read_vtech_disk(one_sector(0, 16)).empty());
+}
+
+TEST_CASE("VTech disks: damaged header and data marks stop at the damaged block", "[vtech][floppy][damage]") {
+  auto bad_header = one_sector(5, 6);
+  bad_header[kHeader.size() - 1] ^= 0xFF;
+  CHECK(read_vtech_disk(bad_header).empty());
+
+  auto bad_number = one_sector(5, 6);
+  bad_number[kHeader.size()] = 40;
+  CHECK(read_vtech_disk(bad_number).empty());
+
+  auto cut_data = one_sector(5, 6);
+  cut_data.resize(cut_data.size() - kVtechSectorBytes);
+  CHECK(read_vtech_disk(cut_data).empty());
+}
+
 } // namespace vitrine::devices

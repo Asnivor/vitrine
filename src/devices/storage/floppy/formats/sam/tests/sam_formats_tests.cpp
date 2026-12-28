@@ -10,7 +10,11 @@
 
 #include <algorithm>
 #include <cstring>
+#include <new>
+#include <span>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace vitrine::devices {
@@ -156,6 +160,116 @@ TEST_CASE("SAM formats: SBT name recognition is case-insensitive and suffix exac
   CHECK(is_sam_disk(std::vector<std::uint8_t>{}, "boot.sbt"));
   CHECK_FALSE(is_sam_disk(std::vector<std::uint8_t>{}, "boot.sbtx"));
   CHECK_FALSE(is_sam_disk(std::vector<std::uint8_t>{}, "sbtx"));
+}
+
+} // namespace vitrine::devices
+
+namespace vitrine::devices {
+namespace {
+
+void check_sam_read(std::span<const std::uint8_t> image, std::string_view name) {
+  try {
+    (void)load_sam_disk(image, name);
+  } catch (const DiskFormatError&) {
+  } catch (const std::bad_alloc&) {
+    FAIL("SAM disk damage allocated without limit");
+  } catch (const std::length_error&) {
+    FAIL("SAM disk damage threw std::length_error");
+  } catch (const std::out_of_range&) {
+    FAIL("SAM disk damage threw std::out_of_range");
+  } catch (const std::runtime_error&) {
+    FAIL("SAM disk damage threw a runtime exception other than DiskFormatError");
+  } catch (...) {
+    FAIL("SAM disk damage threw an unrecognised exception");
+  }
+}
+
+} // namespace
+
+TEST_CASE("SAM SAD prefixes are refused or give a usable disk", "[sam][floppy][damage]") {
+  const auto sad = make_sad(2, 3, 4, 256);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    check_sam_read(std::span<const std::uint8_t>(sad.data(), length), "IMAGE.SAD");
+  }
+  for (const std::size_t length : {17u, 18u, 21u, 22u}) {
+    CAPTURE(length);
+    check_sam_read(std::span<const std::uint8_t>(sad.data(), length), "IMAGE.SAD");
+  }
+
+  const auto gz = gzip_stored(sad);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    check_sam_read(std::span<const std::uint8_t>(gz.data(), length), "IMAGE.SAD");
+  }
+}
+
+TEST_CASE("SAM SAD geometry extremes are rejected", "[sam][floppy][damage]") {
+  for (const std::uint8_t heads : {std::uint8_t{0}, std::uint8_t{3}, std::uint8_t{0xFF}}) {
+    auto image = make_sad(1, 1, 1, 128);
+    image[18] = heads;
+    CHECK_FALSE(is_sad(image));
+    check_sam_read(image, "IMAGE.SAD");
+  }
+  for (const std::uint8_t cylinders : {std::uint8_t{0}, std::uint8_t{128}, std::uint8_t{0xFF}}) {
+    auto image = make_sad(1, 1, 1, 128);
+    image[19] = cylinders;
+    CHECK_FALSE(is_sad(image));
+    check_sam_read(image, "IMAGE.SAD");
+  }
+  for (const std::uint8_t sectors : {std::uint8_t{0}, std::uint8_t{255}}) {
+    auto image = make_sad(1, 1, 1, 128);
+    image[20] = sectors;
+    CHECK(is_sad(image) == (sectors == 255));
+    check_sam_read(image, "IMAGE.SAD");
+  }
+  for (const std::uint8_t size_code : {std::uint8_t{0}, std::uint8_t{1}, std::uint8_t{0xFF}}) {
+    auto image = make_sad(1, 1, 1, 128);
+    image[21] = size_code;
+    CHECK_FALSE(is_sad(image));
+    check_sam_read(image, "IMAGE.SAD");
+  }
+}
+
+TEST_CASE("SAM SDF track records and data rooms stay contained", "[sam][floppy][damage]") {
+  std::vector<std::uint8_t> sdf(80u * 2u * 6144u);
+  for (const std::uint8_t record_count : {std::uint8_t{0}, std::uint8_t{255}}) {
+    std::memset(sdf.data(), 0, sdf.size());
+    sdf[0] = record_count;
+    sdf[1] = 0;
+    sdf[2] = 0;
+    sdf[3] = 0;
+    sdf[4] = 0;
+    sdf[5] = 0xFF;
+    sdf[6] = 0;
+    sdf[7] = 0;
+    check_sam_read(sdf, "IMAGE.SDF");
+  }
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CAPTURE(length);
+    check_sam_read(std::span<const std::uint8_t>(sdf.data(), length), "IMAGE.SDF");
+  }
+  CHECK_THROWS_AS(flux_from_sdf(std::vector<std::uint8_t>(6143)), DiskFormatError);
+}
+
+TEST_CASE("SAM SBT empty and oversized files are refused", "[sam][floppy][damage]") {
+  CHECK_THROWS_AS(flux_from_sbt(std::vector<std::uint8_t>{}), DiskFormatError);
+  CHECK_THROWS_AS(flux_from_sbt(std::vector<std::uint8_t>(795'592)), DiskFormatError);
+  check_sam_read(std::vector<std::uint8_t>{}, "BOOT.SBT");
+  check_sam_read(std::vector<std::uint8_t>(795'592), "BOOT.SBT");
+  CHECK(is_sam_disk(std::vector<std::uint8_t>{}, "BOOT.SBT"));
+}
+
+TEST_CASE("SAM empty, all zero and all FF files are contained", "[sam][floppy][damage]") {
+  check_sam_read({}, "IMAGE.SAD");
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(983'040, value);
+    CHECK_FALSE(is_sad(image));
+    check_sam_read(image, "IMAGE.SAD");
+  }
+  CHECK_FALSE(is_sad(std::vector<std::uint8_t>(300, 0xFF)));
+  CHECK_FALSE(is_sad(std::vector<std::uint8_t>{}));
 }
 
 } // namespace vitrine::devices

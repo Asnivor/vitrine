@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -188,6 +189,37 @@ public:
       disk.write(*source_, n * kLength + kDescriptor, d);
     }
     return shown(name);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto sectors = image_.size() / kLength;
+    BlockUse use(sectors, "sector");
+    for (const auto& [name, file] : files_) {
+      const auto path = shown(name);
+      std::uint64_t expected = 0;
+      bool whole = true;
+      for (const auto& [number, n] : file.records) {
+        whole = whole && number == expected;
+        expected = number + 1;
+        (void)use.claim(n, path);
+      }
+      if (!whole || (file.count != 0 && file.count != expected)) {
+        faults.add(path, "some of its records are missing"); // closing the gap would only hide it
+      } else if (file.count == 0 && !file.records.empty()) {
+        if (faults.add(path, "its last record is missing, or isn't marked as the last",
+                       "the last one that is there is marked")) {
+          const auto n = file.records.rbegin()->second;
+          const auto now = sector(n).subspan(kDescriptor, kDescriptor);
+          std::vector<std::uint8_t> d(now.begin(), now.end());
+          d[0] |= 2;
+          d[14] = sum_of(std::span(d).first(14));
+          faults.disk().write(*source_, n * kLength + kDescriptor, d);
+        }
+      }
+    }
+    use.note_shared(faults, false);
   }
 
 private:

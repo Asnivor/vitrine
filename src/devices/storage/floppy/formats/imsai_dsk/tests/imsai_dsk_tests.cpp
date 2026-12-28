@@ -46,4 +46,36 @@ TEST_CASE("IMSAI DSK wrong sizes are refused", "[floppy][imsai_dsk]") {
   CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>(kImsaiDiskSize + 128)), DiskFormatError);
 }
 
+TEST_CASE("IMSAI DSK every first-byte cut is refused", "[floppy][imsai_dsk][damage]") {
+  for (std::size_t length = 0; length <= 300; ++length) {
+    CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>(length)), DiskFormatError);
+  }
+}
+
+TEST_CASE("IMSAI DSK cuts through sectors are refused", "[floppy][imsai_dsk][damage]") {
+  for (const std::size_t length : {kImsaiDiskSize / 2, kImsaiDiskSize - 128, kImsaiDiskSize - 1}) {
+    CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>(length, 0)), DiskFormatError);
+  }
+  CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>(128)), DiskFormatError);
+  CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>(kImsaiDiskSize + 1)), DiskFormatError);
+}
+
+TEST_CASE("IMSAI DSK every FF byte and every zero byte are usable", "[floppy][imsai_dsk][damage]") {
+  const std::vector<std::uint8_t> all_ff(kImsaiDiskSize, 0xFF);
+  const std::vector<std::uint8_t> all_zero(kImsaiDiskSize, 0);
+
+  const auto ff_disk = read_imsai_dsk(all_ff);
+  CHECK(ff_disk.sector(0, 0, 0).front() == 0xFF);
+  CHECK(ff_disk.sector(76, 0, 25).back() == 0xFF);
+
+  const auto zero_disk = read_imsai_dsk(all_zero);
+  CHECK(zero_disk.sector(0, 0, 0).front() == 0);
+  CHECK(zero_disk.sector(76, 0, 25).back() == 0);
+}
+
+TEST_CASE("IMSAI DSK an empty image is refused", "[floppy][imsai_dsk][damage]") {
+  CHECK_THROWS_AS(read_imsai_dsk(std::vector<std::uint8_t>{}), DiskFormatError);
+  CHECK(write_imsai_dsk(read_imsai_dsk(std::vector<std::uint8_t>(kImsaiDiskSize, 0))).size() == kImsaiDiskSize);
+}
+
 } // namespace vitrine::devices

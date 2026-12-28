@@ -188,3 +188,49 @@ TEST_CASE("Psion Datapak: the first Organiser's have pages when their first byte
   file[6] = 0xFC;
   CHECK(read() == 0);
 }
+
+TEST_CASE("Psion Datapak: prefixes at every first length remain bounded", "[psion_datapack][damage]") {
+  const std::vector<std::uint8_t> valid = file_of(0x7E, 16384);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> cut(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    if (length < 8) {
+      CHECK_THROWS_AS(PsionDatapack::from_file(cut, "cut.opk"), std::runtime_error);
+    } else {
+      PsionDatapack pack = PsionDatapack::from_file(cut, "cut.opk");
+      CHECK(pack.data().size() >= 8192);
+      CHECK(pack.data().size() <= 1024 * 1024);
+      CHECK(pack.output() == 0);
+    }
+  }
+}
+
+TEST_CASE("Psion Datapak: hostile lengths and flags are bounded", "[psion_datapack][damage]") {
+  std::vector<std::uint8_t> file(8);
+  std::copy_n("OPK", 3, file.begin());
+  file[6] = 0;
+  file[7] = 0xFF;
+  PsionDatapack pack = PsionDatapack::from_file(file, "hostile.opk");
+  CHECK(pack.data().size() >= 8192);
+  CHECK(pack.data().size() <= 1024 * 1024);
+
+  file = std::vector<std::uint8_t>(6 + 1024 * 1024 + 1, 0xFF);
+  std::copy_n("OPK", 3, file.begin());
+  CHECK_THROWS_AS(PsionDatapack::from_file(file, "large.opk"), std::runtime_error);
+
+  CHECK_THROWS_AS(PsionDatapack::from_setting("unknown"), std::runtime_error);
+  PsionDatapack zero = PsionDatapack::from_setting("eprom16");
+  CHECK(zero.data().size() == 16 * 1024);
+}
+
+TEST_CASE("Psion Datapak: fixed bytes and an empty file are refused", "[psion_datapack][damage]") {
+  CHECK_THROWS_AS(PsionDatapack::from_file({}, "empty.opk"), std::runtime_error);
+  CHECK_THROWS_AS(PsionDatapack::from_file(std::vector<std::uint8_t>(64, 0), "zeros.opk"), std::runtime_error);
+  CHECK_THROWS_AS(PsionDatapack::from_file(std::vector<std::uint8_t>(64, 0xFF), "ff.opk"), std::runtime_error);
+
+  std::vector<std::uint8_t> broken = file_of(0, 64);
+  broken[0] = 0;
+  CHECK_THROWS_AS(PsionDatapack::from_file(broken, "bad.opk"), std::runtime_error);
+  broken = file_of(0, 64);
+  std::fill(broken.begin(), broken.end(), 0xFF);
+  CHECK_THROWS_AS(PsionDatapack::from_file(broken, "bad.opk"), std::runtime_error);
+}

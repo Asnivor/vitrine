@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -233,6 +234,54 @@ public:
     std::ranges::copy(name, d.begin() + static_cast<std::ptrdiff_t>(find(file)));
     save(disk, table_, d);
     return shown(name);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(table_.size(), "block");
+    for (std::size_t b = 0; b < table_.size(); ++b) {
+      if (table_[b] == 0xFE) {
+        use.reserve(b);
+      }
+    }
+    for (const auto& file : list(nullptr)) {
+      std::set<std::uint64_t> seen;
+      auto block = file.where;
+      while (true) {
+        if (block >= table_.size()) {
+          faults.add(file.name, "its chain of blocks leads off the disk");
+          break;
+        }
+        if (!seen.insert(block).second) {
+          faults.add(file.name, "its chain of blocks loops");
+          break;
+        }
+        (void)use.claim(block, file.name);
+        const auto next = table_[static_cast<std::size_t>(block)];
+        if (next >= 0xFE) {
+          faults.add(file.name, "its chain of blocks runs into one that isn't a file's");
+          break;
+        }
+        if (next >= 0xC0) {
+          break;
+        }
+        block = next;
+      }
+    }
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) {
+      return; // what is free can't be told
+    }
+    if (use.compare_map(faults, 0, table_.size(), [&](std::uint64_t b) { return table_[b] == 0xFF; })) {
+      auto table = table_;
+      for (std::size_t b = 0; b < table.size(); ++b) {
+        if (!use.taken(b)) {
+          table[b] = 0xFF;
+        }
+      }
+      save(faults.disk(), table, directory_);
+    }
   }
 
 private:

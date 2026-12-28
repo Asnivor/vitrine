@@ -76,3 +76,58 @@ TEST_CASE("S1 tape: levels", "[tape][s1_tape]") {
   CHECK_FALSE(is_s1_levels(bytes("\r\n")));
   CHECK_THROWS_AS(read_s1_levels(bytes("10X")), TapeFormatError);
 }
+
+TEST_CASE("S1 tape bits stay bounded when cut at every leading byte", "[tape][s1_tape][damage]") {
+  const std::string image = kHeader + "10";
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const auto cut = bytes(std::string_view(image.data(), length));
+    INFO("cut length " << length);
+    if (length == 0) {
+      CHECK_FALSE(is_s1_bits(cut));
+      CHECK_THROWS_AS(read_s1_bits(cut), TapeFormatError);
+    } else {
+      const auto blocks = read_s1_bits(cut);
+      REQUIRE_FALSE(blocks.empty());
+      CHECK(blocks.size() <= 2);
+    }
+  }
+}
+
+TEST_CASE("S1 tape bits cut through the header are identified safely", "[tape][s1_tape][damage]") {
+  for (std::size_t length = 1; length < kHeader.size(); ++length) {
+    const auto cut = bytes(std::string_view(kHeader.data(), length));
+    INFO("header cut " << length);
+    const auto blocks = read_s1_bits(cut);
+    CHECK(blocks.size() <= 2);
+  }
+  CHECK_FALSE(is_s1_bits(bytes(kHeader + "2")));
+  CHECK_THROWS_AS(read_s1_bits(bytes(kHeader + "2")), TapeFormatError);
+}
+
+TEST_CASE("S1 tape levels stay bounded when cut at every leading byte", "[tape][s1_tape][damage]") {
+  const auto image = bytes("101100H\nHLL");
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    INFO("cut length " << length);
+    if (length == 0) {
+      CHECK_FALSE(is_s1_levels(cut));
+      CHECK_THROWS_AS(read_s1_levels(cut), TapeFormatError);
+    } else {
+      const auto blocks = read_s1_levels(cut);
+      REQUIRE(blocks.size() == 1);
+      CHECK(blocks[0].periods.size() <= length);
+    }
+  }
+}
+
+TEST_CASE("S1 tape uniform and empty input is accepted or rejected only safely", "[tape][s1_tape][damage]") {
+  CHECK_FALSE(is_s1_bits(bytes("")));
+  CHECK_THROWS_AS(read_s1_bits(bytes("")), TapeFormatError);
+  CHECK_FALSE(is_s1_levels(bytes("")));
+  CHECK_THROWS_AS(read_s1_levels(bytes("")), TapeFormatError);
+
+  CHECK_FALSE(is_s1_levels(bytes(std::string(300, '\xFF'))));
+  CHECK_THROWS_AS(read_s1_levels(bytes(std::string(300, '\xFF'))), TapeFormatError);
+  CHECK_FALSE(is_s1_bits(bytes(std::string(300, '2'))));
+  CHECK_THROWS_AS(read_s1_bits(bytes(std::string(300, '2'))), TapeFormatError);
+}

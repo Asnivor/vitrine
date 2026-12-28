@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -29,6 +30,23 @@ public:
   [[nodiscard]] std::vector<FileEntry> list(const FileEntry* /*folder*/) const override { return files_; }
   [[nodiscard]] FileData read(const FileEntry& file) const override {
     return read_run(*source_, file.where, file.size);
+  }
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(used_.size(), "sector");
+    use.reserve(0, kDirectorySectors);
+    for (const auto& file : files_) {
+      const std::uint64_t first = file.where / sector_;
+      const std::uint64_t length = file.size / sector_;
+      if (first + length > used_.size()) {
+        faults.add(file.name, "it goes on past the end of the disk");
+      }
+      for (std::uint64_t sector = first; sector < first + length && sector < used_.size(); ++sector) {
+        (void)use.claim(sector, file.name);
+      }
+    }
+    use.note_shared(faults, false);
   }
 
 private:

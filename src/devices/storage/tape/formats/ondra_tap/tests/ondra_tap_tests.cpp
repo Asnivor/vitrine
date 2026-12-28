@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <exception>
 #include <span>
 #include <string>
 #include <vector>
@@ -78,3 +79,55 @@ TEST_CASE("Ondra tapes with a mistake are refused", "[ondra_tap]") {
   CHECK_FALSE(read_ondra_program(std::vector<std::uint8_t>{1, 0, 0, 9, 0, 1}).has_value());
   CHECK_THROWS_AS(read_ondra_tap({}, "a.tap"), TapeFormatError);
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("Ondra tapes reject empty and uniform damaged input", "[ondra_tap][damage]") {
+  CHECK_FALSE(read_ondra_tap_files({}).has_value());
+  CHECK_FALSE(read_ondra_program({}).has_value());
+  CHECK_THROWS_AS(read_ondra_tap({}, "bad.bin"), TapeFormatError);
+  CHECK_FALSE(read_ondra_tap_files(std::vector<std::uint8_t>(300, 0)).has_value());
+  CHECK_FALSE(read_ondra_tap_files(std::vector<std::uint8_t>(300, 0xFF)).has_value());
+}
+
+TEST_CASE("Ondra tape tolerates cuts after every leading byte", "[ondra_tap][damage]") {
+  const auto tap = ondra_tap_of_program(program(150), "cut.bin");
+  for (std::size_t length = 0; length <= 300 && length <= tap.size(); ++length) {
+    try {
+      const auto blocks = read_ondra_tap(std::span<const std::uint8_t>(tap).first(length), "cut.bin");
+      CHECK(blocks.empty() == false);
+    } catch (const TapeFormatError&) {
+    } catch (const std::exception&) {
+      FAIL_CHECK("Ondra cut data threw an exception outside TapeFormatError");
+    } catch (...) {
+      FAIL_CHECK("Ondra cut data threw a non-standard exception");
+    }
+  }
+}
+
+TEST_CASE("Ondra tapes reject cuts in the header and block data", "[ondra_tap][damage]") {
+  const auto tap = ondra_tap_of_program(program(150), "cut.bin");
+  for (std::size_t length = 1; length < 25; ++length) {
+    CHECK_FALSE(read_ondra_tap_files(std::span<const std::uint8_t>(tap).first(length)).has_value());
+  }
+  for (std::size_t length = 26; length < 40; ++length) {
+    CHECK_THROWS_AS(read_ondra_tap(std::span<const std::uint8_t>(tap).first(length), "cut.bin"), TapeFormatError);
+  }
+  CHECK_FALSE(begins_as_ondra_tap(std::span<const std::uint8_t>(tap).first(24)));
+}
+
+TEST_CASE("Ondra TAP block lengths at zero and 65535 are refused", "[ondra_tap][damage]") {
+  auto tap = ondra_tap_of_program(program(100), "size.bin");
+  tap[21] = 0;
+  tap[22] = 0;
+  CHECK_FALSE(read_ondra_tap_files(tap).has_value());
+  CHECK_THROWS_AS(read_ondra_tap(tap, "size.tap"), TapeFormatError);
+
+  tap = ondra_tap_of_program(program(100), "size.bin");
+  tap[21] = 0xFF;
+  tap[22] = 0xFF;
+  CHECK_FALSE(read_ondra_tap_files(tap).has_value());
+  CHECK_THROWS_AS(read_ondra_tap(tap, "size.tap"), TapeFormatError);
+}
+
+} // namespace vitrine::devices

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -8,6 +9,8 @@
 #include <array>
 #include <cstdio>
 #include <format>
+#include <functional>
+#include <limits>
 #include <set>
 #include <stdexcept>
 
@@ -146,6 +149,157 @@ public:
     return shown(name);
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const std::uint64_t total = le16(boot_, 11);
+    BlockUse use(total + 1, "sector");
+    use.reserve(1, 3); // the disk's three boot sectors
+
+    const std::uint64_t map_sector = le16(boot_, 16);
+    use.reserve(map_sector, boot_[15]);
+
+    // The final sector is an XINIT quirk: the sector map and the count leave it out.
+    if (total == 720) {
+      use.reserve(total);
+    }
+
+    struct CheckChain {
+      std::vector<std::uint64_t> maps, sectors;
+      std::string problem;
+    };
+    // A file's map can have old numbers after its last sector: `count` is how many are its own.
+    static constexpr auto kAll = std::numeric_limits<std::uint64_t>::max();
+    const auto follow_check = [&](std::uint64_t map, std::uint64_t count = kAll) {
+      CheckChain out;
+      std::set<std::uint64_t> seen;
+      while (map != 0) {
+        if (map > total) {
+          out.problem = "it leaves the disk";
+          break;
+        }
+        if (!seen.insert(map).second) {
+          out.problem = "it loops";
+          break;
+        }
+        out.maps.push_back(map);
+        const auto m = source_->bytes((map - 1) * sector_, sector_);
+        for (std::size_t at = 4; at + 2 <= sector_ && count != 0; at += 2, --count) {
+          const std::uint64_t n = le16(m, at);
+          if (n != 0) {
+            if (n > total) {
+              out.problem = "it leaves the disk";
+              return out;
+            }
+            out.sectors.push_back(n);
+          }
+        }
+        map = le16(m, 0);
+      }
+      return out;
+    };
+
+    const std::uint64_t top_map = le16(boot_, 9);
+    const auto top = follow_check(top_map);
+    if (!top.problem.empty()) {
+      faults.add({},
+                 top.problem == "it loops" ? "the disk's top-folder chain of sectors loops"
+                                           : "the disk's top-folder chain of sectors leaves the disk",
+                 "");
+    } else {
+      for (const auto n : top.maps) {
+        use.reserve(n);
+      }
+      for (const auto n : top.sectors) {
+        if (n != 0) {
+          use.reserve(n);
+        }
+      }
+    }
+
+    std::function<void(std::uint64_t)> walk_folder;
+    walk_folder = [&](std::uint64_t folder_map) {
+      const auto chain = follow_check(folder_map);
+      if (!chain.problem.empty()) {
+        return;
+      }
+      const auto d = folder(folder_map);
+      for (std::size_t at = kEntry; at + kEntry <= d.size(); at += kEntry) {
+        const auto e = std::span(d).subspan(at, kEntry);
+        if (e[0] == 0) {
+          break;
+        }
+        if ((e[0] & kInUse) == 0 || (e[0] & kErased) != 0) {
+          continue;
+        }
+        auto name = text(e.subspan(6, 8));
+        if (const auto extension = text(e.subspan(14, 3)); !extension.empty()) {
+          name += "." + extension;
+        }
+        const std::uint64_t map = le16(e, 1);
+        const std::uint64_t length = le16(e, 3) | std::uint64_t{e[5]} << 16;
+        const auto file = follow_check(map, (e[0] & kFolder) != 0 ? kAll : (length + sector_ - 1) / sector_);
+        if (!file.problem.empty()) {
+          faults.add(name,
+                     file.problem == "it loops" ? "its chain of sectors loops" : "its chain of sectors leaves the disk",
+                     "");
+          continue;
+        }
+        for (const auto n : file.maps) {
+          (void)use.claim(n, name);
+        }
+        for (const auto n : file.sectors) {
+          (void)use.claim(n, name);
+        }
+        if ((e[0] & kFolder) != 0) {
+          walk_folder(map);
+        }
+      }
+    };
+    walk_folder(top_map);
+
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) { // what is free can't be told
+      return;
+    }
+
+    const auto map = source_->bytes((map_sector - 1) * sector_, boot_[15] * sector_);
+    const bool write = use.compare_map(faults, 1, total + 1, [&](std::uint64_t n) {
+      if (n / 8 >= map.size()) {
+        return false;
+      }
+      return (map[n / 8] & Change::bit(n)) != 0;
+    });
+
+    std::uint64_t free = 0;
+    for (std::uint64_t n = 1; n <= total; ++n) {
+      if (!use.taken(n)) {
+        ++free;
+      }
+    }
+    if (le16(boot_, 13) != free) {
+      if (faults.add_minor({},
+                           std::format("it says {} are free, but {} are", use.count(le16(boot_, 13)), use.count(free)),
+                           "the free sectors are counted again")) {
+        auto boot = boot_;
+        put_le16(boot, 13, free);
+        ++boot[38];
+        faults.disk().write(*source_, 0, boot);
+      }
+    }
+
+    if (write) {
+      auto new_map = map;
+      std::ranges::fill(new_map, std::uint8_t{0});
+      for (std::uint64_t n = 1; n <= total && n / 8 < new_map.size(); ++n) {
+        if (!use.taken(n)) {
+          new_map[n / 8] |= Change::bit(n);
+        }
+      }
+      faults.disk().write(*source_, (map_sector - 1) * sector_, new_map);
+    }
+  }
+
 private:
   // A file's sector maps and its own sectors, of which 0 is a gap.
   struct Chain {
@@ -209,9 +363,9 @@ private:
       disk.write(*on_.source_, (le16(boot_, 16) - std::uint64_t{1}) * on_.sector_, map_);
     }
 
-  private:
     [[nodiscard]] static std::uint8_t bit(std::uint64_t n) { return static_cast<std::uint8_t>(0x80 >> (n % 8)); }
 
+  private:
     const SpartaDos& on_;
     std::vector<std::uint8_t> boot_, map_;
   };

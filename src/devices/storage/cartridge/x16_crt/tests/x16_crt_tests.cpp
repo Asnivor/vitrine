@@ -96,4 +96,66 @@ TEST_CASE("[x16_crt] bad marks, bank types and truncation are refused", "[x16_cr
   CHECK_THROWS_AS(X16Cartridge::read(std::vector<std::uint8_t>(479)), std::runtime_error);
 }
 
+TEST_CASE("[x16_crt] Every short prefix is refused or yields bounded banks", "[x16_crt][damage]") {
+  const std::vector<std::uint8_t> image = make_x16();
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    INFO("CRT prefix length " << length);
+    CHECK_FALSE(X16Cartridge::recognise(cut));
+    CHECK_THROWS_AS(X16Cartridge::read(cut), std::runtime_error);
+  }
+}
+
+TEST_CASE("[x16_crt] Header and bank data cuts are refused", "[x16_crt][damage]") {
+  const std::vector<std::uint8_t> image = make_x16();
+  const std::size_t heading = X16Cartridge::kBanks + 0x100;
+
+  const std::vector<std::uint8_t> no_mark(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(heading - 1));
+  CHECK_FALSE(X16Cartridge::recognise(no_mark));
+  CHECK_THROWS_AS(X16Cartridge::read(no_mark), std::runtime_error);
+
+  const std::vector<std::uint8_t> no_bank_data(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(heading));
+  CHECK(X16Cartridge::recognise(no_bank_data));
+  CHECK_THROWS_AS(X16Cartridge::read(no_bank_data), std::runtime_error);
+
+  const std::vector<std::uint8_t> half_bank(
+      image.begin(), image.begin() + static_cast<std::ptrdiff_t>(heading + X16Cartridge::kBankSize / 2));
+  CHECK_THROWS_AS(X16Cartridge::read(half_bank), std::runtime_error);
+
+  const std::vector<std::uint8_t> final_byte(image.begin(), image.end() - 1);
+  CHECK_THROWS_AS(X16Cartridge::read(final_byte), std::runtime_error);
+}
+
+TEST_CASE("[x16_crt] Empty all zero and all FF files are unrecognised", "[x16_crt][damage]") {
+  CHECK_FALSE(X16Cartridge::recognise({}));
+  CHECK_THROWS_AS(X16Cartridge::read({}), std::runtime_error);
+
+  const std::vector<std::uint8_t> zeroes(480, 0);
+  CHECK_FALSE(X16Cartridge::recognise(zeroes));
+  CHECK_THROWS_AS(X16Cartridge::read(zeroes), std::runtime_error);
+
+  const std::vector<std::uint8_t> ff(480, 0xff);
+  CHECK_FALSE(X16Cartridge::recognise(ff));
+  CHECK_THROWS_AS(X16Cartridge::read(ff), std::runtime_error);
+}
+
+TEST_CASE("[x16_crt] Bank type 0 and maximum unknown values are bounded", "[x16_crt][damage]") {
+  std::vector<std::uint8_t> image(480);
+  std::copy_n("CX16 CARTRIDGE\r\n", 17, image.begin());
+  std::copy_n("01.00           ", 16, image.begin() + 17);
+
+  image[0x100] = 0;
+  const X16Cartridge none = X16Cartridge::read(image);
+  CHECK(none.banks.size() == X16Cartridge::kBanks);
+  CHECK(none.banks[0].type == X16Cartridge::BankType::kNone);
+  CHECK(none.banks[0].data.empty());
+
+  for (const std::uint8_t bank_type : {std::uint8_t{6}, std::uint8_t{255}}) {
+    image[0x100] = bank_type;
+    INFO("Bank type " << static_cast<unsigned int>(bank_type));
+    CHECK_THROWS_AS(X16Cartridge::read(image), std::runtime_error);
+  }
+}
+
 } // namespace vitrine::devices

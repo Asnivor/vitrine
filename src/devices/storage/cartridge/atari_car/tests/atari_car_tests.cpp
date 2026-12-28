@@ -69,4 +69,85 @@ TEST_CASE("[atari_car] damaged images are refused safely", "[atari_car]") {
   CHECK(car_type(file.type)->kb == 2);
 }
 
+TEST_CASE("Atari cartridge damage: every prefix through a few hundred bytes is bounded", "[atari_car][damage]") {
+  std::vector<std::uint8_t> image(16 + 32, 0);
+  image[0] = 'C';
+  image[1] = 'A';
+  image[2] = 'R';
+  image[3] = 'T';
+  image[4] = 0;
+  image[5] = 0;
+  image[6] = 0;
+  image[7] = 57;
+
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const std::span<const std::uint8_t> prefix(image.data(), length);
+    if (length < 16) {
+      CHECK_FALSE(is_car(prefix));
+      CHECK_THROWS_AS(read_car(prefix), std::runtime_error);
+    } else {
+      REQUIRE(is_car(prefix));
+      const CarFile file = read_car(prefix);
+      CHECK(file.type == 57);
+      CHECK(file.rom.size() == length - 16);
+    }
+  }
+}
+
+TEST_CASE("Atari cartridge damage: damaged headers and cut mid-header bytes are safe", "[atari_car][damage]") {
+  std::array<std::uint8_t, 16> wrong_signature = {'X', 'A', 'R', 'T', 0, 0, 0, 57, 0, 0, 0, 0, 0, 0, 0, 0};
+  CHECK_FALSE(is_car(wrong_signature));
+  CHECK_THROWS_AS(read_car(wrong_signature), std::runtime_error);
+
+  std::array<std::uint8_t, 16> mid_header = {'C', 'A', 'R', 'T', 0, 0, 0, 57, 0, 0, 0, 0, 0, 0, 0, 0};
+  mid_header[8] = 0xFF;
+  mid_header[9] = 0xFF;
+  mid_header[10] = 0xFF;
+  mid_header[11] = 0xFF;
+  REQUIRE(is_car(mid_header));
+  CHECK(read_car(mid_header).sum == 0xFFFFFFFFu);
+
+  mid_header.fill(0);
+  CHECK_FALSE(is_car(mid_header));
+  CHECK_THROWS_AS(read_car(mid_header), std::runtime_error);
+  mid_header.fill(0xFF);
+  CHECK_FALSE(is_car(mid_header));
+  CHECK_THROWS_AS(read_car(mid_header), std::runtime_error);
+}
+
+TEST_CASE("Atari cartridge damage: zero and maximum numeric fields stay bounded", "[atari_car][damage]") {
+  std::array<std::uint8_t, 16> zero = {'C', 'A', 'R', 'T', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  REQUIRE(is_car(zero));
+  const CarFile zero_file = read_car(zero);
+  CHECK(zero_file.type == 0);
+  CHECK(zero_file.sum == 0);
+  CHECK(zero_file.rom.empty());
+
+  std::array<std::uint8_t, 16> maximum = {'C',  'A',  'R',  'T',  0x7F, 0xFF, 0xFF, 0xFF,
+                                          0xFF, 0xFF, 0xFF, 0xFF, 0,    0,    0,    0};
+  REQUIRE(is_car(maximum));
+  const CarFile maximum_file = read_car(maximum);
+  CHECK(maximum_file.type == 2147483647);
+  CHECK(maximum_file.sum == 0xFFFFFFFFu);
+  CHECK(maximum_file.rom.empty());
+  CHECK(car_type(maximum_file.type) == nullptr);
+}
+
+TEST_CASE("Atari cartridge damage: empty and unknown headers throw runtime error", "[atari_car][damage]") {
+  CHECK_FALSE(is_car({}));
+  CHECK_THROWS_AS(read_car({}), std::runtime_error);
+
+  std::vector<std::uint8_t> image(15, 0xFF);
+  CHECK_FALSE(is_car(image));
+  CHECK_THROWS_AS(read_car(image), std::runtime_error);
+
+  image.resize(16);
+  image[0] = 'C';
+  image[1] = 'A';
+  image[2] = 'R';
+  image[3] = 'T';
+  REQUIRE(is_car(image));
+  CHECK(car_type(read_car(image).type) == nullptr);
+}
+
 } // namespace vitrine::devices

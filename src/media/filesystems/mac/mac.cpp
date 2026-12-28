@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <format>
+#include <functional>
 #include <map>
 #include <set>
 
@@ -85,6 +88,8 @@ class MacFiles : public FilingSystem {
 public:
   explicit MacFiles(std::shared_ptr<const Source> source) : source_(std::move(source)) {}
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
   [[nodiscard]] FileData read(const FileEntry& file) const override {
     FileData data;
     if (file.where >= forks_.size()) {
@@ -112,6 +117,34 @@ public:
   }
 
 protected:
+  void check_forks(Faults& faults, BlockUse& use, std::uint64_t allocation_start, std::uint64_t allocation_block,
+                   const std::vector<FileEntry>& entries) const {
+    for (const auto& entry : entries) {
+      if (entry.folder) {
+        continue;
+      }
+      const auto& fork = forks_[static_cast<std::size_t>(entry.where)];
+      if (!fork.problem.empty()) {
+        faults.add(entry.name, fork.problem);
+        continue;
+      }
+      for (const auto& run : fork.runs) {
+        if (run.offset >= source_->size() || run.offset + run.length > source_->size()) {
+          faults.add(entry.name, "it runs past the end of the disk");
+          continue;
+        }
+        if (run.offset < allocation_start || allocation_block == 0) {
+          continue;
+        }
+        const auto first = (run.offset - allocation_start) / allocation_block;
+        const auto count = (run.length + allocation_block - 1) / allocation_block;
+        for (std::uint64_t block = first; block < first + count; ++block) {
+          (void)use.claim(block, entry.name);
+        }
+      }
+    }
+  }
+
   // The entries of a file: itself, and its resource fork if it has one.
   void add(std::vector<FileEntry>& out, FileEntry f, Fork data, Fork resource) {
     f.size = data.size;
@@ -180,6 +213,18 @@ public:
   [[nodiscard]] std::optional<std::uint64_t> free_bytes() const override { return free_; }
   [[nodiscard]] std::vector<FileEntry> list(const FileEntry* /*folder*/) const override { return list_; }
 
+  void check(Faults& faults) const override {
+    const auto v = source_->bytes(kInformation, kSector);
+    const auto directory = be16(v, 14), length = be16(v, 16);
+    BlockUse use(blocks_, "block");
+    const auto allocation_start = std::uint64_t{first_} * kSector;
+    if (directory * kSector >= allocation_start) {
+      use.reserve((directory * kSector - allocation_start) / block_, (length * kSector + block_ - 1) / block_);
+    }
+    check_forks(faults, use, allocation_start, block_, list_);
+    use.note_shared(faults, false);
+  }
+
 private:
   [[nodiscard]] Fork fork(std::uint32_t start, std::uint32_t size) const {
     Fork f;
@@ -215,14 +260,17 @@ public:
     }
     good_ = true;
     free_ = std::uint64_t{be16(v, 34)} * block_;
+    allocation_blocks_ = static_cast<std::uint16_t>(be16(v, 18));
     label_ = pascal(v, 36, 27);
     const auto extents = fork(std::span(v).subspan(134), be32(v, 130), 0, 0);
+    own_extents_ = extents;
     each_leaf(extents, [&](std::span<const std::uint8_t> r) {
       if (r.size() >= 20 && r[0] == 7) {
         more_[{be32(r, 2), r[1], be16(r, 6)}].assign(r.begin() + 8, r.begin() + 20);
       }
     });
     const auto catalogue = fork(std::span(v).subspan(150), be32(v, 146), 4, 0);
+    own_catalogue_ = catalogue;
     each_leaf(catalogue, [&](std::span<const std::uint8_t> r) { catalogue_record(r); });
   }
 
@@ -233,6 +281,40 @@ public:
   [[nodiscard]] std::vector<FileEntry> list(const FileEntry* folder) const override {
     const auto it = folders_.find(folder == nullptr ? 2 : static_cast<std::uint32_t>(folder->more));
     return it != folders_.end() ? it->second : std::vector<FileEntry>();
+  }
+
+  void check(Faults& faults) const override {
+    const auto allocation_start = std::uint64_t{first_} * kSector;
+    BlockUse use(allocation_blocks_, "block");
+    const auto reserve = [&](const Fork& fork) {
+      for (const auto& run : fork.runs) {
+        if (run.offset < allocation_start || run.offset >= source_->size()) {
+          continue;
+        }
+        const auto first = (run.offset - allocation_start) / block_;
+        const auto count = (run.length + block_ - 1) / block_;
+        use.reserve(first, count);
+      }
+    };
+    reserve(own_extents_);
+    reserve(own_catalogue_);
+
+    std::set<std::uint64_t> seen;
+    std::vector<FileEntry> entries;
+    const std::function<void(const FileEntry*)> walk = [&](const FileEntry* folder) {
+      for (const auto& entry : list(folder)) {
+        if (entry.folder) {
+          if (seen.insert(entry.where).second) {
+            walk(&entry);
+          }
+        } else {
+          entries.push_back(entry);
+        }
+      }
+    };
+    walk(nullptr);
+    check_forks(faults, use, allocation_start, block_, entries);
+    use.note_shared(faults, false);
   }
 
 private:
@@ -319,8 +401,11 @@ private:
 
   bool good_ = false;
   std::uint32_t block_ = 0;
+  std::uint16_t allocation_blocks_ = 0;
   std::uint64_t first_ = 0, free_ = 0;
   std::string label_;
+  Fork own_extents_;
+  Fork own_catalogue_;
   std::map<std::tuple<std::uint32_t, std::uint8_t, std::uint32_t>, std::vector<std::uint8_t>> more_;
   std::map<std::uint32_t, std::vector<FileEntry>> folders_;
 };

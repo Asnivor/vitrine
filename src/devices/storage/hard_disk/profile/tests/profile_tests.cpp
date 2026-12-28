@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <initializer_list>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -346,4 +347,55 @@ TEST_CASE("ProFile savestate continues a block transfer alike", "[profile]") {
   }
   CHECK(first_status == second_status);
   CHECK(first_status == 0x00008000);
+}
+
+TEST_CASE("ProFile damage: cut raw files are refused safely", "[profile][damage]") {
+  const auto valid = ProfileImage::blank(ProfileImage::kBlocks5Mb);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> cut(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    CHECK_FALSE(ProfileImage::recognise(cut, cut.size()));
+    CHECK_FALSE(ProfileImage::fits(cut, cut.size()));
+    CHECK_THROWS_AS(ProfileImage(std::move(cut)), vitrine::devices::ProfileImageError);
+  }
+}
+
+TEST_CASE("ProFile damage: hostile DiskCopy header lengths are rejected", "[profile][damage]") {
+  for (const std::uint32_t data_length : {0u, 1u, 0xffffffffu}) {
+    std::vector<std::uint8_t> file(84, 0);
+    file[82] = 1;
+    file[83] = 0;
+    file[64] = static_cast<std::uint8_t>(data_length >> 24);
+    file[65] = static_cast<std::uint8_t>(data_length >> 16);
+    file[66] = static_cast<std::uint8_t>(data_length >> 8);
+    file[67] = static_cast<std::uint8_t>(data_length);
+    file[68] = 0;
+    file[69] = 0;
+    file[70] = 0;
+    file[71] = 0;
+    CHECK_FALSE(ProfileImage::recognise(file, file.size()));
+    CHECK_FALSE(ProfileImage::fits(file, file.size()));
+  }
+}
+
+TEST_CASE("ProFile damage: writes at past-end block numbers add no data", "[profile][damage]") {
+  ProfileImage image(ProfileImage::blank(ProfileImage::kBlocks5Mb));
+  const ProfileImage::Block bytes = pattern(201);
+  REQUIRE_NOTHROW(image.write(0, bytes));
+  REQUIRE_NOTHROW(image.write(ProfileImage::kBlocks5Mb - 1, bytes));
+
+  try {
+    image.write(ProfileImage::kBlocks5Mb, bytes);
+  } catch (const std::exception&) {
+    FAIL("A past-end ProFile write threw instead of remaining unused");
+  }
+  try {
+    (void)image.contents();
+  } catch (const std::out_of_range&) {
+    FAIL("A past-end ProFile write made contents throw out_of_range");
+  } catch (const std::bad_alloc&) {
+    FAIL("A past-end ProFile write asked for unreasonable memory");
+  } catch (const std::length_error&) {
+    FAIL("A past-end ProFile write threw length_error");
+  }
+  CHECK(image.has_writes());
 }

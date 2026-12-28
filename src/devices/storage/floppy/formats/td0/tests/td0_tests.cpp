@@ -350,4 +350,90 @@ TEST_CASE("TD0: a missing track marker is rejected", "[td0][malformed]") {
   CHECK_THROWS_AS(flux_from_td0(image), DiskFormatError);
 }
 
+TEST_CASE("TD0: every prefix through the header and first block is bounded", "[td0][damage]") {
+  std::vector<std::uint8_t> image = {'T', 'D', 0, 0, 0x15, 0, 1, 0, 0, 1, 0, 0};
+  add_td0_header_crc(image);
+  add_track(image, 1, 0, 0);
+  add_sector_header(image, 0, 0, 1, 1, 0);
+  image.insert(image.end(), {5, 0, 0, 128, 0, 0, 0xFF});
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const auto cut = std::span<const std::uint8_t>(image).first(std::min(length, image.size()));
+    INFO("cut length " << length);
+    try {
+      (void)flux_from_td0(cut);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("unexpected exception: " << error.what());
+    }
+  }
+}
+
+TEST_CASE("TD0: empty FF and zero files are rejected or detected false", "[td0][damage]") {
+  const std::vector<std::uint8_t> empty;
+  CHECK_FALSE(is_td0(empty));
+  CHECK_THROWS_AS(flux_from_td0(empty), DiskFormatError);
+
+  const std::vector<std::uint8_t> zeroes(300, 0);
+  CHECK_FALSE(is_td0(zeroes));
+  CHECK_THROWS_AS(flux_from_td0(zeroes), DiskFormatError);
+
+  const std::vector<std::uint8_t> ff(300, 0xFF);
+  CHECK_FALSE(is_td0(ff));
+  CHECK_THROWS_AS(flux_from_td0(ff), DiskFormatError);
+}
+
+TEST_CASE("TD0: repeat count zero is empty and repeat count largest is rejected", "[td0][damage]") {
+  std::vector<std::uint8_t> image = {'T', 'D', 0, 0, 0x15, 0, 1, 0, 0, 1, 0, 0};
+  add_td0_header_crc(image);
+  add_track(image, 1, 0, 0);
+  add_sector_header(image, 0, 0, 1, 1, 0);
+  image.insert(image.end(), {5, 0, 1, 0, 0, 0xA5, 0x5A});
+  image.push_back(0xFF);
+  WeakBitRng rng;
+  const auto disk = flux_from_td0(image);
+  const auto track = disk.track(0, 0);
+  REQUIRE(track != nullptr);
+  const auto sectors = mfm_format::decode_sectors(*track, rng);
+  REQUIRE(sectors.size() == 1);
+  REQUIRE(sectors.front().data.size() == 256);
+  CHECK(sectors.front().data.front() == 0);
+  CHECK(sectors.front().data.back() == 0);
+
+  std::vector<std::uint8_t> largest = {'T', 'D', 0, 0, 0x15, 0, 1, 0, 0, 1, 0, 0};
+  add_td0_header_crc(largest);
+  add_track(largest, 1, 0, 0);
+  add_sector_header(largest, 0, 0, 1, 1, 0);
+  largest.insert(largest.end(), {5, 0, 1, 0xFF, 0xFF, 0xA5, 0x5A});
+  largest.push_back(0xFF);
+  CHECK_THROWS_AS(flux_from_td0(largest), DiskFormatError);
+}
+
+TEST_CASE("TD0: compressed and fragment data cut in a run is rejected", "[td0][damage]") {
+  std::vector<std::uint8_t> plain_fragment = {'T', 'D', 0, 0, 0x15, 0, 1, 0, 0, 1, 0, 0};
+  add_td0_header_crc(plain_fragment);
+  add_track(plain_fragment, 1, 0, 0);
+  add_sector_header(plain_fragment, 0, 0, 1, 1, 0);
+  plain_fragment.insert(plain_fragment.end(), {5, 0, 2, 14, 255, 0xA5, 0x5A});
+  plain_fragment.push_back(0xFF);
+  CHECK_THROWS_AS(flux_from_td0(plain_fragment), DiskFormatError);
+
+  std::vector<std::uint8_t> advanced(12 + 300, 0);
+  advanced[0] = 't';
+  advanced[1] = 'd';
+  add_td0_header_crc(advanced);
+  for (std::size_t i = 12; i < advanced.size(); ++i) {
+    advanced[i] = 0xFF;
+  }
+  for (std::size_t length = 12; length <= 300; ++length) {
+    const auto cut = std::span<const std::uint8_t>(advanced).first(length);
+    INFO("advanced cut length " << length);
+    try {
+      (void)flux_from_td0(cut);
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("unexpected exception: " << error.what());
+    }
+  }
+}
+
 } // namespace vitrine::devices

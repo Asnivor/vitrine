@@ -66,7 +66,7 @@ TEST_CASE("X68000 formats: DIM header and track flags control stored tracks", "[
   CHECK(disk.track(76, 1)->cell_count() == k2HdRevolutionCells);
   CHECK(dim_from_flux(disk, dim) == dim);
 
-  std::vector<std::uint8_t> short_dim(256 + 8192);
+  std::vector<std::uint8_t> short_dim(256 + 8192 - 1);
   short_dim[0] = 0;
   std::copy_n(dim.begin() + 0xAB, 11, short_dim.begin() + 0xAB);
   short_dim[1] = 1;
@@ -91,6 +91,67 @@ TEST_CASE("X68000 formats: cut DIM and wrong headers are rejected", "[x68000][fl
   cut[0xAB] = 'X';
   CHECK_FALSE(is_dim(cut));
   CHECK_THROWS_AS(flux_from_dim(cut), DiskFormatError);
+}
+
+TEST_CASE("X68000 formats: every short XDF prefix is refused", "[x68000][floppy][damage]") {
+  const auto image = raw_disk();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    CHECK_THROWS_AS(flux_from_xdf(cut), DiskFormatError);
+  }
+  CHECK_THROWS_AS(flux_from_xdf(std::vector<std::uint8_t>{}), DiskFormatError);
+}
+
+TEST_CASE("X68000 formats: exact-size zero and FF XDF images remain usable", "[x68000][floppy][damage]") {
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(kX68000DiskBytes, value);
+    const FluxDisk disk = flux_from_xdf(image);
+    CHECK(disk.cylinders() == kX68000Disk.cylinders);
+    CHECK(disk.sides() == kX68000Disk.heads);
+    CHECK(disk.track(0, 0));
+    CHECK(disk.track(76, 1));
+  }
+}
+
+TEST_CASE("X68000 formats: every short DIM prefix is refused", "[x68000][floppy][damage]") {
+  const auto image = dim_disk();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::span<const std::uint8_t> cut(image.data(), length);
+    CHECK_THROWS_AS(flux_from_dim(cut), DiskFormatError);
+  }
+
+  std::vector<std::uint8_t> short_dim(256 + 8192 - 1);
+  short_dim[0] = 0;
+  std::copy_n(image.begin() + 0xAB, 11, short_dim.begin() + 0xAB);
+  short_dim[1] = 1;
+  CHECK_THROWS_AS(flux_from_dim(short_dim), DiskFormatError);
+}
+
+TEST_CASE("X68000 formats: zero and unknown DIM types are bounded", "[x68000][floppy][damage]") {
+  auto dim = dim_disk();
+  dim[0] = 0;
+  REQUIRE(is_dim(dim));
+  const FluxDisk zero_type = flux_from_dim(dim);
+  CHECK(zero_type.cylinders() == 77);
+  CHECK(zero_type.sides() == 2);
+
+  dim[0] = 0xFF;
+  CHECK(is_dim(dim));
+  CHECK_THROWS_AS(flux_from_dim(dim), DiskFormatError);
+}
+
+TEST_CASE("X68000 formats: DIM track flags choose stored or blank tracks", "[x68000][floppy][damage]") {
+  const auto image = dim_disk();
+  std::vector<std::uint8_t> short_dim(256 + 8192);
+  short_dim[0] = 0;
+  std::copy_n(image.begin() + 0xAB, 11, short_dim.begin() + 0xAB);
+  short_dim[1] = 1;
+  short_dim[2] = 0;
+
+  const FluxDisk disk = flux_from_dim(short_dim);
+  CHECK(disk.track(0, 0));
+  CHECK(disk.track(0, 1));
+  CHECK(disk.track(76, 1));
 }
 
 } // namespace vitrine::devices

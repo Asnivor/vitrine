@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace vitrine::devices {
@@ -144,6 +145,112 @@ TEST_CASE("C64 TAP deck blocks split at a one-tenth-second gap", "[c64tap]") {
   CHECK(blocks[1].type == TapeBlockType::Pause);
   CHECK(blocks[1].pause_ms == 99);
   CHECK(blocks[2].type == TapeBlockType::C64TurboData);
+}
+
+TEST_CASE("C64 TAP is safe at every prefix of a valid image", "[c64tap][damage]") {
+  std::vector<std::uint8_t> file(20 + 300);
+  std::memcpy(file.data(), "C64-TAPE-RAW", 12);
+  file[12] = 1;
+  file[13] = 0;
+  file[14] = 0;
+  file[16] = 0x2C;
+  file[17] = 0x01;
+  file[18] = 0;
+  file[19] = 0;
+  for (std::size_t index = 0; index < 300; ++index) {
+    file[20 + index] = static_cast<std::uint8_t>(index);
+  }
+
+  for (std::size_t length = 0; length <= file.size(); ++length) {
+    const std::span<const std::uint8_t> prefix(file.data(), length);
+    if (!is_c64_tap(prefix)) {
+      CHECK_THROWS_AS(read_c64_tap_pulses(prefix, 985'248), TapeFormatError);
+    } else {
+      try {
+        const auto pulses = read_c64_tap_pulses(prefix, 985'248);
+        CHECK(pulses.size() <= 300);
+      } catch (const TapeFormatError& error) {
+        CHECK_FALSE(std::string(error.what()).empty());
+      }
+    }
+  }
+}
+
+TEST_CASE("C64 TAP version, size and cut fields reject damage without runaway allocation", "[c64tap][damage]") {
+  std::vector<std::uint8_t> file(20);
+  std::memcpy(file.data(), "C64-TAPE-RAW", 12);
+
+  file[12] = 3;
+  CHECK_THROWS_AS(read_c64_tap_pulses(file, 985'248), TapeFormatError);
+
+  file[12] = 0;
+  file[16] = 0;
+  file[17] = 0;
+  file[18] = 0;
+  file[19] = 0;
+  CHECK(read_c64_tap_pulses(file, 985'248).empty());
+
+  file[16] = 0xFF;
+  file[17] = 0xFF;
+  file[18] = 0xFF;
+  file[19] = 0xFF;
+  CHECK(read_c64_tap_pulses(file, 985'248).empty());
+
+  file[12] = 2;
+  file[16] = 3;
+  file.resize(23);
+  file[20] = 1;
+  file[21] = 2;
+  file[22] = 3;
+  const auto cut_pair = read_c64_tap_pulses(file, 985'248);
+  CHECK(cut_pair.size() <= 1);
+
+  CHECK_FALSE(is_c64_tap(std::vector<std::uint8_t>{}));
+  CHECK_FALSE(is_c64_tap(std::vector<std::uint8_t>(300, 0)));
+  CHECK_FALSE(is_c64_tap(std::vector<std::uint8_t>(300, 0xFF)));
+}
+
+TEST_CASE("Commodore KERNAL decoding tolerates empty and hostile pulses", "[c64tap][damage]") {
+  CHECK(cbm_tape::decode(std::span<const std::uint32_t>{}).empty());
+  CHECK(cbm_tape::decode(std::vector<std::uint32_t>(300, 0)).empty());
+  CHECK(cbm_tape::decode(std::vector<std::uint32_t>(300, 0xFFFFFFFF)).empty());
+
+  const std::vector<std::uint32_t> short_run(19, cbm_tape::kShort);
+  CHECK(cbm_tape::decode(short_run).empty());
+  CHECK_FALSE(cbm_tape::header(std::span<const std::uint8_t>{}).has_value());
+
+  std::vector<std::uint8_t> payload(192, 0);
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+  payload.assign(192, 0xFF);
+  payload[0] = 1;
+  const auto header = cbm_tape::header(payload);
+  REQUIRE(header.has_value());
+  CHECK(header->start == 0xFFFF);
+  CHECK(header->end == 0xFFFF);
+  CHECK(header->name.find('?') != std::string::npos);
+}
+
+TEST_CASE("Commodore KERNAL headers reject wrong sizes and type fields", "[c64tap][damage]") {
+  std::vector<std::uint8_t> payload(192, 0);
+  payload[0] = 0;
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+  payload[0] = 6;
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+
+  payload[0] = static_cast<std::uint8_t>(cbm_tape::FileType::EndOfTape);
+  payload[1] = 0;
+  payload[2] = 0;
+  payload[3] = 0xFF;
+  payload[4] = 0xFF;
+  const auto header = cbm_tape::header(payload);
+  REQUIRE(header.has_value());
+  CHECK(header->type == cbm_tape::FileType::EndOfTape);
+  CHECK(header->start == 0);
+  CHECK(header->end == 0xFFFF);
+
+  payload.resize(191);
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+  CHECK_FALSE(cbm_tape::header(std::vector<std::uint8_t>(193, 0)).has_value());
 }
 
 } // namespace vitrine::devices

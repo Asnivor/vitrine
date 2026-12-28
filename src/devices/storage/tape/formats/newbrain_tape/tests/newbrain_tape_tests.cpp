@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -113,3 +114,71 @@ TEST_CASE("NewBrain tape files are known by their first block's sum", "[newbrain
   CHECK_THROWS_AS(read_newbrain_tape(image), TapeFormatError);
   CHECK_FALSE(is_newbrain_tape({}));
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("NewBrain tape rejects empty and uniform damaged input", "[newbrain_tape][damage]") {
+  CHECK_FALSE(is_newbrain_tape({}));
+  CHECK_THROWS_AS(read_newbrain_tape({}), TapeFormatError);
+  CHECK_FALSE(is_newbrain_tape(std::vector<std::uint8_t>(300, 0)));
+  CHECK_FALSE(is_newbrain_tape(std::vector<std::uint8_t>(300, 0xFF)));
+  CHECK_THROWS_AS(read_newbrain_tape(std::vector<std::uint8_t>(300, 0xFF)), TapeFormatError);
+}
+
+TEST_CASE("NewBrain tape tolerates cuts after every leading byte", "[newbrain_tape][damage]") {
+  const auto image = file();
+  for (std::size_t length = 0; length <= 300 && length <= image.size(); ++length) {
+    try {
+      const auto blocks = read_newbrain_tape(std::span<const std::uint8_t>(image).first(length));
+      CHECK(blocks.empty() == false);
+    } catch (const TapeFormatError&) {
+    } catch (const std::exception&) {
+      FAIL_CHECK("NewBrain cut data threw an exception outside TapeFormatError");
+    } catch (...) {
+      FAIL_CHECK("NewBrain cut data threw a non-standard exception");
+    }
+  }
+}
+
+TEST_CASE("NewBrain tape handles zero and largest block lengths", "[newbrain_tape][damage]") {
+  std::vector<std::uint8_t> zero_length = {0, 0, 0, 0x40};
+  int sum = 0x3B;
+  for (std::size_t index = 1; index < zero_length.size(); ++index) {
+    const std::uint8_t value = zero_length[index];
+    sum += value;
+  }
+  zero_length.push_back(static_cast<std::uint8_t>(sum & 0xFF));
+  zero_length.push_back(static_cast<std::uint8_t>((sum >> 8) & 0xFF));
+  zero_length.insert(zero_length.end(), 9, std::uint8_t{0});
+  CHECK(is_newbrain_tape(zero_length));
+
+  std::vector<std::uint8_t> largest = {0, 0xFF, 0xFF};
+  largest.insert(largest.end(), 65535, 0xA5);
+  largest.push_back(0x40);
+  sum = 0x3B;
+  for (std::size_t index = 1; index < largest.size(); ++index) {
+    const std::uint8_t value = largest[index];
+    sum += value;
+  }
+  largest.push_back(static_cast<std::uint8_t>(sum & 0xFF));
+  largest.push_back(static_cast<std::uint8_t>((sum >> 8) & 0xFF));
+  CHECK(is_newbrain_tape(largest));
+}
+
+TEST_CASE("NewBrain program padding and end marks must be complete", "[newbrain_tape][damage]") {
+  std::vector<std::uint8_t> program(128, 0);
+  program[0] = 0x0D;
+  program[1] = '1';
+  program[126] = 0x04;
+  program[127] = 0x0D;
+  CHECK(is_newbrain_program(program));
+
+  program.resize(127);
+  CHECK_FALSE(is_newbrain_program(program));
+  CHECK_THROWS_AS(read_newbrain_program(program, "bad.nbb"), TapeFormatError);
+  program.assign(128, 0);
+  CHECK_FALSE(is_newbrain_program(program));
+  CHECK_THROWS_AS(read_newbrain_program({}, "bad.nbb"), TapeFormatError);
+}
+
+} // namespace vitrine::devices

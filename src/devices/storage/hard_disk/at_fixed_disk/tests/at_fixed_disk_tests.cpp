@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
+#include <stdexcept>
 #include <vector>
 
 namespace vitrine::devices {
@@ -242,6 +244,67 @@ TEST_CASE("AT fixed disk: a read resumes alike after a state reload", "[at_fixed
   CHECK(loaded.read(7, rig.time) == 0x50);
   CHECK(rig.adapter.next_event() == AtFixedDisk::kNever);
   CHECK(loaded.next_event() == AtFixedDisk::kNever);
+}
+
+} // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("AT fixed disk damage: every short plain image is refused or usable", "[at_fixed_disk][damage]") {
+  for (std::size_t length = 0; length <= 300; ++length) {
+    try {
+      (void)DiskImage::open(std::vector<std::uint8_t>(length, 0));
+    } catch (const std::runtime_error&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("Opening a short plain image asked for unreasonable memory");
+    } catch (const std::length_error&) {
+      FAIL("Opening a short plain image threw length_error");
+    } catch (const std::out_of_range&) {
+      FAIL("Opening a short plain image threw out_of_range");
+    }
+  }
+
+  auto all_zero = DiskImage::open(std::vector<std::uint8_t>(DiskImage::kSectorBytes, 0));
+  auto all_ff = DiskImage::open(std::vector<std::uint8_t>(DiskImage::kSectorBytes, 0xff));
+  DiskImage::Sector sector{};
+  REQUIRE(all_zero->read(0, sector));
+  CHECK(sector[0] == 0);
+  REQUIRE(all_ff->read(0, sector));
+  CHECK(sector[511] == 0xff);
+  CHECK_FALSE(all_zero->read(1, sector));
+}
+
+TEST_CASE("AT fixed disk damage: an empty image and cut CHD header are safe", "[at_fixed_disk][damage]") {
+  CHECK_THROWS_AS(DiskImage::open(std::vector<std::uint8_t>{}), std::runtime_error);
+
+  std::vector<std::uint8_t> chd = {'M', 'C', 'o', 'm', 'p', 'r', 'H', 'D'};
+  for (std::size_t length = 0; length <= 300; ++length) {
+    try {
+      std::vector<std::uint8_t> cut = chd;
+      cut.resize(length);
+      (void)DiskImage::open(std::move(cut));
+    } catch (const std::runtime_error&) {
+    } catch (const std::bad_alloc&) {
+      FAIL("Opening a cut CHD asked for unreasonable memory");
+    } catch (const std::length_error&) {
+      FAIL("Opening a cut CHD threw length_error");
+    } catch (const std::out_of_range&) {
+      FAIL("Opening a cut CHD threw out_of_range");
+    }
+  }
+}
+
+TEST_CASE("AT fixed disk damage: CHS zero and largest addresses are checked", "[at_fixed_disk][damage]") {
+  Rig rig(AtFixedDisk::Kind::kWd1003);
+  rig.start(0x20, 65535, 15, 255, 255);
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x51);
+  CHECK(rig.adapter.read(1, rig.time) == 0x10);
+
+  rig.start(0x20, 0, 0, 0, 0);
+  rig.wait();
+  CHECK(rig.adapter.read(7, rig.time) == 0x51);
+  CHECK(rig.adapter.read(1, rig.time) == 0x10);
 }
 
 } // namespace vitrine::devices

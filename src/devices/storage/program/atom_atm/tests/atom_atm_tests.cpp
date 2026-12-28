@@ -65,4 +65,77 @@ TEST_CASE("Atom ATM: damaged headers and lengths are rejected", "[atom_atm]") {
   CHECK(program->data.empty());
 }
 
+TEST_CASE("Atom ATM rejects every short prefix of a complete file", "[atom_atm][damage]") {
+  std::vector<std::uint8_t> file(22 + 278);
+  file[0x10] = 0x00;
+  file[0x11] = 0x29;
+  file[0x12] = 0x00;
+  file[0x13] = 0x29;
+  file[0x14] = 0x16;
+  file[0x15] = 0x01;
+  std::fill(file.begin() + 22, file.end(), 0xEA);
+
+  for (std::size_t length = 0; length < file.size(); ++length) {
+    CHECK_FALSE(read_atm(std::span<const std::uint8_t>(file.data(), length)).has_value());
+  }
+
+  const auto program = read_atm(file);
+  REQUIRE(program.has_value());
+  CHECK(program->data.size() == 278);
+}
+
+TEST_CASE("Atom ATM handles uniform hostile and empty files", "[atom_atm][damage]") {
+  CHECK_FALSE(read_atm({}).has_value());
+  CHECK_FALSE(read_atm(std::vector<std::uint8_t>(300, 0xFF)).has_value());
+  const auto all_zero = read_atm(std::vector<std::uint8_t>(300, 0x00));
+  REQUIRE(all_zero.has_value());
+  CHECK(all_zero->data.empty());
+
+  std::vector<std::uint8_t> zeros(22);
+  const auto zero_program = read_atm(zeros);
+  REQUIRE(zero_program.has_value());
+  CHECK(zero_program->load == 0);
+  CHECK(zero_program->run == 0);
+  CHECK(zero_program->data.empty());
+}
+
+TEST_CASE("Atom ATM treats maximum and zero header words exactly", "[atom_atm][damage]") {
+  std::vector<std::uint8_t> file(24);
+  file[0x10] = 0xFF;
+  file[0x11] = 0xFF;
+  file[0x12] = 0;
+  file[0x13] = 0;
+  file[0x14] = 2;
+  file[0x15] = 0;
+  file[22] = 0xA5;
+  file[23] = 0x5A;
+
+  const auto program = read_atm(file);
+  REQUIRE(program.has_value());
+  CHECK(program->load == 0xFFFF);
+  CHECK(program->run == 0);
+  CHECK(std::ranges::equal(program->data, std::array<std::uint8_t, 2>{0xA5, 0x5A}));
+
+  file[0x14] = 0xFF;
+  file[0x15] = 0xFF;
+  CHECK_FALSE(read_atm(file).has_value());
+}
+
+TEST_CASE("Atom ATM rejects a cut in its name and address fields", "[atom_atm][damage]") {
+  std::vector<std::uint8_t> file(22);
+  std::fill(file.begin(), file.begin() + 16, 0x20);
+  file[0x10] = 0x00;
+  file[0x11] = 0x40;
+  file[0x12] = 0x10;
+  file[0x13] = 0x40;
+  file[0x14] = 1;
+  file[0x15] = 0;
+  file.push_back(0xD3);
+
+  for (std::size_t length = 16; length <= 21; ++length) {
+    CHECK_FALSE(read_atm(std::span<const std::uint8_t>(file.data(), length)).has_value());
+  }
+  REQUIRE(read_atm(file).has_value());
+}
+
 } // namespace vitrine::devices

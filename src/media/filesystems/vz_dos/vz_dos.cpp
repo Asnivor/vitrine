@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <format>
 #include <set>
 #include <utility>
 
@@ -98,6 +101,71 @@ public:
     }
 
     return out;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    constexpr std::uint64_t kAllSectors = kTracks * kSectors;
+    BlockUse use(kAllSectors, "sector");
+    use.reserve(0, kSectors);
+
+    for (const auto& file : files_) {
+      std::set<std::pair<std::uint64_t, std::uint64_t>> seen;
+      std::uint64_t track = file.where >> 32;
+      std::uint64_t sector = file.where & 0xFFFFFFFF;
+      std::uint64_t remaining = file.size;
+      while (remaining != 0) {
+        if (track < 1 || track >= kTracks || sector >= kSectors) {
+          faults.add(file.name, "its chain leaves the disk");
+          break;
+        }
+        if (!seen.insert({track, sector}).second) {
+          faults.add(file.name, "its chain of sectors loops");
+          break;
+        }
+        (void)use.claim(track * kSectors + sector, file.name);
+        remaining = remaining > kData ? remaining - kData : 0;
+        if (remaining == 0) {
+          break;
+        }
+        const auto link = source_->bytes(sector_offset(track, sector) + kData, 2);
+        track = link[0];
+        sector = link[1];
+        if (track == 0 && sector == 0) {
+          faults.add(file.name, "its chain ends before the file's length");
+          break;
+        }
+      }
+    }
+
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) {
+      return;
+    }
+
+    const auto map = source_->bytes(sector_offset(0, 15), kSector);
+    constexpr std::uint64_t kMapped = (kTracks - 1) * kSectors;
+    std::uint64_t in_danger = 0;
+    std::uint64_t lost = 0;
+    for (std::uint64_t n = 0; n < kMapped; ++n) {
+      if (n / 8 >= map.size()) {
+        break;
+      }
+      const bool free = (map[static_cast<std::size_t>(n / 8)] & (1u << (n % 8))) == 0;
+      const bool used = use.taken(kSectors + n);
+      in_danger += free && used ? 1 : 0;
+      lost += !free && !used ? 1 : 0;
+    }
+    if (in_danger != 0) {
+      (void)faults.add({}, std::format("{} marked as free, but {} with files",
+                                       in_danger == 1 ? "1 sector is" : std::format("{} sectors are", in_danger),
+                                       in_danger == 1 ? "it has" : "they have"));
+    }
+    if (lost != 0) {
+      (void)faults.add_minor({}, std::format("{} marked as used, but no file has {}", lost, lost == 1 ? "it" : "them"),
+                             {});
+    }
   }
 
 private:

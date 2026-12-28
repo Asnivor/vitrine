@@ -173,3 +173,12 @@ TEST_CASE("S-record: one byte at the 64 KB end is accepted", "[tape][bmjr_tape]"
   CHECK(program.start == 0xFFFF);
   CHECK(program.data == std::vector<std::uint8_t>{0xAA});
 }
+
+TEST_CASE("Basic Master tape handles empty, all-zero and all-FF inputs", "[tape][bmjr_tape][damage]") {
+  CHECK_FALSE(is_bmjr_tape(std::span<const std::uint8_t>{}));
+  CHECK_THROWS_AS(read_bmjr_tape(std::span<const std::uint8_t>{}), TapeFormatError);
+  CHECK_FALSE(is_bmjr_tape(std::vector<std::uint8_t>(300, 0)));
+  CHECK_FALSE(is_bmjr_tape(std::vector<std::uint8_t>(300, 0xFF)));
+  CHECK_THROWS_AS(read_bmjr_tape(std::vector<std::uint8_t>(300, 0)), TapeFormatError);
+  CHECK_THROWS_AS(read_bmjr_tape(std::vector<std::uint8_t>(300, 0xFF)), TapeFormatError);
+}

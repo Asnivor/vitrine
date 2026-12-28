@@ -163,7 +163,7 @@ bool read_stream(P64Image& image, int side, int half_track, std::span<const std:
   if (size == 0) {
     return count == 0;
   }
-  if (chunk.size() - 8 < size) {
+  if (chunk.size() - 8 < size || count > P64Image::kRotation) { // no more pulses than places for them
     return false;
   }
   RangeCoder rc(chunk.subspan(8, size));

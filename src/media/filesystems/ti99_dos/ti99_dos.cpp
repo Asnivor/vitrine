@@ -5,6 +5,7 @@
 // one has sector pointers to descriptors, in the order of the files' names: the disk controller's program finds a file
 // by halving. A descriptor lists name, flags and three-byte clusters.
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -193,6 +194,68 @@ public:
     }
     save(disk, boot_, std::move(files));
     return name.substr(0, name.find(' '));
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(sectors_, "sector");
+    use.reserve(0, 2); // sector zero and the directory
+
+    for (std::size_t at = 0; at + 2 <= directory_.size(); at += 2) {
+      const auto descriptor = be16(directory_, at);
+      if (descriptor == 0) {
+        break;
+      }
+      const auto path = padded(source_->bytes(descriptor * kSector, kName), 0, kName, ' ');
+      use.reserve(descriptor, 1);
+      const auto d = source_->bytes(descriptor * kSector, kSector);
+      const auto clusters = parse_clusters(d);
+      if (!clusters) {
+        faults.add(path, "its chain of sectors doesn't end, or leads off the disk");
+        continue;
+      }
+      std::set<std::uint64_t> seen;
+      bool went_past_end = false, looped = false;
+      for (const auto& cluster : *clusters) {
+        for (std::uint64_t n = 0; n < cluster.sectors; ++n) {
+          const auto sector = cluster.first + n;
+          if (sector >= sectors_) {
+            if (!went_past_end) {
+              faults.add(path, "it goes past the end of the disk");
+            }
+            went_past_end = true;
+            continue;
+          }
+          if (!seen.insert(sector).second) {
+            if (!looped) {
+              faults.add(path, "its chain of sectors loops");
+            }
+            looped = true;
+            continue;
+          }
+          (void)use.claim(sector, path);
+        }
+      }
+    }
+
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) { // what is free can't be told
+      return;
+    }
+
+    const auto mapped = std::min(sectors_, kMostSectors);
+    if (use.compare_map(faults, 0, mapped, [&](std::uint64_t sector) {
+          return (boot_[kMap + sector / 8] & static_cast<std::uint8_t>(1u << (sector & 7))) == 0;
+        })) {
+      auto boot = boot_;
+      for (std::uint64_t sector = 0; sector < mapped; ++sector) {
+        const auto bit = static_cast<std::uint8_t>(1u << (sector & 7));
+        auto& byte = boot[kMap + sector / 8];
+        byte = static_cast<std::uint8_t>(use.taken(sector) ? byte | bit : byte & ~bit);
+      }
+      faults.disk().write(*source_, 0, boot);
+    }
   }
 
 private:

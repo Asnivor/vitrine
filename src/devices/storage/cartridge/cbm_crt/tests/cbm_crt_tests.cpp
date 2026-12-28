@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -106,6 +107,45 @@ TEST_CASE("[cbm_crt] damaged CRT images are refused or marked cut short", "[cbm_
   const CrtFile file = read_crt(cut);
   CHECK(file.chips.empty());
   CHECK(file.cut_short);
+}
+
+TEST_CASE("[cbm_crt] CRT prefixes at every length remain bounded", "[cbm_crt][damage]") {
+  const std::vector<std::uint8_t> valid = c64_crt();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> cut(valid.begin(),
+                                  valid.begin() + static_cast<std::ptrdiff_t>(std::min(length, valid.size())));
+    if (length < 64) {
+      CHECK_FALSE(is_crt(cut));
+      CHECK_THROWS_AS(read_crt(cut), std::runtime_error);
+    } else {
+      REQUIRE(is_crt(cut));
+      const CrtFile file = read_crt(cut);
+      CHECK(file.machine == "C64");
+      CHECK(file.header == 64);
+      if (length >= valid.size()) {
+        REQUIRE(file.chips.size() == 1);
+        CHECK(file.chips[0].data.size() == 4);
+        CHECK_FALSE(file.cut_short);
+      } else {
+        CHECK(file.chips.empty());
+      }
+    }
+  }
+}
+
+TEST_CASE("[cbm_crt] CRT fixed bytes and an empty file are harmlessly refused", "[cbm_crt][damage]") {
+  CHECK_FALSE(is_crt(std::vector<std::uint8_t>(64, 0)));
+  CHECK_FALSE(is_crt(std::vector<std::uint8_t>(64, 0xFF)));
+  CHECK_FALSE(is_crt({}));
+  CHECK_THROWS_AS(read_crt(std::vector<std::uint8_t>(64, 0)), std::runtime_error);
+  CHECK_THROWS_AS(read_crt(std::vector<std::uint8_t>(64, 0xFF)), std::runtime_error);
+  CHECK_THROWS_AS(read_crt({}), std::runtime_error);
+
+  std::vector<std::uint8_t> image = c64_crt();
+  std::fill(image.begin(), image.end(), 0);
+  CHECK_FALSE(is_crt(image));
+  std::fill(image.begin(), image.end(), 0xFF);
+  CHECK_FALSE(is_crt(image));
 }
 
 } // namespace vitrine::devices

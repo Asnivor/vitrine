@@ -95,4 +95,83 @@ TEST_CASE("Galaksija snapshot damaged files are refused", "[galaksija]") {
   CHECK_THROWS_AS(read_galaksija_snapshot(std::vector<std::uint8_t>(8267)), std::runtime_error);
 }
 
+TEST_CASE("Galaksija snapshots cut in their first bytes are refused", "[galaksija][damage]") {
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> first(8268);
+    first.resize(length);
+    CHECK_FALSE(is_galaksija_snapshot(first));
+    CHECK_THROWS_AS(read_galaksija_snapshot(first), std::runtime_error);
+  }
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> second(8244);
+    second.resize(length);
+    CHECK_FALSE(is_galaksija_snapshot(second));
+    CHECK_THROWS_AS(read_galaksija_snapshot(second), std::runtime_error);
+  }
+}
+
+TEST_CASE("Galaksija snapshots of every zero or FF byte remain usable", "[galaksija][damage]") {
+  std::vector<std::uint8_t> first(8268, 0);
+  REQUIRE(is_galaksija_snapshot(first));
+  const GalaksijaSnapshot zero = read_galaksija_snapshot(first);
+  CHECK(zero.registers.af == 0);
+  CHECK(zero.registers.pc == 0);
+  CHECK(zero.registers.im == 0);
+  CHECK_FALSE(zero.registers.iff1);
+  REQUIRE(zero.memory.size() == 0x1800);
+  CHECK(zero.memory.front() == 0);
+  CHECK(zero.memory.back() == 0);
+
+  std::vector<std::uint8_t> second(8244, 0xFF);
+  REQUIRE(is_galaksija_snapshot(second));
+  const GalaksijaSnapshot hostile = read_galaksija_snapshot(second);
+  CHECK(hostile.registers.af == 0xFFFF);
+  CHECK(hostile.registers.hl2 == 0xFFFF);
+  CHECK(hostile.registers.iff1);
+  CHECK(hostile.registers.im == 0);
+  CHECK(hostile.registers.i == 0xFF);
+  CHECK(hostile.registers.r == 0xFF);
+  REQUIRE(hostile.memory.size() == 0x1800);
+  CHECK(hostile.memory.front() == 0xFF);
+  CHECK(hostile.memory.back() == 0xFF);
+}
+
+TEST_CASE("Galaksija snapshot header cuts expose no extra bytes", "[galaksija][damage]") {
+  std::vector<std::uint8_t> image(8268);
+  for (std::size_t length = 0x30; length <= 0x40; ++length) {
+    image.resize(length);
+    CHECK_FALSE(is_galaksija_snapshot(image));
+  }
+  image.assign(8244, 0);
+  for (std::size_t length = 0x18; length <= 0x20; ++length) {
+    image.resize(length);
+    CHECK_FALSE(is_galaksija_snapshot(image));
+  }
+  CHECK_FALSE(is_galaksija_snapshot(std::vector<std::uint8_t>{}));
+}
+
+TEST_CASE("Galaksija snapshot word extremes decode by hand", "[galaksija][damage]") {
+  std::vector<std::uint8_t> image(8268);
+  for (std::size_t i = 0; i < 12; ++i) {
+    write_word(image, i, i % 2 == 0 ? 0 : 0xFFFF, 4);
+  }
+  image[0x30] = 0;
+  image[0x34] = 1;
+  image[0x3C] = 3;
+  image[0x40] = 0;
+  image[0x44] = 0xFF;
+  image[0x48] = 0x00;
+
+  const GalaksijaSnapshot snapshot = read_galaksija_snapshot(image);
+  CHECK(snapshot.registers.af == 0);
+  CHECK(snapshot.registers.bc == 0xFFFF);
+  CHECK(snapshot.registers.de == 0);
+  CHECK(snapshot.registers.hl2 == 0xFFFF);
+  CHECK_FALSE(snapshot.registers.iff1);
+  CHECK(snapshot.registers.iff2);
+  CHECK(snapshot.registers.im == 0);
+  CHECK(snapshot.registers.i == 0);
+  CHECK(snapshot.registers.r == 0x7F);
+}
+
 } // namespace vitrine::devices

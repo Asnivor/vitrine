@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -154,6 +155,58 @@ public:
     std::ranges::copy(new_name(wanted, file.name), d.begin() + static_cast<std::ptrdiff_t>(file.more * kEntry + 6));
     disk.write(*source_, kBlock, d);
     return text(d, file.more);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const std::uint64_t sectors = source_->size() / kBlock;
+    BlockUse use(sectors, "block");
+    use.reserve(0);
+    const auto directory_end = le16(directory_, 4);
+    use.reserve(1, directory_end + std::uint64_t{1});
+
+    auto d = directory_;
+    bool write = false;
+    for (std::size_t n = 1; n < entries_; ++n) {
+      const auto at = n * kEntry;
+      const auto path = text(n);
+      const std::uint64_t start = le16(directory_, at + 2);
+      std::uint64_t end = le16(directory_, at + 4);
+      if (end < start || start >= sectors - 1 || end >= sectors - 1) {
+        if (end < start || start >= sectors - 1) { // none of it can be found
+          faults.add(path, "it isn't on the disk");
+          continue;
+        }
+        end = sectors - 2;
+        if (faults.add(path, "it goes on past the end of the disk", "it ends where the disk does")) {
+          write = true;
+          put_le16(d, at + 4, end);
+        }
+      }
+      for (std::uint64_t block = start + 1; block <= end + 1; ++block) {
+        (void)use.claim(block, path);
+      }
+    }
+    use.note_shared(faults, false);
+    if (faults.mended()) {
+      if (write) {
+        faults.disk().write(*source_, kBlock, d);
+      }
+      return;
+    }
+
+    const auto at = entries_ * kEntry;
+    const auto disk_end = sectors - 1;
+    if (le16(directory_, at + 2) != disk_end) {
+      write = faults.add({}, "it keeps the wrong end of the disk", "the disk end is counted again") || write;
+      if (faults.mended()) {
+        put_le16(d, at + 2, disk_end);
+      }
+    }
+    if (write) {
+      faults.disk().write(*source_, kBlock, d);
+    }
   }
 
 private:

@@ -141,3 +141,78 @@ TEST_CASE("TRS-80 JV1 geometry rejects sizes that are not whole tracks", "[trs80
 }
 
 } // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("TRS-80 every short prefix is refused or gives a bounded disk", "[trs80][damage]") {
+  const auto image = jv1_sample();
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const auto cut = std::span<const std::uint8_t>(image).first(length);
+    INFO("cut length " << length);
+    try {
+      (void)load_trs80_disk(cut, "cut.bin");
+    } catch (const DiskFormatError&) {
+    } catch (const std::exception& error) {
+      FAIL("unexpected exception: " << error.what());
+    }
+  }
+}
+
+TEST_CASE("TRS-80 empty FF and zero images are refused", "[trs80][damage]") {
+  const std::vector<std::uint8_t> empty;
+  CHECK_FALSE(is_jv3(empty));
+  CHECK_FALSE(is_dmk(empty));
+  CHECK_THROWS_AS(load_trs80_disk(empty, "empty.bin"), DiskFormatError);
+
+  const std::vector<std::uint8_t> zeroes(300, 0);
+  CHECK_FALSE(is_jv3(zeroes));
+  CHECK_FALSE(is_dmk(zeroes));
+  CHECK_THROWS_AS(load_trs80_disk(zeroes, "zero.bin"), DiskFormatError);
+
+  const std::vector<std::uint8_t> ff(300, 0xFF);
+  CHECK_FALSE(is_jv3(ff));
+  CHECK_FALSE(is_dmk(ff));
+  CHECK_THROWS_AS(load_trs80_disk(ff, "ff.bin"), DiskFormatError);
+}
+
+TEST_CASE("TRS-80 JV1 FF and zero patterns remain usable", "[trs80][damage]") {
+  std::vector<std::uint8_t> ff(static_cast<std::size_t>(35) * 10 * 256, 0xFF);
+  const auto ff_disk = load_trs80_disk(ff, "ff.jv1");
+  CHECK(ff_disk.cylinders() == 35);
+  CHECK(ff_disk.sides() == 1);
+
+  std::vector<std::uint8_t> zeroes(static_cast<std::size_t>(40) * 10 * 256, 0);
+  const auto zero_disk = load_trs80_disk(zeroes, "zero.jv1");
+  CHECK(zero_disk.cylinders() == 40);
+  CHECK(zero_disk.sides() == 1);
+}
+
+TEST_CASE("TRS-80 DMK largest header and invalid IDAM offsets are bounded", "[trs80][damage]") {
+  std::vector<std::uint8_t> dmk(static_cast<std::size_t>(16) + 255u * 2u * 16383u, 0);
+  dmk[0] = 0;
+  dmk[1] = 255;
+  dmk[2] = 0xFF;
+  dmk[3] = 0x3F;
+  dmk[4] = 0x10;
+  CHECK(is_dmk(dmk));
+  const auto disk = load_trs80_disk(dmk, "largest.dmk");
+  CHECK(disk.cylinders() == 255);
+  CHECK(disk.sides() == 1);
+
+  std::vector<std::uint8_t> pointer(16 + 256, 0);
+  pointer[0] = 0;
+  pointer[1] = 1;
+  pointer[2] = 0;
+  pointer[3] = 1;
+  pointer[4] = 0x10;
+  pointer[128] = 0xFE;
+  pointer[129] = 0;
+  pointer[130] = 0;
+  for (std::size_t i = 0; i < 64; ++i) {
+    pointer[16 + i * 2] = static_cast<std::uint8_t>(i == 0 ? 128 : 0);
+  }
+  CHECK(is_dmk(pointer));
+  CHECK_NOTHROW(load_trs80_disk(pointer, "pointer.dmk"));
+}
+
+} // namespace vitrine::devices

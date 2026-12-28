@@ -9,6 +9,8 @@
 #include <algorithm>
 
 using vitrine::devices::apple_disk::Image;
+using vitrine::devices::apple_disk::Medium;
+using vitrine::devices::apple_disk::TwoImg;
 using vitrine::emu::StateArchive;
 
 namespace {
@@ -242,4 +244,106 @@ TEST_CASE("Apple 3.5-inch disk state restores a track edit and continues alike",
   REQUIRE(first_export);
   REQUIRE(second_export);
   CHECK(*first_export == *second_export);
+}
+
+TEST_CASE("Apple 2MG: every short header prefix is rejected or left absent", "[apple-disk][apple2gs][damage]") {
+  std::vector<std::uint8_t> file(64 + 819'200);
+  file[0] = '2';
+  file[1] = 'I';
+  file[2] = 'M';
+  file[3] = 'G';
+  const auto put = [&file](std::size_t at, std::uint32_t value) {
+    for (std::size_t byte = 0; byte < 4; ++byte) {
+      file[at + byte] = static_cast<std::uint8_t>(value >> (8 * byte));
+    }
+  };
+  put(12, 1);
+  put(24, 64);
+  put(28, 819'200);
+
+  for (std::size_t length = 0; length < 300; ++length) {
+    const auto prefix = std::span<const std::uint8_t>(file).first(length);
+    try {
+      const auto header = TwoImg::parse(prefix);
+      if (header) {
+        CHECK(header->start <= prefix.size());
+      }
+    } catch (const std::runtime_error&) {
+    }
+  }
+  CHECK_FALSE(TwoImg::parse(std::vector<std::uint8_t>{}).has_value());
+}
+
+TEST_CASE("Apple 2MG: hostile offsets, lengths and sector orders are refused", "[apple-disk][apple2gs][damage]") {
+  std::vector<std::uint8_t> file(64 + 512);
+  file[0] = '2';
+  file[1] = 'I';
+  file[2] = 'M';
+  file[3] = 'G';
+  const auto put = [&file](std::size_t at, std::uint32_t value) {
+    for (std::size_t byte = 0; byte < 4; ++byte) {
+      file[at + byte] = static_cast<std::uint8_t>(value >> (8 * byte));
+    }
+  };
+
+  put(12, 0xFFFFFFFFu);
+  put(24, 64);
+  put(28, 512);
+  CHECK_THROWS_AS(TwoImg::parse(file), std::runtime_error);
+
+  put(12, 0);
+  put(24, 0xFFFFFFFFu);
+  put(28, 512);
+  CHECK_THROWS_AS(TwoImg::parse(file), std::runtime_error);
+
+  put(24, 64);
+  put(28, 0xFFFFFFFFu);
+  CHECK_THROWS_AS(TwoImg::parse(file), std::runtime_error);
+
+  put(24, 64);
+  put(28, 0);
+  put(20, 0);
+  const auto zero_length = TwoImg::parse(file);
+  REQUIRE(zero_length);
+  CHECK(zero_length->length == 0);
+}
+
+TEST_CASE("Apple WOZ: every short prefix is refused or leaves a usable disk", "[apple-disk][damage]") {
+  for (bool v2 : {false, true}) {
+    const auto image = woz(v2);
+    for (std::size_t length = 0; length < 300; ++length) {
+      const auto prefix = std::span<const std::uint8_t>(image).first(length);
+      try {
+        const auto disk = Image::load(prefix, "woz");
+        CHECK(disk.cylinders() >= 1);
+      } catch (const std::runtime_error&) {
+      }
+    }
+  }
+}
+
+TEST_CASE("Apple sector and 3.5-inch sizes reject zero, FF and unsupported counts", "[apple-disk][damage]") {
+  const std::vector<std::uint8_t> empty;
+  CHECK_THROWS_AS(Image::load(empty, "do"), std::runtime_error);
+  CHECK_THROWS_AS(Image::load(empty, "woz"), std::runtime_error);
+
+  for (std::uint8_t byte : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> size_35(35 * 16 * 256, byte);
+    CHECK_NOTHROW(Image::load(size_35, "do"));
+
+    std::vector<std::uint8_t> size_36(36 * 16 * 256, byte);
+    CHECK_NOTHROW(Image::load(size_36, "do"));
+
+    std::vector<std::uint8_t> size_40(40 * 16 * 256, byte);
+    CHECK_NOTHROW(Image::load(size_40, "do"));
+
+    std::vector<std::uint8_t> size_34(34 * 16 * 256, byte);
+    CHECK_THROWS_AS(Image::load(size_34, "do"), std::runtime_error);
+
+    std::vector<std::uint8_t> size_41(41 * 16 * 256, byte);
+    CHECK_THROWS_AS(Image::load(size_41, "do"), std::runtime_error);
+
+    std::vector<std::uint8_t> sony_400K(400'000, byte);
+    CHECK_THROWS_AS(Image::load(sony_400K, "po", Medium::Inch35), std::runtime_error);
+  }
 }

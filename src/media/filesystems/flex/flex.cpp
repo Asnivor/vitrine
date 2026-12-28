@@ -4,6 +4,7 @@
 // FLEX for the 6800/6809: 256-byte sectors, tracks numbered from zero and sectors from one. Track zero sector three is
 // the system record and sector five starts the directory; directory and file sectors link with track/sector pairs.
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -196,6 +197,149 @@ public:
   }
 
   [[nodiscard]] bool can_change() const override { return true; }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto sectors = (max_track_ + 1) * sectors_per_track_;
+    BlockUse use(sectors, "sector");
+    use.reserve(0, sectors_per_track_); // track zero: the loader, system record and directory
+
+    std::set<std::uint64_t> directory_sectors;
+    for (const auto at : entries()) {
+      const auto sector = at / kSector;
+      if (directory_sectors.insert(sector).second) {
+        use.reserve(sector);
+      }
+    }
+
+    for (const auto& file : list(nullptr)) {
+      if (file.more == 0) {
+        continue;
+      }
+      std::uint64_t track = 0, sector = 0;
+      sector_offset_to_track_sector(file.where, track, sector);
+      std::uint64_t count = 0;
+      std::set<std::uint64_t> seen;
+      for (unsigned step = 0; step < file.more + 1 && count < file.more; ++step) {
+        if (!valid_track_sector(track, sector)) {
+          faults.add(file.name, "a file sector is outside the disk");
+          break;
+        }
+        const auto offset = sector_offset(track, sector);
+        if (!seen.insert(offset).second) {
+          faults.add(file.name, "the chain of blocks loops");
+          break;
+        }
+        const auto bytes = source_->bytes(offset, kSector);
+        if (bytes.size() != kSector) {
+          faults.add(file.name, "a file sector is outside the disk");
+          break;
+        }
+        (void)use.claim(offset / kSector, file.name);
+        ++count;
+        track = bytes[0];
+        sector = bytes[1];
+        if (track == 0 && sector == 0) {
+          break;
+        }
+      }
+      if (count < file.more) {
+        if (faults.found().empty() ||
+            !std::ranges::any_of(faults.found(), [&](const Fault& fault) { return fault.path == file.name; })) {
+          faults.add(file.name, "its chain is shorter than its length");
+        }
+      }
+    }
+
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) { // what is free can't be told
+      return;
+    }
+
+    auto system = source_->bytes(kInformation, kSector);
+    Link first{system[29], system[30]};
+    Link last{system[31], system[32]};
+    std::vector<std::uint64_t> free;
+    std::set<Link> seen_free;
+    bool free_valid = true;
+    Link at = first;
+    for (unsigned step = 0; at != Link{} && step < sectors; ++step) {
+      if (!valid_track_sector(at[0], at[1]) || !seen_free.insert(at).second) {
+        free_valid = false;
+        if (!valid_track_sector(at[0], at[1])) {
+          faults.add({}, "the chain of free sectors leads off the disk", "the free-sector chain is made anew");
+        } else {
+          faults.add({}, "the chain of free sectors loops", "the free-sector chain is made anew");
+        }
+        break;
+      }
+      const auto sector = place(at) / kSector;
+      if (use.is_own(sector) || use.taken(sector)) {
+        free_valid = false;
+        faults.add({}, "the chain of free sectors runs into a file or the disk's own",
+                   "the free-sector chain is made anew");
+      }
+      free.push_back(sector);
+      const auto link = source_->bytes(place(at), 2);
+      at = {link[0], link[1]};
+    }
+    if (at != Link{} && free_valid) {
+      free_valid = false;
+      faults.add({}, "the chain of free sectors is longer than the disk", "the free-sector chain is made anew");
+    }
+
+    std::uint64_t own_and_used = 0;
+    for (std::uint64_t sector = 0; sector < sectors; ++sector) {
+      own_and_used += use.taken(sector) ? 1 : 0;
+    }
+    const auto expected = sectors - own_and_used;
+    const auto found = free.size();
+    if (free_valid && found != expected) {
+      faults.add({}, std::format("the chain of free sectors and the sectors with no file do not agree"),
+                 "the free-sector chain is made anew");
+    }
+    if (free_sectors_ != found) {
+      faults.add({}, std::format("it says it has {} free sectors, but the chain has {}", free_sectors_, found),
+                 "the free-sector count is counted again");
+    }
+    if (last != (free.empty() ? Link{}
+                              : Link{static_cast<std::uint8_t>(free.back() / sectors_per_track_),
+                                     static_cast<std::uint8_t>(free.back() % sectors_per_track_ + 1)})) {
+      faults.add({}, "it remembers the wrong last sector of the free chain", "the free-sector chain is made anew");
+    }
+
+    if (faults.mended()) {
+      free.clear();
+      for (std::uint64_t sector = 0; sector < sectors; ++sector) {
+        if (!use.taken(sector)) {
+          const auto track = sector / sectors_per_track_;
+          if (track != 0) {
+            free.push_back(sector);
+          }
+        }
+      }
+      for (std::size_t n = 0; n < free.size(); ++n) {
+        const auto next_sector = n + 1 < free.size() ? free[n + 1] : ~std::uint64_t{};
+        std::array<std::uint8_t, 2> link{};
+        if (next_sector != ~std::uint64_t{}) {
+          link[0] = static_cast<std::uint8_t>(next_sector / sectors_per_track_);
+          link[1] = static_cast<std::uint8_t>(next_sector % sectors_per_track_ + 1);
+        }
+        faults.disk().write(*source_, free[n] * kSector, link);
+      }
+      if (free.empty()) {
+        std::ranges::fill(system.begin() + 29, system.begin() + 33, std::uint8_t{0});
+      } else {
+        system[29] = static_cast<std::uint8_t>(free.front() / sectors_per_track_);
+        system[30] = static_cast<std::uint8_t>(free.front() % sectors_per_track_ + 1);
+        system[31] = static_cast<std::uint8_t>(free.back() / sectors_per_track_);
+        system[32] = static_cast<std::uint8_t>(free.back() % sectors_per_track_ + 1);
+      }
+      put_be16(system, 33, static_cast<unsigned>(free.size()));
+      faults.disk().write(*source_, kInformation, system);
+    }
+  }
 
   // The free sectors are a chain like a file's: a new file takes its first ones.
   std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {

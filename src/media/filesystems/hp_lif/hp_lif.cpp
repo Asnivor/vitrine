@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -45,6 +46,26 @@ public:
   [[nodiscard]] std::vector<FileEntry> list(const FileEntry* /*folder*/) const override { return files_; }
   [[nodiscard]] FileData read(const FileEntry& file) const override {
     return read_run(*source_, file.where, file.size);
+  }
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const std::uint64_t sectors = source_->size() / kSector;
+    BlockUse use(sectors, "sector");
+    use.reserve(0);
+    use.reserve(directory_sector_, directory_length_);
+    for (const auto& file : files_) {
+      const std::uint64_t first = file.where / kSector;
+      const std::uint64_t length = file.size / kSector;
+      if (first + length > sectors) {
+        faults.add(file.name, "it goes on past the end of the disk");
+        continue;
+      }
+      for (std::uint64_t sector = first; sector < first + length; ++sector) {
+        (void)use.claim(sector, file.name);
+      }
+    }
+    use.note_shared(faults, false);
   }
 
 private:
@@ -112,6 +133,8 @@ private:
     }
 
     const std::uint64_t directory_end_sector = directory_sector + directory_length;
+    directory_sector_ = directory_sector;
+    directory_length_ = directory_length;
     directory_end_byte_ = directory_end_sector * kSector;
     const auto directory =
         source_->bytes(directory_sector * kSector, static_cast<std::size_t>(directory_length * kSector));
@@ -145,9 +168,6 @@ private:
       }
 
       for (std::uint32_t sector = first; sector < first + length; ++sector) {
-        if (used_sectors_.find(sector) != used_sectors_.end()) {
-          return false;
-        }
         used_sectors_.insert(sector);
       }
 
@@ -167,6 +187,8 @@ private:
   std::set<std::uint32_t> used_sectors_;
   std::string label_;
   std::uint64_t directory_end_byte_ = 0;
+  std::uint32_t directory_sector_ = 0;
+  std::uint32_t directory_length_ = 0;
   bool good_ = false;
 };
 

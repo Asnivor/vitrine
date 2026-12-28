@@ -6,6 +6,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -75,4 +76,51 @@ TEST_CASE("Broken and foreign program files are refused", "[comxprogram]") {
   CHECK_THROWS_AS(read_comx_program(file(9, "COMX", kWords), kComxFormat), std::runtime_error);
   CHECK_THROWS_AS(read_comx_program({}, kComxFormat), std::runtime_error);
   CHECK_THROWS_AS(read_comx_program(file(1, "COMX", {0xFF, 0xFF, 0, 0, 0, 0, 1, 2}), kComxFormat), std::runtime_error);
+}
+
+TEST_CASE("COMX BASIC header cut at every prefix is refused", "[comxprogram][damage]") {
+  const auto image = file(2, "COMX", kWords);
+
+  for (std::size_t length = 0; length < image.size(); ++length) {
+    if (length <= 15) {
+      CHECK_THROWS_AS(read_comx_program(std::span<const std::uint8_t>(image.data(), length), kComxFormat),
+                      std::runtime_error);
+    } else {
+      const auto program = read_comx_program(std::span<const std::uint8_t>(image.data(), length), kComxFormat);
+      CHECK(program.basic);
+    }
+  }
+}
+
+TEST_CASE("COMX hostile all-zero, all-FF and empty input", "[comxprogram][damage]") {
+  CHECK_THROWS_AS(read_comx_program({}, kComxFormat), std::runtime_error);
+  CHECK_THROWS_AS(read_comx_program(std::vector<std::uint8_t>(300, 0), kComxFormat), std::runtime_error);
+  CHECK_THROWS_AS(read_comx_program(std::vector<std::uint8_t>(300, 0xFF), kComxFormat), std::runtime_error);
+
+  std::vector<std::uint8_t> zeros(12);
+  zeros[0] = 1;
+  for (std::size_t index = 1; index < 5; ++index) {
+    zeros[index] = static_cast<std::uint8_t>("COMX"[index - 1]);
+  }
+  const auto program = read_comx_program(zeros, kComxFormat);
+  CHECK(program.blocks.size() == 1);
+  CHECK(program.blocks[0].address == 0);
+  CHECK(program.start == std::uint16_t{0});
+}
+
+TEST_CASE("COMX BASIC pointers handle maximum values and relative zero", "[comxprogram][damage]") {
+  const auto maximum = file(2, "COMX", {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xAA});
+  const auto maximum_program = read_comx_program(maximum, kComxFormat);
+  REQUIRE(maximum_program.blocks.size() == 6);
+  CHECK(maximum_program.blocks[1].data == std::vector<std::uint8_t>({0xFF, 0xFF}));
+  CHECK(maximum_program.blocks[1].address == 0x4281);
+
+  const auto relative = file(6, "TMC6", {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xAA});
+  const auto relative_program = read_comx_program(relative, kTmc600Format);
+  REQUIRE(relative_program.blocks.size() == 6);
+  CHECK(relative_program.blocks[0].address == 0x6300);
+  CHECK(relative_program.blocks[1].data == std::vector<std::uint8_t>({0x63, 0x00}));
+
+  CHECK_THROWS_AS(read_comx_program(file(5, "COMX", kWords), kComxFormat), std::runtime_error);
+  CHECK_THROWS_AS(read_comx_program(file(9, "COMX", kWords), kComxFormat), std::runtime_error);
 }

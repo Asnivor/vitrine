@@ -282,3 +282,71 @@ TEST_CASE("KC cassette tape playback state restores a deck into a second object"
   CHECK(first.current_block() == second.current_block());
   CHECK(first.playing() == second.playing());
 }
+
+TEST_CASE("KC cassette raw KCC is safe for every cut prefix", "[kc_cas][damage]") {
+  const auto data = blob(300, 0x10);
+  for (std::size_t length = 0; length <= data.size(); ++length) {
+    std::vector<std::uint8_t> prefix(data.begin(), data.begin() + static_cast<std::ptrdiff_t>(length));
+    if (length == 0) {
+      CHECK_FALSE(is_kc_cas(prefix, "game.kcc"));
+      CHECK_THROWS_AS(read_kc_cas(prefix, "game.kcc"), TapeFormatError);
+    } else {
+      CHECK(is_kc_cas(prefix, "game.kcc"));
+      CHECK_NOTHROW(read_kc_cas(prefix, "game.kcc"));
+    }
+  }
+}
+
+TEST_CASE("KC cassette every FF byte and every zero byte remain usable", "[kc_cas][damage]") {
+  CHECK_THROWS_AS(read_kc_cas({}, "game.kcc"), TapeFormatError);
+
+  const std::vector<std::uint8_t> ff(300, 0xFF);
+  REQUIRE(is_kc_cas(ff, "game.kcc"));
+  const auto ff_blocks = read_kc_cas(ff, "game.kcc");
+  REQUIRE(ff_blocks.size() == 3);
+  CHECK(ff_blocks[0].data.front() == 0xFF);
+  CHECK(ff_blocks[2].data.back() == 0);
+
+  const std::vector<std::uint8_t> zeroes(300, 0);
+  REQUIRE(is_kc_cas(zeroes, "game.kcc"));
+  const auto zero_blocks = read_kc_cas(zeroes, "game.kcc");
+  REQUIRE(zero_blocks.size() == 3);
+  CHECK(zero_blocks[0].data.front() == 0);
+  CHECK(zero_blocks[2].data.back() == 0);
+}
+
+TEST_CASE("KC cassette truncated TAP and TP2 headers throw only TapeFormatError", "[kc_cas][damage]") {
+  for (std::size_t length = 0; length < 16; ++length) {
+    std::vector<std::uint8_t> tap(length, 0);
+    CHECK_THROWS_AS(read_kc_cas(tap, "game.tap"), TapeFormatError);
+  }
+
+  std::vector<std::uint8_t> tp2(16, 0);
+  tp2[0] = 'K';
+  tp2[1] = 'C';
+  tp2[2] = '8';
+  tp2[3] = '5';
+  CHECK_THROWS_AS(read_kc_cas(tp2, "game.tp2"), TapeFormatError);
+  CHECK_THROWS_AS(read_kc_cas(std::vector<std::uint8_t>(16, 0), "game.tap"), TapeFormatError);
+}
+
+TEST_CASE("KC cassette zero and negative flavour timings remain usable", "[kc_cas][damage]") {
+  const std::vector<std::uint8_t> data(128, 0x55);
+  KcCasFlavour zero{};
+  zero.bit1_half = 0;
+  zero.bit0_half = 0;
+  zero.separator_half = 0;
+  zero.first_leader = 0;
+  zero.leader = 0;
+  const auto zero_blocks = read_kc_cas(data, "game.kcc", zero);
+  REQUIRE(zero_blocks.size() == 1);
+  CHECK(zero_blocks[0].periods.size() == zero_blocks[0].levels.size());
+
+  KcCasFlavour negative = zero;
+  negative.bit1_half = -1;
+  negative.bit0_half = -1;
+  negative.separator_half = -1;
+  negative.first_leader = -1;
+  negative.leader = -1;
+  CHECK_NOTHROW(read_kc_cas(data, "game.kcc", negative));
+}

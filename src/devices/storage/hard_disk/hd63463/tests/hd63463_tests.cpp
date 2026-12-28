@@ -296,3 +296,28 @@ TEST_CASE("HD63463: a read continues alike after a state reload", "[hd63463]") {
   CHECK((loaded.status() & Hd63463::kParametersRejected) != 0);
   CHECK(rig.chip.status() == loaded.status());
 }
+
+TEST_CASE("HD63463: all-zero and all-FF parameters are rejected safely", "[hd63463][damage]") {
+  for (const std::uint16_t value : {0x0000u, 0xffffu}) {
+    Rig rig;
+    rig.give(0xe8, {value, value, value, value, value, value, static_cast<int>(value), static_cast<int>(value)});
+    rig.finish();
+    CHECK(rig.chip.status() != 0);
+
+    rig.give(0x40, {0x0000, 0xffff, 0xffff, 0xffff});
+    rig.finish();
+    CHECK(rig.error() == Hd63463::kNotReady);
+  }
+}
+
+TEST_CASE("HD63463: zero and largest seek addresses are bounded", "[hd63463][damage]") {
+  Rig rig;
+  rig.give(0xc0, {0x0100, 0});
+  rig.finish();
+  CHECK(rig.error() == Hd63463::kNone);
+
+  rig.give(0xc0, {0x0100, 0xffff});
+  rig.finish();
+  CHECK(rig.error() == Hd63463::kInvalidCylinder);
+  CHECK_FALSE(rig.chip.data_request());
+}

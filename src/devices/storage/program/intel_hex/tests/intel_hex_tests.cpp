@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 #include <vector>
@@ -40,4 +41,24 @@ TEST_CASE("Intel HEX: what isn't one", "[intel_hex]") {
   CHECK_FALSE(read_intel_hex(bytes_of(":03010000010203\n")));   // or missing
   CHECK_FALSE(read_intel_hex(bytes_of(":0301000001G203F6\n")));
   CHECK_FALSE(read_intel_hex(bytes_of(":00000001FF\n"))); // it has no data
+}
+
+TEST_CASE("Intel HEX: every prefix through the header and data is refused safely", "[intel_hex][damage]") {
+  const auto whole = bytes_of(":03010000010203F6\r\n"
+                              ":020103000405F1\r\n"
+                              ":00010001FE\r\n");
+  for (std::size_t length = 0; length <= whole.size(); ++length) {
+    std::vector<std::uint8_t> cut(whole.begin(), whole.begin() + static_cast<std::ptrdiff_t>(length));
+    const auto result = read_intel_hex(cut);
+    if (result) {
+      CHECK(result->parts.size() <= 2);
+      CHECK(result->lowest() >= 0);
+    }
+  }
+}
+
+TEST_CASE("Intel HEX: empty and uniform bytes give no program", "[intel_hex][damage]") {
+  CHECK_FALSE(read_intel_hex(std::vector<std::uint8_t>{}));
+  CHECK_FALSE(read_intel_hex(std::vector<std::uint8_t>(300, 0x00)));
+  CHECK_FALSE(read_intel_hex(std::vector<std::uint8_t>(300, 0xFF)));
 }

@@ -105,4 +105,89 @@ TEST_CASE("[cpc] malformed images throw runtime_error", "[cpc]") {
   CHECK_THROWS_AS(read_cpc_cartridge(cut), std::runtime_error);
 }
 
+TEST_CASE("[cpc] CPR prefixes at every length remain bounded", "[cpc][damage]") {
+  const std::vector<std::uint8_t> valid = cpr(std::vector<std::uint8_t>{0x12});
+  for (std::size_t length = 0; length <= 300; ++length) {
+    std::vector<std::uint8_t> cut(valid.begin(),
+                                  valid.begin() + static_cast<std::ptrdiff_t>(std::min(length, valid.size())));
+    if (length < valid.size()) {
+      if (length == 0 || length < 21) {
+        CHECK_THROWS_AS(read_cpc_cartridge(cut), std::runtime_error);
+      } else {
+        const CpcCartridgeBanks banks = read_cpc_cartridge(cut);
+        CHECK(banks[0].size() == 0x4000);
+      }
+    } else {
+      const CpcCartridgeBanks banks = read_cpc_cartridge(cut);
+      REQUIRE(banks[0].size() == 0x4000);
+      CHECK(banks[0][0] == 0x12);
+    }
+  }
+}
+
+TEST_CASE("[cpc] CPR chunk counts lengths and offsets are hostile", "[cpc][damage]") {
+  std::vector<std::uint8_t> image = cpr(std::vector<std::uint8_t>{0x12});
+  put32(image, 4, 0);
+  CHECK_THROWS_AS(read_cpc_cartridge(image), std::runtime_error);
+  put32(image, 4, 0xFFFFFFFF);
+  const CpcCartridgeBanks banks = read_cpc_cartridge(image);
+  CHECK(banks[0].size() == 0x4000);
+
+  for (const std::uint32_t size : {std::uint32_t{0}, std::uint32_t{0xFFFF}, std::uint32_t{0xFFFFFFFF}}) {
+    image = cpr(std::vector<std::uint8_t>{0x12});
+    put32(image, 16, size);
+    if (size == 0) {
+      const CpcCartridgeBanks zero = read_cpc_cartridge(image);
+      CHECK(zero[0].size() == 0x4000);
+      CHECK(zero[0][0] == 0xFF);
+    } else {
+      CHECK_THROWS_AS(read_cpc_cartridge(image), std::runtime_error);
+    }
+  }
+
+  image = cpr(std::vector<std::uint8_t>{0x12});
+  std::copy_n("cb99", 4, image.begin() + 12);
+  CHECK_THROWS_AS(read_cpc_cartridge(image), std::runtime_error);
+  CHECK_THROWS_AS(read_cpc_cartridge(std::vector<std::uint8_t>(33 * 0x4000, 0)), std::runtime_error);
+}
+
+TEST_CASE("[cpc] fixed-byte hostile images are refused", "[cpc][damage]") {
+  CHECK_FALSE(is_cpr({}));
+  CHECK_FALSE(is_cpr(std::vector<std::uint8_t>(12, 0)));
+  CHECK_FALSE(is_cpr(std::vector<std::uint8_t>(12, 0xFF)));
+  CHECK_THROWS_AS(read_cpc_cartridge(std::vector<std::uint8_t>(12, 0)), std::runtime_error);
+  CHECK_THROWS_AS(read_cpc_cartridge(std::vector<std::uint8_t>(12, 0xFF)), std::runtime_error);
+  CHECK_THROWS_AS(read_cpc_cartridge({}), std::runtime_error);
+
+  std::vector<std::uint8_t> zero(32 * 0x4000, 0);
+  REQUIRE(is_cpc_banks(zero));
+  const CpcCartridgeBanks banks = read_cpc_cartridge(zero);
+  CHECK(banks[0][0] == 0);
+  CHECK(banks[31].back() == 0);
+  std::vector<std::uint8_t> ff(32 * 0x4000, 0xFF);
+  REQUIRE(is_cpc_banks(ff));
+  CHECK(read_cpc_cartridge(ff)[31].back() == 0xFF);
+}
+
+TEST_CASE("[cpc] expansion ROM numbers and names are bounded", "[cpc][damage]") {
+  for (const std::uint8_t first : {std::uint8_t{0}, std::uint8_t{2}, std::uint8_t{0x7F}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> rom(0x4000, 0);
+    rom[0] = first;
+    rom[4] = 0;
+    rom[5] = 0xC0;
+    CHECK_FALSE(is_cpc_rom(rom));
+  }
+  for (const std::uint16_t table :
+       {std::uint16_t{0}, std::uint16_t{0xBFFF}, std::uint16_t{0xC000}, std::uint16_t{0xFFFF}}) {
+    std::vector<std::uint8_t> rom(0x100, 0);
+    rom[0] = 1;
+    rom[4] = static_cast<std::uint8_t>(table);
+    rom[5] = static_cast<std::uint8_t>(table >> 8);
+    CHECK_FALSE(is_cpc_rom(rom));
+    CHECK(cpc_rom_name(rom).empty());
+  }
+  CHECK(cpc_rom_name({}).empty());
+  CHECK(cpc_rom_name(std::vector<std::uint8_t>(6, 0)).empty());
+}
+
 } // namespace vitrine::devices

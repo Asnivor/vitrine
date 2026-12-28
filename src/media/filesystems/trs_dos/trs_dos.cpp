@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -33,6 +34,7 @@ public:
         granule_(granule), old_(old) {
     const auto boot = source_->bytes(0, 3);
     const unsigned cylinder = old_ ? boot[1] : boot[2] & 0x7F; // some set the top bit for double density
+    directory_cylinder_ = cylinder;
     if (cylinder == 0 || cylinder >= cylinders_ || sectors_ % granule_ != 0 || sectors_ / granule_ > 8) {
       return;
     }
@@ -134,6 +136,57 @@ public:
     return data;
   }
 
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto granules_per_cylinder = sectors_ / granule_;
+    const auto granules = std::uint64_t{cylinders_} * granules_per_cylinder;
+    BlockUse use(granules, "granule");
+    use.reserve(0, 1);
+    if (directory_cylinder_ < cylinders_) {
+      use.reserve(std::uint64_t{directory_cylinder_} * granules_per_cylinder, granules_per_cylinder);
+    }
+
+    for (std::size_t at = 2 * kSector; at < directory_.size(); at = next(at)) {
+      if (!is_file(at)) {
+        continue;
+      }
+      const auto path = plain(at + 5, 8) + "/" + plain(at + 13, 3);
+      const auto shown = plain(at + 13, 3).empty() ? plain(at + 5, 8) : path;
+      if (shown == "BOOT/SYS" || shown == "DIR/SYS") { // the parts of the disk that are set aside above
+        continue;
+      }
+      const auto runs = parts(at);
+      if (!runs) {
+        const auto what = chain_loops(at) ? "its chain of granules loops" : "its chain of granules leads off the disk";
+        faults.add(shown, what);
+        continue;
+      }
+      for (const auto& run : *runs) {
+        for (std::uint64_t sector = run.sector; sector < run.sector + run.count; sector += granule_) {
+          const auto cylinder = sector / sectors_;
+          const auto within = (sector % sectors_) / granule_;
+          (void)use.claim(cylinder * granules_per_cylinder + within, shown);
+        }
+      }
+    }
+    use.note_shared(faults, false);
+    if (!faults.mended() && faults.found().empty()) {
+      std::uint64_t in_danger = 0;
+      for (std::uint64_t n = 0; n < granules; ++n) {
+        const auto cylinder = static_cast<std::size_t>(n / granules_per_cylinder);
+        const auto g = static_cast<unsigned>(n % granules_per_cylinder);
+        const bool free = cylinder < std::min(cylinders_, 96u) && (directory_[cylinder] >> g & 1) == 0;
+        in_danger += free && use.taken(n) ? 1 : 0;
+      }
+      if (in_danger != 0) {
+        (void)faults.add({},
+                         std::format("{} marked as free but in use by files: the next file saved could overwrite {}",
+                                     use.count(in_danger), in_danger == 1 ? "it" : "them"));
+      }
+    }
+  }
+
 private:
   [[nodiscard]] std::size_t entry() const { return old_ ? 48 : 32; }
   [[nodiscard]] std::size_t next(std::size_t at) const {
@@ -171,6 +224,34 @@ private:
     return out;
   }
 
+  [[nodiscard]] bool chain_loops(std::size_t at) const {
+    std::set<std::size_t> seen;
+    for (std::size_t p = at + kParts; p + 2 <= at + entry(); p += 2) {
+      const unsigned cylinder = directory_[p], where = directory_[p + 1];
+      if (cylinder == 0xFF) {
+        return false;
+      }
+      if (cylinder == 0xFE && !old_) {
+        const std::size_t other = (2 + (where & 31)) * kSector + (where >> 5) * entry();
+        if (other + entry() > directory_.size()) {
+          return false;
+        }
+        if (!seen.insert(other).second) {
+          return true;
+        }
+        at = other;
+        p = at + kParts - 2;
+        continue;
+      }
+      const std::uint64_t granules = (where & 31) + (old_ ? 0 : 1);
+      const auto start = std::uint64_t{cylinder} * sectors_ + (where >> 5) * granule_;
+      if (cylinder >= cylinders_ || start + granules * granule_ > std::uint64_t{cylinders_} * sectors_) {
+        return false;
+      }
+    }
+    return false;
+  }
+
   [[nodiscard]] std::string plain(std::size_t at, std::size_t count) const {
     std::string out;
     for (std::size_t i = at; i < at + count; ++i) {
@@ -186,6 +267,7 @@ private:
   unsigned granule_; // sectors
   bool old_;         // the Model III's TRSDOS 1.3
   bool good_ = false;
+  unsigned directory_cylinder_ = 0;
   std::vector<std::uint8_t> directory_;
 };
 

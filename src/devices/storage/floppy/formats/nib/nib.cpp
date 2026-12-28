@@ -97,6 +97,9 @@ bool is_nbz(std::span<const std::uint8_t> data) {
 NibRevolution find_revolution(std::span<const std::uint8_t> raw, std::size_t nominal) {
   // the length whose shift matches the read best, within 6% of the nominal (drives turn at 300 rpm, give or
   // take), leaving at least 256 bytes to compare
+  if (raw.size() < 256 + nominal * 94 / 100) {
+    return {};
+  }
   const std::size_t lo = nominal * 94 / 100, hi = std::min(nominal * 106 / 100, raw.size() - 256);
   // first, a sector header and the same header a revolution later (the read slips bits in places, which spoils
   // the byte matching below, but the headers are framed afresh after each sync)

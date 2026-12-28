@@ -162,3 +162,39 @@ TEST_CASE("HTI tape: an out-of-range word makes an image unreadable", "[hti][cap
   image[21] = 0xFF;
   CHECK_FALSE(HtiTape::read(image).has_value());
 }
+
+TEST_CASE("HTI tape: every prefix of a round-tripped tape is bounded", "[hti][capricorn][damage]") {
+  HtiTape tape;
+  tape.write_word(0, kStart, 0x1234, true);
+  tape.write_word(1, kStart + HtiTape::kInch, 0x8001, false);
+  const auto image = tape.write();
+  for (std::size_t length = 0; length <= image.size(); ++length) {
+    const std::vector<std::uint8_t> cut(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(length));
+    const auto result = HtiTape::read(cut);
+    if (result.has_value()) {
+      CHECK(result->words(0) <= 1);
+      CHECK(result->words(1) <= 1);
+    }
+  }
+}
+
+TEST_CASE("HTI tape: empty and constant images have no track data", "[hti][capricorn][damage]") {
+  CHECK_FALSE(HtiTape::read(std::vector<std::uint8_t>{}).has_value());
+  CHECK_FALSE(HtiTape::read(std::vector<std::uint8_t>(300, 0)).has_value());
+  CHECK_FALSE(HtiTape::read(std::vector<std::uint8_t>(300, 0xFF)).has_value());
+}
+
+TEST_CASE("HTI tape: overlapping writes and backwards offsets stay exact", "[hti][capricorn][damage]") {
+  HtiTape tape;
+  tape.write_word(0, kStart, 0xFFFF, false);
+  tape.write_word(0, kStart, 0x0001, false);
+  CHECK(tape.words(0) == 1);
+  CHECK(tape.find(0, kStart) == 0);
+  CHECK(tape.word(0, 0).bits == 0x0001);
+
+  tape.write_gap(0, kStart + 100, kStart);
+  CHECK(tape.just_gap(0, kStart - 100, kStart + 100));
+  CHECK(tape.empty());
+  CHECK(tape.next_word(0, kStart, true) == HtiTape::kNone);
+  CHECK(tape.next_word(0, kStart, false) == HtiTape::kNone);
+}

@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -330,3 +331,120 @@ TEST_CASE("Atari 8-bit: an ATR savestate continues the same sector writes", "[at
   CHECK(second.sector_data(5)[0] == 0xC9);
   CHECK(first.to_atr() == second.to_atr());
 }
+
+namespace vitrine::devices::atari8 {
+
+TEST_CASE("Atari 8-bit: every short ATR prefix is usable or throws runtime_error", "[atari8][floppy][damage]") {
+  std::vector<std::uint8_t> atr(16 + 720 * 128);
+  atr[0] = 0x96;
+  atr[1] = 0x02;
+  const std::uint16_t paragraphs = static_cast<std::uint16_t>((atr.size() - 16) / 16);
+  atr[2] = static_cast<std::uint8_t>(paragraphs);
+  atr[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+  atr[4] = 128;
+  for (std::size_t length = 0; length < 300; ++length) {
+    const auto prefix = std::span<const std::uint8_t>(atr).first(length);
+    try {
+      const DiskImage disk = DiskImage::load(prefix, "cut.atr");
+      CHECK(disk.sector_count() >= 0);
+    } catch (const std::runtime_error&) {
+    }
+  }
+}
+
+TEST_CASE("Atari 8-bit: hostile ATR sector sizes and paragraph counts are refused or bounded",
+          "[atari8][floppy][damage]") {
+  for (std::uint16_t sector_size : {std::uint16_t{0}, std::uint16_t{127}, std::uint16_t{255}, std::uint16_t{65535}}) {
+    std::vector<std::uint8_t> atr(16);
+    atr[0] = 0x96;
+    atr[1] = 0x02;
+    atr[4] = static_cast<std::uint8_t>(sector_size);
+    atr[5] = static_cast<std::uint8_t>(sector_size >> 8);
+    try {
+      const DiskImage disk = DiskImage::load(atr, "hostile.atr");
+      CHECK(disk.sector_count() <= 1040);
+      CHECK(disk.tracks() <= 40);
+    } catch (const std::runtime_error&) {
+    }
+  }
+
+  for (std::uint32_t paragraphs : {0u, 1u, 0xFFFFu, 0xFFFFFFFFu}) {
+    std::vector<std::uint8_t> atr(16);
+    atr[0] = 0x96;
+    atr[1] = 0x02;
+    atr[2] = static_cast<std::uint8_t>(paragraphs);
+    atr[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+    atr[4] = 128;
+    atr[6] = static_cast<std::uint8_t>(paragraphs >> 16);
+    atr[7] = static_cast<std::uint8_t>(paragraphs >> 24);
+    try {
+      const DiskImage disk = DiskImage::load(atr, "hostile.atr");
+      CHECK(disk.sector_count() <= 1040);
+      CHECK(disk.tracks() <= 40);
+    } catch (const std::runtime_error&) {
+    }
+  }
+}
+
+TEST_CASE("Atari 8-bit: empty, zero and FF-only DCM inputs are refused", "[atari8][floppy][damage]") {
+  CHECK_FALSE(DiskImage::is_disk(std::vector<std::uint8_t>{}, "empty.dcm"));
+  CHECK_THROWS_AS(DiskImage::load(std::vector<std::uint8_t>{}, "empty.dcm"), std::runtime_error);
+  for (std::uint8_t byte : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    std::vector<std::uint8_t> image(300, byte);
+    CHECK_THROWS_AS(DiskImage::load(image, "hostile.dcm"), std::runtime_error);
+  }
+}
+
+TEST_CASE("Atari 8-bit: short DCM records and compressed runs end cleanly", "[atari8][floppy][damage]") {
+  const std::array<std::vector<std::uint8_t>, 5> cuts{
+      std::vector<std::uint8_t>{0xF9}, std::vector<std::uint8_t>{0xF9, 0x80},
+      std::vector<std::uint8_t>{0xF9, 0x80, 1, 0}, std::vector<std::uint8_t>{0xF9, 0x80, 1, 0, 0x43},
+      std::vector<std::uint8_t>{0xF9, 0x80, 1, 0, 0xC3, 0xFF}};
+  for (const auto& cut : cuts) {
+    CHECK_THROWS_AS(DiskImage::load(cut, "cut.dcm"), std::runtime_error);
+  }
+
+  std::vector<std::uint8_t> run = {0xF9, 0x80, 1, 0, 0x43, 0x7F};
+  run.insert(run.end(), 128, 0x5A);
+  try {
+    const DiskImage disk = DiskImage::load(run, "run.dcm");
+    CHECK(disk.sector_count() <= 720);
+  } catch (const std::runtime_error&) {
+  }
+}
+
+TEST_CASE("Atari 8-bit: hostile ATX track offsets and chunk sizes are refused or bounded", "[atari8][floppy][damage]") {
+  for (std::uint32_t track_offset : {0u, 48u, 0xFFFFu, 0xFFFFFFFFu}) {
+    std::vector<std::uint8_t> atx(48);
+    atx[0] = 'A';
+    atx[1] = 'T';
+    atx[2] = '8';
+    atx[3] = 'X';
+    atx[28] = static_cast<std::uint8_t>(track_offset);
+    atx[29] = static_cast<std::uint8_t>(track_offset >> 8);
+    atx[30] = static_cast<std::uint8_t>(track_offset >> 16);
+    atx[31] = static_cast<std::uint8_t>(track_offset >> 24);
+    try {
+      const DiskImage disk = DiskImage::load(atx, "hostile.atx");
+      CHECK(disk.tracks() <= 80);
+    } catch (const std::runtime_error&) {
+    }
+  }
+  std::vector<std::uint8_t> atx(80);
+  atx[0] = 'A';
+  atx[1] = 'T';
+  atx[2] = '8';
+  atx[3] = 'X';
+  atx[28] = 48;
+  atx[48] = 0xFF;
+  atx[49] = 0xFF;
+  atx[50] = 0xFF;
+  atx[51] = 0xFF;
+  try {
+    const DiskImage disk = DiskImage::load(atx, "hostile.atx");
+    CHECK(disk.tracks() <= 80);
+  } catch (const std::runtime_error&) {
+  }
+}
+
+} // namespace vitrine::devices::atari8

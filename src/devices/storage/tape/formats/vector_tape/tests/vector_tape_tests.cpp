@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <string>
 #include <vector>
 
 namespace {
@@ -65,4 +66,59 @@ TEST_CASE("Vector-06C BASIC programs become the same tape from a .cas and a .bas
   const auto from_cas = vector_basic_tape(cas, "other.cas");
   CHECK(from_cas[0].data == bytes);
   CHECK(from_cas[0].periods == from_bas[0].periods);
+}
+
+TEST_CASE("Vector BASIC tape prefixes are useful or rejected cleanly", "[vector_tape][damage]") {
+  std::vector<std::uint8_t> program(300);
+  std::iota(program.begin(), program.end(), std::uint8_t{0});
+  const auto tape = vector_boot_tape(program, 1, "folder/game.rom");
+  REQUIRE(tape.size() == 1);
+
+  for (std::size_t length = 0; length <= tape[0].data.size() && length <= 300; ++length) {
+    const std::vector<std::uint8_t> prefix(tape[0].data.begin(),
+                                           tape[0].data.begin() + static_cast<std::ptrdiff_t>(length));
+    if (length < 3) {
+      CHECK_THROWS_AS(vector_basic_tape(prefix, "cut.bas"), TapeFormatError);
+    } else {
+      const auto result = [&] { return vector_basic_tape(prefix, "cut.bas"); };
+      CHECK_NOTHROW(result());
+    }
+  }
+}
+
+TEST_CASE("Vector boot tape header and data cuts give bounded writer output", "[vector_tape][damage]") {
+  std::vector<std::uint8_t> program(300);
+  std::iota(program.begin(), program.end(), std::uint8_t{0});
+  const auto tape = vector_boot_tape(program, 1, "folder/game.rom");
+  REQUIRE(tape.size() == 1);
+  const auto& data = tape[0].data;
+  constexpr std::size_t kHeader = 225;
+  const std::vector<std::size_t> cuts = {kHeader + 10, kHeader + 30, kHeader + 31 + 5, kHeader + 31 + 39};
+
+  for (const std::size_t cut : cuts) {
+    REQUIRE(cut < data.size());
+    std::vector<std::uint8_t> prefix(data.begin(), data.begin() + static_cast<std::ptrdiff_t>(cut));
+    CHECK_NOTHROW(vector_basic_tape(prefix, "header-cut.rom"));
+  }
+}
+
+TEST_CASE("Vector tape program lengths at the limits are accepted or rejected", "[vector_tape][damage]") {
+  CHECK_THROWS_AS(vector_basic_tape({}, ""), TapeFormatError);
+  CHECK_THROWS_AS(vector_basic_tape(std::vector<std::uint8_t>(2, 0), ""), TapeFormatError);
+  CHECK_NOTHROW(vector_basic_tape(std::vector<std::uint8_t>(3, 0), ""));
+
+  CHECK_THROWS_AS(vector_boot_tape(std::vector<std::uint8_t>(65536), 1, ""), TapeFormatError);
+  CHECK_NOTHROW(vector_boot_tape(std::vector<std::uint8_t>(65535), 0, ""));
+  CHECK_THROWS_AS(vector_boot_tape(std::vector<std::uint8_t>(300), 255, ""), TapeFormatError);
+  CHECK_NOTHROW(vector_boot_tape(std::vector<std::uint8_t>(300), 254, ""));
+}
+
+TEST_CASE("Vector tape empty and hostile names do not produce illegal output", "[vector_tape][damage]") {
+  CHECK_THROWS_AS(vector_boot_tape({}, 0, ""), TapeFormatError);
+  CHECK_THROWS_AS(vector_basic_tape({}, ""), TapeFormatError);
+
+  const std::string hostile_name(1000, '\x7F');
+  const std::vector<std::uint8_t> program(256, 0xA5);
+  CHECK_NOTHROW(vector_boot_tape(program, 0, hostile_name));
+  CHECK_NOTHROW(vector_basic_tape(program, hostile_name));
 }

@@ -10,6 +10,44 @@
 #include <span>
 #include <vector>
 
+namespace {
+
+std::uint32_t test_crc32(std::span<const std::uint8_t> data) {
+  std::uint32_t crc = 0xFFFFFFFFu;
+  for (const std::uint8_t byte : data) {
+    crc ^= byte;
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = (crc >> 1) ^ ((crc & 1) != 0 ? 0xEDB88320u : 0);
+    }
+  }
+  return crc ^ 0xFFFFFFFFu;
+}
+
+void put_test_le32(std::vector<std::uint8_t>& data, std::size_t at, std::uint32_t value) {
+  for (int byte = 0; byte < 4; ++byte) {
+    data[at + static_cast<std::size_t>(byte)] = static_cast<std::uint8_t>(value >> (8 * byte));
+  }
+}
+
+std::uint32_t test_le32(std::span<const std::uint8_t> data, std::size_t at) {
+  return static_cast<std::uint32_t>(data[at]) | (static_cast<std::uint32_t>(data[at + 1]) << 8) |
+         (static_cast<std::uint32_t>(data[at + 2]) << 16) | (static_cast<std::uint32_t>(data[at + 3]) << 24);
+}
+
+void refresh_test_checksums(std::vector<std::uint8_t>& data) {
+  const std::size_t chunk_size = test_le32(data, 16);
+  put_test_le32(data, 20, test_crc32(std::span(data).subspan(24, chunk_size)));
+
+  std::size_t at = 24;
+  while (at < 24 + chunk_size) {
+    const std::uint32_t body_size = test_le32(data, at + 4);
+    put_test_le32(data, at + 8, test_crc32(std::span(data).subspan(at + 12, body_size)));
+    at += 12 + body_size;
+  }
+}
+
+} // namespace
+
 namespace vitrine::devices {
 
 TEST_CASE("P64 header, half-track pulses and both sides", "[floppy][p64]") {
@@ -150,6 +188,70 @@ TEST_CASE("P64 a written GCR track survives a savestate restore unchanged", "[fl
   CHECK(restored.tracks[0].bit_count == 8);
   CHECK(restored.tracks[0].bits == std::vector<std::uint8_t>{0xA5});
   CHECK(restored.tracks[0].zone == original.tracks[0].zone);
+}
+
+TEST_CASE("P64 every first part of a valid file is cut short", "[floppy][p64][damage]") {
+  P64Image image;
+  image.add_pulse(0, 2, 100, 0xFFFFFFFFu);
+  const auto file = write_p64(image);
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const auto cut = std::span(file).first(length);
+    if (cut.size() >= 24 && is_p64(cut)) {
+      CHECK_THROWS_AS(parse_p64(cut), GcrFormatError);
+    } else {
+      CHECK_FALSE(is_p64(cut));
+      CHECK_THROWS_AS(parse_p64(cut), GcrFormatError);
+    }
+  }
+}
+
+TEST_CASE("P64 empty zero and FF files are refused", "[floppy][p64][damage]") {
+  CHECK_FALSE(is_p64(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(parse_p64(std::vector<std::uint8_t>{}), GcrFormatError);
+  CHECK_FALSE(is_p64(std::vector<std::uint8_t>(24, 0)));
+  CHECK_FALSE(is_p64(std::vector<std::uint8_t>(24, 0xFF)));
+  CHECK_THROWS_AS(parse_p64(std::vector<std::uint8_t>(24, 0)), GcrFormatError);
+  CHECK_THROWS_AS(parse_p64(std::vector<std::uint8_t>(24, 0xFF)), GcrFormatError);
+}
+
+TEST_CASE("P64 header fields reject wrong version and cut short chunks", "[floppy][p64][damage]") {
+  P64Image image;
+  auto damaged = write_p64(image);
+  damaged[8] = 0xFF;
+  damaged[9] = 0xFF;
+  damaged[10] = 0xFF;
+  damaged[11] = 0xFF;
+  CHECK_THROWS_AS(parse_p64(damaged), GcrFormatError);
+
+  damaged = write_p64(image);
+  damaged[16] = 0xFF;
+  damaged[17] = 0xFF;
+  damaged[18] = 0xFF;
+  damaged[19] = 0xFF;
+  CHECK_THROWS_AS(parse_p64(damaged), GcrFormatError);
+
+  damaged = write_p64(image);
+  damaged[12] = UINT32_MAX;
+  damaged[13] = UINT32_MAX >> 8;
+  damaged[14] = UINT32_MAX >> 16;
+  damaged[15] = 0xFF;
+  CHECK_NOTHROW(parse_p64(damaged));
+}
+
+TEST_CASE("P64 chunk headers and data cannot point beyond the file", "[floppy][p64][damage]") {
+  P64Image image;
+  image.add_pulse(0, 2, 100, 0xFFFFFFFFu);
+  auto damaged = write_p64(image);
+  for (std::size_t length = 24; length < damaged.size() && length < 300; ++length) {
+    const auto cut = std::span(damaged).first(length);
+    CHECK_THROWS_AS(parse_p64(cut), GcrFormatError);
+  }
+
+  damaged[28] = 0xFF;
+  damaged[29] = 0xFF;
+  damaged[30] = 0xFF;
+  damaged[31] = 0xFF;
+  CHECK_THROWS_AS(parse_p64(damaged), GcrFormatError);
 }
 
 } // namespace vitrine::devices

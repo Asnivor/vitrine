@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 #include "media/volume/edit_source.h"
 
@@ -21,7 +22,7 @@ namespace {
 constexpr std::size_t kSector = 512, kEntry = 32, kPerTable = 341;
 constexpr std::string_view kTypes = "PNCBSQ";
 constexpr std::size_t kFirst = 14; // the first sector for files
-constexpr unsigned kEmpty = 0xC00, kEnd = 0xE00;
+constexpr unsigned kEmpty = 0xC00, kEnd = 0xE00, kDDD = 0xDDD;
 
 class Mdos : public FilingSystem {
 public:
@@ -138,6 +139,82 @@ public:
   }
 
   [[nodiscard]] bool can_change() const override { return true; }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto sectors = source_->size() / kSector;
+    BlockUse use(sectors, "sector");
+    use.reserve(0, 14);
+
+    struct Chain {
+      std::string path;
+      std::vector<std::uint64_t> sectors;
+      unsigned end;
+    };
+    std::vector<Chain> chains;
+    for (const auto& file : list(nullptr)) {
+      if (file.size == 0) {
+        continue;
+      }
+      std::set<std::uint64_t> seen;
+      std::vector<std::uint64_t> chain;
+      bool valid = true;
+      unsigned end = kEmpty;
+      auto at = file.where;
+      std::uint64_t bytes = 0;
+      while (bytes < file.size) {
+        if (at < 13 || (at + 1) * kSector > source_->size()) {
+          faults.add(file.name, "its chain of sectors leads off the disk");
+          valid = false;
+          break;
+        }
+        if (!seen.insert(at).second) {
+          faults.add(file.name, "its chain of sectors loops");
+          valid = false;
+          break;
+        }
+        chain.push_back(at);
+        (void)use.claim(at, file.name);
+        bytes += kSector;
+        at = next(at);
+        end = static_cast<unsigned>(at);
+        if (at >= kEmpty) {
+          break;
+        }
+      }
+      if (valid && bytes < file.size) {
+        faults.add(file.name, "its chain of sectors is shorter than it is");
+        valid = false;
+      }
+      if (valid) {
+        chains.push_back({file.name, std::move(chain), end});
+      }
+    }
+
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) { // what is free can't be told
+      return;
+    }
+
+    // &DDD is a sector that isn't to be used, a bad one for example: no file's, and it stays so.
+    const auto is_barred = [&](std::uint64_t sector) { return next(sector) == kDDD && !use.taken(sector); };
+    if (use.compare_map(faults, kFirst, sectors,
+                        [&](std::uint64_t sector) { return next(sector) == 0 || is_barred(sector); })) {
+      auto table = table_;
+      for (std::size_t sector = kFirst; sector < sectors; ++sector) {
+        put_next(table, sector, use.taken(sector) || is_barred(sector) ? kDDD : 0);
+      }
+      for (const auto& chain : chains) {
+        for (std::size_t n = 0; n < chain.sectors.size(); ++n) {
+          const auto next_sector =
+              n + 1 < chain.sectors.size() ? static_cast<unsigned>(chain.sectors[n + 1]) : chain.end;
+          put_next(table, chain.sectors[n], next_sector);
+        }
+      }
+      faults.disk().write(*source_, kSector, table);
+    }
+  }
 
   std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
     const auto name = new_name(file.name, {});

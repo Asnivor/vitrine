@@ -113,3 +113,53 @@ TEST_CASE("CJR: what isn't one", "[tape][cjr]") {
   CHECK_FALSE(is_cjr({}));
   CHECK_FALSE(is_cjr(Bytes{0x02, 0x2A, 0xFF, 0xFF, 0x00, 0x00}));
 }
+
+TEST_CASE("CJR is safe at every prefix of a valid image", "[tape][cjr][damage]") {
+  const Bytes image = program(0);
+
+  for (std::size_t length = 0; length <= image.size() && length <= 400; ++length) {
+    const std::span<const std::uint8_t> prefix(image.data(), length);
+    if (!is_cjr(prefix)) {
+      CHECK_THROWS_AS(read_cjr(prefix), TapeFormatError);
+    } else {
+      try {
+        const auto blocks = read_cjr(prefix);
+        CHECK(blocks.size() <= 4);
+      } catch (const TapeFormatError& error) {
+        CHECK_FALSE(std::string(error.what()).empty());
+      }
+    }
+  }
+}
+
+TEST_CASE("CJR handles cut block headers and cut block data", "[tape][cjr][damage]") {
+  const Bytes image = program(0);
+
+  for (std::size_t offset = 0; offset < 32; ++offset) {
+    const Bytes prefix(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(offset));
+    CHECK_FALSE((is_cjr(prefix) && prefix.size() < 32));
+  }
+
+  for (std::size_t offset = 32; offset <= image.size() && offset <= 70; ++offset) {
+    const Bytes prefix(image.begin(), image.begin() + static_cast<std::ptrdiff_t>(offset));
+    const auto files = cjr_files(prefix);
+    CHECK(files.size() <= 1);
+  }
+
+  Bytes cut_data = program(0);
+  cut_data.resize(33 + 6 + 1);
+  const auto files = cjr_files(cut_data);
+  CHECK(files.size() <= 1);
+}
+
+TEST_CASE("CJR handles empty, all-zero and all-FF inputs", "[tape][cjr][damage]") {
+  CHECK_FALSE(is_cjr(Bytes{}));
+  CHECK_THROWS_AS(read_cjr(Bytes{}), TapeFormatError);
+  CHECK(cjr_files(Bytes{}).empty());
+  CHECK_FALSE(is_cjr(Bytes(300, 0)));
+  CHECK_FALSE(is_cjr(Bytes(300, 0xFF)));
+  CHECK(cjr_files(Bytes(300, 0)).empty());
+  CHECK(cjr_files(Bytes(300, 0xFF)).empty());
+  CHECK_THROWS_AS(read_cjr(Bytes(300, 0)), TapeFormatError);
+  CHECK_THROWS_AS(read_cjr(Bytes(300, 0xFF)), TapeFormatError);
+}

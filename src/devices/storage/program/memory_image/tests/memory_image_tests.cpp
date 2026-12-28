@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <stdexcept>
 #include <string_view>
 
@@ -99,4 +100,48 @@ TEST_CASE("Memory image: a dump keeps high addresses separate", "[memory_image]"
   CHECK(image.blocks[0].data == Bytes{0xFF, 0x00});
   CHECK(image.blocks[1].address == 0x0000);
   CHECK(image.blocks[1].data == Bytes{0x01});
+}
+
+TEST_CASE("Memory image: every prefix of each format is bounded", "[memory_image][damage]") {
+  const Bytes files[] = {
+      text(":0302000001020DEB\r\n:020203000A0BE4\r\n:00000001FF\r\n"),
+      text(";030200A900850133\r\n;0000010001\r\n"),
+      text("0200: A9 01 85 F1\n0204  4C 00 02  JMP START\n"),
+  };
+  for (const auto& whole : files) {
+    for (std::size_t length = 0; length <= whole.size(); ++length) {
+      Bytes cut(whole.begin(), whole.begin() + static_cast<std::ptrdiff_t>(length));
+      try {
+        const auto image = read_memory_image(cut);
+        CHECK(image.size() <= cut.size());
+      } catch (const std::runtime_error&) {
+      }
+    }
+  }
+}
+
+TEST_CASE("Memory image: MOS tape maximum and zero counts are rejected", "[memory_image][damage]") {
+  const Bytes files[] = {
+      text(";0000010001\r\n"),
+      text(";FF0000\r\n"),
+      text(";FF000000000000000000000000000000\r\n"),
+      text(";030200A900850134\r\n"),
+  };
+  for (const auto& file : files) {
+    try {
+      const auto image = read_memory_image(file);
+      CHECK(image.size() <= file.size());
+    } catch (const std::runtime_error&) {
+    }
+  }
+  CHECK_FALSE(is_mos_paper_tape(text(";F\r\n")));
+  CHECK_FALSE(is_mos_paper_tape(text(";FF\r\n")));
+}
+
+TEST_CASE("Memory image: dumps with only empty uniform or hostile bytes are refused", "[memory_image][damage]") {
+  CHECK_FALSE(is_memory_image(Bytes{}));
+  CHECK_FALSE(is_memory_image(Bytes(300, 0x00)));
+  CHECK_FALSE(is_memory_image(Bytes(300, 0xFF)));
+  CHECK_THROWS_AS(read_memory_image(Bytes{}), std::runtime_error);
+  CHECK_THROWS_AS(read_memory_image(Bytes(300, 0xFF)), std::runtime_error);
 }

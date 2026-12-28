@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <array>
+#include <format>
 #include <set>
 #include <vector>
 
@@ -17,6 +20,8 @@ namespace {
 constexpr std::size_t kSector = 256;
 constexpr std::size_t kDescriptorEntry = 16;
 constexpr std::size_t kMaxWalk = 256;
+constexpr std::uint64_t kMapStart = 16;
+constexpr std::uint64_t kMapBits = (kSector - kMapStart) * 8;
 
 struct Place {
   std::uint8_t track = 0;
@@ -132,6 +137,140 @@ public:
       data.problem = "its data sectors end before its length";
     }
     return data;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto sectors = source_->size() / kSector;
+    BlockUse use(sectors, "sector");
+
+    const auto reserve_place = [&](Place place) {
+      const auto number = place_number(place);
+      if (number) {
+        use.reserve(*number / kSector);
+      }
+    };
+    reserve_place({20, 1});
+    reserve_place({20, 2});
+    if (std::uint64_t{tracks_per_side_} * sides_ * sectors_per_track_ > kMapBits) { // else some put a file there
+      reserve_place({20, 3});
+    }
+
+    Place next{20, 4};
+    std::set<std::uint64_t> seen_directory;
+    while (!next.end()) {
+      const auto place = place_number(next);
+      if (!place) {
+        faults.add({}, "its directory chain leads off the disk");
+        break;
+      }
+      if (!seen_directory.insert(*place).second) {
+        faults.add({}, "its directory chain loops");
+        break;
+      }
+      use.reserve(*place / kSector);
+      const auto sector = source_->bytes(*place, kSector);
+      if (sector.size() != kSector) {
+        faults.add({}, "its directory chain goes on past the end of the disk");
+        break;
+      }
+      next = {sector[0], sector[1]};
+    }
+
+    for (const auto& file : files_) {
+      Place descriptor{static_cast<std::uint8_t>((file.more >> 8) & 0xFF), static_cast<std::uint8_t>(file.more & 0xFF)};
+      if (descriptor.end()) {
+        faults.add(file.name, "its descriptor is missing");
+        continue;
+      }
+
+      std::set<std::uint64_t> seen_descriptors;
+      std::set<std::uint64_t> seen_data;
+      std::uint32_t wanted = 0;
+      bool have_count = false;
+      bool first_descriptor = true;
+      bool damaged = false;
+
+      while (!descriptor.end()) {
+        const auto place = place_number(descriptor);
+        if (!place) {
+          faults.add(file.name, "its chain of sectors leads off the disk");
+          damaged = true;
+          break;
+        }
+        if (!seen_descriptors.insert(*place).second) {
+          faults.add(file.name, "its chain of sectors loops");
+          damaged = true;
+          break;
+        }
+        if (seen_descriptors.size() > kMaxWalk) {
+          faults.add(file.name, "its chain of sectors loops");
+          damaged = true;
+          break;
+        }
+        (void)use.claim(*place / kSector, file.name);
+
+        const auto sector = source_->bytes(*place, kSector);
+        if (sector.size() != kSector) {
+          faults.add(file.name, "it goes on past the end of the disk");
+          damaged = true;
+          break;
+        }
+        if (!have_count) {
+          wanted = le16(sector, 10);
+          have_count = true;
+        }
+
+        const std::size_t first_pair = first_descriptor ? 12 : 2;
+        for (std::size_t at = first_pair; at + 1 < kSector && seen_data.size() < wanted; at += 2) {
+          Place data_place{sector[at], sector[at + 1]};
+          if (data_place.end()) {
+            faults.add(file.name, "its descriptor ends before it names every data sector");
+            damaged = true;
+            break;
+          }
+          const auto data_place_number = place_number(data_place);
+          if (!data_place_number) {
+            faults.add(file.name, "its chain of sectors leads off the disk");
+            damaged = true;
+            break;
+          }
+          if (!seen_data.insert(*data_place_number).second) {
+            faults.add(file.name, "its chain of sectors loops");
+            damaged = true;
+            break;
+          }
+          (void)use.claim(*data_place_number / kSector, file.name);
+        }
+        if (damaged) {
+          break;
+        }
+        if (seen_data.size() >= wanted) {
+          break;
+        }
+        descriptor = {sector[0], sector[1]};
+        first_descriptor = false;
+        if (descriptor.end()) {
+          faults.add(file.name, "its descriptor chain ends before it names every data sector");
+          break;
+        }
+      }
+    }
+
+    use.note_shared(faults, false);
+    if (!faults.found().empty()) {
+      return;
+    }
+    // The map says of a sector whether it is free; what no file has may be the system's, which is on every master disk.
+    std::uint64_t in_danger = 0;
+    for (std::uint64_t sector = 0; sector < sectors; ++sector) {
+      in_danger += use.taken(sector) && marked_free(sector) ? 1 : 0;
+    }
+    if (in_danger != 0) {
+      faults.add({}, std::format("{} marked as free but in use by files: the next file saved could overwrite {}",
+                                 use.count(in_danger), in_danger == 1 ? "it" : "them"));
+    }
   }
 
 private:
@@ -302,6 +441,21 @@ private:
         (std::uint64_t{place.sector} - 1);
     const std::uint64_t offset = sector_number * kSector;
     return offset + kSector <= source_->size() ? std::optional<std::uint64_t>{offset} : std::nullopt;
+  }
+
+  // Whether the map in track 20's sectors 2 and 3 has a sector as free. It counts through side 0 and then side 1.
+  [[nodiscard]] bool marked_free(std::uint64_t sector) const {
+    const std::uint64_t track = sector / sectors_per_track_;
+    const std::uint64_t in_map =
+        together_ ? ((track & 1) * tracks_per_side_ + track / 2) * sectors_per_track_ + sector % sectors_per_track_
+                  : sector;
+    const auto place = place_number({20, static_cast<std::uint8_t>(in_map < kMapBits ? 2 : 3)});
+    if (!place || in_map >= 2 * kMapBits) {
+      return false;
+    }
+    const std::uint64_t bit = in_map % kMapBits;
+    const auto map = source_->bytes(*place, kSector);
+    return map.size() == kSector && (map[static_cast<std::size_t>(kMapStart + bit / 8)] >> (bit % 8) & 1) != 0;
   }
 
   std::shared_ptr<const Source> source_;

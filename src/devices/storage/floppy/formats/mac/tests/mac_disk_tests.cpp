@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 
 namespace vitrine::devices {
 namespace {
@@ -254,6 +255,115 @@ TEST_CASE("Macintosh disk: restoring a state midway through a write continues fr
   disk.disk.write_cell(7, 1, 101, wanted);
   disk.disk.end_write();
   CHECK(disk.disk.track(7, 1).bits == changed);
+}
+
+} // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("Macintosh disk: every short MOOF prefix throws a format error", "[mac-disk][damage]") {
+  const MacDisk blank = blank_mac_disk(true);
+  const auto moof = write_moof(blank.disk);
+  for (std::size_t length = 0; length <= 300 && length <= moof.size(); ++length) {
+    CAPTURE(length);
+    try {
+      const MacDisk disk = load_mac_disk(std::span(moof.data(), length));
+      CHECK(disk.disk.double_sided == blank.disk.double_sided);
+    } catch (const MacDiskError&) {
+    } catch (const std::exception& error) {
+      FAIL("Mac MOOF prefix threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Mac MOOF prefix threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Macintosh disk: cuts through a DiskCopy header or data are bounded", "[mac-disk][damage]") {
+  const auto data = pattern(kSingle);
+  std::vector<std::uint8_t> image(kDiskCopyHeader, 0);
+  image[0] = 4;
+  image[kDiskCopyHeader - 4] = 1;
+  put_be32(image, 0x40, data.size());
+  put_be32(image, 0x44, 0);
+  image[0x51] = 0x02;
+  image[0x52] = 1;
+  image.insert(image.end(), data.begin(), data.end());
+
+  for (const std::size_t length : {std::size_t{0}, std::size_t{83}, std::size_t{84}, std::size_t{255},
+                                   std::size_t{4095}, std::size_t{kDiskCopyHeader + kMacDataBytes}}) {
+    CAPTURE(length);
+    try {
+      const MacDisk disk = load_mac_disk(std::span(image.data(), length));
+      CHECK(disk.disk.double_sided == false);
+    } catch (const MacDiskError&) {
+    } catch (const std::exception& error) {
+      FAIL("Mac DiskCopy cut threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Mac DiskCopy cut threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Macintosh disk: MOOF track offsets and counts at zero and maximum are rejected", "[mac-disk][damage]") {
+  const MacDisk blank = blank_mac_disk(true);
+  const auto base = write_moof(blank.disk);
+  for (const std::uint32_t count : {std::uint32_t{0}, std::uint32_t{0xffffffffu}}) {
+    auto image = base;
+    image[88] = 0;
+    for (std::size_t i = 256; i < 264; ++i) {
+      image[i] = 0;
+    }
+    for (std::size_t i = 0; i < 4; ++i) {
+      image[260 + i] = static_cast<std::uint8_t>(count >> (8 * i));
+    }
+    try {
+      const MacDisk disk = load_mac_disk(image);
+      CHECK(disk.format == MacDiskFormat::kMoof);
+    } catch (const MacDiskError&) {
+    } catch (const std::exception& error) {
+      FAIL("Mac hostile MOOF threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Mac hostile MOOF threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Macintosh disk: empty zero and FF spans are refused or produce a bounded disk", "[mac-disk][damage]") {
+  CHECK_THROWS_AS(load_mac_disk(std::vector<std::uint8_t>{}), MacDiskError);
+  for (const std::uint8_t value : {std::uint8_t{0}, std::uint8_t{0xFF}}) {
+    const std::vector<std::uint8_t> filled(kSingle, value);
+    try {
+      const MacDisk disk = load_mac_disk(filled);
+      CHECK(disk.disk.double_sided == false);
+    } catch (const MacDiskError&) {
+    } catch (const std::exception& error) {
+      FAIL("Mac uniform input threw a non-format exception: " << error.what());
+    } catch (...) {
+      FAIL("Mac uniform input threw an unknown exception");
+    }
+  }
+}
+
+TEST_CASE("Macintosh disk: maximum DiskCopy lengths are outside a short header", "[mac-disk][damage]") {
+  std::vector<std::uint8_t> image(kDiskCopyHeader, 0);
+  image[0] = 4;
+  image[0x52] = 1;
+  put_be32(image, 0x40, std::numeric_limits<std::uint32_t>::max());
+  put_be32(image, 0x44, std::numeric_limits<std::uint32_t>::max());
+  CHECK_THROWS_AS(load_mac_disk(image), MacDiskError);
+}
+
+TEST_CASE("Macintosh disk: hostile sector sizes and tracks remain bounded", "[mac-disk][damage]") {
+  MacDisk disk = load_mac_disk(pattern(kSingle));
+  CHECK(disk.disk.track(79, 0).cell_count <= SonyDisk::nominal_cells(79) + 4096);
+  const auto zero = read_mac_sectors(disk.disk.track(79, 0), 0);
+  CHECK(zero.empty());
+  const auto twelve = read_mac_sectors(disk.disk.track(79, 0), 12);
+  CHECK(twelve.size() == 12);
+  CHECK(encode_mac_header(0, 0, 0, 0).size() == 5);
+  CHECK(encode_mac_header(std::numeric_limits<unsigned>::max(), std::numeric_limits<unsigned>::max(), 0xFF,
+                          std::numeric_limits<unsigned>::max())
+            .size() == 5);
 }
 
 } // namespace vitrine::devices

@@ -10,6 +10,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 using namespace vitrine::devices;
@@ -79,3 +80,49 @@ TEST_CASE("H8D: a disk is written back as it was", "[h8d][disk]") {
     CHECK(write_h8d(read_h8d(bytes)) == bytes);
   }
 }
+
+namespace vitrine::devices {
+
+TEST_CASE("H8D damage: every short prefix is rejected", "[h8d][damage]") {
+  const auto bytes = image(kOneSide);
+  for (std::size_t length = 0; length <= 400; ++length) {
+    CHECK_FALSE(is_h8d_size(length));
+    CHECK_THROWS_AS(read_h8d(std::span(bytes).first(length)), DiskFormatError);
+  }
+}
+
+TEST_CASE("H8D damage: empty, FF and 00 have no accepted H8D size", "[h8d][damage]") {
+  const std::vector<std::uint8_t> empty;
+  const std::vector<std::uint8_t> all_ff(kOneSide, 0xFF);
+  const std::vector<std::uint8_t> all_zero(kOneSide, 0);
+
+  CHECK_FALSE(is_h8d_size(0));
+  CHECK_FALSE(is_h8d_size(kOneSide - 1));
+  CHECK_FALSE(is_h8d_size(kOneSide + 1));
+  CHECK_FALSE(is_h8d_size(std::numeric_limits<std::size_t>::max()));
+  CHECK_THROWS_AS(read_h8d(empty), DiskFormatError);
+  CHECK(is_hdos_disk(all_ff) == false);
+  CHECK(is_hdos_disk(all_zero) == false);
+  CHECK(read_h8d(all_ff).layout().cylinders == 40);
+  CHECK(read_h8d(all_zero).layout().sides == 1);
+}
+
+TEST_CASE("H8D damage: size and volume extremes stay usable", "[h8d][damage]") {
+  CHECK(is_h8d_size(kOneSide));
+  CHECK(is_h8d_size(2 * kOneSide));
+  CHECK(is_h8d_size(4 * kOneSide));
+
+  auto labelled = image(2 * kOneSide);
+  labelled[0x900] = 0;
+  labelled[0x910] = 0;
+  CHECK(read_h8d(labelled).layout().cylinders == 40);
+
+  labelled[0x900] = 0xFF;
+  labelled[0x910] = 0xFF;
+  const auto hostile = read_h8d(labelled);
+  CHECK(hostile.layout().cylinders == 40);
+  CHECK(hostile.layout().sides == 2);
+  CHECK(write_h8d(hostile).size() == 2 * kOneSide);
+}
+
+} // namespace vitrine::devices

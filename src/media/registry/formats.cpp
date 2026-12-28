@@ -533,8 +533,8 @@ const auto kFormats = std::to_array<Format>({
            "its boot sector is MDOS's"},
     Format{"opd", "OPD (Opus Discovery)", Kind::Disk, "opd opu", "zxspectrum", whole<devices::is_opd_size>, kBySize},
     Format{"hplif", "LIF disk (HP Series 80)", Kind::Disk, "lif hpi dsk", "hp85", [](Data d, std::uint64_t size) {
-             // a LIF volume's label begins 80 00, and an 82901's disk is 270336 bytes at most
-             return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 270336 ? kContents : kNo; },
+             // a LIF volume's label begins 80 00; an 82901's disk is 270336 bytes at most, or 286720 with its spare tracks
+             return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 286720 ? kContents : kNo; },
            "it begins as a LIF volume and is no bigger than an HP 82901's disk"},
     Format{"abc", "Luxor ABC disk", Kind::Disk, "dsk img", "abc80 abc800", [](Data d, std::uint64_t size) {
              if (!devices::is_abc_disk_size(static_cast<std::size_t>(size))) {
@@ -946,6 +946,7 @@ const auto kFormats = std::to_array<Format>({
              return size == 131076 && starts(d, std::string_view("\0\0\0\0", 4)) ? kSize : kNo; }, kBySize},
     Format{"nabu", "NABU network program", Kind::Program, "nabu pak", "nabu", nullptr, ""},
     Format{"nabucycle", "NABU network programs (zipped)", Kind::Program, "npz", "nabu", nullptr, ""},
+    Format{"nabuhdd", "Hard disk image (NABU)", Kind::HardDisk, "hdd", "nabu", nullptr, ""},
     // ---- ROMs with a mark of their own
     Format{"msxrom", "MSX cartridge ROM", Kind::Cartridge, "rom mx1 mx2 bin", "msx", whole<is_msx_rom, kContents>, kRomMark},
     Format{"colrom", "ColecoVision cartridge ROM", Kind::Cartridge, "col rom bin", "adam", whole<is_coleco_rom, kContents>, kRomMark},

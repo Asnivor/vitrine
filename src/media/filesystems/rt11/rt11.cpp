@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -115,6 +116,54 @@ public:
   [[nodiscard]] std::vector<FileEntry> list(const FileEntry* /*folder*/) const override { return files_; }
   [[nodiscard]] FileData read(const FileEntry& file) const override {
     return read_run(*source_, file.where, file.size);
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    const auto blocks = source_->size() / kBlock;
+    BlockUse use(blocks, "block");
+    use.reserve(0, 2);
+
+    const auto start = le16(source_->bytes(kBlock, kBlock), kDirectoryStart);
+    if (start >= 2 && start < blocks) {
+      std::set<unsigned> seen;
+      unsigned count = 0;
+      for (unsigned number = 1; number != 0;) {
+        if (!seen.insert(number).second) {
+          break;
+        }
+        const auto segment = source_->bytes((start + 2 * std::uint64_t{number - 1}) * kBlock, kSegment);
+        if (seen.size() == 1) {
+          count = le16(segment, 0);
+        }
+        const unsigned next = le16(segment, 2);
+        if (count == 0 || number > count || (start + 2 * std::uint64_t{count}) > blocks) {
+          break;
+        }
+        use.reserve(start + 2 * std::uint64_t{number - 1}, 2);
+        number = next;
+      }
+    }
+
+    for (const auto& file : files_) {
+      const auto where = file.where / kBlock;
+      const auto length = (file.size + kBlock - 1) / kBlock;
+      if (where + length > blocks) {
+        const auto left = where < blocks ? blocks - where : 0;
+        if (left != 0) {
+          for (std::uint64_t block = 0; block < left; ++block) {
+            (void)use.claim(where + block, file.name);
+          }
+        }
+        faults.add(file.name, "it goes on past the end of the disk");
+        continue;
+      }
+      for (std::uint64_t block = 0; block < length; ++block) {
+        (void)use.claim(where + block, file.name);
+      }
+    }
+    use.note_shared(faults, false);
   }
 
 private:

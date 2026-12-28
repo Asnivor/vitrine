@@ -54,3 +54,29 @@ TEST_CASE("Files that are no PHC-25 tape are refused", "[tape][phc25]") {
   CHECK_THROWS_AS(devices::read_phc_tape(file), devices::TapeFormatError);
   CHECK_FALSE(devices::is_phc_tape(std::vector<std::uint8_t>(16, devices::kPhcBasic)));
 }
+
+TEST_CASE("A PHC-25 file cut inside its data gives a bounded body", "[tape][phc25][damage]") {
+  std::vector<std::uint8_t> file(10, devices::kPhcBasic);
+  file.insert(file.end(), {'T', 'E', 'S', 'T', ' ', ' '});
+  for (std::size_t index = 0; index < 128; ++index) {
+    file.push_back(static_cast<std::uint8_t>(index));
+  }
+
+  for (std::size_t length = devices::kPhcHeaderSize + 1; length <= file.size(); ++length) {
+    const std::vector<std::uint8_t> cut(file.begin(), file.begin() + static_cast<std::ptrdiff_t>(length));
+    INFO("data cut " << length);
+    REQUIRE(devices::is_phc_tape(cut));
+    const auto blocks = devices::read_phc_tape(cut);
+    REQUIRE(blocks.size() == 2);
+    CHECK(blocks[1].data.size() == length - devices::kPhcHeaderSize);
+  }
+}
+
+TEST_CASE("PHC-25 uniform and empty files are refused", "[tape][phc25][damage]") {
+  CHECK_FALSE(devices::is_phc_tape(std::vector<std::uint8_t>(300, 0xFF)));
+  CHECK_THROWS_AS(devices::read_phc_tape(std::vector<std::uint8_t>(300, 0xFF)), devices::TapeFormatError);
+  CHECK_FALSE(devices::is_phc_tape(std::vector<std::uint8_t>(300, 0)));
+  CHECK_THROWS_AS(devices::read_phc_tape(std::vector<std::uint8_t>(300, 0)), devices::TapeFormatError);
+  CHECK_FALSE(devices::is_phc_tape({}));
+  CHECK_THROWS_AS(devices::read_phc_tape({}), devices::TapeFormatError);
+}

@@ -75,4 +75,63 @@ TEST_CASE("Primo damaged files are refused", "[primo]") {
   CHECK_THROWS_AS(read_primo_program(overflow), std::runtime_error);
 }
 
+TEST_CASE("Primo PP file cuts after every prefix", "[primo][damage]") {
+  std::vector<std::uint8_t> image(300);
+  write_word(image, 0, 0x4000);
+  write_word(image, 2, 0x4000);
+  for (std::size_t at = 4; at < image.size(); ++at) {
+    image[at] = static_cast<std::uint8_t>(at);
+  }
+
+  for (std::size_t length = 0; length < image.size(); ++length) {
+    try {
+      const PrimoProgram program = read_primo_program(std::span<const std::uint8_t>(image.data(), length));
+      CHECK(program.load == 0x4000);
+      CHECK(program.start == 0x4000);
+      CHECK_FALSE(program.snapshot);
+    } catch (const std::runtime_error&) {
+    } catch (...) {
+      FAIL("Primo PP prefix " << length << " threw an exception other than std::runtime_error");
+    }
+  }
+}
+
+TEST_CASE("Primo PSS cuts in its header and memory", "[primo][damage]") {
+  std::vector<std::uint8_t> image(38 + 0xC000, 0);
+  image[0] = 'P';
+  image[1] = 'S';
+  image[2] = '0';
+  image[3] = '1';
+  write_word(image, 20, 0x6000);
+
+  for (std::size_t length = 0; length <= 38; ++length) {
+    try {
+      (void)read_primo_program(std::span<const std::uint8_t>(image.data(), length));
+    } catch (const std::runtime_error&) {
+    } catch (...) {
+      FAIL("Primo PSS header prefix " << length << " threw an exception other than std::runtime_error");
+    }
+  }
+  for (const std::size_t length : {38 + 0xC000 - 1, 38 + 0xC000 - 128, 38 + 0xBFFF}) {
+    CHECK_THROWS_AS(read_primo_program(std::span<const std::uint8_t>(image.data(), length)), std::runtime_error);
+  }
+}
+
+TEST_CASE("Primo PP zero and largest load and start fields", "[primo][damage]") {
+  CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>{0, 0, 0, 0, 0xA5}), std::runtime_error);
+
+  std::vector<std::uint8_t> largest{0xFF, 0xFF, 0xFF, 0xFF, 0xA5};
+  const PrimoProgram program = read_primo_program(largest);
+  CHECK(program.load == 0xFFFF);
+  CHECK(program.start == 0xFFFF);
+  CHECK(program.data == std::vector<std::uint8_t>{0xA5});
+  CHECK_FALSE(program.snapshot);
+}
+
+TEST_CASE("Primo empty and uniform bytes are refused safely", "[primo][damage]") {
+  CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>{}), std::runtime_error);
+  CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>(300, 0)), std::runtime_error);
+  CHECK_THROWS_AS(read_primo_program(std::vector<std::uint8_t>(300, 0xFF)), std::runtime_error);
+}
+
 } // namespace vitrine::devices

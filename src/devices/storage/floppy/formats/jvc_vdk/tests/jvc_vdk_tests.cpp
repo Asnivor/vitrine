@@ -102,4 +102,93 @@ TEST_CASE("JVC/VDK: damaged signatures, headers and sizes are rejected", "[jvc_v
   CHECK_THROWS_AS(flux_from_jvc(std::vector<std::uint8_t>{}), DiskFormatError);
 }
 
+TEST_CASE("JVC/VDK: VDK prefixes through the header are refused or use zero sectors", "[jvc_vdk][floppy][damage]") {
+  std::vector<std::uint8_t> valid = {'d', 'k', 12, 0, 0x10, 0x10, 'X', 0, 40, 1, 0, 0};
+  valid.insert(valid.end(), 40 * 18 * 256, 0);
+
+  for (std::size_t length = 0; length <= 300; ++length) {
+    const std::vector<std::uint8_t> prefix(valid.begin(), valid.begin() + static_cast<std::ptrdiff_t>(length));
+    if (length < 12) {
+      CHECK_FALSE(is_vdk(prefix));
+      CHECK_THROWS_AS(flux_from_vdk(prefix), DiskFormatError);
+    } else {
+      REQUIRE(is_vdk(prefix));
+      const auto disk = flux_from_vdk(prefix);
+      CHECK(disk.cylinders() == 40);
+      CHECK(disk.sides() == 1);
+    }
+  }
+}
+
+TEST_CASE("JVC/VDK: VDK and JVC all-FF, all-zero and empty images stay safe", "[jvc_vdk][floppy][damage]") {
+  const std::vector<std::uint8_t> all_ff_vdk(static_cast<std::size_t>(12 + 40 * 18 * 256), 0xFF);
+  CHECK_FALSE(is_vdk(all_ff_vdk));
+  CHECK_THROWS_AS(flux_from_vdk(all_ff_vdk), DiskFormatError);
+
+  const std::vector<std::uint8_t> all_zero_vdk(static_cast<std::size_t>(12 + 40 * 18 * 256), 0);
+  CHECK_FALSE(is_vdk(all_zero_vdk));
+  CHECK_THROWS_AS(flux_from_vdk(all_zero_vdk), DiskFormatError);
+
+  const std::vector<std::uint8_t> all_ff_jvc(8192, 0xFF);
+  REQUIRE(is_jvc_size(all_ff_jvc));
+  const auto ff_disk = flux_from_jvc(all_ff_jvc);
+  CHECK(ff_disk.cylinders() == 2);
+  CHECK(ff_disk.sides() == 1);
+
+  const std::vector<std::uint8_t> all_zero_jvc(8192, 0);
+  REQUIRE(is_jvc_size(all_zero_jvc));
+  const auto zero_disk = flux_from_jvc(all_zero_jvc);
+  CHECK(zero_disk.cylinders() == 2);
+  CHECK(zero_disk.sides() == 1);
+
+  CHECK_FALSE(is_vdk(std::vector<std::uint8_t>{}));
+  CHECK_FALSE(is_jvc_size(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(flux_from_vdk(std::vector<std::uint8_t>{}), DiskFormatError);
+  CHECK_THROWS_AS(flux_from_jvc(std::vector<std::uint8_t>{}), DiskFormatError);
+}
+
+TEST_CASE("JVC/VDK: VDK extreme counts, offsets and zero cylinders are rejected or bounded",
+          "[jvc_vdk][floppy][damage]") {
+  std::vector<std::uint8_t> zero_cylinders = {'d', 'k', 12, 0, 0, 0, 'X', 0, 0, 1, 0, 0};
+  CHECK(is_vdk(zero_cylinders));
+  CHECK_THROWS_AS(flux_from_vdk(zero_cylinders), DiskFormatError);
+
+  std::vector<std::uint8_t> many_cylinders = {'d', 'k', 12, 0, 0, 0, 'X', 0, 255, 1, 0, 0};
+  REQUIRE(is_vdk(many_cylinders));
+  const auto disk = flux_from_vdk(many_cylinders);
+  CHECK(disk.cylinders() == 255);
+  CHECK(disk.sides() == 1);
+
+  std::vector<std::uint8_t> too_many_heads = {'d', 'k', 12, 0, 0, 0, 'X', 0, 40, 255, 0, 0};
+  CHECK(is_vdk(too_many_heads));
+  CHECK_THROWS_AS(flux_from_vdk(too_many_heads), DiskFormatError);
+
+  std::vector<std::uint8_t> huge_header = {'d', 'k', 255, 255, 0, 0, 'X', 0, 40, 1, 0, 0};
+  CHECK(is_vdk(huge_header));
+  CHECK_THROWS_AS(flux_from_vdk(huge_header), DiskFormatError);
+
+  std::vector<std::uint8_t> compressed = {'d', 'k', 12, 0, 0, 0, 'X', 0, 40, 1, 0, 1};
+  CHECK(is_vdk(compressed));
+  CHECK_THROWS_AS(flux_from_vdk(compressed), DiskFormatError);
+}
+
+TEST_CASE("JVC/VDK: JVC extreme sector, side and size fields are bounded", "[jvc_vdk][floppy][damage]") {
+  std::vector<std::uint8_t> zero_sectors = {0, 2, 3, 255, 1};
+  zero_sectors.insert(zero_sectors.end(), 4608, 0);
+  CHECK_FALSE(is_jvc_size(zero_sectors));
+  CHECK_THROWS_AS(flux_from_jvc(zero_sectors), DiskFormatError);
+
+  std::vector<std::uint8_t> zero_heads = {18, 0, 3, 255, 1};
+  zero_heads.insert(zero_heads.end(), 4608, 0);
+  CHECK(is_jvc_size(zero_heads));
+  CHECK_THROWS_AS(flux_from_jvc(zero_heads), DiskFormatError);
+
+  std::vector<std::uint8_t> many_sectors = {255, 2, 3, 255, 1};
+  many_sectors.insert(many_sectors.end(), 4608, 0);
+  REQUIRE(is_jvc_size(many_sectors));
+  const auto disk = flux_from_jvc(many_sectors);
+  CHECK(disk.cylinders() == 1);
+  CHECK(disk.sides() == 2);
+}
+
 } // namespace vitrine::devices

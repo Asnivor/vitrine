@@ -4,7 +4,9 @@
 #include "devices/storage/tape/formats/apple2_tape/apple2_tape.h"
 
 #include <catch2/catch_test_macros.hpp>
+
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -77,4 +79,60 @@ TEST_CASE("An Apple II tape record with a wrong sum is kept and marked", "[apple
   REQUIRE(records.size() == 1);
   CHECK_FALSE(records[0].good);
   CHECK(records[0].data == data);
+}
+
+TEST_CASE("Apple II tape cuts every prefix of a record", "[apple2_tape][damage]") {
+  TapeBlock block;
+  write_record(block, std::vector<std::uint8_t>{0x05, 0x00, 0xFF, 0x55});
+  for (std::size_t length = 0; length <= block.periods.size() && length <= 300; ++length) {
+    TapeBlock cut = block;
+    cut.periods.resize(length);
+    if (!cut.levels.empty() && cut.levels.size() > length) {
+      cut.levels.resize(length);
+    }
+    const auto records = read_apple2_tape(std::span(&cut, 1), 4);
+    CHECK(records.size() <= 4);
+  }
+}
+
+TEST_CASE("Apple II tape count and empty input limits", "[apple2_tape][damage]") {
+  TapeBlock block;
+  write_record(block, std::vector<std::uint8_t>{1, 2});
+  std::span<const TapeBlock> one(&block, 1);
+
+  CHECK(read_apple2_tape(one, 0).empty());
+  CHECK(read_apple2_tape(one, 1).size() <= 1);
+  CHECK(read_apple2_tape(one, std::numeric_limits<std::size_t>::max()).size() <= 2);
+  CHECK(read_apple2_tape({}, 1).empty());
+  CHECK(apple2_tape_kind(read_apple2_tape({}, 1)) == Apple2TapeKind::kNothing);
+}
+
+TEST_CASE("Apple II tape period zero and maximum values", "[apple2_tape][damage]") {
+  TapeBlock zero;
+  zero.periods.assign(300, 0);
+  zero.levels.assign(300, 1);
+  CHECK(read_apple2_tape(std::span(&zero, 1), 4).empty());
+
+  TapeBlock largest;
+  largest.periods.assign(300, std::numeric_limits<int>::max());
+  largest.levels.assign(300, 1);
+  const auto records = read_apple2_tape(std::span(&largest, 1), 4);
+  CHECK(records.size() <= 4);
+
+  TapeBlock negative;
+  negative.periods.assign(300, std::numeric_limits<int>::min());
+  negative.levels.assign(300, 0);
+  CHECK(read_apple2_tape(std::span(&negative, 1), 4).size() <= 4);
+}
+
+TEST_CASE("Apple II tape uniform FF and zero levels", "[apple2_tape][damage]") {
+  TapeBlock ff;
+  ff.periods.assign(300, 2275);
+  ff.levels.assign(300, 0xFF);
+  CHECK(read_apple2_tape(std::span(&ff, 1), 4).size() <= 4);
+
+  TapeBlock zero;
+  zero.periods.assign(300, 2275);
+  zero.levels.assign(300, 0);
+  CHECK(read_apple2_tape(std::span(&zero, 1), 4).size() <= 4);
 }
