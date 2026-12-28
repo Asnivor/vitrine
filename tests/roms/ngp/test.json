@@ -2,12 +2,12 @@
   "core": "ngp",
   "firmware": {
     "ngp.bios": {
-      "file": "ngp.rom",
+      "file": "ngp.bin",
       "offset": 0,
       "size": 65536
     },
     "ngp.color_bios": {
-      "file": "ngp.rom",
+      "file": "ngp.bin",
       "offset": 0,
       "size": 65536
     }

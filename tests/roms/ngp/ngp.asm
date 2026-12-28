@@ -3,7 +3,7 @@
 ; A program of our own in place of the console's, for both Neo Geo Pockets: the processor's sums, blocks and calls, a
 ; channel's transfers, the timers against the lines, the Z80 with its mailbox and interrupts, a cartridge's flash, the
 ; clock, two planes and a chain of sprites over stripes, four voices, the power button and every key.
-; python tools/testrom/asm.py tests/roms/ngp/ngp.asm tests/roms/ngp/ngp.rom --size 0x10000
+; python tools/testrom/asm.py tests/roms/ngp/ngp.asm tests/roms/ngp/ngp.bin --size 0x10000
 
         cpu tlcs900
         org $FF0000
