@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 15 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 25 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -87,20 +87,20 @@ Hardware:
 
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
-| 10 | Channel F (Fairchild; later Saba, Grandstand, Ingelen) | Nov 1976 [W]; US | F8 (3850), 1.79 MHz; PAL 2 MHz | 128x64 frame buffer, 8 colours | 3 fixed tones | 64 bytes and 2K video | cartridges |
+| 10 | Channel F (Fairchild; later Saba, Grandstand, Ingelen) (**done**) | Nov 1976 [W]; US | F8 (3850), 1.79 MHz; PAL 2 MHz | 128x64 frame buffer, 8 colours | 3 fixed tones | 64 bytes and 2K video | cartridges |
 | 14 | VideoBrain (Umtech) (**done**) | 1977; US | F8 | UV201 and UV202 | 1 channel | 1K | cartridges |
-| 15 | Studio II (RCA) and kin: MPT-02, Apollo 80, Mustang CM-1200, Sheen M1200 | Jan 1977 [S]; US; clones 1978 [M] | CDP1802, 1.76 MHz | CDP1861, 64x32; clones CDP1864, colour | beeps | 512 bytes | cartridges |
-| 17 | Atari 2600 / VCS (Atari) | Sep 1977 [W]; US | 6507, 1.19 MHz | TIA | TIA, 2 channels | 128 bytes (6532) | cartridges, about 30 bank schemes; Supercharger tapes; ARM cartridges |
-| 18 | Champion 2711 (Unisonic) | 1978 [W] or late 1977 [M]; US | CP1610, 0.89 MHz less stalls | AY-3-8800 GIC | in the GIC | unverified: 256 bytes | unverified: 4 cartridges |
-| 19 | Game Machine (VTech), Ventana 4 in 1 | 1978, 1979 [M]; Hong Kong, Europe | F8 with 38T56, 2.1 MHz | unverified: TV output by the program | beeps | inside the chip | built in |
+| 15 | Studio II (RCA) and kin: MPT-02, Apollo 80, Mustang CM-1200, Sheen M1200 (**done**) | Jan 1977 [S]; US; clones 1978 [M] | CDP1802, 1.76 MHz | CDP1861, 64x32; clones CDP1864, colour | beeps | 512 bytes | cartridges |
+| 17 | Atari 2600 / VCS (Atari) (**done**) | Sep 1977 [W]; US | 6507, 1.19 MHz | TIA | TIA, 2 channels | 128 bytes (6532) | cartridges, about 30 bank schemes; Supercharger tapes; ARM cartridges |
+| 18 | Champion 2711 (Unisonic) (**done**) | 1978 [W] or late 1977 [M]; US | CP1610, 0.89 MHz less stalls | AY-3-8800 GIC | in the GIC | unverified: 256 bytes | unverified: 4 cartridges |
+| 19 | Game Machine (VTech), Ventana 4 in 1 (**done**) | 1978, 1979 [M]; Hong Kong, Europe | F8 with 38T56, 2.1 MHz | unverified: TV output by the program | beeps | inside the chip | built in |
 | 20 | M-1000 / MP1000 (APF) (**done**) | 1978 [W]; US | 6800, 0.89 MHz | 6847 | 1 bit | 1K | cartridges |
-| 21 | VC 4000 family: Interton VC 4000, Radofin 1292 and 1392, Acetronic MPU-1000, Database and about 25 more | 1978 [W, S]; Germany, UK, France; MAME says 1976 for the 1292 | 2650A, 0.887 MHz | 2636 PVI | 2636, one voice | 37 bytes in the 2636; some cartridges add RAM | cartridges, two shapes |
-| 22 | Visicom COM-100 (Toshiba) | 1977 [S, MobyGames] or 1978 [M]; Japan | CDP1802 | CDP1861 with colour | beeps | unverified: 1K | cartridges |
+| 21 | VC 4000 family: Interton VC 4000, Radofin 1292 and 1392, Acetronic MPU-1000, Database and about 25 more (**done**) | 1978 [W, S]; Germany, UK, France; MAME says 1976 for the 1292 | 2650A, 0.887 MHz | 2636 PVI | 2636, one voice | 37 bytes in the 2636; some cartridges add RAM | cartridges, two shapes |
+| 22 | Visicom COM-100 (Toshiba) (**done**) | 1977 [S, MobyGames] or 1978 [M]; Japan | CDP1802 | CDP1861 with colour | beeps | unverified: 1K | cartridges |
 | 23 | Bally Professional Arcade / Astrocade (**done**) | Apr 1978 [S]; US | Z80, 1.79 MHz | Data and Address chips | I/O chip | 4K | cartridges, tape |
-| 24 | Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later | Dec 1978 Europe, Feb 1979 US [W] | 8048, 1.79 MHz (PAL 1.97) | 8244 or 8245 | 24-bit shift register | 64 and 128 bytes | cartridges; The Voice (SP0256) |
+| 24 | Odyssey² / Videopac G7000 (Magnavox, Philips); Brazil, Japan later (**done**) | Dec 1978 Europe, Feb 1979 US [W] | 8048, 1.79 MHz (PAL 1.97) | 8244 or 8245 | 24-bit shift register | 64 and 128 bytes | cartridges; The Voice (SP0256) |
 | 26 | Microvision (Milton Bradley) | Nov 1979 [W]; US | TMS1100 or 8021 in each cartridge, 100 kHz | 16x16 LCD | piezo | 64 bytes in the CPU | cartridges |
-| 27 | Super Vision 8000 / TV Jack 8000 (Bandai) | Dec 1979 [S]; Japan | Z80 (NEC D780C), 1.79 MHz | S68047 (a 6847 relation) | AY-3-8910 | 1K, 4K video | unverified: 7 cartridges |
-| 29 | Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS | test sales 1979, national Jan 1980 [W]; US | CP1610, 0.89 MHz | AY-3-8900 STIC, 160x96 | AY-3-8914; ECS a second | 352 x 16, 240 and 512 bytes | cartridges; ECS tape |
+| 27 | Super Vision 8000 / TV Jack 8000 (Bandai) (**done**) | Dec 1979 [S]; Japan | Z80 (NEC D780C), 1.79 MHz | S68047 (a 6847 relation) | AY-3-8910 | 1K, 4K video | unverified: 7 cartridges |
+| 29 | Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS (**done**) | test sales 1979, national Jan 1980 [W]; US | CP1610, 0.89 MHz | AY-3-8900 STIC, 160x96 | AY-3-8914; ECS a second | 352 x 16, 240 and 512 bytes | cartridges; ECS tape |
 | 31 | CreatiVision and clones (VTech) (**done**) | 1981 [W]; Hong Kong, Australia, Europe | 6502A, 2 MHz | TMS9929A | SN76489A | 1K, 16K | cartridges |
 | 32 | Select-A-Game (Entex) | 1981 [W, M]; US | HD38800 (HMCS40) in each cartridge | 7x16 fluorescent display | piezo | in the CPU | 6 cartridges |
 | 34 | Cassette Vision and Jr. (Epoch) | 30 Jul 1981 [S]; Japan | uPD777C or 778 in each cartridge | in the same chip, unverified: 75x60 objects | in the same chip | unverified: 32 bytes | unverified: 11 cartridges |

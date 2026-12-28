@@ -2004,6 +2004,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
       cores = {std::string(folder.core)};
     }
   }
+  if (ext == "pgm" && !start.empty()) { // the Instructor's begins with a mark, and the other is memory from 0 up
+    cores = {start.front() == 0xC5 ? "instructor50" : "tvgc"};
+  }
   if (ext == "fdd" && folder.core == "pk8000") { // a plain image, as the Vector's
     cores = {"pk8000"};
   }

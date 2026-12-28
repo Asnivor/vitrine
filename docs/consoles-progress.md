@@ -5,21 +5,21 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 
 | Step | State |
 |---|---|
-| 1. One-chip games: `mps7600`, `mm57100` | built and looked at; cards to do |
+| 1. One-chip games: `mps7600`, `mm57100` | built and looked at |
 | 1. PC-50x cartridges | wait until the AY-3-8500 family (`pong`) is merged. PC-501 is an AY-3-8610, 502 motorcycles, 503 an AY-3-8710, 504 a race, 505 a submarine, 506 a wipeout, 507 and 508 shooting |
 | 1. Telstar Arcade, Color TV-Game, TV Jack, TV Game System 10, SN76460 | can't be built: see `wanted-media.md` |
-| 2. LED handhelds: `tms1000` (11 games), `b6000` (Mattel's 5) | written, build asked for; cards to do |
+| 2. LED handhelds: `tms1000` (11 games), `b6000` (Mattel's 5) | written, build asked for |
 | 2. more games on those chips, then HMCS40 and uCOM-4 | after the first hand-over, at the end of the list |
-| 3. Channel F (`channelf`, 7 models) | written, build asked for; cards to do |
-| 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for; cards to do |
-| 4. Game Machine (`gamemachine`) | written; cards to do |
-| 4. Super Vision 8000 (`sv8000`) | written; cards to do |
-| 5. Atari 2600 (`atari2600`) | written; tapes for the Supercharger, cards to do |
-| 5. VC 4000 family (`vc4000`, 5 models) | written; cards to do |
-| 5. Elektor TV Games Computer (`tvgc`, 2 models) | written; card to do |
-| 5. Odyssey 2 and Videopac (`odyssey2`, 6 models, 3 modules) | written; cards to do |
-| 5. Champion 2711 (`champion2711`) | written; card to do |
-| 5. Intellivision (`intellivision`, 4 models, voice, computer) | written; card to do |
+| 3. Channel F (`channelf`, 7 models) | written, build asked for |
+| 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |
+| 4. Game Machine (`gamemachine`) | written |
+| 4. Super Vision 8000 (`sv8000`) | written |
+| 5. Atari 2600 (`atari2600`) | written; tapes for the Supercharger to do |
+| 5. VC 4000 family (`vc4000`, 5 models) | written |
+| 5. Elektor TV Games Computer (`tvgc`, 2 models) | written |
+| 5. Odyssey 2 and Videopac (`odyssey2`, 6 models, 3 modules) | written |
+| 5. Champion 2711 (`champion2711`) | written |
+| 5. Intellivision (`intellivision`, 4 models, voice, computer) | written |
 | 6. Microvision, LK-3000, Game & Watch | |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

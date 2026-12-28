@@ -289,6 +289,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Heathkit/ET-3400/x.hex", bytes("")) == "et3400");
   CHECK(first("Science of Cambridge/MK14/x.bin", bytes("")) == "mk14");
   CHECK(first("g/x.pgm", bytes("\xC5")) == "instructor50");
+  CHECK(first("g/x.pgm", bytes("\x1F\x09")) == "tvgc");
   CHECK(first("g/x.tvc", bytes("")) == "tvgc");
   CHECK(first("NEC/PC-8801/Games/x.d88", bytes("")) == "pc88");
   CHECK(first("Sharp/X1/Games/x.d88", bytes("")) == "x1");

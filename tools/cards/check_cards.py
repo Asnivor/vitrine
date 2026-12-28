@@ -28,6 +28,13 @@ LIMITS = {"holes": 12, "veil": 60, "stray": 8, "rough": 12.0, "halo": 12.0}
 ACCEPTED = {
     "acornsys/system2.png": "holes veil: the gap round the ribbon cable",
     "acornsys/system3.png": "holes veil: the gap round the ribbon cable",
+    "atari2600/vcs.png": "holes veil: the gap round the aerial lead",
+    "atari2600/vcspal.png": "holes veil: the gap round the aerial lead",
+    "atari2600/vcssecam.png": "holes veil: the gap round the aerial lead",
+    "channelf/channelf.png": "holes veil: the gaps between the controllers' leads",
+    "odyssey2/odyssey2.png": "holes veil: the gap between the sticks' leads",
+    "vc4000/mpu1000.png": "holes veil: the gap round the controller's lead",
+    "vc4000/vc4000.png": "holes veil: the gap round the controller's lead",
     "amiga/cd32.png": "holes veil: the pad's lead",
     "x16/x16.png": "halo: a pale case and keyboard",
     "pecom/pecom32.png": "halo: a pale case round its board",
