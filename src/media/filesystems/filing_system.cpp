@@ -8,6 +8,17 @@
 
 namespace vitrine::media {
 
+std::optional<std::size_t> free_run(const std::vector<bool>& used, std::size_t length) {
+  std::size_t run = 0;
+  for (std::size_t n = 0; n < used.size(); ++n) {
+    run = used[n] ? 0 : run + 1;
+    if (run == length) {
+      return n + 1 - length;
+    }
+  }
+  return std::nullopt;
+}
+
 FileData read_run(const Source& source, std::uint64_t offset, std::uint64_t size) {
   FileData data;
   const auto there = offset < source.size() ? std::min(size, source.size() - offset) : 0;

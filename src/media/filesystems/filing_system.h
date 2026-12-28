@@ -47,6 +47,9 @@ struct NewFile {
 class EditSource;
 class Faults;
 
+// The first `length` neighbours of `used` that aren't, for filing systems whose files are one piece.
+[[nodiscard]] std::optional<std::size_t> free_run(const std::vector<bool>& used, std::size_t length);
+
 // The files on a disk. It never throws for what is on the disk: damage shows in FileData and problems().
 class FilingSystem {
 public:
