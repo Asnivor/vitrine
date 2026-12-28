@@ -131,8 +131,7 @@ PicGame make_rocket_pinball() {
   game.buttons = {
       key("Left Flipper", "Left, Z, Pad1 LB, Pad1 Left", 0, 64, 28, 722, 110, 48, "Flip", {198, 44, 38}, kWhite),
       key("Ball", "Space, Pad1 A", 0, 128, 150, 722, 100, 48, "Ball", {226, 190, 52}),
-      key("Right Flipper", "Right, Slash, Pad1 RB, Pad1 Right", 0, 32, 262, 722, 110, 48, "Flip", {198, 44, 38},
-          kWhite),
+      key("Right Flipper", "Right, /, Pad1 RB, Pad1 Right", 0, 32, 262, 722, 110, 48, "Flip", {198, 44, 38}, kWhite),
   };
   made.chip = devices::Pic165xModel::Pic1650;
   made.label = "pic_1650a-110_69-11397";

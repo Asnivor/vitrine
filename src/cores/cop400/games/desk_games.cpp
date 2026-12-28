@@ -135,7 +135,7 @@ CopGame make_pocket_assistant() {
   };
   add_lamps(game.lights, kDallasLamps, kPocketAssistantScale);
   game.buttons = {
-      key("Reset", "T, Pad1 Back", 5, 2, 152, 190, 100, 66, "Reset\nX", {198, 44, 38}, kWhite),
+      key("Reset Key", "T, Pad1 Back", 5, 2, 152, 190, 100, 66, "Reset\nX", {198, 44, 38}, kWhite),
       key("Exec", "X, Pad1 Start", 5, 1, 264, 190, 100, 66, "Exec\nLD", {60, 150, 72}, kWhite),
       key("Modify", "M, Pad1 X", 5, 4, 376, 190, 100, 66, "Modify\nXIS", {52, 98, 186}, kWhite),
       key("Prog", "P, Pad1 LStick", 4, 1, 40, 272, 100, 66, "Prog", {52, 98, 186}, kWhite),
@@ -205,7 +205,7 @@ CopGame make_dimension() {
       key("FDM", "F", 5, 1, 40, 272, 100, 66, "FDM", {52, 98, 186}, kWhite),
       key("Store", "M", 5, 2, 152, 272, 100, 66, "STO", {52, 98, 186}, kWhite),
       key("Recall", "R", 5, 4, 264, 272, 100, 66, "RCL", {52, 98, 186}, kWhite),
-      key("Divide", "Slash, Keypad /", 4, 8, 376, 272, 100, 66, "/", {226, 190, 52}),
+      key("Divide", "/, Keypad /", 4, 8, 376, 272, 100, 66, "/", {226, 190, 52}),
       key("Key 7", "7, Keypad 7, Pad1 LB", 3, 1, 40, 354, 100, 66, "7\n7/8"),
       key("Key 8", "8, Keypad 8, Pad1 Up", 3, 2, 152, 354, 100, 66, "8"),
       key("Key 9", "9, Keypad 9, Pad1 RB", 3, 4, 264, 354, 100, 66, "9"),
@@ -213,13 +213,13 @@ CopGame make_dimension() {
       key("Key 4", "4, Keypad 4, Pad1 Left", 2, 1, 40, 436, 100, 66, "4\n1/2"),
       key("Key 5", "5, Keypad 5, Pad1 A", 2, 2, 152, 436, 100, 66, "5\n5/8"),
       key("Key 6", "6, Keypad 6, Pad1 Right", 2, 4, 264, 436, 100, 66, "6\n3/4"),
-      key("Minus", "Minus, Keypad -, Pad1 Back", 2, 8, 376, 436, 100, 66, "-", {226, 190, 52}),
+      key("Minus", "-, Keypad -, Pad1 Back", 2, 8, 376, 436, 100, 66, "-", {226, 190, 52}),
       key("Key 1", "1, Keypad 1, Pad1 LT", 1, 1, 40, 518, 100, 66, "1\n1/8"),
       key("Key 2", "2, Keypad 2, Pad1 Down", 1, 2, 152, 518, 100, 66, "2\n1/4"),
       key("Key 3", "3, Keypad 3, Pad1 RT", 1, 4, 264, 518, 100, 66, "3\n3/8"),
-      key("Plus", "Equals, Keypad Plus, Pad1 RStick", 1, 8, 376, 518, 100, 66, "+", {226, 190, 52}),
+      key("Plus", "=, Keypad Plus, Pad1 RStick", 1, 8, 376, 518, 100, 66, "+", {226, 190, 52}),
       key("Key 0", "0, Keypad 0, Pad1 Y", 0, 1, 40, 600, 100, 66, "0"),
-      key("Point", "Period, Keypad .", 0, 2, 152, 600, 100, 66, ".\nFt/In/Fr"),
+      key("Point", "., Keypad .", 0, 2, 152, 600, 100, 66, ".\nFt/In/Fr"),
       key("Sign", "N", 0, 4, 264, 600, 100, 66, "+/-"),
       key("Enter", "Return, Keypad Enter, Pad1 Start", 0, 8, 376, 600, 100, 66, "=", {60, 150, 72}, kWhite),
   };
@@ -273,7 +273,7 @@ CopGame make_solution() {
       key("Key 7", "7, Keypad 7, Pad1 LB", 3, 1, 40, 354, 100, 66, "7\nConc wtd"),
       key("Key 8", "8, Keypad 8, Pad1 Up", 3, 2, 152, 354, 100, 66, "8\nOrig conc"),
       key("Key 9", "9, Keypad 9, Pad1 RB", 3, 4, 264, 354, 100, 66, "9\nFmla wt"),
-      key("Divide", "Slash, Keypad /", 3, 8, 376, 354, 100, 66, "/\nMolar", {226, 190, 52}),
+      key("Divide", "/, Keypad /", 3, 8, 376, 354, 100, 66, "/\nMolar", {226, 190, 52}),
       key("Key 4", "4, Keypad 4, Pad1 Left", 2, 1, 40, 436, 100, 66, "4\nDens wtd"),
       key("Key 5", "5, Keypad 5, Pad1 A", 2, 2, 152, 436, 100, 66, "5\nOrig dens"),
       key("Key 6", "6, Keypad 6, Pad1 Right", 2, 4, 264, 436, 100, 66, "6\nEq wt"),
@@ -281,11 +281,11 @@ CopGame make_solution() {
       key("Key 1", "1, Keypad 1, Pad1 LT", 1, 1, 40, 518, 100, 66, "1"),
       key("Key 2", "2, Keypad 2, Pad1 Down", 1, 2, 152, 518, 100, 66, "2\nAtoms"),
       key("Key 3", "3, Keypad 3, Pad1 RT", 1, 4, 264, 518, 100, 66, "3\nAtomic wt"),
-      key("Minus", "Minus, Keypad -, Pad1 Back", 1, 8, 376, 518, 100, 66, "-\n%", {226, 190, 52}),
+      key("Minus", "-, Keypad -, Pad1 Back", 1, 8, 376, 518, 100, 66, "-\n%", {226, 190, 52}),
       key("Key 0", "0, Keypad 0, Pad1 Y", 0, 1, 40, 600, 100, 66, "0"),
-      key("Point", "Period, Keypad .", 0, 2, 152, 600, 100, 66, "."),
+      key("Point", "., Keypad .", 0, 2, 152, 600, 100, 66, "."),
       key("Enter", "Return, Keypad Enter, Pad1 Start", 0, 4, 264, 600, 100, 66, "=", {60, 150, 72}, kWhite),
-      key("Plus", "Equals, Keypad Plus, Pad1 RStick", 0, 8, 376, 600, 100, 66, "+\nppm", {226, 190, 52}),
+      key("Plus", "=, Keypad Plus, Pad1 RStick", 0, 8, 376, 600, 100, 66, "+\nppm", {226, 190, 52}),
   };
   made.chip = devices::Cop400Model::Cop444;
   made.program = {"etc2716q", "6d505fdc94028cbdf6445df9e9451156a9d5f372"};

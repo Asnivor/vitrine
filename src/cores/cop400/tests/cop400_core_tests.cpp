@@ -55,7 +55,7 @@ TEST_CASE("Games on the COP400 light up and are heard", "[cop400]") {
                                    {"bshipg", 1, {"P1 A", "P1 1", "P1 Fire", "Load/Go Switch", "P1 Fire", "P2 Fire"}},
                                    {"lilcomp", 4, {"Code 1", "Go", "Up", "Right"}},
                                    {"mdallas", 8, {"Key 2", "Enter", "Start Game", "Key 7"}},
-                                   {"copspa", 8, {"Reset", "Modify", "Key 1", "Key 2"}, false},
+                                   {"copspa", 8, {"Reset Key", "Modify", "Key 1", "Key 2"}, false},
                                    {"dimension", 8, {"Key 1", "Key 2", "Plus", "Key 7", "Enter"}, false},
                                    {"solution", 8, {"Key 1", "Key 2", "Plus", "Key 7", "Enter"}, false}};
   for (const Play& play : plays) {
