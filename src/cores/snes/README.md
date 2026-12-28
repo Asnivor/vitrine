@@ -5,6 +5,7 @@
 |---|---|
 | `snes.cpp` | the console: the map, the frame, the light guns' beam, saving |
 | `cartridge.*` | the cartridge's memories and their places in the map |
+| `boards.*` | the chips that some cartridges have |
 | `header.*` | what a ROM's header says: map, chip, RAM, region |
 | `controllers.*` | what can be plugged into the two ports |
 

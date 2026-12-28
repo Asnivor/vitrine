@@ -40,10 +40,12 @@ std::size_t mirrored(std::size_t address, std::size_t size) {
   return base + address;
 }
 
-Cartridge::Cartridge() = default;
-
-void Cartridge::insert(std::span<const std::uint8_t> image) {
+void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom) {
   pages_.fill({});
+  board_ = std::monostate{};
+  clock_.reset();
+  behind_ = 0;
+  lacks_chip_ = can_interrupt_ = false;
   ram_.clear();
   header_ = {};
   image = without_copier(image);
@@ -51,15 +53,171 @@ void Cartridge::insert(std::span<const std::uint8_t> image) {
   if (rom_.empty()) {
     return;
   }
-  rom_.resize((rom_.size() + kPageSize - 1) / kPageSize * kPageSize); // whole pages
   header_ = read_header(rom_);
-  ram_.assign(header_.ram, 0);
+  std::vector<std::uint8_t> own; // the chip's program at the image's end
+  if (const std::size_t size = chip_rom_size(rom_, header_); size != 0) {
+    own.assign(rom_.end() - static_cast<std::ptrdiff_t>(size), rom_.end());
+    rom_.resize(rom_.size() - size);
+    chip_rom = own;
+  }
+  rom_.resize((rom_.size() + kPageSize - 1) / kPageSize * kPageSize); // whole pages
+  if (header_.chip == Chip::Obc1) {
+    header_.ram = kPageSize;
+  }
+  ram_.assign(header_.ram + (header_.clock == Clock::Sharp ? SharpClock::kKept : 0), 0);
   lay_out();
+  add_chip(chip_rom);
 }
 
 void Cartridge::power_on() {
   if (!header_.battery) {
     std::ranges::fill(ram_, std::uint8_t{0});
+  }
+  behind_ = 0;
+  with_board([](auto& board) { board.power_on(); });
+  if (clock_) {
+    clock_->power_on();
+  }
+}
+
+std::span<std::uint8_t> Cartridge::kept() {
+  if (auto* const nec = std::get_if<NecBoard>(&board_); nec != nullptr && !nec->kept().empty()) {
+    return nec->kept();
+  }
+  return header_.battery ? std::span(ram_) : std::span<std::uint8_t>();
+}
+
+// ---- the chips ----
+
+void Cartridge::follow() {
+  if (behind_ == 0) {
+    return;
+  }
+  with_board([this](auto& board) { board.run(behind_); });
+  if (clock_) {
+    clock_->run(behind_);
+  }
+  behind_ = 0;
+}
+
+std::uint8_t Cartridge::read_chip(std::uint32_t address, std::uint8_t open) {
+  constexpr std::uint32_t kClockPlace = 0x2800;
+  follow();
+  if (clock_ && (address & 0xFFFE) == kClockPlace) {
+    return clock_->read(address, open);
+  }
+  with_board([&](auto& board) { open = board.read(address, open); });
+  return open;
+}
+
+void Cartridge::write_chip(std::uint32_t address, std::uint8_t value) {
+  constexpr std::uint32_t kClockPlace = 0x2800;
+  follow();
+  if (clock_ && (address & 0xFFFE) == kClockPlace) {
+    clock_->write(address, value);
+    return;
+  }
+  with_board([&](auto& board) { board.write(address, value); });
+}
+
+std::uint8_t Cartridge::peek_chip(std::uint32_t address) const {
+  constexpr std::uint8_t kUnseen = 0xFF; // a register: looking at it could change something
+  return std::visit(
+      [&](const auto& board) {
+        if constexpr (requires { board.peek(address); }) {
+          return board.peek(address);
+        } else {
+          return kUnseen;
+        }
+      },
+      board_);
+}
+
+bool Cartridge::chip_interrupts() const {
+  return std::visit(
+      [](const auto& board) {
+        if constexpr (requires { board.interrupts(); }) {
+          return board.interrupts();
+        } else {
+          return false;
+        }
+      },
+      board_);
+}
+
+void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
+  constexpr Range kRegisters = {0x00, 0x3F, 0x2000, 0x4000};
+  if (header_.clock == Clock::Sharp) {
+    clock_.emplace(std::span(ram_).last(SharpClock::kKept), crystal_);
+    map_chip(kRegisters);
+  }
+  switch (header_.chip) {
+  case Chip::None:
+    break;
+  case Chip::Dsp1:
+  case Chip::Dsp2:
+  case Chip::Dsp3:
+  case Chip::Dsp4:
+  case Chip::St010:
+  case Chip::St011:
+    add_nec(chip_rom);
+    break;
+  case Chip::Obc1:
+    board_.emplace<Obc1Board>(std::span(ram_));
+    map_chip({0x00, 0x3F, 0x6000, 0x8000});
+    map_chip({0x70, 0x71, 0x6000, 0x8000});
+    map_chip({0x70, 0x71, 0xE000, 0x10000});
+    break;
+  case Chip::SuperFx:
+    board_.emplace<SuperFxBoard>(std::span(rom_), std::span(ram_), crystal_);
+    can_interrupt_ = true;
+    map_chip(kRegisters);
+    map_chip({0x00, 0x3F, 0x6000, 0x10000});
+    map_chip({0x40, 0x5F, 0x0000, 0x10000});
+    map_chip({0x70, 0x71, 0x0000, 0x10000});
+    break;
+  default:
+    lacks_chip_ = true;
+    break;
+  }
+}
+
+// The boards differ in where the processor lies, and in the address line that chooses between data and status.
+void Cartridge::add_nec(std::span<const std::uint8_t> chip_rom) {
+  constexpr std::uint32_t kLowLine = 0x4000;
+  constexpr std::uint32_t kHighLine = 0x1000;
+  constexpr std::size_t kSmallRom = 0x100000;
+  const bool seta = header_.chip == Chip::St010 || header_.chip == Chip::St011;
+  const bool high = header_.map == Map::Hi;
+  auto& nec = board_.emplace<NecBoard>(header_.chip, seta ? 1U : high ? kHighLine : kLowLine, crystal_);
+  if (!nec.load(chip_rom)) {
+    board_ = std::monostate{};
+    lacks_chip_ = true;
+    return;
+  }
+  if (seta) {
+    map_chip({0x60, 0x67, 0x0000, 0x4000});
+    map_chip({0x68, 0x6F, 0x0000, 0x8000});
+  } else if (high) {
+    map_chip({0x00, 0x1F, 0x6000, 0x8000});
+  } else if (header_.ram == 0) {
+    map_chip({0x30, 0x3F, 0x8000, 0x10000});
+  } else if (rom_.size() <= kSmallRom) {
+    map_chip({0x20, 0x3F, 0x8000, 0x10000});
+  } else {
+    map_chip({0x60, 0x6F, 0x0000, 0x8000});
+  }
+}
+
+// ---- the map ----
+
+void Cartridge::map_chip(Range range) {
+  for (const unsigned half : {0x00U, 0x80U}) {
+    for (unsigned bank = range.first | half; bank <= (range.last | half); ++bank) {
+      for (std::uint32_t low = range.low; low < range.high; low += kPageSize) {
+        pages_[(bank << 16 | low) / kPageSize] = {nullptr, 0, false, true};
+      }
+    }
   }
 }
 
@@ -74,7 +232,7 @@ void Cartridge::map(std::span<std::uint8_t> memory, bool writable, Range range, 
     for (std::uint32_t low = range.low; low < range.high; low += kPageSize) {
       const std::uint32_t address = bank << 16 | low;
       const std::size_t place = base + mirrored(reduced(address, left_out), size);
-      pages_[address / kPageSize] = {memory.data() + place, mask, writable};
+      pages_[address / kPageSize] = {memory.data() + place, mask, writable, false};
     }
   }
 }
@@ -115,18 +273,26 @@ void Cartridge::lay_out() {
 
 void Cartridge::lay_out_ram() {
   constexpr std::size_t kSmallRom = 0x200000;
+  const std::span<std::uint8_t> ram = std::span(ram_).first(header_.ram);
   if (header_.map == Map::Hi || header_.map == Map::ExHi) {
-    map_twice(ram_, true, {0x20, 0x3F, 0x6000, 0x8000}, 0xE000);
+    map_twice(ram, true, {0x20, 0x3F, 0x6000, 0x8000}, 0xE000);
     return;
   }
   // Up to 2M of ROM the RAM has these banks for itself.
   const unsigned high = header_.map == Map::Lo && rom_.size() <= kSmallRom ? 0x10000U : 0x8000U;
-  map_twice(ram_, true, {0x70, 0x7D, 0x0000, high}, 0x8000);
-  map(ram_, true, {0xFE, 0xFF, 0x0000, high}, 0x8000);
+  map_twice(ram, true, {0x70, 0x7D, 0x0000, high}, 0x8000);
+  map(ram, true, {0xFE, 0xFF, 0x0000, high}, 0x8000);
 }
 
 void Cartridge::sync_state(emu::StateArchive& archive) {
-  archive.section("cartridge", 1, [&] { archive.sync_array("ram", std::span(ram_)); });
+  archive.section("cartridge", 1, [&] {
+    archive.sync_array("ram", std::span(ram_));
+    archive.sync("behind", behind_);
+    with_board([&](auto& board) { board.sync_state(archive); });
+    if (clock_) {
+      clock_->sync_state(archive);
+    }
+  });
 }
 
 } // namespace vitrine::cores::snes

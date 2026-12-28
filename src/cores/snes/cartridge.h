@@ -5,52 +5,79 @@
 
 #pragma once
 
+#include "cores/snes/boards.h"
 #include "cores/snes/header.h"
 #include "emu/state_archive.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <type_traits>
+#include <variant>
 #include <vector>
 
 namespace vitrine::cores::snes {
 
-// What is in the console's cartridge slot: the ROM and the RAM in their places. It answers wherever the console's own
-// memory and registers don't.
+// What is in the console's cartridge slot: the ROM, the RAM and the chips in their places. It answers wherever the
+// console's own memory and registers don't.
 class Cartridge {
 public:
   static constexpr std::size_t kSmallest = 0x8000;
   static constexpr std::size_t kLargest = 0x1000000;
 
-  Cartridge();
+  explicit Cartridge(int crystal) : crystal_(crystal) {}
 
-  // An empty image takes it out.
-  void insert(std::span<const std::uint8_t> image);
+  // An empty image takes it out. `chip_rom` is the program of the cartridge's chip, for those that aren't in the image.
+  void insert(std::span<const std::uint8_t> image, std::span<const std::uint8_t> chip_rom = {});
   void power_on();
+  // The time that has passed, in the console's clocks.
+  void advance(int clocks) { behind_ += clocks; }
+  // The chips do what they have to up to now. Called at least once for each line.
+  void follow();
 
   [[nodiscard]] bool is_there() const { return !rom_.empty(); }
   [[nodiscard]] const Header& header() const { return header_; }
   [[nodiscard]] std::span<std::uint8_t> rom() { return rom_; }
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
-  // The part that a battery keeps.
-  [[nodiscard]] std::span<std::uint8_t> kept() { return header_.battery ? std::span(ram_) : std::span<std::uint8_t>(); }
+  // The part that a battery keeps: the RAM, and a clock's time after it.
+  [[nodiscard]] std::span<std::uint8_t> kept();
+  // Its chip isn't emulated, or the chip's program is missing.
+  [[nodiscard]] bool lacks_chip() const { return lacks_chip_; }
 
-  [[nodiscard]] std::uint8_t read(std::uint32_t address, std::uint8_t open) const {
+  [[nodiscard]] std::uint8_t read(std::uint32_t address, std::uint8_t open) {
     const Page& page = pages_[address / kPageSize];
+    if (page.chip) {
+      return read_chip(address, open);
+    }
     return page.bytes != nullptr ? page.bytes[address & page.mask] : open;
   }
   void write(std::uint32_t address, std::uint8_t value) {
     const Page& page = pages_[address / kPageSize];
-    if (page.writable) {
+    if (page.chip) {
+      write_chip(address, value);
+    } else if (page.writable) {
       page.bytes[address & page.mask] = value;
     }
   }
   // Without side effects, for the tools.
-  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const { return read(address, 0xFF); }
+  [[nodiscard]] std::uint8_t peek(std::uint32_t address) const {
+    const Page& page = pages_[address / kPageSize];
+    if (page.chip) {
+      return peek_chip(address);
+    }
+    return page.bytes != nullptr ? page.bytes[address & page.mask] : std::uint8_t{0xFF};
+  }
 
   // The interrupt line, which some chips use.
-  [[nodiscard]] bool interrupts() const { return false; }
+  [[nodiscard]] bool interrupts() {
+    if (!can_interrupt_) {
+      return false;
+    }
+    follow();
+    return chip_interrupts();
+  }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -62,6 +89,7 @@ private:
     std::uint8_t* bytes = nullptr;
     std::uint16_t mask = 0;
     bool writable = false;
+    bool chip = false; // the chip answers
   };
   // Some banks, and in each of them the addresses from `low` up to `high`.
   struct Range {
@@ -75,13 +103,38 @@ private:
   void map(std::span<std::uint8_t> memory, bool writable, Range range, std::uint32_t left_out, std::size_t base = 0);
   // The same in the banks from 80h on.
   void map_twice(std::span<std::uint8_t> memory, bool writable, Range range, std::uint32_t left_out);
+  // The chip's places, in the banks from 80h on as well.
+  void map_chip(Range range);
   void lay_out();
   void lay_out_ram();
+  void add_chip(std::span<const std::uint8_t> chip_rom);
+  void add_nec(std::span<const std::uint8_t> chip_rom);
+  std::uint8_t read_chip(std::uint32_t address, std::uint8_t open);
+  void write_chip(std::uint32_t address, std::uint8_t value);
+  [[nodiscard]] std::uint8_t peek_chip(std::uint32_t address) const;
+  [[nodiscard]] bool chip_interrupts() const;
+  // Calls `what` with the chip, if there is one.
+  template <class What>
+  void with_board(What&& what) {
+    std::visit(
+        [&](auto& board) {
+          if constexpr (!std::is_same_v<std::decay_t<decltype(board)>, std::monostate>) {
+            what(board);
+          }
+        },
+        board_);
+  }
 
+  int crystal_;
+  int behind_ = 0; // clocks that the chips haven't had
+  bool lacks_chip_ = false;
+  bool can_interrupt_ = false;
   Header header_;
   std::vector<std::uint8_t> rom_;
   std::vector<std::uint8_t> ram_;
   std::array<Page, kPages> pages_{};
+  std::variant<std::monostate, NecBoard, Obc1Board, SuperFxBoard> board_;
+  std::optional<SharpClock> clock_;
 };
 
 // Where an address ends up in a memory whose size isn't a power of two: each of its parts is there over and over.

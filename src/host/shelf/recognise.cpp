@@ -1667,6 +1667,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"sfc", {"snes"}},
       {"smc", {"snes"}},
       {"swc", {"snes"}},
+      {"fig", {"snes"}},
       {"gb", {"gameboy"}},
       {"lnx", {"atarilynx"}},
       {"lyx", {"atarilynx"}},

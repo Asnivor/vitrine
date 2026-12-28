@@ -27,8 +27,18 @@ No firmware is needed. The sound unit's boot program is replaced by one of our o
 `.sfc`, `.smc`, `.swc`, `.fig` and `.bin`, with or without a copier's 512 bytes. The header is looked for in the places of the four maps (LoROM, HiROM and
 their large forms) and the likeliest one is taken. RAM with a battery is saved for each cartridge.
 
-**The cartridges with chips of their own don't run yet**; the slot says which chip is missing. They come next: DSP-1 to 4, ST010, ST011, ST018, SuperFX,
-SA-1, Cx4, OBC1, S-DD1, SPC7110, the clocks, the Satellaview's memory and the Sufami Turbo.
+The chips that some cartridges have:
+
+| Chip | Where | Its program |
+|---|---|---|
+| DSP-1 to DSP-4 (NEC uPD7725) | Super Mario Kart, Pilotwings, Dungeon Master, SD Gundam GX, Top Gear 3000 | needed: `dsp1b.bin` (or `dsp1.bin`), `dsp2.bin`, `dsp3.bin`, `dsp4.bin` |
+| ST010, ST011 (NEC uPD96050) | F1 ROC II, Hayazashi Nidan Morita Shougi | needed: `st010.bin`, `st011.bin` |
+| Super FX | Star Fox, Yoshi's Island, Doom | in the cartridge's ROM |
+| OBC1 | Metal Combat | none |
+| Sharp's clock | Daikaijuu Monogatari II | none; it begins on the first of January 1995 and goes by the console's time |
+
+A chip's program can also stand at the end of the cartridge's image. The slot says which chip a cartridge lacks. Not there yet: SA-1, Cx4, S-DD1,
+SPC7110 with its clock, ST018, the Satellaview's memory and the Sufami Turbo.
 
 ## Controllers
 
@@ -37,7 +47,7 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 
 ## Open
 
-- The cartridges' chips, as above.
+- The other chips of cartridges, as above. No cartridge with the OBC1 or Sharp's clock was at hand.
 - The sets of MAME's list whose program is in two or more ROMs: the parts have to be joined first.
 - The first processor chip's fault (a DMA that ends as HDMA begins).
 - The NTT keypad, the twin tap, the rumble pad; the MSU-1.
@@ -46,8 +56,8 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 
 - `tests/roms/snes`: a cartridge of our own: the memories, copies, product and quotient, a change of colour by HDMA, both interrupts, layers, objects, the
   turned layer, the sound unit with a program of its own, and every button of two pads.
-- `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`:
-  the chips.
+- `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`,
+  `[upd7725]`, `[superfx]`: the chips.
 
 ## Sources
 

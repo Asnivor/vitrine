@@ -25,9 +25,9 @@ SEEN2   equ $22
 KEEP    equ $24
 BADS    equ $26                 ; the four memories'
 LOG     equ $1000               ; what is said, for the tests
-COPY    equ $3000
-WAVES   equ $3400
-MODE    equ $3800               ; the lines' modes, and behind it the waves' table
+COPY    equ $0800
+WAVES   equ $0C00
+MODE    equ $0E00               ; the lines' modes, and behind it the waves' table
 TEXTMAP equ $5800
 WAVEMAP equ $5C00
 SOUNDAT equ $0500

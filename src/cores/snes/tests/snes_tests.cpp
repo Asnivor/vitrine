@@ -5,6 +5,7 @@
 // own test cartridge is in tests/roms/snes.
 
 #include "cores/shared/tests/test_machine.h"
+#include "cores/snes/boards.h"
 #include "cores/snes/cartridge.h"
 #include "cores/snes/controllers.h"
 #include "cores/snes/header.h"
@@ -51,9 +52,11 @@ std::vector<std::uint8_t> numbered(std::size_t size, std::size_t place, std::uin
   return image;
 }
 
-unsigned part_at(const Cartridge& cartridge, std::uint32_t address) {
+unsigned part_at(Cartridge& cartridge, std::uint32_t address) {
   return cartridge.read(address, 0xEE) | cartridge.read(address + 1, 0xEE) << 8;
 }
+
+constexpr int kCrystal = 21'477'273;
 
 // A controller port of its own, with the definition that its hands are in.
 struct Bench {
@@ -113,7 +116,7 @@ TEST_CASE("Super Nintendo: a cartridge's header is found, and says what it is", 
 }
 
 TEST_CASE("Super Nintendo: each map has the ROM and the RAM in their places", "[snes]") {
-  Cartridge cartridge;
+  Cartridge cartridge(kCrystal);
   SECTION("low") {
     cartridge.insert(numbered(0x80000, 0x7FB0, 0x20, 0x02, 0x01));
     CHECK(part_at(cartridge, 0x008000) == 0);
@@ -146,6 +149,51 @@ TEST_CASE("Super Nintendo: each map has the ROM and the RAM in their places", "[
     CHECK(part_at(cartridge, 0x008000) == 0x204);
     CHECK(part_at(cartridge, 0x808000) == 4);
   }
+}
+
+TEST_CASE("Super Nintendo: the OBC1 finds an object's bytes", "[snes]") {
+  Cartridge cartridge(kCrystal);
+  cartridge.insert(numbered(0x80000, 0x7FB0, 0x20, 0x25, 0x03));
+  cartridge.power_on();
+  CHECK_FALSE(cartridge.lacks_chip());
+  cartridge.write(0x007FF5, 1); // the first table
+  cartridge.write(0x007FF6, 6);
+  cartridge.write(0x007FF1, 0x5A);
+  CHECK(cartridge.ram()[0x1800 + 6 * 4 + 1] == 0x5A);
+  CHECK(cartridge.read(0x807FF1, 0) == 0x5A);
+  cartridge.ram()[0x1A01] = 0xFF;
+  cartridge.write(0x007FF4, 1); // the seventh object's two bits
+  CHECK(cartridge.ram()[0x1A01] == 0xDF);
+  cartridge.write(0x007FF5, 0);
+  cartridge.write(0x007FF0, 0x33);
+  CHECK(cartridge.ram()[0x1C00 + 6 * 4] == 0x33);
+}
+
+TEST_CASE("Super Nintendo: Sharp's clock is read, set, and goes on", "[snes]") {
+  std::array<std::uint8_t, SharpClock::kKept> digits{};
+  SharpClock clock(digits, kCrystal);
+  clock.power_on();
+  const auto read = [&] {
+    std::vector<int> all;
+    clock.write(0x2801, 0x0D);
+    CHECK(clock.read(0x2800, 0) == 15);
+    for (std::size_t digit = 0; digit < digits.size(); ++digit) {
+      all.push_back(clock.read(0x2800, 0));
+    }
+    CHECK(clock.read(0x2800, 0) == 15);
+    return all;
+  };
+  CHECK(read() == std::vector<int>{0, 0, 0, 0, 0, 0, 1, 0, 1, 5, 9, 9, 0});
+  clock.write(0x2801, 0x0E);
+  clock.write(0x2801, 0);
+  for (const int digit : {9, 5, 9, 5, 3, 2, 8, 2, 2, 6, 9, 9}) { // 23:59:59 on the 28th of February 1996
+    clock.write(0x2801, static_cast<std::uint8_t>(digit));
+  }
+  CHECK(digits.back() == 3); // a Wednesday
+  for (int step = 0; step < 100; ++step) {
+    clock.run(kCrystal / 100 + 1);
+  }
+  CHECK(read() == std::vector<int>{0, 0, 0, 0, 0, 0, 9, 2, 2, 6, 9, 9, 4});
 }
 
 TEST_CASE("Super Nintendo: a memory whose size isn't a power of two", "[snes]") {
@@ -228,6 +276,23 @@ TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") 
       machine.press({"P1 Start"}, 8, 200);
       machine.press({"P1 Start"}, 8, 200);
       machine.press({"P1 B"}, 8, 200);
+      CHECK(machine.rows_changed(before) > 30);
+    }
+  }
+}
+
+TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
+  for (const char* name : {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom"}) {
+    DYNAMIC_SECTION(name) {
+      TestMachine machine("snes", "snes");
+      machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
+      machine.run(900);
+      CHECK(machine.run_until([&] { return machine.lit_pixels() > 1000; }, 600));
+      const auto before = machine.picture();
+      for (int count = 0; count < 5; ++count) {
+        machine.press({"P1 Start"}, 8, 100);
+        machine.press({"P1 B"}, 8, 100);
+      }
       CHECK(machine.rows_changed(before) > 30);
     }
   }

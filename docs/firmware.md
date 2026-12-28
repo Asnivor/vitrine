@@ -4606,5 +4606,12 @@ A program of our own stands in for the sound unit's boot ROM.
 | id | file | SHA-1 | needed |
 |---|---|---|---|
 | `snes.ipl` | `spc700.rom` | `97e352553e94242ae823547cd853eecda55c20f0` | no: with it the sound unit starts as in the console |
+| `snes.dsp1` | `dsp1b.bin` | `3a218b0e4572a8eba6d0121b17fdac9529609220` | for the cartridges with a DSP-1 |
+| | `dsp1.bin` | `0a03ccb1fd2bea91151c745a4d1f217ae784f889` | its first version |
+| `snes.dsp2` | `dsp2.bin` | `06dd9fcb118d18f6bbe234e013cb8780e06d6e63` | for Dungeon Master |
+| `snes.dsp3` | `dsp3.bin` | `1b133741fad810eb7320c21ecfdd427d25a46da1` | for SD Gundam GX |
+| `snes.dsp4` | `dsp4.bin` | `76fd25f7dc26c3b3f7868a3aa78c7684068713e5` | for Top Gear 3000 |
+| `snes.st010` | `st010.bin` | `cc1984e989cb94e3dcbb5f99e085b5414e18a017` | for F1 ROC II |
+| `snes.st011` | `st011.bin` | `1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8` | for Hayazashi Nidan Morita Shougi |
 
-Not to be had freely: a file of one's own goes into `userdata/firmware/snes/`.
+Not to be had freely: files of one's own go into `userdata/firmware/snes/`.

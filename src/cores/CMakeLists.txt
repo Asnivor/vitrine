@@ -1361,6 +1361,8 @@ vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
 add_library(vitrine_snes STATIC
   snes/snes.cpp
   snes/snes.h
+  snes/boards.cpp
+  snes/boards.h
   snes/cartridge.cpp
   snes/cartridge.h
   snes/header.cpp

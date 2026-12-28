@@ -125,6 +125,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "7329a8d65feec8cf",
+        "audio": "b5f0ae1a697c6487",
+        "memory": "882431a8578df319",
+        "lag_frames": 172
       }
     },
     {
@@ -250,6 +256,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "dcd6ca89e9de6b11",
+        "audio": "18bbf49c0c3c698a",
+        "memory": "fc6b4f320acc32ec",
+        "lag_frames": 151
       }
     },
     {
@@ -375,6 +387,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "7329a8d65feec8cf",
+        "audio": "b5f0ae1a697c6487",
+        "memory": "882431a8578df319",
+        "lag_frames": 172
       }
     }
   ]

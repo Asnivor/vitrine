@@ -95,6 +95,36 @@ std::optional<DeviceChoice> chosen_device(std::string_view value) {
   return found != kDevices.end() ? std::optional(*found) : std::nullopt;
 }
 
+// The programs of the cartridges' own processors, which most images don't have. They are taken in the form of MAME's.
+struct ChipRom {
+  Chip chip;
+  const char* id;
+  const char* name;
+  const char* sha1;
+  std::uint64_t size;
+  const char* file;
+};
+constexpr std::uint64_t kDspSize = 10'240;
+constexpr std::uint64_t kSetaSize = 69'632;
+constexpr std::array<ChipRom, 6> kChipRoms = {
+    {{Chip::Dsp1, "snes.dsp1", "Super Nintendo: the DSP-1's program (Super Mario Kart, Pilotwings)",
+      "3a218b0e4572a8eba6d0121b17fdac9529609220", kDspSize, "dsp1b.bin"},
+     {Chip::Dsp2, "snes.dsp2", "Super Nintendo: the DSP-2's program (Dungeon Master)",
+      "06dd9fcb118d18f6bbe234e013cb8780e06d6e63", kDspSize, "dsp2.bin"},
+     {Chip::Dsp3, "snes.dsp3", "Super Nintendo: the DSP-3's program (SD Gundam GX)",
+      "1b133741fad810eb7320c21ecfdd427d25a46da1", kDspSize, "dsp3.bin"},
+     {Chip::Dsp4, "snes.dsp4", "Super Nintendo: the DSP-4's program (Top Gear 3000)",
+      "76fd25f7dc26c3b3f7868a3aa78c7684068713e5", kDspSize, "dsp4.bin"},
+     {Chip::St010, "snes.st010", "Super Nintendo: the ST010's program (F1 ROC II)",
+      "cc1984e989cb94e3dcbb5f99e085b5414e18a017", kSetaSize, "st010.bin"},
+     {Chip::St011, "snes.st011", "Super Nintendo: the ST011's program (Hayazashi Nidan Morita Shougi)",
+      "1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8", kSetaSize, "st011.bin"}}};
+
+const ChipRom* find_chip_rom(Chip chip) {
+  const auto found = std::ranges::find(kChipRoms, chip, &ChipRom::chip);
+  return found != kChipRoms.end() ? &*found : nullptr;
+}
+
 // Games that can't be played with a controller, by the title in their header, and what they want.
 struct Wanted {
   std::string_view title;
@@ -118,7 +148,7 @@ public:
                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
                           insert(image, restored);
                         }),
-        message_(params.message) {
+        message_(params.message), firmware_(params.firmware) {
     add_power_buttons();
     if (params.firmware) {
       if (const auto rom = params.firmware(kBootRom); rom) {
@@ -263,7 +293,7 @@ private:
 
   void insert(std::span<const std::uint8_t> image, bool restored) {
     batteries_.remove();
-    cartridge_.insert(image);
+    cartridge_.insert(image, chip_rom(image));
     if (const auto memory = cartridge_.kept(); !memory.empty()) {
       batteries_.insert(sha1_hex(std::as_bytes(cartridge_.rom())), memory);
     }
@@ -276,13 +306,24 @@ private:
     }
   }
 
+  // The program of the cartridge's chip, if its header tells of one.
+  std::vector<std::uint8_t> chip_rom(std::span<const std::uint8_t> image) const {
+    const auto* const chip = find_chip_rom(read_header(without_copier(image)).chip);
+    if (chip == nullptr || !firmware_) {
+      return {};
+    }
+    return firmware_(chip->id).value_or(std::vector<std::uint8_t>());
+  }
+
   void tell_of_cartridge() {
     const Header& header = cartridge_.header();
     if (!message_ || !header.found) {
       return;
     }
-    if (header.chip != Chip::None) {
-      message_(std::string("This cartridge's chip, the ") + chip_name(header.chip) + ", isn't there yet.");
+    if (cartridge_.lacks_chip()) {
+      const ChipRom* const chip = find_chip_rom(header.chip);
+      message_(std::string("This cartridge's chip, the ") + chip_name(header.chip) + ", " +
+               (chip != nullptr ? "needs its ROM: " + std::string(chip->file) + "." : "isn't there yet."));
     } else if (header.pal != model_.pal) {
       message_(header.pal ? "This cartridge is for the European console."
                           : "This cartridge is for the American and the Japanese console.");
@@ -417,9 +458,13 @@ private:
     }
   }
 
-  void advance(int clocks) { advance_clock(clocks); }
+  void advance(int clocks) {
+    advance_clock(clocks);
+    cartridge_.advance(clocks);
+  }
 
   void begin_line(int line) {
+    cartridge_.follow();
     if (sees_light_) {
       follow_with_picture();
     }
@@ -436,7 +481,7 @@ private:
     follow_with_picture();
     return ppu_.interlaced();
   }
-  [[nodiscard]] bool cartridge_interrupt() const { return cartridge_.interrupts(); }
+  [[nodiscard]] bool cartridge_interrupt() { return cartridge_.interrupts(); }
 
   void latch_pads(bool on) {
     for (Port& port : ports_) {
@@ -546,7 +591,7 @@ private:
   const Model& model_;
   SnesPpu ppu_;
   SnesSound sound_;
-  Cartridge cartridge_;
+  Cartridge cartridge_{clock_hz_};
   Processor cpu_;
   Hands hands_;
   std::array<Port, 2> ports_{};
@@ -571,6 +616,7 @@ private:
   ImageSlot cartridge_slot_;
   SlotBay bay_;
   MessageSink message_;
+  decltype(CoreCreateParams::firmware) firmware_;
   W65816Debug<devices::W65816<Processor>> debug_{cpu_.core(), [this](std::uint32_t address) { return peek(address); }};
   SystemBus bus_{*this};
   ByteSpanDomain ram_domain_{"RAM", Bytes(ram_)};
@@ -657,11 +703,21 @@ public:
   }
 
   std::span<const FirmwareRequirement> firmware() const override {
-    static const std::vector<FirmwareRequirement> kFirmware = {
-        {kBootRom,
-         "Super Nintendo: the sound unit's boot ROM (without it, a program of ours does the same)",
-         false,
-         {{"97e352553e94242ae823547cd853eecda55c20f0", 64, "spc700.rom"}}}};
+    static const std::vector<FirmwareRequirement> kFirmware = [] {
+      std::vector<FirmwareRequirement> all = {
+          {kBootRom,
+           "Super Nintendo: the sound unit's boot ROM (without it, a program of ours does the same)",
+           false,
+           {{"97e352553e94242ae823547cd853eecda55c20f0", 64, "spc700.rom"}}}};
+      for (const ChipRom& chip : kChipRoms) {
+        FirmwareRequirement rom{chip.id, chip.name, false, {{chip.sha1, chip.size, chip.file}}};
+        if (chip.chip == Chip::Dsp1) { // its first version, with a fault in one of the commands
+          rom.known_dumps.push_back({"0a03ccb1fd2bea91151c745a4d1f217ae784f889", chip.size, "dsp1.bin"});
+        }
+        all.push_back(std::move(rom));
+      }
+      return all;
+    }();
     return kFirmware;
   }
 
