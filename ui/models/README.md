@@ -602,46 +602,156 @@ derivative work: Hic et nunc | [CC BY 2.0](https://creativecommons.org/licenses/
 | `channelf/luxor2.png`, `channelf/luxor.png` | [LuxorVideoEntertainmentComputer.jpg](https://commons.wikimedia.org/wiki/File:LuxorVideoEntertainmentComputer.jpg). Cut out from the white background. The first model stands in by its later one | liftarn | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | `advision/advision.png` | [Entex-AdventureVision.jpg](https://commons.wikimedia.org/wiki/File:Entex-AdventureVision.jpg). Cut out along the case's edges by hand | Rik1138 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 
-Not pictured (2026-12-19), as no usable free photograph was found on Commons: the electronic games (`tms1000`, `b6000`, `ucom4`, `cop400`, `pic165x`, `mm5799`, `mn1400`, `amis2000`, `mb8841`, `vfdgames`, `gamewatch`, `lcdgames`, `gamemachine`) without a row in the table, the K-2-8, the Toshiba Visicom (the one photograph on Commons names Toshiba as its author and no permission), the Saba Videoplay 2, Luxor's Channel F consoles, the Victory MPT-02, the Rowtron, Elektor's TV Games Computer, the Odyssey 3, the Champion 2711, the Sears Super Video Arcade and the Intellivision with its Entertainment Computer System (2026-12-28: searched by name),
-the Radofin SC Eight Thousand, the Video Sports VS-7 and National's Adversary (2026-12-27: Commons' search was too busy to say), the Wren Executive (2026-12-28), the Neo6502 (2026-12-27: Openverse has none, and Commons' search was too busy to say), the Agon Light, AgonLight2 and Agon Console8 (2026-12-27: Commons and Openverse have none, and the makers' own have a condition on the name of what uses them), the Psion Workabouts, HCs and MCs (2026-12-27: its Psion categories have none), the Micro Craft Dimension 68000 (2026-12-27: Commons' search was too busy to say; on the wanted list), the Corvus Concept (2026-12-26: the Corvus Systems article has only an Omnidrive and the logo), the Sage II (2026-12-26: Commons has only the maker's logo and a Stride 440, the later machine in another case), the TI-95 PROCALC (2026-12-26: Commons has none; its keys and glass differ from the TI-74's, so that card doesn't stand in), Cromemco's MCB-216 and CB-308 (2026-12-26: Commons has the maker's flyer of 1980, which is no photograph of a card to cut out), the DREAM 6800 (2026-12-26: every one was built by its owner, and none is on Commons), the Poisk (2026-12-25), the ES-1840, ES-1841 and ES-1845, the Iskra 1031, the Thomson TO16 (2026-12-26), the Husky, the Husky Hunter and Hunter 2, the Xerox 820 and 820-II and the Big Board (2026-12-24), the Osborne Vixen (2026-12-25), the Zorba, the Bondwell 2, 12 and 14, the Otrona Attache, the Visual 1050, the RC702 and RC703, the Epson QX-16, the Amstrad PcW16, the LSI Octopus, the ZX Evolution, the Bit 90, ICE Felix's HC-91 and HC-91+, the Byte, the Leningrad, the KAY-1024, the Profi, the CoBra, the Iskra Delta Partner, the Ampro Little Boards, the Oric Telestrat, the MPF-II, the Unitron, the Franklin Ace 500 and 2200, the TK3000, the China Education Computers, the Ivel Ultra and the Apple IIc Plus (2026-12-25; Commons' search was too busy to answer from the Telestrat on), the Einstein 256 (2026-12-24: a black case
-unlike the TC-01's), the PC-8001 and PC-8001mkII (the
-PC-8001 file there is credited to another website, so its CC0 claim is doubtful), the PC-8801MH, FA and MA, the
-FM-77AV, the Sharp MZ-2500 and MZ-2520, the Casio PV-2000, the Philips VG5000 (only close-ups), the Exelvision EXL 100
-(only edge-on under its monitor) and Exeltel. Added 2026-12-21: the Archimedes A5000 and A4000 (only close-ups and the case
-opened), the Amiga 4000 (only on cluttered desks, or a later black clone) and the CDTV (only under its monitor, with
-labels or its remote on top). Also searched without a usable result: the SX-64 (only on a wooden floor or a
-cloth that GrabCut can't separate cleanly), the TO9 (Commons' "TO9" is a TO9+), the Ohio Scientific Challenger 1P and
-UK101, the CBM P500 and 700 series, the Philips NMS 8245, the Sony HB-F1XD and HB-F1XV, the X1turbo
-(cut off by the frame), the Hector HRX and MX models, the Victor, and the Microtan's Micron. Added 2026-12-23: the Sanyo PHC-25 (only
-its logo), the Bandai RX-78, the Sony SMC-777 and SMC-777C, the Casio FP-1100 and the Mitsubishi MULTI 8. Added 2026-12-24: the Aamber Pegasus, the
-Applix 1616, the Transam Triton, the Powertran Cortex, the Polycorp Poly, the Aleste 520EX (a board that its buyer cased),
-the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Lobo MAX-80 (nor another machine in
-its case), the EACA Genie III (2026-12-28), and the Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the
-picker. Also the Fujitsu FM-11EX and FM-11AD2 and the Myarc Geneve 9640 (2026-12-25), of which Commons has no photograph,
-and the APF Imagination Machine (only the console that plugs into it). The TI-99/8 has one model and starts without the
-picker. Of the TI-99/2, never sold, Commons has no photograph either (2026-12-25).
-Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph, and the
-Mk 1 of the LINK 480Z, whose metal case none shows, and the HomeLabs and the BraiLab. The Coleco Adam has one model and starts without the picker.
-Mk 1 of the LINK 480Z, whose metal case none shows. The Coleco Adam has one model and starts without the picker. Nor is there a
-free photograph of the Sega AI Computer.
-Applix 1616, the Transam Triton, the Powertran Cortex and the Polycorp Poly, of which Commons has no photograph; the
-Mk 1 of the LINK 480Z, whose metal case none shows; the Samsung SPC-1000 (Commons' only picture looks like a page of a
-brochure, so its public domain claim is doubtful) and SPC-1500; and the VTech Laser 350, whose keyboard isn't the 500's.
-the Didaktik Kompakt and the first ATM Turbo, of which Commons has no photograph, the Mk 1 of the LINK 480Z, whose metal
-case none shows, and the Acorn Systems 4 and 5, whose rack is twice as high
-as the System 3's. The Coleco Adam has one model and starts without the picker.
-Mk 1 of the LINK 480Z, whose metal case none shows. Of the single-board computers: the Micro-Professor MPF-I and MPF-IP (none), the SYM-1 (only one
-without its keypad, under cables), the Instructor 50 (none), and the Siemens PC 100, the TEC-1A, the LC 80.2 and the LC 80 chess
-board, whose cases or boards are not those of the ones pictured. The Coleco Adam has one model and starts without the picker.
-its case), and the Mk 1 of the LINK 480Z, whose metal case none shows.
-Nor has it the Apricot PC, Xi, F1 and F2, the Victor 9000 (Sirius 1) and the Zenith Z-100, or a machine with the same case.
-The Coleco Adam has one model and starts without the picker.
-the Didaktik Kompakt, the first ATM Turbo and the Peters Plus Sprinter, of which Commons has no photograph, and the Mk 1 of the LINK 480Z, whose metal
-case none shows. The Coleco Adam has one model and starts without the picker.
-Of Coleco's Telstar and the Pong consoles in colour and with two axes Commons has no photograph that fits (2026-12-28).
+## Not pictured
 
-Of the consoles, added 2026-12-28, not pictured, as Commons has no photograph that is free and shows the machine:
-Simon (only a later, transparent one), Super Simon, Master Merlin, Copy Cat, Comp IV, Amaze-A-Tron, Head to Head Football and
-Bank Shot; Mattel's Football, Missile Attack, Baseball and Gravity; the Channel F System II, the Videoplay 2, Luxor's two and the Grandstand; the Studio II, the
-Visicom COM-100 and the MPT-02; VTech's Game Machine; Bandai's Super Vision 8000; the Radofin 1292, Voltmace's Database and the Rowtron; Elektor's TV
-Games Computer; the Odyssey 3; the Champion 2711; and the Intellivision and its kin.
+Brought up to date on 2026-12-28 from the catalogue. For these models no photograph was found on Wikimedia Commons that is
+free, whole and of the machine itself, nor one of a sibling with the same case. 218 of the electronic games (`tms1000`, `b6000`, `ucom4`,
+`cop400`, `pic165x`, `mm5799`, `mn1400`, `amis2000`, `mb8841`, `vfdgames`, `gamewatch`, `lcdgames`) have none either. The Coleco
+Adam and the TI-99/8 have one model and start without the picker.
+
+- `acornsys`: System 4, System 5
+- `agon`: Agon Light, AgonLight2, Agon Console8
+- `aim65`: Siemens PC100
+- `amiga`: Amiga 4000, Commodore CDTV
+- `ampro`: Little Board/Plus (with a SCSI port), Little Board
+- `amstradcpc`: Aleste 520EX
+- `apf`: APF Imagination Machine
+- `apple2`: Unitron AP II, Ivasim Ivel Ultra, China Education Computer I, China Education Computer E, China Education
+  Computer G, China Education Computer M, China Education Computer 2000, Microdigital TK3000 //e, Franklin Ace 2200,
+  Apple IIc Plus, Franklin Ace 500
+- `applix`: Applix 1616
+- `apricot`: Apricot PC, Apricot Xi, Apricot F1, Apricot F2
+- `arcadia`: Bandai Arcadia, Hanimex HMG 2650, Soundic MPT-03, Palladium Video-Computer-Game
+- `archimedes`: Acorn A5000 (2 MB), Acorn A4000 (2 MB)
+- `attache`: Otrona Attache
+- `basicmaster`: Basic Master Jr (MB-6885)
+- `bbcbc`: Bridge Companion
+- `bit90`: Bit 90
+- `bml3`: Basic Master Level 3 Mark 5 (MB-6892), S1 (MB-S1)
+- `bondwell`: Bondwell 2, Bondwell 12, Bondwell 14
+- `c64`: SX-64 (PAL portable)
+- `cbm2`: B128-80HP, CBM 710, CBM 720, P500 (NTSC), P500 (PAL)
+- `champion2711`: Champion 2711
+- `channelf`: Saba Videoplay 2
+- `coleco`: Splice Vision, Microdigital Onyx (prototype), Telegames Personal Arcade (Bit Corp. CZZ-50), Telegames Dina
+- `compis`: Compis II
+- `concept`: Corvus Concept
+- `cortex`: Powertran Cortex
+- `cromemco`: MCB-216, CB-308
+- `ctvboy`: TV Boy
+- `dim68k`: Dimension 68000
+- `dream6800`: CHIPOS, Dreamsoft 2, Dreamsoft 2M
+- `dvk`: DVK-1, DVK-2, DVK-3
+- `einstein`: Einstein 256
+- `elf2`: ELF II
+- `exl100`: Exelvision EXL 100, Exelvision Exeltel
+- `fm11`: FM-11EX, FM-11AD2
+- `fm7`: FM-77AV
+- `fp1100`: FP-1100
+- `gamemachine`: The Game Machine (Waddingtons and others), 4 in 1 Electronic Games (VTech)
+- `gamemaster`: Game Master
+- `geneve`: Geneve 9640, Geneve 9640 with GenMod
+- `hector`: Hector 1, Victor, Hector HRX + Disc II, Hector HRX + mini Disc, Hector MX 40c + Disc II, Hector MX 80c +
+  Disc II
+- `homelab`: HomeLab 2, HomeLab 3, HomeLab 4, BraiLab 4
+- `husky`: Husky, Husky Hunter, Husky Hunter 2
+- `ibmpc`: ES-1840, ES-1841, ES-1845, Iskra 1031, Thomson TO16
+- `idpartner`: Partner WF/G (hard disk and a floppy drive), Partner 2F/G (two floppy drives)
+- `instructor50`: Instructor 50
+- `intellivision`: Intellivision with the Entertainment Computer System
+- `jr100`: National JR-100, Panasonic JR-100U
+- `jr200`: National JR-200, Panasonic JR-200U
+- `k28`: K-2-8 Talking Learning Computer
+- `k28o`: K-2-8 (1981)
+- `laser500`: Laser 350
+- `lc80`: LC 80.2, LC 80 with chess
+- `lk3000`: LK-3000
+- `m100`: Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983)
+- `megadrive`: Mega Jet (Japan), Aiwa CSD-G1M (Japan)
+- `microbee`: PC85 (Basic 5.25), 128K
+- `microtan`: Micron
+- `mm57100`: National Adversary
+- `mpf1`: MPF-I, MPF-IB
+- `mpf1p`: Micro-Professor MPF-I Plus
+- `mpf2`: Multitech MPF-II
+- `mps7600`: Radofin SC Eight Thousand, Video Sports VS-7
+- `msx`: Philips NMS 8245 (MSX2), Sony HB-F1XD (MSX2), Sony HB-F1XV (MSX2+)
+- `multi8`: MULTI 8 (MP-8081)
+- `myvision`: My Vision
+- `mz2500`: MZ-2500 (Super MZ), MZ-2520
+- `mz80b`: MZ-2200
+- `neo6502`: Neo6502
+- `nes`: Sharp Famicom Titler (Japan)
+- `nimbus`: Nimbus PC-186
+- `octopus`: LSI Octopus
+- `odyssey2`: Magnavox Odyssey 3 Command Center
+- `oric`: Oric Telestrat
+- `osborne`: Osborne Vixen
+- `osi`: Superboard II Model 600, Challenger 1P Series 2, Compukit UK101
+- `p2000t`: Philips P2000M (80 columns)
+- `pasopia`: Pasopia 7, Pasopia
+- `pc88`: PC-8001, PC-8801MH, PC-8801FA, PC-8001mkII, PC-8801MA
+- `pcw16`: PcW16
+- `pegasus`: Aamber Pegasus
+- `phc25`: PHC-25 (Europe), PHC-25 (Japan)
+- `pico`: Kids Computer Pico (Japan), Mixt Book Player Copera
+- `poisk`: Poisk
+- `poly1`: Poly-1 (BASIC 3.4), Poly-1 (BASIC 2.3), Poly-2 (BASIC 3.1), Poly-2 (BASIC 3.0), Poly-1 development system
+- `pong`: Coleco Telstar (three games, 525 lines), Colour console (four games, 525 lines), Two-axis console (six
+  games, 525 lines), Two-axis console (six games, 625 lines)
+- `psion3`: Workabout (1995), Workabout mx (1998), HC 100 (1991), HC 110 (1991), HC 120 (1991), MC 200 (1989), MC 400
+  (1989), MC Word (1992)
+- `pv2000`: Casio PV-2000
+- `qx10`: Epson QX-16
+- `radio86rk`: Apogey BK-01, Partner 01.01
+- `rc702`: RC702, 5.25-inch drives, RC702, 8-inch drives, RC703
+- `rm480z`: LINK 480Z Mk 1
+- `rx78`: RX-78 GUNDAM
+- `sage2`: Sage II
+- `sc3000`: Othello Multivision FG-1000, Othello Multivision FG-2000
+- `segaai`: Sega AI Computer (1986)
+- `selectagame`: Select-A-Game
+- `smc777`: SMC-777, SMC-777C
+- `snes`: Super Famicom Jr. (Japan)
+- `socrates`: Yeno Professor Weiss-Alles (Germany)
+- `spc1000`: Samsung SPC-1000, Samsung SPC-1500
+- `sprinter`: Sprinter Sp2000
+- `studio2`: Toshiba Visicom COM-100, Soundic Victory MPT-02
+- `sym1`: SYM-1
+- `tec1`: TEC-1A with JMON
+- `telmac`: Telmac 2000, Oscom Nano
+- `thomson`: MO5E, TO9
+- `ti74`: TI-95 PROCALC
+- `ti992`: TI-99/2 (32K ROM), TI-99/2 (24K ROM)
+- `triton`: Triton L4.1, Triton L5.1, Triton L5.2, Triton L7.2
+- `trs80`: EACA Genie III (Germany), Lobo MAX-80, Prologica CP-500, Mera-Elzab Meritum I, Mera-Elzab Meritum II
+- `tsconf`: ZX Evolution with the TS-Configuration
+- `tvgc`: TV Games Computer with the extension board, TV Games Computer
+- `ut88`: UT-88 first module, Micro-80, Radio-99DM, Kristall-2
+- `v1050`: Visual 1050
+- `vc4000`: Rowtron Television Computer System
+- `vg5000`: VG-5000 BASIC 1.1, VG-5000 BASIC 1.0
+- `victor9000`: Victor 9000 (Sirius 1)
+- `videoart`: Video Art
+- `vip`: COSMAC VIP (VP-111)
+- `vis`: VIS
+- `wren`: Wren Executive
+- `x1`: X1 turbo model 40 (CZ-862C), X1 turbo model 10 (CZ-850C)
+- `xerox820`: Xerox 820, Xerox 820-II, Big Board
+- `yes`: :YES
+- `z100`: Zenith Z-100
+- `zorba`: Zorba
+- `zxspectrum`: Pentagon 128, Didaktik Kompakt, ATM Turbo, ICE Felix HC-91, CoBra, PEVM Byte, Leningrad, KAY-1024,
+  Profi, ICE Felix HC-91+
+
+What was found and not used, so that nobody looks again:
+
+- The PC-8001's file is credited to another website and the Samsung SPC-1000's looks like a page of a brochure: both free claims are
+  doubtful. The Visicom's names Toshiba as its author and no permission.
+- Only parts, a cluttered place or a case cut off by the frame: the VG5000, the EXL 100, the Archimedes A5000 and A4000, the Amiga
+  4000, the CDTV, the X1turbo, the SX-64, the SYM-1, the PHC-25 (its logo), the Intellivision with the Entertainment Computer System,
+  Splice Vision (its back).
+- Another case than the one pictured: the TO9 (Commons' "TO9" is a TO9+), the LINK 480Z Mk 1 (metal), the Acorn Systems 4 and 5 (a
+  rack twice as high), the Laser 350 (another keyboard), the Aleste 520EX (a board that its buyer cased), the PC 100, the TEC-1A, the
+  LC 80.2 and its chess board, the Imagination Machine (only the console that plugs into it).
+- The Agon makers' own photographs have a condition on the name of what uses them.
