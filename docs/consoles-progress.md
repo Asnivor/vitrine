@@ -34,5 +34,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 6. K-2-8 (`k28`) | written, build asked for; its modules' files aren't at hand |
 | 6. Quiz Wiz Challenger (in `tms1000`) | written, build asked for |
 | 6. LK-3000 | waits for its files |
+| No. 32 Select-A-Game (`selectagame`) | written, build asked for |
+| No. 34 Cassette Vision | no dumps to be had: see `wanted-media.md` |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

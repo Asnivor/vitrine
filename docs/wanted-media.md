@@ -28,6 +28,7 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Bandai TV Jack 1000 to 5000, Epoch TV Game System 10 and TV Block | which chips they have, and anything about those that aren't General Instrument's | nothing was found |
 | Lexicon LK-3000 | its cartridges (the programs are in them) | not in the sets we have, so there is no core yet |
 | K-2-8 | the speech ROMs of its modules (`cm62214` to `cm62217`, `cm62219`) | the core takes them, but none has been tried |
+| Cassette Vision (Epoch) | each cartridge's uPD777C or uPD778: its program (2K words of 12 bits) and its two pattern ROMs | no set in the archives we use; MAME names one, `cassvisn` |
 | OMNI Entertainment System (Milton Bradley) | the ROMs of its two processors (MP3493, MP3494) and recordings of its tapes | nobody has dumped them |
 | SN76460 consoles | Texas Instruments' data sheet | not found |
 

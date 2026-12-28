@@ -304,6 +304,7 @@ TEST_CASE("TMS1000: names of the instructions", "[tms1000]") {
   CHECK(disassemble_tms1000(Tms1000Model::Tms1100, 0x31) == "SBIT 2");
   CHECK(disassemble_tms1000(Tms1000Model::Tms1100, 0x0B) == "COMC");
   CHECK(disassemble_tms1000(Tms1000Model::Tms1400, 0x0B) == "TPC");
+  CHECK(disassemble_tms1000(Tms1000Model::Tms1670, 0x0B) == "TPC");
   CHECK(disassemble_tms1000(Tms1000Model::Tms0980, 0x0B6) == "OFF");
 }
 

@@ -328,10 +328,12 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
         continue;  // (testcore: no CPU)
       }
       // an Atari 2600 without a cartridge reads nothing but FF, and soon an instruction that stops its processor; and a
-      // Microvision has its processor in the cartridge
-      const bool atari = f->info().id == "atari2600";
-      if (atari || f->info().id == "microvision") {
-        const char* cartridge = atari ? "tests/roms/atari2600/banks.bin" : "tests/roms/microvision/tms1100.bin";
+      // Microvision and a Select-A-Game have their processors in the cartridge
+      const char* cartridge = f->info().id == "atari2600"     ? "tests/roms/atari2600/banks.bin"
+                              : f->info().id == "microvision" ? "tests/roms/microvision/tms1100.bin"
+                              : f->info().id == "selectagame" ? "tests/roms/selectagame/hd38800.bin"
+                                                              : nullptr;
+      if (cartridge != nullptr) {
         std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / cartridge, std::ios::binary);
         const std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(file), {}};
         plain->insert_media(0, image, "banks.bin", "banks.bin");

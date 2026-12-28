@@ -326,6 +326,7 @@ into that repo and will drift.
 | [amis2000.md](amis2000.md) | Parker Brothers' Wildfire on AMI's S2150 |
 | [mb8841.md](mb8841.md) | Selchow & Righter's Scrabble Lexor on Fujitsu's MB8841 |
 | [k28.md](k28.md) | Tiger's K-2-8, or Coleco's Talking Teacher: two processors, speech and its modules |
+| [selectagame.md](selectagame.md) | Entex's Select-A-Game: a fluorescent display and a processor in every cartridge |
 | [cop400.md](cop400.md) | Mattel's Basketball 2, Soccer 2 and Funtronics, Head to Head Soccer, Lightfight, Battleship and others on National's COP400 |
 | [ucom4.md](ucom4.md) | Fabulous Fred, Tactix, Name That Tune, Break Free and Epoch's Electronic Football on NEC's uCOM-4 |
 | [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |

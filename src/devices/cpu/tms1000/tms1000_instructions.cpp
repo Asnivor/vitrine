@@ -18,7 +18,7 @@ namespace {
 
 using Do = Tms1000Instruction;
 
-constexpr std::array<Tms1000Traits, 9> kTraits = {{
+constexpr std::array<Tms1000Traits, 10> kTraits = {{
     {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false, false, false},
     {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false, false, true},
     {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false, false, false},
@@ -28,6 +28,7 @@ constexpr std::array<Tms1000Traits, 9> kTraits = {{
     {"TMS1200", 6, 2, 1, 0x400, 64, 0x1FFF, false, false, false, false, false, false},
     {"TMS1370", 6, 3, 1, 0x800, 128, 0xFFFF, false, false, false, false, false, true},
     {"TMS1000C", 6, 2, 3, 0x400, 64, 0x3FF, false, false, false, false, false, false},
+    {"TMS1670", 6, 3, 3, 0x1000, 128, 0xFFFF, false, false, false, false, false, false},
 }};
 
 // Opcodes that do the same, from `first` to `last`.
@@ -162,6 +163,11 @@ constexpr Name kTms0980Names[] = {
   return small ? std::span<const Run>(kTms1000Set) : std::span<const Run>(kTms1100Set);
 }
 
+// COMC is TPC in the chips with four chapters.
+[[nodiscard]] bool pages_to_chapters(Tms1000Model model) {
+  return model == Tms1000Model::Tms1400 || model == Tms1000Model::Tms1670;
+}
+
 // What the bus CKI carries is wired to the opcode.
 [[nodiscard]] Do::Source source_of(const Tms1000Traits& chip, std::uint16_t opcode) {
   const unsigned group = opcode & (chip.nine_bits ? 0x1F8u : 0xF8u);
@@ -256,7 +262,7 @@ void Tms1000Program::decode_standard() {
       instructions_[opcode] = {run.micro, run.fixed, source_of(traits(), static_cast<std::uint16_t>(opcode))};
     }
   }
-  if (model_ == Tms1000Model::Tms1400) {
+  if (pages_to_chapters(model_)) {
     constexpr std::size_t kTpc = 0x0B;
     instructions_[kTpc].fixed = Do::kPageToChapter;
   }
@@ -318,7 +324,7 @@ std::string disassemble_tms1000(Tms1000Model model, std::uint16_t opcode) {
         name = run.name;
       }
     }
-    if (model == Tms1000Model::Tms1400 && name == "COMC") {
+    if (pages_to_chapters(model) && name == "COMC") {
       name = "TPC";
     }
   }
