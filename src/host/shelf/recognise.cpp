@@ -174,6 +174,11 @@ constexpr FolderWord kFolders[] = {
     {"gamepocket", "gamepock"},
     {"bbcbc", "bbcbc"},
     {"bridgecompanion", "bbcbc"},
+    {"sms", "sms"},
+    {"mastersystem", "sms"},
+    {"segamastersystem", "sms"},
+    {"markiii", "sms"},
+    {"segamarkiii", "sms"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -372,6 +377,8 @@ constexpr FolderWord kFolders[] = {
     {"sc-3000", "sc3000"},
     {"sf-7000", "sc3000"},
     {"sg-1000", "sc3000"},
+    {"master system", "sms"},
+    {"mark iii", "sms"},
     {"svi-318", "svi"},
     {"svi-328", "svi"},
     {"svi-3x8", "svi"},
@@ -1236,6 +1243,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
                        starts(d, "H\x10h\xFF"))) {
     return {"scv"}; // its ROM looks for the H, and most programs then set the stack or forbid interrupts
   }
+  // Sega's mark, at one of three places, with the region and size after it: from 5 on they are a Game Gear's
+  for (const std::size_t mark : {std::size_t{0x1FF0}, std::size_t{0x3FF0}, std::size_t{0x7FF0}}) {
+    constexpr std::size_t kRegion = 15;
+    if (starts(d, "TMR SEGA", mark) && d.size() > mark + kRegion && d[mark + kRegion] >> 4 < 5) {
+      return {"sms"};
+    }
+  }
   if (starts(d, "g GCE")) { // the copyright line that a Vectrex's ROM looks for
     return {"vectrex"};
   }
@@ -1553,7 +1567,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"mzt", {"mz", "mz80b"}},
       {"m12", {"mz"}},
       {"mtw", {"mz2500", "mz80b"}},
-      {"sg", {"sc3000"}},
+      {"sg", {"sc3000", "sms"}},
+      {"sms", {"sms"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -2081,7 +2096,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 35> kKeptAsBin = {"bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 36> kKeptAsBin = {"sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

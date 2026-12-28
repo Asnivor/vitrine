@@ -1,0 +1,421 @@
+{
+  "core": "sms",
+  "cases": [
+    {
+      "name": "each button",
+      "sync": {
+        "bios": "None",
+        "model": "sms"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "Console Reset"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ABROAD",
+          "FM NO",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "Sega's own mode, with the light gun",
+      "sync": {
+        "bios": "None",
+        "model": "sms",
+        "port1": "Gun"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 0,
+          "to": 400,
+          "press": [
+            "P1 B1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO RAM GOOD",
+          "GUN "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Mark III with FM sound",
+      "sync": {
+        "bios": "None",
+        "model": "mark3"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 0,
+          "to": 400,
+          "press": [
+            "P1 B1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Japanese one",
+      "sync": {
+        "bios": "None",
+        "model": "sms_jp"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ASIA",
+          "FM YES",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the European one",
+      "sync": {
+        "bios": "None",
+        "model": "sms_pal"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ABROAD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the second one",
+      "sync": {
+        "bios": "None",
+        "model": "sms2"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ABROAD",
+          "FM NO"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the second one's own mode, European",
+      "sync": {
+        "bios": "None",
+        "model": "sms2_pal"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 0,
+          "to": 400,
+          "press": [
+            "P1 B1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Gam*Boy",
+      "sync": {
+        "bios": "None",
+        "model": "gamboy"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ASIA",
+          "FM NO"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    }
+  ]
+}

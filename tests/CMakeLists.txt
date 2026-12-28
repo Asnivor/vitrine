@@ -336,6 +336,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/ctvboy/tests/ctvboy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gamepock/tests/gamepock_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bbcbc/tests/bbcbc_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/sms/tests/sms_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/tvgc/tests/tvgc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/odyssey2/tests/odyssey2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/champion2711/tests/champion2711_tests.cpp
@@ -376,6 +377,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/jr200/tests/jr200_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/basicmaster/tests/basicmaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/bml3/tests/bml3_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cartridge_batteries_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/cassette_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lviv/tests/lviv_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ut88/tests/ut88_tests.cpp

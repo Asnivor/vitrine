@@ -51,5 +51,6 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 47 Compact Vision TV Boy (`ctvboy`) | done: all six cartridges play |
 | No. 52 Game Pocket Computer (`gamepock`) | written, build asked for |
 | No. 53 BBC Bridge Companion (`bbcbc`) | written, build asked for |
+| No. 55 Mark III / Master System (`sms`) | written, build asked for |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

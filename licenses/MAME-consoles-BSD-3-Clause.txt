@@ -19,6 +19,9 @@ MAME files for the consoles with cartridges:
   src/mame/misc/ctvboy.cpp (hap)
   src/mame/epoch/gamepock.cpp (Wilbert Pol, hap)
   src/mame/misc/bbcbc.cpp (Incog, Robbbert)
+  src/mame/sega/sms.cpp, sms_m.cpp, src/devices/bus/sega8/rom.cpp, sega8_slot.cpp, src/devices/bus/sms_ctrl/
+    (Wilbert Pol, Charles MacDonald, Mathis Rosenhauer, Brad Oliver, Michael Luong, Fabio Priuli, Enik Land)
+  src/devices/video/315_5124.cpp (Wilbert Pol, Enik Land)
   src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp (Mathis Rosenhauer)
   src/devices/bus/vectrex/rom.cpp (Fabio Priuli)
   src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)

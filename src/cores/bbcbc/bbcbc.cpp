@@ -154,7 +154,7 @@ public:
   [[nodiscard]] VideoView video() const override {
     constexpr int kWidth = Tms9918::kVisibleWidth;
     const int height = vdp_.visible_lines();
-    return {vdp_.pixels(), kWidth, height, kWidth, kWidth * 2 * 11 / 10, height * 2};
+    return {vdp_.pixels(), kWidth, height, kWidth, kWidth * 11 / 4, height * 2};
   }
 
   void put_settings(const SettingsValues& settings) override {

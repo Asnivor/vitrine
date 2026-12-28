@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -327,14 +328,19 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       if (debugged->core().service<emu::ExecHooks>() == nullptr) {
         continue;  // (testcore: no CPU)
       }
-      // an Atari 2600 without a cartridge reads nothing but FF, and soon an instruction that stops its processor; and a
-      // Microvision and a Select-A-Game have their processors in the cartridge
-      const char* cartridge = f->info().id == "atari2600"     ? "tests/roms/atari2600/banks.bin"
-                              : f->info().id == "microvision" ? "tests/roms/microvision/tms1100.bin"
-                              : f->info().id == "selectagame" ? "tests/roms/selectagame/hd38800.bin"
-                                                              : nullptr;
+      // consoles without a cartridge read nothing but FF, which stops an Atari 2600's processor and has the others call
+      // without end; and a Microvision and a Select-A-Game have their processors in the cartridge
+      static const std::map<std::string, const char*> kCartridges = {{"atari2600", "atari2600/banks.bin"},
+                                                                     {"ctvboy", "ctvboy/ctvboy.bin"},
+                                                                     {"microvision", "microvision/tms1100.bin"},
+                                                                     {"myvision", "myvision/myvision.bin"},
+                                                                     {"pv1000", "pv1000/pv1000.bin"},
+                                                                     {"selectagame", "selectagame/hd38800.bin"},
+                                                                     {"sms", "sms/sms.bin"}};
+      const auto found = kCartridges.find(f->info().id);
+      const char* cartridge = found != kCartridges.end() ? found->second : nullptr;
       if (cartridge != nullptr) {
-        std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / cartridge, std::ios::binary);
+        std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms" / cartridge, std::ios::binary);
         const std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(file), {}};
         plain->insert_media(0, image, "banks.bin", "banks.bin");
         debugged->insert_media(0, image, "banks.bin", "banks.bin");

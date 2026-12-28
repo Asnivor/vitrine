@@ -58,6 +58,7 @@ made with them; older cores have their own copies of the same code.
 | `ascii_keyboard.h` | A keyboard that sends ASCII with a strobe |
 | `terminal_keyboard.h` | A terminal's keyboard: ASCII with small letters, arrows and repeat |
 | `machine_base.h` | What every core has: Reset and Power, frame and lag counters, sound, domains, services |
+| `cartridge_batteries.h` | What the batteries in a console's cartridges kept, for every cartridge that has been in, as one save RAM |
 | `calendar.h` | A date and time that counts emulated seconds, read from a setting |
 | `bus_domain.h` | The "System Bus" memory domain |
 | `comx_programs.h` | A program file put in memory once COMX's, Pecom's or TMC-600's BASIC is ready |

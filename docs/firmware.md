@@ -4497,3 +4497,17 @@ This core uses no firmware.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `bbcbc.rom` | System ROM | **required** | no | `br_4_1.ic3 + br_4_2.ic4`, 16384, `3ff9578dfa8600ff74da7a585dc018cd73143eeb`, ideal |
+
+## Mark III and Master System (`sms`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `sms.bios_13` | Console ROM: Master System, 1.3 | optional | no | `mpr-10052`, 8192, `c315672807d8ddb8d91443729405c766dd95cae7`, ideal |
+| `sms.bios_20` | Console ROM: Master System, European, 2.0 | optional | no | `mpr-10883`, 8192, `fc7eb9141f38c92bf98d9134816f64b45e811112`, ideal |
+| `sms.bios_j21` | Console ROM: Master System, Japanese, 2.1 | optional | no | `mpr-11124`, 8192, `a8c1b39a2e41137835eda6a5de6d46dd9fadbaf2`, ideal |
+| `sms.bios_hangon_safari` | Console ROM: 2.4, with Hang On and Safari Hunt | optional | no | `mpr-11459a`, 131072, `9e179392cd416af14024d8f31c981d9ee9a64517`, ideal |
+| `sms.bios_hangon` | Console ROM: 3.4, with Hang On | optional | no | `mpr-11458`, 131072, `51fd6d7990f62cd9d18c9ecfc62ed7936169107e`, ideal |
+| `sms.bios_missile` | Console ROM: 4.4, with Missile Defense 3-D | optional | no | `missiled.rom`, 131072, `aa92ae576ca670b00855e278378d89e9f85e0351`, ideal |
+| `sms.bios_alexkidd` | Console ROM: with Alex Kidd in Miracle World | optional | no | `mpr-12808`, 131072, `3af7b66248d34eb26da40c92bf2fa4c73a46a051`, ideal |
+| `sms.bios_alexkidd_kr` | Console ROM: Korean, with Alex Kidd in Miracle World | optional | no | `akbioskr.rom`, 131072, `2feafd8f1c40fdf1bd5668f8c5c02e5560945b17`, ideal |
+| `sms.bios_sonic` | Console ROM: with Sonic the Hedgehog | optional | no | `sonbios.rom`, 262144, `6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df`, ideal |

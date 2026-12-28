@@ -529,6 +529,8 @@ add_library(vitrine_cores_shared STATIC
   shared/capricorn_debug.h
   shared/calendar.cpp
   shared/calendar.h
+  shared/cartridge_batteries.cpp
+  shared/cartridge_batteries.h
   shared/cassette.cpp
   shared/cassette.h
   shared/coleco_cartridge.cpp
@@ -1350,6 +1352,17 @@ add_library(vitrine_atari5200 STATIC
 )
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
+
+add_library(vitrine_sms STATIC
+  sms/cartridge.cpp
+  sms/cartridge.h
+  sms/controllers.cpp
+  sms/controllers.h
+  sms/sms.cpp
+  sms/sms.h
+)
+target_link_libraries(vitrine_sms PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_sms)
 
 add_library(vitrine_bbcbc STATIC
   bbcbc/bbcbc.cpp
@@ -2935,7 +2948,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_scv
                                             vitrine_ctvboy
                                             vitrine_gamepock
-                                            vitrine_bbcbc)
+                                            vitrine_bbcbc
+                                            vitrine_sms)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
