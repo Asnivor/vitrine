@@ -847,6 +847,8 @@ target_sources(vitrine_devices PRIVATE
 # The IQ 151's: texts.
 target_sources(vitrine_devices PRIVATE
   storage/tape/formats/a5105_tape/a5105_tape.cpp
+  storage/tape/formats/apple2_tape/apple2_tape.cpp
+  storage/tape/formats/apple2_tape/apple2_tape.h
   storage/tape/formats/a5105_tape/a5105_tape.h
   storage/tape/formats/iq151_tape/iq151_tape.cpp
   storage/tape/formats/iq151_tape/iq151_tape.h)
@@ -1411,6 +1413,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/laser_nic/tests/laser_nic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/vector_tape/tests/vector_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/a5105_tape/tests/a5105_tape_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apple2_tape/tests/apple2_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/anadisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/copyqm_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/iq151_tape/tests/iq151_tape_tests.cpp

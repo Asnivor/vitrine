@@ -11,6 +11,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
+- Apple II cassettes load by themselves. Where a recording's first copy is damaged, the next one is used.
 - A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
 - Gamepads and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does.

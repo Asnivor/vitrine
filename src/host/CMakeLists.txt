@@ -123,7 +123,11 @@ add_library(vitrine_host STATIC
   shelf/recognise.h
   shelf/start_game.cpp
   shelf/start_game.h
+  typing/apple2_tapes.cpp
+  typing/apple2_tapes.h
   typing/loading.cpp
+  typing/risc_os_desktop.cpp
+  typing/risc_os_desktop.h
   typing/st_desktop.cpp
   typing/loading.h
   typing/typist.cpp

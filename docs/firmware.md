@@ -338,7 +338,7 @@ file can also be chosen by hand for any id.
 | `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, ideal |
 | `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, ideal |
 | `msx.cbsub` | C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_sub.rom`, 16384, `2fcb40413e7d373f0f2dbdc815ce18746ddf3684`, ideal |
-| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, ideal |
+| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx) | optional | no | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, ideal |
 | `msx.cb2logo` | C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2.rom`, 16384, `d4e5b98ce23573669fb44447582d656e390791c0`, ideal |
 | `msx.cbpluslogo` | C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2+.rom`, 16384, `db2635ef7e3f8589518dca65f2e3b515edc5372d`, ideal |
 | `msx.cbios_main_eu` | C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_eu.rom`, 32768, `baf2e9c69252fd9b350b488d89c71887b9d05eec`, ideal |

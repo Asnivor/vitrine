@@ -214,6 +214,20 @@ tab, format, drive activity and head cylinder.
 The II, II+ and IIe accept WAV and CSW through the cassette input. Start the ROM
 loader and press Play Tape. Record Tape captures the $C020 output as a new CSW
 recording, which plays at once and can be exported through the media panel.
+
+Tapes load by themselves (`src/host/typing/apple2_tapes.cpp`). The records on the recording are read first
+(`src/devices/storage/tape/formats/apple2_tape/`): a first record of two bytes is an Integer BASIC program, one of three
+bytes an Applesoft program, and any other is a part of the memory. BASIC programs are loaded with `LOAD` and `RUN`, parts of
+the memory with the monitor's `R` at an address that is worked out from the bytes, or taken from a short table for the tapes
+that don't show it. The game shelf gives Integer BASIC and memory tapes the first Apple II, and Applesoft's the IIe. A tape
+runs at its real speed.
+
+Most recordings hold their program twice, and some have lost a part of the first copy, where the ROM says `ERR`. The first
+copy that is whole is loaded: RETURN is pressed during its tone. Of MAME's 248 recordings (`apple2_cass`), 214 have a script. The
+others are sound only, are too damaged, or hold a part of the memory whose address isn't known. Of 21 tried, 18
+loaded. *Andromeda Conquest* and *Hires Playground* are damaged in every copy, and *Gammon Gambler* wants an Apple II+ in
+high resolution before it loads.
+
 The IIc, IIc Plus and Ivel Ultra have no cassette slot. Savestates record device timing and require the
 matching source media.
 

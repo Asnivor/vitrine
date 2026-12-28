@@ -23,12 +23,15 @@
 #include "devices/storage/tape/formats/s1_tape/s1_tape.h"
 #include "devices/storage/tape/formats/spc1000_tape/spc1000_tape.h"
 #include "devices/storage/tape/formats/x07_tape/x07_tape.h"
+#include "host/typing/apple2_tapes.h"
 #include "media/registry/formats.h"
 
 #include <algorithm>
 #include <array>
 #include <bit>
 #include <cctype>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <set>
 #include <utility>
@@ -1686,6 +1689,12 @@ std::string fm11_preset(std::string_view ext, std::span<const std::uint8_t> star
   return std::string(intel ? "ex" : "ad2") + (small ? "-2d" : "");
 }
 
+// All of a file, for what its first bytes don't tell. Empty if it can't be read.
+std::vector<std::uint8_t> whole_file(const std::filesystem::path& path) {
+  std::ifstream file(path, std::ios::binary);
+  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1715,6 +1724,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     // Many games want more than the first models' 1 MB; the high density disks want the later drive.
     constexpr std::uint64_t kDoubleDensity = 1'000'000;
     return ext == "adf" && size > kDoubleDensity ? "a5000" : "a420";
+  }
+  if (core == "apple2" && (ext == "wav" || ext == "csw")) {
+    // The first Apple II's ROM has Integer BASIC, and starts in the monitor
+    return wants_first_apple2(apple2_records(whole_file(path), ext == "csw")) ? "ii" : "";
+  }
+  if (core == "ti74" && !start.empty() && !starts(start, "\xA5\x5A")) {
+    return "ti95"; // the TI-74's cartridges have that mark
   }
   if (core == "sprinter" && (ext == "vhd" || ext == "hdf" || ext == "hdd" || ext == "chd")) {
     return "sprinter-306"; // a hard disk made up today has a DSS that wants it

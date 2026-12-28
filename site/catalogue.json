@@ -2031,7 +2031,8 @@
       "pro": "~1300\n",
       "raw": "~160\n",
       "scp": "~160\n",
-      "td0": "~60{Key B*10}~600J\"\"\n"
+      "td0": "~60{Key B*10}~600J\"\"\n",
+      "udi": "~160\n"
      },
      "models": [
       "ZXSpectrum128Plus3",
@@ -3434,11 +3435,14 @@
       "ctr": "~150|CPM\n",
       "dsk": "~150|CPM\n",
       "edsk": "~150|CPM\n",
+      "fdi": "~150|CPM\n",
       "hfe": "~150|CPM\n",
       "hxcstream": "~150|CPM\n",
       "ipf": "~150|CPM\n",
       "raw": "~150|CPM\n",
-      "scp": "~150|CPM\n"
+      "scp": "~150|CPM\n",
+      "td0": "~150|CPM\n",
+      "udi": "~150|CPM\n"
      },
      "models": [
       "CPC664",
@@ -4223,7 +4227,8 @@
       "mfm": "~60{Shift+Break+}",
       "raw": "~60{Shift+Break+}",
       "scp": "~60{Shift+Break+}",
-      "ssd": "~60{Shift+Break+}"
+      "ssd": "~60{Shift+Break+}",
+      "td0": "~60{Shift+Break+}"
      }
     },
     {
@@ -4260,7 +4265,8 @@
       "mfm": "~60{Shift+Break+}",
       "raw": "~60{Shift+Break+}",
       "scp": "~60{Shift+Break+}",
-      "ssd": "~60{Shift+Break+}"
+      "ssd": "~60{Shift+Break+}",
+      "td0": "~60{Shift+Break+}"
      }
     },
     {
@@ -7927,6 +7933,7 @@
       "mfm": "~150BOOT\n",
       "raw": "~150BOOT\n",
       "scp": "~150BOOT\n",
+      "td0": "~150BOOT\n",
       "vdk": "~150BOOT\n"
      }
     },
@@ -7956,6 +7963,7 @@
       "mfm": "~150BOOT\n",
       "raw": "~150BOOT\n",
       "scp": "~150BOOT\n",
+      "td0": "~150BOOT\n",
       "vdk": "~150BOOT\n"
      }
     }
@@ -28025,7 +28033,14 @@
       "mzf",
       "wav",
       "csw"
-     ]
+     ],
+     "typed": {
+      "csw": "~300C{Play}",
+      "mtw": "~300C{Play}",
+      "mzf": "~300C{Play}",
+      "mzt": "~300C{Play}",
+      "wav": "~300C{Play}"
+     }
     }
    ]
   },
@@ -33191,7 +33206,6 @@
     }
    ],
    "keys": {
-    "Key #": "#",
     "Key '": "'",
     "Key ,": ",",
     "Key -": "-",
@@ -33270,6 +33284,7 @@
     "Key P": "P",
     "Key Page Down": "Page Down",
     "Key Page Up": "Page Up",
+    "Key Pound": "#",
     "Key Print": "PrintScreen",
     "Key Q": "Q",
     "Key R": "R",
@@ -33313,7 +33328,19 @@
       "mfm",
       "raw",
       "ctr"
-     ]
+     ],
+     "typed": {
+      "adf": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "apd": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "ctr": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "hfe": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "hxcstream": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "ipf": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "jfd": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "mfm": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "raw": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "scp": "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n"
+     }
     },
     {
      "id": "hard_disk",
@@ -66956,7 +66983,7 @@
     {
      "key": "bios",
      "name": "BIOS",
-     "about": "What is in its flash ROM. Estex DSS 1.70 and later want 3.05 or 3.06, which its enthusiasts wrote.",
+     "about": "What is in its flash ROM. Estex DSS 1.70 and later want 3.06, which its enthusiasts wrote.",
      "default": "3.04",
      "options": [
       {
@@ -71254,12 +71281,15 @@
      ],
      "typed": {
       "ctr": "{Left Shift*60}",
+      "fdi": "{Left Shift*60}",
       "hfe": "{Left Shift*60}",
       "hxcstream": "{Left Shift*60}",
       "ipf": "{Left Shift*60}",
       "mfm": "{Left Shift*60}",
       "raw": "{Left Shift*60}",
-      "scp": "{Left Shift*60}"
+      "scp": "{Left Shift*60}",
+      "td0": "{Left Shift*60}",
+      "udi": "{Left Shift*60}"
      }
     },
     {
@@ -71281,12 +71311,15 @@
      ],
      "typed": {
       "ctr": "{Left Shift*60}",
+      "fdi": "{Left Shift*60}",
       "hfe": "{Left Shift*60}",
       "hxcstream": "{Left Shift*60}",
       "ipf": "{Left Shift*60}",
       "mfm": "{Left Shift*60}",
       "raw": "{Left Shift*60}",
-      "scp": "{Left Shift*60}"
+      "scp": "{Left Shift*60}",
+      "td0": "{Left Shift*60}",
+      "udi": "{Left Shift*60}"
      }
     },
     {
@@ -81757,7 +81790,19 @@
       "mfm",
       "raw",
       "ctr"
-     ]
+     ],
+     "typed": {
+      "adf": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "apd": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "ctr": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "hfe": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "hxcstream": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "ipf": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "jfd": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "mfm": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "raw": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n",
+      "scp": "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n"
+     }
     },
     {
      "id": "hard_disk",

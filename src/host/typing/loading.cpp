@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
+#include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
 #include "devices/storage/tape/analysis/fsk_reader.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -28,6 +29,8 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
+#include "host/typing/apple2_tapes.h"
+#include "host/typing/risc_os_desktop.h"
 #include "host/typing/st_desktop.h"
 #include "media/medium/medium.h"
 
@@ -756,49 +759,29 @@ const DiskFile* main_file(const std::vector<DiskFile>& files, std::string_view b
   return nullptr;
 }
 
-// A RISC OS disk, from the command line that F12 opens on the desktop: the application named for the disk, or a !Boot
-// file, or the first application that isn't one of the system's. From any other the folder is opened for its user.
 std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
-  const std::string command = risc_pc ? "~1150{F12}~30" : "~900{F12}~30"; // RISC OS 4 takes the longest
-  constexpr std::string_view kNotGames =
-      "!system !fonts !scrap !help !readme !read_me !info !sysmerge !maxmem !maxmemory "
-      "!control !instruct !runinfo !patches !js !joystick !decompdr !slowa3000";
-  constexpr std::size_t kAlike = 3; // letters of an application's name that start a word of the disk's
-  const auto plain = [](const std::string& text) {
-    return std::ranges::all_of(text, [](char c) { return c > ' ' && c < 0x7F && c != '{' && c != '}' && c != '~'; });
-  };
-  const auto game = lower(name);
-  const auto alike = [&](const std::string& application) {
-    const auto letters = application.substr(1, kAlike);
-    for (auto at = game.find(letters); at != std::string::npos; at = game.find(letters, at + 1)) {
-      if (at == 0 || std::isalnum(static_cast<unsigned char>(game[at - 1])) == 0) {
-        return true;
-      }
-    }
-    return false;
-  };
-  std::string boot, first, named;
+  std::vector<media::FileEntry> files; // none where the disk can't be read: its folder is opened
   try {
     const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
     if (!medium.volumes.empty() && medium.volumes.front().files) {
-      for (const auto& file : medium.volumes.front().files->list()) {
-        const auto small = lower(file.name);
-        if (!small.starts_with("!") || small.size() < 2 || !plain(file.name) || one_of(small, kNotGames)) {
-          continue;
-        }
-        if (small == "!boot") {
-          boot = file.name;
-        } else if (file.folder) {
-          first = first.empty() ? file.name : first;
-          named = named.empty() && alike(small) ? file.name : named;
-        }
-      }
+      files = medium.volumes.front().files->list();
     }
   } catch (const std::exception&) {
-    first.clear(); // no disk that can be read: its folder is opened
+    files.clear();
   }
-  const auto& chosen = !named.empty() ? named : !boot.empty() ? boot : first;
-  return command + (chosen.empty() ? "Filer_OpenDir ADFS::0.$\n~30\n" : "Run ADFS::0.$." + chosen + "\n");
+  return risc_os_script(files, name, risc_pc);
+}
+
+// A TI-74's cartridge: its programs are run by name. A list of them is under the name DIR, where there is one, and
+// Learn Pascal is PASCAL. The names are in the cartridge backwards, as the machine compares them.
+std::string ti74_cartridge(Bytes data) {
+  constexpr std::array<std::uint8_t, 2> kMark{0xA5, 0x5A}; // a TI-95's begins with its version
+  if (data.size() < kMark.size() || !std::ranges::equal(data.first(kMark.size()), kMark)) {
+    return {};
+  }
+  const auto holds = [&](std::string_view name) { return !std::ranges::search(data, name).empty(); };
+  const std::string_view program = holds("LACSAP") ? "PASCAL" : holds("RID\x03") ? "DIR" : "";
+  return program.empty() ? std::string{} : "~120{Clr}~30RUN \"" + std::string(program) + "\"\n";
 }
 
 std::string amstrad_disk(Bytes data, std::string_view name) {
@@ -1763,7 +1746,7 @@ constexpr Loading kLoading[] = {
     {"kc85", "", "kcc kcb tap tp2 kcm sss 853 854 855 wav csw", "~400LOAD\n"},
     {"kc85", "", "img dsk edsk td0 imd hfe scp ipf a2r raw",
      "~450JUMP FC\n"}, // the D004, by its place among the modules
-    {"nascom", "Nascom 2", "cas wav csw", "~150R\n"},
+    {"nascom", "", "cas wav csw", "~150R\n"},
     // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
     // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.
     {"tsconf", "", "img", "{Left Shift*60}"},
@@ -1804,7 +1787,7 @@ constexpr Loading kLoading[] = {
     {"bit90", "", kTapes, "~800LOAD\n~60Y{Play}{Tape}RUN\n"}, // after its start-up picture; it asks READY?
     {"pc88", "", kTapes, "~200CLOAD\n"},
     {"fm7", "", kTapes, "~200RUN\"\"\n"},
-    {"dragonbeta", "", "dmk vdk hfe", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
+    {"dragonbeta", "", "dmk vdk hfe dsk imd td0 scp", "~900{8}4/12/01 10:00:00\n"}, // OS-9 loads by itself, and asks the time
     // Ctrl held at power-on drops the pretend second drive, whose memory some games load over. Then "Enter date", which
     // a disk without AUTOEXEC asks.
     {"msx", "", "dsk", "{Ctrl*400}~200\n"},
@@ -1859,7 +1842,7 @@ constexpr Loading kLoading[] = {
     {"pasopia", "", kTapes, "~300\n~150CLOAD\n"},
     {"vector06", "", "bas cas wav csw", "{Key F1+Key Lock+Key Load}{Key F1*100}~20{Play}{Tape}{Lock+Reset}"},
     {"vector06", "", "fdd", "~100{Lock+Load}~200{Lock+Reset}"}, // the boot ROM reads the disk, then lets it start
-    {"bk", "bk-0010 bk-0010-01", "bkd img",
+    {"bk", "bk-0010 bk-0010-01", "bkd img dsk",
      "~250S160000\n"}, // the monitor's "go" to the disk ROM; a BK-0011M goes itself
 };
 
@@ -2084,12 +2067,18 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "apple1") {
     return tape ? apple1_script(name) : apple1_program_script(data);
   }
+  if (core == "apple2" && one_of(ext, "wav csw")) {
+    return apple2_tape_script(apple2_records(data, ext == "csw"), model == "II");
+  }
   if (core == "atarist") {
     return st_disk(data, name, sync, model);
   }
   if (one_of(core, "archimedes riscpc") && (dump || one_of(ext, "adf jfd apd")) &&
       !one_of(sync.get_string("rom"), "120 030 test")) { // Arthur's desktop has no command line
     return risc_os_disk(data, name, core == "riscpc");
+  }
+  if (core == "amstradcpc" && one_of(ext, "bas bin") && devices::amsdos_has_header(data)) {
+    return "~150RUN\"" + devices::amsdos_name(data) + "\n"; // on a disc that the core makes for it
   }
   if (core == "amstradcpc" && (dump || one_of(ext, "dsk edsk"))) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);
@@ -2124,6 +2113,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "zxspectrum" && one_of(model, "DidaktikM DidaktikKompakt") && one_of(ext, "d80 d40")) {
     return "~250R\n"; // MDOS runs the program that the disk names
+  }
+  if (core == "ti74") {
+    return ti74_cartridge(data);
   }
   if (core == "tandy2000") {
     return pc_disk(data, name, sync, "tandy2000");

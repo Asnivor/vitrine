@@ -12,7 +12,9 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/session.h"
+#include "host/typing/apple2_tapes.h"
 #include "host/typing/loading.h"
+#include "host/typing/risc_os_desktop.h"
 #include "host/typing/typist.h"
 #include "media/create/blank.h"
 #include "media/edit/edit.h"
@@ -266,7 +268,6 @@ TEST_CASE("An Acorn System's disk starts itself, or its BASIC is run", "[typing]
   disk[0x106] = 3 << 4;
   CHECK(loading("acornsys", "a.ssd", disk) == "~60{Break}");
   CHECK(loading("acornsys", "a.uef", {}) == "~100RUN \"\"\n~30{Play} ");
-  CHECK(loading("riscpc", "a.adf", {}).empty()); // the desktop needs nothing typed
 }
 
 TEST_CASE("A C65 disk runs its first program, unless it starts by itself", "[typing][c65]") {
@@ -1012,15 +1013,72 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
 
 TEST_CASE("A RISC OS disk starts the application that is its game's", "[typing][archimedes]") {
   const auto start = [](std::string_view image, const std::vector<std::string>& folders) {
-    media::ImageEdit edit(media::open_medium(media::make_blank(*media::find_blank("adfs-hard-disk"), {}), "a.hdf"));
+    std::vector<media::FileEntry> files;
     for (const auto& folder : folders) {
-      (void)edit.make_folder(0, "", folder);
+      files.push_back({.name = folder, .folder = true});
     }
-    return loading("archimedes", image, edit.image());
+    return risc_os_script(files, image, false);
   };
   CHECK(start("Elite (1991).adf", {"!Help", "!Other", "!Elite"}) == "~900{F12}~30Run ADFS::0.$.!Elite\n");
   CHECK(start("Chuck Rock.adf", {"!System", "!Game"}) == "~900{F12}~30Run ADFS::0.$.!Game\n");
   CHECK(start("Data.adf", {"Levels"}) == "~900{F12}~30Filer_OpenDir ADFS::0.$\n~30\n");
+  CHECK(loading("riscpc", "a.adf", {}) == "~1150{F12}~30Filer_OpenDir ADFS::0.$\n~30\n"); // one that can't be read
+}
+
+TEST_CASE("A TI-74's cartridge is started by the name of its list, or of Learn Pascal", "[typing][ti74]") {
+  const auto start = [](std::string_view inside) {
+    std::vector<std::uint8_t> data{0xA5, 0x5A, 0, 0};
+    data.insert(data.end(), inside.begin(), inside.end());
+    return loading("ti74", "a.bin", data);
+  };
+  CHECK(start("LACSAP") == "~120{Clr}~30RUN \"PASCAL\"\n");
+  CHECK(start("RID\x03") == "~120{Clr}~30RUN \"DIR\"\n");
+  CHECK(start("OTHER").empty());
+  CHECK(loading("ti74", "a.bin", {0x02, 0x1B}).empty()); // a TI-95's
+}
+
+TEST_CASE("An Amstrad CPC's program outside a disc is run by the name in its header", "[typing][amstradcpc]") {
+  std::vector<std::uint8_t> file(200);
+  std::ranges::copy(std::string_view("GAME    BAS"), file.begin() + 1);
+  CHECK(loading("amstradcpc", "a.bas", file).empty()); // the header's sum is wrong
+  constexpr std::size_t kSummed = 67;
+  const int sum = std::accumulate(file.begin(), file.begin() + kSummed, 0);
+  file[kSummed] = static_cast<std::uint8_t>(sum);
+  file[kSummed + 1] = static_cast<std::uint8_t>(sum >> 8);
+  CHECK(loading("amstradcpc", "a.bas", file).starts_with("~150RUN\"GAME"));
+}
+
+TEST_CASE("An Apple II's tape is loaded by the kind of its records", "[typing][apple2_tape]") {
+  using Record = vitrine::devices::Apple2TapeRecord;
+  constexpr std::int64_t kSecond = 3'500'000;
+  const auto record = [](std::vector<std::uint8_t> data, std::int64_t seconds) {
+    return Record{std::move(data), true, seconds * kSecond, (seconds + 1) * kSecond};
+  };
+  const std::vector<std::uint8_t> program(256, 0x20);
+  // Applesoft's length has a third byte, and its top bit means that the program runs by itself.
+  CHECK(apple2_tape_script(std::vector{record({0x00, 0x01, 0x55}, 12), record(program, 30)}, false) ==
+        "~100{Ctrl+Reset}~60LOAD{Play}~330\n~1590RUN\n");
+  CHECK(apple2_tape_script(std::vector{record({0x00, 0x01, 0xD5}, 12), record(program, 30)}, false) ==
+        "~100{Ctrl+Reset}~60LOAD{Play}~330\n");
+  // A spoilt first copy is passed over.
+  std::vector copies{record({0x00, 0x01, 0x55}, 12), record(program, 30), record({0x00, 0x01, 0x55}, 62),
+                     record(program, 80)};
+  copies[1].good = false;
+  CHECK(apple2_tape_script(copies, false) == "~100{Ctrl+Reset}~60LOAD{Play}~3330\n~1590RUN\n");
+  // Integer BASIC is the first Apple II's.
+  const std::vector integer{record({0x00, 0x01}, 12), record(program, 30)};
+  CHECK(apple2_tape_script(integer, true) == "~100{Reset}~60E000G\n~30LOAD{Play}~330\n~1590RUN\n");
+  CHECK(apple2_tape_script(integer, false).empty());
+  CHECK(wants_first_apple2(integer));
+  // Parts of the memory: what was typed, the monitor's own cells, and a jump into itself.
+  CHECK(apple2_tape_script(std::vector{record({0xC8, 0xCC, 0xD4, 0xBA, 0xD3}, 20)}, true) ==
+        "~100{Reset}~60{}200.204R{Play}~810\n");
+  CHECK(apple2_tape_script(std::vector{record({0x00, 0x01, 0xFF, 0xAA, 0x00}, 20)}, true) ==
+        "~100{Reset}~60{}30.34R{Play}~810\n");
+  CHECK(apple2_tape_script(std::vector{record({0x4C, 0x03, 0x08, 0x60}, 20)}, false) ==
+        "~100{Ctrl+Reset}~60CALL -151\n~30{}800.803R 800G{Play}~810\n");
+  CHECK(apple2_tape_script(std::vector{record({0x12, 0x34, 0x56, 0x78}, 20)}, true).empty()); // nobody knows where
+  CHECK(apple2_tape_script({}, true).empty());
 }
 
 } // namespace vitrine::host
