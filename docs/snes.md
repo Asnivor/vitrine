@@ -69,6 +69,7 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 
 - `tests/roms/snes`: a cartridge of our own: the memories, copies, product and quotient, a change of colour by HDMA, both interrupts, layers, objects, the
   turned layer, the sound unit with a program of its own, and every button of two pads.
+- Far East of Eden Zero's own check of its cartridge finds the SPC7110, the RAM and the clock all right.
 - `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`,
   `[upd7725]`, `[superfx]`, `[sa1]`, `[hg51b]`, `[sdd1]`, `[spc7110]`, `[rtc4513]`, `[bs_memory]`: the chips.
 

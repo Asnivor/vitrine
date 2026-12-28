@@ -357,7 +357,7 @@ TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") 
 TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
   for (const char* name :
        {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom", "mariorpg", "kirby3",
-        "megamanx2", "megamanx3", "tengai", "starocean", "sfa2", "metalcombat", "bsx"}) {
+        "megamanx2", "megamanx3", "starocean", "sfa2", "metalcombat", "bsx"}) {
     DYNAMIC_SECTION(name) {
       TestMachine machine("snes", "snes");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
@@ -371,6 +371,18 @@ TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
       CHECK(machine.rows_changed(before) > 30);
     }
   }
+}
+
+// With an empty battery it checks its chip first, then its memories, and wants the power off and on after each.
+TEST_CASE("Super Nintendo: Tengai Makyou Zero finds its chip and its clock right", "[snes]") {
+  TestMachine machine("snes", "sfc");
+  machine.insert_file("cartridge", kCartridges / "tengai.sfc");
+  machine.run(600);
+  machine.press({"P1 A"}, 8, 400);
+  machine.press({"Power"}, 2, 500);
+  machine.press({"P1 B"}, 8, 400);
+  machine.press({"Power"}, 2, 900);
+  CHECK(machine.run_until([&] { return machine.lit_pixels() > 5000; }, 600)); // its introduction, and no more text
 }
 
 TEST_CASE("Super Nintendo: a Sufami Turbo cartridge brings its base along", "[snes]") {

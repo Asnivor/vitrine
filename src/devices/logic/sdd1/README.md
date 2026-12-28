@@ -14,4 +14,4 @@ ares' `ares/sfc/coprocessor/sdd1` (ISC), commit 620acad1fa. Rewritten; the table
 - Eight lengths of Golomb codes, 32 contexts, four forms of characters.
 - Unpacking takes no time of its own.
 
-Tests: `[sdd1]`, with a stream coded by hand. No game with the chip has been tried.
+Tests: `[sdd1]`, with a stream coded by hand. Star Ocean and Street Fighter Alpha 2 show their pictures.
