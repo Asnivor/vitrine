@@ -44,6 +44,8 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm32_disasm.cpp
   cpu/arm/arm_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
+  storage/optical/cdic/cdic.cpp
+  storage/optical/cdic/cdic.h
   storage/optical/cd_image/cd_bundle.cpp
   storage/optical/cd_image/cd_bundle.h
   sound/gf1/gravis_ultrasound.cpp
@@ -137,6 +139,8 @@ add_library(vitrine_devices STATIC
   io/mc68681/mc68681.h
   io/upd71071/upd71071.cpp
   io/upd71071/upd71071.h
+  sound/xa_adpcm/xa_adpcm.cpp
+  sound/xa_adpcm/xa_adpcm.h
   sound/rf5c68/rf5c68.cpp
   sound/rf5c68/rf5c68.h
   storage/scsi/cdrom/scsi_cdrom.cpp
@@ -228,6 +232,11 @@ add_library(vitrine_devices STATIC
   printer/serial_printer/serial_printer.h
   io/tms9901/tms9901.cpp
   io/tms9901/tms9901.h
+  rtc/mk48t08/mk48t08.cpp
+  rtc/mk48t08/mk48t08.h
+  soc/scc68070/cycles.cpp
+  soc/scc68070/scc68070.cpp
+  soc/scc68070/scc68070.h
   rtc/mm58274/mm58274.cpp
   rtc/mm58274/mm58274.h
   rtc/mm58174/mm58174.cpp
@@ -1025,6 +1034,8 @@ target_sources(vitrine_devices PRIVATE
   soc/sa1/sa1.cpp
   soc/sa1/sa1.h
   soc/s_cpu/s_cpu.inl
+  video/mcd212/mcd212.cpp
+  video/mcd212/mcd212.h
   video/snes_ppu/layers.cpp
   video/snes_ppu/snes_beam.h
   video/snes_ppu/snes_ppu.cpp
@@ -1555,6 +1566,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/rtc4513/tests/rtc4513_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/sa1/tests/sa1_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/snes_ppu/tests/snes_ppu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/mcd212/tests/mcd212_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/scc68070/tests/scc68070_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/mk48t08/tests/mk48t08_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/xa_adpcm/tests/xa_adpcm_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cdic/tests/cdic_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ez80f92/tests/ez80f92_tests.cpp

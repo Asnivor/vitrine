@@ -528,6 +528,8 @@ add_library(vitrine_cores_shared STATIC
   shared/bus_domain.h
   shared/capricorn_debug.h
   shared/calendar.cpp
+  shared/disc_slot.cpp
+  shared/disc_slot.h
   shared/calendar.h
   shared/cartridge_batteries.cpp
   shared/cartridge_batteries.h
@@ -1358,6 +1360,17 @@ vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_cdi vitrine::cores::cdi
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_REPORT_BUS_ACCESS=true)
+add_library(vitrine_cdi STATIC
+  cdi/cdi.cpp
+  cdi/cdi.h
+  cdi/slave.cpp
+  cdi/slave.h
+)
+target_link_libraries(vitrine_cdi PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_cdi)
+vitrine_target_defaults(vitrine_cdi)
+
 add_library(vitrine_snes STATIC
   snes/snes.cpp
   snes/snes.h
@@ -3088,7 +3101,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_gamemaster
                                             vitrine_megaduck
                                             vitrine_neogeo
-                                            vitrine_snes)
+                                            vitrine_snes
+                                            vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

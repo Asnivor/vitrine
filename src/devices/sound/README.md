@@ -41,6 +41,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `ymopl/` | `YmOpl`: the Yamaha YM3812 (OPL2) and YMF262 (OPL3) FM synthesisers (sound cards for the PC) | ymfm (BSD-3); see its README |
 | `ym2151/` | `Ym2151`: the Yamaha YM2151 (OPM) FM synthesiser (the X68000) | ymfm (BSD-3); see its README |
 | `ym2612/` | `Ym2612`: the Yamaha YM2612 (OPN2) and YM3438 FM synthesisers (the FM Towns) | ymfm (BSD-3); see its README |
+| `xa_adpcm/` | `XaAdpcm`: the packed sound of CD-i and CD-ROM XA discs | MAME `cdicdic.cpp` (BSD-3); see its README |
 | `rf5c68/` | `Rf5c68`: the Ricoh RF5C68 PCM sound source (the FM Towns) | MAME `rf5c68.cpp` (BSD-3); see its README |
 | `msm6258/` | `Msm6258`: the OKI MSM6258 ADPCM voice chip (the X68000) | MAME `okim6258.cpp` (BSD-3); see its README |
 | `msm5205/` | `Msm5205`: the OKI MSM5205 ADPCM voice chip (the RM Nimbus) | Vitrine's own, from Oki's data sheet; see its README |

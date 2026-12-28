@@ -4618,3 +4618,12 @@ A program of our own stands in for the sound unit's boot ROM.
 | `snes.cx4` | `cx4.bin` | `a002f4efba42775a31185d443f3ed1790b0e949a` | for Mega Man X2 and Mega Man X3 |
 
 Not to be had freely: files of one's own go into `userdata/firmware/snes/`.
+
+## Philips CD-i (`cdi`)
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `cdi.220` | `cdi220b.rom` | `53360a1f21ddac952e95306ced64186a3fc0b93e` | for the CD-i 220 |
+| `cdi.200` | `cdi200.rom` | `d961de803c89b3d1902d656ceb9ce7c02dccb40a` | for the CD-i 200 |
+
+The names are those in MAME's `cdimono1` set. Not to be had freely: files of one's own go into `userdata/firmware/cdi/`.

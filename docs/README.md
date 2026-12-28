@@ -334,6 +334,7 @@ into that repo and will drift.
 | [megaduck.md](megaduck.md) | Welback's Mega Duck and Cougar Boy: what differs from the Game Boy, playing, open items |
 | [neogeo.md](neogeo.md) | SNK's Neo Geo of 1990: cartridges and their boards, sets of ROMs, the video chip, what is open |
 | [snes.md](snes.md) | Nintendo's Super Famicom and Super Nintendo of 1990: models, cartridges and their chips, controllers, what is open |
+| [cdi.md](cdi.md) | The CD-i players with the first board: the map, the SCC68070, what differs from MAME, what is left out |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
 | [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
 | [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |

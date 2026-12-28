@@ -65,6 +65,7 @@
 #include "cores/c65/c65.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cc40/cc40.h"
+#include "cores/cdi/cdi.h"
 #include "cores/cgenie/cgenie.h"
 #include "cores/champion2711/champion2711.h"
 #include "cores/channelf/channelf.h"
@@ -420,7 +421,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &socrates_factory(),     &nes_factory(),
       &megadrive_factory(),    &gameboy_factory(),
       &atarilynx_factory(),    &gamemaster_factory(),
-      &megaduck_factory(), &neogeo_factory(), &snes_factory(),     &abc1600_factory(),
+      &megaduck_factory(), &neogeo_factory(), &snes_factory(), &cdi_factory(),     &abc1600_factory(),
       &jukebox_factory(),      &testcore_factory(),
   });
   return kCores;
