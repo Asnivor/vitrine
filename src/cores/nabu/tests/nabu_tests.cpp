@@ -195,6 +195,26 @@ TEST_CASE("NABU: CP/M starts from disks, and takes what is typed", "[nabu]") {
   }
 }
 
+TEST_CASE("NABU: CP/M starts from a hard disk, whose files change (local)", "[nabu][local]") {
+  const auto image = cores::testing::kLocalData / "nabu/nabunetwork/x/hdd_leo2_mbasic/hdd.chd";
+  TestMachine machine("nabu", "nabu");
+  machine.insert_file("hard_disk", image);
+  CHECK(machine.run_until([&] { return shows(machine, "3. HARD DISK"); }, 1000));
+  machine.press({"Key 3"});
+  machine.run(60);
+  machine.press({"Key Go"});
+  const bool started = machine.run_until([&] { return shows(machine, "E>"); }, 3000);
+  REQUIRE(started);
+  type(machine, "DIR\n");
+  machine.run(300);
+  CHECK(shows(machine, "SUBMIT"));
+  type(machine, "PIP ZZZ.TST=RS232.SUB\n");
+  machine.run(400);
+  type(machine, "DIR ZZZ.TST\n");
+  machine.run(200);
+  CHECK((shows(machine, "ZZZ       TST") || shows(machine, "ZZZ      TST")));
+}
+
 TEST_CASE("NABU: states replay", "[nabu]") {
   TestMachine machine("nabu", "nabu");
   machine.insert_file("network", kMedia / "programs" / "snake.nabu");
