@@ -16,4 +16,5 @@ sectors a cylinder) says so, else 80 single-sided.
 Each track is built as an MFM track (devices/storage/floppy/media) with a gap 3 of 24 (DragonDOS's). Written
 back: VDK as VDK (Vitrine's header), DSK/JVC as headerless JVC (a two-byte header for two sides).
 
-Tests: `src/devices/storage/floppy/tests/jvc_vdk_tests.cpp` (round trips of both, the geometry rules).
+Tests: `src/devices/storage/floppy/formats/jvc_vdk/tests/jvc_vdk_tests.cpp` (the format layouts and
+geometry rules), and `src/devices/storage/floppy/tests/jvc_vdk_tests.cpp`.

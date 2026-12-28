@@ -13,4 +13,5 @@
 - `trs80_disk_from_flux` writes a single-density disk back as JV1 and any other as an extended DSK.
 
 Derived from MAME `src/lib/formats/trs80_dsk.cpp` and `dmk_dsk.cpp` (BSD-3-Clause; Dirk Best, Wilbert Pol, tim lindner).
-Moved here from the TRS-80 core on 23 December 2026, for the media tool. Tests: the TRS-80 core's and the media tool's.
+Moved here from the TRS-80 core on 23 December 2026, for the media tool. Tests: `[trs80]` in
+`tests/trs80_formats_tests.cpp`.

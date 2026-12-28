@@ -16,4 +16,4 @@ in the file: the core makes the cartridge of it, and the media library shows it 
 | `ti99_rpk/` | the TI-99/4A's `.rpk` | Vitrine's own; was `src/cores/ti99/cartridge.cpp` |
 | `x16_crt/` | the Commander X16's `.crt` | Vitrine's own, from the layout in the X16 emulator's `cartridge.h` |
 
-The tests are the cores' own and `tests/unit/media/rom_tests.cpp`.
+Each format has its own test file beside it, with a `[folder]` Catch2 tag.

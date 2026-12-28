@@ -26,4 +26,4 @@ Vitrine's own code, from the format's public descriptions:
 - the KERNAL's pulse encoding and record layout as the C64 tape-format write-ups describe them (Luigi Di
   Fraia's "C64 tape format" analysis, the C64 KERNAL disassemblies).
 
-No code is taken from either. Tests: `../../tests/c64tap_tests.cpp`.
+No code is taken from either. Tests: `src/devices/storage/tape/formats/c64tap/tests/c64tap_tests.cpp`.

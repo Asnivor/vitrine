@@ -8,4 +8,4 @@ tracks, sides and density.
   was published at powertrancortex.com.
 - 16 sectors a track, 1 to 16: 128 bytes in FM, or 256 in MFM with three A1 marks and no byte after them.
 - That a cylinder's two sides follow one another is taken from what CDOS reads.
-- Tests: `../../tests/cortex_dsk_tests.cpp` (`[cortexdsk]`).
+- Tests: `tests/cortex_dsk_tests.cpp` and `../../tests/cortex_dsk_tests.cpp` (`[cortexdsk]`).

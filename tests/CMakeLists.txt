@@ -67,6 +67,12 @@ add_executable(vitrine_tests
   unit/media/transfer_tests.cpp
   unit/media/tape_edit_tests.cpp
   unit/media/ipf_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/oric/tests/oric_formats_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/sam/tests/sam_formats_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/vtech/tests/vtech_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/x68000/tests/x68000_formats_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atari8/tests/disk_image_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/jvc_vdk/tests/jvc_vdk_tests.cpp
   unit/media/local_media_tests.cpp
   unit/media/small_dos_tests.cpp
   unit/host/timeline_tests.cpp
@@ -174,6 +180,14 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/sound/lmc1992/tests/lmc1992_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc68901/tests/mc68901_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/atarist/tests/st_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/ace/tests/ace_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/galaksija/tests/galaksija_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/microtan/tests/microtan_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/nascom/tests/nas_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/primo/tests/primo_program_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/sorcerer/tests/sorcerer_snapshot_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/spg/tests/spg_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/snapshot/nex/tests/nex_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/atari030_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/table_walk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atari030/tests/tt_scsi_tests.cpp
@@ -457,7 +471,9 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/fm11/tests/fm11_raw_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/mc6854/tests/mc6854_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/tms9909/tests/tms9909_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cortex_dsk/tests/cortex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/cortex_dsk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/flex_dsk/tests/flex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/tests/flex_dsk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/kr2376/tests/kr2376_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/video/sff96364/tests/sff96364_tests.cpp

@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/oric/oric_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cstring>
+#include <vector>
+
+namespace {
+
+void put_le32(std::vector<std::uint8_t>& d, std::size_t at, std::uint32_t v) {
+  for (int i = 0; i < 4; ++i) {
+    d[at + static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(v >> (8 * i));
+  }
+}
+
+} // namespace
+
+namespace vitrine::devices {
+
+TEST_CASE("Oric formats: MFM_DISK has a 256-byte header and 6400-byte track slots", "[oric][floppy]") {
+  std::vector<std::uint8_t> image(256 + 6400);
+  std::memcpy(image.data(), "MFM_DISK", 8);
+  put_le32(image, 8, 1);
+  put_le32(image, 12, 1);
+  put_le32(image, 16, 1);
+  auto& track = image[256];
+  track = 0xA1;
+  image[257] = 0xA1;
+  image[258] = 0xA1;
+  image[259] = 0xFE;
+  image[260] = 0;
+  image[261] = 0;
+  image[262] = 1;
+  image[263] = 1;
+  image[264] = 0x12;
+  image[265] = 0x34;
+  REQUIRE(is_oric_mfm_disk(image));
+  const auto disk = flux_from_oric_mfm_disk(image);
+  REQUIRE(disk.track(0, 0));
+  WeakBitRng rng;
+  const auto sectors = mfm_format::decode_sectors(*disk.track(0, 0), rng);
+  REQUIRE(sectors.size() == 1);
+  CHECK(sectors[0].c == 0);
+  CHECK(sectors[0].h == 0);
+  CHECK(sectors[0].r == 1);
+  CHECK(sectors[0].n == 1);
+  CHECK_FALSE(sectors[0].data_crc_ok);
+}
+
+TEST_CASE("Oric formats: ORICDISK is sectors in track order and Jasmin is interleaved", "[oric][floppy]") {
+  std::vector<std::uint8_t> old(256 + 17 * 256);
+  std::memcpy(old.data(), "ORICDISK", 8);
+  put_le32(old, 8, 1);
+  put_le32(old, 12, 1);
+  put_le32(old, 16, 17);
+  old[256] = 0x11;
+  old.back() = 0xEE;
+  REQUIRE(is_oric_old_disk(old));
+  const auto old_disk = flux_from_oric_old_disk(old);
+  WeakBitRng rng;
+  const auto sectors = mfm_format::decode_sectors(*old_disk.track(0, 0), rng);
+  REQUIRE(sectors.size() == 17);
+  CHECK(sectors.front().r == 1);
+  CHECK(sectors.front().data[0] == 0x11);
+  CHECK(sectors.back().r == 17);
+
+  std::vector<std::uint8_t> jasmin(41u * 17u * 256u);
+  jasmin[0] = 0x33;
+  jasmin[256 * (6 * 1 % 17)] = 0x44; // sector 6 is laid out first in track 1
+  REQUIRE(is_oric_jasmin_raw(jasmin));
+  const auto jasmin_disk = flux_from_oric_jasmin_raw(jasmin);
+  REQUIRE(jasmin_disk.track(1, 0));
+  CHECK(mfm_format::decode_sectors(*jasmin_disk.track(1, 0), rng).size() == 17);
+}
+
+TEST_CASE("Oric formats: MFM writer and damaged inputs", "[oric][floppy]") {
+  FluxDisk disk;
+  disk.declare_geometry(1, 1);
+  std::vector<TrackSector> track;
+  TrackSector sector;
+  sector.c = 0;
+  sector.h = 0;
+  sector.r = 1;
+  sector.n = 1;
+  sector.data.assign(256, 0xA5);
+  track.push_back(sector);
+  disk.set_track(0, 0, mfm_format::build_standard_track(track, 38));
+  const auto image = oric_mfm_disk_from_flux(disk);
+  REQUIRE(image.size() == 256 + 6400);
+  CHECK(std::memcmp(image.data(), "MFM_DISK", 8) == 0);
+  CHECK(load_oric_disk(image).track(0, 0));
+
+  CHECK_FALSE(is_oric_disk(std::vector<std::uint8_t>{}));
+  CHECK_THROWS_AS(load_oric_disk({}), DiskFormatError);
+  auto cut = std::vector<std::uint8_t>(256 + 6400);
+  std::memcpy(cut.data(), "MFM_DISK", 8);
+  cut.resize(300);
+  CHECK_FALSE(is_oric_disk(cut));
+  CHECK_THROWS_AS(flux_from_oric_mfm_disk(cut), DiskFormatError);
+  CHECK_THROWS_AS(flux_from_oric_jasmin_raw(std::vector<std::uint8_t>(178)), DiskFormatError);
+}
+
+} // namespace vitrine::devices

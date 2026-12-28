@@ -21,4 +21,5 @@ The MFM_DISK reader and the Jasmin layout follow MAME's `src/lib/formats/oric_ds
 Olivier Galibert; `licenses/MAME-oric-BSD-3-Clause.txt`). The ORICDISK layout is from the images themselves
 (TOSEC's `Linker` disk: 1 side, 21 tracks, 17 sectors, 91,648 bytes). The writer is Vitrine's.
 
-Tests: `src/cores/oric/tests/` (Sedoric and Oric DOS disks booting through the Microdisc).
+Tests: `src/devices/storage/floppy/formats/oric/tests/oric_formats_tests.cpp`
+(the in-memory format layouts), and `src/cores/oric/tests/` for Sedoric and Oric DOS disks booting through the Microdisc.

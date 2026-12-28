@@ -1146,6 +1146,15 @@ target_sources(vitrine_devices PRIVATE
 
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/amsdos/tests/amsdos_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/atari_dos/tests/atari_dos_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/headersave/tests/headersave_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/ordos/tests/ordos_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/vz/tests/vz_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/c64tap/tests/c64tap_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/nascom_cas/tests/nascom_cas_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/oric_tap/tests/oric_tap_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/x1_tape/tests/x1_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/games/ay38500/tests/ay38500_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/capricorn/tests/capricorn_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hti/tests/hti_tape_tests.cpp
@@ -1229,7 +1238,10 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/floppy_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/hard_disk/profile/tests/profile_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/nib_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/nib/tests/nib_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/p64_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/p64/tests/p64_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/larken/tests/larken_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/sam_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/acorn_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/am29f040/tests/am29f040_tests.cpp
@@ -1244,7 +1256,14 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/msm5832/tests/msm5832_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/ds17887/tests/ds17887_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ata/tests/ata_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/cbm_crt/tests/cbm_crt_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/atari_car/tests/atari_car_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/cpc/tests/cpc_cartridge_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/ibm_pcjr/tests/jr_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/psion_datapack/tests/psion_datapack_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/ti99_rpk/tests/rpk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/timex_dck/tests/dck_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/x16_crt/tests/x16_crt_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/hd44780/tests/hd44780_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/nsc810/tests/nsc810_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/ide/tests/ide_channel_tests.cpp
@@ -1269,6 +1288,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/f011/tests/f011_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/flux_format_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/d81_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/d81/tests/d81_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/hxc_stream_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/wd1793_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp
@@ -1390,10 +1410,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/solos_ent/tests/solos_ent_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/h17/tests/h17_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/imsai_fif/tests/imsai_fif_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/imsai_dsk/tests/imsai_dsk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/avr8/tests/avr8_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/gigatron/tests/gigatron_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/lh5801/tests/lh5801_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/mits_dcdd/tests/mits_dcdd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/mits_dsk/tests/mits_dsk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/northstar_mdsad/tests/mdsad_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/program/intel_hex/tests/intel_hex_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/h8d/tests/h8d_tests.cpp
@@ -1436,7 +1458,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/a5105_tape/tests/a5105_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/apple2_tape/tests/apple2_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/anadisk_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/anadisk/tests/anadisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/tests/copyqm_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/copyqm/tests/copyqm_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/cgd/tests/cgd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/dti/tests/dti_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/trs80/tests/trs80_formats_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/iq151_tape/tests/iq151_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/ondra_tap/tests/ondra_tap_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/pmd85_tape/tests/pmd85_tape_tests.cpp

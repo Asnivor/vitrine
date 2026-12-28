@@ -9,3 +9,5 @@ track metadata; SBT converts a boot table file into an MGT disk containing `auto
 
 Used by the SAM Coupé core. The format layouts follow the SAD, SDF and SAMdisk
 definitions named in the source comments.
+
+Tests: `src/devices/storage/floppy/formats/sam/tests/sam_formats_tests.cpp`.
