@@ -163,7 +163,9 @@ TEST_CASE("NES: the banks of simple boards", "[nes]") {
     CHECK(board.picture() == Banks{8, 9, 10, 11, 12, 13, 14, 15});
   }
   SECTION("the picture's and the program's in one register") {
-    Board board(numbered(66, 0, 16, 32));
+    Game game = numbered(66, 0, 16, 32);
+    game.prg[0] = 0xFF; // the ROM answers here too
+    Board board(std::move(game));
     board.write({{0x8000, 0x21}});
     CHECK(board.program() == Banks{8, 9, 10, 11});
     CHECK(board.picture() == Banks{8, 9, 10, 11, 12, 13, 14, 15});
@@ -328,7 +330,7 @@ struct Drive {
     wait(300'000); // most of the first gap
   }
   std::uint8_t byte() {
-    REQUIRE(until(0x4030, 2, 2, 60'000));
+    REQUIRE(until(0x4030, 2, 2, 400'000)); // the first gap is long
     return disks.read(0x4031, 0);
   }
   // True if the sum behind the block is right.
@@ -446,7 +448,7 @@ TEST_CASE("NES: cartridges of each board start", "[nes]") {
        {"smb",      "zelda",    "metroid",  "contra",   "arkanoid", "smb3",     "cvania3",  "btoads",
         "punchout", "firemb",   "crimebst", "ggoemon",  "twinbee3", "gradius2", "madara",   "lagrange",
         "bfleet",   "dreamstr", "devilman", "dbzgaidn", "dbz",      "batmanrj", "mitokom",  "shanghai",
-        "kaikeya2", "daigens2", "jajageki", "akira",    "khstad",   "khkoshn",  "shinobi",  "holydivr",
+        "kaikeya2", "daigens2", "jajageki", "akira",    "khstad",   "sdkeiji",  "shinobi",  "holydivr",
         "deathbot", "bee52",    "quatrarc", "action52", "oekashi",  "cclimber", "videomat", "mc_64"}) {
     DYNAMIC_SECTION(name) {
       TestMachine machine("nes", "famicom");

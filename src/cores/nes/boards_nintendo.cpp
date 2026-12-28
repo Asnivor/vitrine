@@ -41,7 +41,7 @@ bool Cartridge::map_nintendo() {
     ram8(2, 3);
     prg8(3, 0);
     mirror_bit(!disk_system_.names_across());
-    break;
+    return true;
   case 1:
   case 105:
   case 155:

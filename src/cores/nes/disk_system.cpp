@@ -317,6 +317,9 @@ void DiskSystem::byte_done() {
 void DiskSystem::read_bit() {
   const bool bit = bit_at(disk_->side(side_), static_cast<std::size_t>(place_));
   ++place_;
+  if ((control_ & kTransfer) == 0) { // the head goes over it, and no byte comes of it
+    return;
+  }
   if (in_gap_ && (control_ & kCheckNow) == 0) {
     if (bit) {
       in_gap_ = false;
@@ -372,6 +375,7 @@ void DiskSystem::write_control(std::uint8_t value) {
   }
   if ((control_ & kTransfer) == 0 && (value & kTransfer) != 0) {
     in_gap_ = true;
+    byte_done_ = false;
     if ((value & kReads) == 0) {
       shift_place_ = 0;
       shift_ = write_byte_;

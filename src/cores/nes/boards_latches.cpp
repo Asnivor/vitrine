@@ -104,7 +104,8 @@ bool Cartridge::write_latches(std::uint16_t address, std::uint8_t value) {
       return true;
     }
     if (submapper_ == 2 || has_conflict(mapper_)) {
-      value = conflict(address, value);
+      // Death Race's board lets the ROM win the lowest bit
+      value = conflict(address, static_cast<std::uint8_t>(mapper_ == 144 ? value | 1 : value));
     }
     break;
   case Where::Ram:

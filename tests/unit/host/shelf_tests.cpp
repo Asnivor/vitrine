@@ -467,8 +467,13 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Video Art/x.bin", bytes("")) == "videoart");
   CHECK(first("Socrates/x.bin", bytes("")) == "socrates");
   CHECK(first("x.nes", bytes("NES\x1A")) == "nes");
+  CHECK(first("Mega Drive/x.bin", bytes("")) == "megadrive");
+  CHECK(first("x.smd", bytes("")) == "megadrive");
+  CHECK(first("g/x.bin", bytes(std::string(0x100, '\0') + "SEGA GENESIS", 4096)) == "megadrive");
   CHECK(first("x.fds", bytes("\x01*NINTENDO-HVC*")) == "nes");
-  CHECK(first("g/x.bin", bytes("\x03" "ATARI7800", 4096)) == "atari7800");
+  CHECK(first("g/x.bin", bytes("\x03"
+                               "ATARI7800",
+                               4096)) == "atari7800");
   CHECK(first("g/x.bin", bytes("H\x04\xD2\xFF", 8192)) == "scv");
   CHECK(first("g/x.vec", bytes("")) == "vectrex");
   CHECK(first("g/x.bin", bytes("g GCE 1983\x80", 4096)) == "vectrex");
@@ -514,7 +519,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Robotron/KC 87/x.tap", kc_tape) == "kc87");
   CHECK(first("Robotron KC 85-3/x.kcc", bytes("")) == "kc85");
   CHECK(first("VEB Robotron Z9001/x.sss", bytes("")) == "kc87");
-  CHECK(first("g/x.com", bytes("\xCD\x20" "B:")) == "kc87");
+  CHECK(first("g/x.com", bytes("\xCD\x20"
+                               "B:")) == "kc87");
   CHECK(first("g/x.com", bytes("\xE9\x10\x01")).empty());
   // a Model 100's programs, and a Tandy 200's
   CHECK(first("g/x.ba", bytes("10 REM")) == "m100");
@@ -737,14 +743,17 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
 TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-companion.wav";
   std::vector<std::uint8_t> wav(44 + 8000, 0x80); // a second of silence, 8 bits at 8 kHz
-  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
-                    wav.begin());
+  std::ranges::copy(
+      std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0",
+                       44),
+      wav.begin());
   write(file, std::as_bytes(std::span(wav)));
   const auto& factory = *cores::find_core("m5");
   const auto start = [&](bool have) {
     SessionOptions options;
     options.firmware = [have](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
-      return id == "m5.fd5" || (id == "m5.basic_i" && !have) ? std::nullopt : std::optional(std::vector<std::uint8_t>(8192));
+      return id == "m5.fd5" || (id == "m5.basic_i" && !have) ? std::nullopt
+                                                             : std::optional(std::vector<std::uint8_t>(8192));
     };
     Session session(factory, emu::SettingsValues(factory.sync_schema()), emu::SettingsValues(factory.settings_schema()),
                     options);
@@ -768,8 +777,10 @@ TEST_CASE("A Bally tape has the BASIC of its speed put in", "[shelf]") {
     return std::optional(std::vector<std::uint8_t>(id.ends_with("basic") ? 4096 : 8192));
   };
   std::vector<std::uint8_t> wav(44 + 8000, 0x80);
-  std::ranges::copy(std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0", 44),
-                    wav.begin());
+  std::ranges::copy(
+      std::string_view("RIFF\x64\x1F\0\0WAVEfmt \x10\0\0\0\1\0\1\0\x40\x1F\0\0\x40\x1F\0\0\1\0\x08\0data\x40\x1F\0\0",
+                       44),
+      wav.begin());
   const auto put_in = [&](const char* name, std::span<const std::uint8_t> data) {
     const auto file = dir / name;
     write(file, std::as_bytes(data));

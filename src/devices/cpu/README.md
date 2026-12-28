@@ -42,6 +42,7 @@ CPU cores used by Vitrine's machines.
 | `mn1400/` | Matsushita MN1400 and MN1405 |
 | `amis2000/` | AMI S2152, of the S2000 family |
 | `mb88xx/` | Fujitsu MB8841, of the MB8840 family |
+| `ssp1601/` | Samsung SSP1601, a signal processor of 16 bits (the Mega Drive's SVP) |
 | `melps4/` | Mitsubishi M58846, of the MELPS 4 family |
 | `sm510/` | Sharp SM5A, SM510, SM511 and SM512, the processors of the Game & Watch and other LCD games |
 | `b6000/` | Rockwell B6000 and B6100, the processors of Mattel's first games |

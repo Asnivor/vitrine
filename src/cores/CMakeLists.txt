@@ -1353,6 +1353,22 @@ add_library(vitrine_atari5200 STATIC
 target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atari5200)
 
+vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_megadrive STATIC
+  megadrive/megadrive.cpp
+  megadrive/megadrive.h
+  megadrive/cartridge.cpp
+  megadrive/cartridge.h
+  megadrive/controllers.cpp
+  megadrive/controllers.h
+  megadrive/svp.cpp
+  megadrive/svp.h
+)
+target_link_libraries(vitrine_megadrive PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_megadrive)
+vitrine_target_defaults(vitrine_megadrive)
+
 add_library(vitrine_nes STATIC
   nes/boards_konami.cpp
   nes/boards_latches.cpp
@@ -3002,7 +3018,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_atari7800
                                             vitrine_videoart
                                             vitrine_socrates
-                                            vitrine_nes)
+                                            vitrine_nes
+                                            vitrine_megadrive)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

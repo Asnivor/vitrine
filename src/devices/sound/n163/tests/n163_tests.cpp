@@ -32,7 +32,7 @@ TEST_CASE("N163: its RAM and one voice", "[n163]") {
     before = high;
   }
   CHECK(rises >= 9);
-  CHECK(rises <= 10);
+  CHECK(rises <= 11); // with the one at the start
   chip.enable(false);
   for (int cycle = 0; cycle < 15; ++cycle) {
     chip.tick();

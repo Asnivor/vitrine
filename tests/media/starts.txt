@@ -104,6 +104,8 @@ atari7800 cartridge * : itself
 videoart cartridge * : itself
 socrates cartridge * : itself
 nes cartridge * : itself
+megadrive cartridge * : itself
+megadrive locked * : itself
 nes disk * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself

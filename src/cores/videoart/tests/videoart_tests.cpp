@@ -24,6 +24,7 @@ TEST_CASE("Video Art: draws without a cartridge", "[videoart]") {
   TestMachine machine("videoart", "");
   machine.run(300);
   machine.press({"Clear"}, 20, 200);
+  machine.press({"Colour Lime"}, 10, 30); // it begins with the paper's own
   const auto before = machine.picture();
   machine.press({"P1 Draw", "P1 Right"}, 40, 20);
   machine.press({"P1 Draw", "P1 Down"}, 40, 20);

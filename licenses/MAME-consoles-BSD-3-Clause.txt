@@ -29,6 +29,7 @@ MAME files for the consoles with cartridges:
   src/mame/vtech/socrates.cpp, socrates_a.cpp (Jonathan Gevaryahu)
   src/devices/bus/nes/ (Fabio Priuli)
 src/devices/sound/rp2c33_snd.cpp, rp2c33_snd.h (cam900, Brad Smith, Brezza)
+  src/devices/bus/megadrive/, src/devices/bus/sms_ctrl/ (Fabio Priuli, MetalliC, Vas Crabb)
   src/mame/miltonbradley/vectrex.cpp, vectrex_m.cpp, vectrex_v.cpp (Mathis Rosenhauer)
   src/devices/bus/vectrex/rom.cpp (Fabio Priuli)
   src/mame/coleco/coleco.cpp (Mike Balfour, Ben Bruscella, Sean Young, Frank Palazzolo)

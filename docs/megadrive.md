@@ -1,0 +1,69 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Sega Mega Drive and Genesis (`megadrive`)
+
+Sega's console of 1988 with a 68000, a Z80 for the sound, a YM2612 and its own video chip.
+
+## The models
+
+| Model | Video chip | What sets it apart |
+|---|---|---|
+| Genesis (America), Mega Drive (Europe, Japan) | 315-5313 | YM2612 with its rough quiet notes |
+| Genesis second model, Mega Drive II, Mega Drive 2 | 315-5660 | YM3438; the licence check |
+| Mega Jet (Japan) | 315-5660 | a pad with six buttons built in; the television is outside |
+| Nomad (America) | 315-5700 | a Genesis in the hand, with its own screen |
+| Genesis 3 (America) | 315-6123 | the 68000's TAS writes to the RAM, which other models don't let it |
+
+American and Japanese ones have 262 lines and a 68000 at 7.67 MHz, European ones 313 lines and 7.60 MHz. Many games look at the region and refuse
+another console.
+
+**The licence check** (TMSS) shows Sega's screen and keeps the picture off until the program has given its maker's name. Some early games
+don't. It is a setting, off at first, and needs `tmss_usa.bin`.
+
+## The machine
+
+- Everything counts the crystal's clocks: the 68000 takes 7 for each of its own, the Z80 15. The 68000 is Moira, with its accesses at their own time.
+- 000000-9FFFFF is the cartridge, A00000 the Z80's memory and sound, A10000 the controllers and switches, C00000 the video chip, E00000 to the
+  end 64K of RAM. Reading where nothing answers gives what was on the bus.
+- The Z80 has 8K of RAM and a window of 32K on the 68000's bus; each of its accesses there costs both processors some clocks. The 68000 loses
+  clocks to the RAM's refresh.
+- Copies by the video chip take the bus from the 68000.
+
+## Cartridges
+
+Files are plain (`.md`, `.gen`, `.bin`), or a Super Magic Drive's (`.smd`), which are put in order. The header tells of RAM; a table by the image's
+SHA-1 knows the boards that a header doesn't tell of:
+
+- Sega's own bank switch (Super Street Fighter II) and RAM that shares its place with the ROM.
+- The SVP of Virtua Racing: a Samsung SSP1601 with 128K of memory, `devices/cpu/ssp1601`.
+- Serial memories of Sega, Electronic Arts, Acclaim, Codemasters; the J-Cart with two more controller ports; Triple Play and the second
+  QuackShot.
+- Sonic & Knuckles, whose slot on top takes another cartridge: it is a second media slot here.
+- Unlicensed boards with protections, banks or RAM of their own.
+
+What a battery or a serial memory kept is saved for each cartridge by itself.
+
+## Controllers
+
+Left on Automatic, a port has what the cartridge's header asks for.
+
+- **Pads** with three buttons or six. On the keyboard A, B and C are Z, X and C, and X, Y and Z are A, S and D.
+- **Sega's mouse**, by the host's.
+- **Team Player** with four pads, or Electronic Arts' **4-Way Play**.
+
+## Open
+
+- Light guns (the Menacer and the Justifier), the Activator, the tablet.
+- Pier Solar's board; the Game Genie.
+- Mega-CD and 32X are entries of their own. The Multi-Mega and the TeraDrive aren't here.
+- The YM2612's voices are ymfm's, in time with the chip's own clock.
+
+## Checked
+
+- `tests/roms/megadrive`, a cartridge of our own: the memories, each kind of copy, both interrupts, the counters, the Z80 and its window, the lines of
+  the controllers for each step, then planes, window, sprites, shadow and light, and both sounds.
+- `[megadrive]`: files and headers, banks and pads by themselves; cartridges of each board on the consoles (local). `[ssp1601]`: the signal processor.
+
+## Sources
+
+- ares' `ares/md/` and `mia/medium/mega-drive.cpp` (ISC).
+- MAME's `src/devices/bus/megadrive/`, `src/devices/bus/sms_ctrl/` and `hash/megadriv.xml` (BSD-3-Clause and CC0).

@@ -4540,3 +4540,9 @@ This core uses no firmware.
 |---|---|---|---|---|
 | `nes.disksystem` | Disk System ROM (for the model with it) | optional | no | `rp2c33a-01a.bin`, 8192, `57fe1bdee955bb48d357e463ccbf129496930b62`, ideal<br>`rp2c33-01.bin, the first ones`, 8192, `af5af53f66982e749643fdf8b2acbb7d4d3ed229`, acceptable |
 | `nes.twinfamicom` | Twin Famicom's disk ROM (for that model) | optional | no | `rp2c33a-02.bin`, 8192, `e4e41472c454f928e53eb10e0509bf7d1146ecc1`, ideal |
+
+## Mega Drive (`megadrive`)
+
+| id | file | SHA-1 | needed |
+|---|---|---|---|
+| `megadrive.tmss` | `tmss_usa.bin` | `453fca4e1db6fae4a10657c4451bccbb71955628` | no: only for the licence screen of the later models, with the setting "Licence check" |

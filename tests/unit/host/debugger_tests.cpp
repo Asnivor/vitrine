@@ -55,7 +55,7 @@ std::uint64_t reg(host::Session& s, std::string_view name) {
 void load_program(host::Session& s) {
   const auto idle = s.make_input();
   for (int i = 0; i < 60; ++i) {
-    s.run_frame(idle);  // past the ROM's start-up
+    s.run_frame(idle); // past the ROM's start-up
   }
   const std::vector<std::uint8_t> code = {0xF3, 0x3E, 0x00, 0x3C, 0x32, 0x00, 0x90, 0xCD, 0x10, 0x80, 0x18, 0xF7};
   for (std::size_t i = 0; i < code.size(); ++i) {
@@ -119,7 +119,7 @@ TEST_CASE("Debugger: a breakpoint stops mid-frame, and stepping into, over and o
   // run to the CALL, then over it
   REQUIRE(d.run_to(0x8007) == host::Debugger::Next::Stopped);
   CHECK(reg(*s, "PC") == 0x8007);
-  d.toggle_breakpoint(0x8010);  // (cleared, or stepping over would stop inside)
+  d.toggle_breakpoint(0x8010); // (cleared, or stepping over would stop inside)
   REQUIRE(!d.has_breakpoint(0x8010));
   REQUIRE(d.step_over() == host::Debugger::Next::Stopped);
   CHECK(reg(*s, "PC") == 0x800A);
@@ -137,7 +137,7 @@ TEST_CASE("Debugger: a change watchpoint stops after the instruction that wrote"
   host::Debugger d(*s);
   d.add_breakpoint({host::Breakpoint::Kind::Change, 0x9000, "System Bus", true});
   REQUIRE(run_until_stopped(*s, d));
-  CHECK(reg(*s, "PC") == 0x8007);  // after LD (9000),A
+  CHECK(reg(*s, "PC") == 0x8007); // after LD (9000),A
   const auto a = reg(*s, "A");
   CHECK(bus(*s).peek(0x9000) == a);
   // and again on the next write
@@ -153,13 +153,13 @@ TEST_CASE("Debugger: Read and Write watchpoints stop after the instruction that 
   REQUIRE(d.supports_access_watch());
   d.add_breakpoint({host::Breakpoint::Kind::Write, 0x9000, {}, true});
   REQUIRE(run_until_stopped(*s, d));
-  CHECK(reg(*s, "PC") == 0x8007);  // after LD (9000),A
+  CHECK(reg(*s, "PC") == 0x8007); // after LD (9000),A
   CHECK(d.stop_reason() == "Write 9000");
   d.clear_breakpoints();
   // the RET reads its return address from 9FFE (SP was A000; the CALL pushed it)
   d.add_breakpoint({host::Breakpoint::Kind::Read, 0x9FFE, {}, true});
   REQUIRE(d.resume() == host::Debugger::Next::Stopped);
-  CHECK(reg(*s, "PC") == 0x800A);  // after the RET
+  CHECK(reg(*s, "PC") == 0x800A); // after the RET
   CHECK(d.stop_reason() == "Read 9FFE");
 }
 
@@ -189,7 +189,7 @@ TEST_CASE("Debugger: stopping and resuming leaves the machine exactly as an undi
     }
     CHECK(stops >= 10);
     d.clear_breakpoints();
-  }  // the debugger settles the core as it goes
+  } // the debugger settles the core as it goes
   CHECK(debugged->save_state() == plain->save_state());
 }
 
@@ -199,12 +199,12 @@ TEST_CASE("Debugger: an edit while stopped mid-frame takes effect there, and in 
   auto s = spectrum48();
   load_program(*s);
   host::Debugger d(*s);
-  d.toggle_breakpoint(0x8004);  // before LD (9000),A
+  d.toggle_breakpoint(0x8004); // before LD (9000),A
   REQUIRE(run_until_stopped(*s, d));
   const auto a_before = reg(*s, "A");
   REQUIRE(d.set_register("A", 0x77));
   CHECK(reg(*s, "A") == 0x77);
-  REQUIRE(d.step_into() == host::Debugger::Next::Stopped);  // the replay makes the edit again at the same place
+  REQUIRE(d.step_into() == host::Debugger::Next::Stopped); // the replay makes the edit again at the same place
   CHECK(bus(*s).peek(0x9000) == 0x77);
   d.clear_breakpoints();
   REQUIRE(d.resume() == host::Debugger::Next::Run);
@@ -224,7 +224,7 @@ TEST_CASE("Debugger: step into from a paused frame boundary stops in the next fr
   host::Debugger d(*s);
   REQUIRE(d.step_into() == host::Debugger::Next::Run);
   REQUIRE(run_until_stopped(*s, d, 1));
-  CHECK(d.position()->instruction == 1);  // the instruction at the PC ran
+  CHECK(d.position()->instruction == 1); // the instruction at the PC ran
   CHECK(reg(*s, "PC") == 0x8001);
   // a state saved while stopped is the frame's end
   const auto state = s->save_state();
@@ -326,7 +326,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       }
       auto debugged = make();
       if (debugged->core().service<emu::ExecHooks>() == nullptr) {
-        continue;  // (testcore: no CPU)
+        continue; // (testcore: no CPU)
       }
       // consoles without a cartridge read nothing but FF, which stops an Atari 2600's processor and has the others call
       // without end; and a Microvision and a Select-A-Game have their processors in the cartridge
@@ -336,6 +336,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
                                                                      {"microvision", "microvision/tms1100.bin"},
                                                                      {"myvision", "myvision/myvision.bin"},
                                                                      {"nes", "nes/nes.bin"},
+                                                                     {"megadrive", "megadrive/megadrive.bin"},
                                                                      {"pv1000", "pv1000/pv1000.bin"},
                                                                      {"selectagame", "selectagame/hd38800.bin"},
                                                                      {"sms", "sms/sms.bin"}};
@@ -391,7 +392,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
             break;
           }
         }
-        REQUIRE(d.resume() == host::Debugger::Next::Run);  // no breakpoints: carry on
+        REQUIRE(d.resume() == host::Debugger::Next::Run); // no breakpoints: carry on
       }
       for (int i = 0; i < 5; ++i) {
         plain->run_frame(idle);
@@ -435,4 +436,3 @@ TEST_CASE("RAM Search: narrows a domain down to the address that holds a value",
   REQUIRE(search.start(domains, "System Bus", host::Watch::Size::Word, host::Watch::Display::Hex, false, true));
   CHECK(search.candidates().size() == 0x8000);
 }
-

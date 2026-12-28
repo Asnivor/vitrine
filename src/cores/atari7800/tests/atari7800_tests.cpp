@@ -139,7 +139,7 @@ TEST_CASE("Atari 7800: a cartridge of each board starts and takes the joystick",
   for (const char* name : {"asteroid", "ballblaz", "commando", "ddragon", "f18", "impmiss", "xevious", "alienbrg",
                            "fractal", "dkongxm", "foodf"}) {
     DYNAMIC_SECTION(name) {
-      TestMachine machine("atari7800", "ntsc", {{"bios", "false"}});
+      TestMachine machine("atari7800", "ntsc", {{"bios", false}});
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".bin"));
       machine.run(300);
       const auto before = machine.picture();
@@ -150,7 +150,7 @@ TEST_CASE("Atari 7800: a cartridge of each board starts and takes the joystick",
 }
 
 TEST_CASE("Atari 7800: the same after going back to a state", "[atari7800][determinism]") {
-  TestMachine machine("atari7800", "ntsc", {{"bios", "false"}});
+  TestMachine machine("atari7800", "ntsc", {{"bios", false}});
   machine.insert_file("cartridge", kCartridges / "ballblaz.bin");
   cores::testing::check_replay(machine, 900, [](int frame) {
     return frame % 60 < 8 ? std::vector<std::string>{"P1 Button"} : std::vector<std::string>{"P1 Left", "P1 Button 2"};

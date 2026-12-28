@@ -184,9 +184,17 @@ constexpr FolderWord kFolders[] = {
     {"atari7800", "atari7800"},
     {"a7800", "atari7800"},
     {"videoart", "videoart"},
+    {"video art", "videoart"},
     {"ljnvideoart", "videoart"},
     {"socrates", "socrates"},
     {"vtechsocrates", "socrates"},
+    {"megadrive", "megadrive"},
+    {"mega drive", "megadrive"},
+    {"mega-drive", "megadrive"},
+    {"sega genesis", "megadrive"},
+    {"segamegadrive", "megadrive"},
+    {"segagenesis", "megadrive"},
+    {"segamegadrivegenesis", "megadrive"},
     {"nes", "nes"},
     {"famicom", "nes"},
     {"nintendoentertainmentsystem", "nes"},
@@ -197,6 +205,8 @@ constexpr FolderWord kFolders[] = {
     {"familycomputerdisksystem", "nes", "famicom-disk"},
     {"fds", "nes", "famicom-disk"},
     {"twinfamicom", "nes", "twin"},
+    {"genesis", "megadrive"},
+    {"megadriv", "megadrive"},
     {"vectrex", "vectrex"},
     {"atari 5200", "atari5200"},
     {"atari - 5200", "atari5200"},
@@ -1264,6 +1274,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "NES\x1A") || starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1)) {
     return {"nes"};
   }
+  constexpr std::size_t kSegaHeader = 0x100; // the console's name, one place later in some
+  if (starts(d, "SEGA", kSegaHeader) || starts(d, "SEGA", kSegaHeader + 1)) {
+    if (!starts(d, "SEGA 32X", kSegaHeader) && !starts(d, "SEGA PICO", kSegaHeader)) {
+      return {"megadrive"};
+    }
+  }
   if (starts(d, "ATARI7800", 1)) { // the header that collectors gave its cartridges
     return {"atari7800"};
   }
@@ -1512,7 +1528,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"opd", {"zxspectrum"}},
       {"rzx", {"zxspectrum"}},
       {"cdt", {"amstradcpc"}},
-      {"a26", {"atari2600", "atari7800"}},
+      {"a26", {"atari2600"}},
       {"chf", {"channelf"}},
       {"mvc", {"microvision"}},
       {"sag", {"selectagame"}},
@@ -1596,6 +1612,9 @@ const std::vector<ExtensionCores>& extensions() {
       {"sms", {"sms"}},
       {"nes", {"nes"}},
       {"fds", {"nes"}},
+      {"md", {"megadrive"}},
+      {"gen", {"megadrive"}},
+      {"smd", {"megadrive"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -1821,6 +1840,37 @@ std::string nes_preset(std::string_view name, std::string_view ext, std::span<co
   return has("(europe") || has("(eu)") || has("(pal)") ? "nes-pal" : "";
 }
 
+// By the names that collectors give their files, or else by the regions in the header: letters, or one digit of bits.
+std::string megadrive_preset(std::string_view name, std::span<const std::uint8_t> start) {
+  const auto has = [&](std::string_view tag) { return name.find(tag) != std::string_view::npos; };
+  if (has("(usa") || has("(us)") || has("(world")) {
+    return "genesis";
+  }
+  if (has("(japan") || has("(jp")) {
+    return "megadrive-jp";
+  }
+  if (has("(europe") || has("(eu)") || has("(pal)")) {
+    return "megadrive";
+  }
+  constexpr std::size_t kRegions = 0x1F0;
+  constexpr std::size_t kLetters = 3;
+  if (start.size() < kRegions + kLetters) {
+    return "";
+  }
+  if (starts(start, "EUROPE", kRegions)) {
+    return "megadrive";
+  }
+  std::string regions;
+  for (const std::uint8_t letter : start.subspan(kRegions, kLetters)) {
+    regions.push_back(static_cast<char>(letter));
+  }
+  const auto in = [&](std::string_view letters) { return regions.find_first_of(letters) != std::string::npos; };
+  if (in("U4567CDF")) {
+    return "genesis";
+  }
+  return in("E89AB") ? "megadrive" : in("J13") ? "megadrive-jp" : "";
+}
+
 std::string preset_for(std::string_view core, std::string_view name, std::string_view ext,
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
@@ -1845,6 +1895,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "fm11") {
     return fm11_preset(ext, start);
+  }
+  if (core == "megadrive") {
+    return megadrive_preset(n, start);
   }
   if (core == "nes") {
     return nes_preset(n, ext, start);
@@ -2146,7 +2199,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 40> kKeptAsBin = {"nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 41> kKeptAsBin = {"megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

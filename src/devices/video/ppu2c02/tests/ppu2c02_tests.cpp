@@ -57,6 +57,7 @@ struct Machine {
     ppu->write(7, value);
   }
   void scroll(std::uint8_t x, std::uint8_t y) {
+    ppu->write(0, 0); // the first page of names: an address has left another
     ppu->read(2);
     ppu->write(5, x);
     ppu->write(5, y);

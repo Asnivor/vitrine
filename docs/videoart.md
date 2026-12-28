@@ -13,7 +13,7 @@ memory, which makes 128 by 208 dots in sixteen colours. No sound. A cartridge ha
 - **The stick** stays where it is left, so the host's pointer over the picture is the natural way to draw: its left button draws, its right one erases.
   The arrow keys or a gamepad's stick move it too.
 - **The slider** with the sixteen colours is a button for each on the on-screen keyboard (keys 1 to 0, A, S, D, F, G, J), and Q and W or a gamepad's
-  shoulders move it by steps.
+  shoulders move it by steps. The console starts with the pen in the paper's colour, so choose one first.
 - **Clear** is two buttons on the console that are pressed together, one here. On the title it starts an empty picture; after a colour is chosen it
   makes that the background.
 - **Page** goes to a cartridge's next picture. **Horizontal** and **Vertical** draw straight lines.

@@ -49,7 +49,7 @@ TEST_CASE("2A03: the pulses", "[rp2a03]") {
   CHECK(sound.level(2) == 0);
   sound.write(0x15, 0x00);
   run(sound, 4);
-  CHECK(sound.level() == 0);
+  CHECK(sound.level(3) == 0); // the triangle rests at its highest step
 }
 
 TEST_CASE("2A03: how long a voice sounds", "[rp2a03]") {

@@ -40,7 +40,8 @@ void Cartridge::insert(Game game) {
   mapper_ = game_.mapper;
   submapper_ = game_.submapper;
   inserted_ = true;
-  ram_.assign(game_.ram + game_.kept_ram, 0);
+  // Famicom Jump II's music hangs before its program has cleared the RAM, unless that isn't all noughts
+  ram_.assign(game_.ram + game_.kept_ram, mapper_ == 153 ? 0xFF : 0);
   chr_ram_.assign(game_.chr_ram, 0);
   set_up();
   if (game_.chr.empty() && chr_ram_.empty()) {
@@ -601,7 +602,9 @@ std::uint8_t Cartridge::ppu_read_special(std::uint16_t address, const PictureSta
 }
 
 void Cartridge::watch_names(std::uint16_t address) { // Bandai's drawing board takes a bank from the names' address
-  if ((address & 0x3000) == 0x2000) {
+  const bool in_names =
+      (address & 0x3000) == 0x2000; // when it comes there: the colours' address after it doesn't count
+  if (std::exchange(a12_, in_names) != in_names && in_names) {
     const auto bank = static_cast<std::uint8_t>(address >> 8 & 3);
     if (bank != reg_[1]) {
       reg_[1] = bank;

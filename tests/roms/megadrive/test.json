@@ -1,0 +1,311 @@
+{
+  "core": "megadrive",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "each button of six",
+      "sync": {
+        "model": "genesis"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 218,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 230,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 234,
+          "press": [
+            "P1 X"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "P1 Y"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "P1 Z"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 246,
+          "press": [
+            "P1 Mode"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 254,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 258,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "P2 A"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "P2 B"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "P2 C"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "P2 Start"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "three buttons, Europe",
+      "sync": {
+        "port1": "3",
+        "port2": "None",
+        "model": "megadrive"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 218,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 230,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a later console's sound chip and version",
+      "sync": {
+        "model": "megadrive2_jp"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 220,
+      "keys": []
+    },
+    {
+      "name": "the last one, which takes TAS's write",
+      "sync": {
+        "model": "genesis3"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 220,
+      "keys": []
+    },
+    {
+      "name": "the mouse and the Team Player",
+      "sync": {
+        "port1": "Mouse",
+        "port2": "Team",
+        "model": "genesis"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 240,
+      "keys": [
+        {
+          "from": 210,
+          "to": 240,
+          "press": [
+            "P1 A",
+            "P3 Up",
+            "P4 B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two planes, a window, sprites, light, both sounds",
+      "sync": {
+        "model": "genesis"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 0,
+          "to": 30,
+          "press": [
+            "P1 C"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the same in Europe",
+      "sync": {
+        "model": "megadrive"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 0,
+          "to": 30,
+          "press": [
+            "P1 C"
+          ]
+        }
+      ]
+    }
+  ]
+}
