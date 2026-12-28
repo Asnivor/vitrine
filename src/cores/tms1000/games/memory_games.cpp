@@ -155,7 +155,7 @@ TiGame make_super_simon() {
       slide("Game Switch", "1, Pad1 Back", "Game", {{"1", 0, 1}, {"2", 0, 2}, {"3", 0, 4}, {"4", 0, 8}, {"5", 0, 0}},
             696, 192, 16, 110),
       slide("Skill Switch", "2, Pad1 LT", "Skill level",
-            {{"Head-Head", 5, 2}, {"1", 4, 2}, {"2", 4, 4}, {"3", 4, 8}, {"4", 4, 1}}, 676, 340, 16, 110),
+            {{"H-H", 5, 2}, {"1", 4, 2}, {"2", 4, 4}, {"3", 4, 8}, {"4", 4, 1}}, 676, 340, 16, 110),
       slide("Speed Switch", "3, Pad1 LStick", "Speed",
             {{"Simple", 0, 0, kPeriods * 22}, {"Normal", 0, 0, kPeriods * 16}, {"Super", 0, 0, kPeriods * 11}}, 42, 230,
             16, 90)};

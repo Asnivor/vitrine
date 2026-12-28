@@ -42,8 +42,9 @@ using tms1000::TiGame;
                                       &tms1000::head_to_head_football(),
                                       &tms1000::bank_shot(),
                                       &tms1000::split_second()};
-    for (const auto& more : {tms1000::coleco_games(), tms1000::entex_games(), tms1000::team_games(),
-                             tms1000::board_games(), tms1000::pastime_games(), tms1000::learning_games()}) {
+    for (const auto& more :
+         {tms1000::coleco_games(), tms1000::entex_games(), tms1000::team_games(), tms1000::board_games(),
+          tms1000::pastime_games(), tms1000::learning_games(), tms1000::lighted_games()}) {
       all.insert(all.end(), more.begin(), more.end());
     }
     return all;
@@ -118,7 +119,7 @@ public:
       power_on();
     }
     while (frame_cycle_ < frame_cycles_) {
-      if (running_) {
+      if (running_ && !asleep()) {
         chip_.step();
       }
       advance_clock(instruction_cycles());
@@ -220,6 +221,13 @@ private:
       outputs.grids |= 1u << (kFirstCard + drum_ / kDrumPlaces);
     }
     put(outputs);
+  }
+
+  // ---- the pin HALT ----
+  [[nodiscard]] bool asleep() {
+    constexpr std::uint16_t kO5 = 1u << 5;
+    constexpr std::uint32_t kK4 = 4;
+    return extra_ == Extra::Sleep && (o_ & kO5) == 0 && (answer() & kK4) == 0;
   }
 
   // ---- the capacitor on R9 ----
@@ -381,6 +389,8 @@ public:
         {"gpoker", "TMS1370", "Fluorescent, 11 digits with the suits of cards", "Oscillator", "64 bytes", "built in"},
         {"mathmagi", "TMS1100", "10 LED digits and 4 LEDs", "", "64 bytes", "built in"},
         {"ditto", "TMS1700", "4 LEDs", "1-bit, 2 pins", "16 bytes", "built in"},
+        {"comparc", "TMS1100", "12 lamps", "1-bit", "64 bytes", "built in"},
+        {"xl25", "TMS1000C", "28 LEDs", "1-bit", "32 bytes", "built in"},
     };
     return kModels;
   }

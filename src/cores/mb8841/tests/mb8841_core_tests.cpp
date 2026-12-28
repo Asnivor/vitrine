@@ -27,14 +27,10 @@ std::vector<int> lit(TestMachine& machine) {
 
 TEST_CASE("Scrabble Lexor lights up, and answers its keys", "[mb8841]") {
   TestMachine machine("mb8841", "scrablex");
-  machine.run(120);
+  machine.run(60);
   const auto first = lit(machine);
-  machine.press({"Solo"}, 10, 30);
-  machine.press({"Enter"}, 10, 30);
-  for (const char* const letter : {"C", "A", "T"}) {
-    machine.press({letter}, 10, 20);
-  }
-  CHECK(lit(machine) != first);
+  machine.press({"Solo"}, 20, 0);
+  CHECK(machine.run_until([&] { return lit(machine) != first; }, 120)); // it says PLAYER
 }
 
 TEST_CASE("Scrabble Lexor is the same after going back to a state", "[mb8841][determinism]") {

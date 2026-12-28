@@ -228,6 +228,35 @@ TEST_CASE("TMS1400: three calls deep, across chapters", "[tms1000]") {
   CHECK(chip.cpu->y() == 1);
 }
 
+TEST_CASE("TMS1000C: three calls deep", "[tms1000]") {
+  Chip chip(Tms1000Model::Tms1000C);
+  // each: LDP, CALL
+  chip.write(15, {with(kLdp, 1), 0xC0, with(kTcy, 1)});
+  chip.write(1, {with(kLdp, 2), 0xC0, 0x0F});
+  chip.write(2, {with(kLdp, 3), 0xC0, 0x0F});
+  chip.write(3, {0x0F});
+  chip.start();
+  for (int page = 1; page <= 3; ++page) {
+    chip.run(2);
+    CHECK(chip.cpu->next_address() == page * 64);
+  }
+  chip.run(4);
+  CHECK(chip.cpu->y() == 1);
+}
+
+TEST_CASE("TMS1700: each file of the RAM ends at its eighth cell", "[tms1000]") {
+  constexpr std::uint8_t kTcmiy = 0x60;
+  for (const auto model : {Tms1000Model::Tms1000, Tms1000Model::Tms1700}) {
+    Chip chip(model);
+    chip.write(model == Tms1000Model::Tms1700 ? 7 : 15,
+               {with(kTcy, 7), with(kTcmiy, 5), with(kTcmiy, 6), with(kTcy, 8), 0x22}); // TMY
+    chip.start();
+    chip.run(5);
+    CHECK(chip.cpu->ram()[7] == 5);
+    CHECK(chip.cpu->y() == (model == Tms1000Model::Tms1700 ? 0 : 6));
+  }
+}
+
 TEST_CASE("TMS1100: the lines answer only while X is less than 4; the TMS1400's always do", "[tms1000]") {
   constexpr std::uint8_t kLdx7 = 0x2F;
   constexpr std::uint8_t kLdx3 = 0x2E;

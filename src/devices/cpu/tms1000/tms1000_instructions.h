@@ -15,7 +15,7 @@
 
 namespace vitrine::devices {
 
-enum class Tms1000Model { Tms1000, Tms1100, Tms1400, Tms0970, Tms0980, Tms1700, Tms1200, Tms1370 };
+enum class Tms1000Model { Tms1000, Tms1100, Tms1400, Tms0970, Tms0980, Tms1700, Tms1200, Tms1370, Tms1000C };
 
 // How the chips differ.
 struct Tms1000Traits {

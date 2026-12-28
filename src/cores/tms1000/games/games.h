@@ -38,6 +38,7 @@ enum class Extra {
   Shifter,   // a DS8874 that walks along the display's grids: R1 starts it, R0 moves it on. A game sees it above R15
   Beeper,    // an oscillator for the loudspeaker, which R15 turns on
   Flippers,  // buttons that light a lamp of their own beside what they tell the chip
+  Sleep,     // the pin HALT: the chip stands still while O5 and K4 are both low
   Drum,      // a motor on R9 turns three times eight cards behind windows; K8 sees the holes in its disc
 };
 
@@ -78,5 +79,6 @@ struct TiGame {
 [[nodiscard]] std::vector<const TiGame*> learning_games();
 [[nodiscard]] std::vector<const TiGame*> team_games();
 [[nodiscard]] std::vector<const TiGame*> pastime_games();
+[[nodiscard]] std::vector<const TiGame*> lighted_games();
 
 } // namespace vitrine::cores::tms1000

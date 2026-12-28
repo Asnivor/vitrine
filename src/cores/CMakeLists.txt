@@ -1127,6 +1127,7 @@ add_library(vitrine_tms1000 STATIC
   tms1000/games/entex_games.cpp
   tms1000/games/games.h
   tms1000/games/learning_games.cpp
+  tms1000/games/lighted_games.cpp
   tms1000/games/logic_games.cpp
   tms1000/games/memory_games.cpp
   tms1000/games/pastime_games.cpp

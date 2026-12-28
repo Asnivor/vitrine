@@ -648,7 +648,7 @@ TiGame make_total_control_4() {
   game.height = 760;
   game.behind = {58, 60, 64};
   game.draw = [](Drawing& surface) {
-    draw_face(surface, {{56, 60, 70}, {"TOTAL CONTROL 4", {400, 511}, 14}, kTotalControl4Scale, kTotalControl4Prints});
+    draw_face(surface, {{56, 60, 70}, {"TOTAL CONTROL 4", {400, 508}, 12}, kTotalControl4Scale, kTotalControl4Prints});
   };
   add_lamps(game.lights, kTotalControl4Lamps, kTotalControl4Scale);
   game.buttons = {

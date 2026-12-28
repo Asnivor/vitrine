@@ -77,7 +77,7 @@ MnGame make_computer_perfection() {
   game.draw = [](Drawing& surface) {
     draw_face(
         surface,
-        {{60, 64, 72}, {"COMPUTER PERFECTION", {332, 226}, 11}, kComputerPerfectionScale, kComputerPerfectionPrints});
+        {{60, 64, 72}, {"COMPUTER PERFECTION", {332, 226}, 10}, kComputerPerfectionScale, kComputerPerfectionPrints});
   };
   add_lamps(game.lights, kComputerPerfectionLamps, kComputerPerfectionScale);
   game.buttons = {
@@ -244,7 +244,7 @@ MnGame make_basketball() {
   };
   game.switches = {
       slide("Players Switch", "3, Pad1 Back", "Players", {{"1", 3, 1}, {"2", 3, 0}}, 295.5, 756, 70, 16),
-      slide("Skill Switch", "G, Pad1 LT", "Skill level", {{"Pro 1", 4, 0}, {"Pro 2", 4, 2}}, 435.5, 756, 100, 16),
+      slide("Skill Switch", "G, Pad1 LT", "Skill level", {{"Pro 1", 4, 0}, {"Pro 2", 4, 2}}, 420, 756, 130, 16),
   };
   made.label = "tomy_basket_mn9008";
   made.sha1 = "17855397cf05963c1381191cd4731860b8e180a8";

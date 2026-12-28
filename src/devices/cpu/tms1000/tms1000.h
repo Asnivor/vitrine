@@ -172,7 +172,7 @@ private:
     page_buffer_ = page;
     counter_ = static_cast<std::uint16_t>(opcode & counter_mask());
   }
-  // The TMS1400's, whose returns are three registers deep.
+  // The TMS1400's and the TMS1000C's, whose returns are three registers deep.
   void call_deep(std::uint16_t opcode) {
     if (!status_) {
       page_buffer_ = page_;

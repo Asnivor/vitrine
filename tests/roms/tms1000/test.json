@@ -685,6 +685,21 @@
       "file": "outputs.pla",
       "offset": 0,
       "size": 160
+    },
+    "tms1000.comparc": {
+      "file": "tms1100.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "tms1000.xl25": {
+      "file": "tms1000.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "tms1000.xl25.outputs": {
+      "file": "awake_outputs.pla",
+      "offset": 0,
+      "size": 175
     }
   },
   "cases": [
@@ -7125,6 +7140,355 @@
         "memory": "ceb062ad1501f40e",
         "lag_frames": 0
       }
+    },
+    {
+      "name": "comparc: every light, button and switch",
+      "sync": {
+        "model": "comparc"
+      },
+      "frames": 288,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Lighted Button 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Lighted Button 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Lighted Button 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Lighted Button 4"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Lighted Button 5"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Lighted Button 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Lighted Button 7"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Lighted Button 8"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Lighted Button 9"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Lighted Button 10"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Lighted Button 11"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Lighted Button 12"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Repeat 2"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Space 2"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Start"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Game Selector"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Play 2 or Hit 7"
+          ]
+        }
+      ],
+      "digests": {}
+    },
+    {
+      "name": "xl25: every light, button and switch",
+      "sync": {
+        "model": "xl25"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Square 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Square 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Square 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Square 4"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Square 5"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Square 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Square 7"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Square 8"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Square 9"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Square 10"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Square 11"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Square 12"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Square 13"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Square 14"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Square 15"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 248,
+          "press": [
+            "Square 16"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 262,
+          "press": [
+            "Square 17"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 276,
+          "press": [
+            "Square 18"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 290,
+          "press": [
+            "Square 19"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 304,
+          "press": [
+            "Square 20"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 318,
+          "press": [
+            "Square 21"
+          ]
+        },
+        {
+          "from": 324,
+          "to": 332,
+          "press": [
+            "Square 22"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 346,
+          "press": [
+            "Square 23"
+          ]
+        },
+        {
+          "from": 352,
+          "to": 360,
+          "press": [
+            "Square 24"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 374,
+          "press": [
+            "Square 25"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 388,
+          "press": [
+            "Store or Recall"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 402,
+          "press": [
+            "Cross or Knight or Score"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 416,
+          "press": [
+            "Clear Lights"
+          ]
+        },
+        {
+          "from": 422,
+          "to": 430,
+          "press": [
+            "Random Lights"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 444,
+          "press": [
+            "Sound"
+          ]
+        }
+      ],
+      "digests": {}
     }
   ]
 }

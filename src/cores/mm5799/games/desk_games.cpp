@@ -219,7 +219,7 @@ MmGame make_cambridge_programmable() {
   game.behind = {58, 60, 64};
   game.draw = [](Drawing& surface) {
     draw_face(surface, {{28, 28, 32},
-                        {"SINCLAIR CAMBRIDGE PROGRAMMABLE", {220, 148}, 11},
+                        {"SINCLAIR CAMBRIDGE PROGRAMMABLE", {220, 148}, 10},
                         kCambridgeProgrammableScale,
                         kCambridgeProgrammablePrints});
   };

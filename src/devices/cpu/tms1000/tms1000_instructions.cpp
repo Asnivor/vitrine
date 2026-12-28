@@ -18,7 +18,7 @@ namespace {
 
 using Do = Tms1000Instruction;
 
-constexpr std::array<Tms1000Traits, 8> kTraits = {{
+constexpr std::array<Tms1000Traits, 9> kTraits = {{
     {"TMS1000", 6, 2, 1, 0x400, 64, 0x7FF, false, false, false, false, false, false},
     {"TMS1100", 6, 3, 1, 0x800, 128, 0x7FF, false, false, false, false, false, true},
     {"TMS1400", 6, 3, 3, 0x1000, 128, 0x7FF, false, false, false, false, false, false},
@@ -27,6 +27,7 @@ constexpr std::array<Tms1000Traits, 8> kTraits = {{
     {"TMS1700", 6, 2, 1, 0x200, 64, 0x1FF, false, false, false, false, true, false},
     {"TMS1200", 6, 2, 1, 0x400, 64, 0x1FFF, false, false, false, false, false, false},
     {"TMS1370", 6, 3, 1, 0x800, 128, 0xFFFF, false, false, false, false, false, true},
+    {"TMS1000C", 6, 2, 3, 0x400, 64, 0x3FF, false, false, false, false, false, false},
 }};
 
 // Opcodes that do the same, from `first` to `last`.

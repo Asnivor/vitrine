@@ -4,6 +4,7 @@
 
 outputs.pla: the output array of all the games, which spreads its five inputs over the eight outputs.
 outputs.bin: the same as 32 bytes read from a chip, which is what some games have.
+awake_outputs.pla: the same with O5 always on, which keeps the chip of XL 25 awake.
 The others make a TMS0970 that knows the instructions of lights.inc, with the TMS1000's opcodes. They are laid out from what
 the chip has (src/devices/cpu/tms1000/tms1000_instructions.cpp), not after any game's.
 tms0980*: the same for a TMS0980, and the program of lights.inc for it, whose instructions have nine bits.
@@ -110,7 +111,9 @@ def write_program_0980():
 
 def main():
     spread = [0x81, 0x42, 0x24, 0x18, 0x09]  # the outputs of each input
-    write("outputs.pla", 5, 8, [("-" * line + "1" + "-" * (4 - line), pattern(out, 8)) for line, out in enumerate(spread)])
+    terms = [("-" * line + "1" + "-" * (4 - line), pattern(out, 8)) for line, out in enumerate(spread)]
+    write("outputs.pla", 5, 8, terms)
+    write("awake_outputs.pla", 5, 8, terms + [("-----", pattern(0x20, 8))])
     with open(os.path.join(HERE, "outputs.bin"), "wb") as f:
         for number in range(32):
             lines = 0
