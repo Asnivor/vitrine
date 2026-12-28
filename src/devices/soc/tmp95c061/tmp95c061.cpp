@@ -119,7 +119,7 @@ std::optional<Tmp95c061::Chosen> Tmp95c061::choose(unsigned mask) const {
       Chosen one{number_of(source), registers_[kPriorities + pair] >> (half * 4) & 7U, -1};
       if (mask <= kForTransfers && source < Source::Channel0) {
         for (unsigned channel = 4; channel-- > 0;) {
-          if ((registers_[kStarts + channel] & 0x1F) == vector_of(one.number) >> 2) {
+          if ((registers_[kStarts + channel] & 0x1FU) == vector_of(one.number) >> 2) {
             one.channel = static_cast<int>(channel);
             one.priority = kForTransfers;
           }

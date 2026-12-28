@@ -542,10 +542,10 @@ private:
   template <class T>
   void divide(unsigned code, T divisor) {
     using Wide = Double<T>;
-    constexpr unsigned kHalf = kBits<T>;
+    constexpr unsigned kHalfBits = kBits<T>;
     constexpr std::uint32_t kMost = std::numeric_limits<T>::max();
     const auto dividend = get<Wide>(code);
-    std::uint32_t quotient = static_cast<T>(~(dividend >> kHalf));
+    std::uint32_t quotient = static_cast<T>(~(dividend >> kHalfBits));
     std::uint32_t rest = static_cast<T>(dividend);
     flags_.overflow = true;
     if (divisor != 0) {
@@ -560,16 +560,16 @@ private:
       }
       flags_.overflow = quotient > kMost;
     }
-    put<Wide>(code, static_cast<Wide>((rest & kMost) << kHalf | (quotient & kMost)));
+    put<Wide>(code, static_cast<Wide>((rest & kMost) << kHalfBits | (quotient & kMost)));
   }
   template <class T>
   void divide_signed(unsigned code, T divisor) {
     using Wide = Double<T>;
     using Signed = std::make_signed_t<T>;
-    constexpr unsigned kHalf = kBits<T>;
+    constexpr unsigned kHalfBits = kBits<T>;
     constexpr std::uint32_t kMost = std::numeric_limits<T>::max();
     const auto dividend = get<Wide>(code);
-    std::uint32_t quotient = static_cast<T>(~(dividend >> kHalf));
+    std::uint32_t quotient = static_cast<T>(~(dividend >> kHalfBits));
     std::uint32_t rest = static_cast<T>(dividend);
     flags_.overflow = true;
     if (divisor != 0) {
@@ -580,7 +580,7 @@ private:
       rest = static_cast<std::uint32_t>(left % right & 0xFFFFFFFF);
       flags_.overflow = times > std::numeric_limits<Signed>::max() || times < std::numeric_limits<Signed>::min();
     }
-    put<Wide>(code, static_cast<Wide>((rest & kMost) << kHalf | (quotient & kMost)));
+    put<Wide>(code, static_cast<Wide>((rest & kMost) << kHalfBits | (quotient & kMost)));
   }
   template <class T>
   void multiply(unsigned code, T by) {

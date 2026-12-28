@@ -44,7 +44,7 @@ std::optional<devices::Barcode> BarcodeKeys::sample(const emu::InputFrame& input
     return std::nullopt;
   }
   if (count_ != 0) {
-    const auto code = devices::Barcode::from_digits(std::string_view(typed_.data(), std::exchange(count_, 0)));
+    const auto code = devices::Barcode::from_digits(std::string_view(typed_.data(), std::exchange(count_, std::uint8_t{0})));
     if (!code) {
       say("A barcode has 8, 12 or 13 digits.");
       return std::nullopt;

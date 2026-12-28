@@ -46,8 +46,8 @@ TEST_CASE("S-3511A: twelve hours and twelve", "[s3511]") {
   S3511 chip;
   chip.power_on();
   chip.begin(kReadAll & ~1U); // still as it comes: without 24 hours
-  for (const std::uint8_t byte : {0x01, 0x01, 0x01, 0x01, 0x11, 0x59, 0x59}) {
-    chip.write_byte(byte);
+  for (const int byte : {0x01, 0x01, 0x01, 0x01, 0x11, 0x59, 0x59}) {
+    chip.write_byte(static_cast<std::uint8_t>(byte));
   }
   seconds(chip, 1);
   CHECK(all(chip)[4] == 0x80);
