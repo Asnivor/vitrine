@@ -26,11 +26,11 @@
       "media": {
         "cartridge": "atari5200.bin"
       },
-      "frames": 1012,
+      "frames": 912,
       "keys": [
         {
-          "from": 330,
-          "to": 350,
+          "from": 230,
+          "to": 250,
           "press": [
             "P1 Up",
             "P2 Upper Fire",
@@ -39,8 +39,8 @@
           ]
         },
         {
-          "from": 362,
-          "to": 382,
+          "from": 262,
+          "to": 282,
           "press": [
             "P1 Down",
             "P2 Start",
@@ -49,8 +49,8 @@
           ]
         },
         {
-          "from": 394,
-          "to": 414,
+          "from": 294,
+          "to": 314,
           "press": [
             "P1 Left",
             "P2 Pause",
@@ -59,8 +59,8 @@
           ]
         },
         {
-          "from": 426,
-          "to": 446,
+          "from": 326,
+          "to": 346,
           "press": [
             "P1 Right",
             "P2 Reset",
@@ -69,8 +69,8 @@
           ]
         },
         {
-          "from": 458,
-          "to": 478,
+          "from": 358,
+          "to": 378,
           "press": [
             "P1 Fire",
             "P2 1",
@@ -79,8 +79,8 @@
           ]
         },
         {
-          "from": 490,
-          "to": 510,
+          "from": 390,
+          "to": 410,
           "press": [
             "P1 Upper Fire",
             "P2 2",
@@ -89,8 +89,8 @@
           ]
         },
         {
-          "from": 522,
-          "to": 542,
+          "from": 422,
+          "to": 442,
           "press": [
             "P1 Start",
             "P2 3",
@@ -99,8 +99,8 @@
           ]
         },
         {
-          "from": 554,
-          "to": 574,
+          "from": 454,
+          "to": 474,
           "press": [
             "P1 Pause",
             "P2 4",
@@ -109,8 +109,8 @@
           ]
         },
         {
-          "from": 586,
-          "to": 606,
+          "from": 486,
+          "to": 506,
           "press": [
             "P1 Reset",
             "P2 5",
@@ -119,8 +119,8 @@
           ]
         },
         {
-          "from": 618,
-          "to": 638,
+          "from": 518,
+          "to": 538,
           "press": [
             "P1 1",
             "P2 6",
@@ -129,8 +129,8 @@
           ]
         },
         {
-          "from": 650,
-          "to": 670,
+          "from": 550,
+          "to": 570,
           "press": [
             "P1 2",
             "P2 7",
@@ -139,8 +139,8 @@
           ]
         },
         {
-          "from": 682,
-          "to": 702,
+          "from": 582,
+          "to": 602,
           "press": [
             "P1 3",
             "P2 8",
@@ -149,8 +149,8 @@
           ]
         },
         {
-          "from": 714,
-          "to": 734,
+          "from": 614,
+          "to": 634,
           "press": [
             "P1 4",
             "P2 9",
@@ -159,8 +159,8 @@
           ]
         },
         {
-          "from": 746,
-          "to": 766,
+          "from": 646,
+          "to": 666,
           "press": [
             "P1 5",
             "P2 *",
@@ -169,8 +169,8 @@
           ]
         },
         {
-          "from": 778,
-          "to": 798,
+          "from": 678,
+          "to": 698,
           "press": [
             "P1 6",
             "P2 0",
@@ -179,8 +179,8 @@
           ]
         },
         {
-          "from": 810,
-          "to": 830,
+          "from": 710,
+          "to": 730,
           "press": [
             "P1 7",
             "P2 #",
@@ -189,8 +189,8 @@
           ]
         },
         {
-          "from": 842,
-          "to": 862,
+          "from": 742,
+          "to": 762,
           "press": [
             "P1 8",
             "P2 Up",
@@ -199,8 +199,8 @@
           ]
         },
         {
-          "from": 874,
-          "to": 894,
+          "from": 774,
+          "to": 794,
           "press": [
             "P1 9",
             "P2 Down",
@@ -209,8 +209,8 @@
           ]
         },
         {
-          "from": 906,
-          "to": 926,
+          "from": 806,
+          "to": 826,
           "press": [
             "P1 *",
             "P2 Left",
@@ -219,8 +219,8 @@
           ]
         },
         {
-          "from": 938,
-          "to": 958,
+          "from": 838,
+          "to": 858,
           "press": [
             "P1 0",
             "P2 Right",
@@ -229,8 +229,8 @@
           ]
         },
         {
-          "from": 970,
-          "to": 990,
+          "from": 870,
+          "to": 890,
           "press": [
             "P1 #",
             "P2 Fire",
@@ -238,7 +238,23 @@
             "P4 6"
           ]
         }
-      ]
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 40 GOOD",
+          "ROM GOOD CARTRIDGE GOOD",
+          "RANDOM GOOD",
+          "STICK E4",
+          "DONE"
+        ]
+      },
+      "digests": {
+        "video": "55c32a3f155690dd",
+        "audio": "fea400075d6f3699",
+        "memory": "88cbfadf76f7db16",
+        "lag_frames": 600
+      }
     },
     {
       "name": "the model with two sockets",
@@ -249,17 +265,33 @@
       "media": {
         "cartridge": "atari5200.bin"
       },
-      "frames": 420,
+      "frames": 320,
       "keys": [
         {
-          "from": 330,
-          "to": 400,
+          "from": 230,
+          "to": 300,
           "press": [
             "P1 Fire",
             "P2 Right"
           ]
         }
-      ]
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 0000 TO 40 GOOD",
+          "ROM GOOD CARTRIDGE GOOD",
+          "RANDOM GOOD",
+          "STICK E4",
+          "DONE"
+        ]
+      },
+      "digests": {
+        "video": "3feb98e555f30c21",
+        "audio": "a879a1ef7d77b579",
+        "memory": "7e9ef1116bd8a85a",
+        "lag_frames": 220
+      }
     }
   ]
 }

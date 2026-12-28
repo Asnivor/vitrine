@@ -65,7 +65,8 @@ one, with the arrow keys as well.
 ## Checked
 
 - `[atari5200]`; `tests/roms/atari5200`, a ROM and a cartridge of our own.
-- Real cartridges (local).
+- All 101 cartridges at hand (local) show their titles, and after Start and the button the most of them are in play. A few that ask for
+  another key (*Stargate*, *Astro Chase*, the diagnostics) weren't taken further.
 
 ## Sources
 

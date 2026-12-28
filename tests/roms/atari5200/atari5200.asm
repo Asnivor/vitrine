@@ -247,6 +247,7 @@ NMIRES  equ $D40F
         sta SKCTL
         jsr then
         db "DONE",0
+        jsr between
         jmp keys
 
 counted: lda COUNT+1
