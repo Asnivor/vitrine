@@ -20,15 +20,14 @@
 #include "cores/altair/acia_port.h"
 #include "cores/shared/bit_serial_line.h"
 #include "cores/shared/bus_domain.h"
-#include "cores/shared/flux_station.h"
 #include "cores/shared/h19_console.h"
 #include "cores/shared/m6800_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/swtpc/disk_card.h"
+#include "cores/swtpc/mp09.h"
 #include "devices/cpu/m6801/m6801.h"
 #include "devices/io/mc6821/pia6821.h"
-#include "devices/storage/floppy/formats/disk_formats.h"
-#include "devices/storage/floppy/formats/flex_dsk/flex_dsk.h"
 
 #include <algorithm>
 #include <array>
@@ -38,7 +37,7 @@
 #include <memory>
 #include <span>
 #include <string>
-#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace vitrine::cores {
@@ -62,6 +61,7 @@ constexpr std::uint16_t kHighRam = 0xA000;
 constexpr std::size_t kHighRamSize = 0x4000;
 constexpr std::uint16_t kRom = 0xE000;
 constexpr std::size_t kRomSize = 0x400;
+constexpr std::size_t kSbugSize = 0x800; // the 6809's
 
 // The places for port cards.
 constexpr int kSerialCard = 1;
@@ -77,22 +77,6 @@ constexpr int kCounterHz = 16 * kMikbugBaud; // the MC14411's line for 300 baud
 constexpr int kDriveRegister = 5;
 constexpr int kDiskController = 6;
 
-FluxStationSetup disk_setup() {
-  FluxStationSetup setup;
-  setup.clock_hz = kClockHz;
-  setup.extensions = {"dsk"};
-  setup.written_as = "flex";
-  setup.load = [](std::span<const std::uint8_t> image, std::string_view) {
-    const auto geometry = devices::flex_geometry(image);
-    if (geometry && geometry->eight_inch()) {
-      throw devices::DiskFormatError("this is an 8-inch disk: the drives here are of 5.25 inches");
-    }
-    return devices::flux_from_flex(image);
-  };
-  setup.profile = [](const devices::FluxDisk*) { return devices::FloppyDriveProfile::kFloppy525Pc360; };
-  return setup;
-}
-
 class Swtpc final : public MachineBase, private OnScreenKeyboard {
   using Cpu = devices::M6800<Swtpc>;
   friend Cpu;
@@ -102,12 +86,12 @@ public:
       : MachineBase("SWTPC 6800", kClockHz, H19Console::frame_clocks(params.sync_settings)),
         mikbug_(params.sync_settings.get_string("model") == "mikbug"),
         rom_(required_firmware(params, mikbug_ ? "swtpc.mikbug" : "swtpc.swtbug", kRomSize)), cpu_(*this),
-        console_(controller_, params), acia_(std::stoi(params.sync_settings.get_string("baud"))), disks_(disk_setup()),
+        console_(controller_, params), acia_(std::stoi(params.sync_settings.get_string("baud"))), disks_(kClockHz),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     ram_.resize(static_cast<std::size_t>(std::stoi(params.sync_settings.get_string("ram"))) * kKilobyte);
-    disks_.attach(bay_);
+    disks_.station().attach(bay_);
     add_power_buttons();
 
     ram_domain_.rebind(std::span<std::uint8_t>(ram_));
@@ -117,9 +101,9 @@ public:
     add_domain(terminal_domain_);
     offer<MediaBay>(bay_);
     offer<OnScreenKeyboard>(*this);
-    offer<DriveActivity>(disks_);
-    offer<DiskInfo>(disks_);
-    offer<DriveLight>(disks_);
+    offer<DriveActivity>(disks_.station());
+    offer<DiskInfo>(disks_.station());
+    offer<DriveLight>(disks_.station());
     offer_debugger(debug_);
     put_settings(params.settings);
     power_on();
@@ -156,7 +140,7 @@ public:
       archive.sync("cpu_clock", cpu_clock_);
       archive.sync("next_terminal", next_terminal_);
       archive.sync("start_wait", start_wait_);
-      archive.sync("drive_register", drive_register_);
+      disks_.sync_register(archive);
       cpu_.sync_state(archive);
       console_.sync_state(archive);
       acia_.sync_state(archive);
@@ -165,7 +149,7 @@ public:
         line_.sync_state(archive);
         archive.sync("counter_start", counter_start_);
       });
-      disks_.sync_state(archive);
+      disks_.station().sync_state(archive);
     });
   }
 
@@ -183,12 +167,7 @@ private:
     reset_line();
   }
   void reset_line() override {
-    devices::Wd1772& controller = disks_.controller();
-    controller.reset();
-    write_drive_register(0);
-    for (int index = 0; index < FluxStation::kDrives; ++index) {
-      disks_.drive(index).motor_on = true; // the card's timer isn't modelled: they turn
-    }
+    disks_.reset(clock_);
     pia_.reset();
     counter_start_ = clock_;
     set_line();
@@ -235,21 +214,6 @@ private:
     set_line();
   }
 
-  // ---- the disk card ----
-  // Its register: bits 0 and 1 the drive, 6 the side. Read, it has the controller's two lines.
-  void write_drive_register(std::uint8_t value) {
-    constexpr int kSide = 0x40;
-    drive_register_ = value;
-    disks_.catch_up(clock_);
-    const int drive = value & 3;
-    disks_.controller().select(drive < FluxStation::kDrives ? drive : -1, (value & kSide) != 0 ? 1 : 0, false);
-  }
-  [[nodiscard]] std::uint8_t disk_lines() {
-    disks_.catch_up(clock_);
-    const devices::Wd1772& controller = disks_.controller();
-    return static_cast<std::uint8_t>((controller.drq() ? 0x80 : 0) | (controller.intrq() ? 0x40 : 0));
-  }
-
   // ---- the processor's bus ----
   // Which card's place an address is in, or -1.
   [[nodiscard]] static int card(std::uint16_t address) {
@@ -262,10 +226,9 @@ private:
     case kSerialCard:
       return mikbug_ ? read_mpc(address & 3) : acia_.read(address & 1);
     case kDriveRegister:
-      return disk_lines();
+      return disks_.lines(clock_);
     case kDiskController:
-      disks_.catch_up(clock_);
-      return disks_.controller().read(address & 3);
+      return disks_.read(address & 3, clock_);
     default:
       break;
     }
@@ -286,12 +249,11 @@ private:
       return;
     case kDriveRegister:
       debug_.port_write(address, value);
-      write_drive_register(value);
+      disks_.select(value, clock_);
       return;
     case kDiskController:
       debug_.port_write(address, value);
-      disks_.catch_up(clock_);
-      disks_.controller().write(address & 3, value);
+      disks_.write(address & 3, value, clock_);
       return;
     default:
       break;
@@ -332,7 +294,7 @@ private:
   devices::Pia6821 pia_;
   BitSerialLine line_{kClockHz, kMikbugBaud};
   std::int64_t counter_start_ = 0;
-  FluxStation disks_;
+  swtpc::DiskCard disks_;
   SlotBay bay_;
 
   std::vector<std::uint8_t> ram_;
@@ -340,7 +302,6 @@ private:
   std::int64_t cpu_clock_ = 0;
   std::int64_t next_terminal_ = 0;
   int start_wait_ = 0;
-  std::uint8_t drive_register_ = 0;
 
   M6800Debug<Cpu> debug_;
   BusDomain bus_;
@@ -352,7 +313,10 @@ private:
 class SwtpcFactory final : public CoreFactory {
 public:
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "SWTPC 6800, ");
+    std::vector<MachinePreset> presets = model_presets(sync_schema(), "model", "SWTPC 6800, ");
+    presets.back().label = "SWTPC 6809";
+    presets.back().description = "The SWTPC 6809.";
+    return presets;
   }
 
   const CoreInfo& info() const override {
@@ -361,8 +325,8 @@ public:
                                 "SWTPC 6800",
                                 "SWTPC 6800",
                                 "68bit, Vitrine contributors",
-                                "Southwest Technical Products' 6800 kit of 1975. It is used through a terminal and has "
-                                "a monitor in ROM, and it runs FLEX from 5.25-inch disks.",
+                                "Southwest Technical Products' 6800 kit of 1975, and its 6809 successor. They are used "
+                                "through a terminal, have a monitor in ROM, and run FLEX from 5.25-inch disks.",
                                 "Southwest Technical Products",
                                 1975};
     return kInfo;
@@ -374,6 +338,8 @@ public:
          "the terminal's beeper", "16K to 32K, and 16K above", "5.25\" floppy disks (FLEX)"},
         {"mikbug", "Motorola 6800, 0.92 MHz", "a serial terminal (Heath H19) at 300 baud, 80x24 characters",
          "the terminal's beeper", "16K to 32K, and 16K above", "none that MIKBUG knows: programs are keyed in"},
+        {"mp09", "Motorola 6809, 1 MHz", "a serial terminal (Heath H19), 80x24 characters", "the terminal's beeper",
+         "32K to 56K", "5.25\" floppy disks (FLEX 9)"},
     };
     return kParts;
   }
@@ -381,11 +347,19 @@ public:
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
-      schema.add_enum("model", "Monitor",
-                      "SWTBUG with the MP-S serial card, or Motorola's MIKBUG of the first kits with the MP-C card.",
-                      "swtbug", {{"swtbug", "SWTBUG"}, {"mikbug", "MIKBUG"}});
-      schema.add_enum("ram", "Memory", "The RAM below the port cards. FLEX and the monitor have 16K more above them.",
-                      "32", {{"16", "16K"}, {"24", "24K"}, {"32", "32K"}});
+      schema.add_enum(
+          "model", "Model",
+          "The 6800 with SWTBUG and the MP-S serial card, or with Motorola's MIKBUG of the first kits and the "
+          "MP-C card. Or the 6809 of 1979 with SBUG, which runs FLEX 9.",
+          "swtbug", {{"swtbug", "SWTBUG"}, {"mikbug", "MIKBUG"}, {"mp09", "6809"}});
+      schema
+          .add_enum("ram", "Memory", "The RAM below the port cards. FLEX and the monitor have 16K more above them.",
+                    "32", {{"16", "16K"}, {"24", "24K"}, {"32", "32K"}})
+          .for_models({"swtbug", "mikbug"});
+      schema
+          .add_enum("ram09", "Memory", "The RAM. FLEX 9 and the monitor use the top 8K of it.", "56",
+                    {{"32", "32K"}, {"48", "48K"}, {"56", "56K"}})
+          .for_models({"mp09"});
       H19Console::add_sync_settings(schema);
       return schema;
     }();
@@ -413,6 +387,11 @@ public:
                       "SWTPC 6800: MIKBUG monitor",
                       false,
                       {{"5ad585218f9c9c70f38b3c74e3ed5dfe0357621c", kRomSize, "MIKBUG 1.0"}}});
+      list.push_back({"swtpc.sbug",
+                      "SWTPC 6809: SBUG monitor",
+                      false,
+                      {{"de547b77653951c7424a069520d52c5b0432e98d", kSbugSize, "SBUG 1.8"},
+                       {"da52ce76ac8b848d6c9580bd5ada4864eeb21e58", kSbugSize, "SBUG 1.9"}}});
       return list;
     }();
     return kFirmware;
@@ -421,6 +400,9 @@ public:
   std::map<std::string, std::string> default_bindings() const override { return H19Keyboard::bindings(); }
 
   std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
+    if (params.sync_settings.get_string("model") == "mp09") {
+      return swtpc::create_mp09(params);
+    }
     return std::make_unique<Swtpc>(params);
   }
 };

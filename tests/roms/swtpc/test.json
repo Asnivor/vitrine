@@ -15,6 +15,9 @@
     },
     "swtpc.mikbug": {
       "file": "mikbug.bin"
+    },
+    "swtpc.sbug": {
+      "file": "mp09.bin"
     }
   },
   "cases": [
@@ -169,6 +172,82 @@
         "video": "3bd81fbdac12e749",
         "audio": "8c048eeff69a5338",
         "memory": "8f6955bf94ec2325",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the 6809, 56K, keys",
+      "sync": {
+        "model": "mp09",
+        "ram09": "56"
+      },
+      "frames": 230,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "Key Return"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE SWTPC 6809 TEST",
+          "RAM TO DFFF",
+          "FIRST 16K GOOD",
+          "TRANSLATION GOOD",
+          "DISK CARD GOOD",
+          "DONE",
+          "67 0D"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3b49904488b54e30",
+        "audio": "22bd173d3e615c33",
+        "memory": "3fcc35966c64920e",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "the 6809, 32K",
+      "sync": {
+        "model": "mp09",
+        "ram09": "32"
+      },
+      "frames": 230,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "WORKING RAM GOOD  DISPLAY RAM GOOD  MIRROR GOOD  6845 GOOD",
+          "VITRINE SWTPC 6809 TEST",
+          "RAM TO 7FFF",
+          "FIRST 16K GOOD",
+          "TRANSLATION GOOD",
+          "DISK CARD GOOD",
+          "DONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "f1e30803d5551fd8",
+        "audio": "22bd173d3e615c33",
+        "memory": "8434febc0149d26c",
         "lag_frames": 0
       }
     }
