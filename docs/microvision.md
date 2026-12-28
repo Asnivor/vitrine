@@ -40,5 +40,6 @@ buzzer. `[microvision]` runs the real cartridges, which are local.
 ## 5. Open
 
 - The 8021 versions of Block Buster and Bowling, and of others that may exist, aren't dumped.
-- The knob's times and the liquid's speed are estimates; MAME's for the knob, ours for the liquid.
+- The knob's times and the liquid's speed are estimates. The knob's whole turn covers a little more than Block Buster's
+  paddle needs from wall to wall.
 - The coloured frame and the names of the buttons that each cartridge puts around the display aren't drawn.

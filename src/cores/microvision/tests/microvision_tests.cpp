@@ -78,13 +78,15 @@ TEST_CASE("Microvision: Block Buster's paddle follows the knob", "[microvision]"
   TestMachine machine("microvision", "");
   machine.insert_file("cartridge", kCartridges / "blckbstr.bin");
   machine.run(60);
-  for (int button : {5, 6, 4, 11}) {
+  for (int button : {5, 6, 4, 11, 11}) {
     machine.press({"P1 Button " + std::to_string(button)}, 12, 20);
   }
+  const auto middle = machine.picture();
   machine.press({"P1 Knob Left"}, 40, 20);
   const auto left = machine.picture();
+  CHECK(machine.rows_changed(middle) > 10);
   machine.press({"P1 Knob Right"}, 60, 20);
-  CHECK(machine.rows_changed(left) > 20);
+  CHECK(machine.rows_changed(left) > 10);
 }
 
 TEST_CASE("Microvision: the same after going back to a state", "[microvision][determinism]") {

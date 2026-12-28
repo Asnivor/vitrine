@@ -120,7 +120,7 @@ public:
 
 private:
   static constexpr std::int32_t kMiddle = 128;
-  static constexpr std::int32_t kTurn = 5; // in a frame
+  static constexpr std::int32_t kTurn = 8; // in a frame
   std::size_t left_;
   std::size_t right_;
   std::size_t axis_;
@@ -329,8 +329,10 @@ public:
     send_to_display();
   }
   void write_r(std::uint32_t lines) {
-    constexpr int kShortest = 500 * kMicrosecond; // the whole turn, which no game uses, by MAME's estimate
-    constexpr int kLongest = 2000 * kMicrosecond;
+    // MAME reckons with up to 2 ms, but Block Buster's paddle goes from wall to wall between 650 and 1235 microseconds:
+    // with these the knob's middle is the middle of the display
+    constexpr int kShortest = 550 * kMicrosecond;
+    constexpr int kLongest = 1350 * kMicrosecond;
     if (cartridge_.knob && (lines & ~strobes_ & kCharge) != 0) {
       knob_ready_ = clock_ + kShortest + knob_.position() * (kLongest - kShortest) / kKnobMost;
     }

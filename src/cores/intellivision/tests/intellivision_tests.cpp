@@ -48,8 +48,10 @@ std::string screen(TestMachine& machine) {
     const auto at = static_cast<std::uint16_t>(2 * card);
     const auto next = static_cast<std::uint16_t>(at + 1);
     const auto word = static_cast<unsigned>((machine.peek(at, "RAM") << 8) | machine.peek(next, "RAM"));
-    const unsigned shape = (word >> 3) & 0x1FF;
-    out += shape < 0x60 ? static_cast<char>(' ' + shape) : '#';
+    // the first 64 shapes: with two colours to a card, the bits above belong to the background
+    const unsigned shape = (word >> 3) & 0x3F;
+    const bool own = (word & 0x800) != 0; // out of the graphics RAM
+    out += own ? '#' : static_cast<char>(' ' + shape);
   }
   return out;
 }

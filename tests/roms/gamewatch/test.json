@@ -109,7 +109,13 @@
             "Game B"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "060a4d72c0dd2a46",
+        "audio": "8918076da3c237a1",
+        "memory": "08ad995a7affd3fb",
+        "lag_frames": 0
+      }
     },
     {
       "name": "octopus: SM5A, buttons on strobes",
@@ -147,7 +153,13 @@
             "Time"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "2174f17613174185",
+        "audio": "b8df4ee06397863a",
+        "memory": "834e711b36f434a2",
+        "lag_frames": 0
+      }
     },
     {
       "name": "dkong: SM510 and two displays",
@@ -187,7 +199,13 @@
             "Game B"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "b1ad65b7f1f4c9ff",
+        "audio": "16deba1a20632ab1",
+        "memory": "145a9e9c19aef9d6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "climber: SM511 and its melody",
@@ -219,7 +237,13 @@
             "Time"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "8c332f2e25265878",
+        "audio": "22324218d1cc18ca",
+        "memory": "a6ad7a0ad77455e2",
+        "lag_frames": 0
+      }
     },
     {
       "name": "zelda: SM512 and two displays",
@@ -251,7 +275,13 @@
             "Time"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "6b37618ad2f9caa0",
+        "audio": "6e03e7e62fc4bd7e",
+        "memory": "a6ad7a0ad77455e2",
+        "lag_frames": 0
+      }
     }
   ]
 }

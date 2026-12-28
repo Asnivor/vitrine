@@ -50,7 +50,7 @@ TEST_CASE("The other makers' LCD games start, change and beep", "[lcdgames]") {
       TestMachine machine("lcdgames", play.model);
       machine.run(120);
       machine.press({play.start}, 15, 60);
-      machine.press({play.start}, 15, 60);
+      machine.press({play.start}, 15, 300); // Top Gun shows its stage for as long as buttons go down
       std::vector<bool> before = figures(machine);
       int changes = 0;
       bool heard = false;

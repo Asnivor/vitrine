@@ -327,9 +327,12 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
       if (debugged->core().service<emu::ExecHooks>() == nullptr) {
         continue;  // (testcore: no CPU)
       }
-      // an Atari 2600 without a cartridge reads nothing but FF, and soon an instruction that stops its processor
-      if (f->info().id == "atari2600") {
-        std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/atari2600/banks.bin", std::ios::binary);
+      // an Atari 2600 without a cartridge reads nothing but FF, and soon an instruction that stops its processor; and a
+      // Microvision has its processor in the cartridge
+      const bool atari = f->info().id == "atari2600";
+      if (atari || f->info().id == "microvision") {
+        const char* cartridge = atari ? "tests/roms/atari2600/banks.bin" : "tests/roms/microvision/tms1100.bin";
+        std::ifstream file(std::filesystem::path(VITRINE_SOURCE_DIR) / cartridge, std::ios::binary);
         const std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(file), {}};
         plain->insert_media(0, image, "banks.bin", "banks.bin");
         debugged->insert_media(0, image, "banks.bin", "banks.bin");

@@ -143,7 +143,13 @@
             "P1 Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "2fe85f0ebf34c527",
+        "audio": "ccd08849bc8bef74",
+        "memory": "a6ad7a0ad77455e2",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tddragon: SM510 with its sound uncut, the last line always read, buttons on the pins",
@@ -199,7 +205,13 @@
             "P1 Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "1921df38d15bfec3",
+        "audio": "580c876ddb10cd0a",
+        "memory": "145a9e9c19aef9d6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tgaiden: the lamp behind the display",
@@ -255,7 +267,13 @@
             "P1 Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "d87ecd09346b46b5",
+        "audio": "580c876ddb10cd0a",
+        "memory": "145a9e9c19aef9d6",
+        "lag_frames": 0
+      }
     },
     {
       "name": "tsonic: SM511 with the buzzer on two outputs",
@@ -310,7 +328,13 @@
             "P1 Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "38c1a906230d74b1",
+        "audio": "a80cd3dd8f396b91",
+        "memory": "a6ad7a0ad77455e2",
+        "lag_frames": 0
+      }
     },
     {
       "name": "nupogodi: SM5A",
@@ -358,7 +382,13 @@
             "P1 Left Down"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "287287a39e1b2a7a",
+        "audio": "41b7e49e496528bf",
+        "memory": "08ad995a7affd3fb",
+        "lag_frames": 0
+      }
     },
     {
       "name": "trtreisl: SM511, three displays and the pins low",
@@ -421,7 +451,13 @@
             "P1 Left"
           ]
         }
-      ]
+      ],
+      "digests": {
+        "video": "554cba39487dd23b",
+        "audio": "27e965ff47a3ad09",
+        "memory": "877aaafdb71ac04b",
+        "lag_frames": 0
+      }
     }
   ]
 }

@@ -1,5 +1,6 @@
 {
   "core": "microvision",
+  "firmware": {},
   "cases": [
     {
       "name": "TMS1100: the display, the buttons, the knob and the buzzer",
