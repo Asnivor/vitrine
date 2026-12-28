@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -26,6 +27,9 @@ public:
   DiscSlot(std::string id, std::string label, Insert insert);
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
+  // The host leaves an image of 256M and more in its file. A disc is all read at once even so.
+  std::optional<std::size_t> add_file(const std::filesystem::path& path, std::string name,
+                                      std::uint64_t identity) override;
   [[nodiscard]] std::optional<std::vector<std::uint8_t>>
   merge_files(std::span<const emu::NamedFile> files) const override;
   void sync_state(emu::StateArchive& archive);

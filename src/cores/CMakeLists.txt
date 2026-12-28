@@ -1360,6 +1360,8 @@ vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_jaguar vitrine::cores::atarijaguar
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_cdi vitrine::cores::cdi
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_EMULATE_BUS_ERROR=true MOIRA_REPORT_BUS_ACCESS=true)
 add_library(vitrine_cdi STATIC
@@ -1450,6 +1452,24 @@ add_library(vitrine_vis STATIC
 )
 target_link_libraries(vitrine_vis PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_vis)
+
+add_library(vitrine_jaguar STATIC
+  jaguar/blitter.cpp
+  jaguar/blitter.h
+  jaguar/board.cpp
+  jaguar/board.h
+  jaguar/jaguar.cpp
+  jaguar/jaguar.h
+  jaguar/jerry.cpp
+  jaguar/jerry.h
+  jaguar/memory.h
+  jaguar/object_processor.cpp
+  jaguar/object_processor.h
+  jaguar/tom.cpp
+  jaguar/tom.h
+)
+target_link_libraries(vitrine_jaguar PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_jaguar)
+vitrine_target_defaults(vitrine_jaguar)
 
 add_library(vitrine_pico STATIC
   pico/pico.cpp
@@ -3141,6 +3161,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_nes
                                             vitrine_megadrive
                                             vitrine_pico
+                                            vitrine_jaguar
                                             vitrine_vis
                                             vitrine_threedo
                                             vitrine_gameboy

@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "devices/nvram/nmc93c46/nmc93c46.h"
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+namespace vitrine::cores::jaguar {
+
+class Board;
+
+// Jerry without its DSP: two timers, the serial output to the DAC, the interrupts to Tom, and the controllers with the
+// cartridge's EEPROM on the same port. See docs/jaguar.md.
+class Jerry {
+public:
+  static constexpr int kPads = 2;
+  // The controller's rows from the lowest line; in each the button on B1, then those on J8 to J11, then Pause on B0.
+  enum Button : std::uint32_t {
+    kA = 1U << 0,
+    kUp = 1U << 1,
+    kDown = 1U << 2,
+    kLeft = 1U << 3,
+    kRight = 1U << 4,
+    kPause = 1U << 5,
+    kB = 1U << 6,
+    kStar = 1U << 7,
+    k7 = 1U << 8,
+    k4 = 1U << 9,
+    k1 = 1U << 10,
+    kC = 1U << 12,
+    k0 = 1U << 13,
+    k8 = 1U << 14,
+    k5 = 1U << 15,
+    k2 = 1U << 16,
+    kOption = 1U << 18,
+    kHash = 1U << 19,
+    k9 = 1U << 20,
+    k6 = 1U << 21,
+    k3 = 1U << 22,
+  };
+  static constexpr int kRowBits = 6;
+
+  Jerry(Board& board, bool ntsc) : board_(board), ntsc_(ntsc) {}
+
+  void reset(std::int64_t time);
+
+  // From F10000h to F17FFFh.
+  [[nodiscard]] std::uint16_t read(std::uint32_t offset, std::int64_t time);
+  void write(std::uint32_t offset, std::uint16_t value, std::int64_t time);
+
+  // The serial port's registers, F1A148h to F1A157h.
+  [[nodiscard]] std::uint32_t read_serial(std::uint32_t offset, std::int64_t time) const;
+  void write_serial(std::uint32_t offset, std::uint32_t value, std::int64_t time);
+
+  void raise(unsigned which); // 0 the cartridge port, 1 the DSP, 2 and 3 the timers, 4 and 5 the serial ports
+
+  [[nodiscard]] std::int64_t next_event() const;
+  void run_to(std::int64_t time);
+
+  void set_pad(int pad, std::uint32_t buttons) { pads_[static_cast<std::size_t>(pad)] = buttons; }
+  [[nodiscard]] bool take_polled() {
+    const bool polled = polled_;
+    polled_ = false;
+    return polled;
+  }
+  [[nodiscard]] devices::Nmc93c46& eeprom() { return eeprom_; }
+
+  void sync_state(emu::StateArchive& archive);
+
+private:
+  struct Timer {
+    std::uint16_t prescaler = 0;
+    std::uint16_t divider = 0;
+    std::int64_t ends = 0;
+    bool runs = false;
+  };
+
+  [[nodiscard]] bool serial_on() const { return (serial_mode_ & 1) != 0; }
+  [[nodiscard]] std::int64_t word_pair_ticks() const { return std::int64_t{64} * (serial_clock_ + 1); }
+  void write_timer(Timer& timer, bool divider, std::uint16_t value, std::int64_t time);
+  [[nodiscard]] std::uint16_t read_sticks();
+  [[nodiscard]] std::uint16_t read_buttons();
+  [[nodiscard]] unsigned pad_lines(int pad) const;
+  void eeprom_clock(bool data);
+
+  Board& board_;
+  const bool ntsc_;
+  std::array<Timer, 2> timers_{};
+  std::array<std::uint32_t, kPads> pads_{};
+  std::int64_t next_pair_ = 0;
+  devices::Nmc93c46 eeprom_;
+  std::uint16_t left_ = 0;
+  std::uint16_t right_ = 0;
+  std::uint16_t sticks_ = 0; // what was last written
+  std::uint8_t serial_clock_ = 0;
+  std::uint8_t serial_mode_ = 0;
+  std::uint8_t enabled_ = 0;
+  std::uint8_t pending_ = 0;
+  bool polled_ = false;
+};
+
+} // namespace vitrine::cores::jaguar

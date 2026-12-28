@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 61 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 62 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -274,7 +274,7 @@ Hardware:
 | 94 | LaserActive (Pioneer), Sega and NEC PACs | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
 | 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) (**done**) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
-| 97 | Jaguar (Atari) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
+| 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
 | 98 | Copera, Mixt Book Player (Yamaha) | Dec 1993 [S]; Japan | 68000 | as the Pico | adds Yamaha FM and PCM, MIDI, microphone; unverified: YMZ263 and a YMF chip | as the Pico | own cartridges and Pico's |
 | 99 | Super Game Boy (Nintendo); SGB2 1998 | 1994 [W]; unverified: 14 Jun; Japan | SM83 beside the SNES | the SNES's, with borders and palettes | the Game Boy's | the Game Boy's | Game Boy cartridges |
 | 100 | Neo Geo CD, CDZ (SNK) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
@@ -1174,7 +1174,7 @@ Where only the year is known, the system stands at the start of that year. Group
 94. LaserActive (Pioneer), Sega and NEC PACs, 1993: group 30, large
 95. Amiga CD32 (Commodore), 1993: group 10, done
 96. 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo), 1993: group 25, done
-97. Jaguar (Atari), 1993: group 26, large
+97. Jaguar (Atari), 1993: group 26, done
 98. Copera, Mixt Book Player (Yamaha), 1993: group 17, small
 99. Super Game Boy (Nintendo); SGB2 1998, 1994: group 19, small
 100. Neo Geo CD, CDZ (SNK), 1994: group 20, medium

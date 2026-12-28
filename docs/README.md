@@ -330,6 +330,7 @@ into that repo and will drift.
 | [megadrive.md](megadrive.md) | Sega's Mega Drive, Genesis and their later models: what is modelled, the cartridge boards, controllers, sources |
 | [megacd.md](megacd.md) | Sega's Mega-CD, Sega CD and the consoles with it built in: what is modelled, what was measured, sources |
 | [pico.md](pico.md) | Sega's Pico: the pen, the pages and the voice, how to use them, what isn't known |
+| [jaguar.md](jaguar.md) | The Atari Jaguar: Tom, Jerry, who has the bus when, the sources of its times, what is open |
 | [vis.md](vis.md) | Tandy's and Memorex's Video Information System: a PC with Modular Windows for the television, what is known of its chips, what isn't |
 | [threedo.md](threedo.md) | The 3DO: Madam's cel engine, Clio, the display list and its interpolation, what comes from the patents and what is open |
 | [gameboy.md](gameboy.md) | The Game Boy, the Pocket, the Light and the Color (`gameboy`): one chip and the cartridges' boards |

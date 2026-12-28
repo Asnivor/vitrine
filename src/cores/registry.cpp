@@ -115,6 +115,7 @@
 #include "cores/idpartner/idpartner.h"
 #include "cores/intellivision/intellivision.h"
 #include "cores/iq151/iq151.h"
+#include "cores/jaguar/jaguar.h"
 #include "cores/jr100/jr100.h"
 #include "cores/jr200/jr200.h"
 #include "cores/jukebox/jukebox.h"
@@ -140,12 +141,7 @@
 #include "cores/mc1000/mc1000.h"
 #include "cores/mega65/mega65.h"
 #include "cores/megadrive/megadrive.h"
-#include "cores/pico/pico.h"
-#include "cores/vis/vis.h"
-#include "cores/threedo/threedo.h"
 #include "cores/megaduck/megaduck.h"
-#include "cores/neogeo/neogeo.h"
-#include "cores/snes/snes.h"
 #include "cores/microbee/microbee.h"
 #include "cores/microtan/microtan.h"
 #include "cores/microvision/microvision.h"
@@ -166,6 +162,7 @@
 #include "cores/nascom/nascom.h"
 #include "cores/nc100/nc100.h"
 #include "cores/neo6502/neo6502.h"
+#include "cores/neogeo/neogeo.h"
 #include "cores/nes/nes.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/nimbus/nimbus.h"
@@ -191,6 +188,7 @@
 #include "cores/pet/pet.h"
 #include "cores/phc25/phc25.h"
 #include "cores/pic165x/pic165x.h"
+#include "cores/pico/pico.h"
 #include "cores/pk8000/pk8000.h"
 #include "cores/pmd85/pmd85.h"
 #include "cores/poisk/poisk.h"
@@ -221,6 +219,7 @@
 #include "cores/selectagame/selectagame.h"
 #include "cores/smc777/smc777.h"
 #include "cores/sms/sms.h"
+#include "cores/snes/snes.h"
 #include "cores/socrates/socrates.h"
 #include "cores/sol20/sol20.h"
 #include "cores/sorcerer/sorcerer.h"
@@ -237,6 +236,7 @@
 #include "cores/telmac/telmac.h"
 #include "cores/testcore/testcore.h"
 #include "cores/thomson/thomson.h"
+#include "cores/threedo/threedo.h"
 #include "cores/ti74/ti74.h"
 #include "cores/ti99/ti99.h"
 #include "cores/ti992/ti992.h"
@@ -266,6 +266,7 @@
 #include "cores/videoart/videoart.h"
 #include "cores/videobrain/videobrain.h"
 #include "cores/vip/vip.h"
+#include "cores/vis/vis.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x07/x07.h"
 #include "cores/x1/x1.h"
@@ -422,10 +423,14 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &bbcbc_factory(),        &sms_factory(),
       &atari7800_factory(),    &videoart_factory(),
       &socrates_factory(),     &nes_factory(),
-      &megadrive_factory(), &pico_factory(), &vis_factory(), &threedo_factory(),    &gameboy_factory(),
+      &megadrive_factory(),    &pico_factory(),
+      &jaguar_factory(),       &vis_factory(),
+      &threedo_factory(),      &gameboy_factory(),
       &atarilynx_factory(),    &gamemaster_factory(),
-      &megaduck_factory(), &neogeo_factory(), &snes_factory(), &cdi_factory(),     &abc1600_factory(),
-      &jukebox_factory(),      &testcore_factory(),
+      &megaduck_factory(),     &neogeo_factory(),
+      &snes_factory(),         &cdi_factory(),
+      &abc1600_factory(),      &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

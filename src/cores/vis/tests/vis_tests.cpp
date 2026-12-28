@@ -58,6 +58,12 @@ TEST_CASE("VIS: its own screen comes without a disc", "[vis]") {
   CHECK(machine.lit_pixels() > 1000);
 }
 
+TEST_CASE("VIS: a disc that the host leaves in its file, for its size, is read too", "[vis]") {
+  TestMachine machine("vis", "");
+  const std::filesystem::path disc = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/vis/disc.iso";
+  CHECK(machine.session().add_media_file(0, disc, "disc.iso") == 0);
+}
+
 TEST_CASE("VIS: discs start", "[vis]") {
   for (const char* disc :
        {"Links - The Challenge of Golf (USA).zip", "Rick Ribbit - Adventures in Early Learning (USA).zip",

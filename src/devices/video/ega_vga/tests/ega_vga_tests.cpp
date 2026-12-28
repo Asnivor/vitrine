@@ -396,6 +396,23 @@ TEST_CASE("VIS: a byte for a dot, through two windows of 64 bytes' steps", "[ega
   CHECK(bench.card.read_memory(0xA0000) == 200);
 }
 
+TEST_CASE("VIS: with the dot clock halved a character has four bytes, and the picture is as wide", "[ega_vga]") {
+  Bench bench(EgaVga::Kind::kTandyVis);
+  set_vis_mode(bench, 1);
+  bench.draw();
+  const int width = bench.card.video().width;
+  bench.indexed(0x3D4, 0x30, 0);
+  bench.indexed(0x3C4, 0x01, 0x09);
+  bench.card.write_memory(0xA0004, 17); // the second character's first
+  bench.draw();
+  bench.draw();
+  CHECK(bench.card.video().width == width);
+  CHECK(bench.dot(7, 0) == 0);
+  CHECK(bench.dot(8, 0) == 17);
+  CHECK(bench.dot(9, 0) == 17);
+  CHECK(bench.dot(10, 0) == 0);
+}
+
 TEST_CASE("VIS: colours without a palette", "[ega_vga]") {
   Bench bench(EgaVga::Kind::kTandyVis);
   set_vis_mode(bench, 2);

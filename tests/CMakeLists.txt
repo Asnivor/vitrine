@@ -344,6 +344,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/megadrive_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/mega_cd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pico/tests/pico_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/jaguar/tests/jaguar_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vis/tests/vis_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/threedo/tests/threedo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gameboy/tests/gameboy_tests.cpp

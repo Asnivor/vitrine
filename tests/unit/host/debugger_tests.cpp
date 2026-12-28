@@ -341,6 +341,7 @@ TEST_CASE("Debugger: works on every core, and leaves each exactly as an undistur
                                                                      {"snes", "snes/snes.bin"},
                                                                      {"megadrive", "megadrive/megadrive.bin"},
                                                                      {"pico", "pico/pico.bin"},
+                                                                     {"jaguar", "jaguar/cartridge.j64"},
                                                                      {"gameboy", "gameboy/gameboy.bin"},
                                                                      {"atarilynx", "atarilynx/atarilynx.o"},
                                                                      {"pv1000", "pv1000/pv1000.bin"},

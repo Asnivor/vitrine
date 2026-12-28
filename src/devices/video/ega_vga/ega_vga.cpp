@@ -187,6 +187,8 @@ void EgaVga::update_timing() {
       character_dots_ = dots_per_character() * repeat;
     }
     character_ticks_ = std::max<std::int64_t>(1, dot_ticks_[clock] * character_dots_ * 2);
+  } else if (linear_bytes() && !direct_color()) {
+    character_dots_ = dots; // with the clock halved there are half as many, each twice as long
   }
   constexpr int kFiveCycles = 16; // dots of the undivided clock
   processor_turn_ =
@@ -600,7 +602,8 @@ bool EgaVga::linear_bytes() const { return tandy() && (more_sequencer_[kLinearBy
 
 int EgaVga::dots_per_character() const {
   const bool halved = interlaced() ? (more_sequencer_[kTandyControl] & 0x20) == 0 : (crtc_[kTandyMode] & 0x80) != 0;
-  return halved ? 4 : 8;
+  const bool slow = linear_bytes() && !direct_color() && (sequencer_[kClocking] & 0x08) != 0;
+  return halved || slow ? 4 : 8;
 }
 
 std::uint32_t EgaVga::linear_place(std::uint32_t address, bool writing) const {
