@@ -25,7 +25,6 @@ using cores::testing::check_replay;
 using cores::testing::TestMachine;
 
 constexpr std::uint32_t kWhite = 0xFFFFFFFFu;
-constexpr std::uint32_t kBlack = 0xFF000000u;
 
 std::uint32_t pixel(TestMachine& machine, int x, int y) {
   const auto view = machine.session().core().video();

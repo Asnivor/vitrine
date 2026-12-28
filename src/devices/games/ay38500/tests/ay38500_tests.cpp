@@ -105,19 +105,6 @@ void play_hit(Ay38500& chip) {
   }
 }
 
-// Each frame, puts the left goalkeeper in the ball's way at quarter 0 (steep up); once it goes right, both bats
-// keep away so the ball meets a boundary.
-void play_steep_hit(Ay38500& chip) {
-  if (chip.ball_dx() < 0 && chip.ball_live()) {
-    const int line = line_for_quarter(chip, 0);
-    if (line >= 0) {
-      chip.set_bat_lines(line, away_line(chip));
-      return;
-    }
-  }
-  play_bats_away(chip);
-}
-
 // Runs the ball at the right bat of tennis with the bat aiming at `quarter`; true when the hit happened.
 bool hit_right_bat_at_quarter(Ay38500& chip, int quarter, int* vertical_step) {
   for (int frame = 0; frame < 900; ++frame) {

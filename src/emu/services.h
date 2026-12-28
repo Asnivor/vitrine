@@ -362,7 +362,7 @@ struct KeyCap {
   float width = 1.0f;   // in standard keys
   bool sticky = false;  // a shift: stays down until the next other key has been pressed
   // The legends as printed; when present they are drawn instead of label and alt.
-  std::vector<KeyLegend> legends;
+  std::vector<KeyLegend> legends = {};
   bool modifier = false;  // drawn in the keyboard's second colour (the SAM's grey keys)
   bool accent = false;    // drawn in its third colour (the CPC 464's blue keypad)
 };
@@ -487,7 +487,7 @@ public:
     std::vector<std::uint8_t> image;  // empty: it can't be saved without losing something, as `note` says
     std::string extension;
     bool converted = false;  // in another format than the medium came in: never to go over its file
-    std::string note;        // for the user, if there is something to say
+    std::string note = {};   // for the user, if there is something to say
   };
   [[nodiscard]] virtual std::optional<Written> written(std::size_t /*slot*/, std::size_t /*index*/) const {
     return std::nullopt;

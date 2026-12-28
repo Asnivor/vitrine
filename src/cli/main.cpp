@@ -643,11 +643,11 @@ int cmd_disk_info(const Args& args) {
     const auto r = cores::zx::mdr_report(cartridge, name);
     std::printf("cartridge   %s\n", r.label.empty() ? "(unformatted)" : r.label.c_str());
     std::printf("layout      %s%s\n", r.layout.c_str(), cartridge.write_protected() ? ", write protected" : "");
-    std::printf("free        %d bytes\n", r.free_bytes);
+    std::printf("free        %lld bytes\n", static_cast<long long>(r.free_bytes));
     if (!r.files.empty()) {
       std::printf("\nfiles\n");
       for (const auto& f : r.files) {
-        std::printf("  %-16s %6d  %s\n", f.name.c_str(), f.size, f.detail.c_str());
+        std::printf("  %-16s %6lld  %s\n", f.name.c_str(), static_cast<long long>(f.size), f.detail.c_str());
       }
     }
     return kExitOk;
@@ -668,12 +668,12 @@ int cmd_disk_info(const Args& args) {
       std::printf("label       %s\n", r.label.c_str());
     }
     if (r.free_bytes >= 0) {
-      std::printf("free        %d blocks\n", r.free_bytes / 254);
+      std::printf("free        %lld blocks\n", static_cast<long long>(r.free_bytes / 254));
     }
     if (!r.files.empty()) {
       std::printf("\nfiles\n");
       for (const auto& f : r.files) {
-        std::printf("  %-16s %6d  %s\n", f.name.c_str(), f.size, f.detail.c_str());
+        std::printf("  %-16s %6lld  %s\n", f.name.c_str(), static_cast<long long>(f.size), f.detail.c_str());
       }
     }
     std::printf("\ntracks with something unusual (I header checksum, C data checksum, N no data)\n");

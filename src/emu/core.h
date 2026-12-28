@@ -63,7 +63,7 @@ struct CoreCreateParams {
   // speed. (All Vitrine cores should be deterministic regardless; this mirrors BizHawk's flag.)
   bool deterministic = true;
   FirmwareProvider firmware;
-  MessageSink message;
+  MessageSink message = {};
 };
 
 // One emulated machine. Created by its CoreFactory with fixed SyncSettings, booted with no media.

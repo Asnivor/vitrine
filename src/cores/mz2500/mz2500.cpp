@@ -73,7 +73,6 @@ constexpr int kStop = 0x08;
 constexpr int kPlay = 0x04;
 constexpr int kForward = 0x02;
 constexpr int kRewind = 0x01;
-constexpr int kReverse = 0x10;
 
 constexpr std::uint8_t kIplBanks[8] = {0x34, 0x35, 0x36, 0x37, 0x04, 0x05, 0x06, 0x07};
 constexpr std::uint8_t kWramBanks[8] = {0, 1, 2, 3, 4, 5, 6, 7};

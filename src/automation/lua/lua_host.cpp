@@ -368,10 +368,10 @@ void LuaHost::Impl::bind() {
     return h.id;
   };
   event["onmemoryexecute"] = [this, add_mem_hook](sol::protected_function fn, std::uint64_t address,
-                                                 sol::optional<std::string> name, sol::optional<std::string>) {
+                                                  sol::optional<std::string> name, sol::optional<std::string>) {
     return add_mem_hook(name.value_or(""), [this, fn, address](host::Debugger& d) {
-      return d.add_exec_listener([this, fn, address, alive = alive](std::uint64_t pc) {
-        if (*alive && pc == address) {
+      return d.add_exec_listener([this, fn, address, still = alive](std::uint64_t pc) {
+        if (*still && pc == address) {
           if (const auto r = fn(pc); !r.valid()) {
             const sol::error err = r;
             fail(err.what());
@@ -384,8 +384,8 @@ void LuaHost::Impl::bind() {
     return [this, add_mem_hook, want_write](sol::protected_function fn, sol::optional<std::uint64_t> address,
                                             sol::optional<std::string> name, sol::optional<std::string>) {
       return add_mem_hook(name.value_or(""), [this, fn, address, want_write](host::Debugger& d) {
-        return d.add_access_listener([this, fn, address, want_write, alive = alive](std::uint64_t a, bool write) {
-          if (*alive && write == want_write && (!address || *address == a)) {
+        return d.add_access_listener([this, fn, address, want_write, still = alive](std::uint64_t a, bool write) {
+          if (*still && write == want_write && (!address || *address == a)) {
             if (const auto r = fn(a); !r.valid()) {
               const sol::error err = r;
               fail(err.what());

@@ -20,7 +20,7 @@ struct TrackSector {
   bool id_crc_error = false;     // corrupt the ID field's CRC
   bool data_crc_error = false;   // corrupt the data field's CRC
   // Several recorded reads of a weak sector: where they disagree the bytes are written weak.
-  std::vector<std::vector<std::uint8_t>> weak_copies;
+  std::vector<std::vector<std::uint8_t>> weak_copies = {};
   int data_size_override = 0;    // a data field of this size rather than N's
   bool no_data = false;          // an ID with no data field after it (the FDC finds no data mark)
   [[nodiscard]] int size_bytes() const { return 128 << (n & 7); }

@@ -55,7 +55,6 @@ constexpr int kPhaseMask = 7;
 constexpr int kDataOut = 0;
 constexpr int kDataIn = 1;
 constexpr int kStatusPhase = 3;
-constexpr int kMessageIn = 7;
 
 std::vector<std::uint8_t> contents() {
   std::vector<std::uint8_t> bytes(kSectors * AtaImage::kSectorSize);

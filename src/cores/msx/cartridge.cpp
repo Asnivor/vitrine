@@ -355,6 +355,9 @@ void Cartridge::remap() {
     return;
   }
   switch (mapper_) {
+  case Mapper::KonamiSoundSnatcher:
+  case Mapper::KonamiSoundSdSnatcher:
+    return; // dealt with above
   case Mapper::Plain: {
     // the ROM's 8K pieces from its start; one of 8K shows twice in its 16K page (A13 not decoded)
     const auto pieces = std::max<std::size_t>(1, (rom_.size() + k8K - 1) / k8K);
@@ -512,6 +515,9 @@ void Cartridge::write(std::uint16_t a, std::uint8_t v, devices::StereoSynth& syn
   }
   switch (mapper_) {
   case Mapper::Plain:
+  case Mapper::KonamiSoundSnatcher: // these three have been dealt with
+  case Mapper::KonamiSoundSdSnatcher:
+  case Mapper::FmPac:
     return;
   case Mapper::Konami:
     // &6000-&7FFF, &8000-&9FFF, &A000-&BFFF set windows 1-3 (the first is fixed)

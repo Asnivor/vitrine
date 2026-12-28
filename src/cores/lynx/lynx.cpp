@@ -226,8 +226,9 @@ class Lynx final : public Core,
 
 public:
   explicit Lynx(const CoreCreateParams& params)
-      : setup_(make_setup(params)), cpu_(Link{this}), controller_def_("Camputers Lynx Controller"),
-        deck_(tape_link_, static_cast<double>(setup_.cpu_hz) / 3'500'000.0) {
+      : setup_(make_setup(params)), cpu_(Link{this}),
+        deck_(tape_link_, static_cast<double>(setup_.cpu_hz) / 3'500'000.0),
+        controller_def_("Camputers Lynx Controller") {
     const auto& sync = params.sync_settings;
     ram_.assign(setup_.is_128k ? 320u * 1024u : 256u * 1024u, 0);
     auto_tape_ = sync.get_bool("auto_tape");

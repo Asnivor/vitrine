@@ -70,13 +70,11 @@ constexpr std::uint64_t kCassetteTick = kMasterHz * 64 / 1'000'000;
 // The mini-disc's WD1793 is clocked from a 1 MHz crystal.
 constexpr std::uint64_t kMiniFdcTick = kMasterHz / 1'000'000;
 constexpr int kDisc2ClockHz = 4'000'000;
-constexpr int kMainZ80ClockHz = 5'000'000;
 constexpr int kSlowZ80ClockHz = 1'750'000;
 
 constexpr double res_k(double k) { return k * 1.0e3; }
 constexpr double cap_u(double u) { return u * 1.0e-6; }
 constexpr double cap_n(double n) { return n * 1.0e-9; }
-constexpr double cap_p(double p) { return p * 1.0e-12; }
 
 enum class Model : int { Interact, Hector1, Hec2hr, Victor, Hec2hrp, Hec2hrx, Hec2Mdhrx, Hec2mx40, Hec2mx80 };
 

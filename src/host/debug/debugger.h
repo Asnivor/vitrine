@@ -27,7 +27,8 @@ struct Breakpoint {
   };
   Kind kind = Kind::Execute;
   std::uint64_t address = 0;
-  std::string domain;  // Change: the memory domain ("" = the core's main memory); Execute, Read, Write: the CPU's bus
+  std::string domain =
+      {}; // Change: the memory domain ("" = the core's main memory); Execute, Read, Write: the CPU's bus
   bool enabled = true;
 
   friend bool operator==(const Breakpoint&, const Breakpoint&) = default;

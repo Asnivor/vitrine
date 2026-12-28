@@ -1113,6 +1113,8 @@ void Crtc6845<L>::on_interlace_written(int previous) {
       s_.parity_c9_odd = (vlc() & 1) != 0;
     }
     return;
+  case Type::Sy6545:
+    return; // nothing is known of its parity
   }
 }
 

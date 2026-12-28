@@ -64,7 +64,6 @@ constexpr std::uint8_t kSaveResidual = 0x04;     // config 3
 constexpr int kMessageOut = 6;
 constexpr int kCommandPhase = 2;
 constexpr int kMessageIn = 7;
-constexpr int kDataIn = 1;
 constexpr int kInputBit = 1;
 
 // Arbitration and selection until SEL is alone on the bus, in the chip's internal clocks.

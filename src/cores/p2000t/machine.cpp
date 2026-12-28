@@ -73,8 +73,7 @@ void CpuLink::IRQACKCallback() {
 
 // ---- construction and reset ----
 
-Machine::Machine(Config config)
-    : config_(std::move(config)), cpu_link{this}, cpu(cpu_link), synth_(2048) {
+Machine::Machine(Config config) : cpu_link{this}, cpu(cpu_link), config_(std::move(config)), synth_(2048) {
   monitor_rom_ = config_.monitor_rom;
   monitor_rom_.resize(0x1000, 0xFF);
   cart_ = config_.basic_rom;

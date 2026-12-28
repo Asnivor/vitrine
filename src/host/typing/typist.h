@@ -62,7 +62,7 @@ private:
     std::vector<std::size_t> held;
     Kind kind = Kind::Keys;
     int still = 0; // for how many frames the tape must have stood
-    std::vector<Axis> axes;
+    std::vector<Axis> axes = {};
   };
 
   [[nodiscard]] std::size_t find(std::string_view control) const; // npos: there is none

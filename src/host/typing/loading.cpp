@@ -1206,11 +1206,12 @@ std::string superpet_disk(Bytes data, std::string_view name) {
 // An SVI tape's first block is named after a leader and a sync byte, by ten of its kind: as on the MSX, a program in
 // BASIC, one in machine code, or a listing.
 std::string svi_tape(Bytes data) {
-  constexpr std::size_t kLeader = 16;
+  constexpr std::size_t kLeaderBytes = 16;
   constexpr std::uint8_t kSync = 0x7F;
   constexpr std::uint8_t kCode = 0xD0;
   constexpr std::uint8_t kText = 0xEA;
-  const std::uint8_t kind = data.size() > kLeader + 1 && data[kLeader] == kSync ? data[kLeader + 1] : std::uint8_t{0};
+  const std::uint8_t kind =
+      data.size() > kLeaderBytes + 1 && data[kLeaderBytes] == kSync ? data[kLeaderBytes + 1] : std::uint8_t{0};
   if (kind == kCode) {
     return "~200BLOAD\"CAS:\",R\n{Play}";
   }

@@ -207,8 +207,9 @@ bool has_codes(const std::vector<std::uint8_t>& codes, std::initializer_list<int
 // O and k are &2F and &4B).
 std::vector<std::uint8_t> svi_codes(std::string_view text) {
   std::vector<std::uint8_t> out;
-  for (const char c : text) {
-    out.push_back(static_cast<std::uint8_t>(c >= 0x20 && c < 0x80 ? c - 0x20 : 0));
+  for (const char letter : text) {
+    const auto c = static_cast<std::uint8_t>(letter);
+    out.push_back(c >= 0x20 && c < 0x80 ? static_cast<std::uint8_t>(c - 0x20) : std::uint8_t{0});
   }
   return out;
 }

@@ -21,7 +21,7 @@ class TapeFiles final : public FilingSystem {
 public:
   explicit TapeFiles(std::string name) : name_(std::move(name)) {}
 
-  void add(FileEntry entry, FileData data) {
+  void append(FileEntry entry, FileData data) {
     if (entry.name.empty()) {
       entry.name = "(no name)";
     }

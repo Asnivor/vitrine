@@ -189,18 +189,6 @@ void type_text(host::Session& session, const std::string& text) {
   }
 }
 
-int lit_pixels(host::Session& session) {
-  const auto v = session.core().video();
-  const auto backdrop = v.row(0)[0];
-  int n = 0;
-  for (int y = 0; y < v.height; ++y) {
-    for (const auto p : v.row(y)) {
-      n += p != backdrop ? 1 : 0;
-    }
-  }
-  return n;
-}
-
 int colour_pixels(host::Session& session, std::uint32_t rgb) {
   const auto v = session.core().video();
   int n = 0;

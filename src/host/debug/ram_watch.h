@@ -23,7 +23,7 @@ struct Watch {
   Size size = Size::Byte;
   Display display = Display::Unsigned;
   bool big_endian = false;
-  std::string domain;  // "" = the core's main memory
+  std::string domain = {}; // "" = the core's main memory
   std::uint64_t address = 0;
   std::string notes;
   bool frozen = false;          // written back with freeze_value before every frame (a cheat)
