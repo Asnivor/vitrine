@@ -41,6 +41,32 @@ TEST_CASE("Pico: books start, and their pages turn", "[pico]") {
   }
 }
 
+TEST_CASE("Copera: its books start, and play", "[pico][copera]") {
+  const std::filesystem::path books = cores::testing::kLocalData / "consoles/copera/unpacked";
+  for (const char* book :
+       {"aliceosh", "copechik", "copekono", "doremi", "melody", "mikeatmw", "ottokata", "outacanv", "timemach"}) {
+    DYNAMIC_SECTION(book) {
+      TestMachine machine("pico", "copera");
+      machine.insert_file("cartridge", books / (std::string(book) + ".md"));
+      machine.run(1000);
+      CHECK(machine.lit_pixels() > 1000);
+      const auto before = machine.picture();
+      machine.press({"P1 Next Page"}, 8, 400);
+      CHECK(machine.rows_changed(before) > 20);
+    }
+  }
+}
+
+TEST_CASE("Copera: the same after going back to a state", "[pico][copera][determinism]") {
+  TestMachine machine("pico", "copera");
+  machine.insert_file("cartridge", cores::testing::kLocalData / "consoles/copera/unpacked/doremi.md");
+  cores::testing::check_replay(machine, 1000, [](int frame) {
+    return frame % 300 == 200 ? std::vector<std::string>{"P1 Next Page"}
+           : frame % 40 < 6   ? std::vector<std::string>{"Piano E4"}
+                              : std::vector<std::string>{"P1 Right"};
+  });
+}
+
 TEST_CASE("Pico: the same after going back to a state", "[pico][determinism]") {
   TestMachine machine("pico", "pico_us");
   machine.insert_file("cartridge", kBooks / "sonicgam.md");

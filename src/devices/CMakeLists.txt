@@ -507,6 +507,10 @@ add_library(vitrine_devices STATIC
   sound/tms5220/tms5220.h
   sound/tms5220/tms5220_clocked.h
   sound/tms6100/tms6100.h
+  sound/ym7128/ym7128.cpp
+  sound/ym7128/ym7128.h
+  sound/ymz263/ymz263.cpp
+  sound/ymz263/ymz263.h
   sound/sc01a/sc01a.cpp
   sound/sc01a/sc01a.h
   video/mm5445/mm5445.h
@@ -1403,6 +1407,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5110/tests/tms5110_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/tms5220/tests/tms5220_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sc01a/tests/sc01a_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym7128/tests/ym7128_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/ymz263/tests/ymz263_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mm5445/tests/mm5445_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sid/tests/sid_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/agat840/tests/agat840_tests.cpp

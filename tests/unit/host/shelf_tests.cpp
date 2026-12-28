@@ -498,6 +498,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("g/x.bin", bytes(std::string(0x100, '\0') + "SEGA GENESIS", 4096)) == "megadrive");
   CHECK(first("g/x.md", bytes(std::string(0x100, '\0') + "SEGATOYS PICO", 4096)) == "pico");
   CHECK(first("Sega Pico/x.bin", bytes("")) == "pico");
+  CHECK(first("Copera/x.bin", bytes("")) == "pico");
   CHECK(first("Tandy VIS/x.iso", bytes("")) == "vis");
   CHECK(first("3DO/x.iso", bytes("")) == "threedo");
   CHECK(first("x.iso", bytes("\x01ZZZZZ\x01")) == "threedo");

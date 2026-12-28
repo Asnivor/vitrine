@@ -5,6 +5,7 @@
 
 #include "devices/sound/synth/band_limited_synth.h"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -22,6 +23,11 @@ public:
   void run_to(int time, StereoSynth& synth);
   // The next frame's time 0 is `length` from this one's.
   void end_frame(int length);
+  // For a machine whose clock isn't a part of the chip's: the next sample, left and right, without the gain. It takes
+  // the place of run_to() and end_frame(), and comes kOpl2Rate or kOpl3Rate times a second.
+  std::array<int, 2> next_sample();
+  static constexpr int kOpl2Rate = 49'716;
+  static constexpr int kOpl3Rate = 49'716;
 
   // Ports 0 and 1 are the address and the data; the OPL3 has a second pair for its second half.
   void write(int port, std::uint8_t value);

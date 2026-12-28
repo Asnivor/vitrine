@@ -17,3 +17,8 @@ The printed pages aren't part of a cartridge file, so you may have to try where 
 ## The buttons
 
 The arrow keys are the four buttons in a cross. The red button is Space, or B on a gamepad.
+
+## The Copera
+
+Yamaha's Copera plays nine music books of its own, and Japanese Pico books too. The keys Q to P, with the figures above them as
+black keys, are a small MIDI keyboard for it.

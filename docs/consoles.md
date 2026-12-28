@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 64 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 65 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -275,7 +275,7 @@ Hardware:
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
 | 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) (**done**) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
 | 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
-| 98 | Copera, Mixt Book Player (Yamaha) | Dec 1993 [S]; Japan | 68000 | as the Pico | adds Yamaha FM and PCM, MIDI, microphone; unverified: YMZ263 and a YMF chip | as the Pico | own cartridges and Pico's |
+| 98 | Copera, Mixt Book Player (Yamaha) (**done**) | Dec 1993 [S]; Japan | 68000 | as the Pico | adds Yamaha FM and PCM, MIDI, microphone: YMZ263B, YMF262, two YM7128 [M] | as the Pico | own cartridges and Pico's |
 | 99 | Super Game Boy (Nintendo); SGB2 1998 | 1994 [W]; unverified: 14 Jun; Japan | SM83 beside the SNES | the SNES's, with borders and palettes | the Game Boy's | the Game Boy's | Game Boy cartridges |
 | 100 | Neo Geo CD, CDZ (SNK) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
 | 101 | Playdia (Bandai) | 23 Sep 1994 [W]; Japan | TMP87C800F, 8 MHz; uPD78214 | Asahi Kasei AK8000 decoder | in the AK8000 | unknown | CD-ROM (own video coding) |
@@ -313,7 +313,7 @@ Firmware, documents, software and open source:
 | 95 | Amiga CD32 | in Vitrine | in Vitrine | RD, ML | in Vitrine |
 | 96 | 3DO Interactive Multiplayer | 1M BIOS by model: dumped, needed; free replacement: none found | good: 3DO developer documents; trapexit's portfolio_os (no licence file found) | RD, ML (3do) | MAME BSD-3, mostly marked not working; 3DO_MiSTer: no licence file. Opera and FreeDO: commercial use forbidden |
 | 97 | Jaguar | 128K: dumped, needed for its start and encryption check; can be passed over | good: Atari's developer manual; unverified: netlists of the chips published | NI, TS, ML; homebrew | MAME BSD-3, works for part of the library; Virtual Jaguar GPL-3; Jaguar_MiSTer GPL-2 text |
-| 98 | Copera, Mixt Book Player | none known | poor to partial | ML (copera); few titles | none found beyond the Pico |
+| 98 | Copera, Mixt Book Player | none | poor: its registers were read from its cartridges ([pico.md](pico.md)) | ML (copera), nine titles | MAME, without its sound chips |
 | 99 | Super Game Boy | SNES program ROM and 256 byte boot ROM: dumped, needed | good: Pan Docs | NI | SameBoy MIT; bsnes GPL-3; ares ISC; Mesen2 GPL-3; SGB_MiSTer GPL-3 |
 | 100 | Neo Geo CD, CDZ | 512K BIOS by model: dumped, needed | good: neogeodev wiki | RD, ML (neocd) | MAME BSD-3; neocd_libretro LGPL-3; ares ISC (its ng folder; CD support unchecked) |
 | 101 | Playdia | both controllers' ROMs: dump unverified | poor | unverified: about 33 titles; not in the Redump copy seen | PlaydiaEmu, high level, incomplete [S]; licence unchecked |
@@ -1175,7 +1175,7 @@ Where only the year is known, the system stands at the start of that year. Group
 95. Amiga CD32 (Commodore), 1993: group 10, done
 96. 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo), 1993: group 25, done
 97. Jaguar (Atari), 1993: group 26, done
-98. Copera, Mixt Book Player (Yamaha), 1993: group 17, small
+98. Copera, Mixt Book Player (Yamaha), 1993: group 17, done
 99. Super Game Boy (Nintendo); SGB2 1998, 1994: group 19, small
 100. Neo Geo CD, CDZ (SNK), 1994: group 20, medium
 101. Playdia (Bandai), 1994: group 30, large

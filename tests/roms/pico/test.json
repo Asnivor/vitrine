@@ -123,6 +123,39 @@
         "memory": "9579267409010721",
         "lag_frames": 31
       }
+    },
+    {
+      "name": "Yamaha's Copera: the FM chip, the samples, MIDI and the echo",
+      "sync": {
+        "model": "copera"
+      },
+      "media": {
+        "cartridge": "copera.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 120,
+          "to": 130,
+          "press": [
+            "Piano E4"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE COPERA TEST",
+          "FM TIMER       GOOD",
+          "MIDI OUT       GOOD",
+          "RECORDING      GOOD",
+          "MIDI IN        904000",
+          "SAMPLES        GOOD"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
     }
   ]
 }

@@ -14,6 +14,14 @@
 //   E00000h  64K of RAM, over and over
 //
 // Time is the console's crystal: seven clocks of it are one of the 68000. See docs/pico.md.
+//
+// Yamaha's Copera, a Pico with more sound, has in addition:
+//
+//   BFF800h  the YMZ263B: 1 its status, 3 and 7 its channels' data, 5 the register's number; it asks at level 2
+//   BFF820h  the YMF262: 0 its status, 4 and 14h the register's number for either half, 8 the data
+//   BFF840h  the serial lines of two YM7128: data, clock and word, three bits for each
+//
+// These were read from its cartridges' programs.
 
 #include "cores/pico/pico.h"
 
@@ -27,6 +35,9 @@
 #include "cores/shared/slot_bay.h"
 #include "devices/sound/sega315_5641/sega315_5641.h"
 #include "devices/sound/sn76489/sn76489.h"
+#include "devices/sound/ym7128/ym7128.h"
+#include "devices/sound/ymopl/ymopl.h"
+#include "devices/sound/ymz263/ymz263.h"
 #include "devices/video/sega315_5313/sega315_5313.h"
 
 #include <algorithm>
@@ -56,6 +67,8 @@ constexpr int kLineClocks = 3420;
 constexpr std::uint32_t kAddressMask = 0xFFFFFF;
 constexpr std::size_t kRamWords = 0x8000;
 constexpr std::uint32_t kRegisters = 0x800000;
+constexpr std::uint32_t kExtraSound = 0xBFF800;
+constexpr std::uint32_t kExtraSize = 0x80;
 constexpr std::uint32_t kVideo = 0xC00000;
 constexpr std::uint32_t kRam = 0xE00000;
 constexpr std::uint16_t kNothing = 0xFFFF;
@@ -75,11 +88,13 @@ struct Model {
   bool pal;
   std::uint8_t version;
   unsigned region; // of the cartridge's header
+  bool copera = false;
 };
-constexpr std::array<Model, 3> kModels = {
+constexpr std::array<Model, 4> kModels = {
     {{"pico_us", "Pico (America)", false, 0x40, megadrive::Header::kAmerica},
      {"pico_eu", "Pico (Europe)", true, 0x20, megadrive::Header::kEurope},
-     {"pico_jp", "Kids Computer Pico (Japan)", false, 0x00, megadrive::Header::kJapan}}};
+     {"pico_jp", "Kids Computer Pico (Japan)", false, 0x00, megadrive::Header::kJapan},
+     {"copera", "Mixt Book Player Copera", false, 0x00, megadrive::Header::kJapan, true}}};
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -116,6 +131,144 @@ struct CpuArchive {
   }
 };
 
+// What Yamaha's Copera adds to a Pico: samples and MIDI, FM sound, and an echo for each of the two.
+class ExtraSound final : public MidiOut {
+public:
+  explicit ExtraSound(int clock_hz) : clock_hz_(clock_hz) { sent_.reserve(kMidiRoom); }
+
+  void reset() {
+    samples_.reset();
+    fm_.reset();
+    for (devices::Ym7128& echo : echoes_) {
+      echo.reset();
+    }
+    fm_at_ = {};
+    due_ = {};
+  }
+  void set_gains(int fm, int samples) { gains_ = {fm, samples}; }
+  void set_recording(bool on) { record_ = on; }
+
+  // `clock` is the 68000's, `time` the synthesizer's.
+  void run(int cycles, std::int64_t clock, std::uint32_t time, devices::StereoSynth& synth) {
+    for (due_[0] += std::int64_t{cycles} * devices::Ymz263::kTicksPerSecond; due_[0] >= clock_hz_;
+         due_[0] -= clock_hz_) {
+      samples_.step();
+    }
+    if (std::uint8_t value = 0; samples_.take_sent(value) && sent_.size() < kMidiRoom) {
+      constexpr std::int64_t kMicroseconds = 1'000'000;
+      const std::int64_t whole = clock / clock_hz_ * kMicroseconds;
+      sent_.push_back({static_cast<std::uint64_t>(whole + clock % clock_hz_ * kMicroseconds / clock_hz_), value});
+    }
+    for (due_[1] += std::int64_t{cycles} * devices::YmOpl::kOpl3Rate; due_[1] >= clock_hz_; due_[1] -= clock_hz_) {
+      fm_at_ = fm_.next_sample();
+    }
+    for (due_[2] += std::int64_t{cycles} * devices::Ym7128::kRate; due_[2] >= clock_hz_; due_[2] -= clock_hz_) {
+      wet_[0] = echoes_[0].step((fm_at_[0] + fm_at_[1]) / 2);
+      wet_[1] = echoes_[1].step((samples_.left() + samples_.right()) / 2);
+    }
+    constexpr int kFull = 256; // of a gain
+    const std::array<int, 2> dry = {samples_.left(), samples_.right()};
+    std::array<int, 2> now{};
+    for (std::size_t side = 0; side < now.size(); ++side) {
+      now[side] = ((fm_at_[side] + wet_[0][side]) * gains_[0] + (dry[side] + wet_[1][side]) * gains_[1]) / kFull;
+    }
+    if (now != out_) {
+      synth.add_delta(time, now[0] - out_[0], now[1] - out_[1]);
+      out_ = now;
+    }
+  }
+  void begin_frame() { sent_.clear(); }
+
+  [[nodiscard]] bool interrupt() const { return samples_.interrupt(); }
+  void receive(std::uint8_t value) { samples_.receive(value); }
+
+  [[nodiscard]] std::uint16_t read(std::uint32_t offset, int lanes, std::uint16_t open) {
+    const unsigned high = open & 0xFF00U;
+    const unsigned low = open & 0x00FFU;
+    if ((lanes & 1) != 0 && offset < 8) {
+      switch (offset) {
+      case 0:
+        return static_cast<std::uint16_t>(high | samples_.read_status());
+      case 2:
+        return static_cast<std::uint16_t>(high | samples_.read(0));
+      case 6:
+        return static_cast<std::uint16_t>(high | samples_.read(1));
+      default:
+        return open;
+      }
+    }
+    if ((lanes & 2) != 0 && offset == 0x20) {
+      return static_cast<std::uint16_t>(static_cast<unsigned>(fm_.read(0)) << 8 | low);
+    }
+    return open;
+  }
+  void write(std::uint32_t offset, std::uint16_t value, int lanes) {
+    const auto low = static_cast<std::uint8_t>(value);
+    const auto high = static_cast<std::uint8_t>(value >> 8);
+    if (offset < 8) {
+      if ((lanes & 1) == 0) {
+        return;
+      }
+      if (offset == 4) {
+        samples_.select(low);
+      } else if (offset != 0) {
+        samples_.write(offset == 2 ? 0 : 1, low);
+      }
+    } else if ((lanes & 2) != 0) {
+      switch (offset) {
+      case 0x24:
+        fm_.write(0, high);
+        break;
+      case 0x34:
+        fm_.write(2, high);
+        break;
+      case 0x28:
+      case 0x38:
+        fm_.write(1, high);
+        break;
+      case 0x40:
+        echoes_[0].set_pins((high & 0x02) != 0, (high & 0x01) != 0, (high & 0x04) != 0);
+        echoes_[1].set_pins((high & 0x20) != 0, (high & 0x10) != 0, (high & 0x40) != 0);
+        break;
+      default:
+        break;
+      }
+    }
+  }
+
+  [[nodiscard]] std::span<const Byte> midi_sent() const override { return sent_; }
+  [[nodiscard]] bool record_midi() const override { return record_; }
+
+  void sync_state(StateArchive& archive) {
+    archive.section("copera", 1, [&] {
+      samples_.sync_state(archive);
+      fm_.sync_state(archive);
+      archive.section("fm_echo", 1, [&] { echoes_[0].sync_state(archive); });
+      archive.section("sample_echo", 1, [&] { echoes_[1].sync_state(archive); });
+      archive.sync_array("due", std::span(due_));
+      archive.sync_array("fm_at", std::span(fm_at_));
+      archive.sync_array("wet_fm", std::span(wet_[0]));
+      archive.sync_array("wet_samples", std::span(wet_[1]));
+      archive.sync_array("out", std::span(out_));
+    });
+  }
+
+private:
+  static constexpr std::size_t kMidiRoom = 256; // a frame has 52 at most
+
+  int clock_hz_;
+  devices::Ymz263 samples_;
+  devices::YmOpl fm_{devices::YmOpl::Kind::kOpl3, 1};
+  std::array<devices::Ym7128, 2> echoes_{};
+  std::array<std::int64_t, 3> due_{}; // clocks times each part's rate
+  std::array<int, 2> fm_at_{};
+  std::array<std::array<int, 2>, 2> wet_{};
+  std::array<int, 2> out_{};
+  std::array<int, 2> gains_{}; // settings, not state
+  bool record_ = false;
+  std::vector<Byte> sent_;
+};
+
 // The class is in this file because Moira is built in a private namespace for this core.
 class Machine final : public MachineBase {
   using Vdp = devices::Sega315_5313<Machine>;
@@ -146,6 +299,13 @@ public:
     }
     pen_x_ = controller_.add_axis("P1 Pen X", {0, kPenMost, kPenMost / 2}, "Player 1");
     pen_y_ = controller_.add_axis("P1 Pen Y", {0, kPenMost, kPenMost / 2}, "Player 1");
+    if (model.copera) {
+      extra_ = std::make_unique<ExtraSound>((model.pal ? kPalCrystal : kNtscCrystal) / kCpuClocks);
+      offer<MidiOut>(*extra_);
+      for (std::size_t note = 0; note < kPianoNames.size(); ++note) {
+        piano_[note] = controller_.add_button(kPianoNames[note], "MIDI keyboard");
+      }
+    }
     add_power_buttons();
 
     bay_.attach(cartridge_slot_);
@@ -173,6 +333,10 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     sample(input);
+    if (extra_) {
+      extra_->begin_frame();
+      play_piano(input);
+    }
     cartridge_.restore_kept(); // if what the battery kept has just been loaded
     while (!vdp_.take_frame()) {
       if (stalled_) {
@@ -202,6 +366,11 @@ public:
     const auto volume = static_cast<int>(settings.get_int("volume"));
     voice_.set_volume(static_cast<int>(settings.get_int("voice")) * volume / kFull);
     tones_.set_volume(static_cast<int>(settings.get_int("tones")) * volume * kToneLevel / (kFull * 100));
+    if (extra_) {
+      extra_->set_gains(static_cast<int>(settings.get_int("fm")) * volume / kFull,
+                        static_cast<int>(settings.get_int("samples")) * volume / kFull);
+      extra_->set_recording(settings.get_bool("record_midi"));
+    }
     border_ = settings.get_bool("border");
     pen_mark_ = settings.get_bool("pen_mark");
     paint();
@@ -231,12 +400,16 @@ public:
       archive.sync("on_book", on_book_);
       archive.sync("pen_column", pen_column_);
       archive.sync("pen_row", pen_row_);
+      if (extra_) {
+        extra_->sync_state(archive);
+        archive.sync("piano_held", piano_held_);
+      }
     });
   }
 
   // ---- the 68000's bus ----
   // One bus cycle: `lanes` has a bit for each byte strobed (2 the even, upper one; 1 the odd).
-  std::uint16_t bus_read(std::uint32_t address) {
+  std::uint16_t bus_read(std::uint32_t address, int lanes) {
     address &= kAddressMask & ~1U;
     take_bus();
     const std::uint16_t open = cpu_.getIRC();
@@ -251,6 +424,11 @@ public:
     }
     if (address >= kVideo) {
       return read_video(address, open);
+    }
+    if (extra_ && address >= kExtraSound && address < kExtraSound + kExtraSize) {
+      const std::uint16_t value = extra_->read(address - kExtraSound, lanes, open);
+      set_level();
+      return value;
     }
     return address < kRegisters + 0x20 ? read_register(address) : open;
   }
@@ -269,6 +447,9 @@ public:
       cartridge_.write(address, value, lanes);
     } else if (address >= kVideo) {
       write_video(address, value, lanes);
+    } else if (extra_ && address >= kExtraSound && address < kExtraSound + kExtraSize) {
+      extra_->write(address - kExtraSound, value, lanes);
+      set_level();
     } else {
       write_register(address, value, lanes);
     }
@@ -277,7 +458,7 @@ public:
   void acknowledge(int level) {
     if (level == kVoiceLevel) {
       voice_asks_ = false;
-    } else {
+    } else if (!extra_ || level != kExtraLevel) { // the YMZ263B asks until its status is read
       vdp_.acknowledge(level);
     }
     set_level();
@@ -292,7 +473,11 @@ public:
     }
     if (voice_.busy()) {
       voice_.run_to(frame_cycle_, synth_);
-      voice_asks_ = voice_.take_ask() || voice_asks_;
+      // The Copera's programs have no use for level 3, and stop for good if it comes.
+      voice_asks_ = (voice_.take_ask() && !extra_) || voice_asks_;
+    }
+    if (extra_) {
+      extra_->run(cycles, clock_, static_cast<std::uint32_t>(frame_cycle_), synth_);
     }
     set_level();
   }
@@ -319,6 +504,11 @@ public:
 private:
   enum Key : std::size_t { kRed = 4, kPenButton, kNextPage, kPreviousPage, kOtherPlane, kKeyCount };
   static constexpr int kVoiceLevel = 3;
+  static constexpr int kExtraLevel = 2;
+  // A small keyboard at the Copera's MIDI IN: an octave and a half from middle C.
+  static constexpr std::array<const char*, 17> kPianoNames = {
+      "Piano C4", "Piano C#4", "Piano D4", "Piano D#4", "Piano E4",  "Piano F4", "Piano F#4", "Piano G4", "Piano G#4",
+      "Piano A4", "Piano A#4", "Piano B4", "Piano C5",  "Piano C#5", "Piano D5", "Piano D#5", "Piano E5"};
 
   class SystemBus final : public MemoryDomain {
   public:
@@ -407,6 +597,9 @@ private:
     voice_.reset();
     voice_asks_ = false;
     tones_.reset(false);
+    if (extra_) {
+      extra_->reset();
+    }
     level_ = 0;
     cpu_.setIPL(0);
     cpu_.reset();
@@ -430,6 +623,24 @@ private:
     on_book_ = on_book_ != ((pressed >> kOtherPlane & 1) != 0);
     pen_column_ = input.axis(pen_x_) * kPenColumns / (kPenMost + 1);
     pen_row_ = input.axis(pen_y_) * (on_book_ ? kBookRows : kBoardRows) / (kPenMost + 1);
+  }
+
+  void play_piano(const InputFrame& input) {
+    std::uint32_t held = 0;
+    for (std::size_t note = 0; note < piano_.size(); ++note) {
+      held |= input.pressed(piano_[note]) ? 1U << note : 0U;
+    }
+    const std::uint32_t changed = std::exchange(piano_held_, held) ^ held;
+    for (std::size_t note = 0; note < piano_.size(); ++note) {
+      if ((changed >> note & 1) != 0) {
+        constexpr std::uint8_t kNoteOn = 0x90;
+        constexpr std::uint8_t kMiddleC = 60;
+        constexpr std::uint8_t kStrength = 100;
+        extra_->receive(kNoteOn);
+        extra_->receive(static_cast<std::uint8_t>(kMiddleC + note));
+        extra_->receive((held >> note & 1) != 0 ? kStrength : std::uint8_t{0}); // 0 lets it go
+      }
+    }
   }
 
   std::uint16_t read_register(std::uint32_t address) {
@@ -493,7 +704,8 @@ private:
 
   // ---- the 68000's waits ----
   void set_level() {
-    if (const int level = std::max(vdp_.interrupt_level(), voice_asks_ ? kVoiceLevel : 0); level != level_) {
+    const int asked = std::max(voice_asks_ ? kVoiceLevel : 0, extra_ && extra_->interrupt() ? kExtraLevel : 0);
+    if (const int level = std::max(vdp_.interrupt_level(), asked); level != level_) {
       level_ = level;
       cpu_.setIPL(static_cast<std::uint8_t>(level));
     }
@@ -635,6 +847,7 @@ private:
   Vdp vdp_;
   devices::Sega315_5641 voice_;
   devices::Sn76489 tones_;
+  std::unique_ptr<ExtraSound> extra_; // the Copera's
   std::vector<std::uint8_t> image_;
   megadrive::Cartridge cartridge_;
   CartridgeBatteries batteries_{"Pico-books"};
@@ -650,6 +863,8 @@ private:
   bool voice_asks_ = false;
 
   std::array<std::size_t, kKeyCount> keys_{};
+  std::array<std::size_t, kPianoNames.size()> piano_{};
+  std::uint32_t piano_held_ = 0;
   std::size_t pen_x_ = 0;
   std::size_t pen_y_ = 0;
   unsigned held_ = 0;
@@ -683,10 +898,10 @@ void Moira::sync(int cycles) {
   board(*this).advance(cycles);
 }
 std::uint8_t Moira::read8(std::uint32_t address) const {
-  const std::uint16_t word = board(*this).bus_read(address);
+  const std::uint16_t word = board(*this).bus_read(address, (address & 1) != 0 ? 1 : 2);
   return static_cast<std::uint8_t>((address & 1) != 0 ? word & 0xFF : word >> 8);
 }
-std::uint16_t Moira::read16(std::uint32_t address) const { return board(*this).bus_read(address); }
+std::uint16_t Moira::read16(std::uint32_t address) const { return board(*this).bus_read(address, 3); }
 std::uint32_t Moira::read32(std::uint32_t address) const {
   const std::uint32_t high = read16(address);
   return (high << 16) | read16(address + 2);
@@ -736,12 +951,17 @@ public:
         {"pico_us|pico_jp", "Motorola 68000, 7.67 MHz", "Sega 315-5313", "SN76489 in the video chip, Sega 315-5641",
          "64K, 64K for the picture", "cartridge"},
         {"pico_eu", "Motorola 68000, 7.60 MHz", "Sega 315-5313", "SN76489 in the video chip, Sega 315-5641",
-         "64K, 64K for the picture", "cartridge"}};
+         "64K, 64K for the picture", "cartridge"},
+        {"copera", "Motorola 68000, 7.67 MHz", "Sega 315-5313",
+         "SN76489 in the video chip, Sega 315-5641, YMF262 (OPL3), YMZ263B, two YM7128", "64K, 64K for the picture",
+         "cartridge"}};
     return kParts;
   }
 
   [[nodiscard]] std::vector<MachinePreset> presets() const override {
-    return model_presets(sync_schema(), "model", "Sega ");
+    auto all = model_presets(sync_schema(), "model", "Sega ");
+    all.back().label = "Yamaha Mixt Book Player Copera";
+    return all;
   }
 
   const SettingsSchema& sync_schema() const override {
@@ -754,7 +974,7 @@ public:
       schema.add_enum(
           "model", "Model",
           "Some books start on their own region's console only. America and Japan have 60 pictures a second, "
-          "Europe 50.",
+          "Europe 50. Yamaha's Copera has more sound chips and MIDI, for its own music books.",
           "pico_us", std::move(models));
       return schema;
     }();
@@ -770,13 +990,34 @@ public:
       schema.add_int("volume", "Volume", "", 75, 0, 100);
       schema.add_int("voice", "Voice level", "The recorded sounds, in percent.", 100, 0, 100);
       schema.add_int("tones", "Tone level", "The tone generator's part, in percent.", 100, 0, 100);
+      schema.add_int("fm", "FM level", "The Copera's FM sound, in percent.", 100, 0, 100);
+      schema.add_int("samples", "Sample level", "The Copera's recorded sounds, in percent.", 100, 0, 100);
+      schema.add_bool("record_midi", "Record MIDI out",
+                      "Keep what the Copera sends out of its MIDI port as a MIDI file (in userdata/midi).", false);
       return schema;
     }();
     return kSettings;
   }
 
   std::map<std::string, std::string> default_bindings() const override {
-    return {{"P1 Up", "Up, Pad1 Up"},
+    return {{"Piano C4", "Q"},
+            {"Piano C#4", "2"},
+            {"Piano D4", "W"},
+            {"Piano D#4", "3"},
+            {"Piano E4", "E"},
+            {"Piano F4", "R"},
+            {"Piano F#4", "5"},
+            {"Piano G4", "T"},
+            {"Piano G#4", "6"},
+            {"Piano A4", "Y"},
+            {"Piano A#4", "7"},
+            {"Piano B4", "U"},
+            {"Piano C5", "I"},
+            {"Piano C#5", "9"},
+            {"Piano D5", "O"},
+            {"Piano D#5", "0"},
+            {"Piano E5", "P"},
+            {"P1 Up", "Up, Pad1 Up"},
             {"P1 Down", "Down, Pad1 Down"},
             {"P1 Left", "Left, Pad1 Left"},
             {"P1 Right", "Right, Pad1 Right"},
