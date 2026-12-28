@@ -134,7 +134,7 @@ bool CdDrive::tick() {
   case kPlaying:
     read_subcode();
     if (data_) {
-      has_sector_ = disc_ != nullptr && lba_ >= 0 && disc_->read_raw(lba_, sector_);
+      has_sector_ = disc_ != nullptr && disc_->read_raw(lba_, sector_);
       advance();
     }
     break;
@@ -149,7 +149,7 @@ CdDrive::Sample CdDrive::sample() {
   if (plays_sound()) {
     if (!loaded_) {
       loaded_ = true;
-      if (disc_ == nullptr || lba_ < 0 || !disc_->read_raw(lba_, sound_)) {
+      if (disc_ == nullptr || !disc_->read_raw(lba_, sound_)) {
         sound_.fill(0);
       }
     }
@@ -168,7 +168,7 @@ void CdDrive::set_fade(int level) { fade_to_ = std::min(level, kFull); }
 
 // The P and Q channels. An image doesn't have the other six, which only discs with graphics use.
 void CdDrive::read_subcode() {
-  if (disc_ == nullptr || lba_ < 0) {
+  if (disc_ == nullptr) {
     return;
   }
   has_subcode_ = true;

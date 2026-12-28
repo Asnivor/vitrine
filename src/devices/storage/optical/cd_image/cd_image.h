@@ -72,7 +72,8 @@ public:
   bool read_data(std::int32_t lba, std::span<std::uint8_t, kDataSectorBytes> out) const;
   // The whole 2352-byte sector: an audio sector's 588 stereo samples (16-bit little-endian, left first), a data
   // sector with its sync, header, user data, EDC and ECC (rebuilt when the image keeps only the 2048 bytes). A pregap
-  // or a sector off the disc reads as silence or zeros. False off the disc.
+  // or a sector off the disc reads as silence or zeros. The two seconds before the first track, from -150 on, are its
+  // gap: a drive that comes down before sector 0 reads their headers. False off the disc.
   bool read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes> out) const;
   [[nodiscard]] QSubcode subcode_q(std::int32_t lba) const;
 

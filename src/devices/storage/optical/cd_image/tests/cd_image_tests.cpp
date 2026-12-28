@@ -162,6 +162,15 @@ TEST_CASE("CD image: a cue sheet's tracks, pregaps, audio and Q subcode", "[opti
   CHECK(pregap.track == 2);
   CHECK(pregap.index == 0);
   CHECK(pregap.relative.frames() == 10); // counting down to INDEX 01
+  const QSubcode before = image.subcode_q(-1); // the first track's own gap
+  CHECK(before.track == 1);
+  CHECK(before.index == 0);
+  CHECK(before.absolute == Msf{0, 1, 74});
+  REQUIRE(image.read_raw(-1, raw));
+  CHECK(raw[1] == 0xFF); // its first track is data: the sync, and a header
+  CHECK(raw[13] == 0x01);
+  CHECK(raw[14] == 0x74);
+  CHECK_FALSE(image.read_raw(-151, raw));
   const QSubcode lead_out = image.subcode_q(325);
   CHECK(lead_out.track == 0xAA);
 

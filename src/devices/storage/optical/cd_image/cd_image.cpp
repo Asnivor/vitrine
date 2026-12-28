@@ -484,10 +484,10 @@ const CdTrack* CdImage::track_at(std::int32_t lba) const {
 
 bool CdImage::read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes> out) const {
   std::fill(out.begin(), out.end(), std::uint8_t{0});
-  if (lba < 0 || lba >= leadout_) {
+  if (lba < -kLeadInFrames || lba >= leadout_ || tracks_.empty()) {
     return false;
   }
-  const CdTrack* track = track_at(lba);
+  const CdTrack* track = lba < 0 ? &tracks_.front() : track_at(lba); // the first two seconds are the first track's gap
   if (track == nullptr) {
     return true; // a POSTGAP: silence
   }
@@ -562,7 +562,7 @@ QSubcode CdImage::subcode_q(std::int32_t lba) const {
     q.control = !tracks_.empty() && tracks_.back().kind != TrackKind::Audio ? 4 : 0;
     return q;
   }
-  const CdTrack* track = track_at(lba);
+  const CdTrack* track = lba < 0 ? &tracks_.front() : track_at(lba);
   if (track == nullptr) {
     track = &tracks_.back(); // a POSTGAP counts as the last track
   }

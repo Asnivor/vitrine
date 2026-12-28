@@ -14,6 +14,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <numeric>
 #include <string>
 #include <utility>
@@ -128,6 +129,16 @@ TEST_CASE("Mega-CD: the drive reads the contents, seeks and plays", "[megacd]") 
   CHECK(drive.sector()[kData] == 10);
   CHECK(drive.has_subcode());
 
+  // Before the disc's first sector there are the headers of its gap: the BIOS waits for them to turn the decoder on.
+  drive.command(checked({3, 0, 0, 0, 0, 2, 0, 0}));
+  ticks = 0;
+  do {
+    static_cast<void>(drive.tick());
+  } while (!drive.has_sector() && ++ticks < 1000);
+  REQUIRE(drive.has_sector());
+  CHECK(drive.sector()[kHeader + 1] == 1);
+  CHECK(drive.sector()[kHeader + 2] == 0x72);
+
   auto wrong = checked({1});
   wrong[9] ^= 1;
   drive.command(wrong);
@@ -144,6 +155,27 @@ TEST_CASE("Mega-CD: the consoles' own screens", "[megacd]") {
       machine.press({"P1 Start"}, 8, 300); // the drive's panel
       CHECK(machine.rows_changed(before) > 50);
     }
+  }
+}
+
+TEST_CASE("Mega-CD: discs start (local)", "[megacd]") {
+  const auto folder = cores::testing::kLocalData / "consoles/megacd";
+  for (const char* disc : {"Final Fight CD (USA).chd", "Flink (USA).chd", "Lunar - The Silver Star (USA) (RE).chd",
+                           "Silpheed (USA).chd", "Sonic CD (USA) (RE125).chd"}) {
+    if (!std::filesystem::exists(folder / disc))
+      SKIP("tests/data/local/consoles/megacd isn't there");
+    INFO(disc);
+    TestMachine machine("megadrive", "segacd");
+    machine.insert_file("cdrom", folder / disc);
+    machine.run(900);
+    machine.press({"P1 Start"}, 10);
+    machine.run(900);
+    // The disc's second program is there now, in place of the BIOS's own.
+    std::string name;
+    for (std::uint16_t address = 0x6000; address < 0x600B; ++address)
+      name += static_cast<char>(machine.peek(address, "CD Program RAM"));
+    CHECK(name != "MAINBOOTUSR");
+    CHECK(machine.lit_pixels() > 500);
   }
 }
 
