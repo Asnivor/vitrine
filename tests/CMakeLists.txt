@@ -345,6 +345,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vfdgames/tests/vfdgames_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/microvision/tests/microvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/selectagame/tests/selectagame_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/advision/tests/advision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/k28/tests/k28_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gigatron/tests/gigatron_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cromemco/tests/cromemco_tests.cpp

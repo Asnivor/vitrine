@@ -14,6 +14,7 @@
 #include "cores/abc800/abc800.h"
 #include "cores/acornsys/acornsys.h"
 #include "cores/adam/adam.h"
+#include "cores/advision/advision.h"
 #include "cores/agat/agat.h"
 #include "cores/agon/agon.h"
 #include "cores/alphatronic/alphatronic.h"
@@ -324,7 +325,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &studio2_factory(),    &gamemachine_factory(), &sv8000_factory(),
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),
       &intellivision_factory(), &gamewatch_factory(), &lcdgames_factory(), &vfdgames_factory(),
-      &microvision_factory(), &k28_factory(), &selectagame_factory(),
+      &microvision_factory(), &k28_factory(), &selectagame_factory(), &advision_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

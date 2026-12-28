@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 29 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 30 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -1112,7 +1112,7 @@ Where only the year is known, the system stands at the start of that year. Group
 32. Select-A-Game (Entex), 1981: group 22, done
 33. Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996), 1981: group 2, large
 34. Cassette Vision and Jr. (Epoch), 1981: group 12, waits for dumps (`wanted-media.md`)
-35. Adventure Vision (Entex), 1982: group 7, small
+35. Adventure Vision (Entex), 1982: group 7, done
 36. Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more, 1982: group 6, medium
 37. ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers, 1982: group 9, small, mostly present in the Adam core
 38. Atari 5200 SuperSystem (Atari), 1982: group 10, small

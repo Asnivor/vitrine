@@ -3920,6 +3920,13 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `mb8841.scrablex` | Scrabble Lexor: program | **required** | no | `mb8841_320m`, 2048, `44e385225c5e8818ed93c3654a294aa412042e34`, ideal |
 
+## Adventure Vision (`advision`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `advision.bios` | The 8048's ROM | **required** | no | `ins8048-11kdp_n.u5`, 1024, `bf7b0663e9125c9bfb950232eab627d9dbda8460`, ideal |
+| `advision.sound` | The sound processor's ROM | **required** | no | `cop411l-kcn_n.u8`, 512, `8b6f8c30dd3e9d8e43f1ea20fba2361b383790eb`, ideal |
+
 ## K-2-8 (`k28`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

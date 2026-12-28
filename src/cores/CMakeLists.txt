@@ -1231,6 +1231,14 @@ target_link_libraries(vitrine_k28 PUBLIC vitrine::emu PRIVATE vitrine_handhelds 
   vitrine::devices)
 vitrine_target_defaults(vitrine_k28)
 
+add_library(vitrine_advision STATIC
+  advision/advision.cpp
+  advision/advision.h
+  advision/mirror.h
+  advision/sound.h)
+target_link_libraries(vitrine_advision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_advision)
+
 add_library(vitrine_selectagame STATIC
   selectagame/case.cpp
   selectagame/case.h
@@ -2830,7 +2838,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_cop400 vitrine_pic165x vitrine_mm5799 vitrine_mn1400 vitrine_amis2000 vitrine_mb8841 vitrine_channelf vitrine_studio2
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
-                                            vitrine_microvision vitrine_k28 vitrine_selectagame)
+                                            vitrine_microvision vitrine_k28 vitrine_selectagame
+                                            vitrine_advision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
