@@ -128,10 +128,10 @@ std::string play_to(const Apple2TapeRecord& record) {
   return std::format("{{Play}}~{}\n", std::max<std::int64_t>(frames(record.start) - kBefore, 1));
 }
 
-// Frames from there to the end of a record, and a little for the ROM to look at its sum.
-std::string wait_for(const Apple2TapeRecord& first, const Apple2TapeRecord& last) {
-  constexpr std::int64_t kAfter = 7 * kFrames + kFrames / 2;
-  return std::format("~{}", frames(last.end - first.start) + kAfter);
+// Until the end of a record, and a little for the ROM to look at its sum.
+std::string wait_for(const Apple2TapeRecord& last) {
+  constexpr std::int64_t kAfter = 2;
+  return std::format("{{Tape@{}}}", last.end / kTapeClock + kAfter);
 }
 
 } // namespace
@@ -152,14 +152,14 @@ std::string apple2_tape_script(std::span<const Apple2TapeRecord> tape, bool inte
   case Apple2TapeKind::kNothing:
     return {};
   case Apple2TapeKind::kIntegerBasic:
-    return integer ? start + "E000G\n~30LOAD" + play_to(records[0]) + wait_for(records[0], records[1]) + "RUN\n" : "";
+    return integer ? start + "E000G\n~30LOAD" + play_to(records[0]) + wait_for(records[1]) + "RUN\n" : "";
   case Apple2TapeKind::kApplesoft: {
     if (integer) {
       return {};
     }
     constexpr std::uint8_t kRunsItself = 0x80;
     const bool runs = (records[0].data[2] & kRunsItself) != 0;
-    return start + "LOAD" + play_to(records[0]) + (runs ? "" : wait_for(records[0], records[1]) + "RUN\n");
+    return start + "LOAD" + play_to(records[0]) + (runs ? "" : wait_for(records[1]) + "RUN\n");
   }
   case Apple2TapeKind::kMemory:
     break;
@@ -168,8 +168,8 @@ std::string apple2_tape_script(std::span<const Apple2TapeRecord> tape, bool inte
     if (!integer) {
       return {};
     }
-    return start + "{}4A.FFR " + range(0x800, records[1].data.size()) + play_to(records[0]) +
-           wait_for(records[0], records[1]) + "{Ctrl+C}~5\n~30RUN\n";
+    return start + "{}4A.FFR " + range(0x800, records[1].data.size()) + play_to(records[0]) + wait_for(records[1]) +
+           "{Ctrl+C}~5\n~30RUN\n";
   }
   const std::string line = memory_line(records);
   const std::string to_monitor = integer ? "" : "CALL -151\n~30";

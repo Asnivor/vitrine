@@ -217,6 +217,7 @@ add_library(vitrine_devices STATIC
   rtc/mm58174/mm58174.cpp
   rtc/mm58174/mm58174.h
   rtc/mm58167/mm58167.cpp
+  rtc/start_time.h
   rtc/mm58167/mm58167.h
   rtc/msm6242/msm6242.cpp
   rtc/msm6242/msm6242.h
@@ -384,8 +385,12 @@ add_library(vitrine_devices STATIC
   bus/apple2/block_card/block_card.cpp
   bus/apple2/block_card/block_card.h
   bus/apple2/block_card/firmware.h
+  bus/apple2/clock_card/clock_card.h
+  bus/apple2/clock_card/firmware.h
   bus/apple2/softcard/softcard.h
   bus/apple2/parallel_card/parallel_card.h
+  bus/apple2/videoterm/videoterm.cpp
+  bus/apple2/videoterm/videoterm.h
   bus/nubus/nubus.cpp
   bus/nubus/nubus.h
   cpu/m6805/m6805.h
@@ -1153,10 +1158,12 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/block_card/tests/block_card_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/clock_card/tests/clock_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mockingboard/tests/mockingboard_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mouse_card/tests/mouse_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/parallel_card/tests/parallel_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/softcard/tests/softcard_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/videoterm/tests/videoterm_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/hexbus/tests/hexbus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp

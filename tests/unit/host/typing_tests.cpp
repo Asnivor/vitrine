@@ -1058,17 +1058,17 @@ TEST_CASE("An Apple II's tape is loaded by the kind of its records", "[typing][a
   const std::vector<std::uint8_t> program(256, 0x20);
   // Applesoft's length has a third byte, and its top bit means that the program runs by itself.
   CHECK(apple2_tape_script(std::vector{record({0x00, 0x01, 0x55}, 12), record(program, 30)}, false) ==
-        "~100{Ctrl+Reset}~60LOAD{Play}~330\n~1590RUN\n");
+        "~100{Ctrl+Reset}~60LOAD{Play}~330\n{Tape@33}RUN\n");
   CHECK(apple2_tape_script(std::vector{record({0x00, 0x01, 0xD5}, 12), record(program, 30)}, false) ==
         "~100{Ctrl+Reset}~60LOAD{Play}~330\n");
   // A spoilt first copy is passed over.
   std::vector copies{record({0x00, 0x01, 0x55}, 12), record(program, 30), record({0x00, 0x01, 0x55}, 62),
                      record(program, 80)};
   copies[1].good = false;
-  CHECK(apple2_tape_script(copies, false) == "~100{Ctrl+Reset}~60LOAD{Play}~3330\n~1590RUN\n");
+  CHECK(apple2_tape_script(copies, false) == "~100{Ctrl+Reset}~60LOAD{Play}~3330\n{Tape@83}RUN\n");
   // Integer BASIC is the first Apple II's.
   const std::vector integer{record({0x00, 0x01}, 12), record(program, 30)};
-  CHECK(apple2_tape_script(integer, true) == "~100{Reset}~60E000G\n~30LOAD{Play}~330\n~1590RUN\n");
+  CHECK(apple2_tape_script(integer, true) == "~100{Reset}~60E000G\n~30LOAD{Play}~330\n{Tape@33}RUN\n");
   CHECK(apple2_tape_script(integer, false).empty());
   CHECK(wants_first_apple2(integer));
   // Parts of the memory: what was typed, the monitor's own cells, and a jump into itself.

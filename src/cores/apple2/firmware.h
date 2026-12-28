@@ -151,6 +151,13 @@ inline constexpr Rom kMouseCard[] = {
     {"mouse_card", "a2mouse_341-0270-c.4b", "3a9d881a8a8d30f55b9719aceebbcf717f829d6f", 2048},
     {"mouse_card_mcu", "a2mouse_341-0269.2b", "3a2baa6648efe4456d3ec3721216e57c64f7acfc", 2048},
 };
+// Version 2.4 for 60 Hz, from a copy of the card, and Videx's own for 50 Hz. Then the characters.
+inline constexpr Rom kVideotermProgram[] = {
+    {"videoterm", "a2vidtrm_6.ic6.bin", "19f69011ed7d2551c39d5c1cac1f5a2defc8f8fb", 2048},
+    {"videoterm_50hz", "a2vidtrm_videx videoterm rom 2.4.bin", "bb653836e84850ce3197f461d4e19355f738cfbf", 1024},
+};
+inline constexpr Rom kVideotermCharacters{"videoterm_characters", "a2vidtrm_videx videoterm character rom normal.bin",
+                                          "410b54f33d13c82e3857f1be906d93a8c5b8d321", 2048};
 
 inline std::string firmware_id(const Rom& rom) { return std::string("apple2.") + rom.id; }
 

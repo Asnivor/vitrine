@@ -12379,6 +12379,67 @@
      ]
     },
     {
+     "key": "accelerate",
+     "name": "Accelerate cassette loading",
+     "about": "Runs eight times as fast while a program reads the tape.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Unitron",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "CEC1",
+      "CECE",
+      "CECG",
+      "CECM",
+      "CEC2000"
+     ]
+    },
+    {
+     "key": "clock",
+     "name": "Clock card",
+     "about": "Install a clock in slot 5, which ProDOS uses by itself to date files. A mouse card in the same slot takes its place.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
+     ]
+    },
+    {
+     "key": "rtc_start",
+     "name": "Clock start",
+     "about": "The clock card's date and time when the power comes on (YYYY-MM-DD HH:MM:SS). It keeps no year: ProDOS works that out from the weekday, for a few years only.",
+     "default": "1987-06-15 10:00:00",
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron",
+      "IvelUltra",
+      "Pravetz82",
+      "Pravetz8M",
+      "IIe",
+      "Enhanced IIe",
+      "TK3000",
+      "Ace2200"
+     ]
+    },
+    {
      "key": "softcard",
      "name": "SoftCard",
      "about": "Install Microsoft's SoftCard, a Z80 processor to run CP/M, in slot 2. It does nothing until a CP/M disk is started.",
@@ -12395,6 +12456,19 @@
       "IIe",
       "Enhanced IIe",
       "TK3000"
+     ]
+    },
+    {
+     "key": "videoterm",
+     "name": "80-column card",
+     "about": "Install Videx's Videoterm in slot 3. CP/M and many word processors use it by themselves; in BASIC, type PR#3. The picture changes to the card's while it is in use.",
+     "default": true,
+     "models": [
+      "II",
+      "II+",
+      "Ace100",
+      "Ace1000",
+      "Unitron"
      ]
     },
     {
@@ -13576,6 +13650,42 @@
        "name": "a2mouse_341-0269.2b",
        "size": 2048,
        "sha1": "3a2baa6648efe4456d3ec3721216e57c64f7acfc"
+      }
+     ]
+    },
+    {
+     "id": "apple2.videoterm",
+     "about": "a2vidtrm_6.ic6.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "a2vidtrm_6.ic6.bin",
+       "size": 2048,
+       "sha1": "19f69011ed7d2551c39d5c1cac1f5a2defc8f8fb"
+      }
+     ]
+    },
+    {
+     "id": "apple2.videoterm_50hz",
+     "about": "a2vidtrm_videx videoterm rom 2.4.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "a2vidtrm_videx videoterm rom 2.4.bin",
+       "size": 1024,
+       "sha1": "bb653836e84850ce3197f461d4e19355f738cfbf"
+      }
+     ]
+    },
+    {
+     "id": "apple2.videoterm_characters",
+     "about": "a2vidtrm_videx videoterm character rom normal.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "a2vidtrm_videx videoterm character rom normal.bin",
+       "size": 2048,
+       "sha1": "410b54f33d13c82e3857f1be906d93a8c5b8d321"
       }
      ]
     }

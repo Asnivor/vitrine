@@ -194,6 +194,9 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Mouse card | Off by default: Apple's mouse card with its own microcontroller, in slot 4, or 5 beside a Mockingboard ([its README](../src/devices/bus/apple2/mouse_card/README.md)). |
 | Hard disk card | On by default, in slot 7 of the II to the IIe and their compatibles: two hard disks for ProDOS, `.hdv`, `.2mg` or `.po` up to 32 MB, with firmware of our own ([its README](../src/devices/bus/apple2/block_card/README.md)). It can't be seen until there is a disk in it. Tried: *Total Replay* 6.1 and a game from it on the II+ and IIe, *Bad Apple*, *SIM-8800*. |
 | SoftCard | On by default, in slot 2 of the same machines but the Ace 2200: Microsoft's Z80 card, with which CP/M disks start ([its README](../src/devices/bus/apple2/softcard/README.md)). Tried: CP/M 2.20, 2.20B at 44K and 56K and 2.23B at 63K, in 80 columns on the IIe; MBASIC, GBASIC, WordStar 3.0, SuperCalc, Turbo Pascal 3. |
+| 80-column card | On by default, in slot 3 of the II, II+, Franklin Ace 100 and 1000 and Unitron: the Videx Videoterm ([its README](../src/devices/bus/apple2/videoterm/README.md)). `PR#3` starts it, and CP/M uses it by itself. The monitor shows the card while annunciator 0 is on and the machine is in text mode, as with the Videx Soft Switch. Tried: BASIC, CP/M 2.20, WordStar 3.0. |
+| Clock card | On by default, in slot 5 (a mouse card there takes its place): a clock that ProDOS finds by itself, with firmware of our own ([its README](../src/devices/bus/apple2/clock_card/README.md)). |
+| Clock start | 1987-06-15 10:00:00. The card keeps no year; ProDOS works it out from the weekday, for a few years only: 1986 to 1991 or 1993 to 1998 in the versions tried. |
 | Disk II card | On by default. The IIc uses its internal controller. |
 | Programmer's Aid #1 | Off by default. Optional $D000 ROM on the original II. |
 | Colour | NTSC, Green, Amber, White. Cosmetic. |
@@ -222,7 +225,7 @@ Tapes load by themselves (`src/host/typing/apple2_tapes.cpp`). The records on th
 bytes an Applesoft program, and any other is a part of the memory. BASIC programs are loaded with `LOAD` and `RUN`, parts of
 the memory with the monitor's `R` at an address that is worked out from the bytes, or taken from a short table for the tapes
 that don't show it. The game shelf gives Integer BASIC and memory tapes the first Apple II, and Applesoft's the IIe. A tape
-runs at its real speed.
+is read eight times as fast (`accelerate`), while the picture and the sound keep their pace.
 
 Most recordings hold their program twice, and some have lost a part of the first copy, where the ROM says `ERR`. The first
 copy that is whole is loaded: RETURN is pressed during its tone. Of MAME's 248 recordings (`apple2_cass`), 214 have a script. The
@@ -326,8 +329,8 @@ AppleWin source was incorporated. The Pravetz keyboards are from photographs on 
   description when a tape starts or changes block.
 - The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's own Z80 board and the Pravetz 8C.
 - The Mockingboard's speech chips, and the card in an Apple IIGS.
-- For the II to the IIe: serial and Super Serial Card, ProDOS clocks, the CP/M cards with memory of their own (PCPI's Appli-Card, the ALS CP/M Card) and the Videx 80-column card. The
-  parallel card's interrupts and switches.
+- For the II to the IIe: serial and Super Serial Card, and the CP/M cards with memory of their own (PCPI's
+  Appli-Card, the ALS CP/M Card). The parallel card's interrupts and switches.
 
 ## Review notes (main session, 2026-12-12)
 

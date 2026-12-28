@@ -145,6 +145,9 @@ public:
     }
   }
 
+  // What a card's own picture is drawn in.
+  [[nodiscard]] std::uint32_t text_colour() const { return phosphor_; }
+
   [[nodiscard]] emu::VideoView view() const {
     // 240 NTSC lines displayed at 480 lines, sampled at the master clock.
     return {image_.data(), kWidth, kHeight, kWidth, 644, 480};

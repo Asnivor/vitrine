@@ -2,7 +2,7 @@
 
 # Real-time clock
 
-Shared real-time clock devices.
+Shared real-time clock devices. `start_time.h` reads the date and time of a machine's "Clock start" setting.
 
 | Folder | What |
 |---|---|

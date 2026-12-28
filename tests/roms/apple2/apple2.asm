@@ -10,6 +10,8 @@
 ;   the IIc Plus's MIG, built-in drive and accelerator;
 ;   a Mockingboard in slot 4: its timers, their interrupt, its sound chips' registers, and a tone on each side;
 ;   a parallel card in slot 1: its program's moving pages, and its printer busy and ready;
+;   a clock card in slot 5, asked as ProDOS asks it;
+;   an 80-column card in slot 3, by its own program (columns.asm), whose screen shows for a moment;
 ;   the interrupts of the vertical blanking, the serial chip, the memory expansion, the EX/2's clock and drive bank;
 ;   letters inverse, flashing and plain; the three push buttons; and the code of each key.
         cpu 6502
@@ -1472,6 +1474,51 @@ mocking:
 
 ; ---- the parallel card in slot 1, whose program is printer.bin ----
 printer:
+        jsr parallel
+        jsr clock_card
+        lda $C300               ; and the 80-column card in slot 3, whose program is columns.bin
+        cmp #'V'
+        bne .none
+        ldx #13
+        lda #lo(t_columns)
+        ldy #hi(t_columns)
+        jsr line
+        jsr $C302
+        jmp verdict
+.none:  rts
+clock_card:
+        lda $C500               ; ProDOS knows a clock by these four bytes
+        cmp #$08
+        bne .none
+        lda $C502
+        cmp #$28
+        bne .none
+        lda $C504
+        cmp #$58
+        bne .none
+        lda $C506
+        cmp #$70
+        bne .none
+        ldx #10
+        lda #lo(t_dates)
+        ldy #hi(t_dates)
+        jsr line
+        lda #$A3                ; the form with all of it
+        jsr $C50B
+        jsr $C508
+        ldx #14                 ; the minute is still the first
+.time:  lda $0200,x
+        and #$7F
+        cmp t_time,x
+        bne .bad
+        dex
+        bpl .time
+        lda #0
+        jmp verdict
+.bad:   lda #1
+        jmp verdict
+.none:  rts
+parallel:
         ldx #12
         lda #lo(t_printer)
         ldy #hi(t_printer)
@@ -1570,6 +1617,11 @@ t_mocking:
         db "MOCKINGBOARD",0
 t_printer:
         db "PRINTER CARD",0
+t_dates:
+        db "CLOCK CARD",0
+t_time: db "06,01,15,10,00,"
+t_columns:
+        db "80 COLUMN CARD",0
 t_serial:
         db "SERIAL",0
 t_expansion:

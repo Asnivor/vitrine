@@ -25,7 +25,7 @@ namespace {
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 std::unique_ptr<host::Session> machine(std::string_view model, std::string_view revision = "255",
-                                       bool disk_card = false, bool mouse_card = false) {
+                                       bool disk_card = false, bool mouse_card = false, bool videoterm = false) {
   const auto* factory = cores::find_core("apple2");
   REQUIRE(factory != nullptr);
   static host::FirmwareManager firmware(kLocal / "firmware", {});
@@ -39,6 +39,7 @@ std::unique_ptr<host::Session> machine(std::string_view model, std::string_view 
   sync.set_from_string("iic_rom", revision);
   sync.set("disk_card", disk_card);
   sync.set("mouse_card", mouse_card);
+  sync.set("videoterm", videoterm);
   settings.set_from_string("colour", "White");
   try {
     return std::make_unique<host::Session>(*factory, sync, settings, options);
@@ -188,6 +189,9 @@ TEST_CASE("Apple II boots, catalogs and writes DOS 3.3 and ProDOS media (local)"
       if (prodos) {
         REQUIRE(ram->peek(0xbf00) == 0x4c);
         REQUIRE(screen(*s).find(']') != std::string::npos);
+        constexpr int kStart = 6 << 5 | 15; // the clock card's 15 June, where ProDOS keeps the date
+        CHECK(((ram->peek(0xbf91) & 1) << 8 | ram->peek(0xbf90)) == kStart);
+        CHECK(ram->peek(0xbf93) == 10);
       } else {
         REQUIRE(screen(*s).find("ERROR #6") != std::string::npos);
       }
@@ -674,6 +678,62 @@ TEST_CASE("Apple II: the SoftCard starts CP/M and BASIC-80 (local)", "[apple2][s
   INFO(answer);
   CHECK(answer.find("BASIC-80") != std::string::npos);
   CHECK(answer.find(" 4.25 ") != std::string::npos);
+}
+
+TEST_CASE("Apple II: the 80-column card takes over the monitor (local)", "[apple2][videoterm]") {
+  auto s = machine("II+", "255", true, false, true);
+  auto* memory = s->core().service<emu::MemoryDomains>();
+  const auto domains = memory->domains();
+  const auto card = std::ranges::find(domains, "80-column card RAM", [](const auto* domain) { return domain->name(); });
+  if (card == domains.end()) {
+    SKIP("no local Videoterm ROM");
+  }
+  const auto text = [&] {
+    std::string result;
+    for (std::uint64_t i = 0; i < 0x800; ++i) {
+      result.push_back(static_cast<char>((*card)->peek(i) & 0x7F));
+    }
+    return result;
+  };
+  const int own_width = s->core().video().width;
+  SECTION("from BASIC") {
+    run(*s, 90);
+    press(*s, "Reset");
+    run(*s, 60);
+    type(*s, "PR");
+    auto input = s->make_input();
+    input.set_pressed(*s->core().controller().find_button("Key Shift"), true);
+    input.set_pressed(*s->core().controller().find_button("Key 3"), true);
+    s->run_frame(input);
+    run(*s, 2);
+    type(*s, "3\n");
+    run(*s, 60);
+    CHECK(s->core().video().width != own_width);
+    type(*s, "PRINT 40000\n");
+    run(*s, 60);
+    CHECK(text().rfind("40000") > text().find("PRINT 40000") + 6);
+    press(*s, "Reset");
+    run(*s, 30);
+    CHECK(s->core().video().width == own_width);
+  }
+  SECTION("CP/M finds it") {
+    auto disk = read_file(kLocal / "apple2/cpm/softcard1980.dsk");
+    if (disk.empty()) {
+      SKIP("no local CP/M disk");
+    }
+    s->insert_media(0, std::move(disk), "softcard1980.dsk");
+    run(*s, 400);
+    type(*s, "DIR\n");
+    run(*s, 200);
+    CHECK(s->core().video().width != own_width);
+    CHECK(text().find("CONFIGIO BAS") != std::string::npos);
+    const auto state = s->save_state();
+    run(*s, 40);
+    const auto after = s->digest();
+    s->load_state(state);
+    run(*s, 40);
+    CHECK(s->digest() == after);
+  }
 }
 
 TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (local)", "[apple2]") {

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/rtc/start_time.h"
 #include "emu/state_archive.h"
 
 namespace vitrine::devices {
@@ -18,6 +19,7 @@ public:
   // and weekday (a digit each), the day, the hour, the minute and the second, in BCD, the month highest.
   [[nodiscard]] std::uint64_t calendar() const { return calendar_; }
   void set_calendar(std::uint64_t value) { calendar_ = value; }
+  void start(const StartTime& time);
   void sync_state(emu::StateArchive& archive);
 
 private:

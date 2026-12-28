@@ -1151,6 +1151,12 @@ void Typist::type(std::string_view script) {
         steps_.push_back({1, {}, Kind::Play});
         continue;
       }
+      if (constexpr std::string_view kPlace = "Tape@"; names.starts_with(kPlace)) {
+        int place = 0;
+        std::from_chars(names.data() + kPlace.size(), names.data() + names.size(), place);
+        steps_.push_back({kTapeLongest, {}, Kind::TapePlace, 0, place});
+        continue;
+      }
       if (names == "Tape" || names.starts_with("Tape*")) {
         int still = kTapeStill;
         if (const auto star = names.find('*'); star != std::string_view::npos) {
@@ -1171,7 +1177,7 @@ void Typist::type(std::string_view script) {
           std::from_chars(r.ptr + 1, end, frames);
         }
         if (r.ec == std::errc{} && frames > 0) {
-          steps_.push_back({frames, {}, Kind::Keys, 0, {{static_cast<std::size_t>(axis - axes_.begin()), value}}});
+          steps_.push_back({frames, {}, Kind::Keys, 0, 0, {{static_cast<std::size_t>(axis - axes_.begin()), value}}});
         }
         continue;
       }
@@ -1236,6 +1242,11 @@ std::vector<std::size_t> Typist::next_frame() {
     return next_frame();
   }
   if (steps_.front().kind == Kind::Tape && tape_done(steps_.front().still)) {
+    steps_.pop_front();
+    return next_frame();
+  }
+  if (steps_.front().kind == Kind::TapePlace &&
+      (deck_ == nullptr || !deck_->playing() || deck_->position_seconds() >= steps_.front().place)) {
     steps_.pop_front();
     return next_frame();
   }

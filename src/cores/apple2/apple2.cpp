@@ -15,10 +15,12 @@
 #include "cores/apple2/ports.h"
 #include "cores/apple2/video.h"
 #include "devices/bus/apple2/block_card/block_card.h"
+#include "devices/bus/apple2/clock_card/clock_card.h"
 #include "devices/bus/apple2/mockingboard/mockingboard.h"
 #include "devices/bus/apple2/mouse_card/mouse_card.h"
 #include "devices/bus/apple2/parallel_card/parallel_card.h"
 #include "devices/bus/apple2/softcard/softcard.h"
+#include "devices/bus/apple2/videoterm/videoterm.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -43,6 +45,8 @@ using namespace emu;
 using namespace apple2;
 
 constexpr std::array kDirections{"Left", "Right", "Up", "Down"};
+constexpr unsigned kHurry = 8; // how many times faster a tape loads
+constexpr const char* kBadClockStart = "The clock's start must be a date and time, such as 1987-06-15 10:00:00.";
 
 const SettingsSchema& sync_schema_instance() {
   static const auto schema = [] {
@@ -136,6 +140,22 @@ const SettingsSchema& sync_schema_instance() {
                "Install a card for two hard disks in slot 7. It is out of the way until there is a disk in it.", true)
         .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
                      "Enhanced IIe", "TK3000", "Ace2200"});
+    s.add_bool("accelerate", "Accelerate cassette loading", "Runs eight times as fast while a program reads the tape.",
+               true)
+        .for_models({"II", "II+", "Unitron", "Pravetz82", "Pravetz8M", "IIe", "Enhanced IIe", "TK3000", "CEC1", "CECE",
+                     "CECG", "CECM", "CEC2000"});
+    s.add_bool("clock", "Clock card",
+               "Install a clock in slot 5, which ProDOS uses by itself to date files. A mouse card in the same slot "
+               "takes its place.",
+               true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000", "Ace2200"});
+    s.add_string("rtc_start", "Clock start",
+                 "The clock card's date and time when the power comes on (YYYY-MM-DD HH:MM:SS). It keeps no year: "
+                 "ProDOS works that out from the weekday, for a few years only.",
+                 "1987-06-15 10:00:00")
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool(
          "softcard", "SoftCard",
          "Install Microsoft's SoftCard, a Z80 processor to run CP/M, in slot 2. It does nothing until a CP/M disk "
@@ -143,6 +163,12 @@ const SettingsSchema& sync_schema_instance() {
          true)
         .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
                      "Enhanced IIe", "TK3000"});
+    s.add_bool(
+         "videoterm", "80-column card",
+         "Install Videx's Videoterm in slot 3. CP/M and many word processors use it by themselves; in BASIC, type "
+         "PR#3. The picture changes to the card's while it is in use.",
+         true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron"});
     s.add_bool("programmers_aid", "Programmer's Aid #1", "Install the optional $D000 ROM on the original Apple II.",
                false);
     return s;
@@ -288,6 +314,7 @@ public:
       printed_.reserve(devices::Mos6551::kSentRoom);
     }
     if (has_cassette(model_)) {
+      accelerate_ = params.sync_settings.get_bool("accelerate");
       tape_slot_ = media_slots_.size();
       media_slots_.push_back({"tape", "Cassette", {"wav", "csw"}});
       const auto names = controls();
@@ -387,6 +414,10 @@ public:
       expansion_domain_.rebind(ports_.expansion.ram());
       domain_list_.push_back(&expansion_domain_);
     }
+    if (videoterm_) {
+      videoterm_domain_.rebind(videoterm_->ram());
+      domain_list_.push_back(&videoterm_domain_);
+    }
     if (firmware_.sequencer.size() == 256) {
       disk_.set_sequencer(std::span<const std::uint8_t, 256>(firmware_.sequencer.data(), 256));
     }
@@ -432,10 +463,16 @@ public:
           tick_plus(clocks);
         } else if (laser_) {
           tick_laser(clocks);
-        } else if (mockingboard_ || mouse_card_ || softcard_) {
-          tick_cards();
         } else {
-          tick_cpu();
+          for (unsigned extra = hurried() ? kHurry - 1 : 0; extra != 0; --extra) {
+            tick_cpu();
+            ++cycles_;
+          }
+          if (mockingboard_ || mouse_card_ || softcard_) {
+            tick_cards();
+          } else {
+            tick_cpu();
+          }
         }
         if (disk_installed_)
           disk_.tick(clocks);
@@ -450,6 +487,9 @@ public:
       deck_.ear_bit(static_cast<std::int64_t>(cycles_));
     if (flags.render_video)
       video_.render();
+    if (videoterm_) {
+      videoterm_->end_frame(flags.render_video && shows_videoterm(), video_.text_colour());
+    }
     if (compact_) {
       auto& sent = ports_.printer_port.sent;
       if (!prints_in_parallel()) {
@@ -458,6 +498,9 @@ public:
       }
       sent.clear();
       ports_.modem_port.sent.clear();
+    }
+    if (clock_card_) {
+      clock_card_->advance(kLines * kCyclesPerLine, static_cast<int>(kCpuHz));
     }
     if (block_card_) {
       light_hard_disks();
@@ -475,7 +518,7 @@ public:
     return {!polled_, kLines * kCyclesPerLine};
   }
 
-  VideoView video() const override { return video_.view(); }
+  VideoView video() const override { return shows_videoterm() ? videoterm_->view() : video_.view(); }
   AudioView audio() const override { return {audio_}; }
   Rational refresh_rate() const override { return {kMasterNumerator, kMasterDenominator * kClocksPerLine * kLines}; }
   FrameCounters counters() const override { return counters_; }
@@ -483,7 +526,7 @@ public:
   void put_settings(const SettingsValues& settings) override { video_.settings(settings.get_string("colour")); }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("Apple2", 6, [&] {
+    ar.section("Apple2", 7, [&] {
       const bool old = ar.is_reading() && ar.section_version() < 2; // before the IIc's ports and the Laser 128
       cpu_.sync_state(ar);
       ar.sync_array("MainRam", std::span(main_));
@@ -491,6 +534,9 @@ public:
         ar.sync_array("AuxRam", std::span(aux_));
       switches_.sync(ar);
       ar.sync("Cycles", cycles_);
+      if (!(ar.is_reading() && ar.section_version() < 7)) {
+        ar.sync("TapeRead", tape_read_);
+      }
       ar.sync("MasterClock", master_);
       ar.sync("Scanner", floating_);
       ar.sync("Speaker", speaker_);
@@ -600,6 +646,13 @@ public:
           mount_hard_disks();
         block_card_->sync_state(ar);
       }
+      if (videoterm_ && !(ar.is_reading() && ar.section_version() < 7)) {
+        ar.sync("Annunciators", annunciators_);
+        videoterm_->sync_state(ar);
+      }
+      if (clock_card_ && !(ar.is_reading() && ar.section_version() < 7)) {
+        clock_card_->sync_state(ar);
+      }
       synth_.sync_state(ar);
     });
   }
@@ -696,6 +749,9 @@ private:
     if (softcard_) {
       softcard_->reset();
     }
+    if (videoterm_) {
+      videoterm_->reset();
+    }
     if (block_card_) {
       block_card_->reset();
     }
@@ -716,6 +772,15 @@ private:
     if (settings.get_bool("hard_disk_card")) {
       block_card_.emplace();
     }
+    if (settings.get_bool("videoterm") && !later_ && !pravetz_ && !board_) {
+      auto rom = load(params, kVideotermProgram[0], false);
+      if (rom.empty()) {
+        rom = load(params, kVideotermProgram[1], false);
+      }
+      if (auto font = load(params, kVideotermCharacters, false); !rom.empty() && !font.empty()) {
+        videoterm_.emplace(std::move(rom), std::move(font));
+      }
+    }
     if (settings.get_bool("softcard")) {
       softcard_.emplace(bus_);
     }
@@ -723,10 +788,17 @@ private:
       auto rom = load(params, kMouseCard[0], false), program = load(params, kMouseCard[1], false);
       if (!rom.empty() && !program.empty()) {
         mouse_card_.emplace(std::move(rom), std::move(program));
-        mouse_slot_ = mockingboard_ ? 5 : 4;
+        mouse_slot_ = mockingboard_ ? kClockSlot : 4;
       } else if (params.message) {
         params.message("The mouse card's ROMs are missing. The card isn't fitted.");
       }
+    }
+    if (settings.get_bool("clock") && !(mouse_card_ && mouse_slot_ == kClockSlot)) {
+      const auto start = devices::parse_start_time(settings.get_string("rtc_start"));
+      if (!start) {
+        throw std::runtime_error(kBadClockStart);
+      }
+      clock_card_.emplace(*start);
     }
   }
   void tick_cards() {
@@ -753,6 +825,8 @@ private:
   [[nodiscard]] static bool in_ports(std::uint16_t a, unsigned slot) { return (a >> 4) == 0xc08U + slot; }
   static constexpr unsigned kPrinterSlot = 1;
   static constexpr unsigned kSoftCardSlot = 2;
+  static constexpr unsigned kDisplaySlot = 3;
+  static constexpr unsigned kClockSlot = 5;
   static constexpr unsigned kHardDiskSlot = 7;
 
   // What a card shows at `a`, or -1.
@@ -773,12 +847,31 @@ private:
         return mouse_card_->peek_port(a & 15);
       }
     }
+    if (clock_card_) {
+      if (in_slot(a, kClockSlot)) {
+        return devices::ClockCard::rom(static_cast<std::uint8_t>(a));
+      }
+      if (in_ports(a, kClockSlot)) {
+        return clock_card_->read_port();
+      }
+    }
     if (block_card_ && block_card_->present()) {
       if (in_slot(a, kHardDiskSlot)) {
         return devices::BlockCard::rom(static_cast<std::uint8_t>(a));
       }
       if (in_ports(a, kHardDiskSlot)) {
         return block_card_->peek_port(a & 15);
+      }
+    }
+    if (videoterm_) {
+      if (in_slot(a, kDisplaySlot)) {
+        return videoterm_->page(static_cast<std::uint8_t>(a));
+      }
+      if (in_ports(a, kDisplaySlot)) {
+        return videoterm_->peek_port(a & 15);
+      }
+      if (a >= 0xc800) {
+        return videoterm_->peek_expansion(a - 0xc800U);
       }
     }
     return -1;
@@ -793,12 +886,28 @@ private:
     if (block_card_ && block_card_->present() && in_ports(a, kHardDiskSlot)) {
       return block_card_->read_port(a & 15);
     }
+    touch_videoterm(a);
     const int value = peek_card(a);
     if (parallel_card_ && in_ports(a, kPrinterSlot)) {
       parallel_card_->read_port(a & 15);
     }
     return value;
   }
+  // What any access does to the 80-column card, before it is answered.
+  void touch_videoterm(std::uint16_t a) {
+    if (!videoterm_) {
+      return;
+    }
+    if (in_ports(a, kDisplaySlot)) {
+      videoterm_->read_port(a & 15);
+    } else if (in_slot(a, kDisplaySlot)) {
+      videoterm_->open();
+    } else if (a == 0xcfff) {
+      videoterm_->close();
+    }
+  }
+  // Videx's Soft Video Switch: annunciator 0 puts the card's picture on the monitor, except over graphics.
+  [[nodiscard]] bool shows_videoterm() const { return videoterm_ && (annunciators_ & 1) != 0 && switches_.text; }
   // Whether the write was a card's.
   bool write_card(std::uint16_t a, std::uint8_t value) {
     if (parallel_card_ && in_slot(a, kPrinterSlot)) {
@@ -820,9 +929,21 @@ private:
       block_card_->write_port(a & 15, value);
       return true;
     }
+    if (clock_card_ && in_ports(a, kClockSlot)) {
+      clock_card_->write_port(value);
+      return true;
+    }
     if (softcard_ && in_slot(a, kSoftCardSlot)) {
       softcard_->toggle();
       return true;
+    }
+    touch_videoterm(a);
+    if (videoterm_ && in_ports(a, kDisplaySlot)) {
+      videoterm_->write_port(a & 15, value);
+      return true;
+    }
+    if (videoterm_ && a >= 0xc800) {
+      videoterm_->write_expansion(a - 0xc800U, value);
     }
     return false;
   }
@@ -1547,6 +1668,12 @@ private:
     return floating_;
   }
 
+  // Whether a program is reading the tape: the machine then runs eight times as fast,
+  // and the picture, the sound and the cards' timers don't.
+  [[nodiscard]] bool hurried() const {
+    constexpr std::uint64_t kReading = 2'000; // cycles from one look at the tape to the next
+    return accelerate_ && deck_.playing() && cycles_ - tape_read_ < kReading && !(softcard_ && softcard_->active());
+  }
   void tick_cpu() {
     if (reset_held_)
       return;
@@ -1591,8 +1718,10 @@ private:
         access_ports(a & 255, false, 0);
       return disk_.access(a & 15, floating_);
     }
-    if (a == 0xc060 && tape_slot_)
+    if (a == 0xc060 && tape_slot_) {
+      tape_read_ = cycles_;
       return status(deck_.ear_bit(static_cast<std::int64_t>(cycles_)));
+    }
     if (shows_mockingboard(a))
       return mockingboard_->read(static_cast<std::uint8_t>(a));
     if ((a >> 12) == 0xc) {
@@ -2070,6 +2199,8 @@ private:
   std::optional<devices::MouseCard> mouse_card_;
   unsigned mouse_slot_ = 0;
   std::optional<devices::SoftCard<Bus>> softcard_;
+  std::optional<devices::Videoterm> videoterm_;
+  std::optional<devices::ClockCard> clock_card_;
   std::optional<devices::BlockCard> block_card_;
   std::array<MediaQueue<std::unique_ptr<devices::AppleBlockDisk>>, devices::BlockCard::kDisks> hard_disks_;
   std::optional<std::size_t> hard_slot_; // the first one's media slot
@@ -2127,6 +2258,8 @@ private:
   std::span<const std::int16_t> audio_;
   FrameCounters counters_;
   std::uint64_t cycles_ = 0, master_ = 0;
+  bool accelerate_ = false;
+  std::uint64_t tape_read_ = 0; // the cycle in which a program last looked at the tape
   unsigned line_ = kLines, cycle_ = 0, flash_count_ = 0;
   std::uint8_t floating_ = 0, key_ = 0;
   bool speaker_ = false, cassette_out_ = false, polled_ = false, power_held_ = false, reset_held_ = false;
@@ -2150,7 +2283,8 @@ private:
   BusDomain bus_domain_;
   ByteSpanDomain main_domain_{"Main RAM", {}}, aux_domain_{"Aux RAM", {}};
   ByteSpanDomain rom_domain_{"System ROM", {}, false}, char_domain_{"Character ROM", {}, false};
-  ByteSpanDomain disk_domain_{"Disk II ROM", {}, false}, expansion_domain_{"Expansion RAM", {}};
+  ByteSpanDomain disk_domain_{"Disk II ROM", {}, false}, expansion_domain_{"Expansion RAM", {}},
+      videoterm_domain_{"80-column card RAM", {}};
   ByteSpanDomain chinese_domain_{"Chinese characters", {}, false};
   std::vector<MemoryDomain*> domain_list_;
   std::function<void(std::uint64_t)> exec_hook_;
@@ -2207,6 +2341,12 @@ public:
     };
     return kParts;
   }
+  [[nodiscard]] std::vector<std::string> check(const SettingsValues& sync) const override {
+    if (!devices::parse_start_time(sync.get_string("rtc_start"))) {
+      return {kBadClockStart};
+    }
+    return {};
+  }
   const SettingsSchema& sync_schema() const override { return sync_schema_instance(); }
   const SettingsSchema& settings_schema() const override { return settings_schema_instance(); }
   std::span<const FirmwareRequirement> firmware() const override {
@@ -2252,6 +2392,8 @@ public:
       add(std::span(&kSequencer, 1));
       add(std::span(&kParallelCard, 1));
       add(kMouseCard);
+      add(kVideotermProgram);
+      add(std::span(&kVideotermCharacters, 1));
       return entries;
     }();
     return requirements;

@@ -34,6 +34,7 @@ namespace vitrine::host {
 //   {Play}        the tape deck's Play, unless it is playing already
 //   {Tape}        nothing until the tape has run and then stood still for a second: the program is in
 //   {Tape*400}    the same for 400 frames, for a machine that stops its tape for longer between two blocks
+//   {Tape@95}     nothing until the tape has come to its 95th second, or has stopped
 class Typist {
 public:
   // `system` is the core's id, for the characters that aren't on the same key everywhere. The core must outlive this.
@@ -56,12 +57,13 @@ public:
   void fill(emu::InputFrame& input);
 
 private:
-  enum class Kind { Keys, Play, Tape };
+  enum class Kind { Keys, Play, Tape, TapePlace };
   struct Step {
     int frames = 1;
     std::vector<std::size_t> held;
     Kind kind = Kind::Keys;
     int still = 0; // for how many frames the tape must have stood
+    int place = 0; // the second it must have come to
     std::vector<Axis> axes = {};
   };
 

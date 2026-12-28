@@ -28,7 +28,11 @@ The Apple II to the IIe take hard disk images of up to 32 MB (`.hdv`, `.2mg` or 
 
 ## CP/M
 
-The Apple II to the IIe have Microsoft's SoftCard, a Z80 processor, in slot 2. Put a CP/M disk for the SoftCard in drive 1 and it starts by itself. On the IIe it uses 80 columns, which programs such as WordStar expect.
+The Apple II to the IIe have Microsoft's SoftCard, a Z80 processor, in slot 2. Put a CP/M disk for the SoftCard in drive 1 and it starts by itself. It uses 80 columns, which programs such as WordStar expect.
+
+The II and II+ have an 80-column card in slot 3, the Videx Videoterm. In BASIC, type `PR#3` to switch to it, and press Reset to go back to 40 columns. It needs its own two ROMs; without them the machine has 40 columns.
+
+There is a clock in slot 5, so ProDOS dates files without asking. You can set its date under Machine settings. ProDOS works the year out from the weekday, so it may show a different year from yours.
 
 ## Printing
 
