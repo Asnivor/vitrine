@@ -42,7 +42,8 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"mdr", "mdr", "Spectrum microdrive cartridge", "254 sectors; 127K", true},
     {"opd", "opd", "Opus Discovery disk", "40 tracks, one side; 178K", true},
     {"d80", "d80", "Didaktik 80 disk", "MDOS, 80 tracks, two sides; 713K", true},
-    {"ql", "img", "Sinclair QL disk", "80 tracks, two sides; 720K", true},
+    {"ql", "img", "Sinclair QL floppy disk", "80 tracks, two sides; 720K", true},
+    {"ql-mdv", "mdv", "Sinclair QL Microdrive cartridge", "255 sectors; 126K", true},
     {"plusd", "mgt", "+D, DISCiPLE or SAM Coupé disk", "800K"},
     {"bbc", "ssd", "BBC Micro disc", "DFS, 80 tracks; 200K", true},
     {"bbc-ds", "dsd", "BBC Micro disc, both sides", "DFS, drives 0 and 2; 400K", true},
@@ -883,6 +884,51 @@ Bytes qdos(const BlankOptions& o) {
   return disk;
 }
 
+// The QL's own cartridges, as its FORMAT makes one, in QLAY's image.
+Bytes ql_cartridge(const BlankOptions& o) {
+  constexpr std::size_t kLength = 686, kSectors = 255, kHeader = 12, kBlock = 40, kData = 52, kSector = 512;
+  constexpr std::size_t kDirectory = kSectors - 14; // as far from sector 0 as a file's sectors are from each other
+  Bytes d(kLength * kSectors);
+  const auto label = plain(o.label, 10);
+  const auto checksum = [&](std::size_t at, std::size_t size) {
+    unsigned sum = 0x0F0F;
+    for (std::size_t n = 0; n < size; ++n) {
+      sum += d[at + n];
+    }
+    le16(d, at + size, sum & 0xFFFF);
+  };
+  for (std::size_t n = 0; n < kSectors; ++n) {
+    const auto at = n * kLength, number = kSectors - 1 - n; // they fall along the tape
+    for (const auto part : {kHeader, kBlock, kData}) {
+      d[at + part - 2] = d[at + part - 1] = 0xFF;
+    }
+    d[at + kHeader] = 0xFF;
+    d[at + kHeader + 1] = static_cast<std::uint8_t>(number);
+    text(d, at + kHeader + 2, label.empty() ? "blank" : label, 10, ' ');
+    be16(d, at + kHeader + 12, o.serial & 0xFFFF);
+    checksum(at + kHeader, 14);
+    d[at + kBlock] = number == 0 ? 0x80 : number == kDirectory ? 0x00 : 0xFD;
+    checksum(at + kBlock, 2);
+    const auto data = at + kData;
+    if (number == 0) { // the map: each sector's file and block, and the sector that was taken last
+      for (std::size_t s = 0; s < kSectors; ++s) {
+        d[data + s * 2] = s == 0 ? 0xF8 : s == kDirectory ? 0x00 : 0xFD;
+      }
+      be16(d, data + kSector - 2, kDirectory * 2);
+    } else if (number == kDirectory) {
+      be32(d, data, 64); // it is as long as its header
+    } else {
+      for (std::size_t i = 0; i < kSector; ++i) {
+        d[data + i] = i % 2 == 0 ? 0xAA : 0x55;
+      }
+    }
+    checksum(data, kSector);
+    std::fill_n(d.begin() + static_cast<std::ptrdiff_t>(data + kSector + 2), kLength - kData - kSector - 2,
+                std::uint8_t{0x5A});
+  }
+  return d;
+}
+
 // ---- Apple's and Atari's ----
 
 Bytes apple_dos(const BlankOptions& o) {
@@ -1208,6 +1254,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "ql") {
     return qdos(o);
+  }
+  if (id == "ql-mdv") {
+    return ql_cartridge(o);
   }
   if (id == "coco") {
     return coco_disk_basic();

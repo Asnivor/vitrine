@@ -50,7 +50,7 @@ vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
   no two have the same number (the 1541's ID, the ST's serial). Without the rest it lists the kinds. A blank PC, MSX, Apple
   or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it. Acorn's
   are the M and L discs of the BBC Master and the D disc of the Archimedes.
-  Since 28 December 2026 also: ZX Microdrive, Opus Discovery, Didaktik 80, QL, Color Computer, SpartaDOS, TI-99/4A (one
+  Since 28 December 2026 also: ZX Microdrive, Opus Discovery, Didaktik 80, QL Microdrive cartridges and floppies, Color Computer, SpartaDOS, TI-99/4A (one
   side and two), Adam (disk and data pack), Apple Pascal, FLEX and North Star. Each was tried on its own machine, which
   listed it, saved a file on it and listed that.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
@@ -232,7 +232,7 @@ to 64 MB. They have been tried so:
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
 | Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | yes for S, M, L and D old-map disks; E, F and hard disks are read-only |
-| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
+| QDOS, SMSQ/E | the QL's 720K and high-density floppies and its Microdrive cartridges (MDV, MDI, Mdump) | QLAY's MDV cartridges and floppies, but not in folders |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | yes |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
 | UCSD p-System | the Apple II's in either sector order, and others with their words either way round | yes, while a file finds room in one piece |

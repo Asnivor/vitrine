@@ -1275,12 +1275,13 @@ TEST_CASE("Media: files are added to a disk, renamed and deleted, and all of it 
         edit.remove(volume, f);
       }
       CHECK(edit.medium().volumes[volume].files->list().empty());
-      // SpartaDOS's main folder is a file like others, which got a sector longer and stays so
-      CHECK(*free() == *all_free - (blank.id == "sparta" ? 256 : 0));
+      // SpartaDOS's and the QL's directories are files like others, which got longer and stay so
+      const auto grown = blank.id == "sparta" ? 256u : blank.id == "ql" ? 3 * 512u : blank.id == "ql-mdv" ? 512u : 0u;
+      CHECK(*free() == *all_free - grown);
       (void)edit.image();
     }
   }
-  CHECK(kinds == 47);
+  CHECK(kinds == 49);
 }
 
 TEST_CASE("Media: a BBC disc's image that stops after its last file grows when one is added", "[media][edit]") {

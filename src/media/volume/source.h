@@ -167,6 +167,10 @@ inline void put_be16(std::span<std::uint8_t> d, std::size_t at, std::uint64_t v)
   d[at] = static_cast<std::uint8_t>(v >> 8);
   d[at + 1] = static_cast<std::uint8_t>(v);
 }
+inline void put_be32(std::span<std::uint8_t> d, std::size_t at, std::uint64_t v) {
+  put_be16(d, at, v >> 16);
+  put_be16(d, at + 2, v);
+}
 [[nodiscard]] inline std::uint32_t be16(std::span<const std::uint8_t> d, std::size_t at) {
   return at + 2 <= d.size() ? static_cast<std::uint32_t>(d[at]) << 8 | d[at + 1] : 0;
 }

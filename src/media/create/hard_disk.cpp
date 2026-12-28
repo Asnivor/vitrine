@@ -34,11 +34,6 @@ void put_le32(std::span<std::uint8_t> d, std::size_t at, std::uint32_t v) {
   put_le16(d, at, v & 0xFFFF);
   put_le16(d, at + 2, v >> 16);
 }
-void put_be32(std::span<std::uint8_t> d, std::size_t at, std::uint32_t v) {
-  for (std::size_t i = 0; i < 4; ++i) {
-    d[at + i] = static_cast<std::uint8_t>(v >> (24 - 8 * i));
-  }
-}
 void put_text(std::span<std::uint8_t> d, std::size_t at, std::string_view text, std::size_t size) {
   for (std::size_t i = 0; i < size; ++i) {
     d[at + i] = static_cast<std::uint8_t>(i < text.size() ? text[i] : ' ');
