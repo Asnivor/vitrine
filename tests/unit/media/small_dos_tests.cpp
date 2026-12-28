@@ -1108,6 +1108,66 @@ TEST_CASE("Media: a SpartaDOS disk has folders, dates and files with gaps", "[me
   CHECK(files.read(inside[0]).whole());
 }
 
+TEST_CASE("Media: a VZ DOS disk gives files through their chains and reports damage", "[media]") {
+  constexpr std::size_t kTrack = 16 * 128, kSector = 128;
+  Bytes d(40 * kTrack, 0);
+  put(d, 0, {'T', ':'});
+  put(d, 2, "HELLO   ");
+  put(d, 10, {2, 3, 0x00, 0x00, 0x2C, 0x01}); // track 2 sector 3, 0x0000 to 0x012C
+  put(d, 16, {'B', ':'});
+  put(d, 18, "CODE    ");
+  put(d, 26, {5, 4, 0x00, 0x10, 0xFC, 0x10}); // track 5 sector 4, 0x1000 to 0x10FC
+
+  const auto sector = [&](std::size_t track, std::size_t number) { return track * kTrack + number * kSector; };
+  put(d, sector(2, 3), Bytes(126, 0x11));
+  put(d, sector(2, 3) + 126, {2, 7});
+  put(d, sector(2, 7), Bytes(126, 0x22));
+  put(d, sector(2, 7) + 126, {3, 2});
+  put(d, sector(3, 2), Bytes(48, 0x33));
+  put(d, sector(3, 2) + 126, {0, 0});
+  put(d, sector(5, 4), Bytes(126, 0x44));
+  put(d, sector(5, 4) + 126, {5, 8});
+  put(d, sector(5, 8), Bytes(126, 0x55));
+  put(d, sector(5, 8) + 126, {0, 0});
+
+  for (const std::size_t n : {19, 27, 34, 68, 69}) {
+    d[15 * kSector + n / 8] |= static_cast<std::uint8_t>(1u << (n % 8));
+  }
+
+  const auto source = std::make_shared<media::MemorySource>(d);
+  const auto files = media::open_vz_dos(source);
+  REQUIRE(files);
+  CHECK(files->name() == "VZ DOS");
+  CHECK(files->free_bytes() == 619 * kSector); // five sectors in use
+  const auto list = files->list();
+  REQUIRE(list.size() == 2);
+  CHECK(list[0].name == "HELLO");
+  CHECK(list[0].kind == "BASIC");
+  CHECK(list[0].size == 300);
+  const auto hello = files->read(list[0]);
+  Bytes want(126, 0x11);
+  want.insert(want.end(), 126, 0x22);
+  want.insert(want.end(), 48, 0x33);
+  CHECK(hello.whole());
+  CHECK(hello.bytes == want);
+
+  put(d, sector(2, 7) + 126, {2, 3}); // a loop
+  const auto looped = media::open_vz_dos(std::make_shared<media::MemorySource>(d));
+  REQUIRE(looped);
+  const auto loop_list = looped->list();
+  REQUIRE(loop_list.size() == 2);
+  const auto loop = looped->read(loop_list[0]);
+  CHECK_FALSE(loop.whole());
+  CHECK(loop.problem == "the chain of blocks loops");
+
+  put(d, sector(2, 7) + 126, {40, 0}); // a link beyond the disk
+  const auto outside = media::open_vz_dos(std::make_shared<media::MemorySource>(d));
+  REQUIRE(outside);
+  const auto outside_read = outside->read(outside->list()[0]);
+  CHECK_FALSE(outside_read.whole());
+  CHECK(outside_read.problem == "its chain leaves the disk");
+}
+
 TEST_CASE("Media: a PCOS disk gives its files, whose numbers leave the directory's track out", "[media]") {
   constexpr std::size_t kSector = 256;
   const auto body = numbers(3 * kSector + 10);

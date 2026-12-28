@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/luxor/abc_dos.h"
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -93,6 +94,18 @@ public:
           std::format("only {} of its {} sectors are its own", found.sectors.size(), found.recorded_sectors - 1);
     }
     return data;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(source_->size() / devices::kAbcSectorBytes, "sector");
+    for (const FileEntry& file : list(nullptr)) {
+      for (const std::size_t sector : files_[static_cast<std::size_t>(file.where)].sectors) {
+        (void)use.claim(sector, file.name);
+      }
+    }
+    use.note_shared(faults, false);
   }
 
 private:

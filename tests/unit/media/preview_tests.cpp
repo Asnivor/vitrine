@@ -23,6 +23,7 @@ using Bytes = std::vector<std::uint8_t>;
 
 void add(Bytes& to, std::string_view text) { to.insert(to.end(), text.begin(), text.end()); }
 void add(Bytes& to, const Bytes& more) { to.insert(to.end(), more.begin(), more.end()); }
+int apple_line_for_test(int y) { return (y & 7) << 10 | (y & 0x38) << 4 | (y >> 6) * 40; }
 
 // Lines linked by address, as Microsoft's BASICs keep them.
 Bytes linked(int address, const std::vector<std::pair<int, Bytes>>& lines, bool big = false) {
@@ -227,6 +228,149 @@ TEST_CASE("Preview: a PNG that is written is read back", "[media][preview]") {
   const auto back = found[0].draw();
   CHECK(back.width == 3);
   CHECK(back.rgba == p.rgba);
+}
+
+TEST_CASE("Preview: C64 Advanced Art Studio picture", "[media][preview]") {
+  Bytes file(10018, 0);
+  file[0] = 0x00;
+  file[1] = 0x20;
+  file[2] = 0x1B;
+  file[8002] = 0x25;
+  file[9003] = 0x01;
+  file[9018] = 0x07;
+  const auto found = pictures(file, {"PIC AAS", "", "Commodore DOS (1541)", "c64"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  const auto p = found[0].draw();
+  CHECK(p.width == 160);
+  CHECK(p.rgba[0] == 0xFFFFFFFF);
+  CHECK(p.rgba[1] == 0xFF2B3768);
+  CHECK(p.rgba[2] == 0xFF438D58);
+  CHECK(p.rgba[3] == 0xFF6FC7B8);
+}
+
+TEST_CASE("Preview: C64 Drazpaint picture", "[media][preview]") {
+  Bytes file(10051, 0);
+  file[0] = 0x00;
+  file[1] = 0x58;
+  file[2] = 0x06;
+  file[1026] = 0x25;
+  file[2050] = 0xE4;
+  file[10050] = 0x04;
+  const auto found = pictures(file, {"PIC DRAZ", "", "Commodore DOS (1541)", "c64"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  const auto p = found[0].draw();
+  CHECK(p.width == 160);
+  CHECK(p.rgba[0] == 0xFF792835);
+  CHECK(p.rgba[1] == 0xFF438D58);
+  CHECK(p.rgba[2] == 0xFF2B3768);
+  CHECK(p.rgba[3] == 0xFF863D6F);
+}
+
+TEST_CASE("Preview: C64 Hi-Eddi hires picture", "[media][preview]") {
+  Bytes file(9218, 0);
+  file[0] = 0x00;
+  file[1] = 0x20;
+  file[2] = 0xC0;
+  file[8194] = 0x25;
+  const auto found = pictures(file, {"PIC HIEDDI", "", "Commodore DOS (1541)", "c64"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  const auto p = found[0].draw();
+  CHECK(p.width == 320);
+  CHECK(p.rgba[0] == 0xFF2B3768);
+  CHECK(p.rgba[1] == 0xFF2B3768);
+  CHECK(p.rgba[2] == 0xFF438D58);
+  CHECK(p.rgba[7] == 0xFF438D58);
+}
+
+TEST_CASE("Preview: Atari 8-bit picture extensions", "[media][preview]") {
+  Bytes gr8(7680, 0);
+  gr8[0] = 0x80;
+  gr8[4000] = 0x40;
+  gr8[7679] = 0x01;
+  auto found = pictures(gr8, {"PIC.GR8", "", "Atari DOS 2", "atari800"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  auto p = found[0].draw();
+  CHECK(p.width == 320);
+  CHECK(p.rgba[0] == 0xFFFFFFFF);
+  CHECK(p.rgba[32000 + 1] == 0xFFFFFFFF);
+
+  Bytes mic(7684, 0);
+  mic[0] = 0xE4;
+  mic[7680] = 0x28;
+  mic[7681] = 0xCA;
+  mic[7682] = 0x94;
+  mic[7683] = 0x00;
+  found = pictures(mic, {"PIC.MIC", "", "Atari DOS 2", "atari800"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  p = found[0].draw();
+  CHECK(p.width == 160);
+  CHECK(p.rgba.size() == 160 * 192);
+  CHECK(p.rgba[0] != p.rgba[1]);
+  CHECK(p.rgba[2] != p.rgba[0]);
+
+  Bytes gr9(7680, 0);
+  gr9[0] = 0xF1;
+  gr9[39] = 0x88;
+  found = pictures(gr9, {"PIC.GR9", "", "Atari DOS 2", "atari800"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  p = found[0].draw();
+  CHECK(p.width == 80);
+  CHECK(p.rgba[0] == 0xFFFFFFFF);
+  CHECK(p.rgba[1] == 0xFF111111);
+  CHECK(p.rgba[79] == 0xFF888888);
+}
+
+TEST_CASE("Preview: Atari ST Tiny picture", "[media][preview]") {
+  Bytes file;
+  file.push_back(0);
+  for (int i = 0; i < 16; ++i) {
+    const int word = i == 15 ? 0x0F00 : 0; // all planes set: red
+    file.push_back(static_cast<std::uint8_t>(word >> 8));
+    file.push_back(static_cast<std::uint8_t>(word));
+  }
+  file.push_back(0);
+  file.push_back(3);
+  file.push_back(0);
+  file.push_back(1);
+  file.push_back(0);
+  file.push_back(0x3E);
+  file.push_back(0x80);
+  file.push_back(0x80);
+  file.push_back(0x01);
+  file.resize(128);
+  const auto found = pictures(file, {"PIC.TNY", "", "", "atarist"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  const auto p = found[0].draw();
+  CHECK(p.width == 320);
+  CHECK(p.height == 200);
+  CHECK(p.rgba[0] != 0xFF000000); // every word is 8001
+  CHECK(p.rgba[1] == 0xFF000000);
+  CHECK(p.rgba[199 * 320 + 319] != 0xFF000000);
+}
+
+TEST_CASE("Preview: Apple double hi-res picture", "[media][preview]") {
+  Bytes file(16384, 0);
+  file[apple_line_for_test(0) + 0] = 0x01;
+  file[8192 + apple_line_for_test(0) + 0] = 0x02;
+  file[apple_line_for_test(191) + 39] = 0x7F;
+  file[8192 + apple_line_for_test(191) + 39] = 0x7F;
+  auto found = pictures(file, {"PIC.DHGR", "", "", "apple2"});
+  REQUIRE(found.size() == 1);
+  CHECK(found[0].sure);
+  const auto p = found[0].draw();
+  CHECK(p.width == 560);
+  CHECK(p.height == 192);
+  CHECK(p.rgba.size() == 560 * 192);
+  CHECK(p.rgba[0] == p.rgba[1]);
+  CHECK(p.rgba[4] != p.rgba[0]);
+  CHECK(p.rgba[559 + 191 * 560] != 0xFF000000);
 }
 
 TEST_CASE("Preview: an Amiga picture, packed, with an old palette", "[media][preview]") {

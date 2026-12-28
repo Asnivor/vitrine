@@ -75,6 +75,7 @@ add_library(vitrine_media STATIC
   filesystems/microdrive/zx_microdrive.cpp
   filesystems/opus_dos/opus_dos.cpp
   filesystems/sedoric/sedoric.cpp
+  filesystems/vz_dos/vz_dos.cpp
   filesystems/abc_dos/abc_dos_files.cpp
   filesystems/lynx_dos/lynx_dos.cpp
   filesystems/hdos/hdos.cpp

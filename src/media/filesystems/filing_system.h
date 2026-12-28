@@ -113,6 +113,7 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_adfs(std::shared_ptr<const Source> source);     // Acorn's, any size
 [[nodiscard]] std::unique_ptr<FilingSystem> open_opus_dos(std::shared_ptr<const Source> source); // Opus Discovery
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sedoric(std::shared_ptr<const Source> source);  // Oric Sedoric
+[[nodiscard]] std::unique_ptr<FilingSystem> open_vz_dos(std::shared_ptr<const Source> source);   // VZ-200/VZ-300
 [[nodiscard]] std::unique_ptr<FilingSystem> open_mdos(std::shared_ptr<const Source> source);     // the Didaktik's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_lynx_dos(std::shared_ptr<const Source> source); // Camputers'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_pcos(std::shared_ptr<const Source> source);     // the Olivetti M20's

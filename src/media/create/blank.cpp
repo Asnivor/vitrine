@@ -617,16 +617,15 @@ std::uint8_t adfs_old_sum(std::span<const std::uint8_t> bytes) {
   return static_cast<std::uint8_t>(sum);
 }
 
-void adfs_old_directory(Bytes& d, std::size_t at, std::size_t size, std::uint32_t parent) {
-  d[at] = d[at + size - 6] = 7;
+void adfs_old_directory(Bytes& d, std::size_t at, std::uint32_t parent) {
+  d[at] = d[at + 0x4FA] = 0; // how often it was changed
   text(d, at + 1, "Hugo", 4, ' ');
-  text(d, at + size - 5, "Hugo", 4, ' ');
-  d[at + size - 1] = 0; // boot option
+  text(d, at + 0x4FB, "Hugo", 4, ' ');
+  text(d, at + 0x4CC, "$", 10, '\r');
   for (std::size_t i = 0; i < 3; ++i) {
-    d[at + size - 53 + i] = static_cast<std::uint8_t>(parent >> (8 * i));
+    d[at + 0x4D6 + i] = static_cast<std::uint8_t>(parent >> (8 * i));
   }
-  text(d, at + size - 50, "$", 10, ' ');
-  text(d, at + size - 40, "Blank", 10, ' ');
+  text(d, at + 0x4D9, "$", 19, '\r');
 }
 
 std::uint32_t adfs_new_check(Bytes& d, std::size_t at) {
@@ -687,12 +686,12 @@ Bytes adfs_floppy(const BlankOptions& o, char format) {
       d[at + kTail + 3 + i] = static_cast<std::uint8_t>(root >> (8 * i));
     }
     d[at + kTail + 6] = '$';
-    d[at + kTail + 25] = '$'; // boot option 0
+    d[at + kTail + 25] = '$';
     text(d, at + kTail + 36, "Nick", 4, ' ');
     d[at + directory - 1] = adfs_fold(adfs_new_check(d, at));
   } else {
     const std::size_t at = root * 256;
-    adfs_old_directory(d, at, directory, root);
+    adfs_old_directory(d, at, root);
   }
 
   if (l) {

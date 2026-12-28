@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -70,6 +71,27 @@ public:
       data.problem = std::format("only {} of its {} bytes have a place on the disk", data.bytes.size(), file.size);
     }
     return data;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use((source_->size() + missing_) / kSector, "sector");
+    for (const FileEntry& file : files_) {
+      (void)use.claim(file.where, file.name);
+      const auto header = sector(file.where);
+      const std::size_t runs = std::min<std::size_t>(be16(header, 4), kMostRuns);
+      std::uint64_t left = (file.size + kSector - 1) / kSector; // a run may be longer: it has room to grow
+      for (std::size_t run = 0; run < runs && left != 0; ++run) {
+        const std::uint64_t first = be32(header, kRuns + run * kRun);
+        const auto count = std::min<std::uint64_t>(be16(header, kRuns + run * kRun + 4), left);
+        for (std::uint64_t n = 0; n < count; ++n) {
+          (void)use.claim(first + n, file.name);
+        }
+        left -= count;
+      }
+    }
+    use.note_shared(faults, false);
   }
 
 private:

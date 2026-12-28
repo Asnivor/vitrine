@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
 #include <format>
@@ -73,6 +75,35 @@ public:
       data.problem = "its chain of blocks has no end";
     }
     return data;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(kBlocks, "block");
+    for (const auto& file : list()) {
+      auto block = static_cast<std::size_t>(file.where);
+      for (std::size_t count = 0; count < kBlocks && block < kBlocks; ++count) {
+        if (!use.claim(block, file.name)) {
+          break;
+        }
+        block = track_[kTable + block];
+      }
+    }
+    use.note_shared(faults, false);
+    const auto is_free = [&](std::uint64_t block) {
+      const auto b = track_[kTable + static_cast<std::size_t>(block)];
+      return b == 0xFF || (b == 0xFE && !use.taken(block)); // or kept from files
+    };
+    if (use.compare_map(faults, 0, kBlocks, is_free)) {
+      auto table = track_;
+      for (std::size_t block = 0; block < kBlocks; ++block) { // a chain that met a free block has no end to put right
+        if (!use.taken(block) && !is_free(block)) {
+          table[kTable + block] = 0xFF;
+        }
+      }
+      faults.disk().write(*source_, kDirectory, table);
+    }
   }
 
 private:

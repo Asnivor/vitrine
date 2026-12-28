@@ -46,6 +46,7 @@ add_executable(vitrine_tests
   unit/host/shelf_tests.cpp
   unit/host/typing_tests.cpp
   unit/media/adfs_tests.cpp
+  unit/media/adfs_edit_tests.cpp
   unit/media/archive_tests.cpp
   unit/media/rom_tests.cpp
   unit/media/small_tape_tests.cpp
@@ -59,6 +60,10 @@ add_executable(vitrine_tests
   unit/media/tape_convert_tests.cpp
   unit/media/media_tests.cpp
   unit/media/check_tests.cpp
+  unit/media/hdos_check_tests.cpp
+  unit/media/sega_dos_check_tests.cpp
+  unit/media/lynx_dos_check_tests.cpp
+  unit/media/pcos_check_tests.cpp
   unit/media/edit_steps_tests.cpp
   unit/media/hard_disk_tests.cpp
   unit/media/look_tests.cpp

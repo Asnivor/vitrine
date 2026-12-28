@@ -228,7 +228,7 @@ to 64 MB. They have been tried so:
 | TR-DOS | TRD and SCL, and any dump of one | yes |
 | +D, DISCiPLE, SAM DOS | sides by turns or one after the other; files come off without their nine-byte headers | yes |
 | Acorn DFS | BBC Micro, Electron, Atom and Acorn Systems 3 to 5; each side of a DSD is a volume | yes |
-| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | no |
+| Acorn ADFS | S, M, L, D, E and F disks and hard disks, old map and new, long names too; BBC Master, Electron, Archimedes, Risc PC and A7000, with RISC OS's file types and dates | yes for S, M, L and D old-map disks; E, F and hard disks are read-only |
 | QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
@@ -246,6 +246,7 @@ to 64 MB. They have been tried so:
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
+| VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |
 | PCOS | the Olivetti M20's own system | no |
 | DragonDOS (and SuperDOS) | the Dragon's VDK, and JVC with or without its header; both copies of the directory are kept | yes |
 | OS-9 (RBF) | the Dragon's and the Color Computer's, NitrOS-9's too: folders, dates and attributes. Disks whose map has a bit for several sectors are read only. A first track with fewer sectors than the others (the Dragon Beta's) is allowed for | yes |
@@ -453,7 +454,7 @@ lost) or a cue sheet with one BIN beside it that holds every track. The subcode 
 - *Possible* says too little for a loose TRS-80 program (CMD): it is given to many files that are none.
 - Filing systems: SFS (Amiga), HFS Plus, and the rest of the plan's list.
 - Sound recordings of other machines' tapes, and the files on an EXL 100's tape.
-- The files on the disks above whose sectors alone are shown: VZ DOS, the Colour Genie's, the Hector's, the Adam's EOS and others.
+- The files on the disks above whose sectors alone are shown: the Colour Genie's, the Hector's and others.
 - A Watford DFS disk with 62 files is read, but the reader has never met a real one.
 - UNI-DOS's folders on a +D disk are listed but not opened.
 - An ADF that boots its own way has no filing system, so it stays *likely*.
@@ -476,9 +477,10 @@ window and for `media view`.
   structure agrees, unless its disk says that it is; protected ones aren't listed. A bare number such as `{93}` is a
   code that can't be shown. Not listed yet: NEC's, Fujitsu's, Sharp's and the KC 85's.
 - **Pictures** (`picture`): PNG, GIF, BMP, PCX, TGA, ILBM (with HAM and half-brite), JPEG and MacPaint; the screens of
-  the Spectrum, the Timex, SAM, the CPC, the C64 (Koala, Art Studio, Doodle), the Apple II, the Atari ST (Degas,
-  NEOchrome) and 8-bit, the MSX, the BBC, the Oric and the PC's CGA. A screen that was saved without its mode or its
-  colours is shown in the machine's first ones, and the other modes can be picked.
+  the Spectrum, the Timex, SAM, the CPC, the C64 (Koala, Advanced Art Studio, Drazpaint, Art Studio, Doodle and Hi-Eddi),
+  the Apple II (hi-res and double hi-res, including `.DHGR`, `.DHR` and `.A2FC`), the Atari ST (Degas and packed Degas,
+  Tiny, and NEOchrome) and 8-bit (`.GR8`, `.MIC` and `.GR9`), the MSX, the BBC, the Oric and the PC's CGA. A screen that
+  was saved without its mode or its colours is shown in the machine's first ones, and the other modes can be picked.
 - **Text** (`machine_text`) in the machine's own characters: PETSCII, ATASCII, the Apple II's, code page 437 and others.
 - **Sounds** (`media/sound/sample`): WAV, 8SVX, AU and VOC are played here. A tune (.ay, .sid, .vgm, a tracker's) is
   given to Vitrine's jukebox: its players are parts of the cores, which `vitrine-media` doesn't have.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
 
 #include <algorithm>
@@ -105,6 +106,32 @@ public:
       data.problem = "its end is past the end of the disk";
     }
     return data;
+  }
+
+  [[nodiscard]] bool can_check() const override { return true; }
+
+  void check(Faults& faults) const override {
+    BlockUse use(table_.size(), "group");
+    for (const FileEntry& file : files_) {
+      const auto groups = chain(static_cast<std::uint8_t>(file.where));
+      for (const std::uint8_t group : groups) {
+        (void)use.claim(group, file.name);
+      }
+      if (!groups.empty() && table_[groups.back()] != 0) {
+        faults.add(file.name, "its chain of groups has no end");
+      } else if (groups.size() * group_size_ * kSector < file.size) {
+        faults.add(file.name, "its chain of groups is shorter than its length");
+      }
+    }
+    use.note_shared(faults, false);
+    // the free groups are a chain of their own, whose first is in the table's first byte
+    std::uint64_t both = 0;
+    for (const std::uint8_t group : chain(table_[0])) {
+      both += use.taken(group) ? 1 : 0;
+    }
+    if (both != 0) {
+      faults.add({}, std::format("{} of files are in the list of free ones", use.count(both)));
+    }
   }
 
 private:
