@@ -3761,6 +3761,8 @@ file can also be chosen by hand for any id.
 | `vfdgames.cdkong.display` | Donkey Kong: drawing of the display | optional | no | `cdkong.svg`, 359187, `32d77aa05620127e346f07a64f1fe102ecdd960e`, ideal |
 | `vfdgames.cgalaxn` | Galaxian: program | optional | no | `hd38800a70`, 4352, `0f647cb78437d7e62411febf7c9ce3c5b6753a80`, ideal |
 | `vfdgames.cgalaxn.display` | Galaxian: drawing of the display | optional | no | `cgalaxn.svg`, 712225, `de55011338deca7fb7f1a06040492b897ce2cadb`, ideal |
+| `vfdgames.cfrogger` | Frogger: program | optional | no | `m58846-701p`, 4096, `7fa53b617f4bb54be32eb209e9b88131e11cb518`, ideal |
+| `vfdgames.cfrogger.display` | Frogger: drawing of the display | optional | no | `cfrogger.svg`, 786254, `d1b3f504a649c29b2f47ee1715d47dfd0f3eca05`, ideal |
 | `vfdgames.cmspacmn` | Ms. Pac-Man: program | optional | no | `hd38820a61`, 4352, `9d6ff3f49b4cdaee5c9e238c1ed638bfb9b99aa7`, ideal |
 | `vfdgames.cmspacmn.display` | Ms. Pac-Man: drawing of the display | optional | no | `cmspacmn.svg`, 849283, `8bb27f23e3dbecbb4c6d31553732cfdc850da067`, ideal |
 | `vfdgames.egalaxn2` | Galaxian 2: program | optional | no | `hd38820a13`, 4352, `4a185bc57ea03fe64f61f7db4da37b16eeb0cb54`, ideal |
@@ -3771,6 +3773,12 @@ file can also be chosen by hand for any id.
 | `vfdgames.epacman2r.display` | Pac Man 2, red Pac Man: drawing of the display | optional | no | `epacman2r.svg`, 262471, `7de4f2836ad03c99fc36b59ada08aff44322beb3`, ideal |
 | `vfdgames.einvader2` | Super Space Invader 2: program | optional | no | `inv2_hd38800a31`, 4352, `41d86696e518ea071e75ed37d5dc63c0408c262e`, ideal |
 | `vfdgames.einvader2.display` | Super Space Invader 2: drawing of the display | optional | no | `einvader2.svg`, 217430, `4af77438e1e00e344966a289dab633903e9c6843`, ideal |
+| `vfdgames.eturtles` | Turtles: program | optional | no | `hd38820a43`, 4352, `d1c0fb14ea7081def53b1174964b39eed1e5d5e6`, ideal |
+| `vfdgames.eturtles.sound` | Turtles: the sound processor's program | optional | no | `cop411l-ked_n`, 512, `a53d24d62195bfbceff2e4a43199846e0950aef6`, ideal |
+| `vfdgames.eturtles.display` | Turtles: drawing of the display | optional | no | `eturtles.svg`, 1027549, `039be17b2df4beecab637cebbe48c3e3b3c2797e`, ideal |
+| `vfdgames.estargte` | Stargate: program | optional | no | `hd38820a42`, 4352, `0da32149790fa5f16097338fc80536b462169e0c`, ideal |
+| `vfdgames.estargte.sound` | Stargate: the sound processor's program | optional | no | `cop411l-kec_n`, 512, `65b8b24d38678c3fa970bfd639e9449a75a28927`, ideal |
+| `vfdgames.estargte.display` | Stargate: drawing of the display | optional | no | `estargte.svg`, 462205, `905ae1285eb7d789f9887054192be6e954de3eab`, ideal |
 | `vfdgames.einspace` | Invader From Space: program | optional | no | `d552c_054`, 1024, `f20edb5458e54d2f6d4e45e5d59efd87e05a6f3f`, ideal |
 | `vfdgames.einspace.display` | Invader From Space: drawing of the display | optional | no | `einspace.svg`, 110894, `847621c7d6c10b254b715642d63efc9c30a701c1`, ideal |
 | `vfdgames.galaxy2` | Galaxy II: program | optional | no | `d553c_153.s01`, 2048, `72d50647701cb4bf85ea947a149a317aaec0f52c`, ideal |
@@ -3787,6 +3795,8 @@ file can also be chosen by hand for any id.
 | `vfdgames.gckong.display` | Crazy Kong: drawing of the display | optional | no | `gckong.svg`, 346544, `654b170f276e58f9a13d3a873efc12b574e377cf`, ideal |
 | `vfdgames.gscobra` | Super Cobra: program | optional | no | `hd38820a32`, 4352, `91dd280e4108fad7ba99191355364bd3217b9d17`, ideal |
 | `vfdgames.gscobra.display` | Super Cobra: drawing of the display | optional | no | `gscobra.svg`, 232919, `042d5490f6fa26e3c7071f05ac88c53163b9ffca`, ideal |
+| `vfdgames.gjungler` | Jungler: program | optional | no | `m58846-702p`, 4096, `3389bc115d1df8d01a30611fa9e95a900d32b29b`, ideal |
+| `vfdgames.gjungler.display` | Jungler: drawing of the display | optional | no | `gjungler.svg`, 419707, `e25002377a6eab25607949b6cc49894fbdaa44a9`, ideal |
 | `vfdgames.gdigdug` | Dig Dug: program | optional | no | `hd38820a69`, 4352, `8a15d00c4aa66e870cadde33148426463560d2e6`, ideal |
 | `vfdgames.gdigdug.display` | Dig Dug: drawing of the display | optional | no | `gdigdug.svg`, 809074, `4af095cd61351348ab4b2358f134fe9161e9d626`, ideal |
 | `vfdgames.mwcbaseb` | World Championship Baseball: program | optional | no | `hd38820a09`, 4352, `69e0a867fdcf07b454b1faf835e576ae782432c0`, ideal |

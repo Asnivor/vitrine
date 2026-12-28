@@ -1225,9 +1225,11 @@ target_link_libraries(vitrine_lcdgames PUBLIC vitrine::emu PRIVATE vitrine_handh
 vitrine_target_defaults(vitrine_lcdgames)
 
 add_library(vitrine_vfdgames STATIC
+  vfdgames/cop_sound.h
   vfdgames/debug.h
   vfdgames/games.h
   vfdgames/hmcs40_games.cpp
+  vfdgames/melps4_games.cpp
   vfdgames/pair_match.cpp
   vfdgames/pair_match.h
   vfdgames/pins.cpp

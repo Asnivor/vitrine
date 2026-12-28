@@ -9,13 +9,13 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 1. PC-50x cartridges | wait until the AY-3-8500 family (`pong`) is merged. PC-501 is an AY-3-8610, 502 motorcycles, 503 an AY-3-8710, 504 a race, 505 a submarine, 506 a wipeout, 507 and 508 shooting |
 | 1. Telstar Arcade, Color TV-Game, TV Jack, TV Game System 10, SN76460 | can't be built: see `wanted-media.md` |
 | 2. LED handhelds: `tms1000` (61 games), `b6000` (Mattel's 5) | written, build asked for |
-| 2. Fluorescent games on HMCS40 and uCOM-4 (`vfdgames`, 51 models) | written, build asked for |
+| 2. Fluorescent games on HMCS40, uCOM-4 and MELPS 4 (`vfdgames`, 55 models) | 51 done; Frogger, Jungler, Turtles and Stargate written |
 | 2. Games with lamps and LEDs on uCOM-4 (`ucom4`, 5 models) | written, build asked for |
 | 2. Games on COP400 (`cop400`, 20 models) | written, build asked for |
 | 2. Games on PIC (`pic165x`, 13 models) | written, build asked for |
 | 2. Games on MM5799 (`mm5799`, 7 models) | written, build asked for |
 | 2. Games on MN1400 (`mn1400`, 2 models) | written, build asked for |
-| 2. Games on MB8841, MELPS 4 and AMI's S2000 | next; their files are there |
+| 2. Games on MB8841 and AMI's S2000 | next; their files are there |
 | 2. TMS1000 games with parts beside the chip or a fluorescent drawing | open |
 | 3. Channel F (`channelf`, 7 models) | written, build asked for |
 | 4. Studio II, Visicom, MPT-02 (`studio2`) | written, build asked for |

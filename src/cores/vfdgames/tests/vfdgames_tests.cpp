@@ -21,6 +21,7 @@ namespace {
 
 using namespace vitrine::cores;
 using namespace vitrine::cores::testing;
+using vfdgames::Family;
 
 std::vector<std::uint8_t> figures(TestMachine& machine) {
   auto* display = machine.session().core().service<vitrine::emu::MemoryDomains>()->find("Display");
@@ -41,39 +42,43 @@ bool audible(TestMachine& machine) {
 
 TEST_CASE("The fluorescent games' tables name pins that are there", "[vfdgames]") {
   std::set<std::string_view> ids;
-  for (const auto games : {vfdgames::hmcs40_games(), vfdgames::ucom4_games()}) {
+  for (const auto games : {vfdgames::hmcs40_games(), vfdgames::ucom4_games(), vfdgames::melps4_games()}) {
     for (const vfdgames::Game& game : games) {
       INFO(game.id);
       CHECK(ids.insert(game.id).second);
-      const bool hitachi = game.chip != vfdgames::Chip::D553 && game.chip != vfdgames::Chip::D552;
-      const vfdgames::Wiring wiring(game.grids, game.plates, game.strobes, game.speaker, hitachi);
+      const auto family = game.chip == vfdgames::Chip::M58846                                      ? Family::Mitsubishi
+                          : game.chip == vfdgames::Chip::D553 || game.chip == vfdgames::Chip::D552 ? Family::Nec
+                                                                                                   : Family::Hitachi;
+      const vfdgames::Wiring wiring(game.grids, game.plates, game.strobes, game.speaker, family);
       CHECK(wiring.grid_count() >= 5);
       CHECK(wiring.grid_count() <= 16);
-      const auto strobes = vfdgames::read_pins(game.strobes, hitachi);
+      const auto strobes = vfdgames::read_pins(game.strobes, family);
       for (const vfdgames::Key& key : game.keys) {
-        CHECK(vfdgames::pin_mask(key.pins, hitachi) != 0);
+        CHECK(vfdgames::pin_mask(key.pins, family) != 0);
         CHECK(key.line < static_cast<int>(strobes.size()));
       }
       for (const vfdgames::Switch& item : game.switches) {
         CHECK(item.positions.size() >= 2);
         for (const vfdgames::Switch::Position& position : item.positions) {
-          CHECK_NOTHROW(vfdgames::pin_mask(position.pins, hitachi));
+          CHECK_NOTHROW(vfdgames::pin_mask(position.pins, family));
           CHECK(position.line < static_cast<int>(strobes.size()));
         }
       }
     }
   }
-  CHECK(ids.size() == 51);
+  CHECK(ids.size() == 55);
 }
 
 TEST_CASE("The fluorescent games: pins by their names", "[vfdgames]") {
-  CHECK(vfdgames::read_pins("R00-R11 . D15", true) == std::vector<int>{0, 1, 2, 3, 4, 5, -1, 47});
-  CHECK(vfdgames::read_pins("C3-D0 INT", false) == std::vector<int>{11, 12, 48});
-  CHECK_THROWS_AS(vfdgames::read_pins("R04", true), std::runtime_error);
-  CHECK_THROWS_AS(vfdgames::read_pins("D16", true), std::runtime_error);
-  CHECK_THROWS_AS(vfdgames::read_pins("K0", false), std::runtime_error);
+  CHECK(vfdgames::read_pins("R00-R11 . D15", Family::Hitachi) == std::vector<int>{0, 1, 2, 3, 4, 5, -1, 47});
+  CHECK(vfdgames::read_pins("C3-D0 INT", Family::Nec) == std::vector<int>{11, 12, 48});
+  CHECK_THROWS_AS(vfdgames::read_pins("R04", Family::Hitachi), std::runtime_error);
+  CHECK_THROWS_AS(vfdgames::read_pins("D16", Family::Hitachi), std::runtime_error);
+  CHECK_THROWS_AS(vfdgames::read_pins("K0", Family::Nec), std::runtime_error);
+  CHECK(vfdgames::read_pins("S6-F1 K3 D0 T0", Family::Mitsubishi) == std::vector<int>{6, 7, 8, 9, 23, 32, 24});
+  CHECK_THROWS_AS(vfdgames::read_pins("R00", Family::Mitsubishi), std::runtime_error);
 
-  vfdgames::Wiring wiring("C0-C1", "E0 . E2", "C1", "I0 ~I1", false);
+  vfdgames::Wiring wiring("C0-C1", "E0 . E2", "C1", "I0 ~I1", Family::Nec);
   wiring.put(2, 0x3);
   wiring.put(4, 0x5);
   wiring.put(8, 0x2);
@@ -109,7 +114,7 @@ TEST_CASE("The fluorescent display: a segment is as bright as the time that it i
 }
 
 TEST_CASE("The fluorescent games light up, change and beep", "[vfdgames]") {
-  for (const auto games : {vfdgames::hmcs40_games(), vfdgames::ucom4_games()}) {
+  for (const auto games : {vfdgames::hmcs40_games(), vfdgames::ucom4_games(), vfdgames::melps4_games()}) {
     for (const vfdgames::Game& game : games) {
       DYNAMIC_SECTION(game.id) {
         TestMachine machine("vfdgames", std::string(game.id));
@@ -140,7 +145,7 @@ TEST_CASE("The fluorescent games light up, change and beep", "[vfdgames]") {
 }
 
 TEST_CASE("The fluorescent games: the same after going back to a state", "[vfdgames][determinism]") {
-  for (const char* model : {"cpacman", "cdkong", "pairmtch", "galaxy2", "tmtennis"}) {
+  for (const char* model : {"cpacman", "cdkong", "pairmtch", "galaxy2", "tmtennis", "eturtles", "cfrogger"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("vfdgames", model);
       check_replay(machine, 400, [&](int frame) {

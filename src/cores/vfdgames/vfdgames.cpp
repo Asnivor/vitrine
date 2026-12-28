@@ -4,13 +4,16 @@
 #include "cores/vfdgames/vfdgames.h"
 
 #include "cores/shared/machine_base.h"
+#include "cores/shared/melps4_debug.h"
 #include "cores/shared/ucom4_debug.h"
+#include "cores/vfdgames/cop_sound.h"
 #include "cores/vfdgames/debug.h"
 #include "cores/vfdgames/games.h"
 #include "cores/vfdgames/pair_match.h"
 #include "cores/vfdgames/pins.h"
 #include "cores/vfdgames/vfd_meter.h"
 #include "devices/cpu/hmcs40/hmcs40.h"
+#include "devices/cpu/melps4/melps4.h"
 #include "devices/cpu/ucom4/ucom4.h"
 #include "devices/video/lcd_glass/lcd_glass.h"
 
@@ -36,6 +39,7 @@ namespace {
 
 using namespace emu;
 using vfdgames::Chip;
+using vfdgames::Family;
 using vfdgames::Game;
 using vfdgames::Key;
 using vfdgames::Switch;
@@ -43,11 +47,11 @@ using vfdgames::VfdMeter;
 
 constexpr std::string_view kFirstGame = "cpacman"; // the one that the start screen offers first
 
-// Hitachi's and NEC's games, by maker and year.
+// All the games, by maker and year.
 [[nodiscard]] const std::vector<const Game*>& games() {
   static const std::vector<const Game*> kGames = [] {
     std::vector<const Game*> all;
-    for (const auto part : {vfdgames::hmcs40_games(), vfdgames::ucom4_games()}) {
+    for (const auto part : {vfdgames::hmcs40_games(), vfdgames::ucom4_games(), vfdgames::melps4_games()}) {
       for (const Game& game : part) {
         all.push_back(&game);
       }
@@ -60,14 +64,13 @@ constexpr std::string_view kFirstGame = "cpacman"; // the one that the start scr
   return kGames;
 }
 
-[[nodiscard]] bool is_hitachi(Chip chip) { return chip != Chip::D553 && chip != Chip::D552; }
-
 // ---- the firmware ----
 
 [[nodiscard]] std::string program_name(const Game& game) { return "vfdgames." + std::string(game.id); }
 [[nodiscard]] std::string drawing_name(const Game& game) { return program_name(game) + ".display"; }
 [[nodiscard]] std::string sound_program_name(const Game& game) { return program_name(game) + ".sound"; }
 [[nodiscard]] bool has_sound_program(const Game& game) { return game.sound_program.size != 0; }
+[[nodiscard]] bool has_cop(const Game& game) { return game.cop_clock_hz != 0; }
 
 [[nodiscard]] std::vector<std::uint8_t> load(const CoreCreateParams& params, const Game& game, const std::string& name,
                                              const vfdgames::File& file) {
@@ -150,6 +153,9 @@ constexpr Binding kBindings[] = {
     {"P1 Right", "Right, Pad1 Right, Pad1 LStickRight"},
     {"P1 Button", "Space, Pad1 A"},
     {"P1 Button 2", "X, Pad1 B"},
+    {"Thrust", "C, Right, Pad1 Right, Pad1 X"},
+    {"Reverse", "Z, Left, Pad1 Left, Pad1 Y"},
+    {"Inviso", "V, Pad1 LT"},
     {"P2 Up", "W, Pad2 Up, Pad2 LStickUp"},
     {"P2 Down", "S, Pad2 Down, Pad2 LStickDown"},
     {"P2 Left", "A, Pad2 Left, Pad2 LStickLeft"},
@@ -248,7 +254,7 @@ const SettingsSchema& machine_settings() {
 
 // ---- the machine ----
 
-template <bool kHitachi>
+template <Family kFamily>
 class VfdMachine final : public MachineBase, private OnScreenKeyboard {
 public:
   VfdMachine(const Game& game, const CoreCreateParams& params) : VfdMachine(game, params, display_size(game)) {}
@@ -256,6 +262,10 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     sample(input);
     begin_frame(input);
+    if ((direct_ >> vfdgames::kReset & 1) != 0) { // held in its reset for the frame
+      cpu_.reset();
+      advance_clock(frame_cycles_ - frame_cycle_);
+    }
     while (frame_cycle_ < frame_cycles_) {
       cpu_.step();
     }
@@ -301,6 +311,9 @@ public:
     if (sound_) {
       sound_->sync_state(archive);
     }
+    if (cop_) {
+      cop_->sync_state(archive);
+    }
   }
 
   // ---- the chip's pins ----
@@ -331,14 +344,23 @@ public:
       tell_interrupts();
       put_speaker(sound_->speaker());
     }
+    if (cop_ && cop_->run(cycles_, game_.clock_hz)) {
+      tell_interrupts();
+      put_speaker(cop_->speaker());
+    }
     if (fading_pin_ != vfdgames::kNoPin) {
       fade();
     }
   }
 
 private:
-  using Cpu = std::conditional_t<kHitachi, devices::Hmcs40<VfdMachine>, devices::Ucom4<VfdMachine>>;
-  using Debug = std::conditional_t<kHitachi, vfdgames::Hmcs40Debug<Cpu>, Ucom4Debug<Cpu>>;
+  static constexpr bool kHitachi = kFamily == Family::Hitachi;
+  static constexpr bool kMitsubishi = kFamily == Family::Mitsubishi;
+  using Cpu =
+      std::conditional_t<kHitachi, devices::Hmcs40<VfdMachine>,
+                         std::conditional_t<kMitsubishi, devices::Melps4<VfdMachine>, devices::Ucom4<VfdMachine>>>;
+  using Debug = std::conditional_t<kHitachi, vfdgames::Hmcs40Debug<Cpu>,
+                                   std::conditional_t<kMitsubishi, Melps4Debug<Cpu>, Ucom4Debug<Cpu>>>;
   static constexpr int kFramesASecond = 60; // the machine has none of its own
   static constexpr int kLoudest = 12000;
   static constexpr int kFullSound = 0x10000;
@@ -353,29 +375,34 @@ private:
   VfdMachine(const Game& game, const CoreCreateParams& params, const Size& size)
       : MachineBase(std::string(game.name), game.clock_hz, game.clock_hz / kFramesASecond), game_(game),
         message_(params.message), glass_(size.width + 2 * kMargin, size.height + 2 * kMargin, kFrame),
-        wiring_(game.grids, game.plates, game.strobes, game.speaker, kHitachi),
+        wiring_(game.grids, game.plates, game.strobes, game.speaker, kFamily, game.plates_too),
         meter_(wiring_.grid_count(), static_cast<int>(wiring_.grid_count()) * 2 * game.boost), cycles_(game.cycles),
-        sound_(has_sound_program(game) ? std::make_unique<vfdgames::SoundProcessor>(
-                                             load(params, game, sound_program_name(game), game.sound_program))
-                                       : nullptr),
+        sound_(has_sound_program(game) && !has_cop(game)
+                   ? std::make_unique<vfdgames::SoundProcessor>(
+                         load(params, game, sound_program_name(game), game.sound_program))
+                   : nullptr),
+        cop_(has_cop(game) ? std::make_unique<vfdgames::CopSound>(
+                                 load(params, game, sound_program_name(game), game.sound_program), game.cop_clock_hz,
+                                 game.cop_loudness)
+                           : nullptr),
         cpu_(make_cpu(*this, game, load(params, game, program_name(game), game.program))), debug_(cpu_, clock_),
         shown_(wiring_.grid_count() * kBytesAGrid), listing_(debug_.listing()), ram_domain_("RAM", cpu_.ram()),
         display_domain_("Display", std::span(shown_), false), program_domain_("Program", std::span(listing_), false) {
     for (const Key& key : game.keys) {
       buttons_.push_back(controller_.add_button(std::string(key.control), "Game"));
-      contacts_.push_back(vfdgames::pin_mask(key.pins, kHitachi));
+      contacts_.push_back(vfdgames::pin_mask(key.pins, kFamily));
       key_pins_ |= contacts_.back();
     }
     for (const Switch& item : game.switches) {
       switches_.push_back(controller_.add_button(std::string(item.control), "Game"));
       for (const Switch::Position& position : item.positions) {
-        key_pins_ |= vfdgames::pin_mask(position.pins, kHitachi);
+        key_pins_ |= vfdgames::pin_mask(position.pins, kFamily);
       }
     }
     add_power_buttons();
-    centre_ = vfdgames::pin_mask(game.centre, kHitachi);
+    centre_ = vfdgames::pin_mask(game.centre, kFamily);
     if (!game.fading.empty()) {
-      fading_pin_ = vfdgames::read_pins(game.fading, kHitachi).front();
+      fading_pin_ = vfdgames::read_pins(game.fading, kFamily).front();
     }
     for (std::size_t level = 0; level < seen_.size(); ++level) { // the eye makes much of a little light
       seen_[level] = static_cast<std::uint8_t>(std::lround(255.0 * std::pow(static_cast<double>(level) / 255.0, 0.6)));
@@ -386,6 +413,10 @@ private:
     add_domain(program_domain_);
     if (sound_) {
       sound_ram_domain_.emplace("Sound RAM", sound_->ram());
+      add_domain(*sound_ram_domain_);
+    }
+    if (cop_) {
+      sound_ram_domain_.emplace("Sound RAM", cop_->ram());
       add_domain(*sound_ram_domain_);
     }
     offer_debugger(debug_);
@@ -402,6 +433,8 @@ private:
                          : game.chip == Chip::Hd38800 ? devices::Hmcs40Model::Hmcs44
                                                       : devices::Hmcs40Model::Hmcs45;
       return Cpu(machine, model, false, rom);
+    } else if constexpr (kMitsubishi) {
+      return Cpu(machine, rom);
     } else {
       const auto model = game.chip == Chip::D553 ? devices::Ucom4Model::D553 : devices::Ucom4Model::D552;
       return Cpu(machine, model, std::move(rom));
@@ -418,6 +451,9 @@ private:
   void switch_on() {
     if (sound_) {
       sound_->power_on();
+    }
+    if (cop_) {
+      cop_->power_on();
     }
     cpu_.power_on();
   }
@@ -459,7 +495,7 @@ private:
     switch_plates_ = 0;
     for (std::size_t index = 0; index < game_.switches.size(); ++index) {
       const Switch::Position& position = game_.switches[index].positions[stand_[index]];
-      close(position.line, vfdgames::pin_mask(position.pins, kHitachi));
+      close(position.line, vfdgames::pin_mask(position.pins, kFamily));
       switch_plates_ |= position.plates;
       cycles_ = position.cycles != 0 ? position.cycles : cycles_;
     }
@@ -485,6 +521,9 @@ private:
     if (sound_) {
       closed |= std::uint64_t{sound_->reply()} << (4 * kReply) | std::uint64_t{sound_->ready() ? 1u : 0u}
                                                                      << vfdgames::kInt0;
+    }
+    if (cop_ && cop_->asks()) {
+      closed |= std::uint64_t{1} << vfdgames::kInt0;
     }
     return game_.pulled_low ? ~closed & key_pins_ : closed;
   }
@@ -515,7 +554,10 @@ private:
       sound_->put_order(wiring_.values()[static_cast<std::size_t>(kReply)]);
       sound_->put_control(wiring_.high(kSoundReset), wiring_.high(kSoundStart));
     }
-    put_speaker(sound_ ? sound_->speaker() : lines.speaker);
+    if (cop_) {
+      cop_->put_order(wiring_.values()[0], wiring_.high(vfdgames::kFirstD));
+    }
+    put_speaker(sound_ ? sound_->speaker() : cop_ ? cop_->speaker() : lines.speaker);
   }
   void put_speaker(int speaker) {
     if (speaker != speaker_) {
@@ -534,7 +576,7 @@ private:
   }
   void play() {
     const std::int64_t loud = std::int64_t{kLoudest} * volume_ / 100 * sound_left_ / kFullSound;
-    const int wanted = static_cast<int>(loud) * speaker_ / wiring_.loudest();
+    const int wanted = static_cast<int>(loud) * speaker_ / (cop_ ? vfdgames::CopSound::kFull : wiring_.loudest());
     if (wanted != heard_) {
       synth_.add_delta(sound_time(), wanted - heard_, wanted - heard_);
       heard_ = wanted;
@@ -610,6 +652,7 @@ private:
   int volume_ = 0;
   int heard_ = 0;
   std::unique_ptr<vfdgames::SoundProcessor> sound_; // Pair Match's
+  std::unique_ptr<vfdgames::CopSound> cop_;
   Cpu cpu_;
   Debug debug_;
   std::vector<std::uint8_t> shown_;
@@ -632,10 +675,13 @@ private:
   case Chip::Hd38800:
     return made_of("Hitachi HD38800 (HMCS44)", "160 nibbles");
   case Chip::Hd38820:
-    return has_sound_program(game) ? made_of("2 x Hitachi HD38820 (HMCS45)", "2 x 160 nibbles")
-                                   : made_of("Hitachi HD38820 (HMCS45)", "160 nibbles");
+    return has_cop(game)             ? made_of("Hitachi HD38820 (HMCS45), COP411L", "160 and 32 nibbles")
+           : has_sound_program(game) ? made_of("2 x Hitachi HD38820 (HMCS45)", "2 x 160 nibbles")
+                                     : made_of("Hitachi HD38820 (HMCS45)", "160 nibbles");
   case Chip::D553:
     return made_of("NEC uPD553 (uCOM-43)", "96 nibbles");
+  case Chip::M58846:
+    return made_of("Mitsubishi M58846 (MELPS 4)", "128 nibbles");
   case Chip::D552:
     break;
   }
@@ -675,7 +721,7 @@ public:
                                 "Vitrine contributors",
                                 "Tabletop and pocket games with a glowing fluorescent display, by Bambino, Bandai, "
                                 "Coleco, Entex, Epoch, Gakken, Mattel, Tomy and others.",
-                                "Hitachi and NEC",
+                                "Hitachi, NEC and Mitsubishi",
                                 1979};
     return kInfo;
   }
@@ -707,10 +753,15 @@ public:
     if (game == games().end()) {
       throw std::runtime_error("There is no such game: " + model);
     }
-    if (is_hitachi((*game)->chip)) {
-      return std::make_unique<VfdMachine<true>>(**game, params);
+    switch ((*game)->chip) {
+    case Chip::D553:
+    case Chip::D552:
+      return std::make_unique<VfdMachine<Family::Nec>>(**game, params);
+    case Chip::M58846:
+      return std::make_unique<VfdMachine<Family::Mitsubishi>>(**game, params);
+    default:
+      return std::make_unique<VfdMachine<Family::Hitachi>>(**game, params);
     }
-    return std::make_unique<VfdMachine<false>>(**game, params);
   }
 
 private:

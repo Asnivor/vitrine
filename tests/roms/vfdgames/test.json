@@ -80,6 +80,56 @@
       "file": "hmcs44.bin",
       "offset": 0,
       "size": 4352
+    },
+    "vfdgames.cfrogger": {
+      "file": "melps4.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "vfdgames.cfrogger.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.gjungler": {
+      "file": "melps4.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "vfdgames.gjungler.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.eturtles": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.eturtles.sound": {
+      "file": "cop411.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "vfdgames.eturtles.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.estargte": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.estargte.sound": {
+      "file": "cop411.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "vfdgames.estargte.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
     }
   },
   "cases": [
@@ -312,6 +362,110 @@
         "memory": "1faebb22e2fce546",
         "lag_frames": 0
       }
+    },
+    {
+      "name": "cfrogger: M58846, F0 and F1 as the keys' strobes",
+      "sync": {
+        "model": "cfrogger"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 20,
+          "to": 50,
+          "press": [
+            "P1 Up",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Start"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gjungler: M58846, G0 and G1 as the keys' strobes, and U as a plate",
+      "sync": {
+        "model": "gjungler"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 20,
+          "to": 50,
+          "press": [
+            "P1 Left",
+            "P1 Up",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "eturtles: HMCS45A with a COP411 for the sound, and a plate on two pins",
+      "sync": {
+        "model": "eturtles"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "estargte: HMCS45A with a COP411 that sets the loudness",
+      "sync": {
+        "model": "estargte"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "Thrust"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ]
     }
   ]
 }

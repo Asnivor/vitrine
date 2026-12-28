@@ -11,18 +11,23 @@
 
 namespace vitrine::cores::vfdgames {
 
+// Who made the processor.
+enum class Family { Hitachi, Nec, Mitsubishi };
+
 // The pins that a table names (games.h), as numbers: four to a port, from 0. NEC's ports are A to I; of Hitachi's, R0
-// to R7 come first and then D, whose sixteen pins are four of these groups. The interrupts' pins follow.
+// to R7 come first and then D, whose sixteen pins are four of these groups. Mitsubishi's are S (two groups), F, G, U, K
+// and T, and D as Hitachi's. The interrupts' pins follow.
 constexpr std::size_t kGroups = 12; // of four outputs
 constexpr int kPins = 48;
 constexpr int kInt0 = 48;
 constexpr int kInt1 = 49;
-constexpr int kFirstD = 32; // Hitachi's
+constexpr int kReset = 50;  // starts the program anew
+constexpr int kFirstD = 32; // Hitachi's and Mitsubishi's
 constexpr int kNoPin = -1;
 
 // The pins of a list. Throws std::runtime_error for what isn't one.
-[[nodiscard]] std::vector<int> read_pins(std::string_view list, bool hitachi);
-[[nodiscard]] std::uint64_t pin_mask(std::string_view list, bool hitachi);
+[[nodiscard]] std::vector<int> read_pins(std::string_view list, Family family);
+[[nodiscard]] std::uint64_t pin_mask(std::string_view list, Family family);
 
 // What a game makes of its processor's outputs. Each group of four has a table of what its sixteen values do, so that
 // a change costs one look and a sum of the groups.
@@ -36,7 +41,7 @@ public:
   };
 
   Wiring(std::string_view grids, std::string_view plates, std::string_view strobes, std::string_view speaker,
-         bool hitachi);
+         Family family, std::string_view plates_too = "");
 
   void put(std::size_t group, std::uint8_t value) { values_[group] = value & 0xF; }
   [[nodiscard]] Lines lines() const {
