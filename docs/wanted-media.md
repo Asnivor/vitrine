@@ -16,6 +16,7 @@ SHA-1.
 | HP-87 | its system ROMs | not in MAME's sets; twenty option ROMs of the HP-85 and HP-87 are here (28 December 2026); the HP-85 and HP-86B are built |
 | North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the boot ROMs, revisions A and B, are here with a disassembly (github.com/k0x2e/nsci-advantageroms, 181161d), so the machine can be built without it |
 | FM R-50 | its ROMs | not found |
+| NEC PC-8201A | the American machine's ROM | the one here (`pc8201rom.rom`, MAME's) is a German machine's, and T-Word and The Ultimate ROM II refuse it. They start on the PC-8201 |
 | Atari ST Book | its own TOS: 256K, version 2.08 (or 2.06 of an early machine) | never dumped, says MAME; the ordinary TOS 2.06 isn't it. Its start-up code, ROM disk and registers are listed at github.com/sarnau/AtariSTRomListings, without GEMDOS, VDI, AES and desktop |
 | Konami Picno, Picno 2 | `hd6435328f10.u5`, 32K (`d4ab3e932fd513f0ef9d9f03097e59a8d3baffdc`, and `9aa7672738f6b7d82557792ce12cd70335278673` for the Picno 2) | dumped, but every copy of the sets found lacks it |
 | Epson QX-16 | the BIOS of the two-floppy model | not found; the copies in circulation (`bios2.26h.bin`) are the hard disk model's, which is here |
@@ -28,39 +29,33 @@ SHA-1.
 | Machine | What | Why |
 |---|---|---|
 | HP-85, HP-86 | more tape and disk images | series80.org's programs are here, from the Internet Archive (28 December 2026): two whole packs and some 350 single programs; kaser.com refuses scripts |
-| SWTPC 6809 | a FLEX 9 system disk | the 6809 model waits for it |
 | Commander X16 | `.crt` cartridges and games | the forum refuses scripts |
-| Fujitsu FM-11 | disks | none found |
-| PK8000 | a CP/M floppy | none found |
-| NABU | cycles (programs from the network) | none found |
-| Prológica CP-500 | disks | none found |
-| Meritum | software | none found |
+| Fujitsu FM-11 | programs of its day on disk (business software, games) | the systems are here: Fujitsu's OS-9 Level II and F-BASIC V5.0 (nanno.bf1.jp), CP/M-80 for the Z80 card, and the free NitrOS-9, CP/M-86 and MS-DOS |
+| NABU | cycles (programs from the network) | nabunetwork.com has the ROMs and two hard disk images of a developer's machine (here), but no cycles as files: its adapter program fetches them itself |
+| EACA Genie III | NEWDOS/80 system disks of its own, Scripsit, NEWBASIC (MAME's list `genie3_flop`) | not needed to use it: the machine is built and starts CP/M 2.2 and G-DOS 2.1 and 2.4 |
+| Prológica CP-500 | disks: `DOS500.zip`, `RapidOS.zip`, `CLONE.zip`, `PAINTER.zip` | they were at mdutra.com/files; neither classiccmp.org's copy nor the Internet Archive's has them. The older copy (`mirrors/mdutra/Old`) gave the ROM, which is ours, and the CP-500/M80's: its BASIC is the same, its character generator is 4K. The M80's circuit diagram or technical manual would let us build that model |
 | Olivetti M10 | programs | none found |
-| Mindset | an MS-DOS disk of its own | none found |
-| Video Genie III | disks: MAME's list `genie3_flop` has twelve | no copy found |
-| DEC Rainbow | a whole CP/M-86/80 1.1 dump | MAME's `cpm8011` lacks sector 5 of tracks 1 and 2, like the other copies |
-| Husky | software | none found |
-| Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks | no copy found |
-| Wren (Thorn EMI) | its eight disks, 200K images; above all `Operating_System.img` (SHA-1 `ae938464e9d9d790916212c603f2146b8310b3c7`) | MAME's `wren_flop` list names them, but no copy was found. With them the machine can be built: its ROM is here and MAME's driver works |
-| Robotron A 7150 | the TOSEC disks | not in the copies we have |
-| Sanyo MBC-555 | unprotected Mudpies and Major Motion | the dumps found are marked `[cp]`, have an empty boot sector and can't start |
+| DEC Rainbow | a whole CP/M-86/80 1.1 dump | MAME's `cpm8011` lacks sector 5 of tracks 1 and 2, in the loader and the directory. `cpm8680r.zip` from the Unofficial CP/M Web Site (28 December 2026) has only files, and of another version, so it can't fill them. Version 2.1 works |
+| Husky (the first, 1981) | programs | none found; the Hunters have some. Three disks of the FS/3, a later MS-DOS machine, are here with its BIOS |
+| Robotron A 7100 | a disk of SCP 1700, their CP/M-86 | TOSEC has names for some, but the copies on the Internet Archive lack them. The A 7150 has MUTOS 1700 and DCP 3.20 |
+| Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks (`msdos211_5500.zip` and `msdos211_5500o.zip` fit the machine) | the list is of July 2025, and the collections on the Internet Archive (up to MAME 0.228, and `mame-sl`) are older. The technical reference is here |
+| Sanyo MBC-555 | flux dumps of Mudpies and Major Motion (MichTron), or clean unprotected copies | the TeleDisk dumps marked `[cp]` hold only pieces of the protected track 1, and some of their other sectors are damaged or missing |
 
-The page https://bitsavers.org/bits/DIAB/ refuses scripts (403) but opens in a browser: anything there for the ABC 1600
-(hard disk images above all) is welcome.
+bitsavers.org refuses scripts, but its mirror doesn't: https://ftp.mirrorservice.org/sites/www.bitsavers.org/. Look there
+before asking for one of its files. (Its DIAB folder, with the ABC 1600's disks, was fetched on 28 December 2026.)
 
 ## Documents
 
 | Machine | What |
 |---|---|
-| Franklin Ace 1000 | the technical manual |
-| Sharp MZ-5500 | Sharp's technical manual |
+| Franklin Ace 1000 | the technical manual (the User's Reference Manual is here, and the technical manual of the Ace 2000 series) |
+| Epoch Cassette Vision | "777 Design Note.pdf" from oguchi-rd.com, which refuses scripts but may open in a browser |
 
 ## Photographs (freely licensed, for the launcher's cards)
 
 | Machine | Note |
 |---|---|
 | MEGA65 | the one on Wikimedia Commons has a doubtful authorship claim; the C65's card stands in |
-| Luxor ABC 1600 | none found; under "Not pictured" |
 | Psion Workabout, Workabout mx, HC, MC 200, MC 400, MC Word | none on Wikimedia Commons; under "Not pictured" |
 | Micro Craft Dimension 68000 | none looked for by the worker; under "Not pictured" |
 | Corvus Concept | none found on Wikimedia Commons or Wikipedia; under "Not pictured" |

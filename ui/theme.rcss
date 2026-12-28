@@ -5074,6 +5074,23 @@ body .dropdown-sheet {
 .osk.laser500 .osk-label, .osk.laser500 .lg-main1 { font-size: 13dp; }
 .osk.laser500 .osk-key.accent { background-color: #9b968a; color: #ffffff; border-color: #b0ab9f; border-bottom-color: #767167; border-right-color: #767167; }
 
+/* The Wren (cores/wren/keyboard.cpp): cream keys, the others brown. */
+.osk.wren { background-color: #d9d7b0f2; border-color: #a3a180; }
+.osk.wren .osk-row { height: 46dp; }
+.osk.wren .osk-key {
+  height: 42dp; border-radius: 4dp; color: #1f1e1b;
+  background-color: #b9b4a2; border: 1dp #cdc8b6; border-bottom-color: #878270; border-right-color: #878270;
+}
+.osk.wren .osk-key:hover { background-color: #cdc8b6; }
+.osk.wren .osk-key.modifier, .osk.wren .osk-key.shift { background-color: #6b5b4b; color: #f4f0e4; border-color: #8a7865; border-bottom-color: #463b30; border-right-color: #463b30; }
+.osk.wren .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.wren .lg-main1 { left: 0; right: 0; bottom: 5dp; font-size: 16dp; font-weight: 700; text-align: center; }
+.osk.wren .lg-main1.word { top: 0; bottom: 0; padding-top: 16dp; font-size: 9dp; }
+.osk.wren .lg-top1 { left: 0; right: 0; top: 4dp; font-size: 12dp; text-align: center; }
+.osk.wren .osk-label { color: #1f1e1b; font-size: 15dp; line-height: 14dp; }
+.osk.wren .osk-key.modifier .osk-label, .osk.wren .osk-key.shift .osk-label { font-size: 9dp; line-height: 11dp; color: #f4f0e4; }
+.osk.wren .osk-key.down .osk-label { color: #ffffff; }
+
 /* The Excalibur 64 (cores/excalibur64/keyboard.cpp): grey keys, the others cream. */
 .osk.excalibur64 { background-color: #d9d7b0f2; border-color: #a3a180; }
 .osk.excalibur64 .osk-row { height: 46dp; }

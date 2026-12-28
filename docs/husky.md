@@ -56,6 +56,11 @@ The shelf types all this, `FORMAT` too, on a machine without a memory of its own
 
 - **The Hunter 16, Hunter 2/16 and 16/80:** their ROMs are dumped, but they have an NEC V25, whose timers, serial ports and
   interrupts are on the chip, and which no part of Vitrine has. MAME's driver is a skeleton too.
+- **The Hawk** (1987): its three ROMs of 32K are dumped (DEMOS 2.21 V1.01, with Locomotive Software's BASIC). Its processor
+  has instructions for ports on its own chip (at &80 to &BF), so it is one like Hitachi's 64180, which would need its timers,
+  serial ports and memory mapping. No description of the machine was found.
+- **Other dumps of the Hunters' systems** hold nothing new: one of 1983 is 9G06h on six chips of 8K; one of 1984 is the
+  same with a byte changed, and one of the Hunter 2's is 9G08h with five changed.
 - The auxiliary supply, the display's contrast, a modem's transmit clock, an alarm from the clock chip, the bar code reader,
   and the first Husky's parallel ports and converter. The first Husky's beep is a guess, 3200 Hz, as MAME's.
 

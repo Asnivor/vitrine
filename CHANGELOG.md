@@ -12,6 +12,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
+- The Wren Executive, a British portable of 1984 with CP/M Plus and its own desktop programs.
 - Apple II cassettes load by themselves, at eight times the real speed. Where a recording's first copy is damaged, the next one is used.
 - The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.
 - The Apple II runs CP/M with a SoftCard: put the disk in and it starts.
@@ -24,6 +25,11 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
 - Without a gamepad, the first joystick is on the numeric keypad, or on the cursor keys at the press of `Shift+F2`.
 - Every machine with a tape deck, disk drive, hard disk, CD drive or cartridge slot has a panel that shows what is in it and what is on it.
+- The FM-11 runs Fujitsu's own F-BASIC V5.0 from disk, and the SWTPC has its 6809 model, which runs FLEX 9.
+- Tapes recorded on real Meritums load, and so do TRS-80 recordings whose signal is upside down.
+- The EACA Genie III, the German business machine of the TRS-80 family, which runs CP/M and G-DOS.
+- The NABU PC has its hard disk, and starts CP/M from it.
+- HP-85 and HP-86B disks start their programs by themselves.
 - The MEGA65 can use its own ROM, if you have it: BASIC 65 starts, and with it the machine's games on disk.
 - The Macintosh Plus and later have a CD-ROM drive, and the MSX and Commodore 128 can have a mouse.
 - A debugger, RAM Watch, Lua scripting and remote control.

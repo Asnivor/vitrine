@@ -459,6 +459,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mc1000/tests/mc1000_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/laser500/tests/laser500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/excalibur64/tests/excalibur64_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/wren/tests/wren_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sc3000/tests/sc3000_tests.cpp
@@ -472,6 +473,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/lnw80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/ct80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/genie3_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/max80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/cp500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/trs80/tests/meritum_tests.cpp

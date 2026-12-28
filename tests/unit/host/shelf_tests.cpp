@@ -663,6 +663,7 @@ TEST_CASE("The shelf tells the machines that share DMK images by the disk's shap
   CHECK(preset("Tandy TRS-80 Model III", dmk(40, 0x1900)) == "modeliii");
   CHECK(preset("Aster CT-80", dmk(80, 0x1900)) == "ct80");
   CHECK(preset("Lobo MAX-80", dmk(77, 0x2940)) == "max80");
+  CHECK(preset("EACA Genie III", dmk(80, 0x1900)) == "genieiii");
   CHECK(preset("Prologica CP-500", dmk(40, 0x1900)) == "cp500");
   CHECK(preset("Mera-Elzab Meritum II", dmk(40, 0x1900)) == "meritumii");
 }
@@ -691,6 +692,7 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
       {"Alice 32/a.k7", "a.k7"},
       {"Aster CT-80/a.dmk", "a.dmk"},
       {"Lobo MAX-80/a.dmk", "a.dmk"},
+      {"EACA Genie III/a.dmk", "a.dmk"},
       {"Tandy TRS-80 Model II/a.dmk", "a.dmk"},
       {"Tandy TRS-80 Model III/a.dmk", "a.dmk"},
       {"Tandy TRS-80 Model 12/a.dmk", "a.dmk"},

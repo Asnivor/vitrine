@@ -980,6 +980,7 @@ target_link_libraries(vitrine_alphatronic PUBLIC vitrine::emu PRIVATE vitrine_co
 vitrine_target_defaults(vitrine_alphatronic)
 
 add_library(vitrine_nabu STATIC
+  nabu/hard_disk_card.h
   nabu/keyboard.cpp
   nabu/keyboard.h
   nabu/nabu.cpp
@@ -1156,6 +1157,10 @@ vitrine_target_defaults(vitrine_altair680)
 add_library(vitrine_swtpc STATIC
   altair/acia_port.cpp
   altair/acia_port.h
+  swtpc/disk_card.cpp
+  swtpc/disk_card.h
+  swtpc/mp09.cpp
+  swtpc/mp09.h
   swtpc/swtpc.cpp
   swtpc/swtpc.h)
 target_link_libraries(vitrine_swtpc PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
@@ -1303,6 +1308,14 @@ add_library(vitrine_spc1000 STATIC
   spc1000/spc1500_video.h)
 target_link_libraries(vitrine_spc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_spc1000)
+
+add_library(vitrine_wren STATIC
+  wren/keyboard.cpp
+  wren/keyboard.h
+  wren/wren.cpp
+  wren/wren.h)
+target_link_libraries(vitrine_wren PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_wren)
 
 add_library(vitrine_excalibur64 STATIC
   excalibur64/excalibur64.cpp
@@ -1752,6 +1765,8 @@ add_library(vitrine_trs80 STATIC
   trs80/graphics_board.h
   trs80/keyboard.cpp
   trs80/keyboard.h
+  trs80/genie3.cpp
+  trs80/genie3.h
   trs80/max80.cpp
   trs80/max80.h
   trs80/meritum.cpp
@@ -2570,7 +2585,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_xerox820 vitrine_zorba vitri
 target_link_libraries(vitrine_cores PRIVATE vitrine_iq151 vitrine_ondra vitrine_juku vitrine_a5105)
 target_link_libraries(vitrine_cores PRIVATE vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_husky vitrine_psion2)
-target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_psion3 vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_rainbow vitrine_dream6800 vitrine_swtpc vitrine_altair680 vitrine_pyldin vitrine_horizon vitrine_poly88 vitrine_cromemco vitrine_gigatron vitrine_cc40 vitrine_ti74 vitrine_pc1500 vitrine_laser500 vitrine_excalibur64 vitrine_uzebox vitrine_pong vitrine_odyssey vitrine_gamate)
+target_link_libraries(vitrine_cores PRIVATE vitrine_trs80m2 vitrine_astrocade vitrine_apf vitrine_compucolor vitrine_videobrain vitrine_abc80 vitrine_abc800 vitrine_hx20 vitrine_segaai vitrine_psion3 vitrine_spc1000 vitrine_mc1000 vitrine_bit90 vitrine_aquariusplus vitrine_poisk vitrine_mbc55x vitrine_rainbow vitrine_dream6800 vitrine_swtpc vitrine_altair680 vitrine_pyldin vitrine_horizon vitrine_poly88 vitrine_cromemco vitrine_gigatron vitrine_cc40 vitrine_ti74 vitrine_pc1500 vitrine_laser500 vitrine_excalibur64 vitrine_wren vitrine_uzebox vitrine_pong vitrine_odyssey vitrine_gamate)
 target_link_libraries(vitrine_cores PRIVATE vitrine_specnext vitrine_tiki100 vitrine_alphatronic vitrine_rm380z vitrine_rm480z)
 target_link_libraries(vitrine_cores PRIVATE vitrine_nabu)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

@@ -287,6 +287,9 @@ TEST_CASE("A C65 disk runs its first program, unless it starts by itself", "[typ
   CHECK(loading("c65", "a.d81", disk("AUTOBOOT.C64DX")).empty());
   CHECK(loading("c65", "a.d81", {}).empty());
   CHECK(loading("c65", "a.prg", {}).empty());  // the core puts it in memory and runs it
+  // the MEGA65's Open ROMs can't read the built-in drive; its own ROM can
+  CHECK(loading("mega65", "a.d81", disk("SLIDESHOW")).empty());
+  CHECK(loading("mega65", "a.d81", disk("SLIDESHOW"), {{"rom", "920413"}}) == "~400RUN\"SLIDESHOW\"\n");
   // the serial drive's are the C64's
   CHECK(loading("c65", "a.d64", {}) == "~400GO64\n~60Y\n~200LOAD\"*\",10,1\n~300RUN\n");
   // ...except for a program at BASIC 10's address
@@ -1190,6 +1193,43 @@ TEST_CASE("An Apple II's tape is loaded by the kind of its records", "[typing][a
         "~100{Ctrl+Reset}~60CALL -151\n~30{}800.803R 800G{Play}~810\n");
   CHECK(apple2_tape_script(std::vector{record({0x12, 0x34, 0x56, 0x78}, 20)}, true).empty()); // nobody knows where
   CHECK(apple2_tape_script({}, true).empty());
+}
+
+TEST_CASE("Loading: an HP Series 80 disk's one program is run, and more are listed", "[starts]") {
+  // a LIF volume: its label, a directory of 32 bytes to a file at sector 2, and the files after it
+  const auto disk = [](const std::vector<std::pair<std::string, std::uint16_t>>& files) {
+    std::vector<std::uint8_t> d(270336, 0xFF);
+    std::fill_n(d.begin(), 512, std::uint8_t{0});
+    d[0] = 0x80;
+    std::fill_n(d.begin() + 2, 6, std::uint8_t{' '});
+    d[11] = 2; // the directory's first sector
+    d[12] = 0x10;
+    d[19] = 14; // its length
+    for (std::size_t i = 0; i < files.size(); ++i) {
+      std::uint8_t* at = d.data() + 512 + i * 32;
+      const auto& [name, type] = files[i];
+      std::fill_n(at, 10, std::uint8_t{' '});
+      std::copy(name.begin(), name.end(), at);
+      at[10] = static_cast<std::uint8_t>(type >> 8);
+      at[11] = static_cast<std::uint8_t>(type);
+      std::fill_n(at + 12, 8, std::uint8_t{0});
+      at[15] = static_cast<std::uint8_t>(16 + i);
+      at[19] = 1;
+      std::fill_n(at + 20, 6, std::uint8_t{0x99}); // no date
+      at[26] = 0x80;
+      at[27] = 0x01;
+    }
+    return d;
+  };
+  constexpr std::uint16_t kBasic = 0xE020;
+  const std::vector<std::pair<std::string, std::string>> disks{{"hpib", "82937"}};
+  const std::vector<std::pair<std::string, std::string>> hp86{{"model", "hp86b"}};
+  const std::string storage = "~300MASS STORAGE IS \":D700\"\n~200";
+  CHECK(loading("hp85", "a.lif", disk({{"NIM", kBasic}}), disks) == storage + "LOAD \"NIM\"\n~600RUN\n");
+  CHECK(loading("hp85", "a.lif", disk({{"NIM", kBasic}, {"KING", kBasic}}), disks) == storage + "CAT\n");
+  CHECK(loading("hp85", "a.lif", disk({{"NIM", kBasic}}), hp86) == "~1000LOAD \"NIM\"\n~600RUN\n");
+  CHECK(loading("hp85", "a.lif", disk({{"Autost", kBasic}, {"NIM", kBasic}}), hp86).empty()); // starts itself
+  CHECK(loading("hp85", "a.lif", disk({{"NIM", kBasic}})).empty());                           // no disk drive
 }
 
 } // namespace vitrine::host

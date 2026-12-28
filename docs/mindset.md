@@ -5,8 +5,8 @@ the Amiga's would a year later. It runs MS-DOS and part of IBM's software.
 
 ## 1. Status
 
-Works: Vyper, the only software found for it, plays from its disk. About five times real time. No MS-DOS disk of the machine's
-own has been found, so that is untried.
+Works: the machine's own MS-DOS 2.11, Vyper, Odesta's chess and PC Paintbrush start from their disks. About five times real
+time. Bitsavers has more to try: Lumena, Designer, 4-Point Graphics, GW-BASIC, Caddraft, Volkswriter and the video programs.
 
 ## 2. The hardware as emulated
 
@@ -63,7 +63,7 @@ too.
 
 ## 8. Not done
 
-- **Cartridges**: no dump of one is known.
+- **Cartridges**: Bitsavers has a dump of the video titler's and of the hard disk's, neither tried.
 - **The serial, printer and modem modules**, and smaller memories.
 - **Coprocessor:** copies from right to left, and the report of collisions.
 - **Pictures from outside** (the video input that titles are laid over).

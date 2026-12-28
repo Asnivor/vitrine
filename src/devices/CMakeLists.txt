@@ -127,6 +127,8 @@ add_library(vitrine_devices STATIC
   io/e0516/e0516.h
   io/msm58321/msm58321.cpp
   io/msm58321/msm58321.h
+  io/i8279/i8279.cpp
+  io/i8279/i8279.h
   io/mc68681/mc68681.cpp
   io/mc68681/mc68681.h
   io/upd71071/upd71071.cpp
@@ -1415,6 +1417,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8237/tests/i8237_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/e0516/tests/e0516_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/msm58321/tests/msm58321_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i8279/tests/i8279_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mc68681/tests/mc68681_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/upd71071/tests/upd71071_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/rf5c68/tests/rf5c68_tests.cpp

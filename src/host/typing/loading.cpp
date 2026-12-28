@@ -1460,6 +1460,35 @@ std::string c65_serial_disk(Bytes data, std::string_view name, const std::string
   return "~400GO64\n~60Y\n~200LOAD\"" + first + "\"," + unit + ",1\n~300RUN\n";
 }
 
+// ---- HP's Series 80 ----
+
+// A LIF disk: its one program is run, or its programs are listed. The machine starts one called Autost itself.
+std::string hp_disk(Bytes data, std::string_view name, bool hp86) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return {};
+    }
+    std::vector<std::string> programs;
+    for (const auto& file : medium.volumes.front().files->list()) {
+      if (file.name == "Autost") {
+        return {};
+      }
+      if (file.kind == "HP-80 BASIC") {
+        programs.push_back(file.name);
+      }
+    }
+    if (programs.empty()) {
+      return {};
+    }
+    // the HP-86B looks for a program to start for fifteen seconds, and then has the disk as its mass storage
+    const std::string start = hp86 ? "~1000" : "~300MASS STORAGE IS \":D700\"\n~200";
+    return start + (programs.size() == 1 ? "LOAD \"" + programs.front() + "\"\n~600RUN\n" : std::string("CAT\n"));
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
 // ---- an IBM PC's disks ----
 
 // How many frames a PC takes from power-on until DOS, on the diskette in drive A, asks for the date. The memory test
@@ -1936,6 +1965,7 @@ constexpr Loading kLoading[] = {
     // the CE-150 tries its pens first; CL and NEW0 answer a new memory's question; RUN is a command of the RUN mode
     {"pc1500", "", kTapes, "~250{Key CL}NEW{Key 0}\nCLOAD\n{Play}{Tape}{Key MODE}RUN\n"},
     {"alphatronic", "", "dsk img td0 imd hfe", "~450\n"}, // Disk BASIC asks "How many files"; CP/M takes an empty line
+    {"nabu", "", "chd hdd", "~300{3}~100{Go}"},           // and from the hard disk
     {"nabu", "", "img dsk td0 imd hfe", "~300{2}~100{Go}"}, // the ROM's menu: from the floppy disk, which is in
     {"rm380z", "", "img dsk imd td0 hfe scp", "~100B"},
     {"rx78", "", "wav csw", "~130MON\n~20L\n~20\n"},               // the monitor's load, for the first file on the tape
@@ -2316,8 +2346,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "altair680") { // the monitor's J to where the tape begins; BASIC's three questions take a Return each
     return "~120J0000~150\n~60\n~60\n";
   }
-  if (core == "swtpc") { // SWTBUG's D starts a disk; FLEX then asks for the date
-    return "~120D";
+  if (core == "swtpc") { // SWTBUG's D or SBUG's U starts a disk; FLEX then asks for the date
+    return model == "mp09" ? "~120U" : "~120D";
   }
   if (core == "rainbow") { // the menu that follows the self-test, whose W is the hard disk
     const std::string wait = model == "100a" ? "~950" : model == "190" ? "~1750" : "~1550";
@@ -2344,6 +2374,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "husky" && model != "HUSKY") {
     return hunter_file(data, name, sync.get_string("rate"));
+  }
+  if (core == "hp85" && one_of(ext, "lif hpi dsk") && (model == "hp86b" || sync.get_string("hpib") != "none")) {
+    return hp_disk(data, name, model == "hp86b");
   }
   if (core == "psion2") {
     return psion_pack(data, model);

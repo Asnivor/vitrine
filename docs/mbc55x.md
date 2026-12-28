@@ -24,7 +24,9 @@ Tried and working:
 
 Open:
 
-- The dumps of Time Bandit, Major Motion and Mudpies marked `[cp]` have an empty boot sector and can't start.
+- The dumps of Time Bandit, Major Motion and Mudpies marked `[cp]` are DOS programs, to be run from drive B under Sanyo's
+  DOS. They load, and stop at their protection: it wants track 1, of which TeleDisk kept only pieces (three sectors, two
+  of them with bad checksums). Other sectors of these dumps are damaged or missing too.
 - The CGA board is not built. "Video Board Boot Disk" wants it.
 - The serial card and the 8087 are not built either.
 - No software for the MBC-555-3's 720K drives was found. A 360K disk starts in them.

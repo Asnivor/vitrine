@@ -259,6 +259,18 @@ TEST_CASE("PK8000 disks start (local)", "[pk8000][local]") {
   CHECK(machine.run_until([&] { return machine.peek(0x9000, "RAM") == 0x5A; }, 1000));
 }
 
+TEST_CASE("PK8000 the Sura's own disk starts its file manager, and a game from it (local)", "[pk8000][local]") {
+  TestMachine machine("pk8000", "hobby");
+  machine.insert_file("disk1", cores::testing::kLocalData / "pk8000/sura-disks/DISK1.TD0");
+  CHECK(machine.run_until([&] { return in_memory(machine, "XONIX"); }, 1000)); // the directory has been read
+  machine.run(300);
+  CHECK(machine.lit_pixels() > 1000);
+  const auto manager = machine.picture();
+  type(machine, "XONIX\n");
+  machine.run(600);
+  CHECK(machine.picture() != manager);
+}
+
 TEST_CASE("PK8000 games play on and replay (local)", "[pk8000][local]") {
   TestMachine machine("pk8000", "hobby");
   machine.insert_file("tape", kSoftware / "programs/klad_cas__KLAD.CAS");

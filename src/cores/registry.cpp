@@ -76,6 +76,7 @@
 #include "cores/elf2/elf2.h"
 #include "cores/enterprise/enterprise.h"
 #include "cores/excalibur64/excalibur64.h"
+#include "cores/wren/wren.h"
 #include "cores/exl100/exl100.h"
 #include "cores/falcon030/falcon030.h"
 #include "cores/fm11/fm11.h"
@@ -271,7 +272,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &rm480z_factory(),     &pk8000_factory(),      &specnext_factory(),     &spc1000_factory(),
       &mc1000_factory(),     &bit90_factory(),       &aquariusplus_factory(), &poisk_factory(),
       &mbc55x_factory(),     &rainbow_factory(),     &dream6800_factory(),    &swtpc_factory(),
-      &altair680_factory(),  &laser500_factory(),    &excalibur64_factory(),  &hx20_factory(),
+      &altair680_factory(),  &laser500_factory(),    &excalibur64_factory(),  &wren_factory(),   &hx20_factory(),
       &segaai_factory(),     &nimbus_factory(),      &mindset_factory(),      &compis_factory(),
       &yes_factory(),        &jr100_factory(),       &jr200_factory(),        &basicmaster_factory(),
       &bml3_factory(),       &vip_factory(),         &elf2_factory(),         &telmac_factory(),

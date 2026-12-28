@@ -49,7 +49,7 @@ Looked into on 2026-12-24: the ROM sets were opened, the software counted, and t
 | Done | Machine | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|
 | [ ] | Positron 9000 | yes: OS-9 in five ROMs (`positron`, [Binary Dinosaurs](https://binarydinosaurs.co.uk/Museum/Positron)) | none found; OS-9 programs might run | no: brochures and a review only | the 6809 |
-| [ ] | Wren (Thorn EMI) | yes (`wren`) | named but not found: eight disks (Operating System, Executive Desktop, Data, Comms and Programming, Perfect Writer, Calc and Filer) that MAME has listed since November 2025; it stops at "Please insert your OPERATING SYSTEM DISK" ([wanted](wanted-media.md)) | MAME's driver, which works since November 2025 | the Z80 |
+| [x] | Wren (Thorn EMI) | **ready**: yes (`wren`) | yes: all eight disks, from [mdfs.net](https://mdfs.net/Mirror/Image/WrenCPM/), as MAME lists them, and BBC BASIC | MAME's driver, which works since November 2025 | the Z80 |
 | [ ] | Tangerine Tiger (HH Tiger) | none public | an [owner](http://davidsonelectronics.co.uk/hh%20tiger.html) has imaged the disks, not published | none found | the Z80, 6809 and 7220 |
 
 **Found on the way**, not on the first list: the Amstrad PDA600 (`pda600`, two cards) and the BBC Bridge Companion (`bridgec3`).
@@ -72,12 +72,12 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|
 | 1. Apple II relatives | Franklin Ace, Unitron, Dynacom, CEC-I, Microdigital's TK3000, MPF-III | new models of a core we have, with the Apple's software |
 | 2. Spectrum relatives | HC-85 to HC-91, TK90X and TK95, Leningrad, Byte, Profi, KAY, TS-Conf | the same, with the Spectrum's |
-| 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | all done but the Genie III, which waits for its disks |
+| 3. One new model each | CBM 8296 and SuperPET, PC128S, Facit DTC, Genie III, QX-16, Aquarius+, Bit 90, TK85 | all done (the Genie III on 28 December 2026) |
 | 4. Later Macs and PC-98s | 68040 Macs, Portable, PowerBook 100; PC-9821s | large libraries on cores we have |
 | 5. PC relatives (done) | Poisk, MS 1502, ES-184x, Iskra 1030, TO16; Rainbow, MBC-55x | the PC's parts, and two well-kept American machines |
 | 6. Other 8086 machines | MZ-5500 and 6500, A 7150, RC759, Tandy 2000, Decision Mate V | the 8086, 80186 and uPD7220 |
 | 7. CP/M machines (done) | Xerox 820 and Big Board, Vixen, Zorba, Attache, Visual 1050, Bondwells, RC702, Partner, Ampro | one set of Z80 parts; most need no terminal |
-| 8. 6800 machines (done but for the SWTPC 6809, which wants a FLEX 9 system disk, and the Squale, which has two cartridges and no disks to hand) | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
+| 8. 6800 machines (done but for the SWTPC 6809, whose FLEX 9 system disk was found on 28 December 2026 at deramp.com, and the Squale, which has two cartridges and no disks to hand) | SWTPC, MITS 680, DREAM 6800, ET-3400, Pyldin 601, Squale | the 6800 and 6809; brings the serial terminal that the boards want as well |
 | 9. S-100 machines | North Star Horizon, Poly-88 and 8813, Vector Graphic, Cromemco | the Altair's core, and the terminal of group 8 |
 | 10. New machines | Agon Light, Neo6502, Cerberus, Gigatron, Uzebox | free firmware that may ship, and living software |
 | 11. Geneve 9640 | alone | the best of the TI-99's line |
@@ -115,7 +115,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
-| [ ] | SWTPC 6800 and 6809 (the 6800 is done with SWTBUG and MIKBUG: the `swtpc` core, [swtpc.md](swtpc.md); the 6809 is open) | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the 6800 is done: the `swtpc` core ([swtpc.md](swtpc.md)); the 6809 waits for a FLEX 9 system disk |
+| [x] | SWTPC 6800 and 6809 (SWTBUG, MIKBUG and S-BUG: the `swtpc` core, [swtpc.md](swtpc.md)) | **ready** | yes: seven sets work (`swtpc`, `swtpc09`...) | yes: FLEX 1, 2 and 3 disks ([deramp.com](https://deramp.com/swtpc.com/)) | yes: 62 on Bitsavers, 17 on archive.org | the `swtpc` core ([swtpc.md](swtpc.md)), with FLEX 9 on the 6809 since 28 December 2026 |
 | [x] | North Star Horizon (done: the `horizon` core, [horizon.md](horizon.md); double density systems only) | **ready** | yes: it starts from its disk card's PROM (`s100_nsmdsad`); only an optional one of its own is undumped (`nshrz`) | yes: 260 disks (MAME `horizon`), 87 TOSEC files | yes: 13 on Bitsavers | the Altair's S-100 parts; needs a terminal |
 | [ ] | Poly-88 and 8813 (the Poly-88 is done: the `poly88` core, [poly88.md](poly88.md); the 8813's disks are open) | **ready** | yes: both work (`poly88`, `poly8813`) | yes: tapes, disks and CP/M ([deramp.com](https://deramp.com/polymorphic-computers/)) | yes: 11 on Bitsavers | the 8080 and the Altair's S-100 parts |
 | [x] | Geneve 9640 | **done** ([geneve.md](geneve.md)) | yes (`geneve`, `genmod`) | yes: MDOS ([Ninerpedia](https://ninerpedia.org/wiki/GeneveOS)) and most TI-99 programs | yes: Ninerpedia and the MDOS manual | the TI-99's parts, the TMS9995 and the V9938 |
@@ -171,7 +171,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | Sanyo MBC-55x | **ready** | yes, works (`mbc55x`) | yes: 15 disks (MAME), 25 TOSEC files, [more on archive.org](https://archive.org/details/mbc-550-software-disks) | yes: user's guide with a technical part | done: the `mbc55x` core ([mbc55x.md](mbc55x.md)) |
 | [ ] | Nintendo Family BASIC | **ready** | the cartridge; the machine is a Famicom | yes: 42 TOSEC tapes; the Famicom's games | yes: nesdev.org has the keyboard and recorder | the 6502; the Famicom's picture and sound chips are new and big |
-| [ ] | Sharp MZ-5500 | **ready** | yes, preliminary (`mz5500`) | yes: a MAME list, not counted | yes: [technical and service manuals](https://www.manualslib.com/manual/706126/Sharp-Mz-5500.html) | the 8086, uPD7220, AY |
+| [ ] | Sharp MZ-5500 | lacks disks | yes, preliminary (`mz5500`) | a MAME list of July 2025 with five disks, of which no copy was found ([wanted](wanted-media.md)) | yes: [technical reference](https://archive.org/details/mz5500_5600_technical_reference), [technical and service manuals](https://www.manualslib.com/manual/706126/Sharp-Mz-5500.html) | the 8086, uPD7220, AY |
 | [ ] | Sharp MZ-6500 | good, with a gap | yes, preliminary (`mz6500`) | not found of its own | part: data with the MZ-5500's | as the MZ-5500: a model of it |
 | [ ] | Fujitsu FM R | good, with a gap | not in MAME, not found | yes: 840 TOSEC files for the FM R-50 | yes: open specifications | the `fmtowns` and `ibmpc` cores |
 | [ ] | Sord M23, M68 and M100 | good, with a gap | the M23's on archive.org | part: M23 BASIC and disks | yes: 40 on Bitsavers | the Z80 |
@@ -195,8 +195,8 @@ By what was found, and by what one piece of work can share. Each line is about o
 |---|---|---|---|---|---|---|
 | [x] | Prodest PC128S | **ready** | yes, imperfect in MAME (`pro128s`) | yes: 35 disks (MAME), and the Compact's | yes: Welcome guide, magazine on archive.org | the `bbcmicro` core's Master Compact: a new model |
 | [ ] | Z80NE | **ready** | yes, works (`z80ne`) | yes: 27 tapes and 34 disks (MAME) | yes: z80ne.com and [GitHub](https://github.com/pbetti/ZDS) | the Z80, 6847, 1771 |
-| [ ] | Robotron A 7150 | **ready** | yes, preliminary (`a7150`) | yes: 75 TOSEC files, DCP on archive.org | yes: ["Rechner und Geräte"](https://www.tiffe.de/Robotron/MMS16/Doku/A7150/) and more | the 8086 |
-| [ ] | Genie III | **waits for its disks** | yes (`genie3de`) | at oldcomputers.dyndns.org, behind a login; its ROM only starts disks, so nothing runs without them | yes: user's manual and utilities; schematics not found | the `trs80` core |
+| [ ] | Robotron A 7150 | **ready** | yes, preliminary (`a7150`) | yes, here: every ROM of the A 7100, A 7150 and K 8918, MUTOS 1700 (11 disks), DCP 3.20 and games; no SCP 1700 | yes: ["Rechner und Geräte"](https://www.tiffe.de/Robotron/MMS16/Doku/A7150/) and more | the 8086 |
+| [x] | Genie III | built 2026-12-28 (`trs80`, `GenieIII`) | yes (`genie3de`, `src/mame/eaca/genie3.cpp`) | CP/M 2.2, G-DOS 2.1 and 2.4, a games disk: `trs80/genie3` in the local data | yes: user's manual and utilities; schematics not found | the `trs80` core |
 | [ ] | Robotron PC 1715 | good, with a gap | yes (`rt1715`, `rt1715w`) | part: CP/M programs; its own disks not found, JKCEMU has some | yes: [manual](https://www.tiffe.de/robotron/PC1715/MANUAL_PC_1715.pdf) | the Z80 and the K 8915's kind of parts |
 | [ ] | Kramer MC | good, with a gap | yes, works (`kramermc`) | few: 2 TOSEC files; BASIC, assembler and editor in its ROMs | not found | the Z80 |
 | [ ] | Squale | good, with a gap | yes, works (`squale`); on archive.org | few: 2 cartridges (MAME), 5 items on archive.org, FLEX | part: a museum's sheets | the 6809, 1770, AY |

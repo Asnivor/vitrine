@@ -334,6 +334,15 @@ constexpr Shifted kShifted[] = {
     {"mindset", '<', "Shift+,"},
     {"mindset", '|', "Shift+\\"},
     {"mindset", '"', "Shift+'"},
+    {"wren", '"', "Shift+2"},
+    {"wren", '&', "Shift+6"},
+    {"wren", '\'', "Shift+7"},
+    {"wren", '(', "Shift+8"},
+    {"wren", ')', "Shift+9"},
+    {"wren", '_', "Shift+0"},
+    {"wren", '=', "Shift+-"},
+    {"wren", '^', "Shift+@"},
+    {"wren", '+', "Shift+;"},
     {"excalibur64", '"', "Shift+'"},
     {"excalibur64", '*', "Shift+8"},
     {"excalibur64", '(', "Shift+9"},
@@ -909,7 +918,7 @@ const Word* word_at(std::string_view script, std::size_t at) {
   });
 }
 
-constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe"};
+constexpr std::string_view kReturns[] = {"Return", "Enter", "RET", "CR", "NewLine", "New Line", "Exe", "Go"};
 constexpr std::string_view kShifts[] = {"Shift", "Left Shift", "SHIFT (L)"};
 
 // Machines with the PC's American layout, and its names for the keys.

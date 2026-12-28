@@ -127,7 +127,7 @@ or software, or by unit tests:
 | NEC | The PC-98's hard disk interfaces, its 5 MHz GDC and 31.5 kHz; the PC-88VA's V1 and V2 modes and 200 lines; the PC-6001's cartridge, calendar and IC17 option |
 | Fujitsu | The FM-7's kanji ROM, the FM77AV's own keyboard codes, the FM Towns's CD, SCSI and floppy beyond their status, and over 6 MB |
 | Sharp | The X1's cartridge, fast PCG and SIO; the MZ-800's other monitors, the MZ-1E14 and Quick Disk; the MZ-2500's SIO, mouse and clock interrupt |
-| Tandy and its clones | The LNW80's high speed, the Genie's second cassette, the Meritum's NMI and printer, the MAX-80's clock, SIO and disk latch |
+| Tandy and its clones | The LNW80's high speed, the Genie's second cassette, the Meritum's NMI and printer, the MAX-80's clock, SIO and disk latch, the Genie III's banks, clock, serial chip and drawn characters |
 | Sinclair and SAM | The QL's Microdrives; the SAM's DACs, MIDI in, printer, mouse, NMI and attribute port; the Sprinter's other BIOSes, Covox modes, second IDE, ISA and the interrupts of its SIO, PIO and CTC |
 | Acorn | The Archimedes's other sets of ROMs |
 | Others | Applix (the video latch), UKNC cartridges, the bare ELF II, Exeltel, the HX-20's option ROMs, a real HD6301, the RX-78's key interrupt, the Sorcerer's ROM-PAC, the Super-80's palettes and BIOSes, the Pasopia's PIO interrupts, the 9512's daisywheel ROM, the CPC's light guns, the ADAM's tapes and disks, the jukebox's tracker modules |

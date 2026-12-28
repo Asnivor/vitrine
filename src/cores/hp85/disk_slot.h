@@ -34,6 +34,11 @@ public:
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     constexpr std::size_t kSector = devices::AmigoDrive::kSectorBytes;
+    // some images have all 35 cylinders; the unit keeps the last two for bad tracks, and a program never sees them
+    constexpr std::size_t kWithSpares = 286720;
+    if (image.size() == kWithSpares) {
+      image.resize(devices::AmigoDrive::kDiskBytes);
+    }
     if (image.empty() || image.size() % kSector != 0 || image.size() > devices::AmigoDrive::kDiskBytes) {
       throw std::runtime_error(name + " is not a disk of the HP 82901 (sectors of 256 bytes, 270336 bytes at most)");
     }

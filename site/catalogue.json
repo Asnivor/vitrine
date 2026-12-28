@@ -1882,7 +1882,7 @@
     "Key C": "C",
     "Key Caps Shift": "Left Shift",
     "Key Caret": "`",
-    "Key Colon": "'",
+    "Key Colon": "', Right Alt+;",
     "Key Comma": ",",
     "Key Control": "Right Ctrl",
     "Key D": "D",
@@ -13714,7 +13714,7 @@
     "Key C": "C",
     "Key CN": "F7",
     "Key Caps Lock": "CapsLock",
-    "Key Caret": "=",
+    "Key Caret": "=, Right Alt+=",
     "Key Closed Apple": "Right Alt",
     "Key Colon": "'",
     "Key Comma": ",",
@@ -17117,6 +17117,15 @@
      "media": "cassette, 5.25-inch disk (WD1771)"
     },
     {
+     "id": "GenieIII",
+     "name": "EACA Genie III (Germany)",
+     "processor": "Zilog Z80A, 4 MHz",
+     "video": "Hitachi HD6845S CRTC",
+     "sound": "beeper",
+     "memory": "64K",
+     "media": "5.25-inch disk (Fujitsu MB8876)"
+    },
+    {
      "id": "HT1080Z",
      "name": "HT-1080Z Series I",
      "processor": "Zilog Z80, 1.75 MHz",
@@ -17173,7 +17182,7 @@
     {
      "id": "MeritumI",
      "name": "Mera-Elzab Meritum I",
-     "processor": "MME U880, 2.5 MHz",
+     "processor": "MME U880, 1.67 or 2.5 MHz",
      "video": "discrete logic",
      "sound": "",
      "memory": "16K",
@@ -17182,7 +17191,7 @@
     {
      "id": "MeritumII",
      "name": "Mera-Elzab Meritum II",
-     "processor": "MME U880, 2.5 MHz",
+     "processor": "MME U880, 1.67 or 2.5 MHz",
      "video": "discrete logic",
      "sound": "",
      "memory": "48K",
@@ -17306,6 +17315,26 @@
      ]
     },
     {
+     "key": "meritum_clock",
+     "name": "Meritum clock",
+     "about": "The jumper on the Meritum's board that sets its processor's speed. Tapes saved by a real Meritum were made at 1.67 MHz. At 2.5 MHz it needs tapes that run half as fast again.",
+     "default": "1.67",
+     "options": [
+      {
+       "id": "1.67",
+       "name": "1.67 MHz"
+      },
+      {
+       "id": "2.5",
+       "name": "2.5 MHz"
+      }
+     ],
+     "models": [
+      "MeritumI",
+      "MeritumII"
+     ]
+    },
+    {
      "key": "max80_boot",
      "name": "MAX-80 starts from",
      "about": "The Lobo MAX-80's switches, which name the kind of drive its boot ROM reads. Automatic follows the disk in the first drive.",
@@ -17330,11 +17359,12 @@
     },
     {
      "key": "max80_clock",
-     "name": "MAX-80 clock start",
-     "about": "The date and time the MAX-80's battery clock begins with: YYYY-MM-DD HH:MM:SS. It is fixed so that a recording replays alike.",
+     "name": "Clock start",
+     "about": "The date and time the battery clock of the MAX-80 and the Genie III begins with: YYYY-MM-DD HH:MM:SS. It is fixed so that a recording replays alike.",
      "default": "1983-12-23 12:00:00",
      "models": [
-      "MAX80"
+      "MAX80",
+      "GenieIII"
      ]
     }
    ],
@@ -17566,6 +17596,30 @@
        "name": "tcs-ext.z13 (TCS, Germany)",
        "size": 2048,
        "sha1": "be0c2a5fb9cb01173c4da6dc8c71ca5975f441bb"
+      }
+     ]
+    },
+    {
+     "id": "trs80.genie3",
+     "about": "Genie III boot ROM (2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "5100-01.bin",
+       "size": 2048,
+       "sha1": "5a6ad3e0a80b8c5eee7b235f6ecaba07bfca8267"
+      }
+     ]
+    },
+    {
+     "id": "trs80.genie3_chargen",
+     "about": "Genie III character generator (2K, German)",
+     "required": false,
+     "files": [
+      {
+       "name": "genie3de_cg.bin",
+       "size": 2048,
+       "sha1": "60071dea1177202fa727dc12c828fe097f0c7952"
       }
      ]
     },
@@ -17917,7 +17971,7 @@
     "Key 7": "7",
     "Key 8": "8",
     "Key 9": "9",
-    "Key @": "2",
+    "Key @": "[",
     "Key A": "A",
     "Key B": "B",
     "Key Backslash": "Tab",
@@ -17939,15 +17993,34 @@
     "Key F2": "Page Down",
     "Key F3": "Insert",
     "Key F4": "Delete",
+    "Key F5": "Left Alt + 5",
+    "Key F6": "Left Alt + 6",
+    "Key F7": "Left Alt + 7",
+    "Key F8": "Left Alt + 8",
     "Key G": "G",
     "Key H": "H",
     "Key High Low": "Tab",
     "Key I": "I",
     "Key J": "J",
     "Key K": "K",
+    "Key Keypad 0": "Keypad 0",
+    "Key Keypad 00": "Keypad /",
+    "Key Keypad 1": "Keypad 1",
+    "Key Keypad 2": "Keypad 2",
+    "Key Keypad 3": "Keypad 3",
+    "Key Keypad 4": "Keypad 4",
+    "Key Keypad 5": "Keypad 5",
+    "Key Keypad 6": "Keypad 6",
+    "Key Keypad 7": "Keypad 7",
+    "Key Keypad 8": "Keypad 8",
+    "Key Keypad 9": "Keypad 9",
+    "Key Keypad Comma": "Keypad +",
+    "Key Keypad Minus": "Keypad -",
+    "Key Keypad Period": "Keypad .",
     "Key L": "L",
     "Key Left": "Left, Backspace",
-    "Key Left Bracket": "[",
+    "Key Left Bracket": "Keypad /",
+    "Key Lock": "Caps Lock",
     "Key M": "M",
     "Key Minus": "=",
     "Key N": "N",
@@ -17958,8 +18031,9 @@
     "Key Period": ".",
     "Key Q": "Q",
     "Key R": "R",
+    "Key Reset": "Scroll Lock",
     "Key Right": "Right",
-    "Key Right Bracket": "]",
+    "Key Right Bracket": "Keypad *",
     "Key S": "S",
     "Key Semicolon": ";",
     "Key Shift": "Left Shift, Right Shift",
@@ -17974,7 +18048,11 @@
     "Key W": "W",
     "Key X": "X",
     "Key Y": "Y",
-    "Key Z": "Z"
+    "Key Z": "Z",
+    "Key Ä": "\\",
+    "Key Ö": "'",
+    "Key Ü": "]",
+    "Key ß": "Keypad *"
    },
    "slots": [
     {
@@ -18079,6 +18157,7 @@
       "ModelIII",
       "Model4",
       "Model4P",
+      "GenieIII",
       "LNW80",
       "CT80",
       "MAX80",
@@ -18125,6 +18204,7 @@
       "ctr"
      ],
      "models": [
+      "GenieIII",
       "MAX80"
      ]
     }
@@ -28144,7 +28224,7 @@
     "Key 8": "8",
     "Key 9": "9",
     "Key A": "A",
-    "Key A Acute": "\\",
+    "Key A Acute": "Right Alt+A",
     "Key Alt": "Left Alt, Right Alt",
     "Key Asterisk": "', Keypad *",
     "Key At": "`",
@@ -28163,13 +28243,13 @@
     "Key Delete Line": "End",
     "Key Down": "Down",
     "Key E": "E",
-    "Key E Acute": ";",
+    "Key E Acute": "Right Alt+E",
     "Key Escape": "Escape",
     "Key F": "F",
     "Key G": "G",
     "Key H": "H",
     "Key I": "I",
-    "Key I Acute": "=",
+    "Key I Acute": "Right Alt+I",
     "Key Insert": "Insert",
     "Key Insert Character": "Page Up",
     "Key Insert Line": "Home",
@@ -28182,9 +28262,9 @@
     "Key Minus": "-",
     "Key N": "N",
     "Key O": "O",
-    "Key O Acute": "0",
-    "Key O Diaeresis": "-",
-    "Key O Double Acute": "]",
+    "Key O Acute": "Right Alt+O",
+    "Key O Diaeresis": "Right Alt+0",
+    "Key O Double Acute": "Right Alt+P",
     "Key P": "P",
     "Key Period": ".",
     "Key Q": "Q",
@@ -28199,9 +28279,9 @@
     "Key Space": "Space",
     "Key T": "T",
     "Key U": "U",
-    "Key U Acute": "`",
-    "Key U Diaeresis": "[",
-    "Key U Double Acute": "'",
+    "Key U Acute": "Right Alt+U",
+    "Key U Diaeresis": "Right Alt+9",
+    "Key U Double Acute": "Right Alt+J",
     "Key Underscore": "Keypad -",
     "Key Up": "Up",
     "Key V": "V",
@@ -45548,7 +45628,7 @@
     "Key Block Editing": "Keypad Enter",
     "Key C": "C",
     "Key Capitals": "CapsLock",
-    "Key Clear": "Home",
+    "Key Clear": "Home, Keypad 7",
     "Key Close Up": "Delete",
     "Key Ctrl": "Left Ctrl, Right Ctrl",
     "Key D": "D",
@@ -50619,7 +50699,7 @@
     "Key Interrupt": "F17",
     "Key J": "J",
     "Key K": "K",
-    "Key Keypad ,": "Keypad .",
+    "Key Keypad ,": "Keypad ,",
     "Key Keypad -": "Keypad Plus",
     "Key Keypad .": "Keypad .",
     "Key Keypad 0": "Keypad 0",
@@ -50652,7 +50732,7 @@
     "Key PRD": "F18",
     "Key PRM": "F19",
     "Key PRS": "F20",
-    "Key Page Down": "PageDown",
+    "Key Page Down": "PageDown, Keypad /",
     "Key Page Up": "PageUp",
     "Key Pause": "F14",
     "Key Previous": "PageUp",
@@ -50668,7 +50748,7 @@
     "Key S1": "F17",
     "Key SBR": "F13",
     "Key STR": "F14",
-    "Key STS": "F15",
+    "Key STS": "F15, Left Alt+T",
     "Key Select": "End",
     "Key Setup": "F15",
     "Key Shift": "Left Shift, Right Shift",
@@ -50678,7 +50758,7 @@
     "Key U": "U",
     "Key Up": "Up",
     "Key V": "V",
-    "Key VT": "F23",
+    "Key VT": "F23, F24",
     "Key W": "W",
     "Key X": "X",
     "Key Y": "Y",
@@ -50962,7 +51042,7 @@
     "Key :": "'",
     "Key ;": ";",
     "Key =": "=",
-    "Key @": "[",
+    "Key @": "[, `",
     "Key A": "A",
     "Key B": "B",
     "Key C": "C",
@@ -55546,7 +55626,7 @@
    "system": "NABU PC",
    "maker": "NABU",
    "year": 1982,
-   "about": "A Canadian home computer that downloaded its games and programs over a cable TV network. Vitrine loads them from files, and can run CP/M from the floppy unit.",
+   "about": "A Canadian home computer that downloaded its games and programs over a cable TV network. Vitrine loads them from files, and can run CP/M from the floppy unit or a hard disk.",
    "models": [
     {
      "id": "nabu",
@@ -55555,14 +55635,14 @@
      "video": "TMS9918A, 256x192, 15 colours, 32 sprites",
      "sound": "General Instrument AY-3-8910",
      "memory": "64K + 16K video, 4K ROM",
-     "media": "Cable network, 5.25-inch disks"
+     "media": "Cable network, 5.25-inch disks, hard disk (WD1000)"
     }
    ],
    "machine_settings": [
     {
      "key": "rom",
      "name": "ROM",
-     "about": "Automatic: the first ROM, which starts from the network at once, or version 14 when drive A has a disk at power-on or reset. The later ones ask where to load from.",
+     "about": "Automatic: the first ROM, which starts from the network at once, or version 14 when drive A has a disk, or there is a hard disk, at power-on or reset. The later ones ask where to load from.",
      "default": "auto",
      "options": [
       {
@@ -55848,6 +55928,18 @@
       "raw": "~300{2}~100{Go}",
       "scp": "~300{2}~100{Go}",
       "td0": "~300{2}~100{Go}"
+     }
+    },
+    {
+     "id": "hard_disk",
+     "name": "Hard disk",
+     "extensions": [
+      "chd",
+      "hdd"
+     ],
+     "typed": {
+      "chd": "~300{3}~100{Go}",
+      "hdd": "~300{3}~100{Go}"
      }
     }
    ]
@@ -59342,7 +59434,7 @@
    "system": "SWTPC 6800",
    "maker": "Southwest Technical Products",
    "year": 1975,
-   "about": "Southwest Technical Products' 6800 kit of 1975. It is used through a terminal and has a monitor in ROM, and it runs FLEX from 5.25-inch disks.",
+   "about": "Southwest Technical Products' 6800 kit of 1975, and its 6809 successor. They are used through a terminal, have a monitor in ROM, and run FLEX from 5.25-inch disks.",
    "models": [
     {
      "id": "swtbug",
@@ -59361,6 +59453,15 @@
      "sound": "the terminal's beeper",
      "memory": "16K to 32K, and 16K above",
      "media": "none that MIKBUG knows: programs are keyed in"
+    },
+    {
+     "id": "mp09",
+     "name": "6809",
+     "processor": "Motorola 6809, 1 MHz",
+     "video": "a serial terminal (Heath H19), 80x24 characters",
+     "sound": "the terminal's beeper",
+     "memory": "32K to 56K",
+     "media": "5.25\" floppy disks (FLEX 9)"
     }
    ],
    "machine_settings": [
@@ -59382,6 +59483,33 @@
        "id": "32",
        "name": "32K"
       }
+     ],
+     "models": [
+      "swtbug",
+      "mikbug"
+     ]
+    },
+    {
+     "key": "ram09",
+     "name": "Memory",
+     "about": "The RAM. FLEX 9 and the monitor use the top 8K of it.",
+     "default": "56",
+     "options": [
+      {
+       "id": "32",
+       "name": "32K"
+      },
+      {
+       "id": "48",
+       "name": "48K"
+      },
+      {
+       "id": "56",
+       "name": "56K"
+      }
+     ],
+     "models": [
+      "mp09"
      ]
     },
     {
@@ -59521,6 +59649,23 @@
        "name": "MIKBUG 1.0",
        "size": 1024,
        "sha1": "5ad585218f9c9c70f38b3c74e3ed5dfe0357621c"
+      }
+     ]
+    },
+    {
+     "id": "swtpc.sbug",
+     "about": "SWTPC 6809: SBUG monitor",
+     "required": false,
+     "files": [
+      {
+       "name": "SBUG 1.8",
+       "size": 2048,
+       "sha1": "de547b77653951c7424a069520d52c5b0432e98d"
+      },
+      {
+       "name": "SBUG 1.9",
+       "size": 2048,
+       "sha1": "da52ce76ac8b848d6c9580bd5ada4864eeb21e58"
       }
      ]
     }
@@ -60358,6 +60503,202 @@
      "extensions": [
       "img",
       "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wren",
+   "system": "Wren",
+   "maker": "Thorn EMI",
+   "year": 1984,
+   "about": "A British portable of 1984 with an amber screen, two disk drives and CP/M Plus. It came with a desktop, a word processor, a spreadsheet and BBC BASIC.",
+   "models": [
+    {
+     "id": "wren",
+     "name": "Wren Executive",
+     "processor": "Zilog Z80B, 6 MHz",
+     "video": "Motorola MC6845, 80x24 or 64x16 characters, 640x256, amber or eight colours",
+     "sound": "General Instrument AY-3-8912",
+     "memory": "64K or 256K, 36K video, 16K ROM",
+     "media": "5.25-inch disks"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "ram",
+     "name": "Memory",
+     "about": "The machine as sold had 64K beside its 36K for the picture.",
+     "default": "64",
+     "options": [
+      {
+       "id": "64",
+       "name": "64K"
+      },
+      {
+       "id": "256",
+       "name": "256K"
+      }
+     ]
+    },
+    {
+     "key": "clock",
+     "name": "Clock set to",
+     "about": "The date and time that the clock chip starts with, as \"YYYY-MM-DD HH:MM:SS\". It is never taken from your PC, so that a session repeats itself.",
+     "default": "1984-06-01 09:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Sound volume",
+     "about": "The AY-3-8912's volume.",
+     "default": 75
+    },
+    {
+     "key": "monitor",
+     "name": "Monitor",
+     "about": "The machine's own screen, or a colour monitor on its socket.",
+     "default": "amber",
+     "options": [
+      {
+       "id": "amber",
+       "name": "Its own, amber"
+      },
+      {
+       "id": "colour",
+       "name": "A colour monitor"
+      }
+     ]
+    }
+   ],
+   "firmware": [
+    {
+     "id": "wren.u105",
+     "about": "Wren ROM, U105",
+     "required": true,
+     "files": [
+      {
+       "name": "Wren ROM, U105",
+       "size": 8192,
+       "sha1": "3412cd8b3a03f68d564a2da04ec3fc7d68cb6b99"
+      }
+     ]
+    },
+    {
+     "id": "wren.u120",
+     "about": "Wren ROM, U120",
+     "required": true,
+     "files": [
+      {
+       "name": "Wren ROM, U120",
+       "size": 8192,
+       "sha1": "d979c33c1607fbf7048f46ef22e2030935f9eb59"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key #": "Keypad /",
+    "Key *": "Keypad *",
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key :": "'",
+    "Key ;": ";",
+    "Key @": "`",
+    "Key A": "A",
+    "Key B": "B",
+    "Key C": "C",
+    "Key Caps Lock": "CapsLock",
+    "Key Ctrl": "Left Ctrl, Right Ctrl",
+    "Key D": "D",
+    "Key Del": "Backspace, Delete",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key Esc": "PageUp",
+    "Key F": "F",
+    "Key F1": "Left Alt+1",
+    "Key F2": "Left Alt+2",
+    "Key F3": "Left Alt+3",
+    "Key F4": "Left Alt+4",
+    "Key F5": "Left Alt+5",
+    "Key G": "G",
+    "Key H": "H",
+    "Key Home": "Home",
+    "Key I": "I",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key M": "M",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Return": "Return",
+    "Key Right": "Right",
+    "Key S": "S",
+    "Key Shift": "Left Shift, Right Shift",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]"
+   },
+   "slots": [
+    {
+     "id": "disk1",
+     "name": "Disk drive 0",
+     "extensions": [
+      "img",
+      "dsk",
+      "td0",
+      "imd",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 1",
+     "extensions": [
+      "img",
+      "dsk",
+      "td0",
+      "imd",
       "hfe",
       "mfm",
       "scp",
@@ -63378,22 +63719,22 @@
     "Key \\": "\\",
     "Key ]": "]",
     "Key ^": "=",
-    "Pad 0": "X",
-    "Pad 1": "1",
-    "Pad 2": "2",
-    "Pad 3": "3",
-    "Pad 4": "Q",
-    "Pad 5": "W",
-    "Pad 6": "E",
-    "Pad 7": "A",
-    "Pad 8": "S",
-    "Pad 9": "D",
-    "Pad A": "Z",
-    "Pad B": "C",
-    "Pad C": "4",
-    "Pad D": "R",
-    "Pad E": "F",
-    "Pad F": "V"
+    "Pad 0": "X, Keypad 0",
+    "Pad 1": "1, Keypad 1",
+    "Pad 2": "2, Keypad 2",
+    "Pad 3": "3, Keypad 3",
+    "Pad 4": "Q, Keypad 4",
+    "Pad 5": "W, Keypad 5",
+    "Pad 6": "E, Keypad 6",
+    "Pad 7": "A, Keypad 7",
+    "Pad 8": "S, Keypad 8",
+    "Pad 9": "D, Keypad 9",
+    "Pad A": "Z, Left Alt+A",
+    "Pad B": "C, Left Alt+B",
+    "Pad C": "4, Left Alt+C",
+    "Pad D": "R, Left Alt+D",
+    "Pad E": "F, Left Alt+E",
+    "Pad F": "V, Left Alt+F"
    },
    "slots": [
     {
@@ -63576,24 +63917,24 @@
     "Key \\": "\\",
     "Key ]": "]",
     "Key ^": "=",
-    "Load": "End",
+    "Load": "PageUp",
     "Memory Protect": "PageDown",
-    "Pad 0": "Z",
-    "Pad 1": "X",
-    "Pad 2": "C",
-    "Pad 3": "V",
-    "Pad 4": "A",
-    "Pad 5": "S",
-    "Pad 6": "D",
-    "Pad 7": "F",
-    "Pad 8": "Q",
-    "Pad 9": "W",
-    "Pad A": "E",
-    "Pad B": "R",
-    "Pad C": "1",
-    "Pad D": "2",
-    "Pad E": "3",
-    "Pad F": "4",
+    "Pad 0": "Z, Keypad 0",
+    "Pad 1": "X, Keypad 1",
+    "Pad 2": "C, Keypad 2",
+    "Pad 3": "V, Keypad 3",
+    "Pad 4": "A, Keypad 4",
+    "Pad 5": "S, Keypad 5",
+    "Pad 6": "D, Keypad 6",
+    "Pad 7": "F, Keypad 7",
+    "Pad 8": "Q, Keypad 8",
+    "Pad 9": "W, Keypad 9",
+    "Pad A": "E, Left Alt+A",
+    "Pad B": "R, Left Alt+B",
+    "Pad C": "1, Left Alt+C",
+    "Pad D": "2, Left Alt+D",
+    "Pad E": "3, Left Alt+E",
+    "Pad F": "4, Left Alt+F",
     "Run": "Home"
    },
    "slots": [
@@ -70038,7 +70379,7 @@
     "Key 9": "9",
     "Key :": "'",
     "Key ;": ";",
-    "Key @": "\\",
+    "Key @": "`",
     "Key A": "A",
     "Key B": "B",
     "Key BS": "Backspace",
@@ -74457,7 +74798,7 @@
     "Key Control": "Left Ctrl",
     "Key D": "D",
     "Key Data": "F2",
-    "Key Delete": "Backspace, Delete",
+    "Key Delete": "Delete, Backspace",
     "Key Diamond": "Caps Lock",
     "Key Divide": "Keypad /",
     "Key Down": "Down",
@@ -74888,7 +75229,7 @@
     "Key Q": "Q",
     "Key R": "R",
     "Key Repeat": "Right Alt + 3",
-    "Key Repeat Rate": "Right Alt + 0",
+    "Key Repeat Rate": "Right Alt + -",
     "Key Right": "Right",
     "Key Right Shift": "Right Shift",
     "Key S": "S",
@@ -76076,8 +76417,18 @@
       {
        "id": "open",
        "name": "Open ROMs"
+      },
+      {
+       "id": "920413",
+       "name": "MEGA65 ROM 920413 (BASIC 65)"
       }
      ]
+    },
+    {
+     "key": "clock",
+     "name": "Clock start",
+     "about": "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS)",
+     "default": "2023-01-01 12:00:00"
     },
     {
      "key": "drive",
@@ -76102,7 +76453,7 @@
     {
      "key": "drive_unit",
      "name": "Serial drive's number",
-     "about": "The Open ROMs know no built-in drive, so 8 is free",
+     "about": "8 is free with the Open ROMs, which know no built-in drive. In BASIC 65 the built-in drive is 8",
      "default": "8",
      "options": [
       {
@@ -76158,6 +76509,18 @@
        "name": "mega65.rom of 23.08.2021",
        "size": 131072,
        "sha1": "caee5a94479704b3aee6369f7f4469198a136df2"
+      }
+     ]
+    },
+    {
+     "id": "mega65.rom.920413",
+     "about": "MEGA65 ROM 920413",
+     "required": false,
+     "files": [
+      {
+       "name": "920413.bin",
+       "size": 131072,
+       "sha1": "4214ba4615a6ad852ddfc48b51a1d0ceca34a622"
       }
      ]
     },
@@ -80594,7 +80957,7 @@
     "Key N": "N",
     "Key O": "O",
     "Key OFF": "Page Down",
-    "Key OLD": "Home",
+    "Key OLD": "Insert",
     "Key ON": "F12",
     "Key P": "P",
     "Key Q": "Q",
@@ -93450,6 +93813,16 @@
    "name": "NABU network programs (zipped)",
    "extensions": [
     "npz"
+   ],
+   "machines": [
+    "nabu"
+   ]
+  },
+  {
+   "id": "nabuhdd",
+   "name": "Hard disk image (NABU)",
+   "extensions": [
+    "hdd"
    ],
    "machines": [
     "nabu"

@@ -117,7 +117,7 @@ pasopia pac1 * : itself
 pc6001 cartridge * : itself
 pegasus rom1 * : itself
 pmd85 module * : itself
-hp85 disk1 dsk hpi lif : itself, when the disk has a program called Autost; any other is listed with CAT and loaded by name (docs/hp85.md)
+hp85 disk1 dsk hpi lif : by its contents: itself with a program called Autost, else its one program is run or its programs are listed (docs/hp85.md)
 hp85 disk2 * : never, the machine starts from its first drive
 hp85 rom1 * : itself
 hp85 rom2 * : itself
@@ -249,6 +249,8 @@ x68000 hard_disk * : itself
 # The Excalibur's needs CP/M on it; without, its BASIC asks for another disk. The Laser's drives are connected if a disk is in
 # at power-on, and the 350 hasn't the memory for VT-DOS.
 excalibur64 disk1 * : itself
+wren disk1 * : itself
+wren disk2 * : itself
 laser500 disk1 * : itself
 
 # Put into memory at once, running. (By their kind: not each tried.)

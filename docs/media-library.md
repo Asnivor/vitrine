@@ -166,8 +166,8 @@ same whichever way it is made.
 ## Checking and repairing
 
 `media/check` reads every file and follows every list, chain and map, then says what is wrong and what a repair would do.
-Each filing system that can be written has its own check (`FilingSystem::check`), and so have ADFS disks; of the others the files
-are only read, and the report says that.
+Each filing system that can be written has its own check (`FilingSystem::check`). So have ADFS, RT-11, TRSDOS, HP LIF, North
+Star, Macintosh (MFS and HFS), VZ DOS, Sedoric and PFS3 disks. Of the others the files are only read, and the report says that.
 
 - **What is looked for**: lists and chains that loop, leave the disk or have a wrong sum; blocks of two files; blocks in use
   that belong to none; a map of free blocks that doesn't agree with the files; counts, names and sizes that can't be.

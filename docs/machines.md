@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 227 systems, 778 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 228 systems, 781 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -182,12 +182,12 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Sinclair / Timex / Lambda / Microdigital / Ritas do Brasil | Sinclair ZX81 | 1981 | Sinclair ZX81 (50 Hz), Timex Sinclair 1000 (60 Hz), Timex Sinclair 1500 (60 Hz), Lambda 8300 (50 Hz), Microdigital TK85 (60 Hz), Ritas do Brasil Ringo R-470 (60 Hz) |
 | Sony | SMC-777 | 1983 | SMC-777, SMC-777C |
 | Sord | Sord M5 | 1982 | Sord M5 (Japan, NTSC), Sord M5 (Europe, PAL) |
-| Southwest Technical Products | SWTPC 6800 | 1975 | SWTBUG, MIKBUG |
+| Southwest Technical Products | SWTPC 6800 | 1975 | SWTBUG, MIKBUG, 6809 |
 | SpecNext | ZX Spectrum Next | 2020 |  |
 | Spectravideo | Spectravideo SVI-318 / SVI-328 | 1983 | SVI-318 (PAL), SVI-318 (NTSC), SVI-328 (PAL), SVI-328 (NTSC) |
 | Synertek | SYM-1 | 1978 |  |
 | Talking Electronics | TEC-1 | 1983 | TEC-1, TEC-1A with JMON |
-| Tandy | TRS-80 | 1977 | Model I (Level I BASIC, 4K), Model I (Level II BASIC, 16K), Model III (48K), Model 4, Model 4P (portable), EACA Video Genie (System 80, PMC-80), EACA Genie I (System 80 blue label), EACA Genie II (System 80 Mark II, PMC-81), HT-1080Z Series I, HT-1080Z Series II, LNW Research LNW80, Aster CT-80, Lobo MAX-80, Prologica CP-500, Mera-Elzab Meritum I, Mera-Elzab Meritum II |
+| Tandy | TRS-80 | 1977 | Model I (Level I BASIC, 4K), Model I (Level II BASIC, 16K), Model III (48K), Model 4, Model 4P (portable), EACA Video Genie (System 80, PMC-80), EACA Genie I (System 80 blue label), EACA Genie II (System 80 Mark II, PMC-81), EACA Genie III (Germany), HT-1080Z Series I, HT-1080Z Series II, LNW Research LNW80, Aster CT-80, Lobo MAX-80, Prologica CP-500, Mera-Elzab Meritum I, Mera-Elzab Meritum II |
 | Tandy | TRS-80 Model II | 1979 | TRS-80 Model II, TRS-80 Model 12 |
 | Tandy | Model 100 | 1983 | TRS-80 Model 100 (1983), Tandy 102 (1986), Tandy 200 (1984), Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983) |
 | Tandy | Tandy2000 | 1983 | 2000 |
@@ -211,6 +211,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | TexElec | Commander X16 | 2023 |  |
 | The Byte Attic | Agon Light | 2022 | Agon Light, AgonLight2, Agon Console8 |
 | Thomson | Thomson | 1982 | TO7, TO7/70, MO5, MO5E, TO8, TO8D, TO9, TO9+, MO6, MO5 NR, PC 128 |
+| Thorn EMI | Wren | 1984 | Wren Executive |
 | Tiki Data | Tiki 100 | 1984 | Kontiki 100, Tiki 100 |
 | Tomy | Tomy Tutor | 1982 | Tomy Tutor (1983), Tomy Pyuuta (1982), Tomy Pyuuta Jr (1983) |
 | Toshiba | Pasopia | 1982 | Pasopia 7, Pasopia |
