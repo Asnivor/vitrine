@@ -481,6 +481,9 @@ file can also be chosen by hand for any id.
 | `apple2.parallel_card` | a2pic_341-0057.7b | optional | no | `a2pic_341-0057.7b`, 512, `de8aa285dcac88b1cc80ec9128b092833f5174b6`, ideal |
 | `apple2.mouse_card` | a2mouse_341-0270-c.4b | optional | no | `a2mouse_341-0270-c.4b`, 2048, `3a9d881a8a8d30f55b9719aceebbcf717f829d6f`, ideal |
 | `apple2.mouse_card_mcu` | a2mouse_341-0269.2b | optional | no | `a2mouse_341-0269.2b`, 2048, `3a2baa6648efe4456d3ec3721216e57c64f7acfc`, ideal |
+| `apple2.videoterm` | a2vidtrm_6.ic6.bin | optional | no | `a2vidtrm_6.ic6.bin`, 2048, `19f69011ed7d2551c39d5c1cac1f5a2defc8f8fb`, ideal |
+| `apple2.videoterm_50hz` | a2vidtrm_videx videoterm rom 2.4.bin | optional | no | `a2vidtrm_videx videoterm rom 2.4.bin`, 1024, `bb653836e84850ce3197f461d4e19355f738cfbf`, ideal |
+| `apple2.videoterm_characters` | a2vidtrm_videx videoterm character rom normal.bin | optional | no | `a2vidtrm_videx videoterm character rom normal.bin`, 2048, `410b54f33d13c82e3857f1be906d93a8c5b8d321`, ideal |
 
 ## Commodore PET / CBM (`pet`)
 
