@@ -7,6 +7,7 @@
 
 #include "cores/snes/boards.h"
 #include "cores/snes/header.h"
+#include "cores/snes/super_game_boy.h"
 #include "devices/storage/cartridge/bs_memory/bs_memory.h"
 #include "emu/state_archive.h"
 
@@ -31,7 +32,7 @@ public:
   explicit Cartridge(int crystal, bool pal = false) : crystal_(crystal), pal_(pal) {}
 
   // The small cartridges that go into some of the others: two into the Sufami Turbo, a memory pack into the
-  // Satellaview's and a few more.
+  // Satellaview's and a few more, a Game Boy's into the Super Game Boy.
   using Small = std::array<std::span<const std::uint8_t>, 2>;
 
   // An empty image takes it out. `chip_rom` is the program of the cartridge's chip, for those that aren't in the image.
@@ -60,9 +61,30 @@ public:
   [[nodiscard]] std::span<std::uint8_t> kept();
   // How many small cartridges go into this one, their RAM, and the memory pack.
   [[nodiscard]] std::size_t small_slots() const {
-    return header_.chip == Chip::SufamiTurbo ? 2 : header_.chip == Chip::BsX || header_.memory_slot ? 1 : 0;
+    return header_.chip == Chip::SufamiTurbo                                      ? 2
+           : header_.chip == Chip::BsX || header_.memory_slot || takes_game_boy() ? 1
+                                                                                  : 0;
   }
-  [[nodiscard]] std::span<std::uint8_t> small_ram(std::size_t slot) { return small_[slot].ram; }
+  [[nodiscard]] bool takes_game_boy() const {
+    return header_.chip == Chip::SuperGameBoy || header_.chip == Chip::SuperGameBoy2;
+  }
+  [[nodiscard]] std::span<std::uint8_t> small_ram(std::size_t slot) {
+    if (auto* const board = std::get_if<SuperGameBoyBoard>(&board_)) {
+      return slot == 0 ? board->kept() : std::span<std::uint8_t>();
+    }
+    return small_[slot].ram;
+  }
+  // What a Super Game Boy adds to the console's sound: how loud, and the steps up to now.
+  void set_volume(int percent) {
+    volume_ = percent;
+    if (auto* const board = std::get_if<SuperGameBoyBoard>(&board_)) {
+      board->set_volume(percent);
+    }
+  }
+  [[nodiscard]] std::vector<SuperGameBoyBoard::Step>* sound_steps() {
+    auto* const board = std::get_if<SuperGameBoyBoard>(&board_);
+    return board != nullptr ? &board->steps() : nullptr;
+  }
   [[nodiscard]] std::span<std::uint8_t> pack() { return pack_ ? pack_->memory() : std::span<std::uint8_t>(); }
   // Its chip isn't emulated, or the chip's program is missing.
   [[nodiscard]] bool lacks_chip() const { return lacks_chip_; }
@@ -131,8 +153,9 @@ private:
   void lay_out_ram();
   void lay_out_with_slot();
   void lay_out_sufami();
-  void add_chip(std::span<const std::uint8_t> chip_rom);
+  void add_chip(std::span<const std::uint8_t> chip_rom, const Small& small);
   void add_nec(std::span<const std::uint8_t> chip_rom);
+  void add_game_boy(std::span<const std::uint8_t> chip_rom, std::span<const std::uint8_t> game);
   std::uint8_t read_chip(std::uint32_t address, std::uint8_t open);
   void write_chip(std::uint32_t address, std::uint8_t value);
   [[nodiscard]] std::uint8_t peek_chip(std::uint32_t address) const;
@@ -151,6 +174,7 @@ private:
 
   int crystal_;
   bool pal_;
+  int volume_ = 0;
   int behind_ = 0; // clocks that the chips haven't had
   std::uint32_t console_address_ = 0;
   bool lacks_chip_ = false;
@@ -166,7 +190,7 @@ private:
   std::optional<devices::BsMemory> pack_;
   std::array<Page, kPages> pages_{};
   std::variant<std::monostate, NecBoard, ArmBoard, Obc1Board, SuperFxBoard, Sa1Board, Cx4Board, Sdd1Board, Spc7110Board,
-               PackBoard, BsxBoard>
+               PackBoard, BsxBoard, SuperGameBoyBoard>
       board_;
   std::optional<SharpClock> clock_;
 };

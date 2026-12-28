@@ -119,7 +119,7 @@ Chip find_chip(std::span<const std::uint8_t> header, const Header& so_far) {
     return Chip::BsX;
   }
   if (so_far.serial == "042J") {
-    return Chip::SuperGameBoy;
+    return Chip::SuperGameBoy2;
   }
   constexpr unsigned kSa1 = 3;
   if (low < 3 || (so_far.memory_slot && high != kSa1)) {
@@ -250,6 +250,7 @@ std::size_t chip_rom_size(std::span<const std::uint8_t> rom, const Header& heade
     kind = {0x8000, 0xC00};
     break;
   case Chip::SuperGameBoy:
+  case Chip::SuperGameBoy2:
     kind = {0x8000, 0x100};
     break;
   default:
@@ -259,9 +260,9 @@ std::size_t chip_rom_size(std::span<const std::uint8_t> rom, const Header& heade
 }
 
 const char* chip_name(Chip chip) {
-  constexpr std::array<const char*, 17> kNames = {"none",    "DSP-1", "DSP-2",          "DSP-3", "DSP-4",       "ST010",
-                                                  "ST011",   "ST018", "Super FX",       "OBC1",  "SA-1",        "S-DD1",
-                                                  "SPC7110", "Cx4",   "Super Game Boy", "BS-X",  "Sufami Turbo"};
+  constexpr std::array<const char*, 18> kNames = {
+      "none", "DSP-1", "DSP-2", "DSP-3",   "DSP-4", "ST010",          "ST011", "ST018",        "Super FX",
+      "OBC1", "SA-1",  "S-DD1", "SPC7110", "Cx4",   "Super Game Boy", "BS-X",  "Sufami Turbo", "Super Game Boy 2"};
   return kNames[static_cast<std::size_t>(chip)];
 }
 

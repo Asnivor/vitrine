@@ -879,7 +879,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"lyx", "Atari Lynx card (the bare ROM)", Kind::Cartridge, "lyx", "atarilynx", nullptr, ""},
     Format{"lynxo", "Atari Lynx program", Kind::Cartridge, "o", "atarilynx", [](Data d, std::uint64_t) {
              return starts(d, "BS93", 6) ? kSignature : kNo; }, kHeader},
-    Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy", [](Data d, std::uint64_t) {
+    Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy snes", [](Data d, std::uint64_t) {
              return starts(d, "\xCE\xED\x66\x66\xCC\x0D", 0x104) ? kSignature : kNo; }, kHeader},
     Format{"a78", "Atari 7800 cartridge ROM", Kind::Cartridge, "a78", "atari7800", nullptr, ""},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},

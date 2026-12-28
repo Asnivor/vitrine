@@ -68,6 +68,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 87 Mega-CD (in `megadrive`, 12 models) | written, with a test ROM; build asked for |
 | No. 93 Pico (`pico`, 3 models) | written, with a test ROM; build asked for |
 | No. 98 Copera (`pico`, model `copera`) | written, with a test ROM; build asked for |
+| No. 99 Super Game Boy (a cartridge of `snes`) | written, with a test ROM; to be built |
 | No. 89 VIS (`vis`) | written, with a test ROM; build asked for |
 | No. 90 Picno, Picno 2 | waits for the H8's program (`docs/wanted-media.md`); MAME's driver is a skeleton, and Konami's chip isn't documented |
 | No. 94 LaserActive | after the Mega-CD has been checked; no captured LaserDisc is at hand |

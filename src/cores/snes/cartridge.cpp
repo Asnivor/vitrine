@@ -66,7 +66,7 @@ void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std:
         small_[slot].ram.assign(small[slot][kRamUnits] * kUnit, 0);
       }
     }
-  } else if (small_slots() != 0 && !small.front().empty()) {
+  } else if (small_slots() != 0 && !takes_game_boy() && !small.front().empty()) {
     pack_.emplace(crystal_).insert(small.front());
   }
   const std::size_t clock = header_.clock == Clock::Sharp   ? SharpClock::kKept
@@ -74,7 +74,7 @@ void Cartridge::insert(std::span<const std::uint8_t> image, std::span<const std:
                                                             : 0;
   ram_.assign(header_.ram + clock, 0);
   lay_out();
-  add_chip(chip_rom);
+  add_chip(chip_rom, small);
 }
 
 void Cartridge::power_on() {
@@ -159,7 +159,7 @@ bool Cartridge::chip_interrupts() const {
       board_);
 }
 
-void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
+void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom, const Small& small) {
   constexpr Range kRegisters = {0x00, 0x3F, 0x2000, 0x4000};
   if (header_.clock == Clock::Sharp) {
     clock_.emplace(std::span(ram_).last(SharpClock::kKept), crystal_);
@@ -199,6 +199,10 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
       break;
     }
     map_chip(kRegisters);
+    break;
+  case Chip::SuperGameBoy:
+  case Chip::SuperGameBoy2:
+    add_game_boy(chip_rom, small.front());
     break;
   case Chip::Obc1:
     board_.emplace<Obc1Board>(std::span(ram_));
@@ -252,6 +256,13 @@ void Cartridge::add_chip(std::span<const std::uint8_t> chip_rom) {
     lacks_chip_ = true;
     break;
   }
+}
+
+// Without the Game Boy's first program its messages come from the board.
+void Cartridge::add_game_boy(std::span<const std::uint8_t> chip_rom, std::span<const std::uint8_t> game) {
+  const bool second = header_.chip == Chip::SuperGameBoy2;
+  board_.emplace<SuperGameBoyBoard>(second, chip_rom, game, crystal_).set_volume(volume_);
+  map_chip({0x00, 0x3F, 0x6000, 0x8000});
 }
 
 // The boards differ in where the processor lies, and in the address line that chooses between data and status.

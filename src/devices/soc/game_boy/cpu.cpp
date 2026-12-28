@@ -36,7 +36,7 @@ enum class Meeting : std::uint8_t {
   WindowX
 };
 
-constexpr Meeting meeting_of(std::uint8_t index, bool color, bool fast) {
+constexpr Meeting meeting_of(std::uint8_t index, bool color, bool fast, bool super) {
   switch (index) {
   case kRequests:
     return Meeting::After;
@@ -47,7 +47,7 @@ constexpr Meeting meeting_of(std::uint8_t index, bool color, bool fast) {
   case kBgp:
   case kObp0:
   case kObp1:
-    return fast ? Meeting::Late : Meeting::Palette;
+    return fast ? Meeting::Late : super ? Meeting::Early : Meeting::Palette;
   case kScx:
     return color && !fast ? Meeting::Late : Meeting::Earlier;
   case kScy:
@@ -109,7 +109,8 @@ void GameBoyChip::cycle_write(std::uint16_t address, std::uint8_t value) {
     value = to_nintendo(low8(there), value);
   }
   const std::uint8_t index = low8(address);
-  const Meeting meeting = (address & 0xFF80) == 0xFF00 ? meeting_of(index, is_color(), double_speed_) : Meeting::Late;
+  const Meeting meeting =
+      (address & 0xFF80) == 0xFF00 ? meeting_of(index, is_color(), double_speed_, is_super()) : Meeting::Late;
   // Writes `first`, lets periods pass and writes the value itself.
   const auto in_two = [&](unsigned before, std::uint8_t first, unsigned between, unsigned left) {
     advance(before);
@@ -168,7 +169,14 @@ void GameBoyChip::cycle_write(std::uint16_t address, std::uint8_t value) {
     break;
   case Meeting::Lcdc: {
     std::uint8_t old = io_[kLcdc];
-    if (!is_color()) {
+    if (is_super()) {
+      advance(pending_ - 2);
+      write(address, value); // gives up an object's fetch
+      write(address, old);
+      advance(1);
+      write(address, value);
+      pending_ = 5;
+    } else if (!is_color()) {
       advance(pending_ - 2);
       if ((value & kObjOn) == 0 && ((model_ != Model::Pocket && x_ == 0) || object_fetching_)) {
         old = low8(old & ~kObjOn);

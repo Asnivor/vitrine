@@ -13,6 +13,12 @@ Far East of Eden Zero tests its cartridge the first time. Press A, choose Power 
 
 Small cartridges for the Sufami Turbo (`.st`) and memory packs for the Satellaview (`.bs`) have slots of their own. The adapter goes in by itself if you have `sufami.sfc` or `bsx.sfc`.
 
+## Game Boy games
+
+A Game Boy cartridge plays in the Super Game Boy, with its frames and colours. Put the `.gb` file into the slot for small cartridges. You need the Super Game Boy's own file, `sgb.sfc`. For the later Super Game Boy 2, choose it in the machine's settings; its file is `sgb2.sfc`.
+
+Press L and R together for the Super Game Boy's menu.
+
 ## Mouse and light guns
 
 A mouse in the first port is chosen for Mario Paint. For the Super Scope and the Justifier, set Controller 2 in the machine's settings, then aim with the mouse.

@@ -160,6 +160,12 @@ void GameBoyChip::end_picture(bool complete) {
   }
 }
 
+void GameBoyChip::tell_partner_of_line() {
+  if (partner_ != nullptr) {
+    partner_->line(std::span(drawn_).subspan(line_ * std::size_t{kWidth}).first<kWidth>());
+  }
+}
+
 // ---- objects ----
 std::uint8_t GameBoyChip::video_oam_read(unsigned address) const {
   if (video_oam_blocked_) {
@@ -645,6 +651,7 @@ void GameBoyChip::run_video_states(unsigned ticks) {
       for (; panel_x_ < kPanelWidth; ++panel_x_) {
         drawn_[line_ * std::size_t{kWidth} + panel_x_] = kPanelOff;
       }
+      tell_partner_of_line();
     }
     object_count_ = line_objects_;
     ++line_;
@@ -849,6 +856,7 @@ void GameBoyChip::run_video_states(unsigned ticks) {
         VITRINE_WAIT(11, rest_) :;
         line_cycles_ = 0;
         VITRINE_WAIT(31, 2) :;
+        tell_partner_of_line();
         if (line_ != kPicture - 1) {
           interrupt_mode_ = 2;
         }
@@ -909,6 +917,9 @@ void GameBoyChip::run_video_states(unsigned ticks) {
       VITRINE_WAIT(17, kLineCycles - 24) :;
       line_ = 0;
       window_line_reached_ = false;
+      if (partner_ != nullptr) {
+        partner_->picture();
+      }
     }
   }
 }

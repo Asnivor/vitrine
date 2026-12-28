@@ -56,6 +56,8 @@ constexpr std::size_t kLowRam = 0x2000; // that is in every bank
 constexpr const char* kBootRom = "snes.ipl";
 constexpr const char* kSufamiRom = "snes.sufami";
 constexpr const char* kSatellaviewRom = "snes.bsx";
+constexpr const char* kSuperGameBoyRom = "snes.sgb";
+constexpr const char* kSuperGameBoy2Rom = "snes.sgb2";
 
 struct Model {
   const char* value;
@@ -108,7 +110,7 @@ struct ChipRom {
 };
 constexpr std::uint64_t kDspSize = 10'240;
 constexpr std::uint64_t kSetaSize = 69'632;
-constexpr std::array<ChipRom, 8> kChipRoms = {
+constexpr std::array<ChipRom, 10> kChipRoms = {
     {{Chip::Dsp1, "snes.dsp1", "Super Nintendo: the DSP-1's program (Super Mario Kart, Pilotwings)",
       "3a218b0e4572a8eba6d0121b17fdac9529609220", kDspSize, "dsp1b.bin"},
      {Chip::Dsp2, "snes.dsp2", "Super Nintendo: the DSP-2's program (Dungeon Master)",
@@ -124,7 +126,13 @@ constexpr std::array<ChipRom, 8> kChipRoms = {
      {Chip::St018, "snes.st018", "Super Nintendo: the ST018's program (Hayazashi Nidan Morita Shougi 2)",
       "91383b92745cc7cc4f15409ac5bc2c2f699a43f1", ArmBoard::kRomSize, "st018.bin"},
      {Chip::Cx4, "snes.cx4", "Super Nintendo: the Cx4's table (Mega Man X2 and X3)",
-      "a002f4efba42775a31185d443f3ed1790b0e949a", devices::Hg51b::kTableSize, "cx4.bin"}}};
+      "a002f4efba42775a31185d443f3ed1790b0e949a", devices::Hg51b::kTableSize, "cx4.bin"},
+     {Chip::SuperGameBoy, "snes.sgb_boot",
+      "Super Game Boy: the Game Boy's boot ROM (without it, the cartridge starts at once)",
+      "aa2f50a77dfb4823da96ba99309085a3c6278515", SuperGameBoyBoard::kBootRom, "sgb_boot.bin"},
+     {Chip::SuperGameBoy2, "snes.sgb2_boot",
+      "Super Game Boy 2: the Game Boy's boot ROM (without it, the cartridge starts at once)",
+      "93407ea10d2f30ab96a314d8eca44fe160aea734", SuperGameBoyBoard::kBootRom, "sgb2_boot.bin"}}};
 
 const ChipRom* find_chip_rom(Chip chip) {
   const auto found = std::ranges::find(kChipRoms, chip, &ChipRom::chip);
@@ -155,8 +163,13 @@ public:
                           image_.assign(image.begin(), image.end());
                           insert(restored);
                         }),
-        small_slot_({"small", "Small cartridge (Sufami Turbo A, Satellaview)", {"st", "bs"}, false}, check_small,
-                    [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
+        small_slot_({"small",
+                     "Small cartridge (Super Game Boy, Sufami Turbo A, Satellaview)",
+                     {"gb", "gbc", "sgb", "st", "bs"},
+                     false},
+                    check_small,
+                    [this](std::span<const std::uint8_t> image, const std::string& name, bool restored) {
+                      small_is_game_boy_ = !image.empty() && is_game_boy(image, name);
                       small_images_[0].assign(image.begin(), image.end());
                       insert(restored);
                     }),
@@ -165,6 +178,7 @@ public:
                        small_images_[1].assign(image.begin(), image.end());
                        insert(restored);
                      }),
+        base_(params.sync_settings.get_string("super_game_boy") == "sgb2" ? kSuperGameBoy2Rom : kSuperGameBoyRom),
         message_(params.message), firmware_(params.firmware) {
     add_power_buttons();
     if (params.firmware) {
@@ -222,7 +236,10 @@ public:
 
   [[nodiscard]] VideoView video() const override { return view_; }
 
-  void put_settings(const SettingsValues& settings) override { volume_ = static_cast<int>(settings.get_int("volume")); }
+  void put_settings(const SettingsValues& settings) override {
+    volume_ = static_cast<int>(settings.get_int("volume"));
+    cartridge_.set_volume(volume_);
+  }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
@@ -312,7 +329,24 @@ private:
     }
   }
 
-  static void check_small(std::span<const std::uint8_t> image, const std::string& /*name*/) {
+  // By its logo, or by its file's name for those without.
+  [[nodiscard]] static bool is_game_boy(std::span<const std::uint8_t> image, const std::string& name) {
+    constexpr std::array<std::uint8_t, 4> kLogo = {0xCE, 0xED, 0x66, 0x66};
+    constexpr std::size_t kLogoPlace = 0x104;
+    std::string end = name.substr(std::min(name.find_last_of('.'), name.size()));
+    std::ranges::transform(end, end.begin(), [](char letter) {
+      return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter - 'A' + 'a') : letter;
+    });
+    return end == ".gb" || end == ".gbc" || end == ".sgb" ||
+           (image.size() >= kLogoPlace + kLogo.size() &&
+            std::ranges::equal(image.subspan(kLogoPlace, kLogo.size()), kLogo));
+  }
+
+  static void check_small(std::span<const std::uint8_t> image, const std::string& name) {
+    if (is_game_boy(image, name)) {
+      devices::GameBoyCartridge::check(image);
+      return;
+    }
     if (image.size() < Cartridge::kSmallest || image.size() > devices::BsMemory::kLargest) {
       throw std::runtime_error("a small cartridge for the Super Nintendo has 32K to 4M");
     }
@@ -324,7 +358,10 @@ private:
     if (!image_.empty() || small.empty() || !firmware_) {
       return image_;
     }
-    return firmware_(is_sufami(small) ? kSufamiRom : kSatellaviewRom).value_or(std::vector<std::uint8_t>());
+    return firmware_(is_sufami(small)     ? kSufamiRom
+                     : small_is_game_boy_ ? base_
+                                          : kSatellaviewRom)
+        .value_or(std::vector<std::uint8_t>());
   }
 
   void insert(bool restored) {
@@ -369,15 +406,19 @@ private:
     }
     const std::vector<std::uint8_t>& small = small_images_[0].empty() ? small_images_[1] : small_images_[0];
     if (!small.empty() && !cartridge_.is_there()) {
-      message_(is_sufami(small) ? "This goes into the Sufami Turbo, whose ROM isn't there: sufami.sfc."
-                                : "This goes into the Satellaview's cartridge, whose ROM isn't there: bsx.sfc.");
+      message_(is_sufami(small)     ? "This goes into the Sufami Turbo, whose ROM isn't there: sufami.sfc."
+               : small_is_game_boy_ ? "This goes into the Super Game Boy, whose ROM isn't there: " +
+                                          std::string(base_ == kSuperGameBoyRom ? "sgb.sfc." : "sgb2.sfc.")
+                                    : "This goes into the Satellaview's cartridge, whose ROM isn't there: bsx.sfc.");
       return;
     }
     if (!header.found) {
       return;
     }
-    if (!small.empty() && cartridge_.small_slots() == 0) {
-      message_("This cartridge has no slot for a small one.");
+    if (!small.empty() && (cartridge_.small_slots() == 0 || cartridge_.takes_game_boy() != small_is_game_boy_)) {
+      message_("This cartridge has no slot for that small one.");
+    } else if (cartridge_.takes_game_boy()) {
+      return; // it goes into every console
     } else if (cartridge_.lacks_chip()) {
       const ChipRom* const chip = find_chip_rom(header.chip);
       message_(std::string("This cartridge's chip, the ") + chip_name(header.chip) + ", " +
@@ -607,6 +648,7 @@ private:
     constexpr int kFull = 75;
     const auto [units, clocks] = sound_ratio();
     std::vector<SnesSound::Sample>& samples = sound_.samples();
+    const auto place = [](std::int64_t time) { return static_cast<std::uint32_t>(std::max<std::int64_t>(time, 0)); };
     std::size_t played = 0;
     for (; played < samples.size(); ++played) {
       const std::int64_t time = sound_start_ + samples[played].time * clocks / units;
@@ -617,11 +659,18 @@ private:
       for (std::size_t side = 0; side < next.size(); ++side) {
         next[side] = samples[played].level[side] * volume_ / kFull;
       }
-      synth_.add_delta(static_cast<std::uint32_t>(std::max<std::int64_t>(time - start, 0)), next[0] - levels_[0],
-                       next[1] - levels_[1]);
+      synth_.add_delta(place(time - start), next[0] - levels_[0], next[1] - levels_[1]);
       levels_ = next;
     }
     samples.erase(samples.begin(), samples.begin() + static_cast<std::ptrdiff_t>(played));
+    if (auto* const steps = cartridge_.sound_steps()) {
+      const auto later = std::ranges::find_if(
+          *steps, [&](const SuperGameBoyBoard::Step& step) { return sound_start_ + step.time >= end; });
+      for (auto step = steps->begin(); step != later; ++step) {
+        synth_.add_delta(place(sound_start_ + step->time - start), step->left, step->right);
+      }
+      steps->erase(steps->begin(), later);
+    }
   }
 
   // The samples that belong to the next frame.
@@ -680,6 +729,8 @@ private:
   ImageSlot small_slot_;
   ImageSlot second_slot_;
   SlotBay bay_;
+  bool small_is_game_boy_ = false;
+  std::string_view base_; // the Super Game Boy that was chosen
   MessageSink message_;
   decltype(CoreCreateParams::firmware) firmware_;
   W65816Debug<devices::W65816<Processor>> debug_{cpu_.core(), [this](std::uint32_t address) { return peek(address); }};
@@ -753,6 +804,11 @@ public:
           "Automatic", std::move(first));
       schema.add_enum("port2", "Controller 2", "What is in the second controller port. The light guns work here only.",
                       "Automatic", std::move(second));
+      schema.add_enum(
+          "super_game_boy", "Super Game Boy",
+          "Which one a Game Boy cartridge goes into. The first is a little too fast, the second has the Game "
+          "Boy's right speed and other frames.",
+          "sgb", {{"sgb", "Super Game Boy"}, {"sgb2", "Super Game Boy 2"}});
       return schema;
     }();
     return kSync;
@@ -781,7 +837,15 @@ public:
           {kSatellaviewRom,
            "Super Nintendo: the Satellaview's cartridge, for its memory packs",
            false,
-           {{"604556b2e62860af18db5a77f2956ebc75450020", 0x100000, "bsx.sfc"}}}};
+           {{"604556b2e62860af18db5a77f2956ebc75450020", 0x100000, "bsx.sfc"}}},
+          {kSuperGameBoyRom,
+           "Super Nintendo: the Super Game Boy, for the Game Boy's cartridges",
+           false,
+           {{"973e10840db683cf3faf61bd443090786b3a9f04", 0x40000, "sgb.sfc"}}},
+          {kSuperGameBoy2Rom,
+           "Super Nintendo: the Super Game Boy 2, for the Game Boy's cartridges",
+           false,
+           {{"e5b2922ca137051059e4269b236d07a22c07bc84", 0x80000, "sgb2.sfc"}}}};
       for (const ChipRom& chip : kChipRoms) {
         FirmwareRequirement rom{chip.id, chip.name, false, {{chip.sha1, chip.size, chip.file}}};
         if (chip.chip == Chip::Dsp1) { // its first version, with a fault in one of the commands

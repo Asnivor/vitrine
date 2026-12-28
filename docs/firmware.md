@@ -4631,6 +4631,10 @@ A program of our own stands in for the sound unit's boot ROM.
 |---|---|---|---|
 | `snes.ipl` | `spc700.rom` | `97e352553e94242ae823547cd853eecda55c20f0` | no: with it the sound unit starts as in the console |
 | `snes.sufami` | `sufami.sfc` | `ef86ea192eed03d5c413fdbbfd46043be1d7a127` | for the Sufami Turbo's small cartridges |
+| `snes.sgb` | `sgb.sfc` | `973e10840db683cf3faf61bd443090786b3a9f04` | the Super Game Boy (World, Rev 2), for the Game Boy's cartridges |
+| `snes.sgb2` | `sgb2.sfc` | `e5b2922ca137051059e4269b236d07a22c07bc84` | the Super Game Boy 2, the same |
+| `snes.sgb_boot` | `sgb_boot.bin` | `aa2f50a77dfb4823da96ba99309085a3c6278515` | the first one's boot ROM; without it the cartridge starts at once |
+| `snes.sgb2_boot` | `sgb2_boot.bin` | `93407ea10d2f30ab96a314d8eca44fe160aea734` | the second one's |
 | `snes.bsx` | `bsx.sfc` | `604556b2e62860af18db5a77f2956ebc75450020` | for the Satellaview's memory packs |
 | `snes.dsp1` | `dsp1b.bin` | `3a218b0e4572a8eba6d0121b17fdac9529609220` | for the cartridges with a DSP-1 |
 | | `dsp1.bin` | `0a03ccb1fd2bea91151c745a4d1f217ae784f889` | its first version |

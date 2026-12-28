@@ -10,6 +10,9 @@
 #include "cores/snes/cartridge.h"
 #include "cores/snes/controllers.h"
 #include "cores/snes/header.h"
+#include "cores/snes/super_game_boy.h"
+#include "devices/soc/game_boy/cartridge.h"
+#include "devices/soc/game_boy/game_boy_chip.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -19,6 +22,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -436,6 +440,147 @@ TEST_CASE("Super Nintendo: a Sufami Turbo cartridge brings its base along", "[sn
     machine.press({"P1 B"}, 8, 100);
   }
   CHECK(machine.rows_changed(before) > 30);
+}
+
+namespace {
+
+// Nintendo's logo isn't in it: only the title and the sums' place.
+std::vector<std::uint8_t> small_game(std::initializer_list<std::uint8_t> program) {
+  constexpr std::size_t kEntry = 0x100;
+  constexpr std::size_t kTitle = 0x134;
+  std::vector<std::uint8_t> image(0x8000);
+  std::ranges::copy(program, image.begin() + kEntry);
+  image[kTitle] = 'V';
+  return image;
+}
+
+struct Unwatched final : devices::GameBoyChip::Partner {
+  void line(std::span<const std::uint16_t, devices::GameBoyChip::kWidth> /*pixels*/) override {}
+  void picture() override {}
+  unsigned choose_buttons(bool /*p14*/, bool /*p15*/) override { return 0x0F; }
+};
+
+} // namespace
+
+TEST_CASE("Super Game Boy: the cartridge's header comes in six messages", "[snes][super_game_boy]") {
+  constexpr int kLine = 1364;
+  SuperGameBoyBoard board(false, {}, small_game({0x18, 0xFE}), kCrystal); // it stands still
+  board.power_on();
+  board.run(kLine);
+  CHECK(board.read(0x6002, 0) == 0); // held
+  board.write(0x6003, 0x81);
+  for (unsigned number = 0; number < 6; ++number) {
+    board.run(kLine);
+    REQUIRE(board.read(0x6002, 0) == 1);
+    CHECK(board.read(0x7000, 0) == 0xF1 + number * 2);
+    CHECK(board.read(0x6002, 0) == 0);
+    if (number == 3) {
+      CHECK(board.read(0x7008, 0) == 'V');
+      CHECK(board.read(0x7001, 0) == 'V');
+    }
+  }
+  board.run(kLine);
+  CHECK(board.read(0x6002, 0) == 0);
+}
+
+TEST_CASE("Super Game Boy: the picture's rows and lines go by", "[snes][super_game_boy]") {
+  constexpr int kLine = 456 * 5; // of the Game Boy's
+  SuperGameBoyBoard board(false, {}, small_game({0x18, 0xFE}), kCrystal);
+  board.power_on();
+  board.write(0x6003, 0x81);
+  for (int number = 0; number < 7; ++number) {
+    board.run(kLine);
+    board.read(0x7000, 0);
+  }
+  std::array<bool, 4> rows{};
+  std::array<bool, 19> places{};
+  for (int line = 0; line < 200; ++line) {
+    board.run(kLine);
+    const unsigned at = board.read(0x6000, 0);
+    rows[at & 3] = true;
+    REQUIRE(at / 8 < places.size());
+    places[at / 8] = true;
+  }
+  CHECK(std::ranges::count(rows, true) == 4);
+  CHECK(std::ranges::count(places, true) == 19);
+}
+
+TEST_CASE("Super Game Boy: mooneye's programs (local)", "[snes][super_game_boy]") {
+  using Chip = devices::GameBoyChip;
+  const auto folder = cores::testing::kLocalData / "consoles/gameboy/suites/mooneye-test-suite/acceptance";
+  if (!std::filesystem::exists(folder)) {
+    SKIP("Local programs are missing: " << folder.string());
+  }
+  std::vector<std::filesystem::path> programs;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
+    if (entry.path().extension() == ".gb") {
+      programs.push_back(entry.path());
+    }
+  }
+  std::ranges::sort(programs);
+  for (const bool second : {false, true}) {
+    const std::string model = second ? "sgb2" : "sgb";
+    const auto boot = cores::testing::read_file(cores::testing::kLocalData / "firmware/snes" / (model + "_boot.bin"));
+    if (boot.size() != SuperGameBoyBoard::kBootRom) {
+      SKIP("The boot ROM is missing: " << model);
+    }
+    for (const auto& program : programs) {
+      const std::string name = program.stem().string();
+      const auto dash = name.rfind('-');
+      const std::string consoles = dash == std::string::npos ? "" : name.substr(dash + 1);
+      if (!consoles.empty() && consoles != "GS" && consoles != "S" && consoles != model) {
+        continue;
+      }
+      devices::GameBoyCartridge cartridge;
+      devices::StereoSynth synth(1);
+      std::vector<Chip::SoundStep> steps;
+      Unwatched partner;
+      Chip chip(second ? Chip::Model::Super2 : Chip::Model::Super, cartridge, synth);
+      cartridge.insert(cores::testing::read_file(program));
+      cartridge.power_on();
+      chip.set_boot_rom(boot);
+      chip.set_partner(&partner);
+      chip.set_sound_steps(&steps);
+      chip.power_on(0);
+      bool good = false;
+      for (int picture = 0; picture < 1500 && !good; ++picture) {
+        for (int ticks = 0; ticks < Chip::kTicksPerFrame;) {
+          ticks += chip.step();
+        }
+        steps.clear();
+        good = chip.reg(Chip::kBC) == 0x0305 && chip.reg(Chip::kDE) == 0x080D && chip.reg(Chip::kHL) == 0x1522;
+      }
+      INFO(model << ": " << name);
+      CHECK(good);
+    }
+  }
+}
+
+TEST_CASE("Super Game Boy: games bring it along and play in its frame", "[snes][super_game_boy]") {
+  const std::filesystem::path games = cores::testing::kLocalData / "consoles/gameboy/unpacked";
+  for (const char* which : {"sgb", "sgb2"}) {
+    for (const char* name : {"dkong", "tetris", "pokered"}) {
+      DYNAMIC_SECTION(which << ", " << name) {
+        TestMachine machine("snes", "snes", {{"super_game_boy", std::string(which)}});
+        machine.insert_file("small", games / (std::string(name) + ".gb"));
+        machine.run(900);
+        CHECK(machine.lit_pixels() > 5000);
+        const auto before = machine.picture();
+        for (int count = 0; count < 4; ++count) {
+          machine.press({"P1 Start"}, 8, 120);
+        }
+        CHECK(machine.rows_changed(before) > 30);
+      }
+    }
+  }
+}
+
+TEST_CASE("Super Game Boy: the same after going back to a state", "[snes][super_game_boy][determinism]") {
+  TestMachine machine("snes", "snes");
+  machine.insert_file("small", cores::testing::kLocalData / "consoles/gameboy/unpacked/dkong.gb");
+  cores::testing::check_replay(machine, 1000, [](int frame) {
+    return frame % 90 < 6 ? std::vector<std::string>{"P1 Start"} : std::vector<std::string>{"P1 Right"};
+  });
 }
 
 TEST_CASE("Super Nintendo: every console plays", "[snes]") {

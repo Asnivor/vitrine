@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace vitrine::devices {
 
@@ -27,7 +28,9 @@ public:
   enum class Model : std::uint8_t {
     Dmg,    // DMG-CPU B: the Game Boy
     Pocket, // CPU MGB: the Pocket and the Light
-    Color   // CPU CGB E
+    Color,  // CPU CGB E
+    Super,  // SGB-CPU 01: the Super Game Boy
+    Super2  // CPU SGB2
   };
 
   // How the registers lie: the Mega Duck's chip has them in an order of its own (mega_duck.h), and it starts at 0000h
@@ -54,11 +57,31 @@ public:
     virtual bool exchange(bool out) = 0;
   };
 
+  // What the Super Game Boy has in place of the panel and the buttons.
+  class Partner {
+  public:
+    virtual ~Partner() = default;
+    virtual void line(std::span<const std::uint16_t, kWidth> pixels) = 0; // one of the picture's lines has ended
+    virtual void picture() = 0;                                           // and the last one of all
+    // The program chooses groups of buttons (the lines P14 and P15); the four lines that come back.
+    virtual unsigned choose_buttons(bool p14, bool p15) = 0;
+  };
+
+  // A step of the sound, in cycles of 2 MHz since begin_sound_frame().
+  struct SoundStep {
+    std::uint32_t time = 0;
+    int left = 0;
+    int right = 0;
+  };
+
   GameBoyChip(Model model, GameBoyCartridge& cartridge, StereoSynth& output, Registers registers = Registers::Nintendo);
 
   // The program that runs first, 256 bytes or the Color's 2304. Without one the chip starts as it leaves it.
   void set_boot_rom(std::span<const std::uint8_t> rom);
   void set_link(Link* link) { link_ = link; }
+  void set_partner(Partner* partner) { partner_ = partner; }
+  // The sound goes here and not into the synthesizer.
+  void set_sound_steps(std::vector<SoundStep>* steps) { steps_ = steps; }
   void set_volume(int percent);
 
   // `seed` makes what the memories hold.
@@ -66,7 +89,8 @@ public:
   // An instruction, a halted moment or the call of an interrupt; returns the ticks that passed.
   int step();
 
-  void set_keys(unsigned held); // a bit for each Key
+  void set_keys(unsigned held);          // a bit for each Key
+  void set_button_lines(unsigned lines); // the four of them, from a partner; nought is a pressed button
   [[nodiscard]] bool take_polled();
   [[nodiscard]] bool take_picture(); // whether a picture has been completed since
   [[nodiscard]] const std::array<std::uint16_t, kWidth * kHeight>& picture() const { return shown_; }
@@ -77,6 +101,7 @@ public:
 
   [[nodiscard]] Model model() const { return model_; }
   [[nodiscard]] bool is_color() const { return model_ == Model::Color; }
+  [[nodiscard]] bool is_super() const { return model_ == Model::Super || model_ == Model::Super2; }
   [[nodiscard]] bool color_mode() const { return color_mode_; }   // the cartridge knows of the Color
   [[nodiscard]] bool interrupted() const { return interrupted_; } // the last step called an interrupt
   [[nodiscard]] bool waits() const { return halted_ || stopped_; }
@@ -107,8 +132,8 @@ private:
   static constexpr unsigned kNoRow = 0xFF;
   static constexpr unsigned kDmaIdle = 0xA1;
   static constexpr int kNoLine = -1; // for the comparison with LYC
-  // Where the first program ends: periods into a picture, the divider, and the steps of the sound. Measured with the real
-  // ones; the Color's takes a little longer with some of Nintendo's own titles.
+  // Where the first program ends: periods into a picture, the divider, and the steps of the sound. Measured with the
+  // real ones; the Color's takes a little longer with some of Nintendo's own titles.
   struct ProgramEnd {
     unsigned picture;
     std::uint16_t divider;
@@ -231,6 +256,7 @@ private:
   void set_blocked(bool oam_read, bool vram_read, bool oam_write, bool vram_write);
   void turn_panel_off();
   void end_picture(bool complete);
+  void tell_partner_of_line();
   void find_object(unsigned index);
   [[nodiscard]] std::uint8_t video_oam_read(unsigned address) const;
   std::uint8_t video_read(std::uint16_t address);
@@ -398,6 +424,8 @@ private:
   GameBoyCartridge* cartridge_;
   StereoSynth* output_;
   Link* link_ = nullptr;
+  Partner* partner_ = nullptr;
+  std::vector<SoundStep>* steps_ = nullptr;
   std::array<std::uint8_t, 0x900> boot_rom_{};
   bool has_boot_rom_ = false;
 

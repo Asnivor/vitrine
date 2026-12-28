@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "cores/snes/divider.h"
 #include "cores/snes/header.h"
 #include "devices/cpu/arm/arm32.h"
 #include "devices/cpu/hg51b/hg51b.h"
@@ -30,25 +31,6 @@ namespace vitrine::cores::snes {
 
 // What the cartridges have besides plain memories. Each of these has the same functions, and the cartridge calls the
 // one that it has. They get the console's clocks in portions, always before they are asked for something.
-
-// Turns the console's clocks into those of a crystal on the cartridge.
-class Divider {
-public:
-  Divider(int hz, int crystal) : hz_(hz), crystal_(crystal) {}
-  int take(int clocks) {
-    rest_ += std::int64_t{clocks} * hz_;
-    const std::int64_t whole = rest_ / crystal_;
-    rest_ -= whole * crystal_;
-    return static_cast<int>(whole);
-  }
-  void reset() { rest_ = 0; }
-  void sync_state(emu::StateArchive& archive) { archive.sync("rest", rest_); }
-
-private:
-  std::int64_t hz_;
-  std::int64_t crystal_;
-  std::int64_t rest_ = 0;
-};
 
 // NEC's signal processors: Nintendo's DSP-1 to DSP-4, and Seta's ST010 and ST011, whose RAM a battery keeps.
 class NecBoard {

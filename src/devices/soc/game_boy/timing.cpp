@@ -190,11 +190,16 @@ bool GameBoyChip::take_polled() {
 
 // The first consoles' lines take a while to rise when another group is chosen.
 void GameBoyChip::write_buttons(std::uint8_t value) {
+  if (partner_ != nullptr) {
+    io_[kButtons] = low8((value & 0x30U) | (io_[kButtons] & 0x0FU) | 0xC0U);
+    set_button_lines(partner_->choose_buttons((value & 0x10) != 0, (value & 0x20) != 0));
+    return;
+  }
   const std::uint8_t old = io_[kButtons];
   if (((old ^ value) & 0x30) == 0) {
     return;
   }
-  if (!is_color()) {
+  if (!is_color() && !is_super()) {
     if (button_delay_ != 0) {
       io_[kButtons] = low8((button_select_ & 0xF0U) | (old & 0x0FU));
     }
@@ -230,17 +235,22 @@ void GameBoyChip::write_buttons(std::uint8_t value) {
 }
 
 void GameBoyChip::update_buttons() {
-  const unsigned before = io_[kButtons] & 0x0FU;
+  if (partner_ != nullptr) {
+    return;
+  }
   const unsigned chosen = ~static_cast<unsigned>(io_[kButtons]) >> 4;
   unsigned held = ((chosen & 1) != 0 ? keys_ & 0x0F : 0) | ((chosen & 2) != 0 ? keys_ >> 4 & 0x0F : 0);
   if ((chosen & 3) == 1) { // the cross can't be pressed at both ends
     held &= ~(((held & 1) << 1) | ((held & 4) << 1));
   }
-  const unsigned lines = ~held & 0x0F;
-  if ((before & ~lines) != 0) {
+  set_button_lines(~held & 0x0F);
+}
+
+void GameBoyChip::set_button_lines(unsigned lines) {
+  if ((io_[kButtons] & 0x0F & ~lines) != 0) {
     io_[kRequests] |= kButtonRequest;
   }
-  io_[kButtons] = low8((io_[kButtons] & 0xF0U) | lines | 0xC0);
+  io_[kButtons] = low8((io_[kButtons] & 0xF0U) | (lines & 0x0F) | 0xC0);
 }
 
 void GameBoyChip::run_buttons(unsigned ticks) {

@@ -35,6 +35,7 @@ enum class Chip : std::uint8_t {
   SuperGameBoy,
   BsX,         // the Satellaview's base cartridge
   SufamiTurbo, // Bandai's
+  SuperGameBoy2,
 };
 enum class Clock : std::uint8_t { None, Sharp, Epson };
 

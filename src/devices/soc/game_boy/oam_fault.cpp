@@ -55,6 +55,7 @@ void GameBoyChip::spoil_oam_read(std::uint16_t address) {
   }
   const unsigned row = oam_row_;
   const bool pocket = model_ == Model::Pocket;
+  const bool super2 = model_ == Model::Super2;
   const auto word = [&](unsigned back) -> unsigned { return oam_word(row - back * kWord); };
   const auto set = [&](unsigned back, unsigned value) {
     set_oam_word(row - back * kWord, static_cast<std::uint16_t>(value & 0xFFFF));
@@ -77,13 +78,17 @@ void GameBoyChip::spoil_oam_read(std::uint16_t address) {
       const unsigned d = word(8);
       const unsigned e = word(16);
       unsigned result = c | (a & b & d & e);
-      if (pocket || row == 0x60) {
+      if (row == 0x40 && super2) {
+        const unsigned f = word(7);
+        const unsigned first = oam_word(0);
+        result = (c & (e | d | b | (first & a))) | (b & d & e & (a | first | ~f));
+      } else if (pocket || (row == 0x60 && !super2)) {
         result = (c & (a | b | d | e)) | (b & d & e);
       } else if (row == 0x40) {
         const unsigned f = word(7);
         const unsigned g = word(3);
         result = (c & (e | d | (~g & f) | b | a)) | (b & d & e);
-      } else if (row == 0x20) {
+      } else if (row == 0x20 || super2) {
         result = (c & (a | b | d | e)) | (a & b & d & e);
       }
       set(4, result);
@@ -120,7 +125,7 @@ void GameBoyChip::spoil_blocked_read(std::uint16_t address) {
     const unsigned c = oam_word((at & 6) == 2 ? at & 0xFE : row);
     if ((at & 6) == 6) {
       set_oam_word(target, static_cast<std::uint16_t>(b | (a & c)));
-    } else if ((at & 6) != 4 && (model_ == Model::Dmg || (at & 6) == 2)) {
+    } else if ((at & 6) != 4 && (model_ != Model::Pocket || (at & 6) == 2)) {
       set_oam_word(target, static_cast<std::uint16_t>(most_of(a, b, c)));
     } else if ((at & 6) == 0) {
       set_oam_word(target, static_cast<std::uint16_t>(b | (a & c)));

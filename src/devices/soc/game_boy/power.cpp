@@ -67,6 +67,8 @@ void GameBoyChip::set_boot_rom(std::span<const std::uint8_t> rom) {
 void GameBoyChip::power_on(std::uint32_t seed) {
   GameBoyChip fresh(model_, *cartridge_, *output_, registers_);
   fresh.link_ = link_;
+  fresh.partner_ = partner_;
+  fresh.steps_ = steps_;
   fresh.boot_rom_ = boot_rom_;
   fresh.has_boot_rom_ = has_boot_rom_;
   fresh.volume_ = volume_;
@@ -93,7 +95,12 @@ void GameBoyChip::power_on(std::uint32_t seed) {
 void GameBoyChip::fill_memories(std::uint32_t seed) {
   Random random(seed);
   for (std::size_t at = 0; at < ram().size(); ++at) {
-    ram_[at] = model_ == Model::Dmg ? random.mostly((at & 0x100) == 0, 2) : random.next();
+    if (model_ == Model::Super2) {
+      ram_[at] = 0x55 ^ random.mostly(false, 3);
+    } else {
+      const bool leans = model_ == Model::Dmg || model_ == Model::Super;
+      ram_[at] = leans ? random.mostly((at & 0x100) == 0, 2) : random.next();
+    }
   }
   for (std::size_t at = 0; at < hram_.size(); ++at) {
     hram_[at] = is_color() ? random.next() : random.mostly((at & 1) != 0, 3);
@@ -198,12 +205,16 @@ void GameBoyChip::skip_boot_rom() {
     for (unsigned at = kTitle; at < 0x014D; ++at) {
       sum += cartridge_->peek(low16(at));
     }
-    r_ = {low16((model_ == Model::Pocket ? 0xFF00U : 0x0100U) | (low8(sum) != 0 ? 0xB0U : 0x80U)),
-          0x0013,
-          0x00D8,
-          0x014D,
-          0xFFFE,
-          kEntry};
+    if (is_super()) {
+      r_ = {low16(model_ == Model::Super2 ? 0xFF00U : 0x0100U), 0x0014, 0x0000, 0xC060, 0xFFFE, kEntry};
+    } else {
+      r_ = {low16((model_ == Model::Pocket ? 0xFF00U : 0x0100U) | (low8(sum) != 0 ? 0xB0U : 0x80U)),
+            0x0013,
+            0x00D8,
+            0x014D,
+            0xFFFE,
+            kEntry};
+    }
   }
   divider_ = end.divider;
   sound_.divider = end.sound_step;

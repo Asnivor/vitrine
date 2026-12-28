@@ -47,10 +47,25 @@ A chip's program can also stand at the end of the cartridge's image. The slot sa
 
 Two more slots take the small cartridges that go into others:
 
+- Game Boy cartridges (`.gb`, `.gbc`, `.sgb`) into the Super Game Boy, see below.
 - Bandai's Sufami Turbo (`.st`): one or two of its cartridges, each with its own RAM. Without a cartridge in the console the Sufami Turbo itself goes in,
   if `sufami.sfc` is there.
 - The Satellaview's memory packs (`.bs`), a flash memory whose changes are saved like a battery's: into the Satellaview's cartridge (`bsx.sfc`, in the
   same way) or into a game with a slot for one. The receiver gets no broadcasts, only a clock that begins at midnight.
+
+## The Super Game Boy
+
+Nintendo's cartridge of 1994 with a Game Boy inside. A Game Boy cartridge in the slot for small ones brings it along, if `sgb.sfc` is there; with the
+setting "Super Game Boy 2" it is the later one (`sgb2.sfc`), whose Game Boy has a crystal of its own and so the right speed. The first one's runs 2.4%
+fast.
+
+- The Game Boy's chip is the one of the [`gameboy`](gameboy.md) core, as the models that these two have. Its picture and buttons go through Nintendo's ICD2
+  (`src/cores/snes/super_game_boy.h`), and the console's own program draws the frame, the colours and the menus.
+- Both of its boot ROMs send the cartridge's header to the console. Without them the ICD2 is given the same six messages, and the game starts right after.
+- The Game Boy sees a change of its buttons at once, also when it doesn't choose them anew (ares and bsnes wait for that).
+- Games for the Color alone say so, as on the real one.
+- How loud the Game Boy is against the console's own sound isn't measured.
+- The second one's link cable and its light, and the debugger's look at the Game Boy, are missing.
 
 ## Controllers
 
@@ -70,6 +85,8 @@ Each port takes a pad, the mouse or the Super Multitap (four more pads); the sec
 - `tests/roms/snes`: a cartridge of our own: the memories, copies, product and quotient, a change of colour by HDMA, both interrupts, layers, objects, the
   turned layer, the sound unit with a program of its own, and every button of two pads.
 - Far East of Eden Zero's own check of its cartridge finds the SPC7110, the RAM and the clock all right.
+- `tests/roms/snes/sgb.asm` and `sgbgame.asm`: a Super Game Boy of our own and its game: the header's messages, the picture's rows, two players' buttons.
+- `[super_game_boy]`: the ICD2 by itself, mooneye's programs on both chips and games in both (local).
 - `[snes]`: headers, maps and controllers by themselves; cartridges in every model (local). `[s_cpu]`, `[snes_ppu]`, `[snes_sound]`, `[spc700]`, `[s_dsp]`,
   `[upd7725]`, `[superfx]`, `[sa1]`, `[hg51b]`, `[sdd1]`, `[spc7110]`, `[rtc4513]`, `[bs_memory]`: the chips.
 

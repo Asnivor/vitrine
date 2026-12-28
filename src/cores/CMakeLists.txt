@@ -1393,6 +1393,9 @@ add_library(vitrine_snes STATIC
   snes/header.h
   snes/controllers.cpp
   snes/controllers.h
+  snes/divider.h
+  snes/super_game_boy.cpp
+  snes/super_game_boy.h
 )
 target_link_libraries(vitrine_snes PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_snes)

@@ -49,7 +49,7 @@ right stick, turn the console. Both sides of the cross at once count as neither.
 
 - The link cable, the printer, infrared.
 - MBC6 (Net de Get), TPP1, TAMA5 (Tamagotchi 3) and the odd boards of unlicensed cartridges.
-- The Super Game Boy is No. 99 of the plan, the Mega Duck No. 91.
+- The Super Game Boy is a cartridge of the [Super Nintendo](snes.md), with this core's chip in it.
 - The motor isn't passed on to a gamepad.
 
 ## Checked

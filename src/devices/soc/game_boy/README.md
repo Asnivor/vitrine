@@ -18,6 +18,9 @@ period of the 4.19 MHz clock. `GameBoyCartridge` is what goes in the slot.
 | `cartridge.cpp` | MBC1, 2, 3, 5, 7, MMM01, HuC1, HuC3, the camera, Wisdom Tree's board, the Mega Duck's |
 | `sm83_disassembler.cpp` | for the debugger |
 
+The Super Game Boy's two chips are models of this one. `set_partner()` gives them what is there in place of the panel and the buttons: it gets each line
+and answers the lines of the buttons. `set_sound_steps()` hands the sound out as steps.
+
 **Ported from** [SameBoy](https://github.com/LIJI32/SameBoy) (MIT, Lior Halphon): `Core/` and, for the Color's palettes, `BootROMs/cgb_boot.asm`. The Mega Duck's
 registers are from MAME's `gb.cpp` (BSD-3-Clause, Wilbert Pol) and SameDuck (MIT, Lior Halphon).
 

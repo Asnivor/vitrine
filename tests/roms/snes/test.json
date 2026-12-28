@@ -394,6 +394,184 @@
         "memory": "882431a8578df319",
         "lag_frames": 172
       }
+    },
+    {
+      "name": "A Super Game Boy of our own, with its game",
+      "sync": {
+        "model": "snes"
+      },
+      "media": {
+        "cartridge": "sgb.bin",
+        "small": "sgbgame.gb"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 180,
+          "to": 192,
+          "press": [
+            "P1 Up",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 212,
+          "press": [
+            "P1 Down",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 232,
+          "press": [
+            "P1 Left",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 252,
+          "press": [
+            "P1 Right",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 272,
+          "press": [
+            "P1 A",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 292,
+          "press": [
+            "P1 B",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 312,
+          "press": [
+            "P1 Start",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 332,
+          "press": [
+            "P1 Select",
+            "P2 Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SUPER GAME BOY   GOOD",
+          "HEADER  VITRINE  GOOD",
+          "PLAYERS 03",
+          "BUTTONS FF FF"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
+    },
+    {
+      "name": "A Super Game Boy of our own, with its game, in Europe",
+      "sync": {
+        "model": "snes_pal"
+      },
+      "media": {
+        "cartridge": "sgb.bin",
+        "small": "sgbgame.gb"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 180,
+          "to": 192,
+          "press": [
+            "P1 Up",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 212,
+          "press": [
+            "P1 Down",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 232,
+          "press": [
+            "P1 Left",
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 252,
+          "press": [
+            "P1 Right",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 272,
+          "press": [
+            "P1 A",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 292,
+          "press": [
+            "P1 B",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 312,
+          "press": [
+            "P1 Start",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 332,
+          "press": [
+            "P1 Select",
+            "P2 Left"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SUPER GAME BOY   GOOD",
+          "HEADER  VITRINE  GOOD",
+          "PLAYERS 03",
+          "BUTTONS FF FF"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      }
     }
   ]
 }

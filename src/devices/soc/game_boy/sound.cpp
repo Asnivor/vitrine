@@ -73,7 +73,13 @@ void GameBoyChip::put_level(Channel channel, unsigned offset) {
   const int left = side(4);
   const int right = side(0);
   std::array<int, 2>& before = levels_[channel];
-  output_->add_delta((sound_time_ + offset) * 2, left - before[0], right - before[1]);
+  if (steps_ != nullptr) {
+    if (left != before[0] || right != before[1]) {
+      steps_->push_back({sound_time_ + offset, left - before[0], right - before[1]});
+    }
+  } else {
+    output_->add_delta((sound_time_ + offset) * 2, left - before[0], right - before[1]);
+  }
   before = {left, right};
 }
 
