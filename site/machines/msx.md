@@ -17,6 +17,10 @@ The C-BIOS models work without any firmware, but only for cartridges. Tapes, dis
 
 If you don't know which kind of tape you have, try them in turn. Cartridges and most game disks start on their own.
 
+## FM music
+
+Many Japanese disk games for the MSX2 have a second, better soundtrack for the FM-PAC, a sound cartridge that few machines came with. To hear it, set **FM-PAC** to "In cartridge slot 2" in the MSX's menu, or start from the preset "Philips NMS 8245 with an FM-PAC". It needs the cartridge's ROM in the firmware folder. The MSX2+ and Turbo R models have the same chip built in, so they play it without the cartridge.
+
 ## If a cartridge doesn't start
 
 Large cartridges contain extra hardware for switching their memory, and there are several kinds. Vitrine normally recognises which one a game needs. If it gets it wrong, choose the mapper yourself in the MSX's menu.

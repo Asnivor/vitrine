@@ -36,6 +36,7 @@ constexpr MapperInfo kMappers[] = {
     {Mapper::RType, "RType", "R-Type (Irem)"},
     {Mapper::CrossBlaim, "CrossBlaim", "Cross Blaim (dB-Soft)"},
     {Mapper::HarryFox, "HarryFox", "Harry Fox (Micro Cabin)"},
+    {Mapper::FmPac, "FMPAC", "FM-PAC (FM music)"},
 };
 
 // ROMs whose mapper the guess gets wrong, by SHA-1 (found by running each TOSEC ROM the survey flagged with every
@@ -134,6 +135,11 @@ Mapper guess_mapper(std::span<const std::uint8_t> rom) {
       }
     }
   }
+  // an FM-PAC has the mark there that games look for
+  if (constexpr std::string_view kMark = "PAC2OPLL";
+      rom.size() == 0x10000 && std::equal(kMark.begin(), kMark.end(), rom.begin() + 0x18)) {
+    return Mapper::FmPac;
+  }
   // Irem's R-Type: 384K (no other MSX1 cartridge has that size)
   if (rom.size() == 0x60000) {
     return Mapper::RType;
@@ -210,7 +216,7 @@ void Cartridge::load(std::vector<std::uint8_t> rom, Mapper mapper, std::string n
   }
   // whole banks: a MegaROM padded with &FF to its bank size
   const std::size_t unit = mapper == Mapper::Ascii16 || mapper == Mapper::Ascii16Sram || mapper == Mapper::RType ||
-                                   mapper == Mapper::CrossBlaim || mapper == Mapper::HarryFox
+                                   mapper == Mapper::CrossBlaim || mapper == Mapper::HarryFox || mapper == Mapper::FmPac
                                ? k16K
                                : k8K;
   if (rom.size() % unit != 0) {
@@ -235,6 +241,9 @@ void Cartridge::load(std::vector<std::uint8_t> rom, Mapper mapper, std::string n
     sram_.assign(0x2000, 0xFF);
     sram_size_ = 0x800;
     sram_bit_ = pow2_at_least(static_cast<int>(rom_.size() / k16K));
+  } else if (mapper_ == Mapper::FmPac) {
+    sram_.assign(0x2000, 0xFF);
+    sram_size_ = 0x2000;
   }
   if (sound_cartridge) {
     sound_ram_.fill(0);
@@ -413,6 +422,20 @@ void Cartridge::remap() {
     page_[4] = bank16(bank_[1], 0);
     page_[5] = bank16(bank_[1], 1);
     break;
+  case Mapper::FmPac: {
+    const bool ram = bank_[2] == 0x4D && bank_[3] == 0x69;
+    page_[2] = ram ? sram_.data() : bank16(bank_[0], 0);
+    sram_page_[2] = ram ? sram_.data() : nullptr;
+    if (ram) {
+      fm_page_.fill(0xFF);
+    } else {
+      std::copy_n(bank16(bank_[0], 1), k8K, fm_page_.begin());
+    }
+    fm_page_[0x1FF6] = static_cast<std::uint8_t>(bank_[1]);
+    fm_page_[0x1FF7] = static_cast<std::uint8_t>(bank_[0]);
+    page_[3] = fm_page_.data();
+    break;
+  }
   case Mapper::RType: {
     // &4000-&7FFF the bank with the header (&0F on the 384K cartridge, &17 on one with its banks the other way)
     const int banks = static_cast<int>(rom_.size() / k16K);
@@ -458,6 +481,27 @@ void Cartridge::write(std::uint16_t a, std::uint8_t v, devices::StereoSynth& syn
       ram[a & 0x1FFF] = v;
       return;
     }
+    return;
+  }
+  if (mapper_ == Mapper::FmPac) {
+    switch (a) {
+    case 0x5FFE:
+    case 0x5FFF:
+      bank_[a & 1 ? 3 : 2] = v;
+      break;
+    case 0x7FF6:
+      bank_[1] = v & 0x11;
+      break;
+    case 0x7FF7:
+      bank_[0] = v & 3;
+      break;
+    default:
+      if (auto* ram = sram_page_[a >> 13]; ram != nullptr) {
+        ram[a & 0x1FFF] = v;
+      }
+      return; // (&7FF4 and &7FF5 are the YM2413's, which the machine has)
+    }
+    remap();
     return;
   }
   if (auto* ram = sram_page_[a >> 13]; ram != nullptr) {

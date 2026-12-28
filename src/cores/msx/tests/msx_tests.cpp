@@ -502,6 +502,135 @@ TEST_CASE("MSX: ASCII16 with SRAM maps its RAM past the ROM's banks", "[msx]") {
   CHECK(c.read(0x8001) == 0xAA);
 }
 
+namespace {
+// A cartridge whose program plays a note on the YM2413, by ports &7C and &7D or by an FM-PAC's own two addresses.
+std::vector<std::uint8_t> fm_program(bool by_ports, std::size_t size) {
+  std::vector<std::uint8_t> code = {'A', 'B', 0x20, 0x40}; // INIT at &4020
+  code.resize(0x20);
+  const auto put = [&](std::uint8_t port) {
+    if (by_ports) {
+      code.insert(code.end(), {0xD3, static_cast<std::uint8_t>(0x7C + port), 0x00}); // OUT (&7C),A
+    } else {
+      code.insert(code.end(), {0x32, static_cast<std::uint8_t>(0xF4 + port), 0x7F}); // LD (&7FF4),A
+    }
+  };
+  code.insert(code.end(), {0xF3, 0x21, 0x40, 0x40, 0x7E, 0x23, 0xFE, 0xFF, 0x28, 0x0E}); // to HALT at &FF
+  put(0);
+  code.insert(code.end(), {0x7E, 0x23});
+  put(1);
+  code.insert(code.end(), {0x06, 30, 0x10, 0xFE, 0x18, 0xEC, 0x76}); // a pause of 30 DJNZ; the next pair
+  code.resize(0x40);
+  // the violin at its loudest, a note in the fourth octave, key on
+  code.insert(code.end(), {0x30, 0x10, 0x10, 0xAC, 0x20, 0x18, 0xFF});
+  code.resize(size, 0xFF);
+  return code;
+}
+
+std::vector<std::uint8_t> fm_pac_rom() {
+  auto rom = fm_program(false, 0x10000);
+  constexpr std::string_view kMark = "PAC2OPLL";
+  std::copy(kMark.begin(), kMark.end(), rom.begin() + 0x18);
+  for (std::size_t bank = 0; bank < 4; ++bank) {
+    rom[bank * 0x4000 + 0x1000] = rom[bank * 0x4000 + 0x3000] = static_cast<std::uint8_t>(0x50 + bank);
+  }
+  return rom;
+}
+
+int peak_of(host::Session& s, int frames) {
+  const auto idle = s.make_input();
+  int most = 0;
+  for (int i = 0; i < frames; ++i) {
+    s.run_frame(idle);
+    for (const auto sample : s.core().audio().samples) {
+      most = std::max(most, std::abs(static_cast<int>(sample)));
+    }
+  }
+  return most;
+}
+} // namespace
+
+TEST_CASE("MSX: an FM-PAC's banks, registers and battery memory", "[msx][fmpac]") {
+  using cores::msx::Mapper;
+  const auto rom = fm_pac_rom();
+  CHECK(cores::msx::guess_mapper(rom) == Mapper::FmPac);
+  devices::StereoSynth synth;
+  cores::msx::Cartridge c;
+  c.load(rom, Mapper::FmPac, "FM-PAC");
+  CHECK(c.has_fm());
+  CHECK_FALSE(c.fm_ports());
+  CHECK(c.read(0x4018) == 'P');
+  CHECK(c.read(0x8000) == 0xFF);
+  c.write(0x7FF7, 0xFE, synth, 0);
+  CHECK(c.read(0x5000) == 0x52);
+  CHECK(c.read(0x7000) == 0x52);
+  CHECK(c.read(0x7FF7) == 2);
+  c.write(0x7FF6, 0xFF, synth, 0);
+  CHECK(c.read(0x7FF6) == 0x11);
+  CHECK(c.fm_ports());
+  // the RAM needs both of its marks
+  c.write(0x5FFE, 0x4D, synth, 0);
+  CHECK(c.read(0x5000) == 0x52);
+  c.write(0x5FFF, 0x69, synth, 0);
+  c.write(0x5000, 0x12, synth, 0);
+  CHECK(c.read(0x5000) == 0x12);
+  CHECK(c.read(0x7000) == 0xFF);
+  CHECK(c.sram()[0x1000] == 0x12);
+  c.write(0x5FFF, 0, synth, 0);
+  c.write(0x5000, 0x34, synth, 0);
+  CHECK(c.read(0x5000) == 0x52);
+  CHECK(c.sram()[0x1000] == 0x12);
+  c.reset();
+  CHECK_FALSE(c.fm_ports());
+  CHECK(c.read(0x5000) == 0x50);
+}
+
+TEST_CASE("MSX: FM music from an MSX2+ and an FM-PAC, and none without", "[msx][msx2][fmpac]") {
+  const auto listen = [](const char* model, const std::vector<std::uint8_t>& rom) {
+    auto s = boot(model);
+    s->insert_media(0, rom, "fm.rom");
+    run(*s, 200);
+    return peak_of(*s, 20);
+  };
+  CHECK(listen("CBIOS2P", fm_program(true, 0x4000)) > 1000);
+  CHECK(listen("CBIOS2EU", fm_program(true, 0x4000)) < 50);
+  CHECK(listen("CBIOS2EU", fm_pac_rom()) > 1000);
+  CHECK(listen("CBIOS2EU", fm_program(false, 0x4000)) < 50);
+}
+
+TEST_CASE("MSX: an FM-PAC's music goes on from a savestate", "[msx][msx2][fmpac]") {
+  auto s = boot("CBIOS2EU");
+  s->insert_media(1, fm_pac_rom(), "fmpac.rom");
+  run(*s, 220);
+  const auto state = s->save_state();
+  const auto idle = s->make_input();
+  std::vector<std::int16_t> first, second;
+  for (auto* to : {&first, &second}) {
+    if (to == &second) {
+      s->load_state(state);
+    }
+    for (int i = 0; i < 10; ++i) {
+      s->run_frame(idle);
+      const auto samples = s->core().audio().samples;
+      to->insert(to->end(), samples.begin(), samples.end());
+    }
+  }
+  CHECK(first == second);
+}
+
+// The setting's FM-PAC is in slot 2, gives way to a cartridge and comes back.
+TEST_CASE("MSX: the FM-PAC setting (local)", "[msx][fmpac][local]") {
+  if (!have_bios("msx.fmpac")) {
+    SKIP("The FM-PAC's ROM is absent");
+  }
+  auto s = boot("CBIOS2EU", {{"fm_pac", "Slot2"}});
+  auto* bay = s->core().service<emu::MediaBay>();
+  CHECK(bay->queue(1) == std::vector<std::string>{"FM-PAC"});
+  s->insert_media(1, fm_program(true, 0x4000), "other.rom");
+  CHECK(bay->queue(1).front() != "FM-PAC");
+  s->select_media(1, std::nullopt);
+  CHECK(bay->queue(1) == std::vector<std::string>{"FM-PAC"});
+}
+
 // A survey (hidden; local): every ROM in VITRINE_MSX_DIR (default tests/data/local/msx/tosec/games_rom) in slot 1 of a
 // European MSX, run for VITRINE_MSX_FRAMES frames (default 900); a line per ROM (its mapper, whether BASIC came up
 // instead, how much of the picture is drawn) to stderr, and its picture as a PPM in VITRINE_MSX_OUT if set.

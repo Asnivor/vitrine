@@ -32,7 +32,10 @@ namespace vitrine::cores::msx {
 //     at &8000-&BFFF (Xanadu, Hydlide 2 and the like);
 //   - RType: Irem's R-Type: &4000-&7FFF fixed, 16K banks at &8000 set by writes to &7000-&7FFF;
 //   - CrossBlaim: dB-Soft's Cross Blaim (64K): &4000-&7FFF fixed, the 16K at &8000 set by a write to &4045;
-//   - HarryFox: Micro Cabin's Harry Fox games (64K): two 32K halves, &4000 from &6000's bit 0, &8000 from &7000's.
+//   - HarryFox: Micro Cabin's Harry Fox games (64K): two 32K halves, &4000 from &6000's bit 0, &8000 from &7000's;
+//   - FmPac: Panasoft's FM-PAC (64K), the FM music cartridge: one 16K bank at &4000 set by &7FF7, or its 8K of
+//     battery-backed RAM there once &5FFE and &5FFF hold &4D and &69; &7FF6 bit 0 lets its YM2413 (at &7FF4 and &7FF5)
+//     answer ports &7C and &7D too.
 enum class Mapper : std::uint8_t {
   Plain,
   Konami,
@@ -46,6 +49,7 @@ enum class Mapper : std::uint8_t {
   RType,
   CrossBlaim,
   HarryFox,
+  FmPac,
 };
 
 [[nodiscard]] const char* mapper_name(Mapper m);
@@ -98,6 +102,10 @@ public:
   [[nodiscard]] const devices::Scc& scc() const { return scc_; }
   [[nodiscard]] bool scc_enabled() const { return scc_on_; }
 
+  // An FM-PAC, whose YM2413 the machine has (one for all its FM music).
+  [[nodiscard]] bool has_fm() const { return loaded_ && mapper_ == Mapper::FmPac; }
+  [[nodiscard]] bool fm_ports() const { return has_fm() && (bank_[1] & 1) != 0; }
+
   // Battery-backed RAM (empty without).
   [[nodiscard]] bool has_sram() const { return sram_size_ != 0; }
   [[nodiscard]] std::size_t sram_size() const { return sram_size_; }
@@ -133,6 +141,7 @@ private:
   std::vector<std::uint8_t> sram_; // 8K: a smaller RAM is repeated through it, as the address lines it ignores show it
   std::size_t sram_size_ = 0;
   int sram_bit_ = 0; // the bank number's bit that selects the RAM
+  std::array<std::uint8_t, 0x2000> fm_page_{}; // an FM-PAC's &6000-&7FFF, with its registers to be read
   std::array<const std::uint8_t*, 8> page_{};
   std::array<std::uint8_t*, 8> sram_page_{}; // where the RAM is writable
 };

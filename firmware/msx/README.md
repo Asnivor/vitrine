@@ -59,5 +59,6 @@ From the same C-BIOS 0.29a archive and licence, unmodified.
 | msx.cb2jp | cbios_main_msx2_jp.rom | 47cc280f0d8b0611fdb1069e6fd7b854cae93546 |
 | msx.cbplus | cbios_main_msx2+.rom | eedb8e7fa7a3add746b76a87077b3af8c2fc07aa |
 | msx.cbsub | cbios_sub.rom | 2fcb40413e7d373f0f2dbdc815ce18746ddf3684 |
+| msx.cbmusic | cbios_music.rom | 5c5eb001e6a1fe29edb7abd428a3967bb388e5db |
 | msx.cb2logo | cbios_logo_msx2.rom | d4e5b98ce23573669fb44447582d656e390791c0 |
 | msx.cbpluslogo | cbios_logo_msx2+.rom | db2635ef7e3f8589518dca65f2e3b515edc5372d |

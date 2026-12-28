@@ -33,6 +33,7 @@ Built (2026-12-12):
   - Konami, Konami with SCC (the SCC heard), Konami Sound Cartridge (Snatcher or SD Snatcher), ASCII 8K and 16K;
   - ASCII 8K/16K with battery RAM (kept per game, in one file by the ROM's hash);
   - R-Type, Cross Blaim, Harry Fox;
+  - Panasoft's FM-PAC (section 12);
   - a SHA-1 table for the ROMs the guess gets wrong.
 
   Putting a cartridge in or taking it out powers the machine on again.
@@ -207,8 +208,8 @@ are left to the host's hotkeys, and are on the on-screen keyboard.
 
 - **Sync:** model, BIOS (Automatic/Original/C-BIOS), memory, video standard, sound chip, each cartridge slot's
   mapper, VDP access timing, auto tape, loader acceleration, flash loading, disk drives (None/1/2, default 1),
-  printer.
-- **Cosmetic:** palette, signal (clean or composite), PSG, SCC and click volumes.
+  printer, FM-PAC.
+- **Cosmetic:** palette, signal (clean or composite), PSG, SCC, FM and click volumes.
 
 ## 8. Media
 
@@ -300,7 +301,7 @@ slots and PSG. Primary slot 0 contains the BIOS, and 3 is expanded. The table li
 | FSA1 | Panasonic FS-A1 | V9938 NTSC | 0 | 1 | None |
 | CBIOS2EU, CBIOS2JP | C-BIOS MSX2 | V9938 PAL, NTSC | 2 | 0 | None |
 | FSA1WX | Panasonic FS-A1WX | V9958 NTSC | 0 | 1 | 2 TC8566AF |
-| HBF1XV | Sony HB-F1XV | V9958 NTSC | 3 | 0 | 0 WD2793 |
+| HBF1XV | Sony HB-F1XV | V9958 NTSC | 0 | 1 | 2 WD2793 |
 | CBIOS2P | C-BIOS MSX2+ international | V9958 NTSC | 2 | 0 | None |
 
 C-BIOS boots cartridges with the shipped files. For BASIC, select the manufacturer's model and install
@@ -309,6 +310,28 @@ Use Original to require the selected machine. The FS-A1 combined ROM supplies BA
 The NMS 8245 combined ROM also supplies the disk ROM. The HB-F1XV and FS-A1WX have identical
 16K sub-ROMs. Both load Kanji BASIC in 3-1 and read a two-level font through D8-DB.
 Their F4 cold-start latch has opposite polarity.
+
+### MSX-MUSIC and the FM-PAC
+
+Since 28 December 2026 the MSX2+ machines have their YM2413 (ports &7C and &7D) and its ROM, FM BASIC with the music
+BIOS (`msx.fmbasic`, the same 16K in both): in slot 0-2 on the FS-A1WX, in 3-3 on the HB-F1XV. C-BIOS's MSX2+ has its own
+(`cbios_music.rom`, shipped) in 3-3. The HB-F1XV had been given the HB-F1XD's slots; it has its memory in 3-0, the sub-ROM
+and Kanji BASIC in 3-1 and the disk in 3-2 (MAME's `msx2p.cpp`).
+
+The FM-PAC is a cartridge: its 64K ROM can be put in either slot (it is recognised by its "PAC2OPLL"), or the `fm_pac`
+setting keeps it in slot 2 while nothing else is there (`msx.fmpac`). From MAME's `bus/msx/cart/fmpac.cpp`:
+
+| Address | What it does |
+|---|---|
+| &4000-&7FFF | One of the ROM's four 16K banks |
+| &5FFE, &5FFF | &4D and &69 show the 8K of battery memory at &4000-&5FFF |
+| &7FF4, &7FF5 | The YM2413's register and data |
+| &7FF6 | Bit 0: the chip answers ports &7C and &7D too |
+| &7FF7 | The ROM's bank |
+
+A machine with both a built-in chip and an FM-PAC has one YM2413 here, which both write: programs look for the ROMs and play
+on the one that they find first. 138 of TOSEC's Japanese MSX2 disk games carry the check for either. Of twelve tried, all
+play on FM with the FM-PAC in and none without (*Aleste*, *Aleste 2*, *Fire Hawk*, *Lulba 2* and *Fray* among them).
 
 ### Memory and clock
 
@@ -357,8 +380,7 @@ for commands, diagnosis and individual results.
 - Raster changes are line-granular. CPU VRAM wait lengths are estimates. Video standard is fixed at startup.
   Sprite collision timing, mixed modes and command edge cases need hardware comparison.
   Light pen, mouse, expansion VRAM and external video are absent.
-- RTC alarm and 12-hour operation, bundled productivity suites, the MSX2+ machines' MSX-MUSIC (the turbo R has it) and FM-PAC
-  remain open.
+- RTC alarm and 12-hour operation, and the bundled productivity suites remain open.
 - Aleste's disk works on every model since 2026-12-27: the disk ROM showed at &8000 as well as at &4000, so the BIOS
   started it twice and it took twice the memory. At &8000 only the controller's registers show now.
 - *007 - A View to a Kill* restarted in a loop: with one drive the disk ROM also keeps memory for a pretend second
