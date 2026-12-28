@@ -283,8 +283,12 @@ slots:  ld a,$FF
         sub $F3
         ld (TURBO),a
         jr nz,.not
+        out ($E6),a             ; an MSX turbo R has a timer here, which this starts again; the FS-A1WX has none
+        in a,($E7)
         inc a
-        ld (TURBO),a
+        jr z,.zeros
+        ld a,1
+.zeros: ld (TURBO),a
         ld c,$08                ; its second quarter shows subslot 2, then 3
 .zero:  ld hl,SUBSLOTS
         ld a,$3C

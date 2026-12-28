@@ -1066,7 +1066,7 @@
       "digests": {
         "video": "b721145d849cbd14",
         "audio": "08f90e8dc68d88c8",
-        "memory": "e6aab5d688101188",
+        "memory": "b0b76cfa08f3ce60",
         "lag_frames": 412
       }
     },
@@ -1103,7 +1103,7 @@
       "digests": {
         "video": "2580705a924ebff7",
         "audio": "e78d25bcd19764e9",
-        "memory": "0799db1d78dfdfb7",
+        "memory": "5e8c7bd8b97498bf",
         "lag_frames": 246
       }
     },
@@ -1141,7 +1141,7 @@
       "digests": {
         "video": "39360c748d9586a6",
         "audio": "f319de83e586f3f0",
-        "memory": "560dba37d205b4ab",
+        "memory": "bd522ed173756c83",
         "lag_frames": 289
       }
     },
@@ -1180,7 +1180,7 @@
       "digests": {
         "video": "3bbecf1e8f9e2fde",
         "audio": "fdcf427c0be24671",
-        "memory": "018846391b992e4c",
+        "memory": "7a9e0bcc15737f4c",
         "lag_frames": 626
       }
     },
@@ -1218,7 +1218,7 @@
       "digests": {
         "video": "6e9a6434d0325622",
         "audio": "058f7ca5c2abec4e",
-        "memory": "eb72410fc1dab87d",
+        "memory": "db51a08defad0235",
         "lag_frames": 631
       }
     },
@@ -1257,9 +1257,9 @@
         ]
       },
       "digests": {
-        "video": "a18202dc233450db",
-        "audio": "d57298ea9cdfac00",
-        "memory": "7a165ea8380e5ace",
+        "video": "033964c79ae89c63",
+        "audio": "5e75a7fed9f70e37",
+        "memory": "d74d6fa751f8c3f9",
         "lag_frames": 547
       }
     },
@@ -1295,10 +1295,10 @@
         ]
       },
       "digests": {
-        "video": "f35fa1dd8ed08bf0",
-        "audio": "638220015a57a8b9",
-        "memory": "ed3454de4ace1906",
-        "lag_frames": 631
+        "video": "d1eb2f34afd82a21",
+        "audio": "21dcac2766cab5a8",
+        "memory": "e5a9c1295a869fda",
+        "lag_frames": 632
       }
     },
     {
@@ -1340,9 +1340,9 @@
         ]
       },
       "digests": {
-        "video": "b6da2ca92c7b6d39",
-        "audio": "f1cac79b53ea50f3",
-        "memory": "f7c2b3be877c1b71",
+        "video": "6748b001179b0a7f",
+        "audio": "d116ace3bc93c393",
+        "memory": "70b16d23cac48551",
         "lag_frames": 681
       }
     },
@@ -2078,9 +2078,9 @@
         ]
       },
       "digests": {
-        "video": "01317a9748533c7f",
-        "audio": "68a9f27648dd39d6",
-        "memory": "65d1e6a10b8ed905",
+        "video": "1d694a96b8d2807d",
+        "audio": "34d372215f6a5e0e",
+        "memory": "330eb3a56ef3dee7",
         "lag_frames": 681
       }
     }
