@@ -4671,3 +4671,7 @@ The names are those in MAME's `jaguar` set. Not to be had freely: files of one's
 ## Lexicon LK-3000 (`lk3000`)
 
 This core uses no firmware.
+
+## Cassette Vision (`cassvisn`)
+
+This core uses no firmware.

@@ -40,7 +40,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 37 ColecoVision (`coleco`, 3 models) | written, build asked for |
 | No. 38 Atari 5200 (`atari5200`, 2 models) | done: `[atari5200]` passes, all 101 cartridges start |
 | No. 39 Vectrex (`vectrex`, 2 models) | done: the test ROM and `[vectrex]` pass |
-| No. 34 Cassette Vision | eleven of its twelve cartridges are dumped (MAME's list `cassvisn_cart`); waits for the files |
+| No. 34 Cassette Vision (`cassvisn`) | written, with a test ROM; build asked for; the twelfth cartridge isn't dumped |
 | No. 40 My Vision (`myvision`) | done: the test ROM and all four cartridges pass |
 | No. 45 Othello Multivision (in `sc3000`, 2 models) | done: the test ROM passes |
 | No. 48 PV-1000 (`pv1000`) | done: all thirteen cartridges play in the right colours |

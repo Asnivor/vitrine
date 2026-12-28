@@ -63,6 +63,7 @@
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/c65/c65.h"
+#include "cores/cassvisn/cassvisn.h"
 #include "cores/cbm2/cbm2.h"
 #include "cores/cc40/cc40.h"
 #include "cores/cdi/cdi.h"
@@ -425,13 +426,14 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &atari7800_factory(),    &videoart_factory(),
       &socrates_factory(),     &nes_factory(),
       &megadrive_factory(),    &pico_factory(),
-      &jaguar_factory(),       &lk3000_factory(),
-      &vis_factory(),          &threedo_factory(),
-      &gameboy_factory(),      &atarilynx_factory(),
-      &gamemaster_factory(),   &megaduck_factory(),
-      &neogeo_factory(),       &snes_factory(),
-      &cdi_factory(),          &abc1600_factory(),
-      &jukebox_factory(),      &testcore_factory(),
+      &jaguar_factory(),       &cassvisn_factory(),
+      &lk3000_factory(),       &vis_factory(),
+      &threedo_factory(),      &gameboy_factory(),
+      &atarilynx_factory(),    &gamemaster_factory(),
+      &megaduck_factory(),     &neogeo_factory(),
+      &snes_factory(),         &cdi_factory(),
+      &abc1600_factory(),      &jukebox_factory(),
+      &testcore_factory(),
   });
   return kCores;
 }

@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 63 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 64 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -103,7 +103,7 @@ Hardware:
 | 29 | Intellivision (Mattel); II, INTV; Intellivoice, Keyboard Component, ECS (**done**) | test sales 1979, national Jan 1980 [W]; US | CP1610, 0.89 MHz | AY-3-8900 STIC, 160x96 | AY-3-8914; ECS a second | 352 x 16, 240 and 512 bytes | cartridges; ECS tape |
 | 31 | CreatiVision and clones (VTech) (**done**) | 1981 [W]; Hong Kong, Australia, Europe | 6502A, 2 MHz | TMS9929A | SN76489A | 1K, 16K | cartridges |
 | 32 | Select-A-Game (Entex) | 1981 [W, M]; US | HD38800 (HMCS40) in each cartridge | 7x16 fluorescent display | piezo | in the CPU | 6 cartridges |
-| 34 | Cassette Vision and Jr. (Epoch) | 30 Jul 1981 [S]; Japan | uPD777C or 778 in each cartridge | in the same chip, unverified: 75x60 objects | in the same chip | unverified: 32 bytes | unverified: 11 cartridges |
+| 34 | Cassette Vision and Jr. (Epoch) (**done**) | 30 Jul 1981 [S]; Japan | uPD777C or 778 in each cartridge | in the same chip, unverified: 75x60 objects | in the same chip | unverified: 32 bytes | unverified: 11 cartridges |
 | 35 | Adventure Vision (Entex) | 1982 [W, M]; US | 8048, 11 MHz crystal (0.733 MHz) | 40 LEDs and a spinning mirror, 150x40 | COP411L | 64 bytes and 1K | 4 cartridges |
 | 36 | Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more (**done**) | May 1982 [W]; US; Japan 1983 | 2650, 0.895 MHz | 2637 UVI | 2637, one voice and noise | 512 bytes | cartridges, 4 shapes |
 | 37 | ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers (**done**) | Aug 1982 [W]; US | Z80A, 3.58 MHz | TMS9928A | SN76489A | 1K, 16K | cartridges; Super Game Module (homebrew) |
@@ -1111,7 +1111,7 @@ Where only the year is known, the system stands at the start of that year. Group
 31. CreatiVision and clones (VTech), 1981: group 9, done
 32. Select-A-Game (Entex), 1981: group 22, done
 33. Tiger, VTech, Konami, Casio, Elektronika IM and other LCD games; Tamagotchi and kin (1996), 1981: group 2, large
-34. Cassette Vision and Jr. (Epoch), 1981: group 12, waits for dumps (`wanted-media.md`)
+34. Cassette Vision and Jr. (Epoch), 1981: group 12, done
 35. Adventure Vision (Entex), 1982: group 7, done
 36. Arcadia 2001 family: Emerson, Leisure Vision, Hanimex, Tele-Fever, Bandai Arcadia, Palladium and about 30 more, 1982: group 6, done
 37. ColecoVision (Coleco); Splice Vision, CBS; Atari and Roller controllers, 1982: group 9, done

@@ -40,6 +40,7 @@ CPU cores used by Vitrine's machines.
 | `pic165x/` | General Instrument PIC1650 and PIC1655, the first of the PICs |
 | `mm5799/` | National MM5799, the first of the COPS |
 | `mn1400/` | Matsushita MN1400 and MN1405 |
+| `upd777/` | NEC uPD777, uPD778 and uPD774, television games in one chip (the Cassette Vision's cartridges) |
 | `amis2000/` | AMI S2152, of the S2000 family |
 | `mb88xx/` | Fujitsu MB8841, of the MB8840 family |
 | `ssp1601/` | Samsung SSP1601, a signal processor of 16 bits (the Mega Drive's SVP) |

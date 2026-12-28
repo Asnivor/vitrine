@@ -25,6 +25,17 @@ public:
         down_(controller.add_button(name(player, "Down"), group(player))),
         axis_(controller.add_axis(name(player, pointer ? "Paddle Y" : "Paddle"), {0, kMost, kMiddle}, group(player))) {}
 
+  // With names of its own, for a machine whose dials have others.
+  struct Names {
+    std::string up;
+    std::string down;
+    std::string axis;
+    std::string group;
+  };
+  Paddle(emu::ControllerDefinition& controller, const Names& names)
+      : up_(controller.add_button(names.up, names.group)), down_(controller.add_button(names.down, names.group)),
+        axis_(controller.add_axis(names.axis, {0, kMost, kMiddle}, names.group)) {}
+
   void sample(const emu::InputFrame& input) {
     const std::int32_t axis = input.axis(axis_);
     if (axis != axis_at_) {

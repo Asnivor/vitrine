@@ -14,6 +14,7 @@ MAME files for the consoles with cartridges:
   src/mame/philips/odyssey2.cpp (Wilbert Pol, hap)
   src/devices/bus/a800/cart/{rom,bbsb,a5200_supercart}.cpp (Fabio Priuli, Angelo Salese)
   src/mame/nichibutsu/myvision.cpp (Wilbert Pol)
+  src/devices/cpu/upd777/upd777.cpp, upd777.h, upd777dasm.cpp, src/mame/epoch/cassvisn.cpp (Vas Crabb)
   src/mame/casio/pv1000.cpp (Wilbert Pol)
   src/mame/epoch/scv.cpp, src/devices/bus/scv/rom.cpp, src/devices/cpu/upd177x/upd177x.cpp, upd177xd.cpp (Wilbert Pol)
   src/mame/misc/ctvboy.cpp (hap)

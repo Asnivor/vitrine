@@ -3,6 +3,7 @@
 
 #include "media/registry/formats.h"
 
+#include "devices/cpu/upd777/upd777.h"
 #include "devices/sound/music/sid/sid_file.h"
 #include "devices/sound/music/tracker/etracker.h"
 #include "devices/storage/archive/lha/lha.h"
@@ -865,6 +866,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) || starts(d, "SAMSUNG PICO", 0x100) ? kSignature : kNo; }, kHeader},
     Format{"neo", "Neo Geo cartridge", Kind::Cartridge, "neo", "neogeo", [](Data d, std::uint64_t) {
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {
+             return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
     Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64 jag", "jaguar", nullptr, ""},
     Format{"sfc", "Super Nintendo cartridge ROM", Kind::Cartridge, "sfc smc swc fig", "snes", nullptr, ""},
     Format{"sufami", "Sufami Turbo cartridge", Kind::Cartridge, "st", "snes", [](Data d, std::uint64_t) {

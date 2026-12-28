@@ -482,6 +482,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.gbc", bytes("")) == "gameboy");
   CHECK(first("x.j64", bytes("")) == "jaguar");
   CHECK(first("lk3000/x.bin", bytes("")) == "lk3000");
+  CHECK(first("x.bin", bytes("\x01\x02", 5072)) == "cassvisn");
   CHECK(first("Atari Jaguar/x.bin", bytes("")) == "jaguar");
   CHECK(first("Game Master/x.bin", bytes("")) == "gamemaster");
   CHECK(first("Mega Duck/x.bin", bytes("")) == "megaduck");

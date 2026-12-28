@@ -1463,6 +1463,15 @@ target_link_libraries(vitrine_lk3000 PUBLIC vitrine::emu PRIVATE vitrine_handhel
   vitrine::devices)
 vitrine_target_defaults(vitrine_lk3000)
 
+add_library(vitrine_cassvisn STATIC
+  cassvisn/cassvisn.cpp
+  cassvisn/cassvisn.h
+  cassvisn/games.cpp
+  cassvisn/games.h
+)
+target_link_libraries(vitrine_cassvisn PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_cassvisn)
+
 add_library(vitrine_jaguar STATIC
   jaguar/blitter.cpp
   jaguar/blitter.h
@@ -3172,6 +3181,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megadrive
                                             vitrine_pico
                                             vitrine_jaguar
+                                            vitrine_cassvisn
                                             vitrine_lk3000
                                             vitrine_vis
                                             vitrine_threedo
