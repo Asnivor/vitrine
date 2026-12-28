@@ -1237,7 +1237,7 @@ add_library(vitrine_advision STATIC
   advision/mirror.h
   advision/sound.h)
 target_link_libraries(vitrine_advision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
-vitrine_target_defaults(vitrine_advision vitrine_arcadia)
+vitrine_target_defaults(vitrine_advision)
 
 add_library(vitrine_selectagame STATIC
   selectagame/case.cpp
@@ -2846,7 +2846,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
                                             vitrine_microvision vitrine_k28 vitrine_selectagame
-                                            vitrine_advision)
+                                            vitrine_advision vitrine_arcadia)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)
