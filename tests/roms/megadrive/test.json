@@ -18,6 +18,12 @@
       "offset": 0,
       "size": 8192,
       "times": 16
+    },
+    "megadrive.laseractive": {
+      "file": "laser.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
     }
   },
   "cases": [
@@ -476,6 +482,32 @@
         "audio": "ee802dc66cde8e5c",
         "memory": "3d5a6874ea36576b",
         "lag_frames": 700
+      }
+    },
+    {
+      "name": "a LaserActive's player with a disc",
+      "sync": {
+        "model": "laseractive"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 700,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "HELD BACK      0012",
+          "THE DISC       2040",
+          "IT STARTS      8205",
+          "TRACKS, KIND   0141",
+          "A SEEK         A505",
+          "IT STOPS AT    0320",
+          "NO SUCH THING  2010",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "NO ANSWER"
+        ]
       }
     }
   ]

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Sega Mega-CD and Sega CD (models of `megadrive`)
 
-The CD drive for the [Mega Drive](megadrive.md), of 1991, and the consoles that have it built in. They are models of the Mega Drive's core, twelve in
+The CD drive for the [Mega Drive](megadrive.md), of 1991, and the consoles that have it built in. They are models of the Mega Drive's core, thirteen in
 all, so that everything that goes for the console goes for them. Each needs its own boot ROM ([firmware.md](firmware.md)).
 
 ## The machine
@@ -22,6 +22,18 @@ The second side runs behind the console and catches up whenever the console read
 
 With a cartridge in the slot the console starts that, and the CD's part of the map moves up by 4M.
 
+## The LaserActive
+
+Pioneer's player of 1993 for LaserDiscs and CDs, with Sega's module (model `laseractive`), is a Mega Drive with a Mega-CD whose second processor has
+32 more registers to ask and 32 to set at FDFE41h (`laser_player.cpp`): the trays and the motor, seeking by track and by time, a point to stop at,
+playing by steps, fast and backwards, and the mixing of the sound. Its own ROM is the player's front panel. A Mega-CD's game starts from there; the
+ROM then resets the gate array, and the drive listens to the ten nibbles as in any Mega-CD.
+
+What the registers do was measured on a LaserActive by ares's authors. The trays' and the motor's times weren't: a second here.
+
+**LaserDiscs aren't here yet**: the picture under the console's, its faders, the analogue sound, frame numbers, sides, the image kept in memory. No
+captured disc was at hand to check them with. NEC's module, the same with a PC Engine, isn't either, nor the buttons on the player and its remote control.
+
 ## What was measured
 
 krikzz measured the console for a Mega-CD in an FPGA. Where its sources and ares differ, this follows them: the times of the decoder's interrupt, the
@@ -30,7 +42,7 @@ graphics processor's order of accesses, who waits for the word RAM, what registe
 ## Open
 
 - **CD+G**: images don't have the subcode's channels R to W, so discs with graphics only sound.
-- The 32X with a CD, and Pioneer's LaserActive.
+- The 32X with a CD.
 - A disc of another region than the console's: the BIOS takes it for a music CD, and nothing tells the user why.
 
 ## Checked

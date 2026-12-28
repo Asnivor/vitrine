@@ -83,9 +83,23 @@ int CdDrive::track_number() const {
 }
 
 void CdDrive::advance() {
-  ++lba_;
   sample_ = 0;
   loaded_ = false;
+  if (++repeated_ < repeats_) {
+    return;
+  }
+  repeated_ = 0;
+  const std::int32_t before = lba_;
+  lba_ += step_;
+  if (step_ < 0 && lba_ < 0) {
+    lba_ = 0;
+    state_ = kPaused;
+  }
+  if (stop_ != kNoStop && (step_ >= 0 ? before < stop_ && stop_ <= lba_ : lba_ <= stop_ && stop_ < before)) {
+    lba_ = stop_;
+    at_stop_ = true;
+    state_ = kPaused;
+  }
   if (disc_ == nullptr || lba_ >= disc_->leadout()) {
     state_ = kLeadOut;
   }
@@ -202,7 +216,6 @@ void CdDrive::put_checksum() {
 
 void CdDrive::seek(const Nibbles& nibbles, State then) {
   constexpr std::int32_t kEarlier = 3; // the head comes down a little before
-  constexpr int kShortest = 11;
   if (disc_ == nullptr) {
     state_ = kNoDisc;
     return;
@@ -210,7 +223,12 @@ void CdDrive::seek(const Nibbles& nibbles, State then) {
   const Msf time{static_cast<std::uint8_t>(nibbles[2] * 10 + nibbles[3]),
                  static_cast<std::uint8_t>(nibbles[4] * 10 + nibbles[5]),
                  static_cast<std::uint8_t>(nibbles[6] * 10 + nibbles[7])};
-  const std::int32_t target = time.frames() - devices::optical::kLeadInFrames - kEarlier;
+  move_to(time.frames() - devices::optical::kLeadInFrames - kEarlier, then);
+  put(kNotReady, {}, 0);
+}
+
+void CdDrive::move_to(std::int32_t target, State then) {
+  constexpr int kShortest = 11;
   // A second and a half from edge to edge
   wait_ =
       kShortest + std::abs(devices::optical::head_radius(lba_) - devices::optical::head_radius(target)) * 225 / 2048;
@@ -218,8 +236,33 @@ void CdDrive::seek(const Nibbles& nibbles, State then) {
   then_ = then;
   lba_ = target;
   sample_ = 0;
+  repeated_ = 0;
   loaded_ = false;
-  put(kNotReady, {}, 0);
+}
+
+void CdDrive::halt() { state_ = disc_ != nullptr ? kStopped : kNoDisc; }
+
+void CdDrive::hold(bool paused) {
+  const State wanted = paused ? kPaused : kPlaying;
+  if (disc_ == nullptr) {
+    state_ = kNoDisc;
+  } else if (state_ == kSeeking) {
+    then_ = wanted;
+  } else {
+    state_ = wanted;
+  }
+}
+
+void CdDrive::go_to(std::int32_t lba, bool paused) {
+  if (disc_ != nullptr) {
+    move_to(lba, paused ? kPaused : kPlaying);
+  }
+}
+
+void CdDrive::set_pace(int step, int repeats) {
+  step_ = step;
+  repeats_ = repeats;
+  repeated_ = 0;
 }
 
 void CdDrive::report(int kind, const Nibbles& nibbles) {
@@ -337,6 +380,11 @@ void CdDrive::sync_state(emu::StateArchive& archive) {
     archive.sync("wait", wait_);
     archive.sync("lba", lba_);
     archive.sync("sample", sample_);
+    archive.sync("step", step_);
+    archive.sync("repeats", repeats_);
+    archive.sync("repeated", repeated_);
+    archive.sync("stop", stop_);
+    archive.sync("at_stop", at_stop_);
     archive.sync("fade", fade_);
     archive.sync("fade_to", fade_to_);
   });

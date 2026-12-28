@@ -342,6 +342,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/socrates/tests/socrates_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/nes/tests/nes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/megadrive_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/laser_player_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/megadrive/tests/mega_cd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/pico/tests/pico_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jaguar/tests/jaguar_tests.cpp

@@ -73,6 +73,8 @@ constexpr std::uint16_t kNothing = 0xFFFF;
 constexpr const char* kTmssRom = "megadrive.tmss";
 constexpr std::size_t kTmssSize = 0x800;
 
+constexpr const char* kLaserBios = "megadrive.laseractive";
+
 struct Model {
   const char* value;
   const char* name;
@@ -84,7 +86,7 @@ struct Model {
   bool pads_only;             // the first pad is part of it
   const char* bios = nullptr; // with a Mega-CD: its ROM
 };
-constexpr std::array<Model, 21> kModels = {
+constexpr std::array<Model, 22> kModels = {
     {{"genesis", "Genesis (America)", "Sega 315-5313", false, true, false, false, false},
      {"megadrive", "Mega Drive (Europe)", "Sega 315-5313", true, true, false, false, false},
      {"megadrive_jp", "Mega Drive (Japan)", "Sega 315-5313", false, false, false, false, false},
@@ -112,7 +114,9 @@ constexpr std::array<Model, 21> kModels = {
      {"xeye", "JVC X'Eye (America)", "Sega 315-5660", false, true, true, false, false, "megadrive.xeye"},
      {"cdx", "Genesis CDX (America)", "Sega 315-5660", false, true, true, false, false, "megadrive.cdx"},
      {"multimega", "Multi-Mega (Europe)", "Sega 315-5660", true, true, true, false, false, "megadrive.multimega"},
-     {"csdg1m", "Aiwa CSD-G1M (Japan)", "Sega 315-5660", false, false, true, false, false, "megadrive.csdg1m"}}};
+     {"csdg1m", "Aiwa CSD-G1M (Japan)", "Sega 315-5660", false, false, true, false, false, "megadrive.csdg1m"},
+     {"laseractive", "Pioneer LaserActive with Sega's module (America)", "Sega 315-5313", false, true, false, false,
+      false, kLaserBios}}};
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -497,7 +501,8 @@ private:
     if (!bios || bios->size() != megadrive::MegaCd::kBiosBytes) {
       throw std::runtime_error(std::string(model_.name) + " needs its boot ROM, of 128K: see the firmware manager");
     }
-    cd_ = std::make_unique<megadrive::MegaCd>(*bios, model_.pal ? kPalCrystal : kNtscCrystal, synth_);
+    cd_ = std::make_unique<megadrive::MegaCd>(*bios, model_.pal ? kPalCrystal : kNtscCrystal, synth_,
+                                              model_.bios == std::string_view(kLaserBios));
     if (params.sync_settings.get_bool("cd_ram")) {
       extra_ram_.resize(kExtraRamBytes);
     }
@@ -1408,7 +1413,12 @@ public:
         {"megadrive.csdg1m",
          "CSD-G1M: the boot ROM",
          false,
-         {{"219d284dcf63ce366a4dc6d1ff767a0d2eea283d", megadrive::MegaCd::kBiosBytes, "mpr-15768-t.bin"}}}};
+         {{"219d284dcf63ce366a4dc6d1ff767a0d2eea283d", megadrive::MegaCd::kBiosBytes, "mpr-15768-t.bin"}}},
+        {kLaserBios,
+         "LaserActive, Sega's module: the boot ROM",
+         false,
+         {{"aa811861f8874775075bd3f53008c8aaf59b07db", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_04_u.bin"},
+          {"8af162223bb12fc19b414f126022910372790103", megadrive::MegaCd::kBiosBytes, "laseractive_bios_1_02_u.bin"}}}};
     return kFirmware;
   }
 

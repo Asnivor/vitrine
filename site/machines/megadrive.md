@@ -10,3 +10,7 @@ Use a `.chd`, or a `.cue` with its files. An `.iso` alone leaves out the music t
 ## Saved games
 
 Mega-CD games share 8K of memory in the console, which Vitrine saves for you. If a game says that it is full, delete old entries in the console's own menu, or turn on "Backup RAM cartridge" in the machine's settings for another 128K.
+
+## LaserActive
+
+Pioneer's LaserActive opens on its own player screen, from which you start a CD. Vitrine plays CDs and cartridges on it, but no LaserDiscs yet.

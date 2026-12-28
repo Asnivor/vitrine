@@ -1529,6 +1529,8 @@ add_library(vitrine_megacd STATIC
   megadrive/mega_cd.h
   megadrive/cd_drive.cpp
   megadrive/cd_drive.h
+  megadrive/laser_player.cpp
+  megadrive/laser_player.h
   megadrive/rotation.cpp
   megadrive/rotation.h
 )

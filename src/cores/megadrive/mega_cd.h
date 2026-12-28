@@ -28,7 +28,8 @@ public:
   static constexpr std::size_t kBackupBytes = 0x2000;
 
   // `crystal` is the console's, seven of whose clocks are a cycle.
-  MegaCd(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth);
+  // `laser`: in a LaserActive, whose player has registers of its own.
+  MegaCd(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth, bool laser = false);
   ~MegaCd();
   MegaCd(const MegaCd&) = delete;
   MegaCd& operator=(const MegaCd&) = delete;

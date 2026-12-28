@@ -11,6 +11,7 @@
 //   000000h  512K, which the console can look into 128K at a time while this processor is stopped
 //   080000h  the word RAM: 256K while it is this side's, or half of it with a dot to each byte
 //   0C0000h  half of the word RAM, while each side has one
+//   FD0000h  in a LaserActive, the player's registers, on the odd addresses
 //   FE0000h  8K with a battery, on the odd addresses
 //   FF0000h  the sound chip, on the odd addresses
 //   FF8000h  the gate array's registers, with the drive, the decoder and the graphics processor
@@ -19,6 +20,7 @@
 
 #include "Moira.h"
 #include "cores/megadrive/cd_drive.h"
+#include "cores/megadrive/laser_player.h"
 #include "cores/megadrive/rotation.h"
 #include "devices/sound/rf5c68/rf5c68.h"
 #include "devices/storage/optical/lc8951/lc8951.h"
@@ -27,6 +29,7 @@
 #include <array>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -44,6 +47,7 @@ constexpr int kConsoleClocks = 7; // of its crystal, a cycle
 constexpr int kTimerClocks = 384; // the timers' and the sound chip's step
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 constexpr std::uint16_t kNothing = 0xFFFF;
+constexpr std::uint32_t kPlayer = 0xFD0000;
 constexpr std::size_t kProgramWords = 0x40000;
 constexpr std::size_t kWindowWords = 0x10000; // of the program RAM, that the console sees
 
@@ -64,7 +68,7 @@ using devices::Lc8951;
 
 class MegaCd::Unit final {
 public:
-  Unit(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth);
+  Unit(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth, bool laser);
   ~Unit();
 
   // ---- the console's side ----
@@ -89,6 +93,7 @@ public:
   std::array<std::uint16_t, Rotation::kWords> words_{};
   std::array<std::uint8_t, kBackupBytes> backup_{};
   CdDrive drive_;
+  std::optional<LaserPlayer> player_; // of a LaserActive
   devices::Rf5c68 samples_{devices::Rf5c68::Part::Rf5c164};
   std::uint16_t copied_ = 0; // the last word that the console's side read of the word RAM
   std::int64_t frame_start_ = 0;
@@ -334,7 +339,7 @@ void put_lanes(std::uint16_t& word, std::uint16_t value, int lanes) {
 
 } // namespace
 
-MegaCd::Unit::Unit(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth)
+MegaCd::Unit::Unit(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth, bool laser)
     : synth_(synth), own_part_(std::int64_t{kClock} * kConsoleClocks), console_part_(crystal),
       cpu_(std::make_unique<Processor>(*this)) {
   const std::int64_t common = std::gcd(own_part_, console_part_);
@@ -348,6 +353,9 @@ MegaCd::Unit::Unit(std::span<const std::uint8_t> bios, int crystal, devices::Ste
     bios_[index / 2] = static_cast<std::uint16_t>(bios[index ^ swap] << 8 | bios[index ^ swap ^ 1]);
   }
   samples_.set_time_base(static_cast<int>(console_part_), static_cast<int>(own_part_));
+  if (laser) {
+    player_.emplace(drive_);
+  }
 }
 
 MegaCd::Unit::~Unit() = default;
@@ -396,6 +404,9 @@ void MegaCd::Unit::power_on(std::int64_t now, bool cold) {
   fader_ = 0x4000;
   reset_drive();
   drive_ready_ = clock_;
+  if (player_) {
+    player_->power_on();
+  }
   find_next_event();
 }
 
@@ -403,7 +414,7 @@ void MegaCd::Unit::reset_drive() {
   constexpr int kResetClocks = 1'250'000;
   play_disc(clock_);
   drive_.power_on();
-  drive_clock_ = false;
+  drive_clock_ = player_.has_value(); // which has its own
   drive_ready_ = clock_ + kResetClocks;
   drive_at_ = clock_ * kThirds + kBlockThirds;
   decoder_.reset();
@@ -512,6 +523,9 @@ void MegaCd::Unit::run_events() {
       if (drive_.has_subcode()) {
         take_subcode();
       }
+    }
+    if (player_) {
+      player_->tick();
     }
   }
   if (block_end_ <= thirds) {
@@ -642,10 +656,17 @@ std::uint16_t MegaCd::Unit::bus_read(std::uint32_t address, int lanes) {
     wait_for_rotation(address);
     return read_words(address);
   }
-  if (waiting_ || address < 0xFE0000) {
+  if (waiting_) {
     return 0;
   }
   constexpr int kUpper = 0x8000; // on the chips of 8 bits
+  if (address < 0xFE0000) {
+    if (!player_ || address < kPlayer || (lanes & 1) == 0) {
+      return 0;
+    }
+    play_disc(clock_);
+    return player_->read(address);
+  }
   if (address < 0xFF0000) {
     return static_cast<std::uint16_t>(kUpper | backup_[address >> 1 & (kBackupBytes - 1)]);
   }
@@ -686,6 +707,10 @@ void MegaCd::Unit::bus_write(std::uint32_t address, std::uint16_t value, int lan
     return;
   }
   if (address < 0xFE0000) {
+    if (player_ && address >= kPlayer && (lanes & 1) != 0) {
+      play_disc(clock_);
+      player_->write(address, static_cast<std::uint8_t>(value));
+    }
     return;
   }
   if (address >= 0xFF8000) {
@@ -1025,7 +1050,7 @@ void MegaCd::Unit::play_disc(std::int64_t end) {
       return;
     }
     constexpr int kWhole = 256;
-    CdDrive::Sample next = drive_.sample();
+    CdDrive::Sample next = player_ ? player_->mix(drive_.sample()) : drive_.sample();
     next.left = next.left * disc_gain_ / kWhole;
     next.right = next.right * disc_gain_ / kWhole;
     const std::int64_t at = std::max<std::int64_t>(0, console_time(time(sample_count_)) - frame_start_);
@@ -1127,6 +1152,12 @@ void MegaCd::Unit::write_register(std::uint32_t address, std::uint16_t value, in
   case 0x00:
     if (lower) {
       const bool release = (value & 1) != 0;
+      // The console's sequence that resets the gate array: from here on a Mega-CD's program has the drive.
+      if (player_ && !released_ && (value & 3) == 0 && protected_ == 0xFF && window_ == 0 && !split_ && given_) {
+        reset_drive();
+        player_->reset_drive();
+        find_next_event();
+      }
       held_ = (value & 2) != 0;
       if (release && !released_) {
         released_ = true;
@@ -1170,6 +1201,9 @@ void MegaCd::Unit::sync_state(emu::StateArchive& archive) {
     CpuArchive adapter{archive};
     cpu_->serialize(adapter);
     drive_.sync_state(archive);
+    if (player_) {
+      player_->sync_state(archive);
+    }
     decoder_.sync_state(archive);
     rotation_.sync_state(archive);
     samples_.sync_state(archive);
@@ -1240,13 +1274,18 @@ void MegaCd::Unit::sync_state(emu::StateArchive& archive) {
 }
 
 // ---- what the console sees of it ----
-MegaCd::MegaCd(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth)
-    : unit_(std::make_unique<Unit>(bios, crystal, synth)) {}
+MegaCd::MegaCd(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth, bool laser)
+    : unit_(std::make_unique<Unit>(bios, crystal, synth, laser)) {}
 MegaCd::~MegaCd() = default;
 
 void MegaCd::power_on(std::int64_t now) { unit_->power_on(now, true); }
 void MegaCd::reset(std::int64_t now) { unit_->power_on(now, false); }
-void MegaCd::insert(const devices::optical::CdImage* disc, bool restored) { unit_->drive_.insert(disc, restored); }
+void MegaCd::insert(const devices::optical::CdImage* disc, bool restored) {
+  unit_->drive_.insert(disc, restored);
+  if (unit_->player_ && !restored) {
+    unit_->player_->change_disc(disc != nullptr);
+  }
+}
 void MegaCd::set_levels(int disc, int samples) {
   unit_->disc_gain_ = disc;
   unit_->samples_.set_gain(samples);

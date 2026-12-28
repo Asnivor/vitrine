@@ -4567,6 +4567,7 @@ This core uses no firmware.
 | `megadrive.cdx` | `segacdx_bios_2_21_u.bin` | `2b125c0545afa089b617f2558e686ea723bdc06e` | for CDX |
 | `megadrive.multimega` | `opr-16140.bin`<br>`multimega_bios_2_21_e.bin` | `75548ac9aaa6e81224499f9a1403b2b42433f5b7`<br>`73fc9c014ad803e9e7d8076b3642a8a5224b3e51` | for Multi-Mega |
 | `megadrive.csdg1m` | `mpr-15768-t.bin` | `219d284dcf63ce366a4dc6d1ff767a0d2eea283d` | for CSD-G1M |
+| `megadrive.laseractive` | `laseractive_bios_1_04_u.bin`<br>`laseractive_bios_1_02_u.bin` | `aa811861f8874775075bd3f53008c8aaf59b07db`<br>`8af162223bb12fc19b414f126022910372790103` | for LaserActive with Sega's module |
 
 The Mega-CD's names are MAME's; an image with the two bytes of each word exchanged is as good. They are not to be had freely: files of one's own
 go into `userdata/firmware/megadrive/`.

@@ -11,6 +11,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <utility>
 
 namespace vitrine::cores::megadrive {
 
@@ -54,6 +55,21 @@ public:
   // The track under the head isn't sound, or none is read.
   [[nodiscard]] bool mute() const { return !plays_sound(); }
 
+  // ---- for the LaserActive's player, which works the same head another way ----
+  static constexpr std::int32_t kNoStop = -1'000'000;
+  [[nodiscard]] const Disc* disc() const { return disc_; }
+  [[nodiscard]] std::int32_t place() const { return lba_; }
+  [[nodiscard]] int track_number() const;
+  [[nodiscard]] bool seeking() const { return state_ == kSeeking; }
+  void halt();
+  void hold(bool paused);
+  void go_to(std::int32_t lba, bool paused);
+  // Each sector comes so many times, then the head goes on by so many.
+  void set_pace(int step, int repeats);
+  // It stands still at this sector, and says so once.
+  void set_stop(std::int32_t lba) { stop_ = lba; }
+  [[nodiscard]] bool take_stop() { return std::exchange(at_stop_, false); }
+
   void sync_state(emu::StateArchive& archive);
 
 private:
@@ -70,10 +86,10 @@ private:
   };
 
   [[nodiscard]] bool plays_sound() const { return state_ == kPlaying && !data_; }
-  [[nodiscard]] int track_number() const;
   void find_track();
   void advance();
   void seek(const Nibbles& nibbles, State then);
+  void move_to(std::int32_t target, State then);
   void report(int kind, const Nibbles& nibbles);
   void put(int kind, std::array<int, 3> pairs, int last);
   void put_checksum();
@@ -94,6 +110,11 @@ private:
   std::array<std::uint8_t, devices::optical::kRawSectorBytes> sector_{};
   std::array<std::uint8_t, devices::optical::kRawSectorBytes> sound_{};
   std::array<std::uint8_t, 96> subcode_{};
+  int step_ = 1;
+  int repeats_ = 1;
+  int repeated_ = 0;
+  std::int32_t stop_ = kNoStop;
+  bool at_stop_ = false;
   int fade_ = kFull;
   int fade_to_ = kFull;
 
