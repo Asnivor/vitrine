@@ -50,6 +50,7 @@ These are some of them. [docs/machines.md](docs/machines.md) lists every machine
 | **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky |
 | **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400 |
 | **Recent designs** | Commander X16, Agon Light, Neo6502, Aquarius+, Gigatron, Uzebox |
+| **Pong consoles** | Coleco Telstar and the General Instrument AY-3-8500/8550 home sets: six-game, colour (AY-3-8515) and two-axis |
 
 Each machine's models are chosen from a picker with their photographs, which can be searched by name, maker
 or chip ("6502", "SID"). Every core has a determinism test, so a movie recorded on one platform replays

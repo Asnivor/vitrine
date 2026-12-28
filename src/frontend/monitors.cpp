@@ -409,6 +409,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "gigatron") {
     return find_bezel("vga14");
   }
+  if (core == "pong") {
+    return find_bezel("tv"); // through its aerial lead, on the television of the day
+  }
   if (core == "poly88") {
     return find_bezel("bwtv");
   }

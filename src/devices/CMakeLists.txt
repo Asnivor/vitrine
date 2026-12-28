@@ -1111,8 +1111,14 @@ target_sources(vitrine_devices PRIVATE
   storage/tape/hp1ma6/hp1ma6.cpp
   storage/tape/hp1ma6/hp1ma6.h)
 
+# General Instrument's one-chip TV games: the AY-3-8500 / AY-3-8550 family.
+target_sources(vitrine_devices PRIVATE
+  games/ay38500/ay38500.cpp
+  games/ay38500/ay38500.h)
+
 # Test sources, collected by tests/CMakeLists.txt.
 set(VITRINE_DEVICE_TESTS
+  ${CMAKE_CURRENT_SOURCE_DIR}/games/ay38500/tests/ay38500_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/capricorn/tests/capricorn_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hti/tests/hti_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp

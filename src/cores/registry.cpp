@@ -157,6 +157,7 @@
 #include "cores/poisk/poisk.h"
 #include "cores/poly1/poly1.h"
 #include "cores/poly88/poly88.h"
+#include "cores/pong/pong.h"
 #include "cores/primo/primo.h"
 #include "cores/psion2/psion2.h"
 #include "cores/psion3/psion3.h"
@@ -285,6 +286,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &mk14_factory(),       &tec1_factory(),        &pmi80_factory(),        &et3400_factory(),
       &pyldin_factory(),     &horizon_factory(),     &poly88_factory(),       &cromemco_factory(),
       &gigatron_factory(),   &cc40_factory(),        &ti74_factory(),         &pc1500_factory(),
+      &pong_factory(),
       &hp85_factory(),       &dmv_factory(),         &tandy2000_factory(),    &lc80_factory(),
       &mpf1_factory(),       &mpf1p_factory(),       &instructor50_factory(), &riscpc_factory(),
       &acornsys_factory(),   &sol20_factory(),       &heathkit_factory(),     &altair_factory(),
