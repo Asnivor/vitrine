@@ -15,6 +15,17 @@
       "file": "coleco.bin",
       "offset": 0,
       "size": 8192
+    },
+    "coleco.bios_onyx": {
+      "file": "coleco.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "coleco.bios_dina": {
+      "file": "coleco.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 2
     }
   },
   "cases": [
@@ -478,6 +489,62 @@
         "audio": "88af7d43b970019a",
         "memory": "18953d2e40608cc0",
         "lag_frames": 216
+      }
+    },
+    {
+      "name": "Bit Corporation's with a game built in, European",
+      "sync": {
+        "model": "dina"
+      },
+      "frames": 230,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "7000 1K GOOD, EIGHT TIMES GOOD",
+          "MODULE 2000 NOTHING",
+          "PICTURE MEMORY GOOD",
+          "CHIP FF",
+          "DONE."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Personal Arcade",
+      "sync": {
+        "model": "arcade"
+      },
+      "frames": 200,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "7000 1K GOOD, EIGHT TIMES GOOD",
+          "MODULE 2000 NOTHING",
+          "PICTURE MEMORY GOOD",
+          "CHIP FF",
+          "DONE."
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      }
+    },
+    {
+      "name": "the Onyx",
+      "sync": {
+        "model": "onyx"
+      },
+      "frames": 340,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "7000 1K GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
       }
     }
   ]

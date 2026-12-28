@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 38 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 40 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -148,7 +148,7 @@ Hardware:
 | 40 | My Vision KH-1000 (Nichibutsu) (**done**) | 1983 [W, M]; Japan | Z80, 3.58 MHz | TMS9918A | AY-3-8910 | 2K, 16K | unverified: 6 cartridges |
 | 41 | Pyuuta Jr. (Tomy) (**done**) | 1983 [W]; Japan | TMS9995 | TMS9918A | SN76489A | as the Tutor | cartridges |
 | 42 | RX-78 Gundam (Bandai) (**done**) | 1983; Japan | Z80A | six planes | SN76489A | 30K | cartridges, tape |
-| 43 | Videopac+ G7400 (Philips), Jopac JO7400 | 1983 [W, M]; Europe | 8048, 5.911 MHz crystal | 8245 and EF9340/41 | 8245 | 64 bytes, 128, and character RAM | cartridges, Videopac+ with two layers |
+| 43 | Videopac+ G7400 (Philips), Jopac JO7400 (**done**) | 1983 [W, M]; Europe | 8048, 5.911 MHz crystal | 8245 and EF9340/41 | 8245 | 64 bytes, 128, and character RAM | cartridges, Videopac+ with two layers |
 | 44 | Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV | 15 Jul 1983 [W]; Japan; US Oct 1985; Europe Sep 1986 | 2A03, 1.79 MHz; PAL 2A07, 1.66 MHz | 2C02 PPU; RGB versions | 2A03; cartridge chips VRC6, VRC7, MMC5, N163, 5B, FDS | 2K and 2K | cartridges, hundreds of boards |
 | 45 | Othello Multivision FG-1000, FG-2000 (Tsukuda) (**done**) | 15 Jul 1983 [S]; Japan; FG-2000 1984 | as the SG-1000 | TMS9918A | SN76489A | as the SG-1000 | SG-1000 cartridges |
 | 46 | SG-1000, SG-1000 II (Sega) (**done**) | 15 Jul 1983 [W]; Japan | Z80A, 3.58 MHz | TMS9918A | SN76489A | 1K, 16K | cartridges, cards |
@@ -162,7 +162,7 @@ Hardware:
 | 54 | Halcyon (RDI) | unverified: Jan 1985, a handful sold; US | unverified: Z80 | LaserDisc | LaserDisc, speech | unknown | LaserDisc and program cartridge |
 | 55 | Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later | 20 Oct 1985 [W]; Japan; US Oct 1986; Europe 1987 | Z80A, 3.58 MHz | 315-5124, 5246: a TMS9918 with mode 4 | SN76489 variant in the VDP; YM2413 in Japan | 8K, 16K | cartridges, cards, 3D glasses |
 | 56 | Zemmix CPC-50 to CPG-120 (Daewoo) | 10 Dec 1985 [S]; Korea | Z80A, 3.58 MHz | TMS9918A family; V9938 from 1990 | AY-3-8910 | unverified: 16K up to 128K | MSX cartridges |
-| 57 | Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin | 1986 [W] or 1988 [M]; Taiwan, US | Z80, 3.58 MHz | TMS9928A or 315-5124 type | SN76489A | 2K, 16K | ColecoVision and SG-1000 cartridges |
+| 57 | Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin (**done**) | 1986 [W] or 1988 [M]; Taiwan, US | Z80, 3.58 MHz | TMS9928A or 315-5124 type | SN76489A | 2K, 16K | ColecoVision and SG-1000 cartridges |
 | 58 | Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more | unverified: from about 1986; Dendy 1992, Pegasus 1991 [W]; Asia, Russia, Poland, Brazil | 2A03 copies (UMC UA6527P and others); later NES on a chip | copies of the PPU with other timing; VT02, VT03, VT09, VT32 | 2A03, more on the VT chips | as the NES, or more | Famicom and NES cartridges, built-in games |
 | 59 | VideoSmarts, ComputerSmarts, VideoPhone (Connor) | 1986 [S]; US | unknown | video tape | tape sound | unknown | VHS, cartridges |
 | 60 | Family Computer Disk System (Nintendo) | 1986 [W]; unverified: 21 Feb; Japan | 2C33 disk and sound chip | the Famicom's | adds one wavetable voice | 32K and 8K | Mitsumi Quick Disk, 3 inch case |
@@ -1120,7 +1120,7 @@ Where only the year is known, the system stands at the start of that year. Group
 40. My Vision KH-1000 (Nichibutsu), 1983: group 9, done
 41. Pyuuta Jr. (Tomy), 1983: group 9, done
 42. RX-78 Gundam (Bandai), 1983: group 14, done
-43. Videopac+ G7400 (Philips), Jopac JO7400, 1983: group 7, small
+43. Videopac+ G7400 (Philips), Jopac JO7400, 1983: group 7, done
 44. Famicom / NES (Nintendo) and its licensed kin: Twin Famicom, Titler, AV, 1983: group 15, large
 45. Othello Multivision FG-1000, FG-2000 (Tsukuda), 1983: group 9, done
 46. SG-1000, SG-1000 II (Sega), 1983: group 9, done
@@ -1134,7 +1134,7 @@ Where only the year is known, the system stands at the start of that year. Group
 54. Halcyon (RDI), 1985: group 30, medium
 55. Sega Mark III / Master System; Korean and Brazilian models; SMS II, Handy Boy and later, 1985: group 16, medium
 56. Zemmix CPC-50 to CPG-120 (Daewoo), 1985: group 9, small
-57. Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin, 1986: group 9, small
+57. Dina / Personal Arcade (Bit Corp., Telegames), Pencil II kin, 1986: group 9, done
 58. Famiclones: Micro Genius, Dendy, Pegasus, Subor, Phantom System, Dynavision and hundreds more, 1986: group 15, medium
 59. VideoSmarts, ComputerSmarts, VideoPhone (Connor), 1986: group 30, small
 60. Family Computer Disk System (Nintendo), 1986: group 15, small

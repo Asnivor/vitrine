@@ -9,8 +9,14 @@ Coleco's console of 1982: a Z80A, Texas Instruments' TMS9928A with 16K of its ow
 | `coleco` ColecoVision | NTSC, TMS9928A | `coleco.bios`, the ADAM's OS 7 as well |
 | `coleco_pal` ColecoVision (Europe), sold by CBS | PAL, TMS9929A | `coleco.bios_pal` |
 | `splice` Splice Vision (Brazil) | as the American one | `coleco.bios_splice` |
+| `onyx` Microdigital's Onyx (Brazil), a prototype | as the American one | `coleco.bios_onyx` |
+| `arcade` Telegames' Personal Arcade, Bit Corporation's Chuang Zao Zhe 50 of 1986 | as the American one | `coleco.bios_dina`, 16K |
+| `dina` Telegames' Dina | PAL, TMS9929A | the same |
 
 The European ROM differs in 49 bytes. Its games take their time from the picture, and so run a sixth slower.
+
+The Dina and the Personal Arcade have a game, *Meteoric Shower*, in the second half of their ROM. It shows at 8000-9FFF while no cartridge is
+in. They have no expansion socket, so no Super Game Module.
 
 ## Map
 
@@ -76,6 +82,8 @@ port 53 is set, and 8K in the ROM's place while bit 1 of port 7F is clear. Many 
 - How long a step's interrupt lasts (11 us here, as in MAME) and how long the lines show it (100 us) nobody has measured.
 - What an EEPROM or the Super Game Cartridge's flash memory keeps is lost with the power: only the EEPROM is written at all.
 - Expansion Module #1, which plays Atari 2600 cartridges, is a machine by itself: that is the `atari2600` core.
+- The Dina and its kin have a second socket, for SG-1000 cartridges, and then work as that console. How the machine changes over isn't
+  documented, and MAME doesn't do it either; the `sc3000` core plays them.
 - *Super Sketch*, the Kid Vid and the light gun aren't there.
 - Splice's ROM isn't at hand, so its own start picture hasn't been seen.
 

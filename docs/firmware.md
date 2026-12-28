@@ -3144,6 +3144,8 @@ file can also be chosen by hand for any id.
 | `coleco.bios` | ColecoVision ROM | **required** | no | `ColecoVision ROM`, 8192, `45bedc4cbdeac66c7df59e9e599195c778d86a92`, ideal |
 | `coleco.bios_pal` | European ColecoVision ROM | optional | no | `European ColecoVision ROM`, 8192, `160077afb139943725c634d6539898db59f33657`, ideal |
 | `coleco.bios_splice` | Splice Vision ROM | optional | no | `Splice Vision ROM`, 8192, `faffd3f2a42d38e13638c2d69d8e06f83de267c7`, ideal |
+| `coleco.bios_onyx` | Onyx ROM | optional | no | `Onyx ROM`, 8192, `f44263221e330b2590dffc1a6f43ed2591fe19be`, ideal |
+| `coleco.bios_dina` | Dina ROM | optional | no | `Dina ROM`, 16384, `96aecec3712c94517103d894405bc98a7dafa440`, ideal |
 
 ## Magnavox Odyssey 2 and Philips Videopac (`odyssey2`)
 

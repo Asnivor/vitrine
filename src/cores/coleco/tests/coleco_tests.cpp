@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -41,6 +42,23 @@ std::vector<std::uint8_t> numbered(std::size_t kilobytes, std::size_t mark, unsi
 }
 
 } // namespace
+
+TEST_CASE("ColecoVision: the Dina plays its own game without a cartridge", "[coleco]") {
+  TestMachine own("coleco", "arcade");
+  own.run(300);
+  CHECK(own.lit_pixels() > 1000);
+  int changed = 0;
+  for (const char* control : {"P1 Keypad 1", "P1 B1", "P1 Right"}) {
+    const auto before = own.picture();
+    own.press({control}, 10, 120);
+    changed = std::max(changed, own.rows_changed(before));
+  }
+  CHECK(changed > 40);
+  TestMachine game("coleco", "arcade");
+  game.insert_file("cartridge", "consoles/coleco/unpacked/dkong.col");
+  game.run(300);
+  CHECK(game.rows_changed(own.picture()) > 40);
+}
 
 TEST_CASE("ColecoVision: the cartridges' boards are told from their contents", "[coleco]") {
   using Board = ColecoCartridge::Board;

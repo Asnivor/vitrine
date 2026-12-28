@@ -71,13 +71,21 @@ struct Model {
   const char* rom;
   const char* rom_label;
   const char* sha1;
+  bool with_game = false; // 16K of ROM, whose second half is a game in the cartridge's place, and no expansion socket
 };
-constexpr std::array<Model, 3> kModels = {
+constexpr std::array<Model, 6> kModels = {
     {{"coleco", "ColecoVision", false, "coleco.bios", "ColecoVision ROM", "45bedc4cbdeac66c7df59e9e599195c778d86a92"},
      {"coleco_pal", "ColecoVision (Europe)", true, "coleco.bios_pal", "European ColecoVision ROM",
       "160077afb139943725c634d6539898db59f33657"},
      {"splice", "Splice Vision", false, "coleco.bios_splice", "Splice Vision ROM",
-      "faffd3f2a42d38e13638c2d69d8e06f83de267c7"}}};
+      "faffd3f2a42d38e13638c2d69d8e06f83de267c7"},
+     {"onyx", "Microdigital Onyx (prototype)", false, "coleco.bios_onyx", "Onyx ROM",
+      "f44263221e330b2590dffc1a6f43ed2591fe19be"},
+     {"arcade", "Telegames Personal Arcade (Bit Corp. CZZ-50)", false, "coleco.bios_dina", "Dina ROM",
+      "96aecec3712c94517103d894405bc98a7dafa440", true},
+     {"dina", "Telegames Dina", true, "coleco.bios_dina", "Dina ROM", "96aecec3712c94517103d894405bc98a7dafa440",
+      true}}};
+constexpr std::size_t rom_size(const Model& model) { return model.with_game ? 2 * kRomSize : kRomSize; }
 
 const Model& find_model(std::string_view value) {
   const auto found = std::ranges::find(kModels, value, &Model::value);
@@ -130,12 +138,12 @@ public:
         bus_([this](std::uint16_t address) { return peek(address); },
              [this](std::uint16_t address, std::uint8_t value) { poke(address, value); }) {
     const auto rom = params.firmware ? params.firmware(model.rom) : std::nullopt;
-    if (!rom || rom->size() != kRomSize) {
+    if (!rom || rom->size() != rom_size(model)) {
       throw std::runtime_error(std::string("The ") + model.label + " needs its ROM (" + model.rom +
                                "): see the firmware manager.");
     }
     std::copy(rom->begin(), rom->end(), rom_.begin());
-    if (params.sync_settings.get_bool("super_game_module")) {
+    if (params.sync_settings.get_bool("super_game_module") && !model.with_game) {
       module_ram_.resize(kLowerSize + kUpperSize);
     }
     sound_.set_variant(0x0009, 16, false); // an SN76489A
@@ -299,7 +307,14 @@ private:
     }
     return address >= kRamBase ? &ram_[address % kRamSize] : nullptr;
   }
+  [[nodiscard]] bool plays_own_game(std::uint16_t address) const {
+    return model_.with_game && cartridge_.size() == 0 && address >= kCartridgeBase &&
+           address < kCartridgeBase + kRomSize;
+  }
   [[nodiscard]] std::uint8_t peek(std::uint16_t address) const {
+    if (plays_own_game(address)) {
+      return rom_[kRomSize + address - kCartridgeBase];
+    }
     if (address >= kCartridgeBase) {
       return cartridge_.peek(address - kCartridgeBase);
     }
@@ -307,7 +322,8 @@ private:
     return byte != nullptr ? *byte : kFloating;
   }
   std::uint8_t read(std::uint16_t address) {
-    return address >= kCartridgeBase ? cartridge_.read(address - kCartridgeBase) : peek(address);
+    return address >= kCartridgeBase && !plays_own_game(address) ? cartridge_.read(address - kCartridgeBase)
+                                                                 : peek(address);
   }
   void poke(std::uint16_t address, std::uint8_t value) {
     if (address < kRomSize) {
@@ -415,7 +431,7 @@ private:
   devices::Sn76489 sound_;
   devices::Ay3891x module_sound_;
 
-  std::array<std::uint8_t, kRomSize> rom_{};
+  std::array<std::uint8_t, 2 * kRomSize> rom_{};
   std::array<std::uint8_t, kRamSize> ram_{};
   std::vector<std::uint8_t> module_ram_; // the Super Game Module's, by its addresses; empty without one
 
@@ -486,6 +502,10 @@ public:
          "1K (33K with the Super Game Module)", "cartridge"},
         {"splice", "Zilog Z80A, 3.58 MHz", "TI TMS9928A", "SN76489A, AY-3-8910 in the Super Game Module",
          "1K (33K with the Super Game Module)", "cartridge"},
+        {"onyx", "Zilog Z80A, 3.58 MHz", "TI TMS9928A", "SN76489A, AY-3-8910 in the Super Game Module",
+         "1K (33K with the Super Game Module)", "cartridge"},
+        {"arcade", "Zilog Z80A, 3.58 MHz", "TI TMS9928A", "SN76489A", "1K", "cartridge, a game built in"},
+        {"dina", "Zilog Z80A, 3.58 MHz", "TI TMS9929A", "SN76489A", "1K", "cartridge, a game built in"},
     };
     return kParts;
   }
@@ -497,10 +517,12 @@ public:
       for (const Model& model : kModels) {
         models.push_back({model.value, model.label});
       }
-      schema.add_enum("model", "Model",
-                      "The American console, the European one that CBS sold, whose games run a sixth slower, and "
-                      "Splice's from Brazil.",
-                      "coleco", std::move(models));
+      schema.add_enum(
+          "model", "Model",
+          "The American console, the European one that CBS sold, whose games run a sixth slower, "
+          "Splice's and Microdigital's from Brazil, and Bit Corporation's of 1986 to 1988 with a game built "
+          "in, which Telegames sold as the Personal Arcade and the Dina.",
+          "coleco", std::move(models));
       schema.add_enum("controllers", "Controllers",
                       "Turbo, Dukes of Hazzard and Destructor want the steering wheel, Slither the Roller Controller, "
                       "Rocky and the sports games the Super Action Controllers.",
@@ -512,7 +534,7 @@ public:
       schema.add_bool(
           "super_game_module", "Super Game Module",
           "Opcode's module of 2012, 32K of memory and a second sound chip that many new games need. The old "
-          "ones don't notice it.",
+          "ones don't notice it. It doesn't fit the Personal Arcade and the Dina.",
           true);
       return schema;
     }();
@@ -535,8 +557,9 @@ public:
     static const std::vector<FirmwareRequirement> kFirmware = [] {
       std::vector<FirmwareRequirement> list;
       for (const Model& model : kModels) {
-        list.push_back(
-            {model.rom, model.rom_label, &model == &kModels.front(), {{model.sha1, kRomSize, model.rom_label}}});
+        if (list.empty() || list.back().id != model.rom) { // the last two have the same
+          list.push_back({model.rom, model.rom_label, list.empty(), {{model.sha1, rom_size(model), model.rom_label}}});
+        }
       }
       return list;
     }();

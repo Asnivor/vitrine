@@ -30,6 +30,9 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | K-2-8 | the speech ROMs of its modules (`cm62214` to `cm62217`, `cm62219`) | the core takes them, but none has been tried |
 | Cassette Vision (Epoch) | each cartridge's uPD777C or uPD778: its program (2K words of 12 bits) and its two pattern ROMs | no set in the archives we use; MAME names one, `cassvisn` |
 | Splice Vision (Splice, Brazil) | `placa1_bios.bin`, 8K | in MAME's set `splice`; asked for |
+| Digi Casse (Bandai) | each cartridge's processor ROM and a picture of its LCD | not dumped, as far as was found |
+| Super Micro (Palmtex, Home Computer Software) | each cartridge's microcontroller | not dumped, as far as was found |
+| Halcyon (RDI) | its ROMs, those of its cartridges and its LaserDiscs | not dumped, as far as was found |
 | OMNI Entertainment System (Milton Bradley) | the ROMs of its two processors (MP3493, MP3494) and recordings of its tapes | nobody has dumped them |
 | SN76460 consoles | Texas Instruments' data sheet | not found |
 
