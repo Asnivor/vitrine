@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -56,6 +57,7 @@ public:
     return id == emu::ServiceId::OnScreenKeyboard ? static_cast<emu::OnScreenKeyboard*>(this) : nullptr;
   }
   [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_layout() const override { return rows; }
+  void add_axis(const char* name) { controls_.add_axis(name, {-127, 127, 0}); }
 
   std::vector<emu::KeyboardRow> rows;
 
@@ -78,6 +80,9 @@ std::string typed(Keyboard& keys, std::string_view system, std::string_view scri
     std::string now;
     for (const auto i : typist.next_frame()) {
       now += (now.empty() ? "" : ",") + keys.controller().buttons()[i].name;
+    }
+    for (const auto& axis : typist.moved()) {
+      now += "X" + std::to_string(axis.value);
     }
     if (now != last) {
       flush();
@@ -103,6 +108,39 @@ std::string loading(const char* core, std::string_view name, const std::vector<s
   return loading_script(*factory, sync, name, data);
 }
 
+struct File {
+  std::string_view name; // eight letters and three
+  std::string_view contents;
+  std::uint8_t attributes = 0;
+};
+// 360 KB: the boot sector's parameters, two tables of two sectors, 112 entries, and a cluster of 1 KB to a file
+std::vector<std::uint8_t> fat_disk(const std::vector<File>& files) {
+  std::vector<std::uint8_t> d(368640);
+  constexpr std::array<std::uint8_t, 19> kParameters{0x00, 0x02, 2, 1, 0, 2, 112, 0, 0xD0, 0x02,
+                                                     0xFD, 2,    0, 9, 0, 2, 0,   0, 0};
+  std::ranges::copy(kParameters, d.begin() + 11);
+  constexpr std::size_t kTable = 512, kFolder = 5 * 512, kData = 12 * 512, kCluster = 1024;
+  std::vector<unsigned> entries{0xFFD, 0xFFF};
+  for (std::size_t i = 0; i < files.size(); ++i) {
+    std::ranges::copy(files[i].name, d.begin() + static_cast<std::ptrdiff_t>(kFolder + i * 32));
+    d[kFolder + i * 32 + 26] = static_cast<std::uint8_t>(i + 2);
+    d[kFolder + i * 32 + 11] = files[i].attributes;
+    d[kFolder + i * 32 + 28] = static_cast<std::uint8_t>(files[i].contents.size());
+    d[kFolder + i * 32 + 29] = static_cast<std::uint8_t>(files[i].contents.size() >> 8);
+    std::ranges::copy(files[i].contents, d.begin() + static_cast<std::ptrdiff_t>(kData + i * kCluster));
+    entries.push_back(0xFFF);
+  }
+  for (std::size_t i = 0; i < entries.size(); ++i) {
+    for (const std::size_t table : {kTable, 3 * kTable}) {
+      const std::size_t at = table + i * 3 / 2;
+      const unsigned value = i % 2 == 0 ? entries[i] : entries[i] << 4;
+      d[at] = static_cast<std::uint8_t>(d[at] | (value & 0xFF));
+      d[at + 1] = static_cast<std::uint8_t>(d[at + 1] | value >> 8);
+    }
+  }
+  return d;
+}
+
 } // namespace
 
 TEST_CASE("The Octopus's ROM is told where to load from when it has a hard disk", "[typing]") {
@@ -125,6 +163,11 @@ TEST_CASE("The typist presses the machine's own keys", "[typing]") {
   CHECK(typed(keys, "", "%{F1}") == "");
   CHECK(typed(keys, "", "~10{}2") == "10: 4:Key 2 4:"); // not 102 frames
   CHECK(typed(keys, "", "{Play}{Tape}a") == "4:Key A 4:");
+  // an axis has its value for so many frames, and nothing after it
+  Keyboard mouse{"Mouse Left"};
+  mouse.add_axis("Mouse X");
+  CHECK(typed(mouse, "", "{Mouse X=-20*3}{Mouse X=5}{Mouse Left*2}") == "3:X-20 1:X5 2:Mouse Left 4:");
+  CHECK(typed(mouse, "", "{Mouse Y=5}{Mouse X=}") == "");
   // a mark that nothing else knows is where the keyboard has it printed
   Keyboard c64{"Key Left Shift", "Key 2", "Key 4"};
   CHECK(typed(c64, "c64", "$").empty());
@@ -379,35 +422,7 @@ TEST_CASE("The Aleste starts MSX-DOS by itself, and a CPC's media with SHIFT hel
 }
 
 TEST_CASE("A PC's disk has DOS on it or needs it, and its program is found by name", "[typing]") {
-  struct File {
-    std::string_view name; // eight letters and three
-    std::string_view contents;
-  };
-  // 360 KB: the boot sector's parameters, two tables of two sectors, 112 entries, and a cluster of 1 KB to a file
-  const auto disk = [](const std::vector<File>& files) {
-    std::vector<std::uint8_t> d(368640);
-    constexpr std::array<std::uint8_t, 19> kParameters{0x00, 0x02, 2, 1, 0, 2, 112, 0, 0xD0, 0x02,
-                                                       0xFD, 2,    0, 9, 0, 2, 0,   0, 0};
-    std::ranges::copy(kParameters, d.begin() + 11);
-    constexpr std::size_t kTable = 512, kFolder = 5 * 512, kData = 12 * 512, kCluster = 1024;
-    std::vector<unsigned> entries{0xFFD, 0xFFF};
-    for (std::size_t i = 0; i < files.size(); ++i) {
-      std::ranges::copy(files[i].name, d.begin() + static_cast<std::ptrdiff_t>(kFolder + i * 32));
-      d[kFolder + i * 32 + 26] = static_cast<std::uint8_t>(i + 2);
-      d[kFolder + i * 32 + 28] = static_cast<std::uint8_t>(files[i].contents.size());
-      std::ranges::copy(files[i].contents, d.begin() + static_cast<std::ptrdiff_t>(kData + i * kCluster));
-      entries.push_back(0xFFF);
-    }
-    for (std::size_t i = 0; i < entries.size(); ++i) {
-      for (const std::size_t table : {kTable, 3 * kTable}) {
-        const std::size_t at = table + i * 3 / 2;
-        const unsigned value = i % 2 == 0 ? entries[i] : entries[i] << 4;
-        d[at] = static_cast<std::uint8_t>(d[at] | (value & 0xFF));
-        d[at + 1] = static_cast<std::uint8_t>(d[at + 1] | value >> 8);
-      }
-    }
-    return d;
-  };
+  const auto disk = fat_disk;
   const File bios{"IBMBIO  COM", "\xFA\x33"};
   const File empty{"IBMBIO  COM", std::string_view("\0\0", 2)};
   const File ended{"IBMBIO  COM", "\xCD\x20"};
@@ -437,6 +452,79 @@ TEST_CASE("A PC's disk has DOS on it or needs it, and its program is found by na
                                     std::pair{"m24", "~1400\n"}}) {
     CHECK(loading("ibmpc", "gauntlet.img", disk({bios, command, game}), {{"model", model}}).starts_with(wait));
   }
+}
+
+// Where the mouse clicks, by the script's own moves: "36,28x2 297,61x1".
+std::string clicks(std::string_view script) {
+  std::string out;
+  int x = 0;
+  int y = 0;
+  while (!script.empty()) {
+    if (script.starts_with("{Mouse X=") || script.starts_with("{Mouse Y=")) {
+      int& place = script[7] == 'X' ? x : y;
+      int value = 0;
+      int frames = 1;
+      const auto* end = script.data() + script.find('}');
+      const auto r = std::from_chars(script.data() + 9, end, value);
+      if (r.ptr != end) {
+        std::from_chars(r.ptr + 1, end, frames);
+      }
+      place = std::max(0, place + value * frames);
+    } else if (script.starts_with("{Mouse Left*")) {
+      const bool twice = script.find("~1{Mouse Left") == script.find('}') + 1;
+      out += (out.empty() ? "" : " ") + std::to_string(x) + "," + std::to_string(y) + (twice ? "x2" : "x1");
+      if (twice) {
+        script.remove_prefix(script.find('}') + 3); // the first of the two, and the "~1" between them
+      }
+    }
+    script.remove_prefix(script.front() == '{' ? script.find('}') + 1 : 1);
+  }
+  return out;
+}
+
+TEST_CASE("An Atari ST's program that only shows on the desktop is clicked there", "[typing][atarist]") {
+  const File demo{"DEMO    PRG", "x"};
+  const File other{"ZZZ     PRG", "x"};
+  const File text{"README  TXT", "x"};
+  const File hidden{"AAA     TXT", "x", 0x02};
+  const auto on = [](const std::vector<File>& files, std::vector<std::pair<std::string, std::string>> settings = {}) {
+    return clicks(loading("atarist", "disk.st", fat_disk(files), std::move(settings)));
+  };
+  // drive A, the window's full box, and the first or the second icon in it
+  CHECK(on({text, demo}) == "36,28x2 297,61x1 36,51x2");
+  CHECK(on({{"A       TXT", "x"}, hidden, demo}) == "36,28x2 297,61x1 108,51x2");
+  CHECK(on({demo}, {{"rom", "102"}}) == "36,28x2 289,29x1 36,51x2");
+  CHECK(on({demo}, {{"rom", "emutos"}}) == "36,28x2 314,54x1 41,51x2");
+  CHECK(on({demo}, {{"model", "megaste"}}) == "36,28x2 297,61x1 41,51x2");
+  CHECK(on({demo}, {{"monitor", "mono"}}) == "36,34x2 599,122x1 45,75x2");
+  // nothing to choose by, no program, no mouse
+  CHECK(on({demo, other}).empty());
+  CHECK(on({text}).empty());
+  CHECK(on({demo}, {{"port0", "joystick"}}).empty());
+  // a boot sector that starts
+  auto boots = fat_disk({demo});
+  unsigned sum = 0;
+  for (std::size_t i = 0; i < 510; i += 2) {
+    sum += boots[i] * 256U + boots[i + 1];
+  }
+  boots[510] = static_cast<std::uint8_t>((0x1234 - sum) >> 8);
+  boots[511] = static_cast<std::uint8_t>(0x1234 - sum);
+  CHECK(loading("atarist", "disk.st", boots).empty());
+
+  // the disk's own window: what it was made to show, among several programs too
+  constexpr std::string_view kSmall = "#E 18 11 \r\n#W 01 00 10 07 0A 09 08 A:\\*.*@\r\n";
+  const File small{"DESKTOP INF", kSmall};
+  CHECK(on({{"A       TXT", "x"}, demo, small}) == "164,96x2");
+  CHECK(on({{"A       TXT", "x"}, demo, other, small}) == "164,96x2");
+  CHECK(on({{"A       PRG", "x"}, {"B       TXT", "x"}, other, small}).empty()); // it shows no program
+  // one that shows something else is made larger, and TOS 2 and EmuTOS have no use for the file
+  CHECK(on({demo, other, small}, {{"rom", "emutos"}}).empty());
+  CHECK(on({demo, small}) == "201,61x1 36,51x2");
+  CHECK(on({demo, small}, {{"rom", "emutos"}}) == "36,28x2 314,54x1 41,51x2");
+  // as text, the largest first; and one that starts a program itself
+  const File list{"DESKTOP INF", "#E D8 11 \r\n#W 00 00 04 03 20 11 08 A:\\*.*@\r\n"};
+  CHECK(on({{"BIG     TXT", "xxxxxxxx"}, demo, list}) == "72,70x2");
+  CHECK(on({demo, {"DESKTOP INF", "#E 18 11 \r\n#Z 01 A:\\DEMO.PRG@\r\n"}}).empty());
 }
 
 TEST_CASE("An Agat starts a 140K disk from its monitor", "[typing]") {

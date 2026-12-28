@@ -124,6 +124,7 @@ add_library(vitrine_host STATIC
   shelf/start_game.cpp
   shelf/start_game.h
   typing/loading.cpp
+  typing/st_desktop.cpp
   typing/loading.h
   typing/typist.cpp
   typing/typist.h

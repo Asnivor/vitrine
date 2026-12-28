@@ -30,6 +30,7 @@ namespace vitrine::host {
 //   {Shift+P}     several together, the last pressed after the others
 //   {Shift+Break+}  the same, but all except the last held for another second (a BBC's boot)
 //   {Shift*200}   a control held for 200 frames
+//   {Mouse X=-40*3}  an axis moved by that much in each of three frames, or with no star in one
 //   {Play}        the tape deck's Play, unless it is playing already
 //   {Tape}        nothing until the tape has run and then stood still for a second: the program is in
 //   {Tape*400}    the same for 400 frames, for a machine that stops its tape for longer between two blocks
@@ -45,7 +46,13 @@ public:
 
   // The buttons to hold in the next frame. Call it once a frame.
   [[nodiscard]] std::vector<std::size_t> next_frame();
-  // ...and them pressed in a frame's input; what it pressed in the frame before is let go.
+  struct Axis {
+    std::size_t index = 0;
+    int value = 0;
+  };
+  // ...and the axes that move in it, after next_frame().
+  [[nodiscard]] const std::vector<Axis>& moved() const { return moved_; }
+  // Both into a frame's input; what it pressed in the frame before is let go.
   void fill(emu::InputFrame& input);
 
 private:
@@ -55,6 +62,7 @@ private:
     std::vector<std::size_t> held;
     Kind kind = Kind::Keys;
     int still = 0; // for how many frames the tape must have stood
+    std::vector<Axis> axes;
   };
 
   [[nodiscard]] std::size_t find(std::string_view control) const; // npos: there is none
@@ -64,6 +72,11 @@ private:
   void press(const std::vector<std::size_t>& keys, bool keep_modifiers = false);
 
   std::vector<std::string> names_;
+  struct Known {
+    std::string name;
+    int neutral = 0;
+  };
+  std::vector<Known> axes_;
   void learn_legends(const emu::OnScreenKeyboard* keyboard);
   void learn_shifted(const emu::OnScreenKeyboard* keyboard);
 
@@ -78,6 +91,7 @@ private:
   int tape_still_ = 0;     // frames
   std::deque<Step> steps_;
   std::vector<std::size_t> pressed_; // by fill()
+  std::vector<Axis> moved_;
 };
 
 } // namespace vitrine::host

@@ -1323,6 +1323,9 @@ int cmd_run_script(const Args& args, host::Session& session, Watchdog& watchdog,
     for (const auto key : typist.next_frame()) {
       input.override_button(key, true);
     }
+    for (const auto& axis : typist.moved()) {
+      input.override_axis(axis.index, axis.value);
+    }
     session.run_frame(input.latch_overrides_only());
     dump_frame(dumper, session, args, crop);
     watchdog.tick();

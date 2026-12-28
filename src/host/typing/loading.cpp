@@ -28,6 +28,7 @@
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/core.h"
 #include "host/core_settings.h"
+#include "host/typing/st_desktop.h"
 #include "media/medium/medium.h"
 
 #include <algorithm>
@@ -1498,6 +1499,55 @@ std::string pc_disk(Bytes data, std::string_view name, const emu::SettingsValues
   }
 }
 
+// TOS starts a disk's boot sector or the programs in its AUTO folder. Any other program waits on the desktop.
+std::string st_disk(Bytes data, std::string_view name, const emu::SettingsValues& sync, std::string_view model) {
+  constexpr std::size_t kSector = 512;
+  constexpr unsigned kBoots = 0x1234;         // the sum of a boot sector's words
+  constexpr std::uint64_t kLargest = 4 << 20; // a hard disk has a desktop file of its own
+  if (sync.get_string("port0") != "mouse") {
+    return {};
+  }
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files || !medium.volumes.front().source ||
+        !medium.volumes.front().files->name().starts_with("FAT") || medium.volumes.front().source->size() > kLargest) {
+      return {};
+    }
+    std::array<std::uint8_t, kSector> boot{};
+    medium.volumes.front().source->read(0, boot);
+    unsigned sum = 0;
+    for (std::size_t i = 0; i < boot.size(); i += 2) {
+      sum += boot[i] * 256U + boot[i + 1];
+    }
+    if ((sum & 0xffff) == kBoots) {
+      return {};
+    }
+    const auto& disk = *medium.volumes.front().files;
+    const auto files = disk.list();
+    std::string program = lower(program_on(files, name, "prg tos app"));
+    for (const auto& file : files) {
+      const std::string whole = lower(file.name);
+      if (!program.empty() && !file.folder &&
+          (whole == program + ".prg" || whole == program + ".tos" || whole == program + ".app")) {
+        program = whole;
+        break;
+      }
+    }
+    const std::string rom =
+        sync.get_string(model.ends_with("ste") ? (model == "megaste" ? "megaste_rom" : "ste_rom") : "rom");
+    StDesk desk;
+    desk.desktop = rom == "emutos"                ? StDesktop::EmuTos
+                   : rom == "100" || rom == "102" ? StDesktop::Tos1
+                   : rom.starts_with("2")         ? StDesktop::Tos2
+                                                  : StDesktop::Tos14;
+    desk.mono = sync.get_string("monitor") != "colour";
+    desk.memory_test = desk.desktop == StDesktop::Tos2;
+    return st_desktop_script(disk, program, desk);
+  } catch (const std::exception&) {
+    return {}; // no disk that can be read
+  }
+}
+
 // A TV-Computer's .cas file holds a program that starts once it is loaded, or one that waits for RUN.
 bool tvc_starts_itself(Bytes file) {
   constexpr std::size_t kAutostart = 0x84;
@@ -1986,6 +2036,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
 
   if (core == "apple1") {
     return tape ? apple1_script(name) : apple1_program_script(data);
+  }
+  if (core == "atarist") {
+    return st_disk(data, name, sync, model);
   }
   if (core == "amstradcpc" && (dump || one_of(ext, "dsk edsk"))) {
     return model == "Aleste520EX" ? aleste_disk(data, name) : amstrad_disk(data, name);

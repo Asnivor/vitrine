@@ -199,6 +199,15 @@ hash. No firmware is embedded.
   Enchanted Land, the Overscan Demos and Nostalgic among them. No Cooper once took the ST for an STE, by a palette
   register that kept a fourth bit. Spectrum 512 pictures come out clean at 50 Hz (a slideshow, on ST and STE) and at
   60 Hz (Place to Be Again's title, STE).
+- **Programs on the desktop** (28 December 2026). TOS starts a boot sector or the AUTO folder; about one TOSEC demo disk
+  in thirteen has neither, only a program to be double-clicked. `src/host/typing/st_desktop.cpp` works out where that is
+  and moves the mouse there: from the disk's folder in the order the desktop sorts it, and its DESKTOP.INF's windows,
+  scroll bars, view and mode. Without a window it opens drive A, makes that window as large as the screen and scrolls it.
+  The places were measured on TOS 1.00, 1.02, 1.04, 1.62, 2.06 and EmuTOS, in colour and in monochrome. With several
+  programs it goes by the image's name, or by the one program that the disk's own window was made to show.
+- Two faults came to light on the way. The blitter started its word over whenever TOS set the busy bit again, so every
+  menu that closed on an STE or Mega ST smeared what was under it. And the HD6301 took serial bits where its own clock
+  happened to tick: at 3 of 128 alignments the ST's bytes came through spoilt and the mouse stayed dead.
 - Grotesque requires OMEGA_92.PRG in AUTO on the 1 MB STE, as described in
   OMEGA.TXT. A temporary copy with that layout showed the Omega graphic after
   the XSINT fix. Its 600-frame WAV lasted 12.003 seconds with nonzero samples.

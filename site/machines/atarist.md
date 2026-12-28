@@ -5,7 +5,7 @@ Use the 520STFM for most games. Some later ones need 1 MB, which you can set und
 
 ## Starting a disk
 
-Most game disks start by themselves when the machine is switched on. If you end up at the desktop, double-click the icon for drive A and then the program, which has a name ending in `.PRG` or `.TOS`.
+Most game disks start by themselves when the machine is switched on. If a disk holds one program that only appears on the desktop, Vitrine moves the mouse to it and double-clicks it for you, so leave the mouse alone for the first half minute. When there are several programs you choose: double-click the icon for drive A and then the program, which has a name ending in `.PRG` or `.TOS`.
 
 ## Monochrome programs
 

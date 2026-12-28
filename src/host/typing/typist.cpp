@@ -940,6 +940,9 @@ Typist::Typist(emu::Core& core, std::string_view system)
   for (const auto& button : core.controller().buttons()) {
     names_.push_back(button.name);
   }
+  for (const auto& axis : core.controller().axes()) {
+    axes_.push_back({axis.name, axis.spec.neutral});
+  }
   // The Model 100's sisters are marked otherwise, the Olivetti M10 by its country too; the SPC-1500 unlike the SPC-1000.
   // The Pravetz, which are Apple IIs too, have the shifted marks that most machines share.
   const bool own_marks = find("Quote") != kNone || find("Pad Esc") != kNone || find("TTY Lock") != kNone;
@@ -1156,6 +1159,22 @@ void Typist::type(std::string_view script) {
         steps_.push_back({kTapeLongest, {}, Kind::Tape, still});
         continue;
       }
+      const auto equals = names.find('=', 1);
+      const auto axis =
+          std::ranges::find_if(axes_, [&](const Known& known) { return same(known.name, names.substr(0, equals)); });
+      if (equals != std::string_view::npos && axis != axes_.end()) {
+        int value = 0;
+        int frames = 1;
+        const auto* end = names.data() + names.size();
+        const auto r = std::from_chars(names.data() + equals + 1, end, value);
+        if (r.ptr != end && *r.ptr == '*') {
+          std::from_chars(r.ptr + 1, end, frames);
+        }
+        if (r.ec == std::errc{} && frames > 0) {
+          steps_.push_back({frames, {}, Kind::Keys, 0, {{static_cast<std::size_t>(axis - axes_.begin()), value}}});
+        }
+        continue;
+      }
       if (const auto star = names.find('*', 1); star != std::string_view::npos) {
         int frames = 0;
         std::from_chars(names.data() + star + 1, names.data() + names.size(), frames);
@@ -1202,6 +1221,7 @@ void Typist::type(std::string_view script) {
 }
 
 std::vector<std::size_t> Typist::next_frame() {
+  moved_.clear();
   if (steps_.empty()) {
     return {};
   }
@@ -1221,6 +1241,7 @@ std::vector<std::size_t> Typist::next_frame() {
   }
   auto& step = steps_.front();
   auto held = step.held;
+  moved_ = step.axes;
   if (--step.frames <= 0) {
     steps_.pop_front();
   }
@@ -1249,9 +1270,16 @@ void Typist::fill(emu::InputFrame& input) {
   for (const auto i : pressed_) {
     input.set_pressed(i, false);
   }
+  const auto was = moved_;
   pressed_ = next_frame();
   for (const auto i : pressed_) {
     input.set_pressed(i, true);
+  }
+  for (const auto& axis : was) {
+    input.set_axis(axis.index, axes_[axis.index].neutral);
+  }
+  for (const auto& axis : moved_) {
+    input.set_axis(axis.index, axis.value);
   }
 }
 

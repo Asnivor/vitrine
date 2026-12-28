@@ -189,7 +189,7 @@ atari030 drive_a * : itself
 atari030 drive_b * : itself
 atari030 hard_disk * : itself
 atari030 scsi_disk * : itself
-atarist drive_a * : itself
+atarist drive_a * : itself, or by the mouse if its program only shows on the desktop
 atarist drive_b * : itself
 atarist hard_disk * : itself
 falcon030 drive_a * : itself

@@ -3254,6 +3254,9 @@ const emu::InputFrame& App::latch_input() {
       for (const auto i : typist_->next_frame()) {
         input_chain_.override_button(i, true);
       }
+      for (const auto& axis : typist_->moved()) {
+        input_chain_.override_axis(axis.index, axis.value);
+      }
     }
   }
   if (!keyboard_keys_.idle()) {
