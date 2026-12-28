@@ -91,6 +91,7 @@ atari2600 cartridge * : itself
 vc4000 cartridge * : itself
 arcadia cartridge * : itself
 coleco cartridge * : itself
+atari5200 cartridge * : itself
 odyssey2 cartridge * : itself
 champion2711 cartridge * : itself
 intellivision cartridge * : itself

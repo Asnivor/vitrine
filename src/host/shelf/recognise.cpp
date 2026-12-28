@@ -162,6 +162,10 @@ constexpr FolderWord kFolders[] = {
     {"atari - 2600", "atari2600"},
     {"atari2600", "atari2600"},
     {"a2600", "atari2600"},
+    {"atari 5200", "atari5200"},
+    {"atari - 5200", "atari5200"},
+    {"atari5200", "atari5200"},
+    {"a5200", "atari5200"},
     {"atari 8bit", "atari800"},
     {"atari 8-bit", "atari800"},
     {"atari800", "atari800"},
@@ -1210,6 +1214,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (d.size() >= 16 && d[0] == 0x96 && d[1] == 0x02 && ((d[4] == 128 && d[5] == 0) || (d[4] == 0 && d[5] <= 2))) { // ATR
     return {"atari800"};
   }
+  if (starts(d, "CART") && d.size() > 7 && d[4] == 0 && d[5] == 0 && d[6] == 0) { // with its board's number
+    constexpr std::array<std::uint8_t, 10> kConsole = {4, 6, 7, 16, 19, 20, 71, 72, 73, 74};
+    if (std::ranges::find(kConsole, d[7]) != kConsole.end()) {
+      return {"atari5200"};
+    }
+  }
   if (starts(d, "AT8X") || starts(d, "CART") || starts(d, "FUJI")) {
     return {"atari800"};
   }
@@ -1470,6 +1480,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"atx", {"atari800"}},
       {"xex", {"atari800"}},
       {"car", {"atari800"}},
+      {"a52", {"atari5200"}},
       {"mgt", {"samcoupe", "zxspectrum"}},
       {"sad", {"samcoupe"}},
       {"tap", {"zxspectrum", "oric", "c64"}},
@@ -2044,7 +2055,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 27> kKeptAsBin = {"atari2600", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 28> kKeptAsBin = {"atari2600", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

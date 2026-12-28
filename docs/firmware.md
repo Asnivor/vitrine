@@ -3128,6 +3128,14 @@ file can also be chosen by hand for any id.
 | `champion2711.exec` | Champion 2711 program (9501-01009) | **required** | no | `9501-01009`, 4096, `f4d126d3462ad351da4b75d76c75942d5a6f27ef`, ideal |
 | `champion2711.charset` | AY-3-8800-1 character set | **required** | no | `AY-3-8800-1, drawn by hand`, 512, `60ef45d51d102cd3af78787008d9aed848137bee`, ideal |
 
+## Atari 5200 (`atari5200`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atari5200.os` | 5200 ROM | optional | no | `5200 ROM (CO19156)`, 2048, `6ad7a1e8c9fad486fbec9498cb48bf5bc3adc530`, ideal |
+| `atari5200.os_a` | 5200 ROM, the model with two sockets | optional | no | `5200 ROM (CO19156A)`, 2048, `1d2a3f00109d75d2d79fecb565775eb95b7d04d5`, ideal |
+| `atari5200.altirra_os` | AltirraOS (5200) | **required** | yes | `AltirraOS for the 5200`, 2048, `4d39662841c2045bd050c52bb44429b221ba9d6b`, acceptable |
+
 ## ColecoVision (`coleco`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

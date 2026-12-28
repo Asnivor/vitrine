@@ -3,6 +3,7 @@
 
 #include "cores/amis2000/amis2000.h"
 #include "cores/atari2600/atari2600.h"
+#include "cores/atari5200/atari5200.h"
 #include "cores/coleco/coleco.h"
 #include "cores/mb8841/mb8841.h"
 #include "cores/mm5799/mm5799.h"
@@ -328,6 +329,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &atari2600_factory(),  &vc4000_factory(), &tvgc_factory(), &odyssey2_factory(), &champion2711_factory(),
       &intellivision_factory(), &gamewatch_factory(), &lcdgames_factory(), &vfdgames_factory(),
       &microvision_factory(), &k28_factory(), &selectagame_factory(), &advision_factory(), &arcadia_factory(), &coleco_factory(),
+      &atari5200_factory(),
       &abc1600_factory(),    &jukebox_factory(),     &testcore_factory(),
   });
   return kCores;

@@ -36,7 +36,7 @@ public:
   }
   // Its first half alone, for a machine that holds the CPU before the access: it calls the CPU's access() itself.
   void decode() {
-    if (!watching_ || !cpu_.sync()) {
+    if (!watching_ || !cpu_.sync() || cpu_.rdy_pin()) { // held, it only fetches again
       cpu_.decode();
       return;
     }

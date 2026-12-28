@@ -178,6 +178,7 @@ vitrine_target_defaults(vitrine_c64)
 add_library(vitrine_atari800 STATIC
   atari800/atari800.cpp
   atari800/atari800.h
+  atari800/bus_timing.h
   atari800/cartridge.cpp
   atari800/cartridge.h
   atari800/keyboard.h
@@ -189,6 +190,8 @@ add_library(vitrine_atari800 STATIC
   atari800/palette.h
   atari800/program.cpp
   atari800/program.h
+  atari800/screen.cpp
+  atari800/screen.h
   atari800/sio.cpp
   atari800/sio.h
   atari800/tape.cpp
@@ -1336,6 +1339,17 @@ add_library(vitrine_arcadia STATIC
   arcadia/cartridge.h)
 target_link_libraries(vitrine_arcadia PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_arcadia)
+
+add_library(vitrine_atari5200 STATIC
+  atari5200/atari5200.cpp
+  atari5200/atari5200.h
+  atari5200/cartridge.cpp
+  atari5200/cartridge.h
+  atari5200/controls.cpp
+  atari5200/controls.h
+)
+target_link_libraries(vitrine_atari5200 PUBLIC vitrine::emu PRIVATE vitrine_atari800 vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_atari5200)
 
 add_library(vitrine_coleco STATIC
   coleco/coleco.cpp
@@ -2857,7 +2871,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_gamemachine vitrine_sv8000 vitrine_atari2600 vitrine_vc4000 vitrine_tvgc
                                             vitrine_odyssey2 vitrine_champion2711 vitrine_intellivision vitrine_lcdgames vitrine_vfdgames
                                             vitrine_microvision vitrine_k28 vitrine_selectagame
-                                            vitrine_advision vitrine_arcadia vitrine_coleco)
+                                            vitrine_advision vitrine_arcadia vitrine_coleco
+                                            vitrine_atari5200)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)
 vitrine_target_defaults(vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_adam)

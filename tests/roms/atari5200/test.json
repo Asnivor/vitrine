@@ -1,0 +1,265 @@
+{
+  "core": "atari5200",
+  "firmware": {
+    "atari5200.os": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "atari5200.os_a": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "atari5200.altirra_os": {
+      "file": "bios.bin",
+      "offset": 0,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "four controllers, each key",
+      "sync": {
+        "controllers": "4"
+      },
+      "media": {
+        "cartridge": "atari5200.bin"
+      },
+      "frames": 1012,
+      "keys": [
+        {
+          "from": 330,
+          "to": 350,
+          "press": [
+            "P1 Up",
+            "P2 Upper Fire",
+            "P3 2",
+            "P4 7"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 382,
+          "press": [
+            "P1 Down",
+            "P2 Start",
+            "P3 3",
+            "P4 8"
+          ]
+        },
+        {
+          "from": 394,
+          "to": 414,
+          "press": [
+            "P1 Left",
+            "P2 Pause",
+            "P3 4",
+            "P4 9"
+          ]
+        },
+        {
+          "from": 426,
+          "to": 446,
+          "press": [
+            "P1 Right",
+            "P2 Reset",
+            "P3 5",
+            "P4 *"
+          ]
+        },
+        {
+          "from": 458,
+          "to": 478,
+          "press": [
+            "P1 Fire",
+            "P2 1",
+            "P3 6",
+            "P4 0"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 510,
+          "press": [
+            "P1 Upper Fire",
+            "P2 2",
+            "P3 7",
+            "P4 #"
+          ]
+        },
+        {
+          "from": 522,
+          "to": 542,
+          "press": [
+            "P1 Start",
+            "P2 3",
+            "P3 8",
+            "P4 Up"
+          ]
+        },
+        {
+          "from": 554,
+          "to": 574,
+          "press": [
+            "P1 Pause",
+            "P2 4",
+            "P3 9",
+            "P4 Down"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 606,
+          "press": [
+            "P1 Reset",
+            "P2 5",
+            "P3 *",
+            "P4 Left"
+          ]
+        },
+        {
+          "from": 618,
+          "to": 638,
+          "press": [
+            "P1 1",
+            "P2 6",
+            "P3 0",
+            "P4 Right"
+          ]
+        },
+        {
+          "from": 650,
+          "to": 670,
+          "press": [
+            "P1 2",
+            "P2 7",
+            "P3 #",
+            "P4 Fire"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 702,
+          "press": [
+            "P1 3",
+            "P2 8",
+            "P3 Up",
+            "P4 Upper Fire"
+          ]
+        },
+        {
+          "from": 714,
+          "to": 734,
+          "press": [
+            "P1 4",
+            "P2 9",
+            "P3 Down",
+            "P4 Start"
+          ]
+        },
+        {
+          "from": 746,
+          "to": 766,
+          "press": [
+            "P1 5",
+            "P2 *",
+            "P3 Left",
+            "P4 Pause"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 798,
+          "press": [
+            "P1 6",
+            "P2 0",
+            "P3 Right",
+            "P4 Reset"
+          ]
+        },
+        {
+          "from": 810,
+          "to": 830,
+          "press": [
+            "P1 7",
+            "P2 #",
+            "P3 Fire",
+            "P4 1"
+          ]
+        },
+        {
+          "from": 842,
+          "to": 862,
+          "press": [
+            "P1 8",
+            "P2 Up",
+            "P3 Upper Fire",
+            "P4 2"
+          ]
+        },
+        {
+          "from": 874,
+          "to": 894,
+          "press": [
+            "P1 9",
+            "P2 Down",
+            "P3 Start",
+            "P4 3"
+          ]
+        },
+        {
+          "from": 906,
+          "to": 926,
+          "press": [
+            "P1 *",
+            "P2 Left",
+            "P3 Pause",
+            "P4 4"
+          ]
+        },
+        {
+          "from": 938,
+          "to": 958,
+          "press": [
+            "P1 0",
+            "P2 Right",
+            "P3 Reset",
+            "P4 5"
+          ]
+        },
+        {
+          "from": 970,
+          "to": 990,
+          "press": [
+            "P1 #",
+            "P2 Fire",
+            "P3 1",
+            "P4 6"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the model with two sockets",
+      "sync": {
+        "model": "a5200a",
+        "controller1": "trak_ball"
+      },
+      "media": {
+        "cartridge": "atari5200.bin"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 330,
+          "to": 400,
+          "press": [
+            "P1 Fire",
+            "P2 Right"
+          ]
+        }
+      ]
+    }
+  ]
+}
