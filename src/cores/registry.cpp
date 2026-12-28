@@ -99,6 +99,7 @@
 #include "cores/fmtowns/fmtowns.h"
 #include "cores/fp1100/fp1100.h"
 #include "cores/galaksija/galaksija.h"
+#include "cores/gamecom/gamecom.h"
 #include "cores/gameboy/gameboy.h"
 #include "cores/gamemachine/gamemachine.h"
 #include "cores/gamemaster/gamemaster.h"
@@ -442,6 +443,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &vboy_factory(),
       &wonderswan_factory(),
       &ngp_factory(),
+      &gamecom_factory(),
       &neogeocd_factory(),     &snes_factory(),
       &cdi_factory(),
       &abc1600_factory(),      &jukebox_factory(),

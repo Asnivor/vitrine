@@ -360,6 +360,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vboy/tests/vboy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/wonderswan/tests/wonderswan_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ngp/tests/ngp_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gamecom/tests/gamecom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neogeocd/tests/neogeocd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/snes/tests/snes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cdi/tests/cdi_tests.cpp

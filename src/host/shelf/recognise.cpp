@@ -270,6 +270,11 @@ constexpr FolderWord kFolders[] = {
     {"neogeo pocket color", "ngp", "color"},
     {"neo geo pocket color", "ngp", "color"},
     {"snk neo geo pocket color", "ngp", "color"},
+    {"gamecom", "gamecom"},
+    {"game.com", "gamecom"},
+    {"game com", "gamecom"},
+    {"tiger game.com", "gamecom"},
+    {"tiger gamecom", "gamecom"},
     {"neogeo", "neogeo"},
     {"neo geo", "neogeo"},
     {"neo-geo", "neogeo"},
@@ -1758,6 +1763,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"ngp", {"ngp"}},
       {"ngc", {"ngp"}},
       {"ngpc", {"ngp"}},
+      {"tgc", {"gamecom"}},
       {"cps", {"cpschanger"}},
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
@@ -2441,7 +2447,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 53> kKeptAsBin = {"ngp", "wonderswan", "vboy", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 54> kKeptAsBin = {"gamecom", "ngp", "wonderswan", "vboy", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

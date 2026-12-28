@@ -1,0 +1,257 @@
+{
+  "core": "gamecom",
+  "firmware": {
+    "gamecom.internal": {
+      "file": "gamecom.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "gamecom.external": {
+      "file": "gamecom.bin",
+      "offset": 4096,
+      "size": 4096,
+      "times": 64
+    }
+  },
+  "cases": [
+    {
+      "name": "Game.com",
+      "sync": {
+        "model": "gamecom"
+      },
+      "media": {
+        "cartridge": "cartridge.tgc"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 230,
+          "to": 237,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 249,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 261,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 273,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 285,
+          "press": [
+            "P1 Menu"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 297,
+          "press": [
+            "P1 Pause"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 309,
+          "press": [
+            "P1 Sound"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 321,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 333,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 345,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 357,
+          "press": [
+            "P1 D"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 369,
+          "press": [
+            "Console Power"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 381,
+          "press": [
+            "P1 Pen"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GAME.COM TEST",
+          "PROCESSOR OK",
+          "TIMER OK",
+          "CLOCK OK",
+          "RECTANGLES OK",
+          "CARTRIDGE OK",
+          "KEYS OK",
+          "POWER OK",
+          "PEN OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {}
+    },
+    {
+      "name": "Pocket Pro without a cartridge",
+      "sync": {
+        "model": "pocket"
+      },
+      "frames": 420,
+      "keys": [
+        {
+          "from": 230,
+          "to": 237,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 242,
+          "to": 249,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 254,
+          "to": 261,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 273,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 285,
+          "press": [
+            "P1 Menu"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 297,
+          "press": [
+            "P1 Pause"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 309,
+          "press": [
+            "P1 Sound"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 321,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 333,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 345,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 357,
+          "press": [
+            "P1 D"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 369,
+          "press": [
+            "Console Power"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 381,
+          "press": [
+            "P1 Pen"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GAME.COM TEST",
+          "PROCESSOR OK",
+          "TIMER OK",
+          "CLOCK OK",
+          "RECTANGLES OK",
+          "NO CARTRIDGE",
+          "KEYS OK",
+          "POWER OK",
+          "PEN OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {}
+    }
+  ]
+}

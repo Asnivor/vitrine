@@ -501,6 +501,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.wsc", bytes("")) == "wonderswan");
   CHECK(first("x.ngp", bytes("")) == "ngp");
   CHECK(first("x.ngc", bytes("")) == "ngp");
+  CHECK(first("x.tgc", bytes("")) == "gamecom");
   CHECK(first("x.lnx", bytes("LYNX")) == "atarilynx");
   CHECK(first("Atari Lynx/x.bin", bytes("")) == "atarilynx");
   CHECK(first("g/x.o", bytes("123456BS93")) == "atarilynx");

@@ -1463,6 +1463,13 @@ add_library(vitrine_ngp STATIC
 target_link_libraries(vitrine_ngp PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_ngp)
 
+add_library(vitrine_gamecom STATIC
+  gamecom/gamecom.cpp
+  gamecom/gamecom.h
+)
+target_link_libraries(vitrine_gamecom PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_gamecom)
+
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
   neogeocd/drive.h
@@ -3268,6 +3275,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_vboy
                                             vitrine_wonderswan
                                             vitrine_ngp
+                                            vitrine_gamecom
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

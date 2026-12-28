@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 71 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 72 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -295,7 +295,7 @@ Hardware:
 | 115 | Pippin @WORLD, Atmark (Apple, Bandai, Katz) | 1996 [W, M]; unverified: 28 Mar; Japan; US Sep 1996 | PowerPC 603, 66 MHz | Taos, Valkyrie type | Awacs type, 16 bit | 6M | CD-ROM, signed |
 | 116 | Nintendo 64 (Nintendo) | 23 Jun 1996 [W]; Japan; US Sep 1996; Europe Mar 1997 | VR4300, 93.75 MHz; RSP, 62.5 MHz | RDP | by the RSP, a DAC | 4M, 8M with the pack | cartridges to 64M; five copy-protection chips |
 | 117 | Sufami Turbo (Bandai) | unverified: Aug 1996; Japan | the SNES's | the SNES's | the SNES's | the SNES's | two small cartridges |
-| 118 | Game.com (Tiger); Pocket, Pocket Pro | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
+| 118 | Game.com (Tiger); Pocket, Pocket Pro (**done**) | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
 | 119 | Dreamcast VMU (Sega) | 1998 [W]; unverified: 30 Jul; Japan | LC86K87 (LC8670), 32 kHz to 6 MHz | 48x32 LCD | piezo | 512 bytes, 128K flash | downloads from games |
 | 120 | Game Boy Color (Nintendo) (**done**) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |
 | 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) (**done**) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
@@ -1195,7 +1195,7 @@ Where only the year is known, the system stands at the start of that year. Group
 115. Pippin @WORLD, Atmark (Apple, Bandai, Katz), 1996: group 31, large
 116. Nintendo 64 (Nintendo), 1996: group 32, very large
 117. Sufami Turbo (Bandai), 1996: group 19, small
-118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, small
+118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, done
 119. Dreamcast VMU (Sega), 1998: group 22, small
 120. Game Boy Color (Nintendo), 1998: group 21, done
 121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, done

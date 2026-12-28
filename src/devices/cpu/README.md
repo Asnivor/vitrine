@@ -36,6 +36,7 @@ CPU cores used by Vitrine's machines.
 | `v810/` | NEC V810 (32-bit), and the Virtual Boy's NVC |
 | `v30mz/` | NEC V30MZ, a quick 80186 (WonderSwan) |
 | `tlcs900h/` | Toshiba TLCS-900/H, 32 bits inside (Neo Geo Pocket) |
+| `sm8500/` | Sharp SM8500, eight bits (Game.com) |
 | `cdp1802/` | RCA CDP1802 (COSMAC) processor |
 | `tms1000/` | Texas Instruments TMS1000, TMS1100, TMS1400, TMS0970 and TMS0980 processors |
 | `hmcs40/` | Hitachi HMCS43 to 47, the processors of many fluorescent tabletop games |

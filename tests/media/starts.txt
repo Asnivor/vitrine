@@ -123,6 +123,8 @@ cpschanger cartridge * : itself
 vboy cartridge * : itself
 wonderswan cartridge * : itself
 ngp cartridge * : itself
+gamecom cartridge * : open
+gamecom cartridge2 * : open
 snes cartridge * : itself
 snes small st : itself
 snes small gb : itself

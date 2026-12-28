@@ -4728,3 +4728,14 @@ Each console's own program. Games call it, so there is no doing without.
 | `ngp.color_bios` | `ngpcbios.rom` (64K, MAME's set `ngpc`) | `edc13192054a59be49c6d55f83b70e2510968e86` | for the Color |
 
 Not to be had freely: files of one's own go into `userdata/firmware/ngp/`, under any names.
+
+## Game.com (`gamecom`)
+
+The processor's own ROM and the console's program. Both models need both.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `gamecom.internal` | `internal.bin` (4K, MAME's set `gamecom`) | `03368237e8fed4a8724f3b4a1596cf4b17c96d33` | yes |
+| `gamecom.external` | `external.bin` (256K, the same set) | `97f782e72d738f4d7b861363266bf46b438d9b50` | yes |
+
+Not to be had freely: files of one's own go into `userdata/firmware/gamecom/`.
