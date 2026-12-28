@@ -170,3 +170,68 @@ TEST_CASE("VERA: FX fills four bytes from its cache and multiplies", "[x16]") {
                                (static_cast<std::uint32_t>(memory[0x3003]) << 24);
   CHECK(static_cast<std::int32_t>(result) == -2100);
 }
+
+TEST_CASE("VERA: line compare includes bit eight and is separately acknowledged", "[x16]") {
+  Board board;
+  board.vera.write(8, 0);
+  board.vera.write(6, 0x82); // line compare bit 8 and line-match enable
+  board.vera.write(8, 0);
+  board.vera.write(6, 0x82);
+  board.vera.write(8, 0); // keep the low part at zero
+  board.vera.write(6, 0x82 | 0x80);
+  // $9F06 combines bit 8 of the compare with bit 8 of the current line.
+  CHECK((board.vera.peek(6) & 0xC0) == 0x80);
+  board.run(Vera::kLineDots * 256 - 1);
+  CHECK_FALSE(board.vera.interrupt());
+  board.run(1);
+  CHECK(board.vera.interrupt());
+  CHECK((board.vera.read(7) & 3) == 2);
+  board.vera.write(7, 2);
+  CHECK_FALSE(board.vera.interrupt());
+}
+
+TEST_CASE("VERA: its sample queue becomes full and reset makes it empty", "[x16]") {
+  Board board;
+  for (int index = 0; index < 4095; ++index) {
+    board.vera.write(0x1D, 0x55);
+  }
+  // The queue holds 4095 bytes. Writing one more must not change its count.
+  CHECK((board.vera.read(0x1B) & 0xC0) == 0x80);
+  board.vera.write(0x1D, 0xAA);
+  CHECK((board.vera.read(0x1B) & 0xC0) == 0x80);
+  board.vera.write(0x1B, 0x80);
+  CHECK((board.vera.read(0x1B) & 0xC0) == 0x40);
+}
+
+TEST_CASE("VERA: the SPI control reports select and transfer busy", "[x16]") {
+  Board board;
+  board.vera.write(0x1F, 1);
+  CHECK((board.vera.peek(0x1F) & 1) == 1);
+  board.vera.write(0x1E, 0xA5);
+  // Fast SPI exchanges take 20 dot clocks and set the busy bit.
+  CHECK((board.vera.peek(0x1F) & 0x80) == 0x80);
+  board.run(19);
+  CHECK((board.vera.peek(0x1F) & 0x80) == 0x80);
+  board.run(1);
+  CHECK((board.vera.peek(0x1F) & 0x80) == 0);
+}
+
+TEST_CASE("VERA: a saved sample queue continues the same fill afterwards", "[x16]") {
+  Board board;
+  for (int index = 0; index < 200; ++index) {
+    board.vera.write(0x1D, 0x20);
+  }
+  std::vector<std::byte> state;
+  auto writer = StateArchive::writer(state);
+  board.vera.sync_state(writer);
+  Board other;
+  auto reader = StateArchive::reader(state);
+  other.vera.sync_state(reader);
+  for (int index = 0; index < 200; ++index) {
+    board.vera.write(0x1D, 0x30);
+    other.vera.write(0x1D, 0x30);
+  }
+  CHECK(board.vera.read(0x1B) == other.vera.read(0x1B));
+  CHECK_FALSE((board.vera.peek(0x1B) & 0xC0) == 0x80);
+  CHECK_FALSE((board.vera.peek(0x1B) & 0xC0) == 0x40);
+}

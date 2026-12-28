@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/cpu/r800/r800.h"
-
 #include "devices/cpu/z80/z80.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
@@ -282,5 +283,173 @@ TEST_CASE("The R800 computes what a Z80 does", "[r800]") {
     slow.ExecuteOne();
   }
   CHECK_FALSE(failed);
+}
+
+TEST_CASE("The R800 reset keeps A F and SP but clears machine state", "[r800]") {
+  Bus bus;
+  Fast cpu(FastLink{&bus});
+  cpu.reset();
+  cpu.regs.a = 0x12;
+  cpu.regs.f = 0x34;
+  cpu.regs.sp = 0xABCD;
+  cpu.regs.bc = 0x5678;
+  cpu.regs.pc = 0x4000;
+  cpu.regs.halted = true;
+  cpu.reset();
+
+  CHECK(cpu.regs.a == 0x12);
+  CHECK(cpu.regs.f == 0x34);
+  CHECK(cpu.regs.sp == 0xABCD);
+  CHECK(cpu.regs.bc == 0);
+  CHECK(cpu.regs.pc == 0);
+  CHECK(cpu.regs.i == 0);
+  CHECK(cpu.regs.r == 0);
+  CHECK_FALSE(cpu.irq);
+  CHECK_FALSE(cpu.regs.halted);
+  CHECK_FALSE(cpu.regs.iff1);
+  CHECK_FALSE(cpu.regs.iff2);
+}
+
+TEST_CASE("The R800 addition and subtraction set carry sign and overflow", "[r800]") {
+  Bus bus;
+  Fast cpu(FastLink{&bus});
+  cpu.reset();
+  cpu.regs.a = 0x80;
+  cpu.regs.bc = 0x8000;
+  cpu.regs.f = 0;
+  bus.memory[0] = 0x80; // ADD A,B
+  cpu.step();
+  // 0x80 + 0x80 = 0x100, with carry and signed overflow.
+  CHECK(cpu.regs.a == 0);
+  CHECK(cpu.regs.f == (Fast::kCarry | Fast::kZero | Fast::kParity));
+
+  cpu.regs.a = 0;
+  cpu.regs.bc = 0x0100;
+  cpu.regs.f = 0;
+  bus.memory[2] = 0x90; // SUB B
+  cpu.regs.pc = 2;
+  cpu.step();
+  // 0 - 1 borrows, is negative, sets half carry and subtract.
+  CHECK(cpu.regs.a == 0xFF);
+  CHECK(cpu.regs.f == (Fast::kSign | Fast::kBit5 | Fast::kBit3 | Fast::kSubtract | Fast::kHalf | Fast::kCarry));
+}
+
+TEST_CASE("The R800 increment wraps and updates zero and half carry", "[r800]") {
+  Bus bus;
+  Fast cpu(FastLink{&bus});
+  cpu.reset();
+  cpu.regs.bc = 0xFF00;
+  cpu.regs.f = 0;
+  bus.memory[0] = 0x04; // INC B
+  cpu.step();
+  // 0xFF + 1 wraps B to zero. The carry flag is preserved.
+  CHECK(cpu.regs.bc == 0);
+  CHECK(cpu.regs.f == (Fast::kZero | Fast::kHalf));
+
+  cpu.regs.bc = 0x7F00;
+  cpu.regs.f = 0;
+  cpu.regs.pc = 0;
+  cpu.step();
+  // 0x7F + 1 is 0x80: this is also the half and parity overflow case.
+  CHECK(cpu.regs.bc == 0x8000);
+  CHECK(cpu.regs.f == (Fast::kSign | Fast::kHalf | Fast::kParity));
+}
+
+TEST_CASE("The R800 rotate accumulator carries the last discarded bit", "[r800]") {
+  Bus bus;
+  Fast cpu(FastLink{&bus});
+  cpu.reset();
+  cpu.regs.a = 0x80;
+  cpu.regs.f = 0;
+  bus.memory[0] = 0x07; // RLCA
+  cpu.step();
+  CHECK(cpu.regs.a == 1);
+  CHECK(cpu.regs.f == Fast::kCarry);
+
+  cpu.reset();
+  cpu.regs.a = 1;
+  cpu.regs.f = 0;
+  bus.memory[0] = 0x0F; // RRCA
+  cpu.step();
+  CHECK(cpu.regs.a == 0x80);
+  CHECK(cpu.regs.f == Fast::kCarry);
+}
+
+TEST_CASE("The R800 repeated LDIR advances all block registers", "[r800]") {
+  Bus bus;
+  Fast cpu(FastLink{&bus});
+  cpu.reset();
+  bus.memory[0] = 0xED;
+  bus.memory[1] = 0xB0;
+  bus.memory[0x1000] = 0x5A;
+  cpu.regs.hl = 0x1000;
+  cpu.regs.de = 0x2000;
+  cpu.regs.bc = 3;
+  cpu.step();
+
+  CHECK(bus.memory[0x2000] == 0x5A);
+  CHECK(cpu.regs.hl == 0x1001);
+  CHECK(cpu.regs.de == 0x2001);
+  CHECK(cpu.regs.bc == 2);
+  CHECK(cpu.regs.pc == 0);
+  CHECK((cpu.regs.f & Fast::kParity) != 0);
+}
+
+TEST_CASE("The R800 savestate resumes a repeated block operation", "[r800]") {
+  Bus first_bus;
+  Fast first(FastLink{&first_bus});
+  first.reset();
+  first_bus.memory[0] = 0xED;
+  first_bus.memory[1] = 0xB0;
+  first_bus.memory[0x1000] = 0x5A;
+  first_bus.memory[0x1001] = 0xA5;
+  first_bus.memory[0x1002] = 0xC3;
+  first.regs.hl = 0x1000;
+  first.regs.de = 0x2000;
+  first.regs.bc = 3;
+  first.step();
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.sync_state(writer);
+
+  Bus second_bus = first_bus;
+  Fast second(FastLink{&second_bus});
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  for (int pass = 0; pass < 2; ++pass) {
+    first.step();
+    second.step();
+    CHECK(first.regs.hl == second.regs.hl);
+    CHECK(first.regs.de == second.regs.de);
+    CHECK(first.regs.bc == second.regs.bc);
+    CHECK(first.regs.pc == second.regs.pc);
+    CHECK(first.regs.f == second.regs.f);
+    CHECK(first_bus.memory == second_bus.memory);
+  }
+}
+
+TEST_CASE("The R800 mode 2 interrupt uses the I vector table", "[r800]") {
+  Bus bus;
+  Fast cpu(FastLink{&bus});
+  cpu.reset();
+  cpu.regs.i = 0x10;
+  cpu.regs.mode = 2;
+  cpu.regs.sp = 0x9000;
+  cpu.regs.pc = 0x4000;
+  cpu.regs.iff1 = true;
+  cpu.irq = true;
+  bus.memory[0x10FF] = 0x34;
+  bus.memory[0x1100] = 0x12;
+
+  cpu.step();
+  CHECK(cpu.regs.pc == 0x1234);
+  CHECK(cpu.regs.sp == 0x8FFE);
+  CHECK(bus.memory[0x8FFE] == 0x00);
+  CHECK(bus.memory[0x8FFF] == 0x40);
+  CHECK_FALSE(cpu.regs.iff1);
+  CHECK_FALSE(cpu.regs.iff2);
 }
 } // namespace

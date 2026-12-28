@@ -7,10 +7,12 @@
 
 #include "devices/cpu/m6809/m6809.h"
 #include "devices/cpu/m6809/m6809_disassembler.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -317,4 +319,111 @@ TEST_CASE("M6809: the disassembler", "[m6809]") {
   CHECK(dis({0x96, 0x10}).text == "LDA <$10");
   CHECK(dis({0x4B}).text == "XDECA*");
   CHECK(dis({0x11, 0x3F}).text == "SWI3");
+}
+
+TEST_CASE("M6809: power-on and reset produce the documented initial state", "[m6809]") {
+  Bus bus;
+  Cpu cpu(bus);
+  bus.cpu = &cpu;
+  cpu.A = 0x12;
+  cpu.B = 0x34;
+  cpu.X = 0x5678;
+  cpu.Y = 0x9ABC;
+  cpu.U = 0xDEF0;
+  cpu.S = 0x1234;
+  cpu.DP = 0xAA;
+  cpu.CC = 0xFF;
+  cpu.power_on();
+
+  CHECK(cpu.A == 0);
+  CHECK(cpu.B == 0);
+  CHECK(cpu.X == 0);
+  CHECK(cpu.Y == 0);
+  CHECK(cpu.U == 0);
+  CHECK(cpu.S == 0);
+  CHECK(cpu.PC == 0);
+  CHECK(cpu.DP == 0);
+  CHECK(cpu.CC == 0);
+
+  bus.mem[0xFFFE] = 0x40;
+  bus.mem[0xFFFF] = 0x00;
+  cpu.step();
+  CHECK(cpu.DP == 0);
+  CHECK((cpu.CC & (Cpu::CC_F | Cpu::CC_I)) == (Cpu::CC_F | Cpu::CC_I));
+  cpu.step();
+  CHECK(cpu.PC == 0x4000);
+}
+
+TEST_CASE("M6809: 16-bit and 8-bit post-increment addressing wraps X", "[m6809]") {
+  Rig rig({0xA6, 0x80, 0xA6, 0x81});
+  rig.cpu.X = 0xFFFF;
+  rig.bus.mem[0xFFFF] = 0x5A;
+  rig.run_one();
+  CHECK(rig.cpu.A == 0x5A);
+  CHECK(rig.cpu.X == 0); // ,X+ increments 16-bit X from FFFF to 0000
+
+  rig.bus.mem[0x0000] = 0xA5;
+  rig.run_one();
+  CHECK(rig.cpu.A == 0xA5);
+  CHECK(rig.cpu.X == 0x0002); // ,X++ adds 2 after the read
+}
+
+TEST_CASE("M6809: PSHS and PULS preserve the full machine stack", "[m6809]") {
+  Rig rig({0x34, 0xFF, 0x35, 0xFF});
+  rig.cpu.CC = Cpu::CC_C;
+  rig.cpu.A = 0x12;
+  rig.cpu.B = 0x34;
+  rig.cpu.DP = 0x56;
+  rig.cpu.X = 0x789A;
+  rig.cpu.Y = 0xBCDE;
+  rig.cpu.U = 0xF012;
+  rig.cpu.S = 0x0002;
+
+  rig.run_one();
+  CHECK(rig.cpu.S == 0xFFF6); // 12 pushed bytes leave 0002 - 12 = FFF6
+  rig.cpu.A = 0;
+  rig.cpu.B = 0;
+  rig.cpu.X = 0;
+  rig.cpu.Y = 0;
+  rig.cpu.U = 0;
+  rig.run_one();
+  CHECK(rig.cpu.A == 0x12);
+  CHECK(rig.cpu.B == 0x34);
+  CHECK(rig.cpu.DP == 0x56);
+  CHECK(rig.cpu.X == 0x789A);
+  CHECK(rig.cpu.Y == 0xBCDE);
+  CHECK(rig.cpu.U == 0xF012);
+  CHECK(rig.cpu.PC == 0x1002);
+  CHECK(rig.cpu.S == 0x0002);
+}
+
+TEST_CASE("M6809: RTI restores full and partial interrupt frames", "[m6809]") {
+  {
+    Rig rig({0x3B});
+    rig.cpu.S = 0x0800;
+    rig.bus.mem[0x0800] = 0x00;
+    rig.bus.mem[0x0801] = 0x20;
+    rig.bus.mem[0x0802] = 0x00;
+    rig.run_one();
+    CHECK(rig.cpu.PC == 0x2000);
+    CHECK(rig.cpu.S == 0x0803);
+  }
+  {
+    Rig rig({0x3B});
+    rig.cpu.S = 0x0800;
+    rig.bus.mem[0x0800] = 0x80;
+    rig.bus.mem[0x0801] = 0x12;
+    rig.bus.mem[0x0802] = 0x34;
+    rig.bus.mem[0x0803] = 0x56;
+    rig.bus.mem[0x0804] = 0x78;
+    rig.bus.mem[0x0805] = 0x9A;
+    rig.bus.mem[0x0806] = 0xBC;
+    rig.bus.mem[0x0807] = 0xDE;
+    rig.bus.mem[0x0808] = 0xF0;
+    rig.bus.mem[0x0809] = 0x12;
+    rig.bus.mem[0x080A] = 0x34;
+    rig.bus.mem[0x080B] = 0x12;
+    rig.run_one();
+    CHECK(rig.cpu.PC == 0x3412);
+  }
 }

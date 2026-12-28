@@ -276,4 +276,85 @@ TEST_CASE("SWIM: reads and writes a 1.44 MB disk's sectors, and a state repeats 
   CHECK(written.bytes == expected);
 }
 
+TEST_CASE("SWIM: reset leaves the ISM registers empty and inert", "[swim]") {
+  Board board;
+  board.switch_to_ism();
+
+  // With no motor-selected drive and no FIFO entry, the handshake advertises neither marks nor bytes.
+  CHECK(board.read(kHandshake) == 0x0c);
+  CHECK(board.read(kSetup) == 0);
+  CHECK(board.read(kPhases) == 0xf0);
+  CHECK(board.read(kError) == 0);
+  CHECK(board.read(kMark) == 0xff);
+  CHECK(board.read(kError) == 0x04);
+  CHECK(board.read(kData) == 0xff);
+  CHECK(board.read(kError) == 0x04);
+
+  board.swim.reset(board.now);
+  CHECK_FALSE(board.swim.ism());
+}
+
+TEST_CASE("SWIM: parameter reads wrap through all sixteen places", "[swim]") {
+  Board board;
+  board.switch_to_ism();
+  board.write(kClear, 0);
+
+  for (int value = 0; value < 16; ++value) {
+    board.write(kParameter, static_cast<std::uint8_t>(value));
+  }
+  board.write(kClear, 0);
+  for (int value = 0; value < 16; ++value) {
+    CHECK(board.read(kParameter) == static_cast<std::uint8_t>(value));
+  }
+  CHECK(board.read(kParameter) == 0);
+}
+
+TEST_CASE("SWIM: clearing the FIFO removes bytes and resets CRC state", "[swim]") {
+  Board board;
+  board.switch_to_ism();
+  board.write(kSet, kWriteMode);
+  board.write(kData, 0x11);
+  board.write(kData, 0x22);
+  CHECK((board.read(kHandshake) & 0xc0) == 0);
+
+  board.write(kSet, kFifo);
+  board.write(kClear, kFifo);
+  CHECK((board.read(kHandshake) & 0xc0) == 0xc0);
+  CHECK(board.read(kMark) == 0xff);
+  CHECK(board.read(kError) == 0x04);
+}
+
+TEST_CASE("SWIM: a saved writing operation continues alike in a second controller", "[swim]") {
+  Board first;
+  Board second;
+  first.switch_to_ism();
+  second.switch_to_ism();
+  first.write(kSet, kWriteMode);
+  second.write(kSet, kWriteMode);
+  first.write(kData, 0x12);
+  first.write(kData, 0x34);
+  second.write(kData, 0x12);
+  second.write(kData, 0x34);
+  first.write(kSet, kAction);
+  second.write(kSet, kAction);
+
+  std::vector<std::byte> state;
+  {
+    auto archive = emu::StateArchive::writer(state);
+    first.swim.sync_state(archive);
+  }
+  {
+    auto archive = emu::StateArchive::reader(state);
+    second.swim.sync_state(archive);
+  }
+
+  first.now += kClock / 100;
+  second.now += kClock / 100;
+  first.swim.sync(first.now);
+  second.swim.sync(second.now);
+  CHECK(first.swim.error() == second.swim.error());
+  CHECK(first.read(kHandshake) == second.read(kHandshake));
+  CHECK(first.read(kError) == second.read(kError));
+}
+
 } // namespace vitrine::devices

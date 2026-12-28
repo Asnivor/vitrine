@@ -2,11 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/adb_gs/adb_gs_device.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <vector>
 
@@ -155,4 +158,77 @@ TEST_CASE("ADB (IIGS) devices ask for service in another's command and can be mo
   bus.hold(true, 3500); // a bus reset
   bus.hold(false, 500);
   CHECK(mouse.address() == 3);
+}
+
+TEST_CASE("ADB keyboard ignores repeated key-down transitions", "[adb_gs]") {
+  AdbGsKeyboard keyboard;
+  Bus bus({&keyboard});
+  keyboard.set_key(0x10, true);
+  keyboard.set_key(0x10, true);
+  CHECK(bus.talk(0x2C) == std::vector<std::uint8_t>{0x10, 0xFF});
+  CHECK_FALSE(bus.talk(0x2C));
+}
+
+TEST_CASE("ADB keyboard drops transitions beyond its sixteen-entry queue", "[adb_gs]") {
+  AdbGsKeyboard keyboard;
+  Bus bus({&keyboard});
+  for (int code = 0; code < 17; ++code) {
+    keyboard.set_key(static_cast<std::uint8_t>(code), true);
+  }
+  for (int code = 0; code < 16; code += 2) {
+    CHECK(bus.talk(0x2C) ==
+          std::vector<std::uint8_t>{static_cast<std::uint8_t>(code), static_cast<std::uint8_t>(code + 1)});
+  }
+  CHECK_FALSE(bus.talk(0x2C));
+}
+
+TEST_CASE("ADB keyboard requeues held keys after a bus reset", "[adb_gs]") {
+  AdbGsKeyboard keyboard;
+  Bus bus({&keyboard});
+  keyboard.set_key(0x00, true);
+  keyboard.set_key(0x36, true);
+
+  bus.hold(true, 3500);
+  bus.hold(false, 500);
+  CHECK(bus.talk(0x2C) == std::vector<std::uint8_t>{0x00, 0x36});
+  CHECK_FALSE(bus.talk(0x2C));
+}
+
+TEST_CASE("ADB keyboard flush discards queued transitions", "[adb_gs]") {
+  AdbGsKeyboard keyboard;
+  Bus bus({&keyboard});
+  keyboard.set_key(0x20, true);
+  CHECK_FALSE(bus.command(0x21));
+  CHECK_FALSE(bus.talk(0x2C));
+}
+
+TEST_CASE("ADB address listen can disable service requests", "[adb_gs]") {
+  AdbGsMouse mouse;
+  Bus bus({&mouse});
+  bus.listen(0x3B, 0x08, 0x00); // Address 8, and bit 0x20 is clear so service is disabled.
+  CHECK(mouse.address() == 8);
+  mouse.move(1, 0);
+  CHECK_FALSE(bus.command(0x2C));
+  CHECK(bus.talk(0x8C) == std::vector<std::uint8_t>{0x80, 0x81});
+}
+
+TEST_CASE("ADB keyboard state resumes queued transitions after restore", "[adb_gs]") {
+  AdbGsKeyboard keyboard;
+  Bus bus({&keyboard});
+  keyboard.set_key(0x10, true);
+  keyboard.set_key(0x11, true);
+  keyboard.set_key(0x12, true);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  keyboard.sync_state(writer);
+  AdbGsKeyboard restored;
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  restored.sync_state(reader);
+  Bus restored_bus({&restored});
+
+  CHECK(bus.talk(0x2C) == std::vector<std::uint8_t>{0x10, 0x11});
+  CHECK(restored_bus.talk(0x2C) == std::vector<std::uint8_t>{0x10, 0x11});
+  CHECK(bus.talk(0x2C) == std::vector<std::uint8_t>{0x12, 0xFF});
+  CHECK(restored_bus.talk(0x2C) == std::vector<std::uint8_t>{0x12, 0xFF});
 }

@@ -228,3 +228,113 @@ TEST_CASE("EF9345: its state round-trips", "[ef9345]") {
     }
   }
 }
+
+TEST_CASE("EF9345: reset clears the state and leaves video RAM intact", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 dev(charset, kClock);
+  dev.poke_video_ram(0, 0x55);
+  set_register(dev, 5, 0x12, 100);
+  set_indirect(dev, 0x82, 0x06, 100);
+
+  dev.reset(200);
+
+  CHECK(dev.peek_video_ram(0) == 0x55);
+  CHECK(dev.reg(5) == 0);
+  CHECK(dev.status() == 0);
+  CHECK(dev.border_colour() == 0);
+  CHECK(dev.width() == Ef9345::kWidth40);
+  CHECK_FALSE(dev.busy());
+}
+
+TEST_CASE("EF9345: power-on fills video RAM before reset", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 dev(charset, kClock);
+  dev.poke_video_ram(0, 0xAA);
+  dev.poke_video_ram(0x3FFF, 0xCC);
+
+  dev.power_on(100);
+
+  CHECK(dev.peek_video_ram(0) == 0);
+  CHECK(dev.peek_video_ram(0x3FFF) == 0);
+  CHECK(dev.status() == 0);
+}
+
+TEST_CASE("EF9345: RAM write and pointer increment wrap at 40 and 32", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 dev(charset, kClock);
+  set_register(dev, 6, 31, 0);
+  set_register(dev, 7, 39, 0);
+  set_register(dev, 1, 0x5A, 0);
+
+  // OCT with increment writes R1 to R7/R6's address, then wraps R7 x 39 -> 0 and R6 y 31 -> 8.
+  command(dev, 0x31, 0);
+
+  CHECK(dev.reg(7) == 0);
+  CHECK(dev.reg(6) == 8);
+  CHECK((dev.status() & 0x40) != 0);
+  CHECK(dev.peek_video_ram(static_cast<std::uint16_t>(39 | (31 << 6))) == 0x5A);
+}
+
+TEST_CASE("EF9345: KRL writes alternate pointer halves and increment it", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 dev(charset, kClock);
+  set_register(dev, 7, 0, 0);
+  set_register(dev, 1, 0xAA, 0);
+  set_register(dev, 3, 0x5A, 0);
+
+  command(dev, 0x51, 0); // First character half: R7's high pointer bit is set instead of incrementing.
+  CHECK(dev.peek_video_ram(0) == 0xAA);
+  CHECK(dev.peek_video_ram(0x1000) == 0x50);
+  CHECK(dev.reg(7) == 0x80);
+
+  command(dev, 0x51, 0); // Second half clears bit 7 and increments x from 0 to 1.
+  CHECK(dev.reg(7) == 1);
+}
+
+TEST_CASE("EF9345: indirect register writes and reads use their own values", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 dev(charset, kClock);
+
+  set_indirect(dev, 0x87, 0xA5, 0);
+  set_indirect(dev, 0x8F, 0, 0);
+  CHECK(dev.read(1, 0) == 0xA5);
+}
+
+TEST_CASE("EF9345: line coordinate status bits are set from R5 and R7", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 dev(charset, kClock);
+  set_register(dev, 5, 39, 0);
+  set_register(dev, 7, 39, 0);
+
+  command(dev, 0x90, 0);
+
+  const std::uint8_t status = dev.read(0, 0);
+  CHECK((status & 0x10) != 0); // S4: R5's low six bits equal 39
+  CHECK((status & 0x20) != 0); // S5: R7's low six bits equal 39
+  CHECK((status & 0x80) != 0); // NOP is still busy
+}
+
+TEST_CASE("EF9345: a RAM command busy period resumes alike after a state restore", "[ef9345]") {
+  auto charset = blank_charset();
+  Ef9345 source(charset, kClock);
+  set_register(source, 1, 0x12, 100);
+  command(source, 0x00, 100); // 4000 ns = 16 ticks at 4 MHz
+  REQUIRE(source.busy());
+
+  std::vector<std::byte> buffer;
+  {
+    auto archive = StateArchive::writer(buffer);
+    source.sync_state(archive);
+  }
+
+  Ef9345 target(charset, kClock);
+  {
+    auto archive = StateArchive::reader(buffer);
+    target.sync_state(archive);
+  }
+
+  CHECK(source.read(0, 115) == target.read(0, 115));
+  CHECK((source.read(0, 115) & 0x80) != 0);
+  CHECK(source.read(0, 116) == target.read(0, 116));
+  CHECK((source.read(0, 116) & 0x80) == 0);
+}

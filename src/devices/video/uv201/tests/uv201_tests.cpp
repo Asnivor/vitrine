@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/uv201/uv201.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -100,4 +102,95 @@ TEST_CASE("UV201 bus requests", "[uv201]") {
   CHECK(chip.request_bus(true) == 6);
   chip.run_to(2);
   CHECK(chip.request_bus(true) == 8);
+}
+
+TEST_CASE("UV201 power-on clears memory but reset keeps the registers", "[uv201]") {
+  Host host;
+  Chip chip(host);
+  chip.power_on(0, 0);
+  chip.write(0x00, 0xA5);
+  chip.write(0xF0, 0x9C);
+  chip.write(0xF2, 0x17);
+  chip.write(0xF5, 0x04);
+  chip.write(0xF7, 0x8E);
+
+  chip.reset();
+  CHECK(chip.read(0x00) == 0xA5); // reset does not write the chip's RAM or register map
+  CHECK(chip.read(0xF8) == 0);
+  CHECK(chip.read(0xF9) == 0);
+  CHECK(chip.request_bus(false) == 4);
+
+  chip.power_on(0, 0);
+  CHECK(chip.read(0x00) == 0); // power-on clears all 144 bytes of RAM
+}
+
+TEST_CASE("UV201 a height of one leaves range after the object's first line", "[uv201]") {
+  Host host;
+  Chip chip(host);
+  chip.power_on(0, 0);
+  chip.write(0x60, 20);
+  chip.write(0x80, 0x00);
+  chip.write(0x00, 0x10);
+  chip.write(0x10, 0x80);
+  chip.write(0x20, 0x01);
+  chip.write(0x30, 1);
+  chip.write(0x40, 48);
+  for (int object = 1; object < 16; ++object) {
+    chip.write(0x60 + object, 0xFF);
+    chip.write(0x80 + object, 0x80);
+  }
+  chip.write(0xF7, 0x04);
+  chip.run_to(kLine * 21);
+
+  CHECK(chip.read(0x30) == 0);            // height 1 decrements modulo 64 to 0 after drawing
+  CHECK(dot(chip, 48, 20) == 0xFFAA0000); // line 20 is the first and only drawn line
+  CHECK(dot(chip, 48, 21) == 0xFF000000); // the object has no vertical range by line 21
+}
+
+TEST_CASE("UV201 a state round trip resumes fetching and drawing alike", "[uv201]") {
+  Host host_a;
+  Host host_b;
+  Chip a(host_a);
+  Chip b(host_b);
+  a.power_on(0, 0);
+  b.power_on(0, 0);
+
+  a.write(0x60, 20);
+  a.write(0x80, 0x00);
+  a.write(0x00, 0x10);
+  a.write(0x10, 0x8C);
+  a.write(0x20, 0x02);
+  a.write(0x30, 3);
+  a.write(0x40, 48);
+  b.write(0x60, 20);
+  b.write(0x80, 0x00);
+  b.write(0x00, 0x10);
+  b.write(0x10, 0x8C);
+  b.write(0x20, 0x02);
+  b.write(0x30, 3);
+  b.write(0x40, 48);
+  for (int object = 1; object < 16; ++object) {
+    a.write(static_cast<int>(0x60 + object), 0xFF);
+    a.write(static_cast<int>(0x80 + object), 0x80);
+    b.write(static_cast<int>(0x60 + object), 0xFF);
+    b.write(static_cast<int>(0x80 + object), 0x80);
+  }
+  a.write(0xF5, 0x04);
+  b.write(0xF5, 0x04);
+  a.write(0xF7, 0x04);
+  b.write(0xF7, 0x04);
+
+  a.run_to(kLine * 20);
+  b.run_to(kLine * 20);
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  a.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  b.sync_state(reader);
+  reader.finish();
+
+  a.run_to(kLine * 40);
+  b.run_to(kLine * 40);
+  CHECK(host_a.reads == host_b.reads);
+  CHECK(std::equal(a.pixels(), a.pixels() + static_cast<std::size_t>(Chip::kWidth) * Chip::kHeight, b.pixels()));
 }

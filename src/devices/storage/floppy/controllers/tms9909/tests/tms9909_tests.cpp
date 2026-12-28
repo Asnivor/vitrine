@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/controllers/tms9909/tms9909.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -168,4 +169,45 @@ TEST_CASE("TMS9909: a drive without rates, or without track 0", "[tms9909]") {
   Unit unit(false);
   CHECK(unit.command({0x41, 0x15, 0x11, 0x47, 0x64, 0x46, 0x00, 0x00}) == 0xC4);
   CHECK(unit.command({0x42, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0xA5}) == 0xC9);
+}
+
+TEST_CASE("TMS9909: reset clears the operation but keeps the interrupt asserted", "[tms9909]") {
+  Unit unit(false);
+  unit.chip.write(0, 0x20);
+
+  CHECK(unit.chip.read(0) == kDone);
+  CHECK(unit.chip.interrupt());
+  CHECK_FALSE(unit.chip.busy());
+  CHECK(unit.chip.selected() == -1);
+
+  unit.chip.write(0, 0x00);
+  CHECK_FALSE(unit.chip.interrupt());
+}
+
+TEST_CASE("TMS9909: abort raises an interrupt and clear interrupt lowers it", "[tms9909]") {
+  Unit unit(false);
+  unit.chip.write(0, 0x10);
+  CHECK(unit.chip.interrupt());
+
+  unit.chip.write(0, 0x00);
+  CHECK_FALSE(unit.chip.interrupt());
+}
+
+TEST_CASE("TMS9909: a zero record count is handled as one record", "[tms9909]") {
+  Unit unit(false);
+  CHECK(unit.transfer(0x88, 3, 4, 0) == kDone);
+  CHECK(unit.memory.bytes == unit.expected(3, 4, 1));
+}
+
+TEST_CASE("TMS9909: a multi-record transfer advances the selected sector", "[tms9909]") {
+  Unit unit(false);
+  CHECK(unit.transfer(0x88, 2, 7, 2) == kDone);
+
+  // The sector's ID register starts at 7 and record_done increments it once to 8.
+  CHECK(unit.chip.read(5) == 8);
+}
+
+TEST_CASE("TMS9909: an out-of-range sector has the no-ID status", "[tms9909]") {
+  Unit unit(false);
+  CHECK(unit.transfer(0x88, 5, 17, 1) == 0xEC);
 }

@@ -131,4 +131,136 @@ TEST_CASE("XT fixed disk: writes continue after a state reload", "[xt_fixed_disk
   CHECK(sector[511] == 0xA5);
 }
 
+TEST_CASE("XT fixed disk: reset clears the control and interrupt state", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.adapter.write(3, 3, rig.time); // enable DMA and interrupts
+  rig.command({0x00, 0, 0, 0, 0, 0});
+  rig.wait();
+
+  CHECK(rig.adapter.peek(1) == 0x2F);
+  CHECK(rig.adapter.interrupt());
+  rig.adapter.write(1, 0, rig.time);
+
+  CHECK(rig.adapter.peek(1) == 0);
+  CHECK_FALSE(rig.adapter.interrupt());
+  CHECK_FALSE(rig.adapter.data_request());
+  CHECK(rig.adapter.peek(2) == 0);
+}
+
+TEST_CASE("XT fixed disk: status read acknowledges the interrupt", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.adapter.write(3, 2, rig.time); // interrupt enable only
+  rig.command({0x00, 0, 0, 0, 0, 0});
+  rig.wait();
+
+  REQUIRE(rig.adapter.interrupt());
+  CHECK(rig.adapter.peek(1) == 0x2F); // interrupt, busy, request, direction and command/status
+  CHECK(rig.adapter.read(0, rig.time) == 0);
+  CHECK_FALSE(rig.adapter.interrupt());
+  CHECK(rig.adapter.peek(1) == 0);
+}
+
+TEST_CASE("XT fixed disk: DMA enable controls a write's data request", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.command({0x0A, 0, 0, 0, 1, 0});
+  rig.adapter.write(3, 0, rig.time);
+  rig.wait();
+  CHECK_FALSE(rig.adapter.data_request());
+
+  rig.adapter.write(3, 1, rig.time); // enable DMA
+  CHECK(rig.adapter.data_request());
+  CHECK((rig.adapter.peek(1) & 0x19) == 0x19); // busy, request and DMA request
+}
+
+TEST_CASE("XT fixed disk: read count wraps from sector 16 to the next head", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.command({0x08, 3, 0x40 | 16, 0, 4, 0});
+  for (int sector = 0; sector < 4; ++sector) {
+    rig.wait();
+    CHECK((rig.adapter.read(1, rig.time) & 0x0B) == 0x0B);
+    for (int at = 0; at < 512; ++at) {
+      (void)rig.adapter.read(0, rig.time);
+    }
+  }
+
+  DiskImage::Sector first{};
+  const std::uint64_t sector_16 = 3 * 17 + 16;
+  REQUIRE(rig.disk->read(sector_16, first));
+  CHECK(first[0] == static_cast<std::uint8_t>(sector_16));
+  // Sector 16 is at the end of head 3. The next sector is 0 on cylinder 1, head 0.
+  DiskImage::Sector next{};
+  REQUIRE(rig.disk->read(17 * 4, next));
+  CHECK(next[0] == static_cast<std::uint8_t>(17 * 4));
+}
+
+TEST_CASE("XT fixed disk: out-of-range address gives valid sense bytes", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.command({0x08, 0x03, 0xC0, 0x30, 1, 0});
+  rig.wait();
+
+  CHECK(rig.adapter.peek(1) == 0x2F); // interrupt, busy, request, direction and command/status
+  rig.command({0x03, 0, 0, 0, 0, 0});
+  rig.wait();
+
+  CHECK(rig.adapter.read(0, rig.time) == 0x94); // no sector (14h) plus address-valid (80h)
+  CHECK(rig.adapter.read(0, rig.time) == 0x03); // drive 0, head 3
+  CHECK(rig.adapter.read(0, rig.time) == 0xC0); // cylinder high and sector low
+  CHECK(rig.adapter.read(0, rig.time) == 0x30); // cylinder low
+}
+
+TEST_CASE("XT fixed disk: read burst length is eleven bytes", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.command({0x0D, 0, 0, 0, 0, 0});
+  rig.wait();
+
+  CHECK((rig.adapter.peek(1) & 0x0B) == 0x0B);
+  CHECK(rig.adapter.read(0, rig.time) == 11);
+  rig.wait();
+  CHECK(rig.adapter.peek(1) == 0x2F);
+}
+
+TEST_CASE("XT fixed disk: initialize accepts parameters and completes", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.adapter.write(2, 0, rig.time);
+  for (const std::uint8_t value :
+       std::initializer_list<std::uint8_t>{0x0C, 0, 7, 3, 306 & 0xFF, 17, 0, 0, 0, 0, 0, 0, 0, 0}) {
+    rig.adapter.write(0, value, rig.time);
+  }
+  rig.wait();
+
+  CHECK(rig.adapter.peek(1) == 0x2F); // interrupt and the status-stage bits
+  CHECK(rig.adapter.read(0, rig.time) == 0);
+  CHECK(rig.adapter.peek(1) == 0);
+}
+
+TEST_CASE("XT fixed disk: a read continues alike after a state reload", "[xt_fixed_disk]") {
+  Rig rig;
+  rig.command({0x08, 0, 0, 0, 1, 0});
+  rig.wait();
+  (void)rig.adapter.read(0, rig.time);
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read(0, rig.time);
+  }
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  rig.adapter.sync_state(writer);
+  XtFixedDisk loaded;
+  loaded.attach(0, rig.disk.get());
+  auto reader = emu::StateArchive::reader(state);
+  loaded.sync_state(reader);
+
+  std::array<std::uint8_t, 256> original{};
+  std::array<std::uint8_t, 256> restored{};
+  for (std::size_t at = 0; at < original.size(); ++at) {
+    original.at(at) = rig.adapter.read(0, rig.time);
+    restored.at(at) = loaded.read(0, rig.time);
+  }
+  CHECK(original == restored);
+  rig.wait();
+  loaded.run_to(rig.time);
+  CHECK((rig.adapter.read(1, rig.time) & 0x20) != 0);
+  CHECK((loaded.read(1, rig.time) & 0x20) != 0);
+}
+
 } // namespace vitrine::devices

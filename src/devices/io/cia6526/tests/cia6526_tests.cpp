@@ -140,3 +140,109 @@ TEST_CASE("Cia6526: the serial pins transfer a byte on CNT rising edges", "[cia6
   CHECK(receiver.read(12) == 0xa6);
   CHECK((receiver.read(13) & 0x88) == 0x88);
 }
+
+TEST_CASE("Cia6526: reset leaves ports pulled up and both timer counters at FFFF", "[cia6526]") {
+  Cia6526 cia;
+
+  // RES clears the data and control registers and loads both counters and latches with 0xFFFF.
+  CHECK(cia.peek(0x00) == 0xFF);
+  CHECK(cia.peek(0x01) == 0xFF);
+  CHECK(cia.peek(0x02) == 0x00);
+  CHECK(cia.peek(0x03) == 0x00);
+  CHECK(cia.peek(0x04) == 0xFF);
+  CHECK(cia.peek(0x05) == 0xFF);
+  CHECK(cia.peek(0x06) == 0xFF);
+  CHECK(cia.peek(0x07) == 0xFF);
+  CHECK(cia.peek(0x08) == 0x00);
+  CHECK(cia.peek(0x09) == 0x00);
+  CHECK(cia.peek(0x0A) == 0x00);
+  CHECK(cia.peek(0x0B) == 0x01);
+  CHECK(cia.peek(0x0C) == 0x00);
+  CHECK(cia.peek(0x0D) == 0x00);
+  CHECK(cia.peek(0x0E) == 0x00);
+  CHECK(cia.peek(0x0F) == 0x00);
+  CHECK_FALSE(cia.irq());
+}
+
+TEST_CASE("Cia6526: writing a stopped timer high byte loads counter and latch", "[cia6526]") {
+  Cia6526 cia;
+  cia.write(0x06, 0x05);
+  cia.write(0x07, 0x01);
+
+  // A stopped timer gets the full latch written, then loads the counter on the pipeline's next stage.
+  CHECK(cia.peek(0x06) == 0xFF);
+  CHECK(cia.peek(0x07) == 0xFF);
+  cia.tick();
+  CHECK(cia.peek(0x06) == 0xFF);
+  CHECK(cia.peek(0x07) == 0xFF);
+  cia.tick();
+  CHECK(cia.peek(0x06) == 0x05);
+  CHECK(cia.peek(0x07) == 0x01);
+}
+
+TEST_CASE("Cia6526: timer B counts timer A underflows and wraps at zero", "[cia6526]") {
+  Cia6526 cia;
+  cia.write(0x04, 1);
+  cia.write(0x05, 0);
+  cia.write(0x06, 1);
+  cia.write(0x07, 0);
+  cia.write(0x0E, 0x11);
+  cia.write(0x0F, 0x41);
+
+  // A underflows every latch + 1 cycles and feeds B once. B has latch 1, so it underflows on its second A pulse.
+  for (int cycle = 0; cycle < 20; ++cycle) {
+    cia.tick();
+  }
+  CHECK(cia.peek(0x06) == 0x01);
+  CHECK(cia.peek(0x07) == 0x00);
+  CHECK((cia.peek(0x0D) & 0x02) != 0);
+}
+
+TEST_CASE("Cia6526: 60 Hz TOD pulses advance 11 AM at rollover to 12 PM", "[cia6526]") {
+  Cia6526 cia;
+  cia.write(0x0E, 0x00); // 60 Hz: CRA bit 7 clear
+  cia.write(0x0B, 0x11);
+  cia.write(0x0A, 0x59);
+  cia.write(0x09, 0x59);
+  cia.write(0x08, 0x09);
+
+  for (int pulse = 0; pulse < 5; ++pulse) {
+    cia.tod_pulse();
+  }
+  CHECK(cia.peek(0x08) == 0x09);
+  cia.tod_pulse();
+  CHECK(cia.peek(0x08) == 0x00);
+  CHECK(cia.peek(0x09) == 0x00);
+  CHECK(cia.peek(0x0A) == 0x00);
+  CHECK(cia.peek(0x0B) == 0x92); // 11 AM rolls to 12 PM
+}
+
+TEST_CASE("Cia6526: saving midway through a timer operation restores identical continuation", "[cia6526]") {
+  Cia6526 cia;
+  cia.write(0x04, 5);
+  cia.write(0x05, 0);
+  cia.write(0x0D, 0x81);
+  cia.write(0x0E, 0x11);
+  for (int cycle = 0; cycle < 4; ++cycle) {
+    cia.tick();
+  }
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  cia.sync_state(writer);
+
+  Cia6526 restored;
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  restored.sync_state(reader);
+  reader.finish();
+
+  for (int cycle = 0; cycle < 30; ++cycle) {
+    cia.tick();
+    restored.tick();
+    CHECK(restored.peek(0x04) == cia.peek(0x04));
+    CHECK(restored.peek(0x05) == cia.peek(0x05));
+    CHECK(restored.peek(0x0D) == cia.peek(0x0D));
+    CHECK(restored.peek(0x0E) == cia.peek(0x0E));
+    CHECK(restored.irq() == cia.irq());
+  }
+}

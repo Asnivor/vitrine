@@ -2,11 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/ide/ide_channel.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <initializer_list>
 #include <vector>
 
@@ -320,6 +322,92 @@ TEST_CASE("An ATAPI drive plays audio and says where it is", "[devices][ide]") {
   bench.packet({0x42, 2, 0x40, 1, 0, 0, 0, 0, 16});
   position = bench.take(16);
   CHECK(position[1] == 0x13);
+}
+
+TEST_CASE("An IDE reset and missing drive expose the ATA signatures", "[devices][ide]") {
+  TestDisk disk;
+  Bench bench;
+  bench.ide.connect_disk(0, &disk);
+  bench.start();
+  // The reset signature is count 1, sector 1 and a zero cylinder.
+  CHECK(bench.ide.read(2) == 1);
+  CHECK(bench.ide.read(3) == 1);
+  CHECK(bench.byte_count() == 0);
+  CHECK(bench.ide.read(6) == 0xA0);
+
+  Bench cd;
+  cd.ide.connect_cd(0, true);
+  cd.start();
+  // The signature 14/EB identifies an ATAPI CD-ROM rather than an ATA disk.
+  CHECK(cd.byte_count() == 0xEB14);
+  cd.ide.write(6, 0xB0, cd.clock);
+  CHECK(cd.ide.read(7) == 0);
+  CHECK(cd.ide.alternate_status() == 0);
+}
+
+TEST_CASE("An IDE read fails at sector zero and at an invalid LBA end", "[devices][ide]") {
+  SECTION("sector zero in CHS is invalid") {
+    TestDisk disk;
+    Bench bench;
+    bench.ide.connect_disk(0, &disk);
+    bench.start();
+    bench.registers(1, 0, 0, 0xA0);
+    bench.command(0x20);
+    // Sector 0 is below CHS sector 1. The ATA abort address error is bit 4.
+    CHECK(bench.ide.read(7) == 0x51);
+    CHECK(bench.ide.read(1) == 0x10);
+    CHECK_FALSE(bench.ide.interrupt());
+  }
+
+  SECTION("an LBA at the disk end is out of range") {
+    TestDisk disk;
+    Bench bench;
+    bench.ide.connect_disk(0, &disk);
+    bench.start();
+    bench.registers(1, 1, 0, 0xEF);
+    bench.command(0x20);
+    CHECK(bench.ide.read(7) == 0x51);
+    CHECK(bench.ide.read(1) == 0x10);
+  }
+}
+
+TEST_CASE("An IDE read transfer continues identically after a savestate", "[devices][ide]") {
+  TestDisk disk;
+  Bench first;
+  first.ide.connect_disk(0, &disk);
+  first.start();
+  first.registers(2, 1, 0, 0xA0);
+  first.command(0x20);
+  const auto original_block = first.take(512);
+
+  std::vector<std::byte> bytes;
+  auto writer = vitrine::emu::StateArchive::writer(bytes);
+  first.ide.sync_state(writer);
+  writer.finish();
+
+  IdeChannel restored{kHz};
+  restored.connect_disk(0, &disk);
+  auto reader = vitrine::emu::StateArchive::reader(bytes);
+  restored.sync_state(reader);
+  reader.finish();
+
+  const auto take_from = [&](IdeChannel& channel) {
+    std::vector<std::uint8_t> result;
+    for (int i = 0; i < 512; i += 2) {
+      const int word = channel.read_data(first.clock);
+      result.push_back(static_cast<std::uint8_t>(word));
+      result.push_back(static_cast<std::uint8_t>(word >> 8));
+    }
+    return result;
+  };
+
+  const auto first_rest = take_from(first.ide);
+  const auto restored_rest = take_from(restored);
+  // The saved position is 512 bytes into a 1024-byte two-sector transfer.
+  CHECK(first_rest.size() == 512);
+  CHECK(restored_rest == first_rest);
+  CHECK(std::ranges::equal(original_block, std::span(disk.bytes).subspan(0, 512)));
+  CHECK(std::ranges::equal(restored_rest, std::span(disk.bytes).subspan(512, 512)));
 }
 
 } // namespace vitrine::devices

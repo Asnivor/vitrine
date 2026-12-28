@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/hard_disk/hd63463/hd63463.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <initializer_list>
 #include <vector>
 
@@ -184,4 +187,112 @@ TEST_CASE("HD63463: the buffers can be used as memory", "[hd63463]") {
   rig.give(0x30, {0x8012});
   rig.chip.run_to(rig.now += 1000);
   CHECK(rig.chip.read_data() == 0x5678);
+}
+
+TEST_CASE("HD63463: reset and recall leave no status or interrupt", "[hd63463]") {
+  Rig rig;
+  rig.chip.reset();
+
+  CHECK(rig.chip.status() == 0);
+  CHECK_FALSE(rig.chip.interrupt());
+  CHECK_FALSE(rig.chip.data_request());
+
+  rig.give(0xE8, {0x1FC3, 0x1602, 0xFC63, 0x031F, 0xA90A, 0x0D0C, 0, 0});
+  rig.finish();
+  rig.chip.command(0x08, rig.now); // Recall
+  CHECK(rig.chip.status() == 0);
+  CHECK_FALSE(rig.chip.interrupt());
+}
+
+TEST_CASE("HD63463: abort ends with aborted and clears the data request", "[hd63463]") {
+  Rig rig;
+  rig.sending = true;
+  rig.give(0x87, {0x0102, 0, 0x0203, 2});
+  for (int step = 0; step < 80'000 && !rig.chip.data_request(); ++step) {
+    rig.now += 100;
+    rig.chip.run_to(rig.now);
+  }
+  REQUIRE(rig.chip.data_request());
+
+  rig.chip.command(0xF0, rig.now);
+  rig.finish();
+  CHECK(rig.error() == Hd63463::kAborted);
+  CHECK(rig.chip.status() == (Hd63463::kParametersRejected | Hd63463::kCommandEnd | Hd63463::kAbnormalEnd));
+  CHECK_FALSE(rig.chip.data_request());
+}
+
+TEST_CASE("HD63463: a parameter write while busy is ignored", "[hd63463]") {
+  Rig rig;
+  rig.give(0x40, {0x0102, 0, 0x0203, 1});
+  rig.chip.write_data(0x1234);
+  rig.finish();
+
+  CHECK(rig.error() == Hd63463::kNone);
+  CHECK(rig.received.size() == kBytes);
+}
+
+TEST_CASE("HD63463: a read with a zero count ends without data", "[hd63463]") {
+  Rig rig;
+  rig.give(0x40, {0x0102, 0, 0x0203, 0});
+  rig.finish();
+
+  CHECK(rig.error() == Hd63463::kNone);
+  CHECK(rig.received.empty());
+  CHECK(rig.chip.status() == (Hd63463::kParametersRejected | Hd63463::kCommandEnd));
+}
+
+TEST_CASE("HD63463: polling disable clears polling and busy", "[hd63463]") {
+  Rig rig;
+  rig.give(0x10, {});
+  REQUIRE((rig.chip.status() & (Hd63463::kBusy | Hd63463::kPolling)) != 0);
+
+  rig.chip.command(0x18, rig.now);
+  CHECK(rig.chip.status() == 0);
+  CHECK_FALSE(rig.chip.interrupt());
+  CHECK_FALSE(rig.chip.data_request());
+}
+
+TEST_CASE("HD63463: a read continues alike after a state reload", "[hd63463]") {
+  Rig rig;
+  rig.give(0xC8, {0x0100});
+  rig.finish();
+  rig.give(0x40, {0x0102, 0, 0x0203, 2});
+
+  for (int step = 0; step < 80'000 && !rig.chip.data_request(); ++step) {
+    rig.now += 100;
+    rig.chip.run_to(rig.now);
+  }
+  REQUIRE(rig.chip.data_request());
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  rig.chip.sync_state(writer);
+  Hd63463 loaded{kHz};
+  loaded.connect(1, &rig.drive);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  loaded.sync_state(reader);
+
+  std::vector<std::uint8_t> first;
+  std::vector<std::uint8_t> second;
+  for (int step = 0; step < 80'000; ++step) {
+    rig.now += 100;
+    rig.chip.run_to(rig.now);
+    loaded.run_to(rig.now);
+    while (rig.chip.data_request()) {
+      const std::uint16_t a = rig.chip.read_dma(rig.now);
+      first.push_back(static_cast<std::uint8_t>(a >> 8));
+      first.push_back(static_cast<std::uint8_t>(a));
+    }
+    while (loaded.data_request()) {
+      const std::uint16_t b = loaded.read_dma(rig.now);
+      second.push_back(static_cast<std::uint8_t>(b >> 8));
+      second.push_back(static_cast<std::uint8_t>(b));
+    }
+  }
+
+  CHECK(first == second);
+  CHECK(first.size() == 2 * kBytes);
+  CHECK((rig.chip.status() & Hd63463::kParametersRejected) != 0);
+  CHECK((loaded.status() & Hd63463::kParametersRejected) != 0);
+  CHECK(rig.chip.status() == loaded.status());
 }

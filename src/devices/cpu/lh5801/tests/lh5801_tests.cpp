@@ -10,8 +10,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <vector>
 
 namespace {
 
@@ -198,4 +200,108 @@ TEST_CASE("LH5801: ADR adds A to a pair and leaves the pair's carry", "[lh5801]"
   run(cpu, 3);
   CHECK(cpu.y() == 0x0010);
   CHECK((cpu.t() & Cpu::kCarry) != 0);
+}
+
+TEST_CASE("LH5801: power-on starts at the reset vector with cleared registers", "[lh5801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  bus.program({0x38});
+  bus.memory[0xFFFE] = 0x20;
+  bus.memory[0xFFFF] = 0x00;
+  cpu.set_x(0x1234);
+  cpu.set_y(0x5678);
+  cpu.set_u(0x9ABC);
+  cpu.set_a(0xDE);
+  cpu.set_t(Cpu::kCarry);
+  cpu.power_on();
+
+  CHECK(cpu.a() == 0);
+  CHECK(cpu.t() == 0);
+  CHECK(cpu.x() == 0);
+  CHECK(cpu.y() == 0);
+  CHECK(cpu.u() == 0);
+  CHECK(cpu.sp() == 0);
+  CHECK(cpu.timer() == 0);
+  CHECK(cpu.bf());
+  CHECK(cpu.pc() == 0x2000);
+}
+
+TEST_CASE("LH5801: signed overflow and half carry follow 7F plus 01", "[lh5801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  bus.program({0xB5, 0x7F, 0xB3, 0x01});
+  cpu.power_on();
+  run(cpu, 2);
+
+  CHECK(cpu.a() == 0x80);
+  CHECK((cpu.t() & Cpu::kZero) == 0);
+  CHECK((cpu.t() & Cpu::kCarry) == 0);
+  CHECK((cpu.t() & Cpu::kHalfCarry) != 0);
+  CHECK((cpu.t() & Cpu::kOverflow) != 0);
+}
+
+TEST_CASE("LH5801: AM0 AM1 and CDV control the timer loading and divider", "[lh5801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  bus.program({0xB5, 0xA5, 0xFD, 0xCE, 0xB5, 0x35, 0xFD, 0xDE, 0xFD, 0x8E});
+  cpu.power_on();
+  run(cpu, 3);
+  CHECK(cpu.timer() == 0x0A5);
+  run(cpu, 2);
+  CHECK(cpu.timer() == 0x135);
+}
+
+TEST_CASE("LH5801: NMI takes priority and resumes RTI flags", "[lh5801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  bus.program({0xFD, 0x81, 0x38});
+  bus.program({0xFD, 0xAA, 0x8A}, 0x1800);
+  bus.memory[0xFFFC] = 0x18;
+  bus.memory[0xFFFD] = 0x00;
+  cpu.power_on();
+  cpu.set_t(Cpu::kCarry | Cpu::kInterruptEnable);
+  cpu.set_nmi(true);
+  cpu.step();
+
+  CHECK(cpu.pc() == 0x1800);
+  CHECK((cpu.t() & Cpu::kInterruptEnable) == 0);
+  run(cpu, 2);
+  CHECK((cpu.t() & Cpu::kInterruptEnable) != 0); // RTI restores the pushed flags
+}
+
+TEST_CASE("LH5801: restoring HLT state wakes both CPUs on the same interrupt", "[lh5801]") {
+  Bus first_bus;
+  Cpu first(first_bus);
+  first_bus.program({0xFD, 0x81, 0xFD, 0xB1});
+  first_bus.program({0x8A}, 0x1800);
+  first_bus.memory[0xFFF8] = 0x18;
+  first_bus.memory[0xFFF9] = 0x00;
+  first.power_on();
+  run(first, 2);
+  CHECK(first.halted());
+
+  std::vector<std::byte> saved;
+  auto writer = emu::StateArchive::writer(saved);
+  first.sync_state(writer);
+
+  Bus second_bus;
+  Cpu second(second_bus);
+  second_bus.program({0xFD, 0x81, 0xFD, 0xB1});
+  second_bus.program({0x8A}, 0x1800);
+  second_bus.memory[0xFFF8] = 0x18;
+  second_bus.memory[0xFFF9] = 0x00;
+  second.power_on();
+  run(second, 2);
+  auto reader = emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  first.set_mi(true);
+  second.set_mi(true);
+  first.step();
+  second.step();
+  CHECK(first.pc() == second.pc());
+  CHECK(first.halted() == second.halted());
+  CHECK(first.pc() == 0x1800);
+  CHECK_FALSE(first.halted());
 }

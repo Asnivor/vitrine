@@ -5,6 +5,7 @@
 // in the display's first two places, and sends the key.
 
 #include "devices/terminal/h19/h19.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -135,4 +136,51 @@ TEST_CASE("H19: characters received are drawn, reversed with their high bit", "[
   desk.terminal->receive(static_cast<std::uint8_t>('b' | 0x80));
   desk.run(3 * kFrame);
   CHECK(dots(1, 7) == (7 ^ 0xFF));
+}
+
+TEST_CASE("H19: receive queues the character without losing the display high bit", "[h19]") {
+  Desk desk;
+  desk.terminal->receive(static_cast<std::uint8_t>('b'));
+  desk.run(3 * kFrame);
+  CHECK(desk.terminal->memory()[1] == 'b');
+  desk.terminal->receive(static_cast<std::uint8_t>('b' | 0x80));
+  desk.run(3 * kFrame);
+  CHECK(desk.terminal->memory()[1] == static_cast<std::uint8_t>('b' | 0x80));
+}
+
+TEST_CASE("H19: display memory survives terminal reset", "[h19]") {
+  Desk desk;
+  desk.terminal->memory()[0] = 0x5A;
+  desk.terminal->memory()[63] = 0xA5;
+  desk.terminal->reset();
+  CHECK(desk.terminal->memory()[0] == 0x5A);
+  CHECK(desk.terminal->memory()[63] == 0xA5);
+}
+
+TEST_CASE("H19: a state round trip continues repeated keys alike", "[h19]") {
+  Desk a;
+  Desk b;
+  H19Terminal::Lines lines;
+  lines.repeat = true;
+  a.terminal->set_lines(lines);
+  b.terminal->set_lines(lines);
+  a.terminal->press(H19Terminal::kKeyA);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  a.terminal->sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  b.terminal->sync_state(reader);
+  reader.finish();
+
+  const auto sent = [&](Desk& desk) {
+    int count = 0;
+    for (int step = 0; step < 300; ++step) {
+      desk.run(kFrame / 10);
+      std::uint8_t value = 0;
+      count += desk.terminal->take_sent(value) ? 1 : 0;
+    }
+    return count;
+  };
+  CHECK(sent(a) == sent(b));
 }

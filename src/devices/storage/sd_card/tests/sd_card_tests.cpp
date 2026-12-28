@@ -284,3 +284,85 @@ TEST_CASE("SD card: a FAT volume that is full", "[aquariusplus]") {
   CHECK(volume.remove("BIG") == FatResult::kDone);
   CHECK(volume.make_folder("MORE", {}) == FatResult::kDone);
 }
+
+TEST_CASE("SD card: the first and last sectors can be read and written", "[x16][specnext]") {
+  const auto image = DiskImage::open(numbered_sectors());
+  SdCard card;
+  card.insert(image);
+  start(card);
+
+  CHECK(command(card, 17, 0) == 0x00);
+  CHECK(card.exchange(0xFF) == 0xFE);
+  CHECK(card.exchange(0xFF) == 0);
+
+  CHECK(command(card, 24, kSectors - 1) == 0x00);
+  static_cast<void>(card.exchange(0xFE));
+  for (int index = 0; index < 514; ++index) {
+    static_cast<void>(card.exchange(0xA5));
+  }
+  CHECK(card.exchange(0xFF) == 0x05);
+  DiskImage::Sector sector{};
+  REQUIRE(image->read(kSectors - 1, sector));
+  CHECK(sector[0] == 0xA5);
+  CHECK(sector[511] == 0xA5);
+
+  CHECK(command(card, 24, kSectors) == 0x00);
+  CHECK(card.exchange(0xFF) == 0x08); // The first sector past the end is rejected.
+}
+
+TEST_CASE("SD card: application commands need CMD55 immediately before them", "[x16][specnext]") {
+  const auto image = DiskImage::open(numbered_sectors());
+  SdCard card;
+  card.insert(image);
+  start(card);
+
+  CHECK(command(card, 0) == 0x01);
+  CHECK(command(card, 41, 0x40000000) == 0x01); // ACMD41 without the preceding CMD55 is unknown.
+  CHECK(command(card, 55) == 0x01);
+  CHECK(command(card, 41, 0x40000000) == 0x00);
+  CHECK(command(card, 13) == 0x00);
+}
+
+TEST_CASE("SD card: CMD12 stops a block stream before the next read", "[x16][specnext]") {
+  const auto image = DiskImage::open(numbered_sectors());
+  SdCard card;
+  card.insert(image);
+  start(card);
+
+  CHECK(command(card, 18, 30) == 0x00);
+  CHECK(card.exchange(0xFF) == 0xFE);
+  CHECK(card.exchange(0xFF) == 30);
+  skip(card, 513);
+  CHECK(card.exchange(0xFF) == 0xFE);
+  CHECK(card.exchange(0xFF) == 31);
+  CHECK(command(card, 12) == 0x00);
+
+  CHECK(command(card, 17, 33) == 0x00);
+  CHECK(card.exchange(0xFF) == 0xFE);
+  CHECK(card.exchange(0xFF) == 33);
+}
+
+TEST_CASE("SD card: a streaming read keeps the same state after restore", "[x16][specnext]") {
+  const auto image = DiskImage::open(numbered_sectors());
+  SdCard card;
+  card.insert(image);
+  start(card);
+  CHECK(command(card, 18, 40) == 0x00);
+  CHECK(card.exchange(0xFF) == 0xFE);
+  CHECK(card.exchange(0xFF) == 40);
+
+  std::vector<std::byte> state;
+  auto writer = StateArchive::writer(state);
+  card.sync_state(writer);
+  SdCard restored;
+  restored.insert(image);
+  auto reader = StateArchive::reader(state);
+  restored.sync_state(reader);
+
+  skip(card, 513);
+  skip(restored, 513);
+  CHECK(card.exchange(0xFF) == 0xFE);
+  CHECK(restored.exchange(0xFF) == 0xFE);
+  CHECK(card.exchange(0xFF) == 41);
+  CHECK(restored.exchange(0xFF) == 41);
+}
