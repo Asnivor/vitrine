@@ -97,6 +97,17 @@
    ]
   },
   {
+   "name": "beetle-vb-libretro",
+   "address": "https://github.com/libretro/beetle-vb-libretro",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "3d8052cfee21bf3987545edc684c37f150155d4f",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  {
    "name": "BizHawk",
    "address": "https://github.com/TASEmulators/BizHawk",
    "licence": "MIT",
@@ -310,6 +321,17 @@
    ]
   },
   {
+   "name": "jtcores",
+   "address": "https://github.com/jotego/jtcores",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "b22b813d459f13e8b50e9fcd73d757653bcc150f",
+     "date": "2026-12-28"
+    }
+   ]
+  },
+  {
    "name": "libresidfp",
    "address": "https://github.com/libsidplayfp/libresidfp",
    "licence": "GPL-2.0-or-later",
@@ -392,6 +414,17 @@
     {
      "commit": "86eb58dfaae32ab73d36297e24daf2b8929567c4",
      "date": "2026-07-23"
+    }
+   ]
+  },
+  {
+   "name": "Mesen2",
+   "address": "https://github.com/SourMesen/Mesen2",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "b9fa69ddc6d0a331fb103fdb5eef6904305703c2",
+     "date": "2026-06-04"
     }
    ]
   },
