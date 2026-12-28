@@ -545,7 +545,7 @@ private:
       batteries_.insert(sha1_hex(std::as_bytes(second)), other);
     }
     if (cd_) {
-      batteries_.add("Mega-CD", cd_->backup_ram());
+      batteries_.add("Mega-CD", cd_->backup_ram(), megadrive::formatted_backup());
       if (!extra_ram_.empty()) {
         batteries_.add("Mega-CD RAM cartridge", extra_ram_);
       }

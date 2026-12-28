@@ -48,6 +48,12 @@
         "wanted": [
           "VSM GOOD"
         ]
+      },
+      "digests": {
+        "video": "75734d1cf6019e37",
+        "audio": "4ff1bd17dbaba299",
+        "memory": "fd69aa01b989a478",
+        "lag_frames": 123
       }
     }
   ]

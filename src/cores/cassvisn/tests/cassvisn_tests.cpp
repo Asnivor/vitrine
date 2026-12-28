@@ -52,8 +52,9 @@ TEST_CASE("Cassette Vision: the cartridges start and take their keys", "[cassvis
       CHECK(machine.lit_pixels() > 1000);
       const auto before = machine.picture();
       machine.press({"Select"}, 6, 30);
-      machine.press({"Start"}, 6, 240);
-      CHECK(machine.rows_changed(before) > 8);
+      // A game that has begun may look as it did before for a while: the baseball field with its players.
+      machine.press({"Start"}, 6);
+      CHECK(machine.run_until([&] { return machine.rows_changed(before) > 8; }, 300));
     }
   }
 }

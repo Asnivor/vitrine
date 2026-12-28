@@ -259,7 +259,7 @@ private:
     voice_time_ += static_cast<std::int64_t>(clocks) * kVoiceClockHz;
     voice_.run(static_cast<int>(voice_time_ / k28o::kClockHz));
     voice_time_ %= k28o::kClockHz;
-    constexpr int kFull = 200; // of the volume
+    constexpr int kFull = 75; // of the volume; the voice stays below two thirds of the range
     const int level = running_ ? voice_.sample() * volume_ / kFull : 0;
     if (level != level_) {
       synth_.add_delta(sound_time(), level - level_, level - level_);

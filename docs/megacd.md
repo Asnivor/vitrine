@@ -16,6 +16,7 @@ all, so that everything that goes for the console goes for them. Each needs its 
   RAM or the sound chip.
 - **Sound**: Ricoh's [RF5C164](../src/devices/sound/rf5c68/README.md) with 64K, and the disc through a fader of 1024 steps.
 - **8K with a battery** keep the games' scores, and so does the cartridge with 128K, if the setting puts one in the slot.
+  The console's own comes formatted, as its BIOS does it: with a new, empty one Sonic CD stops and sends the player to the BIOS's menu.
 
 The second side runs behind the console and catches up whenever the console reads or writes something of it.
 
@@ -30,12 +31,13 @@ graphics processor's order of accesses, who waits for the word RAM, what registe
 
 - **CD+G**: images don't have the subcode's channels R to W, so discs with graphics only sound.
 - The 32X with a CD, and Pioneer's LaserActive.
-- The discs' start by themselves is to be looked at with each boot ROM.
+- A disc of another region than the console's: the BIOS takes it for a music CD, and nothing tells the user why.
 
 ## Checked
 
 - `tests/roms/megadrive/megacd.asm`, a boot ROM of our own with a disc: the program RAM, the word RAM both ways, timers, interrupts, the sample and backup
   RAM, a picture turned by an eighth, and a sector copied two ways.
+- Final Fight CD, Flink, Lunar, Silpheed and Sonic CD (all American) on the `segacd` model, into the first game screens.
 - `[megacd]`: the graphics processor's priorities, the drive's commands; `[lc8951]`, `[rf5c68]`: the chips.
 
 ## Sources

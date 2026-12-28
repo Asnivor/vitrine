@@ -118,7 +118,6 @@ gamemaster cartridge * : itself
 megaduck cartridge * : itself
 neogeo cartridge * : itself
 snes cartridge * : itself
-megadrive cdrom * : open
 snes small st : itself
 snes small gb : itself
 snes small gbc : itself

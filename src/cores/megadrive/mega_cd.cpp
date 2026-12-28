@@ -3,9 +3,9 @@
 // Derived from: ares @ 620acad1fa ares/md/mcd/{bus-internal,bus-external,io-internal,io-external,mcd,timer}.cpp (the
 // maps, the registers, the subcode's place), Copyright (c) 2004-2025 ares team, Near et al
 //
-// Derived from: krikzz/mega-ed-pub @ 80708bec1c fpga/mapper/lib_mcd/{mcd,wram_ctrl,cdc,cdd,irq_ctrl,var}.sv (who has the
-// word RAM and who waits for it, the interrupts, the copying out of the decoder, the timers, what registers read as),
-// Copyright (c) 2026 krikzz
+// Derived from: krikzz/mega-ed-pub @ 80708bec1c fpga/mapper/lib_mcd/{mcd,wram_ctrl,cdc,cdd,irq_ctrl,var}.sv (who has
+// the word RAM and who waits for it, the interrupts, the copying out of the decoder, the timers, what registers read
+// as), Copyright (c) 2026 krikzz
 
 // The second processor's map:
 //   000000h  512K, which the console can look into 128K at a time while this processor is stopped
@@ -27,6 +27,7 @@
 #include <array>
 #include <limits>
 #include <numeric>
+#include <string_view>
 #include <utility>
 
 namespace vitrine::cores {
@@ -1279,6 +1280,27 @@ void MegaCd::write_register(std::uint32_t address, std::uint16_t value, int lane
 std::span<std::uint16_t> MegaCd::program_ram() { return unit_->program_; }
 std::span<std::uint16_t> MegaCd::word_ram() { return unit_->words_; }
 std::span<std::uint8_t> MegaCd::sample_ram() { return unit_->samples_.memory(); }
+std::span<const std::uint8_t> formatted_backup() {
+  static const std::array<std::uint8_t, MegaCd::kBackupBytes> kFormatted = [] {
+    std::array<std::uint8_t, MegaCd::kBackupBytes> bytes{};
+    constexpr std::size_t kBlock = 0x40;
+    constexpr std::uint8_t kFree = MegaCd::kBackupBytes / kBlock - 3; // the last block, and two that games keep free
+    const auto put = [&](std::size_t from_end, std::string_view text) {
+      std::ranges::copy(text, bytes.end() - static_cast<std::ptrdiff_t>(from_end));
+    };
+    put(kBlock, "___________");
+    put(0x20, "SEGA_CD_ROM");
+    put(0x10, "RAM_CARTRIDGE___");
+    bytes[bytes.size() - 0x31] = kBlock;
+    for (std::size_t copy = 0; copy < 4; ++copy) {
+      bytes[bytes.size() - 0x2F + copy * 2] = kFree;
+    }
+    bytes[bytes.size() - 0x14] = 1;
+    return bytes;
+  }();
+  return kFormatted;
+}
+
 std::span<std::uint8_t> MegaCd::backup_ram() { return unit_->backup_; }
 
 std::uint16_t MegaCd::peek(std::uint32_t address) const {

@@ -37,6 +37,12 @@
         "wanted": [
           "ROM GOOD"
         ]
+      },
+      "digests": {
+        "video": "b23de2146030c14e",
+        "audio": "7034a540a80609cc",
+        "memory": "1444e2ceef676dbe",
+        "lag_frames": 84
       }
     },
     {
@@ -67,6 +73,12 @@
         "wanted": [
           "RAM GOOD"
         ]
+      },
+      "digests": {
+        "video": "961b33006d67bfd6",
+        "audio": "7034a540a80609cc",
+        "memory": "c40f8b2507ecd36b",
+        "lag_frames": 34
       }
     }
   ]

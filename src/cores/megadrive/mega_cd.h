@@ -67,4 +67,8 @@ private:
   std::unique_ptr<Unit> unit_;
 };
 
+// The console's own backup RAM as its BIOS formats it, with nothing on it. A new console's is empty, and some games
+// (Sonic CD) then stop and send the player to the BIOS's menu.
+std::span<const std::uint8_t> formatted_backup();
+
 } // namespace vitrine::cores::megadrive

@@ -35,6 +35,12 @@
         "unwanted": [
           "FAIL"
         ]
+      },
+      "digests": {
+        "video": "e682e331c2a3a9d3",
+        "audio": "5c7e78500ae4118a",
+        "memory": "babff48cd5b152e2",
+        "lag_frames": 1
       }
     }
   ]

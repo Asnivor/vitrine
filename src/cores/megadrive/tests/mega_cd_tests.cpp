@@ -175,8 +175,17 @@ TEST_CASE("Mega-CD: discs start (local)", "[megacd]") {
     for (std::uint16_t address = 0x6000; address < 0x600B; ++address)
       name += static_cast<char>(machine.peek(address, "CD Program RAM"));
     CHECK(name != "MAINBOOTUSR");
-    CHECK(machine.lit_pixels() > 500);
+    // Silpheed reads for a long time with the picture off.
+    CHECK(machine.run_until([&] { return machine.lit_pixels() > 500; }, 1200));
   }
+}
+
+TEST_CASE("Mega-CD: the backup RAM comes formatted", "[megacd]") {
+  TestMachine machine("megadrive", "segacd");
+  std::string name;
+  for (std::uint16_t address = 0x1FE0; address < 0x1FEB; ++address)
+    name += static_cast<char>(machine.peek(address, "CD Backup RAM"));
+  CHECK(name == "SEGA_CD_ROM");
 }
 
 TEST_CASE("Mega-CD: the same after going back to a state", "[megacd][determinism]") {
