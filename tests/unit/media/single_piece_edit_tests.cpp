@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Files added, renamed and deleted on North Star DOS and HP LIF disks, whose files are one piece each: new disks, and
-// real ones (local).
+// Files added, renamed and deleted on North Star DOS and HP LIF disks, whose files are one piece each, and on the
+// TRS-80's: new disks, and real ones (local).
 
 #include "media/check/check.h"
 #include "media/create/blank.h"
@@ -12,11 +12,13 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -64,7 +66,9 @@ void try_real_disks(const std::filesystem::path& folder, const std::string& exte
   }
   std::vector<std::filesystem::path> paths;
   for (const auto& item : std::filesystem::recursive_directory_iterator(folder)) {
-    if (item.is_regular_file() && item.path().extension() == extension && item.file_size() < 2'000'000) {
+    auto its = item.path().extension().string();
+    std::ranges::transform(its, its.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (item.is_regular_file() && its == extension && item.file_size() < 2'000'000) {
       paths.push_back(item.path());
     }
   }
@@ -178,4 +182,48 @@ TEST_CASE("North Star DOS edit: real disks are whole afterwards (local)", "[medi
 
 TEST_CASE("HP LIF edit: real disks are whole afterwards (local)", "[media][edit][local]") {
   try_real_disks(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/hp85/series80", ".lif", "HP LIF");
+}
+
+TEST_CASE("TRSDOS edit: a file's entry, its hash and the map of granules on a made-up disk", "[media][edit]") {
+  // 35 tracks of ten sectors; the directory on track 17, with BOOT/SYS in its first entry
+  Bytes image(35 * 10 * 256);
+  image[2] = 17;
+  const std::size_t directory = 17 * 10 * 256;
+  std::fill_n(image.begin() + directory, 256, std::uint8_t{0xFF});
+  std::fill_n(image.begin() + directory, 35, std::uint8_t{0xFC});
+  image[directory] = 0xFD;
+  image[directory + 17] = 0xFF;
+  constexpr std::string_view kBoot = "BOOT    SYS";
+  image[directory + 256] = 0xA2; // the hash of it, as on every system disk
+  image[directory + 512] = 0x5D;
+  std::ranges::copy(kBoot, image.begin() + directory + 512 + 5);
+  image[directory + 512 + 20] = 5;
+  image[directory + 512 + 22] = 0;
+  image[directory + 512 + 23] = 0;
+  std::fill_n(image.begin() + directory + 512 + 24, 8, std::uint8_t{0xFF});
+
+  media::ImageEdit edit(media::open_medium(image, "a.dsk"));
+  CHECK(files_of(edit).name() == "TRSDOS");
+  const auto before = *files_of(edit).free_bytes();
+  CHECK(edit.rename(0, "BOOT/SYS", "boot.sys") == "BOOT/SYS"); // which gives the hash again
+  CHECK(edit.image() == image);
+
+  const Bytes large = numbers(33 * 5 * 256, 1); // more granules than one piece can have
+  CHECK(edit.add(0, "", {"a program.cmd", large, {}, {}}) == "APROGRAM/CMD");
+  CHECK(edit.add(0, "", {"note.txt", numbers(300, 2), {}, {}}) == "NOTE/TXT");
+  CHECK(edit.add(0, "", {"note.txt", numbers(256, 3), {}, {}}) == "NOTE2/TXT");
+  CHECK(bytes_of(edit, "APROGRAM/CMD") == large);
+  CHECK(bytes_of(edit, "NOTE/TXT") == numbers(300, 2));
+  CHECK(bytes_of(edit, "NOTE2/TXT") == numbers(256, 3));
+  CHECK(*files_of(edit).free_bytes() == before - 35 * 5 * 256);
+  edit.remove(0, "NOTE/TXT");
+  edit.remove(0, "NOTE2/TXT");
+  CHECK(edit.rename(0, "APROGRAM/CMD", "GAME") == "GAME");
+  CHECK(bytes_of(edit, "GAME") == large);
+  edit.remove(0, "GAME");
+  CHECK(*files_of(edit).free_bytes() == before);
+}
+
+TEST_CASE("TRSDOS edit: real disks are whole afterwards (local)", "[media][edit][local]") {
+  try_real_disks(std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/trs80/tosec", ".dsk", "TRSDOS");
 }

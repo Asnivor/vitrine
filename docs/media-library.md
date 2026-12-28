@@ -246,7 +246,7 @@ to 64 MB. They have been tried so:
 | HP LIF | Hewlett-Packard's: the Series 80's and others' disks | yes, while a file finds room in one piece |
 | Sedoric | the Oric's, one or two sides, with the command the disk starts by itself; machine code keeps its address and whether it runs by itself | yes |
 | MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
-| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
+| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | yes, but not TRSDOS 1.3 |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
 | VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |
