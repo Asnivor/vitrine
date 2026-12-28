@@ -422,6 +422,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tvgc_factory(),         &odyssey2_factory(),
       &champion2711_factory(), &intellivision_factory(),
       &gamewatch_factory(),    &lcdgames_factory(),
+      &rzone_factory(),
       &vfdgames_factory(),     &microvision_factory(),
       &k28o_factory(),
       &k28_factory(),          &selectagame_factory(),

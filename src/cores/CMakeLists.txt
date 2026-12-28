@@ -1289,6 +1289,7 @@ add_library(vitrine_lcdgames STATIC
   lcdgames/lcdgames.h
   lcdgames/nintendo_games.cpp
   lcdgames/other_games.cpp
+  lcdgames/rzone_games.cpp
   lcdgames/sm510_debug.h)
 target_link_libraries(vitrine_lcdgames PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
                                        vitrine::devices)

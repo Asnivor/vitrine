@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 72 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 73 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -284,7 +284,7 @@ Hardware:
 | 104 | Saturn (Sega; Hitachi, Victor) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
 | 105 | PC-FX (NEC) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |
 | 106 | PlayStation (Sony); PS one | 3 Dec 1994 [W]; Japan; US, Europe Sep 1995 | R3000A type, 33.87 MHz, GTE, MDEC | GPU, integer rasteriser | SPU, 24 ADPCM voices, reverb | 2M, 1M, 512K | CD-ROM; memory cards |
-| 107 | R-Zone (Tiger); SuperScreen, X.P.G. | 1995 [S]; US | in each cartridge | segment LCD in each cartridge, red reflection | piezo | in the CPU | cartridges |
+| 107 | R-Zone (Tiger); SuperScreen, X.P.G. (**done**) | 1995 [S]; US | in each cartridge | segment LCD in each cartridge, red reflection | piezo | in the CPU | cartridges |
 | 108 | Design Master Denshi Mangajuku (Bandai) | 3 Mar 1995 [S]; Japan | H8/3334, 8 MHz | touch LCD | unverified: piezo | unknown | game and design cartridges |
 | 109 | Satellaview (Nintendo) | 1995 [W]; unverified: 23 Apr; Japan | the SNES's | the SNES's | the SNES's, broadcast sound | 512K, flash packs | 8M flash packs, satellite data |
 | 110 | Virtual Boy (Nintendo) (**done**) | 21 Jul 1995 [W]; Japan; US Aug 1995 | V810, 20 MHz | VIP, 384x224 red, two eyes | VSU, 6 channels | 64K, 128K and more | cartridges |
@@ -1184,7 +1184,7 @@ Where only the year is known, the system stands at the start of that year. Group
 104. Saturn (Sega; Hitachi, Victor), 1994: group 28, very large
 105. PC-FX (NEC), 1994: group 18, large
 106. PlayStation (Sony); PS one, 1994: group 29, very large
-107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, small
+107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, done
 108. Design Master Denshi Mangajuku (Bandai), 1995: group 27, small
 109. Satellaview (Nintendo), 1995: group 19, small
 110. Virtual Boy (Nintendo), 1995: group 18, done

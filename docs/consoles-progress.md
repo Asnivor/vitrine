@@ -83,6 +83,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 124 WonderSwan, WonderSwan Color, SwanCrystal (`wonderswan`) | written, build asked for |
 | No. 121 Neo Geo Pocket, Neo Geo Pocket Color (`ngp`) | written, build asked for |
 | No. 118 Game.com (`gamecom`) | written, build asked for |
+| No. 107 R-Zone (`rzone`) | written |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

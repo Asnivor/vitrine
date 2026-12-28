@@ -1,5 +1,7 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 Vitrine contributors
+// SPDX-License-Identifier: GPL-3.0-or-later AND BSD-3-Clause
+// Copyright (c) hap
+// Derived from: MAME @ db241df3f0 src/mame/handheld/rzone.cpp (the R-Zone's shift register, lamp and outputs)
+// Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/lcdgames/lcdgames.h"
 
@@ -31,6 +33,7 @@ using devices::Sm510Model;
 using lcdgames::Game;
 using lcdgames::Key;
 using lcdgames::Pane;
+using lcdgames::Socket;
 
 // ---- the firmware ----
 
@@ -188,6 +191,7 @@ constexpr Binding kBindings[] = {
     {"Select", "Tab, Pad1 Back"},
     {"Pause", "Pause, Pad1 LB"},
     {"Sound", "M, Pad1 RB"},
+    {"Power On", "Insert"},
     {"Power Off", "Delete"},
     // those with a calculator
     {"Key 0", "0, Keypad 0"},
@@ -236,6 +240,72 @@ const SettingsSchema& machine_settings() {
   return kSettings;
 }
 
+// The R-Zone's consoles take the same cartridges, and only what is seen of them differs.
+constexpr std::string_view kInverted = "inverted";
+const SettingsSchema& rzone_settings() {
+  static const SettingsSchema kSettings = [] {
+    SettingsSchema schema = machine_settings();
+    schema.add_enum("console", "Console", "They play the same cartridges, and show them each in its way.", "mirror",
+                    {{"mirror", "HeadGear or X.P.G.: red figures in the dark"},
+                     {std::string(kInverted), "SuperScreen: dark figures"}});
+    return schema;
+  }();
+  return kSettings;
+}
+
+// The R-Zone's side of a cartridge: a 74165 with fourteen buttons in it, and a lamp that goes out slowly.
+class RzoneConsole {
+public:
+  void power_on() { *this = RzoneConsole{}; }
+  void set_buttons(std::uint16_t buttons) {
+    buttons_ = buttons;
+    load(loaded_);
+  }
+  // It follows the buttons while its load input is low.
+  void load(bool level) {
+    if (!level || !loaded_) {
+      shift_ = buttons_;
+    }
+    loaded_ = level;
+  }
+  void clock(bool level) {
+    if (loaded_ && level && !clock_) {
+      shift_ = static_cast<std::uint16_t>(shift_ >> 1);
+    }
+    clock_ = level;
+  }
+  [[nodiscard]] std::uint8_t data() const { return shift_ & 1; }
+
+  void set_lamp(bool on) {
+    constexpr int kAfterglow = devices::Sm510<RzoneConsole>::kClockHz * 3 / 100;
+    if (on) {
+      glow_ = kAfterglow;
+    }
+    lamp_ = on;
+  }
+  void tick() { glow_ -= !lamp_ && glow_ > 0 ? 1 : 0; }
+  [[nodiscard]] bool lit() const { return glow_ > 0; }
+
+  void sync_state(StateArchive& archive) {
+    archive.section("rzone", 1, [&] {
+      archive.sync("buttons", buttons_);
+      archive.sync("shift", shift_);
+      archive.sync("loaded", loaded_);
+      archive.sync("clock", clock_);
+      archive.sync("lamp", lamp_);
+      archive.sync("glow", glow_);
+    });
+  }
+
+private:
+  std::uint16_t buttons_ = 0;
+  std::uint16_t shift_ = 0;
+  bool loaded_ = false;
+  bool clock_ = false;
+  bool lamp_ = false;
+  std::int32_t glow_ = 0;
+};
+
 // ---- the machine ----
 
 class LcdMachine final : public MachineBase, private OnScreenKeyboard {
@@ -267,6 +337,7 @@ public:
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
     glass_.set_ghost(static_cast<std::uint8_t>(settings.get_int("ghost") * 255 / 100));
+    inverted_ = game_.socket != Socket::None && settings.get_string("console") == kInverted;
     play();
   }
 
@@ -283,11 +354,18 @@ public:
       archive.sync_array("driven", std::span(driven_));
       response_.sync_state(archive);
     });
+    if (game_.socket != Socket::None) {
+      archive.section("rzone cartridge", 1, [&] { archive.sync("outputs", outputs_); });
+      console_.sync_state(archive);
+    }
   }
 
   // ---- the chip's pins ----
   void instruction_start(std::uint16_t address) { debug_.instruction(debug_.order().order(address), false); }
   [[nodiscard]] std::uint8_t read_k() {
+    if (game_.socket != Socket::None) {
+      return console_.data();
+    }
     polled_ = polled_ || strobes_ != 0 || game_.always_read;
     std::uint8_t inputs = game_.always_read ? lines_[last_line_] : std::uint8_t{0};
     for (std::size_t line = 0; line < kStrobes; ++line) {
@@ -300,6 +378,10 @@ public:
   [[nodiscard]] bool read_b() { return read_pin(Key::kB); }
   void write_s(std::uint8_t lines) {
     strobes_ = lines;
+    if (game_.socket != Socket::None) {
+      drive_console();
+      return;
+    }
     if (game_.two_sounds) {
       speaker_ = (speaker_ & 1) | (lines & 1) << 1;
       strobes_ = static_cast<std::uint8_t>(lines >> 1);
@@ -307,6 +389,11 @@ public:
     }
   }
   void write_r(std::uint8_t lines) {
+    if (game_.socket != Socket::None) {
+      outputs_ = lines;
+      drive_console();
+      return;
+    }
     speaker_ = (speaker_ & 2) | (lines >> game_.speaker & 1);
     lamp_on_ = game_.lamp && (lines & 2) != 0;
     play();
@@ -316,6 +403,7 @@ public:
   }
   void tick() {
     advance_clock(kCycles);
+    console_.tick();
     if (++periods_ == kLcdPeriods) {
       periods_ = 0;
       drive_segments();
@@ -336,7 +424,8 @@ private:
 
   LcdMachine(const std::string& core, const Game& game, const CoreCreateParams& params, const Layout& layout)
       : MachineBase(std::string(game.name), kClock, kClock / kFramesASecond), game_(game),
-        glass_(layout.width, layout.height, kFrame), response_(kSegments, kResponse),
+        glass_(layout.width, layout.height, game.socket == Socket::None ? kFrame : devices::LcdGlass::Colour{}),
+        response_(kSegments, kResponse),
         cpu_(*this, game.chip, load(params, core, game, kProgram, game.program),
              game.melody.size != 0 ? load(params, core, game, kMelody, game.melody) : std::vector<std::uint8_t>{},
              game.chip == Sm510Model::Sm510 && !game.direct_sound ? kDividerSound : Cpu::kDirect),
@@ -354,8 +443,12 @@ private:
     for (std::size_t index = 0; index < game.panes.size(); ++index) {
       const auto drawing = load(params, core, game, kDrawings.at(index), game.panes[index].drawing);
       const Layout::Place& place = layout.places[index];
-      glass_.add_pane(std::string_view(reinterpret_cast<const char*>(drawing.data()), drawing.size()), place.x, place.y,
-                      place.width, place.height, kPaper, segment_of);
+      const std::string_view svg(reinterpret_cast<const char*>(drawing.data()), drawing.size());
+      if (game.socket == Socket::None) {
+        glass_.add_pane(svg, place.x, place.y, place.width, place.height, kPaper, segment_of);
+      } else { // whose figures let the lamp's light through
+        glass_.add_lit_pane(svg, place.x, place.y, place.width, place.height, {}, segment_of);
+      }
     }
     for (std::uint32_t at = 0; at < game.program.size; ++at) {
       listing_.push_back(cpu_.peek_rom(static_cast<std::uint16_t>(debug_.order().address(at))));
@@ -369,13 +462,15 @@ private:
     put_settings(params.settings);
     cpu_.power_on();
     glass_.draw(response_.darkness());
-    lit_.resize(game.lamp ? glass_.picture().size() : 0);
+    lit_.resize(game.lamp || game.socket != Socket::None ? glass_.picture().size() : 0);
   }
 
   void power_on() override {
     response_.clear();
     driven_.fill(0);
     strobes_ = 0;
+    outputs_ = 0;
+    console_.power_on();
     cpu_.power_on();
   }
   // The hole marked ACL, for a pointed thing.
@@ -383,6 +478,14 @@ private:
 
   void sample(const InputFrame& input) {
     lines_.fill(0);
+    if (game_.socket != Socket::None) {
+      unsigned pressed = 0;
+      for (std::size_t index = 0; index < buttons_.size(); ++index) {
+        pressed |= input.pressed(buttons_[index]) ? 1U << index : 0U;
+      }
+      console_.set_buttons(static_cast<std::uint16_t>(pressed));
+      return;
+    }
     for (std::size_t index = 0; index < buttons_.size(); ++index) {
       if (input.pressed(buttons_[index])) {
         lines_[static_cast<std::size_t>(game_.keys[index].line)] |= static_cast<std::uint8_t>(game_.keys[index].bits);
@@ -396,6 +499,18 @@ private:
     }
     polled_ = true;
     return (lines_[static_cast<std::size_t>(pin)] != 0) != key->pulls_low;
+  }
+
+  // A cartridge's outputs, on their way to the console.
+  void drive_console() {
+    const bool simple = game_.socket == Socket::Simple;
+    const bool clock = (strobes_ & 2) != 0;
+    polled_ = polled_ || clock;
+    console_.load(((simple ? outputs_ >> 1 : strobes_) & 1) != 0);
+    console_.clock(clock);
+    console_.set_lamp(((simple ? strobes_ : strobes_ >> 3) & 1) != 0);
+    speaker_ = (simple ? outputs_ : outputs_ | strobes_ >> 2) & 1;
+    play();
   }
 
   void drive(std::size_t segment, bool on) {
@@ -437,12 +552,41 @@ private:
 
   // The lamp behind the display.
   void light() {
+    if (game_.socket != Socket::None) {
+      lit_shown_ = true;
+      light_rzone();
+      return;
+    }
     lit_shown_ = lamp_on_;
     if (lamp_on_) {
       std::ranges::transform(glass_.picture(), lit_.begin(), [](std::uint32_t pixel) {
         return (pixel & 0xFF0000FFu) | (pixel >> 1 & 0x007F7F00u); // red: half the green and the blue
       });
     }
+  }
+
+  // The glass has white figures on black here. Two consoles show it to one eye in a mirror, by a red lamp; the third
+  // has its filter the other way round and is seen by daylight as well.
+  void light_rzone() {
+    constexpr std::uint32_t kOpaque = 0xFF000000;
+    constexpr int kUnlit = 12; // parts of 100
+    const bool lit = console_.lit();
+    std::array<std::uint32_t, 256> colours{};
+    for (std::uint32_t value = 0; value < colours.size(); ++value) {
+      if (inverted_) {
+        constexpr std::array<std::uint32_t, 3> kLight = {214, 206, 186}, kDark = {28, 26, 34};
+        std::uint32_t colour = 0;
+        for (std::size_t part = 0; part < kLight.size(); ++part) {
+          const std::uint32_t mixed = (kLight[part] * (255 - value) + kDark[part] * value) / 255;
+          colour = colour << 8 | (lit ? mixed : mixed * 4 / 5);
+        }
+        colours[value] = kOpaque | colour;
+      } else {
+        const std::uint32_t red = lit ? value : value * kUnlit / 100;
+        colours[value] = kOpaque | red << 16 | red / 12 << 8 | red / 16;
+      }
+    }
+    std::ranges::transform(glass_.picture(), lit_.begin(), [&](std::uint32_t pixel) { return colours[pixel & 0xFF]; });
   }
 
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"handheld"}; }
@@ -471,7 +615,10 @@ private:
   std::array<std::uint8_t, kLines> lines_{};
   std::uint8_t strobes_ = 0;
   std::uint8_t periods_ = 0;
-  int speaker_ = 0; // R1, and S1 in bit 1 where it hangs on both
+  int speaker_ = 0;          // R1, and S1 in bit 1 where it hangs on both
+  std::uint8_t outputs_ = 0; // R, of the R-Zone's cartridges
+  RzoneConsole console_;
+  bool inverted_ = false;
   bool lamp_on_ = false;
   bool lit_shown_ = false;         // the last picture was with the lamp (not state)
   std::vector<std::uint32_t> lit_; // that picture
@@ -505,7 +652,8 @@ private:
 // A core of games out of a table.
 class LcdFactory final : public CoreFactory {
 public:
-  LcdFactory(CoreInfo info, std::span<const Game> games) : info_(std::move(info)), games_(games) {
+  LcdFactory(CoreInfo info, std::span<const Game> games, const SettingsSchema& settings = machine_settings())
+      : info_(std::move(info)), games_(games), settings_(settings) {
     std::vector<SettingOption> options;
     for (const Game& game : games_) {
       std::string origin(game.maker);
@@ -519,7 +667,8 @@ public:
                         : game.panes.size() == 2 ? "two liquid crystal displays"
                                                  : "liquid crystal display",
                         game.melody.size != 0 ? "melody generator, 1-bit" : "1-bit",
-                        sm5a ? "65 nibbles" : "128 nibbles", "built in"});
+                        sm5a ? "65 nibbles" : "128 nibbles",
+                        game.socket == Socket::None ? "built in" : "in the cartridge, with its processor and display"});
       declare(game, kProgram, "program", game.program);
       if (game.melody.size != 0) {
         declare(game, kMelody, "melody", game.melody);
@@ -541,7 +690,7 @@ public:
   const CoreInfo& info() const override { return info_; }
   std::span<const ModelParts> parts() const override { return parts_; }
   const SettingsSchema& sync_schema() const override { return sync_; }
-  const SettingsSchema& settings_schema() const override { return machine_settings(); }
+  const SettingsSchema& settings_schema() const override { return settings_; }
   std::span<const FirmwareRequirement> firmware() const override { return firmware_; }
 
   std::map<std::string, std::string> default_bindings() const override {
@@ -585,6 +734,7 @@ private:
 
   CoreInfo info_;
   std::span<const Game> games_;
+  const SettingsSchema& settings_;
   std::vector<ModelParts> parts_;
   SettingsSchema sync_;
   std::vector<FirmwareRequirement> firmware_;
@@ -609,6 +759,17 @@ const emu::CoreFactory& lcdgames_factory() {
                                     "Elektronika, Tronica and VTech, from Space Rescue to Space Jam.",
                                     "Sharp", 1982},
                                    lcdgames::other_games());
+  return kFactory;
+}
+
+const emu::CoreFactory& rzone_factory() {
+  static const LcdFactory kFactory(
+      {"rzone", "", "R-Zone", "Tiger R-Zone", "hap (MAME); Vitrine contributors",
+       "Tiger's console of 1995 to wear on the head, with a red picture in a mirror before "
+       "one eye, and its later handhelds. Each cartridge has its own processor and "
+       "display.",
+       "Tiger", 1995},
+      lcdgames::rzone_games(), rzone_settings());
   return kFactory;
 }
 

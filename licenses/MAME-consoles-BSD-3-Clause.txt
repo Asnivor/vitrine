@@ -23,6 +23,7 @@ MAME files for the consoles with cartridges:
   src/devices/cpu/v810/v810.cpp (Tomasz Slanina, Angelo Salese)
   src/devices/cpu/tlcs900 (Wilbert Pol)
   src/devices/cpu/sm8500 (Wilbert Pol)
+  src/mame/handheld/rzone.cpp (hap)
   src/mame/tiger/gamecom.cpp, gamecom.h, gamecom_m.cpp, gamecom_v.cpp (Wilbert Pol, Robbbert)
   src/devices/sound/votrax.cpp, votrax.h (Olivier Galibert)
   src/mame/epoch/gamepock.cpp (Wilbert Pol, hap)

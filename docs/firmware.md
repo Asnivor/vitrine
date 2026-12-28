@@ -4739,3 +4739,19 @@ The processor's own ROM and the console's program. Both models need both.
 | `gamecom.external` | `external.bin` (256K, the same set) | `97f782e72d738f4d7b861363266bf46b438d9b50` | yes |
 
 Not to be had freely: files of one's own go into `userdata/firmware/gamecom/`.
+
+## R-Zone (`rzone`)
+
+Each cartridge's program, melody and the drawing of its display, from MAME's sets of the same names.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `rzone.rzbatfor` | `12_02.program` (4K) | `b356ff80b628244da588b4748404b78d7a57eccd` | for the first game |
+| `rzone.rzbatfor.melody` | `12_02.melody` (256 bytes) | `f0706c5100c090c65fcb2d768b5a5b4a55b29e04` | for the first game |
+| `rzone.rzbatfor.lcd` | `rzbatfor.svg` (652556 bytes) | `31a2a1e9209c0f77dbc268cddbfa4a67478734a7` | for the first game |
+| `rzone.rztoshden` | `ml4` (4K) | `f94e4a17ffe90adcc6046070034be9b777f72288` | for its game |
+| `rzone.rztoshden.lcd` | `rztoshden.svg` (857474 bytes) | `4f040d3c7dc06d66b4f06942e610a64c11e5cd4d` | for its game |
+| `rzone.rzindy500` | `10_22` (4K) | `64264499d45a566fa9a0801c20e7fa27eac18da6` | for its game |
+| `rzone.rzindy500.lcd` | `rzindy500.svg` (533411 bytes) | `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea` | for its game |
+
+Not to be had freely: files of one's own go into `userdata/firmware/rzone/`.

@@ -381,6 +381,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/mb8841/tests/mb8841_core_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/gamewatch_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/lcdgames_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/lcdgames/tests/rzone_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vfdgames/tests/vfdgames_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/microvision/tests/microvision_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/selectagame/tests/selectagame_tests.cpp
