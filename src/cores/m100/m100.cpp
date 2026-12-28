@@ -295,7 +295,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("m100", 1, [&] {
+    archive.section("m100", 2, [&] {
       archive.sync_vector("ram", ram_);
       archive.sync("banks", banks_);
       archive.sync("control", control_);
@@ -327,6 +327,9 @@ public:
       if (model_.nec) {
         archive.sync("tape_part", tape_part_);
         tape_tone_.sync_state(archive);
+        if (archive.section_version() >= 2) {
+          archive.sync("connector", connector_);
+        }
       }
     });
   }

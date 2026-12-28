@@ -440,7 +440,7 @@ public:
         ar.sync("lag_count", counters_.lag_count);
         ar.sync("is_lag", counters_.is_lag);
       });
-      ar.section("machine", 1, [&] {
+      ar.section("machine", 2, [&] {
         ar.sync("frame_base", frame_base_);
         ar.sync("vdp_frame_end", vdp_frame_end_);
         ar.sync("reset_held", reset_held_);
@@ -465,6 +465,9 @@ public:
         ar.sync_array("stick", std::span(stick_));
         ar.sync_array("ram", std::span(ram_));
         ar.sync_vector("xram", xram_);
+        if (ar.section_version() >= 2) {
+          ar.sync("last_fetch", last_fetch_);
+        }
       });
       ar.section("tape", 1, [&] {
         tapes_.sync_state(ar, "m5/tape");
