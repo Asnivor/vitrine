@@ -14,9 +14,10 @@ namespace vitrine::devices {
 //
 //   static constexpr bool kIsHc05;                      // with MUL, WAIT and STOP
 //   static constexpr std::uint8_t kStackTop, kStackBottom;
-//   static constexpr std::uint16_t kAddressMask, kSoftwareVector;
+//   static constexpr std::uint16_t kAddressMask;
 //   std::uint8_t read(std::uint16_t address);
 //   void write(std::uint16_t address, std::uint8_t value);
+//   std::uint16_t software_vector();                    // SWI's
 //   bool interrupt_pin();                               // for BIL and BIH
 //
 // An opcode that is no instruction does nothing.
@@ -287,7 +288,7 @@ protected:
     case 0x3: // SWI
       push_all();
       masked_ = true;
-      pc_ = read_vector(Machine::kSoftwareVector);
+      pc_ = read_vector(machine().software_vector());
       break;
     case 0xe: // STOP
     case 0xf: // WAIT

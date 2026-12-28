@@ -2,7 +2,8 @@
 
 # 6805
 
-Two processors of one family live here. They were written side by side and are to become one.
+`m6805_processor.h` has the registers and the instructions that the whole family shares; the microcontrollers add their times,
+interrupts and what is on the chip.
 
 ## `m6805.h`: `M6805<Bus, Kind>`
 
@@ -16,7 +17,7 @@ has more address lines and a longer stack.
 
 **Origin:** written for Vitrine from those books, first as part of the 68HC05E1.
 
-**Left out:** BIL and BIH see the interrupt pin high.
+**Left out:** BIL and BIH see the interrupt pin high in these two.
 
 **Tests:** those of the two microcontrollers.
 
@@ -24,7 +25,6 @@ has more address lines and a longer stack.
 
 | File | What |
 |---|---|
-| `m6805_processor.h` | `M6805Processor<Machine>`: the registers and instructions that the 6805 and the 68HC05 have in common. |
 | `mc6805r2.h` | `Mc6805r2<Link>`: the MC6805R2 (Thomson's EF6805R2), with its ports, timer and converter |
 | `m6805_disassembler.h/.cpp` | one instruction as text |
 

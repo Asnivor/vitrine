@@ -39,14 +39,13 @@ public:
     reset();
   }
   void reset() {
-    cpu_.reset();
     latches_.fill(0);
     directions_.fill(0);
     pll_ = 0;
     timer_control_ = 0;
     one_second_ = 0;
     timer_count_ = 0;
-    cpu_.start(kResetVector);
+    cpu_.reset(kResetVector);
     for (int port = 0; port < kPorts; ++port) {
       put_port(port);
     }

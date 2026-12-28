@@ -179,6 +179,7 @@ private:
   }
 
   // ---- memory ----
+  [[nodiscard]] static constexpr std::uint16_t software_vector() { return kSoftwareVector; }
   [[nodiscard]] bool interrupt_pin() const { return pin_; }
   void put_port(int port) {
     link_.mcu_port_out(port, latches_[static_cast<std::size_t>(port)], directions_[static_cast<std::size_t>(port)]);
