@@ -9,7 +9,7 @@ page and `cal` goes to page 0; `jmp` and `call` go anywhere, in two words with L
 $400 for the HMCS43) come the patterns, which don't scatter."""
 from shift_counter import Pages
 
-WORDS = True
+ADDRESSES_WORDS = True
 
 
 def following(place):

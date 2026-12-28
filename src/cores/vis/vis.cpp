@@ -206,9 +206,6 @@ public:
       archive.sync("disc_right", disc_right_);
       cpu_.sync_state(archive); // after the A20 gate, for its pages
     });
-    if (archive.is_reading()) {
-      cpu_.flush_pages();
-    }
   }
 
   // ---- the processor's bus ----

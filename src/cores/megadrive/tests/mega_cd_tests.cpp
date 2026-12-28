@@ -98,6 +98,9 @@ TEST_CASE("Mega-CD: the drive reads the contents, seeks and plays", "[megacd]") 
   drive.command(checked({}));
   CHECK(drive.status()[0] == 11); // no disc
   CHECK(adds_up(drive.status()));
+  // After a reset it is stopped, whatever it was before: the BIOS waits for that.
+  drive.power_on();
+  CHECK(drive.status() == CdDrive::Nibbles{0, 0, 0, 0, 0, 0, 0, 0, 0, 15});
 
   drive.insert(&disc, false);
   int ticks = 0;

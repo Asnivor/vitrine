@@ -55,6 +55,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "e9fd8a68333201d3",
+        "audio": "75b1ffee48151d06",
+        "memory": "509caaff19a40854",
+        "lag_frames": 39
       }
     },
     {
@@ -110,6 +116,12 @@
         "unwanted": [
           "BAD"
         ]
+      },
+      "digests": {
+        "video": "05c84694cee7816a",
+        "audio": "9ab7cb144bedcfa3",
+        "memory": "9579267409010721",
+        "lag_frames": 31
       }
     }
   ]

@@ -398,6 +398,12 @@
           "BAD",
           "NO ANSWER"
         ]
+      },
+      "digests": {
+        "video": "b5c2307c882cdbf2",
+        "audio": "ad3d32b6414d4da7",
+        "memory": "781a5031205bfb3c",
+        "lag_frames": 700
       }
     },
     {
@@ -430,6 +436,12 @@
           "BAD",
           "NO ANSWER"
         ]
+      },
+      "digests": {
+        "video": "95ad41ef93a30bb9",
+        "audio": "0e767a8c13a93f18",
+        "memory": "9bcdc5bf79aa6d28",
+        "lag_frames": 700
       }
     },
     {
@@ -458,6 +470,12 @@
           "BAD",
           "NO ANSWER"
         ]
+      },
+      "digests": {
+        "video": "bbf7783a05ff3f5a",
+        "audio": "ee802dc66cde8e5c",
+        "memory": "3d5a6874ea36576b",
+        "lag_frames": 700
       }
     }
   ]

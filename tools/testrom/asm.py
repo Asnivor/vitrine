@@ -196,7 +196,7 @@ class Assembler:
     # ---- lines ----
     def in_words(self):
         """Whether the processor's addresses are of words of sixteen bits, which go out with the upper byte first."""
-        return getattr(self.cpu, "WORDS", False)
+        return getattr(self.cpu, "ADDRESSES_WORDS", False)
 
     def define(self, name, v):
         if name.startswith("."):

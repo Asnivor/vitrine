@@ -30,6 +30,8 @@ public:
   template <class Link>
   void run(int ticks, Link& link) {
     while (ticks > 0) {
+      if (sync_)
+        new_frame();
       int spent = 1;
       if (!queues_idle_)
         service_queue(link);
@@ -43,7 +45,7 @@ public:
       clock_ = static_cast<std::uint16_t>(clock_ - spent);
       frame_counter_ -= spent;
       ticks -= spent;
-      if (sync_ || (!audio_locked_ && frame_counter_ <= 0))
+      if (!audio_locked_ && frame_counter_ <= 0)
         new_frame();
     }
   }

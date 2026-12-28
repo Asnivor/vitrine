@@ -300,6 +300,13 @@ test_high:
         jne .bad
         add bx,2
         jnz .check
+        call keyboard_ready     ; the keyboard's controller lets go of the line too
+        mov al,$D1
+        out $64,al
+        call keyboard_ready
+        mov al,$DD
+        out $60,al
+        call keyboard_ready
         xor ax,ax
         mov es,ax
         mov word [es:$500],$1234
@@ -317,6 +324,12 @@ test_high:
         ret
 .bad:   pop ds
 .shut:  or al,1
+        ret
+
+keyboard_ready:
+        in al,$64
+        test al,2
+        jnz keyboard_ready
         ret
 
 ; ---- the interrupts and the DMA ----

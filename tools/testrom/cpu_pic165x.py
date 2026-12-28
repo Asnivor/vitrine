@@ -3,7 +3,7 @@
 """General Instrument's PIC1650 and PIC1655, for asm.py; use --scattered, --size $200 and --fill 0. Words of twelve bits:
 addresses count words, and the file has their low byte first. The mnemonics are those that Microchip kept, with `w` or
 `f` after a register for where the result goes. The chip starts at $1FF."""
-WORDS = True
+ADDRESSES_WORDS = True
 
 PLAIN = {"nop": 0x000, "clrw": 0x040}
 TO_FILE = {"movwf": 0x020, "clrf": 0x060}

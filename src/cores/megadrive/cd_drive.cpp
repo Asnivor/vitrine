@@ -65,7 +65,9 @@ std::int16_t signed_word(std::uint8_t low, std::uint8_t high) { return static_ca
 } // namespace
 
 void CdDrive::power_on() {
+  // It says "stopped" until the first command. The BIOS resets it again and again if it says anything else.
   status_ = {};
+  state_ = kStopped;
   put_checksum();
   changed_ = false;
   fade_ = fade_to_ = kFull;

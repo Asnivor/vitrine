@@ -6,7 +6,7 @@ as General Instrument has them, the target last: `mvii #5,r1`, `mvi@ r4,r0`, `mv
 `mvid #$1234,r1` puts both."""
 import re
 
-WORDS = True
+ADDRESSES_WORDS = True
 
 PLAIN = {"hlt": 0x000, "sdbd": 0x001, "eis": 0x002, "dis": 0x003, "tci": 0x005, "clrc": 0x006, "setc": 0x007,
          "nop": 0x034, "sin": 0x036}

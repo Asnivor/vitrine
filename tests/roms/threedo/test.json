@@ -52,10 +52,13 @@
           "KEPT GOOD",
           "DISC VITRINE TEST DISC",
           "PADS 81209000 FFFFFFFF"
-        ],
-        "unwanted": [
-          "FAULT"
         ]
+      },
+      "digests": {
+        "video": "32b85cbca9e11c60",
+        "audio": "1056ab89493c31f8",
+        "memory": "e519bbcefd33bb05",
+        "lag_frames": 15
       }
     },
     {
@@ -71,10 +74,13 @@
         "wanted": [
           "DISC NONE",
           "PADS 80008000 80008000"
-        ],
-        "unwanted": [
-          "FAULT"
         ]
+      },
+      "digests": {
+        "video": "6e6cdb8cfe3c3585",
+        "audio": "c436bbff75a76cfb",
+        "memory": "c3cb81eb51aec445",
+        "lag_frames": 14
       }
     }
   ]

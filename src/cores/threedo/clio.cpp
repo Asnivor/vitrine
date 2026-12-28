@@ -19,7 +19,7 @@ constexpr std::uint32_t kDriveTransfer = 1U << 20;
 // The expansion bus's control.
 constexpr std::uint32_t kProcessorHasBus = 1U << 7;
 constexpr std::uint32_t kTransferHasBus = 1U << 10;
-constexpr std::uint32_t kExpansionBits = 0xCA80;
+constexpr std::uint32_t kExpansionBits = 0xCA00; // a program also gives the bus up, but keeps it while nothing else wants it
 
 // A unit's poll register.
 constexpr std::uint8_t kStatusWanted = 0x01;

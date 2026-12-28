@@ -5,7 +5,7 @@ nine bits: addresses and --size count words. The mnemonics are Mitsubishi's. `b`
 a subroutine it goes to the page 3; `bm` calls the page 2. A jump with `sp` before it isn't known here.
 `add` is A, as `a` is a register's name elsewhere."""
 
-WORDS = True
+ADDRESSES_WORDS = True
 
 PLAIN = {
     "nop": 0x000, "ba": 0x001, "iny": 0x002, "dey": 0x003, "di": 0x004, "ei": 0x005, "ru": 0x006, "su": 0x007, "tabe": 0x009,
