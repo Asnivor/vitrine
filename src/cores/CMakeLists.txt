@@ -159,6 +159,8 @@ add_library(vitrine_c64 STATIC
   c64/cartridge.cpp
   c64/cartridge.h
   c64/c64.h
+  c64/control_ports.cpp
+  c64/control_ports.h
   c64/keyboard.h
   c64/machine.cpp
   c64/machine.h

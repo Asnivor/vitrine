@@ -15,5 +15,5 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Gamepads and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does.
 - Without a gamepad, the first joystick is on the numeric keypad, or on the cursor keys at the press of `Shift+F2`.
 - Every machine with a tape deck, disk drive, hard disk, CD drive or cartridge slot has a panel that shows what is in it and what is on it.
-- The Macintosh Plus and later have a CD-ROM drive, and the MSX can have a mouse.
+- The Macintosh Plus and later have a CD-ROM drive, and the MSX and Commodore 128 can have a mouse.
 - A debugger, RAM Watch, Lua scripting and remote control.

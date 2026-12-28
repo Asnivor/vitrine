@@ -130,8 +130,7 @@ void Machine::power_on() {
     }
   }
   extra_regs_ = {};
-  pot_latch_ = pot_pending_ = {0xFF, 0xFF};
-  pot_time_ = cycles_;
+  pots_.reset(cycles_);
   if (drive1581_) {
     drive1581_->power_on();
   }
@@ -453,9 +452,9 @@ std::uint8_t Machine::io_read(std::uint16_t a) {
     case 0x4: case 0x5: case 0x6: case 0x7:
       clock_sid(cycles_ - 1);
       if ((a & 0x1F) == 0x19 || (a & 0x1F) == 0x1A) {
-        // POTX and POTY: the last round's count (see pot_advance)
-        pot_advance(cycles_);
-        sid_->set_paddles(pot_latch_[0], pot_latch_[1]);
+        // POTX and POTY: the last round's count
+        advance_pots(cycles_);
+        sid_->set_paddles(pots_.latched()[0], pots_.latched()[1]);
         input_read = true;
       }
       if (const int x = extra_sid_at(a); x >= 0) {
@@ -503,7 +502,7 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
       return;
     case 0xC:
       if ((a & 0x0F) == 0 || (a & 0x0F) == 2) {
-        pot_advance(cycles_);  // (the POT select lines change from here)
+        advance_pots(cycles_);  // (the POT select lines change from here)
       }
       cia1_.write(a & 0x0F, v);
       if ((a & 0x0F) <= 3) {
@@ -870,51 +869,9 @@ void Machine::execute_frame() {
   last_frame_cycles_ = static_cast<std::int64_t>(cycles_ - start);
 }
 
-std::array<std::uint8_t, 2> Machine::pot_selected() const {
-  // the port the 4066 switch connects (CIA1's PA6 port 1, PA7 port 2; both: the two pots in parallel, the lower
-  // count; neither: nothing, $FF)
-  const int select = cia1_.port_a() >> 6;
-  std::array<std::uint8_t, 2> v{0xFF, 0xFF};
-  for (std::size_t p = 0; p < 2; ++p) {
-    if ((select & (1 << p)) != 0) {
-      v[0] = std::min(v[0], paddles_[p][0]);
-      v[1] = std::min(v[1], paddles_[p][1]);
-    }
-  }
-  return v;
-}
-
-void Machine::pot_advance(std::uint64_t now) {
-  // The SID's data sheet: the POT registers are updated every 512 cycles. Each round discharges the capacitors for
-  // 256 cycles, then counts for 256 while they charge through the pots; the count is latched as the round ends.
-  // The pots (and the select lines) are taken as counting starts; nothing changes them between calls.
-  if (now <= pot_time_) {
-    return;
-  }
-  if (now - pot_time_ > 1024) {
-    pot_pending_ = pot_latch_ = pot_selected();  // (a whole round or more with the same pots)
-    pot_time_ = now;
-    return;
-  }
-  while (true) {
-    const std::uint64_t phase = pot_time_ & 511;
-    const std::uint64_t next = pot_time_ - phase + (phase < 256 ? 256 : 512);
-    if (next > now) {
-      break;
-    }
-    pot_time_ = next;
-    if ((next & 511) == 256) {
-      pot_pending_ = pot_selected();
-    } else {
-      pot_latch_ = pot_pending_;
-    }
-  }
-  pot_time_ = now;
-}
-
 void Machine::set_paddles(int port, std::uint8_t x, std::uint8_t y) {
-  pot_advance(cycles_);  // (the rounds so far with the knobs as they were)
-  paddles_[static_cast<std::size_t>(port & 1)] = {x, y};
+  advance_pots(cycles_);  // (the rounds so far with the knobs as they were)
+  pots_.set(static_cast<std::size_t>(port & 1), x, y);
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
@@ -945,12 +902,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
       motor_due_ = ~0ULL;
     }
     if (ar.section_version() >= 5) {
-      ar.sync_array("pot_latch", std::span(pot_latch_));
-      ar.sync_array("pot_pending", std::span(pot_pending_));
-      ar.sync("pot_time", pot_time_);
+      pots_.sync_state(ar);
     } else if (ar.is_reading()) {
-      pot_latch_ = pot_pending_ = {0xFF, 0xFF};  // (saved when a read gave the count at once)
-      pot_time_ = cycles_;
+      pots_.reset(cycles_);  // (saved when a read gave the count at once)
     }
     ar.sync("tape_level", tape_level_);
     ar.sync("next_tape_edge", next_tape_edge_);

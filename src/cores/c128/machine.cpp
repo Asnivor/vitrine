@@ -33,6 +33,7 @@ void Machine::power_on() {
   std::ranges::fill(vdc.ram(), std::uint8_t{0});
   cycles = sid_cycle_ = 0;
   tod_clocks_ = drive_clocks_ = vdc_clocks_ = 0;
+  pots_.reset(cycles);
   if (drive1571) {
     drive1571->power_on();
   }
@@ -335,6 +336,11 @@ std::uint8_t Machine::io_read(std::uint16_t a, bool peeking) {
       return sid_.peek(a & 31);
     }
     clock_sid();
+    if ((a & 31) == 0x19 || (a & 31) == 0x1A) {
+      advance_pots();
+      sid_.set_paddles(pots_.latched()[0], pots_.latched()[1]);
+      input_read = true;
+    }
     return sid_.read(a & 31);
   case 6:
     return !(a & 1) ? vdc.status() : peeking ? vdc.peek() : vdc.read();
@@ -403,6 +409,9 @@ void Machine::io_write(std::uint16_t a, std::uint8_t v) {
     break;
   }
   case 12:
+    if ((a & 15) == 0 || (a & 15) == 2) {
+      advance_pots(); // the switch before the SID's pots goes by port A
+    }
     cia1_.write(a & 15, v);
     if ((a & 15) < 4) {
       inputs_changed();
@@ -443,6 +452,11 @@ void Machine::vic_bus() {
                mode64 || !(port & 4) ? config_.chargen.data() + char_bank * 4096
                                     : ram.data() + ram_bank * 65536 + ((~cia2_.port_a_driven() & 2) << 14) + 4096,
                color_.data() + color_bank * 1024, mode64 && cart ? cart->romh() : nullptr, &bus_data_});
+}
+
+void Machine::set_pots(std::size_t port, std::uint8_t x, std::uint8_t y) {
+  advance_pots(); // so far with the knobs as they were
+  pots_.set(port, x, y);
 }
 
 void Machine::inputs_changed() {
@@ -650,7 +664,7 @@ unsigned Machine::frame() {
 }
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("Board", 1, [&] {
+  ar.section("Board", 2, [&] {
     ar.sync_array("RAM", std::span(ram));
     ar.sync_array("Colour RAM", std::span(color_));
     ar.sync_array("MMU", std::span(mmu_));
@@ -691,6 +705,11 @@ void Machine::sync_state(emu::StateArchive& ar) {
     vic.sync_state(ar);
     vdc.sync_state(ar);
     sid_.sync_state(ar);
+    if (ar.section_version() >= 2) {
+      pots_.sync_state(ar);
+    } else if (ar.is_reading()) {
+      pots_.reset(cycles); // (saved before the ports took paddles and mice)
+    }
     if (drive1571) {
       drive1571->sync_state(ar);
     }

@@ -18,7 +18,7 @@ using namespace vitrine;
 
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/firmware";
 
-std::unique_ptr<host::Session> boot(const char* model, bool boot80 = false) {
+std::unique_ptr<host::Session> boot(const char* model, bool boot80 = false, const char* port1 = "Joystick") {
   if (!std::filesystem::exists(kLocal / "c128/kernal-318020-05.bin")) {
     SKIP("Local C128 firmware is unavailable");
   }
@@ -29,6 +29,7 @@ std::unique_ptr<host::Session> boot(const char* model, bool boot80 = false) {
   emu::SettingsValues sync(factory.sync_schema());
   sync.set("model", std::string(model));
   sync.set("boot_80", boot80);
+  sync.set("port1", std::string(port1));
   return std::make_unique<host::Session>(factory, sync, emu::SettingsValues(factory.settings_schema()), options);
 }
 
@@ -364,6 +365,36 @@ TEST_CASE("C128 quick loads and runs a BASIC 7 program (local)", "[c128]") {
   CHECK(text.find("42") != std::string::npos);
   CHECK(ram.peek(0x1210) == 0x0c);
   CHECK(ram.peek(0x1211) == 0x1c);
+}
+
+TEST_CASE("C128 paddles and the 1351 mouse in port 1, as BASIC 7 reads them (local)", "[c128][paddles]") {
+  // 10 PRINT POT(1);JOY(1):GOTO 10
+  const std::vector<std::uint8_t> program{0x01, 0x1c, 0x16, 0x1c, 0x0a, 0x00, 0x99, 0xce, 0x02, '(',  '1',  ')', ';',
+                                          0xcf, '(',  '1',  ')',  ':',  0x89, ' ',  '1',  '0',  0x00, 0x00, 0x00};
+  const auto printed = [&program](const char* port1, auto&& hold) {
+    auto session = boot("C128Pal", false, port1);
+    session->insert_media(4, program, "test.prg");
+    auto& ram = *session->core().service<emu::MemoryDomains>()->main_memory();
+    auto input = session->make_input();
+    until_ready(*session, ram, 0x400, 1000);
+    run(*session, 100);
+    hold(*session, input); // (not while it starts: port 1's lines are some of the keyboard's too)
+    for (int i = 0; i < 300; ++i) {
+      session->run_frame(input);
+    }
+    return screen(ram, 0x400, 1000);
+  };
+  const auto paddles = printed("Paddles", [](host::Session& session, emu::InputFrame& input) {
+    input.set_axis(*session.controller().find_axis("P1 Paddle X"), 55); // a count of 200, and 256 with the button
+    input.set_pressed(*session.controller().find_button("P1 Paddle X Fire"), true);
+  });
+  INFO(paddles);
+  CHECK(paddles.find(" 456  7 ") != std::string::npos); // the button is the joystick's left line
+  const auto mouse = printed("Mouse", [](host::Session& session, emu::InputFrame& input) {
+    input.set_pressed(*session.controller().find_button("P1 Mouse Left"), true);
+  });
+  INFO(mouse);
+  CHECK(mouse.find(" 0  128 ") != std::string::npos); // and the mouse's its fire line
 }
 
 TEST_CASE("C128 starts on the Z80 and exposes 8722 bank and page translation (local)", "[c128]") {
