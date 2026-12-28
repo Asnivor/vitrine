@@ -26,8 +26,8 @@ public:
   FilmedPicture(const FilmedPicture&) = delete;
   FilmedPicture& operator=(const FilmedPicture&) = delete;
 
-  // `monitor` is the machine's (null: it has none).
-  void set_look(const host::FilmLook& look, const BezelModel* monitor);
+  // `monitor` is the machine's (null: it has none), and `flat` whether its screen is no tube (flat_screen()).
+  void set_look(const host::FilmLook& look, const BezelModel* monitor, bool flat);
   // The picture filmed, valid until the next call.
   [[nodiscard]] emu::VideoView film(const emu::VideoView& video);
 

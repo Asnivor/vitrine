@@ -967,6 +967,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"HX20", "two Hitachi HD6301s, 614 kHz", "NEC uPD7227, 120x32 LCD", "beeper", "16K or 32K",

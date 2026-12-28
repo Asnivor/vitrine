@@ -551,6 +551,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"PX8", "Z80 (CMOS), 2.4576 MHz; HD6303; uPD7508", "480x64 LCD, 80x8 characters", "one-bit loudspeaker", "64K",

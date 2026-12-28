@@ -704,6 +704,7 @@ public:
     return model_presets(sync_schema(), "model", "Psion ");
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "NEC V30H, 7.68 MHz, in ASIC9", "480 x 160, black and grey", "digital sound and a buzzer", "2 MB",

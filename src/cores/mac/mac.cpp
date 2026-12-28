@@ -1144,6 +1144,9 @@ public:
                                 1984};
     return kInfo;
   }
+  [[nodiscard]] bool flat_screen(std::string_view model) const override {
+    return model == "portable" || model == "pb100";
+  }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "Motorola 68000, 7.8 MHz", "Black and white, 512 x 342, from RAM", "Sound buffer in RAM, 6522 VIA", "128K",

@@ -699,6 +699,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "MOS 6502 (Rockwell R6502), 1 MHz", "twenty 16-segment characters, 20-column printer", "none", "1K to 32K",

@@ -476,6 +476,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"", "Sharp LH5801, 1.3 MHz", "liquid crystal: 156 by 7 dots", "a sounder", "2K, and 4K to 16K in a module",

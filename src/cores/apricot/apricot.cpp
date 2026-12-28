@@ -620,6 +620,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "portable"; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"pc", "Intel 8086, 5 MHz; Intel 8089", "HD6845S, 800x400 in one colour", "TI SN76489",

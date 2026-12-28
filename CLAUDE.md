@@ -127,7 +127,8 @@ Movies depend on this.
 
 **Model parts**
 - Every model says what it is built from (`CoreFactory::parts()`: processor, video, sound, memory, media), in the same
-  change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing.
+  change that adds the model. The start screen shows and searches them ("6502"), and a test checks that none is missing. A model
+  whose screen is no tube says so in `CoreFactory::flat_screen()`, so that no tube is drawn on it.
 
 **The documentation site** (`docs/site.md`)
 - A change to a core's models, media, keys, settings or firmware brings `site/catalogue.json` and `docs/machines.md` up to

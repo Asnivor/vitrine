@@ -1330,6 +1330,7 @@ public:
         1985};
     return kInfo;
   }
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "stacy"; }
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Motorola 68000, 8 MHz", "Atari Shifter", "Yamaha YM2149F", "1M", "3.5-inch disk (WD1772), hard disk"},

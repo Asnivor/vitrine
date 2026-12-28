@@ -182,6 +182,13 @@ public:
 
   [[nodiscard]] virtual StartupHint startup_hint(const SettingsValues& /*sync*/) const { return {}; }
 
+  // Whether a model shows its picture on liquid crystals, LEDs or lamps of its own rather than on a tube, which has a
+  // beam's lines, a phosphor mask and a curved glass.
+  [[nodiscard]] virtual bool flat_screen(std::string_view model) const {
+    static_cast<void>(model);
+    return false;
+  }
+
   // Every core of a real machine has these.
   [[nodiscard]] virtual std::span<const ModelParts> parts() const { return {}; }
 

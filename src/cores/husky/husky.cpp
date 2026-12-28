@@ -665,6 +665,7 @@ public:
 
   [[nodiscard]] std::vector<MachinePreset> presets() const override { return model_presets(sync_schema(), "model"); }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "NSC800 (a Z80), 4 MHz", "HD61830, 240 x 64, 8 lines of 40 characters", "beeper", "208K",

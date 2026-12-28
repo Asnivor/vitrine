@@ -2021,9 +2021,8 @@ const BezelModel* App::bezel_model() const {
 // The monitor or TV the machine is plugged into, drawn or not (its tube's mask draws in the CRT style
 // either way).
 BezelTube App::machine_tube() const {
-  const auto* m = machine_monitor();
-  const bool shown = m != nullptr && (m->tube.mask == BezelTube::Lcd || view_settings_.get_bool("tube_mask"));
-  return shown ? m->tube : BezelTube{};
+  const bool flat = session_ && options_.bezel.empty() && flat_screen(session_->factory(), session_->sync_settings());
+  return screen_tube(machine_monitor(), flat, view_settings_.get_bool("tube_mask"));
 }
 
 const BezelModel* App::machine_monitor() const {

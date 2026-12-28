@@ -906,6 +906,7 @@ public:
     return kInfo;
   }
 
+  [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"NC100", "Z80 (CMOS), 4.6 MHz", "480x64 LCD", "two tone channels", "64K, memory cards to 1M",

@@ -3,12 +3,26 @@
 
 #include "frontend/monitors.h"
 
+#include "host/core_settings.h"
+
 #include <cstring>
 #include <format>
 #include <map>
 #include <utility>
 
 namespace vitrine::frontend {
+
+bool flat_screen(const emu::CoreFactory& factory, const emu::SettingsValues& sync) {
+  const auto* models = host::model_field(factory);
+  return factory.flat_screen(models != nullptr ? std::string_view(sync.get_string(models->key)) : std::string_view{});
+}
+
+BezelTube screen_tube(const BezelModel* monitor, bool flat, bool mask) {
+  if (flat) {
+    return BezelTube{BezelTube::Lcd};
+  }
+  return monitor != nullptr && (mask || monitor->tube.mask == BezelTube::Lcd) ? monitor->tube : BezelTube{};
+}
 
 const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValues& sync,
                                   const emu::SettingsValues& settings) {

@@ -66,6 +66,7 @@ public:
                                 1984};
     return kInfo;
   }
+  [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "bw2"; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"bw2", "Zilog Z80A, 4 MHz", "LCD of 640 by 200 dots (OKI MSM6255)", "None", "64K",
