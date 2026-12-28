@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/sound/upd7759/upd7759.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -115,6 +116,76 @@ TEST_CASE("A uPD7759 slave asks for each byte", "[upd7759][segaai]") {
   bench.chip.set_slave(false);
   bench.chip.write(0);
   CHECK(bench.chip.busy()); // it stands alone again
+}
+
+TEST_CASE("A uPD7759 reset stops playback and clears a DRQ edge", "[upd7759][segaai]") {
+  Bench bench(two_messages());
+  bench.chip.set_slave(true);
+  bench.chip.write(0x77);
+  bench.chip.run_to(891, bench.synth);
+
+  CHECK(bench.chip.busy());
+  CHECK(bench.chip.take_request()); // 70 start clocks, then 44 start-request clocks
+
+  bench.chip.reset();
+  CHECK_FALSE(bench.chip.busy());
+  CHECK(bench.chip.ticks_to_event() == (1 << 30)); // Idle has no scheduled event
+  CHECK_FALSE(bench.chip.take_request());
+}
+
+TEST_CASE("A uPD7759 ignores ST while slave mode is active", "[upd7759][segaai]") {
+  Bench bench;
+  bench.chip.set_slave(true);
+  bench.chip.run_to(891, bench.synth);
+  CHECK(bench.chip.busy());
+  CHECK(bench.chip.take_request());
+
+  bench.chip.set_slave(false);
+  bench.chip.write(0xA5); // A /ST write cannot replace a byte while the slave is active
+  CHECK(bench.chip.busy());
+  CHECK(bench.chip.take_request() == false);
+}
+
+TEST_CASE("A uPD7759 ROM bank wraps the 17 address lines", "[upd7759][segaai]") {
+  std::vector<std::uint8_t> rom(Upd7759::kBankBytes + 1, 0);
+  rom[0] = 1;
+  rom[Upd7759::kBankBytes] = 2;
+  rom[4] = 0;
+  rom[5] = 0;
+
+  Bench low(rom);
+  low.chip.set_bank(0);
+  low.chip.write(0);
+  CHECK(low.chip.busy());
+
+  Bench high(rom);
+  high.chip.set_bank(1);
+  high.chip.write(0);
+  CHECK(high.chip.busy()); // Bank 1's address zero reaches the 128K upper-half byte
+}
+
+TEST_CASE("A uPD7759 restore continues an operation at the saved half", "[upd7759][segaai]") {
+  Bench original(two_messages());
+  original.chip.write(0);
+  original.chip.run_to(20'000, original.synth);
+
+  std::vector<std::byte> saved;
+  {
+    vitrine::emu::StateArchive writer = vitrine::emu::StateArchive::writer(saved);
+    original.chip.sync_state(writer);
+  }
+
+  Bench restored(two_messages());
+  {
+    vitrine::emu::StateArchive reader = vitrine::emu::StateArchive::reader(saved);
+    restored.chip.sync_state(reader);
+    reader.finish();
+  }
+
+  const int original_frames = original.frames_spoken();
+  const int restored_frames = restored.frames_spoken();
+  CHECK(restored_frames == original_frames);
+  CHECK(restored.chip.busy() == original.chip.busy());
 }
 
 } // namespace

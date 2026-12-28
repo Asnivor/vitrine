@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/nick/nick.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
 #include <vector>
 
 using vitrine::devices::Nick;
@@ -98,4 +100,50 @@ TEST_CASE("Nick: pixel and character modes draw from the video RAM inside the ma
   CHECK(px(20 * 16, 10) == green);
   CHECK(px(20 * 16 + 1, 10) == green);
   CHECK(px(20 * 16 + 2, 10) == black);
+}
+
+TEST_CASE("Nick VINT follows the mode byte and only VINT lines raise the video interrupt", "[nick]") {
+  std::vector<std::uint8_t> ram(65536, 0);
+  entry(ram, 0x0000, 2, 0x80, 0, 0, 0, 0, {});
+  entry(ram, 0x0010, 3, 0x00, 0, 0, 0, 0, {});
+  Nick nick;
+  start(nick, 0x0000);
+
+  CHECK(nick.line(ram.data()));
+  CHECK(nick.line(ram.data()));
+  CHECK_FALSE(nick.line(ram.data())); // after entry 0, entry 1's MB clears VINT for all three lines
+  CHECK(nick.video_irq() == false);
+  CHECK_FALSE(nick.line(ram.data()));
+  CHECK_FALSE(nick.line(ram.data()));
+}
+
+TEST_CASE("Nick continues alike after its state is restored halfway through the display list", "[nick]") {
+  std::vector<std::uint8_t> ram(65536, 0);
+  entry(ram, 0x0000, 1, 0x80, 0, 0, 0, 0, {});
+  entry(ram, 0x0010, 6, 0x12, 0, 2, 0x1000, 0, {0x00, 0x49});
+  ram[0x1000] = 0xF0;
+
+  Nick first;
+  Nick second;
+  start(first, 0x0000);
+  start(second, 0x0000);
+  first.line(ram.data());
+  second.line(ram.data());
+  first.line(ram.data());
+  second.line(ram.data());
+  first.line(ram.data());
+  second.line(ram.data());
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  first.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  for (int line = 0; line < 12; ++line) {
+    CHECK(first.line(ram.data()) == second.line(ram.data()));
+    CHECK(first.lpt_address() == second.lpt_address());
+  }
+  CHECK(first.video_irq() == second.video_irq());
 }

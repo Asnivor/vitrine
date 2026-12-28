@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -195,6 +196,44 @@ TEST_CASE("Apple CD: the computer sends the disc out, unless it holds it", "[scs
   CHECK(bench.command(eject).status == 0);
   CHECK(bench.drive.take_ejected());
   CHECK(bench.command({0, 0, 0, 0, 0, 0}).status == 2);
+}
+
+TEST_CASE("Apple CD: pause resumes and stop ends audio", "[scsi][applecd]") {
+  Bench bench;
+  const auto image = disc();
+  bench.drive.set_disc(&image);
+  CHECK(bench.command({0xc9, 0, 0, 0, 0, 2, 0, 0, 0, 0x80}).status == 0);
+  const Bytes status = {0xcc, 0, 0, 0, 0, 0, 0, 0, 6, 0};
+
+  CHECK(bench.command({0xca, 0x10, 0, 0, 0, 0, 0, 0, 0, 0}).status == 0);
+  CHECK(bench.command(status).data.at(0) == 1);
+  CHECK(bench.command({0xca, 0, 0, 0, 0, 0, 0, 0, 0, 0}).status == 0);
+  CHECK(bench.command(status).data.at(0) == 0);
+  CHECK(bench.command({0xcb, 0, 0, 0, 0, 1, 0, 0, 0, 0x80}).status == 0);
+  CHECK(bench.command(status).data.at(0) == 5);
+}
+
+TEST_CASE("Apple CD: state round-trip continues playback at the same sample", "[scsi][applecd]") {
+  Bench bench;
+  const auto image = disc();
+  bench.drive.set_disc(&image);
+  CHECK(bench.command({0xc9, 0, 0, 0, 0, 2, 0, 0, 0, 0x80}).status == 0);
+  bench.drive.next_sample();
+  bench.drive.next_sample();
+
+  std::vector<std::byte> bytes;
+  auto writer = vitrine::emu::StateArchive::writer(bytes);
+  bench.drive.sync_state(writer);
+
+  Bench restored;
+  restored.drive.set_disc(&image);
+  auto reader = vitrine::emu::StateArchive::reader(bytes);
+  restored.drive.sync_state(reader);
+
+  for (int i = 0; i < 588; ++i) {
+    CHECK(restored.drive.next_sample() == bench.drive.next_sample());
+  }
+  CHECK(restored.drive.playing() == bench.drive.playing());
 }
 
 } // namespace

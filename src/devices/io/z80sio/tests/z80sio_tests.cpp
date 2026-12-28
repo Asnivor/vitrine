@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/z80sio/z80sio.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -154,4 +155,134 @@ TEST_CASE("Z80 SIO: each character received interrupts, with channel B's vector"
     send(0x55); // one more than the buffer holds
   }
   CHECK(sio.vector_peek() == 0xC6); // a special condition
+}
+
+TEST_CASE("Z80 SIO: reset sets the idle status and clears programmable registers", "[z80sio]") {
+  Z80Sio sio;
+  sio.write(0, true, 0x18); // WR0 command: channel reset
+
+  // RR0: Tx empty (0x04), Sync/Hunt (0x10), and Tx underrun/EOM (0x40).
+  CHECK((sio.read(0, true) & 0x55) == 0x54);
+  // RR1: All Sent (0x01); no overrun or CRC error.
+  sio.write(0, true, 1);
+  CHECK(sio.read(0, true) == Z80Sio::kRr1AllSent);
+  CHECK_FALSE(sio.dtr(0));
+  CHECK_FALSE(sio.rts(0));
+  CHECK(sio.wr(0, 1) == 0);
+  CHECK(sio.wr(0, 3) == 0);
+  CHECK(sio.wr(0, 5) == 0);
+}
+
+TEST_CASE("Z80 SIO: a loaded byte goes out least significant bit first then bisync sync", "[z80sio]") {
+  Z80Sio sio;
+  sio.write(0, true, 4); // WR4
+  sio.write(0, true, Z80Sio::kWr4Bisync);
+  sio.write(0, true, 6); // WR6
+  sio.write(0, true, 0x16);
+  sio.write(0, true, 7); // WR7
+  sio.write(0, true, 0x16);
+  sio.write(0, false, 0xA5);
+  sio.write(0, true, 5);
+  sio.write(0, true, Z80Sio::kWr5TxEnable);
+
+  const bool first[] = {true, false, true, false, false, true, false, true};
+  for (int bit = 0; bit < 8; ++bit) {
+    CHECK(sio.transmit_bit(0) == first[bit]);
+  }
+  // 0xA5 has ended. With no underrun latch reset and no CRC, the idle source is WR6.
+  const bool sync[] = {false, true, true, false, true, false, false, false};
+  for (int bit = 0; bit < 8; ++bit) {
+    CHECK(sio.transmit_bit(0) == sync[bit]);
+  }
+}
+
+TEST_CASE("Z80 SIO: send break holds the mark line low and clearing it restores the mark", "[z80sio]") {
+  Z80Sio sio;
+  sio.write(0, true, 5);
+  sio.write(0, true, Z80Sio::kWr5TxEnable | Z80Sio::kWr5SendBreak);
+  for (int bit = 0; bit < 8; ++bit) {
+    CHECK_FALSE(sio.transmit_bit(0));
+  }
+
+  sio.write(0, true, 5);
+  sio.write(0, true, 0);
+  for (int bit = 0; bit < 8; ++bit) {
+    CHECK(sio.transmit_bit(0));
+  }
+}
+
+TEST_CASE("Z80 SIO: a fourth character replaces the last FIFO entry and sets overrun", "[z80sio]") {
+  Z80Sio sio;
+  sio.write(0, true, 4); // WR4
+  sio.write(0, true, Z80Sio::kWr4Bisync);
+  sio.write(0, true, 6); // WR6
+  sio.write(0, true, 0x55);
+  sio.write(0, true, 7); // WR7
+  sio.write(0, true, 0x7E);
+  sio.write(0, true, 3); // WR3
+  sio.write(0, true, Z80Sio::kWr3EnterHunt | Z80Sio::kWr3RxEnable);
+
+  for (const std::uint8_t sync : {std::uint8_t{0x55}, std::uint8_t{0x7E}}) {
+    for (int bit = 0; bit < 8; ++bit) {
+      sio.receive_bit(0, ((sync >> bit) & 1) != 0);
+    }
+  }
+  CHECK_FALSE(sio.hunting(0));
+  for (const std::uint8_t value : {std::uint8_t{0x11}, std::uint8_t{0x22}, std::uint8_t{0x33}, std::uint8_t{0x44}}) {
+    for (int bit = 0; bit < 8; ++bit) {
+      sio.receive_bit(0, ((value >> bit) & 1) != 0);
+    }
+  }
+  sio.write(0, true, 1);
+  CHECK((sio.read(0, true) & Z80Sio::kRr1AllSent) != 0);
+  sio.write(0, true, 1);
+  CHECK((sio.read(0, true) & Z80Sio::kRr1RxOverrun) != 0);
+  CHECK(sio.read(0, false) == 0x11);
+  CHECK(sio.read(0, false) == 0x22);
+  CHECK(sio.read(0, false) == 0x44);
+
+  sio.write(0, true, 0x30); // WR0 command: error reset
+  sio.write(0, true, 1);
+  CHECK((sio.read(0, true) & Z80Sio::kRr1RxOverrun) == 0);
+}
+
+TEST_CASE("Z80 SIO: restoring a mid-byte transmit state continues alike", "[z80sio]") {
+  Z80Sio original;
+  original.write(0, true, 6);
+  original.write(0, true, 0x16);
+  original.write(0, true, 7);
+  original.write(0, true, 0x16);
+  original.write(0, true, 4);
+  original.write(0, true, Z80Sio::kWr4Bisync);
+  original.write(0, true, 5);
+  original.write(0, true, Z80Sio::kWr5TxEnable);
+  original.write(0, false, 0xA5);
+
+  const bool halfway[] = {
+      original.transmit_bit(0),
+      original.transmit_bit(0),
+      original.transmit_bit(0),
+  };
+  CHECK(halfway[0]);
+  CHECK_FALSE(halfway[1]);
+  CHECK(halfway[2]);
+
+  std::vector<std::byte> state;
+  {
+    auto archive = vitrine::emu::StateArchive::writer(state);
+    original.sync_state(archive);
+  }
+  Z80Sio restored;
+  {
+    auto archive = vitrine::emu::StateArchive::reader(state);
+    restored.sync_state(archive);
+    archive.finish();
+  }
+
+  for (int bit = 0; bit < 5; ++bit) {
+    CHECK(restored.transmit_bit(0) == original.transmit_bit(0));
+  }
+  for (int bit = 0; bit < 8; ++bit) {
+    CHECK(restored.transmit_bit(0) == original.transmit_bit(0));
+  }
 }

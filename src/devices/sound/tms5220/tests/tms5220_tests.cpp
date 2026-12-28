@@ -272,3 +272,91 @@ TEST_CASE("TMS5220 state round-trips", "[sound][tms5220]") {
   }
 }
 
+TEST_CASE("TMS5220 a full external FIFO rejects a seventeenth byte", "[sound][tms5220]") {
+  Tms5220 chip({});
+  (void)read_status(chip);
+  write_byte(chip, 0x60); // Speak External
+  for (int i = 0; i < 16; ++i) {
+    write_byte(chip, 0x99);
+  }
+
+  // Nine bytes or more clear BL and start SPEN. A sixteen-byte FIFO is full, so neither BE nor BL is set.
+  CHECK((read_status(chip) & (kTalk | kBufferLow | kBufferEmpty)) == kTalk);
+
+  chip.set_lines(0x02); // /WS low
+  chip.data_w(0x55);
+  for (int i = 0; i < 16; ++i) {
+    chip.io_clock();
+  }
+  CHECK(chip.ready_low()); // the busy chip retries /READY every 16 clocks instead of taking the byte
+  chip.set_lines(0x03);
+  CHECK((read_status(chip) & (kTalk | kBufferLow | kBufferEmpty)) == kTalk);
+}
+
+TEST_CASE("TMS5220 an empty external FIFO raises and holds the interrupt until a status read", "[sound][tms5220]") {
+  Tms5220 chip({});
+  (void)read_status(chip);
+  write_byte(chip, 0x60);
+  for (int i = 0; i < 9; ++i) {
+    write_byte(chip, 0x00);
+  }
+
+  bool stopped = false;
+  for (int n = 0; n < 8000 && !stopped; ++n) {
+    (void)chip.sample();
+    stopped = !chip.talking();
+  }
+  REQUIRE(stopped);
+  CHECK(chip.int_low());
+
+  // With /RS held low, the status is latched after the 16-clock ready delay and clears /INT.
+  chip.set_lines(0x01);
+  for (int i = 0; i < 16; ++i) {
+    chip.io_clock();
+  }
+  CHECK(chip.status_r() == (kBufferLow | kBufferEmpty));
+  CHECK_FALSE(chip.int_low());
+  chip.set_lines(0x03);
+}
+
+TEST_CASE("TMS5220 status stays latched while /RS is held low", "[sound][tms5220]") {
+  Tms5220 chip({});
+  (void)read_status(chip);
+  write_byte(chip, 0x60);
+  write_byte(chip, 0xFF);
+
+  chip.set_lines(0x01);
+  for (int i = 0; i < 16; ++i) {
+    chip.io_clock();
+  }
+  // The status byte is latched at the READY rise: one byte in the FIFO leaves BL set and BE clear.
+  CHECK(chip.status_r() == kBufferLow);
+  chip.set_lines(0x03);
+  CHECK((read_status(chip) & kTalk) == 0);
+}
+
+TEST_CASE("TMS5220 state saved between frame parses resumes with the same FIFO and synthesis", "[sound][tms5220]") {
+  Tms5220 a({});
+  (void)read_status(a);
+  write_byte(a, 0x60);
+  for (int i = 0; i < 10; ++i) {
+    write_byte(a, 0x99);
+  }
+  for (int n = 0; n < 600; ++n) {
+    (void)a.sample();
+  }
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  a.sync_state(writer);
+  Tms5220 b({});
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  b.sync_state(reader);
+  reader.finish();
+
+  // Both copies start from the same synthesis point, so every later output sample must agree.
+  for (int n = 0; n < 1600; ++n) {
+    REQUIRE(a.sample() == b.sample());
+  }
+  CHECK(a.talking() == b.talking());
+}

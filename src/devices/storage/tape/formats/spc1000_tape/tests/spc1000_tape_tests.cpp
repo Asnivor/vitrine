@@ -89,3 +89,32 @@ TEST_CASE("SPC-1000 tapes: damaged files", "[tape][spc1000]") {
   CHECK(devices::spc1000_tape_form(image) == devices::Spc1000TapeForm::None);
   CHECK_THROWS_AS(devices::spc1000_tape_bits(image), devices::TapeFormatError);
 }
+
+TEST_CASE("SPC-1000 program headings expose their load and start addresses", "[tape][spc1000]") {
+  auto image = program();
+  image[0x16] = 0x34;
+  image[0x17] = 0x12;
+
+  const auto files = devices::spc1000_tape_files(devices::spc1000_tape_bits(image));
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "HELLO");
+  CHECK(files[0].type == devices::Spc1000TapeFile::kBasic);
+  CHECK(files[0].size == kSize);
+  CHECK(files[0].load == 0x7CDD);
+  CHECK(files[0].start == 0x1234);
+  CHECK(files[0].sum_right);
+  REQUIRE(files[0].data.size() == kSize);
+  CHECK(files[0].data.back() == static_cast<std::uint8_t>((kSize - 1) * 7));
+}
+
+TEST_CASE("SPC-1000 text with a bad tail still yields the file records before it", "[tape][spc1000]") {
+  auto bits = devices::spc1000_tape_bits(program());
+  // 22000 tone zeros, 40 one marks, 40 zero marks, one start, 130 nine-bit fields,
+  // and the heading copy's stop one end after 23252 bits.
+  bits.resize(std::min<std::size_t>(bits.size(), 23'252));
+  const auto files = devices::spc1000_tape_files(bits);
+  REQUIRE(files.size() == 1);
+  CHECK(files[0].name == "HELLO");
+  CHECK(files[0].data.empty());
+  CHECK(files[0].sum_right);
+}

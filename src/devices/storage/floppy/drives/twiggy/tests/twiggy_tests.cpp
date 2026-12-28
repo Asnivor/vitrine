@@ -213,4 +213,51 @@ TEST_CASE("Twiggy drive: the Lisa 1's controller clamps a disk, reads and writes
   CHECK(drives[1].disk() == nullptr);
 }
 
+TEST_CASE("Twiggy drive: a phase pulse shorter than 50 microseconds does not step", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  drive.set_enabled(1'000, true);
+  CHECK(drive.place() == 1);
+
+  // kHoldPerSecond makes 50 microseconds equal 254 drive clocks.
+  drive.set_phases(1'000, 2);
+  drive.set_phases(1'249, 0);
+  CHECK(drive.place() == 1);
+  CHECK(drive.steps_taken() == 0);
+}
+
+TEST_CASE("Twiggy drive: write-protect stops all writes reaching a track", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  auto disk = std::make_shared<TwiggyDisk>();
+  disk->write_protected = true;
+  disk->seal();
+  drive.insert(disk, 0);
+  drive.set_enabled(0, true);
+  drive.set_motor(true, false, 0);
+
+  drive.begin_write(1'000);
+  drive.write_cell(1'000, true);
+  drive.end_write(1'000);
+
+  CHECK_FALSE(disk->has_writes());
+  CHECK_FALSE(disk->track(1, 0).cell(0));
+}
+
+TEST_CASE("Twiggy drive: the lowest speed bit is shifted in first and motor angle freezes off", "[twiggy]") {
+  TwiggyDrive drive(kClock);
+  const auto send = [&](std::uint8_t code) {
+    for (int bit = 0; bit < 8; ++bit) {
+      drive.set_motor(false, false, 0);
+      drive.set_motor(true, ((code >> bit) & 1) != 0, 0);
+    }
+  };
+
+  send(0x38);
+  // 217187 + (220 - 56) * 618 = 318539 milli-rpm.
+  CHECK(drive.speed() == 318'539U);
+  CHECK(drive.motor_on());
+
+  drive.set_motor(false, false, 1'000);
+  CHECK(drive.motor_on() == false);
+}
+
 } // namespace vitrine::devices

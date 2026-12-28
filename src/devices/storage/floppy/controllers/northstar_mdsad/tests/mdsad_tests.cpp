@@ -5,6 +5,7 @@
 
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -156,4 +157,88 @@ TEST_CASE("North Star single density controller: its own register, and a sector"
   controller.drive(0).disk = std::make_shared<HardSectorDisk>(read_nsi(image(512, 1)));
   clock += 2 * kSector;
   CHECK((controller.read(kRegister | kMotors | kNothing, clock) & 0x80) == 0);
+}
+
+TEST_CASE("North Star controller: reset and the three-second motor timeout", "[northstar_mdsad]") {
+  const auto bytes = image(256, 1);
+  NorthStarMdsad controller(kClockHz);
+  controller.drive(0).disk = std::make_shared<HardSectorDisk>(read_nsi(bytes));
+  controller.reset();
+  CHECK(controller.read(kCommand | kStatusA, 0) == 0x00);          // motors and sector flag are off
+  CHECK((controller.read(kCommand | kStatusB, 0) & 0x09) == 0x01); // track zero, not writing
+
+  controller.read(kCommand | kMotorsOn, 0);
+  CHECK(controller.read(kCommand | kStatusA, 3 * kClockHz) == 0x00); // exactly three seconds ends the run
+}
+
+TEST_CASE("North Star controller: sector flag clear and sector counter wrap", "[northstar_mdsad]") {
+  Computer computer(image(512, 1));
+  computer.find(9);
+  CHECK((computer.status(kStatusC) & 0x0F) == 0x09); // the ninth sector follows sectors 0 through 8
+
+  computer.clock += kSector;
+  computer.status(kStatusA, kClearFlag);
+  CHECK((computer.status(kStatusC) & 0x0F) == 0x00); // ten sectors make a complete revolution
+  computer.clock += kSector;
+  CHECK((computer.status(kStatusA) & 0x80) != 0); // the next hole raises the flag again
+}
+
+TEST_CASE("North Star controller: write ends at the next sector hole", "[northstar_mdsad]") {
+  const auto bytes = image(512, 1);
+  Computer computer(bytes);
+  computer.find(7);
+  computer.status(kStatusB, kBeginWrite);
+  CHECK((computer.status(kStatusB) & 0x08) != 0);
+
+  computer.controller.read(kWrite | 0x00, computer.clock);
+  computer.controller.read(kWrite | 0xAB, computer.clock);
+
+  computer.clock += kSector;
+  CHECK((computer.status(kStatusB) & 0x08) == 0); // the write interval lasts only until the next hole
+  computer.controller.read(kWrite | 0xCD, computer.clock);
+  CHECK(computer.controller.drive(0).disk->sector(0, 0, 8)[0] == bytes[8 * 512]);
+}
+
+TEST_CASE("North Star controller: read position and checksum survive a savestate", "[northstar_mdsad]") {
+  const auto bytes = image(512, 1);
+  Computer first(bytes);
+  first.find(4);
+
+  for (std::size_t index = 0; index < 128; ++index) {
+    const std::uint8_t value = static_cast<std::uint8_t>(first.status(kData));
+    CHECK(value == bytes[4 * 512 + index]);
+  }
+
+  std::vector<std::byte> state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    first.controller.sync_state(writer);
+  }
+
+  NorthStarMdsad second(kClockHz);
+  second.drive(0).disk = std::make_shared<HardSectorDisk>(read_nsi(bytes));
+  second.reset();
+  {
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    second.sync_state(reader);
+    reader.finish();
+  }
+  std::int64_t second_clock = first.clock;
+
+  for (std::size_t index = 128; index < 512; ++index) {
+    const std::uint8_t first_value = static_cast<std::uint8_t>(first.controller.read(kCommand | kData, first.clock));
+    const std::uint8_t second_value = static_cast<std::uint8_t>(second.read(kCommand | kData, second_clock));
+    CHECK(first_value == bytes[4 * 512 + index]);
+    CHECK(second_value == first_value);
+  }
+  const std::uint8_t first_checksum = static_cast<std::uint8_t>(first.controller.read(kCommand | kData, first.clock));
+  const std::uint8_t second_checksum = static_cast<std::uint8_t>(second.read(kCommand | kData, second_clock));
+
+  std::uint8_t expected_checksum = 0;
+  for (std::size_t index = 0; index < 512; ++index) {
+    expected_checksum = static_cast<std::uint8_t>(expected_checksum ^ bytes[4 * 512 + index]);
+    expected_checksum = static_cast<std::uint8_t>(expected_checksum << 1 | expected_checksum >> 7);
+  }
+  CHECK(first_checksum == expected_checksum);
+  CHECK(first_checksum == second_checksum);
 }

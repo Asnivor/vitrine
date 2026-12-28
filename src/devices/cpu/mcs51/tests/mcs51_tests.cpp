@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/cpu/mcs51/mcs51.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -166,6 +167,119 @@ TEST_CASE("MCS-51: the serial port sends at timer 1's rate and receives", "[mcs5
   bench.cpu.receive(0x66, true); // lost: the first is still there
   CHECK(bench.cpu.special(0x99) == 0x55);
   CHECK((bench.cpu.special(0x98) & 1) != 0);
+}
+
+TEST_CASE("MCS-51: reset restores the public reset values", "[mcs51]") {
+  Bench bench;
+  bench.cpu.set_a(0x12);
+  bench.cpu.set_pc(0x234);
+  bench.cpu.ram()[0x30] = 0x56;
+  bench.place(0, {0x75, 0x81, 0x12});
+  bench.run_to(3);
+
+  bench.cpu.reset();
+
+  // Reset clears the accumulator and special registers, but leaves the user's internal RAM intact.
+  CHECK(bench.cpu.pc() == 0);
+  CHECK(bench.cpu.a() == 0);
+  CHECK(bench.cpu.b() == 0);
+  CHECK(bench.cpu.psw() == 0);
+  CHECK(bench.cpu.sp() == 7);
+  CHECK(bench.cpu.dptr() == 0);
+  CHECK(bench.cpu.port(0) == 0xFF);
+  CHECK(bench.cpu.port(1) == 0xFF);
+  CHECK(bench.cpu.port(2) == 0xFF);
+  CHECK(bench.cpu.port(3) == 0xFF);
+  CHECK(bench.cpu.special(0x88) == 0);
+  CHECK(bench.cpu.special(0x89) == 0);
+  CHECK(bench.cpu.special(0x8A) == 0);
+  CHECK(bench.cpu.special(0x8D) == 0);
+  CHECK(bench.cpu.ram()[0x30] == 0x56);
+}
+
+TEST_CASE("MCS-51: timer 1 mode 2 reloads and sets overflow", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x75, 0x89, 0x20, 0x75, 0x8D, 0xFE, 0x75, 0x8B, 0xFF, 0xD2, 0x8E, 0x80, 0xFE});
+
+  bench.run_to(11);
+
+  // FF in TL1 advances to zero, reloads FE into TL1, and sets TF1 in TCON.
+  CHECK(bench.cpu.special(0x89) == 0x20);
+  CHECK(bench.cpu.special(0x8D) == 0xFE);
+  CHECK(bench.cpu.special(0x8B) == 0xFE);
+  CHECK((bench.cpu.special(0x88) & 0xC0) == 0xC0);
+}
+
+TEST_CASE("MCS-51: level-zero INT0 is taken and RETI returns", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x02, 0x00, 0x40});
+  bench.place(3, {0x32}); // RETI
+  bench.place(0x40, {0x75, 0xA8, 0x81, 0x75, 0x88, 0x01, 0x80, 0xFE});
+
+  bench.run_to(0x46);
+  bench.outside.pins[3] = 0xFB; // P3.2 is low
+  bench.cpu.step();
+
+  // INT0 is vector 0003h. The two-byte return address is pushed high first, then low.
+  CHECK(bench.cpu.pc() == 3);
+  CHECK(bench.cpu.sp() == 9);
+  CHECK(bench.cpu.ram()[8] == 0x46);
+  CHECK(bench.cpu.ram()[9] == 0);
+
+  bench.cpu.step();
+
+  CHECK(bench.cpu.pc() == 0x46);
+  CHECK(bench.cpu.sp() == 7);
+}
+
+TEST_CASE("MCS-51: serial mode 1 address filtering ignores data and keeps RI busy", "[mcs51]") {
+  Bench bench;
+  bench.place(0, {0x75, 0x98, 0x70}); // mode 1, SM2, REN
+  bench.run_to(3);
+
+  bench.cpu.receive(0x55, false);
+  CHECK(bench.cpu.special(0x99) == 0);
+  CHECK((bench.cpu.special(0x98) & 0x01) == 0);
+
+  bench.cpu.receive(0x55, true);
+  CHECK(bench.cpu.special(0x99) == 0x55);
+  CHECK((bench.cpu.special(0x98) & 0x05) == 0x05);
+
+  bench.cpu.receive(0x66, true);
+  CHECK(bench.cpu.special(0x99) == 0x55);
+}
+
+TEST_CASE("MCS-51: serial sending continues alike after a half-operation savestate", "[mcs51]") {
+  Bench first;
+  first.place(0, {0x75, 0x89, 0x20, 0x75, 0x8D, 0xFD, 0x75, 0x8B, 0xFD});
+  first.place(9, {0xD2, 0x8E, 0x75, 0x98, 0x50, 0x75, 0x99, 0x41});
+  first.place(17, {0x30, 0x99, 0xFD});
+  first.run_to(17);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  first.cpu.sync_state(writer);
+
+  Bench second;
+  second.place(0, {0x75, 0x89, 0x20, 0x75, 0x8D, 0xFD, 0x75, 0x8B, 0xFD});
+  second.place(9, {0xD2, 0x8E, 0x75, 0x98, 0x50, 0x75, 0x99, 0x41});
+  second.place(17, {0x30, 0x99, 0xFD});
+  second.run_to(17);
+
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  second.cpu.sync_state(reader);
+  reader.finish();
+
+  const int first_cycles = first.run_to(20);
+  const int second_cycles = second.run_to(20);
+
+  CHECK(first_cycles == second_cycles);
+  CHECK(first.cpu.pc() == 20);
+  CHECK(second.cpu.pc() == 20);
+  REQUIRE(first.outside.sent.size() == 1);
+  REQUIRE(second.outside.sent.size() == 1);
+  CHECK((first.outside.sent[0] & 0xFF) == 0x41);
+  CHECK(second.outside.sent == first.outside.sent);
 }
 
 TEST_CASE("MCS-51: a state comes back as it was", "[mcs51]") {

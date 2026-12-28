@@ -9,8 +9,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdlib>
 #include <utility>
+#include <vector>
 
 using namespace vitrine::devices;
 
@@ -224,4 +226,62 @@ TEST_CASE("CRT monitor: the 1084S draws each line on its own rows, though its di
     const auto* p = crt.picture().data() + static_cast<std::size_t>(row * crt.width());
     CHECK((p[10] & 0xFFFFFFu) == (p[crt.width() - 10] & 0xFFFFFFu));
   }
+}
+
+TEST_CASE("CRT monitor: reset clears the escape and starts a fresh frame", "[crt_monitor]") {
+  CrtMonitor crt(CrtMonitor::Profile::ctm644(false));
+  const int limit = (kFieldLines + kHoldLines + 64) * kLinePixels;
+  for (int clocks = 0; clocks < limit && !crt.rolled; ++clocks) {
+    crt.video_clock(0, false, false, false);
+  }
+  REQUIRE(crt.rolled);
+
+  crt.reset();
+  CHECK_FALSE(crt.rolled);
+  for (int line = 0; line < kFieldLines; ++line) {
+    for (int px = 0; px < kLinePixels; ++px) {
+      crt.video_clock(0, false, false, false);
+    }
+  }
+  CHECK_FALSE(crt.rolled);
+}
+
+TEST_CASE("CRT monitor: a state restores the beam and picture halfway through a frame", "[crt_monitor]") {
+  CrtMonitor first(CrtMonitor::Profile::ctm644(false));
+  first.set_blend_frames(false);
+  lines(first, 100, 0x00FF0000);
+
+  std::vector<std::byte> saved;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(saved);
+    first.sync_state(writer);
+  }
+
+  CrtMonitor second(CrtMonitor::Profile::ctm644(false));
+  second.set_blend_frames(false);
+  {
+    auto reader = vitrine::emu::StateArchive::reader(saved);
+    second.sync_state(reader);
+  }
+
+  lines(first, 212, 0x000000FF);
+  lines(second, 212, 0x000000FF);
+  first.end_frame();
+  second.end_frame();
+  // Every visible RGB value and the beam state must match after both halves are replayed.
+  CHECK(first.picture() == second.picture());
+  CHECK(at(first, 240, 400) == 0x0000FFu);
+  CHECK(at(second, 240, 400) == 0x0000FFu);
+}
+
+TEST_CASE("CRT monitor: the 1702 holds only its centre frequency, not 1000 Hz away", "[crt_monitor]") {
+  const auto state = [](int hold) {
+    CrtMonitor crt(CrtMonitor::Profile::c1702(c64_pal()));
+    crt.set_h_hold(hold);
+    c64_fields(crt, 4, 250);
+    return crt.h_locked();
+  };
+  CHECK(state(0));
+  CHECK(state(16));
+  CHECK_FALSE(state(20));
 }

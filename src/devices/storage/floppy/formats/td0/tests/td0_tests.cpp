@@ -47,4 +47,229 @@ TEST_CASE("TD0: repeated data cannot unpack past its sector size", "[td0][malfor
   CHECK_THROWS_AS(flux_from_td0(image), DiskFormatError);
 }
 
+TEST_CASE("TD0: the signature and header CRC identify an image", "[td0]") {
+  std::vector<std::uint8_t> image(12, 0);
+  image[0] = 'T';
+  image[1] = 'D';
+
+  std::uint16_t crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+
+  CHECK(is_td0(image));
+  image[11] ^= 0x01; // the stored CRC has 0 in the high byte and 1 in bit 0 after it is wrong
+  CHECK_FALSE(is_td0(image));
+
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+  image[0] = 'X';
+  CHECK_FALSE(is_td0(image));
+
+  image[0] = 't';
+  image[1] = 'd';
+  image[2] = 0;
+  crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+  CHECK(is_td0(image));
+}
+
+TEST_CASE("TD0: a comment is skipped before the first track", "[td0]") {
+  std::vector<std::uint8_t> image(12 + 10 + 1, 0);
+  image[0] = 'T';
+  image[1] = 'D';
+  image[7] = 0x80; // bit 7 marks a comment
+
+  std::uint16_t crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+
+  // 10-byte comment header, with no comment text; the next record is a 0xFF track end.
+  image[14] = 0;
+  image[15] = 0;
+  image[22] = 0xFF;
+  CHECK_NOTHROW(flux_from_td0(image));
+}
+
+TEST_CASE("TD0: raw sector bytes become a readable track", "[td0]") {
+  std::vector<std::uint8_t> image(12 + 4 + 6 + 3 + 256 + 1, 0);
+  image[0] = 'T';
+  image[1] = 'D';
+  std::uint16_t crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+
+  image[12] = 1; // one sector
+  image[13] = 0; // cylinder
+  image[14] = 0; // side
+  image[15] = 0;
+  image[16] = 0;
+  image[17] = 0;
+  image[18] = 1; // sector number
+  image[19] = 1; // 256 bytes (128 << 1)
+  image[20] = 0;
+  image[21] = 0;
+
+  const std::size_t data = 22;
+  image[data] = 257 & 0xFF;
+  image[data + 1] = 257 >> 8;
+  image[data + 2] = 0; // method 0: the bytes that follow are literals
+  for (std::size_t i = 0; i < 256; ++i) {
+    image[data + 3 + i] = static_cast<std::uint8_t>(i);
+  }
+  image[281] = 0xFF;
+
+  auto disk = flux_from_td0(image);
+  WeakBitRng rng(1);
+  const auto track = disk.track(0, 0);
+  REQUIRE(track);
+  const auto sectors = mfm_format::decode_sectors(*track, rng);
+  REQUIRE(sectors.size() == 1);
+  CHECK(sectors[0].c == 0);
+  CHECK(sectors[0].h == 0);
+  CHECK(sectors[0].r == 1);
+  CHECK(sectors[0].n == 1);
+  REQUIRE(sectors[0].data.size() == 256);
+  CHECK(sectors[0].data[0] == 0);
+  CHECK(sectors[0].data[255] == 255);
+}
+
+TEST_CASE("TD0: repeated-pair data fills the 256-byte sector", "[td0]") {
+  std::vector<std::uint8_t> image(12 + 4 + 6 + 7 + 1, 0);
+  image[0] = 'T';
+  image[1] = 'D';
+  std::uint16_t crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+
+  image[12] = 1;
+  image[13] = 0;
+  image[14] = 0;
+  image[15] = 0;
+  image[16] = 0;
+  image[17] = 0;
+  image[18] = 2;
+  image[19] = 1;
+  image[20] = 0;
+  image[21] = 0;
+
+  const std::size_t data = 22;
+  image[data] = 5;
+  image[data + 1] = 0;
+  image[data + 2] = 1; // method 1: repeat a two-byte pair
+  image[data + 3] = 128 & 0xFF;
+  image[data + 4] = 128 >> 8;
+  image[data + 5] = 0xA5;
+  image[data + 6] = 0x5A;
+  image[29] = 0xFF;
+
+  auto disk = flux_from_td0(image);
+  WeakBitRng rng(1);
+  const auto track = disk.track(0, 0);
+  REQUIRE(track);
+  const auto sectors = mfm_format::decode_sectors(*track, rng);
+  REQUIRE(sectors.size() == 1);
+  REQUIRE(sectors[0].data.size() == 256);
+  CHECK(sectors[0].data[0] == 0xA5);
+  CHECK(sectors[0].data[1] == 0x5A);
+  CHECK(sectors[0].data[254] == 0xA5);
+  CHECK(sectors[0].data[255] == 0x5A);
+}
+
+TEST_CASE("TD0: fragment runs and deleted or bad-CRC flags survive", "[td0]") {
+  std::vector<std::uint8_t> image(12 + 4 + 6 + 7 + 1, 0);
+  image[0] = 'T';
+  image[1] = 'D';
+  std::uint16_t crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+
+  image[12] = 1;
+  image[13] = 0;
+  image[14] = 0;
+  image[15] = 0;
+  image[16] = 0;
+  image[17] = 0;
+  image[18] = 3;
+  image[19] = 1;
+  image[20] = 0x04 | 0x02; // deleted data and bad data CRC
+  image[21] = 0;
+
+  const std::size_t data = 22;
+  image[data] = 5;
+  image[data + 1] = 0;
+  image[data + 2] = 2;   // method 2: repeat a fragment
+  image[data + 3] = 1;   // exponent 1: 2 bytes
+  image[data + 4] = 128; // repeated 128 times
+  image[data + 5] = 0x3C;
+  image[data + 6] = 0xC3;
+  image[29] = 0xFF;
+
+  auto disk = flux_from_td0(image);
+  WeakBitRng rng(1);
+  const auto track = disk.track(0, 0);
+  REQUIRE(track);
+  const auto sectors = mfm_format::decode_sectors(*track, rng);
+  REQUIRE(sectors.size() == 1);
+  CHECK(sectors[0].deleted);
+  CHECK_FALSE(sectors[0].data_crc_ok);
+  REQUIRE(sectors[0].data.size() == 256);
+  CHECK(sectors[0].data[0] == 0x3C);
+  CHECK(sectors[0].data[1] == 0xC3);
+  CHECK(sectors[0].data[255] == 0xC3);
+}
+
+TEST_CASE("TD0: a later volume is not accepted", "[td0][malformed]") {
+  std::vector<std::uint8_t> image(12, 0);
+  image[0] = 'T';
+  image[1] = 'D';
+  image[2] = 1;
+  std::uint16_t crc = 0;
+  for (std::size_t i = 0; i < 10; ++i) {
+    crc = static_cast<std::uint16_t>(crc ^ static_cast<std::uint16_t>(image[i] << 8));
+    for (int bit = 0; bit < 8; ++bit) {
+      crc = static_cast<std::uint16_t>((crc & 0x8000) != 0 ? (crc << 1) ^ 0xA097 : crc << 1);
+    }
+  }
+  image[10] = static_cast<std::uint8_t>(crc);
+  image[11] = static_cast<std::uint8_t>(crc >> 8);
+  CHECK(is_td0(image));
+  CHECK_THROWS_AS(flux_from_td0(image), DiskFormatError);
+}
+
 } // namespace vitrine::devices

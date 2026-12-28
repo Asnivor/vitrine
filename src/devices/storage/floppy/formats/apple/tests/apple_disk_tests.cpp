@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/apple/apple_disk.h"
+#include "devices/storage/floppy/formats/apple/two_img.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -184,4 +185,61 @@ TEST_CASE("Apple 2MG images keep their header, order and write protection", "[ap
   put(28, 819'200 + 512);
   CHECK_THROWS(Image::load(file, "2mg", Medium::Inch35));
   CHECK_THROWS(Image::load(std::span(file).subspan(1), "2mg", Medium::Inch35));
+}
+
+TEST_CASE("Apple disk track cells use most-significant-first storage", "[apple-disk][apple2]") {
+  using vitrine::devices::apple_disk::Track;
+  Track track{{0}, 8};
+  track.set(0, true);
+  track.set(7, true);
+  CHECK(track.bytes[0] == 0x81);
+  track.set(4, false);
+  CHECK(track.bytes[0] == 0x81);
+  CHECK(track.bit(0));
+  CHECK_FALSE(track.bit(4));
+  CHECK(track.bit(7));
+}
+
+TEST_CASE("Apple write-protected disks reject track edits", "[apple-disk][apple2]") {
+  std::vector<std::uint8_t> raw(35 * 16 * 256);
+  raw[0] = 0x55;
+  auto image = Image::load(raw, "do");
+  image.set_write_protected(true);
+
+  for (std::uint32_t cell = 0; cell < image.track(0)->cells; ++cell) {
+    image.write(0, cell, !image.track(0)->bit(cell));
+  }
+  CHECK_FALSE(image.export_image().has_value());
+}
+
+TEST_CASE("Apple 3.5-inch disk state restores a track edit and continues alike", "[apple-disk][apple2gs]") {
+  using vitrine::devices::apple_disk::Medium;
+  std::vector<std::uint8_t> sectors(819'200);
+  std::uint32_t seed = 1;
+  for (auto& byte : sectors) {
+    seed = seed * 1'103'515'245u + 12'345u;
+    byte = static_cast<std::uint8_t>(seed >> 16);
+  }
+
+  auto first = Image::load(sectors, "po", Medium::Inch35);
+  first.write(0, 100, !first.track(0)->bit(100));
+
+  std::vector<std::byte> saved;
+  auto writer = StateArchive::writer(saved);
+  first.sync_state(writer);
+
+  first.write(0, 101, !first.track(0)->bit(101));
+  auto second = Image::load(sectors, "po", Medium::Inch35);
+  auto reader = StateArchive::reader(saved);
+  second.sync_state(reader);
+  reader.finish();
+
+  second.write(0, 101, !second.track(0)->bit(101));
+  CHECK(first.track(0)->bit(100) == second.track(0)->bit(100));
+  CHECK(first.track(0)->bit(101) == second.track(0)->bit(101));
+  const auto first_export = first.export_image();
+  const auto second_export = second.export_image();
+  REQUIRE(first_export);
+  REQUIRE(second_export);
+  CHECK(*first_export == *second_export);
 }

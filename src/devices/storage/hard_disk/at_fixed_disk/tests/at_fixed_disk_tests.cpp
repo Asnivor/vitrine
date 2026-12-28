@@ -146,4 +146,102 @@ TEST_CASE("AT fixed disk: write continues after a state reload", "[at_fixed_disk
   CHECK(sector[1] == 0xA5);
 }
 
+TEST_CASE("AT fixed disk: reset exposes ready registers and no interrupt", "[at_fixed_disk]") {
+  AtFixedDisk adapter(AtFixedDisk::Kind::kIde);
+  adapter.attach(0, nullptr);
+
+  // With no drive selected the data sheet returns no ready or seek bits.
+  CHECK(adapter.read(7, 0) == 0);
+  CHECK(adapter.read(1, 0) == 1);
+  CHECK(adapter.read(2, 0) == 1);
+  CHECK(adapter.read(3, 0) == 1);
+  CHECK(adapter.read(4, 0) == 0);
+  CHECK(adapter.read(5, 0) == 0);
+  CHECK(adapter.read(6, 0) == 0);
+  CHECK_FALSE(adapter.interrupt());
+}
+
+TEST_CASE("AT fixed disk: reading status acknowledges the interrupt and control disables it", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kIde);
+  rig.start(0xEC, 0, 0, 0, 0);
+  rig.wait();
+  REQUIRE(rig.adapter.interrupt());
+
+  CHECK(rig.adapter.read(7, rig.time) == 0x58);
+  CHECK_FALSE(rig.adapter.interrupt());
+  CHECK(rig.adapter.read(7, rig.time) == 0x58);
+
+  rig.adapter.write_control(0x02); // nIEN in the alternate control register masks IRQ 14
+  rig.start(0xEC, 0, 0, 0, 0);
+  rig.wait();
+  CHECK_FALSE(rig.adapter.interrupt());
+}
+
+TEST_CASE("AT fixed disk: CHS addressing wraps by sector, head and cylinder", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kWd1003);
+  rig.start(0x20, 1, kHeads - 1, 3, kSectors);
+  rig.wait();
+  CHECK(rig.adapter.read_data(rig.time) == ((1 * kHeads + kHeads - 1) * kSectors + kSectors - 1));
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read_data(rig.time);
+  }
+  (void)rig.adapter.read(7, rig.time); // acknowledge the first block's interrupt
+
+  rig.wait();
+  CHECK(rig.adapter.read_data(rig.time) == ((2 * kHeads) * kSectors));
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read_data(rig.time);
+  }
+  (void)rig.adapter.read(7, rig.time); // acknowledge the second block's interrupt
+
+  rig.wait();
+  CHECK(rig.adapter.read_data(rig.time) == ((2 * kHeads) * kSectors + 1));
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read_data(rig.time);
+  }
+
+  CHECK(rig.adapter.read(3, rig.time) == 2);
+  CHECK(rig.adapter.read(4, rig.time) == 2);
+  CHECK((rig.adapter.read(6, rig.time) & 15) == 0);
+  CHECK(rig.adapter.read(7, rig.time) == 0x50);
+}
+
+TEST_CASE("AT fixed disk: a read resumes alike after a state reload", "[at_fixed_disk]") {
+  Rig rig(AtFixedDisk::Kind::kWd1003);
+  rig.start(0x20, 0, 0, 2, 1);
+  rig.wait();
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  rig.adapter.sync_state(writer);
+
+  AtFixedDisk loaded(AtFixedDisk::Kind::kWd1003);
+  loaded.attach(0, rig.disk.get());
+  auto reader = emu::StateArchive::reader(state);
+  loaded.sync_state(reader);
+
+  CHECK(rig.adapter.read_data(rig.time) == 0);
+  CHECK(loaded.read_data(rig.time) == 0);
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read_data(rig.time);
+    (void)loaded.read_data(rig.time);
+  }
+  (void)rig.adapter.read(7, rig.time);
+  (void)loaded.read(7, rig.time);
+
+  rig.wait();
+  loaded.run_to(rig.time);
+  CHECK(rig.adapter.read_data(rig.time) == 1);
+  CHECK(loaded.read_data(rig.time) == 1);
+  for (int at = 1; at < 256; ++at) {
+    (void)rig.adapter.read_data(rig.time);
+    (void)loaded.read_data(rig.time);
+  }
+
+  CHECK(rig.adapter.read(7, rig.time) == 0x50);
+  CHECK(loaded.read(7, rig.time) == 0x50);
+  CHECK(rig.adapter.next_event() == AtFixedDisk::kNever);
+  CHECK(loaded.next_event() == AtFixedDisk::kNever);
+}
+
 } // namespace vitrine::devices

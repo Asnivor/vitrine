@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <vector>
@@ -141,4 +142,66 @@ TEST_CASE("HP 1MA6: a gap written over a record, and the tab that forbids it", "
   deck.run(kClock); // ten inches, from well before the record to well after
   deck.stop();
   CHECK(deck.tape.empty());
+}
+
+TEST_CASE("HP 1MA6: reverse motion clamps at the beginning and writes the second track", "[hp1ma6][capricorn]") {
+  Deck deck;
+  deck.unit.write(1, 0x01);
+  deck.unit.write(0, kRun | Hp1ma6::kTrack | Hp1ma6::kForward | Hp1ma6::kWriteSync);
+  deck.run(kClock / 20, {0xA5, 0x5A, 0xFF});
+  deck.stop();
+  CHECK(deck.tape.words(0) == 0);
+  CHECK(deck.tape.words(1) > 0);
+
+  deck.unit.write(0, kRun | Hp1ma6::kTrack | Hp1ma6::kFast);
+  deck.run(kClock * 2);
+  deck.stop();
+  CHECK(deck.unit.position() == 0);
+}
+
+TEST_CASE("HP 1MA6: a state in the middle of a write continues exactly alike", "[hp1ma6][capricorn]") {
+  HtiTape left_tape;
+  HtiTape right_tape;
+  Hp1ma6 left(kClock);
+  Hp1ma6 right(kClock);
+  left.insert(&left_tape, false);
+  right.insert(&right_tape, false);
+
+  left.write(1, 0x01);
+  right.write(1, 0x01);
+  left.write(0, kRun | Hp1ma6::kForward | Hp1ma6::kWriteSync);
+  right.write(0, kRun | Hp1ma6::kForward | Hp1ma6::kWriteSync);
+
+  left.advance(kClock / 40);
+  right.advance(kClock / 40);
+  left.write(1, 0xA5);
+  right.write(1, 0xA5);
+  left.advance(kClock / 40);
+  right.advance(kClock / 40);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  left.sync_state(writer);
+  writer.finish();
+
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  right.sync_state(reader);
+  reader.finish();
+  right.reattach(&right_tape);
+
+  for (int at = 0; at < kClock / 20; at += kStep) {
+    left.advance(kStep);
+    right.advance(kStep);
+  }
+  left.write(0, Hp1ma6::kPowerUp);
+  right.write(0, Hp1ma6::kPowerUp);
+  left.advance(kClock / 10);
+  right.advance(kClock / 10);
+
+  CHECK(right.position() == left.position());
+  CHECK(right.moving() == left.moving());
+  const bool right_changed = right.take_changed();
+  const bool left_changed = left.take_changed();
+  CHECK(right_changed == left_changed);
+  CHECK(right_tape.same_words(left_tape));
 }

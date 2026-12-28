@@ -5,6 +5,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <vector>
+
 using vitrine::devices::Ez80F92;
 
 namespace {
@@ -146,4 +148,68 @@ TEST_CASE("the eZ80F92's watchdog resets the chip unless it is told that all is 
   CHECK(chip.take_watchdog() == Ez80F92::Watchdog::kReset);
   chip.reset(true);
   CHECK(chip.read(0x93) == 0x20);
+}
+
+TEST_CASE("the eZ80F92 reset leaves timers, ports, SPI and I2C in their idle states", "[ez80f92]") {
+  Ez80F92 chip(kClock);
+
+  CHECK(chip.read(0x80) == 0x00);
+  CHECK(chip.read(0x81) == 0x00);
+  CHECK(chip.read(0x82) == 0x00);
+  CHECK(chip.read(0x93) == 0x00);
+  CHECK(chip.read(0x9B) == 0xFF);
+  CHECK(chip.read(0xBA) == 0x04);
+  CHECK(chip.read(0xBB) == 0x00);
+  CHECK(chip.read(0xBC) == 0x00);
+  CHECK(chip.read(0xCC) == 0xF8);
+  CHECK(chip.interrupt() == -1);
+}
+
+TEST_CASE("the eZ80F92 timer reload starts a 16-bit count and latches its high byte", "[ez80f92]") {
+  Ez80F92 chip(kClock);
+  chip.write(0x81, 0x34);
+  chip.write(0x82, 0x12);
+  chip.write(0x80, 0x03); // enabled and restart: reload = 0x1234
+
+  CHECK(chip.read(0x81) == 0x34);
+  CHECK(chip.read(0x82) == 0x12);
+  CHECK(chip.read(0x81) == 0x34);
+}
+
+TEST_CASE("the eZ80F92 SPI transfer stays alike after a mid-transfer savestate", "[ez80f92]") {
+  Ez80F92 first(kClock);
+  first.write(0xB8, 3);
+  first.write(0xBA, 0x30);
+  first.write(0xBC, 0x40);
+  first.answer_spi(0x5A);
+  pass(first, 20);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  first.sync_state(writer);
+
+  Ez80F92 second(kClock);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  second.sync_state(reader);
+  second.answer_spi(0x5A);
+
+  pass(first, 28);
+  pass(second, 28);
+  CHECK((first.read(0xBB) & 0x80) != 0);
+  CHECK((second.read(0xBB) & 0x80) != 0);
+  CHECK(first.read(0xBC) == 0x5A);
+  CHECK(second.read(0xBC) == 0x5A);
+}
+
+TEST_CASE("the eZ80F92 port C interrupt requests while a pin is low", "[ez80f92]") {
+  Ez80F92 chip(kClock);
+  chip.set_pins(Ez80F92::kPortC, 0x40);
+  chip.write(0x9F, 0xBF); // pin 6 is an input
+  chip.write(0xA0, 0x40); // alternate 1 selects its special mode
+  chip.write(0xA1, 0x40); // alternate 2 selects level, not edge, operation
+
+  chip.set_pin(Ez80F92::kPortC, 6, false);
+  CHECK(chip.interrupt() == 0x4C);
+  chip.set_pin(Ez80F92::kPortC, 6, true);
+  CHECK(chip.interrupt() == -1);
 }

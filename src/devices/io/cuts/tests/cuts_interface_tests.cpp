@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/cuts/cuts_interface.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -81,4 +83,97 @@ TEST_CASE("CUTS: a character that isn't read in time is overrun, and silence dro
   run(200);
   CHECK(receiver.data_ready());
   CHECK(receiver.read_data() == 0x3C);
+}
+
+TEST_CASE("CUTS: reset clears receive flags and leaves the transmit buffer empty", "[cuts]") {
+  CutsInterface cuts;
+  cuts.write_data(0xA5);
+  CHECK_FALSE(cuts.buffer_empty());
+
+  cuts.reset();
+  CHECK(cuts.buffer_empty());
+  CHECK_FALSE(cuts.data_ready());
+  CHECK_FALSE(cuts.overrun());
+  CHECK_FALSE(cuts.framing_error());
+}
+
+TEST_CASE("CUTS: one write consumes the transmitter wait and makes the buffer writable again", "[cuts]") {
+  CutsInterface cuts;
+  cuts.write_data(0x5A);
+  CHECK_FALSE(cuts.buffer_empty());
+
+  cuts.tick(false);
+  CHECK(cuts.buffer_empty());
+  for (int tick = 0; tick < 176; ++tick) {
+    cuts.tick(false);
+  }
+  CHECK(cuts.buffer_empty());
+}
+
+TEST_CASE("CUTS: switching to slow mode makes the idle tone run at 2400 Hz", "[cuts]") {
+  CutsInterface cuts;
+  cuts.set_slow(true);
+
+  cuts.tick(false);
+  CHECK(cuts.output());
+  cuts.tick(false);
+  cuts.tick(false);
+  cuts.tick(false);
+  cuts.tick(false);
+  CHECK_FALSE(cuts.output());
+  cuts.tick(false);
+  cuts.tick(false);
+  cuts.tick(false);
+  cuts.tick(false);
+  CHECK(cuts.output());
+}
+
+TEST_CASE("CUTS: a state saved in the middle of a character finishes identically", "[cuts]") {
+  CutsInterface sender;
+  CutsInterface receiver;
+  for (int tick = 0; tick < 100; ++tick) {
+    sender.tick(false);
+    receiver.tick(sender.output());
+  }
+  sender.write_data(0xA5);
+  for (int tick = 0; tick < 80; ++tick) {
+    sender.tick(false);
+    receiver.tick(sender.output());
+  }
+
+  std::vector<std::byte> sender_state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(sender_state);
+    sender.sync_state(writer);
+  }
+  std::vector<std::byte> receiver_state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(receiver_state);
+    receiver.sync_state(writer);
+  }
+
+  CutsInterface sender_copy;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(sender_state);
+    sender_copy.sync_state(reader);
+    reader.finish();
+  }
+  CutsInterface receiver_copy;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(receiver_state);
+    receiver_copy.sync_state(reader);
+    reader.finish();
+  }
+
+  for (int tick = 0; tick < 1'000; ++tick) {
+    sender.tick(false);
+    receiver.tick(sender.output());
+    sender_copy.tick(false);
+    receiver_copy.tick(sender_copy.output());
+  }
+
+  REQUIRE(receiver.data_ready());
+  REQUIRE(receiver_copy.data_ready());
+  CHECK(receiver.read_data() == 0xA5);
+  CHECK(receiver_copy.read_data() == 0xA5);
 }

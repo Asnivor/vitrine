@@ -221,3 +221,63 @@ TEST_CASE("8089: a transfer goes on from a saved state", "[devices][i8089]") {
   CHECK(board.memory[0x1000] == 0x12);
   CHECK(board.memory[0x1001] == 0x34);
 }
+
+TEST_CASE("8089: a halt saves the place and resume continues after it", "[devices][i8089]") {
+  Board board;
+  // movi gc,1; hlt; inc gc; movb [pp].8,gc; hlt
+  board.put(kTask, {0x51, 0x30, 0x01, 0x00, //
+                    0x20, 0x48,             //
+                    0x40, 0x38,             //
+                    0x42, 0x87, 0x08,       //
+                    0x20, 0x48});
+  board.start();
+  CHECK(board.memory[kParameters + 8] == 0);
+
+  board.memory[kControl] = 0x06;
+  board.iop.attention(0);
+  board.run();
+  CHECK(board.memory[kControl + 1] == 0);
+
+  board.memory[kControl] = 0x05;
+  board.iop.attention(0);
+  board.run();
+  // The saved task pointer resumes after the first HLT, and INC GC changes 1 to 2.
+  CHECK(board.memory[kParameters + 8] == 2);
+  CHECK(board.memory[kControl + 1] == 0);
+  CHECK_FALSE(board.iop.running(0));
+}
+
+TEST_CASE("8089: a saved transfer continues in a second board", "[devices][i8089]") {
+  Board first;
+  Board second;
+  first.request_port = 0x46;
+  first.put(kTask, {0x11, 0x30, 0x46, 0x00, 0x31, 0x08, 0x00, 0x10, 0x00, 0x00, 0x71, 0x30, 0x02, 0x00, //
+                    0xD1, 0x30, 0x08, 0x88, 0xA0, 0x00, 0x60, 0x00, 0x00, 0x00, 0x20, 0x48});
+  first.start();
+  first.ports[0x46] = 0x12;
+  first.iop.set_request(0, true);
+  first.run();
+
+  std::vector<std::byte> state;
+  auto writer = StateArchive::writer(state);
+  first.iop.sync_state(writer);
+
+  second.request_port = 0x46;
+  second.memory = first.memory;
+  second.iop.reset();
+  auto reader = StateArchive::reader(state);
+  second.iop.sync_state(reader);
+  first.ports[0x46] = 0x34;
+  second.ports[0x46] = 0x34;
+  first.iop.set_request(0, true);
+  second.iop.set_request(0, true);
+  first.run();
+  second.run();
+
+  CHECK(first.memory[0x1000] == second.memory[0x1000]);
+  CHECK(first.memory[0x1001] == second.memory[0x1001]);
+  CHECK(first.memory[0x1000] == 0x12);
+  CHECK(first.memory[0x1001] == 0x34);
+  CHECK_FALSE(first.iop.transferring(0));
+  CHECK_FALSE(second.iop.transferring(0));
+}

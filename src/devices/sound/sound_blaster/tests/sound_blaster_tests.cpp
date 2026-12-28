@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/sound/sound_blaster/sound_blaster.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
 #include <initializer_list>
 #include <utility>
+#include <vector>
 
 namespace vitrine::devices {
 namespace {
@@ -136,6 +138,112 @@ TEST_CASE("Sound Blaster: packed samples come several to a byte", "[sound_blaste
     CHECK(bench.transfer() == 11);
     CHECK(bench.time - start == (1 + 10 * samples) * 125);
   }
+}
+
+TEST_CASE("Sound Blaster: reset leaves the DSP answers ready and the mixer at its start levels", "[sound_blaster]") {
+  Bench bench(SoundBlaster::Model::k16);
+
+  // Releasing reset makes the DSP answer AAh after 100 us.  Port C's busy bit is clear when it can accept commands.
+  bench.time += 100;
+  CHECK(bench.card.read(0xA, bench.time) == 0xAA);
+  CHECK((bench.card.read(0xC, bench.time) & 0x80) == 0);
+
+  bench.command({0xE4, 0x6A});
+  bench.command({0xE8});
+  CHECK(bench.card.read(0xA, bench.time) == 0x6A);
+
+  bench.card.write(4, 0x22, bench.time); // master voice level
+  bench.card.write(5, 0xFF, bench.time);
+  bench.card.write(4, 0x22, bench.time);
+  CHECK(bench.card.read(5, bench.time) == 0xFF);
+}
+
+TEST_CASE("Sound Blaster: MIDI output sends the command byte once", "[sound_blaster]") {
+  Bench bench(SoundBlaster::Model::kPro);
+  bench.command({0x38, 0x5A});
+
+  std::uint8_t value = 0;
+  CHECK(bench.card.take_midi(value));
+  CHECK(value == 0x5A);
+  CHECK_FALSE(bench.card.take_midi(value));
+}
+
+TEST_CASE("Sound Blaster 16: words set and acknowledge their interrupt source", "[sound_blaster]") {
+  Bench bench(SoundBlaster::Model::k16);
+  bench.command({0xB0, 0x10, 1, 0}); // signed 8-bit? Bx: words, playback, one word
+
+  bench.card.write(4, 0x82, bench.time);
+  CHECK((bench.card.read(5, bench.time) & 3) == 0);
+  CHECK(bench.transfer() == 2);
+  CHECK(bench.card.interrupt());
+
+  bench.card.write(4, 0x82, bench.time);
+  CHECK((bench.card.read(5, bench.time) & 3) == 2);
+  (void)bench.card.read(0xF, bench.time);
+  bench.card.write(4, 0x82, bench.time);
+  CHECK((bench.card.read(5, bench.time) & 3) == 0);
+  CHECK_FALSE(bench.card.interrupt());
+}
+
+TEST_CASE("Sound Blaster: a pause keeps the block at its saved place", "[sound_blaster]") {
+  Bench bench(SoundBlaster::Model::k20);
+  bench.command({0x40, 0x83, 0x48, 49, 0, 0x14, 99, 0});
+
+  bench.command({0xD0});
+  bench.time += 100'000;
+  bench.card.run_to(bench.time);
+  CHECK_FALSE(bench.card.interrupt());
+
+  bench.command({0xD4});
+  CHECK(bench.transfer() >= 100);
+}
+
+TEST_CASE("Sound Blaster: restoring a block resumes at the saved DMA position", "[sound_blaster]") {
+  Bench original(SoundBlaster::Model::k20);
+  Bench restored(SoundBlaster::Model::k20);
+  original.command({0x40, 0x83, 0x48, 49, 0, 0x14, 99, 0});
+
+  // 50 bytes are in the transfer.  Feed 25 of them, then save half-way through the block.
+  int count = 0;
+  while (count < 25) {
+    if (original.card.byte_request()) {
+      original.card.dma_write(static_cast<std::uint8_t>(count));
+      ++count;
+    } else {
+      original.time = original.card.next_event();
+      original.card.run_to(original.time);
+    }
+  }
+
+  std::vector<std::byte> saved;
+  auto writer = vitrine::emu::StateArchive::writer(saved);
+  original.card.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(saved);
+  restored.card.sync_state(reader);
+  reader.finish();
+
+  while (count < 50) {
+    const bool original_request = original.card.byte_request();
+    const bool restored_request = restored.card.byte_request();
+    CHECK(original_request == restored_request);
+    if (original_request) {
+      original.card.dma_write(static_cast<std::uint8_t>(count));
+      restored.card.dma_write(static_cast<std::uint8_t>(count));
+      ++count;
+    } else {
+      original.time = original.card.next_event();
+      restored.time = restored.card.next_event();
+      original.card.run_to(original.time);
+      restored.card.run_to(restored.time);
+    }
+  }
+  original.time = original.card.next_event();
+  restored.time = restored.card.next_event();
+  original.card.run_to(original.time);
+  restored.card.run_to(restored.time);
+
+  CHECK(original.card.interrupt() == restored.card.interrupt());
+  CHECK(original.card.next_event() == restored.card.next_event());
 }
 
 } // namespace vitrine::devices

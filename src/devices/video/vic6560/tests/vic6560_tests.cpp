@@ -344,3 +344,65 @@ TEST_CASE("VIC: the palettes", "[vic6560]") {
   const auto& s = vic6560_signals(Vic6560::Chip::Pal6561);
   CHECK(s.odd[2].angle != s.even[2].angle);
 }
+
+TEST_CASE("VIC: register offsets beyond $900F address the low four bits", "[vic6560]") {
+  Harness h(Vic6560::Chip::Pal6561);
+  h.vic.write(16, 0xA5);
+  h.vic.write(-1, 0x5A);
+
+  // $9010 addresses $9000, and $900F is masked by -1 and 0x0F to register $900F.
+  CHECK(h.vic.peek(0) == 0xA5);
+  CHECK(h.vic.peek(15) == 0x5A);
+  CHECK(h.vic.read(16) == 0xA5);
+}
+
+TEST_CASE("VIC: paddles are sampled at the 512-cycle boundary", "[vic6560]") {
+  Harness h(Vic6560::Chip::Pal6561);
+  h.run(511);
+  CHECK(h.vic.read(8) == 0xFF);
+  CHECK(h.vic.read(9) == 0xFF);
+
+  h.vic.set_pots(0x12, 0x34);
+  h.run(1);
+  CHECK(h.vic.read(8) == 0xFF);
+  CHECK(h.vic.read(9) == 0xFF);
+  h.run(1);
+  CHECK(h.vic.read(8) == 0x12);
+  CHECK(h.vic.read(9) == 0x34);
+}
+
+TEST_CASE("VIC: an empty bus page retains the CPU V-bus byte and colour nibble", "[vic6560]") {
+  Harness h(Vic6560::Chip::Pal6561);
+  h.vic.set_bus(Vic6560::Bus{});
+  h.vic.cpu_bus(0xA5, 0x09);
+
+  CHECK(h.vic.vbus() == 0xA5);
+  CHECK(h.vic.vbus_high() == 9);
+  h.run(1);
+  CHECK(h.vic.vbus() == 0xA5);
+  CHECK(h.vic.vbus_high() == 9);
+}
+
+TEST_CASE("VIC: a savestate resumes sound and raster state in flight", "[vic6560]") {
+  Harness a(Vic6560::Chip::Pal6561);
+  a.vic.write(0x0A, 0xF0);
+  a.vic.write(0x0E, 0x0F);
+  a.run(12345);
+
+  std::vector<std::byte> bytes;
+  auto w = vitrine::emu::StateArchive::writer(bytes);
+  a.vic.sync_state(w);
+
+  Harness b(Vic6560::Chip::Pal6561);
+  auto r = vitrine::emu::StateArchive::reader(bytes);
+  b.vic.sync_state(r);
+
+  a.run(1500);
+  b.run(1500);
+  CHECK(a.vic.cycles() == b.vic.cycles());
+  CHECK(a.vic.line() == b.vic.line());
+  CHECK(a.vic.cycle() == b.vic.cycle());
+  CHECK(a.vic.raster_line() == b.vic.raster_line());
+  CHECK(a.vic.voice_outputs() == b.vic.voice_outputs());
+  CHECK(a.vic.audio_clock() == b.vic.audio_clock());
+}

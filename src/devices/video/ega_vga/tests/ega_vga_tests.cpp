@@ -6,8 +6,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <span>
+#include <vector>
 
 namespace vitrine::devices {
 namespace {
@@ -352,6 +354,74 @@ TEST_CASE("ET4000: banks of 64 KB and a byte for a dot", "[ega_vga]") {
   CHECK(bench.card.read_memory(0xA0000) == 0);
   bench.card.write_port(0x3CD, 0x40);
   CHECK(bench.card.read_memory(0xA0000) == 123);
+}
+
+TEST_CASE("VGA: DAC reads follow write and increment through 6-bit components", "[ega_vga]") {
+  Bench bench;
+  bench.card.write_port(0x3C8, 6);
+  bench.card.write_port(0x3C9, 63);
+  bench.card.write_port(0x3C9, 32);
+  bench.card.write_port(0x3C9, 16);
+
+  bench.card.write_port(0x3C7, 6);
+  CHECK(bench.card.read_port(0x3C7) == 3);
+  // 63, 32 and 16 are already 6-bit values; the read advances from colour 6 to 7.
+  CHECK(bench.card.read_port(0x3C9) == 63);
+  CHECK(bench.card.read_port(0x3C9) == 32);
+  CHECK(bench.card.read_port(0x3C9) == 16);
+  bench.card.write_port(0x3C7, 6);
+  CHECK(bench.card.read_port(0x3C9) == 63);
+}
+
+TEST_CASE("VGA: CRTC writes can be protected and then unlocked", "[ega_vga]") {
+  Bench bench;
+  bench.set(kMode3);
+  bench.indexed(0x3D4, 0x11, 0x80);
+
+  bench.indexed(0x3D4, 0x00, 0x55);
+  bench.indexed(0x3D4, 0x07, 0x10);
+  // With VR/bit 7 set, overflow bit 4 becomes 1 and the other overflow bits remain 0x0F.
+  bench.card.write_port(0x3D4, 0x07);
+  CHECK(bench.card.read_port(0x3D5) == 0x1F);
+  bench.card.write_port(0x3D4, 0x00);
+  CHECK(bench.card.read_port(0x3D5) == 0x5F);
+  bench.card.write_port(0x3D4, 0x07);
+  // In the protected state only overflow bit 4 is writable; its old value was 0.
+  CHECK(bench.card.read_port(0x3D5) == 0x1F);
+
+  bench.indexed(0x3D4, 0x11, 0x0E);
+  bench.indexed(0x3D4, 0x00, 0x55);
+  bench.card.write_port(0x3D4, 0x00);
+  CHECK(bench.card.read_port(0x3D5) == 0x55);
+}
+
+TEST_CASE("VGA: a state half way through a field continues at the same pixels", "[ega_vga]") {
+  Bench left;
+  left.set(kMode13);
+  left.card.write_memory(0xA0000, 200);
+  left.card.write_memory(0xA0001, 17);
+  const std::int64_t middle = left.card.field_ticks() / 2;
+  left.card.run_to(middle);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  left.card.sync_state(writer);
+  writer.finish();
+
+  Bench right;
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  right.card.sync_state(reader);
+  reader.finish();
+
+  left.card.run_to(left.card.field_ticks());
+  right.card.run_to(right.card.field_ticks());
+
+  CHECK(right.card.read_memory(0xA0000) == 200);
+  CHECK(right.card.read_memory(0xA0001) == 17);
+  CHECK(right.card.fields() == left.card.fields());
+  const std::uint32_t left_pixel = left.card.video().row(kTop)[kBorder];
+  const std::uint32_t right_pixel = right.card.video().row(kTop)[kBorder];
+  CHECK(right_pixel == left_pixel);
 }
 
 } // namespace vitrine::devices

@@ -8,6 +8,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
+#include <vector>
+
 using vitrine::devices::Mc6883;
 
 namespace {
@@ -104,4 +107,64 @@ TEST_CASE("MC6883: the video counter through a text frame", "[mc6883]") {
       CHECK(vrow == first_vrow + 32);  // the next text row
     }
   }
+}
+
+TEST_CASE("MC6883: reset and every control register field", "[mc6883]") {
+  Mc6883 sam;
+  CHECK(sam.register_value() == 0x0000);
+  CHECK(sam.vmode() == 0);
+  CHECK(sam.display_base() == 0);
+  CHECK(sam.rate() == 0);
+  CHECK_FALSE(sam.map_type());
+
+  for (int bit : {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}) {
+    sam_bit(sam, bit, true);
+  }
+  CHECK(sam.register_value() == 0xFFFF); // V=7, F=FE00, P=1, R=3, M=3, TY=1
+
+  for (int bit : {15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0}) {
+    sam_bit(sam, bit, false);
+  }
+  CHECK(sam.register_value() == 0x0000);
+  CHECK(sam.vmode() == 0);
+  CHECK(sam.display_base() == 0);
+  CHECK(sam.rate() == 0);
+  CHECK_FALSE(sam.map_type());
+}
+
+TEST_CASE("MC6883 replay matches after a state restore midway through video fetches", "[mc6883][state]") {
+  Mc6883 first;
+  Mc6883 second;
+  sam_bit(first, 4, true);
+  sam_bit(first, 14, true);
+  sam_bit(second, 4, true);
+  sam_bit(second, 14, true);
+  first.vdg_fsync(true);
+  second.vdg_fsync(true);
+
+  (void)first.vdg_bytes(16);
+  (void)second.vdg_bytes(16);
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  first.sync_state(writer);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  second.sync_state(reader);
+
+  (void)first.vdg_bytes(16);
+  (void)second.vdg_bytes(16);
+  first.vdg_hsync(false);
+  second.vdg_hsync(false);
+  first.vdg_hsync(true);
+  second.vdg_hsync(true);
+  (void)first.vdg_bytes(16);
+  (void)second.vdg_bytes(16);
+
+  CHECK(first.register_value() == second.register_value());
+  CHECK(first.Vrow == second.Vrow);
+  CHECK(first.Vcol == second.Vcol);
+  CHECK(first.S == second.S);
+  CHECK(first.RAS0 == second.RAS0);
+  CHECK(first.RAS1 == second.RAS1);
+  CHECK(first.Vrow == 0);
+  CHECK(first.Vcol == 0x04);
 }

@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/mc68681/mc68681.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 
 using vitrine::devices::Mc68681;
 
@@ -93,4 +96,88 @@ TEST_CASE("MC68681: the pins: outputs are the complement of the bits, an input's
   CHECK(chip.read(Mc68681::kInputPort) == 0xBE);
   CHECK(chip.read(Mc68681::kInputChange) == 0x1E);
   CHECK(chip.read(Mc68681::kInputChange) == 0x0E);
+}
+
+TEST_CASE("MC68681: reset clears channels, interrupts, pins and output bits", "[mc68681]") {
+  Mc68681 chip(kHz);
+  set_up(chip);
+  chip.receive(Mc68681::kChannelA, 0x31);
+  chip.write(Mc68681::kInterrupt, Mc68681::kReceivedA);
+  chip.write(Mc68681::kVector, 0x44);
+  chip.write(Mc68681::kStartCounter, 0x0F);
+
+  chip.reset();
+
+  // Reset's public state is receiver off, sender off, no held bytes, no interrupt, and the reset vector 0x0F.
+  CHECK(chip.read(Mc68681::kStatus) == 0x00);
+  CHECK(chip.read(Mc68681::kInterrupt) == 0x00);
+  CHECK(chip.irq() == false);
+  CHECK(chip.vector() == 0x0F);
+  CHECK(chip.outputs() == 0xFF);
+  CHECK(chip.read(Mc68681::kMode) == 0x00);
+  CHECK(chip.can_receive(Mc68681::kChannelA) == false);
+}
+
+TEST_CASE("MC68681: channel B uses the second register block", "[mc68681]") {
+  Mc68681 chip(kHz);
+  chip.write(Mc68681::kSecondChannel + Mc68681::kCommand, 0x05); // receiver enable
+  chip.write(Mc68681::kInterrupt, Mc68681::kReceivedB);
+  chip.receive(Mc68681::kChannelB, 0x42);
+
+  CHECK((chip.read(Mc68681::kSecondChannel + Mc68681::kStatus) & Mc68681::kReceiveReady) != 0);
+  CHECK(chip.irq());
+  CHECK((chip.read(Mc68681::kInterrupt) & Mc68681::kReceivedB) != 0);
+  CHECK(chip.read(Mc68681::kSecondChannel + Mc68681::kData) == 0x42);
+  CHECK(!chip.irq());
+}
+
+TEST_CASE("MC68681: reset mode pointer selects MR1 then MR2", "[mc68681]") {
+  Mc68681 chip(kHz);
+  chip.write(Mc68681::kCommand, 0x10); // reset mode pointer
+  chip.write(Mc68681::kMode, 0x13);    // MR1
+  chip.write(Mc68681::kMode, 0x07);    // MR2
+  chip.write(Mc68681::kCommand, 0x10); // reset mode pointer
+
+  // The pointer reset makes the following reads return MR1 and MR2 in that order.
+  CHECK(chip.read(Mc68681::kMode) == 0x13);
+  CHECK(chip.read(Mc68681::kMode) == 0x07);
+}
+
+TEST_CASE("MC68681: timer preset makes a four-count square-wave period", "[mc68681]") {
+  Mc68681 chip(kHz);
+  chip.write(Mc68681::kInputChange, 0x70); // timer mode, the crystal's sixteenth
+  chip.write(Mc68681::kCounterHigh, 0x00);
+  chip.write(Mc68681::kCounterLow, 0x02); // preset 2, square-wave period 4
+  chip.write(Mc68681::kInterrupt, Mc68681::kCounterReady);
+  chip.write(Mc68681::kStartCounter, 0x00);
+
+  chip.run_to(63);
+  CHECK(chip.irq() == false);
+  chip.run_to(64);
+  CHECK(chip.irq()); // 4 counts at 16 clocks each complete the period
+  CHECK(chip.read(Mc68681::kCounterHigh) == 0x00);
+  CHECK(chip.read(Mc68681::kCounterLow) == 0x00);
+  CHECK(chip.read(Mc68681::kStopCounter) == 0xFF);
+  CHECK(chip.irq() == false);
+}
+
+TEST_CASE("MC68681: state restore continues a character part way through sending", "[mc68681]") {
+  Mc68681 chip(kHz);
+  set_up(chip);
+  chip.write(Mc68681::kData, 0x41);
+  chip.run_to(kHz * 5 / 300);
+
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  chip.sync_state(writer);
+
+  Mc68681 other(kHz);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  other.sync_state(reader);
+
+  for (Mc68681* each : {&chip, &other}) {
+    each->run_to(kHz * 10 / 300);
+    CHECK(each->take_sent(Mc68681::kChannelA) == 0x41);
+  }
+  CHECK(chip.read(Mc68681::kStatus) == other.read(Mc68681::kStatus));
 }

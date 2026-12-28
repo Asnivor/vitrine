@@ -79,4 +79,76 @@ TEST_CASE("SPG damaged files are refused", "[spg]") {
   CHECK_THROWS_AS(read_spg(image), std::runtime_error);
 }
 
+TEST_CASE("SPG block offset and packed size decode by 512-byte units", "[spg]") {
+  std::vector<std::uint8_t> image(1024 + 512);
+  std::fill_n(image.begin(), 32, ' ');
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+  image[0x100] = static_cast<std::uint8_t>(0x80 | 31); // end, offset 31 * 512
+  image[0x101] = 31;                                   // plain, 32 * 512
+  image[0x102] = 7;
+  image.back() = 0xCD;
+
+  const SpgProgram program = read_spg(image);
+  REQUIRE(program.blocks.size() == 1);
+  const SpgProgram::Block& block = program.blocks.front();
+  CHECK(block.page == 7);
+  CHECK(block.offset == 31 * 512);
+  CHECK(block.packed == 32 * 512);
+  REQUIRE(block.data.size() == 512); // The file supplies 512 bytes where the entry declares 16384
+  CHECK(block.data.front() == 0);
+  CHECK(block.data.back() == 0xCD);
+}
+
+TEST_CASE("SPG header date and speed fields use valid ranges", "[spg]") {
+  std::vector<std::uint8_t> image(1024 + 512);
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+  image[0x2D] = 31;
+  image[0x2E] = 13; // No month 13
+  image[0x2F] = 99;
+  image[0x35] = 0x07; // Speed 3 clamps to 14 MHz, and interrupts are set
+  image[0x100] = 0x80;
+  image[0x101] = 0;
+  image[0x102] = 0;
+
+  const SpgProgram program = read_spg(image);
+  CHECK(program.made.empty());
+  CHECK(program.speed == 2);
+  CHECK(program.interrupts);
+}
+
+TEST_CASE("SPG rejects a header or block table cut short", "[spg]") {
+  std::vector<std::uint8_t> image(1024);
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+
+  image.resize(1023);
+  CHECK_FALSE(is_spg(image)); // The header itself has to contain 1024 bytes
+
+  image.resize(1024);
+  image[0x100] = 0x80;
+  image[0x101] = 0;
+  image[0x102] = 0;
+  CHECK_THROWS_AS(read_spg(image), std::runtime_error);
+}
+
+TEST_CASE("SPG plain block data stop at end of file not beyond it", "[spg]") {
+  std::vector<std::uint8_t> image(1024 + 7);
+  std::copy_n(std::string("SpectrumProg").begin(), 12, image.begin() + 0x20);
+  image[0x2C] = 0x10;
+  image[0x100] = 0x80;
+  image[0x101] = 0;
+  image[0x102] = 0;
+  image[1024] = 0x12;
+  image.back() = 0x34;
+
+  const SpgProgram program = read_spg(image);
+  REQUIRE(program.blocks.size() == 1);
+  CHECK(program.blocks[0].packed == 512);
+  CHECK(program.blocks[0].data.size() == 7);
+  CHECK(program.blocks[0].data.front() == 0x12);
+  CHECK(program.blocks[0].data.back() == 0x34);
+}
+
 } // namespace vitrine::devices

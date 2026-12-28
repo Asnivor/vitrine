@@ -1089,6 +1089,25 @@ TEST_CASE("MB8861: ADX", "[m6800][mb8861]") {
   CHECK((rig.cpu.CC & (N | Z | V | C)) == (Z | C));
 }
 
+TEST_CASE("M6803: reset gives the documented zeroed I/O starting values", "[m6801]") {
+  Bus bus;
+  Cpu cpu(bus);
+  cpu.power_on();
+
+  std::uint8_t value = 0;
+  REQUIRE(cpu.peek_internal(0x08, value));
+  CHECK(value == 0x00); // timer control and flags all clear
+  REQUIRE(cpu.peek_internal(0x09, value));
+  CHECK(value == 0x00); // reset counter is zero
+  REQUIRE(cpu.peek_internal(0x0A, value));
+  CHECK(value == 0x00);
+  REQUIRE(cpu.peek_internal(0x11, value));
+  CHECK(value == 0x20); // TDRE is set; receiver and transmitter are otherwise idle
+  REQUIRE(cpu.peek_internal(0x14, value));
+  CHECK(value == 0x7F); // RAM control reset keep-out bits plus enabled RAM
+  CHECK(cpu.PC == 0x1000);
+}
+
 TEST_CASE("MB8861: the MC6800's instructions are as they were", "[m6800][mb8861]") {
   Rig8861 rig{0x86, 0x41, 0x4C, 0x71}; // LDA A #41h, INC A
   CHECK(rig.run(2) == 4);

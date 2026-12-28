@@ -258,3 +258,114 @@ TEST_CASE("CD image: a CHD reads every sector as its cue sheet and BIN files do 
     SKIP("Missing the local CD32 discs");
   }
 }
+
+TEST_CASE("CD image: an ISO's LBA range and raw headers stop at lead-out", "[optical]") {
+  std::vector<std::uint8_t> iso(kDataSectorBytes * 2);
+  iso[0] = 0x5A;
+  iso[kDataSectorBytes] = 0xA5;
+  const CdImage image = CdImage::from_iso(std::move(iso));
+
+  REQUIRE(image.tracks().size() == 1);
+  CHECK(image.tracks()[0].kind == TrackKind::Mode1);
+  CHECK(image.tracks()[0].start == 0);
+  CHECK(image.leadout() == 2);
+
+  std::array<std::uint8_t, kDataSectorBytes> user{};
+  REQUIRE(image.read_data(0, user));
+  CHECK(user[0] == 0x5A);
+  REQUIRE(image.read_data(1, user));
+  CHECK(user[0] == 0xA5);
+  CHECK_FALSE(image.read_data(2, user));
+  CHECK_FALSE(image.read_data(-1, user));
+
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  REQUIRE(image.read_raw(0, raw));
+  CHECK(raw[12] == 0x00); // LBA 0 is CD MSF 00:02:00
+  CHECK(raw[13] == 0x02);
+  CHECK(raw[14] == 0x00);
+  CHECK(raw[15] == 0x01);
+  REQUIRE(image.read_raw(1, raw));
+  CHECK(raw[12] == 0x00); // LBA 1 is CD MSF 00:02:01
+  CHECK(raw[13] == 0x02);
+  CHECK(raw[14] == 0x01);
+  CHECK_FALSE(image.read_raw(2, raw));
+  CHECK_FALSE(image.read_raw(-1, raw));
+}
+
+TEST_CASE("CD image: MOTOROLA audio swaps each 16-bit sample pair", "[optical]") {
+  std::vector<std::uint8_t> motorola(kRawSectorBytes);
+  motorola[0] = 0x12;
+  motorola[1] = 0x34;
+  motorola[2] = 0x56;
+  motorola[3] = 0x78;
+  const std::string cue = "FILE \"audio.bin\" MOTOROLA\n"
+                          "  TRACK 01 AUDIO\n"
+                          "    INDEX 01 00:00:00\n";
+  const CdImage image = CdImage::from_cue(cue, [&](std::string_view name) -> std::optional<std::vector<std::uint8_t>> {
+    return name == "audio.bin" ? std::optional(motorola) : std::nullopt;
+  });
+
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  REQUIRE(image.read_raw(0, raw));
+  CHECK(raw[0] == 0x34); // MOTOROLA stores the 16-bit words with the bytes reversed
+  CHECK(raw[1] == 0x12);
+  CHECK(raw[2] == 0x78);
+  CHECK(raw[3] == 0x56);
+  std::array<std::uint8_t, kDataSectorBytes> user{};
+  CHECK_FALSE(image.read_data(0, user));
+}
+
+TEST_CASE("CD image: Mode 2 2336-byte sectors expose their subheader and user data", "[optical]") {
+  std::vector<std::uint8_t> sector(2336);
+  sector[0] = 0xA1;
+  sector[7] = 0xB2;
+  sector[8] = 0xC3;
+  sector[2039] = 0xD4;
+  const std::string cue = "FILE \"mode2.bin\" BINARY\n"
+                          "  TRACK 01 MODE2/2336\n"
+                          "    INDEX 01 00:00:00\n";
+  const CdImage image = CdImage::from_cue(cue, [&](std::string_view name) -> std::optional<std::vector<std::uint8_t>> {
+    return name == "mode2.bin" ? std::optional(sector) : std::nullopt;
+  });
+
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  REQUIRE(image.read_raw(0, raw));
+  CHECK(raw[12] == 0x00); // the 2352-byte sector's header is rebuilt
+  CHECK(raw[13] == 0x02);
+  CHECK(raw[14] == 0x00);
+  CHECK(raw[15] == 0x02);
+  CHECK(raw[16] == 0xA1);
+  CHECK(raw[23] == 0xB2);
+  CHECK(raw[24] == 0xC3);
+
+  std::array<std::uint8_t, kDataSectorBytes> user{};
+  REQUIRE(image.read_data(0, user));
+  CHECK(user[0] == 0xC3); // Mode 2 form 1 skips the eight-byte subheader
+  CHECK(user[2031] == 0xD4);
+}
+
+TEST_CASE("CD image: post-gap silence and lead-out relative time are bounded", "[optical]") {
+  std::vector<std::uint8_t> data(kRawSectorBytes);
+  const std::string cue = "FILE \"only.bin\" BINARY\n"
+                          "  TRACK 01 MODE1/2352\n"
+                          "    INDEX 01 00:00:00\n"
+                          "    POSTGAP 00:00:05\n";
+  const CdImage image = CdImage::from_cue(cue, [&](std::string_view name) -> std::optional<std::vector<std::uint8_t>> {
+    return name == "only.bin" ? std::optional(data) : std::nullopt;
+  });
+
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  REQUIRE(image.read_raw(1, raw)); // the stored first track's next sector
+  CHECK(raw[0] == 0);              // this implementation has no partial file; remaining bytes read as zero
+  CHECK_FALSE(image.read_raw(image.leadout(), raw)); // the lead-out Q position is not a readable sector
+
+  const QSubcode index1 = image.subcode_q(0);
+  CHECK(index1.track == 1);
+  CHECK(index1.index == 1);
+  CHECK(index1.relative.frames() == 0);
+  const QSubcode lead_out = image.subcode_q(image.leadout());
+  CHECK(lead_out.track == 0xAA);
+  CHECK(lead_out.index == 1);
+  CHECK(lead_out.relative.frames() == 0);
+  CHECK(lead_out.absolute == Msf::from_frames(image.leadout() + kLeadInFrames));
+}

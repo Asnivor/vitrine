@@ -118,4 +118,84 @@ std::vector<std::uint8_t> atr_bad_sector_size() {
   return atr;
 }
 
+TEST_CASE("Atari 8-bit: sector numbers map to tracks and copies", "[atari8][floppy]") {
+  DiskImage disk;
+  disk.format(128, 18);
+  // Sector 18 is the last sector of track 0; sector 19 starts track 1.
+  CHECK(disk.track_of(18) == 0);
+  CHECK(disk.track_of(19) == 1);
+  CHECK(disk.track(0).numbers.size() == 18);
+  CHECK(disk.track(1).numbers[0] == 1);
+
+  disk.format(128, 26);
+  // Enhanced density adds 8 sectors to each track, so sector 27 starts track 1.
+  CHECK(disk.track_of(26) == 0);
+  CHECK(disk.track_of(27) == 1);
+  CHECK(disk.track(0).numbers.size() == 26);
+  CHECK(disk.track(1).numbers[0] == 1);
+  CHECK(disk.track_of(1040) == 39);
+  CHECK(disk.track_of(1041) == 40);
+}
+
+TEST_CASE("Atari 8-bit: padded double-density ATR keeps all 256-byte sectors", "[atari8][floppy]") {
+  std::vector<std::uint8_t> atr(16 + 720 * 256);
+  atr[0] = 0x96;
+  atr[1] = 0x02;
+  const std::size_t paragraphs = (atr.size() - 16) / 16;
+  atr[2] = static_cast<std::uint8_t>(paragraphs);
+  atr[3] = static_cast<std::uint8_t>(paragraphs >> 8);
+  atr[4] = 0;
+  atr[5] = 1;
+  atr[6] = static_cast<std::uint8_t>(paragraphs >> 16);
+
+  // The three boot sectors and sector 4 occupy 256-byte slots in a padded ATR.
+  std::fill(atr.begin() + 16, atr.begin() + 16 + 256, 0x11);
+  std::fill(atr.begin() + 272, atr.begin() + 272 + 256, 0x22);
+  std::fill(atr.begin() + 528, atr.begin() + 528 + 256, 0x33);
+  std::fill(atr.begin() + 784, atr.begin() + 784 + 256, 0x44);
+
+  const auto disk = DiskImage::load(atr, "padded.atr");
+  CHECK(disk.sector_count() == 720);
+  CHECK(disk.sector_size() == 256);
+  CHECK(disk.size_of(1) == 128);
+  CHECK(disk.size_of(4) == 256);
+  CHECK(disk.sector_data(1)[0] == 0x11);
+  CHECK(disk.sector_data(2)[0] == 0x22);
+  CHECK(disk.sector_data(3)[0] == 0x33);
+  CHECK(disk.sector_data(4)[0] == 0x44);
+}
+
+TEST_CASE("Atari 8-bit: ATR reload continues writes and keeps the disk alike", "[atari8][floppy]") {
+  DiskImage first;
+  first.format(128, 26);
+  std::vector<std::uint8_t> first_data(128, 0x3C);
+  REQUIRE(first.write(26, first_data));
+
+  // Save the disk's user-visible state as ATR, half-way through a write sequence.
+  const auto saved = first.to_atr();
+  auto second = DiskImage::load(saved, "saved.atr");
+
+  std::vector<std::uint8_t> later_data(128, 0x69);
+  REQUIRE(first.write(27, later_data));
+  REQUIRE(second.write(27, later_data));
+  CHECK(first.sector_data(26)[0] == 0x3C);
+  CHECK(second.sector_data(26)[0] == 0x3C);
+  CHECK(first.sector_data(27)[127] == 0x69);
+  CHECK(second.sector_data(27)[127] == 0x69);
+  CHECK(first.to_atr() == second.to_atr());
+}
+
+TEST_CASE("Atari 8-bit: missing and out-of-range sectors never report data", "[atari8][floppy]") {
+  std::vector<std::uint8_t> atr(16 + 720 * 128);
+  atr[0] = 0x96;
+  atr[1] = 0x02;
+  atr[4] = 128;
+  DiskImage disk = DiskImage::load(atr, "range.atr");
+
+  CHECK(disk.sector_data(0).empty());
+  CHECK(disk.sector_data(721).empty());
+  CHECK(disk.sector_data(-1).empty());
+  CHECK_FALSE(disk.write(-1, std::vector<std::uint8_t>(128, 0)));
+}
+
 } // namespace vitrine::devices::atari8

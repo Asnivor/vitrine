@@ -146,3 +146,21 @@ TEST_CASE("SCSI bus target: state round-trip preserves a selected command", "[bu
   CHECK(restored.lines().busy);
   CHECK(restored.lines().phase() == 2);
 }
+
+TEST_CASE("SCSI bus target: a bus reset releases a selected target", "[bus_target][scsi]") {
+  Rig rig;
+  rig.update();
+  rig.bus.select = false;
+  rig.update();
+  CHECK(rig.target.lines().phase() == 2);
+
+  rig.bus.reset = true;
+  rig.update();
+  CHECK(!rig.target.busy());
+  CHECK(!rig.target.lines().busy);
+  CHECK(rig.target.lines().phase() == 0);
+  // The RST line makes the target release BSY and clears every phase line.
+  rig.bus.reset = false;
+  rig.update();
+  CHECK(!rig.target.busy());
+}

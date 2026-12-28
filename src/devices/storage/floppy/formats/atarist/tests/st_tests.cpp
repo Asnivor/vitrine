@@ -164,4 +164,42 @@ TEST_CASE("A program's own disc, of either density", "[atarist]") {
   program.resize(600);
   CHECK(st_program_disc(program).size() == 737280);
 }
+
+TEST_CASE("A DIM header gives the 32-byte header and normal double-density layout", "[atarist]") {
+  std::vector<std::uint8_t> image(737280 + 32);
+  std::ranges::copy(std::array<std::uint8_t, 4>{0x42, 0x42, 'X', 'X'}, image.begin());
+  image.back() = 0x42;
+  const auto disc = load_st(image);
+  CHECK(disc.geometry.cylinders == 80);
+  CHECK(disc.geometry.heads == 2);
+  CHECK(disc.geometry.sectors_per_track == 9);
+  CHECK(disc.extension.empty());
+  CHECK_THROWS_AS(write_st(disc), DiskFormatError);
+}
+
+TEST_CASE("MSA rejects a reversed cylinder range", "[atarist]") {
+  // MSA: sectors 9, one head, first cylinder 1, last cylinder 0.
+  std::vector<std::uint8_t> bytes{0x0e, 0x0f, 0, 9, 0, 0, 0, 1, 0, 0};
+  CHECK_THROWS_AS(load_st(bytes), DiskFormatError);
+}
+
+TEST_CASE("MSA rejects an empty RLE run and a run beyond its track", "[atarist]") {
+  // The first track is 512 bytes; E5 42 count 0 is invalid.
+  std::vector<std::uint8_t> empty_count{0x0e, 0x0f, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0xe5, 0x42, 0, 0};
+  CHECK_THROWS_AS(load_st(empty_count), DiskFormatError);
+
+  // Count 513 at E5 42 would cross the track's 512-byte limit.
+  std::vector<std::uint8_t> too_long{0x0e, 0x0f, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0xe5, 0x42, 2, 1};
+  CHECK_THROWS_AS(load_st(too_long), DiskFormatError);
+}
+
+TEST_CASE("A 77-cylinder raw disc is measured from its ten-sector one-side length", "[atarist]") {
+  std::vector<std::uint8_t> image(77 * 10 * 512);
+  image.back() = 0x42;
+  const auto disc = load_st(image);
+  CHECK(disc.geometry.cylinders == 77);
+  CHECK(disc.geometry.heads == 1);
+  CHECK(disc.geometry.sectors_per_track == 10);
+  CHECK(write_st(disc) == image);
+}
 } // namespace vitrine::devices

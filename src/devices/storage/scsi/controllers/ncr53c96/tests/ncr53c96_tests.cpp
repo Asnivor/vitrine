@@ -4,6 +4,7 @@
 #include "devices/storage/ata/ata_device.h"
 #include "devices/storage/scsi/bus_disk/scsi_bus_disk.h"
 #include "devices/storage/scsi/controllers/ncr53c96/ncr53c96.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -227,4 +228,68 @@ TEST_CASE("NCR 53C96: commands that don't fit the bus's state, and the bus's res
   rig.write(kCommand, kResetBus);
   CHECK(rig.reason() == kBusReset);
   CHECK_FALSE(rig.disk.busy());
+}
+
+TEST_CASE("NCR 53C96: a sixteen byte FIFO ignores a seventeenth byte", "[scsi]") {
+  Rig rig;
+  for (int value = 0; value < 16; ++value) {
+    rig.write(kFifo, value);
+  }
+  CHECK((rig.read(kFifoFlags) & 0x1F) == 16);
+
+  rig.write(kFifo, 0xFE);
+  CHECK((rig.read(kFifoFlags) & 0x1F) == 16); // the FIFO holds no more than 16 bytes
+  for (int value = 0; value < 16; ++value) {
+    CHECK(rig.chip.dma_read(rig.clock) == static_cast<std::uint8_t>(value));
+  }
+  CHECK(rig.chip.dma_read(rig.clock) == 0xFF); // an empty DMA read gives ones
+  CHECK((rig.read(kFifoFlags) & 0x1F) == 0);
+}
+
+TEST_CASE("NCR 53C96: the transfer counter reaches zero on one byte", "[scsi]") {
+  Rig rig;
+  rig.select({0x12, 0, 0, 0, 36, 0}); // INQUIRY
+  rig.count(1);
+  rig.write(kCommand, kTransfer | kByDma);
+  REQUIRE(rig.wait_request());
+
+  rig.chip.dma_read_word(rig.clock);
+  CHECK((rig.read(kStatus) & 0x10) != 0); // the byte count has reached 0
+  CHECK(rig.read(kCountLow) == 0);
+  CHECK(rig.read(kCountHigh) == 0);
+  CHECK(rig.reason() == kBusService);
+}
+
+TEST_CASE("NCR 53C96: reset bus state is the same after a savestate restore", "[scsi]") {
+  Rig first;
+  first.write(8, 0x00); // config 1 uses bit 6 to suppress a reset interrupt
+  first.write(kCommand, kResetBus);
+
+  std::vector<std::byte> state;
+  {
+    auto writer = emu::StateArchive::writer(state);
+    first.chip.sync_state(writer);
+  }
+
+  Rig second;
+  second.clock = first.clock;
+  second.write(8, 0x00);
+  {
+    auto reader = emu::StateArchive::reader(state);
+    second.chip.sync_state(reader);
+    reader.finish();
+  }
+
+  const int steps = 100'000;
+  for (int step = 0; step < steps; ++step) {
+    first.clock += 8;
+    second.clock += 8;
+    first.chip.advance(first.clock);
+    second.chip.advance(second.clock);
+  }
+
+  CHECK(first.reason() == kBusReset);
+  CHECK(second.reason() == kBusReset);
+  CHECK(first.read(kInterrupt) == 0); // the previous read acknowledged both reset interrupts
+  CHECK(second.read(kInterrupt) == 0);
 }

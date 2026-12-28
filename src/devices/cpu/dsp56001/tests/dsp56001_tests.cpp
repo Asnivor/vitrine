@@ -351,3 +351,66 @@ TEST_CASE("DSP56001: the disassembler", "[dsp56001]") {
   CHECK(text(0x0d0040) == "jsr $0040");
   CHECK(text(0x08c42b) == "movep x0,x:<<$ffeb");
 }
+
+TEST_CASE("DSP56001 reset leaves the host at its power-on state", "[dsp56001]") {
+  Dsp56001 chip;
+  // RESET clears the processor mode and host bootstrap state: OMR is mode 2, PC 0 and the processor is stopped.
+  CHECK(chip.program_counter() == 0);
+  CHECK_FALSE(chip.running());
+  CHECK(chip.register_value(Dsp56001::kSr) == 0);
+  CHECK(chip.register_value(Dsp56001::kOmr) == 0x02);
+  CHECK(chip.register_value(Dsp56001::kA2) == 0);
+  CHECK(chip.register_value(Dsp56001::kB2) == 0);
+  CHECK(chip.read_host(Dsp56001::kIcr) == 0);
+  CHECK(chip.read_host(Dsp56001::kCvr) == 0x12);
+  CHECK(chip.read_host(Dsp56001::kIsr) == 0x06);
+  CHECK(chip.read_host(Dsp56001::kIvr) == 0x0f);
+}
+
+TEST_CASE("DSP56001 STOP stays stopped until RESET releases the pin", "[dsp56001]") {
+  Rig rig{0x000087, kNop}; // stop
+  rig.steps(1);
+  rig.chip->run(100);
+  CHECK(rig.chip->program_counter() == 1);
+
+  // RESET releases STOP, but leaves the processor not running until the host starts it again.
+  rig.chip->reset();
+  CHECK_FALSE(rig.chip->running());
+  rig.chip->set_running(true);
+  rig.chip->run(100);
+  CHECK(rig.chip->program_counter() == 1);
+}
+
+TEST_CASE("DSP56001 stack overflow is marked after the sixteenth push", "[dsp56001]") {
+  Dsp56001 chip;
+  for (int i = 0; i < 15; ++i) {
+    chip.set_register(Dsp56001::kSsh, static_cast<std::uint32_t>(i + 1));
+  }
+  CHECK(chip.register_value(Dsp56001::kSp) == 15);
+  chip.set_register(Dsp56001::kSsh, 16);
+  // The DSP has 15 usable stack slots. The next push sets the stack-error bit while retaining slot 15's position.
+  CHECK(chip.register_value(Dsp56001::kSp) == 0x10);
+}
+
+TEST_CASE("DSP56001 a state saved in a REP loop resumes the same repeat", "[dsp56001]") {
+  Rig rig{0x0603a0, 0x445800, kNop}; // rep #3; move x0,x:(r0)+
+  rig.chip->set_register(Dsp56001::kR0, 0);
+  rig.chip->set_register(Dsp56001::kX0, 0x123456);
+  rig.chip->run(101);
+
+  std::vector<std::byte> bytes;
+  auto writer = vitrine::emu::StateArchive::writer(bytes);
+  rig.chip->sync_state(writer);
+  auto copy = std::make_unique<Dsp56001>();
+  auto reader = vitrine::emu::StateArchive::reader(bytes);
+  copy->sync_state(reader);
+  reader.finish();
+
+  rig.chip->run(500);
+  copy->run(500);
+  CHECK(copy->program_counter() == rig.chip->program_counter());
+  CHECK(copy->register_value(Dsp56001::kR0) == rig.value(Dsp56001::kR0));
+  CHECK(copy->peek(Space::kX, 0) == rig.chip->peek(Space::kX, 0));
+  CHECK(copy->peek(Space::kX, 1) == rig.chip->peek(Space::kX, 1));
+  CHECK(copy->peek(Space::kX, 2) == rig.chip->peek(Space::kX, 2));
+}

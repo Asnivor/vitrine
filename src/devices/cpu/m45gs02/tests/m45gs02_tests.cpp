@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/cpu/m45gs02/m45gs02.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <initializer_list>
 #include <map>
 #include <vector>
@@ -214,4 +216,62 @@ TEST_CASE("45GS02: INC $D019 writes twice, any other address once", "[mega65][m4
   const int before = board.cycles;
   board.run(1);
   CHECK(board.cycles - before == 5);  // three of the program, a read and a write
+}
+
+TEST_CASE("45GS02: reset uses the specification's status, stack and mapper values", "[mega65][m45gs02]") {
+  Board board;
+  board.start({});
+  // Reset sets E, I and B: $20 + $04 + $10 = $34.
+  CHECK(board.cpu.P == 0x34);
+  CHECK(board.cpu.SP == 0x01FF);
+  CHECK(board.cpu.Z == 0);
+  CHECK(board.cpu.B == 0);
+  CHECK(board.cpu.map_enable() == 0);
+  CHECK(board.cpu.map_offset(0) == 0);
+  CHECK(board.cpu.map_offset(1) == 0);
+  CHECK(board.cpu.PC == 0x2000);
+}
+
+TEST_CASE("45GS02: decimal addition turns 99 plus 1 into 100 in packed decimal", "[mega65][m45gs02]") {
+  Board board;
+  // SED, LDA #$99, CLC, ADC #$01
+  board.start({0xF8, 0xA9, 0x99, 0x18, 0x69, 0x01});
+  board.run(4);
+  CHECK(board.cpu.A == 0x00);
+  CHECK((board.cpu.P & kCarry) != 0);
+  CHECK((board.cpu.P & kZero) != 0);
+  CHECK((board.cpu.P & kNegative) == 0);
+}
+
+TEST_CASE("45GS02: a saved NEG NEG prefix resumes the same flat Q operation", "[mega65][m45gs02]") {
+  Board board;
+  // NEG NEG, LDQ $3000, CLC, ADCQ $3004
+  board.start({0x42, 0x42, 0xAD, 0x00, 0x30, 0x18, 0x42, 0x42, 0x6D, 0x04, 0x30});
+  board.put(0x3000, {0x78, 0x56, 0x34, 0x12, 0x00, 0x00, 0x00, 0x70});
+  board.run(2);
+  CHECK(board.cpu.PC == 0x2002);
+
+  std::vector<std::byte> state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    board.cpu.sync_state(writer);
+  }
+
+  Board loaded;
+  loaded.start({});
+  loaded.ram = board.ram;
+  loaded.far = board.far;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    loaded.cpu.sync_state(reader);
+    reader.finish();
+  }
+
+  board.run(5);
+  loaded.run(5);
+  CHECK(loaded.cpu.q() == board.cpu.q());
+  CHECK(loaded.cpu.P == board.cpu.P);
+  CHECK(loaded.cpu.PC == board.cpu.PC);
+  CHECK(loaded.ram == board.ram);
+  CHECK(loaded.far == board.far);
 }

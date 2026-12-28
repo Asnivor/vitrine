@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -114,4 +115,68 @@ TEST_CASE("MC6854: a frame can be dropped, and an unfed one is aborted", "[mc685
   }
   CHECK(got.empty());
   CHECK((sender.read(0) & 0x20) != 0); // underrun
+}
+
+TEST_CASE("MC6854: reset gives idle status and no interrupts", "[mc6854]") {
+  Mc6854 chip;
+  chip.reset();
+
+  // Receive and send reset leave only the room bit set in status 1.
+  CHECK(chip.read(0) == 0x40);
+  CHECK(chip.read(1) == 0x00);
+  CHECK_FALSE(chip.request_to_send());
+  CHECK_FALSE(chip.interrupt());
+  CHECK(chip.send().kind == Mc6854::Kind::Idle);
+}
+
+TEST_CASE("MC6854: a three-byte frame sends in order and then reports complete", "[mc6854]") {
+  Mc6854 chip;
+  start(chip);
+  chip.write(2, 0x10);
+  chip.write(2, 0x20);
+  chip.write(2, 0x30);
+  chip.write(2, 0x40); // the fourth byte is ignored because the queue is full
+  chip.write(1, 0x11);
+
+  CHECK(chip.send().kind == Mc6854::Kind::Flag);
+  CHECK(chip.send().kind == Mc6854::Kind::Data);
+  const Mc6854::Symbol second = chip.send();
+  const Mc6854::Symbol third = chip.send();
+  CHECK(second.value == 0x20);
+  CHECK(third.value == 0x30);
+  CHECK(chip.send().kind == Mc6854::Kind::Check);
+  CHECK(chip.send().kind == Mc6854::Kind::Check);
+  CHECK(chip.send().kind == Mc6854::Kind::Flag);
+  CHECK((chip.read(0) & 0x40) != 0);
+}
+
+TEST_CASE("MC6854: a savestate restores a frame partway through sending", "[mc6854]") {
+  Mc6854 original;
+  start(original);
+  original.write(2, 0x71);
+  original.write(2, 0x82);
+  original.write(2, 0x93);
+  original.write(1, 0x11);
+  CHECK(original.send().kind == Mc6854::Kind::Flag);
+
+  std::vector<std::byte> state;
+  {
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    original.sync_state(writer);
+  }
+
+  Mc6854 restored;
+  {
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    restored.sync_state(reader);
+  }
+
+  for (int time = 0; time < 5; ++time) {
+    const Mc6854::Symbol a = original.send();
+    const Mc6854::Symbol b = restored.send();
+    CHECK(a.kind == b.kind);
+    CHECK(a.value == b.value);
+  }
+  CHECK(original.read(0) == restored.read(0));
+  CHECK(original.read(1) == restored.read(1));
 }

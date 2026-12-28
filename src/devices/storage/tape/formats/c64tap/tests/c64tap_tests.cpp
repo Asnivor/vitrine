@@ -88,4 +88,62 @@ TEST_CASE("Commodore KERNAL record encoding and decoding", "[c64tap]") {
   CHECK_FALSE(cbm_tape::decode(damaged).empty());
 }
 
+TEST_CASE("C64 TAP header addresses wrap at the 16-bit boundary", "[c64tap]") {
+  const std::vector<std::uint8_t> data = {0x12, 0x34};
+  const auto pulses = cbm_tape::encode_file("EDGE", cbm_tape::FileType::Program, 0xFFFF, data, 985'248);
+  const auto records = cbm_tape::decode(pulses);
+  REQUIRE(records.size() == 4);
+
+  const auto header = cbm_tape::header(records.front().payload);
+  REQUIRE(header.has_value());
+  CHECK(header->start == 0xFFFF);
+
+  // The end address is two bytes: 0xFFFF plus two data bytes wraps to 0x0001.
+  CHECK(records.front().payload[3] == 0x01);
+  CHECK(records.front().payload[4] == 0x00);
+  CHECK(records[2].payload == data);
+  CHECK(records[3].payload == data);
+}
+
+TEST_CASE("Commodore KERNAL header maps PETSCII letters and rejects bad headers", "[c64tap]") {
+  std::vector<std::uint8_t> payload(192, 0x20);
+  payload[0] = static_cast<std::uint8_t>(cbm_tape::FileType::SeqHeader);
+  payload[1] = 0x34;
+  payload[2] = 0x12;
+  payload[3] = 0x78;
+  payload[4] = 0x56;
+  payload[5] = 0xC1; // PETSCII A
+  payload[6] = 0xC2; // PETSCII B
+
+  const auto header = cbm_tape::header(payload);
+  REQUIRE(header.has_value());
+  CHECK(header->type == cbm_tape::FileType::SeqHeader);
+  CHECK(header->start == 0x1234);
+  CHECK(header->end == 0x5678);
+  CHECK(header->name == "AB");
+
+  payload[0] = 0;
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+  payload[0] = 6;
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+  payload.resize(191);
+  payload[0] = static_cast<std::uint8_t>(cbm_tape::FileType::Program);
+  CHECK_FALSE(cbm_tape::header(payload).has_value());
+}
+
+TEST_CASE("C64 TAP deck blocks split at a one-tenth-second gap", "[c64tap]") {
+  const std::vector<std::uint32_t> pulses = {
+      cbm_tape::kShort,
+      985'248 / 10,
+      cbm_tape::kShort,
+  };
+  const auto blocks = c64_tape_blocks(pulses, 985'248);
+  REQUIRE(blocks.size() == 3);
+
+  CHECK(blocks[0].type == TapeBlockType::C64TurboData);
+  CHECK(blocks[1].type == TapeBlockType::Pause);
+  CHECK(blocks[1].pause_ms == 99);
+  CHECK(blocks[2].type == TapeBlockType::C64TurboData);
+}
+
 } // namespace vitrine::devices

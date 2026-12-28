@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/floppy/formats/mac/mac_disk.h"
+#include "emu/state_archive.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -192,6 +193,77 @@ TEST_CASE("Macintosh disk: a state holds the written tracks, and an older one un
   load(after);
   CHECK(disk.disk.track(3, 0).bits == changed);
   CHECK(disk.disk.has_writes());
+}
+
+} // namespace vitrine::devices
+
+namespace vitrine::devices {
+
+TEST_CASE("Macintosh disk: blank disks keep their side count and become MOOF if written", "[mac-disk]") {
+  const MacDisk single = blank_mac_disk(false);
+  CHECK_FALSE(single.disk.double_sided);
+  CHECK(single.format == MacDiskFormat::kRaw);
+  CHECK(write_mac_disk(single).extension == "moof");
+
+  const MacDisk double_sided = blank_mac_disk(true);
+  CHECK(double_sided.disk.double_sided);
+  CHECK(double_sided.format == MacDiskFormat::kRaw);
+  CHECK(write_mac_disk(double_sided).extension == "moof");
+}
+
+TEST_CASE("Macintosh disk: header codes use the 6-and-2 GCR table and checksum", "[mac-disk]") {
+  // Cylinder 3, sector 7, side bit 0x20, format 0x22: the checksum is
+  // 3 XOR 7 XOR 32 XOR 34 = 6.
+  const auto header = encode_mac_header(3, 7, 0x20, 0x22);
+  REQUIRE(header.size() == 5);
+  CHECK(header[0] == 0x9B);
+  CHECK(header[1] == 0xA6);
+  CHECK(header[2] == 0xd6);
+  CHECK(header[3] == 0xd9);
+  CHECK(header[4] == 0x9F);
+}
+
+TEST_CASE("Macintosh disk: blank MOOF metadata names single or double-sided format", "[mac-disk]") {
+  for (const bool double_sided : {false, true}) {
+    MacDisk blank = blank_mac_disk(double_sided);
+    const std::vector<std::uint8_t> moof = write_moof(blank.disk);
+    REQUIRE(moof.size() >= 84);
+    CHECK(moof[0] == 'M');
+    CHECK(moof[1] == 'O');
+    CHECK(moof[2] == 'O');
+    CHECK(moof[3] == 'F');
+
+    MacDisk restored = load_mac_disk(moof);
+    CHECK(restored.format == MacDiskFormat::kMoof);
+    CHECK(restored.disk.double_sided == double_sided);
+    CHECK_FALSE(restored.disk.write_protected);
+  }
+}
+
+TEST_CASE("Macintosh disk: restoring midway through a track write lets both writes continue alike", "[mac-disk]") {
+  MacDisk original = load_mac_disk(pattern(kSingle));
+  MacDisk restored = load_mac_disk(pattern(kSingle));
+
+  original.disk.write_cell(3, 0, 100, !original.disk.track(3, 0).cell(100));
+  std::vector<std::byte> state;
+  {
+    auto archive = emu::StateArchive::writer(state);
+    original.disk.sync_writes(archive);
+  }
+  {
+    auto archive = emu::StateArchive::reader(state);
+    restored.disk.sync_writes(archive);
+    archive.finish();
+  }
+
+  original.disk.write_cell(3, 0, 101, !original.disk.track(3, 0).cell(101));
+  restored.disk.write_cell(3, 0, 101, !restored.disk.track(3, 0).cell(101));
+  original.disk.end_write();
+  restored.disk.end_write();
+
+  CHECK(original.disk.track(3, 0).bits == restored.disk.track(3, 0).bits);
+  CHECK(original.disk.has_writes());
+  CHECK(restored.disk.has_writes());
 }
 
 } // namespace vitrine::devices

@@ -253,3 +253,87 @@ TEST_CASE("VIC-III: the palette's RAM stays through a reset, and is empty when t
   board.vic.power_on();
   CHECK(border() == kBlack);
 }
+
+TEST_CASE("VIC-III: reset restores its visible registers and clears its interrupts", "[c65][vic3]") {
+  Board board;
+  board.new_mode();
+  board.vic.write(0x11, 0x3B);
+  board.vic.write(0x12, 0xFF);
+  board.vic.write(0x15, 0xFF);
+  board.vic.write(0x19, 0x0F);
+  board.vic.write(0x1A, 0x0F);
+  board.vic.write(0x31, 0xFF);
+
+  board.vic.reset();
+
+  CHECK(board.vic.control_a() == 0);
+  CHECK(board.vic.fast() == false);
+  CHECK(board.vic.new_mode() == false);
+  // Reset leaves raster 0 in $D012.
+  CHECK(board.vic.read(0x11) == 0);
+  CHECK(board.vic.read(0x12) == 0);
+  CHECK(board.vic.read(0x15) == 0);
+  CHECK(board.vic.read(0x19) == 0x70);
+  CHECK(board.vic.read(0x1A) == 0xF0);
+}
+
+TEST_CASE("VIC-III: reading a collision latch clears only that latch", "[c65][vic3]") {
+  Board board;
+  board.vic.write(0x20, 0);
+  board.bank0[0x7F8] = 0x20;
+  board.bank0[0x7F9] = 0x20;
+  std::fill_n(board.bank0.begin() + 0x800, 63, std::uint8_t{0xFF});
+  board.vic.write(0x15, 0x03);
+  board.vic.write(0x00, 100);
+  board.vic.write(0x01, 100);
+  board.vic.write(0x02, 100);
+  board.vic.write(0x03, 100);
+  board.vic.write(0x27, 1);
+  board.vic.write(0x28, 1);
+  board.frames(2);
+
+  CHECK(board.vic.read(0x1E) == 0x03);
+  CHECK(board.vic.read(0x1E) == 0);
+  CHECK(board.vic.read(0x1F) == 0);
+}
+
+TEST_CASE("VIC-III: a sprite savestate resumes its sprite fetch midway", "[c65][vic3]") {
+  Board first;
+  first.vic.write(0x20, 0);
+  first.bank0[0x7F8] = 0x20;
+  std::fill_n(first.bank0.begin() + 0x800, 63, std::uint8_t{0xFF});
+  first.vic.write(0x15, 0x01);
+  first.vic.write(0x00, 100);
+  first.vic.write(0x01, 100);
+  first.vic.write(0x27, 1);
+  while (first.vic.raster() != 100) {
+    first.vic.tick();
+  }
+  for (int i = 0; i < 220; ++i) {
+    first.vic.tick();
+  }
+
+  std::vector<std::byte> saved;
+  {
+    auto ar = vitrine::emu::StateArchive::writer(saved);
+    first.vic.sync_state(ar);
+  }
+
+  Board second;
+  second.bank0 = first.bank0;
+  second.bank1 = first.bank1;
+  second.characters = first.characters;
+  second.vic.set_bus({second.bank0.data(), second.bank1.data(), second.characters.data(), nullptr});
+  {
+    auto ar = vitrine::emu::StateArchive::reader(saved);
+    second.vic.sync_state(ar);
+  }
+
+  for (int i = 0; i < 120; ++i) {
+    first.vic.tick();
+    second.vic.tick();
+  }
+  CHECK(second.vic.raster() == first.vic.raster());
+  CHECK(second.vic.read(0x1E) == first.vic.read(0x1E));
+  CHECK(second.vic.read(0x1F) == first.vic.read(0x1F));
+}
