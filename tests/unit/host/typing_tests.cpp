@@ -1034,7 +1034,8 @@ TEST_CASE("A TI-74's cartridge is started by the name of its list, or of Learn P
   CHECK(start("LACSAP") == "~120{Clr}~30RUN \"PASCAL\"\n");
   CHECK(start("RID\x03") == "~120{Clr}~30RUN \"DIR\"\n");
   CHECK(start("OTHER").empty());
-  CHECK(loading("ti74", "a.bin", {0x02, 0x1B}).empty()); // a TI-95's
+  CHECK(loading("ti74", "a.bin", {0x02, 0x1B, 0x6A}).empty()); // a TI-95's
+  CHECK(loading("ti74", "a.bin", {0x02, 0x1B, 0x6A}, {{"model", "ti95"}}) == "~120{Key RUN}~60{F3}");
 }
 
 TEST_CASE("An Amstrad CPC's program outside a disc is run by the name in its header", "[typing][amstradcpc]") {

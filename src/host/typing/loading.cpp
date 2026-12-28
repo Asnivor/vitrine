@@ -773,9 +773,14 @@ std::string risc_os_disk(Bytes data, std::string_view name, bool risc_pc) {
 }
 
 // A TI-74's cartridge: its programs are run by name. A list of them is under the name DIR, where there is one, and
-// Learn Pascal is PASCAL. The names are in the cartridge backwards, as the machine compares them.
-std::string ti74_cartridge(Bytes data) {
-  constexpr std::array<std::uint8_t, 2> kMark{0xA5, 0x5A}; // a TI-95's begins with its version
+// Learn Pascal is PASCAL. The names are in the cartridge backwards, as the machine compares them. On a TI-95, RUN
+// offers the cartridge by the third key under the display.
+std::string ti74_cartridge(Bytes data, bool ti95) {
+  constexpr std::array<std::uint8_t, 2> kMark{0xA5, 0x5A};
+  constexpr std::uint8_t kLast = 0x6A; // of a TI-95's
+  if (ti95) {
+    return !data.empty() && data.back() == kLast ? "~120{Key RUN}~60{F3}" : "";
+  }
   if (data.size() < kMark.size() || !std::ranges::equal(data.first(kMark.size()), kMark)) {
     return {};
   }
@@ -2123,7 +2128,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return "~250R\n"; // MDOS runs the program that the disk names
   }
   if (core == "ti74") {
-    return ti74_cartridge(data);
+    return ti74_cartridge(data, model == "ti95");
   }
   if (core == "tandy2000") {
     return pc_disk(data, name, sync, "tandy2000");
