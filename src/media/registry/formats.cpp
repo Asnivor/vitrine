@@ -861,8 +861,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "NES\x1A") ? kSignature : kNo; }, kHeader},
     Format{"fds", "Disk System disk", Kind::Disk, "fds", "nes", [](Data d, std::uint64_t) {
              return starts(d, "FDS\x1A") || starts(d, "*NINTENDO-HVC*", 1) ? kSignature : kNo; }, kHeader},
-    Format{"md", "Mega Drive cartridge", Kind::Cartridge, "md gen", "megadrive", [](Data d, std::uint64_t) {
-             return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) ? kSignature : kNo; }, kHeader},
+    Format{"md", "Mega Drive or Pico cartridge", Kind::Cartridge, "md gen", "megadrive pico", [](Data d, std::uint64_t) {
+             return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) || starts(d, "SAMSUNG PICO", 0x100) ? kSignature : kNo; }, kHeader},
     Format{"neo", "Neo Geo cartridge", Kind::Cartridge, "neo", "neogeo", [](Data d, std::uint64_t) {
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"sfc", "Super Nintendo cartridge ROM", Kind::Cartridge, "sfc smc swc fig", "snes", nullptr, ""},

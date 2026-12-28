@@ -105,6 +105,7 @@ videoart cartridge * : itself
 socrates cartridge * : itself
 nes cartridge * : itself
 megadrive cartridge * : itself
+pico cartridge * : itself
 gameboy cartridge * : itself
 atarilynx cartridge * : itself
 gamemaster cartridge * : itself

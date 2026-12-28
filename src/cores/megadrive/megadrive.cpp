@@ -23,6 +23,7 @@
 #include "cores/megadrive/cartridge.h"
 #include "cores/megadrive/controllers.h"
 #include "cores/megadrive/mega_cd.h"
+#include "cores/megadrive/screen.h"
 #include "cores/shared/cartridge_batteries.h"
 #include "cores/shared/disc_slot.h"
 #include "cores/shared/m68000_debug.h"
@@ -1125,44 +1126,7 @@ private:
   }
 
   // ---- the picture ----
-  // Most programs keep one width; where a picture has rows of both, all are drawn on 1280 dots.
-  void paint() {
-    constexpr int kFineWidth = 1280;
-    constexpr int kSide = Vdp::kLeftBorder + Vdp::kRightBorder;
-    const typename Vdp::Rows rows = vdp_.picture(border_);
-    const int lines = rows.woven ? rows.height : rows.height * 2;
-    // A dot's shape against a square one at 6.136 MHz and at 7.375 MHz, with the lines doubled
-    const int shown = model_.pal ? 710 : 585;
-    const int skipped = border_ ? 0 : Vdp::kLeftBorder;
-    const std::size_t height = static_cast<std::size_t>(rows.height);
-    const std::span<const std::uint8_t> wide = vdp_.wide_rows().subspan(
-        static_cast<std::size_t>((rows.pixels - vdp_.picture(true).pixels) / Vdp::kPitch), height);
-    const auto wide_ones = static_cast<std::size_t>(std::ranges::count(wide, std::uint8_t{1}));
-    const auto row_width = [&](bool is_wide) {
-      return (is_wide ? Vdp::kWideDots : Vdp::kNarrowDots) + (border_ ? kSide : 0);
-    };
-    const int full = border_ ? shown * row_width(true) / Vdp::kWideDots : shown;
-    if (wide_ones == 0 || wide_ones == height) {
-      const int width = row_width(wide_ones != 0);
-      picture_.resize(static_cast<std::size_t>(width) * height);
-      for (std::size_t y = 0; y < height; ++y) {
-        std::copy_n(rows.pixels + static_cast<std::ptrdiff_t>(y) * Vdp::kPitch + skipped, width,
-                    picture_.begin() + static_cast<std::ptrdiff_t>(y) * width);
-      }
-      view_ = {picture_.data(), width, rows.height, width, full, lines};
-      return;
-    }
-    picture_.resize(static_cast<std::size_t>(kFineWidth) * height);
-    for (std::size_t y = 0; y < height; ++y) {
-      const std::uint32_t* const from = rows.pixels + static_cast<std::ptrdiff_t>(y) * Vdp::kPitch + skipped;
-      std::uint32_t* const to = picture_.data() + static_cast<std::ptrdiff_t>(y) * kFineWidth;
-      const int width = row_width(wide[y] != 0);
-      for (int x = 0; x < kFineWidth; ++x) {
-        to[x] = from[x * width / kFineWidth];
-      }
-    }
-    view_ = {picture_.data(), kFineWidth, rows.height, kFineWidth, full, lines};
-  }
+  void paint() { view_ = megadrive::arrange_picture(vdp_, model_.pal, border_, picture_); }
 
   const Model& model_;
   const bool licence_check_;

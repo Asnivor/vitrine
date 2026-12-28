@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 57 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 59 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -234,7 +234,7 @@ Hardware:
 | 83 | Super Famicom / Super NES (Nintendo) (**done**) | 21 Nov 1990 [W]; Japan; US Aug 1991; Europe Apr 1992 | 5A22 (65C816), 3.58 MHz | S-PPU1 and 2 | SPC700 and S-DSP | 128K, 64K, 64K | cartridges: LoROM, HiROM, SuperFX, SA-1, DSP-1 to 4, CX4, S-DD1, SPC7110, OBC1, ST010, 011, 018 |
 | 85 | CDTV (Commodore) (**done**) | 1991 [W]; US, Europe | 68000 | OCS | Paula, CD | 1M | CD-ROM |
 | 86 | CD-i (Philips; also Sony, LG, Bang & Olufsen) (**done**) | professional players 1990 to 1991, retail 3 Dec 1991 [W]; US; Europe Jul 1992 | SCC68070, 15.5 MHz; slave and servo 68HC05 | SCC66470 or MCD212; MPEG-1 cartridge (VMPEG, IMPEG) | CDIC or CIAP ADPCM, MCD221 | 1M, NVRAM 8K or 32K | CD-ROM, CD-i form 2, Video CD |
-| 87 | Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega | 12 Dec 1991 [W]; Japan; US Oct 1992; Europe Apr 1993 | 68000, 12.5 MHz, beside the console's | 315-5548 ASIC, scaling and rotation | RF5C164, CD audio | 512K, 256K, 64K, 8K | CD-ROM; backup RAM cartridge |
+| 87 | Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega (**done**) | 12 Dec 1991 [W]; Japan; US Oct 1992; Europe Apr 1993 | 68000, 12.5 MHz, beside the console's | 315-5548 ASIC, scaling and rotation | RF5C164, CD audio | 512K, 256K, 64K, 8K | CD-ROM; backup RAM cartridge |
 | 88 | Supervision (Watara; QuickShot, Hartung) | 1992 [W, M]; Taiwan, US, Europe | 65C02, 4 MHz | 160x160 LCD, 4 greys | 2 tones, noise, DMA | 8K, 8K | cartridges; TV Link |
 | 89 | VIS (Tandy, Memorex) | 1992 [W]; US | 80286, 12 MHz | Cirrus Logic VGA type | YMF262, DAC | 1M | CD-ROM |
 | 90 | Picno, Picno 2 (Konami) | Oct 1992 [S]; Japan; Picno 2 1993 | H8/532, 20 MHz (MAME's guess) | unverified: Konami custom | unverified | unknown | cards |
@@ -270,7 +270,7 @@ Hardware:
 | No. | Name and maker | First release; regions | Processor | Video | Sound | Memory | Media |
 |---|---|---|---|---|---|---|---|
 | 92 | FM Towns Marty (Fujitsu) (**done**) | 20 Feb 1993 [W]; Japan | 80386SX | FM Towns | YM3438, RF5C68 | 2M | CD, floppy |
-| 93 | Pico (Sega; Majesco); Korean and Chinese models | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
+| 93 | Pico (Sega; Majesco); Korean and Chinese models (**done**) | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
 | 94 | LaserActive (Pioneer), Sega and NEC PACs | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
 | 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
@@ -1164,13 +1164,13 @@ Where only the year is known, the system stands at the start of that year. Group
 84. Barcode Battler (Epoch); II (1992), 1991: group 2, small
 85. CDTV (Commodore), 1991: group 10, done
 86. CD-i (Philips; also Sony, LG, Bang & Olufsen), 1991: group 24, done
-87. Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega, 1991: group 17, large
+87. Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega, 1991: group 17, done
 88. Supervision (Watara; QuickShot, Hartung), 1992: group 22, small
 89. VIS (Tandy, Memorex), 1992: group 31, medium
 90. Picno, Picno 2 (Konami), 1992: group 27, medium
 91. Mega Duck / Cougar Boy (Welback), 1993: group 21, done
 92. FM Towns Marty (Fujitsu), 1993: group 31, done
-93. Pico (Sega; Majesco); Korean and Chinese models, 1993: group 17, small
+93. Pico (Sega; Majesco); Korean and Chinese models, 1993: group 17, done
 94. LaserActive (Pioneer), Sega and NEC PACs, 1993: group 30, large
 95. Amiga CD32 (Commodore), 1993: group 10, done
 96. 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo), 1993: group 25, large

@@ -1429,6 +1429,16 @@ add_library(vitrine_gameboy STATIC
 target_link_libraries(vitrine_gameboy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_gameboy)
 
+vitrine_add_moira(vitrine_moira_pico vitrine::cores::pico
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_pico STATIC
+  pico/pico.cpp
+  pico/pico.h
+)
+target_link_libraries(vitrine_pico PUBLIC vitrine::emu
+  PRIVATE vitrine_megadrive vitrine_cores_shared vitrine::devices vitrine_moira_pico)
+vitrine_target_defaults(vitrine_pico)
+
 vitrine_add_moira(vitrine_moira_megacd vitrine::cores::megacd
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_megacd STATIC
@@ -1445,6 +1455,7 @@ vitrine_target_defaults(vitrine_megacd)
 add_library(vitrine_megadrive STATIC
   megadrive/megadrive.cpp
   megadrive/megadrive.h
+  megadrive/screen.h
   megadrive/cartridge.cpp
   megadrive/cartridge.h
   megadrive/controllers.cpp
@@ -3109,6 +3120,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_socrates
                                             vitrine_nes
                                             vitrine_megadrive
+                                            vitrine_pico
                                             vitrine_gameboy
                                             vitrine_atarilynx
                                             vitrine_gamemaster

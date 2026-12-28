@@ -4642,3 +4642,7 @@ Not to be had freely: files of one's own go into `userdata/firmware/snes/`.
 | `cdi.200` | `cdi200.rom` | `d961de803c89b3d1902d656ceb9ce7c02dccb40a` | for the CD-i 200 |
 
 The names are those in MAME's `cdimono1` set. Not to be had freely: files of one's own go into `userdata/firmware/cdi/`.
+
+## Sega Pico (`pico`)
+
+This core uses no firmware.
