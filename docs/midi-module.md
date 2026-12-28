@@ -18,6 +18,6 @@ A Roland MT-32 or CM-32L on a machine's MIDI OUT, played by Munt (`libmt32emu`, 
 - **States and rewind:** loading a state ends every note but leaves the module as it was set up, as with a real one.
 - **Its display:** what a program writes there ("SIERRA Presents ....") is shown as a message.
 
-Checked with *King's Quest IV* on the ST (`soundDrv=MT32.DRV` in its `RESOURCE.CFG`).
+Checked with *King's Quest IV* on the ST and *Space Quest III* on a 286 with an MPU-401 (`soundDrv = MT32.DRV` in `RESOURCE.CFG`).
 
 Not done: MIDI in, General MIDI (a Sound Canvas), and choosing one of the CM-32L's rarer program ROMs.
