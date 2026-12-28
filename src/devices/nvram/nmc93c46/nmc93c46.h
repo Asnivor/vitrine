@@ -23,7 +23,8 @@ public:
   static constexpr std::size_t kWords = 64;
   enum class Organisation : std::uint8_t { kWords, kBytes };
 
-  explicit Nmc93c46(Organisation organisation = Organisation::kWords)
+  Nmc93c46() : Nmc93c46(Organisation::kWords) {}
+  explicit Nmc93c46(Organisation organisation)
       : address_bits_(organisation == Organisation::kBytes ? 7 : 6),
         cell_bits_(organisation == Organisation::kBytes ? 8 : 16) {
     words_.fill(0xFFFF);
