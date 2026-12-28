@@ -4,7 +4,8 @@
 // The Philips P2000T and P2000M core: both models boot their BASIC, answer a typed line, load a
 // TOSEC .cas game through the ROM's CLOAD (accelerated and real time), save a program through CSAVE
 // and load the recording back; the MDCR phase decoder and .cas waveform are checked directly; a run
-// is deterministic and a savestate replays. Tests that need local files SKIP when they are absent.
+// is deterministic and a savestate replays; the P2000M starts Disk BASIC and Philips' CP/M from their disks. Tests that
+// need local files SKIP when they are absent.
 
 #include "cores/p2000t/keyboard.h"
 #include "cores/p2000t/mdcr.h"
@@ -14,6 +15,9 @@
 #include "host/firmware/firmware_manager.h"
 #include "host/input/binding.h"
 #include "host/session.h"
+#include "host/shelf/start_game.h"
+#include "host/typing/loading.h"
+#include "host/typing/typist.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -762,4 +766,98 @@ TEST_CASE("P2000T: port &94 selects the 8K banks (local)", "[p2000t][local]") {
   CHECK(ram->peek(0x8000) == 0xA5);
   CHECK(ram->peek(0xA000) == 0x5A);
   CHECK(ram->peek(0xA001) == 0x5A);
+}
+
+namespace {
+
+// The P2000M with drives, a disk in the first with the cartridge it needs, and its loading typed.
+struct DiskMachine {
+  std::unique_ptr<host::Session> session;
+
+  DiskMachine(const std::string& cpm_board, const std::filesystem::path& disk) {
+    const auto* f = cores::find_core("p2000t");
+    emu::SettingsValues sync(f->sync_schema());
+    sync.set("model", std::string("P2000M"));
+    sync.set("disks", std::string("two"));
+    sync.set("cpm_board", cpm_board);
+    session = std::make_unique<host::Session>(*f, sync, emu::SettingsValues(f->settings_schema()), options());
+    const std::vector<std::filesystem::path> files{disk};
+    host::insert_game(*session, files);
+    type(host::game_loading(*session, files), 1100);
+  }
+
+  void type(const std::string& script, int frames) {
+    host::Typist typist(session->core(), "p2000t");
+    typist.type(script);
+    auto input = session->make_input();
+    for (int frame = 0; frame < frames; ++frame) {
+      typist.fill(input);
+      session->run_frame(input);
+    }
+  }
+
+  // Whether the 80-column picture shows this text.
+  [[nodiscard]] bool shows(std::string_view text) {
+    auto* domain = session->core().service<emu::MemoryDomains>()->find("Video RAM");
+    REQUIRE(domain != nullptr);
+    std::string screen;
+    for (std::uint64_t i = 0; i < domain->size(); ++i) {
+      screen.push_back(static_cast<char>(domain->peek(i) & 0x7F));
+    }
+    return screen.find(text) != std::string::npos;
+  }
+};
+
+std::filesystem::path local_disk(const char* name) { return local_root() / "p2000t" / "disks" / name; }
+
+} // namespace
+
+TEST_CASE("P2000M with its drives: Disk BASIC starts, and lists another disk (local)", "[p2000t][p2000disk]") {
+  const auto disk = local_disk("diskbasic.hfe");
+  if (!have_roms() || !std::filesystem::exists(disk) || !std::filesystem::exists(firmware_dir() / "Basic-24.bin")) {
+    SKIP("Disk BASIC's disk or cartridge isn't here");
+  }
+  DiskMachine machine("none", disk);
+  CHECK(machine.shows("PHILIPS DISK BASIC"));
+  machine.type("PRINT 6*7\n", 200);
+  CHECK(machine.shows("42"));
+
+  // Its disk holds only the system: another goes in for the programs.
+  constexpr std::size_t kDrive = 2;
+  const auto files = local_disk("volorg.dsk");
+  if (!std::filesystem::exists(files)) {
+    SKIP("The disk of BASIC programs isn't here");
+  }
+  std::ifstream in(files, std::ios::binary);
+  const std::vector<std::uint8_t> image{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  machine.session->remove_media(kDrive, 0);
+  machine.session->insert_media(kDrive, image, "volorg.dsk");
+  machine.type("FILES\n", 500);
+  CHECK(machine.shows("VOLINFO"));
+}
+
+TEST_CASE("P2000M with the CP/M board: Philips' CP/M starts from its disk (local)", "[p2000t][p2000disk]") {
+  const auto disk = local_disk("mcpm_system.bin");
+  if (!have_roms() || !std::filesystem::exists(disk) || !std::filesystem::exists(firmware_dir() / "MCPM.bin")) {
+    SKIP("Philips' CP/M disk or cartridge isn't here");
+  }
+  DiskMachine machine("cpm", disk);
+  CHECK(machine.shows("CP/M"));
+  machine.type("DIR\n", 300);
+  CHECK(machine.shows("PIP"));
+
+  machine.type("PIP NEWFILE.COM=STAT.COM\n", 1200);
+  const auto middle = machine.session->save_state();
+  machine.type("DIR\n", 300);
+  CHECK(machine.shows("NEWFILE"));
+  const auto digest = machine.session->digest();
+  machine.session->load_state(middle);
+  machine.type("DIR\n", 300);
+  CHECK(machine.session->digest() == digest);
+  constexpr std::size_t kDrive = 2;
+  const auto written = machine.session->core().service<emu::MediaBay>()->written(kDrive, 0);
+  REQUIRE(written);
+  CHECK(written->image.size() == 143'360);
+  constexpr std::string_view kName = "NEWFILE COM";
+  CHECK_FALSE(std::ranges::search(written->image, kName).empty());
 }

@@ -79,10 +79,14 @@ Machine::Machine(Config config)
   monitor_rom_.resize(0x1000, 0xFF);
   cart_ = config_.basic_rom;
   charset_rom_ = config_.charset_rom;
-  if (config_.model == Model::P2000M) {
-    charset_rom_.resize((256 - 32) * 10, 0);
+  constexpr std::size_t kWithExtensionBoard = 48 * 1024;
+  ram_.assign(config_.disks ? std::max(config_.ram_bytes, kWithExtensionBoard) : config_.ram_bytes, 0);
+  if (config_.disks) {
+    disk_board_.emplace(ctc_, kCpuHz);
   }
-  ram_.assign(config_.ram_bytes, 0);
+  if (config_.cpm_board) {
+    cpm_board_.emplace(*config_.cpm_board);
+  }
   accelerate_ = config_.accelerate_loaders;
   synth_.set_rates(static_cast<double>(kCpuHz), 48'000.0);
   beeper_.set_volume(config_.volume);
@@ -119,6 +123,12 @@ void Machine::reset_timers() {
   ack_vector_ = 0xFF;
   last_fetch_ = 0;
   exec_pc_ = 0;
+  if (disk_board_) {
+    disk_board_->reset(now());
+  }
+  if (cpm_board_) {
+    cpm_board_->reset();
+  }
 }
 
 void Machine::power_on() {
@@ -192,6 +202,9 @@ void Machine::vsync() {
 
 void Machine::run_events() {
   const std::int64_t t = now();
+  if (disk_board_ && disk_board_->running()) {
+    disk_board_->catch_up(t);
+  }
   if (ctc_.next_event() <= t) {
     ctc_.run_to(t);
   }
@@ -231,84 +244,114 @@ std::span<const std::int16_t> Machine::end_audio_frame() {
 
 // ---- memory ----
 
+std::uint8_t Machine::cartridge_byte(std::size_t offset) const {
+  if (cart_.empty()) {
+    return 0xFF;
+  }
+  if ((cart_.size() & (cart_.size() - 1)) == 0) {
+    return cart_[offset & (cart_.size() - 1)];
+  }
+  return offset < cart_.size() ? cart_[offset] : 0xFF;
+}
+
+std::uint8_t Machine::video_byte(std::size_t offset) const {
+  if (offset < vram_.size()) {
+    return vram_[offset];
+  }
+  return config_.model == Model::P2000M ? attr_[offset - vram_.size()] : 0xFF;
+}
+
+std::uint8_t* Machine::extension_ram(std::size_t offset) {
+  constexpr std::size_t kBase = 0x4000;   // the RAM at 6000, before it in ram_
+  constexpr std::size_t kBanked = 0x4000; // where the 8K banks start
+  constexpr std::size_t kBank = 0x2000;
+  if (offset >= kBanked) {
+    const std::size_t banks = ram_.size() > kBase + kBanked ? (ram_.size() - kBase - kBanked) / kBank : 0;
+    if (bank_ >= banks) {
+      return nullptr;
+    }
+    offset += bank_ * kBank;
+  }
+  return kBase + offset < ram_.size() ? &ram_[kBase + offset] : nullptr;
+}
+
 std::uint8_t Machine::read(std::uint16_t a) const {
+  const auto extension = [&](std::size_t offset) {
+    const std::uint8_t* byte = const_cast<Machine*>(this)->extension_ram(offset);
+    return byte != nullptr ? *byte : std::uint8_t{0xFF};
+  };
+  if (cpm_board_ && cpm_board_->on()) {
+    const auto [chip, offset] = CpmBoard::place(a);
+    switch (chip) {
+    case CpmBoard::Chip::BaseRam:
+      return ram_[offset];
+    case CpmBoard::Chip::BoardRam:
+      return cpm_board_->ram()[offset];
+    case CpmBoard::Chip::ExtensionRam:
+      return extension(offset);
+    case CpmBoard::Chip::Cartridge:
+      return cartridge_byte(offset);
+    case CpmBoard::Chip::Video:
+      return video_byte(offset);
+    }
+  }
   if (a < 0x1000) {
     return monitor_rom_[a];
   }
   if (a < 0x5000) {
-    if (cart_.empty()) {
-      return 0xFF;
-    }
-    const std::size_t offset = static_cast<std::size_t>(a - 0x1000);
-    if ((cart_.size() & (cart_.size() - 1)) == 0) {
-      return cart_[offset & (cart_.size() - 1)];
-    }
-    return offset < cart_.size() ? cart_[offset] : 0xFF;
-  }
-  if (a < 0x5800) {
-    return vram_[a - 0x5000];
+    return cartridge_byte(static_cast<std::size_t>(a - 0x1000));
   }
   if (a < 0x6000) {
-    if (config_.model == Model::P2000M) {
-      return attr_[a - 0x5800];
-    }
-    return 0xFF;
+    return video_byte(static_cast<std::size_t>(a - 0x5000));
   }
   if (a < 0xA000) {
     return ram_[a - 0x6000];
   }
-  if (a < 0xE000) {
-    const std::size_t at = 0x4000 + static_cast<std::size_t>(a - 0xA000);
-    return at < ram_.size() ? ram_[at] : 0xFF;
-  }
-  if (ram_.size() > 0x8000) {
-    const std::size_t entries = (ram_.size() - 0x8000) / 0x2000;
-    if (static_cast<std::size_t>(bank_) < entries) {
-      const std::size_t at = 0x8000 + static_cast<std::size_t>(bank_) * 0x2000 + static_cast<std::size_t>(a - 0xE000);
-      if (at < ram_.size()) {
-        return ram_[at];
-      }
-    }
-  }
-  return 0xFF;
+  return extension(static_cast<std::size_t>(a - 0xA000));
 }
 
 void Machine::write(std::uint16_t a, std::uint8_t v) {
-  if (a < 0x1000) {
+  const auto video = [&](std::size_t offset) {
+    if (offset < vram_.size()) {
+      vram_[offset] = v;
+    } else if (config_.model == Model::P2000M) {
+      attr_[offset - vram_.size()] = v;
+    }
+  };
+  const auto extension = [&](std::size_t offset) {
+    if (std::uint8_t* byte = extension_ram(offset)) {
+      *byte = v;
+    }
+  };
+  if (cpm_board_ && cpm_board_->on()) {
+    const auto [chip, offset] = CpmBoard::place(a);
+    switch (chip) {
+    case CpmBoard::Chip::BaseRam:
+      ram_[offset] = v;
+      break;
+    case CpmBoard::Chip::BoardRam:
+      cpm_board_->ram()[offset] = v;
+      break;
+    case CpmBoard::Chip::ExtensionRam:
+      extension(offset);
+      break;
+    case CpmBoard::Chip::Cartridge:
+      break;
+    case CpmBoard::Chip::Video:
+      video(offset);
+      break;
+    }
     return;
   }
   if (a < 0x5000) {
-    return;  // the cartridge slot is read-only
-  }
-  if (a < 0x5800) {
-    vram_[a - 0x5000] = v;
-    return;
+    return; // the monitor and the cartridge
   }
   if (a < 0x6000) {
-    if (config_.model == Model::P2000M) {
-      attr_[a - 0x5800] = v;
-    }
-    return;
-  }
-  if (a < 0xA000) {
+    video(static_cast<std::size_t>(a - 0x5000));
+  } else if (a < 0xA000) {
     ram_[a - 0x6000] = v;
-    return;
-  }
-  if (a < 0xE000) {
-    const std::size_t at = 0x4000 + static_cast<std::size_t>(a - 0xA000);
-    if (at < ram_.size()) {
-      ram_[at] = v;
-    }
-    return;
-  }
-  if (ram_.size() > 0x8000) {
-    const std::size_t entries = (ram_.size() - 0x8000) / 0x2000;
-    if (static_cast<std::size_t>(bank_) < entries) {
-      const std::size_t at = 0x8000 + static_cast<std::size_t>(bank_) * 0x2000 + static_cast<std::size_t>(a - 0xE000);
-      if (at < ram_.size()) {
-        ram_[at] = v;
-      }
-    }
+  } else {
+    extension(static_cast<std::size_t>(a - 0xA000));
   }
 }
 
@@ -372,6 +415,12 @@ std::uint8_t Machine::in(std::uint16_t port) {
     cpu.FlagI = ctc_.interrupt_request();
     return value;
   }
+  if (disk_board_ && p >= DiskBoard::kStatus && p <= DiskBoard::kLatch) {
+    return disk_board_->read(p, now());
+  }
+  if (cpm_board_ && cpm_board_->takes_port(p)) {
+    return cpm_board_->read_port(p);
+  }
   return 0xFF;
 }
 
@@ -389,6 +438,10 @@ void Machine::out(std::uint16_t port, std::uint8_t v) {
     mdcr_.wdc((v & 0x02) != 0 ? 1 : 0, t);
     mdcr_.rev((v & 0x04) != 0 ? 1 : 0, t);
     mdcr_.fwd((v & 0x08) != 0 ? 1 : 0, t);
+  } else if (p >= 0x20 && p <= 0x2F) {
+    if (cpm_board_) {
+      cpm_board_->select(v);
+    }
   } else if (p >= 0x30 && p <= 0x3F) {
     scroll_ = v;
   } else if (p >= 0x50 && p <= 0x5F) {
@@ -402,6 +455,11 @@ void Machine::out(std::uint16_t port, std::uint8_t v) {
     ctc_.run_to(t);
     ctc_.write(p - 0x88, v, t);
     cpu.FlagI = ctc_.interrupt_request();
+  } else if (disk_board_ && p >= DiskBoard::kStatus && p <= DiskBoard::kLatch) {
+    disk_board_->write(p, v, now());
+    cpu.FlagI = ctc_.interrupt_request();
+  } else if (cpm_board_ && cpm_board_->takes_port(p)) {
+    cpm_board_->write_port(p, v);
   } else if (p == 0x94) {
     if (ram_.size() > 0x8000) {
       const std::size_t entries = (ram_.size() - 0x8000) / 0x2000;
@@ -523,6 +581,32 @@ void Machine::render_p2000t() {
 void Machine::render_p2000m() {
   std::fill(picture_.begin(), picture_.end(), kBlack);
   const bool flash_period = (frame_count_ % 50) > 25;
+  if (charset_rom_.size() == kMCharacterRoms) {
+    // Eight lines of every character, then the other four: bit 7 is the leftmost dot.
+    for (int row = 0; row < 24; ++row) {
+      for (int col = 0; col < 80; ++col) {
+        const auto index = static_cast<std::size_t>(row * 80 + col);
+        const std::uint8_t attr = attr_[index];
+        const std::size_t code = (vram_[index] & 0x7Fu) | (attr & 0x01u) << 7;
+        const bool hidden = flash_period && (attr & 0x04) != 0;
+        const auto reversed = static_cast<std::uint8_t>((attr & 0x08) != 0 ? 0xFF : 0x00);
+        for (int line = 0; line < 12; ++line) {
+          std::uint8_t dots = hidden ? std::uint8_t{0} : charset_rom_[static_cast<std::size_t>(line) * 256 + code];
+          if (line == 10 && (attr & 0x02) != 0) {
+            dots = 0xFF;
+          }
+          dots ^= reversed;
+          std::uint32_t* out = picture_.data() +
+                               static_cast<std::size_t>(kMActiveY + row * 12 + line) * kMPictureWidth + kMActiveX +
+                               col * 8;
+          for (int i = 0; i < 8; ++i) {
+            out[i] = (dots << i & 0x80) != 0 ? kWhite : kBlack;
+          }
+        }
+      }
+    }
+    return;
+  }
   for (int row = 0; row < 24; ++row) {
     for (int col = 0; col < 80; ++col) {
       const std::size_t index = static_cast<std::size_t>(row * 80 + col);
@@ -612,6 +696,12 @@ void Machine::sync_state(emu::StateArchive& ar) {
     mdcr_.sync_state(ar);
     synth_.sync_state(ar);
     beeper_.sync_state(ar);
+    if (disk_board_) {
+      disk_board_->sync_state(ar);
+    }
+    if (cpm_board_) {
+      cpm_board_->sync_state(ar);
+    }
     if (ar.is_reading()) {
       render_picture();
     }

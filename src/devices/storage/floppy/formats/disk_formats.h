@@ -36,6 +36,7 @@ struct DiskGeometry {
   // For a machine whose tracks have no index mark: the gap before the first sector. 0: IBM's layout, with the mark.
   int index_gap = 0;
   bool fm = false; // single density: `gap3` and `index_gap` are its own (IBM 3740)
+  int first_cylinder_id = 0; // what the first cylinder's sectors say they are on (the P2000's say 1)
 
   static DiskGeometry plus3() { return {40, 1, 9, 512, 1, 78}; }
   static DiskGeometry trdos() { return {80, 2, 16, 256, 1, 78}; }

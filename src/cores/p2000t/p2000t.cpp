@@ -49,6 +49,14 @@ const SettingsSchema& sync_schema_instance() {
                "8K banks at &E000-&FFFF selected by port &94 (102K as MAME's 8 banks).",
                "16K",
                {{"16K", "16K"}, {"32K", "32K"}, {"48K", "48K"}, {"64K", "64K"}, {"80K", "80K"}, {"102K", "102K"}});
+    s.add_enum("disks", "Disk drives",
+               "The extension board with its floppy controller and two 5.25-inch drives, and at least 48K. The machine "
+               "starts a disk by a cartridge that asks for it, such as Disk BASIC's.",
+               "none", {{"none", "None"}, {"two", "Two drives"}});
+    s.add_enum("cpm_board", "CP/M board",
+               "Philips' board that puts RAM where the monitor is, for CP/M; with the MultiWare board's 256K as well, "
+               "which some CP/M systems use as a RAM disk.",
+               "none", {{"none", "None"}, {"cpm", "CP/M board"}, {"ramdisk", "CP/M board and 256K RAM disk"}});
     s.add_bool("accelerate_loaders", "Accelerate loaders",
                "While the ROM's cassette loader waits for the read clock to flip, the tape is moved on to the next "
                "bit (every transition and timeout is still decoded, in order) so loading takes a fraction of the "
@@ -101,6 +109,8 @@ class P2000TCore final : public Core,
                          private MediaBay,
                          private TapeDeckStatus,
                          private DriveLight,
+                         private DriveActivity,
+                         private DiskInfo,
                          private OnScreenKeyboard,
                          private Debuggable,
                          private Disassembler,
@@ -123,14 +133,31 @@ public:
     config.basic_rom = firmware("p2000t.basic", 0x4000, "BASIC cartridge ROM");
     default_cartridge_ = config.basic_rom;
     if (config.model == p2000t::Model::P2000M) {
-      config.charset_rom = firmware("p2000t.charset", (256 - 32) * 10, "P2000M character generator ROM");
+      constexpr std::size_t kUpper = 0x800;
+      constexpr std::size_t kLower = 0x400;
+      auto upper = params.firmware ? params.firmware("p2000t.charset_upper") : std::nullopt;
+      const auto lower = params.firmware ? params.firmware("p2000t.charset_lower") : std::nullopt;
+      if (upper && lower && upper->size() == kUpper && lower->size() == kLower) {
+        config.charset_rom = std::move(*upper);
+        config.charset_rom.insert(config.charset_rom.end(), lower->begin(), lower->end());
+      } else {
+        config.charset_rom = firmware("p2000t.charset", (256 - 32) * 10, "P2000M character generator ROM");
+      }
     }
     config.ram_bytes = ram_bytes_from_setting(sync.get_string("ram"));
     config.accelerate_loaders = sync.get_bool("accelerate_loaders");
+    config.disks = sync.get_string("disks") == "two";
+    if (const auto board = sync.get_string("cpm_board"); board != "none") {
+      config.cpm_board = board == "cpm" ? p2000t::CpmBoard::Kind::Cpm : p2000t::CpmBoard::Kind::WithRamDisk;
+    }
     machine_ = std::make_unique<p2000t::Machine>(std::move(config));
     build_controller();
     media_slots_.push_back({"cartridge", "Cartridge", {"bin", "rom"}});
     media_slots_.push_back({"tape", "Tape", {"cas", "wav", "csw"}});
+    if (auto* board = machine_->disk_board()) {
+      board->station().attach(disks_);
+      media_slots_.insert(media_slots_.end(), disks_.slots().begin(), disks_.slots().end());
+    }
     put_settings(params.settings);
   }
 
@@ -202,6 +229,10 @@ protected:
       return static_cast<TapeDeckStatus*>(this);
     case ServiceId::DriveLight:
       return static_cast<DriveLight*>(this);
+    case ServiceId::DriveActivity:
+      return machine_->disk_board() != nullptr ? static_cast<DriveActivity*>(this) : nullptr;
+    case ServiceId::DiskInfo:
+      return machine_->disk_board() != nullptr ? static_cast<DiskInfo*>(this) : nullptr;
     case ServiceId::OnScreenKeyboard:
       return static_cast<OnScreenKeyboard*>(this);
     case ServiceId::Debuggable:
@@ -357,7 +388,7 @@ private:
       }
       return index;
     }
-    throw std::out_of_range("no such media slot");
+    return disks_.add(slot - kFirstDisk, std::move(image), std::move(name));
   }
 
   void select(std::size_t slot, std::optional<std::size_t> index) override {
@@ -367,6 +398,8 @@ private:
     } else if (slot == 1) {
       tapes_.set_current(index);
       load_tape();
+    } else {
+      disks_.select(slot - kFirstDisk, index);
     }
   }
 
@@ -383,6 +416,8 @@ private:
       }
       tapes_.remove(index);
       in_deck_ = tapes_.current();
+    } else {
+      disks_.remove(slot - kFirstDisk, index);
     }
   }
 
@@ -390,13 +425,13 @@ private:
     if (slot == 0) {
       return carts_.names();
     }
-    return slot == 1 ? tapes_.names() : std::vector<std::string>{};
+    return slot == 1 ? tapes_.names() : disks_.queue(slot - kFirstDisk);
   }
   [[nodiscard]] std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == 0) {
       return carts_.current();
     }
-    return slot == 1 ? tapes_.current() : std::nullopt;
+    return slot == 1 ? tapes_.current() : disks_.current(slot - kFirstDisk);
   }
   bool seek(std::size_t slot, std::size_t position) override {
     if (slot != 1 || position >= machine_->mdcr().blocks().size()) {
@@ -411,7 +446,20 @@ private:
     }
     return static_cast<std::size_t>(machine_->mdcr().current_block());
   }
+  [[nodiscard]] std::optional<bool> write_protected(std::size_t slot) const override {
+    return slot < kFirstDisk ? std::nullopt : disks_.write_protected(slot - kFirstDisk);
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    return slot >= kFirstDisk && disks_.set_write_protected(slot - kFirstDisk, on);
+  }
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_files(std::size_t slot,
+                                                                     std::span<const NamedFile> files) const override {
+    return slot < kFirstDisk ? std::nullopt : disks_.merge_files(slot - kFirstDisk, files);
+  }
   [[nodiscard]] std::optional<Written> written(std::size_t slot, std::size_t index) const override {
+    if (slot >= kFirstDisk) {
+      return disks_.written(slot - kFirstDisk, index);
+    }
     if (slot != 1 || tapes_.current() != index || !machine_->mdcr().dirty()) {
       return std::nullopt;
     }
@@ -452,10 +500,23 @@ private:
 
   // ---- DriveLight ----
 
-  [[nodiscard]] bool light_on() const override {
-    return machine_->mdcr().motor_on() || machine_->mdcr().recording() || machine_->mdcr().record_armed();
+  [[nodiscard]] bool disk_light() const {
+    return machine_->disk_board() != nullptr && machine_->disk_board()->station().busy();
   }
-  [[nodiscard]] std::string light_label() const override { return "Tape"; }
+  [[nodiscard]] bool light_on() const override {
+    return disk_light() || machine_->mdcr().motor_on() || machine_->mdcr().recording() ||
+           machine_->mdcr().record_armed();
+  }
+  [[nodiscard]] std::string light_label() const override { return disk_light() ? "Disk" : "Tape"; }
+
+  // ---- DriveActivity and DiskInfo ----
+
+  [[nodiscard]] const Upd765Station& station() const { return machine_->disk_board()->station(); }
+  [[nodiscard]] std::vector<Drive> drives() const override { return station().drives(); }
+  [[nodiscard]] int disk_drives() const override { return station().disk_drives(); }
+  [[nodiscard]] Live disk_live(int drive) const override { return station().disk_live(drive); }
+  [[nodiscard]] std::optional<Report> disk_report(int drive) const override { return station().disk_report(drive); }
+  [[nodiscard]] std::string drive_slot_id(int drive) const override { return station().drive_slot_id(drive); }
 
   // ---- OnScreenKeyboard ----
 
@@ -598,6 +659,10 @@ private:
       }
       domain_ptrs_.push_back(&rom_domain_);
       domain_ptrs_.push_back(&cart_domain_);
+      if (auto* board = machine_->cpm_board()) {
+        cpm_domain_.rebind(board->ram());
+        domain_ptrs_.push_back(&cpm_domain_);
+      }
       domain_ptrs_.push_back(&bus_domain_);
     }
     return domain_ptrs_;
@@ -639,6 +704,8 @@ private:
   std::optional<std::size_t> in_cartridge_;
   MediaQueue<std::vector<devices::TapeBlock>> tapes_;
   std::optional<std::size_t> in_deck_;
+  static constexpr std::size_t kFirstDisk = 2;
+  SlotBay disks_; // the drives', which come after the cartridge's and the tape's
 
   std::function<void(const TraceLine&)> trace_sink_;
   std::function<void(std::uint64_t)> exec_hook_;
@@ -652,6 +719,7 @@ private:
   ByteSpanDomain attr_domain_{"Attribute RAM", {}};
   ByteSpanDomain rom_domain_{"Monitor ROM", {}, false};
   ByteSpanDomain cart_domain_{"Cartridge ROM", {}, false};
+  ByteSpanDomain cpm_domain_{"CP/M board RAM", {}};
   BusDomain bus_domain_{machine_};
   std::vector<MemoryDomain*> domain_ptrs_;
 };
@@ -661,6 +729,15 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "");
+    const auto text = [](const char* value) { return emu::SettingValue(std::string(value)); };
+    presets.push_back({"p2000m-disk",
+                       "Philips P2000M with disk drives",
+                       "The P2000M with its two drives and 48K, for Disk BASIC and the UCSD p-System.",
+                       {{"model", text("P2000M")}, {"disks", text("two")}}});
+    presets.push_back({"p2000m-cpm",
+                       "Philips P2000M with disk drives and the CP/M board",
+                       "The P2000M with its two drives and Philips' board for CP/M.",
+                       {{"model", text("P2000M")}, {"disks", text("two")}, {"cpm_board", text("cpm")}}});
     return presets;
   }
 
@@ -700,6 +777,26 @@ public:
          "P2000M 80-column character generator ROM (2240 bytes: 224 characters of 6 x 10; P2000M only)",
          false,
          {{"4e1c59dc484505de1dc0b1ba7e5f70a54b0d4ccc", 2240, "p2000.chr (MAME p2000m, bad dump)", S::Bad}}},
+        {"p2000t.charset_upper",
+         "P2000M character generator, lines 1 to 8 (with the other four, used instead of the 2240-byte copy)",
+         false,
+         {{"07c1d6ad3815a0b5716751e38e063b672e0598c6", 2048, "p2000m_charrom_upper.bin", S::Ideal}}},
+        {"p2000t.charset_lower",
+         "P2000M character generator, lines 9 to 12",
+         false,
+         {{"07e6d8edef24613b68916d42b538c0484f9c7611", 1024, "p2000m_charrom_lower.bin", S::Ideal}}},
+        {"p2000t.disk_basic",
+         "Disk BASIC cartridge (16K), put in with a disk that needs it",
+         false,
+         {{"a2a0956c409ed1143604941f601d32372c0e04fb", 16384, "Basic-24.bin", S::Ideal}}},
+        {"p2000t.pascal",
+         "UCSD Pascal cartridge (16K), put in with its disk",
+         false,
+         {{"50c405f39c084bc7346206907b3f8bcec2a2b8a0", 16384, "UCSD Pascal.bin", S::Ideal}}},
+        {"p2000t.cpm",
+         "Philips CP/M 2.2 cartridge (8K), put in with a CP/M disk",
+         false,
+         {{"8c81089d70c579c2a2ac558896d216254b32837c", 8192, "MCPM.bin", S::Ideal}}},
     };
     return kFirmware;
   }

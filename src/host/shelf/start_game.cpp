@@ -3,6 +3,8 @@
 
 #include "host/shelf/start_game.h"
 
+#include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "emu/core.h"
 #include "emu/services.h"
@@ -13,6 +15,7 @@
 #include "host/typing/loading.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -151,11 +154,50 @@ bool bally_basic_tape(Session& session, const std::filesystem::path& file) {
   return name.ends_with(".prg") || name.find("300 baud") != std::string::npos;
 }
 
+// Whether a P2000 disk's first sector starts with one of these: Disk BASIC's system or a file's name in its directory,
+// CP/M's loader, or the UCSD p-System's.
+bool p2000_disk_starts(Session& session, const std::filesystem::path& file,
+                       std::initializer_list<std::string_view> texts) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = media_slot_for(file, *bay);
+  const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+  if (read.empty()) {
+    return false;
+  }
+  std::vector<std::uint8_t> first = read.front().data;
+  constexpr std::size_t kSector = 256;
+  if (first.size() % (16 * kSector) != 0) { // a dump of the disk
+    try {
+      const auto track = devices::load_disk_image(first).track(0, 0);
+      devices::WeakBitRng random;
+      first.clear();
+      if (track) {
+        for (const auto& sector : devices::mfm_format::decode_sectors(*track, random)) {
+          if (sector.r == 1) {
+            first = sector.data;
+          }
+        }
+      }
+    } catch (const devices::DiskFormatError&) {
+      return false;
+    }
+  }
+  return std::ranges::any_of(texts, [&](std::string_view text) {
+    return first.size() >= text.size() &&
+           std::equal(text.begin(), text.end(), first.begin(),
+                      [](char a, std::uint8_t b) { return static_cast<std::uint8_t>(a) == b; });
+  });
+}
+
 const std::vector<Companion>& companions() {
   static const std::vector<Companion> kCompanions{
       {"m5", "tape", "cart", {{"m5.basic_i", "BASIC-I.bin"}}, "BASIC-I", nullptr},
       // a machine-code tape loads from the monitor, as it does without a ROM-PAC
-      {"sorcerer", "tape", "rom", {{"sorcerer.basic", "Standard BASIC.rom"}}, "Standard BASIC",
+      {"sorcerer",
+       "tape",
+       "rom",
+       {{"sorcerer.basic", "Standard BASIC.rom"}},
+       "Standard BASIC",
        [](Session& session, const std::filesystem::path& file) {
          const auto* bay = session.core().service<emu::MediaBay>();
          const auto slot = media_slot_for(file, *bay);
@@ -164,16 +206,44 @@ const std::vector<Companion>& companions() {
                                         : devices::sorcerer_tape_files(read.front().data);
          return !tape.empty() && tape.front().basic();
        }},
-      {"ti99", "dsk1", "cart",
+      {"ti99",
+       "dsk1",
+       "cart",
        {{"ti99.xb_c", "Extended BASIC.c"}, {"ti99.xb_d", "Extended BASIC.d"}, {"ti99.xb_g", "Extended BASIC.g"}},
-       "TI Extended BASIC", nullptr},
-      {"exl100", "tape", "cart", {{"exl100.basic", "ExelBASIC.bin"}}, "ExelBASIC",
+       "TI Extended BASIC",
+       nullptr},
+      {"exl100",
+       "tape",
+       "cart",
+       {{"exl100.basic", "ExelBASIC.bin"}},
+       "ExelBASIC",
        [](Session& session, const std::filesystem::path&) {
          return session.sync_settings().get_string("model") == "EXL100"; // the Exeltel has none
        }},
-      {"astrocade", "tape", "cartridge", {{"astrocade.bally_basic", "Bally BASIC.bin"}}, "Bally BASIC",
+      {"astrocade",
+       "tape",
+       "cartridge",
+       {{"astrocade.bally_basic", "Bally BASIC.bin"}},
+       "Bally BASIC",
        bally_basic_tape},
       {"astrocade", "tape", "cartridge", {{"astrocade.astrobasic", "AstroBASIC.bin"}}, "AstroBASIC", nullptr},
+      {"p2000t",
+       "disk1",
+       "cartridge",
+       {{"p2000t.cpm", "Philips CP/M.bin"}},
+       "Philips CP/M",
+       [](Session& session, const std::filesystem::path& file) {
+         return p2000_disk_starts(session, file, {std::string_view("\xC3\x80\x36", 3)});
+       }},
+      {"p2000t",
+       "disk1",
+       "cartridge",
+       {{"p2000t.pascal", "UCSD Pascal.bin"}},
+       "UCSD Pascal",
+       [](Session& session, const std::filesystem::path& file) {
+         return p2000_disk_starts(session, file, {std::string_view("\0\0\xC3\x0D\x81", 5)});
+       }},
+      {"p2000t", "disk1", "cartridge", {{"p2000t.disk_basic", "Disk BASIC.bin"}}, "Disk BASIC", nullptr},
   };
   return kCompanions;
 }

@@ -1146,6 +1146,36 @@
         "memory": "cbf29ce484222325",
         "lag_frames": 363
       }
+    },
+    {
+      "name": "the P2000M with its drives and the CP/M board",
+      "sync": {
+        "model": "P2000M",
+        "disks": "two",
+        "cpm_board": "ramdisk"
+      },
+      "media": {
+        "disk1": "disk.imd"
+      },
+      "frames": 720,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "DONE",
+          "80 PAGES OF RAM GOOD",
+          "DISK TRACK 01 GOOD, EMPTY DRIVE GOOD",
+          "CP/M BOARD GOOD, RAM DISK GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b10f0b370ef70925",
+        "audio": "ebedca77a006f775",
+        "memory": "cbf29ce484222325",
+        "lag_frames": 384
+      }
     }
   ]
 }

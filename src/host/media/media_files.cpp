@@ -308,6 +308,14 @@ std::optional<std::size_t> media_slot_for(const std::filesystem::path& path, con
       if (slots[i].id == "tape" && program != slots.end() && takes(*program, utf8(path.filename()))) {
         return static_cast<std::size_t>(program - slots.begin());
       }
+      // a cartridge's or a disk's by its extension, and too big for a cartridge
+      constexpr std::uintmax_t kLargestCartridge = 128 * 1024;
+      const auto disk = std::ranges::find(slots, "disk1", &emu::MediaSlot::id);
+      std::error_code no_size;
+      if (slots[i].id == "cartridge" && disk != slots.end() && takes(*disk, utf8(path.filename())) &&
+          std::filesystem::file_size(path, no_size) > kLargestCartridge && !no_size) {
+        return static_cast<std::size_t>(disk - slots.begin());
+      }
       return i;
     }
     return std::nullopt;

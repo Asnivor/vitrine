@@ -58,7 +58,7 @@ FluxDisk flux_from_raw_sectors(std::span<const std::uint8_t> d, const DiskGeomet
       std::vector<TrackSector> secs;
       for (int s = 0; s < g.sectors_per_track; ++s) {
         TrackSector ts;
-        ts.c = static_cast<std::uint8_t>(cyl);
+        ts.c = static_cast<std::uint8_t>(g.first_cylinder_id + cyl);
         ts.h = static_cast<std::uint8_t>(head);
         ts.r = static_cast<std::uint8_t>(g.first_sector_id + s);
         ts.n = static_cast<std::uint8_t>(n);

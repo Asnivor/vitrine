@@ -9,6 +9,9 @@
 
 # Seen to start with a real file, 24 December 2026
 p2000t tape * : itself
+# by the cartridge that its disk needs, which goes in with it
+p2000t disk1 * : itself
+p2000t disk2 * : never, the machine starts from its first drive
 x1 tape * : itself
 microtan snapshot * : itself
 microtan program * : itself

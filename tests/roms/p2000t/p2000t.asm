@@ -5,7 +5,9 @@
 ; banks at &E000, the screen's memory and the P2000M's attributes, looks at the cartridge, reads the mini cassette's lines,
 ; counts loops between two fields and in one of the CTC's timers, plays the one-bit sound, shows the teletext chip's colours,
 ; mosaics, flashing and tall letters (or the P2000M's attributes and all its characters), moves the picture sideways and
-; doubles its columns; and then shows every key.
+; doubles its columns; and then shows every key. With the drives fitted it reads a sector by the uPD765 and its interrupts,
+; and waits for the board to say that the second drive is empty; with the CP/M board it goes over to that board's map, tests
+; its memory there, and looks at its RAM disk.
         cpu z80
 KEYS    equ $00                 ; a port a line; written, bit 0: 80 columns
 CASSETTE equ $10                ; written: bit 6 the fields' interrupts, with all the keys at once on every line
@@ -14,7 +16,11 @@ SCROLL  equ $30
 SOUND   equ $50
 WIDTH   equ $70                 ; read on the P2000T
 CTC     equ $88
+FDC     equ $8C                 ; the uPD765's status, and after it its data
+LATCH   equ $90                 ; bit 0 the data by DMA, 1 terminal count, 2 enabled, 3 the motors
 BANK    equ $94
+DISKBANK equ $95                ; the RAM disk's: bank, page, bytes
+CPM     equ $20                 ; written, bit 7: the CP/M board's map
 CART    equ $1000
 SCREEN  equ $5000
 ATTRIBUTES equ $5800
@@ -22,7 +28,10 @@ VARS    equ $6000
 COLUMN  equ VARS+8
 MONO    equ VARS+9              ; not 0: a P2000M
 SLOW    equ VARS+10             ; the timer's interrupts
+FINISHED equ VARS+11            ; the uPD765's interrupts
 key_wanted equ VARS+32
+BUFFER  equ $6900
+AWAY    equ $8000               ; what runs in both maps: base RAM here, the first bank at $E000 in the other
 REPORT  equ $6040
 STACK   equ $6800
 BANKS   equ $E000
@@ -157,6 +166,8 @@ KEYLINES equ 10
         call hex
         ld a,3
         out (CTC+1),a
+        call disk
+        call cpm
 
         ld a,(MONO)
         or a
@@ -380,10 +391,19 @@ characters:
         jp wait
 
         org $0500
-VECTORS: dw tick,slow_tick,tick,tick
+VECTORS: dw finished,slow_tick,tick,tick
 tick:   push af
         push hl
         ld hl,TICKS
+        inc (hl)
+        pop hl
+        pop af
+        ei
+        reti
+finished:
+        push af
+        push hl
+        ld hl,FINISHED
         inc (hl)
         pop hl
         pop af
@@ -398,6 +418,219 @@ slow_tick:
         pop af
         ei
         reti
+
+; The drives: the first one's track 1, sector 1, whose text is shown; then the second one, which is empty.
+disk:   ld a,$04
+        out (LATCH),a
+        ex (sp),hl
+        ex (sp),hl
+        in a,(FDC)
+        cp $80
+        ret nz                  ; no board
+        ld hl,t_disk
+        call print
+        xor a
+        ld (FINISHED),a
+        ld (SLOW),a
+        ld a,$D7                ; channels 0 and 1 count one interrupt each time
+        out (CTC),a
+        ld a,1
+        out (CTC),a
+        ld a,$D7
+        out (CTC+1),a
+        ld a,1
+        out (CTC+1),a
+        ld a,$0C
+        out (LATCH),a
+        ld b,60
+        call wait
+        ld hl,commands
+        call send               ; its times, with DMA
+        call send               ; back to track 0
+        ld b,1
+        call done
+        call send               ; how that went
+        call result
+        call result
+        call send
+        ld a,$0D
+        out (LATCH),a
+        ld hl,BUFFER
+.byte:  in a,(LATCH)
+        rrca
+        jr nc,.byte
+        in a,(FDC+1)
+        ld (hl),a
+        inc l
+        jr nz,.byte
+        ld a,$0F
+        out (LATCH),a
+        ld a,$0C
+        out (LATCH),a
+        ld b,2
+        call done
+        call result
+        and $C0
+        ld e,a
+        ld b,6
+.rest:  push bc
+        call result
+        pop bc
+        djnz .rest
+        push de
+        ld hl,BUFFER
+        ld b,8
+.text:  ld a,(hl)
+        inc hl
+        push hl
+        push bc
+        call putc
+        pop bc
+        pop hl
+        djnz .text
+        ld a,' '
+        call putc
+        ld hl,BUFFER            ; its last byte makes the sum 0
+        xor a
+.sum:   add a,(hl)
+        inc l
+        jr nz,.sum
+        pop de
+        or e
+        call verdict
+        ld hl,t_empty
+        call print
+        ld hl,read_second
+        call send
+        ld b,50
+        call wait
+        xor a
+        out (LATCH),a           ; it would go on looking for the disk
+        ld a,(SLOW)
+        dec a
+        push af
+        ld a,3
+        out (CTC),a
+        out (CTC+1),a
+        pop af
+        jp verdict
+
+done:   ld a,(FINISHED)
+        cp b
+        jr nz,done
+        ret
+result: in a,(FDC)
+        and $C0
+        cp $C0
+        jr nz,result
+        in a,(FDC+1)
+        ret
+send:   ld b,(hl)
+        inc hl
+.byte:  in a,(FDC)
+        and $C0
+        cp $80
+        jr nz,.byte
+        ld a,(hl)
+        out (FDC+1),a
+        inc hl
+        djnz .byte
+        ret
+commands: db 3,$03,$60,$34
+        db 2,$07,1
+        db 1,$08
+        db 9,$46,1,1,0,1,1,1,$0E,$FF
+read_second: db 9,$46,2,1,0,1,1,1,$0E,$FF
+
+; The CP/M board: a program that stays at one address while the map under it changes.
+cpm:    ld hl,away
+        ld de,AWAY
+        ld bc,away_end-away
+        ldir
+        xor a
+        out (BANK),a
+        ld hl,away
+        ld de,BANKS             ; what the other map has at $8000
+        ld bc,away_end-away
+        ldir
+        di
+        call AWAY
+        ei
+        ld a,e
+        inc a
+        ret z                   ; no board
+        push de
+        ld hl,t_cpm
+        call print
+        pop de
+        ld a,e
+        or a
+        call verdict
+        ld a,$40                ; two pages of the RAM disk
+        out (DISKBANK),a
+        ld a,1
+        out (DISKBANK+1),a
+        ld b,0
+.fill:  ld a,b
+        out (DISKBANK+2),a
+        djnz .fill
+        ld a,2
+        out (DISKBANK+1),a
+        ld a,$99
+        out (DISKBANK+2),a
+        ld a,1
+        out (DISKBANK+1),a
+        in a,(DISKBANK+2)
+        or a
+        ret nz
+        in a,(DISKBANK+2)
+        inc a
+        ret nz                  ; there is none
+        ld hl,t_ramdisk
+        call print
+        ld a,2
+        out (DISKBANK+1),a
+        in a,(DISKBANK+2)
+        sub $99
+        jp verdict
+
+; E: 0 all well, 1 a fault, $FF no board
+away:   di
+        ld a,$80
+        out (CPM),a
+        ld e,$FF
+        ld a,($0001)            ; the monitor's second byte, or this program's
+        cp $3E
+        jr nz,.back
+        inc e
+        ld hl,$A000             ; the board's own 16K
+.fill:  ld a,h
+        xor l
+        ld (hl),a
+        inc hl
+        ld a,h
+        cp $E0
+        jr nz,.fill
+        ld h,$A0
+.check: ld a,h
+        xor l
+        cp (hl)
+        jr nz,.bad
+        inc hl
+        ld a,h
+        cp $E0
+        jr nz,.check
+        ld a,($E000)            ; the cartridge's second 4K
+        dec a
+        jr nz,.bad
+        ld a,'#'                ; the screen
+        ld ($F7FF),a
+        jr .back
+.bad:   ld e,1
+.back:  xor a
+        out (CPM),a
+        ret
+away_end:
 
 putscr: push hl
         push de
@@ -482,6 +715,10 @@ t_cart: db 13,"CARTRIDGE ",0
 t_lines: db ", TAPE ",0
 t_loops: db 13,"LOOPS A FIELD ",0
 t_timer: db ", TIMER ",0
+t_disk: db 13,"DISK ",0
+t_empty: db ", EMPTY DRIVE ",0
+t_cpm:  db 13,"CP/M BOARD ",0
+t_ramdisk: db ", RAM DISK ",0
 t_wide: db 13,"80 COLUMNS ",0
 t_sound: db 13,"SOUND ",0
 t_done: db "DONE",0

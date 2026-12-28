@@ -1596,7 +1596,9 @@ constexpr Loading kLoading[] = {
     {"zx80", "", "o p", "~150W\n"},
     {"atom", "", kTapes, "~100*RUN\"\"\n"},
     {"enterprise", "", kTapes, "~500 ~150{F1}"},
-    {"enterprise", "", "dsk img", "~500 ~150{F1}"},
+    {"enterprise", "", "dsk img com bas zip", "~500 ~250{F1}"},
+    // Disk BASIC has two questions, and Philips' CP/M waits to be told to start
+    {"p2000t", "P2000M", "dsk img bin imd hfe scp", "~600\n~60\n"},
     {"pet", "", kTapes, "~200{Left Shift+Run Stop}"},
     {"pet", "", "t64", "~200{Left Shift+Run Stop}"},
     {"cbm2", "", "d64 d80 d82", "~600DLOAD\"*\"\n~600RUN\n"},
