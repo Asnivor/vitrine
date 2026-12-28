@@ -1295,7 +1295,9 @@ add_library(vitrine_atari2600 STATIC
   atari2600/controllers.h
   atari2600/palettes.h
   atari2600/recognise.cpp
-  atari2600/recognise.h)
+  atari2600/recognise.h
+  atari2600/supercharger_tape.cpp
+  atari2600/supercharger_tape.h)
 target_link_libraries(vitrine_atari2600 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine::common)
 vitrine_target_defaults(vitrine_atari2600)
 

@@ -43,6 +43,10 @@ A cartridge with several games shows the next one each time the console is turne
 **Supercharger.** 6K of RAM that a program of 2K in the cartridge fills from tape. That program isn't free, so ours stands in for
 it: it asks for the load that the game wants and starts it. Files of 6K and of 8448 bytes for each load are taken.
 
+A recording of the tape (WAV or FLAC) goes into the same slot. The program is read out of the sound when it is put in, so there is
+no waiting for the tape. Its loads have checksums: those that don't agree are left out, and a recording without a whole load is
+turned away. The tapes go on with other games or tastes of them after their own; turning the console off and on shows the next.
+
 **Not there:** cartridges with an ARM processor (DPC+, CDF, BUS, ELF), and those of 1K banks named 3EX with more than 32K of RAM.
 They are turned away with a message.
 
@@ -65,7 +69,6 @@ Colour (B, LT).
 
 ## Open
 
-- The Supercharger's tapes, as recordings.
 - CompuMate, MindLink, Kid Vid, trak-balls, the light gun, QuadTari and AtariVox.
 - RAM is cleared at power on. On the console it is anything, and some games take their chance from it.
 - The colours are Stella's standard ones. An NTSC console's hues also depend on a trimmer in it.

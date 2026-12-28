@@ -3,17 +3,21 @@
 
 #include "cores/atari2600/cartridge.h"
 #include "cores/atari2600/recognise.h"
+#include "cores/atari2600/supercharger_tape.h"
 #include "cores/shared/tests/test_machine.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <numbers>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -21,7 +25,10 @@ namespace {
 using namespace vitrine;
 using cores::atari2600::Cartridge;
 using cores::atari2600::Controller;
+using cores::atari2600::is_recording;
 using cores::atari2600::Kind;
+using cores::atari2600::kSuperchargerLoad;
+using cores::atari2600::read_supercharger_tape;
 using cores::atari2600::recognise;
 using cores::testing::TestMachine;
 
@@ -206,4 +213,125 @@ TEST_CASE("Atari 2600: a game replays after going back to a state (local)", "[at
     return frame % 60 < 30 ? std::vector<std::string>{"P1 Up", "P2 Right"}
                            : std::vector<std::string>{"P1 Button", "P2 Up"};
   });
+}
+
+namespace {
+
+// A tape's sound at 44100 samples a second, as a WAV file of one track with 8 bits.
+class TapeSound {
+public:
+  TapeSound(double shorter, double longer, bool upside_down)
+      : shorter_(shorter), longer_(longer), sign_(upside_down ? -1 : 1) {}
+
+  void bytes(std::initializer_list<int> values) {
+    for (const int value : values) {
+      byte(value);
+    }
+  }
+  void byte(int value) {
+    for (int bit = 7; bit >= 0; --bit) {
+      cycle((value >> bit & 1) != 0 ? longer_ : shorter_);
+    }
+  }
+  void leader(int count) {
+    for (int turn = 0; turn < count; ++turn) {
+      byte(0x55);
+    }
+    byte(0x54);
+  }
+  void cycle(double length) {
+    end_ += length;
+    const double start = end_ - length;
+    while (static_cast<double>(samples_.size()) < end_) {
+      const double at = (static_cast<double>(samples_.size()) - start) / length;
+      samples_.push_back(
+          static_cast<std::uint8_t>(128 + sign_ * std::lround(90 * std::sin(at * 2 * std::numbers::pi))));
+    }
+  }
+  [[nodiscard]] std::vector<std::uint8_t> file() const {
+    std::vector<std::uint8_t> out;
+    const auto text = [&out](std::string_view name) { out.insert(out.end(), name.begin(), name.end()); };
+    const auto number = [&out](std::size_t value, int size) {
+      for (int at = 0; at < size; ++at) {
+        out.push_back(static_cast<std::uint8_t>(value >> (8 * at) & 0xFF));
+      }
+    };
+    text("RIFF");
+    number(36 + samples_.size(), 4);
+    text("WAVEfmt ");
+    number(16, 4);
+    number(1, 2);
+    number(1, 2);
+    number(44100, 4);
+    number(44100, 4);
+    number(1, 2);
+    number(8, 2);
+    text("data");
+    number(samples_.size(), 4);
+    out.insert(out.end(), samples_.begin(), samples_.end());
+    return out;
+  }
+
+private:
+  double shorter_;
+  double longer_;
+  int sign_;
+  double end_ = 0;
+  std::vector<std::uint8_t> samples_;
+};
+
+// A load of one page, all of it `value`; `wrong` is added to the page's checksum.
+void put_load(TapeSound& tape, int number, int value, int wrong = 0) {
+  constexpr int kSum = 0x55;
+  tape.leader(40);
+  tape.bytes({0x00, 0xF0, 0x1D, 1, (kSum - 0xF0 - 0x1D - 1 - number - 0x24 - 0x02) & 0xFF, number, 0x24, 0x02});
+  tape.byte(4); // the second page of the first bank
+  tape.byte((kSum - 4 - 256 * value + wrong) & 0xFF);
+  for (int at = 0; at < 256; ++at) {
+    tape.byte(value);
+  }
+  tape.cycle(100);
+}
+
+} // namespace
+
+TEST_CASE("Atari 2600: a Supercharger tape is read, slow or fast and either way up", "[atari2600]") {
+  for (const bool upside_down : {false, true}) {
+    for (const double speed : {1.0, 1.9}) {
+      TapeSound tape(14.1 * speed, 19.7 * speed, upside_down);
+      put_load(tape, 0, 0x5A);
+      put_load(tape, 0, 0x5A); // the same again
+      put_load(tape, 0, 0x33, 1);
+      put_load(tape, 1, 0xC3);
+      const auto file = tape.file();
+      REQUIRE(is_recording(file));
+      const auto image = read_supercharger_tape(file);
+      REQUIRE(image.size() == 2 * kSuperchargerLoad);
+      CHECK(image[0] == 0x5A);
+      CHECK(image[0xFF] == 0x5A);
+      CHECK(image[0x100] == 0);
+      CHECK(image[0x2001] == 0xF0);
+      CHECK(image[0x2010] == 4);
+      CHECK(image[kSuperchargerLoad] == 0xC3);
+      CHECK(image[kSuperchargerLoad + 0x2005] == 1);
+    }
+  }
+  TapeSound nothing(14, 20, false);
+  nothing.leader(100);
+  CHECK_THROWS(read_supercharger_tape(nothing.file()));
+}
+
+TEST_CASE("Atari 2600: the Supercharger's tapes start (local)", "[atari2600]") {
+  // both speeds, and one that is upside down
+  for (const char* name : {"killsat.flac", "killsat_2.flac", "suicidem_2.flac"}) {
+    DYNAMIC_SECTION(name) {
+      if (!std::filesystem::exists(kGames / name)) {
+        SKIP("Local software is missing: " << name);
+      }
+      TestMachine machine("atari2600", "vcs");
+      machine.insert_file("cartridge", kGames / name);
+      machine.run(180);
+      CHECK(machine.lit_pixels() > 200);
+    }
+  }
 }

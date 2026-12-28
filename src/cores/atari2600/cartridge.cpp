@@ -14,7 +14,6 @@ namespace {
 constexpr std::size_t k1K = 0x400;
 constexpr std::size_t k2K = 0x800;
 constexpr std::size_t k4K = 0x1000;
-constexpr std::size_t k8K = 0x2000;
 constexpr std::uint16_t kCartridgeBit = 0x1000;
 constexpr std::uint16_t kWindow = 0x0FFF;
 
@@ -191,6 +190,7 @@ constexpr std::int64_t kCpuClock = 1'193'182; // of the console it was made for
 constexpr std::size_t kLoadSize = 8448; // 6K, room for the program, and a page that tells of it
 constexpr std::size_t kLoadData = 0x1800;
 constexpr std::size_t kLoadHeader = 0x2000;
+constexpr std::size_t kLoadNumber = 5; // in the header
 constexpr std::size_t kPage = 0x100;
 constexpr std::uint8_t kChecksum = 0x55;
 constexpr std::uint8_t kSuperchargerRom = 3;
@@ -303,6 +303,12 @@ void Cartridge::insert(std::span<const std::uint8_t> image, Kind kind, std::size
       rom_[vector] = static_cast<std::uint8_t>(kSuperchargerReset & 0xFF);
       rom_[vector + 1] = static_cast<std::uint8_t>(kSuperchargerReset >> 8);
     }
+    // A tape goes on with other games, or tastes of them, each of which begins with a load 0.
+    games_ = 0;
+    for (std::size_t load = 0; load < loads; ++load) {
+      games_ += whole_[load * kLoadSize + kLoadHeader + kLoadNumber] == 0 ? 1 : 0;
+    }
+    games_ = std::max<std::size_t>(games_, 1);
     return;
   }
   take_game();
@@ -938,12 +944,21 @@ void Cartridge::supercharger_access(std::uint16_t address) {
   }
 }
 
-// Puts a load of the tape where its header says.
+// Puts a load of the tape where its header says. It is looked for from the start of the game whose turn it is.
 void Cartridge::supercharger_load(std::uint8_t number) {
-  for (std::size_t load = 0; load < whole_.size() / kLoadSize; ++load) {
+  const std::size_t loads = whole_.size() / kLoadSize;
+  std::size_t first = 0;
+  for (std::size_t load = 0, game = 0; load < loads; ++load) {
+    if (whole_[load * kLoadSize + kLoadHeader + kLoadNumber] == 0 && game++ == game_ % games_) {
+      first = load;
+      break;
+    }
+  }
+  for (std::size_t count = 0; count < loads; ++count) {
+    const std::size_t load = (first + count) % loads;
     const auto image = std::span(whole_).subspan(load * kLoadSize, kLoadSize);
     const auto header = image.subspan(kLoadHeader, kPage);
-    if (header[5] != number) {
+    if (header[kLoadNumber] != number) {
       continue;
     }
     const std::size_t pages = std::min<std::size_t>(header[3], kLoadData / kPage);

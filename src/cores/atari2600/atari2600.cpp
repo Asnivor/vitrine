@@ -6,10 +6,12 @@
 
 #include "cores/atari2600/atari2600.h"
 
+#include "common/hash.h"
 #include "cores/atari2600/cartridge.h"
 #include "cores/atari2600/controllers.h"
 #include "cores/atari2600/palettes.h"
 #include "cores/atari2600/recognise.h"
+#include "cores/atari2600/supercharger_tape.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/m6502_debug.h"
 #include "cores/shared/machine_base.h"
@@ -107,10 +109,12 @@ public:
         television_(*model.television), secam_(model.television == &kSecam), message_(params.message),
         controllers_(controller_), cpu_(*this, devices::M6502Variant::Nmos6502),
         cartridge_slot_(
-            {"cartridge", "Cartridge", {"a26", "bin", "rom"}, false},
-            [](std::span<const std::uint8_t> image, const std::string&) { static_cast<void>(recognise(image)); },
-            [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
-              insert(image, restored);
+            {"cartridge", "Cartridge", {"a26", "bin", "rom", "wav", "flac"}, false},
+            [this](std::span<const std::uint8_t> file, const std::string&) {
+              static_cast<void>(recognise(is_recording(file) ? played(file) : file));
+            },
+            [this](std::span<const std::uint8_t> file, const std::string&, bool restored) {
+              insert(is_recording(file) ? played(file) : file, restored);
             }),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_domain_([this](std::uint16_t address) { return peek(address); },
@@ -260,6 +264,15 @@ private:
   }
 
   // ---- the cartridge ----
+  // What is on a recording for the Supercharger. The last one is kept, as reading it takes a moment.
+  [[nodiscard]] std::span<const std::uint8_t> played(std::span<const std::uint8_t> recording) {
+    const std::uint64_t hash = fnv1a64(std::as_bytes(recording));
+    if (tape_.empty() || hash != tape_hash_) {
+      tape_ = read_supercharger_tape({recording.begin(), recording.end()});
+      tape_hash_ = hash;
+    }
+    return tape_;
+  }
   void insert(std::span<const std::uint8_t> image, bool restored) {
     if (image.empty()) {
       cartridge_.eject();
@@ -445,6 +458,8 @@ private:
   int amplitude_ = 0;
   int level_ = 0;
 
+  std::vector<std::uint8_t> tape_; // read from the recording with this hash (not state)
+  std::uint64_t tape_hash_ = 0;
   SlotBay bay_;
   ImageSlot cartridge_slot_;
   M6502Debug<Cpu> debug_;
