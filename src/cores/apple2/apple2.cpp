@@ -15,6 +15,8 @@
 #include "cores/apple2/ports.h"
 #include "cores/apple2/video.h"
 #include "devices/bus/apple2/mockingboard/mockingboard.h"
+#include "devices/bus/apple2/mouse_card/mouse_card.h"
+#include "devices/bus/apple2/parallel_card/parallel_card.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -118,6 +120,14 @@ const SettingsSchema& sync_schema_instance() {
         .for_models({"IIc", "IIc Plus", "Laser128", "Laser128EX", "Laser128EX2"});
     s.add_bool("disk_card", "Disk II card", "Install a Disk II card in slot 6 on the Apple II through IIe.", true);
     s.add_bool("mockingboard", "Mockingboard", "Install a Mockingboard, a stereo sound card, in slot 4.", true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000", "Ace2200"});
+    s.add_bool("parallel_card", "Printer card",
+               "Install Apple's parallel card in slot 1, with a printer. What it prints goes to a file.", true)
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+                     "Enhanced IIe", "TK3000"});
+    s.add_bool("mouse_card", "Mouse card",
+               "Install Apple's mouse card, in slot 4 or, beside a Mockingboard, in slot 5.", false)
         .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
                      "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool("programmers_aid", "Programmer's Aid #1", "Install the optional $D000 ROM on the original Apple II.",
@@ -258,8 +268,8 @@ public:
       media_slots_.push_back({"disk35_1", "Built-in 3.5\" drive", images});
       media_slots_.push_back({"disk35_2", "External 3.5\" drive", images});
     }
-    if (!compact_ && !is_cec(model_) && params.sync_settings.get_bool("mockingboard")) {
-      mockingboard_.emplace(static_cast<int>(kCpuHz), static_cast<int>(kMasterHz));
+    if (!compact_ && !is_cec(model_)) {
+      fit_cards(params);
     }
     if (compact_ || prints_in_parallel()) {
       printed_.reserve(devices::Mos6551::kSentRoom);
@@ -331,7 +341,7 @@ public:
     for (unsigned p = 0; p < 3; ++p) {
       buttons_[p] = controller_.add_button("Button " + std::to_string(p), "Game port");
     }
-    if (compact_) {
+    if (compact_ || mouse_card_) {
       mouse_x_ = controller_.add_axis("P1 Mouse X", {-127, 127, 0}, "Mouse");
       mouse_y_ = controller_.add_axis("P1 Mouse Y", {-127, 127, 0}, "Mouse");
       mouse_button_ = controller_.add_button("P1 Mouse Left", "Mouse");
@@ -403,11 +413,8 @@ public:
           tick_plus(clocks);
         } else if (laser_) {
           tick_laser(clocks);
-        } else if (mockingboard_) {
-          mockingboard_->begin_cycle();
-          cpu_.set_irq(mockingboard_->irq());
-          tick_cpu();
-          mockingboard_->end_cycle();
+        } else if (mockingboard_ || mouse_card_) {
+          tick_cards();
         } else {
           tick_cpu();
         }
@@ -454,7 +461,7 @@ public:
   void put_settings(const SettingsValues& settings) override { video_.settings(settings.get_string("colour")); }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("Apple2", 4, [&] {
+    ar.section("Apple2", 5, [&] {
       const bool old = ar.is_reading() && ar.section_version() < 2; // before the IIc's ports and the Laser 128
       cpu_.sync_state(ar);
       ar.sync_array("MainRam", std::span(main_));
@@ -551,6 +558,13 @@ public:
       if (mockingboard_ && !(ar.is_reading() && ar.section_version() < 4)) {
         mockingboard_->sync_state(ar);
       }
+      const bool before_cards = ar.is_reading() && ar.section_version() < 5;
+      if (parallel_card_ && !before_cards) {
+        parallel_card_->sync_state(ar);
+      }
+      if (mouse_card_ && !before_cards) {
+        mouse_card_->sync_state(ar);
+      }
       synth_.sync_state(ar);
     });
   }
@@ -638,7 +652,107 @@ private:
     if (mockingboard_) {
       mockingboard_->reset();
     }
+    if (parallel_card_) {
+      parallel_card_->reset();
+    }
+    if (mouse_card_) {
+      mouse_card_->reset();
+    }
     cpu_.set_irq(false);
+  }
+
+  // ---- the cards in the II's to the IIe's slots ----
+  void fit_cards(const CoreCreateParams& params) {
+    const auto& settings = params.sync_settings;
+    if (settings.get_bool("mockingboard")) {
+      mockingboard_.emplace(static_cast<int>(kCpuHz), static_cast<int>(kMasterHz));
+    }
+    if (settings.get_bool("parallel_card") && !(board_ && board_->parallel_printer())) {
+      if (auto rom = load(params, kParallelCard, false); !rom.empty()) {
+        parallel_card_.emplace(std::move(rom));
+      }
+    }
+    if (settings.get_bool("mouse_card")) {
+      auto rom = load(params, kMouseCard[0], false), program = load(params, kMouseCard[1], false);
+      if (!rom.empty() && !program.empty()) {
+        mouse_card_.emplace(std::move(rom), std::move(program));
+        mouse_slot_ = mockingboard_ ? 5 : 4;
+      } else if (params.message) {
+        params.message("The mouse card's ROMs are missing. The card isn't fitted.");
+      }
+    }
+  }
+  void tick_cards() {
+    if (mockingboard_) {
+      mockingboard_->begin_cycle();
+    }
+    if (mouse_card_) {
+      mouse_card_->tick();
+    }
+    cpu_.set_irq((mockingboard_ && mockingboard_->irq()) || (mouse_card_ && mouse_card_->irq()));
+    tick_cpu();
+    if (mockingboard_) {
+      mockingboard_->end_cycle();
+    }
+  }
+  // Whether `a` is in the page of the slot, which the IIe's own firmware can cover.
+  [[nodiscard]] bool in_slot(std::uint16_t a, unsigned slot) const {
+    return (a >> 8) == 0xc0U + slot && !switches_.intcxrom;
+  }
+  [[nodiscard]] static bool in_ports(std::uint16_t a, unsigned slot) { return (a >> 4) == 0xc08U + slot; }
+  static constexpr unsigned kPrinterSlot = 1;
+
+  // What a card shows at `a`, or -1.
+  [[nodiscard]] int peek_card(std::uint16_t a) const {
+    if (parallel_card_) {
+      if (in_slot(a, kPrinterSlot)) {
+        return parallel_card_->peek_rom(static_cast<std::uint8_t>(a), cycles_);
+      }
+      if (in_ports(a, kPrinterSlot)) {
+        return parallel_card_->peek_port(a & 15, floating_, cycles_);
+      }
+    }
+    if (mouse_card_) {
+      if (in_slot(a, mouse_slot_)) {
+        return mouse_card_->rom(static_cast<std::uint8_t>(a));
+      }
+      if (in_ports(a, mouse_slot_)) {
+        return mouse_card_->peek_port(a & 15);
+      }
+    }
+    return -1;
+  }
+  int read_card(std::uint16_t a) {
+    if (parallel_card_ && in_slot(a, kPrinterSlot)) {
+      return parallel_card_->read_rom(static_cast<std::uint8_t>(a), cycles_);
+    }
+    if (mouse_card_ && in_ports(a, mouse_slot_)) {
+      return mouse_card_->read_port(a & 15);
+    }
+    const int value = peek_card(a);
+    if (parallel_card_ && in_ports(a, kPrinterSlot)) {
+      parallel_card_->read_port(a & 15);
+    }
+    return value;
+  }
+  // Whether the write was a card's.
+  bool write_card(std::uint16_t a, std::uint8_t value) {
+    if (parallel_card_ && in_slot(a, kPrinterSlot)) {
+      parallel_card_->write_rom();
+      return true;
+    }
+    if (parallel_card_ && in_ports(a, kPrinterSlot)) {
+      const auto printed = parallel_card_->write_port(a & 15, value, cycles_);
+      if (printed && printed_.size() < printed_.capacity()) {
+        printed_.push_back(*printed);
+      }
+      return true;
+    }
+    if (mouse_card_ && in_ports(a, mouse_slot_)) {
+      mouse_card_->write_port(a & 15, value);
+      return true;
+    }
+    return false;
   }
 
   // ---- the machines that weren't Apple's ----
@@ -658,7 +772,7 @@ private:
     }
   }
   [[nodiscard]] bool prints_in_parallel() const {
-    return (laser_ && laser_->parallel()) || (board_ && board_->parallel_printer());
+    return (laser_ && laser_->parallel()) || (board_ && board_->parallel_printer()) || parallel_card_;
   }
   [[nodiscard]] CloneBoard::View view() const {
     return {switches_.intcxrom, switches_.slotc3, switches_.intc8, switches_.ramrd, switches_.altzp, switches_.lc_read};
@@ -1007,6 +1121,9 @@ private:
   void read_controls(const InputFrame& input) {
     if (compact_) {
       read_mouse(input);
+    } else if (mouse_card_) {
+      mouse_card_->move(input.axis(mouse_x_), input.axis(mouse_y_));
+      mouse_card_->set_button(input.pressed(mouse_button_));
     }
     const bool caps = pressed(input, caps_);
     if (caps && !caps_held_)
@@ -1335,6 +1452,8 @@ private:
       return *data;
     if (a < 0xc000)
       return floating_;
+    if (const int value = peek_card(a); value >= 0)
+      return static_cast<std::uint8_t>(value);
     if (a < 0xc100)
       return io_peek(a & 255);
     if (shows_mig(a)) {
@@ -1404,7 +1523,13 @@ private:
       return status(deck_.ear_bit(static_cast<std::int64_t>(cycles_)));
     if (shows_mockingboard(a))
       return mockingboard_->read(static_cast<std::uint8_t>(a));
+    if ((a >> 12) == 0xc) {
+      if (const int value = read_card(a); value >= 0)
+        return static_cast<std::uint8_t>(value);
+    }
     const auto value = peek(a);
+    if (a == 0xcfff && mouse_card_)
+      mouse_card_->see_strobe(value);
     if (laser_)
       touch_laser(a);
     if (board_)
@@ -1436,6 +1561,9 @@ private:
     }
     if (shows_mockingboard(a)) {
       mockingboard_->write(static_cast<std::uint8_t>(a), value, synth_, static_cast<int>(frame_clock()));
+      return;
+    }
+    if ((a >> 12) == 0xc && write_card(a, value)) {
       return;
     }
     if (auto* data = ram(a, true)) {
@@ -1817,6 +1945,9 @@ private:
   Video video_;
   devices::StereoSynth synth_;
   std::optional<devices::Mockingboard> mockingboard_;
+  std::optional<devices::ParallelCard> parallel_card_;
+  std::optional<devices::MouseCard> mouse_card_;
+  unsigned mouse_slot_ = 0;
   bool compact_;
   Ports ports_;
   std::optional<LaserBoard> laser_;
@@ -1992,6 +2123,8 @@ public:
       add(std::span(&kAid, 1));
       add(std::span(&kDisk, 1));
       add(std::span(&kSequencer, 1));
+      add(std::span(&kParallelCard, 1));
+      add(kMouseCard);
       return entries;
     }();
     return requirements;

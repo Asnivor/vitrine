@@ -145,6 +145,13 @@ inline constexpr Rom kDisk{"disk2", "a2diskii_341-0027-a.p5", "d4181c9f046aafc3f
 inline constexpr Rom kSequencer{"disk2_sequencer", "a2diskii_341-0028-a.rom",
                                 "e5c38009b679757b410809bc09a85008ab83212b", 256};
 
+inline constexpr Rom kParallelCard{"parallel_card", "a2pic_341-0057.7b", "de8aa285dcac88b1cc80ec9128b092833f5174b6",
+                                   512};
+inline constexpr Rom kMouseCard[] = {
+    {"mouse_card", "a2mouse_341-0270-c.4b", "3a9d881a8a8d30f55b9719aceebbcf717f829d6f", 2048},
+    {"mouse_card_mcu", "a2mouse_341-0269.2b", "3a2baa6648efe4456d3ec3721216e57c64f7acfc", 2048},
+};
+
 inline std::string firmware_id(const Rom& rom) { return std::string("apple2.") + rom.id; }
 
 inline std::vector<std::uint8_t> load(const emu::CoreCreateParams& params, const Rom& rom, bool needed = true) {

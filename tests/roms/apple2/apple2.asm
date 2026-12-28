@@ -9,6 +9,7 @@
 ;   what is in each slot's page and in the 2K that the slots share; the IIc's second bank;
 ;   the IIc Plus's MIG, built-in drive and accelerator;
 ;   a Mockingboard in slot 4: its timers, their interrupt, its sound chips' registers, and a tone on each side;
+;   a parallel card in slot 1: its program's moving pages, and its printer busy and ready;
 ;   the interrupts of the vertical blanking, the serial chip, the memory expansion, the EX/2's clock and drive bank;
 ;   letters inverse, flashing and plain; the three push buttons; and the code of each key.
         cpu 6502
@@ -1401,7 +1402,8 @@ mocking:
         sbc SAVE
         cmp #4
         beq .there
-.none:  jmp none
+.none:  jsr none
+        jmp printer
 .there: lda #0
         sta FAULT
         ldy #0                  ; each half: its page's $00, then $80
@@ -1417,17 +1419,17 @@ mocking:
 .put:   dex
         bmi .read
         txa
-        jsr .latch
+        jsr psg_latch
         lda psg_values,x
         sta $C401,y
         lda #6
-        jsr .strobe
+        jsr psg_strobe
         jmp .put
 .read:  ldx #14
 .get:   dex
         bmi .timer
         txa
-        jsr .latch
+        jsr psg_latch
         lda #0
         sta $C403,y
         lda #5
@@ -1451,7 +1453,7 @@ mocking:
         sta $C405,y
         cli
         lda #60                 ; the tone, for five frames
-        jsr .wait
+        jsr psg_wait
         sei
         lda TICKS
         cmp #1
@@ -1466,16 +1468,54 @@ mocking:
         ldy #$80
         jmp .half
 .done:  lda FAULT
+        jsr verdict
+
+; ---- the parallel card in slot 1, whose program is printer.bin ----
+printer:
+        ldx #12
+        lda #lo(t_printer)
+        ldy #hi(t_printer)
+        jsr line
+        lda $C100               ; its pages change places, and a read lets it strobe (each byte is its place, EOR $5A)
+        cmp #$1A
+        beq .there
+        jmp none
+.there: lda $C140
+        cmp #$5A
+        bne .bad
+        lda $C093               ; ready, with paper
+        cmp #$DF
+        bne .bad
+        lda #$56                ; V
+        sta $C090
+        ldx $C094               ; busy
+        bmi .bad
+        lda $C1C0               ; and its program waits
+        cmp #$9A
+        bne .bad
+        ldx #30
+.wait:  dex
+        bne .wait
+        ldx $C094
+        bpl .bad
+        lda $C1C0
+        cmp #$DA
+        bne .bad
+        lda #0
+        jmp verdict
+.bad:   lda #1
         jmp verdict
 
-.latch: sta $C401,y
+psg_latch:
+        sta $C401,y
         lda #7
-.strobe:
+psg_strobe:
         sta $C400,y
         lda #4
         sta $C400,y
         rts
-.wait:  sta COUNT
+psg_wait:
+        sta COUNT
 .outer: ldx #0
 .inner: dex
         bne .inner
@@ -1528,6 +1568,8 @@ t_bank: db "SECOND BANK",0
 t_irq:  db "INTERRUPTS",0
 t_mocking:
         db "MOCKINGBOARD",0
+t_printer:
+        db "PRINTER CARD",0
 t_serial:
         db "SERIAL",0
 t_expansion:

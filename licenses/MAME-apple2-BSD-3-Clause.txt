@@ -1,4 +1,8 @@
 SPDX-License-Identifier: BSD-3-Clause
+MAME src/devices/bus/a2bus/mouse.cpp
+copyright-holders: R. Belmont
+MAME src/devices/bus/a2bus/a2pic.cpp
+copyright-holders: Vas Crabb
 MAME src/mame/apple/apple2e.cpp
 copyright-holders: R. Belmont
 MAME src/mame/apple/apple2.cpp

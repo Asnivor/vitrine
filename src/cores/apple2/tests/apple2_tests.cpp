@@ -25,7 +25,7 @@ namespace {
 const auto kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 std::unique_ptr<host::Session> machine(std::string_view model, std::string_view revision = "255",
-                                       bool disk_card = false) {
+                                       bool disk_card = false, bool mouse_card = false) {
   const auto* factory = cores::find_core("apple2");
   REQUIRE(factory != nullptr);
   static host::FirmwareManager firmware(kLocal / "firmware", {});
@@ -38,6 +38,7 @@ std::unique_ptr<host::Session> machine(std::string_view model, std::string_view 
   sync.set_from_string("model", model);
   sync.set_from_string("iic_rom", revision);
   sync.set("disk_card", disk_card);
+  sync.set("mouse_card", mouse_card);
   settings.set_from_string("colour", "White");
   try {
     return std::make_unique<host::Session>(*factory, sync, settings, options);
@@ -484,23 +485,135 @@ TEST_CASE("Apple II hi-res and lo-res colours have their documented hues", "[app
   check("COLOR 8, brown", c, c.r > c.b + 40 && c.g > c.b);
 }
 
-TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (local)", "[apple2]") {
-  auto s = machine("II+", "255");
-  run(*s, 90);
-  host::Typist typist(s->core(), "apple2");
-  const auto type_in = [&](const char* text) {
-    typist.type(text);
+namespace {
+
+void type_in(host::Session& s, const char* text) {
+  host::Typist typist(s.core(), "apple2");
+  typist.type(text);
+  while (typist.busy()) {
+    auto input = s.make_input();
+    typist.fill(input);
+    s.run_frame(input);
+  }
+}
+
+} // namespace
+
+TEST_CASE("Apple II: PR#1 prints on the parallel card (local)", "[apple2]") {
+  for (const std::string_view model : {"II+", "Enhanced IIe"}) {
+    INFO(model);
+    auto s = machine(model, "255");
+    auto* printer = s->core().service<emu::Printer>();
+    if (printer == nullptr) {
+      SKIP("no local parallel card ROM");
+    }
+    run(*s, 90);
+    host::Typist typist(s->core(), "apple2");
+    typist.type("PR#1\nPRINT \"HELLO \";6*7\nPR#0\n");
+    std::string paper;
     while (typist.busy()) {
       auto input = s->make_input();
       typist.fill(input);
       s->run_frame(input);
+      for (const auto byte : printer->printed()) {
+        paper.push_back(static_cast<char>(byte));
+      }
+    }
+    INFO(paper);
+    INFO(screen(*s));
+    CHECK(paper.find("HELLO 42\r") != std::string::npos);
+  }
+}
+
+TEST_CASE("Apple II: the mouse card gives BASIC the mouse's place and button (local)", "[apple2]") {
+  auto s = machine("Enhanced IIe", "255", false, true);
+  const auto x = s->core().controller().find_axis("P1 Mouse X"), y = s->core().controller().find_axis("P1 Mouse Y");
+  const auto button = s->core().controller().find_button("P1 Mouse Left");
+  if (!x) {
+    SKIP("no local mouse card ROMs");
+  }
+  REQUIRE((y && button));
+  run(*s, 90);
+  type_in(*s,
+          "10 PR#5:PRINT CHR$(1):PR#0:IN#5\n20 INPUT \"\";X,Y,B:VTAB 20:PRINT X;\" \";Y;\" \";B;\"  \":GOTO 20\nRUN\n");
+  run(*s, 60);
+  for (int frame = 0; frame < 20; ++frame) {
+    auto input = s->make_input();
+    input.set_axis(*x, 10);
+    input.set_axis(*y, 5);
+    s->run_frame(input);
+  }
+  run(*s, 30);
+  const auto up = screen(*s);
+  INFO(up);
+  CHECK(up.find("200 100 4") != std::string::npos);
+  auto input = s->make_input();
+  input.set_pressed(*button, true);
+  for (int frame = 0; frame < 30; ++frame) {
+    s->run_frame(input);
+  }
+  const auto down = screen(*s);
+  INFO(down);
+  CHECK(down.find("200 100 1") != std::string::npos);
+}
+
+TEST_CASE("Apple II: MousePaint's pointer follows the mouse card's interrupts (local)", "[apple2]") {
+  const auto disk = read_file(kLocal / "apple2/cards/mousepaint.dsk");
+  if (disk.empty()) {
+    SKIP("no local MousePaint");
+  }
+  auto s = machine("Enhanced IIe", "255", true, true);
+  const auto x = s->core().controller().find_axis("P1 Mouse X"), y = s->core().controller().find_axis("P1 Mouse Y");
+  const auto button = s->core().controller().find_button("P1 Mouse Left");
+  if (!x) {
+    SKIP("no local mouse card ROMs");
+  }
+  REQUIRE((y && button));
+  auto* media = s->core().service<emu::MediaBay>();
+  media->add(0, disk, "mousepaint.dsk");
+  const auto drag = [&](int frames, int dx, int dy, bool down) {
+    auto input = s->make_input();
+    input.set_axis(*x, dx);
+    input.set_axis(*y, dy);
+    input.set_pressed(*button, down);
+    for (int i = 0; i < frames; ++i) {
+      s->run_frame(input);
     }
   };
+  const auto picture = [&] {
+    const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
+    std::vector<int> bytes;
+    for (std::uint64_t a = 0x2000; a < 0x4000; ++a) {
+      bytes.push_back(ram->peek(a));
+    }
+    return bytes;
+  };
+  run(*s, 1500);
+  drag(10, 0, 0, true); // to the drawing
+  run(*s, 900);
+  const auto before = picture();
+  run(*s, 30);
+  CHECK(picture() == before);
+  drag(30, 5, 3, false);
+  run(*s, 30);
+  const auto after = picture();
+  int changed = 0; // an arrow gone from one place and drawn in another
+  for (std::size_t i = 0; i < before.size(); ++i) {
+    changed += before[i] != after[i] ? 1 : 0;
+  }
+  INFO(changed);
+  CHECK(changed > 15);
+  CHECK(changed < 80);
+}
+
+TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (local)", "[apple2]") {
+  auto s = machine("II+", "255");
+  run(*s, 90);
   // the 6522s' ports as outputs, and a tone on the second one's chip
-  type_in("10 V=50304:POKE V+3,255:POKE V+2,7:POKE V,0:POKE V,4\n"
-          "20 FOR I=1 TO 3:READ R,D:POKE V+1,R:POKE V,7:POKE V,4:POKE V+1,D:POKE V,6:POKE V,4:NEXT\n"
-          "30 DATA 0,100,7,62,8,15\n"
-          "RUN\n");
+  type_in(*s, "10 V=50304:POKE V+3,255:POKE V+2,7:POKE V,0:POKE V,4\n"
+              "20 FOR I=1 TO 3:READ R,D:POKE V+1,R:POKE V,7:POKE V,4:POKE V+1,D:POKE V,6:POKE V,4:NEXT\n"
+              "30 DATA 0,100,7,62,8,15\n"
+              "RUN\n");
   long long level[2] = {0, 0};
   for (int i = 0; i < 120; ++i) {
     s->run_frame(s->make_input());
@@ -513,7 +626,7 @@ TEST_CASE("Apple II: a Mockingboard's timers and its two sides, from BASIC (loca
   INFO(level[0] << " " << level[1]);
   CHECK(level[1] > 50 * (level[0] + 1000));
   // a program looks for the card by its timer: 8 cycles between two reads of its low byte
-  type_in("CALL-151\n300:AD 04 C4 8D 40 03 AD 04 C4 8D 41 03 60\n300G\n");
+  type_in(*s, "CALL-151\n300:AD 04 C4 8D 40 03 AD 04 C4 8D 41 03 60\n300G\n");
   run(*s, 30);
   const auto* ram = s->core().service<emu::MemoryDomains>()->main_memory();
   CHECK(static_cast<std::uint8_t>(ram->peek(0x340) - ram->peek(0x341)) == 8);

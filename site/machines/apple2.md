@@ -21,3 +21,11 @@ The `.dsk`, `.do` and `.po` formats only store the data on a disk, so copy-prote
 ## Sound card
 
 The Apple II to the IIe have a Mockingboard in slot 4. Games that support it, such as *Skyfox* and *Ultima IV*, find it and play their music in stereo. To take it out, turn off **Mockingboard** in the machine's settings.
+
+## Printing
+
+The Apple II to the IIe have Apple's parallel printer card in slot 1. Type `PR#1` to print what follows and `PR#0` to go back to the screen. In a program that asks for the interface card, choose the Apple parallel card in slot 1. The pages go to a file in the `printer` folder, beside your saved states.
+
+## Mouse
+
+The IIc and the Laser 128 have a mouse as standard. For the Apple II to the IIe, turn on **Mouse card** in the machine's settings. It goes in slot 4, or in slot 5 if the Mockingboard is fitted.

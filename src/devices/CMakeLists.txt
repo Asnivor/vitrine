@@ -373,8 +373,13 @@ add_library(vitrine_devices STATIC
   sound/ay3891x/ay3891x.h
   bus/apple2/mockingboard/mockingboard.cpp
   bus/apple2/mockingboard/mockingboard.h
+  bus/apple2/mouse_card/mouse_card.cpp
+  bus/apple2/mouse_card/mouse_card.h
+  bus/apple2/parallel_card/parallel_card.h
   bus/nubus/nubus.cpp
   bus/nubus/nubus.h
+  cpu/m6805/m6805.h
+  cpu/m68705p3/m68705p3.h
   cpu/m68hc05/m68hc05.h
   sound/dfac/dfac.h
   sound/asc/asc.cpp
@@ -1132,6 +1137,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/dl1416/tests/dl1416_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/adamnet/tests/adamnet_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mockingboard/tests/mockingboard_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/mouse_card/tests/mouse_card_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/bus/apple2/parallel_card/tests/parallel_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/hexbus/tests/hexbus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_harte_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m6502/tests/m6502_program_tests.cpp
@@ -1164,6 +1171,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/bus/nubus/tests/nubus_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/controllers/swim/tests/swim_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/a2r/tests/a2r_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68705p3/tests/m68705p3_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/m68hc05/tests/m68hc05_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/egret/tests/egret_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/mac_pmu/tests/mac_pmu_tests.cpp

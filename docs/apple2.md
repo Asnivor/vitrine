@@ -190,6 +190,8 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Printer | The Laser 128's: Parallel or Serial |
 | Memory expansion | None, 256K to 1024K: IIc with ROM 3 or 4, IIc Plus, Laser 128 from ROM 4.1 |
 | Mockingboard | On by default, in slot 4 of the II to the IIe and their compatibles (not the CECs): two 6522s and two AY-3-8913s, one heard on each side ([its README](../src/devices/bus/apple2/mockingboard/README.md)). Games that look for the card play their music on it. |
+| Printer card | On by default, in slot 1 of the same machines but the Ace 2200, which has a port of its own: Apple's Parallel Printer Interface Card with a printer ([its README](../src/devices/bus/apple2/parallel_card/README.md)). `PR#1` prints; the host keeps the pages in a file. |
+| Mouse card | Off by default: Apple's mouse card with its own microcontroller, in slot 4, or 5 beside a Mockingboard ([its README](../src/devices/bus/apple2/mouse_card/README.md)). |
 | Disk II card | On by default. The IIc uses its internal controller. |
 | Programmer's Aid #1 | Off by default. Optional $D000 ROM on the original II. |
 | Colour | NTSC, Green, Amber, White. Cosmetic. |
@@ -308,8 +310,8 @@ AppleWin source was incorporated. The Pravetz keyboards are from photographs on 
   description when a tape starts or changes block.
 - The Pravetz character generators (`pravetz82_chr.bin`, `pravetz8m_chr.bin`), the 8M's Z80 board and the Pravetz 8C.
 - The Mockingboard's speech chips, and the card in an Apple IIGS.
-- For the II to the IIe: mouse card, serial and Super Serial Card, printers, ProDOS clocks,
-  CP/M cards and Videx 80-column card.
+- For the II to the IIe: serial and Super Serial Card, ProDOS clocks, CP/M cards and Videx 80-column card. The
+  parallel card's interrupts and switches.
 
 ## Review notes (main session, 2026-12-12)
 

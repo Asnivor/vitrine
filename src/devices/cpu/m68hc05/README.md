@@ -2,7 +2,7 @@
 
 # MC68HC05E1
 
-Motorola's HC05 processor as the MC68HC05E1 microcontroller has it: `M68hc05<Link>`. Apple's Egret (`io/egret/`), the
+Motorola's HC05 processor (`cpu/m6805/`) as the MC68HC05E1 microcontroller has it: `M68hc05<Link>`. Apple's Egret (`io/egret/`), the
 power, clock and Desktop Bus chip of the Macintosh LC and later, is one with Apple's program in it.
 
 - Every HC05 instruction with the flags and cycles of Motorola's *M68HC05 Applications Guide*. An instruction's time
