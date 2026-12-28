@@ -36,8 +36,8 @@ public:
   // Bytes that still fit in the queue.
   [[nodiscard]] std::uint8_t space() const { return static_cast<std::uint8_t>((read_ - write_) & kMask); }
   [[nodiscard]] bool busy() const { return chip_.busy(); }
-  // The queue has run empty: the processor's interrupt.
-  [[nodiscard]] bool take_empty() { return std::exchange(ran_empty_, false); }
+  // It took a byte and at least half the queue is free: the processor's interrupt.
+  [[nodiscard]] bool take_ask() { return std::exchange(asks_, false); }
 
   void sync_state(emu::StateArchive& archive);
 
@@ -51,7 +51,7 @@ private:
   std::uint8_t read_ = kMask; // the last byte that was taken
   std::uint8_t write_ = 0;    // the next one's place
   std::uint8_t control_ = 0;
-  bool ran_empty_ = false;
+  bool asks_ = false;
   int time_ = 0;
 };
 

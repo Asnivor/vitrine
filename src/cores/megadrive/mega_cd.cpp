@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND ISC AND MIT
 // Copyright (C) 2026 Vitrine contributors
 // Derived from: ares @ 620acad1fa ares/md/mcd/{bus-internal,bus-external,io-internal,io-external,mcd,timer}.cpp (the
-// maps, the registers, the subcode's place), Copyright (c) 2004-2025 ares team, Near et al Derived from:
-// krikzz/mega-ed-pub @ 80708bec1c fpga/mapper/lib_mcd/{mcd,wram_ctrl,cdc,cdd,irq_ctrl,var}.sv (who has the word RAM and
-// who waits for it, the interrupts, the copying out of the decoder, the timers, what registers read as), Copyright (c)
-// 2026 krikzz
+// maps, the registers, the subcode's place), Copyright (c) 2004-2025 ares team, Near et al
+//
+// Derived from: krikzz/mega-ed-pub @ 80708bec1c fpga/mapper/lib_mcd/{mcd,wram_ctrl,cdc,cdd,irq_ctrl,var}.sv (who has the
+// word RAM and who waits for it, the interrupts, the copying out of the decoder, the timers, what registers read as),
+// Copyright (c) 2026 krikzz
 
 // The second processor's map:
 //   000000h  512K, which the console can look into 128K at a time while this processor is stopped
@@ -148,7 +149,6 @@ private:
   std::int64_t own_part_;
   std::int64_t console_part_;
   std::unique_ptr<megacd::Processor> cpu_;
-  std::unique_ptr<megacd::Processor> saved_; // before an instruction that may have to wait
   Lc8951 decoder_;
   Rotation rotation_{words_};
 
@@ -243,7 +243,34 @@ public:
     }
   }
 
+  // What an instruction of the 68000 changes, to take one back: by hand, as Moira's own copy is far too slow to be made
+  // before each.
+  void keep() { kept_ = {reg, queue, flags, readBuffer, writeBuffer, fcl, fcSource, ipl}; }
+  void take_back() {
+    reg = kept_.registers;
+    queue = kept_.queue;
+    flags = kept_.flags;
+    readBuffer = kept_.read_buffer;
+    writeBuffer = kept_.write_buffer;
+    fcl = kept_.function_code;
+    fcSource = kept_.function_source;
+    ipl = kept_.level;
+  }
+
   Unit& unit_;
+
+private:
+  struct Kept {
+    Registers registers;
+    PrefetchQueue queue;
+    int flags = 0;
+    std::uint16_t read_buffer = 0;
+    std::uint16_t write_buffer = 0;
+    std::uint8_t function_code = 0;
+    std::uint8_t function_source = 0;
+    std::uint8_t level = 0; // so that a new one is noticed again
+  };
+  Kept kept_{};
 };
 
 struct CpuArchive {
@@ -308,7 +335,7 @@ void put_lanes(std::uint16_t& word, std::uint16_t value, int lanes) {
 
 MegaCd::Unit::Unit(std::span<const std::uint8_t> bios, int crystal, devices::StereoSynth& synth)
     : synth_(synth), own_part_(std::int64_t{kClock} * kConsoleClocks), console_part_(crystal),
-      cpu_(std::make_unique<Processor>(*this)), saved_(std::make_unique<Processor>(*this)) {
+      cpu_(std::make_unique<Processor>(*this)) {
   const std::int64_t common = std::gcd(own_part_, console_part_);
   own_part_ /= common;
   console_part_ /= common;
@@ -418,11 +445,11 @@ void MegaCd::Unit::run_to(std::int64_t now) {
     // An instruction that reads the word RAM while it is the console's is taken back, and tried again later.
     snapshot_ = !words_here();
     if (snapshot_) {
-      saved_->copyState(*cpu_);
+      cpu_->keep();
     }
     cpu_->execute_instruction();
     if (snapshot_ && waiting_ && late_count_ == 0) {
-      cpu_->copyState(*saved_);
+      cpu_->take_back();
       cpu_->setIPL(level_);
     }
   }

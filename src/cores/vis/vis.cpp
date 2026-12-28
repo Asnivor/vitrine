@@ -64,7 +64,7 @@ constexpr int kSoundHz = 3'579'545;
 constexpr int kOplMultiplier = 4;
 constexpr std::int64_t kSlowStep = 50 * kMicrosecond;
 constexpr std::int64_t kShortestFrame = kTicksPerSecond / 125;
-constexpr std::int64_t kLongestFrame = kTicksPerSecond / 20;
+constexpr std::int64_t kLongestFrame = kTicksPerSecond / 25; // the synthesizer has room for 2048 samples
 
 constexpr std::uint32_t kAddressMask = 0x3FFFFF;
 constexpr std::uint32_t kPageMask = 0xFFF;
@@ -1046,7 +1046,7 @@ public:
             {"P1 Down", "Down, Pad1 Down, Pad1 LStickDown"},
             {"P1 Left", "Left, Pad1 Left, Pad1 LStickLeft"},
             {"P1 Right", "Right, Pad1 Right, Pad1 LStickRight"},
-            {"P1 A", "Z, Enter, Pad1 A"},
+            {"P1 A", "Z, Return, Pad1 A"},
             {"P1 B", "X, Pad1 B"},
             {"P1 1", "1, Pad1 X"},
             {"P1 2", "2, Pad1 Y"},

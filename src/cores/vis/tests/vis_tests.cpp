@@ -17,7 +17,7 @@ using cores::testing::TestMachine;
 
 namespace {
 
-const std::filesystem::path kDiscs = cores::testing::kLocalData / "consoles/vis/unpacked";
+const std::filesystem::path kDiscs = cores::testing::kLocalData / "consoles/vis";
 
 } // namespace
 
@@ -60,8 +60,8 @@ TEST_CASE("VIS: its own screen comes without a disc", "[vis]") {
 
 TEST_CASE("VIS: discs start", "[vis]") {
   for (const char* disc :
-       {"Links - The Challenge of Golf (USA).cue", "Rick Ribbit - Adventures in Early Learning (USA).cue",
-        "Title Sampler (USA).cue", "Mercer Mayer's Just Grandma and Me (USA) (En,Ja,Es).cue"}) {
+       {"Links - The Challenge of Golf (USA).zip", "Rick Ribbit - Adventures in Early Learning (USA).zip",
+        "Title Sampler (USA).zip", "Mercer Mayer's Just Grandma and Me (USA) (En,Ja,Es).zip"}) {
     DYNAMIC_SECTION(disc) {
       TestMachine machine("vis", "");
       machine.insert_file("cdrom", kDiscs / disc);
@@ -73,7 +73,7 @@ TEST_CASE("VIS: discs start", "[vis]") {
 
 TEST_CASE("VIS: the same after going back to a state", "[vis][determinism]") {
   TestMachine machine("vis", "");
-  machine.insert_file("cdrom", kDiscs / "Title Sampler (USA).cue");
+  machine.insert_file("cdrom", kDiscs / "Title Sampler (USA).zip");
   cores::testing::check_replay(machine, 2400, [](int frame) {
     return frame % 200 < 10 ? std::vector<std::string>{"P1 A"} : std::vector<std::string>{};
   });

@@ -47,7 +47,7 @@
         "wanted": [
           "RAM 64K        GOOD",
           "VERSION        40",
-          "VOICE'S QUEUE  3F ",
+          "VOICE QUEUE    3F ",
           "TIMES ASKED    0003 3F",
           "KEYS           6F",
           "PAGE           03"
@@ -102,7 +102,7 @@
         "wanted": [
           "RAM 64K        GOOD",
           "VERSION        20",
-          "VOICE'S QUEUE  3F ",
+          "VOICE QUEUE    3F ",
           "TIMES ASKED    0003 3F",
           "KEYS           6F",
           "PAGE           03"

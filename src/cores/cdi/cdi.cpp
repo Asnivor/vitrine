@@ -292,6 +292,10 @@ public:
       }
       return;
     }
+    if (memory(address) != nullptr) { // the ROM: OS-9 writes to one of its modules there, and nothing comes of it
+      wait(address);
+      return;
+    }
     switch (address >> 14) {
     case kCdicPart:
       cdic_.write(address & 0x3FFF, value, mask);

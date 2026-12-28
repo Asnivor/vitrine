@@ -495,7 +495,7 @@ private:
       bios = params.firmware(model_.bios);
     }
     if (!bios || bios->size() != megadrive::MegaCd::kBiosBytes) {
-      throw std::runtime_error(std::string(model_.name) + " needs its boot ROM, of 128K");
+      throw std::runtime_error(std::string(model_.name) + " needs its boot ROM, of 128K: see the firmware manager");
     }
     cd_ = std::make_unique<megadrive::MegaCd>(*bios, model_.pal ? kPalCrystal : kNtscCrystal, synth_);
     if (params.sync_settings.get_bool("cd_ram")) {

@@ -30,13 +30,15 @@ The pages' pictures aren't in the cartridge images, so that one has to know, or 
 - The Mega Drive's 68000, 64K of RAM and 315-5313 with its tones ([megadrive.md](megadrive.md)), without the Z80 and the YM2612.
 - **The registers** at 800000h: the version, the keys, the pen's place, a bit for each page that is turned, the voice.
 - **The voice** is a [315-5641](../src/devices/sound/sega315_5641/README.md): a uPD7759 at twice the clock, with a queue of 64 bytes and an interrupt of
-  level 3 when that is empty.
+  level 3 while half of that or more is free.
 - The books' memories and banks are the Mega Drive cartridges'.
 
 ## Open
 
 - Interrupts of levels 2 and 5: some books have code for them, but what causes them isn't known.
-- What writing "SEGA" at 800018h does, and the lower half of the voice's control port.
+- What writing "SEGA" at 800018h does.
+- The lower half of the voice's control port, which holds an attenuation and a choice that isn't known: here every voice plays at full strength.
+- "Keyboard Pico" of Korea stays black. MAME lists it as not working; its number, PICO-KBD, says that it needs a keyboard of its own.
 - Whether the pen gives a place while it is off the board: here it always does.
 - The waits for the RAM's refresh are the Mega Drive's; nobody has measured the Pico's.
 - Yamaha's Copera, a Pico with FM sound and MIDI, is an entry of its own.

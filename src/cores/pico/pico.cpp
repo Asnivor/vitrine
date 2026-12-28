@@ -292,7 +292,7 @@ public:
     }
     if (voice_.busy()) {
       voice_.run_to(frame_cycle_, synth_);
-      voice_asks_ = voice_.take_empty() || voice_asks_;
+      voice_asks_ = voice_.take_ask() || voice_asks_;
     }
     set_level();
   }

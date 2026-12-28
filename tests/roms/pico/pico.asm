@@ -12,7 +12,8 @@ IO      equ $800000
 VARS    equ $FF8000
 TICKS   equ VARS
 PLACE   equ VARS+4
-ASKED   equ VARS+6              ; the voice's interrupts
+ASKED   equ VARS+6              ; the voice's interrupts that brought it more
+LEFT    equ VARS+8              ; words of its message still to go
 LOG     equ $FF9000
 STACK   equ $FFFF00
 PLANE   equ $C000
@@ -90,6 +91,7 @@ start:  move.w #$2700,sr
         bsr hex2
         moveq #32,d0
         bsr letter
+        move.w #40,LEFT
         move.w #$0800,IO+$12
         move.w #$4800,IO+$12
         move.w #$005F,IO+$10    ; a byte that isn't used, and a block at 10 kHz
@@ -158,21 +160,25 @@ start:  move.w #$2700,sr
         move.w #$2000,sr
         bra .look
 
-; the queue is empty: twice the rest of the block, its last byte being the end as well, which the chip reads again
-voice:  addq.w #1,ASKED
-        cmp.w #3,ASKED
-        bge .none
-        movem.l d0/a0,-(sp)
-        moveq #20,d0
-        cmp.w #1,ASKED
-        beq .more
-        moveq #17,d0
+; half the queue is free: as much of the rest as fits, and after the last of it the end
+voice:  tst.w LEFT
+        beq .none
+        movem.l d0-d1/a0,-(sp)
+        addq.w #1,ASKED
+        moveq #0,d0
+        move.b IO+$11,d0
+        lsr.w #1,d0
+        cmp.w LEFT,d0
+        bls .fits
+        move.w LEFT,d0
+.fits:  sub.w d0,LEFT
+        subq.w #1,d0
 .more:  move.w #$77FF,IO+$10
         dbra d0,.more
-        cmp.w #1,ASKED
-        beq .done
+        tst.w LEFT
+        bne .done
         move.w #0,IO+$10
-.done:  movem.l (sp)+,d0/a0
+.done:  movem.l (sp)+,d0-d1/a0
 .none:  rte
 blank:  addq.w #1,TICKS
         move.l d0,-(sp)
@@ -191,7 +197,7 @@ fault:  move.w #$2700,sr
 t_title: db 10,"VITRINE PICO TEST",0
 t_ram:  db 10,10,"RAM 64K        ",0
 t_version: db 10,"VERSION        ",0
-t_queue: db 10,"VOICE'S QUEUE  ",0
+t_queue: db 10,"VOICE QUEUE    ",0
 t_busy: db 10,"IT SPEAKS      ",0
 t_waited: db 10,"ASKED AT       ",0
 t_silent: db 10,"TIMES ASKED    ",0

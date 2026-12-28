@@ -12,6 +12,7 @@ namespace {
 constexpr std::uint8_t kEmpty = 0x80;
 constexpr std::uint8_t kStart = 0x40;
 constexpr std::uint8_t kRun = 0x08;
+constexpr std::uint8_t kHalf = 0x20;
 
 } // namespace
 
@@ -23,7 +24,7 @@ void Sega315_5641::reset() {
   read_ = kMask;
   write_ = 0;
   control_ = 0;
-  ran_empty_ = false;
+  asks_ = false;
 }
 
 void Sega315_5641::run_to(int time, StereoSynth& synth) {
@@ -54,7 +55,7 @@ void Sega315_5641::feed() {
   }
   chip_.write(queue_[next]);
   read_ = next;
-  ran_empty_ = ran_empty_ || space() == kMask;
+  asks_ = asks_ || space() >= kHalf;
 }
 
 void Sega315_5641::write_data(std::uint8_t value) {
@@ -69,7 +70,7 @@ void Sega315_5641::write_control(std::uint8_t value) {
   if ((risen & kEmpty) != 0) {
     read_ = kMask;
     write_ = 0;
-    ran_empty_ = false;
+    asks_ = false;
   }
   if ((fallen & kRun) != 0) {
     chip_.reset();
@@ -91,7 +92,7 @@ void Sega315_5641::sync_state(emu::StateArchive& archive) {
     archive.sync("read", read_);
     archive.sync("write", write_);
     archive.sync("control", control_);
-    archive.sync("ran_empty", ran_empty_);
+    archive.sync("asks", asks_);
     archive.sync("time", time_);
   });
 }

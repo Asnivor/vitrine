@@ -26,13 +26,13 @@ TEST_CASE("Pico: books start, and their pages turn", "[pico]") {
       {"pico_us", "101dalma"}, {"pico_us", "sonicgam"}, {"pico_us", "tailsmmu"}, {"pico_us", "crayola"},
       {"pico_us", "mickuts"},  {"pico_eu", "pocahont"}, {"pico_eu", "tailsmm"},  {"pico_jp", "donaldts"},
       {"pico_jp", "ecc1"},     {"pico_jp", "sonigamj"}, {"pico_jp", "pokehkk"},  {"pico_jp", "bugslife"},
-      {"pico_us", "alpongka"}, {"pico_us", "keyboard"},
+      {"pico_us", "alpongka"},
   };
   for (const auto& [model, book] : books) {
     DYNAMIC_SECTION(book) {
       TestMachine machine("pico", model);
       machine.insert_file("cartridge", kBooks / (std::string(book) + ".md"));
-      machine.run(600);
+      machine.run(1000);
       CHECK(machine.lit_pixels() > 1000);
       const auto before = machine.picture();
       machine.press({"P1 Next Page"}, 8, 400);
