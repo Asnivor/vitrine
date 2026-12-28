@@ -21,6 +21,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | 5. Champion 2711 (`champion2711`) | written |
 | 5. Intellivision (`intellivision`, 4 models, voice, computer) | written |
 | 6. Game & Watch (`gamewatch`, 56 models) | written |
+| 6. Other LCD games (`lcdgames`, 104 models) | written |
 | 6. Other LCD games on the same chips (Konami, Tiger, Elektronika, Tronica) | next |
 | 6. Microvision (`microvision`) | written |
 | 6. LK-3000 and others | LK-3000, Quiz Wiz and K28's modules wait for their files |

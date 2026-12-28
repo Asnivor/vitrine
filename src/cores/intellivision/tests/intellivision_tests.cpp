@@ -138,6 +138,12 @@ TEST_CASE("Intellivision: Astrosmash begins on each console (real ROMs)", "[inte
       TestMachine machine("intellivision", model);
       machine.insert_file("cartridge", kGames / "astrosms.int");
       machine.run(200);
+      if (std::string_view(model) == "ecs") { // the computer's title and menu come first
+        machine.press({"P1 Down"}, 10, 200);
+        CHECK(shows(machine, "CARTRIDGE"));
+        machine.press({"P1 2"}, 10, 20);
+        machine.press({"P1 Enter"}, 10, 200);
+      }
       CHECK(shows(machine, "ASTROSMASH!"));
       machine.press({"P1 Down"}, 10, 150);
       CHECK_FALSE(shows(machine, "ASTROSMASH!"));

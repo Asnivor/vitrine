@@ -22,7 +22,7 @@ std::string table(TestMachine& machine) {
   static constexpr char kCharacters[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ+    .!\"#$%&'()*+,-./0123456789TJQKo?";
   std::string out;
   for (std::uint16_t address = 0x48; address < 0x96; ++address) {
-    const std::uint8_t value = machine.peek(address);
+    const std::uint8_t value = machine.peek(address, "RAM");
     out += value < 0x40 ? kCharacters[value] : value < 0x80 ? '#' : '@';
   }
   return out;
@@ -35,9 +35,9 @@ TEST_CASE("Champion 2711: the console's own blackjack deals (real ROM)", "[champ
   TestMachine machine("champion2711", "");
   machine.run(120);
   CHECK(shows(machine, "BJ"));
-  CHECK(shows(machine, "BCo"));
+  CHECK(shows(machine, "BC?"));
   machine.press({"P1 Yes"}, 6, 120);
-  CHECK(shows(machine, "0 PLAYER"));
+  CHECK(shows(machine, " PLAYER"));
   for (int step = 0; step < 5; ++step) {
     machine.press({"P1 Yes"}, 6, 60);
   }

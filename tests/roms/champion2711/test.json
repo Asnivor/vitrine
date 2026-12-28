@@ -56,6 +56,12 @@
         "unwanted": [
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "fd6e1b01cd902015",
+        "audio": "db2a9df92c2ccf16",
+        "memory": "a1ad95859f535e08",
+        "lag_frames": 73
       }
     },
     {
@@ -72,6 +78,12 @@
           "CART",
           "FAULT"
         ]
+      },
+      "digests": {
+        "video": "aab4901bef215e05",
+        "audio": "da55c4fd676fadd6",
+        "memory": "dc3cb98a847d546d",
+        "lag_frames": 59
       }
     }
   ]

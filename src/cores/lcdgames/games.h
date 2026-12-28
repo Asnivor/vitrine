@@ -35,24 +35,33 @@ struct Key {
   std::string_view control;
   int line = 0;
   int bits = 0;
-  bool pulls_low = false; // a pin's button, which connects it to ground and not to the supply
+  bool pulls_low = false;      // a pin's button, which connects it to ground and not to the supply
+  std::string_view label = {}; // what the game calls it, where the control has a name that many share
 };
 
 struct Game {
-  std::string_view id; // the model's value
-  std::string_view name;
+  std::string_view id = {}; // the model's value
+  std::string_view name = {};
   int year = 0;
   devices::Sm510Model chip = devices::Sm510Model::Sm510;
-  File program;
-  File melody;
-  std::vector<Pane> panes; // two of them: the upper or left one first
+  File program{};
+  File melody{};
+  std::vector<Pane> panes{}; // several of them: the upper or left one first
   bool side_by_side = false;
   int speaker = 0;          // the output R that it hangs on
-  bool always_read = false; // its one line of buttons has no strobe
-  std::vector<Key> keys;
+  bool always_read = false; // the last line of its buttons has no strobe
+  std::vector<Key> keys{};
+  std::string_view maker = {}; // where the core has several
+  bool direct_sound = false;   // an SM510's outputs R as the program sets them, not cut by its divider
+  bool two_sounds = false;     // the buzzer hangs on the output S1 as well, and the buttons' lines begin with S2
+  bool pins_low = false;       // BA and B without a button are low
+  bool lamp = false;           // R2 lights the display from behind
 };
 
 // Nintendo's Game & Watch, in the order of their release within each series.
 [[nodiscard]] std::span<const Game> nintendo_games();
+
+// Other makers' games: Konami, Tiger Electronics, Elektronika, Tronica and VTech, each maker's in the order of release.
+[[nodiscard]] std::span<const Game> other_games();
 
 } // namespace vitrine::cores::lcdgames

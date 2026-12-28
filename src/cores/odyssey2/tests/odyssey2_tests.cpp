@@ -57,7 +57,9 @@ TEST_CASE("Odyssey 2: cartridges of 2K, 4K and 8K behind port 1's lines", "[odys
 }
 
 TEST_CASE("Odyssey 2: a cartridge of 16K with a latch", "[odyssey2]") {
-  Cartridge cartridge = make(numbered(16));
+  auto image = numbered(16);
+  image[1] = 0xEE; // four empty kilobytes would make it one with banks of 3K
+  Cartridge cartridge = make(image);
   cartridge.port1(0xFF);
   CHECK(cartridge.program()[0x400] == 14); // the last bank
   cartridge.port1(0xEE);

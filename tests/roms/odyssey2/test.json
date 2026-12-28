@@ -406,9 +406,15 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'(),-./0123456789:;<=>?@A",
-          "BCDEFGHIJKLMNOa`b`d`h`p`"
+          "'&%$#\"! /.+*)(76543210?>=<;:98GF",
+          "EDCBA@ONMLKJIHa`b`d`h`p`"
         ]
+      },
+      "digests": {
+        "video": "04d5863903a2c25d",
+        "audio": "421ff510fd35bb7e",
+        "memory": "c1ab93374b2cec35",
+        "lag_frames": 3
       }
     },
     {
@@ -516,8 +522,14 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'a`b`d`h`p`"
+          "'&%$#\"! a`b`d`h`p`"
         ]
+      },
+      "digests": {
+        "video": "c53c7c9b443f3ab4",
+        "audio": "d65cb73f0442bce4",
+        "memory": "78da328ec7fc28da",
+        "lag_frames": 2
       }
     },
     {
@@ -975,10 +987,16 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'(),-./0123456789:;<=>?@A",
-          "BCDEFGHIJKLMNOPQRSTUVWXYZ_a`b`d`",
+          "'&%$#\"! /.+*)(76543210?>=<;:98GF",
+          "EDCBA@ONMLKJIHWVUTSRQP_^]Xa`b`d`",
           "h`p`"
         ]
+      },
+      "digests": {
+        "video": "561355a02604aab9",
+        "audio": "dd6d45db20c5263e",
+        "memory": "99df99299490b5fb",
+        "lag_frames": 2
       }
     },
     {
@@ -1086,8 +1104,14 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'a`b`d`h`p`"
+          "'&%$#\"! a`b`d`h`p`"
         ]
+      },
+      "digests": {
+        "video": "4a8b46177d358670",
+        "audio": "572166928dc23111",
+        "memory": "78da328ec7fc28da",
+        "lag_frames": 2
       }
     },
     {
@@ -1545,10 +1569,16 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'(),-./0123456789:;<=>?@A",
-          "BCDEFGHIJKLMNOPQRSTUVWXYZ_a`b`d`",
+          "'&%$#\"! /.+*)(76543210?>=<;:98GF",
+          "EDCBA@ONMLKJIHWVUTSRQP_^]Xa`b`d`",
           "h`p`"
         ]
+      },
+      "digests": {
+        "video": "6118a22d77f3d3a5",
+        "audio": "75bcf97b750d48a0",
+        "memory": "99df99299490b5fb",
+        "lag_frames": 3
       }
     },
     {
@@ -1619,9 +1649,15 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'",
+          "'&%$#\"! ",
           "C"
         ]
+      },
+      "digests": {
+        "video": "0eed18af75570aee",
+        "audio": "b858d8367fae92f7",
+        "memory": "08d9999380bcffb6",
+        "lag_frames": 2
       }
     },
     {
@@ -1692,9 +1728,15 @@
       "text": {
         "domain": "RAM",
         "wanted": [
-          " !\"#$%&'",
+          "'&%$#\"! ",
           "H"
         ]
+      },
+      "digests": {
+        "video": "fc7bc091698d843a",
+        "audio": "976e99fc6cc8dede",
+        "memory": "647acba9184d041d",
+        "lag_frames": 2
       }
     }
   ]

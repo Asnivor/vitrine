@@ -3263,7 +3263,7 @@ file can also be chosen by hand for any id.
 | `gamewatch.pinball.lcd` | Pinball: drawing of the upper display | optional | no | `gnw_pinball_top.svg`, 83191, `b32327b81b788896150e709ab8dc4a2155ae0995`, ideal |
 | `gamewatch.pinball.lcd2` | Pinball: drawing of the lower display | optional | no | `gnw_pinball_bottom.svg`, 63618, `73f73d246630d0b9efeb8dc72f37a2b88f735ceb`, ideal |
 | `gamewatch.bjack` | Black Jack: program | optional | no | `bj-60.program`, 4096, `54b0f65ee716d2820a9ed9c743755d2a2d99ce4d`, ideal |
-| `gamewatch.bjack.melody` | Black Jack: melody | optional | no | `bj-60.melody`, 256, `44d630902e2666c23208f0fd4887262adec9e659`, ideal |
+| `gamewatch.bjack.melody` | Black Jack: melody | optional | no | `bj-60.melody`, 256, `44d630902e2666c23208f0fd4887262adec9e659`, ideal<br>`bj-60.melody, older dump`, 256, `b65dc590b6eb1de793e980af236ccf8360b3cfee`, acceptable |
 | `gamewatch.bjack.lcd` | Black Jack: drawing of the upper display | optional | no | `gnw_bjack_top.svg`, 75366, `7f2a0256d78eb01e757208ead0fd52ee63ce8efa`, ideal |
 | `gamewatch.bjack.lcd2` | Black Jack: drawing of the lower display | optional | no | `gnw_bjack_bottom.svg`, 112599, `60f3723f81965fe4891f25a3522351872f338389`, ideal |
 | `gamewatch.squish` | Squish: program | optional | no | `mg-61`, 4096, `969e5425984ba9e5183c68b38b3588f53d1e8e5d`, ideal |
@@ -3349,6 +3349,249 @@ file can also be chosen by hand for any id.
 | `gamewatch.bassmate.melody` | Bassmate Computer: melody | optional | no | `bm-501.melody`, 256, `8be64792fffe5b8913a55b9b2624dd57dc238be7`, ideal |
 | `gamewatch.bassmate.lcd` | Bassmate Computer: drawing of the upper display | optional | no | `bassmate_top.svg`, 42305, `4d0e5b115adf513f5b3148ca7e39e0acbafd925c`, ideal |
 | `gamewatch.bassmate.lcd2` | Bassmate Computer: drawing of the lower display | optional | no | `bassmate_bottom.svg`, 19775, `903ef3944810c0efdc02f46a619891c1ef17c483`, ideal |
+
+## LCD handheld games (`lcdgames`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `lcdgames.kdribble` | Double Dribble: program | **required** | no | `584`, 4096, `64567f9f161e830a0634d5c89917ab866c26c0f8`, ideal |
+| `lcdgames.kdribble.lcd` | Double Dribble: drawing of the display | **required** | no | `kdribble.svg`, 450349, `b5deb398bb9f5e56e5bbcbe477d54528fb989487`, ideal |
+| `lcdgames.kcontra` | Contra: program | optional | no | `773.program`, 4096, `055dd56ec16d63afba61ab866481fd9c029fb54d`, ideal |
+| `lcdgames.kcontra.melody` | Contra: melody | optional | no | `773.melody`, 256, `703938e496db0eeacd14fe7605d4b5c39e0a5bc8`, ideal |
+| `lcdgames.kcontra.lcd` | Contra: drawing of the display | optional | no | `kcontra.svg`, 721055, `7d8f2fac40605a3fd6f1386c945a53412b2f2b15`, ideal |
+| `lcdgames.ktopgun` | Top Gun: program | optional | no | `598`, 4096, `cda1260c2e1c180995eced04b7d7ff51616dcef5`, ideal |
+| `lcdgames.ktopgun.lcd` | Top Gun: drawing of the display | optional | no | `ktopgun.svg`, 425839, `cbdc7cfaf1785b393c806dabd1a355d325bddc3f`, ideal |
+| `lcdgames.kgradius` | Gradius: program | optional | no | `771.program`, 4096, `bb9ebd4e52831cc02cd92dd4b37675f34cf37b8c`, ideal |
+| `lcdgames.kgradius.melody` | Gradius: melody | optional | no | `771.melody`, 256, `14c5ab2898013a577f678970a648c374749cc66d`, ideal |
+| `lcdgames.kgradius.lcd` | Gradius: drawing of the display | optional | no | `kgradius.svg`, 638136, `bd75d0c08387a69bbcf4fd100252846499a261b3`, ideal |
+| `lcdgames.ktmnt` | Teenage Mutant Ninja Turtles: program | optional | no | `774.program`, 4096, `92156c35fbbb414007ee6804fe635128a741d5f1`, ideal |
+| `lcdgames.ktmnt.melody` | Teenage Mutant Ninja Turtles: melody | optional | no | `774.melody`, 256, `bd91ca1d5cd7e2a62eef05c0033b19dcdbe441ca`, ideal |
+| `lcdgames.ktmnt.lcd` | Teenage Mutant Ninja Turtles: drawing of the display | optional | no | `ktmnt.svg`, 610309, `917c0ed8e83d949e5115c897cacda8d60e42d74d`, ideal |
+| `lcdgames.kskatedie` | Skate or Die: program | optional | no | `775.program`, 4096, `1fe0795515c6787c2af1d38f18a5c4c5c9d87408`, ideal |
+| `lcdgames.kskatedie.melody` | Skate or Die: melody | optional | no | `775.melody`, 256, `c33da2415bbd1a414e5dda3b05e139c1d22d267a`, ideal |
+| `lcdgames.kskatedie.lcd` | Skate or Die: drawing of the display | optional | no | `kskatedie.svg`, 395160, `402dfba32947aac75bc9386079b95e7223f78e6d`, ideal |
+| `lcdgames.kbilly` | The Adventures of Bayou Billy: program | optional | no | `780.program`, 4096, `619dd527187b43276d081cdb1b13e0a9a81f2c6a`, ideal |
+| `lcdgames.kbilly.melody` | The Adventures of Bayou Billy: melody | optional | no | `780.melody`, 256, `8fc60081f46e392978d6950c74711fb7ebd154de`, ideal |
+| `lcdgames.kbilly.lcd` | The Adventures of Bayou Billy: drawing of the display | optional | no | `kbilly.svg`, 598317, `3e5f520733e8b720966028ed6a72062be5381f27`, ideal |
+| `lcdgames.kbottom9` | Bottom of the Ninth: program | optional | no | `779.program`, 4096, `01f67fad87648e00278a5aa707a3cd827e6d68cf`, ideal |
+| `lcdgames.kbottom9.melody` | Bottom of the Ninth: melody | optional | no | `779.melody`, 256, `24f1d9b381c3f6a3f9ee1b336593d0ca46744978`, ideal |
+| `lcdgames.kbottom9.lcd` | Bottom of the Ninth: drawing of the display | optional | no | `kbottom9.svg`, 411107, `eba3bee0dba7c2d37405fea6156adc0e2fe6cb07`, ideal |
+| `lcdgames.kloneran` | The Lone Ranger: program | optional | no | `781.program`, 4096, `06c5ef6e7e781b1176d4c1f2445f765ccf18b3f7`, ideal |
+| `lcdgames.kloneran.melody` | The Lone Ranger: melody | optional | no | `781.melody`, 256, `55089f04833ccb318524ab2b584c4817505f4019`, ideal |
+| `lcdgames.kloneran.lcd` | The Lone Ranger: drawing of the display | optional | no | `kloneran.svg`, 633161, `9e5841dc67e50b789f0161693ebbd75f79915980`, ideal |
+| `lcdgames.knascar` | Bill Elliott's NASCAR Racing: program | optional | no | `783.program`, 4096, `199203fad96e0d2b173b876b9746064b0c30dc7b`, ideal |
+| `lcdgames.knascar.melody` | Bill Elliott's NASCAR Racing: melody | optional | no | `783.melody`, 256, `a3b21eefb170aa54eb53cf56f88b0c00dd29703f`, ideal |
+| `lcdgames.knascar.lcd` | Bill Elliott's NASCAR Racing: drawing of the display | optional | no | `knascar.svg`, 474061, `6fd061eda61f925a9f85cf5fb4b7024f15e1e1fe`, ideal |
+| `lcdgames.kchqflag` | Chequered Flag: program | optional | no | `783.program`, 4096, `199203fad96e0d2b173b876b9746064b0c30dc7b`, ideal |
+| `lcdgames.kchqflag.melody` | Chequered Flag: melody | optional | no | `783.melody`, 256, `a3b21eefb170aa54eb53cf56f88b0c00dd29703f`, ideal |
+| `lcdgames.kchqflag.lcd` | Chequered Flag: drawing of the display | optional | no | `kchqflag.svg`, 439251, `eb0fe02a4f285081f0fd422df17bca48498112de`, ideal |
+| `lcdgames.kblades` | Blades of Steel: program | optional | no | `782.program`, 4096, `84c64b65d3cabfa20c18f4649c9ede2578b82523`, ideal |
+| `lcdgames.kblades.melody` | Blades of Steel: melody | optional | no | `782.melody`, 256, `3852c014dc9136566322b4f9e2aab0e3ec3a7387`, ideal |
+| `lcdgames.kblades.lcd` | Blades of Steel: drawing of the display | optional | no | `kblades.svg`, 455154, `ed999ef4b3f0ae94c243219ea8ea1eedd7179c26`, ideal |
+| `lcdgames.knfl` | NFL Football: program | optional | no | `786.program`, 4096, `44cdcd284713ff0b194b24beff9f1b94c8bc63b2`, ideal |
+| `lcdgames.knfl.melody` | NFL Football: melody | optional | no | `786.melody`, 256, `d3c21e2f8491fef101907b8e0871b1e1c1ed58f5`, ideal |
+| `lcdgames.knfl.lcd` | NFL Football: drawing of the display | optional | no | `knfl.svg`, 571173, `1f3a704f091b78c89c06108ba11310f4072cc178`, ideal |
+| `lcdgames.ktmnt3` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: program | optional | no | `794.program`, 4096, `45badb94fb3e32350efb7e46e2e271c18135e2aa`, ideal |
+| `lcdgames.ktmnt3.melody` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: melody | optional | no | `794.melody`, 256, `443c4b9c2564e0901a0777d90ab8c138b24788ea`, ideal |
+| `lcdgames.ktmnt3.lcd` | Teenage Mutant Ninja Turtles 3: Shredder's Last Stand: drawing of the display | optional | no | `ktmnt3.svg`, 563465, `276e42a7dce9d57647b9168a0843dd988d043d88`, ideal |
+| `lcdgames.ktmntbb` | Teenage Mutant Ninja Turtles: Basketball: program | optional | no | `793.program`, 4096, `1c4161e5c53f6c6dd9752a228f361cf053f181f4`, ideal |
+| `lcdgames.ktmntbb.melody` | Teenage Mutant Ninja Turtles: Basketball: melody | optional | no | `793.melody`, 256, `e9b6d3947c415a3ed520a3dab66a381159dfd79b`, ideal |
+| `lcdgames.ktmntbb.lcd` | Teenage Mutant Ninja Turtles: Basketball: drawing of the display | optional | no | `ktmntbb.svg`, 873508, `1b300e24a8890ad36a7f6e65ba8d5e41e2de2858`, ideal |
+| `lcdgames.kbucky` | Bucky O'Hare: program | optional | no | `n58.program`, 4096, `1b55ac64a71af746fd0a0f44266fcc92cca77482`, ideal |
+| `lcdgames.kbucky.melody` | Bucky O'Hare: melody | optional | no | `n58.melody`, 256, `3e9a3843c6ab392f5989f3366df87a2d26cb8620`, ideal |
+| `lcdgames.kbucky.lcd` | Bucky O'Hare: drawing of the display | optional | no | `kbucky.svg`, 727879, `60c0120c7955a694bb07eb013e42c7a71757ab9f`, ideal |
+| `lcdgames.kgarfld` | Garfield: program | optional | no | `n62.program`, 4096, `26d4d891160d254dfd752734e1047126243f88dd`, ideal |
+| `lcdgames.kgarfld.melody` | Garfield: melody | optional | no | `n62.melody`, 256, `76f6a19e8182ee3f00c9f4ef007b5dde75a9c00d`, ideal |
+| `lcdgames.kgarfld.lcd` | Garfield: drawing of the display | optional | no | `kgarfld.svg`, 581147, `fbf0236cd0d4228403823d2623c6fd2d68349f7a`, ideal |
+| `lcdgames.tgaunt` | Gauntlet: program | optional | no | `583`, 4096, `9f776e8b9b4321e8118481e6b1304f8a38f9932e`, ideal |
+| `lcdgames.tgaunt.lcd` | Gauntlet: drawing of the display | optional | no | `tgaunt.svg`, 713071, `3e57c6aaa665e2874e6e7e051245a81ab7a917b3`, ideal |
+| `lcdgames.tddragon` | Double Dragon: program | optional | no | `593`, 4096, `fee77acf93e057a8b4627389dfd481c6d9cbd02b`, ideal |
+| `lcdgames.tddragon.lcd` | Double Dragon: drawing of the display | optional | no | `tddragon.svg`, 511477, `15fd328e28362402eab1094851dddd8e20a0bcec`, ideal |
+| `lcdgames.tsimquest` | Castlevania II: Simon's Quest: program | optional | no | `581`, 4096, `86255bf9fea63f27d10552fbbfc5f8764846f0ab`, ideal |
+| `lcdgames.tsimquest.lcd` | Castlevania II: Simon's Quest: drawing of the display | optional | no | `tsimquest.svg`, 413414, `42cff257f28a1796a66fffd142c95644e0130e3b`, ideal |
+| `lcdgames.tkarnov` | Karnov: program | optional | no | `582`, 4096, `143e39524f1dea523e0575f327ed189343cc87f5`, ideal |
+| `lcdgames.tkarnov.lcd` | Karnov: drawing of the display | optional | no | `tkarnov.svg`, 527432, `087cfde97e106c6fd8c52d3a1138e6bde2ad9289`, ideal |
+| `lcdgames.tvindictr` | Vindicators: program | optional | no | `595`, 4096, `d2cb0f2e21ca2defe49a4b45f4c8e169ae9979ab`, ideal |
+| `lcdgames.tvindictr.lcd` | Vindicators: drawing of the display | optional | no | `tvindictr.svg`, 314205, `3c8e7ab2cd81de72740b2948def07a2fc000a78a`, ideal |
+| `lcdgames.tgaiden` | Ninja Gaiden: program | optional | no | `m82`, 4096, `14396a0010bade0fde705969151200ed432321e7`, ideal |
+| `lcdgames.tgaiden.lcd` | Ninja Gaiden: drawing of the display | optional | no | `tgaiden.svg`, 588916, `c4b0d4d85e4b58a051920b6b34668847049c57a7`, ideal |
+| `lcdgames.tddragon2` | Double Dragon II: The Revenge: program | optional | no | `m84`, 4096, `44c6ad512a01126799cfbc87634fa04edf81b6af`, ideal |
+| `lcdgames.tddragon2.lcd` | Double Dragon II: The Revenge: drawing of the display | optional | no | `tddragon2.svg`, 435894, `578f1b3bf7fe757162d231cd0f93d05bbb120ed1`, ideal |
+| `lcdgames.tbatman` | Batman: program | optional | no | `597`, 4096, `fe811675dc5c5ef9f6f969685c933926c8b9e868`, ideal |
+| `lcdgames.tbatman.lcd` | Batman: drawing of the display | optional | no | `tbatman.svg`, 551931, `0508f925f29b2152b41c478447e63c74fce718ad`, ideal |
+| `lcdgames.tsharr2` | Space Harrier II: program | optional | no | `m91`, 4096, `9889dfec26089313ba2bdac845a75a26742d09e1`, ideal |
+| `lcdgames.tsharr2.lcd` | Space Harrier II: drawing of the display | optional | no | `tsharr2.svg`, 555177, `2c523531059acdfa3a0cebac9d8f84f1971e1086`, ideal |
+| `lcdgames.tstrider` | Strider: program | optional | no | `m92`, 4096, `b037c220c4a456f0dac67d759736f202a7609ee5`, ideal |
+| `lcdgames.tstrider.lcd` | Strider: drawing of the display | optional | no | `tstrider.svg`, 554858, `9d67a96affee18dacaf3d49d89f60940c33492aa`, ideal |
+| `lcdgames.tgoldnaxe` | Golden Axe: program | optional | no | `m94`, 4096, `23716e2a7c4bb4842b2af1a43fe88db44e18dc17`, ideal |
+| `lcdgames.tgoldnaxe.lcd` | Golden Axe: drawing of the display | optional | no | `tgoldnaxe.svg`, 605525, `bf9c2a1f4ae98ebe5eb9d381b0729588a150fa27`, ideal |
+| `lcdgames.trobocop2` | Robocop 2: program | optional | no | `m96`, 4096, `04275833e1a79fd33226faf060890b66ae54e1d3`, ideal |
+| `lcdgames.trobocop2.lcd` | Robocop 2: drawing of the display | optional | no | `trobocop2.svg`, 463572, `2932825ca03e008e5c2993882d363ae00df43f26`, ideal |
+| `lcdgames.taltbeast` | Altered Beast: program | optional | no | `m88`, 4096, `78371230dff872d6c07eefdbc4856c2a3336eb61`, ideal |
+| `lcdgames.taltbeast.lcd` | Altered Beast: drawing of the display | optional | no | `taltbeast.svg`, 667931, `ad005deaa35189e59317a07d860403adeef51aad`, ideal |
+| `lcdgames.tmegaman3` | Mega Man 3: program | optional | no | `ma4`, 4096, `0b67db3fe6ffcdee0427d9fea895de6943a28abc`, ideal |
+| `lcdgames.tmegaman3.lcd` | Mega Man 3: drawing of the display | optional | no | `tmegaman3.svg`, 320824, `0fc68b999aa4d00eef3fa1d1226dfdf8ee2aeb7b`, ideal |
+| `lcdgames.tsf2010` | Street Fighter 2010: The Final Fight: program | optional | no | `ma2`, 4096, `c5f90b860128658576bb837e9cabbb3045ad2756`, ideal |
+| `lcdgames.tsf2010.lcd` | Street Fighter 2010: The Final Fight: drawing of the display | optional | no | `tsf2010.svg`, 595191, `4389580e3d47dda0243b01625427013eb7ec4336`, ideal |
+| `lcdgames.tswampt` | Swamp Thing: program | optional | no | `mb0`, 4096, `60716d3bba92dc8ac3f1ee29c5734c9e894a1aff`, ideal |
+| `lcdgames.tswampt.lcd` | Swamp Thing: drawing of the display | optional | no | `tswampt.svg`, 578544, `176426fe9bf4855256e0ff7804ca48e619fa0cf3`, ideal |
+| `lcdgames.tspidman` | Spider-Man: program | optional | no | `ma5`, 4096, `7c10434ae899637264de706045d48e3fce1d30a7`, ideal |
+| `lcdgames.tspidman.lcd` | Spider-Man: drawing of the display | optional | no | `tspidman.svg`, 605375, `69043096e28709821ddc26ef05f60f353fc3e35d`, ideal |
+| `lcdgames.txmen` | X-Men: program | optional | no | `ma7`, 4096, `aa24fbc3a4117ea51ebf951ee343a36c77692b72`, ideal |
+| `lcdgames.txmen.lcd` | X-Men: drawing of the display | optional | no | `txmen.svg`, 543273, `bd57cba8f380185beda2eb5ea7b5d1f25c8d447b`, ideal |
+| `lcdgames.tddragon3` | Double Dragon 3: The Rosetta Stone: program | optional | no | `ma6`, 4096, `54dd05124b4c605975b0cb1eadd7456ff4a94d68`, ideal |
+| `lcdgames.tddragon3.lcd` | Double Dragon 3: The Rosetta Stone: drawing of the display | optional | no | `tddragon3.svg`, 615734, `e2717db6c0279da4813550f0035a23bdaaa8b7bb`, ideal |
+| `lcdgames.tflash` | The Flash: program | optional | no | `mb5`, 4096, `49a7a931450cf27fe69076c4e15ffb34814e25d4`, ideal |
+| `lcdgames.tflash.lcd` | The Flash: drawing of the display | optional | no | `tflash.svg`, 587863, `fa8b4610a914de8ae95123c4273a12cdb4353a39`, ideal |
+| `lcdgames.trobhood` | Robin Hood: program | optional | no | `583`, 4096, `9f776e8b9b4321e8118481e6b1304f8a38f9932e`, ideal |
+| `lcdgames.trobhood.lcd` | Robin Hood: drawing of the display | optional | no | `trobhood.svg`, 704816, `8f68a7f4240489d42934d3875f82456aceabfb48`, ideal |
+| `lcdgames.tpitfight` | Pit-Fighter: program | optional | no | `ma8`, 4096, `f857da9a498dfbae10307c55f3c4e49c94fe4ea8`, ideal |
+| `lcdgames.tpitfight.lcd` | Pit-Fighter: drawing of the display | optional | no | `tpitfight.svg`, 330535, `e489c63a4bbbf9f146a25a451227f1916df7e868`, ideal |
+| `lcdgames.trockteer` | The Rocketeer: program | optional | no | `m96`, 4096, `04275833e1a79fd33226faf060890b66ae54e1d3`, ideal |
+| `lcdgames.trockteer.lcd` | The Rocketeer: drawing of the display | optional | no | `trockteer.svg`, 558128, `5cd94655654614206ed11844ba31650edb51eb22`, ideal |
+| `lcdgames.tmchammer` | MC Hammer: U Can't Touch This: program | optional | no | `n63.program`, 4096, `296689be1ee05238e52e9882812868b2ea96202c`, ideal |
+| `lcdgames.tmchammer.melody` | MC Hammer: U Can't Touch This: melody | optional | no | `n63.melody`, 256, `c00ae3b7c64dd9db96eab520fe674a40571fc15f`, ideal |
+| `lcdgames.tmchammer.lcd` | MC Hammer: U Can't Touch This: drawing of the display | optional | no | `tmchammer.svg`, 456487, `092396c56adae7f872c3b5916ef3ecf67ab30161`, ideal |
+| `lcdgames.tbtoads` | Battletoads: program | optional | no | `mb3`, 4096, `2be97e63dfed51313e180d7388dd431058db5a51`, ideal |
+| `lcdgames.tbtoads.lcd` | Battletoads: drawing of the display | optional | no | `tbtoads.svg`, 694417, `def54ab2f10123246f7809fc3caf3e9d26800f87`, ideal |
+| `lcdgames.thook` | Hook: program | optional | no | `mb7`, 4096, `f4a09ab95c968b0ddbe56cd7bb2667881c145731`, ideal |
+| `lcdgames.thook.lcd` | Hook: drawing of the display | optional | no | `thook.svg`, 680544, `438b0fe6f4c0196952bd179075498d6bd19c3e48`, ideal |
+| `lcdgames.tbttf` | Back to the Future: program | optional | no | `mc3`, 4096, `c09fa5caac8b574f8460265b98c0bea1d5e78c6a`, ideal |
+| `lcdgames.tbttf.lcd` | Back to the Future: drawing of the display | optional | no | `tbttf.svg`, 667741, `9b622e08cc44e3d48b71a283cd07b89fbcc6faa4`, ideal |
+| `lcdgames.taddams` | The Addams Family: program | optional | no | `mc2`, 4096, `676ada238c389d1dd02dcb29731d69624f60b342`, ideal |
+| `lcdgames.taddams.lcd` | The Addams Family: drawing of the display | optional | no | `taddams.svg`, 554703, `088dbfbe760b782988bbfe6d29d89b8427844992`, ideal |
+| `lcdgames.thalone` | Home Alone: program | optional | no | `mc7`, 4096, `20c9ffcf914db61aba03716fe146bac42873ac82`, ideal |
+| `lcdgames.thalone.lcd` | Home Alone: drawing of the display | optional | no | `thalone.svg`, 494279, `061413d6e0893106b335ca42cf0260f45c7dacc7`, ideal |
+| `lcdgames.tgaiden3` | Ninja Gaiden III: program | optional | no | `md6`, 4096, `ca1e9f87706e44fb14c302626bdb4d1b274ffe03`, ideal |
+| `lcdgames.tgaiden3.lcd` | Ninja Gaiden III: drawing of the display | optional | no | `tgaiden3.svg`, 512535, `c50279d8133f5fb4d1e3da5c6ebefbc9bbd9dbcd`, ideal |
+| `lcdgames.txmenpx` | X-Men: Project X: program | optional | no | `md3`, 4096, `f94b1e3e60f002398b39c98946469dd1a6aa8e77`, ideal |
+| `lcdgames.txmenpx.lcd` | X-Men: Project X: drawing of the display | optional | no | `txmenpx.svg`, 572583, `78ac7cd32b36f214b5e6eada725378ccbca91987`, ideal |
+| `lcdgames.thalone2` | Home Alone 2: Lost in New York: program | optional | no | `md7`, 4096, `9024f74e34056f90b7dbf439300797183f74eb00`, ideal |
+| `lcdgames.thalone2.lcd` | Home Alone 2: Lost in New York: drawing of the display | optional | no | `thalone2.svg`, 748928, `7df9654b7f700662f29ca7cabe25ac78b2c4b04b`, ideal |
+| `lcdgames.tsonic` | Sonic The Hedgehog: program | optional | no | `n71.program`, 4096, `bf8d0ab88d153fabc688ffec19959209ca79c3db`, ideal |
+| `lcdgames.tsonic.melody` | Sonic The Hedgehog: melody | optional | no | `n71.melody`, 256, `81cb75d73fab4479cd92fcb13d9cb03cec2afdd5`, ideal |
+| `lcdgames.tsonic.lcd` | Sonic The Hedgehog: drawing of the display | optional | no | `tsonic.svg`, 541491, `fa944958eb64e8283d35951ff105cead28e6ab8a`, ideal |
+| `lcdgames.trobocop3` | Robocop 3: program | optional | no | `mc6`, 4096, `3165c85e16c062d2d9d0c0f1b1f6bd6079b4de15`, ideal |
+| `lcdgames.trobocop3.lcd` | Robocop 3: drawing of the display | optional | no | `trobocop3.svg`, 612142, `e8f692deecf489be22be570510175b750d65d5c5`, ideal |
+| `lcdgames.tdummies` | The Incredible Crash Dummies: program | optional | no | `me0`, 4096, `0b26913a3fd2fde2b39549f0f7cbc3daaa41eb50`, ideal |
+| `lcdgames.tdummies.lcd` | The Incredible Crash Dummies: drawing of the display | optional | no | `tdummies.svg`, 525535, `937b3edd9c0949b9f7d01ef8920ac63b61e64909`, ideal |
+| `lcdgames.tsfight2` | Street Fighter II: program | optional | no | `me1`, 4096, `350417d101ce034b3974b4a1d2e04bcb3bf70605`, ideal |
+| `lcdgames.tsfight2.lcd` | Street Fighter II: drawing of the display | optional | no | `tsfight2.svg`, 630444, `8e18d0cfd629478973f2c857105daad70eae46d9`, ideal |
+| `lcdgames.twworld` | Wayne's World: program | optional | no | `me7`, 4096, `539989e12bbc4a719818546c5edcfda02b98210e`, ideal |
+| `lcdgames.twworld.lcd` | Wayne's World: drawing of the display | optional | no | `twworld.svg`, 527901, `e9c5adfb02b860fb97968957f282e685b1a4e3bc`, ideal |
+| `lcdgames.tjpark` | Jurassic Park: program | optional | no | `mf4`, 4096, `4cfa743dcd6e44a3c1f56206d5824fddba16df01`, ideal |
+| `lcdgames.tjpark.lcd` | Jurassic Park: drawing of the display | optional | no | `tjpark.svg`, 812619, `97f67bb496d985b62dc094f6f1d6b5597a4df895`, ideal |
+| `lcdgames.tsonic2` | Sonic The Hedgehog 2: program | optional | no | `n86.program`, 4096, `b7eb1f56cbc781ba0b90f6b4b5b51944120733cc`, ideal |
+| `lcdgames.tsonic2.melody` | Sonic The Hedgehog 2: melody | optional | no | `n86.melody`, 256, `222772d311fd3b3b05d80cfd539c2c862bed0be5`, ideal |
+| `lcdgames.tsonic2.lcd` | Sonic The Hedgehog 2: drawing of the display | optional | no | `tsonic2.svg`, 667927, `24ffbc8fae606dcd2f60a4d95fe1dcfd261c3576`, ideal |
+| `lcdgames.tsddragon` | Super Double Dragon: program | optional | no | `mf5`, 4096, `470eb2f09a58ef05eb0b7c8e11380ad1d8ce4e1a`, ideal |
+| `lcdgames.tsddragon.lcd` | Super Double Dragon: drawing of the display | optional | no | `tsddragon.svg`, 753572, `4e4acb1b97845e529522ba21de846ce1dc74357d`, ideal |
+| `lcdgames.tdennis` | Dennis the Menace: program | optional | no | `mf9`, 4096, `1b3a170f32deec98e54ad09c04b404f5ae03dcea`, ideal |
+| `lcdgames.tdennis.lcd` | Dennis the Menace: drawing of the display | optional | no | `tdennis.svg`, 754896, `b84ef988051a6a883f3435a779ea67e544d50dae`, ideal |
+| `lcdgames.ttransf2` | Transformers: Generation 2: program | optional | no | `mg2`, 4096, `b1bc3887c5088b3fe359585658e5c5236c09af9e`, ideal |
+| `lcdgames.ttransf2.lcd` | Transformers: Generation 2: drawing of the display | optional | no | `ttransf2.svg`, 727708, `9ce35bbfe1ea61c431eccaf32274faa4181587da`, ideal |
+| `lcdgames.topaliens` | Operation: Aliens: program | optional | no | `mj1`, 4096, `f18f7cf842cddecf90d05ab0f90257bb76514f54`, ideal |
+| `lcdgames.topaliens.lcd` | Operation: Aliens: drawing of the display | optional | no | `topaliens.svg`, 1214917, `efac0833f421212a81a8fc9b35c97369375aa1a9`, ideal |
+| `lcdgames.tmkombat` | Mortal Kombat: program | optional | no | `mg6`, 4096, `a711199c2623979f19c11067ebfff9355256c2c3`, ideal |
+| `lcdgames.tmkombat.lcd` | Mortal Kombat: drawing of the display | optional | no | `tmkombat.svg`, 841871, `4d093f34c64caf60233e156fe160d8fceb15b6c6`, ideal |
+| `lcdgames.tshadow` | The Shadow: program | optional | no | `mj5`, 4096, `30cae8b783a4f388193aee248fa18c6c1042e0ec`, ideal |
+| `lcdgames.tshadow.lcd` | The Shadow: drawing of the display | optional | no | `tshadow.svg`, 946494, `94fcef33066e97266efcd0d91b60229859088b36`, ideal |
+| `lcdgames.tskelwarr` | Skeleton Warriors: The Dark Crusade: program | optional | no | `mk0`, 4096, `74ff143605684df0c70db604a5f22dbf512044d7`, ideal |
+| `lcdgames.tskelwarr.lcd` | Skeleton Warriors: The Dark Crusade: drawing of the display | optional | no | `tskelwarr.svg`, 1125043, `70e06a7fe8a1a8b8fee483c08522996da9917501`, ideal |
+| `lcdgames.tbatfor` | Batman Forever: Double Dose of Doom: program | optional | no | `mk3`, 4096, `0c89e21024315ce7c086af5390c60f5766028c4f`, ideal |
+| `lcdgames.tbatfor.lcd` | Batman Forever: Double Dose of Doom: drawing of the display | optional | no | `tbatfor.svg`, 902412, `fa8b4198099748570a9cc9772c81aa583ac7ea72`, ideal |
+| `lcdgames.tjdredd` | Judge Dredd: program | optional | no | `mk5`, 4096, `9a190197c5751b43a9ab2dc8c536934dc5fc5e83`, ideal |
+| `lcdgames.tjdredd.lcd` | Judge Dredd: drawing of the display | optional | no | `tjdredd.svg`, 1051637, `9838e2ae5806a48be595f53e6096b7c150b91651`, ideal |
+| `lcdgames.tapollo13` | Apollo 13: program | optional | no | `10_07`, 4096, `d5de99d5e0ee08ec2ebeef7189ebac1c008d2e7d`, ideal |
+| `lcdgames.tapollo13.lcd` | Apollo 13: drawing of the display | optional | no | `tapollo13.svg`, 643219, `d67367212f2be1685de0f3acaebaae0dc67734c4`, ideal |
+| `lcdgames.tgoldeye` | 007: GoldenEye: program | optional | no | `10_06`, 4096, `3c90c0fa43e6e5e1f76b306e402f902d19175c96`, ideal |
+| `lcdgames.tgoldeye.lcd` | 007: GoldenEye: drawing of the display | optional | no | `tgoldeye.svg`, 938956, `23555bd5fdaebed190ce02054a8ee681c88a8afb`, ideal |
+| `lcdgames.tkazaam` | Kazaam: program | optional | no | `10_18`, 4096, `fdaea736e1df46c19fca08ed981e9659e038d15a`, ideal |
+| `lcdgames.tkazaam.lcd` | Kazaam: drawing of the display | optional | no | `tkazaam.svg`, 929109, `bcf64df4f342d16d5fd3d4cb503fceb1e5485591`, ideal |
+| `lcdgames.tsjam` | Space Jam: program | optional | no | `10_23`, 4096, `f0ecbd6f65fe72ce2d8a452685be2e77a63fc9f0`, ideal |
+| `lcdgames.tsjam.lcd` | Space Jam: drawing of the display | optional | no | `tsjam.svg`, 1046158, `f277a064e6ecd6219c930736a0bdf56196279b42`, ideal |
+| `lcdgames.tinday` | Independence Day: program | optional | no | `10_16`, 4096, `06326b26d0f6757180724ba0bdeb4110cc7e29d6`, ideal |
+| `lcdgames.tinday.lcd` | Independence Day: drawing of the display | optional | no | `tinday.svg`, 1162716, `0348f0aca5d9b8e24f83c7e73b5e31f419fe60df`, ideal |
+| `lcdgames.tbatmana` | Batman: The Animated Series: program | optional | no | `n81.program`, 4096, `d55c2fb92fb9bd41d6001f42143691b84f3f389a`, ideal |
+| `lcdgames.tbatmana.melody` | Batman: The Animated Series: melody | optional | no | `n81.melody`, 256, `5c286ae1bfc943bbe8c8f4cdc9c8b73d9b3c186e`, ideal |
+| `lcdgames.tbatmana.lcd` | Batman: The Animated Series: drawing of the display | optional | no | `tbatmana.svg`, 618872, `d8c52441466943254bffcd6449af47a9fad6296b`, ideal |
+| `lcdgames.tmigmax` | Mighty Max: program | optional | no | `nd1.program`, 4096, `829c722bf2c9554cb22baa6e987034c417196cc4`, ideal |
+| `lcdgames.tmigmax.melody` | Mighty Max: melody | optional | no | `nd1.melody`, 256, `6bf2e3e8cecf9ec659ca587d53a2428521b702d8`, ideal |
+| `lcdgames.tmigmax.lcd` | Mighty Max: drawing of the display | optional | no | `tmigmax.svg`, 735451, `ade145888aee60aac1a184d5b35754711dab22a0`, ideal |
+| `lcdgames.tgargnf` | Gargoyles: Night Flight: program | optional | no | `ne1.program`, 4096, `dc01a89ac856133f948453aca5367b49d1b4b42b`, ideal |
+| `lcdgames.tgargnf.melody` | Gargoyles: Night Flight: melody | optional | no | `ne1.melody`, 256, `81590f6a6c2b1aa53a9e9260a0e79eb4ce2f2d62`, ideal |
+| `lcdgames.tgargnf.lcd` | Gargoyles: Night Flight: drawing of the display | optional | no | `tgargnf.svg`, 1110760, `2c382b483683f1b9ea9ba2dd7d27479c0524a511`, ideal |
+| `lcdgames.tsuperman` | Superman: program | optional | no | `ne1.program`, 4096, `dc01a89ac856133f948453aca5367b49d1b4b42b`, ideal |
+| `lcdgames.tsuperman.melody` | Superman: melody | optional | no | `ne1.melody`, 256, `81590f6a6c2b1aa53a9e9260a0e79eb4ce2f2d62`, ideal |
+| `lcdgames.tsuperman.lcd` | Superman: drawing of the display | optional | no | `tsuperman.svg`, 853009, `d25a0198a705ed84ef00a9020819d047f10192a6`, ideal |
+| `lcdgames.taynyoke` | Tayny okeana: program | optional | no | `im-03.bin`, 1856, `07b4feb9265c83b159f96c7e8ee1c61a2cc17dc5`, ideal |
+| `lcdgames.taynyoke.lcd` | Tayny okeana: drawing of the display | optional | no | `taynyoke.svg`, 93910, `1fe427a60bbf78fdf29ea401ec86b225098b68bb`, ideal |
+| `lcdgames.vespovar` | Vesyolyy povar: program | optional | no | `im-04.bin`, 1856, `18261a80eec5bf768bb88b803c598f80e078c71f`, ideal |
+| `lcdgames.vespovar.lcd` | Vesyolyy povar: drawing of the display | optional | no | `vespovar.svg`, 144128, `e15bf643f17b7ead37407c985e053e6434683d7c`, ideal |
+| `lcdgames.nupogodi` | Nu, pogodi!: program | optional | no | `im-02.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.nupogodi.lcd` | Nu, pogodi!: drawing of the display | optional | no | `nupogodi.svg`, 154233, `249ca7ec78066b57f9a18e48ada64712c944e461`, ideal |
+| `lcdgames.ehockey` | Hockey: program | optional | no | `im-10.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.ehockey.lcd` | Hockey: drawing of the display | optional | no | `ehockey.svg`, 94977, `4353505709612344cd3b597c3b4e9f6b441ddb66`, ideal |
+| `lcdgames.rkosmosa` | Razvedchiki kosmosa: program | optional | no | `im-13.bin`, 1856, `2b74f8437b881fbb62b61f25435a5bfc66872a9a`, ideal |
+| `lcdgames.rkosmosa.lcd` | Razvedchiki kosmosa: drawing of the display | optional | no | `rkosmosa.svg`, 81420, `0906d933f4cda39ee1e57b502651a821e61e95ef`, ideal |
+| `lcdgames.okhota` | Okhota: program | optional | no | `im-16.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.okhota.lcd` | Okhota: drawing of the display | optional | no | `okhota.svg`, 117838, `c876ea16bd8af033086e2e20860d2e1d09296d59`, ideal |
+| `lcdgames.biathlon` | Biathlon: program | optional | no | `im-19.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.biathlon.lcd` | Biathlon: drawing of the display | optional | no | `biathlon.svg`, 116377, `671f9496e2bfe7b4800ee7bad039485e19958428`, ideal |
+| `lcdgames.vfutbol` | Vesyolye futbolisty: program | optional | no | `im-22.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.vfutbol.lcd` | Vesyolye futbolisty: drawing of the display | optional | no | `vfutbol.svg`, 131901, `288aa41bade08c61e0d346b9c1109179564e34ed`, ideal |
+| `lcdgames.krybolov` | Kot-rybolov: program | optional | no | `im-32.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.krybolov.lcd` | Kot-rybolov: drawing of the display | optional | no | `krybolov.svg`, 132804, `18f1300afa601deb6ac01dcf7dca88187b7940a3`, ideal |
+| `lcdgames.kvakazad` | Kvaka-zadavaka: program | optional | no | `im-33.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.kvakazad.lcd` | Kvaka-zadavaka: drawing of the display | optional | no | `kvakazad.svg`, 131961, `25d9e273f056c10e3a5bc4476ce980bfdb8095e1`, ideal |
+| `lcdgames.atakaast` | Ataka asteroidov: program | optional | no | `im-53.bin`, 1856, `7e94fc255f32db725d5aa9e196088e490c1a1443`, ideal |
+| `lcdgames.atakaast.lcd` | Ataka asteroidov: drawing of the display | optional | no | `atakaast.svg`, 105570, `bc25969f4d6fa75b320130c920ac0bdc8fb44cbd`, ideal |
+| `lcdgames.kosmicmt` | Kosmicheskiy most: program | optional | no | `im-09.bin`, 1856, `6b57120a0f9d2fd4dcd65ad57a5f32def71d905f`, ideal |
+| `lcdgames.kosmicmt.lcd` | Kosmicheskiy most: drawing of the display | optional | no | `kosmicmt.svg`, 124578, `6e72f7f517da754075af11283d71fc8d24ac0529`, ideal |
+| `lcdgames.vinnpukh` | Vinni-Pukh: program | optional | no | `vinnpukh.program`, 4096, `33f6fd1530e5522491851f16d7c9f928b2dbdc3b`, ideal |
+| `lcdgames.vinnpukh.melody` | Vinni-Pukh: melody | optional | no | `vinnpukh.melody`, 256, `affdb8514d32dc9dbf2ccc1c4a0394e68ebc61cb`, ideal |
+| `lcdgames.vinnpukh.lcd` | Vinni-Pukh: drawing of the display | optional | no | `vinnpukh.svg`, 193376, `313f164706c3d24e2fc1363ff9730a21e5b1ca6c`, ideal |
+| `lcdgames.auslalom` | Autoslalom: program | optional | no | `im-23.bin`, 1856, `eabd04722811d1cc6519db9386b14a535f5aa865`, ideal |
+| `lcdgames.auslalom.lcd` | Autoslalom: drawing of the display | optional | no | `auslalom.svg`, 117520, `f0de58b1fe2f7c18fc219f9f9a94c227ca1245e4`, ideal |
+| `lcdgames.supkubik` | Superkubiki: program | optional | no | `im-20`, 4096, `3815b52ff69891d9a4915e4ad396114404cb608c`, ideal |
+| `lcdgames.supkubik.lcd` | Superkubiki: drawing of the display | optional | no | `supkubik.svg`, 115698, `2ac980f6b0c01bbada162c4f826684a932532c61`, ideal |
+| `lcdgames.vesarif` | Vesolaya arifmetika: program | optional | no | `vesarif.program`, 4096, `40dcda3616c9f430e04e20aef22e7db6b2b94f37`, ideal |
+| `lcdgames.vesarif.melody` | Vesolaya arifmetika: melody | optional | no | `vesarif.melody`, 256, `18db11d27d8af2fddf8bba8080e05e2fa50b8215`, ideal |
+| `lcdgames.vesarif.lcd` | Vesolaya arifmetika: drawing of the display | optional | no | `vesarif.svg`, 81240, `63d53e5718b1a014a5cfd7dffa5cb17469fa3182`, ideal |
+| `lcdgames.uchitari` | Uchitel' arifmetiki: program | optional | no | `uchitari.program`, 4096, `10d90f63813cddc5c986ed3942c64ee6d67f545e`, ideal |
+| `lcdgames.uchitari.melody` | Uchitel' arifmetiki: melody | optional | no | `uchitari.melody`, 256, `a36e246b215499b7392c28fddf1aad499016a480`, ideal |
+| `lcdgames.uchitari.lcd` | Uchitel' arifmetiki: drawing of the display | optional | no | `uchitari.svg`, 98294, `a05713d571824d11f037b7592c0d280e418dc8b3`, ideal |
+| `lcdgames.naltair` | Altair: program | optional | no | `dbgb-06i.bin`, 1856, `588db84d8c9a1abaae77534321dec8466967eb5f`, ideal |
+| `lcdgames.naltair.lcd` | Altair: drawing of the display | optional | no | `naltair.svg`, 131901, `288aa41bade08c61e0d346b9c1109179564e34ed`, ideal |
+| `lcdgames.trshutvoy` | Shuttle Voyage: program | optional | no | `0019_238e`, 4096, `7bb5eb30d569901dce52d777bc01c0979e4afa06`, ideal |
+| `lcdgames.trshutvoy.lcd` | Shuttle Voyage: drawing of the display | optional | no | `trshutvoy.svg`, 221748, `7e2a3a82519f29f7b1b92930604e010b5b9fdb06`, ideal |
+| `lcdgames.tigarden` | Thief in Garden: program | optional | no | `0019_238e`, 4096, `7bb5eb30d569901dce52d777bc01c0979e4afa06`, ideal |
+| `lcdgames.tigarden.lcd` | Thief in Garden: drawing of the display | optional | no | `tigarden.svg`, 409134, `5fa4843be61b52660a932e0d1efad403cf12de88`, ideal |
+| `lcdgames.trsrescue` | Space Rescue: program | optional | no | `0015_224b`, 4096, `2d843b3520de66463e628cea9344a04015d1f5f1`, ideal |
+| `lcdgames.trsrescue.lcd` | Space Rescue: drawing of the display | optional | no | `trsrescue.svg`, 178760, `9762ebbe4753a3194d7f0844c91addb8e1f8930b`, ideal |
+| `lcdgames.trthuball` | Thunder Ball: program | optional | no | `0015_236d`, 4096, `2d843b3520de66463e628cea9344a04015d1f5f1`, ideal |
+| `lcdgames.trthuball.lcd` | Thunder Ball: drawing of the display | optional | no | `trthuball.svg`, 175018, `4cebe3c742c6947c6fddb8a84ae2f7d0cea1b527`, ideal |
+| `lcdgames.trsgkeep` | Super Goal Keeper: program | optional | no | `0132_238a`, 1856, `030e18ec05bbc98a474105d8d6f503082ab638cc`, ideal |
+| `lcdgames.trsgkeep.lcd` | Super Goal Keeper: drawing of the display | optional | no | `trsgkeep.svg`, 119358, `359fb4eee1cfd85965efd1308f0002ebf38d231a`, ideal |
+| `lcdgames.trspacmis` | Space Mission: program | optional | no | `0126_228b`, 1856, `007d376cfd29574554caa59ed9163178179ae9c5`, ideal |
+| `lcdgames.trspacmis.lcd` | Space Mission: drawing of the display | optional | no | `trspacmis.svg`, 106675, `db08fef21462507a115547ecf8eac38260a0c868`, ideal |
+| `lcdgames.trspider` | Spider: program | optional | no | `0126_22yc`, 1856, `007d376cfd29574554caa59ed9163178179ae9c5`, ideal |
+| `lcdgames.trspider.lcd` | Spider: drawing of the display | optional | no | `trspider.svg`, 130534, `348c47dbe87ce8537c9b1c91d0d8bbf0809546e8`, ideal |
+| `lcdgames.trspacadv` | Space Adventure: program | optional | no | `1112_237c.program`, 4096, `1c65f9f8166162c2cd203967ae3d0d49cc14baf7`, ideal |
+| `lcdgames.trspacadv.melody` | Space Adventure: melody | optional | no | `1112_237c.melody`, 256, `31b948dbd0fbae3517db505bc58904092c2b077f`, ideal |
+| `lcdgames.trspacadv.lcd` | Space Adventure: drawing of the display | optional | no | `trspacadv.svg`, 117824, `3851eb2221660a33c521bbd3b01d7a76a558d07c`, ideal |
+| `lcdgames.trtreisl` | Treasure Island: program | optional | no | `1113_239b.program`, 4096, `f2725a077cff9dbed9cd324ff802d10dcbdb4451`, ideal |
+| `lcdgames.trtreisl.melody` | Treasure Island: melody | optional | no | `1113_239b.melody`, 256, `17e7a3947a457580efefa544c3132e93e20cbc71`, ideal |
+| `lcdgames.trtreisl.lcd` | Treasure Island: drawing of the left display | optional | no | `trtreisl_left.svg`, 59803, `fdf8edf7742d2e0d2893e2226872c897e966f64e`, ideal |
+| `lcdgames.trtreisl.lcd2` | Treasure Island: drawing of the middle display | optional | no | `trtreisl_middle.svg`, 94316, `0c7932e4ba7a3daba24f0ff385c21035b86f4e23`, ideal |
+| `lcdgames.trtreisl.lcd3` | Treasure Island: drawing of the right display | optional | no | `trtreisl_right.svg`, 46905, `7469f2d5291f20621dc3f2b7f260cf4b4681f95b`, ideal |
+| `lcdgames.trdivadv` | Diver's Adventure: program | optional | no | `0029_235d`, 4096, `9ac413efedcff8b53b859420c0575c66e7be6e73`, ideal |
+| `lcdgames.trdivadv.lcd` | Diver's Adventure: drawing of the display | optional | no | `trdivadv.svg`, 165418, `2318d6973a165eedcd369bd11342eca7efd24c39`, ideal |
+| `lcdgames.trclchick` | Clever Chicken: program | optional | no | `0029_238c`, 4096, `9ac413efedcff8b53b859420c0575c66e7be6e73`, ideal |
+| `lcdgames.trclchick.lcd` | Clever Chicken: drawing of the display | optional | no | `trclchick.svg`, 122284, `d3d113c7bcb597fafddb0fab5410808360ad9a4b`, ideal |
+| `lcdgames.nummunch` | Electronic Number Muncher: program | optional | no | `772.program`, 4096, `132e7c5c4d69170953b2e51731992d6d6ba829f9`, ideal |
+| `lcdgames.nummunch.melody` | Electronic Number Muncher: melody | optional | no | `772.melody`, 256, `dcef5eee15a3f6d21e0db1b8ae3fbddc81633fc8`, ideal |
+| `lcdgames.nummunch.lcd` | Electronic Number Muncher: drawing of the display | optional | no | `nummunch.svg`, 140704, `3671d0e1b0cc788d74df0c6adb57a01729f66d7c`, ideal |
 
 ## Mattel Electronics handheld games (`b6000`)
 

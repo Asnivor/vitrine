@@ -93,7 +93,7 @@ MAME's sets, by the same names. None of them ships.
 | Judge | Q hit, A dodge; P and L for the second player | A and B on each gamepad |
 | Micro Vs. System, second player | F H T G, R | the second gamepad |
 | Black Jack | D Double Down, H Hit, S Stand, Return Enter | X, A, B, Y |
-| Game A, or Game | 1 | Start |
+| Game A; Game | 1; G | Start |
 | Game B, or Continue | 2 | Back |
 | Time | 3 | RB |
 | Alarm | 4 | LB |
@@ -117,7 +117,6 @@ in a hole too.
   grey. They would have to be drawn by us, for each game.
 - The melody and speed of an instruction in the SM511 and SM512 are as MAME worked them out from the games, not from a manual.
 - The time that the liquid takes, which a slow film of a game would settle.
-- Eighteen of the games haven't been tried, as their files aren't here: Rain Shower, Life Boat, Pinball, Black Jack, Bomb Sweeper,
-  the New Wide Screen Super Mario Bros., Climber and Balloon Fight, Mario the Juggler, the Panorama Screen Snoopy, Popeye and Mickey Mouse,
-  Mario's Bombs Away, Donkey Kong Circus, Spitball Sparky, Crab Grab, Donkey Kong 3 and the Bassmate Computer.
-- The other makers' games on the same chips (Konami, Tiger, Elektronika, Tronica) are to come as a core of their own.
+- The New Wide Screen Climber hasn't been tried, as its melody's file isn't here.
+
+The other makers' games on the same chips are the core `lcdgames`: [lcdgames.md](lcdgames.md).

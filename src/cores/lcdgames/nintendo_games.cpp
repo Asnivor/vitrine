@@ -459,7 +459,7 @@ using Chip = devices::Sm510Model;
        1985,
        Chip::Sm512,
        {"bj-60.program", "54b0f65ee716d2820a9ed9c743755d2a2d99ce4d", 4096, {}},
-       {"bj-60.melody", "44d630902e2666c23208f0fd4887262adec9e659", 256, {}},
+       {"bj-60.melody", "44d630902e2666c23208f0fd4887262adec9e659", 256, "b65dc590b6eb1de793e980af236ccf8360b3cfee"},
        {{{"gnw_bjack_top.svg", "7f2a0256d78eb01e757208ead0fd52ee63ce8efa", 75366, {}}, 1920, 1290},
         {{"gnw_bjack_bottom.svg", "60f3723f81965fe4891f25a3522351872f338389", 112599, {}}, 1920, 1297}},
        false,

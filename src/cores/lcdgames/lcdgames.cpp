@@ -37,7 +37,7 @@ using lcdgames::Pane;
 // The part of a firmware's name after the core's and the game's.
 constexpr std::string_view kProgram = "";
 constexpr std::string_view kMelody = ".melody";
-constexpr std::array<std::string_view, 2> kDrawings = {".lcd", ".lcd2"};
+constexpr std::array<std::string_view, 3> kDrawings = {".lcd", ".lcd2", ".lcd3"};
 
 [[nodiscard]] std::string firmware_name(const std::string& core, const Game& game, std::string_view part) {
   return core + "." + std::string(game.id) + std::string(part);
@@ -145,6 +145,15 @@ constexpr Binding kBindings[] = {
     {"P1 Left Down", "A, Pad1 Down, Pad1 LStickDown"},
     {"P1 Right Up", "P, Pad1 Y, Pad1 RStickUp"},
     {"P1 Right Down", "L, Pad1 A, Pad1 RStickDown"},
+    // or a cross at each side
+    {"P1 Left Left", "Left, Pad1 Left, Pad1 LStickLeft"},
+    {"P1 Left Right", "Right, Pad1 Right, Pad1 LStickRight"},
+    {"P1 Right Left", "K, Pad1 X, Pad1 RStickLeft"},
+    {"P1 Right Right", "O, Pad1 B, Pad1 RStickRight"},
+    {"P1 Button 1", "Space, Z, Pad1 A"},
+    {"P1 Button 2", "X, Pad1 B"},
+    {"P1 Button 3", "C, Pad1 X"},
+    {"P1 Button 4", "V, Pad1 Y"},
     {"P2 Left", "Pad2 Left, Pad2 LStickLeft, F"},
     {"P2 Right", "Pad2 Right, Pad2 LStickRight, H"},
     {"P2 Up", "Pad2 Up, Pad2 LStickUp, T"},
@@ -160,7 +169,7 @@ constexpr Binding kBindings[] = {
     {"Enter", "Return, Pad1 Y"},
     {"Game A", "1, Pad1 Start"},
     {"Game B", "2, Pad1 Back"},
-    {"Game", "1, Pad1 Start"},
+    {"Game", "G, Pad1 Start"},
     {"Continue", "2, Pad1 Back"},
     {"Time", "3, Pad1 RB"},
     {"Alarm", "4, Pad1 LB"},
@@ -174,6 +183,45 @@ constexpr Binding kBindings[] = {
     {"Water Clarity", "M"},
     {"Wind", "W"},
     {"Compute", "Return, Pad1 A"},
+    // the other makers' games
+    {"Start", "Return, Pad1 Start"},
+    {"Select", "Tab, Pad1 Back"},
+    {"Pause", "Pause, Pad1 LB"},
+    {"Sound", "M, Pad1 RB"},
+    {"Power Off", "Delete"},
+    // those with a calculator
+    {"Key 0", "0, Keypad 0"},
+    {"Key 1", "1, Keypad 1"},
+    {"Key 2", "2, Keypad 2"},
+    {"Key 3", "3, Keypad 3"},
+    {"Key 4", "4, Keypad 4"},
+    {"Key 5", "5, Keypad 5"},
+    {"Key 6", "6, Keypad 6"},
+    {"Key 7", "7, Keypad 7"},
+    {"Key 8", "8, Keypad 8"},
+    {"Key 9", "9, Keypad 9"},
+    {"Key Point", "., Keypad ."},
+    {"Key Plus", "Keypad +"},
+    {"Key Minus", "-, Keypad -"},
+    {"Key Times", "Keypad *"},
+    {"Key Divide", "/, Keypad /"},
+    {"Key Percent", "P"},
+    {"Key Equals", "=, Keypad Enter"},
+    {"Clear", "C"},
+    {"Mode", "Tab, Pad1 Back"},
+    {"Set Alarm", "F"},
+    {"Hour", "H"},
+    {"Minute", "J"},
+    {"Start Exam", "Return, Pad1 Start"},
+    {"Exam Level", "V"},
+    {"Check Division", "E"},
+    {"Check", "Space, Pad1 A"},
+    {"Choose Plus", "R, Pad1 A"},
+    {"Choose Minus", "T, Pad1 B"},
+    {"Choose Times", "Y, Pad1 X"},
+    {"Choose Divide", "U, Pad1 Y"},
+    {"Quiz", "Q, Pad1 Back"},
+    {"Count", "W"},
 };
 
 const SettingsSchema& machine_settings() {
@@ -203,12 +251,18 @@ public:
     }
     if (flags.render_video) {
       glass_.draw(response_.darkness());
+      light();
     }
     return end_frame(flags);
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {glass_.picture().data(), glass_.width(), glass_.height(), glass_.width(), glass_.width(), glass_.height()};
+    return {lit_shown_ ? lit_.data() : glass_.picture().data(),
+            glass_.width(),
+            glass_.height(),
+            glass_.width(),
+            glass_.width(),
+            glass_.height()};
   }
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
@@ -223,7 +277,8 @@ public:
       archive.sync("periods", periods_);
       archive.sync("strobes", strobes_);
       archive.sync_array("lines", std::span(lines_));
-      archive.sync("speaker", speaker_on_);
+      archive.sync("speaker", speaker_);
+      archive.sync("lamp", lamp_on_);
       archive.sync("heard", heard_);
       archive.sync_array("driven", std::span(driven_));
       response_.sync_state(archive);
@@ -234,7 +289,7 @@ public:
   void instruction_start(std::uint16_t address) { debug_.instruction(debug_.order().order(address), false); }
   [[nodiscard]] std::uint8_t read_k() {
     polled_ = polled_ || strobes_ != 0 || game_.always_read;
-    std::uint8_t inputs = game_.always_read ? lines_[0] : std::uint8_t{0};
+    std::uint8_t inputs = game_.always_read ? lines_[last_line_] : std::uint8_t{0};
     for (std::size_t line = 0; line < kStrobes; ++line) {
       inputs = static_cast<std::uint8_t>(inputs | ((strobes_ >> line & 1) != 0 ? lines_[line] : 0));
     }
@@ -243,9 +298,17 @@ public:
   // The pins that nothing is on are high. (In the factory, pulling them low made testing easier: lives without end.)
   [[nodiscard]] bool read_ba() { return read_pin(Key::kBa); }
   [[nodiscard]] bool read_b() { return read_pin(Key::kB); }
-  void write_s(std::uint8_t lines) { strobes_ = lines; }
+  void write_s(std::uint8_t lines) {
+    strobes_ = lines;
+    if (game_.two_sounds) {
+      speaker_ = (speaker_ & 1) | (lines & 1) << 1;
+      strobes_ = static_cast<std::uint8_t>(lines >> 1);
+      play();
+    }
+  }
   void write_r(std::uint8_t lines) {
-    speaker_on_ = (lines >> game_.speaker & 1) != 0;
+    speaker_ = (speaker_ & 2) | (lines >> game_.speaker & 1);
+    lamp_on_ = game_.lamp && (lines & 2) != 0;
     play();
     if (game_.chip == Sm510Model::Sm5a) { // which has no S: its other three outputs R are the strobes
       strobes_ = static_cast<std::uint8_t>(lines >> 1);
@@ -276,13 +339,15 @@ private:
         glass_(layout.width, layout.height, kFrame), response_(kSegments, kResponse),
         cpu_(*this, game.chip, load(params, core, game, kProgram, game.program),
              game.melody.size != 0 ? load(params, core, game, kMelody, game.melody) : std::vector<std::uint8_t>{},
-             game.chip == Sm510Model::Sm510 ? kDividerSound : Cpu::kDirect),
+             game.chip == Sm510Model::Sm510 && !game.direct_sound ? kDividerSound : Cpu::kDirect),
         debug_(cpu_, game.chip, clock_), ram_domain_("RAM", cpu_.ram()),
         display_domain_("Display", std::span(driven_), false), program_domain_("Program", std::span(listing_), false) {
     for (const Key& key : game.keys) {
       buttons_.push_back(controller_.add_button(std::string(key.control), "Game"));
       if (key.line >= Key::kBa) {
         pins_[static_cast<std::size_t>(key.line - Key::kBa)] = &key;
+      } else {
+        last_line_ = std::max(last_line_, static_cast<std::size_t>(key.line));
       }
     }
     add_power_buttons();
@@ -304,6 +369,7 @@ private:
     put_settings(params.settings);
     cpu_.power_on();
     glass_.draw(response_.darkness());
+    lit_.resize(game.lamp ? glass_.picture().size() : 0);
   }
 
   void power_on() override {
@@ -326,7 +392,7 @@ private:
   [[nodiscard]] bool read_pin(int pin) {
     const Key* key = pins_[static_cast<std::size_t>(pin - Key::kBa)];
     if (key == nullptr) {
-      return true;
+      return !game_.pins_low;
     }
     polled_ = true;
     return (lines_[static_cast<std::size_t>(pin)] != 0) != key->pulls_low;
@@ -360,10 +426,22 @@ private:
   }
 
   void play() {
-    const int wanted = speaker_on_ ? kLoudest * volume_ / 100 : 0;
+    // with two outputs, the resistor of S1 is a third of R1's
+    const int parts = game_.two_sounds ? speaker_ : speaker_ * 3;
+    const int wanted = kLoudest * volume_ / 100 * parts / 3;
     if (wanted != heard_) {
       synth_.add_delta(sound_time(), wanted - heard_, wanted - heard_);
       heard_ = wanted;
+    }
+  }
+
+  // The lamp behind the display.
+  void light() {
+    lit_shown_ = lamp_on_;
+    if (lamp_on_) {
+      std::ranges::transform(glass_.picture(), lit_.begin(), [](std::uint32_t pixel) {
+        return (pixel & 0xFF0000FFu) | (pixel >> 1 & 0x007F7F00u); // red: half the green and the blue
+      });
     }
   }
 
@@ -377,7 +455,7 @@ private:
       }
       KeyCap cap;
       cap.control = std::string(game_.keys[index].control);
-      cap.label = cap.control;
+      cap.label = game_.keys[index].label.empty() ? cap.control : std::string(game_.keys[index].label);
       cap.width = 1.8f;
       rows.back().keys.push_back(std::move(cap));
     }
@@ -393,7 +471,11 @@ private:
   std::array<std::uint8_t, kLines> lines_{};
   std::uint8_t strobes_ = 0;
   std::uint8_t periods_ = 0;
-  bool speaker_on_ = false;
+  int speaker_ = 0; // R1, and S1 in bit 1 where it hangs on both
+  bool lamp_on_ = false;
+  bool lit_shown_ = false;         // the last picture was with the lamp (not state)
+  std::vector<std::uint32_t> lit_; // that picture
+  std::size_t last_line_ = 0;      // of the buttons
   int volume_ = 0;
   int heard_ = 0;
   Cpu cpu_;
@@ -426,10 +508,16 @@ public:
   LcdFactory(CoreInfo info, std::span<const Game> games) : info_(std::move(info)), games_(games) {
     std::vector<SettingOption> options;
     for (const Game& game : games_) {
-      options.push_back({std::string(game.id), std::string(game.name) + " (" + std::to_string(game.year) + ")"});
+      std::string origin(game.maker);
+      if (game.year != 0) {
+        origin += (origin.empty() ? "" : ", ") + std::to_string(game.year);
+      }
+      options.push_back({std::string(game.id), std::string(game.name) + " (" + origin + ")"});
       const bool sm5a = game.chip == Sm510Model::Sm5a;
       parts_.push_back({game.id, chip_name(game.chip),
-                        game.panes.size() > 1 ? "two liquid crystal displays" : "liquid crystal display",
+                        game.panes.size() == 3   ? "three liquid crystal displays"
+                        : game.panes.size() == 2 ? "two liquid crystal displays"
+                                                 : "liquid crystal display",
                         game.melody.size != 0 ? "melody generator, 1-bit" : "1-bit",
                         sm5a ? "65 nibbles" : "128 nibbles", "built in"});
       declare(game, kProgram, "program", game.program);
@@ -437,12 +525,13 @@ public:
         declare(game, kMelody, "melody", game.melody);
       }
       for (std::size_t pane = 0; pane < game.panes.size(); ++pane) {
-        const bool two = game.panes.size() > 1;
-        const char* which = pane == 0
-                                ? game.side_by_side ? "drawing of the left display" : "drawing of the upper display"
-                            : game.side_by_side ? "drawing of the right display"
-                                                : "drawing of the lower display";
-        declare(game, kDrawings.at(pane), two ? which : "drawing of the display", game.panes[pane].drawing);
+        const bool first = pane == 0;
+        const bool last = pane + 1 == game.panes.size();
+        const char* which = first && last       ? ""
+                            : !first && !last   ? "middle "
+                            : game.side_by_side ? (first ? "left " : "right ")
+                                                : (first ? "upper " : "lower ");
+        declare(game, kDrawings.at(pane), "drawing of the " + std::string(which) + "display", game.panes[pane].drawing);
       }
     }
     sync_.add_enum("model", "Game", "The game: each is a machine of its own, with the same kind of processor.",
@@ -510,6 +599,16 @@ const emu::CoreFactory& gamewatch_factory() {
                                     "Juggler, and the three of the Micro Vs. System.",
                                     "Nintendo", 1980},
                                    lcdgames::nintendo_games());
+  return kFactory;
+}
+
+const emu::CoreFactory& lcdgames_factory() {
+  static const LcdFactory kFactory({"lcdgames", "", "LCD handheld games", "Konami, Tiger and other LCD games",
+                                    "Vitrine contributors",
+                                    "Pocket games with a liquid crystal display by Konami, Tiger Electronics, "
+                                    "Elektronika, Tronica and VTech, from Space Rescue to Space Jam.",
+                                    "Sharp", 1982},
+                                   lcdgames::other_games());
   return kFactory;
 }
 

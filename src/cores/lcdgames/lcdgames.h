@@ -11,4 +11,7 @@ namespace vitrine::cores {
 // displays.
 const emu::CoreFactory& gamewatch_factory();
 
+// The other makers' games on the same processors: Konami, Tiger Electronics, Elektronika, Tronica and VTech.
+const emu::CoreFactory& lcdgames_factory();
+
 } // namespace vitrine::cores

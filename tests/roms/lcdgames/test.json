@@ -1,0 +1,427 @@
+{
+  "core": "lcdgames",
+  "firmware": {
+    "lcdgames.kcontra": {
+      "file": "../gamewatch/sm511.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lcdgames.kcontra.melody": {
+      "file": "../gamewatch/melody.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "lcdgames.kcontra.lcd": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "lcdgames.tddragon": {
+      "file": "../gamewatch/sm510.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lcdgames.tddragon.lcd": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "lcdgames.tgaiden": {
+      "file": "../gamewatch/sm510.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lcdgames.tgaiden.lcd": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "lcdgames.tsonic": {
+      "file": "../gamewatch/sm511.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lcdgames.tsonic.melody": {
+      "file": "../gamewatch/melody.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "lcdgames.tsonic.lcd": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "lcdgames.nupogodi": {
+      "file": "../gamewatch/sm5a.bin",
+      "offset": 0,
+      "size": 1856
+    },
+    "lcdgames.nupogodi.lcd": {
+      "file": "../gamewatch/small.svg",
+      "offset": 0,
+      "size": 7669
+    },
+    "lcdgames.trtreisl": {
+      "file": "../gamewatch/sm511.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lcdgames.trtreisl.melody": {
+      "file": "../gamewatch/melody.bin",
+      "offset": 0,
+      "size": 256
+    },
+    "lcdgames.trtreisl.lcd": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "lcdgames.trtreisl.lcd2": {
+      "file": "../gamewatch/lower.svg",
+      "offset": 0,
+      "size": 8415
+    },
+    "lcdgames.trtreisl.lcd3": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    },
+    "lcdgames.kdribble": {
+      "file": "../gamewatch/sm510.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "lcdgames.kdribble.lcd": {
+      "file": "../gamewatch/upper.svg",
+      "offset": 0,
+      "size": 12995
+    }
+  },
+  "cases": [
+    {
+      "name": "kcontra: SM511",
+      "sync": {
+        "model": "kcontra"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 82,
+          "press": [
+            "P1 Left",
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 99,
+          "press": [
+            "P1 Button 1",
+            "Start"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 116,
+          "press": [
+            "Select",
+            "Sound"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 133,
+          "press": [
+            "Power Off"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "P1 Left"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tddragon: SM510 with its sound uncut, the last line always read, buttons on the pins",
+      "sync": {
+        "model": "tddragon"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 82,
+          "press": [
+            "P1 Left",
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 99,
+          "press": [
+            "P1 Up",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 116,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 133,
+          "press": [
+            "Start",
+            "Select"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 150,
+          "press": [
+            "Sound",
+            "Power Off"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "P1 Left"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tgaiden: the lamp behind the display",
+      "sync": {
+        "model": "tgaiden"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 82,
+          "press": [
+            "P1 Left",
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 99,
+          "press": [
+            "P1 Up",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 116,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 2"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 133,
+          "press": [
+            "Start",
+            "Pause"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 150,
+          "press": [
+            "Sound",
+            "Power Off"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "P1 Left"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tsonic: SM511 with the buzzer on two outputs",
+      "sync": {
+        "model": "tsonic"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 82,
+          "press": [
+            "P1 Left",
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 99,
+          "press": [
+            "P1 Up",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 116,
+          "press": [
+            "P1 Button 1",
+            "Start"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 133,
+          "press": [
+            "Pause",
+            "Sound"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 150,
+          "press": [
+            "Power Off"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "P1 Left"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nupogodi: SM5A",
+      "sync": {
+        "model": "nupogodi"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 82,
+          "press": [
+            "P1 Left Down",
+            "P1 Left Up"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 99,
+          "press": [
+            "P1 Right Down",
+            "P1 Right Up"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 116,
+          "press": [
+            "Game A",
+            "Game B"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 133,
+          "press": [
+            "Time",
+            "Alarm"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "P1 Left Down"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trtreisl: SM511, three displays and the pins low",
+      "sync": {
+        "model": "trtreisl"
+      },
+      "frames": 250,
+      "keys": [
+        {
+          "from": 70,
+          "to": 82,
+          "press": [
+            "P1 Left",
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 87,
+          "to": 99,
+          "press": [
+            "P1 Up",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 116,
+          "press": [
+            "P1 Button 1",
+            "Game A"
+          ]
+        },
+        {
+          "from": 121,
+          "to": 133,
+          "press": [
+            "Game B",
+            "Time"
+          ]
+        },
+        {
+          "from": 138,
+          "to": 150,
+          "press": [
+            "Alarm",
+            "Hour"
+          ]
+        },
+        {
+          "from": 155,
+          "to": 167,
+          "press": [
+            "Minute"
+          ]
+        },
+        {
+          "from": 215,
+          "to": 235,
+          "press": [
+            "P1 Left"
+          ]
+        }
+      ]
+    }
+  ]
+}

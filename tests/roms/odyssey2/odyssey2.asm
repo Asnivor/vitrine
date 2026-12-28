@@ -5,7 +5,7 @@
 ; twelve characters, the four groups, the grid and a bar, sounds the tone and then the noise, and fills the second
 ; picture of a Videopac+ with every attribute. The first sprite goes across the others, and what it hits is at 7Eh.
 ;
-; In the RAM: at 0 a letter for each key as it goes down (its number in the matrix from " " up) and for each change of a
+; In the RAM: at 0 a letter for each key as it goes down (what the encoder says, from " " up: each line backwards) and for each change of a
 ; stick ("`" and its contacts), and at 70h "C" and "H" if a chess or a Home Computer module answers.
 ;
 ; python tools/testrom/asm.py tests/roms/odyssey2/odyssey2.asm tests/roms/odyssey2/odyssey2.bin --size 2048

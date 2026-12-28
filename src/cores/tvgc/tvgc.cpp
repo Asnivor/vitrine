@@ -300,7 +300,7 @@ public:
       archive.sync("reset_key_held", reset_key_held_);
       archive.sync("pvi_waits", pvi_waits_);
       archive.sync_array("start", std::span(start_));
-      archive.sync_array("start_waits", std::span(start_waits_));
+      archive.sync("start_waits", start_waits_);
       archive.sync_array("pvi_part", std::span(pvi_part_));
       archive.sync("mixer", mixer_);
       archive.sync("pvi_volume", pvi_volume_);
@@ -328,7 +328,7 @@ private:
       }
     }
     start_ = {static_cast<std::uint8_t>(program.start >> 8), static_cast<std::uint8_t>(program.start & 0xFF)};
-    start_waits_ = {true, true};
+    start_waits_ = true;
     std::ranges::copy(start_, ram_.begin() + (kProgramCounter - kRam));
     // from the fourth object's spare bytes to the end of the grid; what comes after is the chip's settings
     constexpr std::size_t kFirst = 0x50;
@@ -339,17 +339,19 @@ private:
       pvi_part_[offset] = index < program.bytes.size() ? program.bytes[index] : std::uint8_t{0};
     }
   }
-  // The START key wipes the program counter, after which a tape would be read. A program that is there already keeps its
-  // own through the first of these wipes.
+  // The START key wipes the program counter, after which a tape would be read, and does so again while it is held. A
+  // program that is there already keeps its own through these wipes until it runs.
   [[nodiscard]] std::uint8_t kept_start(std::uint16_t address) {
-    if (address < kProgramCounter || address >= kProgramCounter + start_.size()) {
+    if (!is_program_counter(address)) {
       return 0;
     }
-    return std::exchange(start_waits_[address - kProgramCounter], false) ? start_[address - kProgramCounter]
-                                                                         : std::uint8_t{0};
+    return start_waits_ ? start_[address - kProgramCounter] : std::uint8_t{0};
+  }
+  [[nodiscard]] static bool is_program_counter(std::uint16_t address) {
+    return address == kProgramCounter || address == kProgramCounter + 1;
   }
   void let_program_go() {
-    start_waits_ = {};
+    start_waits_ = false;
     if (pvi_waits_) {
       put_pvi_part();
     }
@@ -369,7 +371,7 @@ private:
     cpu_.power_on();
     owed_ = 0;
     pvi_waits_ = false;
-    start_waits_ = {};
+    start_waits_ = false;
     reset_psgs();
   }
   void reset_line() override {
@@ -475,6 +477,8 @@ private:
     address &= kAddress;
     if (is_ram(address) || is_pvi(address)) {
       debug_.ram_access(address, true);
+      // another address, from the keys or a tape, takes the place of the program's
+      start_waits_ = start_waits_ && (value == 0 || !is_program_counter(address));
       poke(address, value == 0 ? kept_start(address) : value);
     } else if (extended_ && (address & 0x1FE0) == kPsgs) {
       write_psg((address & 0x10) != 0 ? 1 : 0, address & 0x0F, value);
@@ -532,8 +536,8 @@ private:
   bool flag_ = false;
   bool reset_key_held_ = false;
   bool pvi_waits_ = false;
-  std::array<std::uint8_t, 2> start_{}; // the program's, and whether each half still waits for the wipe
-  std::array<bool, 2> start_waits_{};
+  std::array<std::uint8_t, 2> start_{}; // the program's address, high byte first, which waits for PC and +
+  bool start_waits_ = false;
 
   S2650Debug<Cpu> debug_;
   BusDomain bus_;
