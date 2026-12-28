@@ -168,3 +168,17 @@ TEST_CASE("The liquid takes its time", "[lcdglass]") {
   response.clear();
   CHECK(response.darkness()[0] == 0);
 }
+
+TEST_CASE("A fluorescent display's segments shine on dark glass", "[lcdglass]") {
+  LcdGlass glass(10, 10, {});
+  constexpr LcdGlass::Colour kGlass{10, 10, 10};
+  glass.add_lit_pane("<svg viewBox=\"0 0 10 10\"><title>0</title><path fill=\"#00ff80\" d=\"M2 2h4v4h-4z\"/></svg>", 0,
+                     0, 10, 10, kGlass, [](std::string_view /*title*/) { return 0; });
+  std::array<std::uint8_t, 1> light{};
+  glass.draw(light);
+  CHECK(at(glass, 4, 4) == 0xFF0A0A0A);
+  light[0] = 255;
+  glass.draw(light);
+  CHECK(at(glass, 4, 4) == 0xFF00FF80);
+  CHECK(at(glass, 8, 8) == 0xFF0A0A0A);
+}

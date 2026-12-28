@@ -26,6 +26,9 @@ Everything goes into `g:\downloads`; say so in chat and it is picked up from the
 | Telstar Arcade (Coleco), cartridges 1, 3 and 4 | the inner ROM (512 words of 13 bits) and PLA of the MPS 7600-002, -003 and -004 | the dies of -001 and -002 are photographed (Sean Riddle), but no reading was found. Without one only the 001's games can be played (`mps7600`) |
 | Nintendo Color TV-Game 6, 15, Racing 112, Block Kuzushi, Computer TV Game | a die photograph or schematic of the Mitsubishi M58815P and M58816P and their successors; the Computer TV Game's ROM | only descriptions of the games were found |
 | Bandai TV Jack 1000 to 5000, Epoch TV Game System 10 and TV Block | which chips they have, and anything about those that aren't General Instrument's | nothing was found |
+| Lexicon LK-3000 | its cartridges (the programs are in them) | not in the sets we have, so there is no core yet |
+| K-2-8 | the speech ROMs of its modules (`cm62214` to `cm62217`, `cm62219`) | the core takes them, but none has been tried |
+| OMNI Entertainment System (Milton Bradley) | the ROMs of its two processors (MP3493, MP3494) and recordings of its tapes | nobody has dumped them |
 | SN76460 consoles | Texas Instruments' data sheet | not found |
 
 ## Media (disks, tapes, cartridges, programs)
