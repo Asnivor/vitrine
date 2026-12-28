@@ -51,9 +51,6 @@ struct Run {
 };
 using Sector = std::array<std::uint8_t, kSector>;
 
-std::uint32_t be16(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint32_t>(d[at]) << 8 | d[at + 1];
-}
 std::uint32_t be24(std::span<const std::uint8_t> d, std::size_t at) {
   return static_cast<std::uint32_t>(d[at]) << 16 | be16(d, at + 1);
 }

@@ -1622,6 +1622,25 @@ std::string trs80_disk(Bytes data, std::string_view name) {
   }
 }
 
+// An Oric disk names the command that Sedoric does once it has started. A few name none, and their program's name is
+// what runs it.
+std::string oric_disk(Bytes data, std::string_view name) {
+  try {
+    const auto medium = media::open_medium({data.begin(), data.end()}, std::string(name));
+    if (medium.volumes.empty() || !medium.volumes.front().files) {
+      return {};
+    }
+    const auto& disk = *medium.volumes.front().files;
+    if (disk.name() != "Sedoric" || !disk.startup_command().empty()) {
+      return {};
+    }
+    const auto run = program_on(disk.list(), name, "com");
+    return run.empty() ? "" : "~600" + run + "\n";
+  } catch (const std::exception&) {
+    return {};
+  }
+}
+
 // The program among these files with its extension, in small letters, as program_on() finds it.
 std::string st_program(const std::vector<media::FileEntry>& files, std::string_view image) {
   const std::string program = lower(program_on(files, image, "prg tos app"));
@@ -2263,6 +2282,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (one_of(core, "ibmpc mbc55x") && (dump || one_of(ext, "img ima dsk 360 vfd flp imd td0 fdi"))) {
     return pc_disk(data, name, sync, model);
+  }
+  if (core == "oric" && one_of(ext, "dsk hfe")) {
+    return oric_disk(data, name);
   }
   if (core == "trs80" && one_of(model, "ModelIII Model4 Model4P CP500") && one_of(ext, "dsk dmk jv1 jv3")) {
     return trs80_disk(data, name);

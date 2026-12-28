@@ -48,7 +48,8 @@ vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
   replaced.
 - `create` makes a blank disk or tape. A disk is formatted as its machine does it, with a name where it can have one, and
   no two have the same number (the 1541's ID, the ST's serial). Without the rest it lists the kinds. A blank PC, MSX, Apple
-  or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it.
+  or Atari disk is for files: it has no system on it, and a PC one says so if a computer is started from it. Acorn's
+  are the M and L discs of the BBC Master and the D disc of the Archimedes.
 - `--json` gives any of them to a script. The exit code is 1 if the file isn't known, or if a file came out damaged.
 - `add`, `delete`, `rename` and `make-folder` change what is on an image: see below.
 - `copy` puts files and folders of one image on another, disk or tape. What the other can't hold is listed, and then nothing
@@ -231,9 +232,16 @@ to 64 MB. They have been tried so:
 | QDOS, SMSQ/E | the QL's 720K and high-density floppies and its microdrive cartridges (MDV, MDI, Mdump) | no |
 | ZX Microdrive | the Spectrum's cartridges (MDR), with what SAVE says of each file | no |
 | Apple DOS 3.3, ProDOS | 5.25-inch images in either sector order; ProDOS on any disk, with resource forks | yes |
+| UCSD p-System | the Apple II's in either sector order, and others with their words either way round | no |
+| Adam EOS | the Coleco Adam's disks (DSK) and digital data packs (DDP) | no |
 | Atari DOS 2 | and MyDOS with its folders; ATR and XFD | yes, but not with MyDOS's larger maps |
 | SpartaDOS | and BW-DOS, with folders, dates and files with gaps; ATR and XFD | no |
 | Opus Discovery | OPD | no |
+| TI-99 DOS | the TI-99/4A's disks, up to 400K | no |
+| FLEX | the 6800s' and 6809s' | no |
+| North Star DOS | the Horizon's, single and double density (NSI) | no |
+| HP LIF | Hewlett-Packard's: the Series 80's and others' disks | no |
+| Sedoric | the Oric's, one or two sides, with the command the disk starts by itself | no |
 | MDOS | the Didaktik 40 and 80's D40 and D80 | no |
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
 | Sega Disk BASIC | the SF-7000's SF7 | no |

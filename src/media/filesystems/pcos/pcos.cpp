@@ -73,9 +73,6 @@ public:
   }
 
 private:
-  static std::uint32_t be16(std::span<const std::uint8_t> data, std::size_t at) {
-    return static_cast<std::uint32_t>(data[at] << 8 | data[at + 1]);
-  }
   // Letters up to the first zero; empty if there are others among them.
   static std::string text(std::span<const std::uint8_t> letters) {
     std::string out;

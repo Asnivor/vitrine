@@ -22,10 +22,6 @@ constexpr std::size_t kEntry = 64;
 constexpr unsigned kFree = 0xFD;
 constexpr std::uint8_t kFolder = 0xFF;
 
-unsigned be16(std::span<const std::uint8_t> d, std::size_t at) {
-  return at + 2 <= d.size() ? static_cast<unsigned>(d[at]) << 8 | d[at + 1] : 0;
-}
-
 std::string text(std::span<const std::uint8_t> bytes) {
   std::string s;
   for (const auto c : bytes) {

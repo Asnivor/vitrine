@@ -143,11 +143,32 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
     }
   }
   // the surest marks first; DFS has the least of one
-  for (const auto open :
-       {open_iso9660, open_mac, open_amiga_dos, open_pfs3, open_adfs, open_qdos, open_prodos, open_apple_dos, open_mdos,
-        open_opus_dos, open_lynx_dos, open_pcos, open_rt11, open_sega_dos, open_trdos,
-        +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
-        open_cbm_dos, open_fat, +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
+  for (const auto open : {open_iso9660,
+                          open_mac,
+                          open_amiga_dos,
+                          open_pfs3,
+                          open_adfs,
+                          open_qdos,
+                          open_ucsd_pascal,
+                          open_adam_eos,
+                          open_prodos,
+                          open_apple_dos,
+                          open_mdos,
+                          open_opus_dos,
+                          open_sedoric,
+                          open_north_star_dos,
+                          open_hp_lif,
+                          open_lynx_dos,
+                          open_pcos,
+                          open_rt11,
+                          open_sega_dos,
+                          open_trdos,
+                          open_ti99_dos,
+                          open_flex,
+                          +[](std::shared_ptr<const Source> s) { return open_mgt(std::move(s)); },
+                          open_cbm_dos,
+                          open_fat,
+                          +[](std::shared_ptr<const Source> s) { return open_acorn_dfs(std::move(s)); }}) {
     if (open == static_cast<decltype(open)>(open_trdos)) { // its table is a surer mark than those from here on
       if (auto files = open_disk_basic(source, layout)) {
         return files;
@@ -520,13 +541,14 @@ void settle(Medium& m) {
   }
   const auto files = m.volumes.front().files->name();
   const auto fits = [&](const Format& f) {
-    static constexpr std::array<std::pair<std::string_view, std::string_view>, 20> kUsual = {
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 21> kUsual = {
         {{"Commodore", "d64 d71 d81 d80 d82"},
          {"AmigaDOS", "adf hdf"},
          {"PFS3", "hdf"},
          {"Atari DOS", "xfd"},
          {"SpartaDOS", "xfd"},
          {"Opus", "opd"},
+         {"Sedoric", "dsk"},
          {"MDOS", "d40"},
          {"TR-DOS", "trd"},
          {"+D", "mgt"},

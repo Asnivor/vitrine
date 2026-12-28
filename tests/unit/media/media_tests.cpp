@@ -1041,6 +1041,9 @@ TEST_CASE("Media: a blank disk reads back empty, with its machine's free space",
       {"plusd", 1560 * 510, ""},
       {"bbc", 798 * 256, "MY DISK"},
       {"bbc-ds", 798 * 256, "MY DISK"},
+      {"adfs-m", 1273 * 256, "MY DISK"},
+      {"adfs-l", 2553 * 256, "MY DISK"},
+      {"adfs-d", 3188 * 256, "MY DISK"},
       {"dragon", 684 * 256, ""},
       {"dragon-ds", 2844 * 256, ""},
       {"os9", 1414 * 256, "My disk"},
@@ -1060,6 +1063,11 @@ TEST_CASE("Media: a blank disk reads back empty, with its machine's free space",
     CHECK(files.list().empty());
     CHECK(files.free_bytes().value_or(0) == e.free);
     CHECK(files.label() == e.label);
+    if (e.id == "adfs-m" || e.id == "adfs-l") {
+      CHECK(files.name() == "ADFS");
+    } else if (e.id == "adfs-d") {
+      CHECK(files.name() == "ADFS (D)");
+    }
   }
   for (const auto& blank : media::blanks()) { // every one can be made, and has a name of its own
     INFO(blank.id);

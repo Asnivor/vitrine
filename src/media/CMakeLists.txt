@@ -60,6 +60,7 @@ add_library(vitrine_media STATIC
   filesystems/acorn_dfs/acorn_dfs.cpp
   filesystems/adfs/adfs.cpp
   filesystems/amiga_dos/amiga_dos.cpp
+  filesystems/adam_eos/adam_eos.cpp
   filesystems/amiga_dos/amiga_text.cpp
   filesystems/amiga_dos/amiga_text.h
   filesystems/apple_dos/apple_dos.cpp
@@ -69,12 +70,16 @@ add_library(vitrine_media STATIC
   filesystems/cbm_dos/cbm_dos.cpp
   filesystems/cpm/cpm.cpp
   filesystems/fat/fat.cpp
+  filesystems/flex/flex.cpp
   filesystems/mdos/mdos.cpp
   filesystems/microdrive/zx_microdrive.cpp
   filesystems/opus_dos/opus_dos.cpp
+  filesystems/sedoric/sedoric.cpp
   filesystems/abc_dos/abc_dos_files.cpp
   filesystems/lynx_dos/lynx_dos.cpp
   filesystems/hdos/hdos.cpp
+  filesystems/hp_lif/hp_lif.cpp
+  filesystems/north_star_dos/north_star_dos.cpp
   filesystems/pcos/pcos.cpp
   filesystems/rt11/rt11.cpp
   filesystems/disk_basic/disk_basic.cpp
@@ -82,6 +87,7 @@ add_library(vitrine_media STATIC
   filesystems/os9_rbf/os9_rbf.cpp
   filesystems/sega_dos/sega_dos.cpp
   filesystems/trs_dos/trs_dos.cpp
+  filesystems/ti99_dos/ti99_dos.cpp
   filesystems/qdos/qdos.cpp
   filesystems/filing_system.cpp
   filesystems/filing_system.h
@@ -90,6 +96,7 @@ add_library(vitrine_media STATIC
   filesystems/mgt/mgt.cpp
   filesystems/pfs3/pfs3.cpp
   filesystems/prodos/prodos.cpp
+  filesystems/ucsd_pascal/ucsd_pascal.cpp
   filesystems/sparta_dos/sparta_dos.cpp
   filesystems/tape/machine_tapes.cpp
   filesystems/tape/small_tapes.cpp

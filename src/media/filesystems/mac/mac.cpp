@@ -20,10 +20,6 @@ namespace {
 constexpr std::uint64_t kInformation = 1024; // the volume's own block
 constexpr std::uint64_t kSector = 512;
 
-std::uint32_t be16(std::span<const std::uint8_t> d, std::size_t at) {
-  return static_cast<std::uint32_t>(d[at]) << 8 | d[at + 1];
-}
-
 std::string mac_text(std::span<const std::uint8_t> text) {
   static constexpr std::array<std::uint16_t, 128> kRoman = {
       0x00C4, 0x00C5, 0x00C7, 0x00C9, 0x00D1, 0x00D6, 0x00DC, 0x00E1, 0x00E0, 0x00E2, 0x00E4, 0x00E3, 0x00E5,

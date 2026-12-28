@@ -285,10 +285,6 @@ private:
     return size;
   }
 
-  static std::uint32_t be16(std::span<const std::uint8_t> d, std::size_t at) {
-    return static_cast<std::uint32_t>(d[at]) << 8 | d[at + 1];
-  }
-
   std::shared_ptr<const Source> source_;
   std::uint32_t sector_;
   std::uint32_t type_ = 0, mode_ = 0, last_reserved_ = 0, first_reserved_ = 0, reserved_ = 0, free_ = 0, kept_free_ = 0,

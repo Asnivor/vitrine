@@ -159,6 +159,9 @@ struct FluxImage {
 [[nodiscard]] inline std::uint32_t le32(std::span<const std::uint8_t> d, std::size_t at) {
   return le16(d, at) | le16(d, at + 2) << 16;
 }
+[[nodiscard]] inline std::uint32_t be16(std::span<const std::uint8_t> d, std::size_t at) {
+  return at + 2 <= d.size() ? static_cast<std::uint32_t>(d[at]) << 8 | d[at + 1] : 0;
+}
 [[nodiscard]] inline std::uint32_t be32(std::span<const std::uint8_t> d, std::size_t at) {
   return at + 4 <= d.size() ? static_cast<std::uint32_t>(d[at]) << 24 | static_cast<std::uint32_t>(d[at + 1]) << 16 |
                                   static_cast<std::uint32_t>(d[at + 2]) << 8 | d[at + 3]

@@ -10,7 +10,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
-- More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
+- More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, Oric disks that expect you to type a name, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
 - Apple II cassettes load by themselves, at eight times the real speed. Where a recording's first copy is damaged, the next one is used.
 - The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.
@@ -18,7 +18,7 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - The Apple II and II+ have an 80-column card: `PR#3` in BASIC, and CP/M uses it by itself.
 - The Apple II to the IIe have a clock card, which ProDOS uses to date files.
 - Games written for the Roland MT-32 play their music on one (or on a CM-32L), on the Atari ST family, PCs, PC-98, X68000, SAM Coupé and FS-A1GT. You need its ROMs.
-- A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program.
+- A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program. It reads the disks of more than thirty filing systems, and makes blank ones.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
 - Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
 - Without a gamepad, the first joystick is on the numeric keypad, or on the cursor keys at the press of `Shift+F2`.

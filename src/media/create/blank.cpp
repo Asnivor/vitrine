@@ -42,6 +42,9 @@ constexpr auto kBlanks = std::to_array<Blank>({
     {"plusd", "mgt", "+D, DISCiPLE or SAM Coupé disk", "800K"},
     {"bbc", "ssd", "BBC Micro disc", "DFS, 80 tracks; 200K", true},
     {"bbc-ds", "dsd", "BBC Micro disc, both sides", "DFS, drives 0 and 2; 400K", true},
+    {"adfs-m", "adf", "Acorn BBC Master disc", "ADFS M, 80 tracks, one side; 320K", true},
+    {"adfs-l", "adl", "Acorn BBC Master disc", "ADFS L, 80 tracks, two sides; 640K", true},
+    {"adfs-d", "adf", "Acorn Archimedes disc", "ADFS D, 80 tracks, two sides; 800K", true},
     {"apple2", "do", "Apple II disk, DOS 3.3", "for files; it doesn't start a machine; 140K"},
     {"prodos", "po", "Apple II disk, ProDOS", "5.25-inch, for files; 140K", true},
     {"prodos-800", "po", "Apple II or IIGS disk, ProDOS", "3.5-inch, for files; 800K", true},
@@ -604,6 +607,112 @@ private:
 Bytes adfs_hard_disk(const BlankOptions& o) { return AdfsHardDisk(o, AdfsHardDisk::kIde).make(); }
 Bytes adfs_st506(const BlankOptions& o) { return AdfsHardDisk(o, AdfsHardDisk::kSt506).make(); }
 
+// ---- ADFS floppy discs ----
+
+std::uint8_t adfs_old_sum(std::span<const std::uint8_t> bytes) {
+  unsigned sum = 255;
+  for (std::size_t i = 255; i-- > 0;) {
+    sum = (sum & 0xFF) + (sum >> 8) + bytes[i];
+  }
+  return static_cast<std::uint8_t>(sum);
+}
+
+void adfs_old_directory(Bytes& d, std::size_t at, std::size_t size, std::uint32_t parent) {
+  d[at] = d[at + size - 6] = 7;
+  text(d, at + 1, "Hugo", 4, ' ');
+  text(d, at + size - 5, "Hugo", 4, ' ');
+  d[at + size - 1] = 0; // boot option
+  for (std::size_t i = 0; i < 3; ++i) {
+    d[at + size - 53 + i] = static_cast<std::uint8_t>(parent >> (8 * i));
+  }
+  text(d, at + size - 50, "$", 10, ' ');
+  text(d, at + size - 40, "Blank", 10, ' ');
+}
+
+std::uint32_t adfs_new_check(Bytes& d, std::size_t at) {
+  constexpr std::size_t kTail = 0x800 - 41;
+  std::uint32_t check = 0;
+  const auto add = [&check](std::uint32_t value) { check = std::rotr(check, 13) ^ value; };
+  add(d[at] | static_cast<std::uint32_t>(d[at + 1]) << 8 | static_cast<std::uint32_t>(d[at + 2]) << 16 |
+      static_cast<std::uint32_t>(d[at + 3]) << 24);
+  add(d[at + 4]);
+  for (std::size_t n = kTail + 1; n < 0x800 - 4; n += 4) {
+    add(d[at + n] | static_cast<std::uint32_t>(d[at + n + 1]) << 8 | static_cast<std::uint32_t>(d[at + n + 2]) << 16 |
+        static_cast<std::uint32_t>(d[at + n + 3]) << 24);
+  }
+  return check;
+}
+
+std::uint8_t adfs_fold(std::uint32_t value) {
+  return static_cast<std::uint8_t>(value ^ value >> 8 ^ value >> 16 ^ value >> 24);
+}
+
+Bytes adfs_floppy(const BlankOptions& o, char format) {
+  const bool l = format == 'l';
+  const bool d_format = format == 'd';
+  const std::size_t sectors = d_format ? 3200 : l ? 2560 : 1280;
+  Bytes d(d_format ? 819200 : l ? 655360 : 327680);
+
+  for (std::size_t i = 0; i < 3; ++i) {
+    d[0xFC + i] = static_cast<std::uint8_t>(sectors >> (8 * i));
+  }
+
+  std::string name = plain(o.label, 10);
+  if (name.empty()) {
+    name = "Blank";
+  }
+  for (std::size_t i = 0; i < name.size(); ++i) {
+    d[i % 2 == 0 ? 0xF7 + i / 2 : 0x1F6 + i / 2] = static_cast<std::uint8_t>(name[i]);
+  }
+
+  const std::uint32_t root = d_format ? 4 : 2;
+  const std::size_t directory = d_format ? 0x800 : 0x500;
+  const std::size_t free_start = d_format ? 12 : 7;
+  const std::uint32_t free_length = static_cast<std::uint32_t>(sectors - free_start);
+  for (std::size_t i = 0; i < 3; ++i) {
+    d[i] = static_cast<std::uint8_t>(free_start >> (8 * i));
+    d[0x100 + i] = static_cast<std::uint8_t>(free_length >> (8 * i));
+  }
+  d[0x1FE] = 3;
+
+  d[0xFF] = adfs_old_sum(std::span(d).first(256));
+  d[0x1FF] = adfs_old_sum(std::span(d).subspan(256, 256));
+
+  if (d_format) {
+    const std::size_t at = root * 256;
+    text(d, at + 1, "Nick", 4, ' ');
+    d[at] = d[at + directory - 6] = 0;
+    constexpr std::size_t kTail = 0x800 - 41;
+    for (std::size_t i = 0; i < 3; ++i) {
+      d[at + kTail + 3 + i] = static_cast<std::uint8_t>(root >> (8 * i));
+    }
+    d[at + kTail + 6] = '$';
+    d[at + kTail + 25] = '$'; // boot option 0
+    text(d, at + kTail + 36, "Nick", 4, ' ');
+    d[at + directory - 1] = adfs_fold(adfs_new_check(d, at));
+  } else {
+    const std::size_t at = root * 256;
+    adfs_old_directory(d, at, directory, root);
+  }
+
+  if (l) {
+    // An .adl stores 80 tracks with side 0 and side 1 interleaved, track 0 side 0, track 0 side 1, and so on.
+    Bytes physical(d.size());
+    for (std::size_t track = 0; track < 80; ++track) {
+      for (std::size_t side = 0; side < 2; ++side) {
+        const std::size_t from = (side * 80 + track) * 16 * 256;
+        const std::size_t to = (track * 2 + side) * 16 * 256;
+        std::ranges::copy(d.begin() + static_cast<std::ptrdiff_t>(from),
+                          d.begin() + static_cast<std::ptrdiff_t>(from + 16 * 256),
+                          physical.begin() + static_cast<std::ptrdiff_t>(to));
+      }
+    }
+    d = std::move(physical);
+  }
+
+  return d;
+}
+
 // ---- the Spectrum's, the CPC's, the SAM's, the BBC's ----
 
 Bytes trdos(const BlankOptions& o) {
@@ -772,6 +881,9 @@ std::vector<std::uint8_t> make_blank(const Blank& blank, const BlankOptions& o) 
   }
   if (id == "bbc" || id == "bbc-ds") {
     return dfs(o, id == "bbc-ds");
+  }
+  if (id == "adfs-m" || id == "adfs-l" || id == "adfs-d") {
+    return adfs_floppy(o, id.back());
   }
   if (id == "apple2") {
     return apple_dos(o);
