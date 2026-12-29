@@ -10,6 +10,7 @@ Shared video chips, timing devices and CRT presentation.
 | `astrocade/` | The Bally Astrocade's Data and Address chips |
 | `cps1/` | Capcom's CPS-A and CPS-B: three scrolls, stars and sprites |
 | `vboy_vip/` | `VboyVip`: the Virtual Boy's picture processor, worlds and objects for two eyes |
+| `rh7500/` | `Rh7500`: the Loopy's picture, bitmaps, maps and objects on two screens that are mixed |
 | `k1ge/` | SNK K1GE and K2GE: two planes and 64 sprites (Neo Geo Pocket) |
 | `crt_monitor/` | CRT monitor |
 | `uv201/` | The VideoBrain's UV201 video chip |

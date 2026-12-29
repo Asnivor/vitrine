@@ -34,6 +34,8 @@ CPU cores used by Vitrine's machines.
 | `z80/` | Z80 processor |
 | `z8000/` | Zilog Z8001 processor (16-bit, segmented) |
 | `v810/` | NEC V810 (32-bit), and the Virtual Boy's NVC |
+| `sh2/` | Hitachi SH7604 (SH-2), and the instructions and listing of both generations |
+| `sh1/` | Hitachi SH7021 (SH-1), the Loopy's |
 | `v30mz/` | NEC V30MZ, a quick 80186 (WonderSwan) |
 | `tlcs900h/` | Toshiba TLCS-900/H, 32 bits inside (Neo Geo Pocket) |
 | `sm8500/` | Sharp SM8500, eight bits (Game.com) |

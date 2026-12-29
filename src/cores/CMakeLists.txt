@@ -1485,6 +1485,14 @@ add_library(vitrine_vmu STATIC
 target_link_libraries(vitrine_vmu PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_vmu)
 
+add_library(vitrine_loopy STATIC
+  loopy/loopy.cpp
+  loopy/loopy.h
+  loopy/seal_printer.h
+)
+target_link_libraries(vitrine_loopy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_loopy)
+
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
   neogeocd/drive.h
@@ -3293,6 +3301,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_gamecom
                                             vitrine_mangajuku
                                             vitrine_vmu
+                                            vitrine_loopy
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

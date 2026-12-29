@@ -8,6 +8,7 @@
 
 #include "devices/cpu/sh2/sh2_cache.h"
 #include "devices/cpu/sh2/sh2_units.h"
+#include "devices/cpu/sh2/sh_program.h"
 #include "emu/state_archive.h"
 
 #include <algorithm>
@@ -29,17 +30,16 @@ namespace vitrine::devices {
 //   void sh2_transferred(Sh7604<Link>& cpu, int channel);    // DMA has done a unit that was asked for by a pin
 //   void sh2_sent(Sh7604<Link>& cpu, std::uint8_t value);    // over the serial line
 template <class Link>
-class Sh7604 {
+class Sh7604 : public ShProgram<Sh7604<Link>, ShGeneration::Two> {
+  using Program = ShProgram<Sh7604<Link>, ShGeneration::Two>;
+  friend Program;
+
 public:
   Sh7604(Link& link, bool slave) : link_(link), slave_(slave) {}
 
   [[nodiscard]] bool slave() const { return slave_; }
   [[nodiscard]] std::int64_t time() const { return time_; }
   void set_time(std::int64_t time) { time_ = std::max(time_, time); }
-  [[nodiscard]] std::uint32_t pc() const { return pc_; }
-  [[nodiscard]] std::uint32_t reg(std::size_t index) const { return r_[index]; }
-  [[nodiscard]] std::uint32_t status() const { return sr(); }
-  [[nodiscard]] bool asleep() const { return asleep_; }
 
   void power_on(std::int64_t time);
   // Reads where to start, and the stack.
@@ -71,33 +71,23 @@ public:
 private:
   static constexpr std::uint32_t kOutside = 0x1FFFFFFF;
   static constexpr std::uint32_t kNowhere = 0xFFFFFFFF;
-  static constexpr std::uint8_t kNone = 0xFF;
-  static constexpr std::size_t kStack = 15;
-  enum Vector : std::uint8_t { kIllegal = 4, kIllegalSlot = 6, kAddressError = 9, kDmaAddressError = 10, kLevels = 64 };
-
-  // ---- what an instruction needs, for the pipeline ----
-  enum Need : std::uint8_t {
-    kReadsN = 1,
-    kReadsM = 2,
-    kReads0 = 4,
-    kMemory = 8,
-    kResult = 16,     // of the multiplier
-    kMultiplies = 32, // starts it
-  };
-  static constexpr std::size_t kNeeds = 0x1000;
-  // All but two groups say what they are with the first and the last four bits, or the last eight.
-  static constexpr std::size_t need_index(std::uint32_t op) {
-    const std::uint32_t group = op >> 12;
-    return group << 8 | (group == 8 || group == 12 ? op >> 8 & 15 : op & 0xFF);
-  }
-  static constexpr std::uint8_t need_of(std::uint32_t index);
-  static constexpr std::array<std::uint8_t, kNeeds> make_needs() {
-    std::array<std::uint8_t, kNeeds> needs{};
-    for (std::uint32_t index = 0; index < kNeeds; ++index) {
-      needs[index] = need_of(index);
-    }
-    return needs;
-  }
+  static constexpr std::uint8_t kLevels = 64; // the vectors of the interrupts from outside
+  using Program::asleep_;
+  using Program::bad_slot_;
+  using Program::here_;
+  using Program::kAddressError;
+  using Program::kDmaAddressError;
+  using Program::kIllegalSlot;
+  using Program::kNone;
+  using Program::kStack;
+  using Program::late_;
+  using Program::mask_;
+  using Program::pc_;
+  using Program::r_;
+  using Program::shielded_;
+  using Program::slot_;
+  using Program::vbr_;
+  using typename Program::Need;
 
   // ---- memory ----
   template <int kBytes, bool kCode = false>
@@ -193,58 +183,21 @@ private:
   }
 
   // ---- the program ----
-  void execute(std::uint32_t op);
-  void execute_0(std::uint32_t op);
-  void execute_2(std::uint32_t op);
-  void execute_3(std::uint32_t op);
-  void execute_4(std::uint32_t op);
-  void execute_6(std::uint32_t op);
-  void execute_8(std::uint32_t op);
-  void execute_c(std::uint32_t op);
-  void execute_control(std::uint32_t op);
-  void illegal();
+  void prepare(std::uint32_t op, std::uint32_t need);
+  void spend(ShCost cost);
+  [[nodiscard]] std::uint32_t read_locked(std::uint32_t address) { return read_outside<1>(address); } // past the cache
+  void jump_now(std::uint32_t target) {
+    constexpr int kMore = 2;
+    time_ += kMore;
+    jump(target);
+  }
   void jump(std::uint32_t target) {
     pc_ = target;
     fetched_from_ = kNowhere;
   }
   // With the instruction after it, which is executed first.
   void jump_late(std::uint32_t target);
-  [[nodiscard]] bool in_slot() {
-    if (!slot_) {
-      return false;
-    }
-    bad_slot_ = true;
-    return true;
-  }
-
-  [[nodiscard]] std::uint32_t sr() const {
-    return (m_ ? 0x200U : 0U) | (q_ ? 0x100U : 0U) | static_cast<std::uint32_t>(mask_) << 4 | (s_ ? 2U : 0U) |
-           (t_ ? 1U : 0U);
-  }
-  void set_sr(std::uint32_t value) {
-    m_ = (value & 0x200) != 0;
-    q_ = (value & 0x100) != 0;
-    mask_ = static_cast<std::uint8_t>(value >> 4 & 15);
-    s_ = (value & 2) != 0;
-    t_ = (value & 1) != 0;
-  }
-  [[nodiscard]] std::int64_t sum() const { return static_cast<std::int64_t>(std::uint64_t{mach_} << 32 | macl_); }
-  void set_sum(std::int64_t value) {
-    mach_ = static_cast<std::uint32_t>(static_cast<std::uint64_t>(value) >> 32);
-    macl_ = static_cast<std::uint32_t>(value);
-  }
   void multiplied(int clocks) { multiplier_ready_ = time_ + clocks; }
-  void loaded(std::size_t index, std::uint32_t value) {
-    r_[index] = value;
-    late_ = static_cast<std::uint8_t>(index);
-  }
-
-  static constexpr std::uint32_t signed_byte(std::uint32_t value) {
-    return static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(value)));
-  }
-  static constexpr std::uint32_t signed_word(std::uint32_t value) {
-    return static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(value)));
-  }
 
   Link& link_;
   const bool slave_;
@@ -253,25 +206,7 @@ private:
   std::int64_t written_ = 0;   // the end of the last write
   std::int64_t multiplier_ready_ = 0;
 
-  std::array<std::uint32_t, 16> r_{};
-  std::uint32_t pc_ = 0;   // of the next instruction
-  std::uint32_t here_ = 0; // what a program's addresses near itself count from
-  std::uint32_t pr_ = 0;
-  std::uint32_t gbr_ = 0;
-  std::uint32_t vbr_ = 0;
-  std::uint32_t mach_ = 0;
-  std::uint32_t macl_ = 0;
-  std::uint8_t mask_ = 15;
-  bool t_ = false;
-  bool s_ = false;
-  bool q_ = false;
-  bool m_ = false;
-  std::uint8_t late_ = kNone; // the register that the last instruction loads
-  bool shielded_ = false;     // no interrupt after this instruction
-  bool asleep_ = false;
-  bool fault_ = false;    // an address that isn't even
-  bool slot_ = false;     // within jump_late()
-  bool bad_slot_ = false; // a jump there
+  bool fault_ = false; // an address that isn't even
   std::uint32_t fetched_ = 0;
   std::uint32_t fetched_from_ = kNowhere;
 

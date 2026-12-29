@@ -1538,7 +1538,7 @@ int cmd_run(const Args& args) {
     if (!session.has_printer()) {
       throw std::runtime_error(session.factory().info().name + " has no printer fitted (see its sync settings)");
     }
-    const bool dots = session.printer_dot_width() != 0;
+    const bool dots = session.printer_dot_width() != 0 || session.prints_pictures();
     auto open = [path = args.printer_path] {
       auto f = std::make_shared<std::ofstream>(path, std::ios::binary);
       if (!*f) {
@@ -1558,6 +1558,18 @@ int cmd_run(const Args& args) {
     });
   }
   DotPrintoutOut printout(session, args.printer_path); // (not const: its sink adds to it)
+  if (!args.printer_path.empty() && session.prints_pictures()) { // each its own PNG: seal-1.png, seal-2.png
+    session.set_printer_picture_sink([path = args.printer_path, count = 0](const emu::Printer::Picture& picture) mutable {
+      const std::filesystem::path file(std::u8string(path.begin(), path.end()));
+      auto name = file.parent_path() / file.stem();
+      name += "-" + std::to_string(++count) + ".png";
+      const auto png = host::printed_png(picture);
+      std::ofstream out(name, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+      std::printf("printed     %s (%d by %d)\n", reinterpret_cast<const char*>(name.u8string().c_str()), picture.width,
+                  picture.height);
+    });
+  }
   session.set_image_changes(args.image_changes);
   const ImageChangesAtEnd image_changes{session};
   insert_media(session, args.media);

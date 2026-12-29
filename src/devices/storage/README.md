@@ -7,7 +7,7 @@ Shared storage devices, media formats and drives.
 | Folder | What |
 |---|---|
 | `archive/` | Archives of files: LHA |
-| `cartridge/` | Cartridge files with a heading: CRT, CAR, CPR, DCK, RPK; the Psion's Datapaks and the Satellaview's memory packs |
+| `cartridge/` | Cartridge files with a heading: CRT, CAR, CPR, DCK, RPK, the Loopy's; the Psion's Datapaks and the Satellaview's memory packs |
 | `ata/` | ATA for 8-bit machines, and CompactFlash |
 | `scsi/` | SCSI: a controller and a hard disk |
 | `drives/` | Floppy and diskette drives |

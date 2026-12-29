@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/cpu/upd777/upd777.h"
+#include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
@@ -272,6 +273,9 @@ constexpr FolderWord kFolders[] = {
     {"neogeo pocket color", "ngp", "color"},
     {"neo geo pocket color", "ngp", "color"},
     {"snk neo geo pocket color", "ngp", "color"},
+    {"loopy", "loopy"},
+    {"casloopy", "loopy"},
+    {"casio loopy", "loopy"},
     {"vmu", "vmu"},
     {"svmu", "vmu"},
     {"visual memory", "vmu"},
@@ -1401,6 +1405,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "dcm" && size == devices::kVmuFlashSize) { // an ATR's is packed, and smaller
     return {"vmu"};
   }
+  if (ext == "bin" && devices::is_loopy_cartridge(d)) {
+    return {"loopy"};
+  }
   if (ext == "bin" && devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None) {
     return {"mangajuku"};
   }
@@ -2468,7 +2475,7 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 56> kKeptAsBin = {"vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
+  constexpr std::array<std::string_view, 57> kKeptAsBin = {"loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2", "sv8000", "tutor", "z88",    "psion3",    "rx78", "vip",
                                                            "elf2",  "telmac", "astrocade", "apf",  "videobrain",
                                                            "nc100", "px8",    "px4",       "x07"};
   // The single-board computers' programs are bytes or hex.

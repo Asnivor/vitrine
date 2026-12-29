@@ -5006,6 +5006,27 @@ void App::attach_printer() {
     job->write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     job->flush();
   });
+  if (session_->prints_pictures()) { // each its own file
+    session_->set_printer_picture_sink([this, count = 0](const emu::Printer::Picture& picture) mutable {
+      const std::time_t t = std::time(nullptr);
+      std::tm local{};
+#ifdef _WIN32
+      localtime_s(&local, &t);
+#else
+      localtime_r(&t, &local);
+#endif
+      char stamp[32];
+      std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &local);
+      const auto dir = data_dir("paths/printer", "printer");
+      std::error_code ec;
+      std::filesystem::create_directories(dir, ec);
+      const auto path = dir / std::format("{}-{}-{}.png", session_->factory().info().id, stamp, ++count);
+      const auto png = host::printed_png(picture);
+      std::ofstream out(path, std::ios::binary);
+      out.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
+      notify((out ? "Printed " : "Could not write ") + path.filename().string());
+    });
+  }
   if (session_->printer_dot_width() != 0) {
     session_->set_printer_dots_sink([this](int width, std::span<const std::uint8_t> rows) {
       const auto frame = session_->core().counters().frame;

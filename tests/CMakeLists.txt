@@ -363,6 +363,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/gamecom/tests/gamecom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mangajuku/tests/mangajuku_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vmu/tests/vmu_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/loopy/tests/loopy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neogeocd/tests/neogeocd_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/snes/tests/snes_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cdi/tests/cdi_tests.cpp

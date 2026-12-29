@@ -492,3 +492,4 @@ concept disk1 * : itself, from a CCOS boot disk in the first drive (docs/concept
 dim68k disk1 * : itself, from a CP/M-68K system disk in the first drive (docs/dim68k.md)
 mangajuku cartridge * : itself
 mangajuku design * : itself
+loopy cartridge * : itself
