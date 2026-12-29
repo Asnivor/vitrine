@@ -12,7 +12,7 @@ Built (2026-12-23):
   BK-0011M's two screens and sixteen palettes; 48.828 Hz, with the border.
 - **Keyboard.** The flat one and the mechanical one, with Latin and Russian legends in the machines' rows.
 - **Sound.** The speaker, an AY-3-8910 or a Covox on the user's port, and the cassette output.
-- **Joystick.** On the user's port, eight lines.
+- **Joysticks.** Two on the user's port, eight lines each.
 - **Media.** Cassettes as a signal through the ROM (`.bin`, WAV, CSW), recording, `.bin` files straight into memory, and
   two disk drives (`.bkd`, `.img`).
 - **Services.** Memory domains, registers, PDP-11 disassembler, tracer and hooks, on-screen keyboard, tape and disk
@@ -43,7 +43,9 @@ Built (2026-12-23):
   that write is a bus error, which is how programs tell them apart.
 - **177716.** The cassette's output of two bits, which is also the speaker, its motor and input, and whether a key is
   down.
-- **177714.** The user's port: the joystick when read, the AY or the Covox when written. The AY has the wiring of D.
+- **177714.** The user's port: the joysticks when read, the first in the lower byte and the second in the upper; the AY or the
+  Covox when written. The stereo Covox has a converter on each byte, as the JoyVox adapter does. That the lower one is the left
+  channel is a guess. The AY has the wiring of D.
   Nerobeev and A. Sorokin's circuit, and its clock of 12 MHz / 7.
 - **STOP** interrupts through vector 4.
 - **Disk.** The 1801VP1-128 with two drives of 80 tracks, two sides and ten sectors of 512 bytes.
@@ -57,8 +59,8 @@ All local only: no permission to redistribute has been found. The ids, sizes and
 
 "Key ..." buttons carry the keyboard's legends. The keys along the top, which the BK has instead of function keys, are
 on the numeric keypad and the editing keys. ЗАГЛ and СТР, the two that set and clear the capitals, РУС and ЛАТ are keys
-of their own. `P1 Up`, `P1 Right`, `P1 Down`, `P1 Left` and `P1 Fire` to `P1 Fire 4` are the joystick's lines, bits 0 to
-7. Then the tape's six buttons, `Reset` and `Power`. The machines have no reset button: `Reset` is the processor's own
+of their own. `P1 Up`, `P1 Right`, `P1 Down`, `P1 Left` and `P1 Fire` to `P1 Fire 4` are the first joystick's lines, bits 0 to
+7, and `P2 ...` the second's, bits 8 to 15. Then the tape's six buttons, `Reset` and `Power`. The machines have no reset button: `Reset` is the processor's own
 line.
 
 ## 6. Settings
@@ -68,7 +70,7 @@ line.
 | `model` | sync | `bk-0010-01` | |
 | `rom` | sync | by model | `focal` or `basic`; the BK-0011M has its own |
 | `disk` | sync | BK-0011M | The disk controller |
-| `sound` | sync | `none`, BK-0011M `ay` | `ay` or `covox` |
+| `sound` | sync | `none`, BK-0011M `ay` | `ay`, `covox` or `covox-stereo` |
 | `accelerate` | sync | on | Shortens the loaders' waiting loops |
 | `monitor` | cosmetic | `colour` | `mono` shows all 512 dots of a line |
 | `volume`, `port_volume`, `tape_volume` | cosmetic | 50, 75, 0 | |
@@ -99,6 +101,10 @@ What to type is in §8.
   `B11-LOADER` that isn't on them. ANDOS and MKDOS also start on a BK-0010-01 with the controller.
 - **Speed.** 19 times real time or more in a release build. The sound is as long as the picture.
 
+- **The user's port.** *The Goonies* (GRF, 2023) and the music disk *Forgotten AY* (KUVO, 2023) play on the AY, the player of the
+  CSI Covox disk on the Covox, and *Pong Charged* (Manwe, 2021) on the Covox while the joystick alone works its menus and its
+  game. They come from github.com/kalininskiy/bk-catalog. *Cybernoid*'s disk has an MKDOS that shows drive A's directory.
+
 ### What to type
 
 - **A `.bin` program** starts by itself. The BK-0011M has no slot for one.
@@ -116,10 +122,6 @@ What to type is in §8.
 - **Files taken out of a disk** without their address (`.cod`, `.ovl` and others in the TOSEC's sets): they can't be
   placed in memory without the system they belong to.
 - **The mouse, the printer and the serial line.**
-- **MKDOS's panels** open on drives C and D, which aren't there, and show an error; how to turn them to drive A hasn't
-  been found, so its reading of a directory is untested.
-- **The AY, the Covox and the joystick** have been tried with small programs of our own (the tone has the right pitch, and
-  each of the joystick's lines its bit), not yet with a game.
 - **RESET** doesn't restart the picture's counters as it does on the real machine.
 
 ## 10. References

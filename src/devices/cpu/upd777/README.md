@@ -26,7 +26,7 @@ Epoch's [Cassette Vision](../../../../docs/cassvisn.md) is one.
 
 ## Not known
 
-What the DISP switch does, and when exactly the gun's latch is set and cleared.
+What is seen of a line that is drawn with DISP off (the games have it on for the whole picture), and when exactly the gun's latch is set and cleared.
 
 ## Tests
 

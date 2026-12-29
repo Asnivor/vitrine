@@ -220,7 +220,8 @@ public:
     accelerate_ = sync.get_bool("accelerate");
     const std::string sound = sync.get_string("sound");
     ay_fitted_ = sound == "ay";
-    covox_fitted_ = sound == "covox";
+    covox_stereo_ = sound == "covox-stereo";
+    covox_fitted_ = sound == "covox" || covox_stereo_;
     ay_.init(kAyClockHz, clock_hz_, frame_cycles_);
     ay_.set_pan(devices::Ay3891x::Pan::Mono);
     const double bounce = clock_hz_ * (membrane_ ? kMembraneBounce : fast_ ? kFastBounce : kMechanicalBounce);
@@ -228,7 +229,8 @@ public:
     key_seen_after_ = static_cast<std::int64_t>(bounce * kKeyDownShare);
 
     for (std::size_t index = 0; index < kJoystickLines; ++index) {
-      joystick_buttons_[index] = controller_.add_button(kJoystickNames[index], "Joystick");
+      joystick_buttons_[index] =
+          controller_.add_button(kJoystickNames[index], index < kLinesPerJoystick ? "Joystick 1" : "Joystick 2");
     }
     cassette_.add_buttons(controller_);
     add_power_buttons();
@@ -305,7 +307,7 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("bk", 1, [&] {
+    archive.section("bk", 2, [&] {
       archive.sync_array("ram", std::span(ram_));
       archive.sync("pages", pages_);
       archive.sync("palette", palette_);
@@ -315,7 +317,7 @@ public:
       archive.sync("frame_interrupt_due", frame_interrupt_due_);
       archive.sync("frame_interrupt", frame_interrupt_);
       archive.sync("program_due", program_due_);
-      archive.sync("covox_level", covox_level_);
+      archive.sync_array("covox_levels", std::span(covox_levels_));
       cpu_.sync_state(archive);
       video_.sync_state(archive);
       keyboard_chip_.sync_state(archive);
@@ -338,9 +340,11 @@ public:
   }
 
 private:
-  static constexpr std::size_t kJoystickLines = 8;
+  static constexpr std::size_t kLinesPerJoystick = 8; // the second is on the port's upper byte
+  static constexpr std::size_t kJoystickLines = 2 * kLinesPerJoystick;
   static constexpr std::array<const char*, kJoystickLines> kJoystickNames = {
-      "P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2", "P1 Fire 3", "P1 Fire 4"};
+      "P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2", "P1 Fire 3", "P1 Fire 4",
+      "P2 Up", "P2 Right", "P2 Down", "P2 Left", "P2 Fire", "P2 Fire 2", "P2 Fire 3", "P2 Fire 4"};
 
   // Where a block of the address space is.
   enum class Store : std::uint8_t { Nothing, Ram, Rom };
@@ -764,7 +768,7 @@ private:
     cassette_.motor((value & kMotorOff) == 0);
   }
 
-  // ---- 177714: a joystick, and one of the sound boards ----
+  // ---- 177714: two joysticks, and one of the sound boards ----
   void write_user_port(std::uint16_t value, bool word) {
     if (ay_fitted_) {
       // the port's outputs are inverted; a word selects a register and a byte writes it
@@ -777,9 +781,13 @@ private:
       }
     } else if (covox_fitted_) {
       constexpr int kLevelsPerVolume = 32767 / 3 / 100;
-      const int level = (value & 0xFF) * covox_volume_ * kLevelsPerVolume / 0xFF;
-      synth_.add_delta(sound_time(), level - covox_level_, level - covox_level_);
-      covox_level_ = level;
+      const auto level = [&](unsigned byte) {
+        return static_cast<std::int32_t>(byte & 0xFF) * covox_volume_ * kLevelsPerVolume / 0xFF;
+      };
+      const std::int32_t left = level(value);
+      const std::int32_t right = covox_stereo_ ? level(value >> 8u) : left;
+      synth_.add_delta(sound_time(), left - covox_levels_[0], right - covox_levels_[1]);
+      covox_levels_ = {left, right};
     }
   }
 
@@ -881,8 +889,9 @@ private:
   bool disk_fitted_ = false;
   bool ay_fitted_ = false;
   bool covox_fitted_ = false;
+  bool covox_stereo_ = false; // the upper byte is a second one, for the right
   int covox_volume_ = 0;
-  int covox_level_ = 0;
+  std::array<std::int32_t, 2> covox_levels_{};
   std::array<std::size_t, kJoystickLines> joystick_buttons_{};
   std::uint16_t joystick_ = 0;      // set again at the start of every frame
   std::int64_t key_seen_after_ = 0; // how long a key is down before 177716 shows it
@@ -950,8 +959,8 @@ public:
           "language: S160000 in the monitor starts a disk.",
           false);
       schema.add_enum("sound", "Sound board",
-                      "What is plugged into the user's port beside the joystick: an AY sound chip or a Covox.", "none",
-                      {{"none", "None"}, {"ay", "AY-3-8910"}, {"covox", "Covox"}});
+                      "What is plugged into the user's port beside the joysticks: an AY sound chip or a Covox.", "none",
+                      {{"none", "None"}, {"ay", "AY-3-8910"}, {"covox", "Covox"}, {"covox-stereo", "Stereo Covox"}});
       schema.add_bool(
           "accelerate", "Accelerate cassette loading",
           "The loaders' waiting loops are cut short while a tape plays; the memory loaded is identical. Off, "
@@ -1015,6 +1024,14 @@ public:
     bindings["P1 Fire 2"] = "Pad1 B";
     bindings["P1 Fire 3"] = "Pad1 X";
     bindings["P1 Fire 4"] = "Pad1 Y";
+    bindings["P2 Up"] = "Pad2 Up, Pad2 LStickUp";
+    bindings["P2 Down"] = "Pad2 Down, Pad2 LStickDown";
+    bindings["P2 Left"] = "Pad2 Left, Pad2 LStickLeft";
+    bindings["P2 Right"] = "Pad2 Right, Pad2 LStickRight";
+    bindings["P2 Fire"] = "Pad2 A";
+    bindings["P2 Fire 2"] = "Pad2 B";
+    bindings["P2 Fire 3"] = "Pad2 X";
+    bindings["P2 Fire 4"] = "Pad2 Y";
     return bindings;
   }
 

@@ -160,7 +160,9 @@ TEST_CASE("BK user port: a joystick, an AY and a Covox (local)", "[bk][local]") 
     CHECK(word_at(machine, kSeen) == 0);
     int expected = 0;
     int line = 1;
-    for (const char* name : {"P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2"}) {
+    for (const char* name :
+         {"P1 Up", "P1 Right", "P1 Down", "P1 Left", "P1 Fire", "P1 Fire 2", "P1 Fire 3", "P1 Fire 4", "P2 Up",
+          "P2 Right", "P2 Down", "P2 Left", "P2 Fire", "P2 Fire 2", "P2 Fire 3", "P2 Fire 4"}) {
       machine.press({name}, 2, 2);
       expected |= line;
       line *= 2;
@@ -177,6 +179,20 @@ TEST_CASE("BK user port: a joystick, an AY and a Covox (local)", "[bk][local]") 
     machine.insert("program", bin_file(01000, {0005200, 0010037, kPort, 0000774}), "test.bin");
     machine.run(kStartFrames);
     CHECK(rises(machine) > 100);
+  }
+  SECTION("the stereo Covox has the port's upper byte on the right") {
+    TestMachine machine("bk", "bk-0010-01", {{"sound", std::string("covox-stereo")}});
+    // ADD #400,R0; MOV R0,@#177714; and again: a sawtooth in the upper byte alone
+    machine.insert("program", bin_file(01000, {0062700, 0400, 0010037, kPort, 0000773}), "test.bin");
+    machine.run(kStartFrames);
+    const auto samples = machine.session().core().audio().samples;
+    int left = 0;
+    int right = 0;
+    for (std::size_t at = 2; at + 1 < samples.size(); at += 2) {
+      left += std::abs(samples[at] - samples[at - 2]);
+      right += std::abs(samples[at + 1] - samples[at - 1]);
+    }
+    CHECK(left * 20 < right);
   }
 }
 

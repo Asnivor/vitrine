@@ -49,13 +49,15 @@ Monster Block, Monster Mansion, Elevator Panic. The course switch stays where it
 ## Checked
 
 - `[upd777]`: the processor. `tests/roms/cassvisn`: a cartridge of ours, which tries the processor and shows the keys, a dial and the picture.
-- `[cassvisn]`: eleven of the twelve cartridges (local).
+- `[cassvisn]`: all eleven cartridges that were sold (local). A twelfth, *Grand Champion*, was never released.
 
 ## Open
 
 - The gun's latch follows from how Big Sports 12 asks for it; it hasn't been measured.
-- What the DISP switch does. Each game turns it on once.
-- The twelfth cartridge, and the words that the program counter never comes to.
+- DISP is on while the picture is drawn: a game does its work in the vertical blank with it off, turns it on, waits for the
+  picture's lines and turns it off at the next blank, once in every frame. What a line looks like that is drawn with it off isn't
+  known; no game draws one, and the core leaves the picture as it is.
+- The words that the program counter never comes to.
 - The Cassette Vision Jr. of 1983 takes the same cartridges, with fewer controls. It isn't a model of its own here.
 
 ## Sources
