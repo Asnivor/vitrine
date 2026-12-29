@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 The NanoBoyAdvance Authors
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Derived from: NanoBoyAdvance @ 55b5cf0ae3 src/nba/src/arm/handlers/memory.inl, changed for Vitrine (README.md)
 
 u32 ReadByte(u32 address, int access) {
   return bus.ReadByte(address, access);
