@@ -1,0 +1,76 @@
+{
+  "core": "pockstat",
+  "firmware": {
+    "pockstat.bios": {
+      "file": "pockstat.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 4
+    }
+  },
+  "cases": [
+    {
+      "name": "PocketStation",
+      "media": {
+        "flash": "program.bin"
+      },
+      "frames": 240,
+      "keys": [
+        {
+          "from": 130,
+          "to": 137,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 149,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 161,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 173,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 178,
+          "to": 185,
+          "press": [
+            "P1 Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CPU OK",
+          "TIM OK",
+          "RTC OK",
+          "FLS OK",
+          "KEY OK"
+        ],
+        "unwanted": [
+          "NO\n"
+        ]
+      },
+      "digests": {
+        "video": "f88f9ff0952b523b",
+        "audio": "4801d502f1345bc0",
+        "memory": "9b6c76b130263d5a",
+        "lag_frames": 65
+      }
+    }
+  ]
+}

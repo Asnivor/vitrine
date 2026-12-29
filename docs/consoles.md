@@ -1155,7 +1155,7 @@ Where only the year is known, the system stands at the start of that year. Group
 75. Atari Lynx (Epyx, Atari); Lynx II, 1989: group 23, done
 76. SuperGrafx (NEC), 1989: group 18, small
 77. C64GS (Commodore), 1990: group 10, done
-78. Gamate (Bit Corp.), 1990: group 22, small
+78. Gamate (Bit Corp.), 1990: group 22, done
 79. Game Master / Systema 2000 (Hartung), 1990: group 12, done
 80. GX4000 (Amstrad), 1990: group 10, done
 81. Neo Geo AES (SNK); the MVS arcade boards share it, 1990: group 20, done
@@ -1165,7 +1165,7 @@ Where only the year is known, the system stands at the start of that year. Group
 85. CDTV (Commodore), 1991: group 10, done
 86. CD-i (Philips; also Sony, LG, Bang & Olufsen), 1991: group 24, done
 87. Mega-CD / Sega CD; WonderMega, X'Eye, Multi-Mega, 1991: group 17, done
-88. Supervision (Watara; QuickShot, Hartung), 1992: group 22, small
+88. Supervision (Watara; QuickShot, Hartung), 1992: group 22, done
 89. VIS (Tandy, Memorex), 1992: group 31, done
 90. Picno, Picno 2 (Konami), 1992: group 27, medium
 91. Mega Duck / Cougar Boy (Welback), 1993: group 21, done
@@ -1179,14 +1179,14 @@ Where only the year is known, the system stands at the start of that year. Group
 99. Super Game Boy (Nintendo); SGB2 1998, 1994: group 19, done
 100. Neo Geo CD, CDZ (SNK), 1994: group 20, done
 101. Playdia (Bandai), 1994: group 30, large
-102. 32X (Sega), 1994: group 17, large
+102. 32X (Sega), 1994: group 17, done
 103. CPS Changer / Power System (Capcom), 1994: group 20, done
 104. Saturn (Sega; Hitachi, Victor), 1994: group 28, done
 105. PC-FX (NEC), 1994: group 18, done
 106. PlayStation (Sony); PS one, 1994: group 29, very large
 107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, done
 108. Design Master Denshi Mangajuku (Bandai), 1995: group 27, done
-109. Satellaview (Nintendo), 1995: group 19, small
+109. Satellaview (Nintendo), 1995: group 19, done
 110. Virtual Boy (Nintendo), 1995: group 18, done
 111. Jaguar CD (Atari), 1995: group 26, done
 112. Loopy (Casio), 1995: group 28, done
@@ -1194,13 +1194,13 @@ Where only the year is known, the system stands at the start of that year. Group
 114. Sawatte Pico (Sega), 1996: group 27, small
 115. Pippin @WORLD, Atmark (Apple, Bandai, Katz), 1996: group 31, done
 116. Nintendo 64 (Nintendo), 1996: group 32, very large
-117. Sufami Turbo (Bandai), 1996: group 19, small
+117. Sufami Turbo (Bandai), 1996: group 19, done
 118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, done
 119. Dreamcast VMU (Sega), 1998: group 22, done
 120. Game Boy Color (Nintendo), 1998: group 21, done
 121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, done
 122. Dreamcast (Sega), 1998: group 33, very large
-123. PocketStation (Sony), 1999: group 21, small
+123. PocketStation (Sony), 1999: done, core `pockstat`
 124. WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002), 1999: group 22, done
 125. Nintendo 64DD, 1999: group 32, small
 126. e-kara, e-pitch, Popira and TV games on XaviX (Takara, Hasbro, SSD), 2000: group 35, medium

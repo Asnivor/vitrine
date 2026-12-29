@@ -2338,6 +2338,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return "~800{P1 Right*8}~40{P1 A*8}";
   }
   if (core == "pockstat") { // the date, which it asks for whenever its battery was out; the first file; its program
+    if (sync.get_string("rom") == "110") { // which doesn't ask
+      return "~420{P1 Fire*12}~268{P1 Right*12}~88{P1 Fire*12}";
+    }
     return "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}"
            "~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}"
            "~88{P1 Fire*12}";

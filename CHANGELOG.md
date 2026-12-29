@@ -20,7 +20,7 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 - The Bandai Pippin, the small Power Macintosh that Apple and Bandai sold as a games console in 1996.
 - The Game Boy Advance, with the SP and the Micro. It needs no BIOS of your own, and the tilt, turning and sunlight sensors of its odder cartridges work.
 - Pioneer's LaserActive, the LaserDisc player that is also a console. It plays Mega LD and LD-ROM² discs from MMI images, with Sega's or NEC's module.
-- More consoles and handhelds of the 1990s: the Jaguar CD, Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer, the Dreamcast's Visual Memory, Casio's Loopy and Taiwan's Super A'Can. The Loopy needs no ROM files of your own.
+- More consoles and handhelds of the 1990s: the Jaguar CD, Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer, the Dreamcast's Visual Memory, Sony's PocketStation, Casio's Loopy and Taiwan's Super A'Can. The Loopy needs no ROM files of your own.
 - The Philips P2000C, a Dutch portable with two processors, which runs CP/M.
 - The Multitech MPF-III, a Taiwanese relative of the Apple IIe with a sound chip and keys that type whole words of BASIC.
 - The Wren Executive, a British portable of 1984 with CP/M Plus and its own desktop programs.

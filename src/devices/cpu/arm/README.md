@@ -54,5 +54,9 @@ every model but the ARM7500FE.
 
 # Thumb and architecture 4T
 
-`thumb.h` lists instructions of the ARM7TDMI for a debugger: `arm7tdmi_disassemble` in ARM state, `thumb_disassemble` in Thumb state. The processor itself is
-with the Game Boy Advance (`src/cores/gba/nanoboyadvance`).
+`thumb.h` lists instructions of the ARM7TDMI for a debugger: `arm7tdmi_disassemble` in ARM state, `thumb_disassemble` in Thumb state.
+
+`Arm7tdmi<Link>` (`arm7tdmi.h`, `.inl`) is Vitrine's own processor for the PocketStation, from ARM's data sheet: both sets of instructions, the seven
+modes, the two interrupt lines, aborts, and each instruction's fetches, internal cycles and transfers in their order, which `Link` counts. `[arm7tdmi]` tests
+it. It has no coprocessors: their instructions are undefined, as without any on the bus. The Game Boy Advance has NanoBoyAdvance's processor
+(`src/cores/gba/nanoboyadvance`), which is bound to its memory.
