@@ -117,11 +117,17 @@ TEST_CASE("Neo Geo Pocket: the console asks only if it is to", "[ngp]") {
   CHECK(asks.peek(kColours, "RAM") == 0x10);
 }
 
-TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys", "[ngp]") {
+// The cartridges are shared out among some tests, which can run side by side.
+static void play_cartridges(int part) {
+  constexpr int kParts = 6;
   std::error_code none;
+  int number = 0;
   for (const auto& entry : std::filesystem::recursive_directory_iterator(kCartridges, none)) {
     const std::string extension = entry.path().extension().string();
     if (extension != ".bin" && extension != ".ngp" && extension != ".ngc") {
+      continue;
+    }
+    if (number++ % kParts != part) {
       continue;
     }
     DYNAMIC_SECTION(entry.path().parent_path().filename().string()) {
@@ -137,3 +143,10 @@ TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys", "[ngp]") {
     }
   }
 }
+
+TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys (1 of 6)", "[ngp]") { play_cartridges(0); }
+TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys (2 of 6)", "[ngp]") { play_cartridges(1); }
+TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys (3 of 6)", "[ngp]") { play_cartridges(2); }
+TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys (4 of 6)", "[ngp]") { play_cartridges(3); }
+TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys (5 of 6)", "[ngp]") { play_cartridges(4); }
+TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys (6 of 6)", "[ngp]") { play_cartridges(5); }

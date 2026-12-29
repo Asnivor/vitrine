@@ -401,9 +401,15 @@ TEST_CASE("Super Nintendo: the Super Scope's switch and its place", "[snes]") {
   CHECK(bench.read(8) == 0xA0);
 }
 
-TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") {
+// The cartridges are shared out among some tests, which can run side by side.
+static void play_cartridges(int part) {
+  constexpr int kParts = 3;
+  int number = 0;
   for (const char* name : {"marioworld", "zelda3", "actraiser", "axelay", "aladdin", "ctrigger", "earthbound", "fzero",
                            "ghouls", "kinst", "metroid", "sf2turbo", "topgear"}) {
+    if (number++ % kParts != part) {
+      continue;
+    }
     DYNAMIC_SECTION(name) {
       TestMachine machine("snes", "snes");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
@@ -418,10 +424,20 @@ TEST_CASE("Super Nintendo: cartridges start and take their controls", "[snes]") 
   }
 }
 
-TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
+TEST_CASE("Super Nintendo: cartridges start and take their controls (1 of 3)", "[snes]") { play_cartridges(0); }
+TEST_CASE("Super Nintendo: cartridges start and take their controls (2 of 3)", "[snes]") { play_cartridges(1); }
+TEST_CASE("Super Nintendo: cartridges start and take their controls (3 of 3)", "[snes]") { play_cartridges(2); }
+
+// The cartridges are shared out among some tests, which can run side by side.
+static void play_chips(int part) {
+  constexpr int kParts = 4;
+  int number = 0;
   for (const char* name :
        {"mariokart", "pilotwings", "suzuka8", "f1roc2", "yoshi", "starfox2", "stuntrace", "doom", "mariorpg", "kirby3",
         "megamanx2", "megamanx3", "starocean", "sfa2", "metalcombat", "bsx", "morita2"}) {
+    if (number++ % kParts != part) {
+      continue;
+    }
     DYNAMIC_SECTION(name) {
       TestMachine machine("snes", "snes");
       machine.insert_file("cartridge", kCartridges / (std::string(name) + ".sfc"));
@@ -436,6 +452,11 @@ TEST_CASE("Super Nintendo: cartridges with chips start", "[snes]") {
     }
   }
 }
+
+TEST_CASE("Super Nintendo: cartridges with chips start (1 of 4)", "[snes]") { play_chips(0); }
+TEST_CASE("Super Nintendo: cartridges with chips start (2 of 4)", "[snes]") { play_chips(1); }
+TEST_CASE("Super Nintendo: cartridges with chips start (3 of 4)", "[snes]") { play_chips(2); }
+TEST_CASE("Super Nintendo: cartridges with chips start (4 of 4)", "[snes]") { play_chips(3); }
 
 // With an empty battery it checks its chip first, then its memories, and wants the power off and on after each.
 TEST_CASE("Super Nintendo: Tengai Makyou Zero finds its chip and its clock right", "[snes]") {

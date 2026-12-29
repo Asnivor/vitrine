@@ -92,10 +92,16 @@ TEST_CASE("Virtual Boy: the same after going back to a state", "[vboy][determini
   });
 }
 
-TEST_CASE("Virtual Boy: the cartridges start and take their controls", "[vboy]") {
+// The cartridges are shared out among some tests, which can run side by side.
+static void play_cartridges(int part) {
+  constexpr int kParts = 4;
   std::error_code none;
+  int number = 0;
   for (const auto& entry : std::filesystem::directory_iterator(kCartridges, none)) {
     if (entry.path().extension() != ".vb") {
+      continue;
+    }
+    if (number++ % kParts != part) {
       continue;
     }
     DYNAMIC_SECTION(entry.path().stem().string()) {
@@ -111,3 +117,8 @@ TEST_CASE("Virtual Boy: the cartridges start and take their controls", "[vboy]")
     }
   }
 }
+
+TEST_CASE("Virtual Boy: the cartridges start and take their controls (1 of 4)", "[vboy]") { play_cartridges(0); }
+TEST_CASE("Virtual Boy: the cartridges start and take their controls (2 of 4)", "[vboy]") { play_cartridges(1); }
+TEST_CASE("Virtual Boy: the cartridges start and take their controls (3 of 4)", "[vboy]") { play_cartridges(2); }
+TEST_CASE("Virtual Boy: the cartridges start and take their controls (4 of 4)", "[vboy]") { play_cartridges(3); }
