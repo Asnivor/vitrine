@@ -22,6 +22,7 @@
 #include "cores/socrates/colours.h"
 #include "cores/socrates/keyboard.h"
 #include "devices/cpu/z80/z80.h"
+#include "devices/sound/tc8802/tc8802.h"
 
 #include <algorithm>
 #include <array>
@@ -65,17 +66,46 @@ struct Model {
   int lines;     // of a picture
   int drawn;     // those that the chip draws
   int shown;     // those that a television shows
+  const char* language; // of its speech module
   int wide_part; // a dot's width against its height, in thousandths
 };
 constexpr std::array<Model, 4> kModels = {
     {{"socrates", "Socrates (America)", "socrates.rom", "27-00817-000-000.u1",
-      "4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f", 21'477'272, 6, 1365, 4, 262, 228, 220, 1143},
+      "4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f", 21'477'272, 6, 1365, 4, 262, 228, 220, "english", 1143},
      {"socrates_pal", "Socrates (Europe)", "socrates.rom", "27-00817-000-000.u1",
-      "4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f", 26'601'712, 8, 1702, 5, 312, 238, 230, 1386},
+      "4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f", 26'601'712, 8, 1702, 5, 312, 238, 230, "english", 1386},
      {"saitout", "Socrates Saitout (Canada)", "socrates.rom_saitout", "27-00884-001-000.u1",
-      "9ffc67b2721683b2536727d0592798fbc4d061cb", 21'477'272, 6, 1365, 4, 262, 228, 220, 1143},
+      "9ffc67b2721683b2536727d0592798fbc4d061cb", 21'477'272, 6, 1365, 4, 262, 228, 220, "french", 1143},
      {"weiss", "Yeno Professor Weiss-Alles (Germany)", "socrates.rom_weiss", "27-00885-000-000.u1",
-      "a99011ee6a1ef63461c00d062278951252f117db", 26'601'712, 8, 1702, 5, 312, 238, 230, 1386}}};
+      "a99011ee6a1ef63461c00d062278951252f117db", 26'601'712, 8, 1702, 5, 312, 238, 230, "german", 1386}}};
+// The ROMs of the speech modules: the one in the chip, and the serial ones beside it.
+struct SpeechRom {
+  const char* language;
+  const char* part;
+  const char* name;
+  const char* file;
+  const char* sha1;
+};
+constexpr std::size_t kSerialRom = 0x4000;
+constexpr std::array<SpeechRom, 8> kSpeechRoms = {
+    {{"english", "internal", "Speech module, English: in the chip", "speech_eng_internal.bin",
+      "78b4631fc3b1c038e14911047f9edd6c4e8bae58"},
+     {"english", "1", "Speech module, English: serial ROM 1", "speech_eng_vsm1.bin",
+      "33af6a21ba6d826071c9d48557b1c9012752570b"},
+     {"english", "2", "Speech module, English: serial ROM 2", "speech_eng_vsm2.bin",
+      "3dfa853b02df756a9b72def94a39310992ee11c7"},
+     {"english", "3", "Speech module, English: serial ROM 3", "speech_eng_vsm3.bin",
+      "ffcb1d633ca6bffc7f481ec505da447e5b847f16"},
+     {"french", "internal", "Speech module, French: in the chip", "speech_fra_internal.bin",
+      "43a3ac3f8206a3bd11d9ac8bac1e93031f935523"},
+     {"french", "1", "Speech module, French: serial ROM 1", "speech_fra_vsm1.bin",
+      "a2738a017b8257fe0f82731883e90d87a7232560"},
+     {"german", "internal", "Speech module, German: in the chip", "speech_ger_internal.bin",
+      "8ef128561a846762a20e3fe9513a4a22aaadc7f6"},
+     {"german", "1", "Speech module, German: serial ROM 1", "speech_ger_vsm1.bin",
+      "0290844619dbdf336757003aaab3ffd0a75b7ee9"}}};
+std::string speech_id(const SpeechRom& rom) { return std::string("socrates.speech_") + rom.language + "_" + rom.part; }
+
 constexpr const char* kSecondWeiss = "b80574a3abacf18133dacb9d3a8d9e2916730423";
 
 const Model& find_model(std::string_view value) {
@@ -134,6 +164,7 @@ public:
                  ram_[ram_place(address)] = value;
                }
              }) {
+    fit_speech(params);
     add_power_buttons();
     picture_.assign(static_cast<std::size_t>(kWidth) * static_cast<std::size_t>(model.shown), socrates::kColours[0]);
     bay_.attach(cartridge_slot_);
@@ -168,6 +199,9 @@ public:
       }
     }
     play();
+    if (has_speech_) {
+      speech_chip_.end_frame(frame_cycles_, synth_);
+    }
     sound_at_ -= frame_cycles_;
     next_line_ = 0;
     line_ = 0;
@@ -181,6 +215,7 @@ public:
 
   void put_settings(const SettingsValues& settings) override {
     volume_ = static_cast<int>(settings.get_int("volume"));
+    speech_chip_.set_volume(static_cast<int>(settings.get_int("speech_volume")));
     set_level();
   }
 
@@ -203,6 +238,9 @@ public:
       archive.sync("sound_at", sound_at_);
       archive.sync("level", level_);
     });
+    if (has_speech_) {
+      speech_chip_.sync_state(archive);
+    }
     if (archive.is_reading()) { // a state is taken between frames
       next_line_ = 0;
       line_ = 0;
@@ -220,6 +258,30 @@ private:
     return std::move(*rom);
   }
 
+  // The speech module of the console's language, if it is wanted and its ROMs are there.
+  void fit_speech(const CoreCreateParams& params) {
+    if (!params.sync_settings.get_bool("speech") || !params.firmware) {
+      return;
+    }
+    std::vector<std::uint8_t> inside;
+    std::vector<std::uint8_t> beside;
+    for (const SpeechRom& part : kSpeechRoms) {
+      if (part.language != std::string_view(model_.language)) {
+        continue;
+      }
+      const auto rom = params.firmware(speech_id(part));
+      const bool internal = part.part == std::string_view("internal");
+      if (!rom || rom->size() != (internal ? devices::Tc8802::kInternalSize : kSerialRom)) {
+        return;
+      }
+      auto& into = internal ? inside : beside;
+      into.insert(into.end(), rom->begin(), rom->end());
+    }
+    speech_chip_.set_roms(inside, beside);
+    speech_chip_.set_clock(model_.crystal * kPerClock);
+    has_speech_ = true;
+  }
+
   // ---- power and reset ----
   void power_on() override {
     constexpr std::size_t kOtherWay = 0x100;
@@ -230,6 +292,7 @@ private:
     ram_banks_ = 0;
     top_ = 0;
     speech_ = 0;
+    speech_chip_.reset();
     until_tick_ = socrates::Keyboard::kTickCycles;
     keyboard_.power_on();
     play();
@@ -282,6 +345,9 @@ private:
     case 0:
       return (port & 8) != 0 ? ram_banks_ : rom_bank_;
     case 4:
+      if (has_speech_) {
+        speech_chip_.run_to(frame_cycle_, synth_);
+      }
       return status();
     case 5:
       polled_ = true;
@@ -311,6 +377,10 @@ private:
       break;
     case 4:
       speech_ = value;
+      if (has_speech_) {
+        speech_chip_.run_to(frame_cycle_, synth_);
+        speech_chip_.write(value);
+      }
       break;
     case 5:
       keyboard_.ask_for_next();
@@ -329,10 +399,12 @@ private:
     const int line_time = line_length();
     const int line = frame_cycle_ / line_time;
     const int dot = frame_cycle_ % line_time / (kPerClock * model_.dot);
-    // The speech module would answer a command to read with four bits of its ROM: there is none
+    // The speech module answers with whether it speaks, and with the last bits that it read
+    constexpr unsigned kSpeaks = 0x80;
     const unsigned open = (speech_ >> 4 & 7U) == 6 ? 0U : speech_ & 0x0FU;
+    const unsigned module = has_speech_ ? speech_chip_.data() | (speech_chip_.busy() ? kSpeaks : 0U) : open;
     return static_cast<std::uint8_t>(kAlways | (line < model_.drawn ? kInLines : 0U) | (dot < kWidth ? kInDots : 0U) |
-                                     open);
+                                     module);
   }
 
   // ---- the picture ----
@@ -425,6 +497,8 @@ private:
   std::uint8_t ram_banks_ = 0;
   std::uint16_t top_ = 0;
   std::uint8_t speech_ = 0; // the last command to the module
+  devices::Tc8802 speech_chip_;
+  bool has_speech_ = false;
   std::int32_t until_tick_ = 0;
   std::int32_t interrupt_left_ = 0;
   int next_line_ = 0;
@@ -473,7 +547,7 @@ public:
 
   std::span<const ModelParts> parts() const override {
     static constexpr const char* kVideo = "Toshiba gate array, 256 by 228 dots in 16 colours a line";
-    static constexpr const char* kSound = "gate array, 2 voices";
+    static constexpr const char* kSound = "gate array, 2 voices; Toshiba TC8802 speech";
     static constexpr ModelParts kParts[] = {
         {"socrates", "Toshiba TMPZ84C00 (Z80), 3.58 MHz", kVideo, kSound, "64K", "cartridge"},
         {"socrates_pal", "Toshiba TMPZ84C00 (Z80), 3.33 MHz", kVideo, kSound, "64K", "cartridge"},
@@ -493,6 +567,8 @@ public:
                       "The language of the console's own programs. Europe has 50 pictures a second, America 60. A "
                       "cartridge has the languages in it, and asks the console.",
                       kModels.front().value, std::move(models));
+      schema.add_bool("speech", "Speech module",
+                      "The module with which the console talks, in the model's language. It needs its ROMs.", true);
       return schema;
     }();
     return kSync;
@@ -501,6 +577,7 @@ public:
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
       schema.add_int("volume", "Volume", "", 75, 0, 100);
+      schema.add_int("speech_volume", "Speech volume", "The speech module's.", 75, 0, 100);
       return schema;
     }();
     return kSettings;
@@ -518,6 +595,11 @@ public:
         }
       }
       all.back().known_dumps.push_back({kSecondWeiss, kMostRom, "lh53216d.u1", KnownDump::Status::Acceptable});
+      for (const SpeechRom& part : kSpeechRoms) {
+        const std::size_t size =
+            part.part == std::string_view("internal") ? devices::Tc8802::kInternalSize : kSerialRom;
+        all.push_back({speech_id(part), part.name, false, {{part.sha1, size, part.file, KnownDump::Status::Ideal}}});
+      }
       return all;
     }();
     return kFirmware;

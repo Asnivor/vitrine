@@ -18,6 +18,7 @@ SHA-1.
 | FM R-50 | its ROMs | not found |
 | NEC PC-8201A | the American machine's ROM | the one here (`pc8201rom.rom`, MAME's) is a German machine's, and T-Word and The Ultimate ROM II refuse it. They start on the PC-8201 |
 | Atari ST Book | its own TOS: 256K, version 2.08 (or 2.06 of an early machine) | never dumped, says MAME; the ordinary TOS 2.06 isn't it. Its start-up code, ROM disk and registers are listed at github.com/sarnau/AtariSTRomListings, without GEMDOS, VDI, AES and desktop |
+| Socrates Saitout: its speech module | `speech_fra_internal.bin`, 8K (`43a3ac3f8206a3bd11d9ac8bac1e93031f935523`), and `speech_fra_vsm1.bin`, 16K (`a2738a017b8257fe0f82731883e90d87a7232560`) | dumped in October 2026, in MAME's newest `socratfc` set; our copy of the set is older |
 | Konami Picno, Picno 2 | `hd6435328f10.u5`, 32K (`d4ab3e932fd513f0ef9d9f03097e59a8d3baffdc`, and `9aa7672738f6b7d82557792ce12cd70335278673` for the Picno 2) | dumped, but every copy of the sets found lacks it |
 | Epson QX-16 | the BIOS of the two-floppy model | not found; the copies in circulation (`bios2.26h.bin`) are the hard disk model's, which is here |
 | NEC PC-9821 | the first model's true ROM (1992, 80386SX) | the copies in circulation, MAME's `pc9821` among them, are of an altered PC-9801BX4 |

@@ -7,7 +7,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <utility>
@@ -63,4 +66,29 @@ TEST_CASE("Socrates: the same after going back to a state", "[socrates][determin
            : frame % 200 > 150 ? std::vector<std::string>{"P1 Down"}
                                : std::vector<std::string>{};
   });
+}
+
+TEST_CASE("Socrates: the speech module talks as the title comes up", "[socrates]") {
+  // With the console's own voices turned down, only the module is heard.
+  const auto loud_frames = [](const char* model, bool speech) {
+    TestMachine machine("socrates", model, {{"speech", speech}});
+    auto settings = machine.session().settings();
+    settings.set("volume", std::int64_t{0});
+    machine.session().put_settings(settings);
+    int loud = 0;
+    for (int frame = 0; frame < 1800; ++frame) {
+      machine.run(1);
+      const auto samples = machine.session().core().audio().samples;
+      loud += std::ranges::any_of(samples, [](std::int16_t sample) { return std::abs(sample) > 2000; }) ? 1 : 0;
+    }
+    return loud;
+  };
+  for (const char* model : {"socrates", "weiss"}) {
+    DYNAMIC_SECTION(model) {
+      CHECK(loud_frames(model, false) == 0);
+      const int loud = loud_frames(model, true);
+      CHECK(loud > 60);
+      CHECK(loud < 1200); // it speaks, and stops
+    }
+  }
 }

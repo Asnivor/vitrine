@@ -25,6 +25,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
 - The PC-88VA works with its own disk unit ROM, which *Sorcerian* needs. Before, only the PC-8801's would do.
+- The Socrates talks, in English or as Professor Weiss-Alles in German. It needs the ROMs of its speech module.
 - The VideoBrain has its Expander 1 with two cassette recorders, so *Money Minder*, *Information Manager* and the APL cartridge can save and load.
 - The keyboards on the screen for the KC 85 and the Galaksija have their keys where the real ones do.
 - Hybrid Technology's Music 5000 and 4000 software runs on the BBC Micro.
