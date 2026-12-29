@@ -137,7 +137,8 @@ std::uint8_t SecondProcessor::peek(std::uint16_t address) const {
     return rom_[address - kInnerRomSize];
   }
   if (address < kRegisters) {
-    return video_.memory()[static_cast<std::size_t>(address - kVideoMemory)];
+    const auto at = static_cast<std::size_t>(address - kVideoMemory);
+    return at < video_.memory_size() ? video_.memory()[at] : kFloating;
   }
   if (address >= kInnerRam) {
     return ram_[address - kInnerRam];
@@ -174,7 +175,9 @@ void SecondProcessor::write(std::uint16_t address, std::uint8_t value) {
   }
   if (address < kRegisters) {
     touch_picture();
-    video_.memory()[static_cast<std::size_t>(address - kVideoMemory)] = static_cast<std::uint8_t>(~value);
+    if (const auto at = static_cast<std::size_t>(address - kVideoMemory); at < video_.memory_size()) {
+      video_.memory()[at] = static_cast<std::uint8_t>(~value);
+    }
     return;
   }
   switch (address >> 10 & 7) {

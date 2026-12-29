@@ -24,6 +24,18 @@
       "offset": 0,
       "size": 3968,
       "times": 1
+    },
+    "fp1000-sub2.rom": {
+      "file": "second.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    },
+    "fp1000-sub3.rom": {
+      "file": "characters.bin",
+      "offset": 0,
+      "size": 3968,
+      "times": 1
     }
   },
   "cases": [
@@ -703,10 +715,10 @@
         ]
       },
       "digests": {
-        "video": "2352dccf7cbf07ec",
-        "audio": "453ba3dee013dd20",
-        "memory": "6f236122e8b0d849",
-        "lag_frames": 371
+        "video": "18492c2710285905",
+        "audio": "65bbede01493241f",
+        "memory": "7f3ae129db31f5e0",
+        "lag_frames": 374
       }
     },
     {
@@ -739,10 +751,45 @@
         ]
       },
       "digests": {
-        "video": "1db9f3f418b360af",
-        "audio": "b8d49159bc7bfe3e",
-        "memory": "6cd5ee4ed4c512a0",
-        "lag_frames": 371
+        "video": "7a39f353f1d23492",
+        "audio": "2f684aaa136ab02d",
+        "memory": "8a107a7c961b5eef",
+        "lag_frames": 374
+      }
+    },
+    {
+      "name": "the FP-1000",
+      "sync": {
+        "model": "fp1000",
+        "columns": "80"
+      },
+      "frames": 404,
+      "keys": [
+        {
+          "from": 384,
+          "to": 388,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 64K GOOD",
+          "SECOND PROCESSOR'S MEMORY GOOD",
+          "DONE",
+          "SWITCHES 09"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "1756ee5b30c1f309",
+        "audio": "d134613eaff6a741",
+        "memory": "2d231f7b45df5297",
+        "lag_frames": 352
       }
     }
   ]

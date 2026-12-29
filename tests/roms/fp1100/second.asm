@@ -73,13 +73,18 @@ start:  mvi a,$3C               ; the timer and the keys; the Z80's interrupt by
         lxi sp,$0000
         mvi c,0
         call crtc
+        mvi c,$E0               ; where the picture's memory ends: an FP-1000, by the switches, has a third of it
+        mov a,[SELECT]
+        ani a,$04
+        nei a,0
+        mvi c,$60
         lxi h,$2000             ; the picture's memory reads inverted
 .picture:
         mov a,h
         xra a,l
         stax h+
         mov a,h
-        eqi a,$E0
+        eqa a,c
         jr .picture
         lxi h,$2000
 .look:  mov a,h
@@ -88,7 +93,7 @@ start:  mvi a,$3C               ; the timer and the keys; the Z80's interrupt by
         eqax h+
         mvi b,3
         mov a,h
-        eqi a,$E0
+        eqa a,c
         jr .look
         mov a,b
         staw FAULTS

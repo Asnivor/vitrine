@@ -680,7 +680,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `exl100`: Exelvision EXL 100, Exelvision Exeltel
 - `fm11`: FM-11EX, FM-11AD2
 - `fm7`: FM-77AV
-- `fp1100`: FP-1100
+- `fp1100`: FP-1000, FP-1100
 - `gamecom`: Game.com Pocket Pro
 - `gamemachine`: The Game Machine (Waddingtons and others), 4 in 1 Electronic Games (VTech)
 - `gamemaster`: Game Master

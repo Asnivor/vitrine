@@ -60,7 +60,7 @@ devices::CrtMonitor::Profile monitor_profile() {
 
 } // namespace
 
-Video::Video() : crtc_(Crtc::Type::Type0, *this), monitor_(monitor_profile()) {}
+Video::Video(bool one_plane) : one_plane_(one_plane), crtc_(Crtc::Type::Type0, *this), monitor_(monitor_profile()) {}
 
 void Video::power_on() {
   memory_.fill(0);
@@ -106,7 +106,10 @@ void Video::draw(std::array<std::uint32_t, kPatternDots>& dots) const {
   int blue = memory_[at];
   int red = memory_[kPlaneSize + at];
   int green = memory_[2 * kPlaneSize + at];
-  if (crtc_.reg(9) >= kPlaneRasters) {
+  if (one_plane_) {
+    red = blue;
+    green = blue;
+  } else if (crtc_.reg(9) >= kPlaneRasters) {
     const int lines = raster < kPlaneRasters ? blue : red;
     blue = lines;
     red = lines;
@@ -128,16 +131,20 @@ void Video::draw(std::array<std::uint32_t, kPatternDots>& dots) const {
   }
 }
 
+std::uint32_t Video::pixel(int colour) const {
+  return kPixels[one_plane_ && colour != 0 ? std::size_t{kWhite} : static_cast<std::size_t>(colour)];
+}
+
 void Video::run_character(bool render) {
   crtc_.clock();
   std::array<std::uint32_t, kPatternDots> dots;
   if (!crtc_.disptmg()) {
-    dots.fill(kPixels[colours_ & kColour]);
+    dots.fill(pixel(colours_ & kColour));
   } else if (!render) {
     dots.fill(kPixels[0]);
   } else if (crtc_.cudisp()) {
     const int colour = (colours_ & kInkClears) != 0 ? kWhite : colours_ >> kInkShift & kColour;
-    dots.fill(kPixels[static_cast<std::size_t>(colour)]);
+    dots.fill(pixel(colour));
   } else {
     draw(dots);
   }

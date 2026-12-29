@@ -338,5 +338,5 @@ By what was found, and by what one piece of work can share. Each line is about o
 
 ### Skipped before
 
-No usable ROMs were found for the ComPAN 8, Baby 2650, Sony SMC-70 and Casio FP-1000, and no software for the NEC PC-100, MUPID II,
+No usable ROMs were found for the ComPAN 8, Baby 2650 and Sony SMC-70 (the FP-1000 is done, 2026-12-29), and no software for the NEC PC-100, MUPID II,
 Irisha and PEL Galeb.

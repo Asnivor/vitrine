@@ -164,7 +164,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | Sanyo PHC-25 | [phc25.md](phc25.md) §9 | Software for the Japanese model (none found), the field rates are a conclusion |
 | Bandai RX-78 | [rx78.md](rx78.md) §9 | The second cartridge slot, the line's and field's measured lengths |
 | Sony SMC-777 | [smc777.md](smc777.md) §9 | Loading from tape by its own command, the kanji board's second ROM, Cross Chase; the SMC-70 has no ROM dumps here |
-| Casio FP-1100 | [fp1100.md](fp1100.md) §9 | The FP-1000 (no main ROM), RAM, ROM and RS-232C packs |
+| Casio FP-1100 | [fp1100.md](fp1100.md) §9 | RAM, ROM and RS-232C packs |
 | Mitsubishi MULTI 8 | [multi8.md](multi8.md) §9 | Software of its own time (none found), disks (no ROM), the keyboard's program (not dumped) |
 | Vector-06C | [vector06.md](vector06.md) §9 | A hard disk, the Vector-06C.02, software for the Covox |
 | PMD 85 | [pmd85.md](pmd85.md) §9 | The PMD 32 disk unit (no images), the ROM disk, IMS-2, MIF 85, four of the Alfa's keys |
