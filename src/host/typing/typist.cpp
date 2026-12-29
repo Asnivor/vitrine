@@ -477,7 +477,7 @@ constexpr Shifted kShifted[] = {
     {"qx10", '<', "Less Than"},
     {"qx10", ']', "Shift+Greater Than"},
     {"qx10", '[', "Shift+Less Than"},
-    {"qx10", '^', "Caret"},
+    {"qx10", '^', "Shift+Caret"},
     {"m20", '"', "Shift+2"},
     {"m20", '#', "Shift+3"},
     {"m20", '$', "Shift+4"},
