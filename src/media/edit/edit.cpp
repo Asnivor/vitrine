@@ -573,7 +573,7 @@ std::vector<std::uint8_t> ImageEdit::image() const {
       }
       const auto &x = *a.second.bytes, &y = *b.second.bytes;
       return a.first == b.first &&
-             (x == y || (b.second.added && x.size() > y.size() && x.size() < y.size() + kLargestRecord &&
+             (x == y || (b.second.added && x.size() > y.size() && x.size() <= y.size() + kLargestRecord &&
                          std::equal(y.begin(), y.end(), x.begin())));
     };
     if (!std::ranges::equal(found, expected, same)) {
