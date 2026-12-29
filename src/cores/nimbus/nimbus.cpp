@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Phill Harvey-Smith, Carl
-// Derived from: MAME src/mame/rm/rmnimbus.cpp and rmnimbus_m.cpp (the ports, the memory's maps and the interrupts)
+// Derived from: MAME @ db241df3f0
+//               src/mame/rm/rmnimbus.cpp and rmnimbus_m.cpp (the ports, the memory's maps and the interrupts)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The RM Nimbus PC-186 (1985), Research Machines' computer for British schools: an 80186 at 8 MHz that runs MS-DOS but

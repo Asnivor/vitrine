@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Curt Coder, Dirk Best
 //
-// Derived from: MAME src/mame/epson/px8.cpp (GPL-2.0-or-later): the gate array's registers, the interrupts, the DIP
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px8.cpp (GPL-2.0-or-later): the gate array's registers, the interrupts, the DIP
 //               switches' countries, the display's colours and the known ROMs.
 
 // The Epson PX-8 (1984; the Geneva in the United States, the HC-80 in Japan): a CMOS Z80 with 64K of RAM that a battery

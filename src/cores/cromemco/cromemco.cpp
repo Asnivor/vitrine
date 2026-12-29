@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/cromemco/mcb216.cpp (BSD-3-Clause, Robbbert), for the memory maps and the ports
+// Derived from: MAME @ db241df3f0
+//               src/mame/cromemco/mcb216.cpp (BSD-3-Clause, Robbbert), for the memory maps and the ports
 // Modifications: written anew as a machine of Vitrine's
 
 // Cromemco's Single Card Computers: the CB-308 (1977) and the MCB-216 (1979), S-100 cards that are whole computers by

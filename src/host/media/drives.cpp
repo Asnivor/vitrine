@@ -141,7 +141,7 @@ bool is_cartridge_slot(const emu::MediaSlot& slot) { return starts_with_any(slot
 
 std::optional<Drive::Kind> drive_kind(const emu::MediaSlot& slot) {
   const std::string_view id = slot.id;
-  if (starts_with_any(id, {"hard", "hdd", "dh", "scsi", "ide"})) {
+  if (starts_with_any(id, {"hard", "hdd", "dh", "scsi", "ide", "win"})) {
     return Drive::Kind::HardDisk;
   }
   if (id == "cd" || id == "cdrom") {
@@ -150,8 +150,9 @@ std::optional<Drive::Kind> drive_kind(const emu::MediaSlot& slot) {
   if (id == "sd" || id == "usb") {
     return Drive::Kind::Card;
   }
-  // "ddp": the Adam's tape drives, "mdr" and "mdv": Microdrives, "serial" on a C65: a drive on its serial bus
-  if (starts_with_any(id, {"disk", "drive", "df", "dsk", "ddp", "mdr", "mdv", "quick_disk"}) ||
+  // "flp" and "win": the QL's names for its floppy and hard disks, "ddp": the Adam's tape drives, "mdr" and
+  // "mdv": Microdrives, "serial" on a C65: a drive on its serial bus
+  if (starts_with_any(id, {"disk", "drive", "df", "dsk", "flp", "ddp", "mdr", "mdv", "quick_disk"}) ||
       (id == "serial" && (takes(slot, "d64") || takes(slot, "d81")))) {
     return Drive::Kind::Floppy;
   }

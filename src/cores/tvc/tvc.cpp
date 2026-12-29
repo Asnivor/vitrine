@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 //
-// Derived from: MAME src/mame/videoton/tvc.cpp (the memory pages, the I/O ports, the interrupt flip-flop, the colours
+// Derived from: MAME @ db241df3f0
+//               src/mame/videoton/tvc.cpp (the memory pages, the I/O ports, the interrupt flip-flop, the colours
 // and
 //               the three picture modes) and tvc_a.cpp (the tone generator)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

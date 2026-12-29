@@ -24,6 +24,7 @@ public:
   std::array<Channel, 6> channels_{};
   int selected_ = 0, master_ = 0, lfo_rate_ = 0, lfo_control_ = 0;
   int time_ = 0;
+  int gain_ = 256; // in 256ths: how loud the chip it is part of has it; not state
 
   void run_to(int target, StereoSynth& synth);
   void write(int port, std::uint8_t value, StereoSynth& synth);

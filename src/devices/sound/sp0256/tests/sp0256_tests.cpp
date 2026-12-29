@@ -7,6 +7,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -228,6 +230,41 @@ TEST_CASE("SP0256 masks allophone numbers to six bits", "[sp0256][local]") {
   }
   CHECK(sixty_three.standby());
   CHECK(two_hundred_fifty_five.standby());
+}
+
+TEST_CASE("SP0256 with an SPB640 reads its program from the buffer", "[sp0256]") {
+  // The first program jumps to 1800h. A word of zeros there is the end.
+  std::vector<std::uint8_t> rom(2048);
+  rom[0] = 0xE1;
+  Sp0256 chip(rom, Sp0256::Wiring{0x1000, 0xFF, true});
+  for (int word = 0; word < 64; ++word) {
+    CHECK_FALSE(chip.buffer_full());
+    chip.write_buffer(0);
+  }
+  CHECK(chip.buffer_full());
+
+  const auto speak = [&chip] {
+    chip.write(0);
+    chip.take_allophone();
+    CHECK_FALSE(chip.standby());
+    for (int i = 0; i < 4; ++i) {
+      CHECK(chip.sample() == 0);
+    }
+    CHECK(chip.standby());
+  };
+  speak();
+  CHECK(chip.buffer_full()); // eight bits of the first word are read
+  speak();
+  CHECK_FALSE(chip.buffer_full()); // and the rest of it is left out
+
+  std::vector<std::byte> state;
+  auto writer = emu::StateArchive::writer(state);
+  chip.sync_state(writer);
+  Sp0256 other(rom, Sp0256::Wiring{0x1000, 0xFF, true});
+  auto reader = emu::StateArchive::reader(state);
+  other.sync_state(reader);
+  other.write_buffer(0);
+  CHECK(other.buffer_full());
 }
 
 } // namespace vitrine::devices

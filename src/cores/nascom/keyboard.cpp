@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best, Paul Danials
-// Derived from: MAME src/mame/nascom/nascom1.cpp (the KEY.0-KEY.7 keyboard matrix and key legends)
+// Derived from: MAME @ db241df3f0 src/mame/nascom/nascom1.cpp (the KEY.0-KEY.7 keyboard matrix and key legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/nascom/keyboard.h"

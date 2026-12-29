@@ -1,0 +1,206 @@
+{
+  "core": "selectagame",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "HD38800: the display, every button and switch, and the loudspeaker",
+      "sync": {},
+      "media": {
+        "cartridge": "hd38800.bin"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P2 Button 1"
+          ]
+        },
+        {
+          "from": 34,
+          "to": 44,
+          "press": [
+            "P1 Button 2",
+            "P2 Button 2"
+          ]
+        },
+        {
+          "from": 48,
+          "to": 58,
+          "press": [
+            "P1 Button 3",
+            "P2 Button 3"
+          ]
+        },
+        {
+          "from": 62,
+          "to": 72,
+          "press": [
+            "P1 Button 4",
+            "P2 Button 4"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 86,
+          "press": [
+            "P1 Button 5",
+            "P2 Button 5"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 100,
+          "press": [
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 114,
+          "press": [
+            "P2 Button 6"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 128,
+          "press": [
+            "P1 Button 7",
+            "P2 Button 7"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 142,
+          "press": [
+            "Players Switch"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 156,
+          "press": [
+            "Skill Switch",
+            "Game Switch"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 170,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "78f79028352cc6c4",
+        "audio": "3da53c9b0f4b9f74",
+        "memory": "3adf9d26ac3281bd",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "TMS1670: the display, every button and switch, and the loudspeaker",
+      "sync": {},
+      "media": {
+        "cartridge": "tms1670.bin"
+      },
+      "frames": 190,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P2 Button 1"
+          ]
+        },
+        {
+          "from": 34,
+          "to": 44,
+          "press": [
+            "P1 Button 2",
+            "P2 Button 2"
+          ]
+        },
+        {
+          "from": 48,
+          "to": 58,
+          "press": [
+            "P1 Button 3",
+            "P2 Button 3"
+          ]
+        },
+        {
+          "from": 62,
+          "to": 72,
+          "press": [
+            "P1 Button 4",
+            "P2 Button 4"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 86,
+          "press": [
+            "P1 Button 5",
+            "P2 Button 5"
+          ]
+        },
+        {
+          "from": 90,
+          "to": 100,
+          "press": [
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 114,
+          "press": [
+            "P2 Button 6"
+          ]
+        },
+        {
+          "from": 118,
+          "to": 128,
+          "press": [
+            "P1 Button 7",
+            "P2 Button 7"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 142,
+          "press": [
+            "Players Switch"
+          ]
+        },
+        {
+          "from": 146,
+          "to": 156,
+          "press": [
+            "Skill Switch",
+            "Game Switch"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 170,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "d47c969449e7ec8c",
+        "audio": "ee990c0736414a3f",
+        "memory": "fbf6ddceb61e9fed",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

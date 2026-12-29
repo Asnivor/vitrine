@@ -27,6 +27,7 @@ struct FileEntry {
   std::string comment;     // the Amiga's
   std::uint64_t where = 0; // the filing system's own: where it starts
   std::uint64_t more = 0;  // ...and anything else it needs
+  bool directory = false;  // the disk's own directory, listed as a file: it changes when other files do
 };
 
 struct FileData {
@@ -46,6 +47,9 @@ struct NewFile {
 
 class EditSource;
 class Faults;
+
+// The first `length` neighbours of `used` that aren't, for filing systems whose files are one piece.
+[[nodiscard]] std::optional<std::size_t> free_run(const std::vector<bool>& used, std::size_t length);
 
 // The files on a disk. It never throws for what is on the disk: damage shows in FileData and problems().
 class FilingSystem {

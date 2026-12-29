@@ -26,6 +26,8 @@ namespace vitrine::devices {
 // interrupt in place of /INT. The 8243 port expander's instructions (MOVD, ORLD, ANLD) put their code and data on P2's low
 // half with the PROG strobe for a Link that has prog(); for one without it they read 0 and write nowhere.
 //
+// The 8021, with fewer pins and instructions, is there too: its port 0 is what bus_in and bus_out reach.
+//
 // Link is the machine's wiring, called directly (no virtual dispatch):
 //   std::uint8_t port_in(int port);            // P1 (1) or P2 (2): the pins as the outside world drives them
 //   void port_out(int port, std::uint8_t v);   // the port's latch changed (or was rewritten)
@@ -42,10 +44,10 @@ namespace vitrine::devices {
 template <class Link>
 class Mcs48 {
 public:
-  enum class Variant { I8048, Upi41 };
+  enum class Variant { I8048, Upi41, I8021 };
 
   Mcs48(Link link, std::span<const std::uint8_t> rom, int ram_bytes = 64, Variant variant = Variant::I8048)
-      : link_(link), rom_(rom), upi_(variant == Variant::Upi41) {
+      : link_(link), rom_(rom), upi_(variant == Variant::Upi41), small_(variant == Variant::I8021) {
     ram_.assign(static_cast<std::size_t>(ram_bytes), 0);
     rom_mask_ = rom.empty() ? 0 : static_cast<std::uint16_t>(rom.size() - 1);
   }
@@ -77,6 +79,10 @@ public:
     p1_ = p2_ = 0xFF;
     link_.port_out(1, p1_);
     link_.port_out(2, p2_);
+    if (small_) {
+      bus_ = 0xFF; // port 0
+      link_.bus_out(bus_);
+    }
   }
 
   // One instruction (or an interrupt's call); the machine cycles it took.
@@ -330,8 +336,35 @@ private:
     }
   }
 
+  // The 8021's: a port 0 in place of the bus, one register bank, no interrupts, no flags, no T0 and no constants for
+  // the ports. Its cycle is 30 clock periods.
+  int execute_small(std::uint8_t op, bool& done) {
+    done = true;
+    switch (op) {
+    case 0x08: a_ = static_cast<std::uint8_t>(link_.bus_in() & bus_); return 2; // IN A,P0
+    case 0x90: bus_ = a_; link_.bus_out(a_); return 2; // OUTL P0,A
+    case 0x02: case 0x05: case 0x15: case 0x25: case 0x35: case 0x26: case 0x36: case 0x75: case 0x76: case 0x80:
+    case 0x81: case 0x85: case 0x86: case 0x88: case 0x89: case 0x8A: case 0x91: case 0x93: case 0x95: case 0x98:
+    case 0x99: case 0x9A: case 0xA5: case 0xB5: case 0xB6: case 0xC5: case 0xC7: case 0xD5: case 0xD7: case 0xE3:
+    case 0xE5: case 0xF5: return 1;
+    default: break;
+    }
+    if ((op & 0x1F) == 0x12 || (op & 0xF8) == 0xC8) { // JBb, DEC Rr
+      return 1;
+    }
+    done = false;
+    return 0;
+  }
+
   int execute(std::uint8_t op) {
     const int r = op & 7;
+    if (small_) {
+      bool done = false;
+      const int c = execute_small(op, done);
+      if (done) {
+        return c;
+      }
+    }
     if (upi_) {
       bool done = false;
       const int c = execute_upi(op, done);
@@ -526,6 +559,7 @@ private:
   std::uint8_t p1_ = 0xFF, p2_ = 0xFF, bus_ = 0xFF;
   // the UPI-41's host interface
   bool upi_ = false;
+  bool small_ = false; // the 8021
   std::uint8_t dbb_in_ = 0, dbb_out_ = 0, sts_ = 0;
   bool obf_ = false, ibf_ = false, ibf_irq_ = false;
   bool flags_enabled_ = false;

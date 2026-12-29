@@ -1,0 +1,60 @@
+{
+  "core": "k28o",
+  "firmware": {
+    "k28o.program": {
+      "file": "k28o.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "k28o.speech.1": {
+      "file": "speech.bin",
+      "offset": 0,
+      "size": 16384
+    },
+    "k28o.speech.2": {
+      "file": "speech.bin",
+      "offset": 16384,
+      "size": 16384
+    },
+    "k28o.phonemes": {
+      "file": "phonemes.bin",
+      "offset": 0,
+      "size": 512
+    }
+  },
+  "cases": [
+    {
+      "name": "the speech ROM, the display, the keys and the voice",
+      "sync": {},
+      "frames": 400,
+      "keys": [
+        {
+          "from": 40,
+          "to": 50,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 400,
+          "press": [
+            "Key +"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VSM GOOD"
+        ]
+      },
+      "digests": {
+        "video": "75734d1cf6019e37",
+        "audio": "324e116297a8e326",
+        "memory": "fd69aa01b989a478",
+        "lag_frames": 123
+      }
+    }
+  ]
+}

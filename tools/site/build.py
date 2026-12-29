@@ -118,6 +118,10 @@ def table(head, rows, markup=esc, kind=""):
 
 
 # ---- what goes with the catalogue ----
+# The documents that aren't named after their core.
+DOCUMENTS = {"v1050": "visual1050", "yes": "philips-yes", "psion2": "psion"}
+
+
 def starts():
     """How media start that Vitrine types nothing for: (core, slot) to [(extensions, how)], from the tests' list."""
     out = {}
@@ -281,15 +285,15 @@ class Site:
                 text += part
         oldest = min(s["year"] for s in self.systems if s["year"])
         self.page("index.html", "Vitrine", f"""
-<section class="hero"><div class="say"><h1>An emulator for {self.model_count} computers</h1>
-<p>Vitrine runs software for home computers, business machines and hobby kits from {oldest} onwards. It is free, and works on
+<section class="hero"><div class="say"><h1>An emulator for {self.model_count:,} computers, consoles and handhelds</h1>
+<p>Vitrine runs software for home computers, games consoles, handhelds, business machines and hobby kits, from {oldest} onwards. It is free, and works on
 Windows, Linux and Macs with Apple silicon.</p>
 <form class="find" action="machines/index.html"><label for="q">Find a machine</label><input id="q" name="q" type="search"
-placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
+placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <p class="go"><a class="button" href="download.html">Download</a> <a href="guide/getting-started.html">Getting started</a></p></div>
 <div class="case">{cases}</div></section>
 <section class="prose wide">{text}</section>""",
-                  f"Vitrine is a free emulator of {len(self.systems)} computer systems in {self.model_count} models.")
+                  f"Vitrine is a free emulator of {len(self.systems)} systems in {self.model_count:,} models: computers, consoles and handhelds.")
 
     def machines(self):
         rows = ""
@@ -304,7 +308,7 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
                      f'<b>{esc(s["system"])}</b><small>{esc(about)}</small></a>')
         self.page("machines/index.html", "Machines", f"""
 <section class="head"><h1>Machines</h1><p><span id="count">{len(self.systems)}</span> systems. You can search by name, maker, year or chip.</p>
-<div class="find"><label for="q">Find a machine</label><input id="q" type="search" placeholder="Spectrum, 1982, 6502, Acorn">
+<div class="find"><label for="q">Find a machine</label><input id="q" type="search" placeholder="Spectrum, Mega Drive, 1982, 6502">
 <label for="sort">Order</label><select id="sort"><option value="maker">By maker</option><option value="year">By year</option>
 <option value="name">By name</option></select></div></section>
 <section class="grid" id="list">{rows}</section><p class="empty" id="empty" hidden>No machines match. Try fewer words, or just the maker's name.</p>""",
@@ -339,16 +343,13 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
         if s.get("slots"):
             rows = []
             for slot in s["slots"]:
-                where = slot["name"] + (f' ({", ".join(names.get(m, m) for m in slot["models"])})' if len(slot.get("models", [])) in range(1, 5) else "")
-                how = {}
-                for extension in slot["extensions"]:
-                    how.setdefault(self.how(cid, slot, extension), []).append("." + extension)
-                for text, extensions in how.items():
-                    rows.append((esc(where), " ".join(f"<code>{esc(e)}</code>" for e in extensions), text))
-                    where = ""
+                where = esc(slot["name"])
+                if len(slot.get("models", [])) in range(1, 5):
+                    where += f'<small>{esc(", ".join(names.get(m, m) for m in slot["models"]))}</small>'
+                rows.append((where, " ".join(f"<code>.{esc(e)}</code>" for e in slot["extensions"]), self.ways(cid, slot)))
             merged = self.same_slots(rows)
-            parts.append('<h2 id="media">Media</h2><p>The file types you can load, and what Vitrine types to start them. If the '
-                         'last column is empty, the software either starts by itself or needs starting by hand.</p>' + table(("Slot", "File types", "What Vitrine types"), merged, markup=str, kind="media"))
+            parts.append('<h2 id="media">Media</h2><p>The file types you can load, and how they start. Keys shown there '
+                         'are typed by Vitrine for you. Where nothing is said, you start the software by hand.</p>' + table(("Slot", "File types", "How it starts"), merged, markup=str, kind="media"))
         else:
             links.remove("media")
         # keys
@@ -396,8 +397,10 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
         head = self.picture(card, root, s["system"], True) if card else ""
         labels = {"models": "Models" if many else "The machine", "media": "Media", "keys": "Keys", "firmware": "Firmware", "settings": "Settings"}
         jumps = "".join(f'<a href="#{a}">{esc(t)}</a>' for a, t in headings) + "".join(f'<a href="#{x}">{labels[x]}</a>' for x in links)
-        doc = ROOT / "docs" / f"{cid}.md"
-        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/main/docs/{cid}.md">the core\'s own document</a>.</p>' if doc.is_file() else ""
+        doc = ROOT / "docs" / (DOCUMENTS.get(cid, cid) + ".md")
+        if not doc.is_file():
+            raise SystemExit(f"{cid} has no document of its own: {doc}")
+        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/main/docs/{doc.name}">the core\'s own document</a>.</p>'
         credit = self.credit(card)
         body = f"""
 <section class="machine{'' if card else ' plain'}"><div class="say"><p class="where"><a href="index.html">Machines</a></p><h1>{esc(s["system"])}</h1>
@@ -418,21 +421,30 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
 
     @staticmethod
     def same_slots(rows):
-        """Puts drives that take the same together: "Drive A", "Drive B" in one line."""
-        groups, out = [], []
-        for row in rows:
-            if row[0]:
-                groups.append([row[0], []])
-            groups[-1][1].append(row[1:])
+        """Puts drives that take the same together: "Drive A, Drive B" in one row."""
         seen = {}
-        for name, what in groups:
-            key = tuple(what)
-            if key in seen:
-                seen[key][0] += ", " + name
+        for name, *what in rows:
+            seen.setdefault(tuple(what), []).append(name)
+        return [(names[0] + "".join((" " if "<small>" in before else ", ") + name for before, name in zip(names, names[1:])), *what)
+                for what, names in seen.items()]
+
+    def ways(self, core, slot):
+        """How a slot's files start, in one cell. The types are named only where they differ."""
+        ways = {}
+        flux = []
+        for extension in slot["extensions"]:
+            way = self.how(core, slot, extension)
+            if way is None:
+                flux.append(extension)
             else:
-                seen[key] = entry = [name, what]
-                out.append(entry)
-        return [(name if i == 0 else "", *row) for name, what in out for i, row in enumerate(what)]
+                ways.setdefault(way, []).append(extension)
+        if flux: # as the slot's other images do
+            most = max(ways, key=lambda way: len(ways[way]), default="")
+            ways.setdefault(most, []).extend(flux)
+        if len(ways) == 1:
+            return next(iter(ways))
+        return "".join(f'<div class="way">{" ".join(f"<code>.{esc(e)}</code>" for e in extensions)}<span>{way}</span></div>'
+                       for way, extensions in ways.items() if way)
 
     def how(self, core, slot, extension):
         script = slot.get("typed", {}).get(extension)
@@ -443,11 +455,14 @@ placeholder="Spectrum, 1982, 6502, Acorn"><button>Search</button></form>
             if extension in extensions or ("*" in extensions and not found):
                 found = how
         if not found and extension in ("hfe", "scp", "raw", "ctr", "hxcstream", "mfm", "ipf"):
-            return "As its other images do"
+            return None
+        if found.startswith("itself, "):
+            return "Starts on its own, " + esc(found.removeprefix("itself, "))
         if found.startswith("never, "):
             reason = found.removeprefix("never, ")
-            return "Not by itself: " + esc(reason)
-        return {"itself": "By itself", "by its contents": "Depends on what is on it"}.get(found, "")
+            return "Not started for you: " + esc(reason)
+        return {"itself": "Starts on its own, with no keys needed",
+                "by its contents": "Vitrine looks at what is on it and types what that needs"}.get(found, "")
 
     @staticmethod
     def host_keys(binding):

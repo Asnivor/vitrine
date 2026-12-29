@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont, O. Galibert
-// Derived from: MAME src/mame/apple/mac128.cpp (the wiring, the memory maps, the mouse and the drives' speed),
+// Derived from: MAME @ db241df3f0
+//               src/mame/apple/mac128.cpp (the wiring, the memory maps, the mouse and the drives' speed),
 //               BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

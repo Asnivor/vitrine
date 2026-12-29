@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Miodrag Milanovic
-// Derived from: MAME src/devices/bus/idpartner/gdp.cpp (the card's ports)
+// Derived from: MAME @ db241df3f0 src/devices/bus/idpartner/gdp.cpp (the card's ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -24,7 +24,7 @@ class GraphicsCard {
 public:
   static constexpr std::int64_t kCpuHz = 4'000'000;
   static constexpr std::int64_t kLineCycles = 256;
-  static constexpr int kLines = devices::Ef9367::kLines;
+  static constexpr int kLines = devices::Ef9367::k50Hz.all;
   static constexpr std::size_t kFontBytes = 0x1000;
 
   // The text's characters, 256 of 16 lines, and the graphics chip's own.

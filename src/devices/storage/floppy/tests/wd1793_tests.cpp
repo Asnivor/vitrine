@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Tests.Emulation.Cores/Floppy/Wd1793FdcTests.cs
+// Derived from: BizHawk (not upstream) src/BizHawk.Tests.Emulation.Cores/Floppy/Wd1793FdcTests.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The WD1793 (Beta 128 / Pentagon) through its registers, on a disk made in code: Type I seeks, Read

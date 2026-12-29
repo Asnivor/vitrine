@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Written by arrays.py
+.i 5
+.o 8
+.p 5
+1---- 10000001
+-1--- 01000010
+--1-- 00100100
+---1- 00011000
+----1 10010000
+.e

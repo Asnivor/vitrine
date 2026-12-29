@@ -14,4 +14,8 @@ the sample fetch and loop, and the 10-bit output. Changed here:
   worked out from Towns software.
 - Wave memory is FF at power-on: Chase H.Q. relies on it.
 
+`Part::Rf5c164` is the Mega-CD's: 16 bits go out, the channels' addresses can be read, a channel goes back to its start while
+the chip is off as well as while the channel is, and a stop code that the pitch steps over isn't found. That is as krikzz
+has it in his Mega-CD for FPGA (`pcm.sv` in krikzz/mega-ed-pub @ 80708bec1c, MIT), measured on the console.
+
 Tests: `tests/rf5c68_tests.cpp`.

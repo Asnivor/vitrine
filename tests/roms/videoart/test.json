@@ -1,0 +1,94 @@
+{
+  "core": "videoart",
+  "firmware": {
+    "videoart.rom": {
+      "file": "videoart.bin",
+      "offset": 0,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "each button and the stick",
+      "frames": 700,
+      "keys": [
+        {
+          "from": 230,
+          "to": 290,
+          "press": [
+            "P1 Up",
+            "P1 Right",
+            "Colour Orange"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 330,
+          "press": [
+            "P1 Draw"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 370,
+          "press": [
+            "P1 Erase"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 410,
+          "press": [
+            "P1 Horizontal"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 450,
+          "press": [
+            "P1 Vertical"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 490,
+          "press": [
+            "Page"
+          ]
+        },
+        {
+          "from": 500,
+          "to": 530,
+          "press": [
+            "Clear"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "KEYS 3F ALL"
+        ]
+      },
+      "digests": {
+        "video": "411869890a5929b7",
+        "audio": "fddf8ec4270ee82d",
+        "memory": "47cf8ed3dce6d7b0",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "with a cartridge",
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 300,
+      "digests": {
+        "video": "922eb1997cc4d4f5",
+        "audio": "476bb8854932136d",
+        "memory": "1047e17dcdc65aeb",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

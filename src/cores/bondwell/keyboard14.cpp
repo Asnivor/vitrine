@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/bondwell/bw12.cpp and src/devices/machine/kb3600.cpp (BSD-3-Clause, copyright-holders
+// Derived from: MAME @ db241df3f0
+//               src/mame/bondwell/bw12.cpp and src/devices/machine/kb3600.cpp (BSD-3-Clause, copyright-holders
 // Curt Coder)
 
 #include "cores/bondwell/keyboard14.h"

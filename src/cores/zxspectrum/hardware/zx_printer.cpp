@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2001-2016 Ian Collier, Russell Marks, Philip Kendall
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Fuse printer.c (the ZX Printer: printer_zxp_read and printer_zxp_write, after Ian Collier's xz80),
+// Derived from: Fuse @ be08653c4b
+//               printer.c (the ZX Printer: printer_zxp_read and printer_zxp_write, after Ian Collier's xz80),
 // GPL-2.0-or-later
 
 #include "cores/zxspectrum/hardware/zx_printer.h"

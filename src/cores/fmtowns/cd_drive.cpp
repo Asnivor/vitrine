@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright 2020 Soji Yamakawa (CaptainYS, http://www.ysflight.com)
-// Derived from: Tsugaru src/towns/cdrom/cdrom.cpp and cdrom.h (the commands and their status bytes)
+// Derived from: Tsugaru @ 778cfd6898 src/towns/cdrom/cdrom.cpp and cdrom.h (the commands and their status bytes)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/fmtowns/cd_drive.h"

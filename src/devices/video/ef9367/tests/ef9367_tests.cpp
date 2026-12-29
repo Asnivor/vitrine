@@ -137,7 +137,7 @@ TEST_CASE("EF9367: a drawing takes a clock for each dot, and longer under the pi
   CHECK(plotter.time < 270);
 
   plotter.write(1, 0x03);
-  plotter.time = Ef9367::kClocksPerFrame / 2;
+  plotter.time = Ef9367::kClocksPerLine * Ef9367::k50Hz.all / 2;
   plotter.chip.run_to(plotter.time);
   const auto start = plotter.time;
   plotter.write(0, 0x16);
@@ -154,7 +154,7 @@ TEST_CASE("EF9367: clearing, and the memory's cycle for the machine", "[ef9367]"
   CHECK(plotter.board.fills == 1);
   CHECK(plotter.x() == 0);
   plotter.wait();
-  CHECK(plotter.time >= Ef9367::kClocksPerFrame / 2);
+  CHECK(plotter.time >= Ef9367::kClocksPerLine * Ef9367::k50Hz.all / 2);
 }
 
 TEST_CASE("EF9367: outside the picture nothing is drawn, unless it goes round", "[ef9367]") {

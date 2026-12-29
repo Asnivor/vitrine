@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) 2003-2018 Istvan Varga <istvanv@users.sourceforge.net>
-// Derived from: plus4emu (github.com/istvan-v/plus4emu) src/ted.hpp, src/ted_main.cpp, src/ted_read.cpp,
+// Derived from: plus4emu (github.com/istvan-v/plus4emu) @ 939e65233b src/ted.hpp, src/ted_main.cpp, src/ted_read.cpp,
 //   src/ted_write.cpp, src/ted_snd.cpp, src/ted_init.cpp and src/render.cpp, GPL-2.0-or-later:
 //
 //   This program is free software; you can redistribute it and/or modify it under the terms of the GNU General

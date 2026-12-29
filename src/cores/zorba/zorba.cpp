@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/telcon/zorba.cpp (BSD-3-Clause, copyright-holders Robbbert, Vas Crabb)
+// Derived from: MAME @ db241df3f0 src/mame/skeleton/zorba.cpp (BSD-3-Clause, copyright-holders Robbbert, Vas Crabb)
 
 // The Zorba, a portable computer for CP/M that Telcon, Modular Micros and Gemini sold in turn. docs/zorba.md has the
 // details.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) 2018 Nicolas Allemand
-// Derived from: github.com/superzazu/8080 (i8080.c, i8080.h)
+// Derived from: github.com/superzazu/8080 @ 274ffd700b (i8080.c, i8080.h)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A C++ class template over the machine's bus (no function pointers or virtual calls), opcode fetches
 //   kept apart from data reads for the debugger, HOLD/HLDA and INTE lines, the interrupt instruction

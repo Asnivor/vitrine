@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Michael Zapf
-// Derived from: MAME src/devices/cpu/tms9900/tms9995.cpp (what each instruction does with its machine cycles, the
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/tms9900/tms9995.cpp (what each instruction does with its machine cycles, the
 //   interrupts, the decrementer and the flags)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

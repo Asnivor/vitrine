@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Kevin Thacker, Sandro Ronco
-// Derived from: MAME src/mame/ddr/kc.cpp, kc.h, kc_m.cpp, kc_keyb.cpp, kc_keyb.h (the memory map and
+// Derived from: MAME @ db241df3f0 src/mame/ddr/kc.cpp, kc.h, kc_m.cpp, kc_keyb.cpp, kc_keyb.h (the memory map and
 //   banking through the PIO, the IRM and its video modes, the keyboard pulse train, the CTC sound
 //   and cassette wiring, the keyboard layout) and src/devices/bus/kc/{kc,ram,rom,d002,d004}.cpp
 //   (BSD-3-Clause, Sandro Ronco: the module bus).

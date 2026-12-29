@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/luxor/abc1600.cpp and abc1600_mmu.cpp (BSD-3-Clause, Curt Coder), for the memory
+// Derived from: MAME @ db241df3f0
+//               src/mame/luxor/abc1600.cpp and abc1600_mmu.cpp (BSD-3-Clause, Curt Coder), for the memory
 // mapper's registers and how an address goes through them, the ports' addresses, the control latch's bits and what
 // the CIO's pins are wired to
 // Modifications: written anew as a part of Vitrine's

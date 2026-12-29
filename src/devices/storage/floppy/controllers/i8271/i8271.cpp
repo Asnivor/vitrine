@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit), intel_fdc.c and ibm_disc_format.c,
+// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit) @ 0470fbca06,
+//               intel_fdc.c and ibm_disc_format.c,
 //               GPL-3.0
 
 #include "devices/storage/floppy/controllers/i8271/i8271.h"

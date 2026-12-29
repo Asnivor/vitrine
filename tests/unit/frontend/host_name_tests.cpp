@@ -28,7 +28,7 @@ std::set<std::string> host_names() {
     for (const char* control :
          {"A", "B", "X", "Y", "Back", "Guide", "Start", "LStick", "RStick", "LB", "RB", "LT", "RT", "Up", "Down",
           "Left", "Right", "LStickUp", "LStickDown", "LStickLeft", "LStickRight", "RStickUp", "RStickDown",
-          "RStickLeft", "RStickRight"}) {
+          "RStickLeft", "RStickRight", "LStickX", "LStickY", "RStickX", "RStickY", "DPadX", "DPadY"}) {
       names.insert("Pad" + std::to_string(pad) + " " + control);
     }
   }

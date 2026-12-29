@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, Angelo Salese
-// Derived from: MAME src/mame/nec/pc8001.cpp (CMT carrier and baud control)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc8001.cpp (CMT carrier and baud control)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc88/cassette.h"

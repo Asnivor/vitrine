@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-// Derived from: MAME src/mame/amstrad/pcw16.cpp (the ports of the Super I/O chip, the mouse's and the power switch's)
+// Derived from: MAME @ db241df3f0
+//               src/mame/amstrad/pcw16.cpp (the ports of the Super I/O chip, the mouse's and the power switch's)
 // Original: SPDX-License-Identifier: GPL-2.0-or-later, copyright-holders: Kevin Thacker
 
 // Amstrad's PcW16 of 1995: a Z80 at 16 MHz inside Amstrad's Anne chip, a megabyte of RAM, a megabyte of flash memory

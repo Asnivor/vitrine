@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/devices/video/hd61830.cpp and hd61830.h
+// Derived from: MAME @ db241df3f0 src/devices/video/hd61830.cpp and hd61830.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/hd61830/hd61830.h"

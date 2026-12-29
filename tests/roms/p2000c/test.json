@@ -1,0 +1,704 @@
+{
+  "core": "p2000c",
+  "firmware": {
+    "p2000c.rom": {
+      "file": "p2000c.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "p2000c.terminal": {
+      "file": "terminal.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "p2000c.font": {
+      "file": "terminal.bin",
+      "offset": 8192,
+      "size": 4096
+    }
+  },
+  "cases": [
+    {
+      "name": "both boards and each key",
+      "sync": {},
+      "frames": 1080,
+      "keys": [
+        {
+          "from": 520,
+          "to": 523,
+          "press": [
+            "Key Esc"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 529,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 532,
+          "to": 535,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 541,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 544,
+          "to": 547,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 553,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 556,
+          "to": 559,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 565,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 568,
+          "to": 571,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 577,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 580,
+          "to": 583,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 589,
+          "press": [
+            "Key -"
+          ]
+        },
+        {
+          "from": 592,
+          "to": 595,
+          "press": [
+            "Key ^"
+          ]
+        },
+        {
+          "from": 598,
+          "to": 601,
+          "press": [
+            "Key Backspace"
+          ]
+        },
+        {
+          "from": 604,
+          "to": 607,
+          "press": [
+            "Key Insert"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 613,
+          "press": [
+            "Key Search"
+          ]
+        },
+        {
+          "from": 616,
+          "to": 619,
+          "press": [
+            "Key Delete"
+          ]
+        },
+        {
+          "from": 622,
+          "to": 625,
+          "press": [
+            "Key F1"
+          ]
+        },
+        {
+          "from": 628,
+          "to": 631,
+          "press": [
+            "Key F2"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 637,
+          "press": [
+            "Key Print"
+          ]
+        },
+        {
+          "from": 640,
+          "to": 643,
+          "press": [
+            "Key Pad C"
+          ]
+        },
+        {
+          "from": 646,
+          "to": 649,
+          "press": [
+            "Key Tab"
+          ]
+        },
+        {
+          "from": 652,
+          "to": 655,
+          "press": [
+            "Key Q"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 661,
+          "press": [
+            "Key W"
+          ]
+        },
+        {
+          "from": 664,
+          "to": 667,
+          "press": [
+            "Key E"
+          ]
+        },
+        {
+          "from": 670,
+          "to": 673,
+          "press": [
+            "Key R"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 679,
+          "press": [
+            "Key T"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 685,
+          "press": [
+            "Key Y"
+          ]
+        },
+        {
+          "from": 688,
+          "to": 691,
+          "press": [
+            "Key U"
+          ]
+        },
+        {
+          "from": 694,
+          "to": 697,
+          "press": [
+            "Key I"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 703,
+          "press": [
+            "Key O"
+          ]
+        },
+        {
+          "from": 706,
+          "to": 709,
+          "press": [
+            "Key P"
+          ]
+        },
+        {
+          "from": 712,
+          "to": 715,
+          "press": [
+            "Key @"
+          ]
+        },
+        {
+          "from": 718,
+          "to": 721,
+          "press": [
+            "Key ["
+          ]
+        },
+        {
+          "from": 724,
+          "to": 727,
+          "press": [
+            "Key Return"
+          ]
+        },
+        {
+          "from": 730,
+          "to": 733,
+          "press": [
+            "Key Start/Stop"
+          ]
+        },
+        {
+          "from": 736,
+          "to": 739,
+          "press": [
+            "Key Up"
+          ]
+        },
+        {
+          "from": 742,
+          "to": 745,
+          "press": [
+            "Key Break"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 751,
+          "press": [
+            "Key Pad 7"
+          ]
+        },
+        {
+          "from": 754,
+          "to": 757,
+          "press": [
+            "Key Pad 8"
+          ]
+        },
+        {
+          "from": 760,
+          "to": 763,
+          "press": [
+            "Key Pad 9"
+          ]
+        },
+        {
+          "from": 766,
+          "to": 769,
+          "press": [
+            "Key Pad ."
+          ]
+        },
+        {
+          "from": 772,
+          "to": 775,
+          "press": [
+            "Key Shift Lock"
+          ]
+        },
+        {
+          "from": 778,
+          "to": 781,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 784,
+          "to": 787,
+          "press": [
+            "Key S"
+          ]
+        },
+        {
+          "from": 790,
+          "to": 793,
+          "press": [
+            "Key D"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 799,
+          "press": [
+            "Key F"
+          ]
+        },
+        {
+          "from": 802,
+          "to": 805,
+          "press": [
+            "Key G"
+          ]
+        },
+        {
+          "from": 808,
+          "to": 811,
+          "press": [
+            "Key H"
+          ]
+        },
+        {
+          "from": 814,
+          "to": 817,
+          "press": [
+            "Key J"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 823,
+          "press": [
+            "Key K"
+          ]
+        },
+        {
+          "from": 826,
+          "to": 829,
+          "press": [
+            "Key L"
+          ]
+        },
+        {
+          "from": 832,
+          "to": 835,
+          "press": [
+            "Key ;"
+          ]
+        },
+        {
+          "from": 838,
+          "to": 841,
+          "press": [
+            "Key :"
+          ]
+        },
+        {
+          "from": 844,
+          "to": 847,
+          "press": [
+            "Key ]"
+          ]
+        },
+        {
+          "from": 850,
+          "to": 853,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 856,
+          "to": 859,
+          "press": [
+            "Key Home"
+          ]
+        },
+        {
+          "from": 862,
+          "to": 865,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 868,
+          "to": 871,
+          "press": [
+            "Key Pad 4"
+          ]
+        },
+        {
+          "from": 874,
+          "to": 877,
+          "press": [
+            "Key Pad 5"
+          ]
+        },
+        {
+          "from": 880,
+          "to": 883,
+          "press": [
+            "Key Pad 6"
+          ]
+        },
+        {
+          "from": 886,
+          "to": 889,
+          "press": [
+            "Key Pad -"
+          ]
+        },
+        {
+          "from": 892,
+          "to": 895,
+          "press": [
+            "Key Left Shift"
+          ]
+        },
+        {
+          "from": 898,
+          "to": 901,
+          "press": [
+            "Key \\"
+          ]
+        },
+        {
+          "from": 904,
+          "to": 907,
+          "press": [
+            "Key Z"
+          ]
+        },
+        {
+          "from": 910,
+          "to": 913,
+          "press": [
+            "Key X"
+          ]
+        },
+        {
+          "from": 916,
+          "to": 919,
+          "press": [
+            "Key C"
+          ]
+        },
+        {
+          "from": 922,
+          "to": 925,
+          "press": [
+            "Key V"
+          ]
+        },
+        {
+          "from": 928,
+          "to": 931,
+          "press": [
+            "Key B"
+          ]
+        },
+        {
+          "from": 934,
+          "to": 937,
+          "press": [
+            "Key N"
+          ]
+        },
+        {
+          "from": 940,
+          "to": 943,
+          "press": [
+            "Key M"
+          ]
+        },
+        {
+          "from": 946,
+          "to": 949,
+          "press": [
+            "Key ,"
+          ]
+        },
+        {
+          "from": 952,
+          "to": 955,
+          "press": [
+            "Key ."
+          ]
+        },
+        {
+          "from": 958,
+          "to": 961,
+          "press": [
+            "Key /"
+          ]
+        },
+        {
+          "from": 964,
+          "to": 967,
+          "press": [
+            "Key Page Left"
+          ]
+        },
+        {
+          "from": 970,
+          "to": 973,
+          "press": [
+            "Key Down"
+          ]
+        },
+        {
+          "from": 976,
+          "to": 979,
+          "press": [
+            "Key Page Right"
+          ]
+        },
+        {
+          "from": 982,
+          "to": 985,
+          "press": [
+            "Key Pad 1"
+          ]
+        },
+        {
+          "from": 988,
+          "to": 991,
+          "press": [
+            "Key Pad 2"
+          ]
+        },
+        {
+          "from": 994,
+          "to": 997,
+          "press": [
+            "Key Pad 3"
+          ]
+        },
+        {
+          "from": 1000,
+          "to": 1003,
+          "press": [
+            "Key Pad +"
+          ]
+        },
+        {
+          "from": 1006,
+          "to": 1009,
+          "press": [
+            "Key Supershift"
+          ]
+        },
+        {
+          "from": 1012,
+          "to": 1015,
+          "press": [
+            "Key Ctrl"
+          ]
+        },
+        {
+          "from": 1018,
+          "to": 1021,
+          "press": [
+            "Key Space"
+          ]
+        },
+        {
+          "from": 1024,
+          "to": 1027,
+          "press": [
+            "Key Attention"
+          ]
+        },
+        {
+          "from": 1030,
+          "to": 1033,
+          "press": [
+            "Key Help"
+          ]
+        },
+        {
+          "from": 1036,
+          "to": 1039,
+          "press": [
+            "Key Cancel"
+          ]
+        },
+        {
+          "from": 1042,
+          "to": 1045,
+          "press": [
+            "Key Pad 0"
+          ]
+        },
+        {
+          "from": 1048,
+          "to": 1051,
+          "press": [
+            "Key Pad 00"
+          ]
+        },
+        {
+          "from": 1054,
+          "to": 1057,
+          "press": [
+            "Key Pad 000"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "TEST ROM - P2000C",
+          "TERMINAL RAM GOOD",
+          "LATCH GOOD",
+          "MAIN BOARD RAM GOOD",
+          "DISK 80",
+          "HARD DISK 92",
+          "THIS LINE CAME BY DMA",
+          "PRINTER GOOD",
+          "KEYS"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9aa1ebdb5068c553",
+        "audio": "d21dc7ee294facc0",
+        "memory": "49206f481a6bc596",
+        "lag_frames": 100
+      }
+    },
+    {
+      "name": "without a printer",
+      "sync": {
+        "printer": "false"
+      },
+      "frames": 300,
+      "keys": [],
+      "text": {
+        "domain": "Terminal RAM",
+        "wanted": [
+          "PRINTER FAULT",
+          "KEYS"
+        ],
+        "unwanted": []
+      },
+      "digests": {
+        "video": "ce30f33f2ec91776",
+        "audio": "3ed16b3df83b8d1f",
+        "memory": "e864fc8c10e2d0df",
+        "lag_frames": 100
+      }
+    }
+  ]
+}

@@ -32,7 +32,7 @@ one platform alone differs, something platform-dependent is in the emulation: me
 change, and the pictures are looked at again.
 
 An 8080's ROM is written in the Z80's names with only the 8080's instructions: no `jr`, `djnz`, `ex af`, `exx`, `ix`, `iy` and nothing
-that starts with $CB or $ED. The machines with a serial terminal have a ROM for the terminal too (`heathkit/h19.asm`), which
+that starts with $CB or $ED. The machines with a serial terminal have a ROM for the terminal too (`heathkit/h19.asm`, `p2000c/terminal.asm`), which
 `altair/test.json` takes from there.
 
 `--halves` adds the bytes' high halves after the ROM, for a machine with a PROM for each half (`apple1/apple1.asm` and `tape.asm`).
@@ -48,3 +48,8 @@ firmware is a text.
 `tools/testrom/asm.py` has a file for each processor (`tools/testrom/cpu_*.py`: the 8086's has the 80186's instructions too, the
 MCS-48's the UPI-41's); add one for a new processor. A source without a `cpu` line is a table, such as a PROM's
 (`lisa/proms.asm`). The `font` directive puts our letters into a character ROM, whichever way round its dots are (`laser500/laser500.asm`).
+
+The one-chip processors of the handheld games count their addresses with a shift register. `--scattered` puts each page's instructions
+where that counter finds them, and `--fill` says what the unused places hold (`tms1000/tms1000.asm`). Two of them have words that are
+not bytes: the TMS0980's nine bits come out of `tms1000/arrays.py`, and the HMCS40's ten out of the assembler, two bytes each
+(`vfdgames/hmcs40.inc`).

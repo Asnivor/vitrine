@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert, Nigel Barnes
-// Derived from: MAME src/lib/formats/camplynx_dsk.cpp (the .ldf layout) and the disk wiring of
+// Derived from: MAME @ db241df3f0 src/lib/formats/camplynx_dsk.cpp (the .ldf layout) and the disk wiring of
 //               src/mame/camputers/camplynx.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

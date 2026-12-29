@@ -380,26 +380,39 @@ void bind_keys(Bindings& bindings, const emu::ControllerDefinition& controls) {
 
 // The models of a core share its table of keys, and not all of them have the same. A host key that two of a machine's
 // keys name goes to one of them: to the one that has no other, else to the one that names it first. A hexadecimal pad
-// beside a keyboard gives way in the same way.
+// beside a keyboard gives way in the same way, and so do the number pads and buttons of hand controllers beside a
+// keyboard with figures of its own (the Intellivision's with the ECS), but not their directions.
 void share_out_keys(Bindings& bindings, const emu::ControllerDefinition& controls) {
   struct Key {
     std::string control;
     std::vector<std::string> hosts;
     bool pad = false;
+    bool controllers = false;
+  };
+  const auto has = [&controls](std::string_view name) {
+    return std::ranges::any_of(controls.buttons(), [name](const auto& button) { return button.name == name; });
+  };
+  const bool both_have_figures = has("Key 0") && has("P1 0");
+  const auto is_direction = [](std::string_view part) {
+    return part == "Up" || part == "Down" || part == "Left" || part == "Right";
   };
   std::vector<Key> keys;
   std::map<std::string, const Key*> owners;
   for (const auto& button : controls.buttons()) {
     const bool pad = button.name.starts_with("Pad ") && joystick_prefix(button.name).empty();
     const auto at = bindings.find(button.name);
-    if (at != bindings.end() && (pad || button.name.starts_with("Key "))) {
-      keys.push_back({button.name, Binding::parse(at->second).alternatives(), pad});
+    const bool controllers = both_have_figures && emu::player_number(button.name) != 0 &&
+                             !is_direction(std::string_view(button.name).substr(button.name.find(' ') + 1));
+    if (at != bindings.end() && (pad || controllers || button.name.starts_with("Key "))) {
+      keys.push_back({button.name, Binding::parse(at->second).alternatives(), pad, controllers});
     }
   }
+  std::set<std::string> of_keyboard;
   for (const Key& key : keys) {
-    if (key.hosts.empty() || key.pad) {
+    if (key.hosts.empty() || key.pad || key.controllers) {
       continue;
     }
+    of_keyboard.insert(key.hosts.begin(), key.hosts.end());
     const Key*& owner = owners[key.hosts.front()];
     if (owner == nullptr || (owner->hosts.size() > 1 && key.hosts.size() == 1)) {
       owner = &key;
@@ -410,7 +423,7 @@ void share_out_keys(Bindings& bindings, const emu::ControllerDefinition& control
     std::size_t count = 0;
     for (const auto& host : key.hosts) {
       const auto owner = owners.find(host);
-      if (owner == owners.end() || owner->second == &key) {
+      if (key.controllers ? !of_keyboard.contains(host) : owner == owners.end() || owner->second == &key) {
         kept += (kept.empty() ? "" : ", ") + host;
         ++count;
       }

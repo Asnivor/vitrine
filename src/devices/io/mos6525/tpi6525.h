@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Peter Trauner
-// Derived from: MAME src/devices/machine/6525tpi.h and 6525tpi.cpp (the 6525 TPI)
+// Derived from: MAME @ db241df3f0 src/devices/machine/6525tpi.h and 6525tpi.cpp (the 6525 TPI)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

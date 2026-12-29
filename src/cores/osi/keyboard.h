@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osi/osi.cpp (the 8 x 8 keyboard matrix and key legends of the OSI machines)
+// Derived from: MAME @ db241df3f0
+//               src/mame/osi/osi.cpp (the 8 x 8 keyboard matrix and key legends of the OSI machines)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

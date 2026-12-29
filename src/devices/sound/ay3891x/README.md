@@ -8,6 +8,9 @@ successors, the Pentagon and other clones, the Amstrad CPC, the Dragon Professio
 and the jukebox all use this one device (`ay3891x.{h,cpp}`); its tests are in `../tests/sound_tests.cpp`.
 Its own public-interface unit tests are in `tests/ay3891x_tests.cpp`.
 
+`Variant::AY_3_8914` is the Intellivision's: its registers are in another order (`ay8914_register()`), and a volume register has two bits
+for the envelope, which make it a quarter, a half or the whole (BizHawk's `Consoles/Intellivision/PSG.cs`, MIT).
+
 ## Where it comes from
 
 - **The chip's behaviour** is BizHawk's `Sound/AY391x.cs` (MIT, `licenses/BizHawk-MIT.txt`), itself based

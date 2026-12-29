@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese, AJR
-// Derived from: MAME src/mame/heathzenith/z100.cpp (the memory, the ports and the wiring)
+// Derived from: MAME @ db241df3f0 src/mame/heathzenith/z100.cpp (the memory, the ports and the wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Zenith Z-100 of 1982, also sold as a kit, the Heathkit H-100: an 8085 for CP/M and an 8088 for Z-DOS, its MS-DOS,

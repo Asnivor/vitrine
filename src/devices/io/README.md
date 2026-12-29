@@ -10,6 +10,7 @@ Shared input, output and bus-controller devices.
 | `adc0844/` | ADC0844 analogue-to-digital converter |
 | `adb_gs/` | Apple Desktop Bus keyboard and mouse at the level of the wire, as the Apple IIGS uses them; `adb/` takes whole transactions |
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
+| `barcode/` | Barcodes: their check sums and bars, and the lead of Epoch's Barcode Battler II |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
 | `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
@@ -19,6 +20,7 @@ Shared input, output and bus-controller devices.
 | `i8155/` | Intel 8155 ports and timer |
 | `msx_mouse/` | The MSX's mouse, on a joystick port |
 | `ps2_mouse/` | IBM PS/2 mouse, on the 8042's second port |
+| `tms9914/` | Texas Instruments TMS9914A HP-IB (IEEE 488) controller |
 | `i8237/` | Intel 8237A DMA controller |
 | `i8251/` | Intel 8251A serial interface |
 | `k1801vp014/` | 1801VP1-014, the Elektronika BK's keyboard controller |

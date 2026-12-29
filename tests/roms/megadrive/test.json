@@ -1,0 +1,646 @@
+{
+  "core": "megadrive",
+  "firmware": {
+    "megadrive.segacd": {
+      "file": "megacd.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.megacd": {
+      "file": "megacd.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.megacd2_jp": {
+      "file": "megacd.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.laseractive": {
+      "file": "laser.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.laseractive_jp": {
+      "file": "laserdisc.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "megadrive.32x_vectors": {
+      "file": "mega32x_boot.bin",
+      "offset": 0,
+      "size": 256,
+      "times": 1
+    },
+    "megadrive.32x_master": {
+      "file": "mega32x_boot.bin",
+      "offset": 256,
+      "size": 2048,
+      "times": 1
+    },
+    "megadrive.32x_slave": {
+      "file": "mega32x_boot.bin",
+      "offset": 2304,
+      "size": 1024,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "each button of six",
+      "sync": {
+        "model": "genesis"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 218,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 230,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 234,
+          "press": [
+            "P1 X"
+          ]
+        },
+        {
+          "from": 236,
+          "to": 238,
+          "press": [
+            "P1 Y"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 242,
+          "press": [
+            "P1 Z"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 246,
+          "press": [
+            "P1 Mode"
+          ]
+        },
+        {
+          "from": 248,
+          "to": 250,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 252,
+          "to": 254,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 258,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 262,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 264,
+          "to": 266,
+          "press": [
+            "P2 A"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 270,
+          "press": [
+            "P2 B"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 274,
+          "press": [
+            "P2 C"
+          ]
+        },
+        {
+          "from": 276,
+          "to": 278,
+          "press": [
+            "P2 Start"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "3c7dbf8e52aa5300",
+        "audio": "7e9e70adb490d2b7",
+        "memory": "3a868dd193a1236e",
+        "lag_frames": 72
+      }
+    },
+    {
+      "name": "three buttons, Europe",
+      "sync": {
+        "port1": "3",
+        "port2": "None",
+        "model": "megadrive"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 200,
+          "to": 202,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 206,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 210,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 214,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 218,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 222,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 224,
+          "to": 226,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 228,
+          "to": 230,
+          "press": [
+            "P1 Start"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "8381ac4b5e18f4d6",
+        "audio": "767a3bd395a1da86",
+        "memory": "684f4df0a8ab4c93",
+        "lag_frames": 62
+      }
+    },
+    {
+      "name": "a later console's sound chip and version",
+      "sync": {
+        "model": "megadrive2_jp"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 220,
+      "keys": [],
+      "digests": {
+        "video": "333b999522272f8b",
+        "audio": "d6b1f997074ab8bc",
+        "memory": "77fbb45f47dcf133",
+        "lag_frames": 72
+      }
+    },
+    {
+      "name": "the last one, which takes TAS's write",
+      "sync": {
+        "model": "genesis3"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 220,
+      "keys": [],
+      "digests": {
+        "video": "3641b64d50ceb095",
+        "audio": "d1745ddb6721d561",
+        "memory": "febca317098845b3",
+        "lag_frames": 72
+      }
+    },
+    {
+      "name": "the mouse and the Team Player",
+      "sync": {
+        "port1": "Mouse",
+        "port2": "Team",
+        "model": "genesis"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 240,
+      "keys": [
+        {
+          "from": 210,
+          "to": 240,
+          "press": [
+            "P1 A",
+            "P3 Up",
+            "P4 B"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "8ec4c6932ca5ba0e",
+        "audio": "72ff7180876a3807",
+        "memory": "8391282ec2bc95c6",
+        "lag_frames": 72
+      }
+    },
+    {
+      "name": "two planes, a window, sprites, light, both sounds",
+      "sync": {
+        "model": "genesis"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 0,
+          "to": 80,
+          "press": [
+            "P1 C"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "506c24f5b05096d4",
+        "audio": "53e1779640774d9d",
+        "memory": "3e2a50a7fb8350a5",
+        "lag_frames": 199
+      }
+    },
+    {
+      "name": "the same in Europe",
+      "sync": {
+        "model": "megadrive"
+      },
+      "media": {
+        "cartridge": "megadrive.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 0,
+          "to": 80,
+          "press": [
+            "P1 C"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "083e564c374e73a8",
+        "audio": "53bad09b64d6d3bc",
+        "memory": "aa106a6d4d5df8e1",
+        "lag_frames": 199
+      }
+    },
+    {
+      "name": "a Sega CD with a disc",
+      "sync": {
+        "model": "segacd"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 700,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINE VECTOR    GOOD",
+          "PROGRAM RAM    GOOD",
+          "SECOND 68000   CD68",
+          "WORD RAM       GOOD",
+          "ITS HALVES     GOOD",
+          "LEVEL 2        000A",
+          "SAMPLE RAM     GOOD",
+          "BACKUP RAM     GOOD",
+          "ALL SEEN",
+          "0101",
+          "VITRINE TEST DISC",
+          "ITS COPIES     GOOD"
+        ],
+        "unwanted": [
+          "BAD",
+          "NO ANSWER"
+        ]
+      },
+      "digests": {
+        "video": "b5c2307c882cdbf2",
+        "audio": "ad3d32b6414d4da7",
+        "memory": "781a5031205bfb3c",
+        "lag_frames": 700
+      }
+    },
+    {
+      "name": "a Mega-CD with a disc",
+      "sync": {
+        "model": "megacd"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 700,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINE VECTOR    GOOD",
+          "PROGRAM RAM    GOOD",
+          "SECOND 68000   CD68",
+          "WORD RAM       GOOD",
+          "ITS HALVES     GOOD",
+          "LEVEL 2        000A",
+          "SAMPLE RAM     GOOD",
+          "BACKUP RAM     GOOD",
+          "ALL SEEN",
+          "0101",
+          "VITRINE TEST DISC",
+          "ITS COPIES     GOOD"
+        ],
+        "unwanted": [
+          "BAD",
+          "NO ANSWER"
+        ]
+      },
+      "digests": {
+        "video": "95ad41ef93a30bb9",
+        "audio": "0e767a8c13a93f18",
+        "memory": "9bcdc5bf79aa6d28",
+        "lag_frames": 700
+      }
+    },
+    {
+      "name": "a Mega-CD 2 without one",
+      "sync": {
+        "model": "megacd2_jp"
+      },
+      "media": {},
+      "frames": 700,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "LINE VECTOR    GOOD",
+          "PROGRAM RAM    GOOD",
+          "SECOND 68000   CD68",
+          "WORD RAM       GOOD",
+          "ITS HALVES     GOOD",
+          "LEVEL 2        000A",
+          "SAMPLE RAM     GOOD",
+          "BACKUP RAM     GOOD",
+          "ALL SEEN",
+          "DISC           0B 0000"
+        ],
+        "unwanted": [
+          "BAD",
+          "NO ANSWER"
+        ]
+      },
+      "digests": {
+        "video": "bbf7783a05ff3f5a",
+        "audio": "ee802dc66cde8e5c",
+        "memory": "3d5a6874ea36576b",
+        "lag_frames": 700
+      }
+    },
+    {
+      "name": "a LaserActive's player with a disc",
+      "sync": {
+        "model": "laseractive"
+      },
+      "media": {
+        "cdrom": "disc.iso"
+      },
+      "frames": 700,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "HELD BACK      0012",
+          "THE DISC       2040",
+          "IT STARTS      8205",
+          "TRACKS, KIND   0141",
+          "A SEEK         A505",
+          "IT STOPS AT    0320",
+          "NO SUCH THING  2010",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "NO ANSWER"
+        ]
+      },
+      "digests": {
+        "video": "0ded70a785739c27",
+        "audio": "3123d0f32c884059",
+        "memory": "c7680147a1ab9e29",
+        "lag_frames": 700
+      }
+    },
+    {
+      "name": "a LaserActive's player with a LaserDisc",
+      "sync": {
+        "model": "laseractive_jp"
+      },
+      "media": {
+        "cdrom": "laserdisc.mmi"
+      },
+      "frames": 1500,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE DISC       8000",
+          "KIND, SIDE     C548",
+          "TO PICTURE 50  1550",
+          "IT STOPS AT 60 0360",
+          "ONE MORE       2061",
+          "THE DISC STOPS 0120",
+          "AT PICTURE     0101",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "NO ANSWER"
+        ]
+      },
+      "digests": {
+        "video": "2c342473ffc81caa",
+        "audio": "4c558ba5a729fb52",
+        "memory": "d51df934d0782bc5",
+        "lag_frames": 1500
+      }
+    },
+    {
+      "name": "a 32X: both SH-2s, the queue, three kinds of picture, a tone",
+      "sync": {
+        "model": "genesis_32x"
+      },
+      "media": {
+        "cartridge": "mega32x.bin"
+      },
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE FIRST SH2  GOOD",
+          "THE SECOND     GOOD",
+          "THE MARK       4D415253",
+          "ONE VECTOR     12340088",
+          "256K, FAULTS   0000",
+          "SUMS           37CD 0FA0 7FFF",
+          "THE DIVIDER    FF72 0006 0001",
+          "BLANKS, LINES  000A",
+          "64 WORDS       2820 00",
+          "CALLED         0003",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "a744718f5712ec78",
+        "audio": "efddc70b794c2f81",
+        "memory": "027aa671e9096ad8",
+        "lag_frames": 300
+      }
+    },
+    {
+      "name": "a 32X in Europe",
+      "sync": {
+        "model": "megadrive_32x"
+      },
+      "media": {
+        "cartridge": "mega32x.bin"
+      },
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "THE FIRST SH2  GOOD",
+          "THE SECOND     GOOD",
+          "THE MARK       4D415253",
+          "ONE VECTOR     12340088",
+          "256K, FAULTS   0000",
+          "SUMS           37CD 0FA0 7FFF",
+          "THE DIVIDER    FF72 0006 0001",
+          "BLANKS, LINES  000A",
+          "64 WORDS       2820 00",
+          "CALLED         0003",
+          "ALL SEEN"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "8c0aa40a12aa6294",
+        "audio": "556abd5d0d0d5bcc",
+        "memory": "8987507815511441",
+        "lag_frames": 300
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ncr/dmv.cpp, src/devices/bus/dmv/k230.cpp, ram.cpp (BSD-3-Clause, copyright-holders
+// Derived from: MAME @ db241df3f0
+//               src/mame/ncr/dmv.cpp, src/devices/bus/dmv/k230.cpp, ram.cpp (BSD-3-Clause, copyright-holders
 //               Sandro Ronco): the ports, the status port's bits and how the banks of memory are chosen
 
 // The NCR Decision Mate V of 1983: a desktop computer with a Z80A and 64K on the main board, a uPD7220 with its own

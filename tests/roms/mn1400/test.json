@@ -1,0 +1,225 @@
+{
+  "core": "mn1400",
+  "firmware": {
+    "mn1400.compperf": {
+      "file": "mn1400.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "mn1400.compperf.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 226
+    },
+    "mn1400.tmbaskb": {
+      "file": "mn1400.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "mn1400.tmbaskb.outputs": {
+      "file": "outputs.pla",
+      "offset": 0,
+      "size": 226
+    }
+  },
+  "cases": [
+    {
+      "name": "compperf: every light, button and switch",
+      "sync": {
+        "model": "compperf"
+      },
+      "frames": 280,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "Button 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "Button 2"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "Button 3"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Button 4"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "Button 5"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "Button 6"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "Button 7"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Button 8"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Button 9"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 164,
+          "press": [
+            "Button 0"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 178,
+          "press": [
+            "Set"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 192,
+          "press": [
+            "Score"
+          ]
+        },
+        {
+          "from": 198,
+          "to": 206,
+          "press": [
+            "Mode Switch"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 220,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 226,
+          "to": 234,
+          "press": [
+            "Game Select"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "69f14b7b0ea2f5e2",
+        "audio": "f9f82a46c7c3d891",
+        "memory": "cf2ec8c52a440748",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "tmbaskb: every light, button and switch",
+      "sync": {
+        "model": "tmbaskb"
+      },
+      "frames": 180,
+      "keys": [
+        {
+          "from": 30,
+          "to": 38,
+          "press": [
+            "P1 Defense"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 52,
+          "press": [
+            "P1 Shoot"
+          ]
+        },
+        {
+          "from": 58,
+          "to": 66,
+          "press": [
+            "P1 Pass"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 80,
+          "press": [
+            "Score Button"
+          ]
+        },
+        {
+          "from": 86,
+          "to": 94,
+          "press": [
+            "P2 Pass"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P2 Shoot"
+          ]
+        },
+        {
+          "from": 114,
+          "to": 122,
+          "press": [
+            "P2 Defense"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 136,
+          "press": [
+            "Players Switch"
+          ]
+        },
+        {
+          "from": 142,
+          "to": 150,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "396bc4fa424a6b4a",
+        "audio": "923c9e99ea8fc35e",
+        "memory": "aa8a115fecc0462d",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

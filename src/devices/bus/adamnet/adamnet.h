@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/coleco/adam.cpp, adam.h and src/devices/bus/adamnet/{adamnet,kb,ddp,fdc,printer}.cpp
+// Derived from: MAME @ db241df3f0
+//               src/mame/coleco/adam.cpp, adam.h and src/devices/bus/adamnet/{adamnet,kb,ddp,fdc,printer}.cpp
 // (the ADAMnet bus, the master 6801's DMA into the Z80's RAM, the keyboard matrix, the Digital Data Pack, the
 // floppy controller and the printer)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

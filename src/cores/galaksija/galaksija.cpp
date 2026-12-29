@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Krzysztof Strzecha, Miodrag Milanovic
-// Derived from: MAME galaxy.cpp and src/lib/formats/gtp_cas.cpp
+// Derived from: MAME @ db241df3f0 galaxy.cpp and src/lib/formats/gtp_cas.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Galaksija (1983, Voja Antonić, built by Elektronika inženjering) and the Galaksija Plus (1985,

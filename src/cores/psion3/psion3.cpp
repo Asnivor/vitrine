@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Nigel Barnes
-// Derived from: MAME src/mame/psion/psion3.cpp, psion3a.cpp, siena.cpp, workabout.cpp, psionhc.cpp and mc400.cpp (what
+// Derived from: MAME @ db241df3f0
+//               src/mame/psion/psion3.cpp, psion3a.cpp, siena.cpp, workabout.cpp, psionhc.cpp and mc400.cpp (what
 //   is wired to what), src/devices/machine/psion_condor.cpp and src/devices/sound/psion_codec.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

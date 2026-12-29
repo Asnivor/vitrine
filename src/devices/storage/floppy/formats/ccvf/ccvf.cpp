@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Curt Coder
-// Derived from: MAME src/lib/formats/ccvf_dsk.cpp
+// Derived from: MAME @ db241df3f0 src/lib/formats/ccvf_dsk.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   The levels are kept as they are in the file, not turned into flux reversals; the tracks' numbers and the labels are
 //   read; anything else is an error.

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Dirk Best
 //
-// Derived from: MAME src/mame/epson/px4.cpp (GPL-2.0-or-later), its ART: the registers' bits and the speeds.
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px4.cpp (GPL-2.0-or-later), its ART: the registers' bits and the speeds.
 
 // The serial part of the PX-4's gate array GAPNIO. It works on whole characters, each as long as its bits take.
 

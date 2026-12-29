@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Miodrag Milanovic, Robbbert
-// Derived from: MAME src/mame/mits/mits680b.cpp (the memory map and the processor's clock)
+// Derived from: MAME @ db241df3f0 src/mame/mits/mits680b.cpp (the memory map and the processor's clock)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // MITS' Altair 680b of 1975, the Altair's small sister with a 6800 at 500 kHz: a PROM of 256 bytes that talks to a

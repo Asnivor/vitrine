@@ -1,0 +1,495 @@
+{
+  "core": "vfdgames",
+  "firmware": {
+    "vfdgames.bfriskyt": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.bfriskyt.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.cpacman": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.cpacman.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.vinvader": {
+      "file": "hmcs43.bin",
+      "offset": 0,
+      "size": 2176
+    },
+    "vfdgames.vinvader.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.cdkong": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.cdkong.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.galaxy2": {
+      "file": "ucom43.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "vfdgames.galaxy2.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.bgalaxn": {
+      "file": "ucom43.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "vfdgames.bgalaxn.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.tmtennis": {
+      "file": "ucom44.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "vfdgames.tmtennis.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.pairmtch": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.pairmtch.sound": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.cfrogger": {
+      "file": "melps4.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "vfdgames.cfrogger.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.gjungler": {
+      "file": "melps4.bin",
+      "offset": 0,
+      "size": 4096
+    },
+    "vfdgames.gjungler.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.eturtles": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.eturtles.sound": {
+      "file": "cop411.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "vfdgames.eturtles.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    },
+    "vfdgames.estargte": {
+      "file": "hmcs44.bin",
+      "offset": 0,
+      "size": 4352
+    },
+    "vfdgames.estargte.sound": {
+      "file": "cop411.bin",
+      "offset": 0,
+      "size": 512
+    },
+    "vfdgames.estargte.display": {
+      "file": "display.svg",
+      "offset": 0,
+      "size": 44575
+    }
+  },
+  "cases": [
+    {
+      "name": "bfriskyt: HMCS44A, the keys on both interrupts",
+      "sync": {
+        "model": "bfriskyt"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "Start"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Button"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "93afcd9f1dd34f2d",
+        "audio": "8e839ab6fc209886",
+        "memory": "fee899f3c1e07930",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "cpacman: HMCS45A, the keys on a port, the switch",
+      "sync": {
+        "model": "cpacman"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Up",
+            "P1 Left",
+            "P2 Down"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "dc263a7f604a28b4",
+        "audio": "b4f1451c5c274c73",
+        "memory": "df31f9be0d7b9c58",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "vinvader: HMCS43, the keys not on strobes",
+      "sync": {
+        "model": "vinvader"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Left",
+            "P1 Button"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "ea1f077c4599bc80",
+        "audio": "4f69721026e51da9",
+        "memory": "9e713551477d9354",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "cdkong: HMCS45A, a sound that fades",
+      "sync": {
+        "model": "cdkong"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Right",
+            "P1 Button"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "e4c21bdac893fb53",
+        "audio": "bb05afe264257ba5",
+        "memory": "452d2f84efd00ec4",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "galaxy2: uPD553, the keys on ports",
+      "sync": {
+        "model": "galaxy2"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 40,
+          "to": 110,
+          "press": [
+            "P1 Left",
+            "P1 Button",
+            "Start"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "718fc5c433ad3272",
+        "audio": "de9ed6f478485513",
+        "memory": "215ccce824dd074b",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "bgalaxn: uPD553, a key on the interrupt and two leads of the loudspeaker",
+      "sync": {
+        "model": "bgalaxn"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 40,
+          "to": 60,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Left",
+            "P1 Button"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "7f1d2a2047a84a8b",
+        "audio": "571b7bb3fbc99c3a",
+        "memory": "f95fbdd16a07e1bc",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "tmtennis: uPD552, the keys low, the switch on its clock",
+      "sync": {
+        "model": "tmtennis"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 34,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 110,
+          "press": [
+            "P1 Place 5",
+            "P2 Serve",
+            "P2 Place 1"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "4b262651947cf9dd",
+        "audio": "286c64314d0ef18f",
+        "memory": "c694a5ad52837069",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "pairmtch: two HMCS45A, each with the program, and a display without a file",
+      "sync": {
+        "model": "pairmtch"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "P2 Left",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "6b1914df8cd5ccd5",
+        "audio": "5a3c76d8972a8492",
+        "memory": "1faebb22e2fce546",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "cfrogger: M58846, F0 and F1 as the keys' strobes",
+      "sync": {
+        "model": "cfrogger"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 20,
+          "to": 50,
+          "press": [
+            "P1 Up",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Skill Switch"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "d0a6d74e6baf7c95",
+        "audio": "205e513287e4f711",
+        "memory": "497b7c134a6d2ec1",
+        "lag_frames": 4
+      }
+    },
+    {
+      "name": "gjungler: M58846, G0 and G1 as the keys' strobes, and U as a plate",
+      "sync": {
+        "model": "gjungler"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 20,
+          "to": 50,
+          "press": [
+            "P1 Left",
+            "P1 Up",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 64,
+          "press": [
+            "Skill Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "f7436eb6906a23ed",
+        "audio": "66ea0971bec37471",
+        "memory": "896d2df8b607fb9c",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "eturtles: HMCS45A with a COP411 for the sound, and a plate on two pins",
+      "sync": {
+        "model": "eturtles"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "41f6a413f2b47ca7",
+        "audio": "bfa9c34a20b875d2",
+        "memory": "79e994033c38a2ed",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "estargte: HMCS45A with a COP411 that sets the loudness",
+      "sync": {
+        "model": "estargte"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 30,
+          "to": 60,
+          "press": [
+            "P1 Up",
+            "Thrust"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 84,
+          "press": [
+            "Players Switch"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "3960fb63e5cc787c",
+        "audio": "f2631a51640121c9",
+        "memory": "223753c69a717bf9",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

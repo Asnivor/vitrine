@@ -1,0 +1,634 @@
+{
+  "core": "sms",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "each button",
+      "sync": {
+        "bios": "None",
+        "model": "sms"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "Console Reset"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 452,
+          "to": 454,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ABROAD",
+          "FM NO",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "724d05241bdf0213",
+        "audio": "2f8660bcae617ff9",
+        "memory": "d27abfe3e50c9f1b",
+        "lag_frames": 208
+      }
+    },
+    {
+      "name": "Sega's own mode, with the light gun",
+      "sync": {
+        "bios": "None",
+        "model": "sms",
+        "port1": "Gun"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 0,
+          "to": 400,
+          "press": [
+            "P1 B1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO RAM GOOD",
+          "GUN "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "67791b6c36660080",
+        "audio": "59dc9abe59658609",
+        "memory": "3494488e1eca3357",
+        "lag_frames": 398
+      }
+    },
+    {
+      "name": "the Mark III with FM sound",
+      "sync": {
+        "bios": "None",
+        "model": "mark3"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 0,
+          "to": 400,
+          "press": [
+            "P1 B1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e984297d3918b2e0",
+        "audio": "ed67e12d7a284656",
+        "memory": "ae8a0a1110c44e40",
+        "lag_frames": 87
+      }
+    },
+    {
+      "name": "the Japanese one",
+      "sync": {
+        "bios": "None",
+        "model": "sms_jp"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 400,
+          "to": 402,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 406,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 408,
+          "to": 410,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 412,
+          "to": 414,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 418,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 420,
+          "to": 422,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 424,
+          "to": 426,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 428,
+          "to": 430,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 432,
+          "to": 434,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 436,
+          "to": 438,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 440,
+          "to": 442,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 444,
+          "to": 446,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 448,
+          "to": 450,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ASIA",
+          "FM YES",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5ab91d3731cd9614",
+        "audio": "2f8660bcae617ff9",
+        "memory": "90b19d60a8191243",
+        "lag_frames": 208
+      }
+    },
+    {
+      "name": "the European one",
+      "sync": {
+        "bios": "None",
+        "model": "sms_pal"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ABROAD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "32c95421f2e7fb7a",
+        "audio": "0658bfdac7876d69",
+        "memory": "0a78db71a0c35a3e",
+        "lag_frames": 184
+      }
+    },
+    {
+      "name": "the second one",
+      "sync": {
+        "bios": "None",
+        "model": "sms2"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ABROAD",
+          "FM NO"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "ba024e3f5e8a6522",
+        "audio": "472af6d0b17badd5",
+        "memory": "555dbbf06d0a09c6",
+        "lag_frames": 208
+      }
+    },
+    {
+      "name": "the second one's own mode, European",
+      "sync": {
+        "bios": "None",
+        "model": "sms2_pal"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [
+        {
+          "from": 0,
+          "to": 400,
+          "press": [
+            "P1 B1"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VIDEO RAM GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c81a3414d35413f4",
+        "audio": "0b9f735ccf177419",
+        "memory": "00c23732a40c92e1",
+        "lag_frames": 72
+      }
+    },
+    {
+      "name": "the Gam*Boy",
+      "sync": {
+        "bios": "None",
+        "model": "gamboy"
+      },
+      "media": {
+        "cartridge": "sms.bin"
+      },
+      "frames": 400,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "INTERRUPTS 20",
+          "BANKS GOOD",
+          "CARTRIDGE RAM GOOD",
+          "FROM ASIA",
+          "FM NO"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "3ff898269b7a9d69",
+        "audio": "472af6d0b17badd5",
+        "memory": "8c438d6beb009684",
+        "lag_frames": 208
+      }
+    },
+    {
+      "name": "the Game Gear",
+      "sync": {
+        "bios": "None",
+        "model": "gg"
+      },
+      "media": {
+        "cartridge": "gg.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "SOCKET GOOD",
+          "FROM ABROAD",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "499db1a2a5795785",
+        "audio": "0a52d3c4c18f600c",
+        "memory": "65086cab04ae0879",
+        "lag_frames": 61
+      }
+    },
+    {
+      "name": "the Game Gear from Japan",
+      "sync": {
+        "bios": "None",
+        "model": "gg_jp"
+      },
+      "media": {
+        "cartridge": "gg.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 150,
+          "to": 152,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 154,
+          "to": 156,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 158,
+          "to": 160,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 162,
+          "to": 164,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 166,
+          "to": 168,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 172,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 174,
+          "to": 176,
+          "press": [
+            "Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "SOCKET GOOD",
+          "FROM JAPAN",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "009b0021e2fa82e1",
+        "audio": "0a52d3c4c18f600c",
+        "memory": "df4a1ce0d36c8983",
+        "lag_frames": 61
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:68bit
-// Derived from: MAME src/mame/swtpc/swtpc.cpp and src/devices/bus/ss50/dc5.cpp (where the cards are in the memory, and
+// Derived from: MAME @ db241df3f0
+//               src/mame/swtpc/swtpc.cpp and src/devices/bus/ss50/dc5.cpp (where the cards are in the memory, and
 // the disk card's control register) Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026
 // Vitrine contributors
 

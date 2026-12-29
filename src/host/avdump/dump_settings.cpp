@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Client.EmuHawk/AVOut/FFmpegWriterForm.cs, IVideoWriter.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Client.EmuHawk/AVOut/FFmpegWriterForm.cs, IVideoWriter.cs,
 // VideoWriterChooserForm.cs Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "host/avdump/dump_settings.h"

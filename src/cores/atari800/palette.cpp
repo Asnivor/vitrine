@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Altirra src/Altirra/source/palettegenerator.cpp, gtia.cpp and gtiatables.cpp (the colour
+// Derived from: Altirra 4.40 src/Altirra/source/palettegenerator.cpp, gtia.cpp and gtiatables.cpp (the colour
 //   generation, its default NTSC and PAL parameters and the XL's luminance ramp), GPL-2.0-or-later,
 //   Copyright (C) 2008-2010 Avery Lee
 

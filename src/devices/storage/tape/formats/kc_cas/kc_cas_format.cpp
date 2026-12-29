@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/lib/formats/kc_cas.cpp (the KCC/TAP/TP2/KCM/SSS record layouts and the
+// Derived from: MAME @ db241df3f0 src/lib/formats/kc_cas.cpp (the KCC/TAP/TP2/KCM/SSS record layouts and the
 //   44.1 kHz waveform: 1200 Hz bit 1, 2400 Hz bit 0, 600 Hz separator, pilot and gaps)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //   A Vitrine tape format: the waveform is emitted as pulse periods in 3.5 MHz T-states (the shared

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Curt Coder
 //
-// Derived from: MAME src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its uPD7508: the commands, status bits and key codes.
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px8_m.cpp (GPL-2.0-or-later), its uPD7508: the commands, status bits and key codes.
 
 // The uPD7508 of Epson's PX-8 and PX-4, a 4-bit processor that is always on: it scans the keyboard, keeps the clock,
 // measures the batteries and switches the power. Its program was never dumped, so this does what its commands are

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/visual/v1050.cpp (BSD-3-Clause, copyright-holders Curt Coder)
+// Derived from: MAME @ db241df3f0 src/mame/visual/v1050.cpp (BSD-3-Clause, copyright-holders Curt Coder)
 
 // The Visual 1050 of Visual Technology, 1983: a CP/M Plus machine of a terminal maker, with a processor of its own for
 // the display. docs/visual1050.md has the details.

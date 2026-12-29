@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/sega/sg1000.cpp, src/devices/bus/sg1000_exp/sk1100.cpp and
+// Derived from: MAME @ db241df3f0 src/mame/sega/sg1000.cpp, src/devices/bus/sg1000_exp/sk1100.cpp and
 // src/lib/formats/sc3000_bit.cpp (the machine's memory and I/O maps, the SK-1100 keyboard, the .bit tape)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
@@ -20,6 +20,7 @@
 #include "common/hash.h"
 #include "cores/sc3000/cartridge.h"
 #include "cores/sc3000/keyboard.h"
+#include "cores/sc3000/multivision.h"
 #include "cores/sc3000/sf7000.h"
 #include "cores/sc3000/tape.h"
 #include "devices/cpu/z80/z80.h"
@@ -73,6 +74,8 @@ struct Machine {
   bool sc3000_io = true; // the SC-3000's address-bit I/O decoding (also the SG-1000 II's board)
   bool sg1000 = false;   // the original console (1K of RAM)
   std::size_t ram_size = 0x800;
+  bool multivision = false; // Tsukuda's consoles: a game in ROM, keys on the case, ports of their own
+  int sticks = 2;
 };
 
 Machine machine_of(const std::string& model) {
@@ -85,8 +88,14 @@ Machine machine_of(const std::string& model) {
   if (model == "SG-1000II") {
     return {false, false, true, false, 0x800};
   }
+  if (model == "FG-1000" || model == "FG-2000") {
+    return {false, false, false, false, 0x800, true, model == "FG-1000" ? 1 : 2};
+  }
   return {false, true, true, false, 0x800};
 }
+
+constexpr const char* kMultivisionRom = "sc3000.multivision";
+constexpr std::size_t kMultivisionRomSize = 0x4000;
 
 const SettingsSchema& sync_schema_instance() {
   static const SettingsSchema schema = [] {
@@ -95,12 +104,15 @@ const SettingsSchema& sync_schema_instance() {
                "The machine. The SC-3000 and SC-3000H (the same computer, with a different keyboard mechanism; "
                "NTSC in Japan and PAL for the export machines sold by Yeno, John Sands and Grandstand), or the "
                "consoles without the keyboard: the SG-1000 (1K of RAM) and SG-1000 II (the SC-3000's board, 2K). "
-               "All take the same cartridges; BASIC is a cartridge.",
+               "All take the same cartridges; BASIC is a cartridge. Tsukuda's Othello Multivision has Othello "
+               "built in and keys for its board; the FG-2000 also has a socket for a second joystick.",
                "SC-3000",
                {{"SC-3000", "SC-3000 / SC-3000H (NTSC)"},
                 {"SC-3000PAL", "SC-3000 / SC-3000H (PAL)"},
                 {"SG-1000", "SG-1000"},
-                {"SG-1000II", "SG-1000 II"}});
+                {"SG-1000II", "SG-1000 II"},
+                {"FG-1000", "Othello Multivision FG-1000"},
+                {"FG-2000", "Othello Multivision FG-2000"}});
     s.add_enum("cartridge", "Cartridge mapper",
                "How the cartridge in the slot uses its memory. Automatic recognises the standard boards: plain "
                "ROMs, SC-3000 BASIC Level III and the Music Editor (32K ROM with 32K RAM at &8000), the Othello "
@@ -204,7 +216,8 @@ public:
           return l;
         }()},
         deck_(tape_link_, kCpuHzExact / 3'500'000.0),
-        controller_def_(machine_.keyboard ? "SC-3000 Controller"
+        controller_def_(machine_.keyboard      ? "SC-3000 Controller"
+                        : machine_.multivision ? "Othello Multivision Controller"
                         : machine_.sg1000  ? "SG-1000 Controller"
                                            : "SG-1000 II Controller") {
     const auto& sync = params.sync_settings;
@@ -223,6 +236,15 @@ public:
       }
       sf7000_ = std::make_unique<Sf7000>(*ipl, kCpuHz);
     }
+    if (machine_.multivision) {
+      auto rom = params.firmware ? params.firmware(kMultivisionRom) : std::nullopt;
+      if (!rom || rom->size() != kMultivisionRomSize) {
+        throw std::runtime_error("The Othello Multivision needs its ROM (sc3000.multivision, 16K): see the firmware "
+                                 "manager. Without it, its cartridges run on the SG-1000 II.");
+      }
+      multivision_rom_ = std::move(*rom);
+      multivision_keyboard_ = std::make_unique<MatrixKeyboard>(controller_def_, multivision_keys());
+    }
     vdp_.set_ideal_timing(sync.get_string("vdp_timing") == "Ideal");
     accelerate_ = sync.get_bool("accelerate_loaders");
 
@@ -233,7 +255,7 @@ public:
     if (machine_.keyboard) {
       keyboard_ = std::make_unique<Keyboard>(controller_def_, machine_.pal ? Layout::Export : Layout::Japanese);
     }
-    for (std::size_t p = 0; p < 2; ++p) {
+    for (std::size_t p = 0; p < static_cast<std::size_t>(machine_.sticks); ++p) {
       for (std::size_t b = 0; b < 6; ++b) {
         stick_index_[p][b] = controller_def_.add_button("P" + std::to_string(p + 1) + " " + kStick[b],
                                                         "Joystick (port " + std::to_string(p + 1) + ")");
@@ -245,8 +267,10 @@ public:
         tape_buttons_.push_back(static_cast<std::uint32_t>(controller_def_.add_button(t, "Tape")));
       }
     }
-    btn_nmi_ = machine_.keyboard ? controller_def_.add_button("Key Reset", "Keyboard")
-                                 : controller_def_.add_button("Pause", "Console");
+    if (!machine_.multivision) {
+      btn_nmi_ = machine_.keyboard ? controller_def_.add_button("Key Reset", "Keyboard")
+                                   : controller_def_.add_button("Pause", "Console");
+    }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
 
@@ -277,7 +301,7 @@ public:
     }
     power_held_ = power;
     reset_held_ = reset;
-    cpu_.SetNonMaskableInterrupt(input.pressed(btn_nmi_));
+    cpu_.SetNonMaskableInterrupt(btn_nmi_ && input.pressed(*btn_nmi_));
     for (std::size_t b = 0; b < tape_buttons_.size(); ++b) {
       const bool down = input.pressed(tape_buttons_[b]);
       if (down && !tape_held_[b]) {
@@ -432,6 +456,9 @@ public:
       if (cart_.loaded()) {
         return cart_.read_low(address);
       }
+      if (address < multivision_rom_.size()) {
+        return multivision_rom_[address];
+      }
       // The empty cartridge slot: the floating bus reads &C9 (RET), so a machine without a cartridge idles
       // rather than pushing return addresses on an uninitialised stack with RST 38h.
       return 0xC9;
@@ -526,6 +553,10 @@ public:
     }
     if ((p & 0xC0) == 0x80) {
       return vdp_read(p & 1, t);
+    }
+    if (machine_.multivision && p >= 0xC0) {
+      polled_ = true;
+      return multivision_port(*multivision_keyboard_, stick_[0], stick_[1], p);
     }
     if (p >= 0xDC && p <= 0xDF) {
       return peripheral_read(p & 3);
@@ -672,7 +703,10 @@ public:
     if (keyboard_) {
       keyboard_->sample(input);
     }
-    for (std::size_t p = 0; p < 2; ++p) {
+    if (multivision_keyboard_) {
+      multivision_keyboard_->sample(input);
+    }
+    for (std::size_t p = 0; p < static_cast<std::size_t>(machine_.sticks); ++p) {
       std::uint8_t v = 0xFF;
       for (std::size_t b = 0; b < 6; ++b) {
         if (input.pressed(stick_index_[p][b])) {
@@ -991,6 +1025,9 @@ public:
   // ---- OnScreenKeyboard ----
 
   [[nodiscard]] std::vector<KeyboardRow> keyboard_layout() const override {
+    if (multivision_keyboard_) {
+      return multivision_keyboard_->layout();
+    }
     return Keyboard::rows(machine_.pal ? Layout::Export : Layout::Japanese);
   }
   [[nodiscard]] KeyboardStyle keyboard_style() const override { return {"sc3000"}; }
@@ -1333,7 +1370,7 @@ protected:
     case ServiceId::MediaBay:
       return static_cast<MediaBay*>(this);
     case ServiceId::OnScreenKeyboard:
-      return machine_.keyboard ? static_cast<OnScreenKeyboard*>(this) : nullptr;
+      return machine_.keyboard || machine_.multivision ? static_cast<OnScreenKeyboard*>(this) : nullptr;
     case ServiceId::DriveLight:
       return (machine_.keyboard || sf7000_) ? static_cast<DriveLight*>(this) : nullptr;
     case ServiceId::TapeDeck:
@@ -1369,6 +1406,8 @@ private:
   devices::Sn76489 sn_;
   devices::StereoSynth synth_;
   std::unique_ptr<Keyboard> keyboard_;
+  std::unique_ptr<MatrixKeyboard> multivision_keyboard_;
+  std::vector<std::uint8_t> multivision_rom_; // empty on the others
   Cartridge cart_;
   std::unique_ptr<Sf7000> sf7000_;
   MediaQueue<std::shared_ptr<devices::FluxDisk>> sf_disks_;
@@ -1405,7 +1444,7 @@ private:
   ControllerDefinition controller_def_;
   std::array<std::array<std::size_t, 6>, 2> stick_index_{};
   std::size_t btn_reset_ = 0, btn_power_ = 0;
-  std::size_t btn_nmi_ = 0; // the keyboard's RESET, or a console's Pause: neither resets anything
+  std::optional<std::size_t> btn_nmi_; // the keyboard's RESET, or a console's Pause: neither resets anything
 
   // the TV's decoder (cosmetic)
   bool composite_ = false;
@@ -1454,6 +1493,11 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "Sega ");
+    for (auto& preset : presets) { // not Sega's
+      if (const auto at = preset.label.find("Othello"); at != std::string::npos) {
+        preset.label = "Tsukuda " + preset.label.substr(at);
+      }
+    }
     presets.push_back({"sc3000-sf7000",
                        "Sega SC-3000 with the SF-7000",
                        "The SC-3000 (NTSC) with the SF-7000 disk unit.",
@@ -1469,7 +1513,8 @@ public:
                                 "Vitrine contributors",
                                 "The Sega SC-3000 and SC-3000H computers and the SG-1000 and SG-1000 II consoles: "
                                 "cartridges (SC-3000 BASIC and the game library), the SK-1100 keyboard, joysticks, "
-                                "TMS9918A/TMS9929A video, SN76489 sound and cassettes.",
+                                "TMS9918A/TMS9929A video, SN76489 sound and cassettes. With them the Othello Multivision, "
+                                "Tsukuda's SG-1000 with Othello in it.",
                                 "Sega", 1983};
     return kInfo;
   }
@@ -1478,7 +1523,8 @@ public:
         {"", "Zilog Z80A, 3.58 MHz", "Texas Instruments TMS9918A", "Texas Instruments SN76489A", "2K",
          "cartridge, cassette, 3-inch disk (NEC uPD765A)"},
         {"SC-3000PAL", "", "Texas Instruments TMS9929A", "", "", ""},
-        {"SG-1000|SG-1000II", "", "", "", "1K", "cartridge"},
+        {"SG-1000", "", "", "", "1K", "cartridge"},
+        {"SG-1000II|FG-1000|FG-2000", "", "", "", "2K", "cartridge"},
     };
     return kParts;
   }
@@ -1491,6 +1537,11 @@ public:
          "SF-7000 Super Control Station IPL ROM (8K; needed when the SF-7000 is fitted)",
          false,
          {{"77339a6db2593aadc638bed77b8e9bed5d9d87e3", 8192, "SF-7000 IPL ROM (ipl.rom)", S::Ideal}}},
+        {kMultivisionRom,
+         "Othello Multivision ROM (16K; needed for the FG-1000 and FG-2000)",
+         false,
+         {{"6d7c64dd60dee4a33061d3d3a7c2ed190d895cdb", kMultivisionRomSize, "Othello Multivision ROM (omvbios.bin)",
+           S::Ideal}}},
     };
     return kFirmware;
   }

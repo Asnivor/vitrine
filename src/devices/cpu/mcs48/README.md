@@ -23,6 +23,9 @@ The UPI-41 (`Variant::Upi41`, from Intel's *UPI-41A/41AH/42/42AH User's Manual*)
 A0 on a host write, and its own four bits from MOV STS,A), OUT DBB,A, IN A,DBB, JOBF, JNIBF, EN DMA (no
 effect here), EN FLAGS (P24 and P25 as `p2_pins()` gives them), and the IBF interrupt (vector 3) in place of /INT.
 
+The 8021 (`Variant::I8021`): the instructions that Intel left in it, with port 0 at `bus_in`/`bus_out`. Its machine cycle is
+30 clocks. The Microvision's first cartridges have one.
+
 The 8243 port expander's instructions put the operation, port and data on P2's low half with the PROG strobe when the
 machine's Link has a `prog()` (Luxor's ABC 55 and 77 keyboards latch their matrix row with it); without one, MOVD reads 0.
 

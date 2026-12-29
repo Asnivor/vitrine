@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/heathzenith/et3400.cpp (BSD-3-Clause, Robbbert, Mark Garlanger), for the wiring of the
+// Derived from: MAME @ db241df3f0
+//               src/mame/heathzenith/et3400.cpp (BSD-3-Clause, Robbbert, Mark Garlanger), for the wiring of the
 // keys and the display
 // Modifications: written anew as a machine of Vitrine's
 

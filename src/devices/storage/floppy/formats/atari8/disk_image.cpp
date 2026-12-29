@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Altirra src/ATIO/source/diskimage.cpp (the DCM decoder and the ATX layout), GPL-2.0-or-later,
+// Derived from: Altirra 4.40 src/ATIO/source/diskimage.cpp (the DCM decoder and the ATX layout), GPL-2.0-or-later,
 //   Copyright (C) 2008-2016 Avery Lee
 
 #include "devices/storage/floppy/formats/atari8/disk_image.h"

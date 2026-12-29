@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Olivier Galibert
-// Derived from: MAME src/mame/mindset/mindset.cpp (the ports, the traps and what the microcontrollers are wired to)
+// Derived from: MAME @ db241df3f0
+//               src/mame/misc/mindset.cpp (the ports, the traps and what the microcontrollers are wired to)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The Mindset (1984): an 80186 at 6 MHz with a graphics coprocessor that moves blocks of pixels, built by people who

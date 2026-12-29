@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Aaron Giles, Jonathan Gevaryahu
-// Derived from: MAME src/devices/sound/hc55516.cpp (thanks to Zonn Moore)
+// Derived from: MAME @ db241df3f0 src/devices/sound/hc55516.cpp (thanks to Zonn Moore)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

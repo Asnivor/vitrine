@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/lib/formats/apf_apt.cpp (the files' layout and the signal's timing)
+// Derived from: MAME @ db241df3f0 src/lib/formats/apf_apt.cpp (the files' layout and the signal's timing)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 // Read as pulse periods; a file of a 16K machine is taken too; the leader of an .apt is made anew.
 

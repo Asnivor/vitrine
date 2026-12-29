@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright 2020 Soji Yamakawa (CaptainYS, http://www.ysflight.com)
-// Derived from: Tsugaru src/towns/crtc/crtc.cpp and render/render.cpp (the registers' meanings and the video memory's
+// Derived from: Tsugaru @ 778cfd6898
+//               src/towns/crtc/crtc.cpp and render/render.cpp (the registers' meanings and the video memory's
 // layouts)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

@@ -4,6 +4,7 @@
 #include "media/edit/edit.h"
 
 #include "devices/storage/floppy/formats/atarist/st.h"
+#include "media/edit/recorded_sectors.h"
 
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@ namespace {
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr int kDeepest = 32;
+constexpr std::size_t kLargestRecord = 512; // of the systems that know a file's length in records
 
 bool is_one_of(std::string_view id, std::initializer_list<std::string_view> ids) {
   return std::ranges::find(ids, id) != ids.end();
@@ -135,12 +137,12 @@ ImageEdit::ImageEdit(const Medium& medium) {
     throw std::runtime_error("it is too large to be changed here");
   }
   // those whose sectors can be put back where they were
-  if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "fdi",   "td0", "anadisk", "copyqm",   "d88", "nfd", "scl",    "g64", "g71",
-                        "p64", "oric",   "stx", "iso",   "chd", "chdhd", "rshdf", "cue", "nib",    "imd", "atx",
-                        "dcm", "woz",    "apd", "jfd", "dmk",   "jv3", "sad",   "sdf",   "sbt", "c64nib", "nbz"})) {
+  if (is_one_of(f->id, {"hfe", "hxcmfm", "scp", "ipf", "ctraw", "udi", "td0",   "anadisk", "copyqm", "nfd", "scl",
+                        "g64", "g71",    "p64", "stx", "iso",   "chd", "chdhd", "mmi",     "rshdf",  "cue", "nib",
+                        "atx", "dcm",    "woz", "apd", "jfd",   "sad", "sdf",   "sbt",     "c64nib", "nbz"})) {
     throw std::runtime_error("this format keeps a disk's recording, not its files: convert it to a plain one first");
   }
-  if (is_one_of(f->id, {"dsk", "edsk"}) && !medium.layout) {
+  if ((is_one_of(f->id, {"dsk", "edsk"}) || can_patch_recorded(f->id)) && !medium.layout) {
     throw std::runtime_error("this disk's tracks aren't all alike: convert it to a plain image first");
   }
   original_ =
@@ -148,7 +150,7 @@ ImageEdit::ImageEdit(const Medium& medium) {
              {},          medium.inside, medium.sector_bytes, medium.cylinder_bytes, {},          {},
              {}};
   Bytes all(static_cast<std::size_t>(medium.sectors->size()));
-  if (!medium.sectors->read(0, all)) {
+  if (!medium.sectors->read(0, all) && !can_patch_recorded(f->id)) { // whose bad sectors are never written to
     throw std::runtime_error("parts of it can't be read, so it can't be changed safely");
   }
   if ((f->id == "ssd" || f->id == "dsd") && all.size() >= 512) { // may stop after the last file: the rest is empty
@@ -179,6 +181,8 @@ void ImageEdit::look(const FilingSystem& files, const FileEntry* folder, const s
       if (depth < kDeepest) {
         look(files, &e, path + e.name + "/", depth + 1, out);
       }
+    } else if (e.directory) {
+      out.emplace(path + e.name, Known{});
     } else {
       out.emplace(path + e.name, Known{std::make_shared<const Bytes>(files.read(e).bytes)});
     }
@@ -489,6 +493,10 @@ std::vector<std::uint8_t> ImageEdit::put_back() const {
     patch_dsk(out, *disk_, *original_.layout);
     return out;
   }
+  if (can_patch_recorded(id)) {
+    patch_recorded(out, id, *disk_, *original_.layout);
+    return out;
+  }
   if (id == "trd") { // an image may stop after its last used track
     out.resize(std::max(out.size(), disk_->data().size()));
     std::ranges::copy(disk_->data(), out.begin());
@@ -560,12 +568,13 @@ std::vector<std::uint8_t> ImageEdit::image() const {
     }
     const auto same = [](const Files::value_type& a, const Files::value_type& b) {
       // some machines know a file's length only to its last record or sector
-      if (a.second.bytes == nullptr || b.second.bytes == nullptr) { // folders
+      if (a.second.bytes == nullptr || b.second.bytes == nullptr) { // folders, or the directory as a file
         return a.first == b.first && a.second.bytes == b.second.bytes;
       }
       const auto &x = *a.second.bytes, &y = *b.second.bytes;
-      return a.first == b.first && (x == y || (b.second.added && x.size() > y.size() && x.size() < y.size() + 256 &&
-                                               std::equal(y.begin(), y.end(), x.begin())));
+      return a.first == b.first &&
+             (x == y || (b.second.added && x.size() > y.size() && x.size() <= y.size() + kLargestRecord &&
+                         std::equal(y.begin(), y.end(), x.begin())));
     };
     if (!std::ranges::equal(found, expected, same)) {
       const auto wrong = std::ranges::mismatch(found, expected, same).in2;

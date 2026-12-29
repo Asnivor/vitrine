@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-only AND GPL-3.0-or-later
+// Copyright (C) jsgroth and contributors (the files name no authors)
+// Derived from: jgenesis @ 0c8b052428 cpu/sh2-emu/src/cache.rs (which line is replaced, purging)
+// Modifications: Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+namespace vitrine::devices {
+
+// The SH7604's cache: 4K in four ways of 64 lines, 16 bytes each, for code and data alike. What is written goes to the
+// memory at once, and here too if the line is in. With two ways, the first 2K are memory for the program.
+class Sh2Cache {
+public:
+  static constexpr int kMiss = -1;
+  static constexpr std::uint32_t kLineMask = 0x1FFFFFF0;
+
+  void power_on() {
+    data_.fill(0);
+    control_ = 0;
+    clear();
+  }
+
+  [[nodiscard]] bool enabled() const { return (control_ & 0x01) != 0; }
+  [[nodiscard]] bool keeps_code() const { return (control_ & 0x02) == 0; }
+  [[nodiscard]] bool keeps_data() const { return (control_ & 0x04) == 0; }
+  [[nodiscard]] std::uint8_t control() const { return control_; }
+  void write_control(std::uint8_t value) {
+    constexpr std::uint8_t kClear = 0x10; // reads as 0
+    control_ = value & 0xCF;
+    if ((value & kClear) != 0) {
+      clear();
+    }
+  }
+
+  // The line's place among the 256, or kMiss.
+  [[nodiscard]] int find(std::uint32_t address) {
+    const std::uint32_t tag = tag_of(address);
+    for (std::uint32_t way = kWays; way-- > 0;) {
+      if (tags_[way * kEntries + entry_of(address)] == tag) {
+        touch(way, entry_of(address));
+        return static_cast<int>(way * kEntries + entry_of(address));
+      }
+    }
+    return kMiss;
+  }
+  // Takes the place of the line that wasn't used for the longest time.
+  int replace(std::uint32_t address, std::span<const std::uint32_t, 4> line) {
+    const std::uint32_t entry = entry_of(address);
+    const std::uint32_t way = oldest(ages_[entry]);
+    const std::size_t place = way * kEntries + entry;
+    tags_[place] = tag_of(address);
+    touch(way, entry);
+    for (std::size_t index = 0; index < line.size(); ++index) {
+      data_[place * 4 + index] = line[index];
+    }
+    return static_cast<int>(place);
+  }
+
+  template <int kBytes>
+  [[nodiscard]] std::uint32_t get(int place, std::uint32_t address) const {
+    return part<kBytes>(data_[static_cast<std::size_t>(place) * 4 + (address >> 2 & 3)], address);
+  }
+  template <int kBytes>
+  void put(int place, std::uint32_t address, std::uint32_t value) {
+    put_part<kBytes>(data_[static_cast<std::size_t>(place) * 4 + (address >> 2 & 3)], address, value);
+  }
+
+  // One line, if it is in.
+  void purge(std::uint32_t address) {
+    for (std::uint32_t way = 0; way < kWays; ++way) {
+      std::uint32_t& tag = tags_[way * kEntries + entry_of(address)];
+      if (tag == tag_of(address)) {
+        tag |= kInvalid;
+      }
+    }
+  }
+
+  // The memory itself, at C0000000h.
+  template <int kBytes>
+  [[nodiscard]] std::uint32_t read_data(std::uint32_t address) const {
+    return part<kBytes>(data_[address >> 2 & (kWords - 1)], address);
+  }
+  template <int kBytes>
+  void write_data(std::uint32_t address, std::uint32_t value) {
+    put_part<kBytes>(data_[address >> 2 & (kWords - 1)], address, value);
+  }
+  // The addresses that the lines are for, at 60000000h; the control register chooses the way.
+  [[nodiscard]] std::uint32_t read_tag(std::uint32_t address) const {
+    const std::uint32_t tag = tags_[chosen_way() * kEntries + entry_of(address)];
+    return (tag & kTagMask) << 10 | static_cast<std::uint32_t>(ages_[entry_of(address)]) << 4 |
+           ((tag & kInvalid) == 0 ? kValid : 0U);
+  }
+  void write_tag(std::uint32_t address, std::uint32_t value) {
+    tags_[chosen_way() * kEntries + entry_of(address)] =
+        tag_of(address) | ((address & kValid) != 0 ? 0U : std::uint32_t{kInvalid});
+    ages_[entry_of(address)] = static_cast<std::uint8_t>(value >> 4 & 0x3F);
+  }
+
+  void sync_state(emu::StateArchive& archive) {
+    archive.section("cache", 1, [&] {
+      archive.sync_array("data", std::span(data_));
+      archive.sync_array("tags", std::span(tags_));
+      archive.sync_array("ages", std::span(ages_));
+      archive.sync("control", control_);
+    });
+  }
+
+private:
+  static constexpr std::uint32_t kWays = 4;
+  static constexpr std::uint32_t kEntries = 64;
+  static constexpr std::size_t kWords = 1024;
+  static constexpr std::uint32_t kTagMask = 0x7FFFF;
+  static constexpr std::uint32_t kInvalid = 0x80000;
+  static constexpr std::uint32_t kValid = 4;
+
+  static constexpr std::uint32_t entry_of(std::uint32_t address) { return address >> 4 & (kEntries - 1); }
+  static constexpr std::uint32_t tag_of(std::uint32_t address) { return address >> 10 & kTagMask; }
+  [[nodiscard]] std::uint32_t chosen_way() const { return control_ >> 6; }
+
+  void clear() {
+    tags_.fill(kInvalid);
+    ages_.fill(0);
+  }
+
+  // Six bits say for each pair of ways which was used last.
+  void touch(std::uint32_t way, std::uint32_t entry) {
+    static constexpr std::array<std::uint8_t, kWays> kKept = {0x07, 0x39, 0x3E, 0x3F};
+    static constexpr std::array<std::uint8_t, kWays> kSet = {0x00, 0x20, 0x14, 0x0B};
+    ages_[entry] = static_cast<std::uint8_t>((ages_[entry] & kKept[way]) | kSet[way]);
+  }
+  [[nodiscard]] std::uint32_t oldest(unsigned age) const {
+    if ((control_ & 0x08) != 0) { // two ways
+      return (age & 0x01) != 0 ? 2 : 3;
+    }
+    return (age & 0x38) == 0x38 ? 0 : (age & 0x26) == 0x06 ? 1 : (age & 0x15) == 0x01 ? 2 : 3;
+  }
+
+  template <int kBytes>
+  static std::uint32_t part(std::uint32_t word, std::uint32_t address) {
+    if constexpr (kBytes == 4) {
+      return word;
+    } else if constexpr (kBytes == 2) {
+      return word >> ((~address & 2) * 8) & 0xFFFF;
+    } else {
+      return word >> ((~address & 3) * 8) & 0xFF;
+    }
+  }
+  template <int kBytes>
+  static void put_part(std::uint32_t& word, std::uint32_t address, std::uint32_t value) {
+    if constexpr (kBytes == 4) {
+      word = value;
+    } else {
+      constexpr std::uint32_t kMask = kBytes == 2 ? 0xFFFF : 0xFF;
+      const std::uint32_t shift = (~address & (4U - kBytes)) * 8;
+      word = (word & ~(kMask << shift)) | (value & kMask) << shift;
+    }
+  }
+
+  std::array<std::uint32_t, kWords> data_{};
+  std::array<std::uint32_t, std::size_t{kWays} * kEntries> tags_{};
+  std::array<std::uint8_t, kEntries> ages_{};
+  std::uint8_t control_ = 0;
+};
+
+} // namespace vitrine::devices

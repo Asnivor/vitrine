@@ -49,7 +49,11 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool
       return std::nullopt;
     }
     const ZipReader zip(read_file(path));
-    for (const auto& entry : zip.names()) {
+    const auto names = zip.names();
+    if (auto set = recognise_set(names); set.known()) {
+      return set;
+    }
+    for (const auto& entry : names) {
       if (!may_be_game(entry)) {
         continue;
       }

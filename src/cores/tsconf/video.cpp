@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Andrei I. Holub
-// Derived from: MAME src/mame/sinclair/evo/tsconf_m.cpp (the modes, the layers and where the registers count from)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sinclair/evo/tsconf_m.cpp (the modes, the layers and where the registers count from)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/tsconf/video.h"

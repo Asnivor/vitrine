@@ -133,6 +133,11 @@ footer { padding: 0 var(--gutter) 34px; background: #0b0e14; color: #a3adbf; fon
 footer a { color: #cfe6fb; }
 .stripes { width: 132px; height: 15px; margin-bottom: 24px; background: linear-gradient(#e2261c 33.3%, #259b3c 33.3% 66.6%, #2350c9 66.6%); }
 
+.media td small { display: block; opacity: .75; font-size: .85em; }
+.way + .way { margin-top: 8px; }
+.way code { margin-right: 6px; }
+.way span { display: block; }
+
 @media (max-width: 820px) {
   .pair { grid-template-columns: minmax(0, 1fr); }
   .pair.other > :first-child { order: 0; }

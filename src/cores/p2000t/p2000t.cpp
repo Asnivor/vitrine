@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Paul Daniels, Erwin Jansen, Curt Coder
-// Derived from: MAME src/mame/philips/p2000t.cpp (the models, firmware, ports, keyboard wiring and
+// Derived from: MAME @ db241df3f0 src/mame/philips/p2000t.cpp (the models, firmware, ports, keyboard wiring and
 //               interrupts), src/devices/machine/mdcr.cpp and src/lib/formats/p2000t_cas.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

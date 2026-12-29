@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont
-// Derived from: MAME src/devices/cpu/m6805/m68hc05e1.cpp (the MC68HC05E1's ports, timers and interrupts), BSD-3-Clause
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/m6805/m68hc05e1.cpp (the MC68HC05E1's ports, timers and interrupts), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later (the processor itself is new)
 
 #pragma once
@@ -39,14 +40,13 @@ public:
     reset();
   }
   void reset() {
-    cpu_.reset();
     latches_.fill(0);
     directions_.fill(0);
     pll_ = 0;
     timer_control_ = 0;
     one_second_ = 0;
     timer_count_ = 0;
-    cpu_.start(kResetVector);
+    cpu_.reset(kResetVector);
     for (int port = 0; port < kPorts; ++port) {
       put_port(port);
     }

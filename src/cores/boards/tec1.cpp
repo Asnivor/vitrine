@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/homebrew/tec1.cpp (BSD-3-Clause, Robbbert), for the ports' and the keys' wiring
+// Derived from: MAME @ db241df3f0
+//               src/mame/ausnz/tec1.cpp (BSD-3-Clause, Robbbert), for the ports' and the keys' wiring
 // Modifications: written anew as a machine of Vitrine's
 
 // The TEC-1 (1983), the Z80 trainer that Talking Electronics magazine of Melbourne sold as a kit, and the TEC-1A with

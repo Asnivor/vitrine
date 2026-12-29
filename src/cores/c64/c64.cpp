@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: VIC-II Kawari (github.com/randyrossi/vicii-kawari), hdl/comp_sync.v, hdl/equalization.v and
+// Derived from: VIC-II Kawari (github.com/randyrossi/vicii-kawari) @ 14095090ff,
+//               hdl/comp_sync.v, hdl/equalization.v and
 //   hdl/serration.v (the composite sync timings in vic_sync), GPL-3.0, Copyright (c) 2022 Randy Rossi
 
 // The Commodore 64 (see docs/c64.md). The machine is in machine.h; this is the core around it: settings,

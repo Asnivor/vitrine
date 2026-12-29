@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Barry Rodewald
-// Derived from: MAME src/devices/sound/okim6258.cpp
+// Derived from: MAME @ db241df3f0 src/devices/sound/okim6258.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

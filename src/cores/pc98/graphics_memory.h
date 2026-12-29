@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1999-2025, NP2 developer team
-// Derived from: Neko Project II kai mem/memvram.c, mem/memegc.c, io/egc.c and io/gdc_pset.c (what the GRCG and EGC do
+// Derived from: Neko Project II kai @ 5939e0c6d5
+//               mem/memvram.c, mem/memegc.c, io/egc.c and io/gdc_pset.c (what the GRCG and EGC do
 //   with each access)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

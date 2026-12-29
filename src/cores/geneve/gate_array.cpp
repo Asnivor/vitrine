@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later AND GPL-3.0-or-later
 // copyright-holders:Michael Zapf
-// Derived from: MAME src/devices/bus/ti99/internal/genboard.cpp (what the gate array decodes, its memory mapper, its
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/ti99/internal/genboard.cpp (what the gate array decodes, its memory mapper, its
 //   GROM simulator, its keyboard's register and the wait states)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

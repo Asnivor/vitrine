@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Wilbert Pol, Kevin Thacker, Dirk Best
 //
-// Derived from: MAME src/mame/amstrad/nc.cpp (GPL-2.0-or-later): which contact each key is on.
+// Derived from: MAME @ db241df3f0 src/mame/amstrad/nc.cpp (GPL-2.0-or-later): which contact each key is on.
 
 #include "cores/nc100/keyboard.h"
 

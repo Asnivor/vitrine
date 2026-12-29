@@ -1,0 +1,843 @@
+{
+  "core": "scv",
+  "firmware": {
+    "scv.rom": {
+      "file": "scv.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 1
+    },
+    "scv.characters": {
+      "file": "characters.bin",
+      "offset": 0,
+      "size": 1024,
+      "times": 1
+    },
+    "scv.sound": {
+      "file": "sound.bin",
+      "offset": 0,
+      "size": 1024,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "Epoch's, with a cartridge",
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 260,
+          "to": 264,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 288,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 294,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 300,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 306,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 312,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 318,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 324,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 330,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 336,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 342,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 348,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 354,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 360,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 366,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 372,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 378,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 384,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 390,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 396,
+          "press": [
+            "Key CL"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 402,
+          "press": [
+            "Key EN"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 408,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "MEMORY GOOD",
+          "CARTRIDGE RUNS",
+          "NO RAM IN IT",
+          "SOUND ++++++++",
+          "ALL KEYS SEEN",
+          "FRAMES 03E9"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9d3ca55cc9e9475d",
+        "audio": "de1928657b1cb2fb",
+        "memory": "01a74c29d45340ab",
+        "lag_frames": 253
+      }
+    },
+    {
+      "name": "Yeno's at 50 frames, with 8K of RAM in the cartridge",
+      "sync": {
+        "model": "yeno",
+        "cartridge_ram": "8K"
+      },
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 260,
+          "to": 264,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 288,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 294,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 300,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 306,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 312,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 318,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 324,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 330,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 336,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 342,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 348,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 354,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 360,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 366,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 372,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 378,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 384,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 390,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 396,
+          "press": [
+            "Key CL"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 402,
+          "press": [
+            "Key EN"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 408,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "MEMORY GOOD",
+          "CARTRIDGE RUNS",
+          "8K OF RAM",
+          "SOUND ++++++++",
+          "ALL KEYS SEEN",
+          "FRAMES 04B0"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9f942641dcb12dbe",
+        "audio": "da0f6360b105a217",
+        "memory": "0ae7c583c0961db0",
+        "lag_frames": 254
+      }
+    },
+    {
+      "name": "4K of RAM",
+      "sync": {
+        "cartridge_ram": "4K"
+      },
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 460,
+      "keys": [
+        {
+          "from": 260,
+          "to": 264,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 288,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 294,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 300,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 306,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 312,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 318,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 324,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 330,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 336,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 342,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 348,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 354,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 360,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 366,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 372,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 378,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 384,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 390,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 396,
+          "press": [
+            "Key CL"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 402,
+          "press": [
+            "Key EN"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 408,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "MEMORY GOOD",
+          "CARTRIDGE RUNS",
+          "4K OF RAM",
+          "SOUND ++++++++",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "29080c42000260b3",
+        "audio": "b7a4106cfde57dbe",
+        "memory": "11fd604076971553",
+        "lag_frames": 260
+      }
+    },
+    {
+      "name": "no cartridge",
+      "frames": 460,
+      "keys": [
+        {
+          "from": 260,
+          "to": 264,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 270,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 276,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 278,
+          "to": 282,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 288,
+          "press": [
+            "P1 B1"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 294,
+          "press": [
+            "P1 B2"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 300,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 302,
+          "to": 306,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 312,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 318,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 324,
+          "press": [
+            "P2 B1"
+          ]
+        },
+        {
+          "from": 326,
+          "to": 330,
+          "press": [
+            "P2 B2"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 336,
+          "press": [
+            "Key 0"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 342,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 348,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 350,
+          "to": 354,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 360,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 366,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 372,
+          "press": [
+            "Key 6"
+          ]
+        },
+        {
+          "from": 374,
+          "to": 378,
+          "press": [
+            "Key 7"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 384,
+          "press": [
+            "Key 8"
+          ]
+        },
+        {
+          "from": 386,
+          "to": 390,
+          "press": [
+            "Key 9"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 396,
+          "press": [
+            "Key CL"
+          ]
+        },
+        {
+          "from": 398,
+          "to": 402,
+          "press": [
+            "Key EN"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 408,
+          "press": [
+            "Pause"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "VRAM",
+        "wanted": [
+          "MEMORY GOOD",
+          "NO CARTRIDGE",
+          "NO RAM",
+          "SOUND ++++++++",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "cdddb720823867bc",
+        "audio": "d0f821cea3cf7625",
+        "memory": "01a74c29d45340ab",
+        "lag_frames": 253
+      }
+    }
+  ]
+}

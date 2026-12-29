@@ -6,6 +6,7 @@
 #include "devices/storage/scsi/nec_cd/nec_cd.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace vitrine::devices {
 namespace {
@@ -20,6 +21,9 @@ void NecCd::mount(const optical::CdImage* disc) {
   disc_ = disc;
   step({.reset = true}, 0);
   start_ = position_ = end_ = 0;
+  by_player_ = passed_ = at_end_ = at_stop_ = false;
+  repeated_ = 0;
+  heard_ = {};
   set_sense(0, 0);
 }
 
@@ -47,6 +51,7 @@ void NecCd::step(const ScsiInitiatorLines& bus, std::uint64_t now) {
 
 void NecCd::read_block(std::uint32_t lba) {
   position_ = static_cast<std::int32_t>(lba);
+  passed_ = true;
   if (!disc_ || !disc_->read_data(position_, std::span(buffer_).first<optical::kDataSectorBytes>())) {
     std::ranges::fill(buffer_, 0);
   }
@@ -120,6 +125,8 @@ void NecCd::run_command(std::uint64_t now) {
       return fail(kIllegalRequest, kBadAddress, now);
     }
     mode_ = Mode::Reading;
+    by_player_ = false;
+    end_ = disc_->leadout();
     remaining_ = blocks6() * optical::kDataSectorBytes;
     next_sector_ = 0;
     return send_blocks(lba6(), blocks6(), now, clock() / 75);
@@ -129,6 +136,8 @@ void NecCd::run_command(std::uint64_t now) {
     if (lba < 0 || lba > disc_->leadout()) {
       return fail(kIllegalRequest, kBadAddress, now);
     }
+    by_player_ = false;
+    repeated_ = 0;
     if (c[0] == 0xd8) {
       position_ = start_ = lba;
       offset_ = 0;
@@ -150,7 +159,8 @@ void NecCd::run_command(std::uint64_t now) {
     return finish(now);
   case 0xdd: {
     const auto q = disc_->subcode_q(position_);
-    const std::array<std::uint8_t, 10> data{static_cast<std::uint8_t>(mode_),
+    const Mode told = mode_ == Mode::Seeking ? Mode::Reading : mode_;
+    const std::array<std::uint8_t, 10> data{static_cast<std::uint8_t>(told),
                                             static_cast<std::uint8_t>((q.control << 4) | 1),
                                             q.track == 0xaa ? q.track : bcd(q.track),
                                             bcd(q.index),
@@ -175,10 +185,7 @@ bool NecCd::sample(std::int16_t& left, std::int16_t& right) {
     return false;
   }
   if (offset_ == 0) {
-    const auto* track = disc_->track_at(position_);
-    if (!track || track->kind != optical::TrackKind::Audio || !disc_->read_raw(position_, audio_)) {
-      audio_.fill(0);
-    }
+    load_sound();
   }
   left = static_cast<std::int16_t>(audio_[offset_] | (audio_[offset_ + 1] << 8));
   right = static_cast<std::int16_t>(audio_[offset_ + 2] | (audio_[offset_ + 3] << 8));
@@ -186,15 +193,119 @@ bool NecCd::sample(std::int16_t& left, std::int16_t& right) {
   if (offset_ == audio_.size()) {
     offset_ = 0;
     if (++position_ >= end_) {
-      if (play_mode_ == 1) {
-        position_ = start_;
-      } else {
-        mode_ = Mode::Stopped;
-        return play_mode_ == 2;
-      }
+      reach_end();
+      return take_end();
     }
   }
   return false;
+}
+
+void NecCd::load_sound() {
+  const auto* track = disc_->track_at(position_);
+  if (!track || track->kind != optical::TrackKind::Audio || !disc_->read_raw(position_, audio_)) {
+    audio_.fill(0);
+  }
+}
+
+void NecCd::reach_end() {
+  if (play_mode_ == 1) {
+    position_ = start_;
+  } else {
+    mode_ = Mode::Stopped;
+    at_end_ = play_mode_ == 2;
+  }
+}
+
+// ---- in a LaserActive ----
+int NecCd::track_number() const {
+  const auto* track = disc_ ? disc_->track_at(std::max(position_, 0)) : nullptr;
+  return track ? track->number : 0;
+}
+
+bool NecCd::on_data() const {
+  const auto* track = disc_ ? disc_->track_at(std::max(position_, 0)) : nullptr;
+  return track && track->kind != optical::TrackKind::Audio;
+}
+
+void NecCd::hold(bool paused) {
+  const Mode wanted = paused ? Mode::Paused : Mode::Playing;
+  (mode_ == Mode::Seeking ? then_ : mode_) = wanted;
+}
+
+void NecCd::go_to(std::int32_t lba, bool paused, int ticks) {
+  if (!disc_) {
+    return;
+  }
+  // As the Mega-CD's: a second and a half from edge to edge.
+  constexpr int kShortest = 11;
+  const int way = std::abs(optical::head_radius(position_) - optical::head_radius(lba));
+  wait_ = ticks != 0 ? ticks : kShortest + way * 225 / 2048;
+  mode_ = Mode::Seeking;
+  then_ = paused ? Mode::Paused : Mode::Playing;
+  position_ = lba;
+  offset_ = 0;
+  repeated_ = 0;
+  by_player_ = true;
+}
+
+void NecCd::set_pace(int step, int repeats, std::int32_t first) {
+  step_ = step;
+  repeats_ = repeats;
+  first_ = first;
+  repeated_ = 0;
+}
+
+void NecCd::tick() {
+  if (mode_ == Mode::Seeking && --wait_ <= 0) {
+    mode_ = then_;
+    offset_ = 0;
+    return;
+  }
+  if (mode_ != Mode::Playing || offset_ == 0) {
+    return; // the first sector is still to come
+  }
+  offset_ = 0;
+  passed_ = true;
+  if (!by_player_) {
+    if (++position_ >= end_) {
+      reach_end();
+    }
+    return;
+  }
+  if (++repeated_ < repeats_) {
+    return;
+  }
+  repeated_ = 0;
+  const std::int32_t before = position_;
+  position_ += step_;
+  if (step_ < 0 && position_ < first_) {
+    position_ = first_;
+    mode_ = Mode::Paused;
+  }
+  if (stop_ != kNoStop && (step_ >= 0 ? before < stop_ && stop_ <= position_ : position_ <= stop_ && stop_ < before)) {
+    position_ = stop_;
+    at_stop_ = true;
+    mode_ = Mode::Paused;
+  }
+  if (position_ >= disc_->leadout()) {
+    mode_ = Mode::Stopped;
+  }
+}
+
+optical::DiscHead::Sample NecCd::sample() {
+  heard_ = {};
+  if (!disc_ || mode_ != Mode::Playing) {
+    return heard_;
+  }
+  if (offset_ == 0) {
+    load_sound();
+  }
+  if (offset_ < audio_.size()) {
+    heard_.left = static_cast<std::int16_t>(audio_[offset_] | (audio_[offset_ + 1] << 8));
+    heard_.right = static_cast<std::int16_t>(audio_[offset_ + 2] | (audio_[offset_ + 3] << 8));
+    offset_ += 4;
+  }
+  return {heard_.left * gain_ / 256, heard_.right * gain_ / 256};
 }
 
 void NecCd::sync_state(emu::StateArchive& archive) {
@@ -208,5 +319,21 @@ void NecCd::sync_state(emu::StateArchive& archive) {
   archive.sync("AudioOffset", offset_);
   archive.sync("Remaining", remaining_);
   archive.sync("NextSector", next_sector_);
+  if (by_ticks_) {
+    archive.sync("ByPlayer", by_player_);
+    archive.sync("Then", then_);
+    archive.sync("Wait", wait_);
+    archive.sync("Step", step_);
+    archive.sync("Repeats", repeats_);
+    archive.sync("Repeated", repeated_);
+    archive.sync("First", first_);
+    archive.sync("Stop", stop_);
+    archive.sync("AtStop", at_stop_);
+    archive.sync("Passed", passed_);
+    archive.sync("AtEnd", at_end_);
+    archive.sync("Gain", gain_);
+    archive.sync("HeardLeft", heard_.left);
+    archive.sync("HeardRight", heard_.right);
+  }
 }
 } // namespace vitrine::devices

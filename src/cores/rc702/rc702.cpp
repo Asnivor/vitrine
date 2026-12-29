@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/regnecentralen/rc702.cpp (BSD-3-Clause, copyright-holders Robbbert, Thorbjørn Ravn
+// Derived from: MAME @ db241df3f0
+//               src/mame/regnecentralen/rc702.cpp (BSD-3-Clause, copyright-holders Robbbert, Thorbjørn Ravn
 // Andersen)
 
 // Regnecentralen's RC702 Piccolo of 1979 and RC703 of 1982, Danish computers for CP/M and for schools. docs/rc702.md

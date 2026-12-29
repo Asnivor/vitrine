@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Juergen Buchmueller
-// Derived from: MAME src/devices/cpu/f8/f8.cpp, f8.h
+// Derived from: MAME @ db241df3f0 src/devices/cpu/f8/f8.cpp, f8.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A C++ class template over the machine's bus (no virtual calls), with the instructions decoded by their fields and a
 //   count of the clocks into each one, so that a machine can hold the CPU at an access.

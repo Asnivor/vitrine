@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/mame/luxor/abc80x_v.cpp, abc80x.h
+// Derived from: MAME @ db241df3f0 src/mame/luxor/abc80x_v.cpp, abc80x.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

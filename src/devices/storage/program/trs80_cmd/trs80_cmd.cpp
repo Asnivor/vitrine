@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert
-// Derived from: MAME src/mame/trs/trs80_quik.cpp
+// Derived from: MAME @ db241df3f0 src/mame/trs/trs80_quik.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/program/trs80_cmd/trs80_cmd.h"

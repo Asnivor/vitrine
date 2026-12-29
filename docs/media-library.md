@@ -131,7 +131,9 @@ that name already, nothing is done.
   If one isn't, nothing is written.
 - Saving over an image keeps the first version beside it as `<name>.bak`, and replaces the file whole.
 - An image that keeps a disk's recording (HFE, SCP, IPF, G64 and the like) has to be converted to a plain one first. So has
-  one in a zip or squeezed (ADZ): save it as a new image.
+  one in a zip or squeezed (ADZ): save it as a new image. D88, DMK, JV3, the Oric's own (MFM_DISK, ORICDISK), ImageDisk and
+  FDI are changed as they are (`media/edit/recorded_sectors`): the sectors are written where the image has them, with their
+  checksums, and gaps, marks and odd sectors stay. A disk whose tracks aren't all alike is refused.
 - A sector that is protected or damaged is never written to; the tool says so.
 
 Tried on the machines themselves: files put on new disks load on the C64, CPC, BBC Micro, MSX, Spectrum +3, Pentagon (TR-DOS)
@@ -242,11 +244,11 @@ to 64 MB. They have been tried so:
 | Opus Discovery | OPD | yes, while a file finds room in one piece |
 | TI-99 DOS | the TI-99/4A's disks, up to 400K | yes |
 | FLEX | the 6800s' and 6809s' | yes |
-| North Star DOS | the Horizon's, single and double density (NSI) | no |
-| HP LIF | Hewlett-Packard's: the Series 80's and others' disks | no |
-| Sedoric | the Oric's, one or two sides, with the command the disk starts by itself | no |
+| North Star DOS | the Horizon's, single and double density (NSI) | yes, while a file finds room in one piece |
+| HP LIF | Hewlett-Packard's: the Series 80's and others' disks | yes, while a file finds room in one piece |
+| Sedoric | the Oric's, one or two sides, with the command the disk starts by itself; machine code keeps its address and whether it runs by itself | yes |
 | MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
-| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | no |
+| TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | yes, but not TRSDOS 1.3 |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
 | VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |

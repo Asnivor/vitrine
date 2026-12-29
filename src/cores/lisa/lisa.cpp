@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Raphael Nabet, Olivier Galibert
-// Derived from: MAME src/mame/apple/lisa.cpp, lisammu.cpp and lisavideo.cpp (the memory maps, the wiring, the status
+// Derived from: MAME @ db241df3f0
+//               src/mame/apple/lisa.cpp, lisammu.cpp and lisavideo.cpp (the memory maps, the wiring, the status
 //               register and the parity test's use), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

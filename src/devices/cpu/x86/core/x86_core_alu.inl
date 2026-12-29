@@ -407,7 +407,7 @@ void X86Core<Link, kModel>::divide_signed(T divisor) {
 // The 80286's and 80386's IDIV a bit at a time, as the divider does it. The remainder loses its top bit in every
 // shift, so some quotients that don't fit come out as -128 (or -32768) without a fault. The flags come from the same
 // steps.
-// Derived from: SingleStepTests/80286 reference_impl/division286.py (MIT)
+// Derived from: SingleStepTests/80286 @ 9cfe9fa10a reference_impl/division286.py (MIT)
 template <class Link, X86Model kModel>
 template <class T>
 void X86Core<Link, kModel>::divide_signed_bitwise(T divisor) {

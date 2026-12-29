@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robert Justice,68bit
-// Derived from: MAME src/mame/swtpc/swtpc09.cpp and swtpc09_m.cpp (where the cards are in the memory, and the address
+// Derived from: MAME @ db241df3f0
+//               src/mame/swtpc/swtpc09.cpp and swtpc09_m.cpp (where the cards are in the memory, and the address
 // translation), commit d066f16134121f02a2fd9716582a17f8ee66f6d5. Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Southwest Technical Products' 6809 computer of 1979: the 6800's cabinet and cards with the MP-09 processor board, a

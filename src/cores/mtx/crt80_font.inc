@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
-// Derived from: MEMU (github.com/Memotech-Bill/MEMU) src/memu/monprom.c, by Andy Key: the FDX 80-column board's
+// Derived from: MEMU (github.com/Memotech-Bill/MEMU) @ 86eb58dfaa
+//               src/memu/monprom.c, by Andy Key: the FDX 80-column board's
 // character generator as he drew it from a printout of the FDX manual (no PROM dump was to hand). Public domain.
 // 256 glyphs of 10 rows, 8 pixels each (bit 7 leftmost): graphics set 1 (0-31), the alpha set (32-127), graphics
 // set 2 (128-159) and the alternate alpha set (160-255).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Client.EmuHawk/AVOut/AVSync.cs, WavWriter.cs, FFmpegWriter.cs, MainForm.cs
+// Derived from: BizHawk @ b30494f03b
+//               src/BizHawk.Client.EmuHawk/AVOut/AVSync.cs, WavWriter.cs, FFmpegWriter.cs, MainForm.cs
 // (GetCaptureProvider)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ddr/lc80.cpp (BSD-3-Clause, Curt Coder, hap), for the ports' and the keys' wiring
+// Derived from: MAME @ db241df3f0
+//               src/mame/ddr/lc80.cpp (BSD-3-Clause, Curt Coder, hap), for the ports' and the keys' wiring
 // Modifications: written anew as a machine of Vitrine's
 
 // The Lerncomputer LC 80 (1984) of VEB Mikroelektronik "Karl Marx" Erfurt: a U880 (the GDR's Z80) at 900 kHz in a

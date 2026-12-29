@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert
-// Derived from: MAME src/mame/apple/lisafdc.cpp (the memory maps and the speed's scale), BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/mame/apple/lisafdc.cpp (the memory maps and the speed's scale), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/floppy/controllers/lisa_fdc/lisa_fdc.h"

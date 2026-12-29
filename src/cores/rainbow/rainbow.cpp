@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Miodrag Milanovic, Karl-Ludwig Deisenhofer
-// Derived from: MAME src/mame/dec/rainbow.cpp (the ROMs' places and the interrupts' order)
+// Derived from: MAME @ db241df3f0 src/mame/dec/rainbow.cpp (the ROMs' places and the interrupts' order)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // Digital's Rainbow 100 of 1982, a terminal that is also a computer of two processors, which run at the same time: an

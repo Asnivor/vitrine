@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2), src/beeb/src/BBCMicro_Update.inl,
+// Derived from: b2 by Tom Seddon (github.com/tom-seddon/b2) @ 2cd8e53a8a, src/beeb/src/BBCMicro_Update.inl,
 //               BBCMicro.cpp and type.cpp, GPL-3.0
-// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit), serial_ula.c (the Serial ULA's
+// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit) @ 0470fbca06, serial_ula.c (the Serial ULA's
 //               tape decoding), GPL-3.0
 
 #include "cores/bbcmicro/machine.h"

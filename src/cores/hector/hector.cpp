@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:JJ Stacino
-// Derived from: MAME src/mame/micronique/hec2hrp.cpp, hec2hrp.h, hec2hrp_m.cpp, hec2hrp_v.cpp (the
+// Derived from: MAME @ db241df3f0 src/mame/hec2hrp/hec2hrp.cpp, hec2hrp.h, hec2hrp_m.cpp, hec2hrp_v.cpp (the
 //   machines, memory maps, PPI and Disc II wiring, keyboard matrix, SN76477 pin table, palette and
 //   video), src/lib/formats/hect_tap.cpp (the Hector/Interact tape), hect_dsk.cpp (the Disc II disk
 //   geometries) and hector_minidisc.cpp (the HMD mini-disc geometry); licence: BSD-3-Clause,

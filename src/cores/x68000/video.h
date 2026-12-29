@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Barry Rodewald, Carl
-// Derived from: MAME src/mame/sharp/x68k_crtc.cpp and x68k_v.cpp (the CRTC's VRAM access modes, what counts as
+// Derived from: MAME @ db241df3f0
+//               src/mame/sharp/x68k_crtc.cpp and x68k_v.cpp (the CRTC's VRAM access modes, what counts as
 // transparent, and the backdrop)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

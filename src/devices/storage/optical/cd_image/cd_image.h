@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "devices/storage/optical/cd_image/disc_file.h"
+
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -38,6 +40,7 @@ struct CdTrack {
   std::int32_t pregap_start = 0; // INDEX 00 (or the PREGAP's first sector): the pause before the track
   std::int32_t start = 0;        // INDEX 01
   std::int32_t end = 0;          // one past its last sector
+  int session = 1;
 };
 
 // The Q channel's position data (mode 1), as a drive reports it while reading or playing (ECMA-130 22.3.3).
@@ -56,6 +59,9 @@ public:
 
   // A cue sheet and its files. Throws std::runtime_error when the sheet can't be read or a file is missing.
   [[nodiscard]] static CdImage from_cue(std::string_view cue, const FileSource& files);
+  // The same with files that are read as the disc turns, null for one that isn't there. BINARY and MOTOROLA only.
+  using StreamSource = std::function<DiscFile::Ptr(std::string_view name)>;
+  [[nodiscard]] static CdImage from_cue_streams(std::string_view cue, const StreamSource& files);
   // An ISO 9660 image: one Mode 1 data track of 2048-byte sectors.
   [[nodiscard]] static CdImage from_iso(std::vector<std::uint8_t> data);
   // A CHD (MAME's compressed format, through libchdr), its hunks decoded as they are read. Throws std::runtime_error
@@ -65,6 +71,10 @@ public:
 
   [[nodiscard]] const std::vector<CdTrack>& tracks() const { return tracks_; }
   [[nodiscard]] std::int32_t leadout() const { return leadout_; }
+  // How many sessions the cue sheet's REM SESSION lines name; a sheet without them, an ISO and a CHD have one.
+  [[nodiscard]] int sessions() const { return tracks_.empty() ? 1 : tracks_.back().session; }
+  // Where the lead-out of a session begins: at the end of its last track.
+  [[nodiscard]] std::int32_t session_leadout(int session) const;
   // The track holding a sector (its pregap included), or nullptr past the last.
   [[nodiscard]] const CdTrack* track_at(std::int32_t lba) const;
 
@@ -72,14 +82,17 @@ public:
   bool read_data(std::int32_t lba, std::span<std::uint8_t, kDataSectorBytes> out) const;
   // The whole 2352-byte sector: an audio sector's 588 stereo samples (16-bit little-endian, left first), a data
   // sector with its sync, header, user data, EDC and ECC (rebuilt when the image keeps only the 2048 bytes). A pregap
-  // or a sector off the disc reads as silence or zeros. False off the disc.
+  // or a sector off the disc reads as silence or zeros. The two seconds before the first track, from -150 on, are its
+  // gap: a drive that comes down before sector 0 reads their headers. False off the disc.
   bool read_raw(std::int32_t lba, std::span<std::uint8_t, kRawSectorBytes> out) const;
   [[nodiscard]] QSubcode subcode_q(std::int32_t lba) const;
 
 private:
+  static CdImage from_sheet(std::string_view cue,
+                            const std::function<DiscFile::Ptr(std::string_view name, std::string_view type)>& files);
   struct Chd; // a CHD and the hunk last decoded (cd_image.cpp)
   struct Source {
-    std::shared_ptr<const std::vector<std::uint8_t>> file;
+    DiscFile::Ptr file;
     std::shared_ptr<Chd> chd; // instead of `file`: the CHD and the frame of the stored first sector
     std::uint32_t chd_frame = 0;
     std::int32_t chd_frames = 0; // the frames it holds (a POSTGAP after them is silence)
@@ -96,5 +109,13 @@ private:
 
 // The EDC and ECC of a Mode 1 sector whose sync, header and user data are in place (ECMA-130 Annex A and 14.3).
 void encode_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector);
+
+// Puts a Mode 1 sector right by its ECC, as a decoder does in one pass: a wrong byte in each of the Q vectors and then
+// of the P vectors, whichever are asked for. A sector whose EDC is right stays as it is. True if it is right in the
+// end.
+bool correct_mode1_sector(std::span<std::uint8_t, kRawSectorBytes> sector, bool q, bool p);
+
+// Where a sector is between the disc's inner and outer edge, as a part of 1024: the root of the area inside it.
+[[nodiscard]] int head_radius(std::int32_t lba);
 
 } // namespace vitrine::devices::optical

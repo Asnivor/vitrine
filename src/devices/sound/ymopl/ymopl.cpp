@@ -53,6 +53,22 @@ struct YmOpl::Engine final : ymfm::ymfm_interface {
     }
   }
 
+  template <class Chip>
+  static std::array<int, 2> one_sample(Chip& chip) {
+    typename Chip::output_data sample;
+    chip.generate(&sample, 1);
+    return {sample.data[0], sample.data[Chip::OUTPUTS > 1 ? 1 : 0]};
+  }
+
+  void ring_timers() {
+    for (std::uint32_t timer = 0; timer < deadline_.size(); ++timer) {
+      if (deadline_[timer] <= time_) {
+        deadline_[timer] = kStopped;
+        m_engine->engine_timer_expired(timer);
+      }
+    }
+  }
+
   void advance(int end, StereoSynth& synth) {
     while (time_ < end) {
       time_ = std::min({end, deadline_[0], deadline_[1]});
@@ -61,13 +77,19 @@ struct YmOpl::Engine final : ymfm::ymfm_interface {
       } else {
         render(*opl3_, kOpl3Period, time_, synth);
       }
-      for (std::uint32_t timer = 0; timer < deadline_.size(); ++timer) {
-        if (deadline_[timer] == time_) {
-          deadline_[timer] = kStopped;
-          m_engine->engine_timer_expired(timer);
-        }
+      ring_timers();
+    }
+  }
+
+  // Back to a frame that begins `clocks` later.
+  void rebase(int clocks) {
+    for (int& deadline : deadline_) {
+      if (deadline != kStopped) {
+        deadline -= clocks;
       }
     }
+    busy_ = std::max(0, busy_ - clocks);
+    time_ -= clocks;
   }
 
   int scale_;
@@ -100,14 +122,18 @@ void YmOpl::run_to(int time, StereoSynth& synth) { engine_->advance(time * engin
 void YmOpl::end_frame(int length) {
   Engine& chip = *engine_;
   const int clocks = length * chip.scale_;
-  for (int& deadline : chip.deadline_) {
-    if (deadline != kStopped) {
-      deadline -= clocks;
-    }
-  }
-  chip.busy_ = std::max(0, chip.busy_ - clocks);
+  chip.rebase(clocks);
   chip.sample_ -= clocks;
-  chip.time_ -= clocks;
+}
+
+std::array<int, 2> YmOpl::next_sample() {
+  Engine& chip = *engine_;
+  const auto sample = chip.opl2_ ? Engine::one_sample(*chip.opl2_) : Engine::one_sample(*chip.opl3_);
+  const int clocks = chip.opl2_ ? kOpl2Period : kOpl3Period;
+  chip.time_ += clocks;
+  chip.ring_timers();
+  chip.rebase(clocks);
+  return sample;
 }
 
 void YmOpl::write(int port, std::uint8_t value) {

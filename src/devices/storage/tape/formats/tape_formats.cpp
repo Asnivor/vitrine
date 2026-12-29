@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/MediaConverter.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/MediaConverter.cs,
 //               Media/Tape/CSW/CswConverter.cs (ProcessCSWV2), Media/Tape/TAP/TapConverter.cs (descriptions)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

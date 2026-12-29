@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Dirk Best
-// Derived from: MAME src/mame/misc/cgenie.cpp (the memory map, the I/O ports and control register,
+// Derived from: MAME @ db241df3f0 src/mame/eaca/cgenie.cpp (the memory map, the I/O ports and control register,
 //               the keyboard scan, the display and palette rules), src/mame/bus/cgenie/expansion/
 //               floppy.cpp and floppy.h (the EG2013's map, drive latch and timer) and
-//               src/mame/bus/cgenie/parallel/joystick.cpp (the joysticks on the AY's ports)
+//               src/devices/bus/cgenie/parallel/joystick.cpp (the joysticks on the AY's ports)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The EACA Colour Genie EG2000, written from MAME's cgenie driver (GPL-2.0-or-later, Dirk Best; see
 // docs/cgenie.md) and the machine's 1982 manuals' descriptions of its layout: a Z80 at 2.2168 MHz

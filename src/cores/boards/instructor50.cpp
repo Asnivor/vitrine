@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/signetics/instruct.cpp (BSD-3-Clause, Robbbert), for the ports, the keys' wiring and the
+// Derived from: MAME @ db241df3f0
+//               src/mame/trainer/instruct.cpp (BSD-3-Clause, Robbbert), for the ports, the keys' wiring and the
 // program files
 // Modifications: written anew as a machine of Vitrine's, with the last address register, single steps and breakpoints
 // as the monitor's listing uses them, and the port's selector

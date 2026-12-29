@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder, Phill Harvey-Smith
-// Derived from: MAME src/devices/bus/ql/trumpcard.cpp (the memory map and the drive control register)
+// Derived from: MAME @ db241df3f0 src/devices/bus/ql/trumpcard.cpp (the memory map and the drive control register)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

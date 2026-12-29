@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 //
-// Derived from: Hatari src/falcon/crossbar.c
+// Derived from: Hatari @ 7deb4ff4c4 src/falcon/crossbar.c
 //   Falcon Crossbar (Matrice) emulation, (C) Laurent Sallafranque and Hatari contributors
 //   (GPL-2.0-or-later; see licenses/Hatari-GPL-2.0-or-later.txt)
 

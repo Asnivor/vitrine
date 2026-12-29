@@ -3,13 +3,18 @@
 
 #include "media/check/faults.h"
 #include "media/filesystems/filing_system.h"
+#include "media/volume/edit_source.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cstdio>
 #include <format>
 #include <set>
+#include <stdexcept>
 
 // HP Logical Interchange Format: sector 0 has 8000h, a six-byte label and the directory's sector and length. Directory
-// entries are 32 bytes, with a 10-byte name, a 16-bit type, a first sector, a sector length, BCD date and 8001h.
+// entries are 32 bytes, with a 10-byte name, a 16-bit type, a first sector, a sector length, BCD date and 8001h. In the
+// last four the Series 80 has the length in bytes and a record's.
 
 namespace vitrine::media {
 namespace {
@@ -47,6 +52,83 @@ public:
   [[nodiscard]] FileData read(const FileEntry& file) const override {
     return read_run(*source_, file.where, file.size);
   }
+  [[nodiscard]] bool can_change() const override { return true; }
+
+  // A file is one piece. The entries need no order; a deleted one's is used again.
+  std::string add(EditSource& disk, const FileEntry* /*folder*/, const NewFile& file) const override {
+    const std::string name = new_name(file.name, {});
+    const std::size_t length = std::max<std::size_t>(1, (file.bytes.size() + kSector - 1) / kSector);
+    const std::size_t total = static_cast<std::size_t>(source_->size() / kSector);
+    std::vector<bool> used(total);
+    std::fill_n(used.begin(), directory_sector_ + directory_length_, true);
+    for (const std::uint32_t sector : used_sectors_) {
+      used[sector] = true;
+    }
+    const auto start = free_run(used, length);
+    if (!start) {
+      throw std::runtime_error(static_cast<std::size_t>(std::ranges::count(used, false)) >= length
+                                   ? "there is no piece of the disk large enough for it"
+                                   : "there isn't enough room on the disk");
+    }
+
+    const std::uint64_t directory = std::uint64_t{directory_sector_} * kSector;
+    auto d = source_->bytes(directory, directory_length_ * kSector);
+    std::size_t at = 0;
+    while (at < d.size() && be16(d, at + 10) != 0 && be16(d, at + 10) != kEnd) {
+      at += kEntry;
+    }
+    if (at >= d.size()) {
+      throw std::runtime_error("the disk's directory is full");
+    }
+    const bool at_end = be16(d, at + 10) == kEnd;
+    const auto entry = std::span(d).subspan(at, kEntry);
+    std::ranges::fill(entry, std::uint8_t{0});
+    std::fill_n(entry.begin(), kName, std::uint8_t{' '});
+    std::ranges::copy(name, entry.begin());
+    unsigned type = 0, record = kSector;
+    if (std::sscanf(file.kind.c_str(), "HP-80 data, records of %u", &record) == 1) {
+      type = 0xE010;
+    } else if (file.kind == "HP-80 BASIC") {
+      type = 0xE020;
+    } else if (file.kind == "HP-80 binary") {
+      type = 0xE008;
+    } else if (file.kind.empty() || file.kind.starts_with("text") || std::sscanf(file.kind.c_str(), "%x", &type) != 1 ||
+               type == 0 || type >= kEnd) {
+      type = 1;
+    }
+    put_be16(entry, 10, type);
+    put_be16(entry, 14, *start);
+    put_be16(entry, 18, length);
+    put_be16(entry, 26, 0x8001);
+    if ((type & 0xFF00) == 0xE000) {
+      put_le16(entry, 28, file.bytes.size());
+      put_le16(entry, 30, record);
+    }
+    if (at_end && at + kEntry < d.size()) {
+      put_be16(d, at + kEntry + 10, kEnd);
+    }
+
+    std::vector<std::uint8_t> data = file.bytes;
+    data.resize(length * kSector);
+    disk.write(*source_, *start * kSector, data);
+    disk.write(*source_, directory, d);
+    return name;
+  }
+
+  void remove(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file) const override {
+    constexpr std::uint8_t kNone[2] = {0, 0};
+    disk.write(*source_, file.more + 10, kNone);
+  }
+
+  std::string rename(EditSource& disk, const FileEntry* /*folder*/, const FileEntry& file,
+                     std::string_view wanted) const override {
+    std::string name = new_name(wanted, file.name);
+    std::vector<std::uint8_t> field(name.begin(), name.end());
+    field.resize(kName, ' ');
+    disk.write(*source_, file.more, field);
+    return name;
+  }
+
   [[nodiscard]] bool can_check() const override { return true; }
 
   void check(Faults& faults) const override {
@@ -56,7 +138,7 @@ public:
     use.reserve(directory_sector_, directory_length_);
     for (const auto& file : files_) {
       const std::uint64_t first = file.where / kSector;
-      const std::uint64_t length = file.size / kSector;
+      const std::uint64_t length = (file.size + kSector - 1) / kSector;
       if (first + length > sectors) {
         faults.add(file.name, "it goes on past the end of the disk");
         continue;
@@ -69,6 +151,33 @@ public:
   }
 
 private:
+  static constexpr std::size_t kName = 10;
+  static constexpr std::uint32_t kEnd = 0xFFFF; // the type of the entry behind the last
+
+  static void put_be16(std::span<std::uint8_t> d, std::size_t at, std::uint64_t value) {
+    d[at] = static_cast<std::uint8_t>(value >> 8U);
+    d[at + 1] = static_cast<std::uint8_t>(value);
+  }
+
+  [[nodiscard]] std::string new_name(std::string_view wanted, std::string_view but) const {
+    std::string name;
+    for (const char c : wanted) {
+      if (c > ' ' && c < 0x7F && c != '"' && c != '.' && c != ':' && name.size() < kName) { // those part a name
+        name.push_back(c);
+      }
+    }
+    if (name.empty()) {
+      throw std::runtime_error("a name here needs a letter or a figure");
+    }
+    const std::string stem = name;
+    for (int n = 2; name != but && std::ranges::any_of(files_, [&](const auto& file) { return file.name == name; });
+         ++n) {
+      const std::string number = std::to_string(n);
+      name = stem.substr(0, kName - number.size()) + number;
+    }
+    return name;
+  }
+
   bool bcd(std::uint8_t value) const { return (value >> 4) <= 9 && (value & 15) <= 9; }
 
   std::string date_of(const std::uint8_t* date) const {
@@ -176,6 +285,16 @@ private:
       file.where = static_cast<std::uint64_t>(first) * kSector;
       file.size = static_cast<std::uint64_t>(length) * kSector;
       file.kind = kind_of(type);
+      if ((type & 0xFF00) == 0xE000) {
+        const std::uint32_t bytes = le16(entry, 28);
+        if (file.kind == "HP-80 data") {
+          file.kind += std::format(", records of {}", le16(entry, 30));
+        }
+        if (bytes != 0 && bytes <= file.size && file.size - bytes < kSector) {
+          file.size = bytes;
+        }
+      }
+      file.more = std::uint64_t{directory_sector} * kSector + at;
       file.date = date_of(entry.data() + 20); // empty for none: all zero, or all nines from the HP-85
       files_.push_back(std::move(file));
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Sandro Ronco
-// Derived from: MAME src/mame/philips/vg5k.cpp (the models, ROMs, firmware, ports and keyboard wiring)
+// Derived from: MAME @ db241df3f0 src/mame/philips/vg5k.cpp (the models, ROMs, firmware, ports and keyboard wiring)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/vg5000/vg5000.h"

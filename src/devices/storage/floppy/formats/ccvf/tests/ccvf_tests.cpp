@@ -200,7 +200,7 @@ TEST_CASE("CCVF track and hex fields reject extreme counts and digits", "[ccvf][
 TEST_CASE("CCVF FCS directory fields at 0 and the maximum stay bounded", "[ccvf][damage]") {
   FcsSectors sectors;
   std::ranges::fill(sectors.bytes, std::uint8_t{0});
-  std::ranges::fill(sectors.good, false);
+  sectors.good.assign(sectors.good.size(), false);
 
   sectors.bytes[0] = 0;
   sectors.bytes[1] = 0;

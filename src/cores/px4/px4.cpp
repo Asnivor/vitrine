@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Dirk Best
 //
-// Derived from: MAME src/mame/epson/px4.cpp (GPL-2.0-or-later): the gate arrays' registers, the interrupts, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/epson/px4.cpp (GPL-2.0-or-later): the gate arrays' registers, the interrupts, the
 // capsules'
 //               place in memory, the PX-4+'s RAM disk, the DIP switches, the display's colours and the known ROMs.
 

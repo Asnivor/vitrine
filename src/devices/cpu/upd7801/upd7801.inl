@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Juergen Buchmueller
-// Derived from: MAME src/devices/cpu/upd7810/upd7810.cpp, upd7810_opcodes.cpp, upd7810_table.cpp (the uPD7801's part)
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/upd7810/upd7810.cpp, upd7810_opcodes.cpp, upd7810_table.cpp (the uPD7801's part)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -88,10 +89,45 @@ constexpr Timing long_timing(int prefix, int code) {
   }
 }
 
+// The uPD78C06's states for an instruction that has these on the uPD7801.
+constexpr std::uint8_t cmos_states(int prefix, int opcode, Timing timing) {
+  const int states = timing.states;
+  if (prefix == 0) {
+    if (timing.length == 1) {
+      return static_cast<std::uint8_t>(opcode == 0x63                 ? 13
+                                       : states == 4                  ? 6
+                                       : states == 7                  ? 9
+                                       : states == 11 || states == 13 ? 12
+                                                                      : states);
+    }
+    if (opcode == 0x71) {
+      return 13;
+    }
+    return static_cast<std::uint8_t>(timing.length == 3 ? states + 6 : states >= 16 ? 17 : states + 4);
+  }
+  if (prefix == 0x74 || (prefix == 0x48 && opcode == 0x3C)) {
+    return static_cast<std::uint8_t>(prefix == 0x74 ? 14 : 12);
+  }
+  if (timing.length > 2) {
+    return static_cast<std::uint8_t>(states + (timing.length == 3 ? 6 : 8));
+  }
+  return static_cast<std::uint8_t>(states == 15 ? 18 : states + 4);
+}
+
+constexpr std::array<Timing, 256> make_cmos_timings() {
+  std::array<Timing, 256> timings = make_timings();
+  for (std::size_t opcode = 0; opcode < timings.size(); ++opcode) {
+    timings[opcode].states = cmos_states(0, static_cast<int>(opcode), timings[opcode]);
+  }
+  return timings;
+}
+
+inline constexpr std::array<Timing, 256> kCmosTimings = make_cmos_timings();
+
 } // namespace upd7801
 
-template <class Link>
-void Upd7801<Link>::reset() {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::reset() {
   pc = 0;
   sp = 0;
   psw = 0;
@@ -108,6 +144,12 @@ void Upd7801<Link>::reset() {
   wait_ = false;
   timer_ = 0xFFF;
   timer_left_ = 0;
+  if constexpr (Cmos) { // its timer runs at once
+    timer_ = 0xFF;
+    timer_mode_ = 0xFF;
+    timer_out_ = false;
+    timer_left_ = timer_period();
+  }
   serial_ = 0xFF;
   serial_bits_ = 0;
   serial_left_ = 0;
@@ -115,35 +157,35 @@ void Upd7801<Link>::reset() {
 
 // ---- pins ----
 
-template <class Link>
-void Upd7801<Link>::set_int0(bool level) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::set_int0(bool level) {
   requests_ = static_cast<std::uint8_t>(level ? requests_ | kInt0 : requests_ & ~kInt0);
 }
 
-template <class Link>
-void Upd7801<Link>::set_int1(bool level) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::set_int1(bool level) {
   if (level && !int1_) {
     requests_ |= kInt1;
   }
   int1_ = level;
 }
 
-template <class Link>
-void Upd7801<Link>::set_int2(bool level) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::set_int2(bool level) {
   if (level != int2_ && level == ((mask_ & kInt2Rising) != 0)) {
     requests_ |= kInt2;
   }
   int2_ = level;
 }
 
-template <class Link>
-bool Upd7801<Link>::serial_enabled() {
+template <class Link, bool Cmos>
+bool Upd7801<Link, Cmos>::serial_enabled() {
   constexpr std::uint8_t kSelect = 0x04; // the /SCS pin
   return (mode_c_ & kSerialEnabled) != 0 || (link_.read_port(kPortC) & kSelect) == 0;
 }
 
-template <class Link>
-void Upd7801<Link>::shift_serial_in() {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::shift_serial_in() {
   serial_ = static_cast<std::uint8_t>(serial_ << 1 | (serial_in_ ? 1 : 0));
   ++serial_bits_;
   if (serial_bits_ == 8) {
@@ -153,8 +195,8 @@ void Upd7801<Link>::shift_serial_in() {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::set_serial_clock(bool level) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::set_serial_clock(bool level) {
   if (level == serial_clock_) {
     return;
   }
@@ -169,8 +211,8 @@ void Upd7801<Link>::set_serial_clock(bool level) {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::run_serial(int states) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::run_serial(int states) {
   serial_left_ -= states;
   while (serial_left_ <= 0) {
     if ((mode_c_ & kExternalClock) == 0 && serial_enabled()) {
@@ -186,8 +228,8 @@ void Upd7801<Link>::run_serial(int states) {
 
 // ---- running ----
 
-template <class Link>
-int Upd7801<Link>::execute() {
+template <class Link, bool Cmos>
+int Upd7801<Link, Cmos>::execute() {
   int states = 1;
   if (!wait_ && !halted_) {
     const std::uint8_t opcode = fetch();
@@ -203,6 +245,9 @@ int Upd7801<Link>::execute() {
     const int code = prefix ? fetch() : 0;
     const upd7801::Timing timing = prefix ? upd7801::long_timing(opcode, code) : upd7801::kTimings[opcode];
     states = timing.states;
+    if constexpr (Cmos) {
+      states = prefix ? upd7801::cmos_states(opcode, code, timing) : upd7801::kCmosTimings[opcode].states;
+    }
     constexpr std::uint8_t kSofti = 0x72;
     if ((psw & kSkip) != 0 && opcode != kSofti) {
       set_flag(kSkip, false);
@@ -243,14 +288,22 @@ int Upd7801<Link>::execute() {
     if (timer_left_ <= 0) {
       timer_left_ += timer_period();
       requests_ |= kIntT;
+      if constexpr (Cmos) {
+        constexpr std::uint8_t kOutput = 0x03; // 0: the pin turns at each
+        if ((timer_mode_ & kOutput) == 0) {
+          timer_out_ = !timer_out_;
+          link_.timer_out(timer_out_);
+        }
+      }
     }
   }
+  interrupted_ = false;
   take_interrupt();
   return states;
 }
 
-template <class Link>
-void Upd7801<Link>::take_interrupt() {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::take_interrupt() {
   if (interrupts_to_be_) {
     interrupts_to_be_ = false;
     interrupts_ = true;
@@ -272,6 +325,7 @@ void Upd7801<Link>::take_interrupt() {
   push(psw);
   push_pc();
   pc = kVectors[source];
+  interrupted_ = true;
   set_flag(kSkip | kLoadedHl | kLoadedA, false);
   interrupts_ = false;
   if (source > 0) {
@@ -279,43 +333,43 @@ void Upd7801<Link>::take_interrupt() {
   }
 }
 
-template <class Link>
-std::uint16_t Upd7801<Link>::fetch16() {
+template <class Link, bool Cmos>
+std::uint16_t Upd7801<Link, Cmos>::fetch16() {
   const int low = fetch();
   return static_cast<std::uint16_t>(low | fetch() << 8);
 }
 
-template <class Link>
-std::uint16_t Upd7801<Link>::fetch_working() {
+template <class Link, bool Cmos>
+std::uint16_t Upd7801<Link, Cmos>::fetch_working() {
   return static_cast<std::uint16_t>(r[V] << 8 | fetch());
 }
 
-template <class Link>
-void Upd7801<Link>::push_pc() {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::push_pc() {
   push(static_cast<std::uint8_t>(pc >> 8));
   push(static_cast<std::uint8_t>(pc & 0xFF));
 }
 
-template <class Link>
-void Upd7801<Link>::pull_pc() {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::pull_pc() {
   const int low = pull();
   pc = static_cast<std::uint16_t>(low | pull() << 8);
 }
 
-template <class Link>
-void Upd7801<Link>::call(std::uint16_t address) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::call(std::uint16_t address) {
   push_pc();
   pc = address;
 }
 
-template <class Link>
-void Upd7801<Link>::set_pair(int high, int value) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::set_pair(int high, int value) {
   r[static_cast<std::size_t>(high)] = static_cast<std::uint8_t>(value >> 8 & 0xFF);
   r[static_cast<std::size_t>(high) + 1] = static_cast<std::uint8_t>(value & 0xFF);
 }
 
-template <class Link>
-std::uint16_t Upd7801<Link>::pair_address(int mode) {
+template <class Link, bool Cmos>
+std::uint16_t Upd7801<Link, Cmos>::pair_address(int mode) {
   constexpr int kStepped = 4; // from this mode on
   const int high = mode < kStepped ? 2 * mode : (mode & 1) != 0 ? int{H} : int{D};
   const std::uint16_t address = pair(high);
@@ -327,8 +381,8 @@ std::uint16_t Upd7801<Link>::pair_address(int mode) {
 
 // ---- arithmetic ----
 
-template <class Link>
-std::uint8_t Upd7801<Link>::add(int left, int right, int carry) {
+template <class Link, bool Cmos>
+std::uint8_t Upd7801<Link, Cmos>::add(int left, int right, int carry) {
   const int sum = left + right + carry;
   set_flag(kZero, (sum & 0xFF) == 0);
   set_flag(kCarry, sum > 0xFF);
@@ -336,8 +390,8 @@ std::uint8_t Upd7801<Link>::add(int left, int right, int carry) {
   return static_cast<std::uint8_t>(sum & 0xFF);
 }
 
-template <class Link>
-std::uint8_t Upd7801<Link>::subtract(int left, int right, int borrow) {
+template <class Link, bool Cmos>
+std::uint8_t Upd7801<Link, Cmos>::subtract(int left, int right, int borrow) {
   const int difference = left - right - borrow;
   set_flag(kZero, (difference & 0xFF) == 0);
   set_flag(kCarry, difference < 0);
@@ -345,8 +399,8 @@ std::uint8_t Upd7801<Link>::subtract(int left, int right, int borrow) {
   return static_cast<std::uint8_t>(difference & 0xFF);
 }
 
-template <class Link>
-std::uint8_t Upd7801<Link>::operate(Operation operation, std::uint8_t left, std::uint8_t right) {
+template <class Link, bool Cmos>
+std::uint8_t Upd7801<Link, Cmos>::operate(Operation operation, std::uint8_t left, std::uint8_t right) {
   const int carry = (psw & kCarry) != 0 ? 1 : 0;
   const auto logic = [this](int value) {
     set_flag(kZero, value == 0);
@@ -413,8 +467,8 @@ std::uint8_t Upd7801<Link>::operate(Operation operation, std::uint8_t left, std:
   return result;
 }
 
-template <class Link>
-std::uint8_t Upd7801<Link>::step(std::uint8_t value, bool up) {
+template <class Link, bool Cmos>
+std::uint8_t Upd7801<Link, Cmos>::step(std::uint8_t value, bool up) {
   const bool carry = (psw & kCarry) != 0;
   const std::uint8_t result = up ? add(value, 1, 0) : subtract(value, 1, 0);
   skip_if((psw & kCarry) != 0);
@@ -422,8 +476,8 @@ std::uint8_t Upd7801<Link>::step(std::uint8_t value, bool up) {
   return result;
 }
 
-template <class Link>
-void Upd7801<Link>::decimal_adjust() {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::decimal_adjust() {
   const int low = r[A] & 0x0F;
   const int high = r[A] >> 4;
   const bool carry = (psw & kCarry) != 0;
@@ -445,8 +499,8 @@ void Upd7801<Link>::decimal_adjust() {
 
 // ---- instructions ----
 
-template <class Link>
-void Upd7801<Link>::instruction(std::uint8_t opcode) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction(std::uint8_t opcode) {
   if (opcode >= 0xC0) { // JR: six bits, signed
     const int offset = (opcode & 0x1F) - (opcode & 0x20);
     pc = static_cast<std::uint16_t>(pc + offset);
@@ -647,8 +701,8 @@ void Upd7801<Link>::instruction(std::uint8_t opcode) {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::instruction_48(int code) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction_48(int code) {
   const int row = code >> 4;
   const int column = code & 0x0F;
   const int carry = (psw & kCarry) != 0 ? 1 : 0;
@@ -744,9 +798,9 @@ void Upd7801<Link>::instruction_48(int code) {
 }
 
 // The registers of the instructions 4C, 4D and 64: the ports and the masks.
-template <class Link>
-std::uint8_t Upd7801<Link>::read_special(int index) {
-  constexpr std::uint8_t kPinsOfC = 0x87;
+template <class Link, bool Cmos>
+std::uint8_t Upd7801<Link, Cmos>::read_special(int index) {
+  constexpr std::uint8_t kPinsOfC = Cmos ? 0xFF : 0x87;
   switch (index) {
   case 0:
     return port_a_;
@@ -763,8 +817,8 @@ std::uint8_t Upd7801<Link>::read_special(int index) {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::write_special(int index, std::uint8_t value) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::write_special(int index, std::uint8_t value) {
   switch (index) {
   case 0:
     port_a_ = value;
@@ -795,13 +849,16 @@ void Upd7801<Link>::write_special(int index, std::uint8_t value) {
   case 8:
     serial_ = value;
     break;
+  case 9: // TMM
+    timer_mode_ = value;
+    break;
   default:
     break;
   }
 }
 
-template <class Link>
-void Upd7801<Link>::instruction_4d(int code) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction_4d(int code) {
   if (code < 0xC0) {
     link_.write(static_cast<std::uint16_t>(r[B] << 8 | code), r[A]);
   } else {
@@ -809,16 +866,16 @@ void Upd7801<Link>::instruction_4d(int code) {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::instruction_60(int code) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction_60(int code) {
   const auto named = static_cast<std::size_t>(code & 7);
   const std::size_t target = (code & 0x80) != 0 ? std::size_t{A} : named;
   const std::size_t other = (code & 0x80) != 0 ? named : std::size_t{A};
   r[target] = operate(upd7801::operation_of(code), r[target], r[other]);
 }
 
-template <class Link>
-void Upd7801<Link>::instruction_64(int code) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction_64(int code) {
   const int named = code & 7;
   const std::uint8_t value = fetch();
   const Operation operation = upd7801::operation_of(code);
@@ -836,8 +893,8 @@ void Upd7801<Link>::instruction_64(int code) {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::instruction_70(int code) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction_70(int code) {
   const auto named = static_cast<std::size_t>(code & 7);
   if (code >= 0x80) {
     if (named > 0) {
@@ -869,16 +926,16 @@ void Upd7801<Link>::instruction_70(int code) {
   }
 }
 
-template <class Link>
-void Upd7801<Link>::instruction_74(int code) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::instruction_74(int code) {
   const std::uint16_t address = fetch_working();
   if ((code & 0x87) == 0x80) {
     r[A] = operate(upd7801::operation_of(code), r[A], link_.read(address));
   }
 }
 
-template <class Link>
-void Upd7801<Link>::sync_state(emu::StateArchive& archive) {
+template <class Link, bool Cmos>
+void Upd7801<Link, Cmos>::sync_state(emu::StateArchive& archive) {
   archive.section("upd7801", 1, [&] {
     archive.sync_array("registers", std::span(r));
     archive.sync_array("shadow", std::span(shadow));
@@ -904,6 +961,10 @@ void Upd7801<Link>::sync_state(emu::StateArchive& archive) {
     archive.sync("serial_left", serial_left_);
     archive.sync("serial_in", serial_in_);
     archive.sync("serial_clock", serial_clock_);
+    if constexpr (Cmos) {
+      archive.sync("timer_mode", timer_mode_);
+      archive.sync("timer_out", timer_out_);
+    }
   });
 }
 

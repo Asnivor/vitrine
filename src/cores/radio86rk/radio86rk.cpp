@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ussr/radio86.cpp, radio86.h, radio86_m.cpp (Miodrag Milanovic; the Radio-86RK
+// Derived from: MAME @ db241df3f0
+//               src/mame/ussr/radio86.cpp, radio86.h, radio86_m.cpp (Miodrag Milanovic; the Radio-86RK
 //   memory map, reset shadow and PPI wiring), mikrosha.cpp and apogee.cpp (the Mikrosha and Apogey BK-01
 //   maps, PPI/PIT wiring and character generators), and src/lib/formats/rk_cas.cpp (the cassette formats);
 //   BSD-3-Clause, see licenses/MAME-radio86-BSD-3-Clause.txt.

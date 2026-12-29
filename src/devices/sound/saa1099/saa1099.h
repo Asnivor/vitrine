@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1998-2004 Dave Hooper; (c) 2004-2025 Dave Hooper and Simon Owen (SAASound)
-// Derived from: SAASound src/SAAFreq.cpp, SAANoise.cpp, SAAEnv.cpp, SAAAmp.cpp, SAADevice.cpp
+// Derived from: SAASound @ 3d92322030 src/SAAFreq.cpp, SAANoise.cpp, SAAEnv.cpp, SAAAmp.cpp, SAADevice.cpp
 //               (github.com/stripwax/SAASound, BSD-3-Clause: licenses/SAASound-BSD-3-Clause.txt)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

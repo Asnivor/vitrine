@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Tests.Emulation.Cores/Floppy/Upd765CommandSetTests.cs
+// Derived from: BizHawk (not upstream) src/BizHawk.Tests.Emulation.Cores/Floppy/Upd765CommandSetTests.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The uPD765's READ A TRACK and the three SCANs, after the NEC datasheet (Table 4 for the scan

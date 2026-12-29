@@ -1,0 +1,367 @@
+{
+  "core": "gameboy",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "Game Boy",
+      "sync": {
+        "model": "dmg",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - 01"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "2ca2ad4d9a7d303e",
+        "audio": "7168837edd3f6417",
+        "memory": "d6de2e817870e4a4",
+        "lag_frames": 154
+      }
+    },
+    {
+      "name": "Game Boy Pocket",
+      "sync": {
+        "model": "pocket",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "277da61d4a9090bb",
+        "audio": "83dae9da9448bb00",
+        "memory": "ef50bf337515d1d3",
+        "lag_frames": 154
+      }
+    },
+    {
+      "name": "Game Boy Light",
+      "sync": {
+        "model": "light",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - FF"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c48b5b9ede7d3b1d",
+        "audio": "83dae9da9448bb00",
+        "memory": "ef50bf337515d1d3",
+        "lag_frames": 154
+      }
+    },
+    {
+      "name": "Game Boy Color",
+      "sync": {
+        "model": "color",
+        "boot_rom": "false"
+      },
+      "media": {
+        "cartridge": "gameboy.bin"
+      },
+      "frames": 340,
+      "keys": [
+        {
+          "from": 240,
+          "to": 246,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 256,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 260,
+          "to": 266,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 276,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 286,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 296,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 300,
+          "to": 306,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 310,
+          "to": 316,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "\nRAM GOOD",
+          "VIDEO RAM GOOD",
+          "BANKS GOOD",
+          "LINES 10",
+          "VOICES DONE",
+          "ALL KEYS SEEN",
+          "TEST - 11",
+          "COLOR GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "e2b00ab97567f71b",
+        "audio": "605204c8c1e6d246",
+        "memory": "693c186247cb5034",
+        "lag_frames": 157
+      }
+    }
+  ]
+}

@@ -860,9 +860,9 @@
         ]
       },
       "digests": {
-        "video": "dc4f8473a56fa543",
+        "video": "53b3c7008ea8013b",
         "audio": "4ede50c68ac2df50",
-        "memory": "d60630b103521144",
+        "memory": "81740ccd1a6dc51c",
         "lag_frames": 442
       }
     },

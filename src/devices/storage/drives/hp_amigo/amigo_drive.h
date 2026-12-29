@@ -6,6 +6,7 @@
 #include "devices/storage/drives/hp_amigo/hpib_lines.h"
 #include "emu/state_archive.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -14,8 +15,9 @@
 
 namespace vitrine::devices {
 
-// A disk unit on the HP-IB that speaks HP's "Amigo" command set, as the Series 80's Mass Storage ROM drives it: an
-// HP 82901M, two 5.25-inch drives of 270K (33 cylinders, 2 heads, 16 sectors of 256 bytes) behind one HP-IB address.
+// A disk unit on the HP-IB that speaks HP's "Amigo" command set, as the Series 80's Mass Storage ROM and the HP 150
+// drive it: an HP 82901M, two 5.25-inch drives of 270K (33 cylinders, 2 heads, 16 sectors of 256 bytes) behind one
+// HP-IB address, or another unit by its Model.
 // It is a model of the unit at the level of the cable: the handshake of the three wires, the addressing, the
 // parallel poll, and the commands' answers. Nothing of the unit's own electronics or program is here, and nothing of
 // the disk's surface: a disk is its sectors in order (a LIF volume, or whatever the machine wrote).
@@ -23,7 +25,7 @@ namespace vitrine::devices {
 // What it answers (written from the Amigo command set as HP's 9895A and 82901 manuals describe it, and from what
 // the HP-85's and HP-86B's ROMs send; see the README for what was seen to work):
 //
-//   Identify (UNT, then this address as a secondary)   01 04
+//   Identify (UNT, then this address as a secondary)   the model's two bytes: 01 04
 //   Listen, secondary 08, 0A, 0B or 0C: a command, its opcode first
 //     02 unit cyl cyl head sector   Seek              0C 0 cyl cyl head sector   Set address record
 //     03 unit                       Request status (then talk 08: four bytes)
@@ -48,14 +50,39 @@ public:
   static constexpr std::size_t kSectorBytes = 256;
   static constexpr std::size_t kDiskBytes = static_cast<std::size_t>(kCylinders) * kHeads * kSectors * kSectorBytes;
 
-  // A disk in a unit: the machine's slot owns the bytes (kDiskBytes of them).
+  // What the unit is. One with a single drive answers for any other as for a drive with no disk.
+  struct Model {
+    std::array<std::uint8_t, 2> identity{0x01, 0x04}; // an 82901, or the 3.5-inch 9121
+    int units = kUnits;
+    int cylinders = kCylinders;
+    int heads = kHeads;
+    int sectors = kSectors;
+
+    [[nodiscard]] constexpr std::size_t disk_sectors() const {
+      return static_cast<std::size_t>(cylinders) * static_cast<std::size_t>(heads) * static_cast<std::size_t>(sectors);
+    }
+    [[nodiscard]] constexpr std::size_t disk_bytes() const { return disk_sectors() * kSectorBytes; }
+  };
+  // The hard disk of a 9133XV, 14.5 MB: as its own ROM (09133-15520) names it at E002.
+  static constexpr Model kHp9133xv{{0x01, 0x0F}, 1, 306, 6, 31};
+
+  // A disk in a unit: the machine's slot owns the bytes (the model's disk_bytes() of them).
   struct Disk {
     std::vector<std::uint8_t> data;
     bool write_protected = false;
-    bool changed = false; // written to since it came
+    std::vector<std::uint8_t> written; // the sectors written to since it came, a bit each
+
+    [[nodiscard]] bool changed() const { return !written.empty(); }
+    void note_written(std::size_t sector) {
+      written.resize(std::max(written.size(), (data.size() / kSectorBytes + 7) / 8));
+      written[sector / 8] |= static_cast<std::uint8_t>(1 << (sector % 8));
+    }
   };
 
-  explicit AmigoDrive(std::uint8_t address) : address_(address) {}
+  explicit AmigoDrive(std::uint8_t address) : AmigoDrive(address, Model{}) {}
+  AmigoDrive(std::uint8_t address, const Model& model) : model_(model), address_(address) {}
+
+  [[nodiscard]] const Model& model() const { return model_; }
 
   void reset(); // power-on
   // Another disk in a unit, or none (nullptr).
@@ -96,6 +123,7 @@ private:
 
   void note(std::uint8_t byte, std::uint16_t flags);
   void command_byte(std::uint8_t byte);
+  bool ends_message() const;
   void data_byte(std::uint8_t byte, bool last);
   void secondary(std::uint8_t number);
   void run_command();
@@ -103,15 +131,16 @@ private:
   void end_listening();
   void clear();
   void finish(std::uint8_t status); // a command is done: its status, DSJ and the parallel poll
-  [[nodiscard]] Disk* disk() { return disks_[unit_ & 1u]; }
+  [[nodiscard]] Disk* disk() { return unit_ < model_.units ? disks_[unit_] : nullptr; }
   [[nodiscard]] bool ready_for_access(bool writing);
-  [[nodiscard]] std::size_t sector_offset() const;
+  [[nodiscard]] std::size_t sector_number() const;
   void next_sector();
   void load_sector();
   void start_sending(Sending what, std::size_t count);
   void sent_all();
   void fill_status();
 
+  const Model model_;
   const std::uint8_t address_;
   std::array<Disk*, kUnits> disks_{};
   HpibLines lines_;

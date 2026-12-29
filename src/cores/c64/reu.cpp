@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (C) the VICE team (Andreas Boose, Spiro Trikaliotis, Jouko Valta, Richard Hable, Ettore Perazzoli)
-// Derived from: VICE src/c64/cart/reu.c (GPL-2.0-or-later), and src/ram.c's ram_init_with_pattern for the
+// Derived from: VICE @ 24875d3bab src/c64/cart/reu.c (GPL-2.0-or-later), and src/ram.c's ram_init_with_pattern for the
 // power-on pattern
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

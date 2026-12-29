@@ -23,6 +23,7 @@
 #include "devices/bus/apple2/videoterm/videoterm.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6502/m6502_disassembler.h"
+#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/disk2/disk2.h"
 #include "devices/storage/tape/deck/tape_deck.h"
@@ -61,6 +62,7 @@ const SettingsSchema& sync_schema_instance() {
                 {"Pravetz82", "Pravetz 82"},
                 {"Pravetz8M", "Pravetz 8M"},
                 {"IIe", "Apple IIe"},
+                {"MPF3", "Multitech MPF-III"},
                 {"CEC1", "China Education Computer I"},
                 {"CECE", "China Education Computer E"},
                 {"CECG", "China Education Computer G"},
@@ -113,6 +115,9 @@ const SettingsSchema& sync_schema_instance() {
     s.add_enum("unitron_language", "Language", "BASIC's messages and the characters, in the ROMs of each.",
                "Portuguese", {{"Portuguese", "Portuguese"}, {"English", "English"}})
         .for_models({"Unitron"});
+    s.add_enum("mpf3_rom", "MPF-III ROM", "The version of Multitech's system ROM.", "1.3",
+               {{"1.3", "MOS 1.3"}, {"1.1", "MOS 1.1"}})
+        .for_models({"MPF3"});
     s.add_enum("cec_rom", "CEC-I ROM", "The China Education Computer I's ROM.", "1.21",
                {{"1.21", "1.21"}, {"1.1", "1.1"}, {"SelfTest", "Self test"}})
         .for_models({"CEC1"});
@@ -126,7 +131,7 @@ const SettingsSchema& sync_schema_instance() {
         .for_models({"IIc", "IIc Plus", "Laser128", "Laser128EX", "Laser128EX2"});
     s.add_bool("disk_card", "Disk II card", "Install a Disk II card in slot 6 on the Apple II through IIe.", true);
     s.add_bool("mockingboard", "Mockingboard", "Install a Mockingboard, a stereo sound card, in slot 4.", true)
-        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe", "MPF3",
                      "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool("parallel_card", "Printer card",
                "Install Apple's parallel card in slot 1, with a printer. What it prints goes to a file.", true)
@@ -134,27 +139,27 @@ const SettingsSchema& sync_schema_instance() {
                      "Enhanced IIe", "TK3000"});
     s.add_bool("mouse_card", "Mouse card",
                "Install Apple's mouse card, in slot 4 or, beside a Mockingboard, in slot 5.", false)
-        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe", "MPF3",
                      "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool("hard_disk_card", "Hard disk card",
                "Install a card for two hard disks in slot 7. It is out of the way until there is a disk in it.", true)
-        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe", "MPF3",
                      "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool("accelerate", "Accelerate cassette loading", "Runs eight times as fast while a program reads the tape.",
                true)
-        .for_models({"II", "II+", "Unitron", "Pravetz82", "Pravetz8M", "IIe", "Enhanced IIe", "TK3000", "CEC1", "CECE",
-                     "CECG", "CECM", "CEC2000"});
+        .for_models({"II", "II+", "Unitron", "Pravetz82", "Pravetz8M", "IIe", "MPF3", "Enhanced IIe", "TK3000", "CEC1",
+                     "CECE", "CECG", "CECM", "CEC2000"});
     s.add_bool("clock", "Clock card",
                "Install a clock in slot 5, which ProDOS uses by itself to date files. A mouse card in the same slot "
                "takes its place.",
                true)
-        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe", "MPF3",
                      "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_string("rtc_start", "Clock start",
                  "The clock card's date and time when the power comes on (YYYY-MM-DD HH:MM:SS). It keeps no year: "
                  "ProDOS works that out from the weekday, for a few years only.",
                  "1987-06-15 10:00:00")
-        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe",
+        .for_models({"II", "II+", "Ace100", "Ace1000", "Unitron", "IvelUltra", "Pravetz82", "Pravetz8M", "IIe", "MPF3",
                      "Enhanced IIe", "TK3000", "Ace2200"});
     s.add_bool(
          "softcard", "SoftCard",
@@ -358,7 +363,11 @@ public:
     } else if (is_cec(model_) || is_early_ace(model_)) {
       caps_ = add_key("Caps Lock");
     } else if (later_) {
-      caps_ = add_key("Caps Lock");
+      if (model_ == Model::Mpf3) { // whose Caps Lock is a key of its matrix
+        alt_ = add_key("Alt");
+      } else {
+        caps_ = add_key("Caps Lock");
+      }
       open_ = add_key("Open Apple");
       closed_ = add_key("Closed Apple");
       if (compact_ && model_ != Model::Ace500 && !plus_)
@@ -508,6 +517,9 @@ public:
     if (mockingboard_) {
       mockingboard_->end_frame(synth_, kLines * kClocksPerLine);
     }
+    if (sound_chip_) {
+      sound_chip_->end_frame(synth_);
+    }
     const auto samples = synth_.end_frame(kLines * kClocksPerLine);
     audio_ = flags.render_audio ? samples : std::span<const std::int16_t>{};
     ++counters_.frame;
@@ -653,6 +665,9 @@ public:
       if (clock_card_ && !(ar.is_reading() && ar.section_version() < 7)) {
         clock_card_->sync_state(ar);
       }
+      if (sound_chip_) {
+        ar.section("Sound", 1, [&] { sound_chip_->sync_state(ar); });
+      }
       synth_.sync_state(ar);
     });
   }
@@ -736,6 +751,9 @@ private:
     }
     if (board_) {
       board_->reset();
+    }
+    if (sound_chip_) {
+      sound_chip_->reset();
     }
     if (mockingboard_) {
       mockingboard_->reset();
@@ -961,7 +979,16 @@ private:
         clone_keyboard_.emplace<IvelKeyboard>(firmware_.keyboard);
       } else if (model_ == Model::Tk3000) {
         clone_keyboard_.emplace<Tk3000Keyboard>(firmware_.keyboard);
+      } else if (model_ == Model::Mpf3) {
+        clone_keyboard_.emplace<Mpf3Keyboard>(firmware_.keyboard);
       }
+    }
+    if (model_ == Model::Mpf3) {
+      constexpr int kChipHz = 894'886; // the 7 MHz clock over eight, as MAME has it
+      sound_chip_.emplace();
+      sound_chip_->set_variant(devices::Ay3891x::Variant::AY_3_8912);
+      sound_chip_->set_pan(devices::Ay3891x::Pan::Mono);
+      sound_chip_->init(kChipHz, static_cast<int>(kMasterHz), kLines * kClocksPerLine);
     }
   }
   [[nodiscard]] bool prints_in_parallel() const {
@@ -995,6 +1022,7 @@ private:
     clone_matrix_.clear();
     clone_matrix_.shift = input.pressed(shift_);
     clone_matrix_.control = input.pressed(ctrl_);
+    clone_matrix_.alt = pressed(input, alt_);
     clone_matrix_.repeat = pressed(input, repeat_);
     clone_matrix_.caps = pressed(input, caps_);
     for (unsigned i = 0; i < clone_keys_.size(); ++i) {
@@ -1457,6 +1485,12 @@ private:
       if (const int value = board_->peek_port(port, switches_.altzp); value >= 0)
         return static_cast<std::uint8_t>(value);
     }
+    if (sound_chip_ && port == 0x75) { // the MPF-III's
+      return static_cast<std::uint8_t>(sound_chip_->read());
+    }
+    if (const auto* keyboard = std::get_if<Mpf3Keyboard>(&clone_keyboard_); keyboard != nullptr && port == 0x27) {
+      return status(keyboard->alternate());
+    }
     if (port < 0x10)
       return key_;
     if (later_) {
@@ -1524,6 +1558,12 @@ private:
     board_->write_port(port, value);
     if (board_->prints(port) && printed_.size() < printed_.capacity()) {
       printed_.push_back(value);
+    }
+    if (sound_chip_ && port == 0x77) {
+      sound_chip_->select_register(value & 0x0F);
+    } else if (sound_chip_ && port == 0x76) {
+      sound_chip_->update(synth_, frame_clock());
+      sound_chip_->write(value);
     }
   }
 
@@ -1605,7 +1645,7 @@ private:
       }
     } else if ((port == 0x5e || port == 0x5f) && later_ && switches_.ioudis) {
       switches_.double_res = port == 0x5e;
-    } else if (port >= 0x70 && (port < 0x78 || (!later_ && port <= 0x7f))) {
+    } else if (port >= 0x70 && (port < 0x78 || (!later_ && port <= 0x7f)) && !(sound_chip_ && port >= 0x75)) {
       for (unsigned p = 0; p < 4; ++p)
         paddle_expiry_[p] = master_ + 120 + 157 * paddle_values_[p];
     } else if ((port == 0x7e || port == 0x7f || (iic_ && port >= 0x78)) && port <= 0x7f && later_ && writing) {
@@ -2213,9 +2253,10 @@ private:
   std::optional<LaserKeyboard> laser_keyboard_;
   std::optional<CloneBoard> board_;
   std::span<const CloneKey> clone_keys_;
-  std::variant<std::monostate, UnitronKeyboard, Tk3000Keyboard, IvelKeyboard> clone_keyboard_;
+  std::variant<std::monostate, UnitronKeyboard, Tk3000Keyboard, IvelKeyboard, Mpf3Keyboard> clone_keyboard_;
   KeyMatrix clone_matrix_;
   std::uint8_t annunciators_ = 0; // the game port's outputs, which two keyboards see
+  std::optional<devices::Ay3891x> sound_chip_; // the MPF-III's
   std::array<std::size_t, 12> function_keys_{};
   std::uint16_t function_held_ = 0;
   bool all_codes_ = pravetz_ || model_ == Model::Unitron || model_ == Model::IvelUltra || is_early_ace(model_);
@@ -2273,7 +2314,7 @@ private:
     return none;
   }();
   std::size_t shift_ = kNoButton, ctrl_ = kNoButton, caps_ = kNoButton, repeat_ = kNoButton;
-  std::size_t open_ = kNoButton, closed_ = kNoButton, columns_ = kNoButton, power_ = 0, reset_ = 0;
+  std::size_t alt_ = kNoButton, open_ = kNoButton, closed_ = kNoButton, columns_ = kNoButton, power_ = 0, reset_ = 0;
   std::array<std::size_t, 4> paddles_{};
   std::array<std::array<std::size_t, 4>, 2> directions_{};
   std::array<std::size_t, 3> buttons_{};
@@ -2326,6 +2367,8 @@ public:
         {"Ace100|Ace1000", "", "", "", "", "5.25-inch disk (Disk II)"},
         {"IvelUltra", "MOS 6502, 1.02 MHz; Motorola 6802 for the keyboard", "", "", "", "5.25-inch disk (Disk II)"},
         {"IIe", "", "Apple IOU and MMU", "", "128K", ""},
+        {"MPF3", "MOS 6502, 1.02 MHz; Intel 8035 for the keyboard", "Multitech gate arrays", "beeper, AY-3-8912",
+         "128K", ""},
         {"CEC1|CECE|CECG|CECM|CEC2000", "", "gate arrays, Chinese character ROM", "", "64K", ""},
         {"CECM", "", "", "", "", "cassette"},
         {"TK3000", "65C02 (a CMOS 6502), 1.02 MHz; Zilog Z80 for the keyboard", "Microdigital's gate arrays", "",
@@ -2382,7 +2425,7 @@ public:
       }
       for (const auto* rom :
            {&kAceCharacter, &kUnitronCharacter, &kCecCharacter, &kTk3000Character, &kFranklinCharacter, &kIvelCharacter,
-            &kUnitronKeyboard, &kIvelKeyboard, &kTk3000KeyboardRom}) {
+            &kUnitronKeyboard, &kIvelKeyboard, &kTk3000KeyboardRom, &kMpf3Character, &kMpf3KeyboardRom}) {
         add(std::span(rom, 1));
       }
       add(kCharacter);

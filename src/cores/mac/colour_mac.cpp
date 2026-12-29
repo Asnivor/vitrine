@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Nathan Woods, Raphael Nabet, R. Belmont, O. Galibert
-// Derived from: MAME src/mame/apple/macii.cpp and maciici.cpp (the wiring and the memory maps), rbv.cpp
-// Derived from: MAME src/devices/cpu/m68000/m68kmmu.h
+// Derived from: MAME @ db241df3f0 src/mame/apple/macii.cpp and maciici.cpp (the wiring and the memory maps), rbv.cpp
+// Derived from: MAME @ db241df3f0 src/devices/cpu/m68000/m68kmmu.h
 //               (the address translation unit), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

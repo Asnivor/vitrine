@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/apple/apple2e.cpp and src/devices/bus/a2kbd/videnh2.cpp
+// Derived from: MAME @ db241df3f0 src/mame/apple/apple2e.cpp, mpf3kbd.cpp and src/devices/bus/a2kbd/videnh2.cpp
 // (BSD-3-Clause, copyright-holders R. Belmont and AJR)
-// Derived from: MAME src/devices/bus/a2kbd/ivelultrkb.cpp (BSD-3-Clause, copyright-holders AJR)
+// Derived from: MAME @ db241df3f0 src/devices/bus/a2kbd/ivelultrkb.cpp (BSD-3-Clause, copyright-holders AJR)
 
 #pragma once
 
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/cpu/m6801/m6801.h"
+#include "devices/cpu/mcs48/mcs48.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/io/mc6821/mc6821.h"
 #include "emu/state_archive.h"
@@ -24,10 +25,10 @@ namespace vitrine::cores::apple2 {
 
 // What the machine tells its keyboard: the keys held, by line and bit of the matrix, and the ones wired apart.
 struct KeyMatrix {
-  static constexpr std::size_t kLines = 9;
+  static constexpr std::size_t kLines = 11;
 
   std::array<std::uint16_t, kLines> lines{};
-  bool shift = false, control = false, caps = false, repeat = false;
+  bool shift = false, control = false, alt = false, caps = false, repeat = false;
   bool annunciator1 = false, annunciator3 = false;
   bool waiting = false;  // the machine hasn't taken the last code
   bool blanking = false; // the frame's
@@ -162,6 +163,112 @@ private:
   bool pending_ = false;
   unsigned owed_ = 0, position_ = 0;
   devices::Z80<Link> cpu_;
+};
+
+// The MPF-III's: an 8035 in a keyboard of its own, which sends each character down a serial line.
+class Mpf3Keyboard {
+public:
+  static constexpr std::size_t kRomSize = 0x800;
+
+  explicit Mpf3Keyboard(std::vector<std::uint8_t> rom) : rom_(program(std::move(rom))), cpu_(Link{this}, rom_) {
+    reset();
+  }
+
+  void reset() {
+    cpu_.reset();
+    port1_ = port2_ = 0xFF;
+    sent_ = kIdle;
+    shift_register_ = 0;
+    pending_ = alternate_ = false;
+  }
+  bool run_line(const KeyMatrix& keys, unsigned clocks) {
+    keys_ = &keys;
+    owed_ += static_cast<std::int32_t>(clocks);
+    while (owed_ >= 0) {
+      owed_ -= cpu_.step() * kClocksPerCycle;
+    }
+    keys_ = nullptr;
+    return std::exchange(pending_, false);
+  }
+  [[nodiscard]] std::uint8_t code() const { return code_; }
+  [[nodiscard]] bool any_key() const { return (sent_ & 0x10) != 0; }
+  // The last came from ALT, a function key or Caps Lock, which the ROM turns into words.
+  [[nodiscard]] bool alternate() const { return alternate_; }
+
+  void sync_state(emu::StateArchive& ar) {
+    ar.section("Mpf3Keyboard", 1, [&] {
+      cpu_.sync_state(ar);
+      ar.sync("Port1", port1_);
+      ar.sync("Port2", port2_);
+      ar.sync("Sent", sent_);
+      ar.sync("Shifted", shift_register_);
+      ar.sync("Code", code_);
+      ar.sync("Pending", pending_);
+      ar.sync("Alternate", alternate_);
+      ar.sync("Owed", owed_);
+    });
+  }
+
+private:
+  // The program is in the second half of a 4K chip.
+  static std::vector<std::uint8_t> program(std::vector<std::uint8_t> chip) {
+    if (chip.size() > kRomSize) {
+      chip.erase(chip.begin(), chip.end() - static_cast<std::ptrdiff_t>(kRomSize));
+    }
+    return chip;
+  }
+
+  static constexpr int kClocksPerCycle = 60; // fifteen of 3.58 MHz
+  static constexpr std::uint8_t kIdle = 0xF0;
+  static constexpr std::uint8_t kData = 0x80, kStrobe = 0x40, kClock = 0x20; // of port 1
+
+  struct Link {
+    Mpf3Keyboard* keyboard;
+    std::uint8_t port_in(int /*port*/) { return 0xFF; }
+    void port_out(int port, std::uint8_t value) {
+      if (port == 1) {
+        keyboard->port1_ = value;
+        keyboard->send(value & 0xF0);
+      } else {
+        keyboard->port2_ = value;
+      }
+    }
+    std::uint8_t bus_in() { return keyboard->read_keys(); }
+    void bus_out(std::uint8_t /*value*/) {}
+    bool t0() { return !keyboard->keys_->control; }
+    bool t1() { return !keyboard->keys_->shift; }
+    bool irq() { return keyboard->keys_->alt; }
+  };
+
+  [[nodiscard]] std::uint8_t read_keys() const {
+    const unsigned scan = port2_ | (port1_ & 7u) << 8;
+    unsigned held = 0;
+    for (std::size_t line = 0; line < KeyMatrix::kLines; ++line) {
+      if ((scan >> line & 1) == 0) {
+        held |= keys_->lines[line];
+      }
+    }
+    return static_cast<std::uint8_t>(~held);
+  }
+  void send(std::uint8_t value) {
+    const auto rises = static_cast<std::uint8_t>(~sent_ & value);
+    if ((rises & kStrobe) != 0 && (sent_ & kData) != 0) {
+      code_ = shift_register_ & 0x7F;
+      alternate_ = (shift_register_ & 0x80) != 0;
+      pending_ = true;
+    }
+    if ((rises & kClock) != 0) {
+      shift_register_ = static_cast<std::uint8_t>((sent_ & kData) | shift_register_ >> 1);
+    }
+    sent_ = value;
+  }
+
+  std::vector<std::uint8_t> rom_;
+  const KeyMatrix* keys_ = nullptr;
+  std::uint8_t port1_ = 0xFF, port2_ = 0xFF, sent_ = kIdle, shift_register_ = 0, code_ = 0;
+  bool pending_ = false, alternate_ = false;
+  std::int32_t owed_ = 0;
+  devices::Mcs48<Link> cpu_;
 };
 
 // Unitron's "teclado inteligente": a 6504 at about 600 kHz, after Videx's Keyboard Enhancer.

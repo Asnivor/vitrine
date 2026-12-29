@@ -392,3 +392,30 @@ TEST_CASE("AY output disconnected is silent, and the generators run on", "[ay389
   CHECK(left_peak(heard) > 1000.0);
   CHECK(std::abs(rising_crossings(heard) - rising_crossings(expected)) <= 1);
 }
+
+TEST_CASE("AY-3-8914: its order of the registers, and the envelope by halves", "[ay3891x]") {
+  std::array<bool, 16> seen{};
+  for (int address = 0; address < 16; ++address) {
+    seen[static_cast<std::size_t>(Ay3891x::ay8914_register(address))] = true;
+  }
+  CHECK(std::ranges::all_of(seen, [](bool one) { return one; }));
+  CHECK(Ay3891x::ay8914_register(4) == 1);
+  CHECK(Ay3891x::ay8914_register(8) == 7);
+
+  // An envelope that stays at its top, through each of the three
+  const auto peak = [](int part) {
+    Ay3891x ay = make_ay();
+    ay.set_variant(Ay3891x::Variant::AY_3_8914);
+    StereoSynth synth = make_synth();
+    write(ay, 0, 50);
+    write(ay, 7, 0x3E);
+    write(ay, 11, 1);
+    write(ay, 13, 0x0D);
+    write(ay, 8, part << 4);
+    CHECK(ay.read() == part << 4);
+    return left_peak(tail(run(ay, synth, kFrame, 400)));
+  };
+  CHECK(peak(3) > peak(2));
+  CHECK(peak(2) > peak(1));
+  CHECK(peak(1) > 0.0);
+}

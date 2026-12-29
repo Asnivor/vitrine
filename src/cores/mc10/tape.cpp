@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods
-// Derived from: MAME src/lib/formats/coco_cas.cpp, coco_cas.h (the CoCo CAS block finder and modulated waveform)
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/coco_cas.cpp, coco_cas.h (the CoCo CAS block finder and modulated waveform)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 
 #include "cores/mc10/tape.h"

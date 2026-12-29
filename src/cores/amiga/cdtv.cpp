@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: Minimig-AGA (MiSTer) rtl/cdtv_bridge.v, rtl/cpu_wrapper.v, rtl/cdtv_nvram.v and Main_MiSTer
+// Derived from: Minimig-AGA (MiSTer) @ cae1196083
+//               rtl/cdtv_bridge.v, rtl/cpu_wrapper.v, rtl/cdtv_nvram.v and Main_MiSTer
 // support/minimig/cdtv_cd.cpp (all GPL-3.0-or-later); see cdtv.h.
 
 #include "cores/amiga/cdtv.h"

@@ -6,6 +6,7 @@
 #include "devices/video/cdp1861/cdp1861.h"
 #include "emu/core.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -32,7 +33,14 @@ public:
   // `scale` widens each dot, for a machine that draws something finer over the picture.
   PixieScreen(const devices::Cdp1861Timing& timing, const Window& window, int scale = 1)
       : chip_(timing), window_(window), scale_(scale),
-        frame_(static_cast<std::size_t>(width()) * static_cast<std::size_t>(window.lines), 0xFF000000u) {}
+        frame_(static_cast<std::size_t>(width()) * static_cast<std::size_t>(window.lines), 0xFF000000u) {
+    for (std::size_t colour = 0; colour < palette_.size(); ++colour) {
+      palette_[colour] = devices::Cdp1861::rgb(static_cast<std::uint8_t>(colour));
+    }
+  }
+
+  // For a machine whose colours aren't the chip's: what the raster's sixteen numbers stand for.
+  void set_palette(const std::array<std::uint32_t, 16>& palette) { palette_ = palette; }
 
   [[nodiscard]] devices::Cdp1861& chip() { return chip_; }
   [[nodiscard]] int width() const { return kDots * scale_; }
@@ -50,7 +58,7 @@ public:
                                static_cast<std::ptrdiff_t>(line + window_.first_line) * devices::Cdp1861::kLineDots +
                                kFirstDot;
       for (int dot = 0; dot < kDots; ++dot) {
-        const std::uint32_t colour = devices::Cdp1861::rgb(in[dot]);
+        const std::uint32_t colour = palette_[in[dot] & 0x0F];
         for (int copy = 0; copy < scale_; ++copy) {
           *out++ = colour;
         }
@@ -67,6 +75,7 @@ private:
   devices::Cdp1861 chip_;
   Window window_;
   int scale_;
+  std::array<std::uint32_t, 16> palette_{};
   std::vector<std::uint32_t> frame_;
 };
 

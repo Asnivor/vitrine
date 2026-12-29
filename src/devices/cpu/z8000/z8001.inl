@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/cpu/z8000/z8000.cpp and z8000ops.hxx (BSD-3-Clause, copyright-holders Juergen
+// Derived from: MAME @ db241df3f0
+//               src/devices/cpu/z8000/z8000.cpp and z8000ops.hxx (BSD-3-Clause, copyright-holders Juergen
 //               Buchmueller, Ernesto Corvi)
 
 #pragma once

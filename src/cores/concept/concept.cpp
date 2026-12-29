@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Raphael Nabet, Brett Wyer
-// Derived from: MAME src/mame/concept/concept.cpp and concept_m.cpp (the memory map, the I/O decoding, the VIA's ports,
+// Derived from: MAME @ db241df3f0
+//               src/mame/concept/concept.cpp and concept_m.cpp (the memory map, the I/O decoding, the VIA's ports,
 // the interrupt levels and where the picture is in memory), and src/devices/bus/a2bus/corvfdc01.cpp (BSD-3-Clause,
 // R. Belmont: the floppy card's two registers)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

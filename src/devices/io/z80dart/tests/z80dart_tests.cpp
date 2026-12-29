@@ -211,3 +211,46 @@ TEST_CASE("Z80 DART as a uPD7201: its vector's bits, its pending bit and its und
   d.write(0, true, 0xC0);
   CHECK((d.read(0, true) & 0x40) == 0);
 }
+
+TEST_CASE("Z80 DART: CTS holds characters back where the machine and the program want it", "[z80dart]") {
+  for (const bool wanted : {false, true}) {
+    Z80Dart d;
+    Line line;
+    d.set_auto_enables(true);
+    setup(d, line);
+    d.write(0, true, 0x03);
+    d.write(0, true, wanted ? 0xE1 : 0xC1);
+    d.set_cts(0, false);
+    d.write(0, false, 'A');
+    for (int i = 0; i < 200; ++i) {
+      d.clock(0);
+    }
+    CHECK(line.sent.size() == (wanted ? 0 : 1));
+    CHECK(((d.read(0, true) & 0x04) == 0) == wanted); // it is still in the buffer
+    d.set_cts(0, true);
+    for (int i = 0; i < 200; ++i) {
+      d.clock(0);
+    }
+    CHECK(line.sent.size() == 1);
+  }
+}
+
+TEST_CASE("Z80 DART: its ready line asks for a character to send, or to be read", "[z80dart]") {
+  Z80Dart d;
+  Line line;
+  setup(d, line);
+  CHECK_FALSE(d.ready(0));
+  d.write(0, true, 0x01);
+  d.write(0, true, 0xC0); // on, for sending
+  CHECK(d.ready(0));
+  d.write(0, false, 'A');
+  d.write(0, false, 'B');
+  CHECK_FALSE(d.ready(0));
+  d.write(0, true, 0x03);
+  d.write(0, true, 0xC1);
+  d.write(0, true, 0x01);
+  d.write(0, true, 0xE0); // for receiving
+  CHECK_FALSE(d.ready(0));
+  d.receive(0, 'C');
+  CHECK(d.ready(0));
+}

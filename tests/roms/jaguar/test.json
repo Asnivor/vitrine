@@ -1,0 +1,123 @@
+{
+  "core": "jaguar",
+  "firmware": {
+    "jaguar.boot": {
+      "file": "jaguar.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 16
+    },
+    "jaguar.cd": {
+      "file": "unit.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 64
+    }
+  },
+  "cases": [
+    {
+      "name": "NTSC with a cartridge and both controllers",
+      "sync": {
+        "model": "ntsc"
+      },
+      "media": {
+        "cartridge": "cartridge.j64"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 300,
+          "press": [
+            "P1 Up",
+            "P1 B",
+            "P1 Hash",
+            "P2 Option",
+            "P2 7"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM       GOOD",
+          "GPU       00000000",
+          "DSP       00000000",
+          "BLITTER   GOOD",
+          "EEPROM    GOOD",
+          "CARTRIDGE VITRINE CARTRIDGE",
+          "OBJECT    08"
+        ]
+      },
+      "digests": {
+        "video": "dab02ca26c41b30f",
+        "audio": "a909c9a750cda55a",
+        "memory": "f34e3f09061ae7d6",
+        "lag_frames": 250
+      }
+    },
+    {
+      "name": "PAL in the console's own colours, without a cartridge",
+      "sync": {
+        "model": "pal"
+      },
+      "media": {},
+      "frames": 300,
+      "keys": [
+        {
+          "from": 200,
+          "to": 300,
+          "press": [
+            "P1 A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM       GOOD",
+          "GPU       00000000",
+          "DSP       00000000",
+          "BLITTER   GOOD",
+          "CARTRIDGE NONE"
+        ]
+      },
+      "digests": {
+        "video": "690129d716609cfe",
+        "audio": "9c56fc364bd51ff9",
+        "memory": "369b6dc9db0ba146",
+        "lag_frames": 221
+      }
+    },
+    {
+      "name": "The Jaguar CD with a disc of two sessions",
+      "sync": {
+        "model": "cd-ntsc"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 320,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CARTRIDGE JAGUAR CD, VITRINE UNIT",
+          "EEPROM    GOOD",
+          "DRIVE     0301 5402 170A",
+          "SESSIONS  0101000300 0203022320",
+          "TRACK     02022300 03022314",
+          "DATA      GOOD THE DISC SAYS SO",
+          "CALLS     00C8",
+          "PAIRS     16"
+        ]
+      },
+      "digests": {
+        "video": "a46e0d2048b13060",
+        "audio": "87811332c0b57e57",
+        "memory": "9bfeaafaac80b693",
+        "lag_frames": 318
+      }
+    }
+  ]
+}

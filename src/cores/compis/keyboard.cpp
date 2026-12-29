@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders: Curt Coder
-// Derived from: MAME src/devices/bus/compis/kb.cpp (what the processor is wired to, and the keys' places)
+// Derived from: MAME @ db241df3f0
+//               src/devices/bus/adamnet/kb.cpp (what the processor is wired to, and the keys' places)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/compis/keyboard.h"

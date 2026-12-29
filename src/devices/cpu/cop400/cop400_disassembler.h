@@ -14,7 +14,7 @@ struct Cop400Instruction {
   int length = 1;
 };
 
-// The COP420's instruction at `address`, in National Semiconductor's mnemonics.
+// The instruction of the COP420, or of the COP410 or COP444, at `address`, in National Semiconductor's mnemonics.
 [[nodiscard]] Cop400Instruction disassemble_cop420(std::span<const std::uint8_t> rom, std::uint16_t address);
 
 } // namespace vitrine::devices

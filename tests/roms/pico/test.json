@@ -1,0 +1,169 @@
+{
+  "core": "pico",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "the voice, the keys, the pen and the pages",
+      "sync": {
+        "model": "pico_us"
+      },
+      "media": {
+        "cartridge": "pico.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 100,
+          "to": 110,
+          "press": [
+            "P1 Next Page"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 130,
+          "press": [
+            "P1 Next Page"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 150,
+          "press": [
+            "P1 Pen to Book or Board"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 200,
+          "press": [
+            "P1 Red Button",
+            "P1 Pen Button"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 64K        GOOD",
+          "VERSION        40",
+          "LINES, LEVEL 5 1C",
+          "VOICE QUEUE    3F ",
+          "TIMES ASKED    0003 3F",
+          "KEYS           6F",
+          "PAGE           03"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "e28d885a811cc66e",
+        "audio": "1d552da6a2394cb8",
+        "memory": "ec4142a548ef5980",
+        "lag_frames": 42
+      }
+    },
+    {
+      "name": "the same in Europe",
+      "sync": {
+        "model": "pico_eu"
+      },
+      "media": {
+        "cartridge": "pico.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 100,
+          "to": 110,
+          "press": [
+            "P1 Next Page"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 130,
+          "press": [
+            "P1 Next Page"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 150,
+          "press": [
+            "P1 Pen to Book or Board"
+          ]
+        },
+        {
+          "from": 160,
+          "to": 200,
+          "press": [
+            "P1 Red Button",
+            "P1 Pen Button"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 64K        GOOD",
+          "VERSION        20",
+          "LINES, LEVEL 5 1C",
+          "VOICE QUEUE    3F ",
+          "TIMES ASKED    0003 3F",
+          "KEYS           6F",
+          "PAGE           03"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "5097cfd406812a9b",
+        "audio": "0602ac380012fda8",
+        "memory": "285523a190d7840f",
+        "lag_frames": 35
+      }
+    },
+    {
+      "name": "Yamaha's Copera: the FM chip, the samples, MIDI and the echo",
+      "sync": {
+        "model": "copera"
+      },
+      "media": {
+        "cartridge": "copera.bin"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 120,
+          "to": 130,
+          "press": [
+            "Piano E4"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE COPERA TEST",
+          "FM TIMER       GOOD",
+          "MIDI OUT       GOOD",
+          "RECORDING      GOOD",
+          "MIDI IN        904000",
+          "SAMPLES        GOOD"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "762b9da9a7c7400b",
+        "audio": "73d2695f3fc55c14",
+        "memory": "350ca1f2b0f7ac00",
+        "lag_frames": 200
+      }
+    }
+  ]
+}

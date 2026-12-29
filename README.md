@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>An emulator for over 220 home computers, from 1970s trainer boards to the Amiga 4000.</strong>
+  <strong>An emulator for over 220 computers, consoles and handhelds, from the Magnavox Odyssey of 1972 to the Amiga 4000.</strong>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 
 ---
 
-Vitrine is a personal project, a cross-platform emulator written in C++20 for the computers I want to
+Vitrine is a personal project, a cross-platform emulator written in C++20 for the machines I want to
 emulate. It started as a native rewrite of parts of [BizHawk](https://github.com/TASEmulators/BizHawk) and now
 covers over 220 systems in some 760 models, up to the Amiga 4000, the X68030 and the 486 PC. BizHawk centres
 on tool-assisted speedruns and shares its tools between systems. Vitrine gives more room to each machine's own

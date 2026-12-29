@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/otrona/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
+// Derived from: MAME @ db241df3f0 src/mame/skeleton/attache.cpp (BSD-3-Clause, copyright-holders Barry Rodewald)
 
 // The Otrona Attache, a portable computer for CP/M of 1982 with a 5.5-inch tube and two drives. docs/attache.md has the
 // details.

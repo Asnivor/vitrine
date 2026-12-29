@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/lib/formats/ace_tap.cpp (the .tap frame and its waveform: the pilot, sync, bit and end
-//               mark sample counts), and src/mame/jupiter/jupace.cpp's snapshot notes
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/ace_tap.cpp (the .tap frame and its waveform: the pilot, sync, bit and end
+//               mark sample counts), and src/mame/cantab/jupace.cpp's snapshot notes
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //
 // The Jupiter Ace's cassette format: each block starts with a two-byte length, then that many bytes. The signal

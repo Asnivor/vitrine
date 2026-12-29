@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
+// Derived from: BizHawk @ b30494f03b src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Machine/SpectrumBase*.cs,
 //               Machine/CPUMonitor.cs, Hardware/SoundOuput/AY38912.cs (port decoding)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

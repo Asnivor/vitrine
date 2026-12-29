@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // Copyright (c) 2006 Philip Kendall
-// Derived from: Fuse loader.c (loader acceleration), fuse-emulator.sourceforge.net
+// Derived from: Fuse @ be08653c4b loader.c (loader acceleration), fuse-emulator.sourceforge.net
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

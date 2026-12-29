@@ -1,0 +1,211 @@
+{
+  "core": "microvision",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "TMS1100: the display, the buttons, the knob and the buzzer",
+      "sync": {
+        "knob": "yes",
+        "outputs": "straight"
+      },
+      "media": {
+        "cartridge": "tms1100.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 5",
+            "P1 Button 9"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 46,
+          "press": [
+            "P1 Button 3",
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 60,
+          "press": [
+            "P1 Button 10",
+            "P1 Button 11",
+            "P1 Button 12"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 76,
+          "press": [
+            "P1 Button 2",
+            "P1 Button 4",
+            "P1 Button 8",
+            "P1 Button 7"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 156,
+          "press": [
+            "P1 Knob Left"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "05c02b36630e721f",
+        "audio": "d00098ed1cbf24e9",
+        "memory": "96ef929acac4a31c",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "TMS1100: its data lines turned round",
+      "sync": {
+        "outputs": "turned"
+      },
+      "media": {
+        "cartridge": "tms1100.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 5",
+            "P1 Button 9"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 46,
+          "press": [
+            "P1 Button 3",
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 60,
+          "press": [
+            "P1 Button 10",
+            "P1 Button 11",
+            "P1 Button 12"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 76,
+          "press": [
+            "P1 Button 2",
+            "P1 Button 4",
+            "P1 Button 8",
+            "P1 Button 7"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 156,
+          "press": [
+            "P1 Knob Left"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "e539458f1008658d",
+        "audio": "7ab79a7117f7dd66",
+        "memory": "fc646d095a68964e",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "8021: the display, the buttons, the knob and the buzzer",
+      "sync": {
+        "knob": "yes"
+      },
+      "media": {
+        "cartridge": "i8021.bin"
+      },
+      "frames": 160,
+      "keys": [
+        {
+          "from": 20,
+          "to": 30,
+          "press": [
+            "P1 Button 1",
+            "P1 Button 5",
+            "P1 Button 9"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 46,
+          "press": [
+            "P1 Button 3",
+            "P1 Button 6"
+          ]
+        },
+        {
+          "from": 50,
+          "to": 60,
+          "press": [
+            "P1 Button 10",
+            "P1 Button 11",
+            "P1 Button 12"
+          ]
+        },
+        {
+          "from": 66,
+          "to": 76,
+          "press": [
+            "P1 Button 2",
+            "P1 Button 4",
+            "P1 Button 8",
+            "P1 Button 7"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 110,
+          "press": [
+            "P1 Knob Right"
+          ]
+        },
+        {
+          "from": 116,
+          "to": 156,
+          "press": [
+            "P1 Knob Left"
+          ]
+        }
+      ],
+      "digests": {
+        "video": "65751166c8d711ae",
+        "audio": "9d72ccec5a061d2b",
+        "memory": "45f414783dbae792",
+        "lag_frames": 41
+      }
+    }
+  ]
+}

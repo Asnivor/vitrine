@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) Olivier Galibert
-// Derived from: MAME src/devices/machine/ncr53c90.cpp (the order of the sequences' steps, the values of the sequence
+// Derived from: MAME @ db241df3f0
+//               src/devices/machine/ncr53c90.cpp (the order of the sequences' steps, the values of the sequence
 //               step register, when a DMA request is made), BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 

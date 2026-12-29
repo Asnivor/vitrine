@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder, Sylvain Glaize
-// Derived from: MAME src/devices/imagedev/microdrv.cpp and microdrv.h
+// Derived from: MAME @ db241df3f0 src/devices/imagedev/microdrv.cpp and microdrv.h
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/microdrive/microdrive.h"

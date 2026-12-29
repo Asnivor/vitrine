@@ -5,13 +5,21 @@
 
 #include "devices/sound/msm5205/msm5205.h"
 #include "devices/sound/synth/band_limited_synth.h"
+#include "devices/storage/optical/laserdisc/laser_player.h"
 #include "devices/storage/scsi/nec_cd/nec_cd.h"
+
+#include <optional>
 
 namespace vitrine::cores::pcengine {
 
 class CdUnit {
 public:
+  // `laser`: in a LaserActive, whose player turns the disc and is worked at FF9920h to FF995Fh.
+  explicit CdUnit(bool laser = false);
   void reset(const devices::optical::CdImage* disc);
+  // A LaserActive's disc: a side of a LaserDisc, or null with a compact disc.
+  void change_disc(const devices::optical::CdImage* disc, const devices::optical::LaserSide* side, bool restored);
+  devices::optical::LaserPlayer* player() { return player_ ? &*player_ : nullptr; }
   void advance(int clocks, int frame_time, devices::StereoSynth& synth);
   std::uint8_t read(int port);
   void write(int port, std::uint8_t value);
@@ -29,9 +37,14 @@ private:
   void acknowledge();
   void control(std::uint8_t value);
   void consume();
+  int gain() const; // of the fader, of 256
+  bool next_sample();
   void mix(int time, devices::StereoSynth& synth);
 
   devices::NecCd drive_{kClock};
+  std::optional<devices::optical::LaserPlayer> player_;
+  devices::optical::DiscHead::Sample both_; // the disc's two sounds from the player
+  int sector_sample_ = 0;
   devices::Msm5205 decoder_;
   struct Registers {
     std::array<std::uint8_t, 16> ports{};

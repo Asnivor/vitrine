@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder, Phill Harvey-Smith
-// Derived from: MAME src/mame/sinclair/ql.cpp (the key matrix and the national legends)
+// Derived from: MAME @ db241df3f0 src/mame/sinclair/ql.cpp (the key matrix and the national legends)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "cores/ql/keyboard.h"
@@ -148,9 +148,12 @@ std::string control(const Key& key) { return std::string("Key ") + key.name; }
 
 } // namespace
 
-Keyboard::Keyboard(emu::ControllerDefinition& controller, KeyLegends legends) : legends_(legends) {
-  for (const auto& key : kKeys) {
-    buttons_[static_cast<std::size_t>(key.contact)] = controller.add_button(control(key), "Keyboard");
+Keyboard::Keyboard(emu::ControllerDefinition& controller, KeyLegends legends, bool keys)
+    : legends_(legends), has_keys_(keys) {
+  if (has_keys_) {
+    for (const auto& key : kKeys) {
+      buttons_[static_cast<std::size_t>(key.contact)] = controller.add_button(control(key), "Keyboard");
+    }
   }
   std::size_t index = 0;
   for (const int player : {1, 2}) {
@@ -164,7 +167,7 @@ void Keyboard::update(const emu::InputFrame& input) {
   matrix_ = {};
   const auto close = [this](int at) { matrix_[static_cast<std::size_t>(at / 8)] |= static_cast<std::uint8_t>(1 << at % 8); };
   for (const auto& key : kKeys) {
-    if (input.pressed(buttons_[static_cast<std::size_t>(key.contact)])) {
+    if (has_keys_ && input.pressed(buttons_[static_cast<std::size_t>(key.contact)])) {
       close(key.contact);
     }
   }

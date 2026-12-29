@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/mame/luxor/abc80.cpp, abc80.h (the memory and port maps, the PIO's and the sound latch's bits,
+// Derived from: MAME @ db241df3f0
+//               src/mame/luxor/abc80.cpp, abc80.h (the memory and port maps, the PIO's and the sound latch's bits,
 //               the sound chip's parts and the program file's layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 //

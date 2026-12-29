@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit), intel_fdc.c, GPL-3.0
+// Derived from: beebjit by Chris Evans (github.com/scarybeasts/beebjit) @ 0470fbca06, intel_fdc.c, GPL-3.0
 
 #pragma once
 

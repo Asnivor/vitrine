@@ -9,4 +9,4 @@ for their families. The two parts differ in the converter: the YM2612's has a st
 - Channel 6 can play what is written to its converter register.
 - The gain is the machine's: `set_gain()`.
 
-Used by the Fujitsu FM Towns (YM3438).
+Used by the Fujitsu FM Towns (YM3438) and the Mega Drive (both).

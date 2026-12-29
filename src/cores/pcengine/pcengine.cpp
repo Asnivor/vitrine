@@ -11,6 +11,7 @@
 #include "cores/pcengine/huc6202.h"
 #include "cores/pcengine/hucard.h"
 #include "cores/shared/bus_domain.h"
+#include "cores/shared/laser_disc_slot.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
 #include "devices/cpu/huc6280/huc6280.h"
@@ -48,6 +49,7 @@ struct Model {
   const char* name;
   bool usa = false, lcd = false;
   Drive drive = Drive::None;
+  const char* laser = nullptr; // a LaserActive's: the module's ROM
 };
 constexpr Model kModels[] = {{"PCE", "PC Engine (1987)"},
                              {"TG16", "TurboGrafx-16 (1989)", true},
@@ -64,7 +66,12 @@ constexpr Model kModels[] = {{"PCE", "PC Engine (1987)"},
                              {"Duo", "PC Engine Duo", false, false, Drive::Duo},
                              {"DuoR", "PC Engine Duo-R", false, false, Drive::Duo},
                              {"DuoRX", "PC Engine Duo-RX", false, false, Drive::Duo},
-                             {"TurboDuo", "TurboDuo", true, false, Drive::Duo}};
+                             {"TurboDuo", "TurboDuo", true, false, Drive::Duo},
+                             {"LaserActiveJP", "Pioneer LaserActive with NEC's module (Japan)", false, false, Drive::Duo,
+                              "pcengine.laseractive_jp"},
+                             {"LaserActive", "Pioneer LaserActive with NEC's module (America)", true, false, Drive::Duo,
+                              "pcengine.laseractive"}};
+constexpr std::size_t kLaserRomBytes = 512 * 1024;
 
 const FirmwareRequirement kCards[] = {
     {"pcengine.jp30",
@@ -95,6 +102,15 @@ const FirmwareRequirement kCards[] = {
      "Games Express CD Card",
      false,
      {{"014881a959e045e00f4db8f52955200865d40280", 32768, "express.pce"}}},
+    {"pcengine.laseractive_jp",
+     "LaserActive, NEC's module, Japan: the boot ROM",
+     false,
+     {{"6973e2593e66fd21627fedccec98d4a364afaaff", kLaserRomBytes, "LaserActive PAC-N1 (Japan) (v1.02).bin"},
+      {"c1b9202cbe072db12114b223a9ba5374b30718fb", kLaserRomBytes, "LaserActive PCE-LP1 (Japan) (v1.02).bin"}}},
+    {"pcengine.laseractive",
+     "LaserActive, NEC's module, America: the boot ROM",
+     false,
+     {{"f7412aa822d70a55b2ff3d7095137263dc54f6b6", kLaserRomBytes, "LaserActive PAC-N10 (US) (v1.02).bin"}}},
 };
 
 class DiscSlot final : public QueuedSlot<std::shared_ptr<const devices::optical::CdImage>> {
@@ -180,7 +196,9 @@ public:
                 power_on();
               }
             }),
-        bus_([this](std::uint16_t address) { return peek(cpu_.physical(address)); },
+        laser_slot_("cd", "LaserDisc or CD",
+                    [this](const LaserMedium* medium, bool restored) { insert_laser(medium, restored); }),
+        message_(params.message), cd_(model_.laser != nullptr), bus_([this](std::uint16_t address) { return peek(cpu_.physical(address)); },
              [this](std::uint16_t address, std::uint8_t data) {
                auto mapped = cpu_.physical(address);
                if (is_ram(mapped)) {
@@ -206,19 +224,22 @@ public:
       arcade_ = expansion != "Off";
       pro_ = expansion == "Pro";
       load_system(params);
-      bay_.attach(disc_);
+      if (model_.laser != nullptr) {
+        bay_.attach(laser_slot_);
+        turn_button_ = controller_.add_button("Disc Side", "Disc");
+        laser_pixels_.resize(static_cast<std::size_t>(kWidth) * kHeight * 2, 0xff000000);
+      } else {
+        bay_.attach(disc_);
+      }
       disc_.on_change = [this](bool restored) {
         const bool starting = !cd_active_;
         enable_cd();
         if (starting && !restored) {
           power_on();
         } else {
-          cd_.reset(disc_.image());
+          cd_.reset(disc_image());
         }
       };
-      if (model_.drive != Drive::None) {
-        enable_cd();
-      }
     }
     offer<MediaBay>(bay_);
     offer<SaveRam>(*this);
@@ -229,6 +250,9 @@ public:
     add_domain(palette_domain_);
     add_domain(sat_domain_);
     add_domain(rom_domain_);
+    if (model_.drive != Drive::None) {
+      enable_cd(); // after the console's memories: the first is the main one
+    }
     configure_video(false);
     power_on();
   }
@@ -247,6 +271,9 @@ public:
           pads_[i] |= 1 << j;
         }
       }
+    }
+    if (turn_button_) {
+      turn_disc(input.pressed(*turn_button_));
     }
     if (mouse_) {
       for (int i = 0; i < 2; ++i) {
@@ -269,7 +296,12 @@ public:
   }
   bool frame_complete() const { return complete_ != 0; }
   Rational refresh_rate() const override { return {kClock, static_cast<std::uint64_t>(encoder_.lines() * kLine)}; }
-  VideoView video() const override { return {pixels_.data(), kWidth, kHeight, kWidth, 320, 240}; }
+  VideoView video() const override {
+    if (laser_shows_) {
+      return {laser_pixels_.data(), kWidth, kHeight * 2, kWidth, 640, 480};
+    }
+    return {pixels_.data(), kWidth, kHeight, kWidth, 320, 240};
+  }
   void put_settings(const SettingsValues&) override {}
 
   void advance(int clocks) {
@@ -292,6 +324,9 @@ public:
         if (++line_ >= encoder_.lines()) {
           complete_ = frame_cycle_ - clocks;
           line_ = 0;
+          if (cd_.player() != nullptr) {
+            cd_.player()->begin_picture();
+          }
         }
         divider_ = encoder_.divider();
         video_.begin_line(line_);
@@ -346,8 +381,11 @@ public:
         if (arcade_ && port >= 0x1a00) {
           return expansion_.read(port);
         }
-        if (port >= 0x18c0) {
+        if (port >= 0x18c0 && (model_.laser == nullptr || port < 0x18c4 || port >= kLaserEnd)) {
           return signature(port);
+        }
+        if (port >= kLaserPorts && cd_.player() != nullptr) {
+          return cd_.player()->read(static_cast<std::uint32_t>(port) << 1);
         }
         const auto value = cd_.read(port);
         update_irq();
@@ -445,7 +483,9 @@ public:
             extra_ram_ = true;
           }
           unlock_ = data;
-        } else if (port < 0x18c0) {
+        } else if (port >= kLaserPorts && port < kLaserEnd && cd_.player() != nullptr) {
+          cd_.player()->write(static_cast<std::uint32_t>(port) << 1, data);
+        } else if (port < 0x18c0 || (model_.laser != nullptr && port >= 0x18c4 && port < kLaserEnd)) {
           cd_.write(port, data);
           update_irq();
         }
@@ -456,7 +496,84 @@ public:
   void store(int port, std::uint8_t value) { write(kIo + port + (sgx_ && priority_.second() ? 16 : 0), value); }
 
 private:
+  // ---- a LaserActive's disc ----
+  static constexpr int kLaserPorts = 0x1920, kLaserEnd = 0x1960;
+  const devices::optical::CdImage* disc_image() const {
+    return model_.laser == nullptr ? disc_.image()
+           : side_ != nullptr      ? &side_->sectors()
+                                   : compact_.get();
+  }
+  void insert_laser(const LaserMedium* medium, bool restored) {
+    compact_ = medium != nullptr ? medium->compact : nullptr;
+    side_ = medium != nullptr && medium->laser ? &medium->laser->sides()[medium->side] : nullptr;
+    cd_.change_disc(disc_image(), side_, restored);
+  }
+  void turn_disc(bool pressed) {
+    if (pressed && !std::exchange(turning_, pressed)) {
+      if (const std::optional<std::uint32_t> side = laser_slot_.turn(); side && message_) {
+        message_("LaserDisc: side " + std::to_string(*side + 1));
+      }
+    }
+    turning_ = pressed;
+  }
+  // The line with the disc's picture behind it, in two rows, for both of the disc's fields.
+  void draw_before_laser(std::span<const std::uint32_t> drawn) {
+    const devices::optical::LaserPicture laser = cd_.player()->picture();
+    laser_shows_ = laser.width != 0;
+    if (!laser_shows_) {
+      return;
+    }
+    // By eye, on a console, by ares's authors: 1176 clocks of a line, from the 26th, go on the disc's 910 dots from the
+    // 118th, and the disc's picture is three lines earlier.
+    constexpr std::int64_t kDiscDots = 910, kBlankDots = 118, kClocks = 1176, kFirstClock = 26;
+    constexpr int kFieldLines = 263, kLater = 3;
+    constexpr int kFirstOfPicture = 21, kNone = 2 * kFieldLines; // the disc's codes for the player are above it
+    const std::int64_t scale = std::int64_t{laser.width} * 0x10000;
+    std::array<std::uint32_t, kWidth> marked;
+    std::copy(drawn.begin(), drawn.end(), marked.begin());
+    if (laser.mixed) {
+      mark_kinds(marked);
+    }
+    for (int row = 0; row < 2; ++row) {
+      const auto output =
+          std::span(laser_pixels_).subspan(static_cast<std::size_t>((line_ - kTop) * 2 + row) * kWidth, kWidth);
+      std::copy(marked.begin(), marked.end(), output.begin());
+      if (laser.mixed) {
+        const bool second = laser.woven ? row == 1 : laser.even;
+        const std::int64_t dot = (kDiscDots - kBlankDots) * scale / (kClocks * kDiscDots);
+        devices::optical::LaserRow where;
+        where.line = std::min(line_ + kLater, kFieldLines - 2);
+        if (where.line < kFirstOfPicture) {
+          where.line = kNone;
+        } else if (second) {
+          where.line += kFieldLines;
+        }
+        where.first = static_cast<std::int32_t>(kBlankDots * scale / kDiscDots + (kLeft - kFirstClock) * dot);
+        where.dot = static_cast<std::int32_t>(dot);
+        devices::optical::put_laser_behind(laser, where, output);
+      }
+    }
+  }
+  // Which of the module's four faders is for a dot: sprites, background, backdrop, and outside the picture.
+  void mark_kinds(std::span<std::uint32_t> row) const {
+    const auto dots = std::span(video_.dots_).subspan(static_cast<std::size_t>(kLeft / divider_));
+    for (std::size_t x = 0; x < row.size(); ++x) {
+      const int dot = dots[x / static_cast<std::size_t>(divider_)];
+      const std::uint32_t kind = dot == 256 || video_.burst_ ? 3U : dot > 256 ? 0U : dot != 0 ? 1U : 2U;
+      row[x] = (row[x] & 0xFFFFFFU) | (0xFFU - kind) << 24;
+    }
+  }
+
   void load_system(const CoreCreateParams& params) {
+    if (model_.laser != nullptr) {
+      auto rom = params.firmware ? params.firmware(model_.laser) : std::nullopt;
+      if (!rom || rom->size() != kLaserRomBytes) {
+        throw std::runtime_error(std::string(model_.name) + " needs its boot ROM, of 512K: see the firmware manager");
+      }
+      system_ = std::move(*rom);
+      super_ = true;
+      return;
+    }
     const auto choice = params.sync_settings.get_string("system_card");
     external_system_ = choice == "HuCard";
     if (!params.firmware || external_system_) {
@@ -549,6 +666,9 @@ private:
       priority_.mix(std::span(video_.dots_).first(count), second_.dots_, divider_);
     }
     encoder_.render(std::span(video_.dots_).subspan(kLeft / divider_), output);
+    if (cd_.player() != nullptr) {
+      draw_before_laser(output);
+    }
   }
   static bool is_ram(std::uint32_t address) { return address >= kRam && address < kRam + 32768; }
   std::uint8_t peek(std::uint32_t address) const {
@@ -653,7 +773,10 @@ private:
     divider_ = 4;
     synth_.clear();
     if (cd_active_) {
-      cd_.reset(disc_.image());
+      cd_.reset(disc_image());
+      if (model_.laser != nullptr) {
+        cd_.change_disc(disc_image(), side_, false);
+      }
     }
     sound_ = {};
     video_ = {};
@@ -670,7 +793,12 @@ private:
     archive.section("pcengine", 1, [&] {
       slot_.sync_state(archive);
       archive.section("CD", 1, [&] {
-        disc_.sync_state(archive);
+        if (model_.laser != nullptr) {
+          laser_slot_.sync_state(archive);
+          archive.sync("Turning", turning_);
+        } else {
+          disc_.sync_state(archive);
+        }
         archive.sync("Connected", cd_active_);
         if (cd_active_) {
           cd_.sync_state(archive);
@@ -908,6 +1036,13 @@ private:
   int horizontal_ = 0, line_ = 0, divider_ = 4, complete_ = 0;
   ImageSlot slot_;
   DiscSlot disc_;
+  std::shared_ptr<const devices::optical::CdImage> compact_; // of a LaserActive, or
+  const devices::optical::LaserSide* side_ = nullptr;        // the one that is up
+  LaserDiscSlot laser_slot_;
+  std::optional<std::size_t> turn_button_;
+  bool turning_ = false, laser_shows_ = false;
+  MessageSink message_;
+  std::vector<std::uint32_t> laser_pixels_;
   pcengine::ArcadeCard expansion_;
   bool arcade_ = false, pro_ = false;
   ByteSpanDomain arcade_ram_{"Arcade RAM", empty_};
@@ -957,7 +1092,10 @@ public:
         {"PCECD|TGCD", "Hudson HuC6280, 7.16 MHz", "HuC6270 and HuC6260", "HuC6280, MSM5205 and CD audio",
          "8K RAM, 64K VRAM, 64K CD RAM", "HuCard and CD-ROM²"},
         {"SCD|Duo|DuoR|DuoRX|TurboDuo", "Hudson HuC6280, 7.16 MHz", "HuC6270 and HuC6260",
-         "HuC6280, MSM5205 and CD audio", "8K RAM, 64K VRAM, 256K CD RAM", "HuCard and Super CD-ROM²"}};
+         "HuC6280, MSM5205 and CD audio", "8K RAM, 64K VRAM, 256K CD RAM", "HuCard and Super CD-ROM²"},
+        {"LaserActiveJP|LaserActive", "Hudson HuC6280, 7.16 MHz", "HuC6270 and HuC6260 before the LaserDisc's picture",
+         "HuC6280, MSM5205, CD and LaserDisc audio", "8K RAM, 64K VRAM, 256K CD RAM",
+         "LD-ROM², Super CD-ROM² and HuCard"}};
     return kParts;
   }
   bool flat_screen(std::string_view id) const override { return model_for(id).lcd; }
@@ -998,7 +1136,8 @@ public:
                                     "Left", "X", "Y",    "LB",    "RB", "LT",    "RT"};
     constexpr const char* kKeys[] = {"X",    "Z", "Backspace", "Return", "Up", "Right", "Down",
                                      "Left", "C", "A",         "S",      "D",  "V",     "B"};
-    std::map<std::string, std::string> bindings{{"Mouse Left", "Mouse Left"}, {"Mouse Right", "Mouse Right"}};
+    std::map<std::string, std::string> bindings{
+        {"Mouse Left", "Mouse Left"}, {"Mouse Right", "Mouse Right"}, {"Disc Side", "T"}};
     for (std::size_t i = 0; i < kButtons.size(); ++i) {
       bindings[std::string("P1 ") + kButtons[i]] = std::string(kKeys[i]) + ", Pad1 " + kPad[i];
       bindings[std::string("P2 ") + kButtons[i]] = std::string("Pad2 ") + kPad[i];

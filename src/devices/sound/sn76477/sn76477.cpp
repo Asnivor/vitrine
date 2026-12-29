@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Zsolt Vasvari, Derrick Renaud
-// Derived from: MAME src/devices/sound/sn76477.cpp (the pin model, the measured formulas and the
+// Derived from: MAME @ db241df3f0 src/devices/sound/sn76477.cpp (the pin model, the measured formulas and the
 //   per-sample capacitor/oscillator update)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

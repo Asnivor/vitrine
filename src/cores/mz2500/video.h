@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Angelo Salese
-// Derived from: MAME src/mame/sharp/mz2500.cpp (the text, PCG and graphics drawing and the palette registers)
+// Derived from: MAME @ db241df3f0
+//               src/mame/sharp/mz2500.cpp (the text, PCG and graphics drawing and the palette registers)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

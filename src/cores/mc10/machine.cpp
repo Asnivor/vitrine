@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods, Dirk Best, tim lindner
-// Derived from: MAME src/mame/trs/mc10.cpp (the memory maps of the MC-10, Alice, Alice 32 and Alice 90, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/mc10.cpp (the memory maps of the MC-10, Alice, Alice 32 and Alice 90, the
 // &BFFF latch's MC6847 mode wiring and DAC, the keyboard matrix's port wiring and the Alice 90 single-column
 // read, the Alice 32/90 EF9345 ports and the video RAM's INV/A/S bits)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.

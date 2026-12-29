@@ -163,14 +163,21 @@ class ImageSlot final : public QueuedSlot<std::vector<std::uint8_t>> {
 public:
   using Check = std::function<void(std::span<const std::uint8_t> image, const std::string& name)>;
   using Apply = std::function<void(std::span<const std::uint8_t> image, const std::string& name, bool restored)>;
+  // Several files that are one image: see emu::MediaBay::merge_files.
+  using Merge = std::function<std::optional<std::vector<std::uint8_t>>(std::span<const emu::NamedFile> files)>;
 
-  ImageSlot(emu::MediaSlot slot, Check check, Apply apply)
-      : QueuedSlot(std::move(slot)), check_(std::move(check)), apply_(std::move(apply)) {}
+  ImageSlot(emu::MediaSlot slot, Check check, Apply apply, Merge merge = {})
+      : QueuedSlot(std::move(slot)), check_(std::move(check)), apply_(std::move(apply)), merge_(std::move(merge)) {}
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override {
     check_(image, name);
     const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
     return enqueue(std::move(name), hash, std::move(image));
+  }
+
+  [[nodiscard]] std::optional<std::vector<std::uint8_t>>
+  merge_files(std::span<const emu::NamedFile> files) const override {
+    return merge_ ? merge_(files) : std::nullopt;
   }
 
   void sync_state(emu::StateArchive& archive) {
@@ -189,6 +196,7 @@ private:
 
   Check check_;
   Apply apply_;
+  Merge merge_;
 };
 
 } // namespace vitrine::cores

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/tesla/pmi80.cpp (BSD-3-Clause, Robbbert), for the wiring of the keys
+// Derived from: MAME @ db241df3f0 src/mame/tesla/pmi80.cpp (BSD-3-Clause, Robbbert), for the wiring of the keys
 // Modifications: written anew as a machine of Vitrine's; the tape's receiver follows the monitor's listing
 
 // The Tesla PMI-80 (1982), the "školský mikropočítač" of Czechoslovak schools: an MHB8080A in a yellow box, with 1K of

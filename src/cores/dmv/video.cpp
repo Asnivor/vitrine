@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/ncr/dmv.cpp (BSD-3-Clause, copyright-holders Sandro Ronco): what a character's
+// Derived from: MAME @ db241df3f0
+//               src/mame/ncr/dmv.cpp (BSD-3-Clause, copyright-holders Sandro Ronco): what a character's
 //               attribute bits are, and where the colour board's three planes lie
 
 #include "cores/dmv/video.h"

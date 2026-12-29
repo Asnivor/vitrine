@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Tim Lindner
-// Derived from: MAME src/devices/cpu/tms7000/7000dasm.cpp, 7000dasm.h
+// Derived from: MAME @ db241df3f0 src/devices/cpu/tms7000/7000dasm.cpp, 7000dasm.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

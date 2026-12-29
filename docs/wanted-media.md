@@ -14,7 +14,7 @@ SHA-1.
 | Machine | What | Why |
 |---|---|---|
 | HP-87 | its system ROMs | not in MAME's sets; twenty option ROMs of the HP-85 and HP-87 are here (28 December 2026); the HP-85 and HP-86B are built |
-| North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the boot ROMs, revisions A and B, are here with a disassembly (github.com/k0x2e/nsci-advantageroms, 181161d), so the machine can be built without it |
+| North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the machine is built (29 December 2026) with a stand-in of ours, which passes North Star's own tests; the real program would settle its timing |
 | FM R-50 | its ROMs | not found |
 | NEC PC-8201A | the American machine's ROM | the one here (`pc8201rom.rom`, MAME's) is a German machine's, and T-Word and The Ultimate ROM II refuse it. They start on the PC-8201 |
 | Atari ST Book | its own TOS: 256K, version 2.08 (or 2.06 of an early machine) | never dumped, says MAME; the ordinary TOS 2.06 isn't it. Its start-up code, ROM disk and registers are listed at github.com/sarnau/AtariSTRomListings, without GEMDOS, VDI, AES and desktop |
@@ -23,6 +23,18 @@ SHA-1.
 | NEC PC-9821 | the first model's true ROM (1992, 80386SX) | the copies in circulation, MAME's `pc9821` among them, are of an altered PC-9801BX4 |
 | Sanyo MBC-555 | the keyboard's 8049 dump | a mask ROM that nobody has dumped well; the keyboard is modelled by behaviour, and works |
 | Torch Z80 card (BBC Micro) | `cccp094.rom`, the CCCP 0.94 ROM | only CCCP 1.02 was found, and the card works with it; mdfs.net/System/ROMs/Torch lists 0.94 but the file is gone |
+| Telstar Arcade (Coleco), cartridges 1, 3 and 4 | the inner ROM (512 words of 13 bits) and PLA of the MPS 7600-002, -003 and -004 | the dies of -001 and -002 are photographed (Sean Riddle), but no reading was found. Without one only the 001's games can be played (`mps7600`) |
+| Nintendo Color TV-Game 6, 15, Racing 112, Block Kuzushi, Computer TV Game | a die photograph or schematic of the Mitsubishi M58815P and M58816P and their successors; the Computer TV Game's ROM | only descriptions of the games were found |
+| Bandai TV Jack 1000 to 5000, Epoch TV Game System 10 and TV Block | which chips they have, and anything about those that aren't General Instrument's | nothing was found |
+| Barcode Battler (Epoch) | the program of either model's NEC microcomputer | no dump found |
+| Splice Vision (Splice, Brazil) | `placa1_bios.bin`, 8K | in MAME's set `splice`; asked for |
+| Digi Casse (Bandai) | each cartridge's processor ROM and a picture of its LCD | not dumped, as far as was found |
+| Super Micro (Palmtex, Home Computer Software) | each cartridge's microcontroller | not dumped, as far as was found |
+| Halcyon (RDI) | its ROMs, those of its cartridges and its LaserDiscs | not dumped, as far as was found |
+| Games with video tapes: VideoSmarts and its kin (Connor), Action Max, Video Challenger, Family Driver, Interactive Vision, Terebikko | their controllers' ROMs, and recordings of the tapes with the signals that the consoles read (flashes, lines in the picture, tones) | none found; a transfer from a video recorder often loses those signals |
+| Etch A Sketch Animator 2000 (Ohio Art) | its ROM and those of its four cartridges | not dumped, as far as was found |
+| OMNI Entertainment System (Milton Bradley) | the ROMs of its two processors (MP3493, MP3494) and recordings of its tapes | nobody has dumped them |
+| SN76460 consoles | Texas Instruments' data sheet | not found |
 
 ## Media (disks, tapes, cartridges, programs)
 
@@ -40,6 +52,7 @@ SHA-1.
 | Robotron A 7100 | a disk of SCP 1700, their CP/M-86 | TOSEC has names for some, but the copies on the Internet Archive lack them. The A 7150 has MUTOS 1700 and DCP 3.20 |
 | Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks (`msdos211_5500.zip` and `msdos211_5500o.zip` fit the machine) | the list is of July 2025, and the collections on the Internet Archive (up to MAME 0.228, and `mame-sl`) are older. The technical reference is here |
 | Sanyo MBC-555 | flux dumps of Mudpies and Major Motion (MichTron), or clean unprotected copies | the TeleDisk dumps marked `[cp]` hold only pieces of the protected track 1, and some of their other sectors are damaged or missing |
+| Pioneer LaserActive | whole captures (`.mmi`) of more discs: Mega LD and LD-ROM², Japanese and American | here since 29 December 2026: *Vajra* (Japan, LD-ROM²) and *Ghost Rush!* (America, Mega LD), about 30 GB each, in `tests/data/local/consoles/laseractive`. *Ghost Rush!* plays |
 
 bitsavers.org refuses scripts, but its mirror doesn't: https://ftp.mirrorservice.org/sites/www.bitsavers.org/. Look there
 before asking for one of its files. (Its DIAB folder, with the ABC 1600's disks, was fetched on 28 December 2026.)

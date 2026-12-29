@@ -6,6 +6,7 @@ Reads TZX archive blocks and the CPC's equivalent `.cdt` format, resolving jump,
 select control flow into the tape deck's pulse list. Used by the ZX Spectrum, Amstrad CPC and
 ZX81-compatible tape loaders.
 
-Derived from: BizHawk `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/TZX/TzxConverter.cs`.
+Derived from: BizHawk @ b30494f03b
+               `src/BizHawk.Emulation.Cores/Computers/SinclairSpectrum/Media/Tape/TZX/TzxConverter.cs`.
 
 Its in-memory synthetic block tests are in `storage/tape/tests/tzx_tests.cpp`.

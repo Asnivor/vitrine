@@ -79,8 +79,8 @@ void HuC6280Psg::output(int index, StereoSynth& synth) {
     sample = (channel.shift & 1) != 0 ? 31 : 0;
   }
   int amplitude = (channel.control & kEnable) != 0 ? channel.control & 31 : 0;
-  int left = level(sample, amplitude, master_ >> 4, channel.balance >> 4);
-  int right = level(sample, amplitude, master_ & 15, channel.balance & 15);
+  int left = level(sample, amplitude, master_ >> 4, channel.balance >> 4) * gain_ / 256;
+  int right = level(sample, amplitude, master_ & 15, channel.balance & 15) * gain_ / 256;
   if (left != channel.left || right != channel.right) {
     synth.add_delta(static_cast<std::uint32_t>(time_), left - channel.left, right - channel.right);
     channel.left = left;

@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: BSD-3-Clause AND MIT
 // copyright-holders:Olivier Galibert,Aaron Giles
-// Derived from: MAME src/devices/sound/rf5c68.cpp and rf5c68.h
+// Derived from: MAME @ db241df3f0 src/devices/sound/rf5c68.cpp and rf5c68.h
+// Derived from: krikzz/mega-ed-pub @ 80708bec1c fpga/mapper/lib_mcd/pcm.sv (the RF5C164), Copyright (c) 2026 krikzz
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/sound/rf5c68/rf5c68.h"
@@ -52,12 +53,15 @@ void Rf5c68::write(int reg, std::uint8_t value) {
     break;
   case kStart:
     channel.start = value;
-    if ((channels_off_ & (1 << selected_)) != 0) {
+    if ((channels_off_ & (1 << selected_)) != 0 || (!on_ && part_ == Part::Rf5c164)) {
       channel.position = static_cast<std::uint32_t>(value) << (8 + kFraction);
     }
     break;
   case kControl:
     on_ = (value & 0x80) != 0;
+    if (!on_ && part_ == Part::Rf5c164) {
+      rewind();
+    }
     if ((value & 0x40) != 0) { // MOD: the low bits pick a channel, or else the memory's bank
       selected_ = value & 7;
     } else {
@@ -75,6 +79,17 @@ void Rf5c68::write(int reg, std::uint8_t value) {
   default:
     break;
   }
+}
+
+void Rf5c68::rewind() {
+  for (Channel& channel : channels_) {
+    channel.position = static_cast<std::uint32_t>(channel.start) << (8 + kFraction);
+  }
+}
+
+std::uint8_t Rf5c68::read_address(int reg) const {
+  const std::uint32_t address = channels_[static_cast<std::size_t>(reg >> 1 & 7)].position >> kFraction;
+  return static_cast<std::uint8_t>((reg & 1) != 0 ? address >> 8 : address);
 }
 
 std::uint8_t Rf5c68::take_banks_left() {
@@ -128,7 +143,7 @@ void Rf5c68::sample(Channel& channel, int& left, int& right) {
     left -= level_left;
     right -= level_right;
   }
-  if (channel.step >= (2 << kFraction) && stop_ahead(channel)) {
+  if (part_ == Part::Rf5c68 && channel.step >= (2 << kFraction) && stop_ahead(channel)) {
     channel.position = static_cast<std::uint32_t>(channel.loop) << kFraction;
     return;
   }
@@ -155,11 +170,18 @@ void Rf5c68::run_to(std::int64_t clock, StereoSynth& synth, std::int64_t frame_s
       sample_at_ += samples * kClocksPerSample;
       return;
     }
-    left = std::clamp(left, -32768, 32767) & ~(kOutputStep - 1);
-    right = std::clamp(right, -32768, 32767) & ~(kOutputStep - 1);
+    left = std::clamp(left, -32768, 32767);
+    right = std::clamp(right, -32768, 32767);
+    if (part_ == Part::Rf5c68) {
+      left &= ~(kOutputStep - 1);
+      right &= ~(kOutputStep - 1);
+    }
     left = left * gain_ / 256;
     right = right * gain_ / 256;
-    const std::int64_t at = std::max<std::int64_t>(0, sample_at_ - frame_start);
+    // Whole seconds of the chip apart, so that a long session doesn't run over.
+    const std::int64_t synth_time =
+        sample_at_ / chip_clocks_ * synth_clocks_ + sample_at_ % chip_clocks_ * synth_clocks_ / chip_clocks_;
+    const std::int64_t at = std::max<std::int64_t>(0, synth_time - frame_start);
     synth.add_delta(static_cast<std::uint32_t>(at), left - left_, right - right_);
     left_ = left;
     right_ = right;

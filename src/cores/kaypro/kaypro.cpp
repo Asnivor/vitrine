@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/kaypro/kaypro.cpp, kaypro_m.cpp, kaypro_v.cpp (BSD-3-Clause, copyright-holders Robbbert)
+// Derived from: MAME @ db241df3f0
+//               src/mame/kaypro/kaypro.cpp, kaypro_m.cpp, kaypro_v.cpp (BSD-3-Clause, copyright-holders Robbbert)
 
 // The Kaypro: Non-Linear Systems' portable CP/M computers. A Z80 with 64K, an 80-column screen of 9 inches and two disk
 // drives, or one and a hard disk, in a metal case. docs/kaypro.md has the details.

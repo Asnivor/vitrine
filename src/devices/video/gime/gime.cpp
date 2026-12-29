@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Nathan Woods
-// Derived from: MAME src/devices/video/gime.cpp (the register behaviour, the memory mapping, the interrupts and
+// Derived from: MAME @ db241df3f0
+//               src/mame/trs/gime.cpp (the register behaviour, the memory mapping, the interrupts and
 // the timer, the RGB palette, the video modes' fetch, pixel formats and character rendering, and the timer's
 // rates; Nathan Woods, from Tepolt's GIME notes, Gault's FAQ and John Kowalski's mid-frame research), with the
 // RAM timing of XRoar src/mc6883.c through Vitrine's Mc6883

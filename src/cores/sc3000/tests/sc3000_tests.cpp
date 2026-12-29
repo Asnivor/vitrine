@@ -7,6 +7,7 @@
 
 #include "cores/registry.h"
 #include "cores/sc3000/cartridge.h"
+#include "cores/shared/tests/test_machine.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
@@ -975,3 +976,18 @@ TEST_CASE("SC-3000: debug (tool)", "[.sc3000dbg]") {
   }
 }
 } // namespace
+
+TEST_CASE("SC-3000: the Othello Multivision starts its game and takes the keys on its case", "[sc3000][multivision]") {
+  for (const char* model : {"FG-1000", "FG-2000"}) {
+    DYNAMIC_SECTION(model) {
+      cores::testing::TestMachine machine("sc3000", model);
+      machine.run(400);
+      CHECK(machine.lit_pixels() > 1000);
+      const auto before = machine.picture();
+      for (const char* key : {"Key 1", "P1 B1", "Key 4", "Key C"}) {
+        machine.press({key}, 8, 60);
+      }
+      CHECK(machine.rows_changed(before) > 8);
+    }
+  }
+}

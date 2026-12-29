@@ -111,6 +111,34 @@ TEST_CASE("CD image: a Mode 1 sector rebuilt from 2048 bytes has its sync, heade
   CHECK(q_ok);
 }
 
+TEST_CASE("CD image: wrong bytes in a Mode 1 sector are put right by its ECC", "[optical]") {
+  const auto good = mode1_sector(300, 3);
+  // in the data, the header, the EDC, both kinds of parity
+  for (const std::size_t place : {std::size_t{16}, std::size_t{64}, std::size_t{2063}, std::size_t{13},
+                                  std::size_t{0x811}, std::size_t{0x830}, std::size_t{0x8A0}, std::size_t{0x8E0}}) {
+    INFO(place);
+    auto bad = good;
+    bad[place] ^= 0x5A;
+    if (place < 0x814) { // the check doesn't see the parity
+      CHECK_FALSE(correct_mode1_sector(bad, false, false));
+      CHECK(correct_mode1_sector(bad, true, false));
+      CHECK(bad == good);
+      bad[place] ^= 0x21;
+      CHECK(correct_mode1_sector(bad, false, true));
+      CHECK(bad == good);
+    } else {
+      CHECK(correct_mode1_sector(bad, true, true));
+    }
+  }
+  // A scratch: thirty bytes in a row are in thirty vectors of each kind.
+  auto scratched = good;
+  for (std::size_t at = 500; at < 530; ++at) {
+    scratched[at] ^= 0xFF;
+  }
+  CHECK(correct_mode1_sector(scratched, true, true));
+  CHECK(scratched == good);
+}
+
 TEST_CASE("CD image: a cue sheet's tracks, pregaps, audio and Q subcode", "[optical]") {
   std::vector<std::uint8_t> data(kRawSectorBytes * 100);
   for (std::int32_t lba = 0; lba < 100; ++lba) {
@@ -169,12 +197,114 @@ TEST_CASE("CD image: a cue sheet's tracks, pregaps, audio and Q subcode", "[opti
   const QSubcode pregap = image.subcode_q(240);
   CHECK(pregap.track == 2);
   CHECK(pregap.index == 0);
-  CHECK(pregap.relative.frames() == 10); // counting down to INDEX 01
+  CHECK(pregap.relative.frames() == 10);       // counting down to INDEX 01
+  const QSubcode before = image.subcode_q(-1); // the first track's own gap
+  CHECK(before.track == 1);
+  CHECK(before.index == 0);
+  CHECK(before.absolute == Msf{0, 1, 74});
+  REQUIRE(image.read_raw(-1, raw));
+  CHECK(raw[1] == 0xFF); // its first track is data: the sync, and a header
+  CHECK(raw[13] == 0x01);
+  CHECK(raw[14] == 0x74);
+  CHECK_FALSE(image.read_raw(-151, raw));
   const QSubcode lead_out = image.subcode_q(325);
   CHECK(lead_out.track == 0xAA);
 
   CHECK_THROWS(CdImage::from_cue("FILE \"missing.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n",
                                  [](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return {}; }));
+}
+
+TEST_CASE("CD image: a sheet's later sessions are where the lead-out and the lead-in leave them", "[optical]") {
+  const std::vector<std::uint8_t> data(kRawSectorBytes * 1000);
+  const auto read = [&](const std::string& cue) {
+    return CdImage::from_cue(cue, [&](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return data; });
+  };
+  const std::string one = "FILE \"1\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n";
+  const std::string two = "FILE \"2\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n"
+                          "FILE \"3\" BINARY\n  TRACK 03 AUDIO\n    INDEX 00 00:00:00\n    INDEX 01 00:02:00\n";
+  const std::string three = "FILE \"4\" BINARY\n  TRACK 04 AUDIO\n    INDEX 00 00:00:00\n    INDEX 01 00:02:00\n";
+
+  // Without sessions, or with only the first named, nothing is between the files.
+  for (const std::string& cue : {one + two + three, "REM SESSION 01\n" + one + two + three}) {
+    const CdImage image = read(cue);
+    CHECK(image.sessions() == 1);
+    CHECK(image.tracks()[0].end == 1000);
+    CHECK(image.tracks()[1].start == 1000);
+    CHECK(image.tracks()[2].start == 2150);
+    CHECK(image.tracks()[3].start == 3150);
+    CHECK(image.leadout() == 4000);
+    CHECK(image.session_leadout(1) == 4000);
+  }
+
+  const CdImage image = read("REM SESSION 01\n" + one + "REM SESSION 02\n" + two + "REM SESSION 03\n" + three);
+  CHECK(image.sessions() == 3);
+  const auto& tracks = image.tracks();
+  CHECK(tracks[0].end == 1000);
+  CHECK(tracks[1].session == 2);
+  CHECK(tracks[1].start == 1000 + 11400);
+  CHECK(tracks[1].pregap_start == tracks[1].start - 150);
+  CHECK(tracks[1].end == tracks[2].pregap_start);
+  CHECK(tracks[2].end == 14250 + 150);
+  CHECK(tracks[3].start == tracks[2].end + 6900); // the file has the pause itself
+  CHECK(image.session_leadout(1) == 1000);
+  CHECK(image.session_leadout(2) == tracks[2].end);
+  CHECK(image.session_leadout(3) == image.leadout());
+  CHECK(image.leadout() == tracks[3].pregap_start + 1000);
+  CHECK(image.track_at(5000) == nullptr);
+  CHECK(image.subcode_q(1005).track == 0xAA);
+  CHECK(image.subcode_q(1005).relative.frames() == 5);
+  CHECK(image.subcode_q(tracks[1].start).track == 2);
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  CHECK(image.read_raw(5000, raw));
+
+  // Both sessions in one file, and a pause that the sheet names.
+  const CdImage together = read("FILE \"1\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\nREM SESSION 02\n"
+                                "  TRACK 02 AUDIO\n    PREGAP 00:02:00\n    INDEX 01 00:04:00\n");
+  CHECK(together.tracks()[0].end == 300);
+  CHECK(together.tracks()[1].start == 300 + 11400);
+  CHECK(together.leadout() == 1000 + 11400);
+
+  // The file holds what is between them as well, as the sheet's lead-out shows.
+  const std::string whole = "FILE \"1\" BINARY\n  TRACK 01 MODE1/2048\n    INDEX 01 00:00:00\n  REM LEAD-OUT 00:04:00\n"
+                            "REM SESSION 02\n  TRACK 02 MODE1/2048\n    INDEX 01 02:36:00\n";
+  const CdImage all = CdImage::from_cue(
+      whole, [](std::string_view) { return std::optional(std::vector<std::uint8_t>(std::size_t{12000} * 2048)); });
+  CHECK(all.sessions() == 2);
+  CHECK(all.session_leadout(1) == 300);
+  CHECK(all.tracks()[1].start == 300 + 11400);
+  CHECK(all.tracks()[1].pregap_start == 300 + 11250);
+  CHECK(all.track_at(5000) == nullptr);
+  CHECK(all.leadout() == 12000);
+}
+
+TEST_CASE("CD image: a later session's data sectors say the address they are given (local)", "[optical]") {
+  const auto folder = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/consoles/multisession";
+  if (!std::filesystem::exists(folder)) {
+    SKIP("no disc with data in a later session");
+  }
+  for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+    if (const auto type = entry.path().extension(); type != ".cue" && type != ".CUE") {
+      continue;
+    }
+    INFO(entry.path().string());
+    std::ifstream in(entry.path(), std::ios::binary);
+    const std::string cue(std::istreambuf_iterator<char>(in), {});
+    const CdImage image = CdImage::from_cue_streams(
+        cue, [&](std::string_view name) { return DiscFile::open(folder / std::string(name)); });
+    REQUIRE(image.sessions() > 1);
+    for (const CdTrack& track : image.tracks()) {
+      if (track.session == 1 || track.kind == TrackKind::Audio) {
+        continue;
+      }
+      std::array<std::uint8_t, kRawSectorBytes> raw{};
+      REQUIRE(image.read_raw(track.start, raw));
+      const Msf wanted = Msf::from_frames(track.start + kLeadInFrames);
+      const auto decimal = [](std::uint8_t value) { return (value >> 4) * 10 + (value & 15); };
+      CHECK(decimal(raw[12]) == wanted.minute);
+      CHECK(decimal(raw[13]) == wanted.second);
+      CHECK(decimal(raw[14]) == wanted.frame);
+    }
+  }
 }
 
 TEST_CASE("CD image: a Redump CD32 disc's sectors are rebuilt byte for byte from their user data (local)",
@@ -291,7 +421,10 @@ TEST_CASE("CD image: an ISO's LBA range and raw headers stop at lead-out", "[opt
   CHECK(raw[13] == 0x02);
   CHECK(raw[14] == 0x01);
   CHECK_FALSE(image.read_raw(2, raw));
-  CHECK_FALSE(image.read_raw(-1, raw));
+  REQUIRE(image.read_raw(-1, raw)); // the two seconds before the first track are its gap
+  CHECK(raw[13] == 0x01);
+  CHECK(raw[14] == 0x74);
+  CHECK_FALSE(image.read_raw(-151, raw));
 }
 
 TEST_CASE("CD image: MOTOROLA audio swaps each 16-bit sample pair", "[optical]") {

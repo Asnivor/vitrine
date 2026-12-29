@@ -6,12 +6,23 @@
 #include <span>
 
 namespace vitrine::devices {
-namespace {
 
-constexpr int kCommandBits = 8;
-constexpr int kWordBits = 16;
+std::uint32_t Nmc93c46::read_cell() const {
+  if (cell_bits_ == 8) {
+    return words_[static_cast<std::size_t>(address_ >> 1)] >> ((address_ & 1) != 0 ? 0 : 8) & 0xFFU;
+  }
+  return words_[static_cast<std::size_t>(address_)];
+}
 
-} // namespace
+void Nmc93c46::write_cell(std::uint32_t value) {
+  if (cell_bits_ == 8) {
+    std::uint16_t& word = words_[static_cast<std::size_t>(address_ >> 1)];
+    word = static_cast<std::uint16_t>((address_ & 1) != 0 ? (word & 0xFF00U) | (value & 0xFF)
+                                                          : (word & 0x00FFU) | (value & 0xFF) << 8);
+  } else {
+    words_[static_cast<std::size_t>(address_)] = static_cast<std::uint16_t>(value);
+  }
+}
 
 void Nmc93c46::set_lines(bool select, bool clock, bool data) {
   if (!select) {
@@ -32,7 +43,7 @@ void Nmc93c46::take_bit(bool data) {
   case Phase::kIdle:
     if (data) {
       phase_ = Phase::kCommand;
-      bits_ = kCommandBits;
+      bits_ = 2 + address_bits_;
       shift_ = 0;
     }
     break;
@@ -44,9 +55,9 @@ void Nmc93c46::take_bit(bool data) {
     break;
   case Phase::kReading:
     if (bits_ == 0) {
-      address_ = (address_ + 1) % static_cast<int>(kWords);
-      shift_ = words_[static_cast<std::size_t>(address_)];
-      bits_ = kWordBits;
+      address_ = (address_ + 1) & ((1 << address_bits_) - 1);
+      shift_ = read_cell();
+      bits_ = cell_bits_;
     }
     --bits_;
     output_ = (shift_ >> bits_ & 1) != 0;
@@ -63,18 +74,18 @@ void Nmc93c46::take_bit(bool data) {
 }
 
 void Nmc93c46::run_command() {
-  address_ = static_cast<int>(shift_ & 0x3F);
+  address_ = static_cast<int>(shift_ & ((1U << address_bits_) - 1));
   every_word_ = false;
-  switch (shift_ >> 6) {
+  switch (shift_ >> address_bits_) {
   case 1: // write
     phase_ = Phase::kWriting;
     shift_ = 0;
-    bits_ = kWordBits;
+    bits_ = cell_bits_;
     break;
   case 2: // read
     phase_ = Phase::kReading;
-    shift_ = words_[static_cast<std::size_t>(address_)];
-    bits_ = kWordBits;
+    shift_ = read_cell();
+    bits_ = cell_bits_;
     output_ = false;
     break;
   case 3: // erase
@@ -83,7 +94,7 @@ void Nmc93c46::run_command() {
     break;
   default: // the address's top two bits say which: writing off, all to one value, all erased, writing on
     every_word_ = true;
-    switch (address_ >> 4) {
+    switch (address_ >> (address_bits_ - 2)) {
     case 0:
       writable_ = false;
       phase_ = Phase::kIdle;
@@ -91,7 +102,7 @@ void Nmc93c46::run_command() {
     case 1:
       phase_ = Phase::kWriting;
       shift_ = 0;
-      bits_ = kWordBits;
+      bits_ = cell_bits_;
       break;
     case 2:
       phase_ = Phase::kWritten;
@@ -110,11 +121,11 @@ void Nmc93c46::commit() {
   if (!writable_) {
     return;
   }
-  const auto value = static_cast<std::uint16_t>(shift_);
   if (every_word_) {
-    words_.fill(value);
+    const std::uint32_t both = cell_bits_ == 8 ? (shift_ & 0xFF) * 0x101 : shift_;
+    words_.fill(static_cast<std::uint16_t>(both));
   } else {
-    words_[static_cast<std::size_t>(address_)] = value;
+    write_cell(shift_);
   }
 }
 

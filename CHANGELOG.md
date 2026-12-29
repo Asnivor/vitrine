@@ -5,13 +5,22 @@ Changes that users will notice. For the technical details see the commit history
 
 ## 0.1.0 (in work)
 
-The first release. It has more than two hundred systems in over seven hundred models, the oldest from 1972.
+The first release. It has more than two hundred and fifty systems, the oldest from 1972.
 
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
+- The North Star Advantage, an American desktop computer of 1981, with its CP/M, its graphics BASIC and its demonstrations.
+- The RC759 Piccoline, the computer of Danish schools in the 1980s. It runs Concurrent CP/M-86 and Concurrent DOS, with colour programs, turtle graphics and the GEM desktop.
+- The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
+- The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
+- Sega's Saturn and NEC's PC-FX, which play from CD.
+- Pioneer's LaserActive, the LaserDisc player that is also a console. It plays Mega LD and LD-ROM² discs from MMI images, with Sega's or NEC's module.
+- More consoles and handhelds of the 1990s: the Jaguar CD, Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer, the Dreamcast's Visual Memory, Casio's Loopy and Taiwan's Super A'Can. The Loopy needs no ROM files of your own.
+- The Philips P2000C, a Dutch portable with two processors, which runs CP/M.
+- The Multitech MPF-III, a Taiwanese relative of the Apple IIe with a sound chip and keys that type whole words of BASIC.
 - The Wren Executive, a British portable of 1984 with CP/M Plus and its own desktop programs.
 - Apple II cassettes load by themselves, at eight times the real speed. Where a recording's first copy is damaged, the next one is used.
 - The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.
@@ -19,8 +28,9 @@ The first release. It has more than two hundred systems in over seven hundred mo
 - The Apple II and II+ have an 80-column card: `PR#3` in BASIC, and CP/M uses it by itself.
 - The Apple II to the IIe have a clock card, which ProDOS uses to date files.
 - Games written for the Roland MT-32 play their music on one (or on a CM-32L), on the Atari ST family, PCs, PC-98, X68000, SAM Coupé and FS-A1GT. You need its ROMs.
-- The first game consoles: the Magnavox Odyssey, the Pong consoles, the PC Engine and TurboGrafx-16 with their CD drives and the SuperGrafx, and the Watara Supervision and Gamate handhelds.
-- A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program. It reads the disks of more than thirty filing systems, and makes blank ones.
+- Game consoles and electronic games, from the Magnavox Odyssey of 1972 to the 3DO, the Jaguar and the Super Nintendo. Among them are the Atari 2600, 5200 and 7800, Intellivision, ColecoVision, NES and Famicom, Master System, Mega Drive with Mega-CD and 32X, PC Engine with its CD drives, Neo Geo, Neo Geo CD and CD-i.
+- Handhelds: Game Boy, Game Boy Color, Game Gear, Lynx, Supervision, Gamate and others, and more than a hundred pocket games with their own displays, such as Nintendo's Game & Watch, *Simon* and *Merlin*.
+- A media tool for viewing, editing, converting and repairing disk and tape images. It is also a separate program. It reads the disks of more than thirty filing systems, and makes blank ones. You can add, rename and delete files on most of them, in D88, DMK, ImageDisk and FDI images too.
 - A jukebox for AY, SID and VGM music, which can also extract tunes from games.
 - Gamepads, plain USB joysticks and the mouse work straight away on every machine with a joystick or a mouse. You can change what each button does, with a key and a gamepad button for the same control.
 - Without a gamepad, the first joystick is on the numeric keypad, or on the cursor keys at the press of `Shift+F2`.

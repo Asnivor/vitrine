@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/poly88/poly88.cpp, poly88_m.cpp (BSD-3-Clause, Miodrag Milanovic) and
+// Derived from: MAME @ db241df3f0 src/mame/poly88/poly88.cpp, poly88_m.cpp (BSD-3-Clause, Miodrag Milanovic) and
 // src/devices/bus/s100/polyvti.cpp (BSD-3-Clause, Miodrag Milanovic, AJR), for the memory map, the ports, the
 // interrupts' vectors and how the video board draws its characters and blocks
 // Modifications: written anew as a machine of Vitrine's

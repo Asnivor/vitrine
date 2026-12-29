@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) 1999-2025, NP2 developer team
 // copyright-holders: Angelo Salese, Carl
-// Derived from: MAME src/mame/nec/pc9801.cpp and Neko Project II kai io/ (the ports, and what is wired to what)
+// Derived from: MAME @ db241df3f0
+//               src/mame/nec/pc9801.cpp and Neko Project II kai io/ (the ports, and what is wired to what)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

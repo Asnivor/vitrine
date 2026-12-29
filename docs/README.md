@@ -117,6 +117,7 @@ into that repo and will drift.
 | [xerox820.md](xerox820.md) | The Xerox 820 and 820-II and the Ferguson Big Board (status first): the monitor's bank, the disks of both sizes, the 820-II's marked characters, the keyboard's own 8748, controls, settings, media, open items |
 | [ampro.md](ampro.md) | The Ampro Little Boards (status first): the terminal, floppy formats, setting up a SCSI hard disk, settings, media and open items |
 | [idpartner.md](idpartner.md) | The Iskra Delta Partner (status first): the text and graphics processors, the SASI hard disk, the keyboard, controls, settings, media and open items |
+| [p2000c.md](p2000c.md) | The Philips P2000C core (status first): its two boards, the terminal, the keyboard that the light pen reads, disks, firmware and open items |
 | [rc702.md](rc702.md) | The RC702 and RC703 Piccolo (status first): the 8275 fed by two DMA channels, the disks of two densities, the keyboard, controls, settings, media and open items |
 | [visual1050.md](visual1050.md) | The Visual 1050 (status first): the Z80 and its 8214, the 6502 that draws the display, the pair of 8255s between them, controls, settings, media and open items |
 | [attache.md](attache.md) | The Otrona Attache (status first): the attribute PROM, the memory map and the two clock chips as its ROM uses them, graphics, sound, controls, settings, media and open items |
@@ -305,6 +306,78 @@ into that repo and will drift.
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
 | [gamate.md](gamate.md) | Bit Corporation's Gamate: its card protection and banks, the video chip, the timer's interrupt, the BIOS versions, cards and firmware |
 | [pcengine.md](pcengine.md) | PC Engine, TurboGrafx-16, SuperGrafx and Duo models, HuCards, CDs, timing and checks |
+| [mps7600.md](mps7600.md) | Commodore's TV Games, the SC Eight Thousand and the VS-7 on MOS's MPS 7600: what is known, measured and guessed |
+| [mm57100.md](mm57100.md) | National's Adversary on the MM57100: what the data sheet gives and what is guessed |
+| [gamemachine.md](gamemachine.md) | VTech's Game Machine (Waddingtons 2001) and the hand-held 4 in 1: ports, display and the sound circuit |
+| [sv8000.md](sv8000.md) | Bandai's Super Vision 8000: memory, ports, the S68047's picture |
+| [atari2600.md](atari2600.md) | The Atari 2600: the clocks, the TIA, the kinds of cartridge, controllers and how each is told, what is open |
+| [tvgc.md](tvgc.md) | The Elektor TV Games Computer: the monitor's keys, the extension board, programs and tapes |
+| [intellivision.md](intellivision.md) | The Mattel Intellivision, its Intellivoice and Entertainment Computer System: memory, a frame's bus requests, cartridge files, controls and what is open |
+| [champion2711.md](champion2711.md) | The Unisonic Champion 2711: memory, the picture chip's share of the time, buttons |
+| [odyssey2.md](odyssey2.md) | The Magnavox Odyssey 2, the Philips Videopac and Videopac+: the 8244, the second picture, cartridges, modules and what is open |
+| [vc4000.md](vc4000.md) | The Interton VC 4000, Radofin, Acetronic, Voltmace and Rowtron consoles: the 2636, the effects register, cartridges and what is open |
+| [arcadia.md](arcadia.md) | The Emerson Arcadia 2001 and its relatives, among them the MPT-03 and the Palladium: the 2637, the boards, cartridges and what is open |
+| [coleco.md](coleco.md) | The ColecoVision, American, European and Splice's: cartridge boards, the wheel, ball and Super Action Controllers, the Super Game Module and what is open |
+| [atari5200.md](atari5200.md) | The Atari 5200 SuperSystem: its map, the keypads and sticks on POKEY, its cartridge boards and what is open |
+| [vectrex.md](vectrex.md) | The Vectrex: its beam and frames, the light pen and the 3D Imager, and what is open |
+| [myvision.md](myvision.md) | The My Vision: a console of board games with fourteen keys, and what is open |
+| [pv1000.md](pv1000.md) | The PV-1000: its gate array, how it stops the processor, and what is open |
+| [scv.md](scv.md) | the Super Cassette Vision, and Yeno's |
+| [ctvboy.md](ctvboy.md) | Gakken's Compact Vision TV Boy (`ctvboy`), with the processor in each cartridge |
+| [gamepock.md](gamepock.md) | Epoch's Game Pocket Computer (`gamepock`), its display and the uPD78C06 |
+| [bbcbc.md](bbcbc.md) | The BBC Bridge Companion (`bbcbc`) |
+| [sms.md](sms.md) | Sega's Mark III and Master System (`sms`): the models, the cartridges' boards, the controllers, FM sound |
+| [atari7800.md](atari7800.md) | Atari's 7800 (`atari7800`): the models, MARIA's time, the cartridges' boards, the 2600 in it |
+| [videoart.md](videoart.md) | LJN's Video Art (`videoart`): the stick, the colours, how its chips draw |
+| [socrates.md](socrates.md) | Video Technology's Socrates (`socrates`): the models, the keyboard, what is missing |
+| [nes.md](nes.md) | Nintendo's Famicom and NES (`nes`): models, boards, controllers, what is missing |
+| [megadrive.md](megadrive.md) | Sega's Mega Drive, Genesis and their later models: what is modelled, the cartridge boards, controllers, sources |
+| [megacd.md](megacd.md) | Sega's Mega-CD, Sega CD and the consoles with it built in: what is modelled, what was measured, sources |
+| [pico.md](pico.md) | Sega's Pico and Yamaha's Copera: the pen, the pages, the voice, the Copera's sound chips and registers, what isn't known |
+| [jaguar.md](jaguar.md) | The Atari Jaguar: Tom, Jerry, who has the bus when, the sources of its times, what is open |
+| [cassvisn.md](cassvisn.md) | the Cassette Vision, whose processor comes with each cartridge |
+| [lk3000.md](lk3000.md) | Lexicon's LK-3000: a pocket computer whose modules bring the processor, how they are joined, its keys |
+| [vis.md](vis.md) | Tandy's and Memorex's Video Information System: a PC with Modular Windows for the television, what is known of its chips, what isn't |
+| [threedo.md](threedo.md) | The 3DO: Madam's cel engine, Clio, the display list and its interpolation, what comes from the patents and what is open |
+| [neogeocd.md](neogeocd.md) | SNK's Neo Geo CD: RAM in place of a cartridge, the window, the DMA, the drive's answers, the discs' tricks, what is open |
+| [gameboy.md](gameboy.md) | The Game Boy, the Pocket, the Light and the Color (`gameboy`): one chip and the cartridges' boards |
+| [atarilynx.md](atarilynx.md) | The Atari Lynx and the Lynx II (`atarilynx`): the chips, the cards, what is missing. Not Camputers' Lynx, which is [lynx.md](lynx.md) |
+| [gamemaster.md](gamemaster.md) | Hartung's Game Master, a handheld of 1990: the machine, playing, open items |
+| [megaduck.md](megaduck.md) | Welback's Mega Duck and Cougar Boy: what differs from the Game Boy, playing, open items |
+| [neogeo.md](neogeo.md) | SNK's Neo Geo of 1990: cartridges and their boards, sets of ROMs, the video chip, what is open |
+| [cpschanger.md](cpschanger.md) | Capcom's CPS Changer of 1994: CPS-1 boards as cartridges, sets of ROMs, both kinds of sound, what is open |
+| [vboy.md](vboy.md) | Nintendo's Virtual Boy of 1995: two pictures on one screen, playing, what is open |
+| [wonderswan.md](wonderswan.md) | Bandai's WonderSwan, WonderSwan Color and SwanCrystal: the models, held level and upright, cartridges, what is open |
+| [ngp.md](ngp.md) | SNK's Neo Geo Pocket and Neo Geo Pocket Color: the machine, its power button, what is kept, what is open |
+| [gamecom.md](gamecom.md) | Tiger's Game.com: the machine, its pen and keys, what is open |
+| [mangajuku.md](mangajuku.md) | Bandai's Design Master Denshi Mangajuku: the machine as its programs show it, what is a guess |
+| [vmu.md](vmu.md) | The Dreamcast's Visual Memory as a console by itself: its chip, its flash memory, what is open |
+| [loopy.md](loopy.md) | Casio's Loopy of 1995: its chips, its free ROMs, the stickers that it prints, what is open |
+| [supracan.md](supracan.md) | Funtech's Super A'Can of 1995: its chips, its ROMs, the cartridges' lockout chip, what is open |
+| [pcfx.md](pcfx.md) | NEC's PC-FX of 1994: its chips, its BIOS, discs, saved games, what is open |
+| [saturn.md](saturn.md) | Sega's Saturn of 1994: its chips, its BIOS, discs, the slot, controllers, what is open |
+| [snes.md](snes.md) | Nintendo's Super Famicom and Super Nintendo of 1990: models, cartridges and their chips, controllers, what is open |
+| [cdi.md](cdi.md) | The CD-i players with the first board: the map, the SCC68070, what differs from MAME, what is left out |
+| [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
+| [channelf.md](channelf.md) | The Fairchild Channel F, its System II and the European ones: what the schematics say of the picture's timing, the sound and the cartridges |
+| [tms1000.md](tms1000.md) | Simon, Merlin, Electronic Quarterback and other games on Texas Instruments' TMS1000 family |
+| [microvision.md](microvision.md) | Milton Bradley's Microvision: a processor in every cartridge, the display's blur, the knob |
+| [vfdgames.md](vfdgames.md) | Bandai's, Coleco's, Entex's, Epoch's, Tomy's and others' games with a fluorescent display |
+| [lcdgames.md](lcdgames.md) | Konami's, Tiger's, Elektronika's, Tronica's and VTech's pocket games on the same chips as the Game & Watch |
+| [rzone.md](rzone.md) | Tiger's R-Zone: its cartridges with a processor and display of their own, and what the consoles add |
+| [gamewatch.md](gamewatch.md) | Nintendo's Game & Watch and Micro Vs. System on Sharp's SM5A and SM510 to SM512: the glass from drawings, the buttons |
+| [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
+| [pic165x.md](pic165x.md) | Atari's Touch Me, Ideal's Maniac and Flash, Le Boom, Rocket Pinball, Toytronic's Football and others on General Instrument's PIC |
+| [mm5799.md](mm5799.md) | Mattel's Basketball, Soccer and Hockey, the QuizKid Racer and Speller and the Cambridge Programmable on National's MM5799 |
+| [mn1400.md](mn1400.md) | Computer Perfection and Tomy's Basketball on Matsushita's MN1400 |
+| [amis2000.md](amis2000.md) | Parker Brothers' Wildfire on AMI's S2150 |
+| [mb8841.md](mb8841.md) | Selchow & Righter's Scrabble Lexor on Fujitsu's MB8841 |
+| [k28.md](k28.md) | Tiger's K-2-8, or Coleco's Talking Teacher: two processors, speech and its modules |
+| [k28o.md](k28o.md) | Tiger's K-2-8 of 1981: an 8021, a fluorescent display and a Votrax voice |
+| [selectagame.md](selectagame.md) | Entex's Select-A-Game: a fluorescent display and a processor in every cartridge |
+| [advision.md](advision.md) | Entex's Adventure Vision: forty lights and a turning mirror |
+| [cop400.md](cop400.md) | Mattel's Basketball 2, Soccer 2 and Funtronics, Head to Head Soccer, Lightfight, Battleship and others on National's COP400 |
+| [ucom4.md](ucom4.md) | Fabulous Fred, Tactix, Name That Tune, Break Free and Epoch's Electronic Football on NEC's uCOM-4 |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
 | [svision.md](svision.md) | The Watara Supervision handheld (`svision`): what was measured on it and how that differs from the emulators, its registers, every cartridge tried |
 | [odyssey.md](odyssey.md) | Magnavox Odyssey, ITT Odyssee and Overkal, their circuits, game cards and overlays |
@@ -330,6 +403,9 @@ into that repo and will drift.
 | [bit90.md](bit90.md) | The Bit Corporation Bit 90 core (status first): the ColecoVision's cartridges, its BASIC 3.0 and 3.1, tapes, the memory and printer cards, timings, firmware and open items |
 | [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
 | [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |
+| [advantage.md](advantage.md) | The North Star Advantage core (status first): its systems, North Star's own diagnostics, the pages and ports, where the manual is wrong, firmware and open items |
+| [rc759.md](rc759.md) | The RC759 Piccoline core (status first): its models and monitors, disks, the 82730 and its share of the bus, firmware and open items |
+| [hp150.md](hp150.md) | The HP 150 core (status first): its models, drives and disks, the hardware, how a drive's answers end, firmware and open items |
 | [wren.md](wren.md) | The Wren Executive core (status first): CP/M Plus on a portable of 1984, the two kinds of disk image, the bank and port map, firmware and open items |
 | [laser500.md](laser500.md) | The VTech Laser 350, 500 and 700 core (status first): the memory banks, six kinds of picture, the wait states, tapes and programs from memory, the disk interface with VT-DOS and CP/M, joysticks, firmware and compatibility |
 | [sprinter.md](sprinter.md) | The Peters Plus Sprinter core (status first): the Z84C15, the port table, the picture's squares, the accelerator, Covox Blaster, Estex DSS from floppy and hard disk |

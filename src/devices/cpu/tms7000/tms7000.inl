@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:hap, Tim Lindner
-// Derived from: MAME src/devices/cpu/tms7000/tms7000.cpp, tms7000op.cpp
+// Derived from: MAME @ db241df3f0 src/devices/cpu/tms7000/tms7000.cpp, tms7000op.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 // The TMS7000 family, on the machine's bus (tms7000.h).

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Curt Coder
-// Derived from: MAME src/devices/bus/ieee488/c8050.cpp, c8050fdc.cpp, c2040.cpp, c2040fdc.cpp
+// Derived from: MAME @ db241df3f0 src/devices/bus/ieee488/c8050.cpp, c8050fdc.cpp, c2040.cpp, c2040fdc.cpp
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/storage/drives/cbm_dual/cbm_dual.h"

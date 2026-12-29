@@ -23,8 +23,9 @@ measured on the BBC:
   AY's standard. The 2 dB table is integers, so the output is the same on every platform.
 - **Variants** (`set_variant`, as a VGM header gives them): the noise register's taps (`&0003` the
   SN76489AN's, the default; `&0009` Sega's), its length (15 or 16 bits), and whether a period of 0
-  counts as 1024 or 1. The jukebox sets them from a VGM log's header. Not modelled: the Game Gear's
-  stereo (VGM command &4F is passed over) and the NCR8496's inverted output; MAME's `sn76496.cpp` notes
-  the differences.
+  counts as 1024 or 1. The jukebox sets them from a VGM log's header. Not modelled: the
+  NCR8496's inverted output; MAME's `sn76496.cpp` notes the differences.
+- **`set_panning()`** is the Game Gear's register for its headphones, a bit for each channel on either side. The
+  jukebox doesn't use it yet: VGM command &4F is passed over.
 - **`write_byte()`** takes a byte at once, between ticks (a VGM log's write), and **`restore_bytes()`**
   gives the bytes that set every latch as it stands (a rip's start).

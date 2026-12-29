@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder, Angelo Salese
-// Derived from: MAME src/mame/nec/pc8801.cpp (bitmap modes and palette)
-// Derived from: MAME src/mame/nec/pc8001.cpp (mkII packed graphics)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc8801.cpp (bitmap modes and palette)
+// Derived from: MAME @ db241df3f0 src/mame/nec/pc8001.cpp (mkII packed graphics)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/pc88/video.h"

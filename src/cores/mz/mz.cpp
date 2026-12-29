@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // copyright-holders:Juergen Buchmueller, Dirk Best
-// Derived from: MAME src/mame/sharp/mz700.cpp and mz700_m.cpp
+// Derived from: MAME @ db241df3f0 src/mame/sharp/mz700.cpp and mz700_m.cpp
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Miodrag Milanovic
-// Derived from: MAME src/mame/sharp/mz80.cpp, mz80_m.cpp and mz80_v.cpp
+// Derived from: MAME @ db241df3f0 src/mame/sharp/mz80.cpp, mz80_m.cpp and mz80_v.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/mz/mz.h"

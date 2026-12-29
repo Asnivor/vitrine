@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Aaron Giles,Frank Palazzolo
-// Derived from: MAME src/devices/sound/astrocde.cpp
+// Derived from: MAME @ db241df3f0 src/devices/sound/astrocde.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/sound/astrocade_io/astrocade_sound.h"

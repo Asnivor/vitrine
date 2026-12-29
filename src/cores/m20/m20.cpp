@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/olivetti/m20.cpp (BSD-3-Clause, copyright-holders Christian Grossler)
+// Derived from: MAME @ db241df3f0 src/mame/olivetti/m20.cpp (BSD-3-Clause, copyright-holders Christian Grossler)
 
 // The Olivetti M20 of 1982: a Z8001 at 4 MHz, 128K to 512K of memory, a picture of 512 by 256 dots and two disk drives.
 // docs/m20.md has the details.

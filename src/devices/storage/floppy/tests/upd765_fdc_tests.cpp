@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT AND GPL-3.0-or-later
 // Copyright (c) BizHawk team
-// Derived from: BizHawk src/BizHawk.Tests.Emulation.Cores/Floppy/Upd765FdcTests.cs
+// Derived from: BizHawk (not upstream) src/BizHawk.Tests.Emulation.Cores/Floppy/Upd765FdcTests.cs
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 // The uPD765 through its registers, with its timing: the MSR through a read (Kevin Thacker's fdc_read),

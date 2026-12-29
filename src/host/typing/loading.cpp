@@ -4,6 +4,7 @@
 #include "host/typing/loading.h"
 
 #include "devices/storage/cartridge/psion_datapack/psion_programs.h"
+#include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
@@ -120,6 +121,7 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
       {"instructor50", "pgm hex txt bin", "~60{RUN}"},
+      {"tvgc", "tvc pgm", "~60{Start}~30{PC}~15{Plus}"},
   };
   for (const Board& board : kBoards) {
     if (board.core == core && one_of(ext, board.extensions)) {
@@ -1910,6 +1912,10 @@ constexpr Loading kLoading[] = {
     {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
+    {"megadrive", "", "mmi", "~300{P1 A*10}"}, // the player's screen, with the hand on its Play button
+    {"megadrive", "", "iso cue chd", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
+    {"neogeocd", "top front", "iso cue chd", "~950{P1 Start*10}"}, // once the player has looked at the disc
+    {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"}, // the pointer is on "Play CD-i" to begin with
     {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
     {"zx81", "tk85", "p 81", "~380J\"\"\n"},
     {"zx81", "ringo470", kTapes, "~200A\"\"\n"}, // LOAD is on another key
@@ -1929,6 +1935,7 @@ constexpr Loading kLoading[] = {
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
+    {"ql", "thor8", "dsk img hfe scp hdf", "~1250{F1}"}, // the same choice, after 640K has been tested
     {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},
@@ -1936,6 +1943,7 @@ constexpr Loading kLoading[] = {
     {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU
     // the title waits for a controller's key, then CLOAD asks for the tape and waits for Return
     {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n"},
+    {"pcengine", "", "mmi", "~300{P1 Run*12}"}, // the player's screen
     {"pcengine", "", "cue iso chd", "~150{P1 Run*12}"},
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},
@@ -2326,6 +2334,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
                     [](std::uint8_t byte, char c) { return byte == static_cast<std::uint8_t>(c); }) != data.end();
     return "~400mf(2,0)\n~2600mf(2,0)\n~900" + std::string(tests ? "systest1600" : "abcenix") + "\n";
   }
+  if (core == "gamecom") { // the console's menu, whose first press to the right goes to the cartridge
+    return "~800{P1 Right*8}~40{P1 A*8}";
+  }
+  if (core == "vmu") { // the date, which it asks for whenever its batteries were out, and then the second mode, the game
+    return "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}"
+           "~60{P1 Mode*12}~60{P1 A*12}";
+  }
   if (core == "cc40") { // ENTER puts the start's message away; the cartridge's list, and RUN starts its first program
     return "~150\n~60RUN \"DIR\"\n~150{Key RUN}";
   }
@@ -2378,6 +2393,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "hp85" && one_of(ext, "lif hpi dsk") && (model == "hp86b" || sync.get_string("hpib") != "none")) {
     return hp_disk(data, name, model == "hp86b");
+  }
+  if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
+    return devices::starts_advantage(data) ? "~600\n" : "";
   }
   if (core == "psion2") {
     return psion_pack(data, model);

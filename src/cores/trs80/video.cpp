@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Juergen Buchmueller, Robbbert
-// Derived from: MAME src/mame/trs/trs80_v.cpp and trs80m3_v.cpp (the cell sizes, block graphics and
+// Derived from: MAME @ db241df3f0 src/mame/trs/trs80_v.cpp and trs80m3_v.cpp (the cell sizes, block graphics and
 //               the Model I's dropped descenders), and meritum.cpp (the Meritum's characters)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 // The display, from MAME's trs80_v.cpp and trs80m3_v.cpp (BSD-3-Clause, Juergen Buchmueller and

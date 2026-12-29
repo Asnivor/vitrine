@@ -299,10 +299,13 @@ private:
   }
 
   void load_clone(const emu::CoreCreateParams& params, Model model) {
-    const auto& choice = params.sync_settings.get_string(model == Model::Unitron ? "unitron_language" : "cec_rom");
+    const auto& choice = params.sync_settings.get_string(model == Model::Unitron ? "unitron_language"
+                                                         : model == Model::Mpf3  ? "mpf3_rom"
+                                                                                 : "cec_rom");
     system.assign(is_cec(model)             ? 0x10000
                   : model == Model::Ace500  ? 0x8000
                   : model == Model::Ace2200 ? 0x6000
+                  : model == Model::Mpf3    ? 0x6000
                                             : 0x4000,
                   0xFF);
     for (const auto& part : kCloneSystem) {
@@ -336,6 +339,7 @@ private:
     load_clone_characters(params, model);
     const auto* own = model == Model::Unitron     ? &kUnitronKeyboard
                       : model == Model::Tk3000    ? &kTk3000KeyboardRom
+                      : model == Model::Mpf3      ? &kMpf3KeyboardRom
                       : model == Model::IvelUltra ? &kIvelKeyboard
                                                   : nullptr;
     if (own != nullptr) {
@@ -353,6 +357,7 @@ private:
                              : model == Model::Unitron   ? kUnitronCharacter
                              : model == Model::IvelUltra ? kIvelCharacter
                              : model == Model::Tk3000    ? kTk3000Character
+                             : model == Model::Mpf3      ? kMpf3Character
                              : is_cec(model)             ? kCecCharacter
                                                          : kFranklinCharacter);
     if (is_early_ace(model)) {

@@ -26,13 +26,17 @@ std::vector<std::byte> DotPrintout::png() const {
     const bool dot = ((dots_[i / 8] >> (7 - i % 8)) & 1) != 0;
     pixels[i] = dot ? 0xFF000000u : 0xFFFFFFFFu;
   }
+  return printed_png({pixels.data(), width_, height});
+}
+
+std::vector<std::byte> printed_png(const emu::Printer::PrintedPicture& picture) {
   emu::VideoView view;
-  view.pixels = pixels.data();
-  view.width = width_;
-  view.height = height;
-  view.pitch = width_;
-  view.virtual_width = width_;
-  view.virtual_height = height;
+  view.pixels = picture.pixels;
+  view.width = picture.width;
+  view.height = picture.height;
+  view.pitch = picture.width;
+  view.virtual_width = picture.width;
+  view.virtual_height = picture.height;
   return encode_png(view);
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osi/osi.cpp (the ROM identities, chips and SHA-1s of the sb2m600b and uk101 sets)
+// Derived from: MAME @ db241df3f0
+//               src/mame/osi/osi.cpp (the ROM identities, chips and SHA-1s of the sb2m600b and uk101 sets)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

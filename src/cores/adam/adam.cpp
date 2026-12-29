@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Curt Coder
-// Derived from: MAME src/mame/coleco/adam.cpp, adam.h (memory banking, the master 6801's DMA, the MIOC, the
+// Derived from: MAME @ db241df3f0
+//               src/mame/coleco/adam.cpp, adam.h (memory banking, the master 6801's DMA, the MIOC, the
 // controllers and the input map), src/devices/bus/adamnet/*.cpp (the ADAMnet devices), src/lib/formats/adam_cas.cpp
 // (the Digital Data Pack waveform) and src/lib/formats/adam_dsk.cpp (the .dsk layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
@@ -17,6 +18,7 @@
 #include "cores/adam/disk.h"
 #include "cores/adam/firmware.h"
 #include "cores/adam/keyboard.h"
+#include "cores/shared/coleco_pad.h"
 #include "devices/bus/adamnet/adamnet.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
@@ -297,9 +299,6 @@ public:
         ar.sync("sound_latch", sound_latch_);
         ar.sync("sn_write", sn_write_);
         ar.sync("sn_cycle", sn_cycle_);
-        ar.sync_array("joy", std::span(joy_));
-        ar.sync_array("keypad", std::span(keypad_));
-        ar.sync_array("fire2", std::span(fire2_));
         ar.sync_array("ram", std::span(ram_));
         ar.sync_array("xram", std::span(xram_));
         ar.sync_vector("cart_rom", cart_rom_);
@@ -479,8 +478,7 @@ public:
     }
     case 7: {
       polled_ = true;
-      const int player = (p & 0x02) != 0 ? 1 : 0;
-      return static_cast<std::uint8_t>(read_joy(player) & 0x7F);
+      return pads_[(p >> 1) & 1u].lines(joy_mode_ != 0);
     }
     default:
       return 0;
@@ -524,50 +522,12 @@ public:
 
   // ---- the controllers ----
 
-  [[nodiscard]] std::uint8_t read_joy(int player) const {
-    const auto i = static_cast<std::size_t>(player & 1);
-    if (joy_mode_ == 0) {
-      // Keypad mode: bits 3-0 the key (AND of pressed keys), bit 6 the second fire button (active low).
-      std::uint8_t data = static_cast<std::uint8_t>(0x30 | (keypad_[i] & 0x0F));
-      data = static_cast<std::uint8_t>(data | (fire2_[i] ? 0x00 : 0x40));
-      return data;
-    }
-    return joy_[i];
-  }
-
   void read_controls(const InputFrame& input) {
     std::array<std::uint8_t, 13> rows{};
     adam::scan(input, key_buttons_, rows);
     net_.set_key_matrix(rows);
-    static constexpr std::array<std::uint8_t, 12> kKeyCodes = {0x0a, 0x0d, 0x07, 0x0c, 0x02, 0x03,
-                                                               0x0e, 0x05, 0x01, 0x0b, 0x06, 0x09};
-    for (std::size_t p = 0; p < 2; ++p) {
-      const auto& c = pads_[p];
-      std::uint8_t joy = 0x7F;
-      if (input.pressed(c.up)) {
-        joy = static_cast<std::uint8_t>(joy & ~0x01);
-      }
-      if (input.pressed(c.right)) {
-        joy = static_cast<std::uint8_t>(joy & ~0x02);
-      }
-      if (input.pressed(c.down)) {
-        joy = static_cast<std::uint8_t>(joy & ~0x04);
-      }
-      if (input.pressed(c.left)) {
-        joy = static_cast<std::uint8_t>(joy & ~0x08);
-      }
-      if (input.pressed(c.b1)) {
-        joy = static_cast<std::uint8_t>(joy & ~0x40);
-      }
-      joy_[p] = joy;
-      std::uint8_t keypad = 0x0F;
-      for (std::size_t k = 0; k < 12; ++k) {
-        if (input.pressed(c.keypad[k])) {
-          keypad = static_cast<std::uint8_t>(keypad & kKeyCodes[k]);
-        }
-      }
-      keypad_[p] = keypad;
-      fire2_[p] = input.pressed(c.b2);
+    for (ColecoPad& pad : pads_) {
+      pad.sample(input);
     }
   }
 
@@ -576,21 +536,8 @@ public:
     for (std::size_t i = 0; i < keys.size(); ++i) {
       key_buttons_[i] = controller_def_.add_button(keys[i].control, "Keyboard");
     }
-    for (std::size_t p = 0; p < 2; ++p) {
-      const std::string n = "P" + std::to_string(p + 1) + " ";
-      pads_[p].up = controller_def_.add_button(n + "Up", "Joystick");
-      pads_[p].down = controller_def_.add_button(n + "Down", "Joystick");
-      pads_[p].left = controller_def_.add_button(n + "Left", "Joystick");
-      pads_[p].right = controller_def_.add_button(n + "Right", "Joystick");
-      pads_[p].b1 = controller_def_.add_button(n + "B1", "Joystick");
-      pads_[p].b2 = controller_def_.add_button(n + "B2", "Joystick");
-      for (int k = 0; k < 10; ++k) {
-        pads_[p].keypad[static_cast<std::size_t>(k)] =
-            controller_def_.add_button(n + "Keypad " + std::to_string(k), "Keypad");
-      }
-      pads_[p].keypad[10] = controller_def_.add_button(n + "Keypad *", "Keypad");
-      pads_[p].keypad[11] = controller_def_.add_button(n + "Keypad #", "Keypad");
-    }
+    pads_.emplace_back(controller_def_, 1);
+    pads_.emplace_back(controller_def_, 2);
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_cart_reset_ = controller_def_.add_button("Cartridge Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
@@ -657,9 +604,6 @@ public:
     power_held_ = false;
     reset_held_ = false;
     cart_reset_held_ = false;
-    joy_ = {0x7F, 0x7F};
-    keypad_ = {0x0F, 0x0F};
-    fire2_ = {false, false};
   }
 
   void reset_computer() {
@@ -1173,9 +1117,6 @@ private:
   std::int64_t net_target_cycles_ = 0;
   bool polled_ = false;
   bool power_held_ = false, reset_held_ = false, cart_reset_held_ = false;
-  std::array<std::uint8_t, 2> joy_{0x7F, 0x7F};
-  std::array<std::uint8_t, 2> keypad_{0x0F, 0x0F};
-  std::array<bool, 2> fire2_{false, false};
   std::uint8_t sound_latch_ = 0;
   bool sn_write_ = false;
   bool chip_logging_ = false;
@@ -1185,11 +1126,7 @@ private:
   std::span<const std::int16_t> audio_;
 
   // ---- controllers ----
-  struct PadButtons {
-    std::size_t up = 0, down = 0, left = 0, right = 0, b1 = 0, b2 = 0;
-    std::array<std::size_t, 12> keypad{};
-  };
-  std::array<PadButtons, 2> pads_{};
+  std::vector<ColecoPad> pads_;
   std::array<std::size_t, 74> key_buttons_{};
   std::size_t btn_reset_ = 0, btn_cart_reset_ = 0, btn_power_ = 0;
 
@@ -1267,26 +1204,13 @@ public:
     auto b = adam::default_bindings();
     b["Reset"] = "Ctrl+R";
     b["Cartridge Reset"] = "Ctrl+Shift+R";
-    for (int p = 1; p <= 2; ++p) {
-      const auto pad = "Pad" + std::to_string(p) + " ";
-      const auto n = "P" + std::to_string(p) + " ";
-      b[n + "Up"] = pad + "Up, " + pad + "LStickUp";
-      b[n + "Down"] = pad + "Down, " + pad + "LStickDown";
-      b[n + "Left"] = pad + "Left, " + pad + "LStickLeft";
-      b[n + "Right"] = pad + "Right, " + pad + "LStickRight";
-      b[n + "B1"] = pad + "A";
-      b[n + "B2"] = pad + "B";
-    }
+    ColecoPad::bind(b);
     b["P1 Up"] = "Up, Pad1 Up, Pad1 LStickUp";
     b["P1 Down"] = "Down, Pad1 Down, Pad1 LStickDown";
     b["P1 Left"] = "Left, Pad1 Left, Pad1 LStickLeft";
     b["P1 Right"] = "Right, Pad1 Right, Pad1 LStickRight";
     b["P1 B1"] = "Z, Pad1 A";
     b["P1 B2"] = "X, Pad1 B";
-    static constexpr const char* kPadKeys[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#"};
-    for (int k = 0; k < 12; ++k) {
-      b["P1 Keypad " + std::string(kPadKeys[k])] = "Keypad " + std::string(kPadKeys[k]);
-    }
     return b;
   }
 };

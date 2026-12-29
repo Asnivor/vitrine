@@ -1,0 +1,145 @@
+{
+  "core": "vectrex",
+  "firmware": {
+    "vectrex.rom": {
+      "file": "vectrex.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "vectrex.rom_intl": {
+      "file": "vectrex.bin",
+      "offset": 0,
+      "size": 8192
+    }
+  },
+  "cases": [
+    {
+      "name": "every button and way, and the sounds",
+      "frames": 160,
+      "keys": [
+        {
+          "from": 100,
+          "to": 108,
+          "press": [
+            "P1 Button 1",
+            "P2 Button 4",
+            "P1 Up",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 112,
+          "to": 120,
+          "press": [
+            "P1 Button 2",
+            "P2 Button 3",
+            "P1 Right",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 132,
+          "press": [
+            "P1 Button 3",
+            "P2 Button 2",
+            "P1 Down",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 136,
+          "to": 144,
+          "press": [
+            "P1 Button 4",
+            "P2 Button 1",
+            "P1 Left",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 170,
+          "press": [
+            "P1 Button 2",
+            "P1 Up",
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD X2 GOOD",
+          "TIMER",
+          "KEYS FD FF"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "37817906eb0da53f",
+        "audio": "490167881e8ed984",
+        "memory": "9a080c143e0421e8",
+        "lag_frames": 13
+      }
+    },
+    {
+      "name": "the MB model with the light pen",
+      "sync": {
+        "model": "mb",
+        "second_socket": "light_pen"
+      },
+      "frames": 80,
+      "keys": [
+        {
+          "from": 30,
+          "to": 70,
+          "press": [
+            "Light Pen Touch"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD X2 GOOD",
+          "TIMER"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "ba7a74c0b418d0a7",
+        "audio": "9b7fd778ee339aaf",
+        "memory": "38d3a6bbcdf095cb",
+        "lag_frames": 13
+      }
+    },
+    {
+      "name": "the 3D Imager",
+      "sync": {
+        "second_socket": "imager"
+      },
+      "frames": 300,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD X2 GOOD",
+          "TIMER"
+        ],
+        "unwanted": [
+          "BAD"
+        ]
+      },
+      "digests": {
+        "video": "665c022a8aa29ee0",
+        "audio": "1b6217b73727a5b6",
+        "memory": "7235731121ea1087",
+        "lag_frames": 13
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) Curt Coder
-// Derived from: MAME src/lib/formats/abc800_dsk.cpp and abc800i_dsk.cpp (the geometries, the sides' order, the
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/abc800_dsk.cpp and abc800i_dsk.cpp (the geometries, the sides' order, the
 //               sector interleave)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

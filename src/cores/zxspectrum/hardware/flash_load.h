@@ -2,7 +2,7 @@
 // Copyright (c) 1999-2016 Philip Kendall, Darren Salt, Witold Filipczyk
 // Copyright (c) 2015 UB880D
 // Copyright (c) 2016 Fredrick Meunier
-// Derived from: Fuse tape.c (tape_load_trap, trap_load_block), fuse-emulator.sourceforge.net
+// Derived from: Fuse @ be08653c4b tape.c (tape_load_trap, trap_load_block), fuse-emulator.sourceforge.net
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #pragma once

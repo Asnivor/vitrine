@@ -1,0 +1,629 @@
+{
+  "core": "atari2600",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "the first one: every colour, object and sound; each control",
+      "sync": {
+        "model": "vcs"
+      },
+      "media": {
+        "cartridge": "atari2600.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 67,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 71,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 88,
+          "to": 91,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 95,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 107,
+          "press": [
+            "Reset"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "Toggle Colour"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK TIMER ",
+          "HIT 1"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "fcf9bf925be99d6e",
+        "audio": "9d18a1c7db9253af",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "the Junior: every colour, object and sound; each control",
+      "sync": {
+        "model": "jr"
+      },
+      "media": {
+        "cartridge": "atari2600.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 67,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 71,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 88,
+          "to": 91,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 95,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 107,
+          "press": [
+            "Reset"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "Toggle Colour"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK TIMER ",
+          "HIT 1"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "fcf9bf925be99d6e",
+        "audio": "9d18a1c7db9253af",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "PAL: every colour, object and sound; each control",
+      "sync": {
+        "model": "vcspal"
+      },
+      "media": {
+        "cartridge": "atari2600.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 67,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 71,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 88,
+          "to": 91,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 95,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 107,
+          "press": [
+            "Reset"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "Toggle Colour"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK TIMER ",
+          "HIT 1"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "5b6c944aebd55db8",
+        "audio": "d45986811d31ac0e",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "SECAM: every colour, object and sound; each control",
+      "sync": {
+        "model": "vcssecam"
+      },
+      "media": {
+        "cartridge": "atari2600.bin"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 60,
+          "to": 63,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 64,
+          "to": 67,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 68,
+          "to": 71,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 75,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 76,
+          "to": 79,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 80,
+          "to": 83,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 87,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 88,
+          "to": 91,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 92,
+          "to": 95,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 99,
+          "press": [
+            "P2 Button"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 103,
+          "press": [
+            "Select"
+          ]
+        },
+        {
+          "from": 104,
+          "to": 107,
+          "press": [
+            "Reset"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 111,
+          "press": [
+            "Toggle Colour"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK TIMER ",
+          "HIT 1"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "ddcbf42bc164105c",
+        "audio": "d45986811d31ac0e",
+        "memory": "8dcfaa86819cfd4b",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "paddles in the left port",
+      "sync": {
+        "model": "vcs",
+        "left": "paddles"
+      },
+      "media": {
+        "cartridge": "atari2600.bin"
+      },
+      "frames": 120,
+      "keys": [
+        {
+          "from": 40,
+          "to": 60,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 70,
+          "to": 73,
+          "press": [
+            "P1 Button"
+          ]
+        },
+        {
+          "from": 75,
+          "to": 78,
+          "press": [
+            "P2 Button"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK TIMER "
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "2b52d848610424c6",
+        "audio": "f17c88b011677035",
+        "memory": "ff2cae436b9a0c54",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "keypads",
+      "sync": {
+        "model": "vcs",
+        "left": "keypad",
+        "right": "keypad"
+      },
+      "media": {
+        "cartridge": "atari2600.bin"
+      },
+      "frames": 100,
+      "keys": [
+        {
+          "from": 40,
+          "to": 42,
+          "press": [
+            "P1 Key 1"
+          ]
+        },
+        {
+          "from": 44,
+          "to": 46,
+          "press": [
+            "P1 Key 5"
+          ]
+        },
+        {
+          "from": 48,
+          "to": 50,
+          "press": [
+            "P1 Key 9"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 54,
+          "press": [
+            "P1 Key Star"
+          ]
+        },
+        {
+          "from": 56,
+          "to": 58,
+          "press": [
+            "P2 Key 3"
+          ]
+        },
+        {
+          "from": 60,
+          "to": 62,
+          "press": [
+            "P2 Key 0"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK TIMER "
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "1fb244443268a94f",
+        "audio": "c43b1c3fd1305a13",
+        "memory": "c85e5ee5d57a1f09",
+        "lag_frames": 1
+      }
+    },
+    {
+      "name": "a cartridge of two banks with memory",
+      "sync": {
+        "model": "vcs"
+      },
+      "media": {
+        "cartridge": "banks.bin"
+      },
+      "frames": 40,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM OK BANKS",
+          "ZERO ONE"
+        ],
+        "unwanted": [
+          "RAMX"
+        ]
+      },
+      "digests": {
+        "video": "9ba1299b7e7cd7cf",
+        "audio": "c1b998969dc8d447",
+        "memory": "732db3bf90c00d3d",
+        "lag_frames": 40
+      }
+    }
+  ]
+}

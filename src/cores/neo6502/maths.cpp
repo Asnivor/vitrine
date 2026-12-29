@@ -3,7 +3,7 @@
 // Copyright (c) 2023 Paul Scott Robson and the other authors of the Neo6502 firmware (MIT)
 // Copyright (c) 2014-2019 Marco Paland (MIT), for how numbers are printed
 //
-// Derived from: neo6502-firmware core/firmware/common/sources/interface/maths.cpp
+// Derived from: neo6502-firmware @ a0bc7c9592 core/firmware/common/sources/interface/maths.cpp
 //               and Marco Paland's printf, as in the Raspberry Pi Pico SDK's src/rp2_common/pico_printf/printf.c
 
 #include "cores/neo6502/maths.h"

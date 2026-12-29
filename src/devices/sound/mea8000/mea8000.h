@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Antoine Mine
 // Copyright (C) Antoine Mine' 2006
-// Derived from: MAME src/devices/sound/mea8000.h
+// Derived from: MAME @ db241df3f0 src/devices/sound/mea8000.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #pragma once

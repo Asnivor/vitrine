@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Shaeon (Carlos Palmero)
-// Derived from: MiSTer EXL100_MiSTer rtl/exl100/tools/hacer_7042.py and docs/EXELTEL.md
+// Derived from: MiSTer EXL100_MiSTer @ eb89b79071 rtl/exl100/tools/hacer_7042.py and docs/EXELTEL.md
 //               (the rebuilt TMS7042 internal ROM: the un-swapped TMS7041 plus the Exeltel
 //               patches the system ROM expects)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

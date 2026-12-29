@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/lib/formats/vt_cas.cpp (the VTech 1 cassette waveform: the 3600 Hz sample rate, the three
+// Derived from: MAME @ db241df3f0
+//               src/lib/formats/vt_cas.cpp (the VTech 1 cassette waveform: the 3600 Hz sample rate, the three
 // short cycles of a 1 and the one short then long cycle of a 0, and the 8000-sample silence before a block).
 // Modifications: the waveform is emitted as pulse periods in 3.5 MHz T-states for Vitrine's shared tape deck.
 

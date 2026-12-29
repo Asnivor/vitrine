@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+
+// The Game Boys with others' test programs and with cartridges (local). Their own test ROM is in tests/roms/gameboy.
+
+#include "cores/shared/tests/test_machine.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <array>
+#include <filesystem>
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+using namespace vitrine;
+using cores::testing::TestMachine;
+
+namespace {
+
+const std::filesystem::path kSuites = cores::testing::kLocalData / "consoles/gameboy/suites";
+const std::filesystem::path kGames = cores::testing::kLocalData / "consoles/gameboy/unpacked";
+const std::filesystem::path kColorGames = cores::testing::kLocalData / "consoles/gbcolor/unpacked";
+
+// mooneye's and SameSuite's programs end with these numbers in the registers if all is well.
+bool passes(const std::string& model, const std::filesystem::path& program, bool boot_rom = true) {
+  TestMachine machine("gameboy", model, {{"boot_rom", boot_rom}});
+  machine.insert_file("cartridge", program);
+  auto* registers = machine.session().core().service<emu::Debuggable>();
+  const auto good = [&] {
+    std::uint64_t bc = 0;
+    std::uint64_t de = 0;
+    std::uint64_t hl = 0;
+    for (const auto& each : registers->registers()) {
+      bc = each.name == "BC" ? each.value : bc;
+      de = each.name == "DE" ? each.value : de;
+      hl = each.name == "HL" ? each.value : hl;
+    }
+    return bc == 0x0305 && de == 0x080D && hl == 0x1522;
+  };
+  return machine.run_until(good, 1500);
+}
+
+std::vector<std::filesystem::path> programs(const std::filesystem::path& folder) {
+  std::vector<std::filesystem::path> all;
+  if (std::filesystem::exists(folder)) {
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
+      if (entry.path().extension() == ".gb") {
+        all.push_back(entry.path());
+      }
+    }
+  }
+  std::ranges::sort(all);
+  return all;
+}
+
+// By the end of its name, which console a program of mooneye's is for: none, all, or some.
+bool is_for(std::string_view name, std::string_view model) {
+  const auto dash = name.rfind('-');
+  if (dash == std::string_view::npos) {
+    return true;
+  }
+  const std::string_view consoles = name.substr(dash + 1);
+  if (model == "color") {
+    return consoles == "C" || consoles == "cgb" || consoles == "cgbABCDE";
+  }
+  return consoles == "GS" || consoles == "dmgABCmgb" || consoles == (model == "dmg" ? "dmgABC" : "mgb");
+}
+
+void run_all(const std::filesystem::path& folder, const std::string& model) {
+  const auto all = programs(folder);
+  if (all.empty()) {
+    SKIP("Local programs are missing: " << folder.string());
+  }
+  for (const auto& program : all) {
+    if (is_for(program.stem().string(), model)) {
+      INFO(program.string());
+      CHECK(passes(model, program));
+    }
+  }
+}
+
+} // namespace
+
+TEST_CASE("Game Boy: mooneye's programs", "[gameboy]") {
+  for (const char* model : {"dmg", "pocket", "color"}) {
+    DYNAMIC_SECTION(model) { run_all(kSuites / "mooneye-test-suite/acceptance", model); }
+  }
+}
+
+TEST_CASE("Game Boy: without the boot ROM, a console as that leaves it", "[gameboy]") {
+  const auto folder = kSuites / "mooneye-test-suite";
+  for (const auto& [model, name] :
+       {std::pair{"dmg", "acceptance/boot_div-dmgABCmgb.gb"}, std::pair{"dmg", "acceptance/boot_hwio-dmgABCmgb.gb"},
+        std::pair{"dmg", "acceptance/boot_regs-dmgABC.gb"}, std::pair{"pocket", "acceptance/boot_regs-mgb.gb"},
+        std::pair{"color", "misc/boot_div-cgbABCDE.gb"}, std::pair{"color", "misc/boot_hwio-C.gb"},
+        std::pair{"color", "misc/boot_regs-cgb.gb"}}) {
+    DYNAMIC_SECTION(name) {
+      if (!std::filesystem::exists(folder / name)) {
+        SKIP("A local program is missing: " << name);
+      }
+      CHECK(passes(model, folder / name, false));
+    }
+  }
+}
+
+TEST_CASE("Game Boy: mooneye's programs for the Color and for the boards", "[gameboy]") {
+  SECTION("the Color") { run_all(kSuites / "mooneye-test-suite/misc", "color"); }
+  SECTION("the boards") { run_all(kSuites / "mooneye-test-suite/emulator-only", "dmg"); }
+}
+
+TEST_CASE("Game Boy: SameSuite's programs", "[gameboy]") {
+  for (const char* part : {"apu", "dma", "interrupt", "ppu"}) {
+    DYNAMIC_SECTION(part) {
+      for (const auto& program : programs(kSuites / "same-suite" / part)) {
+        const std::string name = program.stem().string();
+        const auto dash = name.rfind('-');
+        // Those for other revisions of the Color's chip.
+        if (dash != std::string::npos && name.find('E', dash) == std::string::npos) {
+          continue;
+        }
+        INFO(name);
+        CHECK(passes("color", program));
+      }
+    }
+  }
+}
+
+TEST_CASE("Game Boy: a cartridge of each board starts", "[gameboy]") {
+  struct Game {
+    const char* name;
+    const char* model;
+  };
+  // none, MBC1, MBC2, MBC3 with its clock; the Color's, MBC5, MBC7, the camera, HuC1 and HuC3
+  for (const Game& game :
+       {Game{"alleyway", "dmg"}, Game{"tetris", "dmg"}, Game{"aretha", "dmg"}, Game{"golf", "pocket"},
+        Game{"wario2", "light"}, Game{"tetrisdx", "color"}, Game{"commandm", "color"}, Game{"marioglf", "color"},
+        Game{"nascchal", "color"}, Game{"gboycamg", "dmg"}, Game{"pockfam", "dmg"}, Game{"robopmon", "color"}}) {
+    DYNAMIC_SECTION(game.name) {
+      TestMachine machine("gameboy", game.model);
+      const auto old = kGames / (std::string(game.name) + ".gb");
+      machine.insert_file("cartridge",
+                          std::filesystem::exists(old) ? old : kColorGames / (std::string(game.name) + ".gbc"));
+      machine.run(900);
+      const int lit = machine.lit_pixels();
+      const auto before = machine.picture();
+      machine.press({"P1 Start"}, 8, 200);
+      machine.press({"P1 A"}, 8, 200);
+      machine.press({"P1 Start"}, 8, 200);
+      CHECK(std::max(lit, machine.lit_pixels()) > 500);
+      CHECK(machine.rows_changed(before) > 8);
+    }
+  }
+}
+
+TEST_CASE("Game Boy: the same after going back to a state", "[gameboy][determinism]") {
+  const auto play = [](int frame) {
+    return frame % 60 < 8 ? std::vector<std::string>{"P1 Start"} : std::vector<std::string>{"P1 Left", "P1 A"};
+  };
+  SECTION("the first") {
+    TestMachine machine("gameboy", "dmg");
+    machine.insert_file("cartridge", kGames / "alleyway.gb");
+    cores::testing::check_replay(machine, 1200, play);
+  }
+  SECTION("the Color") {
+    TestMachine machine("gameboy", "color");
+    machine.insert_file("cartridge", kColorGames / "tetrisdx.gbc");
+    cores::testing::check_replay(machine, 1200, play);
+  }
+}

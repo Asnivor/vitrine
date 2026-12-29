@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Nigel Barnes
-// Derived from: MAME src/devices/machine/psion_asic1.cpp and psion_asic2.cpp
+// Derived from: MAME @ db241df3f0 src/devices/machine/psion_asic1.cpp and psion_asic2.cpp
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/psion3/asic12.h"

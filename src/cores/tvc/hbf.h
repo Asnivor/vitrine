@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/devices/bus/tvc/hbf.cpp and hbf.h (the HBF floppy interface's memory map,
+// Derived from: MAME @ db241df3f0 src/devices/bus/tvc/hbf.cpp and hbf.h (the HBF floppy interface's memory map,
 //               ROM banking and WD1793 control) and src/lib/formats/tvc_dsk.cpp (the 5.25 inch
 //               MFM disk layout)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors

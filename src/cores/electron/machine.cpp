@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: ElectronFpga by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
+// Derived from: ElectronFpga @ db09714341
+//               by David Banks (github.com/hoglet67/ElectronFpga), src/common/ElectronULA.vhd (the
 //               ULA's video timing, its clock stretching, its cassette and sound logic), GPL-3.0
-// Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK), Machines/Acorn/Electron (the palette's
+// Derived from: Clock Signal by Thomas Harte (github.com/TomHarte/CLK) @ d80960d862,
+//               Machines/Acorn/Electron (the palette's
 //               wiring), MIT
-// Derived from: MAME src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
+// Derived from: MAME @ db241df3f0
+//               src/mame/acorn/electron.cpp, src/devices/bus/electron/plus1.cpp and plus3.cpp by Wilbert Pol
 //               and Nigel Barnes (the expansions' memory maps), and src/devices/bus/electron/cart (peg400, ap34,
 //               sndexp, sndexp3, abr, aqr, cumana, mgc, click, sp64, romp144: the expansion cartridges), voxbox.cpp
 //               and romboxp.cpp (the Voxbox, the sideways sockets), BSD-3-Clause

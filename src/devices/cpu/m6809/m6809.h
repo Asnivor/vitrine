@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright 2003-2026 Ciaran Anscomb
-// Derived from: XRoar src/mc6809/mc6809.c, src/mc6809/mc6809_common.c and src/mc680x/mc680x_ops.c
+// Derived from: XRoar @ 0b5fe36a src/mc6809/mc6809.c, src/mc6809/mc6809_common.c and src/mc680x/mc680x_ops.c
 // (XRoar, a Dragon/Tandy CoCo emulator, GPL-3.0-or-later)
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later. A C++ class template over the
 // machine's bus (no delegates), the opcode dispatch regrouped by page, savestates in Vitrine's archive.

@@ -9,15 +9,17 @@
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/session.h"
+#include "media/edit/edit.h"
+#include "media/medium/medium.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <iterator>
-#include <fstream>
 #include <optional>
 #include <string>
 #include <vector>
@@ -552,6 +554,35 @@ TEST_CASE("TRS-80: the Model I boots TRSDOS, lists its files and loads Disk BASI
   }
   INFO(screen_chars(*s));
   CHECK(loaded);
+}
+
+TEST_CASE("TRS-80: TRSDOS lists a file that the media tool puts on its disk (local)", "[trs80][edit][local]") {
+  const auto path = kLocal / "trs80/tosec/TRSDOS v2.1 (1979)(Radio Shack)[DMK]/TRSDOS21.DSK";
+  if (!std::filesystem::exists(path)) {
+    SKIP("no local Model I system disk");
+  }
+  std::ifstream in(path, std::ios::binary);
+  media::ImageEdit edit(media::open_medium({std::istreambuf_iterator<char>(in), {}}, "TRSDOS21.DSK"));
+  constexpr std::string_view kText = "WRITTEN BY VITRINE\r";
+  CHECK(edit.add(0, "", {"note.txt", {kText.begin(), kText.end()}, {}, {}}) == "NOTE/TXT");
+  auto s = boot("LevelII", {{"expansion_interface", "true"}, {"disk_drives", "1"}});
+  s->insert_media(2, edit.image(), "TRSDOS21.DSK");
+  const auto shows = [&s](std::string_view text, int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      run(*s, 1);
+      if (screen_chars(*s).find(text) != std::string::npos) {
+        return true;
+      }
+    }
+    return false;
+  };
+  REQUIRE(shows("DOS READY", 600));
+  type(*s, "LIST NOTE/TXT\n");
+  CHECK(shows("WRITTEN BY VITRINE", 600));
+  INFO(screen_chars(*s));
+  type(*s, "KILL NOTE/TXT\n");
+  run(*s, 300);
+  CHECK(screen_chars(*s).find("NOT FOUND") == std::string::npos);
 }
 
 TEST_CASE("TRS-80: the Model III boots TRSDOS from a DMK (local)", "[trs80][local]") {

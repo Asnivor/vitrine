@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (C) R. Belmont
-// Derived from: MAME src/devices/bus/nubus/nubus_m2video.cpp, BSD-3-Clause
+// Derived from: MAME @ db241df3f0 src/devices/bus/nubus/nubus_m2video.cpp, BSD-3-Clause
 // Modifications: Copyright (C) 2026 Vitrine contributors, GPL-3.0-or-later
 
 #include "devices/video/toby/toby.h"

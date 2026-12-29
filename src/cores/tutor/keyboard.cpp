@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later AND GPL-3.0-or-later
 // copyright-holders:Raphael Nabet
-// Derived from: MAME src/mame/tomy/tutor.cpp (the contacts of the keys and the controllers)
+// Derived from: MAME @ db241df3f0 src/mame/tomy/tutor.cpp (the contacts of the keys and the controllers)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "cores/tutor/keyboard.h"

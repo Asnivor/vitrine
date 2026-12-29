@@ -10,6 +10,9 @@ output sample into the machine's stereo synth at the cycle it falls, and takes a
 after the latch's delay (32 chip clocks). The machine decodes its ports and lays out its status byte. Its clock can change mid-frame
 (`set_clock`: the MicroSpeech's two intonations).
 
+`Wiring::buffer` adds General Instrument's SPB640, the Intellivoice's: 64 words of ten bits at the chip's address 1800h, into which software
+puts speech of its own while the chip's ROM jumps there. After MAME's `sp0256.cpp`.
+
 ## Where it comes from
 
 - **Ported from CPCHawk's `Sp0256.cs`**, the author's own work, written from the SP0256

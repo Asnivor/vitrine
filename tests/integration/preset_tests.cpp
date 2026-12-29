@@ -10,6 +10,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <set>
 #include <string>
@@ -68,9 +69,21 @@ TEST_CASE("A model whose parts name a flat display has a flat screen, and draws 
       std::string video(host::model_parts(*f, name).video);
       std::ranges::transform(video, video.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
       const auto says = [&video](std::string_view word) { return video.find(word) != std::string::npos; };
-      const bool flat = says("lcd") || says("liquid crystal") || says("led display") || says("hd44780") ||
-                        says("hd61830") || says("-segment") || says("panel");
+      const auto word = [&video](std::string_view wanted) {
+        const auto letter = [&video](std::size_t at) { return at < video.size() && std::isalpha(video[at]) != 0; };
+        std::size_t at = video.find(wanted);
+        while (at != std::string::npos && ((at > 0 && letter(at - 1)) || letter(at + wanted.size()))) {
+          at = video.find(wanted, at + 1);
+        }
+        return at != std::string::npos;
+      };
+      const bool flat = says("lcd") || says("liquid crystal") || says("thin-film") || says("led display") || says("hd44780") ||
+                        says("hd61830") || says("-segment") || says("panel") || says("fluorescent") ||
+                        says("vector tube") || std::ranges::any_of(std::array{"led", "leds", "lamps", "lights"}, word);
       const bool tube_too = says("ttl"); // a NewBrain's one line stands beside its monitor
+      if (video == "none") {
+        continue; // nothing is drawn but the machine itself
+      }
       INFO(f->info().id << " " << name << ": " << video);
       CHECK(f->flat_screen(name) == (flat && !tube_too));
     }

@@ -6,7 +6,12 @@
 when something is so, a working page at V, three ports, a timer of 12 bits, a serial port and five interrupts. The
 machine provides the 4K of ROM and 128 bytes of RAM inside it, with the rest of its memory.
 
-Used by the Casio FP-1100 (`cores/fp1100`), whose keyboard, picture, beeper, cassette and printer go through one.
+Used by the Casio FP-1100 (`cores/fp1100`), whose keyboard, picture, beeper, cassette and printer go through one, and by the
+Super Cassette Vision (`cores/scv`). `upd7801_disassembler.h` is for its debugger.
+
+`Upd78c06<Link>` is the uPD78C06 of the Game Pocket Computer (`cores/gamepock`): the same but for its times and its timer, which has 8
+bits, a mode register (TMM) and an output pin. What it lacks of the uPD7801's instructions (TABLE, BLOCK, BIT, the second set of registers,
+shifts, IN and OUT, and most with a register other than A) isn't refused: they do what a uPD7801 does.
 
 **Ported from** MAME's `src/devices/cpu/upd7810/` (BSD-3-Clause, Juergen Buchmueller): the codes, what they do to the
 flags, and their times.

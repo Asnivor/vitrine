@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) Curt Coder
-// Derived from: MAME src/devices/machine/tms5501.cpp, tms5501.h
+// Derived from: MAME @ db241df3f0 src/devices/machine/tms5501.cpp, tms5501.h
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors.
 //   A template over its machine, driven by the times of its events instead of MAME's timers and serial interface;
 //   the receiver samples the middle of each bit; a change of the clock test bit changes the bit rate at once; input

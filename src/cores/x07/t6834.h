@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vitrine contributors
 // Copyright (C) Sandro Ronco
 //
-// Derived from: MAME src/mame/canon/x07.cpp (BSD-3-Clause), its T6834: the commands and their lengths.
+// Derived from: MAME @ db241df3f0 src/mame/canon/x07.cpp (BSD-3-Clause), its T6834: the commands and their lengths.
 
 // The T6834, the X-07's second processor: it has the display, the keyboard, the clock and the power, with 2K of RAM of
 // its own. Its program was never dumped, so this does what its commands are described to do, and at once.

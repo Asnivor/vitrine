@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // copyright-holders:Wilbert Pol
-// Derived from: MAME src/mame/pc/pc_t1t.cpp (github.com/mamedev/mame): the two gate arrays' registers, how the page
+// Derived from: MAME @ db241df3f0
+//               src/mame/pc/pc_t1t.cpp (github.com/mamedev/mame): the two gate arrays' registers, how the page
 //   register splits the memory's address, and the pixel formats
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 

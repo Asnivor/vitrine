@@ -94,6 +94,8 @@ constexpr auto kFormats = std::to_array<CpmDiskFormat>({
     {.id = "rc702maxi", .name = "RC702 Piccolo, 8-inch", .machines = "rc702maxi", .cylinders = 77, .sides = 2,
      .sectors = 15, .eight_inch = true, .boot_cylinders = 1, .boot_sectors = 26, .boot_sector_size = 128,
      .boot_fm = true, .reserved_tracks = 4, .skew = 4, .block = 2048, .entries = 128},
+    {.id = "p2000c", .name = "Philips P2000C, 640K", .machines = "p2000c", .cylinders = 80, .sides = 2, .sectors = 16,
+     .sector_size = 256, .reserved_tracks = 2, .block = 4096, .directory_blocks = 1, .entries = 128},
     {.id = "v1050", .name = "Visual 1050", .machines = "v1050", .cylinders = 80, .order = kQx10Order, .reserved_tracks = 2,
      .block = 2048, .entries = 128},
     {.id = "v1050-ds", .name = "Visual 1050, two sides", .machines = "v1050", .cylinders = 80, .sides = 2,

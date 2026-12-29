@@ -959,8 +959,9 @@ Typist::Typist(emu::Core& core, std::string_view system)
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple ||
       system == "mbc55x" || system == "dmv" || system == "rainbow" || system == "swtpc" || system == "altair680" ||
       system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "hp85" ||
-      system == "cromemco" || system == "abc1600" ||
-      system == "pyldin" || (system == "ibmpc" && find(":") != kNone)) { // the ES-1840's keyboard
+      system == "cromemco" || system == "abc1600" || system == "p2000c" || system == "hp150" || system == "pyldin" ||
+      (system == "ql" && find("Left Shift") != kNone) || // the Thor's keyboard
+      (system == "ibmpc" && find(":") != kNone)) {     // the ES-1840's
     learn_legends(core.service<emu::OnScreenKeyboard>());
   }
   learn_shifted(core.service<emu::OnScreenKeyboard>());
@@ -986,9 +987,16 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
     return;
   }
   const std::size_t shift = find("Shift");
-  for (const auto& row : keyboard->keyboard_layout()) {
+  const auto on_pad = [](std::string_view control) {
+    return control.starts_with("Pad ") || control.starts_with("Key Pad ");
+  };
+  const auto layout = keyboard->keyboard_layout();
+  for (const auto& row : layout) {
     for (const auto& key : row.keys) {
       const std::size_t button = find(key.control);
+      if (on_pad(key.control)) {
+        continue; // they come last
+      }
       if (button == kNone || key.control.starts_with("Key Num ") || key.control.starts_with("Num ") ||
           key.control.starts_with("Keypad ")) {
         continue;
@@ -1029,6 +1037,15 @@ void Typist::learn_legends(const emu::OnScreenKeyboard* keyboard) {
         if (key.alt == "¤") {
           legends_['$'] = {shift, button};
         }
+      }
+    }
+  }
+  // The pad's keys only for what the others lack: some pads are the cursor keys until Num Lock is pressed.
+  for (const auto& row : layout) {
+    for (const auto& key : row.keys) {
+      if (const std::size_t button = find(key.control);
+          button != kNone && on_pad(key.control) && key.label.size() == 1) {
+        legends_.try_emplace(key.label.front(), std::vector<std::size_t>{button});
       }
     }
   }

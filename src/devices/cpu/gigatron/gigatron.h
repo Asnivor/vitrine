@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: gigatron-rom Docs/gtemu.c (BSD-2-Clause, Copyright (c) 2017-2019 Marcel van Kervinck), for the
+// Derived from: gigatron-rom @ f072262b94
+//               Docs/gtemu.c (BSD-2-Clause, Copyright (c) 2017-2019 Marcel van Kervinck), for the
 // instruction decoding
 // Modifications: written anew as a device of Vitrine's
 

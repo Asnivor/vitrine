@@ -58,17 +58,64 @@ std::string FirmwareManager::hash_of(const std::filesystem::path& path) {
   if (ec) {
     return {};
   }
+  return hash_of(Listed{FirmwareResolution::Source::None, path, size, time});
+}
+
+std::string FirmwareManager::hash_of(const Listed& file) {
   {
     const std::lock_guard lock(cache_mutex_);
-    if (const auto it = cache_.find(path); it != cache_.end() && it->second.size == size && it->second.time == time) {
+    if (const auto it = cache_.find(file.path.native());
+        it != cache_.end() && it->second.size == file.size && it->second.time == file.time) {
       return it->second.sha1;
     }
   }
-  const auto bytes = read_all(path);
+  const auto bytes = read_all(file.path);
   auto sha = sha1_hex(std::as_bytes(std::span(bytes)));
   const std::lock_guard lock(cache_mutex_);
-  cache_[path] = {size, time, sha};
+  cache_[file.path.native()] = {file.size, file.time, sha};
   return sha;
+}
+
+std::shared_ptr<const FirmwareManager::Listing> FirmwareManager::list_files() const {
+  auto listing = std::make_shared<Listing>();
+  const std::pair<FirmwareResolution::Source, const std::filesystem::path*> dirs[] = {
+      {FirmwareResolution::Source::User, &user_dir_},
+      {FirmwareResolution::Source::Bundled, &bundled_dir_},
+  };
+  for (const auto& [source, dir] : dirs) {
+    std::error_code ec;
+    if (dir->empty() || !std::filesystem::is_directory(*dir, ec)) {
+      continue;
+    }
+    for (auto it = std::filesystem::recursive_directory_iterator(*dir, ec);
+         !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+      std::error_code file_error;
+      if (!it->is_regular_file(file_error)) {
+        continue;
+      }
+      const auto size = it->file_size(file_error);
+      const auto time = it->last_write_time(file_error);
+      if (!file_error) {
+        (*listing)[size].push_back({source, it->path(), size, time});
+      }
+    }
+  }
+  return listing;
+}
+
+std::shared_ptr<const FirmwareManager::Listing> FirmwareManager::recent_files() {
+  constexpr std::chrono::seconds kRecent{1};
+  {
+    const std::lock_guard lock(cache_mutex_);
+    if (recent_ && std::chrono::steady_clock::now() - recent_since_ < kRecent) {
+      return recent_;
+    }
+  }
+  auto listing = list_files();
+  const std::lock_guard lock(cache_mutex_);
+  recent_ = listing;
+  recent_since_ = std::chrono::steady_clock::now();
+  return listing;
 }
 
 FirmwareResolution FirmwareManager::resolve(const emu::FirmwareRequirement& req) {
@@ -77,6 +124,12 @@ FirmwareResolution FirmwareManager::resolve(const emu::FirmwareRequirement& req)
 
 std::vector<FirmwareResolution> FirmwareManager::resolve_all(std::span<const emu::FirmwareRequirement> requirements,
                                                              Progress* progress) {
+  return resolve_from(nullptr, requirements, progress);
+}
+
+std::vector<FirmwareResolution> FirmwareManager::resolve_from(const std::shared_ptr<const Listing>& listing,
+                                                              std::span<const emu::FirmwareRequirement> requirements,
+                                                              Progress* progress) {
   std::map<std::string, std::filesystem::path> overrides;
   {
     const std::lock_guard lock(cache_mutex_);
@@ -109,41 +162,27 @@ std::vector<FirmwareResolution> FirmwareManager::resolve_all(std::span<const emu
   }
 
   // The files that could be one of them; the user directory's come first.
-  struct Found {
-    FirmwareResolution::Source source;
-    std::filesystem::path path;
-  };
-  std::vector<Found> candidates;
-  const std::pair<FirmwareResolution::Source, const std::filesystem::path*> dirs[] = {
-      {FirmwareResolution::Source::User, &user_dir_},
-      {FirmwareResolution::Source::Bundled, &bundled_dir_},
-  };
-  for (const auto& [source, dir] : dirs) {
-    std::error_code ec;
-    if (dir->empty() || !std::filesystem::is_directory(*dir, ec)) {
-      continue;
-    }
-    for (auto it = std::filesystem::recursive_directory_iterator(*dir, ec);
-         !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
-      std::error_code file_error;
-      if (!it->is_regular_file(file_error) || !sizes.contains(it->file_size(file_error))) {
-        continue;
+  const auto all = listing ? listing : list_files();
+  std::vector<const Listed*> candidates;
+  for (const auto size : sizes) {
+    if (const auto it = all->find(size); it != all->end()) {
+      for (const auto& file : it->second) {
+        candidates.push_back(&file);
       }
-      candidates.push_back({source, it->path()});
     }
   }
   if (progress != nullptr) {
     progress->total = static_cast<int>(candidates.size());
   }
-  std::map<std::string, Found> files; // by SHA-1
-  for (auto& candidate : candidates) {
+  std::map<std::string, const Listed*> files; // by SHA-1
+  for (const Listed* candidate : candidates) {
     if (progress != nullptr) {
       if (progress->stop) {
         return results;
       }
       ++progress->files;
     }
-    files.try_emplace(hash_of(candidate.path), std::move(candidate));
+    files.try_emplace(hash_of(*candidate), candidate);
   }
 
   for (const auto i : wanted) {
@@ -155,9 +194,9 @@ std::vector<FirmwareResolution> FirmwareManager::resolve_all(std::span<const emu
         continue;
       }
       // The best status, and a user file before a bundled one of the same status.
-      const bool user = it->second.source == FirmwareResolution::Source::User;
+      const bool user = it->second->source == FirmwareResolution::Source::User;
       if (rank(d.status) > best_rank || (rank(d.status) == best_rank && user && !from_user)) {
-        results[i] = {it->second.source, it->second.path, d.sha1, d};
+        results[i] = {it->second->source, it->second->path, d.sha1, d};
         best_rank = rank(d.status);
         from_user = user;
       }
@@ -167,11 +206,14 @@ std::vector<FirmwareResolution> FirmwareManager::resolve_all(std::span<const emu
 }
 
 std::optional<std::vector<std::uint8_t>> FirmwareManager::load(const emu::FirmwareRequirement& req) {
-  const auto r = resolve(req);
-  if (!r.found()) {
+  return read(resolve(req));
+}
+
+std::optional<std::vector<std::uint8_t>> FirmwareManager::read(const FirmwareResolution& found) {
+  if (!found.found()) {
     return std::nullopt;
   }
-  return read_all(r.path);
+  return read_all(found.path);
 }
 
 emu::FirmwareProvider FirmwareManager::provider(std::span<const emu::FirmwareRequirement> requirements) {
@@ -179,7 +221,7 @@ emu::FirmwareProvider FirmwareManager::provider(std::span<const emu::FirmwareReq
   return [this, reqs = std::move(reqs)](std::string_view id) -> std::optional<std::vector<std::uint8_t>> {
     for (const auto& r : reqs) {
       if (r.id == id) {
-        return load(r);
+        return read(resolve_from(recent_files(), std::span(&r, 1), nullptr).front());
       }
     }
     return std::nullopt;

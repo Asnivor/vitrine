@@ -31,6 +31,8 @@ battery consumption and case-specific expansion restrictions are unverified.
 | Duo-R | DuoR | Revised Japanese integrated unit |
 | Duo-RX | DuoRX | Six-button pad by default |
 | TurboDuo | TurboDuo | US integrated unit |
+| LaserActive with NEC's module (Japan) | LaserActiveJP | Pioneer's LaserDisc player with the PAC-N1 or PCE-LP1, 1993 |
+| LaserActive with NEC's module (America) | LaserActive | The same with the PAC-N10 |
 
 ## Inserting a game
 
@@ -101,6 +103,20 @@ BizHawk reports zero at $18C3. Automatic ACK and ADPCM RAM latency use
 the ares estimate of twenty interface clocks, about 47 master clocks.
 Mechanical seek time, exact bus delays and analogue mix levels remain
 approximate.
+
+## LaserActive
+
+Pioneer's LaserActive with NEC's module is a Duo whose drive also turns LaserDiscs. It has a boot ROM of 512K of its own
+(`pcengine.laseractive_jp`, `pcengine.laseractive`), and starts at the player's screen. Slot 1 takes `.mmi` images of
+LaserDiscs as well as CDs. "Disc Side" turns the disc. The player is the one that Sega's module uses
+(`src/devices/storage/optical/laserdisc/README.md`); its registers are at $1920 to $195F.
+
+* The console's picture lies before the disc's with four faders: sprites, background, the backdrop where a picture is, and
+  what is outside it. Lines in burst mode count as outside. Sega's module has two of these.
+* Where the two pictures meet was found by eye by ares's authors (e4500a5579): 1,176 master clocks of a line go on the
+  disc's 910 dots from the 118th, and the disc's lines are three earlier.
+* The CD unit's fader comes before the player's mixing of the disc's digital and analogue sounds.
+* The test ROM `laser.asm` has the player go to pictures, stop, step and obey the disc, with our own LaserDisc.
 
 ## Timing and decisions
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME src/mame/osborne/osbexec.cpp (BSD-3-Clause, copyright-holders Wilbert Pol)
+// Derived from: MAME @ db241df3f0 src/mame/osborne/osbexec.cpp (BSD-3-Clause, copyright-holders Wilbert Pol)
 
 // The Osborne Executive (1983): the Osborne 1's successor, for CP/M Plus. A Z80A at 3.99 MHz with 128K, a 7-inch screen
 // of 80 columns whose characters are in RAM, and two half-height drives. docs/osborne.md has the details.

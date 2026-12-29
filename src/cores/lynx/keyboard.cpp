@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // copyright-holders:Robbbert, Nigel Barnes
-// Derived from: MAME src/mame/camputers/camplynx.cpp (the input ports: the keyboard matrix and the
+// Derived from: MAME @ db241df3f0 src/mame/camputers/camplynx.cpp (the input ports: the keyboard matrix and the
 //               keys' legends)
 // Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
