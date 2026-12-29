@@ -10,6 +10,16 @@
       "file": "io.bin",
       "offset": 0,
       "size": 4096
+    },
+    "exl100.exeldisk.200": {
+      "file": "unit.bin",
+      "offset": 0,
+      "size": 8192
+    },
+    "exl100.exelmemoire.64k": {
+      "file": "cros.bin",
+      "offset": 0,
+      "size": 8192
     }
   },
   "cases": [
@@ -569,6 +579,62 @@
         "audio": "393cbf696f234734",
         "memory": "865430de24f48886",
         "lag_frames": 0
+      }
+    },
+    {
+      "name": "the Exeldisk",
+      "frames": 1100,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 2K GOOD",
+          "THE OTHER PROCESSOR GOOD",
+          "EXELDISK 40K GOOD",
+          "DISK GOOD",
+          "READY"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "c2d61daeb8c57810",
+        "audio": "7d2ba87ccc8c1354",
+        "memory": "94b20fafd4bc8b27",
+        "lag_frames": 0
+      },
+      "sync": {
+        "disk_unit": "200"
+      },
+      "media": {
+        "disk1": "disk.imd"
+      }
+    },
+    {
+      "name": "the 64K Exelmemoire",
+      "frames": 900,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 2K GOOD",
+          "EXELMEMOIRE 32K GOOD",
+          "READY"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "034db7e5776abad9",
+        "audio": "a8a17ce825828ed4",
+        "memory": "d6c25dda32b4bff1",
+        "lag_frames": 0
+      },
+      "sync": {
+        "exelmemoire": "64k"
+      },
+      "media": {
+        "cram": "program.cram"
       }
     }
   ]

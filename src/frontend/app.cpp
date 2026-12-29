@@ -3,6 +3,7 @@
 
 #include "frontend/app.h"
 
+#include "common/archive_reader.h"
 #include "common/compress.h"
 #include "common/hash.h"
 #include "common/md5.h"
@@ -3713,7 +3714,7 @@ const std::vector<std::filesystem::path>* App::recent_entry(int slot, int entry)
   return &recent_shown_[static_cast<std::size_t>(slot)][static_cast<std::size_t>(entry)];
 }
 
-// The media screen's Insert… and Add to queue…: a file dialog for the slot's formats (and zips).
+// The media screen's Insert… and Add to queue…: a file dialog for the slot's formats (and archives).
 void App::choose_media_file(int slot, bool add_only) {
   auto* bay = session_ ? session_->core().service<emu::MediaBay>() : nullptr;
   if (bay == nullptr || slot < 0 || static_cast<std::size_t>(slot) >= bay->slots().size()) {
@@ -3724,7 +3725,9 @@ void App::choose_media_file(int slot, bool add_only) {
   for (const auto& ext : info.extensions) {
     pattern += (pattern.empty() ? "" : ";") + ext;
   }
-  pattern += ";zip";
+  for (const auto archive : archive_extensions()) {
+    pattern += ";" + std::string(archive);
+  }
   const bool jukebox = session_->factory().info().id == "jukebox";
   const auto key = core_path(session_->factory().info().id, "last_media_dir");
   // A slot with a queue takes several at once: a game's tapes or disks (host::load_media_set).

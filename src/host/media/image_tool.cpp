@@ -3,6 +3,7 @@
 
 #include "host/media/image_tool.h"
 
+#include "common/archive_reader.h"
 #include "host/state/codec.h"
 
 #include <algorithm>
@@ -87,13 +88,14 @@ fs::path long_path(fs::path path) {
 media::Medium open_image(const fs::path& given) {
   const auto path = long_path(given);
   auto medium = media::open_medium_file(path);
-  if (medium.format() == nullptr || medium.format()->id != "zip") {
+  if (medium.format() == nullptr || medium.format()->kind != media::Kind::Archive || medium.format()->id == "lha") {
     return medium;
   }
   std::ifstream in(path, std::ios::binary);
   std::vector<char> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  const ZipReader zip(std::as_bytes(std::span(bytes)));
-  const auto entries = zip.entries();
+  ArchiveReader zip(std::as_bytes(std::span(bytes)), shown(path.filename()));
+  zip.open_inner();
+  const auto& entries = zip.entries();
   if (std::ranges::any_of(entries, [](const auto& e) { return media::upper(e.name).ends_with(".SLAVE"); })) {
     return medium; // a WHDLoad pack is one thing, whatever its game's files are
   }

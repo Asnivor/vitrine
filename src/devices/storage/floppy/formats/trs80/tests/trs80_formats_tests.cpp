@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace vitrine::devices {
@@ -102,6 +103,57 @@ TEST_CASE("TRS-80 DMK header is recognised and JV1 writes back", "[trs80]") {
   CHECK(written.image.size() == 35 * 10 * 256);
   CHECK(written.image.front() == 3);
   CHECK(load_trs80_disk(written.image, "disk.jv1").cylinders() == 35);
+}
+
+TEST_CASE("TRS-80 a DMK's doubled single density may begin at an odd offset", "[trs80]") {
+  constexpr int kTrack = 0x0800;
+  std::vector<std::uint8_t> dmk(16 + kTrack, 0);
+  dmk[1] = 1; // tracks
+  dmk[3] = kTrack >> 8;
+  dmk[4] = 0x10; // one side
+  const auto track = std::span(dmk).subspan(16);
+  std::size_t at = 0x81;
+  const auto twice = [&](std::uint8_t value) {
+    track[at] = track[at + 1] = value;
+    at += 2;
+  };
+  const auto fill = [&](std::uint8_t value, int count) {
+    for (int i = 0; i < count; ++i) {
+      twice(value);
+    }
+  };
+  const auto field = [&](const std::vector<std::uint8_t>& bytes) { // with its checksum
+    unsigned crc = 0xFFFF;
+    for (const std::uint8_t byte : bytes) {
+      twice(byte);
+      crc ^= static_cast<unsigned>(byte) << 8;
+      for (int bit = 0; bit < 8; ++bit) {
+        crc = ((crc << 1) ^ ((crc & 0x8000) != 0 ? 0x1021 : 0)) & 0xFFFF;
+      }
+    }
+    twice(static_cast<std::uint8_t>(crc >> 8));
+    twice(static_cast<std::uint8_t>(crc));
+  };
+  fill(0xFF, 14);
+  fill(0x00, 6);
+  track[0] = static_cast<std::uint8_t>(at);
+  field({0xFE, 0, 0, 5, 1});
+  fill(0xFF, 11);
+  fill(0x00, 6);
+  std::vector<std::uint8_t> data{0xFB};
+  for (int i = 0; i < 256; ++i) {
+    data.push_back(static_cast<std::uint8_t>(i));
+  }
+  field(data);
+  fill(0xFF, 20);
+  const auto disk = load_trs80_disk(dmk, "disk.dmk");
+  WeakBitRng rng;
+  const auto sectors = fm_format::decode_sectors(*disk.track(0, 0), rng);
+  REQUIRE(sectors.size() == 1);
+  CHECK(sectors[0].r == 5);
+  CHECK(sectors[0].id_crc_ok);
+  CHECK(sectors[0].data_crc_ok);
+  CHECK(sectors[0].data == std::vector<std::uint8_t>(data.begin() + 1, data.end()));
 }
 
 TEST_CASE("TRS-80 malformed images are refused", "[trs80]") {

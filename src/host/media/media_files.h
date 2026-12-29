@@ -23,6 +23,8 @@ struct MediaFile {
 };
 
 [[nodiscard]] bool is_archive(const std::filesystem::path& path);
+// The same, but not where a slot takes such a file whole (an Amiga's hard disk made from a WHDLoad pack's .lha).
+[[nodiscard]] bool is_archive(const std::filesystem::path& path, const emu::MediaBay& bay);
 
 // The media `path` holds for `slot` (docs/media-queue.md): the file itself; or, for a zip, the
 // entries whose extensions the slot takes, in name order (a D88 or D77 file of several disks: each of them, with the
@@ -40,9 +42,9 @@ struct MediaFile {
 [[nodiscard]] std::string missing_media(const emu::MediaBay& bay);
 
 // A medium the core merged from an archive's files has the path "archive.zip|*"; this redoes the
-// merge from the archive's bytes. nullopt if the core makes nothing of them.
-[[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> zip,
-                                                                     const emu::MediaBay& bay, std::size_t slot);
+// merge from the archive's bytes and name. nullopt if the core makes nothing of them.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>>
+merge_archive(std::span<const std::uint8_t> bytes, std::string_view name, const emu::MediaBay& bay, std::size_t slot);
 
 // The bytes at a MediaFile path, archive entries included ("x.zip|*" gives the whole archive, for
 // merge_archive). nullopt if it cannot be read.
@@ -50,9 +52,9 @@ struct MediaFile {
 
 // A file that is one of a set the slot makes one medium of (MediaBay::merge_files), its fellows beside it in its
 // folder: a flux dump's track files (the folder's files of the same type, as TOSEC keeps each HxC stream and KryoFlux
-// set), or a multipart game's parts (the files of the same name, as TOSEC's Oric .tap, .ta1, .ta2...). The merged
-// image, or nullopt when the core takes the file alone. A medium made so is recorded with its file's path and "|+",
-// so a movie finds the set again.
+// set), or a multipart game's parts (the files of the same name, as TOSEC's Oric .tap, .ta1, .ta2...), or a program
+// that opens files of its own (a Spectrum Next's .nex: its folder). The merged image, or nullopt when the core takes
+// the file alone. A medium made so is recorded with its file's path and "|+", so a movie finds the set again.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file,
                                                                       const emu::MediaBay& bay, std::size_t slot);
 

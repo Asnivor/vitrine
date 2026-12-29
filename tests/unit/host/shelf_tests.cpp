@@ -361,6 +361,21 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(fm11(0x20, 0x20).core == "fm11");
   CHECK(fm11(0x20, 0x20).preset == "ad2");
   CHECK(fm11(0x00, 0xEB).preset == "ex-2d");
+  // a Z80NE's disk by the first instructions of its system, which a DMK has twice over
+  const auto z80ne = [](std::vector<std::uint8_t> code) {
+    std::vector<std::uint8_t> image(0x1000);
+    image[1] = 40;
+    image[3] = 0x0D;
+    for (std::size_t i = 0; i < code.size(); ++i) {
+      image[0x200 + 2 * i] = image[0x201 + 2 * i] = code[i];
+    }
+    return recognise("g/x.dmk", "x.dmk", image, 16 + 40 * 0x0D00).machines.front();
+  };
+  CHECK(z80ne({0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42}).core == "z80ne");
+  CHECK(z80ne({0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42}).preset == "z80netf");
+  CHECK(z80ne({0x31, 0xFC, 0x41, 0xCD, 0xDA, 0x42}).preset == "z80neg");
+  CHECK(z80ne({0xC3, 0x21, 0x10, 'I', 'P', 'L'}).preset == "z80neg-sone");
+  CHECK(z80ne({0x31, 0xE0, 0x41}).core == "trs80");
   CHECK(recognise("g/x.img", "x.img", bytes(" 7"), 1'021'696).machines.front().core == "fm11");
   // the Vector's disks and programs, a PMD 85's tape by its folder or its contents, and a Pasopia by its folder
   CHECK(first("g/x.fdd", bytes("")) == "vector06");
@@ -1008,6 +1023,16 @@ TEST_CASE("The shelf finds games in folders, keeps sets together and remembers w
   shelf.forget(shelf.games()[0]);
   CHECK_FALSE(GameShelf(file).choice(shelf.games()[0]).has_value());
   std::filesystem::remove_all(root);
+}
+
+TEST_CASE("The shelf knows an EXL 100's disk by ExelDOS's marks, and a Thomson's .fd from it", "[shelf]") {
+  auto disk = std::vector<std::uint8_t>(655'360);
+  std::ranges::copy(bytes(std::string_view("\xA5\x5A\x55\xAA\x00\xFF", 6)), disk.begin());
+  CHECK(recognise("g/x.fd", "x.fd", disk, disk.size()).machines.front().core == "thomson");
+  std::ranges::copy(bytes("\xD0\x0D"), disk.begin() + 512);
+  const auto r = recognise("g/x.fd", "x.fd", disk, disk.size());
+  REQUIRE(r.known());
+  CHECK((r.machines.front().core == "exl100" && r.machines.front().preset == "exl100-disk"));
 }
 
 } // namespace vitrine::host

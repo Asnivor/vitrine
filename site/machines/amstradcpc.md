@@ -15,6 +15,10 @@ The 6128 runs nearly all disc software. Go back to the 464 for early games that 
 
 The `¦` character is Shift and `@`.
 
+## The mouse
+
+*AMX Art*, *Stop Press* and some other programs use the AMX mouse. Switch on **AMX mouse** in the machine's settings before you start one. The left button is the one these programs call Execute, the middle one is Move and the right one is Cancel.
+
 ## Demos that look wrong
 
 Amstrad used several versions of the CRTC, the chip that controls the screen timing, and demos often only work properly on one of them. If a demo's picture is broken, change **CRTC type**. Types 0 and 1 are the most common.

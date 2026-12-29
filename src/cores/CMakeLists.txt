@@ -400,6 +400,10 @@ vitrine_target_defaults(vitrine_ti99)
 add_library(vitrine_exl100 STATIC
   exl100/cassette.cpp
   exl100/cassette.h
+  exl100/disk_unit.cpp
+  exl100/disk_unit.h
+  exl100/exelmemoire.cpp
+  exl100/exelmemoire.h
   exl100/exl100.cpp
   exl100/exl100.h
   exl100/k7_format.cpp
@@ -2791,8 +2795,11 @@ target_link_libraries(vitrine_p2000t PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_p2000t)
 
 add_library(vitrine_super80 STATIC
+  super80/disks.cpp
+  super80/disks.h
   super80/keyboard.cpp
   super80/keyboard.h
+  super80/start_disk.h
   super80/super80.cpp
   super80/super80.h)
 target_link_libraries(vitrine_super80 PUBLIC vitrine::emu PRIVATE vitrine::devices)
@@ -2964,11 +2971,28 @@ add_library(vitrine_pcengine STATIC
 target_link_libraries(vitrine_pcengine PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_pcengine)
 
+add_library(vitrine_z80ne STATIC
+  z80ne/z80ne.cpp
+  z80ne/z80ne.h
+  z80ne/panel.cpp
+  z80ne/panel.h
+  z80ne/video.cpp
+  z80ne/video.h
+  z80ne/cassette.cpp
+  z80ne/cassette.h
+  z80ne/floppy.cpp
+  z80ne/floppy.h
+  z80ne/keyboard.cpp
+  z80ne/keyboard.h)
+target_link_libraries(vitrine_z80ne PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_boards vitrine::devices)
+vitrine_target_defaults(vitrine_z80ne)
+
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_advantage vitrine_hp150 vitrine_p2000c vitrine_pcengine)
+target_link_libraries(vitrine_cores PRIVATE vitrine_z80ne)
 add_library(vitrine_zx81 STATIC
   zx81/keyboard.cpp
   zx81/keyboard.h
@@ -3908,3 +3932,21 @@ add_library(vitrine_rc2014 STATIC
 target_link_libraries(vitrine_rc2014 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_rc2014)
 target_link_libraries(vitrine_cores PRIVATE vitrine_rc2014)
+
+add_library(vitrine_cerberus STATIC
+  cerberus/board.h
+  cerberus/cerberus.cpp
+  cerberus/cerberus.h
+  cerberus/cat.cpp
+  cerberus/cat.h
+  cerberus/video.cpp
+  cerberus/video.h
+  cerberus/media.cpp
+  cerberus/media.h
+  cerberus/keyboard.cpp
+  cerberus/keyboard.h
+  cerberus/programs.cpp
+  cerberus/programs.h)
+target_link_libraries(vitrine_cerberus PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_cerberus)
+target_link_libraries(vitrine_cores PRIVATE vitrine_cerberus)

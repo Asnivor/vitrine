@@ -55,6 +55,7 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 - the joysticks;
 - the keys (not on the GX4000);
 - the light gun's "Phazer X", "Phazer Y" and "Phazer Trigger", when one is fitted;
+- "Mouse X", "Mouse Y", "Mouse Left", "Mouse Middle" and "Mouse Right", with the AMX mouse;
 - Reset and Power;
 - the datacorder (not on the GX4000);
 - the disc drive (6128, 664, 6128 Plus);
@@ -71,7 +72,9 @@ The CPU is the shared Z80, with `IoOnThirdMicrosecond` on (ACCC 4.4.3).
 - second drive (FD-1);
 - M4 Board (6128);
 - speech synthesiser (SSA-1, Dk'tronics);
-- light gun (Trojan, Magnum, West Phaser, Gun Stick).
+- light gun (Trojan, Magnum, West Phaser, Gun Stick);
+- AMX mouse, on the joystick port (`devices/io/amx_cpc_mouse`). *AMX Art* and *Stop Press* were tried with it. The left button is
+  the maker's Execute, the middle one Move and the right one Cancel.
 
 **Settings:**
 - AY panning and volume;

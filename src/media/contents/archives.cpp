@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
-#include "common/zip_reader.h"
+#include "common/archive_reader.h"
 #include "devices/storage/archive/lha/lha.h"
 #include "media/contents/contents.h"
 #include "media/filesystems/amiga_dos/amiga_text.h"
@@ -89,11 +89,11 @@ Contents open_lha(View data) {
   return c;
 }
 
-Contents open_zip(View data) {
+Contents open_packed(View data, const std::string& what) {
   constexpr std::uint64_t kLargest = 512u << 20;
   Contents c;
-  const auto zip = std::make_shared<const ZipReader>(std::as_bytes(data));
-  auto files = std::make_unique<ArchiveFiles>("zip archive");
+  const auto zip = std::make_shared<const ArchiveReader>(std::as_bytes(data));
+  auto files = std::make_unique<ArchiveFiles>(what);
   std::size_t index = 0;
   for (const auto& e : zip->entries()) {
     const auto at = index++;
@@ -129,6 +129,6 @@ Contents open_zip(View data) {
 
 } // namespace
 
-Contents open_archive(const Format& format, View data) { return format.id == "lha" ? open_lha(data) : open_zip(data); }
+Contents open_archive(const Format& format, View data) { return format.id == "lha" ? open_lha(data) : open_packed(data, std::string(format.name)); }
 
 } // namespace vitrine::media

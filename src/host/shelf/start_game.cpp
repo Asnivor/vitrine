@@ -3,7 +3,9 @@
 
 #include "host/shelf/start_game.h"
 
+#include "devices/storage/cartridge/exelmemoire/exelmemoire_image.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/tape/formats/sorcerer_tape/sorcerer_tape.h"
 #include "emu/core.h"
@@ -189,6 +191,15 @@ bool p2000_disk_starts(Session& session, const std::filesystem::path& file,
   });
 }
 
+// Whether an ExelDOS disk has programs in BASIC, which want the cartridge.
+bool exeldos_basic(Session& session, const std::filesystem::path& file) {
+  const auto* bay = session.core().service<emu::MediaBay>();
+  const auto slot = media_slot_for(file, *bay);
+  const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+  return !read.empty() && std::ranges::any_of(devices::exeldos_files(devices::exeldos_sectors(read.front().data)),
+                                              [](const auto& on) { return on.extension == "BAS"; });
+}
+
 const std::vector<Companion>& companions() {
   static const std::vector<Companion> kCompanions{
       {"m5", "tape", "cart", {{"m5.basic_i", "BASIC-I.bin"}}, "BASIC-I", nullptr},
@@ -219,6 +230,18 @@ const std::vector<Companion>& companions() {
        "ExelBASIC",
        [](Session& session, const std::filesystem::path&) {
          return session.sync_settings().get_string("model") == "EXL100"; // the Exeltel has none
+       }},
+      {"exl100", "disk1", "cart", {{"exl100.basic", "ExelBASIC.bin"}}, "ExelBASIC", exeldos_basic},
+      {"exl100",
+       "cram",
+       "cart",
+       {{"exl100.basic", "ExelBASIC.bin"}},
+       "ExelBASIC",
+       [](Session& session, const std::filesystem::path& file) {
+         const auto* bay = session.core().service<emu::MediaBay>();
+         const auto slot = media_slot_for(file, *bay);
+         const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+         return !read.empty() && devices::exelmemoire_wants_basic(read.front().data);
        }},
       {"astrocade",
        "tape",

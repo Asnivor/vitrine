@@ -1,0 +1,293 @@
+{
+  "core": "z80ne",
+  "firmware": {
+    "z80ne.ep382": {
+      "file": "monitor.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "z80ne.ep1390": {
+      "file": "boot.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "z80ne.ep2390": {
+      "file": "graph.bin",
+      "offset": 0,
+      "size": 1024
+    },
+    "z80ne.ep529": {
+      "file": "font.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "z80ne.ep530": {
+      "file": "font.bin",
+      "offset": 2048,
+      "size": 2048
+    },
+    "z80ne.ep548_1": {
+      "file": "basic.bin",
+      "offset": 0,
+      "size": 2048
+    },
+    "z80ne.ep548_2": {
+      "file": "basic.bin",
+      "offset": 2048,
+      "size": 2048
+    },
+    "z80ne.ep548_3": {
+      "file": "basic.bin",
+      "offset": 4096,
+      "size": 2048
+    },
+    "z80ne.ep548_4": {
+      "file": "basic.bin",
+      "offset": 6144,
+      "size": 2048
+    },
+    "z80ne.ep548_5": {
+      "file": "basic.bin",
+      "offset": 8192,
+      "size": 2048
+    },
+    "z80ne.ep548_6": {
+      "file": "basic.bin",
+      "offset": 10240,
+      "size": 2048
+    },
+    "z80ne.ep548_7": {
+      "file": "basic.bin",
+      "offset": 12288,
+      "size": 2048
+    },
+    "z80ne.ep548_8": {
+      "file": "basic.bin",
+      "offset": 14336,
+      "size": 2048
+    }
+  },
+  "cases": [
+    {
+      "name": "Z80NE: the panel, a tape on the UART and the hex keypad",
+      "sync": {
+        "model": "z80ne"
+      },
+      "frames": 220,
+      "media": {
+        "tape": "uart.wav"
+      },
+      "keys": [
+        {
+          "from": 0,
+          "to": 160,
+          "press": [
+            "Play Tape"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 124,
+          "press": [
+            "Hex 0"
+          ]
+        },
+        {
+          "from": 124,
+          "to": 128,
+          "press": [
+            "Hex 5"
+          ]
+        },
+        {
+          "from": 128,
+          "to": 134,
+          "press": [
+            "Hex CTRL",
+            "Hex 4"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "0 Z80NE TEST",
+          "Z80!"
+        ]
+      },
+      "digests": {
+        "video": "74164b1ce29e33aa",
+        "audio": "3ca8974285854e05",
+        "memory": "0f5e427798ea732e",
+        "lag_frames": 220
+      }
+    },
+    {
+      "name": "Z80NET: MC6847 video, LX387 keyboard, retrace, NMI and the tape",
+      "sync": {
+        "model": "z80net"
+      },
+      "frames": 200,
+      "media": {
+        "tape": "uart.wav"
+      },
+      "keys": [
+        {
+          "from": 0,
+          "to": 160,
+          "press": [
+            "Play Tape"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 58,
+          "press": [
+            "Shift",
+            "Key A"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 124,
+          "press": [
+            "Break"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "0 Z80NE TEST",
+          "Z80!",
+          "K41"
+        ]
+      },
+      "digests": {
+        "video": "07368d3b914d96e4",
+        "audio": "1affd0aae07d9255",
+        "memory": "68e263160bd7785b",
+        "lag_frames": 152
+      }
+    },
+    {
+      "name": "Z80NETB: the 16K BASIC slot, video, keyboard and the tape",
+      "sync": {
+        "model": "z80netb"
+      },
+      "frames": 260,
+      "media": {
+        "tape": "uart.wav"
+      },
+      "keys": [
+        {
+          "from": 0,
+          "to": 160,
+          "press": [
+            "Play Tape"
+          ]
+        },
+        {
+          "from": 52,
+          "to": 58,
+          "press": [
+            "Key B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "0 Z80NE TEST",
+          "Z80!",
+          "K62"
+        ]
+      },
+      "digests": {
+        "video": "16a3435cc445e51e",
+        "audio": "21eed849864259fd",
+        "memory": "399e1618462d62cf",
+        "lag_frames": 212
+      }
+    },
+    {
+      "name": "Z80NETF: 56K RAM, the LX390 reading the test disk, the tape and the keyboard",
+      "sync": {
+        "model": "z80netf"
+      },
+      "frames": 260,
+      "media": {
+        "tape": "uart.wav",
+        "disk1": "test.imd"
+      },
+      "keys": [
+        {
+          "from": 0,
+          "to": 120,
+          "press": [
+            "Play Tape"
+          ]
+        },
+        {
+          "from": 36,
+          "to": 42,
+          "press": [
+            "Shift",
+            "Key A"
+          ]
+        },
+        {
+          "from": 100,
+          "to": 104,
+          "press": [
+            "Break"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "0 Z80NETF TEST",
+          "N01",
+          "Z80!",
+          "K41",
+          "Z80NE TEST DISK"
+        ]
+      },
+      "digests": {
+        "video": "d6b4059f10acf9d0",
+        "audio": "21eed849864259fd",
+        "memory": "4fb0c32a26206669",
+        "lag_frames": 235
+      }
+    },
+    {
+      "name": "Z80NEG: the LX529 graphics card, its attributes, graphics, reading back, cursor, beeper, keyboard and 40 columns",
+      "sync": {
+        "model": "z80neg"
+      },
+      "frames": 200,
+      "keys": [
+        {
+          "from": 20,
+          "to": 100,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "0Z8FFK61!"
+        ]
+      },
+      "digests": {
+        "video": "be9833560ed87560",
+        "audio": "f8396b05961cde89",
+        "memory": "512b33b74fea2c80",
+        "lag_frames": 119
+      }
+    }
+  ]
+}

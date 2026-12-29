@@ -550,6 +550,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "neo6502") {
     return find_bezel("vga14"); // its picture is VGA's, over HDMI
   }
+  if (core == "cerberus") {
+    return find_bezel("vga14"); // its only picture socket is VGA, at 640x480
+  }
   if (core == "x16") {
     // VERA's settings choose the socket: VGA to a computer monitor, which is what it starts with
     return find_bezel("vga14");
@@ -642,6 +645,14 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "nascom") {
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel(sync.get_bool("video_card") ? "c1084s" : "bwtv"); // its card needs one with colours
+  }
+  if (core == "z80ne") {
+    // the LX388 goes to a television through its modulator; the LX529's high-resolution output to a monitor
+    const std::string model = sync.get_string("model");
+    if (model == "z80ne") {
+      return nullptr; // no tube: the hex keypad's panel
+    }
+    return find_bezel(model == "z80neg" ? "cm8833" : "tv");
   }
   if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it

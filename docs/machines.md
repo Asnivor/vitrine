@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 307 systems, 1324 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 309 systems, 1331 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -181,6 +181,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Nintendo | Game Boy Advance | 2001 | Game Boy Advance, Game Boy Advance SP, Game Boy Advance SP (AGS-101), Game Boy Micro |
 | North Star Computers | North Star Horizon | 1977 |  |
 | North Star Computers | North Star Advantage | 1981 |  |
+| Nuova Elettronica | Z80NE | 1979 | Z80NE (hex keypad, cassette), Z80NET (LX388 video, LX387 keyboard), Z80NETB (LX388, LX387, 16K BASIC), Z80NETF (LX388, LX387, LX390 floppy, 56K), Z80NEG (LX529 graphics video, LX390 floppy) |
 | Ohio Scientific | Superboard II | 1978 | Superboard II Model 600, Challenger 1P Series 2, Compukit UK101 |
 | Olimex | Neo6502 | 2023 |  |
 | Olivetti | Olivetti M20 | 1982 |  |
@@ -274,6 +275,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Texas Instruments | TI-74 and TI-95 | 1985 | TI-74 BASICALC, TI-95 PROCALC |
 | TexElec | Commander X16 | 2023 |  |
 | The 3DO Company | 3DO | 1993 | Panasonic FZ-1 R.E.A.L. (America), Panasonic FZ-10 R.E.A.L. (America), GoldStar GDO-101M (America), Sanyo IMP-21J TRY (Japan) |
+| The Byte Attic | CERBERUS | 2021 | CERBERUS 2100, CERBERUS 2080 |
 | The Byte Attic | Agon Light | 2022 | Agon Light, AgonLight2, Agon Console8 |
 | Thomson | Thomson | 1982 | TO7, TO7/70, MO5, MO5E, TO8, TO8D, TO9, TO9+, MO6, MO5 NR, PC 128 |
 | Thorn EMI | Wren | 1984 | Wren Executive |

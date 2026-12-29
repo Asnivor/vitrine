@@ -27,6 +27,7 @@
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/controllers/poly_mini/poly_mini.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -508,7 +509,7 @@ const auto kFormats = std::to_array<Format>({
     Format{"sad", "SAD", Kind::Disk, "sad", "samcoupe", probe<devices::is_sad>, kHeader},
     Format{"sdf", "SDF (SAM Coupé)", Kind::Disk, "sdf", "samcoupe", whole<devices::is_sdf_size>, kBySize},
     Format{"sbt", "SBT (SAM Coupé boot file)", Kind::Disk, "sbt", "samcoupe", nullptr, ""},
-    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80 trs80m2 dragonbeta", dmk_sure, "its header fits its size"},
+    Format{"dmk", "DMK", Kind::Disk, "dmk dsk", "trs80 trs80m2 dragonbeta z80ne", dmk_sure, "its header fits its size"},
     Format{"jv3", "JV3", Kind::Disk, "jv3 dsk", "trs80", [](Data d, std::uint64_t) {
              return d.size() > 8704 && devices::is_jv3(d) ? kSize : kNo; }, "it starts with a table of sectors"},
     Format{"jv1", "JV1", Kind::Disk, "jv1", "trs80", sized<89600, 102400, 204800>, kBySize},
@@ -659,6 +660,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"profi", "PRO (Profi CP/M)", Kind::Disk, "pro img", "zxspectrum", whole<profi_sectors, kContents>,
            "it has a CP/M directory at its start"},
     Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},
+    Format{"exeldos", "FD (ExelDOS)", Kind::Disk, "fd", "exl100", [](Data d, std::uint64_t size) {
+             return devices::is_exeldos_disk(d, size) ? kContents : kNo; }, "it begins with ExelDOS's marks"},
     Format{"nasdos", "DSK (NAS-DOS)", Kind::Disk, "dsk img", "nascom", [](Data d, std::uint64_t size) {
              return devices::is_nas_dos_disk(d, size) ? kContents : kNo; }, "its directory is NAS-DOS's"},
     Format{"nascomcpm", "DSK (Nascom CP/M)", Kind::Disk, "dsk img", "nascom", [](Data d, std::uint64_t size) {
@@ -966,6 +969,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"sgx", "SuperGrafx HuCard", Kind::Cartridge, "sgx", "pcengine", nullptr, ""},
     Format{"crt", "CRT cartridge (Commodore)", Kind::Cartridge, "crt", "c64 c128 vic20 c16 c65", probe<crt>, kHeader},
     Format{"ti256", "Cartridge (TI CC-40, TI-74, TI-95)", Kind::Cartridge, "256", "cc40 ti74", nullptr, ""},
+    Format{"cram", "CRAM (Exelmemoire)", Kind::Cartridge, "cram", "exl100", nullptr, ""},
+    Format{"exelbkp", "BKP (ExelDOS CRAMDISK)", Kind::Cartridge, "bkp", "exl100", sized<17408>, kBySize},
     Format{"svision", "Cartridge (Watara Supervision)", Kind::Cartridge, "sv bin", "svision", svision_cartridge,
            "its SHA-1 is one of the cartridges"},
     Format{"x16crt", "CRT cartridge (Commander X16)", Kind::Cartridge, "crt", "x16", [](Data d, std::uint64_t) {
@@ -1178,11 +1183,11 @@ const auto kFormats = std::to_array<Format>({
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2 dream6800", nullptr, ""},
     Format{"srecord", "Motorola S-records (Altair 680)", Kind::Program, "s19", "altair680", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65", nullptr, ""},
+    Format{"prg", "PRG program (Commodore, or 6502 BASIC on the CERBERUS)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65 cerberus", nullptr, ""},
     Format{"agonbin", "MOS program (Agon Light)", Kind::Program, "bin", "agon", [](Data d, std::uint64_t) {
              return d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1 ? kSignature : kNo; },
            kHeader},
-    Format{"agonbas", "BASIC program (Agon Light)", Kind::Program, "bas bbc", "agon", nullptr, ""},
+    Format{"agonbas", "BBC BASIC program (Agon Light, CERBERUS)", Kind::Program, "bas bbc", "agon cerberus", nullptr, ""},
     Format{"exos", "program (Enterprise)", Kind::Program, "com bas", "enterprise",
            [](Data d, std::uint64_t size) {
              return d.size() > 16 && d[0] == 0 && (d[1] == 4 || d[1] == 5) && (d[2] | d[3]) != 0 && d[2] + d[3] * 256U + 16 <= size
@@ -1229,6 +1234,12 @@ const auto kFormats = std::to_array<Format>({
              return devices::is_lha(d) && d[20] <= 3 ? kSignature : kNo; }, kHeader},
     Format{"zip", "zip archive", Kind::Archive, "zip", "", [](Data d, std::uint64_t) {
              return starts(d, "PK\3\4") ? kSignature : kNo; }, kHeader},
+    Format{"7z", "7z archive", Kind::Archive, "7z", "", [](Data d, std::uint64_t) {
+             return starts(d, "7z\xBC\xAF\x27\x1C") ? kSignature : kNo; }, kHeader},
+    Format{"rar", "RAR archive", Kind::Archive, "rar", "", [](Data d, std::uint64_t) {
+             return starts(d, "Rar!\x1A\7") ? kSignature : kNo; }, kHeader},
+    // (by its name alone: packed disks of machines with formats of their own, .adz and .sad, begin alike)
+    Format{"gz", "file packed by gzip, bzip2 or xz", Kind::Archive, "gz tgz bz2 xz", "", nullptr, ""},
 });
 
 std::string lower_extension(std::string_view name) {

@@ -6,13 +6,17 @@
 #include "host/movie/movie.h"
 #include "host/session.h"
 #include "host/state/codec.h"
+#include "host/state/savestate_file.h"
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <string>
+#include <string_view>
 
 using namespace vitrine;
 using Catch::Matchers::ContainsSubstring;
@@ -77,6 +81,43 @@ TEST_CASE("A zip's media for a slot come out in name order with archive paths", 
   write(none, other.finish());
   CHECK_FALSE(host::media_slot_for(none, *bay).has_value());
   CHECK_THROWS_WITH(host::read_media_files(none, *bay, 0), ContainsSubstring("nothing the Tape slot takes"));
+}
+
+TEST_CASE("Media in other archives than zips", "[host][media]") {
+  const auto archives = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/archives";
+  auto s = make_session();
+  const auto* bay = s.core().service<emu::MediaBay>();
+  REQUIRE(bay != nullptr);
+  const auto starts = [](const std::vector<std::uint8_t>& data, std::string_view text) {
+    return data.size() == text.size() * 20 && std::equal(text.begin(), text.end(), data.begin());
+  };
+  for (const std::string name : {"two.7z", "two.rar", "two.lzh", "nested.zip"}) {
+    CAPTURE(name);
+    const auto archive = archives / name;
+    CHECK(host::media_slot_for(archive, *bay) == 0u);
+    const auto files = host::read_media_files(archive, *bay, 0);
+    REQUIRE(files.size() == 2);
+    CHECK((files[0].name == "side a.tap" && starts(files[0].data, "first side")));
+    CHECK((files[1].name == "side b.tap" && starts(files[1].data, "second side")));
+    CHECK(host::read_media_path(files[0].path) == files[0].data); // as a movie finds it again
+    CHECK(host::read_media_path(files[1].path) == files[1].data);
+  }
+  for (const std::string name : {"side a.tap.gz", "side a.tap.bz2", "side a.tap.xz"}) {
+    CAPTURE(name);
+    const auto archive = archives / name;
+    CHECK(host::media_slot_for(archive, *bay) == 0u);
+    const auto files = host::read_media_files(archive, *bay, 0);
+    REQUIRE(files.size() == 1);
+    CHECK((files[0].name == "side a.tap" && starts(files[0].data, "first side")));
+    CHECK(host::read_media_path(files[0].path) == files[0].data);
+  }
+
+  const auto broken = temp_dir() / "broken.7z";
+  auto data = host::read_file(archives / "two.7z");
+  data.resize(data.size() / 2);
+  write(broken, data);
+  CHECK_FALSE(host::media_slot_for(broken, *bay).has_value());
+  CHECK_THROWS(host::read_media_files(broken, *bay, 0));
 }
 
 TEST_CASE("A movie finds media inside a zip beside it", "[host][media]") {

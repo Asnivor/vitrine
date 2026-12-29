@@ -143,6 +143,10 @@ const SettingsSchema& sync_schema_instance() {
                 {"MagnumLightPhaser", "Magnum Light Phaser"},
                 {"WestPhaser", "West Phaser"},
                 {"GunStick", "Gun Stick"}});
+    s.add_bool("mouse", "AMX mouse",
+               "Advanced Memory Systems' mouse on the joystick port, moved by this computer's. AMX Art, Stop Press and "
+               "Advanced Art Studio use it.",
+               false);
     return s;
   }();
   return schema;
@@ -315,6 +319,8 @@ public:
       say("The Magnum Light Phaser plugs into the expansion port, and the GX4000 has none.");
       config.light_gun = cpc::LightGun::None;
     }
+
+    config.amx_mouse = sync.get_bool("mouse");
 
     const auto firmware = [&](std::string_view id, const char* what) {
       auto rom = params.firmware ? params.firmware(id) : std::nullopt;
@@ -583,6 +589,13 @@ private:
       axis_y_ = controller_def_.add_axis("Phazer Y", {0, kPhazerAxisMax, kPhazerAxisMax / 2}, "Light Phazer");
       btn_trigger_ = controller_def_.add_button("Phazer Trigger", "Light Phazer");
     }
+    if (machine_->config().amx_mouse) {
+      mouse_axes_ = {controller_def_.add_axis("Mouse X", {-127, 127, 0}, "Mouse"),
+                     controller_def_.add_axis("Mouse Y", {-127, 127, 0}, "Mouse")};
+      mouse_buttons_ = {controller_def_.add_button("Mouse Left", "Mouse"),
+                        controller_def_.add_button("Mouse Middle", "Mouse"),
+                        controller_def_.add_button("Mouse Right", "Mouse")};
+    }
     btn_reset_ = controller_def_.add_button("Reset", "Power");
     btn_power_ = controller_def_.add_button("Power", "Power");
     if (model_ != Model::Gx4000) {
@@ -645,6 +658,10 @@ private:
     for (std::size_t i = 0; i < kMatrix.size(); ++i) {
       const int b = matrix_index_[i];
       m.key_status[i] = (b >= 0 && input.pressed(static_cast<std::size_t>(b))) || (trojan_fire && i == 9 * 8 + 4);
+    }
+    if (m.config().amx_mouse) {
+      m.amx_mouse().move(input.axis(mouse_axes_[0]), input.axis(mouse_axes_[1]), input.pressed(mouse_buttons_[0]),
+                         input.pressed(mouse_buttons_[1]), input.pressed(mouse_buttons_[2]));
     }
     if (model_ == Model::Aleste520) {
       for (std::size_t i = 0; i < kAlesteLine.size(); ++i) {
@@ -1399,6 +1416,8 @@ private:
   int aleste_language_index_ = -1;
   std::array<std::size_t, 5> p2_index_{};
   std::size_t btn_reset_ = 0, btn_power_ = 0, btn_trigger_ = 0, axis_x_ = 0, axis_y_ = 0;
+  std::array<std::size_t, 2> mouse_axes_{};
+  std::array<std::size_t, 3> mouse_buttons_{};
   std::vector<std::size_t> tape_buttons_, disk_buttons_;
   std::array<bool, 17> held_{};  // power, reset, 9 tape, 6 disk
 
@@ -1562,6 +1581,9 @@ public:
         {"Key FDOT", "Keypad ."},
         {"Key ENTER", "Keypad Enter"},
         {"Phazer Trigger", "Mouse Left"},
+        {"Mouse Left", "Mouse Left"},
+        {"Mouse Middle", "Mouse Middle"},
+        {"Mouse Right", "Mouse Right"},
         {"Key INS", "Insert"},
         {"Key HARDSIGN", "`"},
     };

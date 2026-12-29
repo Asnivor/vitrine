@@ -45,13 +45,19 @@ two entries, "(side A)" and "(side B)", as BizHawk does.
 
 ## Archives
 
-A medium can be a file inside a zip, as in BizHawk. The host reads the archive and offers its
+A medium can be a file inside a zip, as in BizHawk, or in a 7z, RAR, LHA or tar archive, or packed alone by gzip, bzip2 or xz
+(`common/archive_reader.h`: miniz for zips, libarchive for the others). A slot that takes an archive's own extension gets
+it whole: the Amiga's hard disk slot makes a disk from a WHDLoad pack's `.lha`. The host reads the archive and offers its
 entries to the slot:
 - Entries whose extensions the slot accepts are added in name order, so a zip of "Disk 1 Side A",
   "Disk 1 Side B"... fills the queue in sequence.
+- Texts (`.txt`) are left out when there is anything else for the slot: a readme beside a game is no program.
 - A group of files that only makes sense together is offered to the core first
   (`MediaBay::merge_files`). The ZX core packs KryoFlux and HxC per-track stream files into one
   disk this way.
+- An archive that holds nothing for the slot but other archives (and texts and pictures) is looked into one level
+  deeper. The files are then named `inner.zip/file`.
+- An archive with a password is refused. RAR archives in several volumes aren't joined.
 - A medium from an archive is named `archive.zip|entry`, BizHawk's notation. Movies use the same
   notation as their path hint, so playback can find the entry again.
 

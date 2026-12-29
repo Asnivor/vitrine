@@ -3,9 +3,11 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/cartridge/exelmemoire/exelmemoire_image.h"
 #include "devices/storage/cartridge/psion_datapack/psion_programs.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
@@ -1912,6 +1914,7 @@ constexpr Loading kLoading[] = {
     {"kc85", "", "img dsk edsk td0 imd hfe scp ipf a2r raw",
      "~450JUMP FC\n"}, // the D004, by its place among the modules
     {"nascom", "", "cas wav csw", "~150R\n"},
+    {"super80", "super80r super80v", "imd dsk td0", "~150{Start Disk}"},
     // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
     // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.
     {"tsconf", "", "img", "{Left Shift*60}"},
@@ -2122,6 +2125,40 @@ std::string nascom_disk(Bytes data) {
   return std::string("~150ED000\n~100") + (starts                                  ? "]U\n"
                                            : devices::nas_dos_has(track, "RUN ME") ? "]E:RUN ME\n"
                                                                                    : "]D\n");
+}
+
+// An ExelDOS disk, at the DOS's prompt: nothing if its INIT.SYS runs a program; the one program it has, a game in machine
+// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files.
+std::string exeldos_disk(Bytes data) {
+  const auto disk = devices::exeldos_sectors(data);
+  if (disk.empty()) {
+    return "";
+  }
+  const auto files = devices::exeldos_files(disk);
+  const auto named = [&](std::string_view name, std::string_view extension) {
+    return std::ranges::find_if(files,
+                                [&](const auto& file) { return file.name == name && file.extension == extension; });
+  };
+  if (const auto init = named("INIT", "SYS"); init != files.end()) {
+    const auto lines = devices::exeldos_read(disk, *init);
+    if (!std::ranges::search(lines, std::string_view("RUN="), {}, {}, [](char c) {
+           return static_cast<std::uint8_t>(c);
+         }).empty()) {
+      return "";
+    }
+  }
+  const auto only = [&](std::string_view extension) {
+    const auto is = [&](const auto& file) { return file.extension == extension; };
+    return std::ranges::count_if(files, is) == 1 ? std::ranges::find_if(files, is)->name : std::string();
+  };
+  const std::string prompt = "~900";
+  if (const auto name = only("BIN"); !name.empty() && named("EXEC", "OBJ") != files.end()) {
+    return prompt + "EXEC " + name + "\n";
+  }
+  if (const auto name = only("BAS"); !name.empty()) {
+    return prompt + "ROM 4\n~200\nLOAD {SHIFT}{3}100." + name + ".BAS{SHIFT}{3}\n~900\nRUN\n";
+  }
+  return prompt + "DIR\n";
 }
 
 // A Nascom's .cas: machine code, which the monitor's R reads, or a program for the ROM BASIC, behind BASIC's own
@@ -2482,6 +2519,27 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
     return devices::starts_advantage(data) ? "~600\n" : "";
   }
+  if (core == "z80ne") {
+    const std::string boot = sync.get_string(model == "z80neg" ? "graphics_boot_rom" : "boot_rom");
+    if (tape) {
+      // The hex monitor's CTRL-6 loads from recorder A, and CTRL-4 runs from an address. The 16K BASIC has no such
+      // command, and the disks' boot EPROMs take the monitor's place.
+      if (model == "z80netb" || model == "z80neg" || (model == "z80netf" && boot != "EP382")) {
+        return "";
+      }
+      return "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}";
+    }
+    if (boot == "EP2390") {
+      return "~300{Ctrl+Key Bracket Left}~80 "; // Escape for the bootstrap, then a key once the disk is in
+    }
+    if (boot == "EP1390") {
+      return "~250\n";
+    }
+    if (boot == "EP390") {
+      return "~250B~1002\n"; // the disk's own menu: 2 is BASIC
+    }
+    return ""; // SONE's EPROM starts the disk itself
+  }
   if (core == "psion2") {
     return psion_pack(data, model);
   }
@@ -2651,6 +2709,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "primo" && one_of(ext, "d64 g64")) { // the ROM with CDOS starts it when BRK is held at a reset
     return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";
+  }
+  if (core == "exl100" && (dump || one_of(ext, "fd td0"))) {
+    return exeldos_disk(data);
+  }
+  if (core == "exl100" && one_of(ext, "cram bkp")) {
+    return model == "EXL100" && devices::exelmemoire_wants_basic(data) ? "~200CALL EXEC{SHIFT}{5}32768{SHIFT}{#}\n"
+                                                                       : "";
   }
   if (core == "nascom" && one_of(ext, "dsk img")) {
     return nascom_disk(data);

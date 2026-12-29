@@ -26,6 +26,8 @@ using namespace vitrine;
 
 namespace {
 
+constexpr std::size_t kFirstDisk = 2; // the slot, after the tape and the quickload
+
 const std::filesystem::path kLocal = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local";
 
 bool have_roms() { return std::filesystem::exists(kLocal / "firmware/super80/super80_super80.u26"); }
@@ -650,4 +652,65 @@ TEST_CASE("Super-80: Play Tape and Stop Tape run the deck (local)", "[super80][t
   CHECK(deck->position_seconds() > 0.0);
   press(*s, {"Stop Tape"}, 2);
   CHECK_FALSE(deck->playing());
+}
+
+// ---- the R's and V's disks ----
+
+constexpr std::uint64_t kReport = 0x0200; // where tests/roms/super80/disk.dsk writes
+
+void start_disk(host::Session& s, const std::filesystem::path& path) {
+  std::ifstream file(path, std::ios::binary);
+  const std::vector<std::uint8_t> image((std::istreambuf_iterator<char>(file)), {});
+  s.core().service<emu::MediaBay>()->insert(kFirstDisk, image, path.filename().string());
+  run(s, 200);
+  press(s, {"Start Disk"});
+}
+
+TEST_CASE("Super-80: only the 6845 models have the disk board", "[super80]") {
+  if (!have_roms()) {
+    SKIP("The Super-80 local firmware is absent");
+  }
+  CHECK(boot("super80")->core().service<emu::MediaBay>()->slots().size() == kFirstDisk);
+  CHECK(boot("super80r")->core().service<emu::MediaBay>()->slots().size() == kFirstDisk + 2);
+}
+
+TEST_CASE("Super-80: Start Disk starts a disk's system, and a state saved as it reads replays", "[super80]") {
+  if (!have_roms()) {
+    SKIP("The Super-80 local firmware is absent");
+  }
+  const auto disk = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/super80/disk.dsk";
+  auto a = boot("super80v");
+  start_disk(*a, disk);
+  run(*a, 20);
+  const auto state = a->save_state();
+  run(*a, 200);
+  std::string report;
+  for (std::uint64_t i = 0; i < 7; ++i) {
+    report += static_cast<char>(domain(*a, "System Bus")->peek(kReport + i));
+  }
+  CHECK(report == "STARTED");
+  a->load_state(state);
+  run(*a, 200);
+  const auto expected = a->digest();
+  a->load_state(state);
+  run(*a, 200);
+  CHECK(a->digest() == expected);
+}
+
+TEST_CASE("Super-80: CP/M and the Super-80 DOS start from their disks (local)", "[super80][local]") {
+  const auto disks = kLocal / "super80/disks";
+  if (!have_roms() || !std::filesystem::exists(disks / "cpm.imd")) {
+    SKIP("The Super-80 local firmware or disks are absent");
+  }
+  for (const char* model : {"super80r", "super80v"}) {
+    CAPTURE(model);
+    auto cpm = boot(model);
+    start_disk(*cpm, disks / "cpm.imd");
+    run(*cpm, 400);
+    CHECK(screen_text(*cpm).find("CP/M 2.2") != std::string::npos);
+    auto dos = boot(model);
+    start_disk(*dos, disks / "s80dos.imd");
+    run(*dos, 400);
+    CHECK(screen_text(*dos).find("Super-80 Disk Operating System") != std::string::npos);
+  }
 }

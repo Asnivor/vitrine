@@ -662,6 +662,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `bondwell`: Bondwell 2, Bondwell 12, Bondwell 14
 - `c64`: SX-64 (PAL portable)
 - `cbm2`: B128-80HP, CBM 710, CBM 720, P500 (NTSC), P500 (PAL)
+- `cerberus`: CERBERUS 2080, CERBERUS 2100
 - `champion2711`: Champion 2711
 - `channelf`: Saba Videoplay 2
 - `coleco`: Splice Vision, Microdigital Onyx (prototype), Telegames Personal Arcade (Bit Corp. CZZ-50), Telegames Dina
@@ -779,6 +780,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `xerox820`: Xerox 820, Xerox 820-II, Big Board
 - `yes`: :YES
 - `z100`: Zenith Z-100
+- `z80ne`: Z80NE, Z80NET, Z80NETB, Z80NETF, Z80NEG
 - `zorba`: Zorba
 - `zxspectrum`: Pentagon 128, Didaktik Kompakt, ATM Turbo, ICE Felix HC-91, CoBra, PEVM Byte, Leningrad, KAY-1024,
   Profi, ICE Felix HC-91+

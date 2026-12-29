@@ -7,8 +7,8 @@ core is `src/cores/mega65` (id `mega65`); its processor and video chip are in `s
 
 ## Status
 
-The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD (first build,
-2026-12-26). Sprites and bitplanes show in the test ROM's pictures (second build). The Open ROMs' BASIC is
+The Open ROMs start in PAL and NTSC and their BASIC answers; our test ROM's results all read GOOD, and
+its pictures show sprites and bitplanes. The Open ROMs' BASIC is
 the C64's and knows neither the built-in drive nor the SD card.
 
 With the machine's own ROM, 920413 (28 December 2026), BASIC 65 starts, takes its keys, shows the date and runs games from their

@@ -12,6 +12,8 @@ VDP_READY equ $0128             ; a read: what comes next is a register's number
 VDP_REG equ $012D
 VDP_WRITE equ $012E
 MAILBOX equ $0130
+UNIT    equ $8000
+UNIT_TEST equ $C800
 WORDS   equ $C000               ; the text, 40 by 25
 VDP_NAMES equ $0000             ; and in the video memory, with its letters
 VDP_LETTERS equ $1000
@@ -195,6 +197,16 @@ start:  dint
         call @ask
         call @hex
 
+        lda @UNIT               ; and the Exeldisk, if it is there: its ROM (unit.asm) has the test
+        cmp %$5A,a
+        jne .no_disk
+        call @UNIT_TEST
+.no_disk:
+        lda @UNIT               ; or a program in the Exelmemoire (cram.asm)
+        cmp %$AA,a
+        jne .no_program
+        call @UNIT+1
+.no_program:
         movd %t_keys,r(TEXT)
         call @print
         mov r(CURSOR-1),a
@@ -430,5 +442,8 @@ t_good: db "GOOD",0
 t_fault: db "FAULT",0
         include "../common/font.asm"
 
+        org $FFE8               ; for the Exeldisk's ROM
+        br @print
+        br @verdict
         org $FFF8
         dwbe none,timer,other,start

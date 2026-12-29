@@ -253,8 +253,12 @@ private:
   void write_track_byte();
   void end_write_track();
 
-  // A sector's length from its ID's code: the IBM 128 << n, or the 2797's other order with L = 0.
+  // A sector's length from its ID's code: the IBM 128 << n, the 2797's other order with L = 0, or the FD1771's groups
+  // of 16 bytes with b = 0 (none is 256 of them).
   [[nodiscard]] int sector_size(std::uint8_t n) const {
+    if (is_1771_) {
+      return (command_ & 0x08) != 0 ? 128 << (n & 3) : 16 * (n == 0 ? 256 : n);
+    }
     return is_2797_ && !is_1793_ && (command_ & 0x08) == 0 ? 128 << ((n + 1) & 3) : 128 << (n & 3);
   }
 

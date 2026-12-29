@@ -4,12 +4,17 @@
 ; Vitrine's own test ROM for the Super-80s, 4K: the first of the three sockets, and the other two have it as well. It tells the
 ; machines apart and tests the RAM, the colour board's or that of the 6845's picture, in its two banks; shows the characters of
 ; both sets and those of the program; plays the speaker with the picture on and off; and shows every key, which come by the PIO.
-; Nothing in these machines tells a program the time.
+; On the 6845 machines it also reads and writes the disk that disk.py makes. Nothing in these machines tells a program the time.
         cpu z80
 CRTC    equ $10
 CONTROL equ $F0                 ; 0 the tape, 1 its motor off, 2 the picture or the bank, 3 the speaker, 4 the program's characters
 PAGE    equ $F1                 ; the picture's page, and in bit 0 the set
 SWITCHES equ $F2
+DMA     equ $30                 ; the 6845 machines' disk board: a Z80 DMA
+FDC     equ $38                 ; and a WD2793
+SIGNALS equ $3E                 ; 0 its interrupt, 1 a byte is due
+DRIVE   equ $3F
+BUFFER  equ $1000
 PIO     equ $F8                 ; A, its control, B, its control
 VARS    equ $0100
 KIND    equ VARS+8              ; 0 the first three, 1 the colour board, 2 the R, 3 the V
@@ -237,7 +242,91 @@ begin:  ld a,$06
         out (CRTC+1),a
 .done:  ld hl,t_done
         call print
+        ld a,(KIND)
+        cp 2
+        call nc,disk
         jp matrix
+
+; The first sector is read and written to the last, which is read again
+disk:   ld hl,t_disk
+        call print
+        ld a,$04                ; the first drive, double density
+        out (DRIVE),a
+        ld a,$0B
+        call command
+        rla
+        ld hl,t_none
+        jp c,print
+        ld hl,reading
+        ld de,BUFFER
+        ld b,1
+        call sector
+        ld hl,writing
+        ld de,BUFFER
+        ld b,10
+        call sector
+        ld hl,reading
+        ld de,BUFFER+512
+        ld b,10
+        call sector
+        ld hl,BUFFER
+        ld de,BUFFER+512
+        ld a,(hl)               ; "<<< DOS >>>", so not both are empty
+        cp '<'
+        jr nz,.known
+        ld b,0
+.same:  ld a,(de)               ; 512 bytes
+        cp (hl)
+        jr nz,.known
+        inc hl
+        inc de
+        ld a,(de)
+        cp (hl)
+        jr nz,.known
+        inc hl
+        inc de
+        djnz .same
+.known:
+        call verdict
+        ld hl,t_line
+        jp print
+
+; Sector B of the track, to or from DE, by the table at HL: the command and what the DMA is told after the address
+sector: ld a,b
+        out (FDC+2),a
+        ld a,$C3
+        out (DMA),a
+        ld a,$79
+        out (DMA),a
+        ld a,e
+        out (DMA),a
+        ld a,d
+        out (DMA),a
+        ld a,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        ld c,DMA
+        otir
+; The command A; its status
+command:
+        out (FDC),a
+.wait:  in a,(SIGNALS)
+        rra
+        jr nc,.wait
+        in a,(FDC)
+        ret
+
+; the length; port A is memory, upwards, and B a port; a byte at a time, when the chip asks; load and go
+reading:
+        db $84,10
+        dw 511
+        db $14,$28,$8D,FDC+3,0,$8A,$CF,$87
+; a port that is written to is loaded as if it were the source, and then the way is turned round
+writing:
+        db $A4,12
+        dw 511
+        db $14,$28,$8D,FDC+3,0,$8A,$CF,$05,$CF,$87
 
 pause:  push bc
         ld bc,0
@@ -327,6 +416,9 @@ t_ram:  db 13,"RAM ",0
 t_pages: db "00 BYTES ",0
 t_switches: db 13,"SWITCHES ",0
 t_sound: db 13,"SOUND",0
+t_disk: db "DISK ",0
+t_none: db "NONE"
+t_line: db 13,0
 t_done: db " DONE",13,0
         include "../common/z80_ram_test.asm"
         include "../common/z80_report.asm"

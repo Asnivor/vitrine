@@ -8,6 +8,12 @@
 # a new core, slot or extension gets its script, or one of the first two, in the change that adds it.
 
 # Seen to start with a real file, 24 December 2026
+z80ne tape wav csw : by its contents
+z80ne tape2 wav csw : never, the monitor's load asks which recorder (A or B); the script loads recorder A
+z80ne disk1 imd dmk dsk hfe mfm scp raw hxcstream ipf ctr : by its contents
+z80ne disk2 imd dmk dsk hfe mfm scp raw hxcstream ipf ctr : never, the machine boots from drive 0
+z80ne disk3 imd dmk dsk hfe mfm scp raw hxcstream ipf ctr : never, the machine boots from drive 0
+z80ne disk4 imd dmk dsk hfe mfm scp raw hxcstream ipf ctr : never, the machine boots from drive 0
 p2000t tape * : itself
 # by the cartridge that its disk needs, which goes in with it
 p2000t disk1 * : itself
@@ -41,6 +47,8 @@ x16 sd * : itself
 agon sd * : itself
 # And on a stick as autostart.bas, which BASIC runs (src/cores/neo6502/programs.h)
 neo6502 usb * : itself
+# A card image, or a single program on a card the core makes; the BIOS's commands are typed for it (src/cores/cerberus/programs.h)
+cerberus sd * : itself
 # And on one with an "autoexec" for plusBASIC (src/cores/aquariusplus/programs.h)
 aquariusplus sd aqx baq bas bin caq rom : itself
 aquariusplus cartridge * : itself
@@ -341,6 +349,10 @@ c65 program p00 prg : itself
 mega65 program p00 prg : itself
 atom program atm : itself
 z1013 tape tap z13 z80 : itself
+exl100 disk1 fd td0 hfe mfm scp raw hxcstream ipf ctr : by its contents
+# by itself with the mark AA, or by BASIC's CALL EXEC
+exl100 cram cram bkp : by its contents
+exl100 disk2 fd td0 hfe mfm scp raw hxcstream ipf ctr : never, the machine starts from drive A
 exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script
 z1013 tape csw wav : never, the monitor wants the addresses typed that only the tape's own header has
 trs80 disk dmk dsk jv1 jv3 : itself

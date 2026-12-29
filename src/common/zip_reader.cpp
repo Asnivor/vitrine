@@ -6,6 +6,7 @@
 #include <cstring>
 #include <miniz.h>
 #include <stdexcept>
+#include <utility>
 
 namespace vitrine {
 
@@ -15,8 +16,10 @@ struct ZipReader::Impl {
   bool open = false;
 };
 
-ZipReader::ZipReader(std::span<const std::byte> data) : impl_(std::make_unique<Impl>()) {
-  impl_->data.assign(data.begin(), data.end());
+ZipReader::ZipReader(std::span<const std::byte> data) : ZipReader(std::vector<std::byte>(data.begin(), data.end())) {}
+
+ZipReader::ZipReader(std::vector<std::byte>&& data) : impl_(std::make_unique<Impl>()) {
+  impl_->data = std::move(data);
   if (!mz_zip_reader_init_mem(&impl_->zip, impl_->data.data(), impl_->data.size(), 0)) {
     throw std::runtime_error("not a zip archive, or a damaged one");
   }

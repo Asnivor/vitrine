@@ -28,6 +28,7 @@
 #include "cores/shared/m6502_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/slow_panel.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/video/gamate_video/gamate_video.h"
@@ -171,19 +172,20 @@ public:
       advance_clock(1);
     }
     ay_.end_frame(synth_, kFrameCycles);
+    panel_.follow(framebuffer_);
     return end_frame(flags);
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {framebuffer_.data(), GamateVideo::kWidth, GamateVideo::kHeight,
+    return {panel_.data(),       GamateVideo::kWidth, GamateVideo::kHeight,
             GamateVideo::kWidth, GamateVideo::kWidth, GamateVideo::kHeight};
   }
 
-  void put_settings(const SettingsValues& /*settings*/) override {}
+  void put_settings(const SettingsValues& settings) override { panel_.set_slow(settings.get_bool("slow_lcd")); }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("gamate", 1, [&] {
+    archive.section("gamate", 2, [&] {
       cartridge_slot_.sync_state(archive);
       cpu_.sync_state(archive);
       video_.sync_state(archive);
@@ -198,6 +200,11 @@ public:
       archive.sync("timer", timer_);
       archive.sync("interrupt", interrupt_);
       archive.sync_array("glass", std::span(framebuffer_));
+      if (archive.section_version() >= 2) {
+        panel_.sync_state(archive);
+      } else {
+        panel_.show(framebuffer_);
+      }
     });
   }
 
@@ -266,6 +273,7 @@ private:
     ram_.fill(0xFF);
     video_.power_on();
     std::ranges::fill(framebuffer_, GamateVideo::kTones[0]);
+    panel_.show(framebuffer_);
     clear_hardware();
     cpu_.power_on();
   }
@@ -386,6 +394,7 @@ private:
   std::vector<std::uint8_t> cartridge_; // empty without one
   std::array<std::uint8_t, kRamSize> ram_{};
   std::vector<std::uint32_t> framebuffer_;
+  SlowPanel panel_{static_cast<std::size_t>(GamateVideo::kWidth) * GamateVideo::kHeight, GamateVideo::kTones[0]};
   std::array<std::size_t, kButtons.size()> buttons_{};
   std::uint8_t buttons_pressed_ = 0xFF;
   bool four_in_one_ = false;
@@ -444,7 +453,11 @@ public:
   }
 
   const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings;
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_bool("slow_lcd", "Slow LCD", "The panel is slow: what moves leaves a trail.", true);
+      return schema;
+    }();
     return kSettings;
   }
 

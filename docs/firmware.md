@@ -1001,6 +1001,12 @@ file can also be chosen by hand for any id.
 | `exl100.exeltel.fr` | Exeltel French system ROM v1.4 | optional | no | `exeltel14.bin`, 65536, `2cb4c784fba3aec52770999bb99a9a303269bf89`, `52a80dd4`, ideal |
 | `exl100.exeltel.es` | Exeltel Spanish system ROM (Amper) | optional | no | `amper.bin`, 65536, `3bff16542f8ac55b9841084ea38034132459facb`, `45af256c`, ideal |
 | `exl100.speech` | Exeltel system speech ROM (TMS6100) | optional | no | `cm62312.bin`, 16384, `03863087a071b8f22d36a52d18243f1c33e17ff7`, `93b817de`, ideal |
+| `exl100.exeldisk.200` | Exeldisk ROM 2.00 | optional | no | `exeldisk_200.rom`, 8192, `16926a7b370ed5df879a0f16c3afa339228de4eb`, `43c701f8`, ideal |
+| `exl100.exeldisk.150` | Exeldisk ROM 1.50 | optional | no | `exeldisk_150.rom`, 8192, `c1020ef723b78bf186bd13e726ea2c4f13e303e5`, `e0546cf7`, ideal |
+| `exl100.exeldisk.131` | Exeldisk ROM 1.31 | optional | no | `exeldisk_131.rom`, 8192, `4b69de67548d1f8492a9ad2b4675111a920d7fb2`, `704f1a6d`, ideal |
+| `exl100.exeldisk.120` | Exeldisk ROM 1.20 | optional | no | `exeldisk_120.rom`, 8192, `52ae0530b035f7f3abb257193ac5a78e75130279`, `c40adb48`, ideal |
+| `exl100.exelmemoire.16k` | CROS 1.5, the 16K Exelmemoire's ROM | optional | no | `exelmemoire_16k.rom`, 8192, `a7876519fad866b7611e03d1ec9abb25b70e590d`, `1d2c0759`, ideal |
+| `exl100.exelmemoire.64k` | CROS 1.1, the 64K Exelmemoire's ROM | optional | no | `exelmemoire_64k.rom`, 8192, `413ba715e75a29fa4c2243683393c4f49bbb0a10`, `3ef11a05`, ideal |
 | `exl100.basic` | ExelBASIC cartridge (32K), put in for a tape that is started | optional | no | `exelbasic.bin`, 32256, `96b02b357f647be250603367091055ae7b8b5cc0`, `1e92fe55`, ideal |
 
 ## Commodore CBM-II (`cbm2`)
@@ -4993,9 +4999,11 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 
 ## RC2014 (`rc2014`)
 
+The Pro, the default model, needs `24886009.bin`. The others belong to the other models or to the ROM setting.
+
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
-| `rc2014.r0000009` | RC2014 switchable ROM r0000009 (BASIC 32K ACIA + SCM 9), 64K | **required** | no | `r0000009.bin`, 65536, `40a030b931ebe6cca654ce056c228297f245b057`, `3fb1ced7`, ideal |
+| `rc2014.r0000009` | RC2014 switchable ROM r0000009 (BASIC 32K ACIA + SCM 9), 64K | optional | no | `r0000009.bin`, 65536, `40a030b931ebe6cca654ce056c228297f245b057`, `3fb1ced7`, ideal |
 | `rc2014.r0000009plus` | RC2014 Plus ROM r0000009plus (128K) | optional | no | `r0000009plus.bin`, 131072, `3c4f9f984475095115e403f6431891ffd1d02ed1`, `88be9571`, ideal |
 | `rc2014.00001000` | RC2014 pageable ROM 00001000 (CP/M Monitor ACIA) | optional | no | `00001000.bin`, 65536, `e5f3b528e972f63cd243bd5057e7e7850436b671`, `e6509de9`, ideal |
 | `rc2014.r0001000` | RC2014 switchable ROM r0001000 (BASIC 32K + CP/M Monitor ACIA) | optional | no | `r0001000.bin`, 65536, `97c204ada65129ef61507faf74e29c8ec7a05064`, `5b174833`, ideal |
@@ -5006,8 +5014,8 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 | `rc2014.24006000` | RC2014 pageable ROM 24006000 (BASIC + CP/M Monitor SIO/2) | optional | no | `24006000.bin`, 65536, `ff5b3873abdcbe8ab48f62a9dbdf39314b938e89`, `3532872b`, ideal |
 | `rc2014.24886009` | RC2014 pageable ROM 24886009 (BASIC + CP/M + SCM88 + SCM9, SIO/2) | **required** | no | `24886009.bin`, 65536, `e9ac663cb85de4e3e041bce444712c00f46b6eb2`, `2731ca52`, ideal |
 | `rc2014.r9.r90r9plus` | RC2014 Plus ROM r9.r90r9plus (128K) | optional | no | `r9.r90r9plus.bin`, 131072, `4a620f759a5b03b4cbc2c2599a204535ef5f260e`, `f19878e1`, ideal |
-| `rc2014.r0881099` | RC2014 Mini II CP/M upgrade ROM r0881099 (SCM 88), 64K | **required** | no | `r0881099.bin`, 65536, `c96e9ebd6ce019c264aaea156532fcf807d4c74c`, `5619f399`, ideal |
-| `rc2014.mini_ii_v1.2` | RC2014 Mini II ROM v1.2, 128K Intel HEX | **required** | no | `mini_ii_v1.2.hex`, 368687, `979352115a7a5e9b7465f8fca138cf378ebcce08`, `baf93487`, ideal |
+| `rc2014.r0881099` | RC2014 Mini II CP/M upgrade ROM r0881099 (SCM 88), 64K | optional | no | `r0881099.bin`, 65536, `c96e9ebd6ce019c264aaea156532fcf807d4c74c`, `5619f399`, ideal |
+| `rc2014.mini_ii_v1.2` | RC2014 Mini II ROM v1.2, 128K Intel HEX | optional | no | `mini_ii_v1.2.hex`, 368687, `979352115a7a5e9b7465f8fca138cf378ebcce08`, `baf93487`, ideal |
 | `rc2014.rc_1.512k` | RomWBW RC_Std 2.9.1-pre5 RC2014 kit ROM (Zed), 512K | optional | no | `rc_1.512k.rom`, 524288, `e9c0c79f873eecff9184836025c13915630274c5`, `f360d908`, ideal |
 | `rc2014.rc_2.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE, 512K | optional | no | `rc_2.512k.rom`, 524288, `34541851dc781033b00cdfbe445e1d91811da5c2`, `c3aefb4e`, ideal |
 | `rc2014.rc_3.512k` | RomWBW RC_Std 2.9.1-pre5 with RTC, 512K | optional | no | `rc_3.512k.rom`, 524288, `2b78bb5ad0595b63c95dc58d48c5144320237362`, `749f7973`, ideal |
@@ -5016,5 +5024,40 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 | `rc2014.rc_6.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and PPIDE, 512K | optional | no | `rc_6.512k.rom`, 524288, `9121ca4246c520169cca47fda07143de8e903b3e`, `f2f1535e`, ideal |
 | `rc2014.rc_7.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and RTC, 512K | optional | no | `rc_7.512k.rom`, 524288, `b9ee93215d69c185d5af511a1105ee06e6474ff2`, `57efe210`, ideal |
 | `rc2014.rc_8.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, PPIDE and RTC, 512K | optional | no | `rc_8.512k.rom`, 524288, `6e740224276b9d0ae32bb28095c8a8ccb47c38b5`, `38cc2dfc`, ideal |
-| `rc2014.rcz80_std_3_6_0` | RomWBW 3.6.0 RCZ80 standard, 512K | **required** | no | `rcz80_std_3_6_0.rom`, 524288, `087b3094ab250946cacfb2af8ea146b670da39bd`, `87f2775f`, ideal |
+| `rc2014.rcz80_std_3_6_0` | RomWBW 3.6.0 RCZ80 standard, 512K | optional | no | `rcz80_std_3_6_0.rom`, 524288, `087b3094ab250946cacfb2af8ea146b670da39bd`, `87f2775f`, ideal |
 | `rc2014.rcz180_nat_std_3_6_0` | RomWBW 3.6.0 RCZ180 native, 512K (for the Z180 SC203, not the Z80) | optional | no | `rcz180_nat_std_3_6_0.rom`, 524288, `0b201b171770e3749c6e620c3ae0e38c67324c04`, `6f6138b4`, ideal |
+
+## CERBERUS (`cerberus`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `cerberus.chardefs` | Character definitions for CAT's screen (chardefs.bin) | **required** | yes | `chardefs.bin`, 2048, `5e0080b2c721277d654be1028f9f82e7fa10fd1d`, `6a9e2820`, ideal |
+| `cerberus.banner` | CAT's start-up picture (cerbicon.img) | **required** | yes | `cerbicon.img`, 874, `7bcc1457af3fd1aa53cc37d076bf5c1ae8a13c39`, `86cfc30d`, ideal |
+| `cerberus.basicz80` | BBC BASIC for the Z80 (basicz80.bin): CAT's basicz80 and CHAIN of a .bbc program | optional | yes | `basicz80.bin`, 16891, `0e440877b1e87e8b4312ea5e96b0818f1b61a98c`, `3c30bbd8`, ideal |
+| `cerberus.basic65` | The 6502 BASIC (basic65.bin): CAT's basic6502 and the .prg programs | optional | no | `basic65.bin`, 11670, `edf10c4bf6d0ca72783cb91d0cbf21e437db629b`, `92e73336`, ideal |
+| `cerberus.capitan` | The character set the 6502 BASIC loads (capitan.fnt) | optional | yes | `capitan.fnt`, 2048, `51554f99f8a712b7c17099a1b4074e3d328927c6`, `7a91196d`, ideal |
+| `cerberus.help` | The BIOS command list that help prints (help.txt) | optional | yes | `help.txt`, 586, `e01254a26d007dc3f7e571c61a054f4a8f33f774`, `27bb9737`, ideal |
+
+## Nuova Elettronica Z80NE (`z80ne`)
+
+The non-inverted dumps are wanted; files whose names end in `_cpl` are complemented and are not in the lists below.
+The Z80NE needs the EP1390 (the default model Z80NETF's boot EPROM); the others belong to the other models or to the
+Boot EPROM setting.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `z80ne.ep1390` | EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K) | **required** | no | `EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K)`, 1024, `e23418b8f8261a17892f3a73ec09c72bb02e1d0b`, `dc2cbc1d`, ideal |
+| `z80ne.ep382` | EP382 hex monitor (LX382 CPU card, 1K) | optional | no | `EP382 hex monitor (LX382 CPU card, 1K)`, 1024, `adcac04b83c09265517b7bafbc2f5f665d751bec`, `55818366`, ideal |
+| `z80ne.ep390` | EP390 5.5K floppy BASIC boot EPROM (LX390, 1K) | optional | no | `EP390 5.5K floppy BASIC boot EPROM (LX390, 1K)`, 1024, `523caa97112a9e67cc078c1a70ceee94ec232093`, `e4dd7de9`, ideal |
+| `z80ne.ep2390` | EP2390 NE-DOS G.1 boot EPROM (LX390, 1K) | optional | no | `EP2390 NE-DOS G.1 boot EPROM (LX390, 1K)`, 1024, `b80f75c1ac4905ae369ecbc9b9ce120cc85502ed`, `28d28eee`, ideal |
+| `z80ne.ep683` | EP683 SONE boot EPROM (LX390, 2K) | optional | no | `EP683 SONE boot EPROM (LX390, 2K)`, 2048, `efd6412ecde67a2e8cd1141ff6d4cf7b8e9eca8c`, `1c586495`, ideal |
+| `z80ne.ep548_1` | EP548 16K BASIC, chip 1 (548-1.ic1, 2K) | optional | no | `EP548 16K BASIC, chip 1 (548-1.ic1, 2K)`, 2048, `0ea8af010786a080f823a879a4211f5712d260da`, `868cad39`, ideal |
+| `z80ne.ep548_2` | EP548 16K BASIC, chip 2 (548-2.ic2, 2K) | optional | no | `EP548 16K BASIC, chip 2 (548-2.ic2, 2K)`, 2048, `ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0`, `ac297d99`, ideal |
+| `z80ne.ep548_3` | EP548 16K BASIC, chip 3 (548-3.ic3, 2K) | optional | no | `EP548 16K BASIC, chip 3 (548-3.ic3, 2K)`, 2048, `ff5b6e49a137c2ff9cb760c39bfd85ce4b52bb7d`, `9c1fe511`, ideal |
+| `z80ne.ep548_4` | EP548 16K BASIC, chip 4 (548-4.ic4, 2K) | optional | no | `EP548 16K BASIC, chip 4 (548-4.ic4, 2K)`, 2048, `0beaa8927faaf61f6c3fc0ea1d3d5670f901aae3`, `cb5e0de3`, ideal |
+| `z80ne.ep548_5` | EP548 16K BASIC, chip 5 (548-5.ic5, 2K) | optional | no | `EP548 16K BASIC, chip 5 (548-5.ic5, 2K)`, 2048, `e736a3124819ffb43e96a8114cd188f18d538053`, `0bd4559c`, ideal |
+| `z80ne.ep548_6` | EP548 16K BASIC, chip 6 (548-6.ic6, 2K) | optional | no | `EP548 16K BASIC, chip 6 (548-6.ic6, 2K)`, 2048, `57588be4e360658dbb313946d7a608e36c1fdd68`, `6d663034`, ideal |
+| `z80ne.ep548_7` | EP548 16K BASIC, chip 7 (548-7.ic7, 2K) | optional | no | `EP548 16K BASIC, chip 7 (548-7.ic7, 2K)`, 2048, `d52f1519c798e91f25648e996b1db174d90ce0f5`, `0bab06c0`, ideal |
+| `z80ne.ep548_8` | EP548 16K BASIC, chip 8 (548-8.ic8, 2K) | optional | no | `EP548 16K BASIC, chip 8 (548-8.ic8, 2K)`, 2048, `2de7a8941ba48d463974c73d62e994d3cbe2868d`, `f381b594`, ideal |
+| `z80ne.ep529` | EP529 character generator, characters 00-7F (LX529, 2K) | optional | no | `EP529 character generator, characters 00-7F (LX529, 2K)`, 2048, `06412336458fd5687675a2d5a470ce4b14acbf0c`, `85a63f89`, ideal; `EP529 version 2 (patched, LX529, 2K)`, 2048, `3ab3b899b4d434db3afff851da1da91d5b7f724b`, `5cf894b4`, acceptable |
+| `z80ne.ep530` | EP530 character generator, characters 80-FF (LX529, 2K) | optional | no | `EP530 character generator, characters 80-FF (LX529, 2K)`, 2048, `b52d5574852042b88af775fddc070977ec6fb6e2`, `2de246c5`, ideal; `EP530 version 2 (patched, LX529, 2K)`, 2048, `88ea422c356964c315d429e3901df813c1593d2a`, `5ecdb818`, acceptable |

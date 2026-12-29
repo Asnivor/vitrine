@@ -12,6 +12,7 @@
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
@@ -668,6 +669,10 @@ constexpr FolderWord kFolders[] = {
     {"processor technology", "sol20"},
     {"sorcerer", "sorcerer"},
     {"nascom", "nascom"},
+    {"z80ne", "z80ne"},
+    {"z80-ne", "z80ne"},
+    {"nuova elettronica", "z80ne"},
+    {"z80net", "z80ne"},
     {"microtan", "microtan"},
     {"ohio scientific", "osi"},
     {"to7", "thomson", "to7"},
@@ -955,6 +960,12 @@ constexpr FolderWord kFolders[] = {
     {"console8", "agon", "console8"},
     {"agon", "agon"},
     {"neo6502", "neo6502"},
+    {"cerberus 2100", "cerberus", "2100"},
+    {"cerberus2100", "cerberus", "2100"},
+    {"cerberus 2080", "cerberus", "2080"},
+    {"cerberus2080", "cerberus", "2080"},
+    {"cerberus", "cerberus"},
+    {"the byte attic cerberus", "cerberus"},
     {"commander x16", "x16"},
     {"commanderx16", "x16"},
     {"cx16", "x16"},
@@ -1334,6 +1345,49 @@ bool is_geneve_system(std::span<const std::uint8_t> d) {
   return false;
 }
 
+// A disk of the Z80NE: the preset that starts it, by the first instructions of its system. The 5.5K floppy BASIC's
+// disks are known by the shape of their first track, a disk of files by the name in z80ne.com's ImageDisk files. Empty
+// for any other. A DMK has each byte twice.
+std::string_view z80ne_disk(std::string_view ext, std::span<const std::uint8_t> d) {
+  if (ext != "imd" && ext != "dmk" && ext != "dsk") {
+    return {};
+  }
+  constexpr std::array<std::uint8_t, 6> kNeDos{0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42};
+  constexpr std::array<std::uint8_t, 6> kGraphicNeDos{0x31, 0xFC, 0x41, 0xCD, 0xDA, 0x42};
+  constexpr std::array<std::uint8_t, 6> kSone{0xC3, 0x21, 0x10, 'I', 'P', 'L'};
+  const bool imd = starts(d, "IMD ");
+  const auto first_track = d.first(std::min<std::size_t>(d.size(), 7000));
+  const auto has = [&](std::span<const std::uint8_t> code) {
+    std::vector<std::uint8_t> bytes;
+    for (const std::uint8_t byte : code) {
+      bytes.insert(bytes.end(), imd ? 1 : 2, byte);
+    }
+    return !std::ranges::search(first_track, bytes).empty();
+  };
+  if (has(kNeDos)) {
+    return "z80netf";
+  }
+  if (has(kGraphicNeDos)) {
+    return "z80neg";
+  }
+  if (has(kSone)) {
+    return "z80neg-sone";
+  }
+  if (!imd) {
+    return {};
+  }
+  const auto end = std::ranges::find(d, std::uint8_t{0x1A});
+  if (d.end() - end < 6) {
+    return {};
+  }
+  const auto track = std::span(d).subspan(static_cast<std::size_t>(end - d.begin()) + 1);
+  if ((track[0] == 0 || track[0] == 2) && track[3] == 17 && track[4] == 0) {
+    return "z80netf-basic";
+  }
+  const std::string_view comment(reinterpret_cast<const char*>(d.data()), static_cast<std::size_t>(end - d.begin()));
+  return comment.find("Z80 N.E.") != std::string_view::npos ? "z80neg-sone" : std::string_view{};
+}
+
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (ext == "dsk" && is_geneve_system(d)) {
     return {"geneve"};
@@ -1657,6 +1711,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
+  if ((ext == "fd" || ext == "img") && devices::is_exeldos_disk(d, size)) {
+    return {"exl100"};
+  }
   // A Nascom 2's: NAS-DOS's by its directory, CP/M's by the mark on a system disk, or a size that nothing else has.
   constexpr std::uint64_t kNascomCpmSide = 77 * 10 * 512;
   if ((ext == "dsk" || ext == "img") && (devices::is_nas_dos_disk(d, size) || size == kNascomCpmSide ||
@@ -1718,6 +1775,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
   }
+  if (!z80ne_disk(ext, d).empty()) {
+    return {"z80ne"};
+  }
   // 77 long tracks are a Model II's (or a MAX-80's), 80 a Dragon Beta's.
   if (ext == "dmk" && has_long_dmk_tracks(d)) {
     if (d[1] == 77) {
@@ -1735,6 +1795,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     };
     if (named("RC759 ") || named("RC750 ")) {
       return {"rc759"};
+    }
+  }
+  if (ext == "imd") { // the Super-80's DOS names itself in its first sector, and its CP/M in the BIOS's greeting
+    constexpr std::size_t kSystemTrack = 14 * 1024;
+    const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min(d.size(), kSystemTrack));
+    if (text.find("<<< DOS >>>") != std::string_view::npos || text.find("BIOS FOR SUPER 80") != std::string_view::npos) {
+      return {"super80"};
     }
   }
   if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
@@ -2013,6 +2080,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ldf", {"lynx"}},
       {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100", "x07"}},
       {"k5", {"thomson"}},
+      {"cram", {"exl100"}},
+      {"bkp", {"exl100"}},
       {"sap", {"thomson"}},
       {"fd", {"thomson"}},
       {"c10", {"mc10"}},
@@ -2070,7 +2139,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"juk", {"juku"}},
       {"aqx", {"aquariusplus"}},
       {"baq", {"aquariusplus"}},
-      {"bbc", {"agon"}},
+      {"bbc", {"agon", "cerberus"}},
       {"cx16", {"x16"}},
       {"basl", {"x16"}},
       {"x16", {"x16"}},    // AUTOBOOT.X16, which its KERNAL starts
@@ -2130,7 +2199,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2", "z80ne"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
@@ -2394,6 +2463,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "poly88" && (ext == "pm" || ext == "pms")) {
     return "poly-8813";
   }
+  if (core == "exl100" && (ext == "fd" || ext == "img" || ext == "td0")) {
+    return "exl100-disk";
+  }
+  if (core == "exl100" && (ext == "cram" || ext == "bkp")) {
+    return "exl100-exelmemoire";
+  }
   if (core == "nascom" && (ext == "dsk" || ext == "img")) {
     return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";
   }
@@ -2515,6 +2590,13 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";
+  }
+  if (core == "super80" && (ext == "imd" || ext == "dsk" || ext == "td0")) {
+    return "super80v";
+  }
+  if (core == "z80ne") {
+    const auto disk = z80ne_disk(ext, start);
+    return disk.empty() && (ext == "wav" || ext == "csw") ? "z80net" : std::string(disk);
   }
   if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
     return "comx35p-box";
@@ -2728,6 +2810,10 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  constexpr std::uint64_t kLargestTeledisk = 1'000'000; // of the disks looked for; it has to be unpacked to be known
+  if (cores.empty() && ext == "td0" && size < kLargestTeledisk && !devices::exeldos_sectors(whole_file(path)).empty()) {
+    cores = {"exl100"};
+  }
   if (cores.empty() ? entry->cores == std::vector<std::string>{"atarist"} : cores.front() == "atarist") {
     // The TT's and the Falcon's disks are an ST's in every byte but the program: TOSEC's names say which, or the folder.
     const auto low = lower(name);
@@ -2762,14 +2848,14 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 63> kKeptAsBin = {
+  constexpr std::array<std::string_view, 64> kKeptAsBin = {
       "gba", "pockstat", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
       "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
       "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
       "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",
       "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision",
       "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2",
-      "sv8000"};
+      "sv8000", "cerberus"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};

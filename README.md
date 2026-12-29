@@ -50,7 +50,7 @@ These are some of them. [docs/machines.md](docs/machines.md) lists every machine
 | **Pocket and portable** | Psion Organiser, Series 3, 3a, 3c, Siena and Workabout, Cambridge Z88, Epson HX-20, PX-4 and PX-8, Sharp PC-1500, Husky, Watara Supervision, Bit Corporation Gamate |
 | **Trainers and kits** | MK14, Acorn System 1, AIM 65, SYM-1, COSMAC VIP, ELF II, Micro-Professor, ET-3400 |
 | **NEC consoles** | [PC Engine and TurboGrafx-16](docs/pcengine.md), CoreGrafx, Shuttle, SuperGrafx, GT, TurboExpress, LT, CD-ROM², Super CD-ROM² and Duo |
-| **Recent designs** | Commander X16, Agon Light, Neo6502, Aquarius+, Gigatron, Uzebox |
+| **Recent designs** | Commander X16, Agon Light, Neo6502, CERBERUS 2080 and 2100, Aquarius+, Gigatron, Uzebox |
 | **Early consoles** | Magnavox Odyssey, ITT Odyssee and Overkal; Coleco Telstar and the General Instrument AY-3-8500/8550 home sets: six-game, colour (AY-3-8515) and two-axis |
 
 Each machine's models are chosen from a picker with their photographs, which can be searched by name, maker
@@ -67,7 +67,7 @@ frame for frame on another.
     others), with flux images (IPF, SCP, HFE, KryoFlux, G64) on nearly every system with a drive, the
     period disk interfaces (+D, DISCiPLE, Opus, Beta 128, EXDOS, Deep Thought, Larken, Mitsumi's Quick Disk...)
     and, if you turn it on, changed disks written back to their files;
-  - hard disks, CDs and memory cards, cartridges, snapshots, zip archives, and a queue per drive for
+  - hard disks, CDs and memory cards, cartridges, snapshots, zip, 7z and RAR archives, and a queue per drive for
     multi-tape and multi-disk games;
   - **media that start by themselves:** open a tape, disk, card or program, and Vitrine picks the machine and
     types whatever is needed to load it ([docs/game-shelf.md](docs/game-shelf.md)).

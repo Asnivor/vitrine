@@ -676,6 +676,7 @@ int Machine::ppi_port_b_input() {
 void Machine::ppi_port_c_output(int latch, bool lower_out, bool upper_out) {
   if (lower_out) {
     keyboard_line_ = latch & 0x0F;
+    amx_mouse_.select(keyboard_line_ == 9);
     if (aleste_) {
       aleste_->clock_strobes(latch, ppi.port_a_bus());
     }
@@ -707,6 +708,9 @@ std::uint8_t Machine::read_keyboard_line() {
   }
   if (keyboard_line_ != 9) {
     return line;
+  }
+  if (config_.amx_mouse) {
+    line &= amx_mouse_.pins();
   }
   switch (config_.light_gun) {
   case LightGun::WestPhaser:
@@ -952,6 +956,7 @@ void Machine::fill_power_on_ram() {
 // A power cycle: everything a reset does, and the CRTC's registers and RAM lost.
 void Machine::hard_reset() {
   soft_reset();
+  amx_mouse_.reset();
   if (kc_) {
     *kc_ = KcCompactInterrupts{};
   }
@@ -1065,7 +1070,7 @@ void Machine::apply_snapshot(const Snapshot& s) {
 // ---- state ----
 
 void Machine::sync_state(emu::StateArchive& ar) {
-  ar.section("CPCMachine", 4, [&] {
+  ar.section("CPCMachine", 5, [&] {
     ar.sync("last_bus_read", last_bus_read);
     ar.sync("crtc_write_pending", crtc_write_pending_);
     ar.sync("crtc_write_port", crtc_write_port_);
@@ -1089,6 +1094,9 @@ void Machine::sync_state(emu::StateArchive& ar) {
     }
     if (ar.section_version() >= 4) {
       ar.sync("printer_port", printer_port_);
+    }
+    if (ar.section_version() >= 5) {
+      amx_mouse_.sync_state(ar);
     }
     ar.sync("tape_motor", tape_motor_);
     ar.sync("coast_until", coast_until_);

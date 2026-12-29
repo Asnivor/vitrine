@@ -4,6 +4,7 @@
 #include "jukebox/rip/rip.h"
 
 #include "cores/registry.h"
+#include "common/archive_reader.h"
 #include "host/state/codec.h"
 #include "devices/storage/floppy/media/mfm_format.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -338,7 +339,7 @@ RipResult rip_images(std::vector<NamedMedium> media, const RipOptions& options,
 const std::vector<std::string>& scannable_extensions() {
   static const std::vector<std::string> kExtensions = {"tzx", "tap", "pzx", "csw", "wav", "cdt", "dsk", "trd", "scl",
                                                        "udi", "fdi", "ipf", "scp", "hfe", "raw", "ctr", "sna", "z80",
-                                                       "szx", "zip", "cpr", "ssd", "dsd", "uef", "d64", "g64", "d71", "g71",
+                                                       "szx", "zip", "7z",  "rar", "cpr", "ssd", "dsd", "uef", "d64", "g64", "d71", "g71",
                                                        "d81", "nib", "nbz", "p64", "prg", "p00", "t64", "crt"};
   return kExtensions;
 }
@@ -540,7 +541,7 @@ bool is_cpc_path(const std::filesystem::path& file) {
     return is_cpc_medium(name, bytes);
   }
   try {
-    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const ArchiveReader zip(std::as_bytes(std::span(bytes)), name);
     for (const auto& entry : zip.names()) {
       if (const auto data = zip.read(entry); data && is_cpc_medium(entry, std::span(reinterpret_cast<const std::uint8_t*>(data->data()), data->size()))) {
         return true;
@@ -565,7 +566,7 @@ bool is_mtx_path(const std::filesystem::path& file) {
   try {
     std::ifstream in(file, std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const ArchiveReader zip(std::as_bytes(std::span(bytes)), name);
     const auto names = zip.names();
     return std::any_of(names.begin(), names.end(), [](const auto& entry) { return is_mtx_medium(entry); });
   } catch (const std::exception&) {
@@ -587,7 +588,7 @@ bool is_bbc_path(const std::filesystem::path& file) {
   try {
     std::ifstream in(file, std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const ArchiveReader zip(std::as_bytes(std::span(bytes)), name);
     const auto names = zip.names();
     return std::any_of(names.begin(), names.end(), [](const auto& entry) { return is_bbc_medium(entry); });
   } catch (const std::exception&) {

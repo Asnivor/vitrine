@@ -11,7 +11,7 @@ A machine marked as missing firmware needs a ROM file that we aren't allowed to 
 
 ## Load something
 
-Drop a file onto the window, or open the **Media** menu and choose **Insert** next to the drive or tape deck you want. **Run** does the same but restarts the machine first, so that the game loads by itself. Zip files don't need unpacking.
+Drop a file onto the window, or open the **Media** menu and choose **Insert** next to the drive or tape deck you want. **Run** does the same but restarts the machine first, so that the game loads by itself. Zip, 7z, RAR and LHA files don't need unpacking.
 
 ## Add your games folder
 

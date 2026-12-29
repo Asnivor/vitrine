@@ -381,6 +381,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/exeldos/tests/exeldos_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/nas_dos/tests/nas_dos_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/poly_mini/tests/poly_mini_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
@@ -595,6 +596,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/agon/tests/vdp_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neo6502/tests/neo6502_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neo6502/tests/parts_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/cerberus/tests/cerberus_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/x16/tests/x16_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/clones_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/apple2/tests/laser128_tests.cpp
@@ -685,6 +687,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/super80/tests/super80_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/nascom_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/z80ne/tests/z80ne_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vic20/tests/vic20_boot_tests.cpp

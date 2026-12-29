@@ -9,6 +9,14 @@
     "libmt32emu",
     "zstd",
     "miniz",
+    {
+      "name": "libarchive",
+      "default-features": false,
+      "features": [
+        "bzip2",
+        "lzma"
+      ]
+    },
     "lua",
     "sol2",
     "asio",

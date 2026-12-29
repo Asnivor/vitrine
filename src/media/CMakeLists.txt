@@ -87,6 +87,7 @@ add_library(vitrine_media STATIC
   filesystems/disk_basic/disk_basic.cpp
   filesystems/dragon_dos/dragon_dos.cpp
   filesystems/os9_rbf/os9_rbf.cpp
+  filesystems/exeldos/exeldos_files.cpp
   filesystems/nas_dos/nas_dos_files.cpp
   filesystems/polymorphic/polymorphic_files.cpp
   filesystems/sega_dos/sega_dos.cpp

@@ -8,6 +8,7 @@
 #include "automation/lua/lua_host.h"
 #include "automation/remote/dispatch.h"
 #include "automation/remote/server.h"
+#include "common/archive_reader.h"
 #include "common/hash.h"
 #include "common/md5.h"
 #include "common/version.h"
@@ -579,13 +580,13 @@ int cmd_disk_info(const Args& args) {
   std::string name = args.movie;
   // a zip: its first entry (a TOSEC zip holds the one image)
   if (host::is_archive(args.movie)) {
-    const host::ZipReader zip(std::as_bytes(std::span(bytes)));
+    const ArchiveReader zip(std::as_bytes(std::span(bytes)), args.movie);
     const auto names = zip.names();
     if (names.empty()) {
       throw std::runtime_error(args.movie + ": an empty archive");
     }
     name = names.front();
-    bytes = std::move(zip.read(name).value());
+    bytes = zip.read_at(0);
   }
   const std::span<const std::uint8_t> data(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
   const auto lower_name = [&] {

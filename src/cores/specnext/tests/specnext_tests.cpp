@@ -10,6 +10,8 @@
 #include "cores/specnext/video.h"
 #include "devices/storage/sd_card/fat32_card.h"
 #include "devices/storage/snapshot/nex/nex.h"
+#include "host/media/media_files.h"
+#include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -17,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -414,6 +417,46 @@ TEST_CASE("The Next starts a .nex program, which may use the Z80N and the regist
   CHECK(machine.peek(0x9000) == 156);
   CHECK(machine.peek(0x9001) == 0x5A);
   CHECK(machine.peek(0x9002) == 0x33); // 28 MHz
+}
+
+TEST_CASE("A .nex program in a folder finds the files beside it", "[specnext]") {
+  auto image = program({
+      0x3E, 0x2A,             // LD A,"*"
+      0xDD, 0x21, 0x40, 0x80, // LD IX,&8040
+      0x06, 0x01,             // LD B,1
+      0xCF, 0x9A,             // F_OPEN
+      0xDD, 0x21, 0x00, 0x90, // LD IX,&9000
+      0x01, 0x04, 0x00,       // LD BC,4
+      0xCF, 0x9D,             // F_READ
+      0x18, 0xFE,             // JR $
+  });
+  const std::string name = "data/Level 1.bin";
+  std::ranges::copy(name, image.begin() + kHeader + 0x40);
+  const auto folder = test::temp_path("vitrine_next_folder");
+  std::filesystem::create_directories(folder / "data");
+  const auto write = [](const std::filesystem::path& path, const std::vector<std::uint8_t>& bytes) {
+    std::ofstream(path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+  };
+  write(folder / "game.nex", image);
+  write(folder / "data" / "Level 1.bin", {11, 22, 33, 44, 55});
+
+  TestMachine machine("specnext", "next");
+  auto& bay = *machine.session().core().service<emu::MediaBay>();
+  const auto slot = host::media_slot_for(folder / "game.nex", bay).value();
+  auto files = host::read_media_files(folder / "game.nex", bay, slot);
+  REQUIRE(files.size() == 1);
+  CHECK(files.front().path.ends_with("game.nex|+"));
+  machine.session().insert_media(slot, std::move(files.front()));
+  machine.run(60);
+  CHECK(machine.peek(0x9000) == 11);
+  CHECK(machine.peek(0x9003) == 44);
+  CHECK(machine.peek(0x9004) == 0);
+
+  // with another program beside it, the folder is no game's
+  write(folder / "other.nex", image);
+  CHECK(host::read_media_files(folder / "game.nex", bay, slot).front().path.ends_with("game.nex"));
+  std::filesystem::remove(folder / "other.nex");
 }
 
 TEST_CASE("The Next's own interrupt vectors", "[specnext]") {

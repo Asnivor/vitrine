@@ -1243,4 +1243,31 @@ TEST_CASE("Loading: an HP Series 80 disk's one program is run, and more are list
   CHECK(loading("hp85", "a.lif", disk({{"NIM", kBasic}})).empty());                           // no disk drive
 }
 
+TEST_CASE("An ExelDOS disk starts the one program it has", "[typing]") {
+  const auto disk = [](const std::vector<std::string>& names, std::string_view init = {}) {
+    std::vector<std::uint8_t> d(327'680);
+    const auto put = [&](std::size_t at, std::string_view text) {
+      std::transform(text.begin(), text.end(), d.begin() + static_cast<std::ptrdiff_t>(at),
+                     [](char c) { return static_cast<std::uint8_t>(c); });
+    };
+    put(0, std::string_view("\xA5\x5A\x55\xAA\x00\xFF", 6));
+    put(512, "\xD0\x0D");
+    for (std::size_t i = 0; i < names.size(); ++i) {
+      put(514 + i * 18, names[i]);
+      d[514 + i * 18 + 17] = 2;
+    }
+    put(1024, std::string_view("\xFD\x00\x00\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x01", 16));
+    put(1536, init);
+    return d;
+  };
+  const std::string guppy = "GUPPY        BIN", pong = "PONG         BIN", exec = "EXEC         OBJ",
+                    slide = "SLIDE        BAS", init = "INIT         SYS";
+  CHECK(loading("exl100", "a.fd", disk({exec, guppy})) == "~900EXEC GUPPY\n");
+  CHECK(loading("exl100", "a.fd", disk({guppy})) == "~900DIR\n"); // nothing to run it with
+  CHECK(loading("exl100", "a.fd", disk({exec, guppy, pong})) == "~900DIR\n");
+  CHECK(loading("exl100", "a.fd", disk({slide, init}, "SVC=INIBAS")) ==
+        "~900ROM 4\n~200\nLOAD {SHIFT}{3}100.SLIDE.BAS{SHIFT}{3}\n~900\nRUN\n");
+  CHECK(loading("exl100", "a.fd", disk({slide, init}, "RUN=LOADRUN SLIDE")).empty());
+}
+
 } // namespace vitrine::host

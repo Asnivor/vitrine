@@ -2,7 +2,7 @@
 # Watara Supervision (`svision`)
 
 **Status:** works. Every cartridge of the local set (67 games, four other dumps and the TV-Link's) starts and plays. The
-link port, the TV-Link and the slowness of the screen are open. No firmware: the machine has none.
+link port and the TV-Link are open. No firmware: the machine has none.
 
 The Supervision (1992) was Watara's rival to the Game Boy at half its price, sold under many names (Quickshot, Hartung,
 Travell Mate). There is one machine inside them all, so there is one model.
@@ -162,6 +162,7 @@ Run with Start pressed at intervals, and the pictures looked at (28 December 202
 ## Open items
 
 - The link port between two machines, and the TV-Link (its own ROM, `tvlink/9307kba-1.u2`, isn't used).
-- The greys are MAME's, and the glass's slowness isn't there: some games flicker their sprites and count on it.
+- The greys are MAME's. The glass is as slow as the Mega Duck's (a dot goes half of its way in a picture), by eye; "Slow LCD"
+  turns that off.
 - A copy to anywhere but the video RAM does nothing here. On the real machine it fails and spoils the RAM.
 - The size and scroll registers' start values aren't known; every game sets them.

@@ -9,12 +9,14 @@
 #include "cores/exl100/tms7042.h"
 #include "cores/registry.h"
 #include "cores/shared/tests/local_session.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "emu/services.h"
 #include "host/firmware/firmware_manager.h"
 #include "host/frame_digest.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <cstdint>
@@ -70,7 +72,8 @@ bool have_firmware(const std::string& model, const std::string& bios = "FR") {
   return check("exl100.main") && check("exl100.sub");
 }
 
-std::unique_ptr<host::Session> boot(const std::string& model = "EXL100", const std::string& bios = "FR") {
+std::unique_ptr<host::Session> boot(const std::string& model = "EXL100", const std::string& bios = "FR",
+                                    const std::string& disk_unit = "none", const std::string& exelmemoire = "none") {
   const auto* factory = cores::find_core("exl100");
   REQUIRE(factory != nullptr);
   static host::FirmwareManager manager(kLocal / "firmware", std::filesystem::path(VITRINE_SOURCE_DIR) / "firmware");
@@ -84,6 +87,8 @@ std::unique_ptr<host::Session> boot(const std::string& model = "EXL100", const s
   }
   sync.set("model", model);
   sync.set("bios", bios);
+  sync.set("disk_unit", disk_unit);
+  sync.set("exelmemoire", exelmemoire);
   return cores::start_or_skip(*factory, sync, options);
 }
 
@@ -677,7 +682,7 @@ TEST_CASE("EXL 100 metadata, firmware declarations and media queue", "[exl100]")
   CHECK(std::ranges::find(keys, std::string("bios")) != keys.end());
   CHECK(factory->model_sync_defaults("Exeltel").at("bios") == emu::SettingValue{std::string("FR")});
   const auto& firmware = factory->firmware();
-  CHECK(firmware.size() == 8);
+  CHECK(firmware.size() == 14);
   for (const auto& requirement : firmware) {
     REQUIRE(!requirement.known_dumps.empty());
     for (const auto& dump : requirement.known_dumps) {
@@ -706,4 +711,142 @@ TEST_CASE("EXL 100 metadata, firmware declarations and media queue", "[exl100]")
   CHECK(!media->current(1).has_value());
   media->select(1, 0);
   CHECK(media->current(1) == std::optional<std::size_t>(0));
+}
+
+TEST_CASE("The EXL 100 and the Exeltel start ExelDOS from an Exeldisk, and list a disk", "[exl100]") {
+  const std::string model = GENERATE("EXL100", "Exeltel");
+  const auto disk = read_file(kLocal / "exl100/disks/games.fd");
+  if (disk.empty()) {
+    SKIP("no local disk");
+  }
+  auto session = boot(model, "FR", "200");
+  auto* bay = session->core().service<emu::MediaBay>();
+  const auto slots = bay->slots();
+  bay->insert(static_cast<std::size_t>(std::ranges::find(slots, "disk1", &emu::MediaSlot::id) - slots.begin()), disk,
+              "games.fd");
+  run(*session, model == "EXL100" ? 900 : 1500);
+  CHECK(vram_has_text(*session, "EXELDOS"));
+  type(*session, "DIR\n");
+  run(*session, 300);
+  CHECK(vram_has_text(*session, "KONG"));
+
+  const auto state = session->save_state();
+  const auto digests = [&] {
+    std::vector<host::FrameDigest> all;
+    for (int i = 0; i < 100; ++i) {
+      session->run_frame(session->make_input());
+      all.push_back(session->digest());
+    }
+    return all;
+  };
+  const auto first = digests();
+  session->load_state(state);
+  CHECK(digests() == first);
+}
+
+TEST_CASE("ExelBASIC saves a program to the Exeldisk, and loads it back", "[exl100]") {
+  const auto disk = read_file(kLocal / "exl100/disks/slide.fd");
+  const auto basic = read_file(kBasicRom);
+  if (disk.empty() || basic.empty()) {
+    SKIP("no local disk");
+  }
+  auto session = boot("EXL100", "FR", "200");
+  auto* bay = session->core().service<emu::MediaBay>();
+  bay->insert(0, basic, "basic.rom");
+  bay->insert(2, disk, "slide.fd");
+  run(*session, 900);
+  type(*session, "ROM 4\n");
+  run(*session, 200);
+  type(*session, "10 PRINT 6*7\nSAVE \"100.ZZ.BAS\"\n");
+  run(*session, 500);
+  const auto written = bay->written(2, 0);
+  REQUIRE(written.has_value());
+  CHECK(written->extension == "fd");
+  const auto files = devices::exeldos_files(written->image);
+  CHECK(std::ranges::any_of(files, [](const auto& f) { return f.name == "ZZ" && f.extension == "BAS"; }));
+  CHECK(files.size() == devices::exeldos_files(disk).size() + 1);
+  type(*session, "NEW\nLOAD \"100.ZZ.BAS\"\n");
+  run(*session, 400);
+  type(*session, "RUN\n");
+  run(*session, 60);
+  CHECK(basic_screen(*session).find(" 42 ") != std::string::npos);
+}
+
+namespace {
+
+std::size_t slot_of(host::Session& session, std::string_view id) {
+  const auto slots = session.core().service<emu::MediaBay>()->slots();
+  return static_cast<std::size_t>(std::ranges::find(slots, id, &emu::MediaSlot::id) - slots.begin());
+}
+
+} // namespace
+
+TEST_CASE("The Exelmemoire keeps a program that BASIC writes, and a medium in it has its own", "[exl100]") {
+  const auto basic = read_file(kBasicRom);
+  if (basic.empty()) {
+    SKIP("no local ExelBASIC");
+  }
+  auto session = boot("EXL100", "FR", "none", "16k");
+  auto* bay = session->core().service<emu::MediaBay>();
+  auto* battery = session->core().service<emu::SaveRam>();
+  REQUIRE(battery != nullptr);
+  bay->insert(0, basic, "basic.rom");
+  run(*session, 400);
+  type(*session, "CALL POKE(40000,77)\n");
+  run(*session, 60);
+  const auto kept = battery->save_ram();
+  REQUIRE(kept.size() == 16384);
+  CHECK(kept[40000 - 0x8000] == 77);
+
+  const std::vector<std::uint8_t> program(300, 0x8C);
+  const std::size_t slot = slot_of(*session, "cram");
+  bay->insert(slot, program, "p.cram");
+  CHECK(battery->save_ram() == kept);
+  CHECK_FALSE(bay->written(slot, 0).has_value());
+  const auto state = session->save_state();
+  bay->select(slot, std::nullopt);
+  CHECK(battery->save_ram() == kept);
+  session->load_state(state);
+  CHECK(bay->current(slot) == std::optional<std::size_t>(0));
+  CHECK(battery->save_ram() == kept);
+}
+
+TEST_CASE("The EXL 100 starts a game in an Exelmemoire (local)", "[exl100]") {
+  const auto root = kLocal / "exl100/tosec-2025/Exelvision/Exeltel/Games";
+  if (!std::filesystem::exists(root)) {
+    SKIP("no local games");
+  }
+  std::vector<std::uint8_t> game;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(root / "[BKP]")) {
+    if (entry.path().extension() == ".bkp" && entry.path().filename().string().starts_with("Pindo")) {
+      game = read_file(entry.path());
+    }
+  }
+  REQUIRE_FALSE(game.empty());
+  auto session = boot("EXL100", "FR", "none", "16k");
+  session->core().service<emu::MediaBay>()->insert(slot_of(*session, "cram"), game, "pindo.bkp");
+  run(*session, 900);
+  CHECK(vram_has_text(*session, "FACILE"));
+}
+
+TEST_CASE("The Spanish Exeltel comes to its menu with an Exelmemoire (local)", "[exl100]") {
+  if (!std::filesystem::exists(kLocal / "firmware/exl100/exelmemoire_16k.rom")) {
+    SKIP("no local CROS");
+  }
+  auto session = boot("Exeltel", "ES", "none", "16k");
+  run(*session, 1500);
+  CHECK(vram_has_text(*session, "CONEXION"));
+}
+
+TEST_CASE("The Exeltel starts ExelBASIC from its cartridge slot (local)", "[exl100]") {
+  const auto basic = read_file(kBasicRom);
+  if (basic.empty()) {
+    SKIP("no local ExelBASIC");
+  }
+  auto session = boot("Exeltel");
+  session->core().service<emu::MediaBay>()->insert(0, basic, "basic.rom");
+  run(*session, 900);
+  type(*session, "PRINT 6*7\n");
+  run(*session, 60);
+  CHECK(basic_screen(*session).find(" 42 ") != std::string::npos);
 }

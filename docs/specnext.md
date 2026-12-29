@@ -69,7 +69,7 @@ and their streaming. What the program writes stays on that card, and can be save
 NextZXOS's. Not answered: dot commands, tapes, drivers, and of +3DOS's calls (M_P3DOS) all but IDE_BANK. There is no
 clock (M_GETDATE says so), F_CHMOD changes nothing, and F_GETFREE always says 32 MB.
 
-A `.nex` alone has no files but itself. Put the zip in, or start it from NextZXOS's browser.
+A `.nex` in a folder brings the folder with it, unless there is another `.nex` beside it (a collection) or more than 256 MB.
 
 ## 5. The SD card, NextZXOS and the firmware
 

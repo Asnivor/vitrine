@@ -37,7 +37,4 @@ them work from one. Discs with sound tracks play in the player's own menu.
 
 ## Open
 
-- The MPEG cartridge ("Digital Video"), and with it Video CDs and the films.
-- The later boards ("Mono-II", "Mono-III", Roboco, the 910 and the 490) with their CIAP and MCD221.
-- The front's display. The raw subcode with CD+G's pictures: images don't hold it.
-- The lists of the MCD212 are read at one moment each.
+In the issue tracker, under [`core: cdi`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+cdi%22).
