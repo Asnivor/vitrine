@@ -88,6 +88,10 @@ private:
   int outline(std::uint32_t address, unsigned lines);
   int line(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
   [[nodiscard]] bool outside(std::span<const Point> points) const;
+  [[nodiscard]] bool missed(const std::array<Point, 2>& ends, std::uint16_t mode) const;
+  [[nodiscard]] static int line_start(std::uint16_t mode);
+  int missed_line(const std::array<Point, 2>& ends, std::uint16_t mode);
+  int dots_clocks(int dots, std::uint16_t mode);
   [[nodiscard]] bool in_screen(Point at) const {
     return at.x >= 0 && at.x <= screen_x_ && at.y >= 0 && at.y <= screen_y_;
   }
@@ -113,6 +117,7 @@ private:
   bool idle_;
   std::uint32_t jumped_to_, jumps_;
   std::int32_t spent_;
+  std::uint8_t part_clock_; // of the time that every dot takes beside its own clock, in 256ths
 
   std::int32_t screen_x_, screen_y_;
   std::int32_t window_x0_, window_y0_, window_x1_, window_y1_;

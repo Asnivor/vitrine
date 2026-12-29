@@ -44,3 +44,25 @@ TEST_CASE("Saturn's VDP1: draws a polygon from its list", "[saturn_vdp1]") {
   CHECK(dot(121, 55) == 0);
   CHECK(dot(110, 61) == 0);
 }
+
+TEST_CASE("Saturn's VDP1: how long a list takes", "[saturn_vdp1]") {
+  const auto clocks = [](std::uint16_t mode, std::uint16_t left) {
+    const auto chip = std::make_unique<SaturnVdp1>();
+    chip->power_on();
+    put(*chip, 0x00, {9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 319, 223});
+    put(*chip, 0x20, {10, 0, 0, 0, 0, 0, left, 50});
+    put(*chip, 0x40, {4, 0, mode, 0x801F, 0, 0, 0, 0, 20, 0, 20, 10, 0, 10});
+    put(*chip, 0x60, {0x8000});
+    chip->write(4, 1);
+    int taken = 0;
+    for (; chip->drawing(); ++taken) {
+      chip->run(1);
+    }
+    return taken;
+  };
+  // The last command begins once all before it are done: three of them, and 11 lines of 21 dots.
+  constexpr int kBefore = 3 * 16 + 1, kLines = 11 * 12, kDots = 11 * 21;
+  CHECK(clocks(0xC0, 100) == kBefore + kLines + kDots + kDots * 48 / 256);
+  CHECK(clocks(0xC1, 100) == kBefore + kLines + kDots * 6 + kDots * 6 * 48 / 256); // reads what is there
+  CHECK(clocks(0xC0, 400) == kBefore + kLines + 11);                               // off the screen
+}

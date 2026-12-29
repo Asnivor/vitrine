@@ -2,6 +2,8 @@
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/vdp/{vdp.cpp,renderer/vdp_renderer_sw.cpp},
 // include/ymir/hw/vdp/{vdp1_regs.hpp,vdp1_defs.hpp,vdp_state.hpp}
+// How long the drawing takes: Mednafen, beetle-saturn-libretro @ 863e8760cc
+// mednafen/ss/{vdp1.c,vdp1_common.h,vdp1_poly.c,vdp1_sprite.c}
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 #include "devices/video/saturn_vdp1/vdp1.h"
@@ -19,7 +21,7 @@ using namespace saturn_vdp1;
 namespace {
 
 constexpr std::uint32_t kNowhere = 0xFFFFFFFF, kCommand = 0x20;
-constexpr int kCommandClocks = 16;
+constexpr int kCommandClocks = 16, kShadeTable = 4;
 // A list that comes to the same address again so many times runs in a circle.
 constexpr std::uint32_t kCircle = 32;
 
@@ -82,6 +84,7 @@ void SaturnVdp1::reset() {
   return_ = jumped_to_ = kNowhere;
   jumps_ = 0;
   drawing_ = end_ = idle_ = false;
+  part_clock_ = 0;
   spent_ = 0;
 }
 
@@ -391,17 +394,46 @@ bool SaturnVdp1::plot(Point at, const Brush& brush) {
   return true;
 }
 
+// Whether the chip sees before it draws a line that nothing of it can show.
+bool SaturnVdp1::missed(const std::array<Point, 2>& ends, std::uint16_t mode) const {
+  if (outside(ends))
+    return true;
+  if ((mode & (kAllDots | kWindow | kOutside)) != kWindow)
+    return false;
+  const auto [from, to] = ends;
+  return std::max(from.x, to.x) < window_x0_ || std::min(from.x, to.x) > window_x1_ ||
+         std::max(from.y, to.y) < window_y0_ || std::min(from.y, to.y) > window_y1_;
+}
+
+int SaturnVdp1::line_start(std::uint16_t mode) { return (mode & kAllDots) != 0 ? 8 : 12; }
+
+// Such a line is still drawn as one dot, or as a whole if the command puts the look before it off.
+int SaturnVdp1::missed_line(const std::array<Point, 2>& ends, std::uint16_t mode) {
+  const auto [from, to] = ends;
+  const int dots = (mode & kAllDots) == 0 ? 1 : std::max(std::abs(to.x - from.x), std::abs(to.y - from.y)) + 1;
+  return line_start(mode) + dots_clocks(dots, mode);
+}
+
+// A dot takes a clock, and five more where what lies under it is read first. About a fifth comes on top of that, half
+// as much for dots of a byte.
+int SaturnVdp1::dots_clocks(int dots, std::uint16_t mode) {
+  const int clocks = dots * ((mode & (kMsbOn | 1)) != 0 ? 6 : 1);
+  const int parts = part_clock_ + clocks * (bytes() ? 24 : 48);
+  part_clock_ = static_cast<std::uint8_t>(parts & 0xFF);
+  return clocks + (parts >> 8);
+}
+
 // Both kinds of line stop once they have left the part of the screen that is drawn in, but for a window whose outside
 // is drawn. They answer with their time.
 int SaturnVdp1::line(Point from, Point to, Brush& brush, bool smooth, bool& plotted) {
   plotted = false;
-  if (outside(std::array{from, to}))
-    return 0;
+  if (missed({from, to}, brush.mode))
+    return missed_line({from, to}, brush.mode);
   LineStepper step(from.x, from.y, to.x, to.y, smooth);
   const bool shaded = (brush.mode & kShaded) != 0;
   if (shaded)
     brush.shade.set(step.dots(), brush.shade_from, brush.shade_to);
-  int clocks = 0;
+  int dots = 0;
   bool corner = false;
   for (step.next(); step.on(); corner = step.next()) {
     bool drew = plot({step.x(), step.y()}, brush);
@@ -411,19 +443,18 @@ int SaturnVdp1::line(Point from, Point to, Brush& brush, bool smooth, bool& plot
       plotted = true;
     else if (plotted && (brush.mode & kOutside) == 0)
       break;
-    if (plotted || (brush.mode & kAllDots) != 0)
-      ++clocks;
+    dots += smooth && corner ? 2 : 1;
     if (shaded)
       brush.shade.next();
   }
-  return clocks;
+  return line_start(brush.mode) + dots_clocks(dots, brush.mode);
 }
 
 int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted) {
   plotted = false;
-  if (outside(std::array{from, to}))
-    return 0;
   const std::uint16_t mode = brush.mode;
+  if (missed({from, to}, mode))
+    return missed_line({from, to}, mode);
   const unsigned format = std::min(mode >> 3 & 7, 6);
   const std::uint16_t bank = brush.colour;
   LineStepper step(from.x, from.y, to.x, to.y, true);
@@ -484,7 +515,7 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
     return !clipped({step.x(), step.y()}, mode) || (corner && !clipped({step.extra_x(), step.extra_y()}, mode));
   };
   take();
-  int clocks = 0;
+  int dots = 0;
   bool corner = false;
   for (step.next(); step.on(); corner = step.next()) {
     while (across.due() && !stopped()) {
@@ -506,8 +537,7 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
       plotted = true;
     else if (plotted && (mode & kOutside) == 0)
       break;
-    if (plotted || (mode & kAllDots) != 0)
-      ++clocks;
+    dots += corner ? 2 : 1;
     if (shaded)
       brush.shade.next();
   }
@@ -516,7 +546,7 @@ int SaturnVdp1::textured_line(Point from, Point to, Brush& brush, bool& plotted)
     for (; step.on() && !plotted; corner = step.next())
       plotted = reaches(corner);
   brush.colour = bank;
-  return clocks;
+  return line_start(mode) + dots_clocks(dots, mode);
 }
 
 namespace {
@@ -554,14 +584,14 @@ struct Shape {
 } // namespace
 
 int SaturnVdp1::textured(std::uint32_t address, std::uint16_t control, const std::array<Point, 4>& corners) {
-  if (outside(corners))
-    return 0;
   const std::uint16_t size = read_memory(address + 0x0A);
   Brush brush{.mode = read_memory(address + 0x04), .colour = read_memory(address + 0x06)};
   brush.characters = read_memory(address + 0x08) * 8U;
   brush.width = (size >> 8 & 63) * 8;
   brush.mirrored = (control & 0x10) != 0;
   Shape shape(corners);
+  if (outside(corners))
+    return (shape.steps + 1) * (line_start(brush.mode) + 1);
   const bool shaded = (brush.mode & kShaded) != 0;
   if (shaded) {
     const std::uint32_t table = read_memory(address + 0x1C) * 8U;
@@ -572,7 +602,8 @@ int SaturnVdp1::textured(std::uint32_t address, std::uint16_t control, const std
   const bool upside_down = (control & 0x20) != 0;
   TextureStepper down(shape.steps + 1, upside_down ? last_row : 0, upside_down ? 0 : last_row);
 
-  int clocks = 0, parts = 0;
+  constexpr int kColourTable = 16;
+  int clocks = (shaded ? kShadeTable : 0) + ((brush.mode >> 3 & 7) == 1 ? kColourTable : 0), parts = 0;
   bool drawing = false;
   for (std::int32_t step = 0; step <= shape.steps; ++step) {
     while (down.due())
@@ -587,8 +618,10 @@ int SaturnVdp1::textured(std::uint32_t address, std::uint16_t control, const std
     clocks += textured_line({shape.left.x(), shape.left.y()}, {shape.right.x(), shape.right.y()}, brush, plotted);
     if (plotted && !drawing)
       ++parts;
-    else if (!plotted && parts >= shape.parts)
+    else if (!plotted && parts >= shape.parts) { // the chip goes on, but nothing more shows
+      clocks += (shape.steps - step) * (line_start(brush.mode) + 1);
       break;
+    }
     drawing = plotted;
     shape.left.next();
     shape.right.next();
@@ -599,17 +632,17 @@ int SaturnVdp1::textured(std::uint32_t address, std::uint16_t control, const std
 int SaturnVdp1::polygon(std::uint32_t address) {
   const std::array corners{corner(address + 0x0C), corner(address + 0x10), corner(address + 0x14),
                            corner(address + 0x18)};
-  if (outside(corners))
-    return 0;
   Brush brush{.mode = read_memory(address + 0x04), .colour = read_memory(address + 0x06)};
   Shape shape(corners);
+  if (outside(corners))
+    return (shape.steps + 1) * (line_start(brush.mode) + 1);
   const bool shaded = (brush.mode & kShaded) != 0;
   if (shaded) {
     const std::uint32_t table = read_memory(address + 0x1C) * 8U;
     shape.left.set_shade(read_memory(table), read_memory(table + 6));
     shape.right.set_shade(read_memory(table + 2), read_memory(table + 4));
   }
-  int clocks = 0, parts = 0;
+  int clocks = shaded ? kShadeTable : 0, parts = 0;
   bool drawing = false;
   for (std::int32_t step = 0; step <= shape.steps; ++step) {
     if (shaded) {
@@ -620,8 +653,10 @@ int SaturnVdp1::polygon(std::uint32_t address) {
     clocks += line({shape.left.x(), shape.left.y()}, {shape.right.x(), shape.right.y()}, brush, true, plotted);
     if (plotted && !drawing)
       ++parts;
-    else if (!plotted && parts >= shape.parts)
+    else if (!plotted && parts >= shape.parts) { // the chip goes on, but nothing more shows
+      clocks += (shape.steps - step) * (line_start(brush.mode) + 1);
       break;
+    }
     drawing = plotted;
     shape.left.next();
     shape.right.next();
@@ -644,7 +679,7 @@ int SaturnVdp1::outline(std::uint32_t address, unsigned lines) {
 }
 
 void SaturnVdp1::sync_state(emu::StateArchive& archive) {
-  archive.section("VDP1", 1, [this, &archive] {
+  archive.section("VDP1", 2, [this, &archive] {
     archive.sync_array("memory", std::span(memory_));
     archive.sync_array("frame 0", std::span(frames_[0]));
     archive.sync_array("frame 1", std::span(frames_[1]));
@@ -673,6 +708,7 @@ void SaturnVdp1::sync_state(emu::StateArchive& archive) {
     archive.sync("jumped to", jumped_to_);
     archive.sync("jumps", jumps_);
     archive.sync("spent", spent_);
+    archive.sync("part clock", part_clock_);
     archive.sync("screen x", screen_x_);
     archive.sync("screen y", screen_y_);
     archive.sync("window x0", window_x0_);
