@@ -3,7 +3,7 @@
 
 name: Windows dev build
 
-# Builds a portable Windows folder (scripts/package.ps1's dist/, zipped) and publishes it as a dated
+# Builds a portable Windows folder (scripts/package.ps1's dist/, zipped) and publishes it as a numbered
 # GitHub Release, so testers can get a binary without building Vitrine themselves.
 #
 # Deliberately manual, and the only workflow, while the repository is private: Actions minutes are
@@ -82,8 +82,8 @@ jobs:
         run: |
           {
             echo "sha=$(git rev-parse --short=9 HEAD)"
-            echo "tag_date=$(date -u +%Y%m%d)"
-            echo "human_date=$(date -u +%Y-%m-%d)"
+            # as cmake/VitrineBuildVersion.cmake makes it; a tag and a file name go without the commit after the "+"
+            echo "version=$(python tools/release/release.py --version)-dev.$(git rev-list --count HEAD)"
             echo "baseline=$(python -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")"
           } >> "$GITHUB_OUTPUT"
 
@@ -137,7 +137,7 @@ jobs:
 
       - name: Configure
         shell: pwsh
-        run: cmake --fresh --preset win-msvc-release -DVITRINE_BUILD_ID="dev-${{ steps.id.outputs.tag_date }}-${{ steps.id.outputs.sha }}"
+        run: cmake --fresh --preset win-msvc-release
 
       - name: Save vcpkg packages
         if: ${{ inputs.runner == 'github' && steps.vcpkg-cache.outputs.cache-hit != 'true' }}
@@ -159,7 +159,7 @@ jobs:
         id: zip
         shell: pwsh
         run: |
-          $dist = "vitrine-dev-${{ steps.id.outputs.human_date }}-${{ steps.id.outputs.sha }}-windows-x64"
+          $dist = "vitrine-${{ steps.id.outputs.version }}-windows-x64"
           cmake --install build/win-msvc-release --prefix "dist/$dist"
           Compress-Archive -Path "dist/$dist" -DestinationPath "$dist.zip"
           "name=$dist.zip" >> $env:GITHUB_OUTPUT
@@ -173,10 +173,10 @@ jobs:
           NOTE: ${{ inputs.note }}
         run: |
           set -euo pipefail
-          TAG="dev-${{ steps.id.outputs.tag_date }}-${{ steps.id.outputs.sha }}"
+          TAG="v${{ steps.id.outputs.version }}"
 
           PREV=$(gh release list --limit 200 --json tagName \
-                   --jq '[.[] | select(.tagName | startswith("dev-"))] | .[0].tagName' 2>/dev/null || true)
+                   --jq '[.[] | select(.tagName | test("^dev-|-dev[.]"))] | .[0].tagName' 2>/dev/null || true)
           if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then
             CHANGES=$(git log --no-merges --format='- %s (%h)' "$PREV..HEAD")
             RANGE="Changes since \`$PREV\`:"
@@ -191,16 +191,16 @@ jobs:
             printf '**Development build - not a release.** Built from `%s` at `%s`.\n\n' \
               "${{ github.ref_name }}" "${{ steps.id.outputs.sha }}"
             printf 'Unzip anywhere and run `vitrine.exe`; settings, states and movies stay in `userdata\\` beside it. '
-            printf 'The launcher shows the build (`%s`): quote it when reporting a bug.\n\n' "$TAG"
+            printf 'The launcher shows the build (`%s`): quote it when reporting a bug.\n\n' "${{ steps.id.outputs.version }}+${{ steps.id.outputs.sha }}"
             printf 'Tests: %s.\n\n' "${{ inputs.run_tests && 'run on this build' || 'not run on this build' }}"
             printf '%s\n\n%s\n' "$RANGE" "$CHANGES"
           } > release-notes.md
 
-          # The same commit published twice in a day replaces the earlier entry.
+          # The same commit published twice replaces the earlier entry.
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" \
             --target "$GITHUB_SHA" \
-            --title "Dev build ${{ steps.id.outputs.human_date }} (${{ steps.id.outputs.sha }})" \
+            --title "Dev build ${{ steps.id.outputs.version }} (${{ steps.id.outputs.sha }})" \
             --notes-file release-notes.md \
             "${{ steps.zip.outputs.name }}"
 
@@ -211,7 +211,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release list --limit 200 --json tagName,createdAt \
-            --jq '[.[] | select(.tagName | startswith("dev-"))]
+            --jq '[.[] | select(.tagName | test("^dev-|-dev[.]"))]
                   | sort_by(.createdAt) | reverse | .[30:] | .[].tagName' \
           | while read -r old; do
               [ -n "$old" ] || continue

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Branches, versions and releases
 
-**Status:** written 2026-12-27 (backlog 57). No release has been made yet.
+**Status:** written 2026-12-27 (backlog 57), in use since 2026-12-29. No release has been made yet.
 
 ## Branches
 
@@ -10,11 +10,17 @@
 
 ## Versions
 
-Three numbers, in `CMakeLists.txt` (the programs, the packages and `vcpkg.json` have the same). Movies and saved states say which
+Three numbers, in `CMakeLists.txt` (the programs, the packages and `vcpkg.json` have the same): those of the current release, on
+`develop` too, until the next release is made. Movies and saved states say which
 version made them. While the first number is 0:
 
 - the **second** goes up with new machines or features, or when saved states or movies from before may no longer work;
 - the **third** goes up for a release of fixes alone.
+
+**Between releases** a build shows the current release's number and what it was made from: `0.1.0-dev.2611+563e707dc` has 2611
+commits behind it, the last of them `563e707dc`. The count only goes up, so of two dev builds the higher number is the newer. The
+launcher, `vitrine-cli --version`, movies and saved states have the whole of it. It is worked out at each build
+(`cmake/VitrineBuildVersion.cmake`); a release build has `VITRINE_RELEASE=1` in its environment and shows the bare number.
 
 When to call it 1.0.0 is the owner's to decide. A sensible point is when movies are promised to go on playing in later versions.
 
@@ -22,16 +28,18 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
 
 ## Making a release
 
-1. On `develop`: the tests are green on all platforms (`tests.yml`), and `CHANGELOG.md`'s section says what is new. Put the
-   date in its heading: `## 0.1.0 (2027-01-15)`.
+1. On `develop`: `python tools/release/release.py --set 0.2.0` gives it the new number (not for 0.1.0, which it has).
+   The tests are green on all platforms (`tests.yml`), and `CHANGELOG.md`'s section says what is new. Put the date in its
+   heading: `## 0.1.0 (2027-01-15)`.
 2. Open a pull request from `develop` to `main`, and merge it with a merge commit.
 3. Run the **Release** workflow on `main`. It stops if the version was released before or its section has no date. It
    builds the Windows and Linux packages, and makes a draft release with them, their checksums and the changelog's section.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
 5. Run the **Site** workflow with **publish** ticked.
-6. Back on `develop`: `python tools/release/release.py --set 0.2.0`, which also starts the changelog's next section.
+6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section. The number in
+   `CMakeLists.txt` stays that of the release.
 
-The dated dev builds (`dev-build.yml`) go on as they are, from any commit. They are not versions.
+The dev builds (`dev-build.yml`) are made from any commit of `develop` and are published under their number, `v0.1.0-dev.2611`.
 
 ## Before the repository is public
 

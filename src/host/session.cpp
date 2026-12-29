@@ -608,8 +608,8 @@ void Session::save_ram_to_defaults() {
 Movie Session::new_movie(std::string author) const {
   Movie movie;
   movie.set_header("MovieVersion", std::string(Movie::kMovieVersion));
-  movie.set_header("emuVersion", std::string("Vitrine ") + version::kString);
-  movie.set_header("OriginalEmuVersion", std::string("Vitrine ") + version::kString);
+  movie.set_header("emuVersion", std::string("Vitrine ") + version::full());
+  movie.set_header("OriginalEmuVersion", std::string("Vitrine ") + version::full());
   movie.set_header("Platform", factory_->info().system_id);
   movie.set_header("Core", "Vitrine." + factory_->info().id);
   movie.set_header("GameName", media_.empty() ? std::string("NoMedia") : media_.front().name);

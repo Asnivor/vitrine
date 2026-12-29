@@ -729,7 +729,7 @@ struct Ui::Impl {
   Rml::DataModelHandle launcher_model;
   Rml::String logo;  // the launcher's icon (ui/vitrine-icon.png), as an absolute path
   std::filesystem::path ui_dir;
-  Rml::String version = std::string(version::kString) + (*version::kBuild != '\0' ? std::string("  ·  ") + version::kBuild : "");
+  Rml::String version = version::full();
   Rml::String running_system;
   Rml::String running_name;
   bool toast_visible = false;

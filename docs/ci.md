@@ -164,11 +164,11 @@ runs on push or pull request) and exactly one workflow:
    cached. The cache is saved straight after configuring, where vcpkg builds them, not at the job's
    end, because `actions/cache` saves only when the whole job succeeds: a first run cancelled at
    20 minutes (2026-10-14) had kept nothing. **Let the first run finish.**
-2. configures `win-msvc-release` with `VITRINE_BUILD_ID=dev-<date>-<commit>` - the launcher footer
-   and `vitrine-cli --version` show it, so a bug report can name the build;
+2. configures `win-msvc-release`; the launcher footer and `vitrine-cli --version` show the build
+   (`0.1.0-dev.2611+563e707dc`, see `docs/releases.md`), so a bug report can name it;
 3. builds, runs `ctest` if asked, and installs the portable folder (as `scripts/package.ps1` does:
    the programs with `ui/`, `sounds/`, `firmware/`, the MSVC runtime and the licences);
-4. zips it and publishes a dated GitHub Release `dev-<date>-<commit>`, its notes listing the
+4. zips it and publishes a GitHub Release `v0.1.0-dev.2611`, its notes listing the
    commits since the previous dev build; the newest 30 are kept.
 
 Run the test suite locally (`scripts/build.ps1`, and the Linux build) before dispatching, as the

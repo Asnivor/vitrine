@@ -16,6 +16,7 @@ add_executable(vitrine_tests
   unit/common/xz_tests.cpp
   unit/common/long_path_tests.cpp
   unit/common/rational_tests.cpp
+  unit/common/version_tests.cpp
   unit/frontend/bezel_tests.cpp
   unit/frontend/cassette_tests.cpp
   unit/frontend/drive_sounds_tests.cpp

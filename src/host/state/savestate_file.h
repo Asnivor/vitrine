@@ -31,7 +31,7 @@ struct SavestateInfo {
   std::uint64_t frame = 0;
   std::string saved_at;  // ISO 8601, UTC
   std::string media;     // name of the first inserted medium, or empty
-  std::string emulator;  // "Vitrine 0.1.0"
+  std::string emulator;  // "Vitrine 0.1.0-dev.2611+563e707dc"
 };
 
 // Builds a savestate file in memory.

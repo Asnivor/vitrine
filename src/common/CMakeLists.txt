@@ -1,8 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Vitrine contributors
 
-set(VITRINE_BUILD_ID "" CACHE STRING "The build's name, shown by the programs (set by CI's dev builds)")
 configure_file(version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/common/version.h" @ONLY)
+
+# At every build, as the commit changes without a new configuration. The file is only written when it says something new.
+add_custom_target(vitrine_full_version
+  COMMAND "${CMAKE_COMMAND}" -DVERSION=${PROJECT_VERSION} "-DSOURCE=${PROJECT_SOURCE_DIR}"
+    "-DOUT=${CMAKE_CURRENT_BINARY_DIR}/generated/common/full_version.h"
+    -P "${PROJECT_SOURCE_DIR}/cmake/VitrineBuildVersion.cmake"
+  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/generated/common/full_version.h"
+  COMMENT "The version of this build" VERBATIM)
 
 add_library(vitrine_common STATIC
   compress.cpp
@@ -23,8 +30,10 @@ add_library(vitrine_common STATIC
   xz.h
   zip_reader.cpp
   zip_reader.h
+  version.cpp
   version.h.in)
 add_library(vitrine::common ALIAS vitrine_common)
+add_dependencies(vitrine_common vitrine_full_version)
 
 target_include_directories(vitrine_common PUBLIC
   "${PROJECT_SOURCE_DIR}/src"

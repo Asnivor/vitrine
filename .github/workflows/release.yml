@@ -28,6 +28,7 @@ permissions:
 env:
   VCPKG_DISABLE_METRICS: 1
   CMAKE_BUILD_PARALLEL_LEVEL: 4
+  VITRINE_RELEASE: 1  # the programs show the bare version (cmake/VitrineBuildVersion.cmake)
 
 jobs:
   windows:

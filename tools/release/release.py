@@ -7,7 +7,8 @@
     release.py --notes       that version's section of CHANGELOG.md
     release.py --check       whether it can be released: a dated section with something in it, and no tag of that name yet
     release.py --published   the releases on GitHub as the site's download page takes them (through gh)
-    release.py --set 0.2.0   put a new version into CMakeLists.txt and vcpkg.json, and start its section
+    release.py --start 0.2.0  start the coming version's section of CHANGELOG.md
+    release.py --set 0.2.0    put a version that is about to be released into CMakeLists.txt and vcpkg.json
 """
 import argparse
 import json
@@ -82,6 +83,12 @@ def set_version(wanted):
         sys.exit("a version is three numbers: 0.2.0")
     write("CMakeLists.txt", VERSION.sub(lambda m: m[1] + wanted, read("CMakeLists.txt"), count=1))
     write("vcpkg.json", re.sub(r'("version(?:-\w+)?": ")[^"]+', lambda m: m[1] + wanted, read("vcpkg.json"), count=1))
+    start(wanted)
+
+
+def start(wanted):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", wanted):
+        sys.exit("a version is three numbers: 0.2.0")
     if section(wanted) is None:
         text = read("CHANGELOG.md")
         at = HEADING.search(text).start()
@@ -94,6 +101,7 @@ def main():
     for name in ("version", "notes", "check", "published"):
         what.add_argument("--" + name, action="store_true")
     what.add_argument("--set", metavar="VERSION")
+    what.add_argument("--start", metavar="VERSION")
     args = parser.parse_args()
     if args.version:
         print(version())
@@ -103,6 +111,8 @@ def main():
         return check()
     elif args.published:
         published()
+    elif args.start:
+        start(args.start)
     else:
         set_version(args.set)
     return 0

@@ -2296,8 +2296,7 @@ int main(int argc, char** argv) {
   }
 #endif
   if (argc >= 2 && (std::string_view(argv[1]) == "--version" || std::string_view(argv[1]) == "-v")) {
-    std::printf("vitrine-cli %s%s%s\n", vitrine::version::kString, *vitrine::version::kBuild != '\0' ? " " : "",
-                vitrine::version::kBuild);
+    std::printf("vitrine-cli %s\n", vitrine::version::full());
     return kExitOk;
   }
   g_exe_dir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
