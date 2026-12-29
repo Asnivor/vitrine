@@ -225,6 +225,17 @@
    ]
   },
   {
+   "name": "Funacan",
+   "address": "https://github.com/grgoruzicanin/funacan-libretro",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "7517ca0727d79dee9bbf2af34749cde40ea89f46",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  {
    "name": "Fuse",
    "address": "https://github.com/speccytools/fuse",
    "licence": "GPL-2.0-or-later",
@@ -601,6 +612,17 @@
     {
      "commit": "c0541eba79d8031345a6f35fb0a68dfbe418e7e0",
      "date": "2026-12-26"
+    }
+   ]
+  },
+  {
+   "name": "Super A'Can Emulator",
+   "address": "https://github.com/second-save/superacan-emulator",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "219b1b86904177c8f25d11c103fd3f090072b11e",
+     "date": "2026-11-17"
     }
    ]
   },

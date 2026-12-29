@@ -248,6 +248,7 @@
 #include "cores/sprinter/sprinter.h"
 #include "cores/studio2/studio2.h"
 #include "cores/super80/super80.h"
+#include "cores/supracan/supracan.h"
 #include "cores/sv8000/sv8000.h"
 #include "cores/svi/svi.h"
 #include "cores/svision/svision.h"
@@ -461,7 +462,8 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &p2000c_factory(),       &pong_factory(),
        &odyssey_factory(),      &svision_factory(),
        &gamate_factory(),       &pcengine_factory(),
-       &loopy_factory(),          &jukebox_factory(),
+       &loopy_factory(),          &supracan_factory(),
+       &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

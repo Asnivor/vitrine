@@ -1,0 +1,184 @@
+{
+  "core": "supracan",
+  "firmware": {
+    "supracan.boot": {
+      "file": "boot.bin"
+    },
+    "supracan.sound1": {
+      "file": "sound1.bin"
+    },
+    "supracan.sound2": {
+      "file": "sound2.bin"
+    }
+  },
+  "cases": [
+    {
+      "name": "320 dots",
+      "sync": {},
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 470,
+      "keys": [
+        {
+          "from": 260,
+          "to": 267,
+          "press": [
+            "P1 Up",
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 279,
+          "press": [
+            "P1 Down",
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 291,
+          "press": [
+            "P1 Left",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 303,
+          "press": [
+            "P1 Right",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 315,
+          "press": [
+            "P1 A",
+            "P2 A"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 327,
+          "press": [
+            "P1 B",
+            "P2 B"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 339,
+          "press": [
+            "P1 X",
+            "P2 X"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 351,
+          "press": [
+            "P1 Y",
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 363,
+          "press": [
+            "P1 L",
+            "P2 L"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 375,
+          "press": [
+            "P1 R",
+            "P2 R"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 387,
+          "press": [
+            "P1 Start",
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 399,
+          "press": [
+            "P1 Select",
+            "P2 Select"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SUPER A'CAN TEST",
+          "RAM         GOOD",
+          "VRAM        GOOD",
+          "LOCKOUT     U",
+          "SAVES       GOOD",
+          "FILL        GOOD",
+          "PICTURE DMA GOOD",
+          "DMA         GOOD",
+          "LINES       0956",
+          "RASTER      000A",
+          "SOUND A5 65 01 01",
+          "ALL SEEN"
+        ]
+      },
+      "digests": {
+        "video": "31bac7b185b60b69",
+        "audio": "ecf89913c7715d50",
+        "memory": "09ada0b3b476f2a9",
+        "lag_frames": 80
+      }
+    },
+    {
+      "name": "256 dots",
+      "sync": {},
+      "media": {
+        "cartridge": "cartridge.bin"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 0,
+          "to": 299,
+          "press": [
+            "P1 L"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SUPER A'CAN TEST",
+          "RAM         GOOD",
+          "VRAM        GOOD",
+          "LOCKOUT     U",
+          "SAVES       GOOD",
+          "FILL        GOOD",
+          "PICTURE DMA GOOD",
+          "DMA         GOOD",
+          "LINES       0956",
+          "RASTER      000A",
+          "SOUND A5 65 01 01"
+        ]
+      },
+      "digests": {
+        "video": "a3ef1fa70a383fe8",
+        "audio": "b8a3d1f6289305b5",
+        "memory": "f485735616a5fa2a",
+        "lag_frames": 80
+      }
+    }
+  ]
+}

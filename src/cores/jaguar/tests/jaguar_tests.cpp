@@ -15,7 +15,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace vitrine;
@@ -164,6 +166,153 @@ TEST_CASE("Jaguar: a line begins with an even count of half lines, whenever the 
     }
     CHECK(seen > 0);
   }
+}
+
+namespace {
+
+constexpr std::uint32_t kUnit = 0xDFFF00;
+constexpr int kClock = 26'590'906;
+
+// A disc of two sessions, with a track of 75 sectors and two of 30; each sector's words are its number in the track.
+devices::optical::CdImage two_sessions() {
+  const auto numbered = [](int sectors) {
+    std::vector<std::uint8_t> bytes;
+    for (int sector = 0; sector < sectors; ++sector)
+      for (int word = 0; word < 1176; ++word) {
+        bytes.push_back(static_cast<std::uint8_t>(sector));
+        bytes.push_back(0);
+      }
+    return bytes;
+  };
+  return devices::optical::CdImage::from_cue(
+      "REM SESSION 01\nFILE \"1\" BINARY\nTRACK 01 AUDIO\nINDEX 01 00:00:00\nREM SESSION 02\n"
+      "FILE \"2\" BINARY\nTRACK 02 AUDIO\nINDEX 01 00:00:00\nFILE \"3\" BINARY\nTRACK 03 AUDIO\nINDEX 01 00:00:00\n",
+      [&](std::string_view name) { return std::optional(numbered(name == "1" ? 75 : 30)); });
+}
+
+struct UnitBench {
+  std::unique_ptr<Board> board = std::make_unique<Board>(true, kClock);
+  std::int64_t time = 0;
+
+  UnitBench() {
+    board->power_on();
+    board->host_write(0xF00000, 0x1861, 0); // until then the boot ROM is everywhere
+  }
+  [[nodiscard]] std::uint32_t get(std::uint32_t offset) {
+    const std::uint32_t high = board->host_read(kUnit + offset, time);
+    return high << 16 | board->host_read(kUnit + offset + 2, time);
+  }
+  void put(std::uint32_t offset, std::uint32_t value) {
+    board->host_write(kUnit + offset, static_cast<std::uint16_t>(value >> 16), time);
+    board->host_write(kUnit + offset + 2, static_cast<std::uint16_t>(value & 0xFFFF), time);
+  }
+  void until(std::uint32_t bit) {
+    for (int slices = 0; (get(0) >> bit & 1) == 0; ++slices) {
+      REQUIRE(slices < 2'000'000);
+      time = board->begin_slice(time);
+    }
+  }
+  unsigned answer() {
+    until(13);
+    const unsigned value = board->host_read(kUnit + 0x0A, time);
+    (void)get(4);
+    return value;
+  }
+  void send(std::uint16_t command) { board->host_write(kUnit + 0x0A, command, time); }
+  unsigned ask(std::uint16_t command) {
+    send(command);
+    return answer();
+  }
+  unsigned go(int minute, int second, int frame) {
+    for (const int part : {0x1000 | minute, 0x1100 | second}) {
+      send(static_cast<std::uint16_t>(part));
+      until(12);
+      (void)get(4);
+    }
+    return ask(static_cast<std::uint16_t>(0x1200 | frame));
+  }
+};
+
+} // namespace
+
+TEST_CASE("Jaguar CD: the drive tells its sessions and tracks", "[jaguar][jaguarcd]") {
+  UnitBench bench;
+  CHECK(bench.ask(0x5000) == 0x0300);
+  CHECK(bench.ask(0x0300) == 0x0402);
+  const auto disc = two_sessions();
+  bench.board->cd_unit()->insert(&disc);
+  CHECK(bench.ask(0x5000) == 0x0301);
+  CHECK(bench.ask(0x5400) == 0x5402);
+  CHECK(bench.ask(0x150A) == 0x170A);
+  std::vector<unsigned> answers{bench.ask(0x0301)};
+  for (int i = 0; i < 4; ++i)
+    answers.push_back(bench.answer());
+  CHECK(answers == std::vector<unsigned>{0x2002, 0x2103, 0x2202, 0x2323, 0x243C}); // 11400 sectors after the first
+  CHECK(bench.ask(0x0302) >> 8 == 0x04);
+  answers = {bench.ask(0x1400)};
+  for (int i = 0; i < 4; ++i)
+    answers.push_back(bench.answer());
+  CHECK(answers == std::vector<unsigned>{0x6001, 0x6100, 0x6200, 0x6302, 0x6400});
+}
+
+TEST_CASE("Jaguar CD: the queue gives long words from the right channel on, half of it at a time",
+          "[jaguar][jaguarcd]") {
+  UnitBench bench;
+  const auto disc = two_sessions();
+  bench.board->cd_unit()->insert(&disc);
+  CHECK(bench.ask(0x150A) == 0x170A);
+  CHECK(bench.go(2, 35, 32) == 0x0100); // the third track's third sector
+  bench.board->host_write(0xF10020, 0x0101, bench.time);
+  bench.put(0x10, 5);
+  bench.put(0, 3);
+  bench.until(9);
+  CHECK((bench.board->host_read(0xF10020, bench.time) & 1) == 1);
+  CHECK((bench.get(0x10) & 0x10) != 0);
+  const std::int64_t half = bench.time;
+  (void)bench.get(0x28); // begun before the drive had anything
+  for (const std::uint32_t offset : {0x24U, 0x28U, 0x24U, 0x28U, 0x24U, 0x28U, 0x24U})
+    CHECK(bench.get(offset) == 0x00020002);
+  CHECK((bench.get(0x10) & 0x10) == 0);
+  CHECK((bench.get(0) & 0x200) == 0);
+  bench.until(9);
+  CHECK(bench.time - half > 8 * kClock / 88'200 - 200);
+  CHECK(bench.time - half < 8 * kClock / 88'200 + 200);
+}
+
+TEST_CASE("Jaguar CD: samples go to Jerry by the drive's clock", "[jaguar][jaguarcd]") {
+  UnitBench bench;
+  const auto disc = two_sessions();
+  bench.board->cd_unit()->insert(&disc);
+  CHECK(bench.ask(0x1501) == 0x1701);
+  CHECK(bench.go(0, 2, 7) == 0x0100);
+  bench.board->host_write(0xF14000, 0x100, bench.time); // sound on
+  bench.board->host_write(0xF1A154, 0, bench.time);
+  bench.board->host_write(0xF1A156, 0x14, bench.time);
+  bench.put(0x10, 3);
+  bench.board->samples().clear();
+  const std::int64_t begun = bench.time;
+  while (bench.time < begun + kClock / 100)
+    bench.time = bench.board->begin_slice(bench.time);
+  const auto pairs = bench.board->samples().size();
+  CHECK(pairs >= 440);
+  CHECK(pairs <= 442);
+  (void)bench.board->host_read(0xF1A148, bench.time);
+  CHECK(bench.board->host_read(0xF1A14A, bench.time) == 7);
+  (void)bench.board->host_read(0xF1A14C, bench.time);
+  CHECK(bench.board->host_read(0xF1A14E, bench.time) == 7);
+}
+
+TEST_CASE("Jaguar CD: a disc starts, and a state goes on as the console did (local)", "[jaguar][jaguarcd]") {
+  const auto disc = cores::testing::kLocalData / "consoles/jaguarcd/unpacked/baldies/Baldies (USA) (Rev 1).cue";
+  if (!std::filesystem::exists(disc))
+    SKIP("tests/data/local/consoles/jaguarcd isn't there");
+  TestMachine machine("jaguar", "cd-ntsc");
+  machine.insert_file("cdrom", disc);
+  machine.run(3000);
+  CHECK(machine.lit_pixels() > 2000);
+  cores::testing::check_replay(machine, 200, [](int frame) -> std::vector<std::string> {
+    return frame % 50 < 5 ? std::vector<std::string>{"P1 B"} : std::vector<std::string>{};
+  });
 }
 
 TEST_CASE("Jaguar: a state goes on as the console did", "[jaguar]") {

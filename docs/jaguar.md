@@ -10,6 +10,7 @@ them.
 |---|---|---|
 | America (NTSC) | 26.590906 MHz | 60 |
 | Europe (PAL) | 26.593900 MHz | 50 |
+| with the Jaguar CD, America or Europe | the same | the same |
 
 A cartridge runs in both, and can ask which it is in.
 
@@ -19,6 +20,9 @@ A cartridge runs in both, and can ask which it is in.
   on Back, 0 on Y, and Star and Hash on the shoulders. On the keyboard the digits are the digits. There are two controllers.
 - **Star and Hash together** go back to the title in most games.
 - **Saves** are in the cartridge's EEPROM of 128 bytes, which is kept.
+- **The Jaguar CD** takes discs as `.cue` files that name their sessions (`REM SESSION 02`), as Redump's do. A cartridge goes on top of the unit and then
+  starts instead of the disc. The disc has to be in when the console is turned on. The unit's own settings are kept as a cartridge's saves are.
+- `jaguar.cd`, the unit's ROM, is needed for the models with it.
 - `jaguar.boot` is needed. `jaguar.wave`, the table of waves in Jerry, isn't: a few sounds are missing without it.
 
 ## The machine
@@ -36,6 +40,11 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
   steps and the adders come from Virtual Jaguar's account of the chip's netlist.
 - **The RISC processors** ([jrisc](../src/devices/cpu/jrisc/README.md)): the scoreboard's waits as measured.
 - **Jerry** (`jerry.h`): two timers, the serial output to the converter, six interrupts, the controllers and the EEPROM on their port.
+- **The CD unit** (`cd_unit.h`): Butch, the chip between the drive and the console, with its queue of sixteen long words, its interrupt on the cartridge
+  port's line and the path of the samples to Jerry; the drive's controller, with the commands that the unit's ROM uses; the settings' memory.
+  A pair of samples goes over at a time, 44100 or 88200 a second, whichever way they go. The discs have a long word's upper half in the right channel and its
+  lower in the next pair's left: so the queue puts them together, and so Jerry's serial port has them at the edge between the two samples. The unit's ROM
+  runs as it is, and checks the disc's signature with the DSP.
 - **The boot ROM** runs as it is, and checks the cartridge with the GPU.
 
 ## Open
@@ -45,12 +54,16 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
 - EEPROMs of 256 bytes and more, which some later cartridges have.
 - Interlaced pictures: the two fields are shown one after the other, not woven.
 - Within a slice the order of the accesses is the priorities', not the real one, to 64 ticks (2.4 µs).
-- The Jaguar CD is an entry of its own (111).
+- The Jaguar CD's subcode registers keep what is written and do no more; nothing in the unit's ROM reads them back. Reading errors don't happen.
+- How long its drive takes for an answer, to spin up and to seek isn't known: the times are ours, of the size of a drive of its day. The ROM waits for as long
+  as it takes. Its answers to a pause and its end (0100h here) are made up too; the ROM ignores them.
+- The Memory Track, the cartridge that keeps the discs' saves.
 
 ## Checked
 
 - `tests/roms/jaguar`, a boot ROM and a cartridge of our own: 2M of RAM, results of the instructions on both processors, the blitter, the EEPROM, every
-  interrupt, how much of the bus the others leave the 68000, both controllers, a picture of each kind.
+  interrupt, how much of the bus the others leave the 68000, both controllers, a picture of each kind; and with a disc of ours the CD unit's memory, the
+  drive's answers, a read through the queue by its interrupt, sound through the DSP.
 - `[jaguar]`: the blitter's rectangles and shading, the long registers' halves, and nine cartridges (local). `[jrisc]`: the processors.
 
 ## Sources
@@ -60,3 +73,7 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
 - MAME @ db241df3f0, `src/mame/atari/jaguar*`, `jagobj.ipp`, `src/devices/cpu/jaguar/` (BSD-3-Clause, Aaron Giles).
 - Virtual Jaguar @ 96f7edcc74, `src/tom/blitter.c` (GPL-3.0-or-later, James Hammons).
 - asterick/jag-docs @ 6feed689e1: the manuals' text.
+- MAME @ db241df3f0, `src/mame/atari/jaguar_butch.cpp` (BSD-3-Clause, Angelo Salese): the unit's registers and the commands' numbers.
+- The Jaguar CD's own ROM, taken apart: what each command has to answer, how the registers are used and in what order.
+- Virtual Jaguar @ 96f7edcc74, `src/cd/cdrom.c`: read in part and **not ported**, because its comments point at a core for the MiSTer that is under the GPL's
+  version 2 only. Nothing here rests on it alone.

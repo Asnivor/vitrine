@@ -121,7 +121,7 @@ private:
 
   // ---- time ----
   [[nodiscard]] std::int64_t clocks_to(int count) const {
-    return std::int64_t{count - kFirstCount} * 4 * line_clocks_ / kClocks;
+    return (std::int64_t{count - kFirstCount} * 4 * line_clocks_ + kClocks - 1) / kClocks; // where the count has come
   }
   [[nodiscard]] int count_at(std::int64_t time) const {
     return kFirstCount + static_cast<int>((time - line_start_) * kClocks / (4 * std::int64_t{line_clocks_}));

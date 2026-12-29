@@ -15,6 +15,7 @@ namespace vitrine::cores::jaguar {
 namespace {
 
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
+constexpr unsigned kRisingStrobe = 0x08;
 constexpr unsigned kStrobeInterrupts = 0x38; // at either edge of the word strobe, or with every word
 constexpr std::uint32_t kEepromClock = 0x4800;
 constexpr std::uint32_t kEepromSelect = 0x5000;
@@ -25,6 +26,7 @@ void Jerry::reset(std::int64_t time) {
   timers_ = {};
   next_pair_ = time;
   left_ = right_ = 0;
+  left_in_ = right_in_ = right_before_ = 0;
   sticks_ = 0;
   serial_clock_ = serial_mode_ = 0;
   enabled_ = pending_ = 0;
@@ -137,18 +139,37 @@ void Jerry::run_to(std::int64_t time) {
     }
     if (serial_on() && next_pair_ == now) {
       next_pair_ += word_pair_ticks();
-      const bool sounds = (sticks_ & 0x100) != 0;
-      board_.play(now, sounds ? static_cast<std::int16_t>(left_) : 0, sounds ? static_cast<std::int16_t>(right_) : 0);
-      if ((serial_mode_ & kStrobeInterrupts) != 0) {
-        board_.dsp().interrupt(1);
-        raise(5);
-      }
+      send_pair(now);
     }
   }
 }
 
+void Jerry::send_pair(std::int64_t time) {
+  const bool sounds = (sticks_ & 0x100) != 0;
+  board_.play(time, sounds ? static_cast<std::int16_t>(left_) : 0, sounds ? static_cast<std::int16_t>(right_) : 0);
+  if ((serial_mode_ & kStrobeInterrupts) != 0) {
+    board_.dsp().interrupt(1);
+    raise(5);
+  }
+}
+
+// The left sample comes first. At the edge between the two the right one is still the last pair's, and the Jaguar CD's
+// discs have their long words so.
+void Jerry::receive(std::uint16_t left, std::uint16_t right, std::int64_t time) {
+  if (serial_on())
+    return;
+  left_in_ = left;
+  right_in_ = (serial_mode_ & kRisingStrobe) != 0 ? right : right_before_;
+  right_before_ = right;
+  send_pair(time);
+}
+
 std::uint32_t Jerry::read_serial(std::uint32_t offset, std::int64_t time) const {
-  if ((offset & 0xC) != 0) // what comes in over the port: nothing is on it
+  if ((offset & 0x1C) == 0x08)
+    return left_in_;
+  if ((offset & 0x1C) == 0x0C)
+    return right_in_;
+  if ((offset & 0x1C) != 0x10)
     return 0;
   const std::int64_t left = serial_on() ? next_pair_ - time : 0;
   return left > word_pair_ticks() / 2 ? 1 : 0; // which of the two words is on its way
@@ -216,6 +237,9 @@ void Jerry::sync_state(emu::StateArchive& archive) {
     eeprom_.sync_state(archive);
     archive.sync("left", left_);
     archive.sync("right", right_);
+    archive.sync("left_in", left_in_);
+    archive.sync("right_in", right_in_);
+    archive.sync("right_before", right_before_);
     archive.sync("sticks", sticks_);
     archive.sync("serial_clock", serial_clock_);
     archive.sync("serial_mode", serial_mode_);

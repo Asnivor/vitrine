@@ -14,6 +14,7 @@
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
+#include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/drives/hp_amigo/hp150_disk.h"
@@ -969,6 +970,8 @@ const auto kFormats = std::to_array<Format>({
            "its root block holds together"},
     Format{"loopy", "Loopy cartridge", Kind::Cartridge, "bin", "loopy", [](Data d, std::uint64_t) {
              return devices::is_loopy_cartridge(d) ? kContents : kNo; }, kHeader},
+    Format{"supracan", "Super A'Can cartridge", Kind::Cartridge, "bin", "supracan", [](Data d, std::uint64_t) {
+             return devices::is_super_acan_cartridge(d) ? kContents : kNo; }, kHeader},
     Format{"mangajuku", "Denshi Mangajuku cartridge", Kind::Cartridge, "bin", "mangajuku", [](Data d, std::uint64_t size) {
              return devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None ? kContents : kNo; }, kRomMark},
     Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {

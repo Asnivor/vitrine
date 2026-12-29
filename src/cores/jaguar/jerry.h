@@ -57,6 +57,9 @@ public:
   [[nodiscard]] std::uint32_t read_serial(std::uint32_t offset, std::int64_t time) const;
   void write_serial(std::uint32_t offset, std::uint32_t value, std::int64_t time);
 
+  // A pair of samples from outside, whose clock the serial port goes by when it hasn't one of its own.
+  void receive(std::uint16_t left, std::uint16_t right, std::int64_t time);
+
   void raise(unsigned which); // 0 the cartridge port, 1 the DSP, 2 and 3 the timers, 4 and 5 the serial ports
 
   [[nodiscard]] std::int64_t next_event() const;
@@ -87,6 +90,7 @@ private:
   [[nodiscard]] std::uint16_t read_buttons();
   [[nodiscard]] unsigned pad_lines(int pad) const;
   void eeprom_clock(bool data);
+  void send_pair(std::int64_t time);
 
   Board& board_;
   const bool ntsc_;
@@ -96,6 +100,9 @@ private:
   devices::Nmc93c46 eeprom_;
   std::uint16_t left_ = 0;
   std::uint16_t right_ = 0;
+  std::uint16_t left_in_ = 0;
+  std::uint16_t right_in_ = 0;
+  std::uint16_t right_before_ = 0;
   std::uint16_t sticks_ = 0; // what was last written
   std::uint8_t serial_clock_ = 0;
   std::uint8_t serial_mode_ = 0;
