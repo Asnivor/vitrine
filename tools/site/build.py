@@ -22,6 +22,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/Asnivor/vitrine"
+BRANCH = "develop"  # whose documents the pages link to; the published site takes main's (--branch)
 PAGES = {  # the guide, in its order: a file of site/pages, and what the index says of it
     "getting-started": "Unpacking Vitrine, starting a machine and loading a first game.",
     "media": "Loading software, changing disks, faster tape loading and saving to disk.",
@@ -161,7 +162,8 @@ def shape(png):
 
 
 class Site:
-    def __init__(self, out, downloads):
+    def __init__(self, out, downloads, branch):
+        self.branch = branch
         self.out = out
         data = json.loads(read(SITE / "catalogue.json"))
         self.systems = sorted(data["systems"], key=lambda s: (s["maker"].lower(), s["year"], s["system"].lower()))
@@ -223,7 +225,7 @@ class Site:
 {body}
 </main>
 <footer><div class="stripes" aria-hidden="true"></div>
-<p>Vitrine {self.version}, licensed under the <a href="{REPOSITORY}/blob/main/LICENSE">GPL, version 3 or later</a>.
+<p>Vitrine {self.version}, licensed under the <a href="{REPOSITORY}/blob/{self.branch}/LICENSE">GPL, version 3 or later</a>.
 <a href="{root}credits.html">Photographs and credits</a>. <a href="{REPOSITORY}">Source</a>.</p>
 <p>Product names are trademarks of their owners, who are not involved in this project.</p></footer>
 <script src="{root}static/site.js"></script>
@@ -400,7 +402,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         doc = ROOT / "docs" / (DOCUMENTS.get(cid, cid) + ".md")
         if not doc.is_file():
             raise SystemExit(f"{cid} has no document of its own: {doc}")
-        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/main/docs/{doc.name}">the core\'s own document</a>.</p>'
+        more = f'<p class="more">For what is emulated, what was tested and what is open, read <a href="{REPOSITORY}/blob/{self.branch}/docs/{doc.name}">the core\'s own document</a>.</p>'
         credit = self.credit(card)
         body = f"""
 <section class="machine{'' if card else ' plain'}"><div class="say"><p class="where"><a href="index.html">Machines</a></p><h1>{esc(s["system"])}</h1>
@@ -555,6 +557,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", default=str(ROOT / "build/site"))
+    parser.add_argument("--branch", default=BRANCH, help="the branch whose documents the pages link to")
     parser.add_argument("--downloads", help="a JSON file of releases: version, date, assets (name, url, size)")
     parser.add_argument("--machines", action="store_true", help="write docs/machines.md and nothing else")
     args = parser.parse_args()
@@ -562,7 +565,7 @@ def main():
         write_machines_page()
         return
     downloads = json.loads(read(pathlib.Path(args.downloads))) if args.downloads else None
-    Site(pathlib.Path(args.out), downloads).build()
+    Site(pathlib.Path(args.out), downloads, args.branch).build()
 
 
 if __name__ == "__main__":

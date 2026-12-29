@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/release/release.py --published > releases.json
-          python3 tools/site/build.py --out site-out --downloads releases.json
+          python3 tools/site/build.py --out site-out --branch main --downloads releases.json
 
       - uses: actions/upload-pages-artifact@v3
         with:
