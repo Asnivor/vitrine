@@ -352,6 +352,7 @@ into that repo and will drift.
 | [gamecom.md](gamecom.md) | Tiger's Game.com: the machine, its pen and keys, what is open |
 | [mangajuku.md](mangajuku.md) | Bandai's Design Master Denshi Mangajuku: the machine as its programs show it, what is a guess |
 | [pockstat.md](pockstat.md) | The PlayStation's PocketStation as a console by itself: its chip, its card files, the byte that Rockman reads, what is open |
+| [recompiler.md](recompiler.md) | Design of the recompiler that the Nintendo 64, the Dreamcast and the PSP will share: its rules, sljit, blocks, time, how it is checked |
 | [vmu.md](vmu.md) | The Dreamcast's Visual Memory as a console by itself: its chip, its flash memory, what is open |
 | [gba.md](gba.md) | Nintendo's Game Boy Advance, SP and Micro: whose emulation it is, the free BIOS, cartridges and their sensors, what is open |
 | [loopy.md](loopy.md) | Casio's Loopy of 1995: its chips, its free ROMs, the stickers that it prints, what is open |
