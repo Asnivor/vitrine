@@ -53,6 +53,7 @@ SHA-1.
 | Sharp MZ-5500 | MAME's list `mz5500_flop`: CP/M-86 and four MS-DOS disks (`msdos211_5500.zip` and `msdos211_5500o.zip` fit the machine) | the list is of July 2025, and the collections on the Internet Archive (up to MAME 0.228, and `mame-sl`) are older. The technical reference is here |
 | Sanyo MBC-555 | flux dumps of Mudpies and Major Motion (MichTron), or clean unprotected copies | the TeleDisk dumps marked `[cp]` hold only pieces of the protected track 1, and some of their other sectors are damaged or missing |
 | Pioneer LaserActive | whole captures (`.mmi`) of more discs: Mega LD and LD-ROM², Japanese and American | here since 29 December 2026: *Vajra* (Japan, LD-ROM²) and *Ghost Rush!* (America, Mega LD), about 30 GB each, in `tests/data/local/consoles/laseractive`. *Ghost Rush!* plays |
+| Dick Smith Super-80 | MAME's list `super80_quik` (283 programs) | the tapes and disks are here; this list is newer than the collections on the Internet Archive |
 | Bandai Pippin: *L-Zone* | the Pippin disc | the one that circulates is the Windows version of 1993, which the console refuses |
 
 bitsavers.org refuses scripts, but its mirror doesn't: https://ftp.mirrorservice.org/sites/www.bitsavers.org/. Look there
@@ -74,6 +75,7 @@ before asking for one of its files. (Its DIAB folder, with the ABC 1600's disks,
 | Micro Craft Dimension 68000 | none looked for by the worker; under "Not pictured" |
 | Corvus Concept | none found on Wikimedia Commons or Wikipedia; under "Not pictured" |
 | Sage II | none on Wikimedia Commons (searched 2026-12-26); it is under "Not pictured" |
+| Cerberus 2080 and 2100; Nuova Elettronica Z80NE | none on Wikimedia Commons (searched 2026-12-29); under "Not pictured" |
 | Cromemco MCB-216, CB-308; TI-95 PROCALC | none on Wikimedia Commons; under "Not pictured" |
 
 ## Decisions that are the user's
