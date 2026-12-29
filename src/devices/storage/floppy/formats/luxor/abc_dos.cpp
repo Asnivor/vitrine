@@ -73,7 +73,10 @@ bool belongs(std::span<const std::uint8_t> sector, std::uint8_t number, std::siz
 
 } // namespace
 
-int abc_dos_place(int sector) { return static_cast<int>(kPlaces[static_cast<std::size_t>(sector - 1)]) - 1; }
+int abc_dos_place(int sector) {
+  const auto index = static_cast<std::size_t>(sector - 1); // 0 and below are beyond the end too
+  return index < kPlaces.size() ? static_cast<int>(kPlaces[index]) - 1 : -1;
+}
 
 std::optional<std::size_t> abc_dos_offset(std::size_t bytes, AbcSectorOrder order, std::size_t sector) {
   const Shape* shape = shape_of(bytes);
