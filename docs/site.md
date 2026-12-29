@@ -12,7 +12,7 @@ keys and firmware, and how to use Vitrine.
 | Help for one machine | `site/machines/<core id>.md`, by hand |
 | The guide | `site/pages/*.md`, by hand |
 | Photographs and their credits | `ui/models/` and its README |
-| Screens | `site/shots/<core>/<model>.png`, by `tools/site/shots.py` |
+| Screens | `site/shots/<core>/<model>.png`, by `tools/site/shots.py`; committed. What a machine shows by itself after it is switched on. An LCD game whose screen is empty then has none |
 | Downloads | the releases on GitHub, by `tools/release/release.py --published` |
 | Look | `site/static/` |
 
