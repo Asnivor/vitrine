@@ -5,7 +5,8 @@ and S-100 cards for its memory.
 
 ## 1. Status
 
-Written 2026-12-23 and 2026-12-24. **Not built or run yet**: everything below is what the code is meant to do.
+SOLOS, tapes both ways, programs and the printer were tried with real software (tests `[sol20]`).
+
 - **Model.** One, with three personality modules (SOLOS, CONSOL, DPMON), two character generators, 8K to 60K.
 - **Picture.** The VDM-1's 64 x 16 characters, scrolled by its register, at 60 or 50 Hz.
 - **Keyboard** with its pad, UPPER CASE, SHIFT LOCK and LOCAL latching, REPEAT, and the restart keys.
