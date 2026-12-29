@@ -15,7 +15,7 @@ namespace vitrine::cores::pcengine {
 class CdUnit {
 public:
   // `laser`: in a LaserActive, whose player turns the disc and is worked at FF9920h to FF995Fh.
-  explicit CdUnit(bool laser);
+  explicit CdUnit(bool laser = false);
   void reset(const devices::optical::CdImage* disc);
   // A LaserActive's disc: a side of a LaserDisc, or null with a compact disc.
   void change_disc(const devices::optical::CdImage* disc, const devices::optical::LaserSide* side, bool restored);

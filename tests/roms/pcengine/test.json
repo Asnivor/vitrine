@@ -1,6 +1,13 @@
 {
   "core": "pcengine",
-  "firmware": {},
+  "firmware": {
+    "pcengine.laseractive": {
+      "file": "laser.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 64
+    }
+  },
   "cases": [
     {
       "name": "PCE raster, sprite, timer, six channels and Run",
@@ -301,6 +308,28 @@
         "audio": "28a339b86d022661",
         "memory": "93a4eec4a29f1a92",
         "lag_frames": 10
+      }
+    },
+    {
+      "name": "a LaserActive's player with a LaserDisc, and NEC's four faders",
+      "sync": {
+        "model": "LaserActive"
+      },
+      "frames": 1500,
+      "media": {
+        "cd": "../megadrive/laserdisc.mmi"
+      },
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "8000 C548 1550 0360 2061 0120 0101 ALL SEEN"
+        ]
+      },
+      "digests": {
+        "video": "0",
+        "audio": "0",
+        "memory": "0",
+        "lag_frames": 0
       }
     }
   ]

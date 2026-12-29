@@ -2,7 +2,7 @@
 # LaserDisc
 
 LaserDiscs, and the player for them in Pioneer's LaserActive of 1993. Nothing in here knows which console is in the player's
-slot: Sega's module uses it (`src/cores/megadrive/mega_cd.cpp`), and NEC's can.
+slot: Sega's module uses it (`src/cores/megadrive/mega_cd.cpp`), and so does NEC's (`src/cores/pcengine/cd_unit.cpp`).
 
 | File | What |
 |---|---|

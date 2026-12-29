@@ -445,7 +445,7 @@ advantage disk1 nsi : by its contents
 advantage disk2 * : never, the machine starts from its first drive
 horizon disk1 nsi : itself, from a double density system disk in drive 1; a single density DOS wants the single density controller chosen (docs/horizon.md)
 pcengine cartridge * : itself
-# pcengine cd uses the System Card RUN script in loading.cpp.
+# pcengine cd uses the RUN scripts in loading.cpp, for the System Card and for a LaserActive.
 uzebox game uze hex bin : itself, reset into the game in flash
 uzebox sd img : never, data for the game in flash
 gamate cartridge * : itself

@@ -21,4 +21,4 @@ Pioneer's LaserActive opens on its own player screen, from which you start a dis
 
 A LaserDisc is an `.mmi` file of around 30 GB for each side. Vitrine reads it while the game plays, so keep it on a fast drive. When the game asks for the other side, press Backspace ("Disc Side").
 
-American games need the American model and Japanese ones the Japanese model. LD-ROM² games are for NEC's module, which Vitrine doesn't have yet.
+American games need the American model and Japanese ones the Japanese model. LD-ROM² games are for NEC's module: choose one of the LaserActives of the PC Engine for them.

@@ -1130,7 +1130,8 @@ public:
                                     "Left", "X", "Y",    "LB",    "RB", "LT",    "RT"};
     constexpr const char* kKeys[] = {"X",    "Z", "Backspace", "Return", "Up", "Right", "Down",
                                      "Left", "C", "A",         "S",      "D",  "V",     "B"};
-    std::map<std::string, std::string> bindings{{"Mouse Left", "Mouse Left"}, {"Mouse Right", "Mouse Right"}};
+    std::map<std::string, std::string> bindings{
+        {"Mouse Left", "Mouse Left"}, {"Mouse Right", "Mouse Right"}, {"Disc Side", "T"}};
     for (std::size_t i = 0; i < kButtons.size(); ++i) {
       bindings[std::string("P1 ") + kButtons[i]] = std::string(kKeys[i]) + ", Pad1 " + kPad[i];
       bindings[std::string("P2 ") + kButtons[i]] = std::string("Pad2 ") + kPad[i];

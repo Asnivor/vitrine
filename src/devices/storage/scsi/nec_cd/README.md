@@ -9,5 +9,9 @@ BCD MSF or BCD track. DA pauses, DD returns position Q and DE reports the direct
 The bus, the current audio sector and the next block deadline are state. Seek time is approximated
 by one sector for data and immediate positioning for audio.
 
+In a LaserActive (`turn_by_ticks()`) the drive is also the `optical::DiscHead` of Pioneer's player: `tick()` comes before each
+sector's 588 samples and moves the head, seeks take time, and what the player set off goes at the player's pace and stops where it
+says. A read on the bus goes on one sector after the other whatever the pace; *Vajra* needs that. After ares @ e4500a5579.
+
 References are the Hu7 CD BIOS manual and the command descriptions in ares pce/pcd/scsi.cpp.
 The synthetic mixed-mode and ISO tests run under [neccd].
