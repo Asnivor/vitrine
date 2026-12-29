@@ -1934,6 +1934,7 @@ constexpr Loading kLoading[] = {
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
+    {"ql", "thor8", "dsk img hfe scp hdf", "~1250{F1}"}, // the same choice, after 640K has been tested
     {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},

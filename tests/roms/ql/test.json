@@ -156,6 +156,24 @@
       "offset": 0,
       "size": 256,
       "times": 128
+    },
+    "ql.thor_4_22.bin": {
+      "file": "thor.bin",
+      "offset": 0,
+      "size": 256,
+      "times": 128
+    },
+    "ql.SYS_ARGOS4ROMS_ROM_421": {
+      "file": "thor.bin",
+      "offset": 0,
+      "size": 256,
+      "times": 128
+    },
+    "ql.SYS_ARGOS4ROMS_ROM_410": {
+      "file": "thor.bin",
+      "offset": 0,
+      "size": 256,
+      "times": 128
     }
   },
   "cases": [
@@ -774,6 +792,58 @@
         "audio": "417612d71c341a0f",
         "memory": "bda2846d5746d1a3",
         "lag_frames": 27
+      }
+    },
+    {
+      "name": "the CST Thor 8, its board and its keyboard",
+      "sync": {
+        "model": "thor8",
+        "hard_disk": "scsi"
+      },
+      "frames": 520,
+      "keys": [
+        {
+          "from": 440,
+          "to": 443,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 450,
+          "to": 453,
+          "press": [
+            "Key Left Shift",
+            "Key Enter"
+          ]
+        },
+        {
+          "from": 460,
+          "to": 463,
+          "press": [
+            "Key Up"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "8049 GOOD",
+          "SOUND DONE",
+          "READY",
+          "TRUMP CARD NONE",
+          "THOR GOOD 83 EE GOOD",
+          "KEYS 1CF01C"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "0000000000000000",
+        "audio": "0000000000000000",
+        "memory": "0000000000000000",
+        "lag_frames": 0
       }
     }
   ]
