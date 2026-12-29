@@ -16755,7 +16755,7 @@
     {
      "key": "joystick",
      "name": "Joystick",
-     "about": "A joystick interface: Kempston's (port &9F) or Spectravideo's (port &E0), which games such as Batman and Head over Heels read.",
+     "about": "A joystick interface: Kempston's (port &9F), Spectravideo's or Cascade's (port &E0), or dk'tronics' (ports &A9 to &AB), a board that has a sound chip as well, for the games with music. Batman and Head over Heels read any of them.",
      "default": "None",
      "options": [
       {
@@ -16769,6 +16769,14 @@
       {
        "id": "Spectravideo",
        "name": "Spectravideo"
+      },
+      {
+       "id": "Cascade",
+       "name": "Cascade"
+      },
+      {
+       "id": "DKTronics",
+       "name": "dk'tronics, with sound"
       }
      ]
     }
@@ -16801,6 +16809,12 @@
      "name": "Beeper volume",
      "about": "The beeper's volume.",
      "default": 60
+    },
+    {
+     "key": "sound_volume",
+     "name": "Sound board volume",
+     "about": "The volume of the dk'tronics board's sound chip.",
+     "default": 75
     }
    ],
    "firmware": [

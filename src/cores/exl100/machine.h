@@ -73,7 +73,8 @@ public:
   explicit Machine(const emu::CoreCreateParams& params);
 
   void reset(bool power);
-  void run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFlags flags);
+  void run_frame(const std::array<std::uint8_t, 8>& key_rows, const std::array<int, 2>& stick_channels,
+                 emu::RunFlags flags);
 
   // ---- cartridge ----
   void set_cartridge(std::vector<std::uint8_t> image, bool reset_machine = true);
@@ -132,8 +133,10 @@ public:
 private:
   void load_firmware(const emu::CoreCreateParams& params);
   void tick_video_to(std::int64_t absolute_cycle);
-  void advance_keyboard(std::int64_t target_cycle);
-  void keyboard_tick(std::int64_t event_cycle, std::int64_t& delay_us);
+  struct Transmitter;
+  void advance_transmitters(std::int64_t target_cycle);
+  [[nodiscard]] int key_channel() const;
+  std::int64_t transmit(Transmitter& t, devices::Tms7000Line line, int channel, bool stick);
   void speech_at(std::int64_t absolute_cycle);
   void set_speaker(bool high, std::int64_t absolute_cycle);
   [[nodiscard]] std::uint8_t cart_byte(std::uint16_t address) const;
@@ -190,14 +193,20 @@ private:
   int lines_drawn_ = 0;
   bool speaker_level_ = false;
 
-  // The infrared keyboard's transmitter (MAME's exelv_state::timer_k).
+  // The infrared transmitters, a MC14497 each: the keyboard's and the first joystick's, which share a carrier and so
+  // the I/O CPU's INT1, and the second joystick's on INT3. A word is an AGC pulse, a start bit and the channel's six
+  // bits.
+  struct Transmitter {
+    enum class State : std::uint8_t { Idle, Key, AllUp };
+    State state = State::Idle;
+    std::uint8_t channel = 0;
+    std::uint8_t bit = 0; // 0 the AGC pulse, 1 the start bit, 2-7 the channel's, 8 the end
+    bool second_half = false;
+    std::int64_t next_cycle = 0;
+  };
   std::array<std::uint8_t, 8> key_rows_{};
-  std::array<std::uint8_t, 3> k_channels_{0xff, 0xff, 0x3e};
-  std::uint8_t k_ch_byte_ = 0;
-  std::uint8_t k_ch_bit_ = 0;
-  bool k_bit_bit_ = false;
-  bool k_bit_num_ = false;
-  std::int64_t kbd_next_cycle_ = 0;
+  std::array<int, 2> stick_channels_{-1, -1}; // what each joystick sends; -1 nothing
+  std::array<Transmitter, 2> transmitters_;
 
   std::function<void(std::uint16_t, std::uint8_t, bool)> instruction_hook_;
   std::function<void(std::uint16_t, bool)> ram_access_hook_;

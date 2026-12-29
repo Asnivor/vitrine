@@ -10,6 +10,7 @@
 #include "cores/exl100/tms7042.h"
 
 #include <algorithm>
+#include <bit>
 #include <stdexcept>
 #include <string>
 
@@ -84,12 +85,11 @@ void Machine::reset(bool power) {
   page_latch2_ = false;
   page_enable_ = false;
   key_rows_.fill(0);
-  k_channels_ = {0xff, 0xff, 0x3e};
-  k_ch_byte_ = 0;
-  k_ch_bit_ = 0;
-  k_bit_bit_ = false;
-  k_bit_num_ = false;
-  kbd_next_cycle_ = microseconds_to_cycles(kKeyboardStartDelayUs);
+  stick_channels_ = {-1, -1};
+  for (auto& t : transmitters_) {
+    t = {};
+    t.next_cycle = microseconds_to_cycles(kKeyboardStartDelayUs);
+  }
   synth_.clear();
   cassette_.reset();
   if (speech_) {
@@ -125,11 +125,13 @@ void Machine::tick_video_to(std::int64_t absolute_cycle) {
   }
 }
 
-void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFlags flags) {
+void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, const std::array<int, 2>& stick_channels,
+                        emu::RunFlags flags) {
   key_rows_ = key_rows;
+  stick_channels_ = stick_channels;
   while (main_time_ < frame_end_ || sub_time_ < frame_end_) {
     const std::int64_t next = std::min(main_time_, sub_time_);
-    advance_keyboard(next);
+    advance_transmitters(next);
     if (main_time_ <= sub_time_) {
       current_cycle_ = main_time_;
       const int cost = main_.step();
@@ -142,7 +144,7 @@ void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFla
     tick_video_to(std::min({main_time_, sub_time_, frame_end_}));
   }
   tick_video_to(frame_end_);
-  advance_keyboard(frame_end_);
+  advance_transmitters(frame_end_);
   speech_->end_frame(kCyclesPerFrame, synth_);
   cassette_.advance(frame_end_);
   audio_ = synth_.end_frame(kCyclesPerFrame);
@@ -154,100 +156,97 @@ void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, emu::RunFla
   lines_drawn_ = 0;
 }
 
-// ---- the infrared keyboard's transmitter (MAME's exelv_state::timer_k) ----
+// ---- the infrared transmitters (from MAME's exelv_state::timer_k; the joysticks are Vitrine's) ----
 
-void Machine::advance_keyboard(std::int64_t target_cycle) {
-  while (kbd_next_cycle_ <= target_cycle) {
-    const std::int64_t event = kbd_next_cycle_;
-    std::int64_t delay_us = 0;
-    keyboard_tick(event, delay_us);
-    if (delay_us <= 0) {
-      break;
+void Machine::advance_transmitters(std::int64_t target_cycle) {
+  static constexpr devices::Tms7000Line kLines[] = {devices::Tms7000Line::Int1, devices::Tms7000Line::Int3};
+  for (std::size_t i = 0; i < transmitters_.size(); ++i) {
+    auto& t = transmitters_[i];
+    while (t.next_cycle <= target_cycle) {
+      const int channel = i == 0 && stick_channels_[0] < 0 ? key_channel() : stick_channels_[i];
+      std::int64_t delay_us = transmit(t, kLines[i], channel, stick_channels_[i] >= 0);
+      if (i == 1) {
+        // The two are told apart by their carriers, a sixteenth of the chip's clock: 28,437 Hz of a 455 kHz resonator
+        // and 20,000 Hz of a 320 kHz one, by which all else is slower too. The I/O CPU's routines take it so.
+        delay_us = delay_us * 455 / 320;
+      }
+      t.next_cycle += microseconds_to_cycles(static_cast<std::uint32_t>(delay_us));
     }
-    kbd_next_cycle_ = event + microseconds_to_cycles(static_cast<std::uint32_t>(delay_us));
   }
 }
 
-void Machine::keyboard_tick(std::int64_t event_cycle, std::int64_t& delay_us) {
-  (void)event_cycle;
-  delay_us = 0;
-  if (k_ch_byte_ < 2) {
-    k_channels_[0] = 0xff;
-    for (int row = 0; row < 8; ++row) {
-      const std::uint8_t colin = key_rows_[static_cast<std::size_t>(row)];
-      if (colin != 0) {
-        for (int j = 0; j < 8; ++j) {
-          if ((colin & (1u << j)) != 0) {
-            k_channels_[0] = static_cast<std::uint8_t>(row * 8 + j);
-            if (k_ch_byte_ == 0) {
-              if (k_channels_[1] == 0xff) {
-                k_channels_[1] = k_channels_[0];
-              }
-              k_ch_bit_ = 0;
-              k_bit_num_ = false;
-              k_ch_byte_ = 1;
-            }
-          }
-        }
-      }
+// The channel of the key that is down, the last if there are several; -1 for none.
+int Machine::key_channel() const {
+  for (int row = 7; row >= 0; --row) {
+    const unsigned keys = key_rows_[static_cast<std::size_t>(row)];
+    if (keys != 0) {
+      return row * 8 + std::bit_width(keys) - 1;
     }
   }
-  if (k_ch_byte_ == 0) {
-    delay_us = kKeyboardScanPeriodUs;
-  } else if (k_ch_bit_ == 0) {
+  return -1;
+}
+
+// One edge of a word: the time to the next is returned, in microseconds. `channel` is what is pressed now (-1:
+// nothing). A keyboard sends the key that began it until all are up; a joystick is read again for each word, so that it
+// can go from one direction to the next.
+std::int64_t Machine::transmit(Transmitter& t, devices::Tms7000Line line, int channel, bool stick) {
+  constexpr std::uint8_t kAllUp = 62;
+  if (t.state == Transmitter::State::Idle) {
+    if (channel < 0) {
+      return kKeyboardScanPeriodUs;
+    }
+    t.channel = static_cast<std::uint8_t>(channel);
+    t.bit = 0;
+    t.second_half = false;
+    t.state = Transmitter::State::Key;
+  }
+  if (t.bit == 0) {
     // AGC: one 540 us pulse, then a long gap.
-    if (!k_bit_num_) {
-      sub_.set_input_line(devices::Tms7000Line::Int1, true);
-      k_bit_num_ = true;
-      delay_us = 540;
-    } else {
-      sub_.set_input_line(devices::Tms7000Line::Int1, false);
-      k_bit_num_ = false;
-      k_ch_bit_ = 1;
-      delay_us = 2840;
+    if (!t.second_half && stick && channel >= 0 && t.state == Transmitter::State::Key) {
+      t.channel = static_cast<std::uint8_t>(channel);
     }
-  } else if (k_ch_bit_ == 1) {
-    // Start bit: a hard-coded 1, a 540 us pulse then 590 us of silence.
-    if (!k_bit_num_) {
-      sub_.set_input_line(devices::Tms7000Line::Int1, true);
-      k_bit_num_ = true;
-      delay_us = 540;
-    } else {
-      sub_.set_input_line(devices::Tms7000Line::Int1, false);
-      k_bit_num_ = false;
-      k_ch_bit_ = 2;
-      delay_us = 590;
+    sub_.set_input_line(line, !t.second_half);
+    t.second_half = !t.second_half;
+    if (t.second_half) {
+      return 540;
     }
-  } else if (k_ch_bit_ == 8) {
-    // The stop bit: turn off the interrupt and wait for the next repeat or the release code.
-    sub_.set_input_line(devices::Tms7000Line::Int1, false);
-    k_ch_bit_ = 0;
-    if (k_ch_byte_ == 1) {
-      if (k_channels_[0] < 0xff) {
-        delay_us = 90'000; // key still down: repeat
-      } else {
-        k_ch_byte_ = 2;
-        delay_us = 3'000; // send channel 62 (all keys up)
-      }
-    } else if (k_ch_byte_ == 2) {
-      k_channels_[1] = 0xff;
-      k_ch_byte_ = 0;
-      delay_us = 20'000;
-    }
-  } else {
-    // Data bits, least significant first.
-    if (!k_bit_num_) {
-      k_bit_bit_ = ((k_channels_[k_ch_byte_] >> (k_ch_bit_ - 2)) & 1) != 0;
-      sub_.set_input_line(devices::Tms7000Line::Int1, k_bit_bit_);
-      k_bit_num_ = true;
-      delay_us = 590;
-    } else {
-      sub_.set_input_line(devices::Tms7000Line::Int1, !k_bit_bit_);
-      k_bit_num_ = false;
-      ++k_ch_bit_;
-      delay_us = 540;
-    }
+    t.bit = 1;
+    return 2840;
   }
+  if (t.bit == 1) {
+    // Start bit: a hard-coded 1, a 540 us pulse then 590 us of silence.
+    sub_.set_input_line(line, !t.second_half);
+    t.second_half = !t.second_half;
+    if (t.second_half) {
+      return 540;
+    }
+    t.bit = 2;
+    return 590;
+  }
+  if (t.bit == 8) {
+    // The end of the word: silence until the key's repeat, or the word that says that all are up.
+    sub_.set_input_line(line, false);
+    t.bit = 0;
+    if (t.state == Transmitter::State::AllUp) {
+      t.state = Transmitter::State::Idle;
+      return 20'000;
+    }
+    if (channel >= 0) {
+      return 90'000;
+    }
+    t.state = Transmitter::State::AllUp;
+    return 3'000;
+  }
+  // Data bits, least significant first.
+  const auto word = t.state == Transmitter::State::AllUp ? kAllUp : t.channel;
+  const bool one = ((word >> (t.bit - 2)) & 1) != 0;
+  sub_.set_input_line(line, one != t.second_half);
+  t.second_half = !t.second_half;
+  if (t.second_half) {
+    return 590;
+  }
+  ++t.bit;
+  return 540;
 }
 
 // ---- speech and the cassette/speaker bit ----
@@ -563,7 +562,7 @@ void SubLink::instruction_start(std::uint16_t, std::uint8_t, bool) {}
 void SubLink::port_out(int port, std::uint8_t value) { machine_->sub_port_out(port, value); }
 
 void Machine::sync_state(emu::StateArchive& archive) {
-  archive.section("machine", 2, [&] {
+  archive.section("machine", 3, [&] {
     archive.sync("main_time", main_time_);
     archive.sync("sub_time", sub_time_);
     archive.sync("frame_base", frame_base_);
@@ -583,12 +582,37 @@ void Machine::sync_state(emu::StateArchive& archive) {
     }
     archive.sync_array("ram", std::span(ram_));
     archive.sync_array("key_rows", std::span(key_rows_));
-    archive.sync_array("k_channels", std::span(k_channels_));
-    archive.sync("k_ch_byte", k_ch_byte_);
-    archive.sync("k_ch_bit", k_ch_bit_);
-    archive.sync("k_bit_bit", k_bit_bit_);
-    archive.sync("k_bit_num", k_bit_num_);
-    archive.sync("kbd_next_cycle", kbd_next_cycle_);
+    if (archive.section_version() >= 3) {
+      archive.sync("stick0", stick_channels_[0]);
+      archive.sync("stick1", stick_channels_[1]);
+      for (std::size_t i = 0; i < transmitters_.size(); ++i) {
+        archive.section(i == 0 ? "transmitter0" : "transmitter1", 1, [&, i] {
+          auto& t = transmitters_[i];
+          archive.sync("state", t.state);
+          archive.sync("channel", t.channel);
+          archive.sync("bit", t.bit);
+          archive.sync("second_half", t.second_half);
+          archive.sync("next_cycle", t.next_cycle);
+        });
+      }
+    } else {
+      // (the keyboard alone, as MAME keeps it)
+      auto& t = transmitters_[0];
+      std::array<std::uint8_t, 3> channels{};
+      std::uint8_t state = 0;
+      bool level = false;
+      archive.sync_array("k_channels", std::span(channels));
+      archive.sync("k_ch_byte", state);
+      archive.sync("k_ch_bit", t.bit);
+      archive.sync("k_bit_bit", level);
+      archive.sync("k_bit_num", t.second_half);
+      archive.sync("kbd_next_cycle", t.next_cycle);
+      t.state = static_cast<Transmitter::State>(std::min<std::uint8_t>(state, 2));
+      t.channel = channels[1];
+      transmitters_[1] = {};
+      transmitters_[1].next_cycle = t.next_cycle;
+      stick_channels_ = {-1, -1};
+    }
     archive.section("main_cpu", 1, [&] { main_.sync_state(archive); });
     archive.section("sub_cpu", 1, [&] { sub_.sync_state(archive); });
     video_.sync_state(archive);

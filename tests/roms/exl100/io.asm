@@ -3,6 +3,7 @@
 ;
 ; Our own ROM for the EXL 100's second processor, which has the infrared receiver and the speech chip: 4K at $F000. It
 ; turns a byte from the main processor (main.asm) round, or speaks for the byte 1, and sends each key's number and then 62.
+; The second joystick's have $40 added.
 
         cpu tms7000
 ; Port B
@@ -31,6 +32,7 @@ start:  dint
         call @speak
 
 wait:   btjop %2,p0,key
+        btjop %$20,p0,.other
         movp p4,a
         and %4,a
         cmp r(LAST),a
@@ -44,6 +46,8 @@ wait:   btjop %2,p0,key
         inv a
         call @send
         jmp wait
+
+.other: br @stick
 
 ; A to the main processor
 send:   movp %$FF,p9
@@ -110,6 +114,34 @@ key:    btjop %2,p0,key
         call @send
         br @wait
 .delay: nop                     ; fourteen cycles each
+        djnz b,.delay
+        rets
+
+; The second joystick, whose chip runs at 320 kHz in place of 455, on a line of its own
+stick:  btjop %$20,p0,stick
+.start: btjop %$20,p0,.first
+        jmp .start
+.first: btjop %$20,p0,.first
+        mov %6,r(BITS)
+        mov %160,b
+        call @.delay
+.bit:   movp p0,a
+        rl a
+        rl a
+        rlc a
+        rrc r(KEY)
+        mov %198,b
+        call @.delay
+        djnz r(BITS),.bit
+        mov r(KEY),a
+        rr a
+        rr a
+        and %$3F,a
+        or %$40,a
+        call @send
+        br @wait
+.delay: nop                     ; nineteen cycles each
+        nop
         djnz b,.delay
         rets
 

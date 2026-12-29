@@ -463,6 +463,113 @@
         "memory": "72d4c1b479911946",
         "lag_frames": 0
       }
+    },
+    {
+      "name": "the joysticks",
+      "frames": 726,
+      "keys": [
+        {
+          "from": 442,
+          "to": 444,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 468,
+          "press": [
+            "P1 Up",
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 492,
+          "press": [
+            "P1 Fire"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 516,
+          "press": [
+            "P1 Fire",
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 540,
+          "press": [
+            "P1 #"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 564,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 588,
+          "press": [
+            "P2 Down",
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 610,
+          "to": 612,
+          "press": [
+            "P2 Fire",
+            "P2 Up",
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 634,
+          "to": 636,
+          "press": [
+            "P2 0"
+          ]
+        },
+        {
+          "from": 658,
+          "to": 660,
+          "press": [
+            "P2 *"
+          ]
+        },
+        {
+          "from": 682,
+          "to": 684,
+          "press": [
+            "P1 Left",
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 2K GOOD",
+          "VIDEO RAM 64K GOOD",
+          "THE OTHER PROCESSOR GOOD",
+          "READY"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b736e329f2284182",
+        "audio": "393cbf696f234734",
+        "memory": "865430de24f48886",
+        "lag_frames": 0
+      }
     }
   ]
 }

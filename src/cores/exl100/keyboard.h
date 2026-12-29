@@ -5,6 +5,7 @@
 
 #include "emu/services.h"
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -29,6 +30,12 @@ struct KeySpec {
 // The keyboard as it looks on the machine: five rows in the real keyboard's order, key for key,
 // left to right, with the arrows at the right of the typing block and wide SPACE, SHIFT and ENTER.
 [[nodiscard]] std::vector<emu::KeyboardRow> keyboard_rows();
+
+// The joysticks: a stick, a button and a pad of twelve keys. They send the same channels as the keyboard's keys.
+inline constexpr std::array<const char*, 17> kStickContacts = {
+    "Up", "Down", "Left", "Right", "Fire", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "#"};
+// The channel that a joystick sends with these contacts closed (a bit for each of kStickContacts), -1 for none.
+[[nodiscard]] int stick_channel(unsigned contacts);
 
 // The PC keyboard defaults for the keys.
 [[nodiscard]] std::map<std::string, std::string> default_bindings();

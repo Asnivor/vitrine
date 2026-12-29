@@ -43,6 +43,13 @@ public:
     for (const auto& spec : exl100::matrix_keys()) {
       key_button_[static_cast<std::size_t>(spec.channel)] = controls_.add_button(spec.control, "Keyboard");
     }
+    for (std::size_t p = 0; p < 2; ++p) {
+      const std::string player = p == 0 ? "P1 " : "P2 ";
+      for (std::size_t i = 0; i < exl100::kStickContacts.size(); ++i) {
+        stick_button_[p][i] =
+            controls_.add_button(player + exl100::kStickContacts[i], p == 0 ? "Joystick 1" : "Joystick 2");
+      }
+    }
     board_.cassette().configure(kTapeSlot, controls_);
   }
 
@@ -66,7 +73,15 @@ public:
         rows[static_cast<std::size_t>(channel / 8)] |= static_cast<std::uint8_t>(1u << (channel % 8));
       }
     }
-    board_.run_frame(rows, flags);
+    std::array<int, 2> sticks{};
+    for (std::size_t p = 0; p < 2; ++p) {
+      unsigned contacts = 0;
+      for (std::size_t i = 0; i < stick_button_[p].size(); ++i) {
+        contacts |= input.pressed(stick_button_[p][i]) ? 1u << i : 0u;
+      }
+      sticks[p] = exl100::stick_channel(contacts);
+    }
+    board_.run_frame(rows, sticks, flags);
     ++counters_.frame;
     counters_.is_lag = false; // the infrared keyboard receiver is polled asynchronously, never a lag frame
     return {false, static_cast<std::uint64_t>(Machine::kCyclesPerFrame)};
@@ -361,6 +376,7 @@ private:
   std::size_t reset_ = controls_.add_button("Reset");
   std::size_t power_ = controls_.add_button("Power");
   std::array<std::size_t, 64> key_button_{};
+  std::array<std::array<std::size_t, exl100::kStickContacts.size()>, 2> stick_button_{};
   Machine board_;
   std::vector<MediaSlot> slots_{{"cart", "Cartridge", {"rom", "bin"}}, {"tape", "Cassette", {"wav", "csw", "k7"}}};
   MediaQueue<std::vector<std::uint8_t>> cartridges_;

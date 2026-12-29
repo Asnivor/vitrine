@@ -10,8 +10,8 @@
 #include "cores/registry.h"
 #include "cores/shared/tests/local_session.h"
 #include "emu/services.h"
-#include "host/frame_digest.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/frame_digest.h"
 #include "host/session.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -24,6 +24,7 @@
 #include <memory>
 #include <set>
 #include <span>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -119,6 +120,9 @@ void type(host::Session& session, const std::string& text) {
       // ExelBASIC's shifted 3 key; SHIFT is a sticky modifier on this keyboard.
       press(session, "Key SHIFT");
       press(session, "Key 3");
+    } else if (c == '(' || c == ')' || c == ',' || c == ';') {
+      press(session, "Key SHIFT");
+      press(session, c == '(' ? "Key 5" : c == ')' ? "Key #" : c == ',' ? "Key ?" : "Key .");
     } else {
       press(session, std::string("Key ") + c);
     }
@@ -277,6 +281,58 @@ TEST_CASE("Exeltel boots its French system ROM to the menu and answers the keybo
   run(*session, 60);
   REQUIRE(vram_has_text(*session, "EXELMEMOIRE"));
   REQUIRE(vram_has_text(*session, "appuyez"));
+}
+
+TEST_CASE("EXL 100: a joystick sends the channel that the manual gives", "[exl100]") {
+  using cores::exl100::stick_channel;
+  CHECK(stick_channel(0) == -1);
+  CHECK(stick_channel(1) == 1);           // up
+  CHECK(stick_channel(1 | 8) == 33);      // up and right: O
+  CHECK(stick_channel(2 | 4) == 35);      // down and left: <
+  CHECK(stick_channel(16) == 6);          // the button: a space
+  CHECK(stick_channel(16 | 4) == 6);      // with left: the same
+  CHECK(stick_channel(16 | 2) == 7);      // with down: _
+  CHECK(stick_channel(16 | 1 | 4) == 38); // with up and left: N
+  CHECK(stick_channel(16 | 1 | 8) == 39); // with up and right: G
+  CHECK(stick_channel(1u << 16) == 31);   // the pad's #
+}
+
+TEST_CASE("EXL 100: BASIC reads both joysticks at once (local)", "[exl100]") {
+  if (!have_firmware("EXL100") || !std::filesystem::exists(kBasicRom)) {
+    SKIP("Missing local EXL 100 firmware or ExelBASIC cartridge");
+  }
+  auto session = boot_basic();
+  type(*session, "10 CALL KEY1(A,B)\n20 CALL KEY2(C,D)\n30 PRINT A;C\n40 GOTO 10\nRUN\n");
+  const auto hold = [&](std::initializer_list<const char*> names) {
+    auto input = session->make_input();
+    for (const char* name : names) {
+      const auto button = session->controller().find_button(name);
+      REQUIRE(button);
+      input.set_pressed(*button, true);
+    }
+    for (int i = 0; i < 60; ++i) {
+      session->run_frame(input);
+    }
+    // The last whole line.
+    const auto screen = basic_screen(*session);
+    std::string last;
+    for (std::size_t at = 0; at + 41 <= screen.size(); at += 41) {
+      std::istringstream line(screen.substr(at, 40));
+      int a = 0, c = 0;
+      if (line >> a >> c) {
+        last = std::to_string(a) + " " + std::to_string(c);
+      }
+    }
+    INFO(screen);
+    return last;
+  };
+  CHECK(hold({}) == "255 0"); // (0 until the second one is first used)
+  CHECK(hold({"P1 Up"}) == "128 0");
+  CHECK(hold({"P1 Up", "P1 Right"}) == "79 0"); // from one direction to the next, without letting go
+  CHECK(hold({"P2 Left"}) == "255 131");
+  CHECK(hold({"P1 Down", "P2 Right", "P2 Fire"}) == "130 32");
+  CHECK(hold({"P1 Fire", "P2 7"}) == "32 55");
+  CHECK(hold({}) == "255 255");
 }
 
 TEST_CASE("EXL 100 on-screen keyboard covers every key in the real rows", "[exl100]") {

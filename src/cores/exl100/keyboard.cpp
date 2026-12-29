@@ -199,4 +199,36 @@ std::map<std::string, std::string> default_bindings() {
   return bindings;
 }
 
+// Exelvision's technical documentation (July 1986), "Correspondance joystick 0 et clavier": what is sent is the key's
+// channel that has the same code. The button with up or down is not told from down or up, nor with left from right.
+int stick_channel(unsigned contacts) {
+  // (by up, down, left and right; a stick can't be pushed two ways at once, so up and left go first)
+  constexpr int kUp = 1, kRight = 2, kDown = 3, kLeft = 4, kUpRight = 33, kDownRight = 34, kDownLeft = 35, kUpLeft = 36;
+  constexpr int kFire = 6, kFireVertical = 7, kFireFalling = 38, kFireRising = 39;
+  constexpr std::array<int, 12> kPad = {23, 20, 28, 29, 52, 60, 21, 53, 22, 30, 54, 31};
+  const bool up = (contacts & 1) != 0, down = (contacts & 2) != 0 && !up;
+  const bool left = (contacts & 4) != 0, right = (contacts & 8) != 0 && !left;
+  if ((contacts & 16) != 0) {
+    if (up || down) {
+      return !left && !right ? kFireVertical : up == left ? kFireFalling : kFireRising;
+    }
+    return kFire;
+  }
+  if (up) {
+    return left ? kUpLeft : right ? kUpRight : kUp;
+  }
+  if (down) {
+    return left ? kDownLeft : right ? kDownRight : kDown;
+  }
+  if (left || right) {
+    return left ? kLeft : kRight;
+  }
+  for (std::size_t i = 0; i < kPad.size(); ++i) {
+    if ((contacts >> (5 + i) & 1) != 0) {
+      return kPad[i];
+    }
+  }
+  return -1;
+}
+
 } // namespace vitrine::cores::exl100
