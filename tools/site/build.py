@@ -410,7 +410,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 {f'<div class="case one">{head}</div>' if card else ''}</section>
 <nav class="jumps" aria-label="On this page">{jumps}</nav>
 <div class="prose wide">{helptext}
-{f'<h2 id="screens">Start-up screens</h2><div class="shots">{gallery}</div>' if gallery else ''}
+{f'<h2 id="screens">Screens</h2><div class="shots">{gallery}</div>' if gallery else ''}
 {"".join(parts)}{more}{credit}</div>
 <nav class="around"><a href="{before["id"]}.html">← {esc(before["system"])}</a><a href="{after["id"]}.html">{esc(after["system"])} →</a></nav>"""
         self.page(f"machines/{cid}.html", s["system"], body, s["about"], "Machines")

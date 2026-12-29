@@ -32,7 +32,7 @@ python tools/site/build.py --out build/site     # then open build/site/index.htm
 - **A new core:** also `python tools/site/shots.py <vitrine-cli> --firmware-dir <folder> --core <id>`, and a help text where a user
   needs one.
 - **The screens** need firmware, so they are taken here and committed, not made by a workflow. They show the machine just
-  switched on, with nothing in it. No game is shown.
+  switched on, with nothing in it. A console that shows nothing then (Loopy, Super A'Can) has a title screen, put there by hand.
 - **Firmware** is listed by name, size and checksum. The site never has a ROM, or a link to one.
 
 ## Publishing
