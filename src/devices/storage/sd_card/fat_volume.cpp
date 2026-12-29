@@ -559,6 +559,22 @@ void FatVolume::erase_entries(const FatFile& file) {
 
 // ---- files ----
 
+std::vector<FatVolume::Stretch> FatVolume::stretches(const FatFile& file) const {
+  std::vector<Stretch> out;
+  std::uint32_t left = (file.size + static_cast<std::uint32_t>(kSector) - 1) / static_cast<std::uint32_t>(kSector);
+  for (std::uint32_t cluster = file.cluster; left > 0 && in_chain(cluster); cluster = next(cluster)) {
+    const auto first = static_cast<std::uint32_t>(sector_of(cluster));
+    const std::uint32_t sectors = std::min(left, sectors_per_cluster_);
+    if (!out.empty() && out.back().first + out.back().sectors == first) {
+      out.back().sectors += sectors;
+    } else {
+      out.push_back({first, sectors});
+    }
+    left -= sectors;
+  }
+  return out;
+}
+
 std::size_t FatVolume::read(const FatFile& file, std::uint32_t offset, std::span<std::uint8_t> bytes) const {
   if (offset >= file.size) {
     return 0;

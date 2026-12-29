@@ -75,4 +75,4 @@ Local only; the SHA-1s are in [firmware.md](firmware.md#ampro-little-board-ampro
 
 - Drives 3 and 4, a second hard disk and the second serial port for anything but a printer.
 - The battery clock that the `SMARTCLK` disk is for.
-- Cards: no free photograph has been looked for yet.
+- Cards: no free photograph was found (`ui/models/README.md`).

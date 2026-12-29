@@ -1046,12 +1046,16 @@ vitrine_target_defaults(vitrine_rm480z)
 add_library(vitrine_specnext STATIC
   specnext/copper.h
   specnext/divmmc.h
+  specnext/file_calls.cpp
+  specnext/file_calls.h
   specnext/keyboard.cpp
   specnext/keyboard.h
   specnext/memory.cpp
   specnext/memory.h
   specnext/multiface.h
   specnext/palette.h
+  specnext/program_card.cpp
+  specnext/program_card.h
   specnext/specnext.cpp
   specnext/specnext.h
   specnext/sprites.cpp

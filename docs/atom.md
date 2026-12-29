@@ -147,8 +147,8 @@ registered with CTest; the `.slow` loader test is run directly). The `[osk]`, `[
 2. **The test once typed `*LOAD` without a name**, which takes the kernel's nameless path (skipping named blocks),
    so nothing loaded; a named load (`*LOAD"INDEX"`) is now the test, and it loads.
 
-3. **The disk pack's DOS** boots and the 8271 reads the images, but a full `*DOS`/`*CAT` session was not
-   run in the tests (the media, geometry and catalogue report are checked).
+3. **The disk pack's DOS** was tried by hand on 2026-12-29: `*DOS`, `*CAT`, a BASIC program saved to the disk and in the
+   catalogue afterwards. No test does the whole of it.
 4. **The 6522** is instantiated and clocked but has no printer or other peripheral wired.
 5. **Colour card palette** is the VDG's nominal colours; a measured Atom Colour Card palette would be
    better.

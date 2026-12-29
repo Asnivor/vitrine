@@ -60,6 +60,13 @@ public:
   std::size_t read(const FatFile& file, std::uint32_t offset, std::span<std::uint8_t> bytes) const;
   std::size_t write(FatFile& file, std::uint32_t offset, std::span<const std::uint8_t> bytes, FatTime now);
 
+  // Where a file lies: sectors of the card that follow one another.
+  struct Stretch {
+    std::uint32_t first = 0;
+    std::uint32_t sectors = 0;
+  };
+  [[nodiscard]] std::vector<Stretch> stretches(const FatFile& file) const;
+
   // An empty file, or one emptied if there is one of that name.
   FatResult create(std::string_view path, FatTime now, FatFile& made);
   FatResult make_folder(std::string_view path, FatTime now);
