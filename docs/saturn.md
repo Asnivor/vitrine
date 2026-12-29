@@ -1,0 +1,71 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# Sega Saturn
+
+Core `saturn`, in `src/cores/saturn/`: Sega's console of 22 November 1994. Five models: Sega's for America, Europe (PAL) and Japan, Hitachi's
+HiSaturn and Victor's V-Saturn. The last two differ from the Japanese one by their BIOS alone.
+
+## The machine
+
+| Part | Where |
+|---|---|
+| two SH-2 (SH7604) at 26.8 or 28.6 MHz, with 1M of fast and 1M of slower RAM | `devices/cpu/sh2`, `saturn.cpp` |
+| SCU: interrupts, three transfers, two timers, a processor for geometry | `devices/soc/saturn_scu` |
+| VDP1: sprites and polygons into two frame buffers | `devices/video/saturn_vdp1` |
+| VDP2: four scrolled planes, two turned ones, the picture's timing | `devices/video/saturn_vdp2` |
+| SCSP: 32 slots, a signal processor, timers | `devices/sound/scsp` |
+| 68EC000 beside it at 11.3 MHz, on 512K | `sound_board.*` |
+| the CD block, by its commands | `devices/storage/optical/saturn_cd` |
+| SMPC: the clock, the pads, resets, 4 bytes that the battery keeps | `manager.*` |
+| what plugs into the two ports | `controllers.*` |
+| the slot on the top | `cartridge.h` |
+
+Time is in the SH-2s' clocks. Their rate changes with the picture's width: the slower one for 320 dots, the faster for 352. The map is at the
+head of `saturn.cpp`.
+
+**Origin.** Ported from Ymir @ d82da4045e (GPL-3.0-only); each file's head names the ones that it comes from. Ymir's repository gives the text of
+GPL 3 without "or any later version", so these files are GPL-3.0-only. Its database of games (`src/ymir/db`) wasn't read or used, as part of it
+comes from Mednafen, so its settings for single games are missing here. Saturn_MiSTer has no licence and wasn't read.
+
+**BIOS.** Needed, one for each part of the world: `docs/firmware.md`. The core takes a file of any power of two up to 512K, which is how the
+test ROM stands in for it.
+
+**Discs** are cue sheets with their files, ISOs and CHDs. The BIOS shows its logo and then starts the disc, if it is a game for the console's
+part of the world. Without a disc it shows its player for music CDs.
+
+**The slot** holds one thing at a time. "Automatic" looks at the disc's first sector: a game that names RAM among its devices gets 4M if it is
+Capcom's and 1M otherwise; all others get 512K of backup memory. A ROM cartridge (`.bin`) takes the slot's place whatever the setting says.
+
+**Saved games.** 32K in the console and 512K on the backup cartridge, both kept by Vitrine for all games together. The console's settings
+(language and so on) are kept too. New memories are formatted already, so the BIOS doesn't ask.
+
+**Ports.** Each takes a control pad, the 3D pad, a wheel, one or two mission sticks, a mouse, a light gun, or the adaptor with six pads. The
+frontend knows eight gamepads, so players 9 to 12 have no keys until the user gives them some.
+
+## Checked
+
+- `tests/roms/saturn`: our own BIOS stand-in and a disc: memories, the slot, the second SH-2, interrupts and timers, transfers, the SCU's
+  processor, the 68000, a VDP1 list, a scrolled and a turned plane, the CD block with data and sound, two pads; without a disc the European model
+  with a 3D pad and a mouse.
+- `[saturn]`: a state's replay, and that local discs start. `[saturn_scu]`, `[saturn_cd]`, `[scsp]`, `[saturn_vdp1]`, `[saturn_vdp2]`: one or
+  more tests of each device.
+- Sixteen discs, a look at each on 29 December 2026 with a few presses of Start. These reach their title, menu or demonstration: Baku Baku
+  Animal, Christmas NiGHTS (it asks for the date), Daytona USA, Guardian Heroes, Panzer Dragoon, Radiant Silvergun, Sega Rally, Shanghai: Triple-Threat,
+  Virtua Cop, Virtua Fighter and Virtua Fighter 2. Batman Forever, Dragon Force, Exhumed, Street Fighter Alpha 2 and X-Men vs. Street Fighter were
+  still in their opening screens when the look ended. None was played beyond that, and the sound wasn't listened to.
+
+## Open
+
+- **Dragon Force**: a black triangle lies over the opening movie. The VDP1's list has a black polygon at 2200h whose corners seem to keep
+  the y values of an older list. Why isn't known.
+- **Radiant Silvergun**: the right half of the title's background is black, from dot 160 on. Whether the console shows it so wasn't checked.
+- **Panzer Dragoon**: the opening movie was a thin line in both looks at it. It may be how the movie opens, or a fault.
+- The ROM cartridges (`sat_cart.zip`) haven't been tried.
+- **The VDP1's speed is a guess**: one clock for a dot and 16 for a command. A game that relies on a list being cut short, or that is close to
+  its limit, can differ.
+- The CD drive's seek times are a guess, and the block's own program (an SH-1's) isn't run. Its commands are done as Ymir has them.
+- No MPEG card, so no Video CDs and no games that need one.
+- The VDP2 draws whole lines: a register changed within a line counts from the next.
+- The SCSP's MIDI lines lead nowhere.
+- The light gun hasn't been tried with a game.
+- The debugger shows the first SH-2; not the second, nor the 68000.
+- BIOS versions that aren't known to the core: the Korean 1.02a and the HiSaturn's 1.03.

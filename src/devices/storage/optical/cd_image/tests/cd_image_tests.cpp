@@ -263,6 +263,18 @@ TEST_CASE("CD image: a sheet's later sessions are where the lead-out and the lea
   CHECK(together.tracks()[0].end == 300);
   CHECK(together.tracks()[1].start == 300 + 11400);
   CHECK(together.leadout() == 1000 + 11400);
+
+  // The file holds what is between them as well, as the sheet's lead-out shows.
+  const std::string whole = "FILE \"1\" BINARY\n  TRACK 01 MODE1/2048\n    INDEX 01 00:00:00\n  REM LEAD-OUT 00:04:00\n"
+                            "REM SESSION 02\n  TRACK 02 MODE1/2048\n    INDEX 01 02:36:00\n";
+  const CdImage all = CdImage::from_cue(
+      whole, [](std::string_view) { return std::optional(std::vector<std::uint8_t>(std::size_t{12000} * 2048)); });
+  CHECK(all.sessions() == 2);
+  CHECK(all.session_leadout(1) == 300);
+  CHECK(all.tracks()[1].start == 300 + 11400);
+  CHECK(all.tracks()[1].pregap_start == 300 + 11250);
+  CHECK(all.track_at(5000) == nullptr);
+  CHECK(all.leadout() == 12000);
 }
 
 TEST_CASE("CD image: a later session's data sectors say the address they are given (local)", "[optical]") {
@@ -271,7 +283,7 @@ TEST_CASE("CD image: a later session's data sectors say the address they are giv
     SKIP("no disc with data in a later session");
   }
   for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-    if (entry.path().extension() != ".cue") {
+    if (const auto type = entry.path().extension(); type != ".cue" && type != ".CUE") {
       continue;
     }
     INFO(entry.path().string());

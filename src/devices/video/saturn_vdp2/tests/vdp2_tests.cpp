@@ -55,7 +55,7 @@ TEST_CASE("Saturn's VDP2: its pictures have the lines of the television", "[satu
   Bench american(false);
   american.run_pictures(3);
   CHECK(american.lines_of_picture == 263);
-  CHECK(american.took == 263 * 1820);
+  CHECK(american.took == 263 * 1708);
   CHECK(american.chip->dots() == 320);
   CHECK(american.chip->lines() == 224);
   Bench european(true);

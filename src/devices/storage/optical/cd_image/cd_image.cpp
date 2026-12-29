@@ -12,6 +12,7 @@
 #include <libchdr/chd.h>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace vitrine::devices::optical {
 
@@ -459,6 +460,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
     std::int32_t index0 = -1; // in the file's frames
     std::int32_t index1 = -1;
     std::int32_t postgap = 0;
+    std::int32_t lead_out = -1; // of the session before, in the file's frames, if the sheet says it
     int session = 1;
   };
   struct File {
@@ -468,6 +470,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
   };
   std::vector<File> sheet;
   int session = 1;
+  std::int32_t lead_out = -1;
 
   std::size_t at = 0;
   while (at < cue.size()) {
@@ -491,6 +494,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
         throw std::runtime_error("The cue sheet's file is missing: " + w[1]);
       }
       sheet.push_back({std::move(file), type == "MOTOROLA", {}});
+      lead_out = -1;
     } else if (command == "TRACK" && w.size() >= 3) {
       if (sheet.empty()) {
         throw std::runtime_error("The cue sheet has a TRACK before any FILE");
@@ -514,9 +518,12 @@ CdImage CdImage::from_sheet(std::string_view cue,
         throw std::runtime_error("The cue sheet's track type is not supported: " + w[2]);
       }
       track.session = session;
+      track.lead_out = std::exchange(lead_out, -1);
       sheet.back().tracks.push_back(track);
     } else if (command == "REM" && w.size() >= 3 && upper(w[1]) == "SESSION") {
       session = std::clamp(std::atoi(w[2].c_str()), session, session + 1);
+    } else if (command == "REM" && w.size() >= 3 && upper(w[1]) == "LEAD-OUT") {
+      lead_out = parse_msf(w[2]);
     } else if ((command == "INDEX" || command == "PREGAP" || command == "POSTGAP") && !sheet.empty() &&
                !sheet.back().tracks.empty()) {
       Pending& track = sheet.back().tracks.back();
@@ -554,6 +561,13 @@ CdImage CdImage::from_sheet(std::string_view cue,
       if (p.index1 < 0) {
         throw std::runtime_error("A track in the cue sheet has no INDEX 01");
       }
+      const bool new_session = p.session != current_session;
+      const std::int32_t between = (current_session == 1 ? kFirstLeadOut : kLaterLeadOut) + kLeadIn;
+      // Some images hold what is between the sessions too, and their sheets say where the lead-out begins.
+      const bool holds_all = new_session && i > 0 && p.lead_out >= frame_at && p.index1 - p.lead_out >= between;
+      if (holds_all && p.index0 < 0) {
+        p.index0 = p.index1 - kLeadInFrames;
+      }
       const std::int32_t first_stored = p.index0 >= 0 ? p.index0 : p.index1;
       if (i > 0) {
         if (first_stored < frame_at) {
@@ -569,14 +583,16 @@ CdImage CdImage::from_sheet(std::string_view cue,
       }
       frame_at = first_stored;
       size_at = p.sector_size;
-      if (p.session != current_session) {
+      if (holds_all) {
+        image.tracks_.back().end = base + inserted + p.lead_out;
+      } else if (new_session) {
         image.tracks_.back().end = i > 0 ? base + inserted + first_stored : base;
-        inserted += (current_session == 1 ? kFirstLeadOut : kLaterLeadOut) + kLeadIn;
+        inserted += between;
         if (p.index0 < 0 && p.pregap == 0) {
           p.pregap = kLeadInFrames; // the sheet says nothing of the pause, which has to be there
         }
-        current_session = p.session;
       }
+      current_session = p.session;
       inserted += p.pregap;
       CdTrack track;
       track.session = p.session;
