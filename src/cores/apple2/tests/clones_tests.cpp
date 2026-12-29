@@ -59,7 +59,7 @@ struct Clone {
 constexpr Clone kClones[] = {
     {"Ace100", "ACE 100"},   {"Ace1000", "ACE 1000"}, {"Unitron", "UNITRON"},  {"CEC1", "VERSION1.21"},
     {"CECE", "CEC-E"},       {"CECG", "CEC-G"},       {"CECM", "VERSION 1.0"}, {"CEC2000", "VERSION 3.0"},
-    {"TK3000", "TK3000//e"}, {"IvelUltra", "Ultra"},
+    {"TK3000", "TK3000//e"}, {"IvelUltra", "Ultra"},  {"MPF3", "MPF  III"},
 };
 
 // To BASIC, with capitals.
@@ -166,6 +166,35 @@ TEST_CASE("The Ivel Ultra's TTY Lock key chooses its letters and types commands 
   CHECK(machine.run_until(same, 120));
 }
 
+TEST_CASE("The MPF-III's sound chip answers and plays (local)", "[apple2][clones]") {
+  TestMachine machine("apple2", "MPF3", {{"disk_card", false}});
+  start_basic(machine, {"MPF3", "MPF  III"});
+  // register 8 has five bits, and keeps what is written
+  enter(machine, "POKE 49271,8:POKE 49270,255:PRINT PEEK(49269)\n~30");
+  INFO(screen(machine));
+  CHECK(shows(machine, "\n31"));
+  enter(machine, "POKE 49271,0:POKE 49270,200:POKE 49271,7:POKE 49270,62:POKE 49271,8:POKE 49270,15\n~30");
+  machine.run(10);
+  const auto samples = machine.session().core().audio().samples;
+  REQUIRE_FALSE(samples.empty());
+  const auto [low, high] = std::ranges::minmax(samples);
+  CHECK(high - low > 1000);
+}
+
+TEST_CASE("The MPF-III's function keys and Alt type words (local)", "[apple2][clones]") {
+  for (const char* rom : {"1.3", "1.1"}) {
+    INFO(rom);
+    TestMachine machine("apple2", "MPF3", {{"disk_card", false}, {"mpf3_rom", rom}});
+    start_basic(machine, {"MPF3", "MPF  III"});
+    const auto before = machine.picture();
+    machine.press({"Key Alt", "Key P"});
+    machine.run(30);
+    INFO(screen(machine));
+    CHECK(machine.rows_changed(before) > 0);
+    CHECK(shows(machine, "PRINT"));
+  }
+}
+
 TEST_CASE("The CEC-I finds Chinese characters by their sound (local)", "[apple2][clones]") {
   TestMachine machine("apple2", "CEC1", {{"disk_card", false}});
   start_basic(machine, kClones[3]);
@@ -198,7 +227,7 @@ TEST_CASE("The later Franklins look for a disk and print (local)", "[apple2][clo
 }
 
 TEST_CASE("The Apple II's relatives play back from a state (local)", "[apple2][clones]") {
-  for (const char* model : {"Ace1000", "Unitron", "CEC1", "CECM", "TK3000", "Ace2200", "Ace500", "IvelUltra"}) {
+  for (const char* model : {"Ace1000", "Unitron", "CEC1", "CECM", "TK3000", "Ace2200", "Ace500", "IvelUltra", "MPF3"}) {
     INFO(model);
     TestMachine machine("apple2", model);
     machine.run(60);

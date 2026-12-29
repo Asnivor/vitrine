@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
-// Derived from: MAME @ db241df3f0 src/mame/apple/apple2e.cpp and src/devices/bus/a2kbd/videnh2.cpp
+// Derived from: MAME @ db241df3f0 src/mame/apple/apple2e.cpp, mpf3kbd.cpp and src/devices/bus/a2kbd/videnh2.cpp
 // (BSD-3-Clause, copyright-holders R. Belmont and AJR): the keys' places in each keyboard's matrix
 
 #pragma once
@@ -380,6 +380,92 @@ inline constexpr CloneKey kTk3000Keys[] = {
     {"Right", "Right", 21, 21, 7, 9},
 };
 
+// The MPF-III: eleven lines from its 8035, eight keys on each.
+inline constexpr CloneKey kMpf3Keys[] = {
+    {"F9", "F9", 0, 0, 0, 0},
+    {"F10", "F10", 0, 0, 0, 1},
+    {"F11", kNoBinding, 0, 0, 0, 2},
+    {"F12", kNoBinding, 0, 0, 0, 3},
+    {"Num Lock", "Num Lock", 0, 0, 0, 5},
+    {"Caps Lock", "CapsLock", 0, 0, 0, 7},
+    {"F1", "F1", 0, 0, 1, 0},
+    {"F2", "F2", 0, 0, 1, 1},
+    {"F3", "F3", 0, 0, 1, 2},
+    {"F4", "F4", 0, 0, 1, 3},
+    {"F5", "F5", 0, 0, 1, 4},
+    {"F6", "F6", 0, 0, 1, 5},
+    {"F7", "F7", 0, 0, 1, 6},
+    {"F8", "F8", 0, 0, 1, 7},
+    {"Return", "Return", 13, 13, 3, 0},
+    {"Halt", "Home", 0x13, 0x13, 3, 1},
+    {"Break", "End", 3, 3, 3, 2},
+    {"Quote", "'", '\'', '"', 4, 0},
+    {"Left Bracket", "[", '[', '{', 4, 1},
+    {"Minus", "-", '-', '_', 4, 2},
+    {"Backquote", "`", '`', '~', 4, 3},
+    {"Right Bracket", "]", ']', '}', 4, 4},
+    {"Equals", "=", '=', '+', 4, 5},
+    {"Delete", "Delete", 127, 127, 4, 6},
+    {"Left", "Left, Backspace", 8, 8, 4, 7},
+    {"Esc", "Escape", 27, 27, 5, 0},
+    {"Tab", "Tab", 9, 9, 5, 1},
+    {"Backslash", "\\", '\\', '|', 5, 2},
+    {"Space", "Space", ' ', ' ', 5, 3},
+    {"Comma", ",", ',', '<', 5, 4},
+    {"Period", ".", '.', '>', 5, 5},
+    {"Semicolon", ";", ';', ':', 5, 6},
+    {"Slash", "/", '/', '?', 5, 7},
+    {"E", "E", 'E', 'E', 6, 0},
+    {"X", "X", 'X', 'X', 6, 1},
+    {"S", "S", 'S', 'S', 6, 2},
+    {"W", "W", 'W', 'W', 6, 3},
+    {"Z", "Z", 'Z', 'Z', 6, 4},
+    {"A", "A", 'A', 'A', 6, 5},
+    {"Q", "Q", 'Q', 'Q', 6, 6},
+    {"G", "G", 'G', 'G', 7, 0},
+    {"T", "T", 'T', 'T', 7, 1},
+    {"V", "V", 'V', 'V', 7, 2},
+    {"F", "F", 'F', 'F', 7, 3},
+    {"R", "R", 'R', 'R', 7, 4},
+    {"C", "C", 'C', 'C', 7, 5},
+    {"D", "D", 'D', 'D', 7, 6},
+    {"M", "M", 'M', 'M', 8, 0},
+    {"J", "J", 'J', 'J', 8, 1},
+    {"U", "U", 'U', 'U', 8, 2},
+    {"N", "N", 'N', 'N', 8, 3},
+    {"H", "H", 'H', 'H', 8, 4},
+    {"Y", "Y", 'Y', 'Y', 8, 5},
+    {"B", "B", 'B', 'B', 8, 6},
+    {"9", "9", '9', '(', 9, 0},
+    {"0", "0", '0', ')', 9, 1},
+    {"P", "P", 'P', 'P', 9, 2},
+    {"L", "L", 'L', 'L', 9, 3},
+    {"O", "O", 'O', 'O', 9, 4},
+    {"K", "K", 'K', 'K', 9, 5},
+    {"I", "I", 'I', 'I', 9, 6},
+    {"1", "1", '1', '!', 10, 0},
+    {"2", "2", '2', '@', 10, 1},
+    {"3", "3", '3', '#', 10, 2},
+    {"4", "4", '4', '$', 10, 3},
+    {"5", "5", '5', '%', 10, 4},
+    {"6", "6", '6', '^', 10, 5},
+    {"7", "7", '7', '&', 10, 6},
+    {"8", "8", '8', '*', 10, 7},
+    {"Pad .", "Keypad .", '.', '.', 2, 0},
+    {"Pad 0", "Keypad 0", '0', '0', 2, 1},
+    {"Pad 3", "Keypad 3", '3', '3', 2, 2},
+    {"Pad 1", "Keypad 1", '1', '1', 2, 3},
+    {"Pad +", "Keypad +", '+', '+', 2, 4},
+    {"Pad -", "Keypad -", '-', '-', 2, 5},
+    {"Pad 9", "Keypad 9", '9', '9', 2, 6},
+    {"Pad 7", "Keypad 7", '7', '7', 2, 7},
+    {"Pad 2", "Keypad 2, Down", '2', '2', 3, 3},
+    {"Pad 6", "Keypad 6, Right", '6', '6', 3, 4},
+    {"Pad 5", "Keypad 5", '5', '5', 3, 5},
+    {"Pad 4", "Keypad 4", '4', '4', 3, 6},
+    {"Pad 8", "Keypad 8, Up", '8', '8', 3, 7},
+};
+
 inline std::span<const CloneKey> clone_keys(Model model) {
   switch (model) {
   case Model::Ace100:
@@ -389,6 +475,8 @@ inline std::span<const CloneKey> clone_keys(Model model) {
     return kUnitronKeys;
   case Model::IvelUltra:
     return kIvelKeys;
+  case Model::Mpf3:
+    return kMpf3Keys;
   case Model::Tk3000:
     return kTk3000Keys;
   default:
@@ -397,8 +485,8 @@ inline std::span<const CloneKey> clone_keys(Model model) {
 }
 
 // The most keys that one of them has.
-inline constexpr std::size_t kCloneKeyRoom =
-    std::max({std::size(kAceKeys), std::size(kCecKeys), std::size(kUnitronKeys), std::size(kTk3000Keys)});
+inline constexpr std::size_t kCloneKeyRoom = std::max(
+    {std::size(kAceKeys), std::size(kCecKeys), std::size(kUnitronKeys), std::size(kTk3000Keys), std::size(kMpf3Keys)});
 
 inline std::vector<emu::KeyboardRow> clone_keyboard_rows(Model model) {
   using Names = std::vector<std::string_view>;
@@ -441,9 +529,21 @@ inline std::vector<emu::KeyboardRow> clone_keyboard_rows(Model model) {
       {"Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash", "Shift", "Pad 1", "Pad 2", "Pad 3"},
       {"Caps Lock", "Backquote", "Open Apple", "Space", "Closed Apple", "Left", "Right", "Down", "Up", "Pad 0",
        "Pad 00", "Pad ."}};
+  static const Names kMpf3[] = {{"F1", "F2", "Esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Minus", "Equals",
+                                 "Backslash", "Halt", "Break", "Reset"},
+                                {"F3", "F4", "Tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "Left Bracket",
+                                 "Right Bracket", "Delete", "Left", "Num Lock"},
+                                {"F5",        "F6",     "Ctrl",  "A",     "S",     "D",         "F",
+                                 "G",         "H",      "J",     "K",     "L",     "Semicolon", "Quote",
+                                 "Backquote", "Return", "Pad 7", "Pad 8", "Pad 9", "Pad -"},
+                                {"F7", "F8", "Shift", "Z", "X", "C", "V", "B", "N", "M", "Comma", "Period", "Slash",
+                                 "Shift", "Pad 4", "Pad 5", "Pad 6", "Pad +"},
+                                {"F9", "F10", "F11", "F12", "Alt", "Open Apple", "Space", "Closed Apple", "Caps Lock",
+                                 "Pad 1", "Pad 2", "Pad 3", "Pad 0", "Pad ."}};
   const auto rows = model == Model::Unitron     ? std::span<const Names>(kUnitron)
                     : model == Model::IvelUltra ? std::span<const Names>(kIvel)
                     : model == Model::Tk3000    ? std::span<const Names>(kTk3000)
+                    : model == Model::Mpf3      ? std::span<const Names>(kMpf3)
                     : is_cec(model)             ? std::span<const Names>(kCec)
                                                 : std::span<const Names>(kAce);
   constexpr std::string_view kPad = "Pad ";
@@ -454,9 +554,14 @@ inline std::vector<emu::KeyboardRow> clone_keyboard_rows(Model model) {
       emu::KeyCap key;
       key.control = name == "Reset" ? "Reset" : "Key " + std::string(name);
       key.label = name.starts_with(kPad) ? name.substr(kPad.size()) : name;
-      key.sticky = name == "Shift" || name == "Ctrl" || name.ends_with("Apple");
-      key.modifier = key.sticky || name == "Caps Lock" || name == "TTY Lock" || name == "Repeat" || name == "Mode" ||
-                     name == "Prog" || name == "Reset";
+      key.sticky = name == "Shift" || name == "Ctrl" || name == "Alt" || name.ends_with("Apple");
+      key.modifier = key.sticky || name == "Caps Lock" || name == "TTY Lock" || name == "Num Lock" ||
+                     name == "Repeat" || name == "Mode" || name == "Prog" || name == "Reset";
+      if (name == "Open Apple" && model == Model::Mpf3) {
+        key.label = "PB0";
+      } else if (name == "Closed Apple" && model == Model::Mpf3) {
+        key.label = "PB1";
+      }
       if (name == "Space") {
         key.width = 6;
       } else if (name == "Return" || name == "Caps Lock") {

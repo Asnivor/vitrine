@@ -15,7 +15,7 @@
 
 namespace vitrine::cores::apple2 {
 
-// What the IIe's compatibles add to its memory map: the later Franklins and the China Education Computers.
+// What the IIe's compatibles add to its memory map: the later Franklins, the MPF-III and the China Education Computers.
 class CloneBoard {
 public:
   // The machine's switches that decide what is where.
@@ -30,7 +30,7 @@ public:
     reset();
   }
 
-  static bool wanted(Model model) { return is_cec(model) || is_late_ace(model); }
+  static bool wanted(Model model) { return is_cec(model) || is_late_ace(model) || model == Model::Mpf3; }
 
   void reset() {
     high_rom_ = other_ports_ = claimed_ = function_key_ = false;
@@ -45,7 +45,9 @@ public:
   [[nodiscard]] bool colour() const { return colour_; }
   [[nodiscard]] bool parallel_printer() const { return !cec_; }
   // Whether a byte sent to C090 and on goes to the printer.
-  [[nodiscard]] bool prints(unsigned port) const { return !cec_ && port >= 0x90 && port <= 0x97; }
+  [[nodiscard]] bool prints(unsigned port) const {
+    return !cec_ && port >= 0x90 && port <= (model_ == Model::Mpf3 ? 0x93u : 0x97u);
+  }
 
   // What the processor reads there, or kNotMine where the IIe's own map answers.
   [[nodiscard]] int peek(std::uint16_t a, const View& view) const {
@@ -73,6 +75,9 @@ public:
     if (page == 0xC1) {
       return system_[a & 0xFF];
     }
+    if (model_ == Model::Mpf3) {
+      return kNotMine;
+    }
     if (page == 0xC6) {
       return system_[0x4600 + (a & 0xFF)];
     }
@@ -84,7 +89,7 @@ public:
   void touch(std::uint16_t a, const View& view) {
     if (a == 0xCFFF) {
       claimed_ = false;
-    } else if ((a >> 8) == 0xC6 && !view.intcxrom) {
+    } else if (model_ != Model::Mpf3 && (a >> 8) == 0xC6 && !view.intcxrom) {
       claimed_ = true;
     }
   }
@@ -108,6 +113,16 @@ public:
     }
     if (port == 0x26) {
       return 0;
+    }
+    if (model_ == Model::Mpf3) {
+      switch (port) {
+      case 0x22:
+        return high_rom_ ? 0x80 : 0;
+      case 0x25:
+        return 0x80; // the switch for 40 columns at power-on
+      default:
+        return kNotMine;
+      }
     }
     if (port == 0x27) {
       return function_key_ ? 0 : 0x80;
