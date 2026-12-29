@@ -181,3 +181,92 @@ TEST_CASE("Terminal: a savestate", "[terminal]") {
   CHECK(other.column() == 10);
   CHECK(typed(other) == "k");
 }
+
+TEST_CASE("Terminal: ANSI cursor addressing and clearing", "[terminal][ansi]") {
+  AsciiTerminal terminal(Type::kAnsi);
+  send(terminal, "\x1B[2J\x1B[HHELLO");
+  CHECK(line(terminal, 0) == "HELLO");
+  send(terminal, "\x1B[5;10HX");
+  CHECK(terminal.row() == 4);
+  CHECK(terminal.column() == 10);
+  CHECK(terminal.character(4, 9) == 'X');
+  send(terminal, "\x1B[1;1H\x1B[K");
+  CHECK(line(terminal, 0).empty());
+  send(terminal, "\x1B[3;3HAB\x1B[K");
+  CHECK(terminal.character(2, 2) == 'A');
+  CHECK(terminal.character(2, 4) == ' ');
+  // the last column and row count from one, and a missing number means one
+  send(terminal, "\x1B[;12HZ\x1B[24;79H!");
+  CHECK(terminal.character(0, 11) == 'Z');
+  CHECK(terminal.character(23, 78) == '!');
+  // erase display 2 leaves the cursor where it is; 1 erases up to it
+  send(terminal, "\x1B[2J\x1B[10;5H*");
+  send(terminal, "\x1B[1J");
+  CHECK(terminal.character(9, 4) == ' ');
+  send(terminal, "\x1B[H\x1B[2J");
+  CHECK(line(terminal, 0).empty());
+  CHECK(line(terminal, 9).empty());
+}
+
+TEST_CASE("Terminal: ANSI colours and attributes", "[terminal][ansi]") {
+  AsciiTerminal terminal(Type::kAnsi);
+  send(terminal, "\x1B[1;31mA\x1B[0;44mB\x1B[7mC\x1B[0mD");
+  CHECK(terminal.character(0, 0) == 'A');
+  CHECK((terminal.attributes(0, 0) & AsciiTerminal::kBold) != 0);
+  CHECK(terminal.foreground(0, 0) == 1);
+  CHECK(terminal.background(0, 0) == AsciiTerminal::kDefaultColour);
+  CHECK(terminal.background(0, 1) == 4);
+  CHECK(terminal.foreground(0, 1) == AsciiTerminal::kDefaultColour);
+  CHECK((terminal.attributes(0, 2) & AsciiTerminal::kReverse) != 0);
+  CHECK(terminal.foreground(0, 3) == AsciiTerminal::kDefaultColour);
+  CHECK(terminal.attributes(0, 3) == 0);
+  // the eight colours reach the picture
+  std::vector<std::uint32_t> pixels(static_cast<std::size_t>(AsciiTerminal::kWidth) * AsciiTerminal::kHeight);
+  const AsciiTerminal::Colours colours{1, 2, 3, 4, 5, 6, 7, 8};
+  terminal.draw(pixels.data(), AsciiTerminal::kWidth, {0, 9, 10}, false, &colours);
+  bool saw_red = false;
+  bool saw_default = false;
+  for (std::size_t i = 0; i < pixels.size(); ++i) {
+    saw_red = saw_red || pixels[i] == 2;
+    saw_default = saw_default || pixels[i] == 10;
+  }
+  CHECK(saw_red);
+  CHECK(saw_default);
+}
+
+TEST_CASE("Terminal: ANSI scroll region, inserts and answers", "[terminal][ansi]") {
+  AsciiTerminal terminal(Type::kAnsi);
+  send(terminal, "\x1B[2J\x1B[1;1HONE\r\nTWO\r\nTHREE\r\nFOUR");
+  CHECK(line(terminal, 0) == "ONE");
+  CHECK(line(terminal, 3) == "FOUR");
+  // a region of rows 2 to 3 (1-based) scrolls by itself when the cursor leaves its bottom
+  send(terminal, "\x1B[2;3r\x1B[3;1H\x1B[KFIVE\r\nSIX");
+  CHECK(line(terminal, 0) == "ONE");
+  CHECK(line(terminal, 1) == "FIVE");
+  CHECK(line(terminal, 2) == "SIX");
+  CHECK(line(terminal, 3) == "FOUR");
+  // outside the region the cursor moves down without scrolling it
+  send(terminal, "\x1B[4;1H\x1B[L");
+  CHECK(line(terminal, 3) == "FOUR");
+  send(terminal, "\x1B[2;1H\x1B[LNEW");
+  CHECK(line(terminal, 1) == "NEW");
+  CHECK(line(terminal, 2) == "FIVE");
+  CHECK(line(terminal, 3) == "FOUR");
+  // insert and delete characters
+  send(terminal, "\x1B[1;1H\x1B[2@XY");
+  CHECK(line(terminal, 0) == "XYONE");
+  send(terminal, "\x1B[1;1H\x1B[2P");
+  CHECK(line(terminal, 0) == "ONE");
+  // the answers: where is the cursor (1-based), and what kind of terminal
+  send(terminal, "\x1B[10;20H\x1B[6n");
+  CHECK(typed(terminal) == "\x1B[10;20R");
+  send(terminal, "\x1B[c");
+  CHECK(typed(terminal) == "\x1B[?1;2c");
+  // eighty characters fill a line, and only the next one starts another
+  send(terminal, "\x1B[H\x1B[2J" + std::string(80, '-') + "\r\nNEXT");
+  CHECK(line(terminal, 1) == "NEXT");
+  // save and restore the cursor
+  send(terminal, "\x1B[10;20H\x1B" "7\x1B[1;1H\x1B" "8");
+  CHECK(terminal.row() == 9);
+  CHECK(terminal.column() == 19);
+}

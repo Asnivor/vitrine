@@ -4990,3 +4990,31 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 | `pippin.rom10.u2` | Pippin ROM 1.0, chip 341s0252.u2 | optional | no | `341s0252.u2`, 1048576, `e29c764816755662693b25f1fb3c24faef4e9470`, `3d584419`, ideal |
 | `pippin.rom10.u1` | Pippin ROM 1.0, chip 341s0251.u1 | optional | no | `341s0251.u1`, 1048576, `2f63e215260a42fb7c5f2364682d5e8c0604646f`, `aaea2449`, ideal |
 | `pippin.cuda` | Cuda's program, version 2.40 | **required** | no | `341s0060.bin`, 4352, `972b3778146d9787b18c3a9874d505cf606b3e15`, `0f5e7b4a`, ideal |
+
+## RC2014 (`rc2014`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `rc2014.r0000009` | RC2014 switchable ROM r0000009 (BASIC 32K ACIA + SCM 9), 64K | **required** | no | `r0000009.bin`, 65536, `40a030b931ebe6cca654ce056c228297f245b057`, `3fb1ced7`, ideal |
+| `rc2014.r0000009plus` | RC2014 Plus ROM r0000009plus (128K) | optional | no | `r0000009plus.bin`, 131072, `3c4f9f984475095115e403f6431891ffd1d02ed1`, `88be9571`, ideal |
+| `rc2014.00001000` | RC2014 pageable ROM 00001000 (CP/M Monitor ACIA) | optional | no | `00001000.bin`, 65536, `e5f3b528e972f63cd243bd5057e7e7850436b671`, `e6509de9`, ideal |
+| `rc2014.r0001000` | RC2014 switchable ROM r0001000 (BASIC 32K + CP/M Monitor ACIA) | optional | no | `r0001000.bin`, 65536, `97c204ada65129ef61507faf74e29c8ec7a05064`, `5b174833`, ideal |
+| `rc2014.r0001009` | RC2014 switchable ROM r0001009 (BASIC 32K + CP/M Monitor + SCM ACIA) | optional | no | `r0001009.bin`, 65536, `0077ab5e669da6e95ed2f66c9e759067c4236e36`, `074a2d70`, ideal |
+| `rc2014.k0001000` | RC2014 switchable ROM k0001000 (BASIC 56K + CP/M Monitor ACIA) | optional | no | `k0001000.bin`, 65536, `c1213316746a6e2a7d2030b283f75c4f3a9c177a`, `619a9c3e`, ideal |
+| `rc2014.k0000000` | RC2014 BASIC 56K ACIA (8K Intel HEX) | optional | no | `k0000000.hex`, 19725, `471ca07e1aea7bfc871ddbdf478a46f1dc779447`, `8b12dce2`, ideal |
+| `rc2014.r0000000` | RC2014 BASIC 32K ACIA (8K Intel HEX) | optional | no | `r0000000.hex`, 19725, `cb148755ed8de1cd96ed3242ceed4ed957264cec`, `5108395e`, ideal |
+| `rc2014.24006000` | RC2014 pageable ROM 24006000 (BASIC + CP/M Monitor SIO/2) | optional | no | `24006000.bin`, 65536, `ff5b3873abdcbe8ab48f62a9dbdf39314b938e89`, `3532872b`, ideal |
+| `rc2014.24886009` | RC2014 pageable ROM 24886009 (BASIC + CP/M + SCM88 + SCM9, SIO/2) | **required** | no | `24886009.bin`, 65536, `e9ac663cb85de4e3e041bce444712c00f46b6eb2`, `2731ca52`, ideal |
+| `rc2014.r9.r90r9plus` | RC2014 Plus ROM r9.r90r9plus (128K) | optional | no | `r9.r90r9plus.bin`, 131072, `4a620f759a5b03b4cbc2c2599a204535ef5f260e`, `f19878e1`, ideal |
+| `rc2014.r0881099` | RC2014 Mini II CP/M upgrade ROM r0881099 (SCM 88), 64K | **required** | no | `r0881099.bin`, 65536, `c96e9ebd6ce019c264aaea156532fcf807d4c74c`, `5619f399`, ideal |
+| `rc2014.mini_ii_v1.2` | RC2014 Mini II ROM v1.2, 128K Intel HEX | **required** | no | `mini_ii_v1.2.hex`, 368687, `979352115a7a5e9b7465f8fca138cf378ebcce08`, `baf93487`, ideal |
+| `rc2014.rc_1.512k` | RomWBW RC_Std 2.9.1-pre5 RC2014 kit ROM (Zed), 512K | optional | no | `rc_1.512k.rom`, 524288, `e9c0c79f873eecff9184836025c13915630274c5`, `f360d908`, ideal |
+| `rc2014.rc_2.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE, 512K | optional | no | `rc_2.512k.rom`, 524288, `34541851dc781033b00cdfbe445e1d91811da5c2`, `c3aefb4e`, ideal |
+| `rc2014.rc_3.512k` | RomWBW RC_Std 2.9.1-pre5 with RTC, 512K | optional | no | `rc_3.512k.rom`, 524288, `2b78bb5ad0595b63c95dc58d48c5144320237362`, `749f7973`, ideal |
+| `rc2014.rc_4.512k` | RomWBW RC_Std 2.9.1-pre5 with PPIDE and RTC, 512K | optional | no | `rc_4.512k.rom`, 524288, `ae0407f0a605e9b1262ce00acf393c30fd87d1e4`, `fbe44292`, ideal |
+| `rc2014.rc_5.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, 512K | optional | no | `rc_5.512k.rom`, 524288, `57b21ce416a0a23e034c2efdb54f669f4b110878`, `4e1d00dd`, ideal |
+| `rc2014.rc_6.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and PPIDE, 512K | optional | no | `rc_6.512k.rom`, 524288, `9121ca4246c520169cca47fda07143de8e903b3e`, `f2f1535e`, ideal |
+| `rc2014.rc_7.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and RTC, 512K | optional | no | `rc_7.512k.rom`, 524288, `b9ee93215d69c185d5af511a1105ee06e6474ff2`, `57efe210`, ideal |
+| `rc2014.rc_8.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, PPIDE and RTC, 512K | optional | no | `rc_8.512k.rom`, 524288, `6e740224276b9d0ae32bb28095c8a8ccb47c38b5`, `38cc2dfc`, ideal |
+| `rc2014.rcz80_std_3_6_0` | RomWBW 3.6.0 RCZ80 standard, 512K | **required** | no | `rcz80_std_3_6_0.rom`, 524288, `087b3094ab250946cacfb2af8ea146b670da39bd`, `87f2775f`, ideal |
+| `rc2014.rcz180_nat_std_3_6_0` | RomWBW 3.6.0 RCZ180 native, 512K (for the Z180 SC203, not the Z80) | optional | no | `rcz180_nat_std_3_6_0.rom`, 524288, `0b201b171770e3749c6e620c3ae0e38c67324c04`, `6f6138b4`, ideal |

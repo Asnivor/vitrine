@@ -19,6 +19,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
+- The RC2014, the Z80 computer that people build from kits: the Classic, Mini II, Pro and Zed. They run BASIC, CP/M and RomWBW on a terminal in colour, and can have a video card, a sound card and a CompactFlash card.
 - The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.
 - ZX Spectrum Next games run straight from the zip they are downloaded in, with their levels and music, and need no system card.
 - The Poly-8813, PolyMorphic's disk computer of 1977. It starts its Exec system and its games from disk images (`.pm`).

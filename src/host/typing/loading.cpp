@@ -2054,6 +2054,46 @@ std::string lviv_tape(Bytes data) {
                           : "";
 }
 
+// A CP/M program put on a made card: the Small Computer Monitor's CPM command loads CP/M from the card, and CP/M runs
+// the program by its name at the A> prompt. The made card holds eight letters of the name, in capitals.
+std::string rc2014_cpm_program(std::string_view name, std::string_view model) {
+  if (model != "pro" && model != "mini") {
+    return {};
+  }
+  std::string base(name);
+  if (const auto slash = base.find_last_of("/\\"); slash != std::string::npos) {
+    base.erase(0, slash + 1);
+  }
+  if (const auto dot = base.rfind('.'); dot != std::string::npos) {
+    base.erase(dot);
+  }
+  base = base.substr(0, 8);
+  for (char& c : base) {
+    if (c >= 'a' && c <= 'z') {
+      c = static_cast<char>(c - 'a' + 'A');
+    }
+  }
+  return "~120cpm\n~450" + base + "\n";
+}
+
+// An RC2014's BASIC as text: the core puts the text into the terminal's input at the line's own speed once the
+// firmware is at its prompt, and the RTS handshake holds it back while BASIC's buffer is full. The script answers the
+// boot question and waits long enough for BASIC to take every line, then runs the program.
+std::string rc2014_basic(Bytes data, std::string_view model) {
+  if (model == "zed") {
+    return {}; // RomWBW's machines have CP/M, not Microsoft BASIC
+  }
+  // The core starts streaming the text 200 frames after it goes in; the script answers the boot question first,
+  // waits for the streaming to end, then runs the program.
+  const std::uint64_t paste_frames = 80 + data.size() / 6;
+  if (model == "pro") {
+    // the Small Computer Monitor's "basic", then Return at BASIC's "Memory top ?"
+    return "~80basic\n~60\n~" + std::to_string(24 + paste_frames) + "RUN\n";
+  }
+  // the BASIC of the switchable ROM: Return at "Memory top?"
+  return "~80\n~" + std::to_string(132 + paste_frames) + "RUN\n";
+}
+
 // A Nascom's .nas is lines of "1000 21 00 08 ...": the program starts at the first one's address.
 std::string nascom_snapshot(Bytes data) {
   constexpr unsigned kRom = 0xC000; // what goes higher is BASIC's or an extension's
@@ -2389,6 +2429,20 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
       title.pop_back();
     }
     return "~60P" + title + "\n";
+  }
+  if (core == "rc2014") {
+    if (ext == "bas") {
+      return rc2014_basic(data, model);
+    }
+    if (ext == "com") {
+      return model == "zed" ? std::string("~1") : rc2014_cpm_program(name, model);
+    }
+    if (one_of(ext, "img cf ide")) {
+      // the Pro's and the Mini's CP/M is loaded by the Small Computer Monitor's CPM command; RomWBW boots itself
+      const bool scm = model == "pro" || (model == "mini" && sync.get_bool("cpm_upgrade"));
+      return scm ? std::string("~120cpm\n") : std::string("~1");
+    }
+    return std::string{}; // .hex and .rom start themselves in the core
   }
   if (core == "altair680") { // the monitor's J to where the tape begins; BASIC's three questions take a Return each
     return "~120J0000~150\n~60\n~60\n";

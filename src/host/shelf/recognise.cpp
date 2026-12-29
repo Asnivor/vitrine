@@ -651,6 +651,12 @@ constexpr FolderWord kFolders[] = {
     {"mits 680", "altair680"},
     {"altair", "altair"},
     {"imsai", "altair"},
+    {"rc2014", "rc2014"},
+    {"rc2014 classic", "rc2014", "classic"},
+    {"rc2014 classic ii", "rc2014", "classic"},
+    {"rc2014 mini", "rc2014", "mini"},
+    {"rc2014 pro", "rc2014", "pro"},
+    {"rc2014 zed", "rc2014", "zed"},
     {"heathkit", "heathkit"},
     {"heath h8", "heathkit"},
     {"heath-zenith", "heathkit"},
@@ -2771,8 +2777,9 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   const bool kept_so = boards || (ext == "bin" && std::ranges::find(kKeptAsBin, folder.core) != kKeptAsBin.end());
   // An A 5105's BASIC program is as an MSX's, an HX-20's and an Agon's are text, a Neo6502's is its own, and hex with short lines is anyone's.
   const bool program = (ext == "bas" && (folder.core == "a5105" || folder.core == "hx20" || folder.core == "agon" ||
-                                         folder.core == "neo6502")) ||
-                       (ext == "hex" && (folder.core == "iq151" || folder.core == "altair"));
+                                         folder.core == "neo6502" || folder.core == "rc2014")) ||
+                       (ext == "hex" && (folder.core == "iq151" || folder.core == "altair" || folder.core == "rc2014")) ||
+                       (ext == "com" && folder.core == "rc2014");
   if (!by_contents && !kept_so && !program && (ext == "bin" || ext == "bas" || ext == "s" || ext == "hex")) {
     return result;
   }
