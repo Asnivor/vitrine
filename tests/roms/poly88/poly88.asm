@@ -16,19 +16,27 @@ LOG     equ $0D00
 AT      equ $0C00               ; where the next letter goes on the screen
 LOGAT   equ $0C02
 TICKS   equ $0C04
+DISKROM equ $0400
 STACK   equ $0E00               ; the board's RAM again: its top is 0DFF
 
         org $0000
         di
         jmp start
+        org $0010               ; the disk controller, for the Poly-8813's ROM (disk.asm)
+        jmp DISKROM+3
         org $0020               ; the 8251
         jmp irq4
         org $0028               ; the keyboard
         jmp irq5
         org $0030               ; the mains, 60 times a second
         jmp irq6
+        org $0038               ; the single step, for the same
+        jmp DISKROM+6
 
 start:  lxi sp,STACK
+        lda DISKROM             ; a disk system's ROM takes over, as with the real monitor
+        inr a
+        jnz DISKROM
         lxi h,SCREEN
 .clear: mvi m,$A0
         inx h

@@ -26,6 +26,7 @@
 #include "devices/storage/floppy/formats/copyqm/copyqm.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+#include "devices/storage/floppy/controllers/poly_mini/poly_mini.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -623,6 +624,8 @@ const auto kFormats = std::to_array<Format>({
              return !devices::is_mits_disk_size(size) ? kNo : devices::is_mits_disk(d) ? kContents : kSize; },
            "its size fits an Altair's hard-sectored disk"},
     Format{"polycas", "CAS (Poly-88 tape, as its 8251 reads it)", Kind::Tape, "cas", "poly88", nullptr, ""},
+    Format{"pm", "PM (PolyMorphic Systems)", Kind::Disk, "pm pms", "poly88", [](Data d, std::uint64_t size) {
+             return devices::looks_like_pm(d, size) ? kContents : kNo; }, "its directory is the Poly-8813's"},
     Format{"uze", "Uzebox game", Kind::Program, "uze", "uzebox", [](Data d, std::uint64_t) {
              return d.size() >= 12 && starts(d, "UZEBOX") ? kSignature : kNo; }, kHeader},
     Format{"gt1", "GT1 program (Gigatron)", Kind::Program, "gt1", "gigatron", nullptr, ""},

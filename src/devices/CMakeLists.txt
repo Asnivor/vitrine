@@ -474,6 +474,8 @@ add_library(vitrine_devices STATIC
   storage/floppy/controllers/mits_dcdd/mits_dcdd.cpp
   storage/floppy/controllers/northstar_mdsad/mdsad.cpp
   storage/floppy/controllers/northstar_mdsad/mdsad.h
+  storage/floppy/controllers/poly_mini/poly_mini.cpp
+  storage/floppy/controllers/poly_mini/poly_mini.h
   storage/floppy/controllers/mits_dcdd/mits_dcdd.h
   storage/floppy/controllers/lisa_fdc/lisa_fdc.cpp
   storage/floppy/controllers/lisa_fdc/lisa_fdc.h

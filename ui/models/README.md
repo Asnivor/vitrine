@@ -156,7 +156,7 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `altair680/altair680.png` | [Altair 680.jpg](https://commons.wikimedia.org/wiki/File:Altair_680.jpg), its front; cut out along its edges, the edge taken in by a pixel. The checker marks its pale blue frame as a halo: it is the case | LunchboxLarry | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | `et3400/et3400.png`, `et3400/et3400a.png` | [MIC Torino HeathET3400 02-640.png](https://commons.wikimedia.org/wiki/File:MIC_Torino_HeathET3400_02-640.png), the museum's ET-3400, cut out along the case's edges; the photograph is 400 pixels wide, so the card is a little enlarged. The ET-3400A has the same case | MIC Torino (Russel2) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `pyldin/pyl601.png`, `pyldin/pyl601a.png` | [Peldin 601.jpg](https://commons.wikimedia.org/wiki/File:Peldin_601.jpg), cut out along the case's edges. The photograph is only 250 pixels wide, so the card is enlarged and soft: a larger free photograph would replace it. The 601A has the same case | Sergei Frolov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
-| `poly88/poly88.png` | [PolyMorphic Systems Poly-88.jpg](https://commons.wikimedia.org/wiki/File:PolyMorphic_Systems_Poly-88.jpg), its owner's photograph of the chassis, cut out along its edges. It is 220 pixels wide, so the card is enlarged | Rdb112 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| `poly88/Poly-88.png` | [PolyMorphic Systems Poly-88.jpg](https://commons.wikimedia.org/wiki/File:PolyMorphic_Systems_Poly-88.jpg), its owner's photograph of the chassis, cut out along its edges. It is 220 pixels wide, so the card is enlarged | Rdb112 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `gigatron/gigatron.png` | [Gigatron TTL Microcomputer.jpg](https://commons.wikimedia.org/wiki/File:Gigatron_TTL_Microcomputer.jpg), the board in its wooden case, cut out along the case's edges | Wtshymanski | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `uzebox/uzebox.png` | [Uze open console 01.jpg](https://commons.wikimedia.org/wiki/File:Uze_open_console_01.jpg), the board with a pad's plug in it, cut out along their edges (the photograph is small: the card is a little enlarged) | Kozuch | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | `pcengine/PCE.png` | [PC Engine (5).jpg](https://commons.wikimedia.org/wiki/File:PC_Engine_(5).jpg), the console cut out of the whole CD-ROM² set along its case, the colour balance corrected | Sintegrity | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
@@ -731,6 +731,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `pico`: Kids Computer Pico (Japan), Mixt Book Player Copera
 - `poisk`: Poisk
 - `poly1`: Poly-1 (BASIC 3.4), Poly-1 (BASIC 2.3), Poly-2 (BASIC 3.1), Poly-2 (BASIC 3.0), Poly-1 development system
+- `poly88`: Poly-8813
 - `pong`: Coleco Telstar (three games, 525 lines), Colour console (four games, 525 lines), Two-axis console (six
   games, 525 lines), Two-axis console (six games, 625 lines)
 - `psion3`: Workabout (1995), Workabout mx (1998), HC 100 (1991), HC 110 (1991), HC 120 (1991), MC 200 (1989), MC 400

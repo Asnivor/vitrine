@@ -124,6 +124,7 @@ open_apple_dos(std::shared_ptr<const Source> source); // sectors in either order
 [[nodiscard]] std::unique_ptr<FilingSystem> open_dragon_dos(std::shared_ptr<const Source> source); // and SuperDOS
 [[nodiscard]] std::unique_ptr<FilingSystem> open_os9_rbf(std::shared_ptr<const Source> source);    // the 6809's OS-9
 [[nodiscard]] std::unique_ptr<FilingSystem> open_sega_dos(std::shared_ptr<const Source> source); // the SF-7000's
+[[nodiscard]] std::unique_ptr<FilingSystem> open_polymorphic(std::shared_ptr<const Source> source); // the Poly-8813's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_nas_dos(std::shared_ptr<const Source> source);  // a side of a Nascom 2's
 [[nodiscard]] std::unique_ptr<FilingSystem> open_abc_dos(std::shared_ptr<const Source> source);  // the Luxor ABCs'
 [[nodiscard]] std::unique_ptr<FilingSystem> open_hdos(std::shared_ptr<const Source> source);     // Heath's

@@ -302,7 +302,7 @@ into that repo and will drift.
 | [spc1000.md](spc1000.md) | The Samsung SPC-1000 and SPC-1500 core (status first): Korea's first home computer, HuBASIC, the MC6847 with characters of its own, the VDP unit, tapes and their three formats; the SPC-1500's picture like the X1's, its Korean characters and its tapes; firmware and compatibility |
 | [aquariusplus.md](aquariusplus.md) | The Aquarius+ and Aquarius+ Mini core (status first): the FPGA's picture, the ESP32's commands and files, SD cards made for loose programs, plusBASIC, CP/M, tapes, timings, firmware and open items |
 | [poisk.md](poisk.md) | The Poisk and Elektronika MS 1502 core (status first): two Soviet PCs with a WD1793 and no DMA, the Poisk's trapped CGA, keyboards, tapes, timings, firmware and open items |
-| [poly88.md](poly88.md) | The Poly-88 core (status first): the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
+| [poly88.md](poly88.md) | The Poly-88 and Poly-8813 core (status first): the disk machine with Exec and BASIC, the monitor and its front panel, Tiny BASIC in ROM, tapes in both modes, BASIC from tape |
 | [cromemco.md](cromemco.md) | Cromemco's Single Card Computers, the MCB-216 and the CB-308: a monitor and Control BASIC in ROM, on a terminal |
 | [gamate.md](gamate.md) | Bit Corporation's Gamate: its card protection and banks, the video chip, the timer's interrupt, the BIOS versions, cards and firmware |
 | [pcengine.md](pcengine.md) | PC Engine, TurboGrafx-16, SuperGrafx and Duo models, HuCards, CDs, timing and checks |

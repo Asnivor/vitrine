@@ -11,10 +11,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -24,6 +26,7 @@ using cores::testing::kLocalData;
 using cores::testing::TestMachine;
 
 const std::filesystem::path kTapes = kLocalData / "s100b/poly88";
+const std::filesystem::path kDisks = kLocalData / "poly88/disks";
 
 // The screen's letters; a byte without bit 7 is six blocks, shown as a space.
 std::string screen(TestMachine& machine) {
@@ -36,6 +39,14 @@ std::string screen(TestMachine& machine) {
   return text;
 }
 bool shows(TestMachine& machine, std::string_view text) { return screen(machine).find(text) != std::string::npos; }
+
+// The same, however many spaces are between the words.
+bool says(TestMachine& machine, std::string_view text) {
+  std::string words = screen(machine);
+  const auto spaces = std::ranges::unique(words, [](char a, char b) { return a == ' ' && b == ' '; });
+  words.erase(spaces.begin(), spaces.end());
+  return words.find(text) != std::string::npos;
+}
 
 bool answers(TestMachine& machine, std::string_view script, std::string_view words, int frames) {
   auto& session = machine.session();
@@ -89,4 +100,39 @@ TEST_CASE("Poly-88: BASIC from its tape, started as a game shelf would", "[poly8
   REQUIRE(answers(machine, script, "Poly 88 BASIC version A00", 3200));
   CHECK(answers(machine, "PRINT 6*7\n", " 42", 300));
   INFO(screen(machine));
+}
+
+TEST_CASE("Poly-8813: Exec from its disk, BASIC, and a program saved and found again", "[poly88][local]") {
+  TestMachine machine("poly88", "Poly-8813");
+  check_controls(machine);
+  machine.insert_file("disk1", kDisks / "EXEC961.PM");
+  REQUIRE(machine.run_until([&] { return shows(machine, "(Exec 96 11/23/82- Top of RAM is FFFF)"); }, 1500));
+  machine.run(60);
+  REQUIRE(answers(machine, "BASIC\n", "System 88 BASIC C04", 900));
+  machine.run(60);
+  REQUIRE(answers(machine, "10 PRINT 6*7\nSAVE,ANSWER\n", "SAVE,ANSWER ", 300));
+  machine.run(900);
+  REQUIRE(answers(machine, "SCR\nLIST\nLOAD,ANSWER\n", "LOAD,ANSWER", 300));
+  machine.run(900);
+  CHECK(answers(machine, "RUN\n", " 42 ", 600));
+  INFO(screen(machine));
+  CHECK(machine.session().core().service<emu::MediaBay>()->written(0, 0).has_value());
+}
+
+TEST_CASE("Poly-8813: PolyMorphic's own test finds nothing wrong with the machine", "[poly88][local][.slow]") {
+  TestMachine machine("poly88", "Poly-8813");
+  machine.insert_file("disk1", kDisks / "CONFT80.PM");
+  machine.insert_file("disk2", kDisks / "DEMO.PM");
+  CHECK(machine.run_until([&] { return says(machine, "CPU Test: good"); }, 6000));
+  CHECK(machine.run_until([&] { return says(machine, "Read Results: good good"); }, 9000));
+  INFO(screen(machine));
+  CHECK(says(machine, "Cumulative errors:0000"));
+  CHECK(says(machine, "Motor Test: good good"));
+}
+
+TEST_CASE("Poly-8813: the same frames after a state is loaded while the disk is read", "[poly88][local]") {
+  TestMachine machine("poly88", "Poly-8813");
+  machine.insert_file("disk1", kDisks / "GAMES4D1.PM");
+  machine.run(400);
+  cores::testing::check_replay(machine, 200, [](int) { return std::vector<std::string>{}; });
 }

@@ -1494,7 +1494,7 @@ public:
   [[nodiscard]] std::unique_ptr<Core> create(const CoreCreateParams& params) const override {
     return std::make_unique<Nascom>(params);
   }
-  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram", "monitor"}; }
+  [[nodiscard]] std::vector<std::string> per_model_sync_keys() const override { return {"ram", "monitor", "video_card"}; }
   [[nodiscard]] std::map<std::string, SettingValue> model_sync_defaults(std::string_view model) const override {
     if (model == "Nascom 1") {
       return {{"ram", std::string("48")}, {"monitor", std::string("NasBug T4")}};
@@ -1502,7 +1502,7 @@ public:
     if (model == "Nascom 2 CP/M") {
       return {{"monitor", std::string("CP/M 3.2")}, {"video_card", true}};
     }
-    return {{"ram", std::string("48")}, {"monitor", std::string("Nas-Sys 3")}};
+    return {{"ram", std::string("48")}, {"monitor", std::string("Nas-Sys 3")}, {"video_card", false}};
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {
     return nascom::Keyboard::bindings();

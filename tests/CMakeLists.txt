@@ -381,6 +381,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/nas_dos/tests/nas_dos_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/controllers/poly_mini/tests/poly_mini_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp

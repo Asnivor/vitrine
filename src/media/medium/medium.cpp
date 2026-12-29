@@ -170,6 +170,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
                                    open_opus_dos,
                                    open_sedoric,
                                    open_north_star_dos,
+                                   open_polymorphic,
                                    open_hp_lif,
                                    open_vz_dos,
                                    open_lynx_dos,
@@ -847,6 +848,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
       } else if (f->id == "nasdos") {
         m.layout = FluxLayout{80, whole->size() > devices::NasDos::kSide ? 2 : 1, 16, 256, 1, 0};
+      } else if (f->id == "pm") {
+        m.layout = FluxLayout{static_cast<int>((whole->size() + 2559) / 2560), 1, 10, 256, 0, 0};
       } else if (f->id == "kdi") {
         m.layout = FluxLayout{80, 2, 5, 1024, 1, 0};
       } else if (f->id == "apfdsk") {

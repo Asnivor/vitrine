@@ -643,6 +643,8 @@ constexpr FolderWord kFolders[] = {
     {"mcb216", "cromemco"},
     {"cb-308", "cromemco"},
     {"cb308", "cromemco"},
+    {"poly-8813", "poly88"},
+    {"poly 8813", "poly88"},
     {"poly-88", "poly88"},
     {"poly 88", "poly88"},
     {"poly88", "poly88"},
@@ -2382,6 +2384,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "pc6001" && (has("[mode 2") || has("[mode 3") || has("[mode 4") || has("[mode 5"))) {
     return "pc6001mk2"; // BASIC with more memory than the first model has, or the mkII's own
+  }
+  if (core == "poly88" && (ext == "pm" || ext == "pms")) {
+    return "poly-8813";
   }
   if (core == "nascom" && (ext == "dsk" || ext == "img")) {
     return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";

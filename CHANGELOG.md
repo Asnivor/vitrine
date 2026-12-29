@@ -20,6 +20,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
 - The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.
+- The Poly-8813, PolyMorphic's disk computer of 1977. It starts its Exec system and its games from disk images (`.pm`).
 - The Exelvision EXL 100 and Exeltel have their two joysticks, each with its pad of number keys.
 - Sega's Saturn and NEC's PC-FX, which play from CD.
 - The Bandai Pippin, the small Power Macintosh that Apple and Bandai sold as a games console in 1996.

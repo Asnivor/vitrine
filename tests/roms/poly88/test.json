@@ -6,6 +6,12 @@
     },
     "poly88.characters": {
       "file": "chars.bin"
+    },
+    "poly88.disk1": {
+      "file": "disk.bin"
+    },
+    "poly88.disk2": {
+      "file": "disk.bin"
     }
   },
   "cases": [
@@ -74,6 +80,38 @@
         "audio": "52880f1f986f4185",
         "memory": "095a88f556596925",
         "lag_frames": 100
+      }
+    },
+    {
+      "name": "The Poly-8813 and its disk",
+      "sync": {
+        "model": "Poly-8813",
+        "ram": "56"
+      },
+      "media": {
+        "disk1": "system.pm"
+      },
+      "frames": 200,
+      "keys": [],
+      "text": {
+        "domain": "Board RAM",
+        "wanted": [
+          "POLY-8813 TEST ROM",
+          "HOLES GOOD",
+          "TRACK 0 GOOD",
+          "READ SECTOR 12 OF OUR DISK",
+          "WRITE GOOD",
+          "STEP GOOD"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "6c71d05763833464",
+        "audio": "e1c520545ec6ea65",
+        "memory": "4ef6fe0fb009a725",
+        "lag_frames": 200
       }
     }
   ]
