@@ -275,6 +275,9 @@ idpartner disk1 dsk hfe imd img scp td0 : itself, from a system disk
 idpartner disk1 com : never, CP/M runs it from the drive its disk is in
 idpartner hard_disk * : itself
 rc702 disk1 bin dsk hfe imd img scp td0 : itself, from a system disk in drive A
+p2000c disk1 bin dsk hfe imd img scp td0 : itself, from a system disk in the first drive
+p2000c disk1 com : never, CP/M runs it from the second drive with a system disk in the first
+p2000c disk2 * : never, the machine starts from its first drive
 rc702 disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 zorba disk1 com : never, CP/M runs it from drive B with a system disk in drive A
 xerox820 disk1 com : never, CP/M runs it from drive B with a system disk in drive A

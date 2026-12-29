@@ -148,7 +148,8 @@ int adfs_disk(Data d, std::uint64_t size) {
   return sized<163840, 327680, 655360, 819200, 1638400>(d, size);
 }
 // The machines whose .cpm files are images of sectors. The table of CP/M disks may have others' formats too.
-constexpr std::string_view kCpmDiskMachines = "osborne kaypro qx10 zorba bondwell attache v1050 rc702 rc703 rc702maxi idpartner ampro";
+constexpr std::string_view kCpmDiskMachines =
+    "osborne kaypro qx10 zorba bondwell attache v1050 rc702 rc703 rc702maxi idpartner ampro p2000c";
 bool cpm_sectors(Data d) {
   const auto* format = devices::identify_cpm_sectors(d); // of all, or another machine's disk could pass for one of these
   return format != nullptr && (kCpmDiskMachines.find(format->machines) != std::string_view::npos ||

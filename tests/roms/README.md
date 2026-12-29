@@ -32,7 +32,7 @@ one platform alone differs, something platform-dependent is in the emulation: me
 change, and the pictures are looked at again.
 
 An 8080's ROM is written in the Z80's names with only the 8080's instructions: no `jr`, `djnz`, `ex af`, `exx`, `ix`, `iy` and nothing
-that starts with $CB or $ED. The machines with a serial terminal have a ROM for the terminal too (`heathkit/h19.asm`), which
+that starts with $CB or $ED. The machines with a serial terminal have a ROM for the terminal too (`heathkit/h19.asm`, `p2000c/terminal.asm`), which
 `altair/test.json` takes from there.
 
 `--halves` adds the bytes' high halves after the ROM, for a machine with a PROM for each half (`apple1/apple1.asm` and `tape.asm`).

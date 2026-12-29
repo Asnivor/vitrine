@@ -30,11 +30,13 @@ Vitrine's own, written from Zilog's *Z80 DART Product Specification* and the *Z8
 - **As a uPD7201** (`set_upd7201`; the DEC Rainbow has one): the source is in bits 0-2 of the vector for an 8086 or 2-4
   for an 8085, by channel A's WR2, and nothing pending reads 7; RR0's pending bit is as it was when RR2 was read last; and
   RR0 bit 6 is the transmit underrun latch, which a reset sets and `C0h` clears. Digital's self-test looks at all three.
+- **An SIO's lines** (the P2000C): with `set_auto_enables` WR3's bit 5 lets CTS hold characters back, which stay in the
+  buffer until it is on again; `ready(channel)` is the ready line as a DMA controller's request, by WR1's bits 7 to 5.
 - Not modelled: the receiver's own bit timing (a received character arrives whole), parity and framing errors,
-  break, the wait/ready lines, the synchronous modes (the DART has none).
+  break, the wait line, the synchronous modes (the DART has none).
 
 ## Tests (`tests/`)
 
 `z80dart_tests.cpp`: a character's time on the line and the buffer behind it, receiving with an interrupt and
-the vector as the status affects it, the transmit interrupt and its reset, the uPD7201's differences, and a state
+the vector as the status affects it, the transmit interrupt and its reset, the uPD7201's differences, CTS and the ready line, and a state
 round-trip.
