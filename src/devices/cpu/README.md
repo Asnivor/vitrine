@@ -27,6 +27,7 @@ CPU cores used by Vitrine's machines.
 | `m740/` | Mitsubishi 740 family processor, and the M50740/M50741 microcontrollers |
 | `mcs48/` | MCS-48 family processors |
 | `mcs51/` | MCS-51 family processors (8031, 8051) |
+| `ppc603/` | PowerPC 603 (32-bit), the Bandai Pippin's |
 | `r800/` | ASCII R800, the MSX turbo R's fast processor |
 | `tms7000/` | Texas Instruments TMS7000-family processors |
 | `tms9900/` | Texas Instruments TMS9900-family processors |
