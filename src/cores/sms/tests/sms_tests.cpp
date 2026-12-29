@@ -48,6 +48,9 @@ TEST_CASE("Master System: a cartridge of each board starts", "[sms]") {
 }
 
 TEST_CASE("Master System: each console starts by its own ROM", "[sms]") {
+  if (!std::filesystem::exists(cores::testing::kLocalData / "firmware/sms")) {
+    SKIP("Sega's own ROMs aren't here, and the console starts without them");
+  }
   for (const char* model : {"sms", "sms_pal", "sms2", "sms2_pal", "sms_jp", "gamboy", "gamboy2"}) {
     DYNAMIC_SECTION(model) {
       TestMachine machine("sms", model);

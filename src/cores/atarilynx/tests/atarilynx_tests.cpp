@@ -47,10 +47,14 @@ TEST_CASE("Atari Lynx: a game that is played on its side has an upright picture"
     machine.run(2);
     return machine.session().core().video().width;
   };
-  CHECK(width("klax", "auto") == 102);
-  CHECK(width("klax", "none") == 160);
-  CHECK(width("chipchal", "auto") == 160);
-  CHECK(width("chipchal", "left") == 102);
+  const int turned = width("klax", "auto"); // apart from the checks, as each may skip
+  const int as_held = width("klax", "none");
+  const int level = width("chipchal", "auto");
+  const int turned_by_hand = width("chipchal", "left");
+  CHECK(turned == 102);
+  CHECK(as_held == 160);
+  CHECK(level == 160);
+  CHECK(turned_by_hand == 102);
 }
 
 TEST_CASE("Atari Lynx: the same after going back to a state", "[atarilynx][determinism]") {

@@ -641,7 +641,9 @@ TEST_CASE("Super Nintendo: Mario Paint finds its mouse", "[snes]") {
     machine.run(300);
     return machine.picture();
   };
-  CHECK(play(true) != play(false));
+  const auto clicked = play(true); // apart from the check, as either may skip
+  const auto left_alone = play(false);
+  CHECK(clicked != left_alone);
 }
 
 TEST_CASE("Super Nintendo: the same after going back to a state", "[snes][determinism]") {

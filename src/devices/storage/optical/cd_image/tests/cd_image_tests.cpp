@@ -328,7 +328,10 @@ TEST_CASE("CD image: an ISO's LBA range and raw headers stop at lead-out", "[opt
   CHECK(raw[13] == 0x02);
   CHECK(raw[14] == 0x01);
   CHECK_FALSE(image.read_raw(2, raw));
-  CHECK_FALSE(image.read_raw(-1, raw));
+  REQUIRE(image.read_raw(-1, raw)); // the two seconds before the first track are its gap
+  CHECK(raw[13] == 0x01);
+  CHECK(raw[14] == 0x74);
+  CHECK_FALSE(image.read_raw(-151, raw));
 }
 
 TEST_CASE("CD image: MOTOROLA audio swaps each 16-bit sample pair", "[optical]") {

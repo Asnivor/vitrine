@@ -137,7 +137,7 @@ TEST_CASE("Sega 315-5124: eight sprites on a line, behind and in front", "[sega3
   bench.vram(0x20, {0xFF, 0, 0, 0, 0xFF, 0, 0, 0, 0xFF, 0, 0, 0});
   bench.vram(0x3F00, {9, 9, 9, 9, 9, 9, 9, 9, 0xD0});
   bench.vram(0x3F80, {0, 1, 20, 1, 40, 1, 60, 1, 80, 1, 100, 1, 120, 1, 140, 1, 160, 1});
-  bench.go(192, 0);
+  bench.go(200, 0); // after the frame's flag, which no overflow gets past until it is read
   (void)bench.vdp.read_status(bench.now);
   bench.go(100, 0);
   CHECK((bench.vdp.read_status(bench.now) & (kOverflowFlag | kCollisionFlag)) == 0);
@@ -147,7 +147,7 @@ TEST_CASE("Sega 315-5124: eight sprites on a line, behind and in front", "[sega3
   bench.vram(0x3F08, {9, 0xD0});
   bench.vram(0x3F8E, {124, 1});            // the eighth over the seventh
   bench.vram(0x3800 + 64 + 30, {1, 0x10}); // a tile in front of the seventh's place
-  bench.go(192, 0);
+  bench.go(200, 0);                        // after the frame's flag, which no overflow gets past until it is read
   (void)bench.vdp.read_status(bench.now);
   bench.go(100, 0);
   const std::uint8_t status = bench.vdp.read_status(bench.now);
