@@ -187,8 +187,6 @@ and graphics display in one picture. The sound is 5.996 s for 300 frames (50.036
    counter state is not used because the machine's field is the fixed 312-line PAL one (and clocking
    the shared device's engine costs a third of the frame). A game that changes R0-R9 mid-frame would
    see its new values only at the next frame.
-8. **Packaging:** `win-msvc-release`, `dist/` and `build/output/` were not refreshed (the worker
-   cannot rebuild the release package within the task's time).
 
 ## Decisions
 

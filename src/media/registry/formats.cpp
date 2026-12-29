@@ -170,6 +170,15 @@ bool profi_sectors(Data d) {
 bool extended_dsk(Data d) { return starts(d, "EXTENDED"); }
 bool plain_dsk(Data d) { return devices::is_cpc_dsk(d) && !extended_dsk(d); }
 
+// EightyOne's files for the ZX81: XML, by its first element.
+bool begins_with(Data d, std::string_view element) {
+  constexpr std::size_t kNear = 256;
+  return std::string_view(reinterpret_cast<const char*>(d.data()), std::min(d.size(), kNear)).find(element) !=
+         std::string_view::npos;
+}
+bool zx81_colours(Data d) { return begins_with(d, "<colourisation>"); }
+bool zx81_characters(Data d) { return begins_with(d, "<definition>"); }
+
 // Mostly lines of an address and its bytes: other text can have a line that looks like one.
 bool nascom_text(Data d) {
   if (d.size() > 1u << 20) {
@@ -1069,6 +1078,8 @@ const auto kFormats = std::to_array<Format>({
            "its size and its registers fit"},
     Format{"szx", "SZX snapshot (ZX Spectrum)", Kind::Snapshot, "szx", "zxspectrum", probe<devices::zx::is_szx>, kHeader},
     Format{"scr", "SCR screen (ZX Spectrum)", Kind::Snapshot, "scr", "zxspectrum", sized<6912, 6976>, kBySize},
+    Format{"zx81col", "COL colours for a game (ZX81)", Kind::Snapshot, "col", "zx81", probe<zx81_colours>, kHeader},
+    Format{"zx81chr", "CHR characters for a game (ZX81)", Kind::Snapshot, "chr", "zx81", probe<zx81_characters>, kHeader},
     Format{"rzx", "RZX recording (ZX Spectrum)", Kind::Snapshot, "rzx", "zxspectrum", probe<devices::zx::is_rzx>, kHeader},
     Format{"cpcsna", "SNA snapshot (Amstrad CPC)", Kind::Snapshot, "sna", "amstradcpc", probe<devices::is_cpc_snapshot>, kHeader},
     Format{"ace", "ACE snapshot (Jupiter Ace)", Kind::Snapshot, "ace", "jupace", whole<ace_snapshot, kContents>,

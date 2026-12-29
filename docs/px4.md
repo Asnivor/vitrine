@@ -4,7 +4,7 @@ The core `px4` (`src/cores/px4`): Epson's smaller CP/M portable of 1985, the HC-
 
 ## Status
 
-Written, with its tests and test ROM; not yet built or run.
+Runs, with its tests and a test ROM of our own. Nothing was compared with a real machine.
 
 ## The machine
 

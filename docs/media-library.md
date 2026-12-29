@@ -344,6 +344,7 @@ A ROM with no mark is known by its name only, so a file of another kind under th
 |---|---|
 | ZX Spectrum: SNA, Z80, SZX | the machine, its registers and ports, each bank of memory and the screen |
 | ZX Spectrum: SCR | a screen by itself |
+| ZX81: COL, CHR | EightyOne's files of a game's colours and characters, known by their first element |
 | ZX Spectrum: RZX | who made it, how long it runs, and each snapshot in it |
 | Amstrad CPC: SNA | the version, registers and each 64K of memory |
 | Jupiter Ace: ACE; Galaksija: GAL; Exidy Sorcerer: SNP; Microtan 65: M65, DMP; Primo: PSS; ZX Spectrum Next: NEX | the registers and the memory |

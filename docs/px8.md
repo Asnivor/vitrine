@@ -4,7 +4,7 @@ The core `px8` (`src/cores/px8`): Epson's CP/M laptop of 1984, the Geneva in the
 
 ## Status
 
-Written, with its tests and test ROM; not yet built or run.
+Runs, with its tests and a test ROM of our own. Nothing was compared with a real machine.
 
 ## The machine
 

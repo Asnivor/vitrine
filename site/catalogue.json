@@ -11929,6 +11929,82 @@
      ]
     },
     {
+     "key": "high_resolution",
+     "name": "High-resolution graphics",
+     "about": "RAM that answers while the Z80 refreshes it, as static RAM does and Sinclair's own 16K pack doesn't. Programs that draw in 256 by 192 dots (\"WRX\") need it. The 1K or 2K inside the machine always does.",
+     "default": true,
+     "models": [
+      "zx81",
+      "ts1000",
+      "ts1500",
+      "tk85",
+      "ringo470"
+     ]
+    },
+    {
+     "key": "low_ram",
+     "name": "RAM at 8192",
+     "about": "8K of RAM after the ROM, for characters of a program's own.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "64",
+       "name": "8 KB, with 64 characters to redefine"
+      },
+      {
+       "id": "128",
+       "name": "8 KB, with 128 characters to redefine (CHR$128)"
+      }
+     ],
+     "models": [
+      "zx81",
+      "ts1000",
+      "ts1500",
+      "ringo470"
+     ]
+    },
+    {
+     "key": "character_board",
+     "name": "QS Character Board",
+     "about": "Quicksilva's board of 128 characters that a program can redraw, for QS Scramble, QS Asteroids and others. The characters are blank until a program draws them.",
+     "default": false,
+     "models": [
+      "zx81",
+      "ts1000",
+      "ts1500",
+      "ringo470"
+     ]
+    },
+    {
+     "key": "chroma",
+     "name": "Chroma 81 colour",
+     "about": "Paul Farrow's colour interface, with 16K more RAM at 49152. A game's colour file (.col) goes in its own slot.",
+     "default": false,
+     "models": [
+      "zx81",
+      "ts1000",
+      "ts1500",
+      "ringo470"
+     ]
+    },
+    {
+     "key": "zx_printer",
+     "name": "ZX Printer",
+     "about": "Sinclair's ZX Printer, for LPRINT, LLIST and COPY.",
+     "default": false,
+     "models": [
+      "zx81",
+      "ts1000",
+      "ts1500",
+      "tk85",
+      "ringo470"
+     ]
+    },
+    {
      "key": "flash_load",
      "name": "Flash load",
      "about": "Pass program image bytes to the ROM loader without cassette delays.",
@@ -12128,6 +12204,7 @@
      "extensions": [
       "p",
       "81",
+      "p81",
       "tzx",
       "wav",
       "csw"
@@ -12136,6 +12213,7 @@
       "81": "~200J\"\"\n{Play}",
       "csw": "~200J\"\"\n{Play}",
       "p": "~200J\"\"\n{Play}",
+      "p81": "~200J\"\"\n",
       "tzx": "~200J\"\"\n{Play}",
       "wav": "~200J\"\"\n{Play}"
      }
