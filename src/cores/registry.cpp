@@ -107,6 +107,7 @@
 #include "cores/gamate/gamate.h"
 #include "cores/gamecom/gamecom.h"
 #include "cores/gameboy/gameboy.h"
+#include "cores/gba/gba.h"
 #include "cores/gamemachine/gamemachine.h"
 #include "cores/gamemaster/gamemaster.h"
 #include "cores/gamepock/gamepock.h"
@@ -454,6 +455,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &cassvisn_factory(),     &lk3000_factory(),
        &vis_factory(),          &threedo_factory(),
        &gameboy_factory(),      &atarilynx_factory(),
+       &gba_factory(),
        &gamemaster_factory(),   &megaduck_factory(),
        &neogeo_factory(),       &cpschanger_factory(),
        &vboy_factory(),         &wonderswan_factory(),

@@ -356,7 +356,7 @@ Hardware:
 | 131 | Nuon DVD players (VM Labs; Samsung, Toshiba, RCA) | Jul 2000 [S]; US | Aries, 4 MPE VLIW cores, unverified: 108 MHz | by program | by program | unverified: 32M | DVD, CD-R on some |
 | 132 | LeapPad books and iQuest, Turbo Extreme and other LeapFrog learning books | unverified: 1999; 2001 [M]; US | 8032 type, 9.6 MHz (LeapPad) | none: printed books and a pen; small LCDs on some | speech and samples | in the chip | cartridges |
 | 133 | P/ECE (Aquaplus) | 2001 [W, S]; Japan | Epson S1C33209, unverified: 24 MHz | 128x88 LCD, unverified: 4 greys | PWM | unverified: 256K | downloads to 512K or 2M flash |
-| 134 | Game Boy Advance (Nintendo); SP, Micro; e-Reader, Game Boy Player | 21 Mar 2001 [W]; Japan; US, Europe Jun 2001 | ARM7TDMI, 16.78 MHz; SM83 | in the same chip, 240x160 | 2 PCM channels and the Game Boy's | 32K, 256K, 96K | cartridges, SRAM, flash, EEPROM, RTC, sensors |
+| 134 | Game Boy Advance (Nintendo); SP, Micro (**done**); e-Reader, Game Boy Player | 21 Mar 2001 [W]; Japan; US, Europe Jun 2001 | ARM7TDMI, 16.78 MHz; SM83 | in the same chip, 240x160 | 2 PCM channels and the Game Boy's | 32K, 256K, 96K | cartridges, SRAM, flash, EEPROM, RTC, sensors |
 | 135 | GameCube (Nintendo); Panasonic Q; Triforce boards | 14 Sep 2001 [W]; Japan; US Nov 2001; Europe May 2002 | PowerPC Gekko, 486 MHz | Flipper, 162 MHz | DSP, 81 MHz, 64 voices | 24M, 16M, 3M | 1.5 GB discs; memory cards |
 | 136 | GP32 (Game Park) | 23 Nov 2001 [W]; Korea; Europe 2004 | S3C2400 (ARM920T), to 133 MHz | in the chip, 320x240 | DAC | 8M | SmartMedia, commercial games encrypted to a unit or card |
 | 137 | Pokémon mini (Nintendo) | 16 Nov 2001 [W]; US; Japan Dec 2001 | S1C88, 4 MHz | 96x64 LCD | 1 channel | 4K | 10 cartridges [W], infrared, shake sensor |
@@ -1211,7 +1211,7 @@ Where only the year is known, the system stands at the start of that year. Group
 131. Nuon DVD players (VM Labs; Samsung, Toshiba, RCA), 2000: group 30, large
 132. LeapPad books and iQuest, Turbo Extreme and other LeapFrog learning books, 2001: group 37, medium
 133. P/ECE (Aquaplus), 2001: group 27, medium
-134. Game Boy Advance (Nintendo); SP, Micro; e-Reader, Game Boy Player, 2001: group 21, large
+134. Game Boy Advance (Nintendo); SP, Micro; e-Reader, Game Boy Player, 2001: group 21, done but for the last two
 135. GameCube (Nintendo); Panasonic Q; Triforce boards, 2001: group 34, very large
 136. GP32 (Game Park), 2001: group 36, medium
 137. Pokémon mini (Nintendo), 2001: group 22, small

@@ -51,3 +51,8 @@ cache keeps only which lines are in it. The write buffer holds eight words in up
 synchronisation, instructions that carry on during a line fill, and data that goes stale in the cache when a program
 changes its page tables without a flush. There is no floating-point unit, so those instructions trap, as they do on
 every model but the ARM7500FE.
+
+# Thumb and architecture 4T
+
+`thumb.h` lists instructions of the ARM7TDMI for a debugger: `arm7tdmi_disassemble` in ARM state, `thumb_disassemble` in Thumb state. The processor itself is
+with the Game Boy Advance (`src/cores/gba/nanoboyadvance`).

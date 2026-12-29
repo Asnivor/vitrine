@@ -12,6 +12,7 @@ in the file: the core makes the cartridge of it, and the media library shows it 
 | `cpc/` | the Amstrad Plus's `.cpr`, plain 16K banks, and the CPC's expansion ROMs | was `src/cores/amstradcpc/media.cpp` |
 | `ibm_pcjr/` | the IBM PCjr's `.jrc`, and its ROMs alone | Vitrine's own; was `src/cores/ibmpc/jr_cartridge.cpp` |
 | `mangajuku/` | the two kinds of Bandai's Denshi Mangajuku | Vitrine's own, from the cartridges themselves |
+| `game_boy_advance/` | Nintendo's Game Boy Advance: whether a file is one of its cartridges | Vitrine's own |
 | `super_acan/` | Funtech's Super A'Can: whether a file is one of its cartridges, and its bytes in order | Vitrine's own, from the cartridges themselves |
 | `timex_dck/` | the Timex 2068's `.dck` | Vitrine's own; was `src/cores/zxspectrum/hardware/timex_dock.cpp` |
 | `psion_datapack/` | the Psion Organisers' `.opk` and `.op1`, and the pack's counters | Vitrine's own, from Psion's technical manual |

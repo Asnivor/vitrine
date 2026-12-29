@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/cpu/upd777/upd777.h"
+#include "devices/storage/cartridge/game_boy_advance/gba_cartridge.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
@@ -244,6 +245,11 @@ constexpr FolderWord kFolders[] = {
     {"game boy color", "gameboy", "color"},
     {"nintendo game boy", "gameboy"},
     {"gbcolor", "gameboy", "color"},
+    {"gba", "gba"},
+    {"game boy advance", "gba"},
+    {"gameboy advance", "gba"},
+    {"game boy advance sp", "gba", "sp"},
+    {"game boy micro", "gba", "micro"},
     {"atarilynx", "atarilynx"},
     {"atari lynx", "atarilynx"},
     {"atari - lynx", "atarilynx"},
@@ -1496,6 +1502,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "dcm" && size == devices::kVmuFlashSize) { // an ATR's is packed, and smaller
     return {"vmu"};
   }
+  if (ext == "bin" && devices::is_gba_cartridge(d)) {
+    return {"gba"};
+  }
   if (ext == "bin" && devices::is_loopy_cartridge(d)) {
     return {"loopy"};
   }
@@ -1954,6 +1963,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"lyx", {"atarilynx"}},
       {"gbc", {"gameboy"}},
       {"sgb", {"gameboy"}},
+      {"gba", {"gba"}},
+      {"agb", {"gba"}},
       {"sf7", {"sc3000"}},
       {"gtp", {"galaksija"}},
       {"gal", {"galaksija"}},
@@ -2689,8 +2700,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 61> kKeptAsBin = {
-      "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
+  constexpr std::array<std::string_view, 62> kKeptAsBin = {
+      "gba", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
       "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
       "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
       "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",

@@ -12,6 +12,7 @@
 #include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
+#include "devices/storage/cartridge/game_boy_advance/gba_cartridge.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
@@ -997,6 +998,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "BS93", 6) ? kSignature : kNo; }, kHeader},
     Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy snes", [](Data d, std::uint64_t) {
              return starts(d, "\xCE\xED\x66\x66\xCC\x0D", 0x104) ? kSignature : kNo; }, kHeader},
+    Format{"gba", "Game Boy Advance cartridge", Kind::Cartridge, "gba agb bin", "gba", [](Data d, std::uint64_t) {
+             return devices::is_gba_cartridge(d) ? kContents : kNo; }, kHeader},
     Format{"vb", "Virtual Boy cartridge", Kind::Cartridge, "vb vboy", "vboy", nullptr, ""},
     Format{"ws", "WonderSwan cartridge", Kind::Cartridge, "ws wsc", "wonderswan", nullptr, ""},
     Format{"ngp", "Neo Geo Pocket cartridge", Kind::Cartridge, "ngp ngc ngpc", "ngp", nullptr, ""},

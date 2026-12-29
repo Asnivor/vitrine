@@ -156,6 +156,17 @@
    ]
   },
   {
+   "name": "Cult of GBA BIOS",
+   "address": "https://github.com/Cult-of-GBA/BIOS",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "61158c3ca38e5742425c65ae3d7080c02f59df57",
+     "date": "2026-12-29"
+    }
+   ]
+  },
+  {
    "name": "d7752.c",
    "address": "carried by PC6001V",
    "licence": "zlib",
@@ -499,6 +510,17 @@
     {
      "commit": "a11696a0ede592cd7744ccaf06d9e85acdb4bd9c",
      "date": "2026-12-28"
+    }
+   ]
+  },
+  {
+   "name": "NanoBoyAdvance",
+   "address": "https://github.com/nba-emu/NanoBoyAdvance",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "55b5cf0ae3d929582ac5bfd486558173502b8354",
+     "date": "2026-12-29"
     }
    ]
   },

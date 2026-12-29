@@ -425,6 +425,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vis/tests/vis_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/threedo/tests/threedo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gameboy/tests/gameboy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/gba/tests/gba_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/atarilynx/tests/atarilynx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gamemaster/tests/gamemaster_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/megaduck/tests/megaduck_tests.cpp

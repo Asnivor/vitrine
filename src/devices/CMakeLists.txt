@@ -66,6 +66,8 @@ add_library(vitrine_devices STATIC
   cpu/jrisc/jrisc_disassembler.cpp
   cpu/jrisc/jrisc_disassembler.h
   cpu/arm/arm_disasm.cpp
+  cpu/arm/thumb.h
+  cpu/arm/thumb_disasm.cpp
   cpu/mcs48/mcs48_disasm.cpp
   storage/optical/cdic/cdic.cpp
   storage/optical/cr560b/cr560b.cpp
@@ -337,6 +339,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/loopy/loopy_cartridge.h
   storage/cartridge/mangajuku/mangajuku_cartridge.cpp
   storage/cartridge/mangajuku/mangajuku_cartridge.h
+  storage/cartridge/game_boy_advance/gba_cartridge.cpp
+  storage/cartridge/game_boy_advance/gba_cartridge.h
   storage/cartridge/super_acan/super_acan_cartridge.cpp
   storage/cartridge/super_acan/super_acan_cartridge.h
   storage/cartridge/psion_datapack/psion_datapack.cpp

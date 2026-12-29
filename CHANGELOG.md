@@ -17,6 +17,7 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 - The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
 - Sega's Saturn and NEC's PC-FX, which play from CD.
+- The Game Boy Advance, with the SP and the Micro. It needs no BIOS of your own, and the tilt, turning and sunlight sensors of its odder cartridges work.
 - Pioneer's LaserActive, the LaserDisc player that is also a console. It plays Mega LD and LD-ROM² discs from MMI images, with Sega's or NEC's module.
 - More consoles and handhelds of the 1990s: the Jaguar CD, Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer, the Dreamcast's Visual Memory, Casio's Loopy and Taiwan's Super A'Can. The Loopy needs no ROM files of your own.
 - The Philips P2000C, a Dutch portable with two processors, which runs CP/M.

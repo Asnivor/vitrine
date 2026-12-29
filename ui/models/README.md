@@ -602,6 +602,10 @@ derivative work: Hic et nunc | [CC BY 2.0](https://creativecommons.org/licenses/
 | `threedo/fz10.png` | [3DO-FZ-10-Console-FL.jpg](https://commons.wikimedia.org/wiki/File:3DO-FZ-10-Console-FL.jpg). Cut out from the white background | Evan-Amos | Public domain |
 | `threedo/goldstar.png` | [3DO-GDO-101M-Console-Set.png](https://commons.wikimedia.org/wiki/File:3DO-GDO-101M-Console-Set.png). Already cut out on Commons; scaled. With its controller | Evan-Amos | Public domain |
 | `threedo/try.png` | [3DO-TRY-Console-FL.jpg](https://commons.wikimedia.org/wiki/File:3DO-TRY-Console-FL.jpg). Cut out from the white background | Evan-Amos | Public domain |
+| `gba/gba.png` | [Nintendo-Game-Boy-Advance-Purple-FL.png](https://commons.wikimedia.org/wiki/File:Nintendo-Game-Boy-Advance-Purple-FL.png). Its own transparent background, scaled | Evan-Amos | Public domain |
+| `gba/sp.png` | [Game-Boy-Advance-SP-Mk1-Blue.png](https://commons.wikimedia.org/wiki/File:Game-Boy-Advance-SP-Mk1-Blue.png). Its own transparent background, scaled | Evan-Amos | CC BY-SA 3.0 |
+| `gba/sp_bright.png` | [Game-Boy-Advance-SP-Mk2.png](https://commons.wikimedia.org/wiki/File:Game-Boy-Advance-SP-Mk2.png). Its own transparent background, scaled | Evan-Amos | CC BY-SA 3.0 |
+| `gba/micro.png` | [Game-Boy-Micro.jpg](https://commons.wikimedia.org/wiki/File:Game-Boy-Micro.jpg). Cut out from the white background | Evan-Amos | CC BY-SA 3.0 |
 | `gameboy/dmg.png` | [Game-Boy-FL.png](https://commons.wikimedia.org/wiki/File:Game-Boy-FL.png). Already cut out on Commons; scaled | Transfrom JPEG version and remove white background. Original by Evan-A | Public domain |
 | `gameboy/pocket.png` | [Game-Boy-Pocket-FL.jpg](https://commons.wikimedia.org/wiki/File:Game-Boy-Pocket-FL.jpg). Cut out from the white background | Evan-Amos | Public domain |
 | `gameboy/light.png` | [Game-Boy-Light-FL.jpg](https://commons.wikimedia.org/wiki/File:Game-Boy-Light-FL.jpg). Cut out from the white background | Evan-Amos | Public domain |

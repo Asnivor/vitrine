@@ -1584,6 +1584,55 @@ add_library(vitrine_atarilynx STATIC
 target_link_libraries(vitrine_atarilynx PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_atarilynx)
 
+# NanoBoyAdvance's emulation of the Game Boy Advance (vendored and changed, GPL-3.0-or-later: its README.md), at the
+# compiler's default warning level: it keeps upstream's style.
+add_library(vitrine_nanoboyadvance STATIC
+  gba/nanoboyadvance/src/arm/tablegen/tablegen.cc
+  gba/nanoboyadvance/src/bus/bus.cc
+  gba/nanoboyadvance/src/bus/io.cc
+  gba/nanoboyadvance/src/bus/timing.cc
+  gba/nanoboyadvance/src/core.cc
+  gba/nanoboyadvance/src/hw/apu/apu.cc
+  gba/nanoboyadvance/src/hw/apu/channel/noise_channel.cc
+  gba/nanoboyadvance/src/hw/apu/channel/quad_channel.cc
+  gba/nanoboyadvance/src/hw/apu/channel/wave_channel.cc
+  gba/nanoboyadvance/src/hw/apu/registers.cc
+  gba/nanoboyadvance/src/hw/dma/dma.cc
+  gba/nanoboyadvance/src/hw/irq/irq.cc
+  gba/nanoboyadvance/src/hw/keypad/keypad.cc
+  gba/nanoboyadvance/src/hw/ppu/background.cc
+  gba/nanoboyadvance/src/hw/ppu/merge.cc
+  gba/nanoboyadvance/src/hw/ppu/ppu.cc
+  gba/nanoboyadvance/src/hw/ppu/registers.cc
+  gba/nanoboyadvance/src/hw/ppu/sprite.cc
+  gba/nanoboyadvance/src/hw/ppu/window.cc
+  gba/nanoboyadvance/src/hw/rom/backup/eeprom.cc
+  gba/nanoboyadvance/src/hw/rom/backup/flash.cc
+  gba/nanoboyadvance/src/hw/rom/backup/sram.cc
+  gba/nanoboyadvance/src/hw/rom/gpio/gpio.cc
+  gba/nanoboyadvance/src/hw/rom/gpio/rtc.cc
+  gba/nanoboyadvance/src/hw/rom/gpio/solar_sensor.cc
+  gba/nanoboyadvance/src/hw/timer/timer.cc
+  gba/nanoboyadvance/src/serialization.cc
+)
+target_include_directories(vitrine_nanoboyadvance SYSTEM PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/gba/nanoboyadvance/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/gba/nanoboyadvance/src
+)
+target_link_libraries(vitrine_nanoboyadvance PUBLIC vitrine::emu vitrine::devices)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  target_compile_options(vitrine_nanoboyadvance PRIVATE -fbracket-depth=4096)
+endif()
+add_library(vitrine_gba STATIC
+  gba/cartridge.cpp
+  gba/cartridge.h
+  gba/debug.h
+  gba/gba.cpp
+  gba/gba.h
+)
+target_link_libraries(vitrine_gba PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_nanoboyadvance)
+vitrine_target_defaults(vitrine_gba)
+
 add_library(vitrine_gameboy STATIC
   gameboy/debug.h
   gameboy/gameboy.cpp
@@ -3423,6 +3472,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_vis
                                             vitrine_threedo
                                             vitrine_gameboy
+                                            vitrine_gba
                                             vitrine_atarilynx
                                             vitrine_gamemaster
                                             vitrine_megaduck
