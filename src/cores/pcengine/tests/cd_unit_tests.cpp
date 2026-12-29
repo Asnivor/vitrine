@@ -173,10 +173,11 @@ struct LaserInterface {
   }
   std::uint8_t get(std::uint32_t output) { return cd.player()->read((0x1940 + output) << 1); }
   void ticks(int count) {
-    for (int tick = 0; tick < count; ++tick) {
-      cd.advance(286364, 0, synth);
-      synth.clear();
+    constexpr int kSampleClocks = 488; // no less than a sample's
+    for (int sample = 0; sample < count * devices::NecCd::kSamples; ++sample) {
+      cd.advance(kSampleClocks, 0, synth);
     }
+    synth.clear();
   }
 
   devices::StereoSynth synth;

@@ -240,9 +240,6 @@ public:
           cd_.reset(disc_image());
         }
       };
-      if (model_.drive != Drive::None) {
-        enable_cd();
-      }
     }
     offer<MediaBay>(bay_);
     offer<SaveRam>(*this);
@@ -253,6 +250,9 @@ public:
     add_domain(palette_domain_);
     add_domain(sat_domain_);
     add_domain(rom_domain_);
+    if (model_.drive != Drive::None) {
+      enable_cd(); // after the console's memories: the first is the main one
+    }
     configure_video(false);
     power_on();
   }
@@ -527,6 +527,7 @@ private:
     // 118th, and the disc's picture is three lines earlier.
     constexpr std::int64_t kDiscDots = 910, kBlankDots = 118, kClocks = 1176, kFirstClock = 26;
     constexpr int kFieldLines = 263, kLater = 3;
+    constexpr int kFirstOfPicture = 21, kNone = 2 * kFieldLines; // the disc's codes for the player are above it
     const std::int64_t scale = std::int64_t{laser.width} * 0x10000;
     std::array<std::uint32_t, kWidth> marked;
     std::copy(drawn.begin(), drawn.end(), marked.begin());
@@ -541,7 +542,12 @@ private:
         const bool second = laser.woven ? row == 1 : laser.even;
         const std::int64_t dot = (kDiscDots - kBlankDots) * scale / (kClocks * kDiscDots);
         devices::optical::LaserRow where;
-        where.line = std::min(line_ + kLater, kFieldLines - 2) + (second ? kFieldLines : 0);
+        where.line = std::min(line_ + kLater, kFieldLines - 2);
+        if (where.line < kFirstOfPicture) {
+          where.line = kNone;
+        } else if (second) {
+          where.line += kFieldLines;
+        }
         where.first = static_cast<std::int32_t>(kBlankDots * scale / kDiscDots + (kLeft - kFirstClock) * dot);
         where.dot = static_cast<std::int32_t>(dot);
         devices::optical::put_laser_behind(laser, where, output);

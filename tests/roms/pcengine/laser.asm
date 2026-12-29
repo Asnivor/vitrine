@@ -99,7 +99,7 @@ code:   lda OUT+9
         lda OUT+23
         ldy OUT+24
         jsr give
-        tii ended,TEXT+40,8
+        tii ended,TEXT+35,8
 stop:   bra stop
 
 ; A and Y as four digits and a space
@@ -136,11 +136,11 @@ screen: stz $0400
         stz $0403
         clx
 regs:   lda setting,x
-        sta $0000
+        sta abs:$0000
         lda setting+1,x
-        sta $0002
+        sta abs:$0002
         lda setting+2,x
-        sta $0003
+        sta abs:$0003
         inx
         inx
         inx
