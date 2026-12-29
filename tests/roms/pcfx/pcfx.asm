@@ -601,7 +601,7 @@ start:
         call print
         mov #VARS, r6
         ld.w SAMPLES[r6], r10
-        movea 9, r0, r12
+        movea 8, r0, r12
         mov 1, r13
         call hex
         mov 8, r1                        ; the first track, with its subcode

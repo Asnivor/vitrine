@@ -463,8 +463,7 @@ private:
 
   // ---- memory ----
   [[nodiscard]] static std::uint32_t extend(std::uint32_t value, unsigned bits) {
-    const std::uint32_t sign = 1U << (bits - 1);
-    return (value ^ sign) - sign;
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(value << (32 - bits)) >> (32 - bits));
   }
   void load(std::uint32_t code, int bytes, bool port) {
     const std::uint32_t address = operand_address(code, bytes);

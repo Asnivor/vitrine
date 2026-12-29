@@ -37,7 +37,13 @@ together, as the real one does.
   transfer, samples, subcode, both pads; without a disc the narrower dots, 262 lines and a mouse.
 - `[pcfx]`: the interrupt levels, the timer, the sockets, a state's replay, and three local discs.
 
+- Thirteen discs, a look at each on 29 December 2026: Battle Heat, Boundary Gate, Zeroigar, Farland Story, Der Langrisser, Lunatic Dawn, Miraculum,
+  Return to Zork, Shanghai, Sparkling Feather, Super Power League and Team Innocent reach their titles or go into the game. Same Game FX says that it
+  needs an adapter, as it is for the PC-FXGA.
+
 ## Open
+
+- Chip-chan Kick! shows its picture in bands that lie in the wrong places.
 
 - What the processor waits for the picture's memories, and the drive's seek times, which are a guess.
 - The smoothing of a packed picture's colours, and moving it against the sync.

@@ -1,0 +1,1115 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2025 StrikerX3 and Ymir contributors
+// Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/vdp/{vdp.cpp,renderer/vdp_renderer_sw.cpp},
+// include/ymir/hw/vdp/{vdp2_regs.hpp,vdp2_defs.hpp,vdp_state.hpp}
+// Modifications: Copyright (C) 2026 Vitrine contributors
+
+// The VDP2's picture, a line at a time: which memory each plane may read, what each has in the line, and all of them
+// over each other.
+
+#include "devices/video/saturn_vdp2/vdp2.h"
+
+#include <algorithm>
+#include <bit>
+#include <utility>
+
+namespace vitrine::devices {
+
+namespace {
+
+constexpr std::uint32_t kNothing = 0xFFFFFFFF;
+
+// `count` bits of `value` from `from` on, with their sign.
+[[nodiscard]] constexpr std::int32_t signed_bits(std::uint32_t value, unsigned from, unsigned count) {
+  return static_cast<std::int32_t>(value << (32 - from - count)) >> (32 - count);
+}
+
+// Red is in the low byte, then green and blue.
+[[nodiscard]] constexpr std::uint32_t widened(std::uint16_t colour) {
+  return static_cast<std::uint32_t>(colour & 0x8000) << 16 | static_cast<std::uint32_t>(colour & 0x7C00) << 9 |
+         static_cast<std::uint32_t>(colour & 0x03E0) << 6 | static_cast<std::uint32_t>(colour & 0x001F) << 3;
+}
+
+[[nodiscard]] constexpr std::uint32_t averaged(std::uint32_t one, std::uint32_t other) {
+  return (one & other) + ((one ^ other) >> 1 & 0x7F7F7F7F);
+}
+
+template <class Mix>
+[[nodiscard]] std::uint32_t mixed(std::uint32_t top, std::uint32_t below, Mix&& mix) {
+  std::uint32_t result = 0;
+  for (const unsigned part : {0U, 8U, 16U})
+    result |= static_cast<std::uint32_t>(
+                  std::clamp(mix(static_cast<int>(top >> part & 0xFF), static_cast<int>(below >> part & 0xFF)), 0, 255))
+              << part;
+  return result;
+}
+
+// What the data in the frame buffer say with each of the sixteen types of sprite.
+struct SpriteType {
+  std::uint8_t colour, ratio, ratio_bits, priority, priority_bits;
+  bool shade;
+  std::uint8_t pattern; // how many bits are compared with those of a shadow
+};
+constexpr std::array<SpriteType, 16> kSpriteTypes{{{11, 11, 3, 14, 2, false, 11},
+                                                   {11, 11, 2, 13, 3, false, 11},
+                                                   {11, 11, 3, 14, 1, true, 11},
+                                                   {11, 11, 2, 13, 2, true, 11},
+                                                   {10, 10, 3, 13, 2, true, 10},
+                                                   {11, 11, 1, 12, 3, true, 11},
+                                                   {10, 10, 2, 12, 3, true, 10},
+                                                   {9, 9, 3, 12, 3, true, 9},
+                                                   {7, 0, 0, 7, 1, false, 7},
+                                                   {6, 6, 1, 7, 1, false, 6},
+                                                   {6, 0, 0, 6, 2, false, 6},
+                                                   {6, 6, 2, 0, 0, false, 6},
+                                                   {8, 0, 0, 7, 1, false, 8},
+                                                   {8, 6, 1, 7, 1, false, 8},
+                                                   {8, 0, 0, 6, 2, false, 8},
+                                                   {8, 6, 2, 0, 0, false, 8}}};
+
+// The bit of a register that has one for each plane: the turned plane's comes after those of the scrolled ones.
+[[nodiscard]] constexpr unsigned place_of(unsigned plane) { return plane == 0 ? 4 : plane - 1; }
+
+} // namespace
+
+// ---- who may read the memory when ----
+
+// Each bank of memory gives its eight accesses in the time of eight dots (four in a picture of 640 or 704) to those
+// that the registers name. A plane without enough of them has nothing, and one whose accesses come in a bad order has
+// it late.
+void SaturnVdp2::find_accesses() {
+  accesses_stale_ = false;
+  const auto access = [&](unsigned bank, unsigned slot) {
+    return static_cast<unsigned>(reg(0x10 + bank * 4 + (slot >> 2) * 2)) >> (12 - (slot & 3) * 4) & 15;
+  };
+  const bool high = bits(0x00, 1, 2) != 0, split_a = bit(0x0E, 8), split_b = bit(0x0E, 9);
+  const unsigned slots = high ? 4 : 8;
+  const auto whole = [&](unsigned bank) { return (bank == 1 && !split_a) || (bank == 3 && !split_b); };
+  const auto bitmap = [&](unsigned plane) { return plane < 2 && bit(0x28, plane * 8 + 1); };
+  const auto big = [&](unsigned plane) { return plane < 2 ? bit(0x28, plane * 8) : bit(0x2A, (plane - 2) * 4); };
+
+  for (unsigned plane = 0; plane < kPlanes; ++plane) {
+    late_[plane].fill(false);
+    ahead_[plane].fill(0);
+    names_[plane].fill(false);
+    dots_read_[plane].fill(false);
+  }
+  std::array<unsigned, 4> names{}, dots{};
+  std::array<std::array<unsigned, 4>, 4> names_of{}, dots_of{};
+  std::array<int, 4> first{-1, -1, -1, -1};
+  std::array<unsigned, 4> first_half{};
+  std::array<std::array<bool, 4>, 4> found{};
+  for (unsigned slot = 0; slot < slots; ++slot) {
+    for (unsigned bank = 0; bank < 4; ++bank) {
+      const unsigned who = access(bank, slot), plane = who & 3;
+      if (whole(bank) || who >= 8)
+        continue;
+      if (who < 4) {
+        names[plane] |= 1U << slot;
+        names_of[plane][bank] |= 1U << slot;
+        continue;
+      }
+      dots[plane] |= 1U << slot;
+      dots_of[plane][bank] |= 1U << slot;
+      if (!bitmap(plane) || !high)
+        continue;
+      if (first[plane] < 0) {
+        first[plane] = static_cast<int>(slot);
+        first_half[plane] = bank >> 1;
+      } else if (!found[plane][bank] && static_cast<int>(slot) > first[plane] && bank >> 1 != first_half[plane]) {
+        ahead_[plane + 1][bank] = 8;
+      }
+      found[plane][bank] = true;
+    }
+  }
+
+  const bool turned = bit(0x20, 4), both_turned = bit(0x20, 5);
+  const unsigned first_scrolled = both_turned ? 1 : 0;
+  std::array<unsigned, 4> needed{};
+  constexpr std::array<unsigned, 8> kNeeded{1, 2, 4, 4, 8, 8, 8, 8};
+  needed[0] = kNeeded[bits(0x28, 4, 3)];
+  needed[1] = kNeeded[bits(0x28, 12, 2)];
+  needed[2] = kNeeded[bits(0x2A, 1, 1)];
+  needed[3] = kNeeded[bits(0x2A, 5, 1)];
+
+  for (unsigned plane = first_scrolled; plane < 4; ++plane) {
+    if (bitmap(plane) || names[plane] == 0 || dots[plane] == 0 || (plane < 2 && (names[plane] & 1) != 0))
+      continue;
+    const auto name = static_cast<unsigned>(std::countr_zero(names[plane]));
+    std::array<bool, 4>& late = late_[plane + 1];
+    if (high) {
+      constexpr std::array<std::array<unsigned, 4>, 2> kGood{{{0x7, 0xE, 0xD, 0xB}, {0x7, 0xE, 0xC, 0x8}}};
+      if (name < 4 && (dots[plane] < names[plane] || (dots[plane] & kGood[big(plane) ? 1 : 0][name]) == 0))
+        late.fill(true);
+      continue;
+    }
+    constexpr std::array<unsigned, 8> kGood{0xF7, 0xEF, 0xCF, 0x8F, 0x0F, 0x0E, 0x0C, 0x08};
+    const bool enough = static_cast<unsigned>(std::popcount(dots[plane] & kGood[name])) >= needed[plane];
+    for (unsigned bank = 0; bank < 4; ++bank) {
+      const unsigned here = dots_of[plane][bank], name_here = names_of[plane][bank];
+      if (here == 0 || (here & kGood[name]) != 0 || (enough && name_here == 0))
+        continue;
+      if ((here & ~kGood[name]) >= 0x10) {
+        if (!big(plane))
+          late.fill(true);
+      } else if (static_cast<int>(name) < std::countr_zero(dots[plane])) {
+        if (name_here == 0 || (here & kGood[static_cast<unsigned>(std::countr_zero(name_here))]) == 0)
+          ahead_[plane + 1].fill(8);
+      } else {
+        late.fill(true);
+      }
+    }
+  }
+
+  for (unsigned bank = 0; bank < 4; ++bank) {
+    const unsigned turned_use = bits(0x0E, bank * 2, 2); // 1 coefficients, 2 patterns, 3 dots
+    if (turned && (!both_turned || bank < 2)) {
+      names_[0][bank] = turned_use == 2;
+      dots_read_[0][bank] = turned_use == 3;
+    }
+    if (both_turned) {
+      names_[1][bank] = bank == 3;
+      dots_read_[1][bank] = bank == 2;
+    }
+    for (unsigned plane = first_scrolled; plane < 4; ++plane) {
+      if (!bit(0x20, plane) || (both_turned && bank >= 2) || (turned && turned_use != 0) || needed[plane] > slots ||
+          static_cast<unsigned>(std::popcount(dots[plane])) < needed[plane])
+        continue;
+      for (unsigned slot = 0; slot < slots; ++slot) {
+        names_[plane + 1][bank] = names_[plane + 1][bank] || access(bank, slot) == plane;
+        dots_read_[plane + 1][bank] = dots_read_[plane + 1][bank] || access(bank, slot) == plane + 4;
+      }
+    }
+  }
+  for (unsigned plane = 0; plane < kPlanes; ++plane) {
+    for (const unsigned bank : {1U, 3U}) {
+      if (!whole(bank))
+        continue;
+      names_[plane][bank] = names_[plane][bank - 1];
+      dots_read_[plane][bank] = dots_read_[plane][bank - 1];
+      ahead_[plane][bank] = ahead_[plane][bank - 1];
+    }
+  }
+  find_cell_scroll();
+}
+
+// The table of each column's scrolling is shared by two planes. What is read late counts for the next column.
+void SaturnVdp2::find_cell_scroll() {
+  cell_scroll_step_ = 0;
+  cell_scroll_first_ = {};
+  cell_scroll_late_ = cell_scroll_twice_ = {};
+  for (unsigned slot = 0; slot < 8; ++slot) {
+    for (unsigned plane = 0; plane < 2; ++plane) {
+      bool read = false;
+      for (unsigned bank = 0; bank < 4; ++bank)
+        read = read ||
+               (reg(0x10 + bank * 4 + (slot >> 2) * 2) >> (12 - (slot & 3) * 4) & 15) == static_cast<int>(12 + plane);
+      if (!read || !bit(0x9A, plane * 8))
+        continue;
+      cell_scroll_first_[plane] = cell_scroll_step_;
+      cell_scroll_step_ += 4;
+      cell_scroll_late_[plane] = slot >= 3;
+      cell_scroll_twice_[plane] = plane == 0 && slot >= 2;
+    }
+  }
+}
+
+// ---- the planes, as the registers have them ----
+
+bool SaturnVdp2::plane_on(unsigned plane) const {
+  const bool turned = bit(0x20, 4), both = turned && bit(0x20, 5);
+  if (plane == 0)
+    return turned;
+  if (both)
+    return plane == 1;
+  // Planes of many colours take the accesses of others.
+  const unsigned first = bits(0x28, 4, 3), second = bits(0x28, 12, 2);
+  switch (plane) {
+  case 1:
+    return bit(0x20, 0) || bit(0x20, 5);
+  case 2:
+    return bit(0x20, 1) && first != 4;
+  case 3:
+    return bit(0x20, 2) && first < 2;
+  default:
+    return bit(0x20, 3) && first != 4 && second < 2;
+  }
+}
+
+void SaturnVdp2::read_planes() {
+  constexpr std::array<std::uint32_t, 16> kMasks{0x7F,  0x7E,  0x7E,  0x7C,  0x3F, 0x3E, 0x3E, 0x3C,
+                                                 0x1FF, 0x1FE, 0x1FE, 0x1FC, 0xFF, 0xFE, 0xFE, 0xFC};
+  constexpr std::array<unsigned, 4> kPage{13, 14, 11, 12};
+  const auto page = [&](const Plane& plane, unsigned size, unsigned map) {
+    const unsigned kind = (plane.big_cells ? 2 : 0) | (plane.two_words ? 1 : 0);
+    return (map & kMasks[kind * 4 + size]) << kPage[kind];
+  };
+  for (unsigned index = 0; index < kPlanes; ++index) {
+    Plane& plane = planes_[index];
+    plane.on = plane_on(index);
+    if (!plane.on)
+      continue;
+    const unsigned at = place_of(index), scrolled = index - 1;
+    const unsigned control = index == 0 ? 0x2A : index < 3 ? 0x28 : 0x2A;
+    const unsigned shift = index == 0 ? 8 : index < 3 ? scrolled * 8 : (index - 3) * 4;
+    plane.big_cells = bit(control, shift);
+    plane.bitmap = index < 3 && bit(control, shift + 1);
+    const unsigned size = index == 0 ? bits(control, 10, 1) : index < 3 ? bits(control, shift + 2, 2) : 0;
+    plane.width = size >= 2 ? 1024 : 512;
+    plane.height = (size & 1) != 0 ? 512 : 256;
+    const unsigned format = index == 0   ? bits(control, 12, 3)
+                            : index == 1 ? bits(control, 4, 3)
+                            : index == 2 ? bits(control, 12, 2)
+                                         : bits(control, shift + 1, 1);
+    plane.format = static_cast<Format>(std::min(format, 4U));
+    const std::uint16_t supplement = reg(index == 0 ? 0x38 : 0x30 + scrolled * 2);
+    plane.supplement = supplement;
+    plane.two_words = (supplement & 0x8000) == 0;
+    plane.extended = (supplement & 0x4000) != 0;
+    const unsigned bitmap_register = index == 0 ? 0x2E : 0x2C, bitmap_shift = index == 2 ? 8 : 0;
+    plane.bitmap_palette = bits(bitmap_register, bitmap_shift, 3) << 8;
+    plane.bitmap_calculates = bit(bitmap_register, bitmap_shift + 4);
+    plane.bitmap_priority = bit(bitmap_register, bitmap_shift + 5);
+    plane.clear = !bit(0x20, 8 + at);
+    plane.mosaic = bit(0x22, at);
+    plane.codes = static_cast<std::uint8_t>(bit(0x24, at) ? reg(0x26) >> 8 : reg(0x26) & 0xFF);
+    plane.line_colour = bit(0xE8, at);
+    plane.shadowed = bit(0xE2, at);
+    plane.calculates = bit(0xEC, at);
+    plane.priority_mode = static_cast<std::uint8_t>(bits(0xEA, at * 2, 2));
+    plane.calculation_mode = static_cast<std::uint8_t>(bits(0xEE, at * 2, 2));
+    const unsigned pair = index == 0 ? 4 : scrolled >> 1 << 1, half = index == 0 ? 0 : (scrolled & 1) * 8;
+    plane.priority = static_cast<std::uint8_t>(bits(0xF8 + pair, half, 3));
+    plane.ratio = static_cast<std::uint8_t>(bits(0x108 + pair, half, 5) ^ 31);
+    plane.colours = index == 0 ? bits(0xE6, 0, 3) << 8 : bits(0xE4, scrolled * 4, 3) << 8;
+    const unsigned windows = index == 0 ? 0xD4 : 0xD0 + (scrolled >> 1) * 2;
+    plane.windows = {static_cast<std::uint8_t>(bits(windows, half, 8)), true};
+    plane.reads_names = names_[index];
+    plane.reads_dots = dots_read_[index];
+    plane.late = late_[index];
+    plane.ahead = ahead_[index];
+    if (index > 0) {
+      for (unsigned map = 0; map < 4; ++map)
+        pages_[scrolled][map] =
+            page(plane, bits(0x3A, scrolled * 2, 2),
+                 bits(0x3C, scrolled * 4, 3) << 6 | bits(0x40 + scrolled * 4 + (map >> 1) * 2, (map & 1) * 8, 6));
+    }
+    if (index < 2) {
+      for (unsigned by = 0; by < 2; ++by)
+        for (unsigned map = 0; map < 16; ++map)
+          turned_pages_[by][index][map] =
+              page(plane, bits(0x3A, 8 + by * 4, 2),
+                   bits(0x3E, by * 4, 3) << 6 | bits(0x50 + by * 16 + (map >> 1) * 2, (map & 1) * 8, 6));
+    }
+  }
+}
+
+// ---- how the planes lie in the line ----
+
+void SaturnVdp2::scroll_line(unsigned plane) {
+  Scrolled& scrolled = scrolled_[plane];
+  if (plane >= 2) {
+    scrolled.step = 0x100;
+    return;
+  }
+  const unsigned at = plane * 8;
+  scrolled.step = bits(0x78 + plane * 16, 0, 3) << 8 | bits(0x7A + plane * 16, 8, 8);
+  if ((static_cast<unsigned>(y_) & ((1U << bits(0x9A, at + 4, 2)) - 1)) != 0)
+    return;
+  const auto next = [&](unsigned count) {
+    const std::uint32_t value = long_word(scrolled.table) >> 8 & ((1U << count) - 1);
+    scrolled.table += 4;
+    return value;
+  };
+  const int times = double_density() && (y_ > 0 || odd_) ? 2 : 1;
+  for (int time = 0; time < times; ++time) {
+    if (bit(0x9A, at + 1))
+      scrolled.x = next(19);
+    if (bit(0x9A, at + 2))
+      scrolled.y = next(19);
+    if (bit(0x9A, at + 3))
+      scrolled.step = next(11);
+  }
+}
+
+bool SaturnVdp2::has_coefficient(unsigned which, std::uint32_t at) const {
+  if (bit(0x0E, 15)) // they are among the colours
+    return true;
+  const std::uint32_t address = (at >> 10) * 4 >> (bit(0xB4, which * 8 + 1) ? 1 : 0);
+  unsigned bank = address >> 17 & 3;
+  if ((bank == 1 && !bit(0x0E, 8)) || (bank == 3 && !bit(0x0E, 9)))
+    --bank;
+  return bits(0x0E, bank * 2, 2) == 1;
+}
+
+SaturnVdp2::Coefficient SaturnVdp2::coefficient(unsigned which, std::uint32_t at) const {
+  const bool colours = bit(0x0E, 15), centre = bits(0xB4, which * 8 + 2, 2) == 3;
+  const std::uint32_t offset = at >> 10;
+  if (bit(0xB4, which * 8 + 1)) {
+    const std::uint16_t data = colours ? read_colour(offset * 2 | 0x800) : word(offset * 2);
+    return {signed_bits(data, 0, 15) * (centre ? 1 << 14 : 1 << 6), 0, (data & 0x8000) != 0};
+  }
+  const std::uint32_t place = offset * 4 | 0x800;
+  const std::uint32_t data =
+      colours ? static_cast<std::uint32_t>(read_colour(place)) << 16 | read_colour(place + 2) : long_word(offset * 4);
+  const auto value = static_cast<std::uint32_t>(signed_bits(data, 0, 24)) << (centre ? 8 : 0);
+  return {static_cast<std::int32_t>(value), static_cast<std::uint8_t>(data >> 24 & 0x7F), data >> 31 != 0};
+}
+
+// Where each dot of the line lies on a turned plane, by the two tables of parameters.
+void SaturnVdp2::turn_line() {
+  const std::uint32_t base = table_address(0xBC) & 0xFFF7C;
+  const int dots = wide() ? dots_ / 2 : dots_;
+  bool by_dot = bit(0x0E, 15);
+  for (unsigned bank = 0; bank < 4; ++bank)
+    by_dot = by_dot || (bits(0x0E, bank * 2, 2) == 1 && ((bank & 1) == 0 || bit(0x0E, 8 + (bank >> 1))));
+  const std::uint32_t line_colours =
+      word(table_address(0xA8) + (bit(0xA8, 15) ? static_cast<std::uint32_t>(y_) * 2 : 0)) & 0x780U;
+
+  for (unsigned which = 0; which < 2; ++which) {
+    const auto table = [&](std::uint32_t offset) { return long_word(base + which * 0x80 + offset); };
+    const auto place = [&](std::uint32_t offset) { return signed_bits(word(base + which * 0x80 + offset), 0, 14); };
+    Turned& turned = turned_[which];
+    TurnedLine& line = turned_lines_[which];
+    const unsigned again = which * 8;
+    const auto starts = [&](unsigned what) {
+      const bool read = y_ == 0 || bit(0xB2, again + what);
+      registers_[0xB2 / 2] = static_cast<std::uint16_t>(reg(0xB2) & ~(1U << (again + what)));
+      return read;
+    };
+    const std::int32_t start_x = signed_bits(table(0x00), 6, 23), start_y = signed_bits(table(0x04), 6, 23);
+    const std::int32_t start_z = signed_bits(table(0x08), 6, 23);
+    const std::int32_t down_x = signed_bits(table(0x0C), 6, 13), down_y = signed_bits(table(0x10), 6, 13);
+    const std::int32_t across_x = signed_bits(table(0x14), 6, 13), across_y = signed_bits(table(0x18), 6, 13);
+    turned.x = starts(0) ? start_x : turned.x + down_x;
+    turned.y = starts(1) ? start_y : turned.y + down_y;
+    turned.coefficient = starts(2) ? (bits(0xB6, which * 8, 3) << 26) + (table(0x54) >> 6)
+                                   : turned.coefficient + static_cast<std::uint32_t>(signed_bits(table(0x58), 6, 20));
+
+    std::array<std::int64_t, 6> matrix{};
+    for (unsigned at = 0; at < 6; ++at)
+      matrix[at] = signed_bits(table(0x1C + at * 4), 6, 14);
+    const std::int64_t view_x = place(0x34), view_y = place(0x36), view_z = place(0x38);
+    const std::int64_t centre_x = place(0x3C), centre_y = place(0x3E), centre_z = place(0x40);
+    const std::int64_t from_x = turned.x - view_x * 1024, from_y = turned.y - view_y * 1024,
+                       from_z = start_z - view_z * 1024;
+    const auto product = [&](unsigned row, std::int64_t x, std::int64_t y, std::int64_t z) {
+      return matrix[row] * x + matrix[row + 1] * y + matrix[row + 2] * z;
+    };
+    auto x = static_cast<std::int32_t>(product(0, from_x, from_y, from_z) >> 10);
+    auto y = static_cast<std::int32_t>(product(3, from_x, from_y, from_z) >> 10);
+    auto shift_x = static_cast<std::int32_t>(product(0, view_x - centre_x, view_y - centre_y, view_z - centre_z) +
+                                             centre_x * 1024 + signed_bits(table(0x44), 6, 24));
+    const auto shift_y = static_cast<std::int32_t>(product(3, view_x - centre_x, view_y - centre_y, view_z - centre_z) +
+                                                   centre_y * 1024 + signed_bits(table(0x48), 6, 24));
+    const auto step_x = static_cast<std::int32_t>(product(0, across_x, across_y, 0) >> 10);
+    const auto step_y = static_cast<std::int32_t>(product(3, across_x, across_y, 0) >> 10);
+    std::int64_t scale_x = signed_bits(table(0x4C), 0, 24), scale_y = signed_bits(table(0x50), 0, 24);
+
+    const bool uses = bit(0xB4, which * 8), coloured = bit(0xB4, which * 8 + 4);
+    const unsigned what = bits(0xB4, which * 8 + 2, 2);
+    std::uint32_t at = turned.coefficient;
+    const auto along = static_cast<std::uint32_t>(signed_bits(table(0x5C), 6, 20));
+    Coefficient factor{0, 0, true};
+    if (uses && (!by_dot || has_coefficient(which, at)))
+      factor = coefficient(which, at);
+    for (int dot = 0; dot < dots; ++dot) {
+      const auto to = static_cast<std::size_t>(dot);
+      if (uses) {
+        if (what == 0 || what == 1)
+          scale_x = factor.value;
+        if (what == 0 || what == 2)
+          scale_y = factor.value;
+        if (what == 3)
+          shift_x = static_cast<std::int32_t>(static_cast<std::uint32_t>(factor.value) << 2);
+        line.clear[to] = factor.clear;
+        if (coloured)
+          line.line_colour[to] = colour_at(line_colours | factor.line_colour);
+        if (by_dot) {
+          at += along;
+          if (has_coefficient(which, at))
+            factor = coefficient(which, at);
+        }
+      }
+      line.x[to] = static_cast<std::int32_t>((scale_x * x >> 16) + shift_x) >> 10;
+      line.y[to] = static_cast<std::int32_t>((scale_y * y >> 16) + shift_y) >> 10;
+      x += step_x;
+      y += step_y;
+    }
+    if (which == 0 && sprites_.rotated()) {
+      std::int32_t sprite_x = start_x + y_ * down_x, sprite_y = start_y + y_ * down_y;
+      for (std::size_t dot = 0; dot < static_cast<std::size_t>(dots); ++dot) {
+        line.sprite_x[dot] = sprite_x >> 10;
+        line.sprite_y[dot] = sprite_y >> 10;
+        sprite_x += across_x;
+        sprite_y += across_y;
+      }
+    }
+  }
+}
+
+// ---- windows ----
+
+// Which dots of the line are in what the two windows, and that of the sprites, leave out.
+void SaturnVdp2::window(Windows windows, Row<bool>& inside) const {
+  const auto end = inside.begin() + dots_;
+  if ((windows.bits & (windows.sprites ? 0x2A : 0x0A)) == 0) {
+    std::fill(inside.begin(), end, false);
+    return;
+  }
+  const bool any = (windows.bits & 0x80) == 0; // or else all of them
+  std::fill(inside.begin(), end, !any);
+  const int line = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
+  const int twice = bits(0x00, 6, 2) == 2 ? 2 : 1;
+  for (unsigned index = 0; index < 2; ++index) {
+    if ((windows.bits >> (index * 2 + 1) & 1) == 0)
+      continue;
+    const bool outside = (windows.bits >> (index * 2) & 1) != 0;
+    const unsigned at = 0xC0 + index * 8;
+    const int top = static_cast<std::int16_t>(reg(at + 2)) * twice,
+              bottom = static_cast<std::int16_t>(reg(at + 6)) * twice;
+    if (line < top || line > bottom) {
+      if (any == outside) {
+        std::fill(inside.begin(), end, any);
+        return;
+      }
+      continue;
+    }
+    int left = static_cast<std::int16_t>(reg(at)), right = static_cast<std::int16_t>(reg(at + 4));
+    if (bit(0xD8 + index * 4, 15)) {
+      const std::uint32_t table = (table_address(0xD8 + index * 4) & ~3U) + static_cast<std::uint32_t>(line) * 4;
+      left = static_cast<std::int16_t>(word(table));
+      right = static_cast<std::int16_t>(word(table + 2));
+    }
+    left = std::max(left, 0);
+    if (right < 0) {
+      if (left >= right)
+        left = 0x3FF;
+      right = 0;
+    }
+    if (bits(0x00, 0, 3) < 2) {
+      left >>= 1;
+      right >>= 1;
+    }
+    if (outside != any) {
+      right = std::min(right, dots_ - 1);
+      if (left <= right)
+        std::fill(inside.begin() + left, inside.begin() + right + 1, any);
+    } else {
+      std::fill(inside.begin(), inside.begin() + std::min(left, dots_), any);
+      if (right + 1 < dots_)
+        std::fill(inside.begin() + right + 1, end, any);
+    }
+  }
+  if (windows.sprites && (windows.bits & 0x20) != 0) {
+    const bool outside = (windows.bits & 0x10) != 0;
+    for (std::size_t x = 0; x < static_cast<std::size_t>(dots_); ++x) {
+      const bool in = sprite_shade_[x] != outside;
+      inside[x] = any ? inside[x] || in : inside[x] && in;
+    }
+  }
+}
+
+// ---- the sprites ----
+
+void SaturnVdp2::draw_sprite_dot(unsigned x, std::uint32_t place, const Row<bool>& window) {
+  Layer& layer = layers_[kSprites];
+  layer.priority[x] = 0;
+  layer.calculates[x] = false;
+  sprite_shade_[x] = false;
+  sprite_shadow_[x] = false;
+  sprite_clear_[x] = true;
+  if (window[x])
+    return;
+  const std::span<const std::uint8_t> frame = sprites_.shown();
+  const unsigned type = bits(0xE0, 0, 4);
+  const bool windows = bit(0xE0, 4);
+  const std::uint32_t pair = place * 2 & (SaturnVdp1::kFrame - 2);
+  const auto wide_data = static_cast<std::uint16_t>(frame[pair] << 8 | frame[pair + 1]);
+  if (bit(0xE0, 5) && (wide_data & 0x8000) != 0) { // a colour of its own among those of the palette
+    if (type >= 8 ? (wide_data & 0xFF) == 0 : type >= 2 && windows && (wide_data & 0x7FFF) == 0)
+      return;
+    layer.colour[x] = widened(wide_data);
+    layer.priority[x] = static_cast<std::uint8_t>(bits(0xF0, 0, 3));
+    sprite_ratio_[x] = static_cast<std::uint8_t>(bits(0x100, 0, 5) ^ 31);
+    sprite_clear_[x] = false;
+    return;
+  }
+  std::uint16_t data = wide_data;
+  if (sprites_.bytes())
+    data = static_cast<std::uint16_t>(frame[place & (SaturnVdp1::kFrame - 1)] | (type < 8 ? 0xFF00 : 0));
+  const SpriteType& means = kSpriteTypes[type];
+  const auto part = [&](unsigned from, unsigned count) {
+    return static_cast<unsigned>(data) >> from & ((1U << count) - 1);
+  };
+  const bool shade = means.shade && (data & 0x8000) != 0;
+  sprite_shade_[x] = shade;
+  if (windows && bit(0xD4, 13) && shade != bit(0xD4, 12)) {
+    sprite_shade_[x] = true;
+    return;
+  }
+  const bool nothing = (data & 0x7FFF) == 0;
+  sprite_clear_[x] = nothing;
+  sprite_shadow_[x] = !nothing && part(0, means.pattern) == (1U << means.pattern) - 2;
+  const unsigned priority = part(means.priority, means.priority_bits), ratio = part(means.ratio, means.ratio_bits);
+  layer.colour[x] = colour_at((bits(0xE6, 4, 3) << 8) + part(0, means.colour));
+  if (!nothing || shade)
+    layer.priority[x] = static_cast<std::uint8_t>(bits(0xF0 + (priority & 6), (priority & 1) * 8, 3));
+  layer.calculates[x] = true; // it has a colour of the palette
+  sprite_ratio_[x] = static_cast<std::uint8_t>(bits(0x100 + (ratio & 6), (ratio & 1) * 8, 5) ^ 31);
+}
+
+void SaturnVdp2::draw_sprites() {
+  Row<bool> outside;
+  window({static_cast<std::uint8_t>(bits(0xD4, 8, 8)), false}, outside);
+  const unsigned mode = bits(0x00, 0, 3);
+  const bool doubled = (mode & 4) != 0 || (!sprites_.hdtv() && !sprites_.bytes() && (mode & 6) == 2);
+  const bool halved = !sprites_.hdtv() && sprites_.bytes() && (mode & 6) == 0;
+  const std::int32_t width = sprites_.bytes() && !sprites_.rotated() && !sprites_.hdtv() ? 1024 : 512;
+  const std::int32_t height = sprites_.hdtv() || (sprites_.rotated() && sprites_.bytes()) ? 512 : 256;
+  const unsigned step = doubled ? 2 : 1;
+  for (unsigned x = 0; x < static_cast<unsigned>(dots_); x += step) {
+    const auto at = static_cast<std::int32_t>(x / step);
+    std::int32_t from_x = halved ? at * 2 : at, from_y = y_;
+    if (sprites_.rotated()) {
+      const std::size_t turned = std::min<std::size_t>(static_cast<std::size_t>(at), 351);
+      from_x = turned_lines_[0].sprite_x[turned];
+      from_y = turned_lines_[0].sprite_y[turned];
+    }
+    if (from_x < 0 || from_x >= width || from_y < 0 || (sprites_.rotated() && from_y >= height)) {
+      layers_[kSprites].priority[x] = 0;
+      sprite_shade_[x] = sprite_shadow_[x] = false;
+      sprite_clear_[x] = true;
+    } else {
+      draw_sprite_dot(x, static_cast<std::uint32_t>(from_y * width + from_x), outside);
+    }
+    if (doubled) {
+      Layer& layer = layers_[kSprites];
+      layer.colour[x + 1] = layer.colour[x];
+      layer.priority[x + 1] = layer.priority[x];
+      layer.calculates[x + 1] = layer.calculates[x];
+      sprite_shade_[x + 1] = sprite_shade_[x];
+      sprite_shadow_[x + 1] = sprite_shadow_[x];
+      sprite_clear_[x + 1] = sprite_clear_[x];
+      sprite_ratio_[x + 1] = sprite_ratio_[x];
+    }
+  }
+}
+
+// ---- the planes' dots ----
+
+template <SaturnVdp2::Format kFormat>
+SaturnVdp2::Dot SaturnVdp2::dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t at,
+                                std::uint32_t palette, bool calculates, bool priority, bool bitmap) const {
+  constexpr unsigned kHalves = kFormat == Format::Colours16    ? 1
+                               : kFormat == Format::Colours256 ? 2
+                               : kFormat == Format::Rgb888     ? 8
+                                                               : 4;
+  const std::uint32_t address = base + (at * kHalves >> 1);
+  if (const std::uint32_t piece = address & ~7U; piece != fetch.address) { // eight bytes at a time
+    fetch.address = piece;
+    const unsigned bank = address >> 17 & 3;
+    fetch.readable = plane.reads_dots[bank];
+    fetch.from = (piece + (bitmap ? plane.ahead[bank] : 0)) & (kMemory - 8);
+  }
+  const std::uint32_t place = fetch.from | (address & 7);
+  std::uint32_t data = 0;
+  if (fetch.readable) {
+    if constexpr (kFormat == Format::Colours16)
+      data = static_cast<std::uint32_t>(memory_[place]) >> ((at & 1) != 0 ? 0 : 4) & 15;
+    else if constexpr (kFormat == Format::Colours256)
+      data = memory_[place];
+    else if constexpr (kFormat == Format::Rgb888)
+      data = long_word(place);
+    else
+      data = word(place);
+  }
+  Dot result{0, 0, false};
+  unsigned code = 7;
+  bool marked = true;
+  if constexpr (kFormat == Format::Rgb555 || kFormat == Format::Rgb888) {
+    constexpr std::uint32_t kSeen = kFormat == Format::Rgb555 ? 0x8000 : 0x80000000;
+    if (plane.clear && (data & kSeen) == 0)
+      return result;
+    result.colour = kFormat == Format::Rgb555 ? widened(static_cast<std::uint16_t>(data)) : data;
+  } else {
+    if constexpr (kFormat == Format::Colours2048)
+      data &= 0x7FF;
+    if (plane.clear && data == 0)
+      return result;
+    code = data >> 1 & 7;
+    const std::uint32_t colour = kFormat == Format::Colours16    ? palette | data
+                                 : kFormat == Format::Colours256 ? (palette & 0x700) | data
+                                                                 : data;
+    result.colour = colour_at((plane.colours + colour) & (colour_mode() == 1 ? 0x7FFU : 0x3FFU));
+    marked = result.colour >> 31 != 0;
+  }
+  const bool special = (plane.codes >> code & 1) != 0;
+  if (plane.calculates) {
+    switch (plane.calculation_mode) {
+    case 0:
+      result.calculates = true;
+      break;
+    case 1:
+      result.calculates = calculates;
+      break;
+    case 2:
+      result.calculates = calculates && special;
+      break;
+    default:
+      result.calculates = marked;
+      break;
+    }
+  }
+  result.priority = plane.priority;
+  if (plane.priority_mode == 1) {
+    result.priority = static_cast<std::uint8_t>((plane.priority & 6) | (priority ? 1 : 0));
+  } else if (plane.priority_mode == 2) {
+    constexpr bool kPalette = kFormat != Format::Rgb555 && kFormat != Format::Rgb888;
+    result.priority = static_cast<std::uint8_t>((plane.priority & 6) | (kPalette && priority && special ? 1 : 0));
+  }
+  return result;
+}
+
+// Patterns of two words have the number of their first cell in bits 0 to 14, the palette from 16 on, and from 28 on
+// whether they are calculated with, their priority and whether they are mirrored in either direction. Those of one word
+// have the rest from a register.
+std::uint32_t SaturnVdp2::one_word_pattern(const Plane& plane, std::uint16_t data) const {
+  const unsigned more = plane.extended ? 2 : 0, low = plane.big_cells ? 2 : 0;
+  const std::uint32_t supplement = plane.supplement & 31U;
+  std::uint32_t cell = (data & ((0x400U << more) - 1)) << low | supplement >> (low + more) << (10 + low + more);
+  if (plane.big_cells)
+    cell |= supplement & 3;
+  const std::uint32_t palette = plane.format == Format::Colours16
+                                    ? static_cast<std::uint32_t>(data >> 12) | (plane.supplement >> 5 & 7U) << 4
+                                    : (data >> 12 & 7U) << 4;
+  const std::uint32_t mirrored = plane.extended ? 0 : (data >> 10 & 3U) << 30;
+  return (cell & 0x7FFF) | palette << 16 | (plane.supplement >> 8 & 3U) << 28 | mirrored;
+}
+
+template <SaturnVdp2::Format kFormat>
+SaturnVdp2::Dot SaturnVdp2::pattern_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                                        unsigned cell) const {
+  const std::uint32_t pattern = fetch.current;
+  x &= 7;
+  y &= 7;
+  if ((pattern & 0x40000000) != 0) {
+    x ^= 7;
+    if (plane.big_cells)
+      cell ^= 1;
+  }
+  if ((pattern & 0x80000000) != 0) {
+    y ^= 7;
+    if (plane.big_cells)
+      cell ^= 2;
+  }
+  constexpr unsigned kSize = kFormat == Format::Colours16 ? 0
+                             : kFormat == Format::Rgb555  ? 2
+                             : kFormat == Format::Rgb888  ? 3
+                                                          : 1;
+  return dot<kFormat>(plane, fetch, ((pattern & 0x7FFF) + (cell << kSize)) << 5, y * 8 + x, (pattern >> 16 & 0x7F) << 4,
+                      (pattern & 0x10000000) != 0, (pattern & 0x20000000) != 0, false);
+}
+
+// `plane_shift` is 1 for a map of two by two planes, 2 for one of four by four; `size` how many pages a plane has.
+template <SaturnVdp2::Format kFormat>
+SaturnVdp2::Dot SaturnVdp2::cell_dot(const Plane& plane, Fetch& fetch, std::uint32_t x, std::uint32_t y,
+                                     const std::array<std::uint32_t, 16>& pages, unsigned plane_shift,
+                                     unsigned size) const {
+  const unsigned wide_plane = size & 1, high_plane = size >> 1;
+  const std::uint32_t map_mask = (1U << plane_shift) - 1;
+  const std::uint32_t map_x = x >> (9 + wide_plane) & map_mask, map_y = y >> (9 + high_plane) & map_mask;
+  const std::uint32_t base = pages[map_x + (map_y << plane_shift)];
+  const unsigned bank = base >> 17 & 3;
+  x += plane.ahead[bank];
+  const unsigned big = plane.big_cells ? 1 : 0, long_names = plane.two_words ? 1 : 0;
+  const std::uint32_t page = (x >> 9 & wide_plane) + ((y >> 9 & high_plane) << 1);
+  const std::uint32_t index = (x >> 3 & 63) >> big | (y >> 3 & 63) >> big << (6 - big);
+  const std::uint32_t cell_x = x >> 3 & big, cell_y = y >> 3 & big;
+  if (fetch.index != index) {
+    fetch.index = index;
+    const std::uint32_t address = base + (page << (13 - big * 2 + long_names)) + (index << (1 + long_names));
+    std::uint32_t pattern = 0;
+    if (plane.reads_names[address >> 17 & 3])
+      pattern = plane.two_words ? long_word(address) : one_word_pattern(plane, word(address));
+    fetch.current = plane.late[bank] ? fetch.next : pattern;
+    fetch.next = pattern;
+  } else if (big != 0 && plane.late[bank] && fetch.cell != cell_x) { // the halves of a large one come one by one
+    fetch.cell = cell_x;
+    if (cell_x == 1)
+      fetch.current = fetch.next;
+  }
+  return pattern_dot<kFormat>(plane, fetch, x, y, cell_x + cell_y * 2);
+}
+
+template <SaturnVdp2::Format kFormat>
+SaturnVdp2::Dot SaturnVdp2::bitmap_dot(const Plane& plane, Fetch& fetch, std::uint32_t base, std::uint32_t x,
+                                       std::uint32_t y) const {
+  return dot<kFormat>(plane, fetch, base, (y & (plane.height - 1)) * plane.width + (x & (plane.width - 1)),
+                      plane.bitmap_palette, plane.bitmap_calculates, plane.bitmap_priority, true);
+}
+
+template <SaturnVdp2::Format kFormat>
+void SaturnVdp2::draw_scrolled(unsigned index) {
+  const Plane& plane = planes_[index];
+  const unsigned which = index - 1;
+  Scrolled& scrolled = scrolled_[which];
+  Fetch& fetch = fetches_[which];
+  Layer& layer = layers_[index];
+  Row<bool> outside;
+  window(plane.windows, outside);
+
+  const unsigned at = which < 2 ? 0x70 + which * 16 : 0x90 + (which - 2) * 4;
+  const std::uint32_t start_x = which < 2 ? bits(at, 0, 11) << 8 | bits(at + 2, 8, 8) : bits(at, 0, 11) << 8;
+  const std::uint32_t start_y = which < 2 ? bits(at + 4, 0, 11) << 8 | bits(at + 6, 8, 8) : bits(at + 2, 0, 11) << 8;
+  std::uint32_t x = scrolled.x + start_x;
+  const std::uint32_t y = scrolled.y + start_y;
+  const std::uint32_t bitmap = bits(0x3C, which * 4, 3) << 17;
+  const unsigned size = bits(0x3A, which * 2, 2);
+
+  // Every column may have its own place.
+  const bool columns = which < 2 && bit(0x9A, which * 8);
+  const bool late = which < 2 && cell_scroll_late_[which], twice = which < 2 && cell_scroll_twice_[which];
+  std::uint32_t table = columns ? (table_address(0x9C) & ~3U) + cell_scroll_first_[which] : 0;
+  const auto next_column = [&](bool first) {
+    if (first && twice && late)
+      return scrolled.cell_scroll;
+    const std::uint32_t value = long_word(table) >> 8 & 0x7FFFF;
+    if (!first || !twice)
+      table += cell_scroll_step_;
+    const std::uint32_t before = std::exchange(scrolled.cell_scroll, value);
+    return late ? before : value;
+  };
+  std::uint32_t column = x >> 11, column_y = columns ? next_column(true) : 0;
+  const unsigned mosaic = plane.mosaic ? bits(0x22, 8, 4) + 1 : 1;
+  unsigned held = 0;
+  const auto fetch_dot = [&] {
+    const std::uint32_t from_y = (y + column_y) >> 8;
+    return plane.bitmap ? bitmap_dot<kFormat>(plane, fetch, bitmap, x >> 8, from_y)
+                        : cell_dot<kFormat>(plane, fetch, x >> 8, from_y, pages_[which], 1, size);
+  };
+  for (std::size_t to = 0; to < static_cast<std::size_t>(dots_); ++to, x += scrolled.step) {
+    if (plane.mosaic) {
+      const bool same = held != 0;
+      held = held + 1 >= mosaic ? 0 : held + 1;
+      if (same) {
+        layer.colour[to] = layer.colour[to - 1];
+        layer.priority[to] = layer.priority[to - 1];
+        layer.calculates[to] = layer.calculates[to - 1];
+        continue;
+      }
+    } else if (columns && x >> 11 != column) {
+      column = x >> 11;
+      column_y = next_column(false);
+    }
+    if (outside[to]) {
+      layer.priority[to] = 0;
+      continue;
+    }
+    const Dot dot = fetch_dot();
+    layer.colour[to] = dot.colour;
+    layer.priority[to] = dot.priority;
+    layer.calculates[to] = dot.calculates;
+  }
+  if (!plane.bitmap) { // the chip reads one more, which counts if it comes late
+    if (!plane.mosaic && columns && x >> 11 != column)
+      column_y = next_column(false);
+    (void)fetch_dot();
+  }
+}
+
+unsigned SaturnVdp2::turned_by(unsigned x) const {
+  switch (bits(0xB0, 0, 2)) {
+  case 0:
+    return 0;
+  case 1:
+    return 1;
+  case 2:
+    return bit(0xB4, 0) && turned_lines_[0].clear[x] ? 1 : 0;
+  default:
+    return turned_window_[x] ? 1 : 0;
+  }
+}
+
+// The line colour under a turned plane may come with the coefficients.
+void SaturnVdp2::turned_line_colour(unsigned index, unsigned x, unsigned by) {
+  const bool both = bit(0x20, 5);
+  const unsigned mode = bits(0xB0, 0, 2);
+  const bool uses = mode >= 2 || mode == by;
+  const unsigned from = mode == 1 ? (both ? 0 : 1) : mode == 3 && !both ? by : 0;
+  const bool has = uses && bit(0xB4, from * 8) && bit(0xB4, from * 8 + 4);
+  turned_colours_[index][x] = has ? turned_lines_[from].line_colour[x] : line_colour_;
+}
+
+template <SaturnVdp2::Format kFormat>
+void SaturnVdp2::draw_turned(unsigned index) {
+  const Plane& plane = planes_[index];
+  Layer& layer = layers_[index + 1];
+  Row<bool> outside;
+  window(plane.windows, outside);
+  const unsigned step = wide() ? 2 : 1;
+  const unsigned mosaic = plane.mosaic && !plane.bitmap ? bits(0x22, 8, 4) + 1 : 1;
+  unsigned held = 0;
+  const auto store = [&](std::size_t to, const Dot& dot) {
+    for (std::size_t at = to; at < to + step; ++at) {
+      layer.colour[at] = dot.colour;
+      layer.priority[at] = outside[at] ? std::uint8_t{0} : dot.priority;
+      layer.calculates[at] = dot.calculates;
+    }
+  };
+  constexpr Dot kClear{0, 0, false};
+  for (unsigned x = 0; x < static_cast<unsigned>(dots_) / step; ++x) {
+    const std::size_t to = std::size_t{x} * step;
+    const bool same = held != 0;
+    held = held + 1 >= mosaic ? 0 : held + 1;
+    if (same) {
+      store(to, {layer.colour[to - 1], layer.priority[to - 1], layer.calculates[to - 1]});
+      if (plane.line_colour)
+        turned_colours_[index][x] = turned_colours_[index][x - 1];
+      continue;
+    }
+    const unsigned by = index == 0 ? turned_by(x) : 1;
+    const TurnedLine& line = turned_lines_[by];
+    if ((bit(0xB4, by * 8) && line.clear[x]) || (outside[to] && outside[to + step - 1])) {
+      store(to, kClear);
+      continue;
+    }
+    const auto from_x = static_cast<std::uint32_t>(line.x[x]), from_y = static_cast<std::uint32_t>(line.y[x]);
+    const unsigned size = bits(0x3A, 8 + by * 4, 2), beyond = bits(0x3A, 10 + by * 4, 2);
+    const std::uint32_t end_x = beyond == 3 ? 512 : plane.bitmap ? plane.width : 2048U << (size & 1);
+    const std::uint32_t end_y = beyond == 3 ? 512 : plane.bitmap ? plane.height : 2048U << (size >> 1);
+    Fetch& fetch = fetches_[4 + by];
+    if (beyond == 0 || (from_x < end_x && from_y < end_y)) {
+      store(to, plane.bitmap ? bitmap_dot<kFormat>(plane, fetch, bits(0x3E, by * 4, 3) << 17, from_x, from_y)
+                             : cell_dot<kFormat>(plane, fetch, from_x, from_y, turned_pages_[by][index], 2, size));
+    } else if (beyond == 1 && !plane.bitmap) { // one pattern all over
+      Fetch& around = fetches_[4 + index];
+      around.current = one_word_pattern(plane, reg(0xB8 + by * 2));
+      store(to, pattern_dot<kFormat>(plane, around, from_x, from_y, 0));
+    } else {
+      store(to, kClear);
+      continue;
+    }
+    if (plane.line_colour)
+      turned_line_colour(index, x, by);
+  }
+}
+
+void SaturnVdp2::draw_plane(unsigned index, bool turned) {
+  const auto draw = [&]<Format kFormat>() {
+    if (turned)
+      draw_turned<kFormat>(index);
+    else
+      draw_scrolled<kFormat>(index);
+  };
+  switch (planes_[index].format) {
+  case Format::Colours16:
+    draw.template operator()<Format::Colours16>();
+    break;
+  case Format::Colours256:
+    draw.template operator()<Format::Colours256>();
+    break;
+  case Format::Colours2048:
+    draw.template operator()<Format::Colours2048>();
+    break;
+  case Format::Rgb555:
+    draw.template operator()<Format::Rgb555>();
+    break;
+  case Format::Rgb888:
+    draw.template operator()<Format::Rgb888>();
+    break;
+  }
+}
+
+// ---- the line ----
+
+void SaturnVdp2::draw_line() {
+  if (colours_stale_)
+    make_colours();
+  if (accesses_stale_)
+    find_accesses();
+  back_colour_ = widened(word(table_address(0xAC) + (bit(0xAC, 15) ? static_cast<std::uint32_t>(y_) * 2 : 0)));
+  const int row = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
+  if (row >= lines_ || row >= kMostLines)
+    return;
+  if (!shown_) {
+    const std::uint32_t colour = back_border_ ? back_colour_ : 0;
+    std::fill_n(pixels_.begin() + row * dots_, dots_,
+                0xFF000000 | (colour & 0xFF) << 16 | (colour & 0xFF00) | (colour >> 16 & 0xFF));
+    return;
+  }
+  read_planes();
+  line_colour_ = colour_at(word(table_address(0xA8) + (bit(0xA8, 15) ? static_cast<std::uint32_t>(y_) * 2 : 0)));
+  const bool turned = bit(0x20, 4), second_turned = bit(0x20, 5);
+  if (turned || second_turned || sprites_.rotated())
+    turn_line();
+  for (unsigned plane = 0; plane < 4; ++plane)
+    scroll_line(plane);
+  for (Fetch& fetch : fetches_)
+    fetch.index = fetch.cell = fetch.address = kNothing;
+
+  draw_sprites();
+  window({static_cast<std::uint8_t>(bits(0xD6, 0, 8)), false}, turned_window_);
+  if (planes_[0].on)
+    draw_plane(0, true);
+  if (planes_[1].on && second_turned)
+    draw_plane(1, true);
+  for (unsigned plane = 1; plane < kPlanes; ++plane)
+    if (planes_[plane].on && !(plane == 1 && second_turned) &&
+        !(planes_[plane].mosaic && scrolled_[plane - 1].mosaic_line > 0))
+      draw_plane(plane, false);
+  compose();
+
+  for (unsigned plane = 0; plane < 4; ++plane) {
+    Scrolled& scrolled = scrolled_[plane];
+    const std::uint32_t down = plane < 2 ? bits(0x7C + plane * 16, 0, 3) << 8 | bits(0x7E + plane * 16, 8, 8) : 0x100;
+    scrolled.y += double_density() ? down * 2 : down;
+    if (bit(0x22, plane) && ++scrolled.mosaic_line > bits(0x22, 12, 4))
+      scrolled.mosaic_line = 0;
+  }
+}
+
+// The three topmost layers of each dot, and what the colours of the first do with those below.
+void SaturnVdp2::compose() {
+  Row<bool> still;
+  window({static_cast<std::uint8_t>(bits(0xD6, 8, 8)), true}, still);
+
+  const auto dots = static_cast<std::size_t>(dots_);
+  std::array<unsigned, kLayers> seen{};
+  std::size_t count = 0;
+  for (unsigned layer = 0; layer < kBack; ++layer) {
+    if (layer != kSprites && !planes_[layer - 1].on)
+      continue;
+    const auto& priority = layers_[layer].priority;
+    if (std::any_of(priority.begin(), priority.begin() + dots_, [](std::uint8_t value) { return value != 0; }))
+      seen[count++] = layer;
+  }
+
+  const unsigned mode = bits(0x00, 0, 3), sprite_value = bits(0xE0, 8, 3), sprite_when = bits(0xE0, 12, 2);
+  const bool narrow = mode < 2, only_rgb = !narrow && colour_mode() > 0;
+  const bool gradated = narrow && colour_mode() == 0 && bit(0xEC, 15), extended = narrow && bit(0xEC, 10);
+  const bool added = bit(0xEC, 8), second_ratio = bit(0xEC, 9), line_calculated = bit(0xEC, 5);
+  const bool sprites_calculate = bit(0xEC, 6), sprite_windows = bit(0xE0, 4);
+  constexpr std::array<unsigned, 8> kGradated{0, 1, 2, 7, 3, 4, 5, 7};
+  const unsigned gradated_layer = kGradated[bits(0xEC, 12, 3)];
+  const auto line_ratio = static_cast<int>(bits(0x10E, 0, 5) ^ 31),
+             back_ratio = static_cast<int>(bits(0x10E, 8, 5) ^ 31);
+
+  // Which of the two sets of offsets a layer's colours get, if any.
+  constexpr std::array<unsigned, kLayers> kOffsetBit{6, 4, 0, 1, 2, 3, 5};
+  std::array<std::array<int, 3>, kLayers> offsets{};
+  std::array<bool, kLayers> offset{};
+  for (unsigned layer = 0; layer < kLayers; ++layer) {
+    if (!bit(0x110, kOffsetBit[layer]))
+      continue;
+    const unsigned at = bit(0x112, kOffsetBit[layer]) ? 0x11A : 0x114;
+    for (unsigned part = 0; part < 3; ++part) {
+      offsets[layer][part] = signed_bits(reg(at + part * 2), 0, 9);
+      offset[layer] = offset[layer] || offsets[layer][part] != 0;
+    }
+  }
+
+  const auto colour_of = [&](unsigned layer, std::size_t x) {
+    return layer == kBack ? back_colour_ : layers_[layer].colour[x];
+  };
+  const auto calculates = [&](unsigned layer, std::size_t x) {
+    if (layer == kBack)
+      return line_calculated;
+    if (layer != kSprites) {
+      const Plane& plane = planes_[layer - 1];
+      return plane.calculates && !(only_rgb && plane.format < Format::Rgb555);
+    }
+    const Layer& sprites = layers_[kSprites];
+    if (!sprites_calculate || (only_rgb && sprites.calculates[x]))
+      return false;
+    switch (sprite_when) {
+    case 0:
+      return sprites.priority[x] <= sprite_value;
+    case 1:
+      return sprites.priority[x] == sprite_value;
+    case 2:
+      return sprites.priority[x] >= sprite_value;
+    default:
+      return sprites.colour[x] >> 31 != 0;
+    }
+  };
+
+  const int row = interlaced() && (mode_ & 4) == 0 ? y_ * 2 + (odd_ ? 1 : 0) : y_;
+  std::uint32_t* const out = pixels_.data() + static_cast<std::size_t>(row) * dots;
+  for (std::size_t x = 0; x < dots; ++x) {
+    // The highest priority is on top, and of those with the same one the first layer.
+    constexpr unsigned kNone = kBack ^ 7U;
+    std::array<unsigned, 3> order{kNone, kNone, kNone};
+    for (std::size_t at = 0; at < count; ++at) {
+      const unsigned layer = seen[at], priority = layers_[layer].priority[x];
+      if (priority == 0 || (layer == kSprites && (sprite_clear_[x] || sprite_shadow_[x])))
+        continue;
+      const unsigned key = priority << 3 | (layer ^ 7U);
+      if (key > order[0])
+        order = {key, order[0], order[1]};
+      else if (key > order[1])
+        order = {order[0], key, order[1]};
+      else if (key > order[2])
+        order[2] = key;
+    }
+    const unsigned top = (order[0] & 7) ^ 7;
+    unsigned second = (order[1] & 7) ^ 7;
+    std::uint32_t colour = colour_of(top, x);
+
+    const bool plane_calculates = top == kSprites || top == kBack || layers_[top].calculates[x];
+    if (!still[x] && plane_calculates && calculates(top, x)) {
+      std::uint32_t below = colour_of(second, x);
+      // The line colour comes between the two.
+      bool lined = false;
+      std::uint32_t line = line_colour_;
+      if (!gradated && top != kBack) {
+        lined = top == kSprites ? bit(0xE8, 5) : planes_[top - 1].line_colour;
+        if (lined && (top == 1 || (top == 2 && bit(0x20, 5))))
+          line = turned_colours_[top - 1][wide() ? x / 2 : x];
+      }
+      if (gradated) {
+        if (gradated_layer < kBack && (top == gradated_layer || second == gradated_layer)) {
+          second = gradated_layer;
+          const Dots& own = layers_[gradated_layer].colour;
+          below = x == 0   ? own[0]
+                  : x == 1 ? averaged(own[0], own[1])
+                           : averaged(averaged(own[x - 2], own[x - 1]), own[x]);
+        }
+      } else if (extended) {
+        if (calculates(second, x))
+          below = averaged(below, colour_of((order[2] & 7) ^ 7, x));
+        if (lined)
+          below = line_calculated ? averaged(below, line) : line;
+      } else if (lined) {
+        below = line;
+      }
+      if (added) {
+        colour = mixed(colour, below, [](int one, int other) { return one + other; });
+      } else {
+        const unsigned whose = second_ratio ? second : top;
+        const int ratio = second_ratio && lined ? line_ratio
+                          : whose == kSprites   ? sprite_ratio_[x]
+                          : whose == kBack      ? back_ratio
+                                                : planes_[whose - 1].ratio;
+        colour = mixed(colour, below, [ratio](int one, int other) { return other + ((one - other) * ratio >> 5); });
+      }
+    }
+
+    // A sprite that is a shadow, or marked as one, darkens what is under it.
+    if (layers_[kSprites].priority[x] >= order[0] >> 3 &&
+        (sprite_shadow_[x] || (!sprite_windows && sprite_shade_[x]))) {
+      const bool darker = top == kSprites ? sprite_shade_[x] : top == kBack ? bit(0xE2, 5) : planes_[top - 1].shadowed;
+      if (darker)
+        colour = colour >> 1 & 0x7F7F7F;
+    }
+    std::array<int, 3> parts{static_cast<int>(colour & 0xFF), static_cast<int>(colour >> 8 & 0xFF),
+                             static_cast<int>(colour >> 16 & 0xFF)};
+    if (offset[top])
+      for (unsigned part = 0; part < 3; ++part)
+        parts[part] = std::clamp(parts[part] + offsets[top][part], 0, 255);
+    out[x] = 0xFF000000 | static_cast<std::uint32_t>(parts[0]) << 16 | static_cast<std::uint32_t>(parts[1]) << 8 |
+             static_cast<std::uint32_t>(parts[2]);
+  }
+}
+
+} // namespace vitrine::devices
