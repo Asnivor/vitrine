@@ -26,3 +26,8 @@ Games save to the console's own memory, which all of them share.
 ## Memory
 
 You can add 8 or 16 MB in the machine's settings, as a card under the real console did.
+
+## Speed
+
+The Recompiler setting is on from the start. It runs the console's programs about one and a half times as fast and plays exactly the same. Turn
+it off only to find out whether a fault comes from it.
