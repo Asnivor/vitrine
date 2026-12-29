@@ -127,6 +127,11 @@ emu::FrameResult Session::run_frame(const emu::InputFrame& input, emu::RunFlags 
         printer_dots_sink_(p->dot_width(), p->printed_dots());
       }
     }
+    if (printer_picture_sink_) {
+      if (const auto* p = core_->service<emu::Printer>(); p != nullptr && p->printed_picture().pixels != nullptr) {
+        printer_picture_sink_(p->printed_picture());
+      }
+    }
     if (midi_sink_) {
       if (const auto* m = core_->service<emu::MidiOut>(); m != nullptr && !m->midi_sent().empty()) {
         midi_sink_(m->midi_sent());
@@ -737,6 +742,11 @@ bool Session::rewind_step() {
 }
 
 bool Session::has_printer() const { return core_->service<emu::Printer>() != nullptr; }
+
+bool Session::prints_pictures() const {
+  const auto* p = core_->service<emu::Printer>();
+  return p != nullptr && p->prints_pictures();
+}
 
 int Session::printer_dot_width() const {
   const auto* p = core_->service<emu::Printer>();

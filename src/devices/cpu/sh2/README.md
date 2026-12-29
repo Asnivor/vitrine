@@ -7,7 +7,9 @@ comment above the class lists its functions.
 
 | File | What is in it |
 |---|---|
-| `sh7604.h`, `sh7604.inl` | the program's side: instructions, interrupts, exceptions, DMA, the registers inside |
+| `sh_program.h` | the instructions, for the SH-2 and the SH-1 (`../sh1`) |
+| `sh7604.h`, `sh7604.inl` | what the chip has round them: interrupts, exceptions, DMA, the registers inside |
+| `sh_disassembler.h`, `sh_disassembler.cpp` | the listing, for both |
 | `sh2_cache.h` | the cache |
 | `sh2_units.h`, `sh2_units.cpp` | the divider, the two timers, the serial line |
 
@@ -39,6 +41,6 @@ any interrupt, as on the chip.
 - A cache that is switched to two ways keeps the lines that it had.
 - An instruction whose value lies near it (`mov.l @(disp,pc)`) counts from the jump's target if it follows a jump, as on
   the chip.
-- No views for the debugger, and no disassembler.
+- The 32X shows neither of them in the debugger. `cores/shared/sh_debug.h` is ready for it.
 
 Tests: `tests/sh7604_tests.cpp`, and `tests/roms/megadrive/mega32x.asm`, which has two of them at work.

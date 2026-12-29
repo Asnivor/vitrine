@@ -288,6 +288,17 @@
    ]
   },
   {
+   "name": "Gloopy",
+   "address": "https://github.com/seriamaugenlicher/gloopy",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "a87f853d219d96f2b19374a8793df5c0d9e03af3",
+     "date": "2026-12-26"
+    }
+   ]
+  },
+  {
    "name": "Hatari",
    "address": "https://github.com/hatari/hatari",
    "licence": "GPL-2.0-or-later",

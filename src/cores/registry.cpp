@@ -172,6 +172,7 @@
 #include "cores/nc100/nc100.h"
 #include "cores/neo6502/neo6502.h"
 #include "cores/cpschanger/cpschanger.h"
+#include "cores/loopy/loopy.h"
 #include "cores/mangajuku/mangajuku.h"
 #include "cores/vboy/vboy.h"
 #include "cores/wonderswan/wonderswan.h"
@@ -459,7 +460,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &p2000c_factory(),       &pong_factory(),
        &odyssey_factory(),      &svision_factory(),
        &gamate_factory(),       &pcengine_factory(),
-       &jukebox_factory(),
+       &loopy_factory(),          &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

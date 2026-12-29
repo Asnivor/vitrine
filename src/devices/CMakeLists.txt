@@ -47,6 +47,17 @@ add_library(vitrine_devices STATIC
   cpu/sh2/sh2_units.h
   cpu/sh2/sh7604.h
   cpu/sh2/sh7604.inl
+  cpu/sh2/sh_disassembler.cpp
+  cpu/sh2/sh_disassembler.h
+  cpu/sh2/sh_program.h
+  cpu/sh1/sh7021.h
+  cpu/sh1/sh7021.inl
+  cpu/sh1/sh7021_units.cpp
+  cpu/sh1/sh7021_units.h
+  video/rh7500/rh7500.cpp
+  video/rh7500/rh7500.h
+  sound/upd937/upd937.cpp
+  sound/upd937/upd937.h
   cpu/jrisc/jrisc.h
   cpu/jrisc/jrisc_disassembler.cpp
   cpu/jrisc/jrisc_disassembler.h
@@ -317,6 +328,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/cpc/cpc_cartridge.h
   storage/cartridge/ibm_pcjr/jr_cartridge.cpp
   storage/cartridge/ibm_pcjr/jr_cartridge.h
+  storage/cartridge/loopy/loopy_cartridge.cpp
+  storage/cartridge/loopy/loopy_cartridge.h
   storage/cartridge/mangajuku/mangajuku_cartridge.cpp
   storage/cartridge/mangajuku/mangajuku_cartridge.h
   storage/cartridge/psion_datapack/psion_datapack.cpp
@@ -1811,6 +1824,11 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/cr560b/tests/cr560b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/dspp/tests/dspp_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh7604_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh2/tests/sh_disassembler_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh1/tests/sh7021_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/rh7500/tests/rh7500_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd937/tests/upd937_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/loopy/tests/loopy_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/jrisc/tests/jrisc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/laserdisc/tests/laser_disc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/barcode/tests/barcode_tests.cpp

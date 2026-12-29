@@ -4865,3 +4865,14 @@ The chip's ROM of 64K, from MAME's set `svmu`. One English one is needed; a Japa
 | | `jp1001-19980528-315-6124-02.bin` | `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c` | |
 
 Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
+
+## Casio Loopy (`loopy`)
+
+| Id | File | SHA-1 | Shipped |
+|---|---|---|---|
+| `loopy.bios` | `hd6437021.lsi302` (32K, MAME's set `casloopy`, the highest byte first) | `17542ef275ea8ebeaaddd00d304232c3c355ea25` | no |
+| | `gloopy_bios.bin` | `6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a` | yes, CC0 |
+| `loopy.sound` | `hn62434fa.lsi352` (512K) | `99f50be06b083fdb07e08f30b0b26d9037afc869` | no |
+| | `gloopy_soundbank.bin` | `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37` | yes, CC0 |
+
+Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
