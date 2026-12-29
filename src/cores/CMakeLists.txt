@@ -2807,12 +2807,16 @@ target_link_libraries(vitrine_jupace PUBLIC vitrine::emu PRIVATE vitrine::device
 vitrine_target_defaults(vitrine_jupace)
 
 add_library(vitrine_nascom STATIC
+  nascom/disks.cpp
+  nascom/disks.h
   nascom/nascom.cpp
   nascom/nascom.h
   nascom/keyboard.cpp
   nascom/keyboard.h
   nascom/uart.cpp
   nascom/uart.h
+  nascom/video_card.cpp
+  nascom/video_card.h
   nascom/cassette.cpp
   nascom/cassette.h)
 target_link_libraries(vitrine_nascom PUBLIC vitrine::emu PRIVATE vitrine::devices)

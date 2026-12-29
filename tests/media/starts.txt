@@ -419,6 +419,8 @@ mtx disk1 dsk img mfl mfloppy : itself
 mz quick_disk mzq qd qdf : itself
 mz80b tape csw mtw mzf mzt wav : itself
 nascom tape cas : by its contents
+nascom disk1 dsk img : by its contents
+# NAS-DOS is told to start the disk; CP/M's boot ROM needs nothing
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind
 orion128 disk1 odi : never, the ROM disk's ALT33 or BOOT reads it
 orion128 tape csw rk rko wav : never, the ROM disk's CH4 reads it

@@ -12,6 +12,7 @@
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/memory_card/psx/psx_card.h"
@@ -1648,6 +1649,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
+  // A Nascom 2's: NAS-DOS's by its directory, CP/M's by the mark on a system disk, or a size that nothing else has.
+  constexpr std::uint64_t kNascomCpmSide = 77 * 10 * 512;
+  if ((ext == "dsk" || ext == "img") && (devices::is_nas_dos_disk(d, size) || size == kNascomCpmSide ||
+                                         (size == 2 * kNascomCpmSide && starts(d, "NCB")))) {
+    return {"nascom"};
+  }
   // A DVK's system disk: 800K, with NOP first and the address of the disk controller, 172140, in the boot block.
   constexpr std::string_view kKmdAddress("\x60\xF4", 2);
   constexpr std::size_t kSector = 512;
@@ -2375,6 +2382,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "pc6001" && (has("[mode 2") || has("[mode 3") || has("[mode 4") || has("[mode 5"))) {
     return "pc6001mk2"; // BASIC with more memory than the first model has, or the mkII's own
+  }
+  if (core == "nascom" && (ext == "dsk" || ext == "img")) {
+    return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";
   }
   if (core == "zx81" && (ext == "p" || ext == "81" || ext == "p81")) {
     const auto program = whole_file(path);

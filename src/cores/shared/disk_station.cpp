@@ -20,6 +20,8 @@ namespace {
 
 constexpr int kStepMilliseconds = 6;
 
+} // namespace
+
 std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const devices::DiskGeometry& geometry) {
   const auto sector_size = static_cast<std::size_t>(geometry.sector_size);
   const auto sectors = static_cast<std::size_t>(geometry.sectors_per_track);
@@ -49,8 +51,6 @@ std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk, const dev
   }
   return raw;
 }
-
-} // namespace
 
 // ---- DiskSlot ----
 

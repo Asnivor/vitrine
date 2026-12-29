@@ -22,6 +22,10 @@
 
 namespace vitrine::cores {
 
+// A disk as an image of its sectors one after another, in the order of their numbers; what can't be read is nought.
+[[nodiscard]] std::vector<std::uint8_t> raw_from_flux(const devices::FluxDisk& disk,
+                                                      const devices::DiskGeometry& geometry);
+
 // The drives of a disk station: 80 tracks and 5.25 inches unless the machine says otherwise.
 struct DiskMechanism {
   const devices::FloppyDriveProfile& profile = devices::FloppyDriveProfile::kFloppy525;

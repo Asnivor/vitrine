@@ -16,6 +16,7 @@
 #include "devices/storage/floppy/formats/atarist/st.h"
 #include "devices/storage/floppy/formats/atarist/stx.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/jvc_vdk/jvc_vdk.h"
@@ -175,6 +176,7 @@ std::unique_ptr<FilingSystem> filing_system(const std::shared_ptr<const Source>&
                                    open_pcos,
                                    open_rt11,
                                    open_sega_dos,
+                                   open_nas_dos,
                                    open_trdos,
                                    open_ti99_dos,
                                    open_flex,
@@ -843,6 +845,8 @@ void look_inside(Medium& m, const std::shared_ptr<const Source>& whole, const st
       if (f->id == "ldf") {
         const bool large = whole->size() == 819200;
         m.layout = FluxLayout{large ? 80 : 40, large ? 2 : 1, 10, 512, 1, 0};
+      } else if (f->id == "nasdos") {
+        m.layout = FluxLayout{80, whole->size() > devices::NasDos::kSide ? 2 : 1, 16, 256, 1, 0};
       } else if (f->id == "kdi") {
         m.layout = FluxLayout{80, 2, 5, 1024, 1, 0};
       } else if (f->id == "apfdsk") {

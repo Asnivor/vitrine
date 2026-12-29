@@ -250,6 +250,7 @@ to 64 MB. They have been tried so:
 | MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | yes, but not TRSDOS 1.3 |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
+| NAS-DOS | the Nascom 2's (DSK), each side by itself | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |
 | VZ DOS | the VTech Laser's and Dick Smith VZ's (DSK, DVZ) | no |
 | PCOS | the Olivetti M20's own system | no |

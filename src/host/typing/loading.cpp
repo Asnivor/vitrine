@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
@@ -2066,6 +2067,23 @@ std::string nascom_snapshot(Bytes data) {
   return address.size() == 4 && read.ec == std::errc{} && read.ptr == end && at < kRom ? "~150E" + address + "\n" : "";
 }
 
+// A NAS-DOS disk, from its ROM: what starts by itself with ]U, or a program of the name the Advanced Video Card's
+// demonstration has, or else the list of its files. CP/M's boot ROM needs nothing typed.
+std::string nascom_disk(Bytes data) {
+  using devices::NasDos;
+  if (!devices::is_nas_dos_disk(data, data.size())) {
+    return "";
+  }
+  const auto track = data.first(NasDos::kDirectoryEnd);
+  const std::string_view code(reinterpret_cast<const char*>(track.data()), NasDos::kSector);
+  // Many disks have the same short program there, which starts one called MENU, if there is one.
+  const bool starts = static_cast<std::uint8_t>(code[0]) != 0xFF &&
+                      (code.find("No menu program") == std::string_view::npos || devices::nas_dos_has(track, "MENU"));
+  return std::string("~150ED000\n~100") + (starts                                  ? "]U\n"
+                                           : devices::nas_dos_has(track, "RUN ME") ? "]E:RUN ME\n"
+                                                                                   : "]D\n");
+}
+
 // A Nascom's .cas: machine code, which the monitor's R reads, or a program for the ROM BASIC, behind BASIC's own
 // header. The text after the last block is what starts it ("E1000"); without one the first block's address does.
 std::string nascom_tape(Bytes data) {
@@ -2579,6 +2597,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "primo" && one_of(ext, "d64 g64")) { // the ROM with CDOS starts it when BRK is held at a reset
     return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";
+  }
+  if (core == "nascom" && one_of(ext, "dsk img")) {
+    return nascom_disk(data);
   }
   if (core == "nascom" && ext == "nas") {
     return nascom_snapshot(data);

@@ -379,6 +379,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/rm480z/tests/rm480z_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/shared/tests/text_crtc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/cpm/tests/cpm_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/nas_dos/tests/nas_dos_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/altair680/tests/altair680_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/dream6800/tests/dream6800_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/horizon/tests/horizon_tests.cpp
@@ -678,6 +679,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/sol20/tests/sol20_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/sorcerer/tests/sorcerer_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/super80/tests/super80_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/disk_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/nascom/tests/nascom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jupace/tests/jupace_disk_tests.cpp

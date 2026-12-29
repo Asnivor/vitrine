@@ -641,7 +641,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "nascom") {
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
-    return find_bezel("bwtv");
+    return find_bezel(sync.get_bool("video_card") ? "c1084s" : "bwtv"); // its card needs one with colours
   }
   if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it

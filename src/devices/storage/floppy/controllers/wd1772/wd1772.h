@@ -60,7 +60,7 @@ public:
   Wd1772() = default;
 
   // The drives on the cable; MO turns every one of them. The interface selects one (or none).
-  std::array<FloppyDrive*, 2> drives{};
+  std::array<FloppyDrive*, 4> drives{};
   FdcHost* host = nullptr;
   WeakBitRng weak_rng{0};
 
@@ -189,7 +189,7 @@ private:
   };
 
   [[nodiscard]] FloppyDrive* drive() const {
-    return drive_ >= 0 && drive_ < 2 ? drives[static_cast<std::size_t>(drive_)] : nullptr;
+    return drive_ >= 0 && drive_ < static_cast<int>(drives.size()) ? drives[static_cast<std::size_t>(drive_)] : nullptr;
   }
   // The drive's READY: a disk in it, and its motor up to speed.
   [[nodiscard]] bool drive_ready() const {

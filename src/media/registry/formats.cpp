@@ -26,6 +26,7 @@
 #include "devices/storage/floppy/formats/copyqm/copyqm.h"
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
+#include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
@@ -655,6 +656,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"profi", "PRO (Profi CP/M)", Kind::Disk, "pro img", "zxspectrum", whole<profi_sectors, kContents>,
            "it has a CP/M directory at its start"},
     Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},
+    Format{"nasdos", "DSK (NAS-DOS)", Kind::Disk, "dsk img", "nascom", [](Data d, std::uint64_t size) {
+             return devices::is_nas_dos_disk(d, size) ? kContents : kNo; }, "its directory is NAS-DOS's"},
+    Format{"nascomcpm", "DSK (Nascom CP/M)", Kind::Disk, "dsk img", "nascom", [](Data d, std::uint64_t size) {
+             return size == 394240 ? kSize : size == 788480 && starts(d, "NCB") ? kContents : kNo; }, "its size, or the mark a system disk begins with"},
     Format{"juk", "JUK (Juku)", Kind::Disk, "juk", "juku", sized<819200>, kBySize},
     Format{"iqd", "IQD (IQ 151)", Kind::Disk, "iqd", "iq151", sized<256256>, kBySize},
     Format{"odi", "ODI (Orion-128, Specialist)", Kind::Disk, "odi", "orion128 specialist", nullptr, ""},

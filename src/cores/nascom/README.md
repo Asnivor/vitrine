@@ -15,6 +15,8 @@ layouts).
 - `cassette.cpp`, `cassette.h`: the Nascom 1/2 cassette waveform (Kansas City
   FSK and the Nascom 1 pulse modulation) of a `.cas` file's blocks, which
   `devices/storage/tape/formats/nascom_cas` reads.
-- `tests/nascom_tests.cpp`: the core's Catch2 tests (`[nascom]`).
+- `disks.cpp`, `disks.h`: Lucas Logic's floppy card, after MAME's `src/devices/bus/nasbus/floppy.cpp`.
+- `video_card.cpp`, `video_card.h`: the Advanced Video Card, after its manual and MAME's `avc.cpp`.
+- `tests/`: the core's Catch2 tests (`[nascom]`); `disk_tests.cpp` has the disks and the card.
 
 The full documentation is in `docs/nascom.md`.

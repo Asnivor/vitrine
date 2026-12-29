@@ -1020,6 +1020,16 @@ TEST_CASE("What loads a tape or a disk is told by what is on it", "[typing]") {
   CHECK(loading("pk8000", "a.wav", {}).empty()); // its name isn't known
   CHECK(loading("nascom", "a.nas", bytes("1000 21 00")) == "~150E1000\n");
   CHECK(loading("nascom", "a.nas", bytes("D000 21 00")).empty()); // BASIC's place
+  // a NAS-DOS disk, whose first sector may be a program; and any other, which is CP/M's
+  std::vector<std::uint8_t> nas_dos(327'680, 0xFF);
+  std::ranges::copy(bytes("GAMES   "), nas_dos.begin() + 0x100);
+  std::ranges::copy(bytes("RUN ME  \x03\x10\x01\x10\x01\x01\x04\x01"), nas_dos.begin() + 0x200);
+  CHECK(loading("nascom", "a.dsk", nas_dos) == "~150ED000\n~100]E:RUN ME\n");
+  nas_dos[0x200] = 'G';
+  CHECK(loading("nascom", "a.dsk", nas_dos) == "~150ED000\n~100]D\n");
+  nas_dos[0] = 0x21;
+  CHECK(loading("nascom", "a.dsk", nas_dos) == "~150ED000\n~100]U\n");
+  CHECK(loading("nascom", "a.dsk", std::vector<std::uint8_t>(394'240)).empty());
   CHECK(loading("pc6001", "a [Mode 1, Page 2].cas", {}) == "~150{2}\n~60CLOAD\n{Tape}RUN\n");
   CHECK(loading("aquarius", "a.caq", {}) == "~150\n~60CLOAD\n~30\n{Play}{Tape}RUN\n");
   CHECK(loading("specialist", "a.rks", {}) == "~100R\n{Play}");

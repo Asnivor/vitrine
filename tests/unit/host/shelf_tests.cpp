@@ -743,6 +743,18 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   }
 }
 
+TEST_CASE("The shelf knows a Nascom's disks by their directory, their size or the mark of CP/M's", "[shelf]") {
+  const auto preset = [](const std::vector<std::uint8_t>& disk) {
+    const auto r = recognise("g/x.dsk", "x.dsk", disk, disk.size());
+    return r.known() && r.machines.front().core == "nascom" ? r.machines.front().preset : "";
+  };
+  auto nas_dos = std::vector<std::uint8_t>(655'360, 0xFF);
+  std::ranges::copy(bytes("GAMES   "), nas_dos.begin() + 0x100);
+  CHECK(preset(nas_dos) == "nascom2-nasdos");
+  CHECK(preset(std::vector<std::uint8_t>(394'240, 0xE5)) == "nascom-2-cp-m");
+  CHECK(preset(bytes("NCB", 788'480)) == "nascom-2-cp-m");
+}
+
 TEST_CASE("The shelf tells a Dragon Beta's disk by its folder", "[shelf]") {
   const auto beta = recognise("Dragon Data Dragon Beta/x.dmk", "x.dmk", {}, 0);
   CHECK(beta.machines.front().core == "dragonbeta");
