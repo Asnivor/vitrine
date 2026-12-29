@@ -129,7 +129,7 @@ strike it in the core's document and take it out here. Cross-core requests are t
 | NEC PC-6001 | [pc6001.md](pc6001.md) Status | The speech chip's own phrases are not dumped; the PC-6601SR's television functions are missing; the keyboard scan uses another NEC keyboard ROM (the original is damaged) |
 | NEC PC-98 | [pc98.md](pc98.md) §10 | The first PC-9801, F, M and VX and the PC-9801-118 (no ROMs), the 80486's cache (`CACHE ERROR` at the start), the Windows sound system and graphics accelerators, the BX2's SIMM ports; Policenauts, Brandish and Sorcerian lack disks |
 | NEC PC-88 | [pc88.md](pc88.md) Checks and limitations | The wait and DMA timings are from the documents, not measured; the PC-8001 series and the MH, FA and MA have no model cards |
-| Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, LocoScript, printers, DKTronics AY, wait states, the frame layout |
+| Amstrad PCW | [pcw.md](pcw.md) Open items | A real 9512 disc, a game from a non-boot disc, LocoScript, printers, wait states, the frame layout |
 | Commodore PET | [pet.md](pet.md) Open items | snow and geometry measurements, 2031 and older dual drives, IEEE printers |
 | Casio PV-2000 | [pv2000.md](pv2000.md) §10 | Loader acceleration, the matrix's unknown bits, the printer, a TV decode, no commercial tapes local |
 | Robotron Z 1013 | [z1013.md](z1013.md) §9 | KC-ROM-BASIC and disk boards (no dumps), the real rows of three keyboards |

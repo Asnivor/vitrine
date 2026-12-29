@@ -45,6 +45,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The NABU PC has its hard disk, and starts CP/M from it.
 - HP-85 and HP-86B disks start their programs by themselves.
 - The MEGA65 can use its own ROM, if you have it: BASIC 65 starts, and with it the machine's games on disk.
+- The Amstrad PCW can have dk'tronics' sound board, on which *Spirits*, *Hero Quest*, *Pac-Mania* and *Knight Lore* play music.
 - The Macintosh Plus and later have a CD-ROM drive, and the MSX and Commodore 128 can have a mouse.
 - A debugger, RAM Watch, Lua scripting and remote control.
 - The firmware screen and the website give each firmware file's CRC32 as well as its SHA-1, for searching.

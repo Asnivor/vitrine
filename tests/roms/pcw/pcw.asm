@@ -5,7 +5,7 @@
 ; bytes, which begin at 0002. Those fetch the rest from our program in the keyboard's controller (keyboard.asm), at 0102.
 ; It tests all of the RAM and both ways of paging; shows text and patterns through the roller, then moved, reversed and off;
 ; counts loops between the 300 Hz interrupts; asks the disk controller, by NMI too, and the printer's; beeps; and shows
-; the keyboard's lines as they are sent, and either joystick.
+; the keyboard's lines as they are sent, and any of the joysticks; plays the dk'tronics board's sound chip.
         cpu z80
 FDC     equ $00
 FDCDATA equ $01
@@ -27,7 +27,7 @@ SCREEN  equ $4200
 PITCH   equ 720                 ; 90 cells of eight bytes
 COLUMNS equ 90
 ROWS    equ 22
-LINES   equ 13
+LINES   equ 14
 
         org 2
         di
@@ -184,6 +184,7 @@ main:   ld sp,STACK
         call wait
         pop bc
         djnz .beep
+        call sound
         ld hl,shows             ; the picture moved up, reversed, off, off and reversed
         ld c,ROLLER
 .show:  ld a,(hl)
@@ -299,9 +300,11 @@ printer:
 readline:
         ld a,c
         cp 11
-        jr z,.kempston
-        jr nc,.spectravideo
-        push hl
+        jr c,.key
+        jr nz,.others
+        in a,($9F)              ; Kempston's
+        jr .stick
+.key:   push hl
         ld h,KEYS/256
         or KEYS&$FF
         ld l,a
@@ -309,18 +312,51 @@ readline:
         pop hl
         cpl
         ret
-.kempston:
-        in a,($9F)
-        jr .stick
-.spectravideo:
+.others:
+        cp 13
+        jr z,.board
         in a,($E0)
-        cp $FF
+        bit 7,a                 ; Cascade's, low when pressed
+        ret nz
+        cp $7F
         ret z
-        xor $60
+        xor $60                 ; Spectravideo's
 .stick: cp $FF
         ret z
         cpl
         ret
+.board: ld a,14                 ; dk'tronics': its chip's port
+        out ($AA),a
+        in a,($A9)
+        ret
+
+; The dk'tronics board, if it is there: two tones, one with the envelope, and the noise
+sound:  xor a
+        out ($AA),a
+        ld a,$5A
+        out ($AB),a
+        in a,($A9)
+        cp $5A
+        ret nz
+        ld hl,t_sound
+        call print
+        ld hl,.values
+        ld bc,$0E00
+.set:   ld a,c
+        out ($AA),a
+        ld a,(hl)
+        out ($AB),a
+        inc hl
+        inc c
+        djnz .set
+        ld b,120
+        call wait
+        ld a,7
+        out ($AA),a
+        ld a,$3F
+        out ($AB),a
+        ret
+.values: db 142,0, 71,0, 0,0, 8, $1C, 15,16,8, 0,4,14
 
 ; The character A at the cursor
 putscr: push bc
@@ -384,6 +420,7 @@ t_disk: db 13,"DISK ",0
 t_nmi:  db " NMI ",0
 t_printer: db 13,"PRINTER ",0
 t_beep: db 13,"BEEPER",0
+t_sound: db " SOUND",0
 t_done: db " DONE",13,0
         include "../common/z80_ram_test.asm"
         include "../common/z80_wait.asm"

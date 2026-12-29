@@ -27,6 +27,7 @@
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_disassembler.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/analysis/disk_info.h"
 #include "devices/storage/floppy/controllers/upd765/upd765.h"
@@ -38,6 +39,7 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -51,6 +53,9 @@ using namespace vitrine::emu;
 
 // ---- timing: the 32 MHz crystal / 8 for the Z80; the screen's 16 MHz pixels, 1024 a line (64 us), 312 lines ----
 constexpr int kCpuHz = 4'000'000;
+// The dk'tronics board's sound chip. No document gives its clock: the games' note tables (Bounder, Head over Heels,
+// Spirits, Pac-Mania) are in tune at 1 MHz (C is 3822 or a part of it).
+constexpr int kAyHz = 1'000'000;
 constexpr int kLineCycles = 256;
 constexpr int kLines = 312;
 constexpr int kFrameCycles = kLineCycles * kLines; // 79,872: 50.08 Hz
@@ -74,7 +79,7 @@ constexpr int kActiveStart = 184;
 
 enum class Model { Pcw8256, Pcw8512, Pcw9512, Pcw9256, Pcw9512Plus };
 enum class DriveKind { None, Ss3, Ds3, Ds35 };
-enum class Joystick { None, Kempston, Spectravideo };
+enum class Joystick { None, Kempston, Spectravideo, Cascade, DkTronics };
 
 struct ModelInfo {
   const char* key;
@@ -127,9 +132,15 @@ const SettingsSchema& sync_schema_instance() {
                "on the 9512 and later). Automatic: the model's.",
                "Automatic", {{"Automatic", "Automatic"}, {"None", "None"}, {"Fitted", "Fitted"}});
     s.add_enum("joystick", "Joystick",
-               "A joystick interface: Kempston's (port &9F) or Spectravideo's (port &E0), which games such as Batman "
-               "and Head over Heels read.",
-               "None", {{"None", "None"}, {"Kempston", "Kempston"}, {"Spectravideo", "Spectravideo"}});
+               "A joystick interface: Kempston's (port &9F), Spectravideo's or Cascade's (port &E0), or dk'tronics' "
+               "(ports &A9 to &AB), a board that has a sound chip as well, for the games with music. Batman and Head "
+               "over Heels read any of them.",
+               "None",
+               {{"None", "None"},
+                {"Kempston", "Kempston"},
+                {"Spectravideo", "Spectravideo"},
+                {"Cascade", "Cascade"},
+                {"DKTronics", "dk'tronics, with sound"}});
     return s;
   }();
   return schema;
@@ -144,6 +155,7 @@ const SettingsSchema& settings_schema_instance() {
                "Monitor", {{"Monitor", "Monitor"}, {"Clean", "Clean"}});
     s.add_int("brightness", "Brightness", "The monitor's brightness knob.", 0, -50, 50);
     s.add_int("beep_volume", "Beeper volume", "The beeper's volume.", 60, 0, 100);
+    s.add_int("sound_volume", "Sound board volume", "The volume of the dk'tronics board's sound chip.", 75, 0, 100);
     return s;
   }();
   return schema;
@@ -208,7 +220,18 @@ public:
     ram_.assign(static_cast<std::size_t>(ram_kb) * 1024, 0);
     blocks_ = static_cast<int>(ram_.size() / 0x4000);
     const auto& j = sync.get_string("joystick");
-    joystick_ = j == "Kempston" ? Joystick::Kempston : j == "Spectravideo" ? Joystick::Spectravideo : Joystick::None;
+    joystick_ = j == "Kempston"       ? Joystick::Kempston
+                : j == "Spectravideo" ? Joystick::Spectravideo
+                : j == "Cascade"      ? Joystick::Cascade
+                : j == "DKTronics"    ? Joystick::DkTronics
+                                      : Joystick::None;
+    if (joystick_ == Joystick::DkTronics) {
+      ay_.emplace();
+      ay_->init(kAyHz, kCpuHz, kFrameCycles);
+      ay_->set_pan(devices::Ay3891x::Pan::Mono);
+      // the joystick on the chip's port: b6 fire, b5 up, b4 down, b3 right, b2 left (low when pressed)
+      ay_->port_a_input = [this] { return static_cast<std::uint8_t>(~stick_bits({5, 4, 2, 3, 6})); };
+    }
 
     // the drives
     const auto& b = sync.get_string("drive_b");
@@ -293,6 +316,9 @@ public:
       printer_->end_frame(kFrameCycles);
     }
     beep_to(kFrameCycles);
+    if (ay_) {
+      ay_->end_frame(synth_);
+    }
     if (flags.render_video) {
       finish_picture();
     }
@@ -348,6 +374,9 @@ public:
       monitor_->set_brightness(static_cast<int>(s.get_int("brightness")));
     }
     beep_amp_ = static_cast<int>(s.get_int("beep_volume")) * 80;
+    if (ay_) {
+      ay_->set_volume(static_cast<int>(s.get_int("sound_volume")));
+    }
   }
 
   void sync_state(StateArchive& ar) override {
@@ -411,6 +440,9 @@ public:
       });
       cpu_.sync_state(ar);
       synth_.sync_state(ar);
+      if (ay_) {
+        ay_->sync_state(ar);
+      }
       if (ar.is_reading()) {
         page();
       }
@@ -486,6 +518,12 @@ public:
       return;
     }
     switch (p) {
+    case 0xAA:
+    case 0xAB:
+      if (ay_) {
+        ay_out(p, v);
+      }
+      return;
     case 0xF0:
     case 0xF1:
     case 0xF2:
@@ -866,6 +904,16 @@ private:
         polled_ = true;
         return static_cast<std::uint8_t>(0x60 | stick_bits({3, 0, 2, 4, 1}));
       }
+      if (joystick_ == Joystick::Cascade) { // b7 fire, b4 up, b2 down, b1 right, b0 left (low when pressed)
+        polled_ = true;
+        return static_cast<std::uint8_t>(~stick_bits({4, 2, 0, 1, 7}));
+      }
+      return 0xFF;
+    case 0xA9: // dk'tronics: the selected register, 14 for the joystick
+      if (ay_) {
+        polled_ |= ay_->selected_register() == 14;
+        return static_cast<std::uint8_t>(ay_->read());
+      }
       return 0xFF;
     case 0xE1:
     case 0xE3:
@@ -874,6 +922,15 @@ private:
       return 0xFE;
     default:
       return 0xFF;
+    }
+  }
+  // The dk'tronics board's chip: &AA selects a register, &AB writes it.
+  void ay_out(int p, std::uint8_t v) {
+    if (p == 0xAA) {
+      ay_->select_register(v & 15);
+    } else {
+      ay_->update(synth_, static_cast<int>(std::clamp<std::int64_t>(now(), 0, kFrameCycles)));
+      ay_->write(v);
     }
   }
   [[nodiscard]] std::uint8_t stick_bits(std::array<int, 5> bit_of) const {
@@ -959,6 +1016,10 @@ private:
     }
     beep_to(static_cast<int>(std::clamp<std::int64_t>(now(), 0, kFrameCycles)));
     set_beep(false);
+    if (ay_) {
+      ay_->update(synth_, static_cast<int>(std::clamp<std::int64_t>(now(), 0, kFrameCycles)));
+      ay_->reset();
+    }
     counter_ = 0;
     nmi_flag_ = false;
     video_ctrl_ = 0;
@@ -1284,6 +1345,7 @@ private:
   std::array<std::unique_ptr<devices::FloppyDrive>, 2> drives_;
   std::array<DriveKind, 2> drive_kind_{};
   devices::StereoSynth synth_;
+  std::optional<devices::Ay3891x> ay_; // the dk'tronics board's
   std::unique_ptr<devices::CrtMonitor> monitor_;
   bool monitor_on_ = true;
   std::vector<std::uint8_t> ram_;

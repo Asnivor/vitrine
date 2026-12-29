@@ -481,3 +481,33 @@ TEST_CASE("PCW: dev boot (local)", "[.pcwdev]") {
     out.write(&c, 1);
   }
 }
+
+// Games that have music for the dk'tronics board play it when the board is there; the beeper is off, so all that is
+// heard is the board's.
+TEST_CASE("PCW: games play their music on the dk'tronics board (local)", "[pcw]") {
+  if (!have_firmware()) {
+    SKIP("no PCW firmware in tests/data/local/firmware");
+  }
+  const auto disk = from_zip(kGames / "Spirits.zip");
+  if (disk.empty()) {
+    SKIP("no Spirits.zip in tests/data/local/pcw/gamebase/Games");
+  }
+  const auto loudness = [&](const char* board) {
+    auto s = boot_disk("PCW8256", disk, {{"joystick", board}});
+    auto values = s->settings();
+    values.set("beep_volume", std::int64_t{0});
+    s->put_settings(values);
+    run(*s, 600);
+    const auto idle = s->make_input();
+    std::int64_t sum = 0;
+    for (int i = 0; i < 50; ++i) {
+      s->run_frame(idle);
+      for (const auto x : s->core().audio().samples) {
+        sum += x < 0 ? -x : x;
+      }
+    }
+    return sum;
+  };
+  CHECK(loudness("DKTronics") > 10'000'000);
+  CHECK(loudness("Kempston") == 0);
+}

@@ -693,9 +693,9 @@
         ]
       },
       "digests": {
-        "video": "b389aa191fe0b6f2",
+        "video": "92102c8333eff4d0",
         "audio": "9b7e9a62171a4e2f",
-        "memory": "e9601dd5179e9700",
+        "memory": "633364c8266cc04b",
         "lag_frames": 238
       }
     },
@@ -733,7 +733,7 @@
       "digests": {
         "video": "6f6b754d7d40f882",
         "audio": "87f26987e20824de",
-        "memory": "2c43e49cf46a524c",
+        "memory": "719cbe2329c8789d",
         "lag_frames": 240
       }
     },
@@ -769,9 +769,9 @@
         ]
       },
       "digests": {
-        "video": "8960c51ccae9a176",
+        "video": "3936fe688eadbaa2",
         "audio": "4536163d81143ae1",
-        "memory": "6dcb1ea68c8f528d",
+        "memory": "f47c565f539db5b9",
         "lag_frames": 233
       }
     },
@@ -824,9 +824,9 @@
         ]
       },
       "digests": {
-        "video": "80fb0811470fa4ae",
+        "video": "e8c423993d4ac61a",
         "audio": "515b7049dd7042ba",
-        "memory": "b9a35230dfaa4c0b",
+        "memory": "17029c4e69cef949",
         "lag_frames": 233
       }
     },
@@ -877,10 +877,156 @@
         ]
       },
       "digests": {
-        "video": "89544723f3904733",
+        "video": "5f8981e62d62f917",
         "audio": "5980930f9cc53985",
-        "memory": "a3315c312ae78a2d",
+        "memory": "5c016af2e104d8cf",
         "lag_frames": 233
+      }
+    },
+    {
+      "name": "the PCW8256 with the dk'tronics board",
+      "sync": {
+        "joystick": "DKTronics"
+      },
+      "frames": 380,
+      "keys": [
+        {
+          "from": 350,
+          "to": 352,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 354,
+          "to": 356,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 358,
+          "to": 360,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 362,
+          "to": 364,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 366,
+          "to": 368,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 370,
+          "to": 372,
+          "press": [
+            "P1 Fire"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "PAGING GOOD",
+          "NMI 01",
+          "BEEPER SOUND DONE",
+          "BLOCKS 10 GOOD",
+          "PRINTER 00 GOOD 01"
+        ],
+        "unwanted": [
+          "RAM FAULT",
+          "0 FAULT",
+          "PAGING FAULT"
+        ]
+      },
+      "digests": {
+        "video": "5d91504369e121c5",
+        "audio": "1487cec292d5a438",
+        "memory": "2c52b21e42c8af90",
+        "lag_frames": 258
+      }
+    },
+    {
+      "name": "the PCW8256 with Cascade's joystick",
+      "sync": {
+        "joystick": "Cascade"
+      },
+      "frames": 360,
+      "keys": [
+        {
+          "from": 328,
+          "to": 330,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 334,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 336,
+          "to": 338,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 340,
+          "to": 342,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 346,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 348,
+          "to": 350,
+          "press": [
+            "P1 Fire"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "PAGING GOOD",
+          "NMI 01",
+          "BEEPER DONE",
+          "BLOCKS 10 GOOD",
+          "PRINTER 00 GOOD 01"
+        ],
+        "unwanted": [
+          "RAM FAULT",
+          "0 FAULT",
+          "PAGING FAULT"
+        ]
+      },
+      "digests": {
+        "video": "62b3dbf071215ccb",
+        "audio": "fb303db0c571b877",
+        "memory": "6d630c6b7c4ed0c8",
+        "lag_frames": 238
       }
     }
   ]
