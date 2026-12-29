@@ -227,10 +227,10 @@
         ]
       },
       "digests": {
-        "video": "1cb525e49b94d709",
-        "audio": "f04bc36763dada9e",
-        "memory": "0c5efceb44488d79",
-        "lag_frames": 67
+        "video": "fae1ebbc71106c3b",
+        "audio": "1e1b6056d73d3728",
+        "memory": "9280b0a6280d538b",
+        "lag_frames": 72
       }
     },
     {

@@ -2,6 +2,7 @@
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/cdblock/{cdblock.cpp,cdblock_partition_manager.cpp},
 //   include/ymir/hw/cdblock/
+//   Mednafen (beetle-saturn-libretro) @ 863e8760cc mednafen/ss/cdb.c (how long the drive takes to another place)
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 #include "devices/storage/optical/saturn_cd/saturn_cd.h"
@@ -15,7 +16,6 @@ namespace {
 constexpr std::int64_t kNever = std::numeric_limits<std::int64_t>::max();
 constexpr std::int64_t kCommandTime = 50 * 3;
 constexpr std::int64_t kIdlePeriod = SaturnCd::kClockHz / 60, kSectorPeriod = SaturnCd::kClockHz / 75;
-constexpr std::uint8_t kSeekTicks = 5; // the way's length doesn't count
 constexpr std::uint8_t kBusyTicks = 3;
 constexpr std::size_t kSamples = 588;
 constexpr std::uint32_t kForm2Bytes = 2324;
@@ -23,6 +23,18 @@ constexpr std::uint32_t kForm2Bytes = 2324;
 constexpr std::uint8_t high(std::uint16_t value) { return static_cast<std::uint8_t>(value >> 8); }
 constexpr std::uint8_t low(std::uint16_t value) { return static_cast<std::uint8_t>(value); }
 constexpr std::uint32_t long_of(std::uint16_t upper, std::uint16_t lower) { return (upper & 0xFFU) << 16 | lower; }
+
+// How long the drive takes until the first sector of another place: to answer, to move and find its way, and longer the
+// further it is. Games count on it: Batman Forever unpacks a file while the next one comes over it.
+std::int64_t seek_time(std::int64_t way) {
+  constexpr std::int64_t kUnit = 44'100 * 256, kSector = kUnit / 150; // the CD block's own clock
+  constexpr std::int64_t kAnswer = 256'000, kSettle = 12 * kSector;
+  constexpr std::int64_t kOut = 26, kBack = 28; // a sector
+  constexpr std::int64_t kFar = 150;
+  const std::int64_t time =
+      kAnswer + kSettle + (way < 0 ? -way * kBack : way * kOut) + (way < 0 || way >= kFar ? kSector : 0) + kSector;
+  return time * SaturnCd::kClockHz / kUnit;
+}
 
 std::int32_t block_of(std::uint32_t address) { return static_cast<std::int32_t>(address) - kLeadInFrames; }
 std::uint32_t address_of(std::int32_t block) { return static_cast<std::uint32_t>(block + kLeadInFrames); }
@@ -676,11 +688,15 @@ void SaturnCd::stand_at(std::uint32_t address) {
 }
 
 void SaturnCd::seek_to(std::uint32_t address) {
+  const std::int64_t here = address_ == kNoAddress ? kLeadInFrames : address_;
+  const std::int64_t time = seek_time(address - here);
   stand_at(address);
   repeats_ = 0;
   status_ = kSeek;
-  seek_ticks_ = kSeekTicks;
   period_ = kSectorPeriod / (control_ == kDataTrack ? speed_ : 1);
+  // The first sector comes with the last tick but one.
+  constexpr std::int64_t kMost = 250;
+  seek_ticks_ = static_cast<std::uint8_t>(std::min(kMost, (time + period_ / 2) / period_ + 1));
 }
 
 // Places are addresses with the highest bit set, or a track and an index in it.

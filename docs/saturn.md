@@ -73,13 +73,17 @@ took the upper one, the second processor went on seeing the sprites of long ago,
 The right half of *Radiant Silvergun*'s title is black because the game draws it so: ship, emblem and black half are one picture of cells in the
 VDP2's memory.
 
+The CD drive takes a tenth of a second to another place on the disc and up to a second more across the whole of it, as Mednafen has it. *Batman
+Forever* needs that: it has the second processor unpack its title picture while the next file is loaded over the packed one.
+
+The light gun plays *Virtua Cop*: it chooses the stage, and hits where it points at.
+
 ## Open
 
 - The ROM cartridges (`sat_cart.zip`) haven't been tried.
-- The CD drive's seek times are a guess, and the block's own program (an SH-1's) isn't run. Its commands are done as Ymir has them.
+- The CD block's own program (an SH-1's) isn't run. Its commands are done as Ymir has them.
 - No MPEG card, so no Video CDs and no games that need one.
 - The VDP2 draws whole lines: a register changed within a line counts from the next.
 - The SCSP's MIDI lines lead nowhere.
-- The light gun hasn't been tried with a game.
 - The debugger shows the first SH-2; not the second, nor the 68000.
 - BIOS versions that aren't known to the core: the Korean 1.02a and the HiSaturn's 1.03.

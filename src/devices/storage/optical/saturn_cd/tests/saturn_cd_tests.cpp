@@ -98,3 +98,17 @@ TEST_CASE("Saturn's CD block: reads sectors into a heap and gives them out", "[s
   }
   CHECK(same);
 }
+
+TEST_CASE("Saturn's CD block: the drive takes its time to another place", "[saturn_cd]") {
+  Bench bench;
+  bench.drive->set_disc(&bench.disc);
+  bench.run(SaturnCd::kClockHz * 3);
+  bench.command({0x48FC, 0, 0, 0});
+  bench.command({0x3000, 0, 0, 0});
+  bench.command({0x1080, 150 + 4, 0x80, 1});
+  const std::int64_t begun = bench.clock;
+  REQUIRE(bench.wait(4)); // a sector is there
+  const std::int64_t milliseconds = (bench.clock - begun) * 1000 / SaturnCd::kClockHz;
+  CHECK(milliseconds >= 105);
+  CHECK(milliseconds <= 115);
+}
