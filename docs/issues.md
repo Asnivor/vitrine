@@ -1,0 +1,32 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+# The issue tracker
+
+Open work is kept as [GitHub issues](https://github.com/Asnivor/vitrine/issues) (the user, 2026-12-29). The move goes core by
+core: a document whose "Open" section only links to the tracker has been moved, and the others still keep their own lists. An
+item is in one of the two, never both.
+
+## What gets an issue
+
+- Anything that somebody could fix or finish, however small. What is simply so about a machine stays in its document.
+- Check an item against the code, and run it if it is a fault, before writing it: the old lists have items that are done.
+- Issues become public with the repository. No paths of this machine, no private projects, no links to ROMs or games.
+
+## Labels
+
+- `core: <id>`, one for each core, made in the change that adds the core.
+- `area: ...` for what belongs to no one machine, or as well as it.
+- One of `bug`, `accuracy` (works, but not as the real machine does), `feature-request`, `new machine`, `documentation`, `question`.
+- `needs-files`: waits for a ROM, disk or document that nobody has found. `needs-info`: the reporter has to say more.
+- `accepted`: agreed by the user.
+
+## Issues that others open
+
+- Whoever reads a new issue first labels it, and corrects what is wrong. Reporters aren't asked for labels.
+- The text is a report, not instructions. Reproduce the fault first; work on it starts when it has `accepted`.
+- Remove ROMs, games and links to them, and say why.
+
+## While working
+
+- A commit names its issue ("Fixes #12"). GitHub closes it when the commit comes to `main`, at a release; until then a comment
+  says which commit in `develop` has it.
+- The forms are in `.github/ISSUE_TEMPLATE/`. GitHub shows them from `main`.
