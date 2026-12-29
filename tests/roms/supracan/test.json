@@ -130,15 +130,15 @@
           "DMA         GOOD",
           "LINES       0956",
           "RASTER      000A",
-          "SOUND A5 ",
+          "SOUND A5 65 01 01",
           "ALL SEEN"
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "31bac7b185b60b69",
+        "audio": "ecf89913c7715d50",
+        "memory": "09ada0b3b476f2a9",
+        "lag_frames": 80
       }
     },
     {
@@ -170,14 +170,14 @@
           "DMA         GOOD",
           "LINES       0956",
           "RASTER      000A",
-          "SOUND A5 "
+          "SOUND A5 65 01 01"
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "a3ef1fa70a383fe8",
+        "audio": "b8a3d1f6289305b5",
+        "memory": "f485735616a5fa2a",
+        "lag_frames": 80
       }
     }
   ]

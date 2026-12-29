@@ -194,7 +194,10 @@ struct UnitBench {
   std::unique_ptr<Board> board = std::make_unique<Board>(true, kClock);
   std::int64_t time = 0;
 
-  UnitBench() { board->power_on(); }
+  UnitBench() {
+    board->power_on();
+    board->host_write(0xF00000, 0x1861, 0); // until then the boot ROM is everywhere
+  }
   [[nodiscard]] std::uint32_t get(std::uint32_t offset) {
     const std::uint32_t high = board->host_read(kUnit + offset, time);
     return high << 16 | board->host_read(kUnit + offset + 2, time);

@@ -24,7 +24,11 @@ DATA    equ $0422
 start:  sei
         ldx #$FF
         txs
-        ldx #0
+        ldx #5                  ; the counts; the memory begins with what the ROM has there
+.clear: stz TIMES,x
+        dex
+        bpl .clear
+        inx
 .next:  lda setup,x
         cmp #$FF
         beq .ready
