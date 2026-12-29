@@ -749,6 +749,17 @@
    ]
   },
   {
+   "name": "Ymir",
+   "address": "https://github.com/ymir-emu/Ymir",
+   "licence": "GPL-3.0-only",
+   "commits": [
+    {
+     "commit": "d82da4045ed643ad84e0752099606293569a1b00",
+     "date": "2026-12-27"
+    }
+   ]
+  },
+  {
    "name": "ZEsarUX",
    "address": "https://github.com/chernandezba/zesarux",
    "licence": "GPL-3.0-or-later",

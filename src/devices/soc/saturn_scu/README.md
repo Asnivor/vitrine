@@ -11,4 +11,4 @@ Sega's System Control Unit: the bridge between the SH-2s' bus, the cartridge's (
 - two timers, by the line and within the line;
 - `ScuDsp`, a processor for geometry with six things at once in an instruction, at half of the SH-2's clock.
 
-Ported from Ymir @ d82da4045e `hw/scu` (GPL-3.0). `[saturn_scu]` tests it.
+Ported from Ymir @ d82da4045e `hw/scu` (GPL-3.0-only). `[saturn_scu]` tests it.

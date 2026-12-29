@@ -5,7 +5,7 @@ A CD drive of double speed with a computer of its own: it reads ahead into 200 b
 the directories of the disc. `SaturnCd` has its commands as the console sees them through four words and a data port. It works from a
 `devices::optical::CdImage` and gives the CD's music as samples.
 
-Ported from Ymir @ d82da4045e `hw/cdblock/cdblock.cpp` (GPL-3.0). The program of the block's own SH-1 isn't run and isn't needed.
+Ported from Ymir @ d82da4045e `hw/cdblock/cdblock.cpp` (GPL-3.0-only). The program of the block's own SH-1 isn't run and isn't needed.
 
 Not modelled: the MPEG card's commands (Video CD), how long the head takes beyond a rough measure, and the ring at a disc's edge that says whether
 it is genuine; every disc passes. `[saturn_cd]` tests it.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/cdblock/{cdblock.cpp,cdblock_partition_manager.cpp},
 //   include/ymir/hw/cdblock/
@@ -220,7 +220,7 @@ void SaturnCd::execute() {
         const auto& tracks = disc_->tracks();
         const auto track = std::ranges::find(tracks, session, &CdTrack::session);
         if (track != tracks.end()) {
-          const std::uint32_t start = address_of(track->start);
+          const auto start = static_cast<std::uint32_t>(track->start); // 150 sectors before the track
           answer(state, 0, static_cast<unsigned>(track->number) << 8 | start >> 16, start);
         }
       }

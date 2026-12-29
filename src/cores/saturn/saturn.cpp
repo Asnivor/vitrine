@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/sys/saturn.cpp, include/ymir/sys/*
 // Modifications: Copyright (C) 2026 Vitrine contributors
@@ -116,7 +116,7 @@ constexpr std::array<ButtonName, 13> kButtons{{{"Up", Held::kUp, "Up", "Up"},
                                                {"L", Held::kL, "Q", "LT"},
                                                {"R", Held::kR, "W", "RT"},
                                                {"Start", Held::kStart, "Return", "Start"}}};
-constexpr int kMostPlayers = 12;
+constexpr int kMostPlayers = 8;  // that have controls by themselves: the frontend knows as many gamepads
 constexpr int kAimMost = 10'000; // a gun's axes, over the whole picture
 
 struct PortChoice {
@@ -194,7 +194,7 @@ public:
         chosen_(chosen_cartridge(params.sync_settings.get_string("cartridge"))),
         disc_slot_("cdrom", "CD-ROM",
                    [this](const devices::optical::CdImage* disc, bool restored) { insert_disc(disc, restored); }),
-        cartridge_slot_({"cartridge", "ROM cartridge", {"bin", "sat"}, false}, check_rom,
+        cartridge_slot_({"cartridge", "ROM cartridge", {"bin"}, false}, check_rom,
                         [this](std::span<const std::uint8_t> rom, const std::string&, bool restored) {
                           insert_rom(rom, restored);
                         }),
@@ -936,10 +936,10 @@ private:
     constexpr int kMiddle = 128;
     const bool two = kind == Peripheral::TwoSticks, stick = two || kind == Peripheral::Stick;
     if (kind != Peripheral::Pad) {
-      axis(0, "X", kMiddle);
+      axis(0, "Stick X", kMiddle);
     }
     if (stick || kind == Peripheral::Analog) {
-      axis(1, "Y", kMiddle);
+      axis(1, "Stick Y", kMiddle);
     }
     if (stick) {
       axis(2, two ? "Left Throttle" : "Throttle", 0);
@@ -1146,10 +1146,8 @@ public:
       for (const ButtonName& button : kButtons) {
         keys[player + button.name] = (number == 1 ? std::string(button.key) + ", " : std::string()) + pad + button.pad;
       }
-      const std::string triggers = pad + "LT to " + pad + "RT";
-      keys[player + "Throttle"] = "-" + pad + "RStickY";
-      keys[player + "Left Throttle"] = triggers;
-      keys[player + "Right Throttle"] = triggers;
+      keys[player + "Throttle"] = pad + "RStickY";
+      keys[player + "Left Throttle"] = keys[player + "Right Throttle"] = pad + "DPadY";
       keys[player + "Right X"] = pad + "RStickX";
       keys[player + "Right Y"] = pad + "RStickY";
     }

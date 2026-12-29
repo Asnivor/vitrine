@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/scsp/scsp_dsp.cpp, include/ymir/hw/scsp/*
 // Modifications: Copyright (C) 2026 Vitrine contributors
@@ -85,7 +85,9 @@ void ScspDsp::find_length() {
   while (length_ > 0 && codes_[length_ - 1] == 0) {
     --length_;
   }
-  length_ = std::min(length_ + 1, static_cast<std::uint32_t>(codes_.size()));
+  if (length_ > 0) {
+    length_ = std::min(length_ + 1, static_cast<std::uint32_t>(codes_.size()));
+  }
 }
 
 void ScspDsp::access_memory(Memory memory) {

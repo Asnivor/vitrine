@@ -41,7 +41,11 @@ public:
   [[nodiscard]] std::int64_t time() const { return time_; }
   // For a debugger, between two instructions
   [[nodiscard]] std::uint32_t next() const { return pc_; }
-  void go_to(std::uint32_t address) { jump(address); }
+  void go_to(std::uint32_t address) {
+    if (address != pc_) {
+      jump(address);
+    }
+  }
   void set_time(std::int64_t time) { time_ = std::max(time_, time); }
 
   void power_on(std::int64_t time);

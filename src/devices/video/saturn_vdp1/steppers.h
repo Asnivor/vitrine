@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/include/ymir/hw/vdp/renderer/common/vdp1_steppers.hpp
 // Modifications: Copyright (C) 2026 Vitrine contributors

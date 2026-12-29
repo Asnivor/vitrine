@@ -1,0 +1,391 @@
+{
+  "core": "saturn",
+  "firmware": {
+    "saturn.bios": {
+      "file": "saturn.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "American, with a disc, 4M in the slot and two pads",
+      "sync": {
+        "cartridge": "4m"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 900,
+      "keys": [
+        {
+          "from": 660,
+          "to": 665,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 668,
+          "to": 673,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 676,
+          "to": 681,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 684,
+          "to": 689,
+          "press": [
+            "P1 X"
+          ]
+        },
+        {
+          "from": 692,
+          "to": 697,
+          "press": [
+            "P1 Y"
+          ]
+        },
+        {
+          "from": 700,
+          "to": 705,
+          "press": [
+            "P1 Z"
+          ]
+        },
+        {
+          "from": 708,
+          "to": 713,
+          "press": [
+            "P1 L"
+          ]
+        },
+        {
+          "from": 716,
+          "to": 721,
+          "press": [
+            "P1 R"
+          ]
+        },
+        {
+          "from": 724,
+          "to": 729,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 732,
+          "to": 737,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 740,
+          "to": 745,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 748,
+          "to": 753,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 756,
+          "to": 761,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 764,
+          "to": 769,
+          "press": [
+            "P2 A"
+          ]
+        },
+        {
+          "from": 772,
+          "to": 777,
+          "press": [
+            "P2 B"
+          ]
+        },
+        {
+          "from": 780,
+          "to": 785,
+          "press": [
+            "P2 C"
+          ]
+        },
+        {
+          "from": 788,
+          "to": 793,
+          "press": [
+            "P2 X"
+          ]
+        },
+        {
+          "from": 796,
+          "to": 801,
+          "press": [
+            "P2 Y"
+          ]
+        },
+        {
+          "from": 804,
+          "to": 809,
+          "press": [
+            "P2 Z"
+          ]
+        },
+        {
+          "from": 812,
+          "to": 817,
+          "press": [
+            "P2 L"
+          ]
+        },
+        {
+          "from": 820,
+          "to": 825,
+          "press": [
+            "P2 R"
+          ]
+        },
+        {
+          "from": 828,
+          "to": 833,
+          "press": [
+            "P2 Start"
+          ]
+        },
+        {
+          "from": 836,
+          "to": 841,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 844,
+          "to": 849,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 852,
+          "to": 857,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 860,
+          "to": 865,
+          "press": [
+            "P2 Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SATURN TEST",
+          "HIGH RAM GOOD",
+          "LOW RAM GOOD",
+          "VDP1 RAM GOOD",
+          "VDP2 RAM GOOD",
+          "SOUND RAM GOOD",
+          "BACKUP RAM GOOD",
+          "SECOND SH-2 GOOD",
+          "TRANSFERS GOOD",
+          "SCU DSP GOOD",
+          "68000 GOOD",
+          "CD BLOCK GOOD",
+          "COUNT OF ERRORS 00",
+          "CARTRIDGE RAM GOOD",
+          "DISC 0004",
+          "DATA GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "European, without a disc, with a 3D pad and a mouse",
+      "sync": {
+        "model": "eu",
+        "port1": "analog",
+        "port2": "mouse",
+        "cartridge": "none"
+      },
+      "media": {},
+      "frames": 420,
+      "keys": [
+        {
+          "from": 250,
+          "to": 255,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 258,
+          "to": 263,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 266,
+          "to": 271,
+          "press": [
+            "P1 C"
+          ]
+        },
+        {
+          "from": 274,
+          "to": 279,
+          "press": [
+            "P1 X"
+          ]
+        },
+        {
+          "from": 282,
+          "to": 287,
+          "press": [
+            "P1 Y"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 295,
+          "press": [
+            "P1 Z"
+          ]
+        },
+        {
+          "from": 298,
+          "to": 303,
+          "press": [
+            "P1 L"
+          ]
+        },
+        {
+          "from": 306,
+          "to": 311,
+          "press": [
+            "P1 R"
+          ]
+        },
+        {
+          "from": 314,
+          "to": 319,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 322,
+          "to": 327,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 330,
+          "to": 335,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 338,
+          "to": 343,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 346,
+          "to": 351,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 360,
+          "to": 365,
+          "press": [
+            "P2 Mouse Left"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 373,
+          "press": [
+            "P2 Mouse Right"
+          ]
+        },
+        {
+          "from": 376,
+          "to": 381,
+          "press": [
+            "P2 Start"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE SATURN TEST",
+          "HIGH RAM GOOD",
+          "LOW RAM GOOD",
+          "VDP1 RAM GOOD",
+          "VDP2 RAM GOOD",
+          "SOUND RAM GOOD",
+          "BACKUP RAM GOOD",
+          "SECOND SH-2 GOOD",
+          "TRANSFERS GOOD",
+          "SCU DSP GOOD",
+          "68000 GOOD",
+          "CD BLOCK GOOD",
+          "COUNT OF ERRORS 00",
+          "NO CARTRIDGE RAM",
+          "NO DISC"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

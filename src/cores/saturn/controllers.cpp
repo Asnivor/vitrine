@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/smpc/peripheral/*, include/ymir/hw/smpc/peripheral/*
 // Modifications: Copyright (C) 2026 Vitrine contributors
