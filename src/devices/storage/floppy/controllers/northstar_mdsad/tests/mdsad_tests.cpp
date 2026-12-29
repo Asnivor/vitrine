@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 using namespace vitrine::devices;
@@ -241,4 +242,17 @@ TEST_CASE("North Star controller: read position and checksum survive a savestate
   }
   CHECK(first_checksum == expected_checksum);
   CHECK(first_checksum == second_checksum);
+}
+
+TEST_CASE("A disk with a system for the Advantage is known by what that machine's PROM asks of it",
+          "[northstar_mdsad]") {
+  std::vector<std::uint8_t> disk(std::size_t{350} * 512);
+  CHECK_FALSE(starts_advantage(disk));
+  disk[0x800] = 0xF8;
+  CHECK_FALSE(starts_advantage(disk));
+  disk[0x80A] = 0xC3;
+  CHECK(starts_advantage(disk));
+  disk[0x800] = 0x20;
+  CHECK_FALSE(starts_advantage(disk));
+  CHECK_FALSE(starts_advantage(std::span(disk).first(100)));
 }

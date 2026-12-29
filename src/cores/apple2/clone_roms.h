@@ -45,6 +45,30 @@ inline constexpr CloneRom kCloneSystem[] = {
      nullptr,
      0x3000,
      {"ivelultra_2", "ultra2.bin", "a5b8adec37da91970c303905b5e2c4d1b715ee4e", 4096}},
+    {Model::Mpf3,
+     "1.3",
+     0x0000,
+     {"mpf3_cd13", "rom_cd_u25_mos13_2764.bin", "3f91af61576d15abeb71e6da39bdf6a29c01100d", 8192}},
+    {Model::Mpf3,
+     "1.3",
+     0x2000,
+     {"mpf3_ef13", "rom_ef_u26_mos13_2764.bin", "d83e109b121066bd529ef5d16ce9c94aaa28e5e3", 8192}},
+    {Model::Mpf3,
+     "1.3",
+     0x4000,
+     {"mpf3_ab13", "rom_ab_u24_mos13_2764.bin", "4a8033ad51b205f01f2b5056d61822391c7548eb", 8192}},
+    {Model::Mpf3,
+     "1.1",
+     0x0000,
+     {"mpf3_cd11", "rom_cd_u25_mos11_2764.bin", "af3e0308396aefb6b633d653066bfdb2737ad6f4", 8192}},
+    {Model::Mpf3,
+     "1.1",
+     0x2000,
+     {"mpf3_ef11", "rom_ef_u26_mos11_2764.bin", "5617b2a5ffe167aa4bf43dd7a24672b362a737ba", 8192}},
+    {Model::Mpf3,
+     "1.1",
+     0x4000,
+     {"mpf3_ab11", "rom_ab_u24_mos11_2764.bin", "72cf1c86c048d554f9ae236e17e6f6dcb88d4de3", 8192}},
     {Model::Cec1, "1.21", 0x0000, {"cec1_121_low", "ceci_u7.alt", "ff9673f628390e9b0fb60732acc72b580200b5ae", 0x8000}},
     {Model::Cec1,
      "1.21",
@@ -129,6 +153,8 @@ inline constexpr Rom kCecCharacters[2][2] = {
 inline constexpr Rom kAceCharacter{"ace1000_character", "1331409.u7", "e1c11495ee538f658d2918bfece8c4629f60fa13", 4096};
 inline constexpr Rom kUnitronCharacter{"unitron_character", "unitron.chr", "2f4f90d90f2f3a8c1fbea304e1072780fb22e698",
                                        4096};
+inline constexpr Rom kMpf3Character{"mpf3_character", "rom_video_u20_2732.bin",
+                                    "e114dcbb512ec24fb457248c1b53cbd78039ed20", 4096};
 inline constexpr Rom kCecCharacter{"cec_character", "cec_u13.9433c-0202.rcl-zh-32.bin",
                                    "58ad0008df72896a18601e090ee0d58155ffa5be", 4096};
 inline constexpr Rom kTk3000Character{"tk3000_character", "tk3000.f7", "a7922e2137f95271011042441d80466fba7bb828",
@@ -144,5 +170,7 @@ inline constexpr Rom kIvelKeyboard{"ivelultra_keyboard", "ultra4.bin", "676b6e77
                                    2048};
 inline constexpr Rom kTk3000KeyboardRom{"tk3000_keyboard", "tk3000.e13", "6a127f1458f43a00199d3dde94569b8928f05a53",
                                         8192};
+inline constexpr Rom kMpf3KeyboardRom{"mpf3_keyboard", "keyboard_u5_2732.bin",
+                                      "ada1fdad2f9503a355d798daec6b56773c802c08", 4096};
 
 } // namespace vitrine::cores::apple2

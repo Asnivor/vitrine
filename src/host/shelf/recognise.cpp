@@ -4,6 +4,7 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/cpu/upd777/upd777.h"
+#include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
@@ -525,6 +526,8 @@ constexpr FolderWord kFolders[] = {
     {"flex 2", "swtpc"},
     {"altair 680", "altair680"},
     {"altair680", "altair680"},
+    {"north star advantage", "advantage"},
+    {"northstar advantage", "advantage"},
     {"north star horizon", "horizon"},
     {"northstar horizon", "horizon"},
     {"horizon", "horizon"},
@@ -1242,6 +1245,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
     return {"altair"};
+  }
+  if (ext == "nsi" && devices::starts_advantage(d)) {
+    return {"advantage"};
   }
   if (devices::is_ep128_tape(d)) {
     return {"enterprise"};

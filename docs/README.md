@@ -391,6 +391,7 @@ into that repo and will drift.
 | [bit90.md](bit90.md) | The Bit Corporation Bit 90 core (status first): the ColecoVision's cartridges, its BASIC 3.0 and 3.1, tapes, the memory and printer cards, timings, firmware and open items |
 | [mc1000.md](mc1000.md) | The CCE MC-1000 (GEM 1000) core (status first): the Brazilian machine, its BASIC, the 555's interrupt, tapes with LOAD and TLOAD, joysticks, printer, firmware and compatibility |
 | [excalibur64.md](excalibur64.md) | The Excalibur 64 core (status first): the Australian kit, BASIC in ROM, the 6845 with definable characters in colour, CP/M from disks through a Z80 DMA, tapes, firmware and compatibility |
+| [advantage.md](advantage.md) | The North Star Advantage core (status first): its systems, North Star's own diagnostics, the pages and ports, where the manual is wrong, firmware and open items |
 | [wren.md](wren.md) | The Wren Executive core (status first): CP/M Plus on a portable of 1984, the two kinds of disk image, the bank and port map, firmware and open items |
 | [laser500.md](laser500.md) | The VTech Laser 350, 500 and 700 core (status first): the memory banks, six kinds of picture, the wait states, tapes and programs from memory, the disk interface with VT-DOS and CP/M, joysticks, firmware and compatibility |
 | [sprinter.md](sprinter.md) | The Peters Plus Sprinter core (status first): the Z84C15, the port table, the picture's squares, the accelerator, Covox Blaster, Estex DSS from floppy and hard disk |

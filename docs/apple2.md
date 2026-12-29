@@ -34,6 +34,7 @@ BASIC program through the Disk II bitstream.
 | Ivel Ultra | NMOS 6502 | 64K | Ivasim's, with its own keyboard processor |
 | CEC-I, E, G, M and 2000 | NMOS 6502 | 64K | 64K of ROM with a Chinese screen and 256K of characters |
 | TK3000 //e | 65C02 | 128K | Microdigital's, in Portuguese, with its own keyboard processor |
+| Multitech MPF-III | NMOS 6502 | 128K | Multitech's MOS 1.3 or 1.1, with its own keyboard processor and an AY-3-8912 |
 | Franklin Ace 2200, Ace 500 | 65C02 | 128K | Franklin's (ACE 2X00 V6.0, ACE 500 V1.0) |
 
 The NTSC clock is 157,500,000/11 Hz. Each line has 64 CPU cycles of 14 master
@@ -140,6 +141,10 @@ Machines by other makers that run the Apple's software. `clones.h` has their mem
   place of auxiliary RAM, the IIe's switches bring in ROM: more programs, and 256K of Chinese characters chosen by a register
   at $C0B0. CN goes to the Chinese screen (as `PR#3` does) and EN back; F1 to F5 choose how to type, F2 by sound: type
   `ZHONG` and a space and pick from 中盅忠钟衷终. The CEC-M has no disk controller: it is a cassette machine.
+- **Multitech MPF-III** (Taiwan, 1983): a IIe with 128K and Multitech's own ROM in two versions (1.3 and 1.1), a keyboard with an 8035
+  of its own that sends each character down a serial line, a keypad, function keys and `Alt` + a letter for whole words of
+  BASIC (`Alt` + `P` types `PRINT`), an AY-3-8912 at C075h to C077h and a printer port. `Num Lock` turns the keypad from cursor
+  keys to digits.
 - **Microdigital TK3000 //e** (Brazil): a IIe whose keyboard has a Z80. Mode chooses between Portuguese and English
   characters, Prog records keys, and the accents are composed. It starts in small letters: press Caps Lock for BASIC. The dump
   of the keyboard's ROM has its address lines out of order; `in_order()` puts them right. The computer interrupts the Z80
@@ -151,8 +156,7 @@ Tried by eye: DOS 3.3's `CATALOG` on eight of them, Apple II Desktop on the TK30
 tapes on the Unitron, TK3000, CEC-I and CEC-M, and 16 Chinese disks of MAME's `cecflop` list on the CEC-I: CEC-DOS, a stock
 market adviser, a circuit designer, a card printer, two word processors, *Conan*, *Kung-Fu Master* and *Another Bow* among them.
 
-Not done: the Ace 2200's and 500's memory beyond 128K, slots and modem port, and the CECs' printer. The Multitech MPF-III was built too, but its ROM is known in three parts of which only one
-is to be found, so it is left out.
+Not done: the Ace 2200's and 500's memory beyond 128K, slots and modem port, and the CECs' printer.
 
 ## Firmware
 
@@ -173,7 +177,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 | Keyboard | `apple2e_342-0132-c.e12` (same dump on IIc) and `apple2e_apple2ee_341-0132-d.e12`. Declared for reference. Named keys supply the keyboard encoder's ASCII. |
 | Laser 128 | `laser 128 *.bin` (860801, 860915, 2.9, 3.0, 3.3, 4.1, 4.2, 4.3), `laser 128ex v4.5 880301.bin`, `laser 128ex v6.0 890214.bin`, `laser 128ex2 rom version 6.1.bin`, the character ROM `laser 128 video rom vt27-0706-0.bin` and the keyboard's 8048, `p8048ah-1114_27-0703-00-00.bin` |
 | IIc Plus | `341-0625-a.256`, with the 0265 character image |
-| Franklin Ace, Unitron, Ivel Ultra, CEC, TK3000 | as listed in [firmware.md](firmware.md), from MAME's sets of the same names |
+| Franklin Ace, Unitron, Ivel Ultra, CEC, TK3000, MPF-III | as listed in [firmware.md](firmware.md), from MAME's sets of the same names |
 | Disk II | `a2diskii_341-0027-a.p5` (optional slot 6 card), and `a2diskii_341-0028-a.rom`, the logic state sequencer PROM. The sequencer is optional: without it the controller keeps its approximate bit model and warns once. The IIc's IWM is out of scope. |
 | Programmer's Aid #1 | `apple2_341-0016-00.d0` (optional on the original II) |
 
@@ -181,7 +185,7 @@ verified SHA-1s and requirements are declared in [firmware.h](../src/cores/apple
 
 | Setting | Choices |
 | --- | --- |
-| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, IIc Plus, Laser 128, Laser 128EX, Laser 128EX/2, Franklin Ace 100, 1000, 2200 and 500, Unitron, Ivel Ultra, CEC-I, CEC-E, CEC-G, CEC-M, CEC-2000, TK3000 |
+| Model | II, II+, Pravetz 82, Pravetz 8M, IIe, Enhanced IIe, IIc, IIc Plus, Laser 128, Laser 128EX, Laser 128EX/2, Franklin Ace 100, 1000, 2200 and 500, Unitron, Ivel Ultra, CEC-I, CEC-E, CEC-G, CEC-M, CEC-2000, TK3000, MPF-III |
 | Language, CEC-I ROM, Character set | The Unitron's, the CEC-I's and the later Aces' |
 | Memory | Automatic, 16K/32K/48K/64K on the II and II+, or 64K/128K on the IIe. The 64K IIe has the standard 1K 80-column card. The IIc uses 128K. |
 | IIc ROM revision | 255 (default), 0, 3, 4 |

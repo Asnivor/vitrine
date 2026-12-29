@@ -12,6 +12,8 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
+- The North Star Advantage, an American desktop computer of 1981, with its CP/M, its graphics BASIC and its demonstrations.
+- The Multitech MPF-III, a Taiwanese relative of the Apple IIe with a sound chip and keys that type whole words of BASIC.
 - The Wren Executive, a British portable of 1984 with CP/M Plus and its own desktop programs.
 - Apple II cassettes load by themselves, at eight times the real speed. Where a recording's first copy is damaged, the next one is used.
 - The Apple II, II+ and IIe take hard disks, so collections such as *Total Replay* run on them.

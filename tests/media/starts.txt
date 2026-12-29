@@ -432,6 +432,8 @@ vector06 tape r0m rom vec : never, the shelf puts them straight into memory
 vector06 ramdisk edd : never, what a RAM disk held: a program that uses it is started from a disk or tape
 vip tape csw wav : never, a tape has no header: the monitor wants its first page and length typed
 pyldin disk1 dsk imd img td0 : itself, from a UniDOS system disk in drive A; another disk's programs are run by name from A: (docs/pyldin.md)
+advantage disk1 nsi : by its contents
+advantage disk2 * : never, the machine starts from its first drive
 horizon disk1 nsi : itself, from a double density system disk in drive 1; a single density DOS wants the single density controller chosen (docs/horizon.md)
 pcengine cartridge * : itself
 # pcengine cd uses the System Card RUN script in loading.cpp.
