@@ -308,6 +308,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/cpc/cpc_cartridge.h
   storage/cartridge/ibm_pcjr/jr_cartridge.cpp
   storage/cartridge/ibm_pcjr/jr_cartridge.h
+  storage/cartridge/mangajuku/mangajuku_cartridge.cpp
+  storage/cartridge/mangajuku/mangajuku_cartridge.h
   storage/cartridge/psion_datapack/psion_datapack.cpp
   storage/cartridge/psion_datapack/psion_datapack.h
   storage/cartridge/psion_datapack/psion_programs.cpp
@@ -466,6 +468,7 @@ add_library(vitrine_devices STATIC
   soc/aswan/aswan_sound.h
   soc/aswan/aswan_video.cpp
   soc/aswan/aswan_video.h
+  soc/h8_328/h8_328.h
   soc/sm8521/sm8521.h
   soc/sm8521/sm8521_sound.cpp
   soc/sm8521/sm8521_sound.h
@@ -1089,6 +1092,9 @@ target_sources(vitrine_devices PRIVATE
   cpu/upd777/upd777_disassembler.cpp
   cpu/upd777/upd777_disassembler.h
   cpu/upd7725/upd7725.h
+  cpu/h8300/h8300.h
+  cpu/h8300/h8300_disassembler.cpp
+  cpu/h8300/h8300_disassembler.h
   cpu/sm8500/sm8500.h
   cpu/sm8500/sm8500_disassembler.cpp
   cpu/sm8500/sm8500_disassembler.h
@@ -1660,6 +1666,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/aswan/tests/aswan_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tlcs900h/tests/tlcs900h_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm8500/tests/sm8500_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/h8300/tests/h8300_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/h8_328/tests/h8_328_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/mangajuku/tests/mangajuku_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/sm8521/tests/sm8521_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/tmp95c061/tests/tmp95c061_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/nvram/ngp_flash/tests/ngp_flash_tests.cpp

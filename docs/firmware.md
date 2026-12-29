@@ -4755,3 +4755,13 @@ Each cartridge's program, melody and the drawing of its display, from MAME's set
 | `rzone.rzindy500.lcd` | `rzindy500.svg` (533411 bytes) | `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea` | for its game |
 
 Not to be had freely: files of one's own go into `userdata/firmware/rzone/`.
+
+## Design Master Denshi Mangajuku (`mangajuku`)
+
+The ROM inside the processor, with the drawing program.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `mangajuku.internal` | `h8_328_hd6433288f8_l04.ic1` (24K, MAME's set `bdesignm`) | `b958b0bc27f18b7dda4fe852b3fd070a66586edb` | yes |
+
+Not to be had freely: files of one's own go into `userdata/firmware/mangajuku/`.

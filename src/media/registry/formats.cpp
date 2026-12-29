@@ -11,6 +11,7 @@
 #include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
+#include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/anadisk/anadisk.h"
@@ -870,6 +871,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"cps", "CPS Changer cartridge", Kind::Cartridge, "cps", "cpschanger", [](Data d, std::uint64_t) {
              return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"mangajuku", "Denshi Mangajuku cartridge", Kind::Cartridge, "bin", "mangajuku", [](Data d, std::uint64_t size) {
+             return devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None ? kContents : kNo; }, kRomMark},
     Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {
              return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
     Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64 jag", "jaguar", nullptr, ""},

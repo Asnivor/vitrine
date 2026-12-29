@@ -167,6 +167,7 @@
 #include "cores/nc100/nc100.h"
 #include "cores/neo6502/neo6502.h"
 #include "cores/cpschanger/cpschanger.h"
+#include "cores/mangajuku/mangajuku.h"
 #include "cores/vboy/vboy.h"
 #include "cores/wonderswan/wonderswan.h"
 #include "cores/neogeo/neogeo.h"
@@ -445,6 +446,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &wonderswan_factory(),
       &ngp_factory(),
       &gamecom_factory(),
+      &mangajuku_factory(),
       &neogeocd_factory(),     &snes_factory(),
       &cdi_factory(),
       &abc1600_factory(),      &jukebox_factory(),
