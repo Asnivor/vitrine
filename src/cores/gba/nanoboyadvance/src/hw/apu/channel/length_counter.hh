@@ -30,11 +30,11 @@ public:
     return true;
   }
 
-  int length;
-  bool enabled;
+  int length = 0;
+  bool enabled = false;
 
 private:
-  int default_length;
+  int default_length = 0;
 };
 
 } // namespace nba::core

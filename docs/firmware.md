@@ -4946,3 +4946,9 @@ They go into `userdata/firmware/supracan/`.
 | `rc759.rom_2_40` | Piccoline: ROM 4.0, 512K board | optional | no | `Piccoline: ROM 4.0, 512K board`, 32768, `f50afe5dfa1b33a36a665d32d57c8c41d6685005`, ideal |
 | `rc759.rom_1_51` | Piccoline: ROM 5.1, 256K board | optional | no | `Piccoline: ROM 5.1, 256K board`, 32768, `902dc5ce28efd26b4f9c631933e197c2c187a7f1`, ideal |
 | `rc759.rom_1_21` | Piccoline: ROM 2.1, 256K board | optional | no | `Piccoline: ROM 2.1, 256K board`, 32768, `a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b`, ideal |
+
+## Nintendo Game Boy Advance, SP and Micro (`gba`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gba.bios` | Game Boy Advance BIOS | **required** | yes | `gba_bios.bin`, 16384, `300c20df6731a33952ded8c436f7f186d25d3492`, ideal<br>`cult_of_gba_bios.bin`, 16384, `756f7e25a6204d224b3cd5212f4db60c85d05889`, acceptable |

@@ -63,15 +63,15 @@ public:
     Decrement = 1
   } direction;
 
-  int current_freq;
-  int shadow_freq;
-  int divider;
-  int shift;
+  int current_freq = 0;
+  int shadow_freq = 0;
+  int divider = 0;
+  int shift = 0;
 
 private:
   friend class BaseChannel;
 
-  int step;
+  int step = 0;
 };
 
 } // namespace nba::core

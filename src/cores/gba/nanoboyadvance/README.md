@@ -18,3 +18,4 @@ What Vitrine changed, so that the core neither allocates memory nor uses files, 
 - When the start-up is skipped, the processor and the registers are as Nintendo's BIOS leaves them: interrupts allowed, r14 at the cartridge, its last word
   on the bus, the port not in use for the cable.
 - For Visual C++: ranges of `case` written out, bit fields of one type.
+- Every member has a value from the start, so that nothing of what was in the computer's memory gets into a state.

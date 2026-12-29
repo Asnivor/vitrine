@@ -1953,84 +1953,13 @@
       "cdt"
      ],
      "typed": {
-      "cdt": "~160\n{Play}",
-      "csw": "~160\n{Play}",
-      "pzx": "~160\n{Play}",
-      "tap": "~160\n{Play}",
-      "tzx": "~160\n{Play}",
-      "wav": "~160\n{Play}"
-     },
-     "models": [
-      "Pentagon128",
-      "Scorpion256",
-      "TimexTC2048",
-      "TimexTC2068",
-      "TimexTS2068",
-      "MicrodigitalTK90X",
-      "MicrodigitalTK95",
-      "InvesSpectrumPlus",
-      "DidaktikGama",
-      "DidaktikM",
-      "DidaktikKompakt",
-      "Hobbit",
-      "AtmTurbo1",
-      "AtmTurbo2",
-      "AtmTurbo2Plus",
-      "Elwro800Junior",
-      "HC85",
-      "HC90",
-      "HC91",
-      "HC2000",
-      "Cobra",
-      "Byte",
-      "Kay1024",
-      "Profi"
-     ]
-    },
-    {
-     "id": "disk",
-     "name": "Disk",
-     "extensions": [
-      "trd",
-      "scl",
-      "udi",
-      "fdi",
-      "ipf",
-      "scp",
-      "hfe",
-      "raw",
-      "hxcstream",
-      "ctr",
-      "d80",
-      "d40",
-      "dsk",
-      "mfm",
-      "img",
-      "ima",
-      "td0",
-      "pro"
-     ],
-     "typed": {
-      "d40": "~250R\n",
-      "d80": "~250R\n",
-      "ima": "~250{Control}~10{Symbol Shift+Dos}~10\n",
-      "pro": "~1300\n",
-      "td0": "~60{Key B*10}~600J\"\"\n"
-     },
-     "models": [
-      "Pentagon128",
-      "Scorpion256",
-      "DidaktikKompakt",
-      "Hobbit",
-      "AtmTurbo1",
-      "AtmTurbo2",
-      "AtmTurbo2Plus",
-      "Elwro800Junior",
-      "HC2000",
-      "Cobra",
-      "Kay1024",
-      "Profi"
-     ]
+      "cdt": "~110J\"\"\n{Play}",
+      "csw": "~110J\"\"\n{Play}",
+      "pzx": "~110J\"\"\n{Play}",
+      "tap": "~110J\"\"\n{Play}",
+      "tzx": "~110J\"\"\n{Play}",
+      "wav": "~110J\"\"\n{Play}"
+     }
     },
     {
      "id": "snapshot",
@@ -2040,32 +1969,6 @@
       "z80",
       "szx",
       "scr"
-     ],
-     "models": [
-      "Pentagon128",
-      "Scorpion256",
-      "TimexTC2048",
-      "TimexTC2068",
-      "TimexTS2068",
-      "MicrodigitalTK90X",
-      "MicrodigitalTK95",
-      "InvesSpectrumPlus",
-      "DidaktikGama",
-      "DidaktikM",
-      "DidaktikKompakt",
-      "Hobbit",
-      "AtmTurbo1",
-      "AtmTurbo2",
-      "AtmTurbo2Plus",
-      "Elwro800Junior",
-      "HC85",
-      "HC90",
-      "HC91",
-      "HC2000",
-      "Cobra",
-      "Byte",
-      "Kay1024",
-      "Profi"
      ]
     },
     {
@@ -2073,43 +1976,78 @@
      "name": "RZX recording",
      "extensions": [
       "rzx"
+     ]
+    },
+    {
+     "id": "cartridge",
+     "name": "Interface 2 cartridge",
+     "extensions": [
+      "rom",
+      "bin",
+      "dck"
      ],
      "models": [
+      "ZXSpectrum16",
+      "ZXSpectrum48",
+      "ZXSpectrum128",
+      "ZXSpectrum128Plus2",
+      "TimexTC2068",
+      "TimexTS2068"
+     ]
+    },
+    {
+     "id": "disk",
+     "name": "Disk",
+     "extensions": [
+      "dsk",
+      "udi",
+      "fdi",
+      "ipf",
+      "scp",
+      "hfe",
+      "raw",
+      "hxcstream",
+      "ctr",
+      "trd",
+      "scl",
+      "d80",
+      "d40",
+      "mfm",
+      "img",
+      "ima",
+      "td0",
+      "pro"
+     ],
+     "typed": {
+      "ctr": "~160\n",
+      "d40": "~250R\n",
+      "d80": "~250R\n",
+      "dsk": "~160\n",
+      "fdi": "~160\n",
+      "hfe": "~160\n",
+      "hxcstream": "~160\n",
+      "ima": "~250{Control}~10{Symbol Shift+Dos}~10\n",
+      "ipf": "~160\n",
+      "pro": "~1300\n",
+      "raw": "~160\n",
+      "scp": "~160\n",
+      "td0": "~60{Key B*10}~600J\"\"\n",
+      "udi": "~160\n"
+     },
+     "models": [
+      "ZXSpectrum128Plus3",
       "Pentagon128",
       "Scorpion256",
-      "TimexTC2048",
-      "TimexTC2068",
-      "TimexTS2068",
-      "MicrodigitalTK90X",
-      "MicrodigitalTK95",
-      "InvesSpectrumPlus",
-      "DidaktikGama",
-      "DidaktikM",
       "DidaktikKompakt",
       "Hobbit",
       "AtmTurbo1",
       "AtmTurbo2",
       "AtmTurbo2Plus",
       "Elwro800Junior",
-      "HC85",
-      "HC90",
-      "HC91",
       "HC2000",
       "Cobra",
-      "Byte",
       "Kay1024",
       "Profi"
-     ]
-    },
-    {
-     "id": "cartridge",
-     "name": "Timex Command Cartridge",
-     "extensions": [
-      "dck"
-     ],
-     "models": [
-      "TimexTC2068",
-      "TimexTS2068"
      ]
     },
     {
@@ -3532,14 +3470,67 @@
    },
    "slots": [
     {
+     "id": "tape",
+     "name": "Tape",
+     "extensions": [
+      "cdt",
+      "tzx",
+      "csw",
+      "wav"
+     ],
+     "typed": {
+      "cdt": "~150RUN\"\n~30 {Play}",
+      "csw": "~150RUN\"\n~30 {Play}",
+      "tzx": "~150RUN\"\n~30 {Play}",
+      "wav": "~150RUN\"\n~30 {Play}"
+     },
+     "models": [
+      "CPC464",
+      "CPC664",
+      "CPC6128",
+      "CPC464Plus",
+      "CPC6128Plus",
+      "KCCompact",
+      "Aleste520EX"
+     ]
+    },
+    {
      "id": "cartridge",
      "name": "Cartridge",
      "extensions": [
       "cpr",
       "bin"
+     ]
+    },
+    {
+     "id": "snapshot",
+     "name": "Snapshot",
+     "extensions": [
+      "sna"
      ],
      "models": [
-      "GX4000",
+      "CPC464",
+      "CPC664",
+      "CPC6128",
+      "CPC464Plus",
+      "CPC6128Plus",
+      "KCCompact",
+      "Aleste520EX"
+     ]
+    },
+    {
+     "id": "rom",
+     "name": "Expansion ROM",
+     "extensions": [
+      "rom"
+     ],
+     "models": [
+      "CPC464",
+      "CPC664",
+      "CPC6128",
+      "CPC464Plus",
+      "CPC6128Plus",
+      "KCCompact",
       "Aleste520EX"
      ]
     },
@@ -3562,58 +3553,23 @@
       "bin"
      ],
      "typed": {
-      "ctr": "{SHIFT*150}~20|CPM\n",
-      "dsk": "{SHIFT*150}~20|CPM\n",
-      "edsk": "{SHIFT*150}~20|CPM\n",
-      "fdi": "{SHIFT*150}~20|CPM\n",
-      "hfe": "{SHIFT*150}~20|CPM\n",
-      "hxcstream": "{SHIFT*150}~20|CPM\n",
-      "ipf": "{SHIFT*150}~20|CPM\n",
-      "raw": "{SHIFT*150}~20|CPM\n",
-      "scp": "{SHIFT*150}~20|CPM\n",
-      "td0": "{SHIFT*150}~20|CPM\n",
-      "udi": "{SHIFT*150}~20|CPM\n"
+      "ctr": "~150|CPM\n",
+      "dsk": "~150|CPM\n",
+      "edsk": "~150|CPM\n",
+      "fdi": "~150|CPM\n",
+      "hfe": "~150|CPM\n",
+      "hxcstream": "~150|CPM\n",
+      "ipf": "~150|CPM\n",
+      "raw": "~150|CPM\n",
+      "scp": "~150|CPM\n",
+      "td0": "~150|CPM\n",
+      "udi": "~150|CPM\n"
      },
      "models": [
-      "Aleste520EX"
-     ]
-    },
-    {
-     "id": "tape",
-     "name": "Tape",
-     "extensions": [
-      "cdt",
-      "tzx",
-      "csw",
-      "wav"
-     ],
-     "typed": {
-      "cdt": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}",
-      "csw": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}",
-      "tzx": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}",
-      "wav": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}"
-     },
-     "models": [
-      "Aleste520EX"
-     ]
-    },
-    {
-     "id": "snapshot",
-     "name": "Snapshot",
-     "extensions": [
-      "sna"
-     ],
-     "models": [
-      "Aleste520EX"
-     ]
-    },
-    {
-     "id": "rom",
-     "name": "Expansion ROM",
-     "extensions": [
-      "rom"
-     ],
-     "models": [
+      "CPC664",
+      "CPC6128",
+      "CPC6128Plus",
+      "KCCompact",
       "Aleste520EX"
      ]
     }
@@ -11009,18 +10965,6 @@
       "mx1",
       "mx2",
       "bin"
-     ],
-     "models": [
-      "Europe",
-      "USA",
-      "Japan",
-      "NMS8245",
-      "HBF1XD",
-      "FSA1",
-      "FSA1WX",
-      "HBF1XV",
-      "FSA1ST",
-      "FSA1GT"
      ]
     },
     {
@@ -11031,18 +10975,6 @@
       "mx1",
       "mx2",
       "bin"
-     ],
-     "models": [
-      "Europe",
-      "USA",
-      "Japan",
-      "NMS8245",
-      "HBF1XD",
-      "FSA1",
-      "FSA1WX",
-      "HBF1XV",
-      "FSA1ST",
-      "FSA1GT"
      ]
     },
     {
@@ -11069,8 +11001,11 @@
       "NMS8245",
       "HBF1XD",
       "FSA1",
+      "CBIOS2EU",
+      "CBIOS2JP",
       "FSA1WX",
-      "HBF1XV"
+      "HBF1XV",
+      "CBIOS2P"
      ]
     },
     {
@@ -90464,7 +90399,7 @@
      "processor": "none: the game is in the chip",
      "video": "MOS MPS 7601-001, colour",
      "sound": "in the chip, 1 bit",
-     "memory": "",
+     "memory": "none beside the chip",
      "media": "built in"
     },
     {
@@ -90473,7 +90408,7 @@
      "processor": "none: the game is in the chip",
      "video": "MOS M5601, colour",
      "sound": "in the chip, 1 bit",
-     "memory": "",
+     "memory": "none beside the chip",
      "media": "built in"
     },
     {
@@ -90482,7 +90417,7 @@
      "processor": "none: the game is in the chip",
      "video": "MOS MPS 7600-001, colour",
      "sound": "in the chip, 1 bit",
-     "memory": "",
+     "memory": "none beside the chip",
      "media": "built in"
     },
     {
@@ -90491,7 +90426,7 @@
      "processor": "none: the game is in the chip",
      "video": "MOS MPS 7600-001, colour",
      "sound": "in the chip, 1 bit",
-     "memory": "",
+     "memory": "none beside the chip",
      "media": "built in"
     }
    ],
@@ -90574,7 +90509,7 @@
      "processor": "none: the game is in the chip",
      "video": "National MM57100 and LM1889, colour",
      "sound": "in the chip, 1 bit",
-     "memory": "",
+     "memory": "none beside the chip",
      "media": "built in"
     }
    ],
@@ -110235,6 +110170,133 @@
    ]
   },
   {
+   "id": "gba",
+   "system": "Game Boy Advance",
+   "maker": "Nintendo",
+   "year": 2001,
+   "about": "Nintendo's 32-bit handheld of 2001, the folding SP with a light, and the small Game Boy Micro of 2005.",
+   "models": [
+    {
+     "id": "gba",
+     "name": "Game Boy Advance",
+     "processor": "ARM7TDMI, 16.78 MHz",
+     "video": "liquid crystal display of 240 by 160 dots, 32768 colours",
+     "sound": "2 pulses, 4-bit samples and noise, and 2 channels of 8-bit samples, in stereo",
+     "memory": "32K and 256K, 96K for the picture",
+     "media": "cartridge"
+    },
+    {
+     "id": "sp",
+     "name": "Game Boy Advance SP",
+     "processor": "ARM7TDMI, 16.78 MHz",
+     "video": "liquid crystal display of 240 by 160 dots with a light in front, 32768 colours",
+     "sound": "2 pulses, 4-bit samples and noise, and 2 channels of 8-bit samples, in stereo",
+     "memory": "32K and 256K, 96K for the picture",
+     "media": "cartridge"
+    },
+    {
+     "id": "sp_bright",
+     "name": "Game Boy Advance SP (AGS-101)",
+     "processor": "ARM7TDMI, 16.78 MHz",
+     "video": "liquid crystal display of 240 by 160 dots with a light behind, 32768 colours",
+     "sound": "2 pulses, 4-bit samples and noise, and 2 channels of 8-bit samples, in stereo",
+     "memory": "32K and 256K, 96K for the picture",
+     "media": "cartridge"
+    },
+    {
+     "id": "micro",
+     "name": "Game Boy Micro",
+     "processor": "ARM7TDMI, 16.78 MHz",
+     "video": "liquid crystal display of 240 by 160 dots with a light behind, 32768 colours",
+     "sound": "2 pulses, 4-bit samples and noise, and 2 channels of 8-bit samples, in stereo",
+     "memory": "32K and 256K, 96K for the picture",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "boot_rom",
+     "name": "Start-up",
+     "about": "Start with the console's own program, which shows the logo. Off, the game starts at once.",
+     "default": true
+    },
+    {
+     "key": "clock_start",
+     "name": "Clock start",
+     "about": "The date and time that a cartridge's clock starts at, as YYYY-MM-DD HH:MM:SS, from the year 2000.",
+     "default": "2004-01-01 12:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panels are slow: what moves leaves a trail. Games that show something in every other picture to make it look transparent flicker without this.",
+     "default": true
+    },
+    {
+     "key": "panel_colors",
+     "name": "Colours as on the panel",
+     "about": "The first console's and the SP's panels are darker and paler than a monitor, and games are drawn for them. Off shows the numbers as they are, as the later panels nearly do.",
+     "default": true
+    },
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [
+    {
+     "id": "gba.bios",
+     "about": "Game Boy Advance BIOS",
+     "required": true,
+     "files": [
+      {
+       "name": "gba_bios.bin",
+       "size": 16384,
+       "sha1": "300c20df6731a33952ded8c436f7f186d25d3492"
+      },
+      {
+       "name": "cult_of_gba_bios.bin",
+       "size": 16384,
+       "sha1": "756f7e25a6204d224b3cd5212f4db60c85d05889"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Less Sun": "O",
+    "More Sun": "P",
+    "P1 A": "X, Pad1 A",
+    "P1 B": "Z, Pad1 X, Pad1 B",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 L": "A, Pad1 LB",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 R": "S, Pad1 RB",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
+    "Tilt Down": "K, Pad1 RStickDown",
+    "Tilt Left": "J, Pad1 RStickLeft",
+    "Tilt Right": "L, Pad1 RStickRight",
+    "Tilt Up": "I, Pad1 RStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "gba",
+      "agb",
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
    "id": "gamemaster",
    "system": "Game Master",
    "maker": "Hartung",
@@ -118568,6 +118630,18 @@
    "machines": [
     "gameboy",
     "snes"
+   ]
+  },
+  {
+   "id": "gba",
+   "name": "Game Boy Advance cartridge",
+   "extensions": [
+    "gba",
+    "agb",
+    "bin"
+   ],
+   "machines": [
+    "gba"
    ]
   },
   {

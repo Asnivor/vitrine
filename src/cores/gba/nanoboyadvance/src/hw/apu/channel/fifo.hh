@@ -60,10 +60,10 @@ struct FIFO {
 private:
   static constexpr int s_fifo_len = 7;
 
-  u32 data[s_fifo_len];
-  int rd_ptr;
-  int wr_ptr;
-  int count;
+  u32 data[s_fifo_len] = {};
+  int rd_ptr = 0;
+  int wr_ptr = 0;
+  int count = 0;
 };
 
 } // namespace nba::core

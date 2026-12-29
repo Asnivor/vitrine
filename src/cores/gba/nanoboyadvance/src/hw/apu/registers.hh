@@ -37,18 +37,18 @@ struct SoundControl {
       , psg4(psg4) {
   }
 
-  bool master_enable;
+  bool master_enable = false;
 
   struct PSG {
-    int  volume;
-    int  master[2];
-    bool enable[2][4];
+    int  volume = 0;
+    int  master[2] = {};
+    bool enable[2][4] = {};
   } psg;
 
   struct DMA {
-    int  volume;
-    bool enable[2];
-    int  timer_id;
+    int  volume = 0;
+    bool enable[2] = {};
+    int  timer_id = 0;
   } dma[2];
 
   void Reset();
@@ -68,8 +68,8 @@ private:
 };
 
 struct BIAS {
-  int level;
-  int resolution;
+  int level = 0;
+  int resolution = 0;
 
   void Reset();
   auto Read(int address) -> u8;
