@@ -678,6 +678,8 @@ add_library(vitrine_videobrain STATIC
   videobrain/cartridge.h
   videobrain/controls.cpp
   videobrain/controls.h
+  videobrain/expander1.cpp
+  videobrain/expander1.h
   videobrain/videobrain.cpp
   videobrain/videobrain.h)
 target_link_libraries(vitrine_videobrain PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)

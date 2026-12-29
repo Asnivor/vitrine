@@ -218,6 +218,8 @@ tvc cart * : itself
 vector06 rommodule * : itself
 vic20 cartridge * : itself
 videobrain cartridge * : itself
+videobrain tape * : never, a tape holds data that a cartridge asks for
+videobrain tape2 * : never, the second recorder is there to save on
 x1 rom * : itself
 z1013 rom * : itself
 z88 slot3 * : itself

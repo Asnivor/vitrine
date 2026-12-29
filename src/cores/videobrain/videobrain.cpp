@@ -26,6 +26,7 @@
 #include "cores/shared/slot_bay.h"
 #include "cores/videobrain/cartridge.h"
 #include "cores/videobrain/controls.h"
+#include "cores/videobrain/expander1.h"
 #include "devices/cpu/f8/f8.h"
 #include "devices/io/f3853/f3853.h"
 #include "devices/video/uv201/uv201.h"
@@ -88,6 +89,7 @@ constexpr std::uint16_t kCartridgeAgain = 0x3000;
 
 // Port 1.
 constexpr std::uint8_t kSoundClock = 0x10;
+constexpr int kAccessoryShift = 5; // the ACCESSORY socket's two lines are bits 5 and 6
 constexpr std::uint8_t kJoysticksOff = 0x80;
 constexpr std::uint8_t kLatched = 0xF0; // the bits that read what was written
 
@@ -120,6 +122,7 @@ public:
     load_firmware(params, "videobrain.resident2", second_rom_);
     add_power_buttons();
     bay_.attach(cartridge_slot_);
+    fit_expander(params);
 
     add_domain(ram_domain_);
     add_domain(bus_);
@@ -136,6 +139,10 @@ public:
     begin_frame(input);
     controls_.sample(input);
 
+    if (expander_) {
+      expander_->sample(input);
+    }
+
     // Master Control, and the lever that ejects a cartridge, reset the CPU and the video chip for a field's length.
     const bool pressed = controls_.master_control() || reset_held_ || ejected_;
     const bool resets = pressed && !master_held_;
@@ -144,12 +151,18 @@ public:
     if (resets) {
       video_.reset();
       cpu_.reset();
+      if (expander_) {
+        expander_->reset();
+      }
     }
     while (frame_cycle_ < kFrameClocks) {
       constexpr int kIdle = 8;
       cpu_clock_ += resets ? kIdle : cpu_.step();
       advance_clock(static_cast<int>(colour_clock(cpu_clock_) - clock_));
       run_video(clock_);
+      if (expander_) {
+        expander_->run_to(clock_);
+      }
       timer_.run_to(cpu_clock_);
       cpu_.set_interrupt(timer_.interrupt());
     }
@@ -188,6 +201,9 @@ public:
       cartridge_slot_.sync_state(archive);
       cartridge_.sync_state(archive);
     });
+    if (expander_) {
+      expander_->sync_state(archive);
+    }
   }
 
 private:
@@ -197,6 +213,29 @@ private:
       throw std::runtime_error("The VideoBrain needs its firmware (" + id + "): see the firmware manager.");
     }
     std::copy(data->begin(), data->end(), into.begin());
+  }
+
+  // The Expander 1, if it is wanted and its ROM is there.
+  void fit_expander(const CoreCreateParams& params) {
+    if (!params.sync_settings.get_bool("expander1") || !params.firmware) {
+      return;
+    }
+    const auto rom = params.firmware("videobrain.expander1");
+    if (!rom) {
+      return;
+    }
+    expander_ = std::make_unique<videobrain::Expander1>(*rom, kClockHz, [this](bool on) {
+      expander_interrupt_ = on;
+      update_external_interrupt();
+    });
+    expander_->attach(bay_, controller_);
+    offer<TapeDeckStatus>(*expander_);
+    offer<DriveLight>(*expander_);
+  }
+  void run_expander() {
+    if (expander_) {
+      expander_->run_to(colour_clock(access_time()));
+    }
   }
 
   // ---- power and reset ----
@@ -221,6 +260,9 @@ private:
     // a frame's start may be a few cycles late; the beam makes them up
     update_external_interrupt();
     cpu_.reset();
+    if (expander_) {
+      expander_->power_on();
+    }
   }
   void reset_line() override {} // reset_held_ is Master Control
 
@@ -332,8 +374,9 @@ private:
       return columns_;
     case 1:
       polled_ = true;
+      run_expander();
       return static_cast<std::uint8_t>(controls_.keys(columns_, !video_.keyboard_output()) | controls_.buttons() |
-                                       (port1_ & kLatched));
+                                       (port1_ & kLatched) | (expander_ ? expander_->lines() << kAccessoryShift : 0));
     case 0x0C:
     case 0x0D:
     case 0x0E:
@@ -354,6 +397,10 @@ private:
     case 1: {
       const bool clocked = (value & kSoundClock) != 0 && (port1_ & kSoundClock) == 0;
       port1_ = value;
+      if (expander_) {
+        run_expander();
+        expander_->set_lines(value >> kAccessoryShift & 3);
+      }
       if (clocked) {
         set_sound(columns_ & 3);
       }
@@ -426,7 +473,7 @@ private:
   }
 
   void update_external_interrupt() {
-    const bool active = video_interrupt_ || ((port1_ & kJoysticksOff) != 0 && !charging_);
+    const bool active = video_interrupt_ || expander_interrupt_ || ((port1_ & kJoysticksOff) != 0 && !charging_);
     timer_.set_external(active);
     video_.set_external(!active);
   }
@@ -444,6 +491,8 @@ private:
   videobrain::Cartridge cartridge_;
   SlotBay bay_;
   ImageSlot cartridge_slot_;
+  std::unique_ptr<videobrain::Expander1> expander_;
+  bool expander_interrupt_ = false; // its state keeps this line, as port 1
 
   std::array<std::uint8_t, kRomSize> first_rom_{};
   std::array<std::uint8_t, kRomSize> second_rom_{};
@@ -517,7 +566,7 @@ public:
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "Fairchild F8 (3850), 2 MHz", "VideoBrain UV201 and UV202, 16 objects in 16 colours",
-         "two bits, by the processor", "1K", "cartridge"},
+         "two bits, by the processor", "1K", "cartridge, cassettes with the Expander 1"},
     };
     return kParts;
   }
@@ -526,6 +575,10 @@ public:
     static const SettingsSchema kSync = [] {
       SettingsSchema schema;
       schema.add_enum("model", "Model", "The one there was.", "101", {{"101", "VideoBrain Family Computer"}});
+      schema.add_bool("expander1", "Expander 1",
+                      "The box with two cassette recorders, which Money Minder, Information Manager and Computational "
+                      "Language save on. It needs its ROM.",
+                      true);
       return schema;
     }();
     return kSync;
@@ -550,6 +603,10 @@ public:
          "VideoBrain resident ROM 2",
          true,
          {{"26c5a25d1289dedf107fa43aa8dfc14692fd9ee6", kRomSize, "RESN2"}}},
+        {"videobrain.expander1",
+         "VideoBrain Expander 1 ROM",
+         false,
+         {{"e1ac7a9d654c2a70979effc744d98f21d13b4e05", videobrain::Expander1::kRomSize, "Expander 1"}}},
     };
     return kFirmware;
   }
