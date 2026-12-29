@@ -507,6 +507,17 @@
    ]
   },
   {
+   "name": "Minimig",
+   "address": "https://github.com/rkrajnc/minimig-upstream",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "b2b4ac9113ebe459f96f45bdbc8dc4d314af19f9",
+     "date": "2015-05-27"
+    }
+   ]
+  },
+  {
    "name": "Minimig-AGA",
    "address": "https://github.com/MiSTer-devel/Minimig-AGA_MiSTer",
    "licence": "GPL-3.0-or-later",

@@ -137,6 +137,23 @@ TEST_CASE("Amiga: the borders are those outside the view, not the window the sys
   CHECK((std::abs(used.h - 400) <= 4 || std::abs(used.h - 512) <= 4));
 }
 
+TEST_CASE("Amiga 500: an NTSC picture has its own 243 lines, on the same screen as PAL's 287 (local)",
+          "[amiga][amigaboot]") {
+  for (const char* video : {"pal", "ntsc"}) {
+    auto session = boot({{"video", video}});
+    const int rows = std::string_view(video) == "ntsc" ? 486 : 574;
+    CHECK(session->core().video().height == rows);
+    run(*session, 400);
+    const auto picture = session->core().video();
+    REQUIRE(picture.height == rows);
+    CHECK(picture.virtual_height == 576);
+    // Kickstart's screen is white to the edges, but for the last line, which a short frame hasn't
+    for (const int row : {0, rows / 2, rows - 3}) {
+      CHECK(picture.pixels[row * picture.pitch] == 0xFFFFFFFF);
+    }
+  }
+}
+
 TEST_CASE("Amiga 500: each Kickstart and model starts (local)", "[amiga][amigaboot]") {
   for (const auto& [model, kickstart] : std::map<std::string, std::string>{{"a500", "1.2"},
                                                                            {"a2000", "1.3"},

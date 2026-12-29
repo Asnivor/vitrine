@@ -156,7 +156,7 @@ Paula::checkInterrupt()
             
         default:
             
-            cpu.setIPL(level);
+            cpu.setIPL(mem.vitrineIpl(level)); // Vitrine: or a cartridge's level 7
             break;
     }
 }

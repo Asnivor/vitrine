@@ -270,33 +270,34 @@ into: Denise's BPLCON1 overscan tests (26 or 27 pixels each, an edge of the cuto
 `showocs` (power-on register contents), Paula's `dmatim2` and `dmatim6`, and the drive's `step4`. Some will be the
 A2000 standing in for the ECS A500, some Vitrine's own vAmiga patches (programmed blanking, the overlay), some real.
 
-### The Action Replay (not built)
+### The Action Replay
 
-Looked into 2026-12-22 (backlog 18). vAmiga has no freezer cartridge. The ROMs are local (TOSEC: MK I 1.0 and 1.5,
-64 KB; MK II 2.05, 2.12 and 2.14, 128 KB; MK III 3.09 and 3.17, 256 KB; the Action Replay 1200 and Action Cartridge
-Super IV Pro besides). The one usable description of the hardware is MAME's `bus/amiga/cpuslot/action_replay.cpp`
-(GPL-2.0-or-later), and MAME marks it unfinished: the MK I is not implemented at all, the MK II "needs better Copper
-emulation to have a chance at working", the MK III is "not working" (it needs other reset handling), and breakpoints,
-slow motion and the A2000 version are missing. WinUAE's working one is GPL-2.0-only (not portable, rule 3). Without a
-working reference or the cartridge's documentation, building it means reverse-engineering the ROMs' expectations, so
-it is left until one of those is to hand. What MAME gives for the MK II and MK III, as the starting point:
+Built 2026-12-29 (`action_replay.*`), after Jakub Bednarski's `ActionReplay3.v` of the first Minimig (GPL-3.0-or-later,
+commit b2b4ac9113). WinUAE's is GPL-2.0-only and was not read; MAME's is marked as not working. The setting **Cartridge**
+(A500, A500 Plus and A2000; preset "Amiga 500 with an Action Replay") fits the **MK III** (firmware
+`amiga.action_replay3`: 3.17, or 3.09) or the **MK II** (`amiga.action_replay2`: 2.14, 2.12 or 2.05). The **Freeze**
+control is its button (Page Down by default, as on the C64).
 
-- **The map** (at 0x400000 while the cartridge is visible): its ROM (256 KB; a 128 KB MK II ROM mirrored), a status
-  word at 0x400000/0x400002 (why it was entered: 0 the button, 1 a read of 0xBFE001, 2 a write to 0xBFD100, 3 a
-  reset), a mode register written at 0x400000 (bit 1: freeze on a read of 0xBFE001; bit 0: on a write to 0xBFD100),
-  a "restore" register at 0x400006 that gives chip RAM back, and 64 KB of RAM at 0x440000 (mirrored to 0x47FFFF),
-  only the top 16 KB of it 16 bits wide (the low byte lane has 8 KB).
-- **Freezing:** the button (a control, as asked) pulls the CPU's interrupt lines to level 7; when the CPU then fetches
-  the NMI vector (0x7C, supervisor data), the cartridge maps its ROM over the bottom 256 KB as well as at 0x400000, so
-  the vector and the handler are its own. It hides again (unmaps 0x400000-0x47FFFF) at the first instruction fetched
-  outside its ROM.
-- **Custom registers:** every CPU write to 0xDFF000-0xDFF1FF while it is hidden is copied into its RAM at 0x44F000,
-  which is how it can show and restore the write-only chip registers.
-- **Reset:** after a reset its first sight of a chip RAM write raises the NMI too (its start-up screen).
+- **The map:** at 0x400000 while the cartridge shows: its ROM from 0x400004 (a 128 KB one twice), 64 KB of RAM at
+  0x440000 (mirrored to 0x47FFFF), and at 0x44F000 the last value written to each custom register, by the processor or
+  the Copper. Read, 0x400000 and 0x400002 say why it interrupted: 0 the button, 1 a breakpoint, 3 a reset. Written,
+  0x400001 sets the mode (bit 1: breakpoints) and says that the ROM is done; 0x400006 gives the chip RAM back.
+- **It interrupts at level 7** for its button, at the first access to address 8 after a reset (Kickstart 1.3 and 2.04
+  write there first, and the ROM knows them by where they did), and when a program below 0x400 reads CIA-A's port A,
+  which is what its breakpoints do. As the processor takes the interrupt, the ROM lies over the bottom 512 KB for
+  reading, so the vector is the ROM's own; writing still reaches the chip RAM.
+- **It hides** once the ROM has said that it is done and the program is outside it.
+- **A RESET instruction doesn't reset it:** the ROM executes one itself while it looks for expansion boards. The machine's
+  own reset and the power do.
+- In vAmiga it is a table of plain functions (`Memory::vitrineCartridge`) that the processor's accesses ask first; one test
+  of a pointer when none is fitted. Paula's interrupt level goes through `vitrineIpl`, which gives 7 while it asks.
 
-In vAmiga this would be a Vitrine device consulted at the top of the CPU's memory accesses (a null-pointer test when
-none is fitted), a patch letting Paula's interrupt level be forced to 7, and the cartridge's RAM and registers in the
-state; a sync setting "Cartridge" (A500 and A2000, as backlog 18 says) with the ROM as optional firmware per version.
+Tried with the real ROMs: freezing at the Kickstart screen and in a program and going back, twice over, both cartridges;
+disassembly, registers, memory, the picture command (`P`), a breakpoint (`BS`, "Breakpoint raised at address"); Kickstart
+1.3 and 2.04 (MK III). Our own cartridge ROM is in `tests/roms/amiga/replay.asm`.
+
+Not there: the MK I (64 KB; how it is wired isn't known), the Action Replay 1200, the A2000 version's different case
+(electrically taken as the same), the slow-motion knob. Loading a frozen program back from disk (`SA`, `LA`) is untried.
 
 **States replay exactly with sound and the mouse** (found with the CDTV, true of every model): vAmiga's control port
 measured the first mouse movement after a load from where the mouse had gone since, and a load reset the samplers and
@@ -393,7 +394,7 @@ Open items:
 - **WHDLoad:** packs with several slaves start the one their icon names; options are passed on only from that icon. A
   pack's disk is built again whenever it goes in, and a savestate carries it whole like any hard disk.
 - **Peripherals** (research 2026-12-20, decided later): the CD32 pad, the four-player parallel adapter, two- and
-  three-button sticks, more hard disks, the Action Replay, a null-modem link; see the backlog. The A570 done
+  three-button sticks, more hard disks, a null-modem link; see the backlog. The Action Replay done 2026-12-29. The A570 done
   2026-12-22 (above); the CDTV's remote is still open (its section).
 - **Borders** (2026-12-22): the core's cosmetic setting "Borders" (Show, the default, or Crop). With Crop the core
   reports the frame's display window beside its picture (`VideoView::used`, from vAmiga's
@@ -482,6 +483,8 @@ A500+ and A600 (ECS); AGA later, from MAME's BSD-3 `amigaaga.cpp` and the AGA do
   each nibble repeated (0x5A -> 0x55AA). The CRT's look is Vitrine's monitor model's.
 - **Sound:** vAmiga's audio stream at 48 kHz, drained each frame, with no adaptive sample rate (it follows the wall
   clock); its initial half-full cushion of silence is emptied.
+- **NTSC's picture** (2026-12-29) is the 243 lines between its own blankings (line 20 to 262), drawn on the same 4:3 screen as PAL's 287.
+  A short frame's missing last line is black.
 - **Frame rate:** the colour clock over the frame: PAL 3,546,895 / (313 x 227) = 49.92 Hz, NTSC 59.83 Hz.
 - **Determinism:** vAmiga's power-on RAM pattern is all zeroes, its random numbers are seeded from the DMA clock,
   warp and run-ahead are off.

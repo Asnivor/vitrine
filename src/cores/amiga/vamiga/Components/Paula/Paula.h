@@ -86,6 +86,9 @@ public:
     // Value pipe for emulating the delay on the IPL pins
     u64 iplPipe;
 
+    // Vitrine: the level on the CPU's interrupt lines: that pipe's end, or a cartridge's level 7 (see Memory.h)
+    u8 vitrineIpl() const { return mem.vitrineIpl(u8(iplPipe >> 24)); }
+
     
     //
     // Control ports

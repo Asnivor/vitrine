@@ -502,6 +502,7 @@ add_library(vitrine_amiga STATIC
   amiga/amiga_media.h
   amiga/machine.cpp
   amiga/machine.h
+  amiga/action_replay.cpp
   amiga/sdmac.cpp
   amiga/sdmac.h
   amiga/whdload.cpp

@@ -3323,6 +3323,8 @@ Memory::spypeekCustom16(u32 addr) const
 template <Accessor s> void
 Memory::pokeCustom16(u32 addr, u16 value)
 {
+    if (vitrineCartridge) vitrineCartridge->custom(vitrineCartridge->context, addr, value); // Vitrine
+
     if ((addr & 0xFFF) == 0x30) {
         logmsg(LOG_OCSREG, "pokeCustom16(SERDAT, '%c')\n", (char)value);
     } else {

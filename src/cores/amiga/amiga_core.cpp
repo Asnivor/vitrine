@@ -157,6 +157,31 @@ constexpr const char* kCdtvLoSha1 = "41b06d1679c6e6933c3378b7626025f7641ebc5c";
 
 // The A570 CD drive's ROM: the CDTV's extended ROM 2.30 (cdtv.device 35.14, with the A570's own a690 module), the
 // whole image or the CDTV's two 2.30 chips.
+// The Action Replay's ROMs (TOSEC's dumps).
+struct Cartridge {
+  const char* setting;
+  const char* name;
+  const char* firmware_id;
+  std::vector<KnownDump> dumps;
+};
+
+const std::array<Cartridge, 2>& cartridges() {
+  static const std::array<Cartridge, 2> kCartridges = {{
+      {"ar3",
+       "Action Replay MK III",
+       "amiga.action_replay3",
+       {{"0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62", 262144, "3.17"},
+        {"3209f58954b73c1b9ab708fd581573d76027d26a", 262144, "3.09"}}},
+      {"ar2",
+       "Action Replay MK II",
+       "amiga.action_replay2",
+       {{"14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91", 131072, "2.14"},
+        {"76c2900457badf22b742f0af48b78937e8b67694", 131072, "2.12"},
+        {"9df22b1d3285b522c223697c83d144d04e961a4a", 131072, "2.05"}}},
+  }};
+  return kCartridges;
+}
+
 constexpr const char* kA570RomId = "amiga.a570";
 constexpr const char* kA570RomSha1 = "ed7e461d1fff3cda321631ae42b80e3cd4fa5ebb";
 constexpr const char* kA570HiId = "amiga.a570_hi";
@@ -266,6 +291,9 @@ std::span<const FirmwareRequirement> amiga_firmware() {
     list.push_back(
         {kA1000BootHiId, "Amiga 1000 boot ROM, even bytes", false, {{kA1000BootHiSha1, 32768, "252179-01"}}});
     list.push_back({kA1000BootLoId, "Amiga 1000 boot ROM, odd bytes", false, {{kA1000BootLoSha1, 32768, "252180-01"}}});
+    for (const Cartridge& cartridge : cartridges()) {
+      list.push_back({cartridge.firmware_id, std::string(cartridge.name) + " ROM", false, cartridge.dumps});
+    }
     for (const WhdloadFile& file : kWhdloadFiles) {
       list.push_back({file.firmware_id, file.description, false, {{file.sha1, file.size, file.label}}});
     }
@@ -442,6 +470,18 @@ public:
       config.extended_rom = std::move(*extended);
       config.a570 = true;
     }
+    if (info.model == Model::A500 || info.model == Model::A500Plus || info.model == Model::A2000) {
+      for (const Cartridge& cartridge : cartridges()) {
+        if (sync.get_string("cartridge") == cartridge.setting) {
+          auto image = params.firmware ? params.firmware(cartridge.firmware_id) : std::nullopt;
+          if (!image) {
+            throw std::runtime_error(std::string("Missing Amiga firmware: ") + cartridge.name + " (" +
+                                     cartridge.firmware_id + ")");
+          }
+          config.action_replay = std::move(*image);
+        }
+      }
+    }
     // The version in the ROM's header (word 6); WHDLoad needs 37 (2.04) or later.
     kickstart_version_ = kickstart_image.size() > 13 ? (kickstart_image[12] << 8) | kickstart_image[13] : 0;
     if (params.firmware) {
@@ -510,6 +550,9 @@ public:
     }
     reset_button_ = controller_.add_button("Reset", "Power");
     power_button_ = controller_.add_button("Power", "Power");
+    if (machine_->has_cartridge()) {
+      cartridge_button_ = controller_.add_button("Freeze", "Cartridge");
+    }
     // The four-player adapter on the parallel port: two more one-button sticks (Commodore's Amiga Mail IX-1)
     if (sync.get_string("parallel") == "4player") {
       for (const char* player : {"P3", "P4"}) {
@@ -579,7 +622,7 @@ public:
     VideoView view;
     view.pixels = monitor_.showing() ? machine_->frame() : kBlack.data();
     view.width = amiga::Frame::kWidth;
-    view.height = scan.programmed ? std::max(scan.rows, 1) : amiga::Frame::kHeight;
+    view.height = std::max(scan.rows, 1);
     view.pitch = amiga::Frame::kWidth;
     view.virtual_width = 768; // the overscan area at 4:3
     view.virtual_height = 576;
@@ -640,6 +683,10 @@ public:
           // the CD32's disc and its drive, Akiko's registers and NVRAM (not in vAmiga's snapshot)
           disks_[cd_slot_].sync_state(archive, "cd");
           machine_->sync_cd_state(archive);
+        }
+        if (machine_->has_cartridge()) {
+          machine_->sync_cartridge_state(archive);
+          archive.sync("cartridge_down", cartridge_down_);
         }
         if (machine_->has_scsi()) {
           // the A3000's SCSI bus isn't in vAmiga's snapshot: the state's own disks first, then what was written to them
@@ -812,6 +859,13 @@ private:
       machine_->soft_reset();
     }
     reset_down_ = reset;
+    if (cartridge_button_) {
+      const bool pressed = input.pressed(*cartridge_button_);
+      if (pressed && !cartridge_down_) {
+        machine_->press_cartridge_button();
+      }
+      cartridge_down_ = pressed;
+    }
     const bool power = input.pressed(power_button_);
     if (power && !power_down_) {
       machine_->hard_reset();
@@ -1148,6 +1202,8 @@ private:
   std::size_t mouse_right_ = 0;
   std::size_t reset_button_ = 0;
   std::size_t power_button_ = 0;
+  std::optional<std::size_t> cartridge_button_;
+  bool cartridge_down_ = false;
   bool reset_down_ = false;
   bool power_down_ = false;
   std::vector<MediaSlot> slots_;
@@ -1277,6 +1333,11 @@ public:
                       "discs (the CDTV's DMAC and single-speed drive, its own ROM, the CDTV's 2.30, at 0xF00000).",
                       "none", {{"none", "None"}, {"a570", "A570"}});
       schema.for_models({"a500", "a500plus"});
+      schema.add_enum("cartridge", "Cartridge",
+                      "Datel's Action Replay. Its button stops the program: look for cheats, save the game as it is, "
+                      "rip its pictures and music. The MK III works with Kickstart 1.3 and 2.04.",
+                      "none", {{"none", "None"}, {"ar3", "Action Replay MK III"}, {"ar2", "Action Replay MK II"}});
+      schema.for_models({"a500", "a500plus", "a2000"});
       schema.add_enum("zorro3_ram", "Zorro III RAM", "A 32-bit memory board in one of the A3000's Zorro III slots.",
                       "0", {{"0", "None"}, {"16384", "16 MB"}, {"32768", "32 MB"}, {"65536", "64 MB"}});
       schema.for_models({"a3000", "a3000t"});
@@ -1436,6 +1497,10 @@ public:
          "Amiga 500 with the A570",
          "The A500 with the A501 and the A570 CD drive on its expansion port, for CDTV discs.",
          {{"model", SettingValue(std::string("a500"))}, {"cd_drive", SettingValue(std::string("a570"))}}},
+        {"a500-replay",
+         "Amiga 500 with an Action Replay",
+         "The A500 with the A501 and Datel's Action Replay MK III in its expansion port.",
+         {{"model", SettingValue(std::string("a500"))}, {"cartridge", SettingValue(std::string("ar3"))}}},
         {"whdload",
          "WHDLoad machine",
          "An A600 with 2 MB of Fast RAM, for games installed to the hard disk (WHDLoad packs).",
@@ -1449,6 +1514,7 @@ public:
   }
   std::map<std::string, std::string> default_bindings() const override {
     std::map<std::string, std::string> bindings = amiga::default_bindings();
+    bindings["Freeze"] = "Page Down"; // the Action Replay's button, as on the C64
     return bindings;
   }
 };

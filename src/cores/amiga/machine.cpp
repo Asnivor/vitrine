@@ -7,6 +7,7 @@
 
 #include "cores/amiga/machine.h"
 
+#include "cores/amiga/action_replay.h"
 #include "cores/amiga/akiko.h"
 #include "cores/amiga/cdtv.h"
 #include "cores/amiga/sdmac.h"
@@ -43,8 +44,13 @@ namespace {
 // blanking, which centres the standard 640-pixel display window (DIW 0x81-0x1C1) as a monitor's picture controls
 // would, and stops before the last DMA cycles of the line, where the beam is in horizontal sync.
 constexpr int kHBlankEndTexels = static_cast<int>((vamiga::HBLANK_MAX + 1) * 8) - 48; // DMA cycles to texels
-constexpr int kFirstLine = static_cast<int>(vamiga::PAL::VBLANK_MAX + 1);
-constexpr int kLines = Frame::kHeight / 2;
+// Down, everything between two vertical blankings: 287 lines of PAL's, 243 of NTSC's, which fill the same screen.
+constexpr int first_line(bool pal) {
+  return static_cast<int>((pal ? vamiga::PAL::VBLANK_MAX : vamiga::NTSC::VBLANK_MAX) + 1);
+}
+constexpr int long_frame_lines(bool pal) { return pal ? 313 : 263; }
+constexpr int standard_rows(bool pal) { return (long_frame_lines(pal) - first_line(pal)) * 2; }
+static_assert(standard_rows(true) == Frame::kHeight);
 constexpr double kAudioRate = 48000.0;
 constexpr std::size_t kMaxAudioFramesPerFrame = 4096;
 
@@ -106,6 +112,48 @@ struct Machine::Impl {
   vamiga::VitrineBoard::Device cdtv_board{};
   vamiga::Memory::VitrineBusDevice cdtv_nvram{};
 
+  // The Action Replay (nullptr: none).
+  std::unique_ptr<ActionReplay> cartridge;
+  vamiga::Memory::VitrineCartridge cartridge_bus{};
+
+  // Puts the cartridge's hold on the interrupt lines, or the lack of it, to the processor.
+  void cartridge_lines() {
+    if (cartridge_bus.nmi != cartridge->interrupts()) {
+      cartridge_bus.nmi = cartridge->interrupts();
+      amiga.cpu.setIPL(amiga.paula.vitrineIpl());
+    }
+  }
+  static bool cartridge_read(void* context, std::uint32_t address, std::uint16_t& value) {
+    auto& impl = *static_cast<Impl*>(context);
+    const bool answered = impl.cartridge->read(address & 0xFFFFFF, impl.amiga.cpu.getPC(), value);
+    impl.cartridge_lines();
+    return answered;
+  }
+  static bool cartridge_look(void* context, std::uint32_t address, std::uint16_t& value) {
+    return static_cast<Impl*>(context)->cartridge->look(address & 0xFFFFFF, value);
+  }
+  static bool cartridge_write(void* context, std::uint32_t address, std::uint16_t value, bool upper, bool lower) {
+    auto& impl = *static_cast<Impl*>(context);
+    const bool answered = impl.cartridge->write(address & 0xFFFFFF, impl.amiga.cpu.getPC(), value, upper, lower);
+    impl.cartridge_lines();
+    return answered;
+  }
+  static void cartridge_interrupt(void* context) {
+    auto& impl = *static_cast<Impl*>(context);
+    impl.cartridge->acknowledge();
+    impl.cartridge_lines();
+  }
+  static void cartridge_custom(void* context, std::uint32_t address, std::uint16_t value) {
+    static_cast<Impl*>(context)->cartridge->note_register(address, value);
+  }
+  // The machine's own reset, not the RESET instruction, which the ROM uses itself while it looks for expansion boards.
+  void reset_cartridge(bool power) {
+    if (cartridge) {
+      cartridge->reset(power);
+      cartridge_bus.nmi = false;
+    }
+  }
+
   // The A3000's Super DMAC with its SCSI bus (nullptr elsewhere).
   std::unique_ptr<Sdmac> sdmac;
   vamiga::Memory::VitrineBusDevice sdmac_device{};
@@ -115,6 +163,7 @@ struct Machine::Impl {
   ~Impl() {
     amiga.mem.vitrineSdmacReset = nullptr;
     amiga.mem.vitrineSdmac = nullptr;
+    amiga.mem.vitrineCartridge = nullptr;
     amiga.agnus.vitrineLineHook = nullptr;
   }
 
@@ -260,8 +309,12 @@ struct Machine::Impl {
     // other field stays from the previous frame, as on the monitor.
     const bool both_rows = !interlaced;
     const int field_row = texture.lof ? 0 : 1;
-    for (int line = 0; line < kLines; ++line) {
-      const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(kFirstLine + line) * texture_width;
+    // A short frame has a line less: the beam never draws it, and the texture still holds an older picture there.
+    const bool pal = amiga.agnus.isPAL();
+    const int lines = scan.rows / 2;
+    const int drawn = lines - (texture.lof ? 0 : 1);
+    for (int line = 0; line < lines; ++line) {
+      const std::uint32_t* source = texels + static_cast<std::ptrdiff_t>(first_line(pal) + line) * texture_width;
       for (int row = 0; row < 2; ++row) {
         if (!both_rows && row != field_row) {
           continue;
@@ -271,7 +324,7 @@ struct Machine::Impl {
           // One hires pixel is two super-hires texels; the first of the pair stands for it. vAmiga keeps each 4-bit
           // OCS/ECS channel in the top of its byte (0xF -> 0xF0); the DAC's full scale is 0xFF, so the nibble is
           // repeated into the bottom half (0xF -> 0xFF, 0x5 -> 0x55).
-          const std::uint32_t texel = source[kHBlankEndTexels + x * 2];
+          const std::uint32_t texel = line < drawn ? source[kHBlankEndTexels + x * 2] : 0;
           target[x] = texel | ((texel >> 4) & 0x000F0F0Fu) | 0xFF000000u;
         }
       }
@@ -284,7 +337,7 @@ struct Machine::Impl {
     const bool pal = amiga.agnus.isPAL();
     scan.dma_hz = pal ? 3'546'895 : 3'579'545;
     scan.programmed = pos.varH != 0;
-    scan.rows = Frame::kHeight;
+    scan.rows = standard_rows(pal);
     scan.rows_per_line = 2;
     const std::int64_t h = scan.programmed ? pos.varH : pal ? 227 : 227; // NTSC alternates 227 and 228: 227.5
     const std::int64_t v = scan.programmed ? pos.varV : pal ? 313 : 263;
@@ -461,6 +514,17 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
     impl_->amiga.agnus.vitrineLineContext = impl_.get();
     impl_->amiga.agnus.vitrineLineHook = &Impl::line;
   }
+  if (!config.action_replay.empty()) {
+    impl_->cartridge = std::make_unique<ActionReplay>(config.action_replay);
+    impl_->cartridge_bus = {impl_.get(),
+                            &Impl::cartridge_read,
+                            &Impl::cartridge_look,
+                            &Impl::cartridge_write,
+                            &Impl::cartridge_interrupt,
+                            &Impl::cartridge_custom,
+                            false};
+    impl_->amiga.mem.vitrineCartridge = &impl_->cartridge_bus;
+  }
   if (config.model == Model::A3000) {
     emulator.set(vamiga::Opt::MEM_MOBO_RAM, config.motherboard_ram_kb);
     emulator.set(vamiga::Opt::MEM_Z3_RAM, config.zorro3_ram_kb);
@@ -494,6 +558,7 @@ Machine::Machine(const MachineConfig& config) : impl_(std::make_unique<Impl>()) 
   }
   emulator.run();
   impl_->empty_audio();
+  impl_->update_scan();
 }
 
 Machine::~Machine() = default;
@@ -536,6 +601,20 @@ void Machine::insert_cd(std::shared_ptr<const devices::optical::CdImage> disc) {
   }
 }
 
+bool Machine::has_cartridge() const { return impl_->cartridge != nullptr; }
+
+void Machine::press_cartridge_button() {
+  if (impl_->cartridge) {
+    impl_->cartridge->press_button();
+    impl_->cartridge_lines();
+  }
+}
+
+void Machine::sync_cartridge_state(emu::StateArchive& archive) {
+  impl_->cartridge->sync_state(archive);
+  impl_->cartridge_bus.nmi = impl_->cartridge->interrupts();
+}
+
 void Machine::sync_cd_state(emu::StateArchive& archive) {
   if (impl_->akiko) {
     impl_->akiko->sync_state(archive);
@@ -563,6 +642,7 @@ void Machine::hard_reset() {
   if (impl_->cdtv) {
     impl_->cdtv->reset();
   }
+  impl_->reset_cartridge(true);
   impl_->emulator.hardReset();
   if (impl_->sdmac) {
     impl_->sdmac->reset(impl_->scsi_clock()); // again, now that the clock has started over
@@ -582,6 +662,7 @@ void Machine::soft_reset() {
   if (impl_->cdtv) {
     impl_->cdtv->reset();
   }
+  impl_->reset_cartridge(false);
   impl_->emulator.softReset();
   impl_->amiga.mem.updateMemSrcTables();
   impl_->amiga.cpu.Moira::reset();
@@ -865,8 +946,9 @@ Machine::Window Machine::display_window() const {
     const int texel = static_cast<int>(position) - static_cast<int>(vamiga::HBLANK_MIN) * 8 - kHBlankEndTexels;
     return std::clamp(texel / 2, 0, Frame::kWidth);
   };
-  const auto row = [](vamiga::isize line) {
-    return std::clamp((static_cast<int>(line) - kFirstLine) * 2, 0, Frame::kHeight);
+  const auto row = [this](vamiga::isize line) {
+    const int first = first_line(impl_->amiga.agnus.isPAL());
+    return std::clamp((static_cast<int>(line) - first) * 2, 0, impl_->scan.rows);
   };
   const int x = column(port.hstrt);
   const int y = row(port.vstrt);
@@ -940,6 +1022,10 @@ bool Machine::load_state(std::span<const std::uint8_t> data) {
 }
 
 std::uint8_t Machine::peek(std::uint32_t address) const {
+  std::uint16_t word = 0;
+  if (impl_->cartridge && impl_->cartridge->look(address, word)) {
+    return static_cast<std::uint8_t>((address & 1) != 0 ? word : word >> 8);
+  }
   return impl_->amiga.mem.spypeek8<vamiga::Accessor::CPU>(address);
 }
 

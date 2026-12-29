@@ -66,6 +66,12 @@
       "offset": 0,
       "size": 256,
       "times": 32
+    },
+    "amiga.action_replay3": {
+      "file": "replay.bin",
+      "offset": 0,
+      "size": 1024,
+      "times": 256
     }
   },
   "cases": [
@@ -850,7 +856,7 @@
         ]
       },
       "digests": {
-        "video": "007ecd74d42476cd",
+        "video": "389d789ab6877257",
         "audio": "5de790910f210d03",
         "memory": "bb77168921a8d93d",
         "lag_frames": 203
@@ -1132,6 +1138,40 @@
         "video": "69b6a58dc0bf9ce8",
         "audio": "f2ee49e7c493a62e",
         "memory": "bd4dabe5c994460f",
+        "lag_frames": 201
+      }
+    },
+    {
+      "name": "the 500 with a cartridge in the Action Replay's place",
+      "sync": {
+        "model": "a500",
+        "cartridge": "ar3"
+      },
+      "frames": 300,
+      "keys": [
+        {
+          "from": 250,
+          "to": 253,
+          "press": [
+            "Freeze"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Chip RAM",
+        "wanted": [
+          "READY",
+          "FREEZER GOOD",
+          "BREAKPOINT GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "048a177759446be3",
+        "audio": "9de7c83c7457b2df",
+        "memory": "ada335b2bd3203d8",
         "lag_frames": 201
       }
     }
