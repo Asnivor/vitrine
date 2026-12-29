@@ -373,11 +373,11 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         if s["firmware"]:
             rows = []
             for f in s["firmware"]:
-                files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> <code class="sum">{x["sha1"]}</code>' for x in f["files"])
+                files = "<br>".join(f'{esc(x["name"])} <small>{x["size"]:,} bytes</small> <code class="sum">{x["sha1"]}{" / " + x["crc32"] if "crc32" in x else ""}</code>' for x in f["files"])
                 rows.append((esc(f["about"]), "Required" if f["required"] else "Optional",
                              "Comes with Vitrine" if self.ships(f) else f"<details><summary>{len(f['files'])} accepted</summary>{files}</details>" if files else ""))
             parts.append('<h2 id="firmware">Firmware</h2><p>You need your own copies of the files that don\'t come with Vitrine. '
-                         f'<a href="{root}guide/firmware.html">How to add them</a>. The checksums are SHA-1.</p>'
+                         f'<a href="{root}guide/firmware.html">How to add them</a>. The checksums are SHA-1 and CRC32.</p>'
                          + table(("What", "", "Files"), rows, markup=str, kind="firmware"))
         else:
             links.remove("firmware")

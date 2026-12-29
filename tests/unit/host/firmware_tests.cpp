@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "common/crc32.h"
 #include "common/sha1.h"
 #include "cores/registry.h"
 #include "host/firmware/firmware_manager.h"
-
+#include "host/firmware/known_crc32.h"
 #include "support/temp_path.h"
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <string>
 #include <vector>
 
 using namespace vitrine;
@@ -117,4 +121,34 @@ TEST_CASE("Firmware resolves by SHA-1, best status first, user before bundled", 
   auto provider = fw.provider(std::span(&req, 1));
   CHECK(provider("test.rom") == stranger);
   CHECK_FALSE(provider("other").has_value());
+}
+
+// Those of the files that are here: the ones shipped, and on a developer's machine nearly all. A new one is missing
+// until tools/firmware/crc32.py has run.
+TEST_CASE("The CRC32 beside each firmware file's SHA-1 is its own", "[firmware]") {
+  CHECK(host::known_crc32("").empty());
+  CHECK(host::known_crc32("0000000000000000000000000000000000000000").empty());
+  const std::filesystem::path source = VITRINE_SOURCE_DIR;
+  host::FirmwareManager manager(source / "tests/data/local/firmware", source / "firmware");
+  std::vector<emu::FirmwareRequirement> all;
+  for (const auto* factory : cores::all_cores()) {
+    const auto own = factory->firmware();
+    all.insert(all.end(), own.begin(), own.end());
+  }
+  std::map<std::string, std::filesystem::path> files;
+  for (const auto& found : manager.resolve_all(all)) {
+    if (found.dump && found.dump->status != emu::KnownDump::Status::Bad) {
+      files.emplace(found.sha1, found.path);
+    }
+  }
+  CHECK(files.size() > 20);
+  for (const auto& [sha1, path] : files) {
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<char> bytes{std::istreambuf_iterator<char>(in), {}};
+    char sum[9];
+    std::snprintf(sum, sizeof sum, "%08x",
+                  static_cast<unsigned>(crc32({reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()})));
+    INFO(path.string());
+    CHECK(host::known_crc32(sha1) == sum);
+  }
 }

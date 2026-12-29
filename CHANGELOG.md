@@ -5,7 +5,7 @@ Changes that users will notice. For the technical details see the commit history
 
 ## 0.1.0 (in work)
 
-The first release. It has more than two hundred and fifty systems, the oldest from 1972.
+The first release. It has more than three hundred systems, the oldest from 1972.
 
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
@@ -47,3 +47,4 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 - The MEGA65 can use its own ROM, if you have it: BASIC 65 starts, and with it the machine's games on disk.
 - The Macintosh Plus and later have a CD-ROM drive, and the MSX and Commodore 128 can have a mouse.
 - A debugger, RAM Watch, Lua scripting and remote control.
+- The firmware screen and the website give each firmware file's CRC32 as well as its SHA-1, for searching.

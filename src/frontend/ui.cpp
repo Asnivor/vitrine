@@ -994,6 +994,7 @@ Ui::Ui(SDL_Window* window, SDL_GPUDevice* device, const std::filesystem::path& u
     ctor.Bind("models", &s.models);
     if (auto dump = ctor.RegisterStruct<FirmwareDump>()) {
       dump.RegisterMember("sha1", &FirmwareDump::sha1);
+      dump.RegisterMember("crc32", &FirmwareDump::crc32);
       dump.RegisterMember("size", &FirmwareDump::size);
       dump.RegisterMember("label", &FirmwareDump::label);
       dump.RegisterMember("status", &FirmwareDump::status);

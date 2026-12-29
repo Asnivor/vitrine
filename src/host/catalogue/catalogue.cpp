@@ -5,6 +5,7 @@
 
 #include "emu/services.h"
 #include "host/core_settings.h"
+#include "host/firmware/known_crc32.h"
 #include "host/session.h"
 #include "host/typing/loading.h"
 #include "media/registry/formats.h"
@@ -86,6 +87,9 @@ Json firmware_files(const emu::CoreFactory& core) {
     for (const auto& dump : needed.known_dumps) {
       if (dump.status != emu::KnownDump::Status::Bad) {
         files.push_back({{"name", dump.label}, {"size", dump.size}, {"sha1", dump.sha1}});
+        if (const auto crc = known_crc32(dump.sha1); !crc.empty()) {
+          files.back()["crc32"] = crc;
+        }
       }
     }
     out.push_back(

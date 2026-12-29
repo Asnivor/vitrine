@@ -43,6 +43,7 @@
 #include "host/catalogue/catalogue.h"
 #include "host/core_settings.h"
 #include "host/firmware/firmware_manager.h"
+#include "host/firmware/known_crc32.h"
 #include "host/input_generator.h"
 #include "host/movie/movie.h"
 #include "host/runner.h"
@@ -933,7 +934,7 @@ int cmd_firmware_markdown(const Args& args) {
       continue;
     }
     std::printf("\n## %s (`%s`)\n\n", f->info().name.c_str(), f->info().id.c_str());
-    std::printf("| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |\n");
+    std::printf("| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |\n");
     std::printf("|---|---|---|---|---|\n");
     for (const auto& req : requirements) {
       const auto r = bundled.resolve(req);
@@ -942,7 +943,9 @@ int cmd_firmware_markdown(const Args& args) {
         if (!dumps.empty()) {
           dumps += "<br>";
         }
-        dumps += "`" + d.label + "`, " + std::to_string(d.size) + ", `" + d.sha1 + "`, " + status_name(d.status);
+        const auto crc = host::known_crc32(d.sha1);
+        dumps += "`" + d.label + "`, " + std::to_string(d.size) + ", `" + d.sha1 + "`, " +
+                 (crc.empty() ? "" : "`" + crc + "`, ") + status_name(d.status);
       }
       std::printf("| `%s` | %s | %s | %s | %s |\n", req.id.c_str(), req.description.c_str(),
                   req.required ? "**required**" : "optional", r.found() ? "yes" : "no", dumps.c_str());

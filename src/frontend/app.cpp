@@ -15,6 +15,7 @@
 #include "frontend/monitors.h"
 #include "host/avdump/avi_codec.h"
 #include "host/core_settings.h"
+#include "host/firmware/known_crc32.h"
 #include "host/input/analogue.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
@@ -1568,6 +1569,7 @@ void App::list_firmware(const std::vector<host::FirmwareResolution>& results) {
       for (const auto& known : req.known_dumps) {
         Ui::FirmwareDump dump;
         dump.sha1 = known.sha1;
+        dump.crc32 = host::known_crc32(known.sha1);
         dump.size = known.size % 1024 == 0 ? std::to_string(known.size / 1024) + "K" : std::to_string(known.size) + " bytes";
         dump.label = known.label;
         dump.status = known.status == emu::KnownDump::Status::Ideal        ? "Ideal"

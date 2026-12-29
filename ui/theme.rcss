@@ -345,6 +345,7 @@ body {
 .fw-dump.matched .fw-dump-info { color: #a9d9c0; }
 .fw-dump.bad .fw-dump-info { color: #c99a9a; }
 .fw-sha { color: #c8d1e0; }
+.fw-crc { margin-left: 8dp; }
 .fw-dump.matched .fw-sha { color: #80dbaf; font-weight: 600; }
 .fw-dump-match { margin-left: 8dp; font-size: 11dp; padding: 1dp 6dp; border-radius: 5dp; color: #80dbaf; background-color: #19362f; }
 .fw-check { width: 420dp; }
