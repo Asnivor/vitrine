@@ -292,7 +292,7 @@ Hardware:
 | 112 | Loopy (Casio) (**done**) | 19 Oct 1995 [W]; Japan | SH-1 (SH7021), 16 MHz | custom, sprites and bitmaps, seal printer | uPD937 synthesiser | 512K | 11 cartridges [W] |
 | 113 | Super A'Can (Funtech, UMC) (**done**) | 25 Oct 1995 [W, S]; Taiwan | 68000, 10.7 MHz; 6502 type | UM6618 | UM6619, 16 channels | 64K, 128K | 12 cartridges [S] |
 | 114 | Sawatte Pico (Sega) | unverified: 1996 [M with a question mark]; Japan | unknown | unknown | unknown | unknown | cartridge books |
-| 115 | Pippin @WORLD, Atmark (Apple, Bandai, Katz) | 1996 [W, M]; unverified: 28 Mar; Japan; US Sep 1996 | PowerPC 603, 66 MHz | Taos, Valkyrie type | Awacs type, 16 bit | 6M | CD-ROM, signed |
+| 115 | Pippin @WORLD, Atmark (Apple, Bandai, Katz) (**done**) | 1996 [W, M]; unverified: 28 Mar; Japan; US Sep 1996 | PowerPC 603, 66 MHz | Taos, Valkyrie type | Awacs type, 16 bit | 6M | CD-ROM, signed |
 | 116 | Nintendo 64 (Nintendo) | 23 Jun 1996 [W]; Japan; US Sep 1996; Europe Mar 1997 | VR4300, 93.75 MHz; RSP, 62.5 MHz | RDP | by the RSP, a DAC | 4M, 8M with the pack | cartridges to 64M; five copy-protection chips |
 | 117 | Sufami Turbo (Bandai) (**done**, in `snes`) | unverified: Aug 1996; Japan | the SNES's | the SNES's | the SNES's | the SNES's | two small cartridges |
 | 118 | Game.com (Tiger); Pocket, Pocket Pro (**done**) | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
@@ -1192,7 +1192,7 @@ Where only the year is known, the system stands at the start of that year. Group
 112. Loopy (Casio), 1995: group 28, done
 113. Super A'Can (Funtech, UMC), 1995: group 26, done
 114. Sawatte Pico (Sega), 1996: group 27, small
-115. Pippin @WORLD, Atmark (Apple, Bandai, Katz), 1996: group 31, large
+115. Pippin @WORLD, Atmark (Apple, Bandai, Katz), 1996: group 31, done
 116. Nintendo 64 (Nintendo), 1996: group 32, very large
 117. Sufami Turbo (Bandai), 1996: group 19, small
 118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, done

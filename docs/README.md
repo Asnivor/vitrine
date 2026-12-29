@@ -355,6 +355,7 @@ into that repo and will drift.
 | [gba.md](gba.md) | Nintendo's Game Boy Advance, SP and Micro: whose emulation it is, the free BIOS, cartridges and their sensors, what is open |
 | [loopy.md](loopy.md) | Casio's Loopy of 1995: its chips, its free ROMs, the stickers that it prints, what is open |
 | [supracan.md](supracan.md) | Funtech's Super A'Can of 1995: its chips, its ROMs, the cartridges' lockout chip, what is open |
+| [pippin.md](pippin.md) | The Bandai Pippin of 1996: its chips, ROMs, pad, what is open |
 | [pcfx.md](pcfx.md) | NEC's PC-FX of 1994: its chips, its BIOS, discs, saved games, what is open |
 | [saturn.md](saturn.md) | Sega's Saturn of 1994: its chips, its BIOS, discs, the slot, controllers, what is open |
 | [snes.md](snes.md) | Nintendo's Super Famicom and Super Nintendo of 1990: models, cartridges and their chips, controllers, what is open |

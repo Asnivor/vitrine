@@ -204,6 +204,7 @@
 #include "cores/pcfx/pcfx.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pcw16/pcw16.h"
+#include "cores/pippin/pippin.h"
 #include "cores/pecom/pecom.h"
 #include "cores/pegasus/pegasus.h"
 #include "cores/pet/pet.h"
@@ -469,7 +470,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &odyssey_factory(),      &svision_factory(),
        &gamate_factory(),       &pcengine_factory(),
        &loopy_factory(),        &supracan_factory(),
-       &pcfx_factory(),
+       &pcfx_factory(),         &pippin_factory(),
        &saturn_factory(),
        &jukebox_factory(),
       &testcore_factory(),

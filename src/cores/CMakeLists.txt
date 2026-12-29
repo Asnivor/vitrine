@@ -1478,6 +1478,13 @@ add_library(vitrine_pcfx STATIC
 target_link_libraries(vitrine_pcfx PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_pcfx)
 
+add_library(vitrine_pippin STATIC
+  pippin/pippin.cpp
+  pippin/pippin.h
+)
+target_link_libraries(vitrine_pippin PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pippin)
+
 vitrine_add_moira(vitrine_moira_saturn vitrine::cores::saturnsound
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 add_library(vitrine_saturn STATIC
@@ -3481,6 +3488,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_cpschanger
                                             vitrine_vboy
                                             vitrine_pcfx
+                                            vitrine_pippin
                                             vitrine_saturn
                                             vitrine_wonderswan
                                             vitrine_ngp
