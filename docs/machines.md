@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 301 systems, 1306 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 304 systems, 1316 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -167,7 +167,8 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | NEC | NEC PC-6001 | 1981 | PC-6001, PC-6001A Trek, PC-6001mkII, PC-6001mkIISR, PC-6601, PC-6601SR |
 | NEC | NEC PC-98 | 1982 | PC-9801VM, PC-9801UX, PC-9801US, PC-9801FS, PC-9801BX2, PC-9821As, PC-9821Ce2 |
 | NEC | NEC PC-88VA | 1987 | PC-88VA2, PC-88VA |
-| NEC | PC Engine | 1987 | PC Engine (1987), TurboGrafx-16 (1989), PC Engine Shuttle, CoreGrafx, CoreGrafx II, SuperGrafx, PC Engine GT, TurboExpress, PC Engine LT, PC Engine CD-ROM², TurboGrafx-CD, Super CD-ROM², PC Engine Duo, PC Engine Duo-R, PC Engine Duo-RX, TurboDuo |
+| NEC | PC Engine | 1987 | PC Engine (1987), TurboGrafx-16 (1989), PC Engine Shuttle, CoreGrafx, CoreGrafx II, SuperGrafx, PC Engine GT, TurboExpress, PC Engine LT, PC Engine CD-ROM², TurboGrafx-CD, Super CD-ROM², PC Engine Duo, PC Engine Duo-R, PC Engine Duo-RX, TurboDuo, Pioneer LaserActive with NEC's module (Japan), Pioneer LaserActive with NEC's module (America) |
+| NEC | PC-FX | 1994 |  |
 | NedoPC | ZX Evolution (TS-Conf) | 2011 | ZX Evolution with the TS-Configuration |
 | Netronics | ELF II | 1977 |  |
 | Nichibutsu | My Vision | 1983 |  |
@@ -201,6 +202,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | RCA | COSMAC VIP | 1977 | COSMAC VIP (VP-711), COSMAC VIP (VP-111) |
 | RCA and others | Studio II | 1977 | RCA Studio II, Toshiba Visicom COM-100, Soundic Victory MPT-02 |
 | Regnecentralen | Piccolo | 1979 | RC702, 5.25-inch drives, RC702, 8-inch drives, RC703 |
+| Regnecentralen | RC759 Piccoline | 1984 | Piccoline, 512K, Piccoline, 256K |
 | Research Machines | 380Z | 1978 | 380Z, COS 3.4 (40 columns), 380Z, COS 4.0 (80 columns) |
 | Research Machines | 480Z | 1981 | LINK 480Z Mk 1, LINK 480Z Mk 2 |
 | Research Machines | RM Nimbus | 1985 | Nimbus PC-186 |
@@ -219,6 +221,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Sega | AI Computer | 1986 | Sega AI Computer (1986) |
 | Sega | Mega Drive | 1988 | Genesis (America), Mega Drive (Europe), Mega Drive (Japan), Genesis, second model (America), Mega Drive II (Europe), Mega Drive 2 (Japan), Mega Jet (Japan), Nomad (America), Genesis 3 (America), Genesis with Sega CD (America), Mega Drive with Mega-CD (Europe), Mega Drive with Mega-CD (Japan), Genesis with Sega CD, second models (America), Mega Drive II with Mega-CD II (Europe), Mega Drive 2 with Mega-CD 2 (Japan), Wondermega (Japan), Wondermega M2 (Japan), JVC X'Eye (America), Genesis CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan), Pioneer LaserActive with Sega's module (America), Pioneer LaserActive with Sega's module (Japan), Genesis with 32X (America), Mega Drive with 32X (Europe), Mega Drive with Super 32X (Japan) |
 | Sega | Pico | 1993 | Pico (America), Pico (Europe), Kids Computer Pico (Japan), Mixt Book Player Copera |
+| Sega | Saturn | 1994 | Sega Saturn (America), Sega Saturn (Europe, PAL), Sega Saturn (Japan), Hitachi HiSaturn (Japan), Victor V-Saturn (Japan) |
 | Sega | Visual Memory | 1998 |  |
 | Selchow & Righter | Scrabble Lexor | 1980 | Scrabble Lexor (Selchow & Righter) |
 | Sharp | Sharp MZ | 1978 | MZ-700 (Europe), MZ-700 (Japan), MZ-80K, MZ-80A, MZ-1500, MZ-800 |

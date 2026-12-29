@@ -329,7 +329,7 @@ Firmware, documents, software and open source:
 | 111 | Jaguar CD | 256K: dumped, needed | partial | RD; unverified: about 13 titles | MAME jaguar_butch BSD-3; unverified: support elsewhere partial |
 | 112 | Loopy | 32K in the CPU, 512K sound ROM: dumped, needed | partial: LoopyMSE source | NI, ML (casloopy) | LoopyMSE GPL-3; MAME BSD-3; Loopy_MiSTer GPL-2 text |
 | 113 | Super A'Can | internal ROMs, 4K, 8K and 8K: dumped, needed | partial: MAME source | NI, ML (supracan) | MAME BSD-3; SuperACan_MiSTer GPL-2 text |
-| 114 | Sawatte Pico | no ROM in MAME | poor | ML (sawatte) | MAME BSD-3, a skeleton |
+| 114 | Sawatte Pico | none needed: the 6502's program is on the cartridge (11 here) | poor: the sound chip at 80h to 9Fh, all that this toy without a screen has, is unknown, so it waits | ML (sawatte) | MAME BSD-3 (`sega/sega_sawatte.cpp`), silent |
 | 115 | Pippin @WORLD, Atmark | 4M ROM, several versions: dumped, needed | partial: Mac documents | ML (pippin, pippin_flop); RD coverage unchecked | MAME BSD-3 |
 | 116 | Nintendo 64 | PIF ROM 2K: dumped; can be replaced by simple code | good: n64brew.dev; RDP known to the bit through angrylion | NI, ML (n64); homebrew by libdragon; n64-systemtest MIT, PeterLemon's tests public domain | ares ISC; gopher64 GPL-3; mupen64plus GPL-2+; parallel-rdp MIT; MAME BSD-3; N64_MiSTer GPL-3. Angrylion Plus: mixed, MAME licence in part, unchecked |
 | 117 | Sufami Turbo | 256K BIOS cartridge: dumped, needed | good: Fullsnes | NI, ML (snes_strom) | bsnes GPL-3; ares ISC; MAME BSD-3 |

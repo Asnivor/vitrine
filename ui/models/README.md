@@ -678,7 +678,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `hector`: Hector 1, Victor, Hector HRX + Disc II, Hector HRX + mini Disc, Hector MX 40c + Disc II, Hector MX 80c +
   Disc II
 - `homelab`: HomeLab 2, HomeLab 3, HomeLab 4, BraiLab 4
-- `hp150`: HP 150, HP 150 II
+- `hp150`: HP 150
 - `husky`: Husky, Husky Hunter, Husky Hunter 2
 - `ibmpc`: ES-1840, ES-1841, ES-1845, Iskra 1031, Thomson TO16
 - `idpartner`: Partner WF/G (hard disk and a floppy drive), Partner 2F/G (two floppy drives)
@@ -763,7 +763,6 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `videoart`: Video Art
 - `vip`: COSMAC VIP (VP-111)
 - `vis`: VIS
-- `wonderswan`: SwanCrystal
 - `wren`: Wren Executive
 - `x1`: X1 turbo model 40 (CZ-862C), X1 turbo model 10 (CZ-850C)
 - `xerox820`: Xerox 820, Xerox 820-II, Big Board

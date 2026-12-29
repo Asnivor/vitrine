@@ -1953,53 +1953,46 @@
       "cdt"
      ],
      "typed": {
-      "cdt": "~110J\"\"\n{Play}",
-      "csw": "~110J\"\"\n{Play}",
-      "pzx": "~110J\"\"\n{Play}",
-      "tap": "~110J\"\"\n{Play}",
-      "tzx": "~110J\"\"\n{Play}",
-      "wav": "~110J\"\"\n{Play}"
-     }
-    },
-    {
-     "id": "snapshot",
-     "name": "Snapshot",
-     "extensions": [
-      "sna",
-      "z80",
-      "szx",
-      "scr"
-     ]
-    },
-    {
-     "id": "rzx",
-     "name": "RZX recording",
-     "extensions": [
-      "rzx"
-     ]
-    },
-    {
-     "id": "cartridge",
-     "name": "Interface 2 cartridge",
-     "extensions": [
-      "rom",
-      "bin",
-      "dck"
-     ],
+      "cdt": "~160\n{Play}",
+      "csw": "~160\n{Play}",
+      "pzx": "~160\n{Play}",
+      "tap": "~160\n{Play}",
+      "tzx": "~160\n{Play}",
+      "wav": "~160\n{Play}"
+     },
      "models": [
-      "ZXSpectrum16",
-      "ZXSpectrum48",
-      "ZXSpectrum128",
-      "ZXSpectrum128Plus2",
+      "Pentagon128",
+      "Scorpion256",
+      "TimexTC2048",
       "TimexTC2068",
-      "TimexTS2068"
+      "TimexTS2068",
+      "MicrodigitalTK90X",
+      "MicrodigitalTK95",
+      "InvesSpectrumPlus",
+      "DidaktikGama",
+      "DidaktikM",
+      "DidaktikKompakt",
+      "Hobbit",
+      "AtmTurbo1",
+      "AtmTurbo2",
+      "AtmTurbo2Plus",
+      "Elwro800Junior",
+      "HC85",
+      "HC90",
+      "HC91",
+      "HC2000",
+      "Cobra",
+      "Byte",
+      "Kay1024",
+      "Profi"
      ]
     },
     {
      "id": "disk",
      "name": "Disk",
      "extensions": [
-      "dsk",
+      "trd",
+      "scl",
       "udi",
       "fdi",
       "ipf",
@@ -2008,10 +2001,9 @@
       "raw",
       "hxcstream",
       "ctr",
-      "trd",
-      "scl",
       "d80",
       "d40",
+      "dsk",
       "mfm",
       "img",
       "ima",
@@ -2019,23 +2011,13 @@
       "pro"
      ],
      "typed": {
-      "ctr": "~160\n",
       "d40": "~250R\n",
       "d80": "~250R\n",
-      "dsk": "~160\n",
-      "fdi": "~160\n",
-      "hfe": "~160\n",
-      "hxcstream": "~160\n",
       "ima": "~250{Control}~10{Symbol Shift+Dos}~10\n",
-      "ipf": "~160\n",
       "pro": "~1300\n",
-      "raw": "~160\n",
-      "scp": "~160\n",
-      "td0": "~60{Key B*10}~600J\"\"\n",
-      "udi": "~160\n"
+      "td0": "~60{Key B*10}~600J\"\"\n"
      },
      "models": [
-      "ZXSpectrum128Plus3",
       "Pentagon128",
       "Scorpion256",
       "DidaktikKompakt",
@@ -2048,6 +2030,86 @@
       "Cobra",
       "Kay1024",
       "Profi"
+     ]
+    },
+    {
+     "id": "snapshot",
+     "name": "Snapshot",
+     "extensions": [
+      "sna",
+      "z80",
+      "szx",
+      "scr"
+     ],
+     "models": [
+      "Pentagon128",
+      "Scorpion256",
+      "TimexTC2048",
+      "TimexTC2068",
+      "TimexTS2068",
+      "MicrodigitalTK90X",
+      "MicrodigitalTK95",
+      "InvesSpectrumPlus",
+      "DidaktikGama",
+      "DidaktikM",
+      "DidaktikKompakt",
+      "Hobbit",
+      "AtmTurbo1",
+      "AtmTurbo2",
+      "AtmTurbo2Plus",
+      "Elwro800Junior",
+      "HC85",
+      "HC90",
+      "HC91",
+      "HC2000",
+      "Cobra",
+      "Byte",
+      "Kay1024",
+      "Profi"
+     ]
+    },
+    {
+     "id": "rzx",
+     "name": "RZX recording",
+     "extensions": [
+      "rzx"
+     ],
+     "models": [
+      "Pentagon128",
+      "Scorpion256",
+      "TimexTC2048",
+      "TimexTC2068",
+      "TimexTS2068",
+      "MicrodigitalTK90X",
+      "MicrodigitalTK95",
+      "InvesSpectrumPlus",
+      "DidaktikGama",
+      "DidaktikM",
+      "DidaktikKompakt",
+      "Hobbit",
+      "AtmTurbo1",
+      "AtmTurbo2",
+      "AtmTurbo2Plus",
+      "Elwro800Junior",
+      "HC85",
+      "HC90",
+      "HC91",
+      "HC2000",
+      "Cobra",
+      "Byte",
+      "Kay1024",
+      "Profi"
+     ]
+    },
+    {
+     "id": "cartridge",
+     "name": "Timex Command Cartridge",
+     "extensions": [
+      "dck"
+     ],
+     "models": [
+      "TimexTC2068",
+      "TimexTS2068"
      ]
     },
     {
@@ -3470,67 +3532,14 @@
    },
    "slots": [
     {
-     "id": "tape",
-     "name": "Tape",
-     "extensions": [
-      "cdt",
-      "tzx",
-      "csw",
-      "wav"
-     ],
-     "typed": {
-      "cdt": "~150RUN\"\n~30 {Play}",
-      "csw": "~150RUN\"\n~30 {Play}",
-      "tzx": "~150RUN\"\n~30 {Play}",
-      "wav": "~150RUN\"\n~30 {Play}"
-     },
-     "models": [
-      "CPC464",
-      "CPC664",
-      "CPC6128",
-      "CPC464Plus",
-      "CPC6128Plus",
-      "KCCompact",
-      "Aleste520EX"
-     ]
-    },
-    {
      "id": "cartridge",
      "name": "Cartridge",
      "extensions": [
       "cpr",
       "bin"
-     ]
-    },
-    {
-     "id": "snapshot",
-     "name": "Snapshot",
-     "extensions": [
-      "sna"
      ],
      "models": [
-      "CPC464",
-      "CPC664",
-      "CPC6128",
-      "CPC464Plus",
-      "CPC6128Plus",
-      "KCCompact",
-      "Aleste520EX"
-     ]
-    },
-    {
-     "id": "rom",
-     "name": "Expansion ROM",
-     "extensions": [
-      "rom"
-     ],
-     "models": [
-      "CPC464",
-      "CPC664",
-      "CPC6128",
-      "CPC464Plus",
-      "CPC6128Plus",
-      "KCCompact",
+      "GX4000",
       "Aleste520EX"
      ]
     },
@@ -3553,23 +3562,58 @@
       "bin"
      ],
      "typed": {
-      "ctr": "~150|CPM\n",
-      "dsk": "~150|CPM\n",
-      "edsk": "~150|CPM\n",
-      "fdi": "~150|CPM\n",
-      "hfe": "~150|CPM\n",
-      "hxcstream": "~150|CPM\n",
-      "ipf": "~150|CPM\n",
-      "raw": "~150|CPM\n",
-      "scp": "~150|CPM\n",
-      "td0": "~150|CPM\n",
-      "udi": "~150|CPM\n"
+      "ctr": "{SHIFT*150}~20|CPM\n",
+      "dsk": "{SHIFT*150}~20|CPM\n",
+      "edsk": "{SHIFT*150}~20|CPM\n",
+      "fdi": "{SHIFT*150}~20|CPM\n",
+      "hfe": "{SHIFT*150}~20|CPM\n",
+      "hxcstream": "{SHIFT*150}~20|CPM\n",
+      "ipf": "{SHIFT*150}~20|CPM\n",
+      "raw": "{SHIFT*150}~20|CPM\n",
+      "scp": "{SHIFT*150}~20|CPM\n",
+      "td0": "{SHIFT*150}~20|CPM\n",
+      "udi": "{SHIFT*150}~20|CPM\n"
      },
      "models": [
-      "CPC664",
-      "CPC6128",
-      "CPC6128Plus",
-      "KCCompact",
+      "Aleste520EX"
+     ]
+    },
+    {
+     "id": "tape",
+     "name": "Tape",
+     "extensions": [
+      "cdt",
+      "tzx",
+      "csw",
+      "wav"
+     ],
+     "typed": {
+      "cdt": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}",
+      "csw": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}",
+      "tzx": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}",
+      "wav": "{SHIFT*150}~20|TAPE\nRUN\"\n~30 {Play}"
+     },
+     "models": [
+      "Aleste520EX"
+     ]
+    },
+    {
+     "id": "snapshot",
+     "name": "Snapshot",
+     "extensions": [
+      "sna"
+     ],
+     "models": [
+      "Aleste520EX"
+     ]
+    },
+    {
+     "id": "rom",
+     "name": "Expansion ROM",
+     "extensions": [
+      "rom"
+     ],
+     "models": [
       "Aleste520EX"
      ]
     }
@@ -10965,6 +11009,18 @@
       "mx1",
       "mx2",
       "bin"
+     ],
+     "models": [
+      "Europe",
+      "USA",
+      "Japan",
+      "NMS8245",
+      "HBF1XD",
+      "FSA1",
+      "FSA1WX",
+      "HBF1XV",
+      "FSA1ST",
+      "FSA1GT"
      ]
     },
     {
@@ -10975,6 +11031,18 @@
       "mx1",
       "mx2",
       "bin"
+     ],
+     "models": [
+      "Europe",
+      "USA",
+      "Japan",
+      "NMS8245",
+      "HBF1XD",
+      "FSA1",
+      "FSA1WX",
+      "HBF1XV",
+      "FSA1ST",
+      "FSA1GT"
      ]
     },
     {
@@ -11001,11 +11069,8 @@
       "NMS8245",
       "HBF1XD",
       "FSA1",
-      "CBIOS2EU",
-      "CBIOS2JP",
       "FSA1WX",
-      "HBF1XV",
-      "CBIOS2P"
+      "HBF1XV"
      ]
     },
     {
@@ -109241,7 +109306,7 @@
       "chd": "~700{P1 Start*10}",
       "cue": "~700{P1 Start*10}",
       "iso": "~700{P1 Start*10}",
-      "mmi": "~700{P1 Start*10}"
+      "mmi": "~300{P1 A*10}"
      },
      "models": [
       "segacd",
@@ -113094,6 +113159,379 @@
    ]
   },
   {
+   "id": "rc759",
+   "system": "RC759 Piccoline",
+   "maker": "Regnecentralen",
+   "year": 1984,
+   "about": "The computer of the Danish schools: an 80186 in colour under Concurrent CP/M-86, which runs four programs at a time.",
+   "models": [
+    {
+     "id": "type2",
+     "name": "Piccoline, 512K",
+     "processor": "Intel 80186, 6 MHz",
+     "video": "Intel 82730, 560x250 or 720x350, 16 colours",
+     "sound": "TI SN76489A, a loudspeaker on a timer",
+     "memory": "512K to 832K, 32K video",
+     "media": "5.25\" floppy disk (WD2797)"
+    },
+    {
+     "id": "type1",
+     "name": "Piccoline, 256K",
+     "processor": "Intel 80186, 6 MHz",
+     "video": "Intel 82730, 560x250 or 720x350, 16 colours",
+     "sound": "TI SN76489A, a loudspeaker on a timer",
+     "memory": "256K to 768K, 32K video",
+     "media": "5.25\" floppy disk (WD2797)"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "rom2",
+     "name": "ROM",
+     "about": "The version of the ROM.",
+     "default": "5.1",
+     "options": [
+      {
+       "id": "5.1",
+       "name": "5.1"
+      },
+      {
+       "id": "4.0",
+       "name": "4.0"
+      }
+     ],
+     "models": [
+      "type2"
+     ]
+    },
+    {
+     "key": "rom1",
+     "name": "ROM",
+     "about": "The version of the ROM.",
+     "default": "5.1",
+     "options": [
+      {
+       "id": "5.1",
+       "name": "5.1"
+      },
+      {
+       "id": "2.1",
+       "name": "2.1"
+      }
+     ],
+     "models": [
+      "type1"
+     ]
+    },
+    {
+     "key": "memory2",
+     "name": "RAM",
+     "about": "",
+     "default": "512",
+     "options": [
+      {
+       "id": "512",
+       "name": "512K"
+      },
+      {
+       "id": "640",
+       "name": "640K"
+      },
+      {
+       "id": "832",
+       "name": "832K"
+      }
+     ],
+     "models": [
+      "type2"
+     ]
+    },
+    {
+     "key": "memory1",
+     "name": "RAM",
+     "about": "",
+     "default": "256",
+     "options": [
+      {
+       "id": "256",
+       "name": "256K"
+      },
+      {
+       "id": "384",
+       "name": "384K"
+      },
+      {
+       "id": "640",
+       "name": "640K"
+      },
+      {
+       "id": "768",
+       "name": "768K"
+      }
+     ],
+     "models": [
+      "type1"
+     ]
+    },
+    {
+     "key": "monitor",
+     "name": "Monitor",
+     "about": "The 22 kHz monitor shows more lines and bright colours. A television shows the 15 kHz picture.",
+     "default": "22",
+     "options": [
+      {
+       "id": "22",
+       "name": "22 kHz: 720 by 350"
+      },
+      {
+       "id": "15",
+       "name": "15 kHz: 560 by 250"
+      }
+     ]
+    },
+    {
+     "key": "rtc_start",
+     "name": "Clock start",
+     "about": "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
+     "default": "1986-05-01 10:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "tube",
+     "name": "Screen",
+     "about": "A colour monitor, or a monochrome one and the colour of its phosphor.",
+     "default": "colour",
+     "options": [
+      {
+       "id": "colour",
+       "name": "Colour"
+      },
+      {
+       "id": "green",
+       "name": "Green"
+      },
+      {
+       "id": "amber",
+       "name": "Amber"
+      },
+      {
+       "id": "white",
+       "name": "White"
+      }
+     ]
+    },
+    {
+     "key": "sound_volume",
+     "name": "Sound chip volume",
+     "about": "",
+     "default": 50
+    },
+    {
+     "key": "beeper_volume",
+     "name": "Beeper volume",
+     "about": "",
+     "default": 30
+    },
+    {
+     "key": "click_volume",
+     "name": "Keyboard click volume",
+     "about": "",
+     "default": 20
+    }
+   ],
+   "firmware": [
+    {
+     "id": "rc759.rom_2_51",
+     "about": "Piccoline: ROM 5.1, 512K board",
+     "required": true,
+     "files": [
+      {
+       "name": "Piccoline: ROM 5.1, 512K board",
+       "size": 32768,
+       "sha1": "23c4473c641606a56473791773270411d1019248"
+      }
+     ]
+    },
+    {
+     "id": "rc759.rom_2_40",
+     "about": "Piccoline: ROM 4.0, 512K board",
+     "required": false,
+     "files": [
+      {
+       "name": "Piccoline: ROM 4.0, 512K board",
+       "size": 32768,
+       "sha1": "f50afe5dfa1b33a36a665d32d57c8c41d6685005"
+      }
+     ]
+    },
+    {
+     "id": "rc759.rom_1_51",
+     "about": "Piccoline: ROM 5.1, 256K board",
+     "required": false,
+     "files": [
+      {
+       "name": "Piccoline: ROM 5.1, 256K board",
+       "size": 32768,
+       "sha1": "902dc5ce28efd26b4f9c631933e197c2c187a7f1"
+      }
+     ]
+    },
+    {
+     "id": "rc759.rom_1_21",
+     "about": "Piccoline: ROM 2.1, 256K board",
+     "required": false,
+     "files": [
+      {
+       "name": "Piccoline: ROM 2.1, 256K board",
+       "size": 32768,
+       "sha1": "a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key :": "`",
+    "Key ;": "]",
+    "Key @": "=",
+    "Key A": "A",
+    "Key A1": "PageUp",
+    "Key A2": "PageDown",
+    "Key A3": "Pause",
+    "Key A4": "NumLock",
+    "Key Alt": "Right Alt",
+    "Key B": "B",
+    "Key Backspace": "Backspace",
+    "Key C": "C",
+    "Key Click": "ScrollLock",
+    "Key Ctrl": "Left Ctrl, Right Ctrl",
+    "Key D": "D",
+    "Key Delete": "Delete",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key Enter": "Return",
+    "Key Esc": "End",
+    "Key F": "F",
+    "Key F1": "Left Alt + 1",
+    "Key F10": "Left Alt + 0",
+    "Key F11": "Left Alt + -",
+    "Key F12": "Left Alt + =",
+    "Key F2": "Left Alt + 2",
+    "Key F3": "Left Alt + 3",
+    "Key F4": "Left Alt + 4",
+    "Key F5": "Left Alt + 5",
+    "Key F6": "Left Alt + 6",
+    "Key F7": "Left Alt + 7",
+    "Key F8": "Left Alt + 8",
+    "Key F9": "Left Alt + 9",
+    "Key G": "G",
+    "Key H": "H",
+    "Key Home": "Home",
+    "Key I": "I",
+    "Key Insert": "Insert",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key Lock": "CapsLock",
+    "Key M": "M",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Print": "PrintScreen",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Right": "Right",
+    "Key Right Shift": "Right Shift",
+    "Key S": "S",
+    "Key Shift": "Left Shift",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key Å": "[",
+    "Key Æ": ";",
+    "Key Ø": "'",
+    "Key Ü": "\\",
+    "Keypad +": "Keypad +",
+    "Keypad ,": "Keypad /",
+    "Keypad -": "Keypad -",
+    "Keypad .": "Keypad .",
+    "Keypad 0": "Keypad 0",
+    "Keypad 1": "Keypad 1",
+    "Keypad 2": "Keypad 2",
+    "Keypad 3": "Keypad 3",
+    "Keypad 4": "Keypad 4",
+    "Keypad 5": "Keypad 5",
+    "Keypad 6": "Keypad 6",
+    "Keypad 7": "Keypad 7",
+    "Keypad 8": "Keypad 8",
+    "Keypad 9": "Keypad 9",
+    "Keypad Enter": "Keypad Enter",
+    "Keypad Tab": "Keypad *"
+   },
+   "slots": [
+    {
+     "id": "drive_a",
+     "name": "Drive A",
+     "extensions": [
+      "img",
+      "ima",
+      "dsk",
+      "flp",
+      "imd",
+      "td0",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ]
+    },
+    {
+     "id": "drive_b",
+     "name": "Drive B",
+     "extensions": [
+      "img",
+      "ima",
+      "dsk",
+      "flp",
+      "imd",
+      "td0",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ]
+    }
+   ]
+  },
+  {
    "id": "p2000c",
    "system": "P2000C",
    "maker": "Philips",
@@ -113875,6 +114313,24 @@
      "sound": "HuC6280, MSM5205 and CD audio",
      "memory": "8K RAM, 64K VRAM, 256K CD RAM",
      "media": "HuCard and Super CD-ROM²"
+    },
+    {
+     "id": "LaserActiveJP",
+     "name": "Pioneer LaserActive with NEC's module (Japan)",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260 before the LaserDisc's picture",
+     "sound": "HuC6280, MSM5205, CD and LaserDisc audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "LD-ROM², Super CD-ROM² and HuCard"
+    },
+    {
+     "id": "LaserActive",
+     "name": "Pioneer LaserActive with NEC's module (America)",
+     "processor": "Hudson HuC6280, 7.16 MHz",
+     "video": "HuC6270 and HuC6260 before the LaserDisc's picture",
+     "sound": "HuC6280, MSM5205, CD and LaserDisc audio",
+     "memory": "8K RAM, 64K VRAM, 256K CD RAM",
+     "media": "LD-ROM², Super CD-ROM² and HuCard"
     }
    ],
    "machine_settings": [
@@ -113919,6 +114375,14 @@
       {
        "id": "pcengine.express",
        "name": "Games Express CD Card"
+      },
+      {
+       "id": "pcengine.laseractive_jp",
+       "name": "LaserActive, NEC's module, Japan: the boot ROM"
+      },
+      {
+       "id": "pcengine.laseractive",
+       "name": "LaserActive, NEC's module, America: the boot ROM"
       }
      ]
     },
@@ -114064,9 +114528,39 @@
        "sha1": "014881a959e045e00f4db8f52955200865d40280"
       }
      ]
+    },
+    {
+     "id": "pcengine.laseractive_jp",
+     "about": "LaserActive, NEC's module, Japan: the boot ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "LaserActive PAC-N1 (Japan) (v1.02).bin",
+       "size": 524288,
+       "sha1": "6973e2593e66fd21627fedccec98d4a364afaaff"
+      },
+      {
+       "name": "LaserActive PCE-LP1 (Japan) (v1.02).bin",
+       "size": 524288,
+       "sha1": "c1b9202cbe072db12114b223a9ba5374b30718fb"
+      }
+     ]
+    },
+    {
+     "id": "pcengine.laseractive",
+     "about": "LaserActive, NEC's module, America: the boot ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "LaserActive PAC-N10 (US) (v1.02).bin",
+       "size": 524288,
+       "sha1": "f7412aa822d70a55b2ff3d7095137263dc54f6b6"
+      }
+     ]
     }
    ],
    "keys": {
+    "Disc Side": "T",
     "Mouse Left": "Mouse Left",
     "Mouse Right": "Mouse Right",
     "P1 Down": "Down, Pad1 Down",
@@ -114114,12 +114608,14 @@
      "extensions": [
       "cue",
       "iso",
-      "chd"
+      "chd",
+      "mmi"
      ],
      "typed": {
       "chd": "~150{P1 Run*12}",
       "cue": "~150{P1 Run*12}",
-      "iso": "~150{P1 Run*12}"
+      "iso": "~150{P1 Run*12}",
+      "mmi": "~300{P1 Run*12}"
      },
      "models": [
       "PCE",
@@ -114134,7 +114630,9 @@
       "Duo",
       "DuoR",
       "DuoRX",
-      "TurboDuo"
+      "TurboDuo",
+      "LaserActiveJP",
+      "LaserActive"
      ]
     }
    ]
@@ -114355,6 +114853,598 @@
     {
      "id": "cartridge",
      "name": "Cartridge",
+     "extensions": [
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pcfx",
+   "system": "PC-FX",
+   "maker": "NEC",
+   "year": 1994,
+   "about": "NEC's console of 1994 in a tower's shape, after the PC Engine: CDs, most of them with animated films.",
+   "models": [
+    {
+     "id": "",
+     "name": "PC-FX",
+     "processor": "NEC V810, 21.5 MHz",
+     "video": "HuC6261, two HuC6270, HuC6272 and HuC6271, up to 7 layers",
+     "sound": "HuC6230, 6 wave voices, 2 ADPCM voices, CD audio",
+     "memory": "2M, 256K and 1M for the picture, 32K backup RAM",
+     "media": "CD-ROM"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "port1",
+     "name": "Port 1",
+     "about": "What is plugged in on the left.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Pad"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "none",
+       "name": "Nothing"
+      }
+     ]
+    },
+    {
+     "key": "port2",
+     "name": "Port 2",
+     "about": "What is plugged in on the right.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Pad"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "none",
+       "name": "Nothing"
+      }
+     ]
+    },
+    {
+     "key": "card",
+     "name": "FX-BMP card",
+     "about": "128K more for saved games, in the slot at the front.",
+     "default": false
+    }
+   ],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "pcfx.bios",
+     "about": "PC-FX BIOS",
+     "required": true,
+     "files": [
+      {
+       "name": "pcfxbios.bin",
+       "size": 1048576,
+       "sha1": "1a77fd83e337f906aecab27a1604db064cf10074"
+      },
+      {
+       "name": "pcfxv101.bin",
+       "size": 1048576,
+       "sha1": "8b662f7548078be52a871565e19511ccca28c5c8"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Mouse Left": "Mouse Left",
+    "Mouse Right": "Mouse Right",
+    "P1 Down": "Down, Pad1 Down",
+    "P1 I": "X, Pad1 A",
+    "P1 II": "Z, Pad1 B",
+    "P1 III": "C, Pad1 X",
+    "P1 IV": "A, Pad1 Y",
+    "P1 Left": "Left, Pad1 Left",
+    "P1 Mode 1": "Q, Pad1 LT",
+    "P1 Mode 2": "W, Pad1 RT",
+    "P1 Right": "Right, Pad1 Right",
+    "P1 Run": "Return, Pad1 Start",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Up": "Up, Pad1 Up",
+    "P1 V": "S, Pad1 LB",
+    "P1 VI": "D, Pad1 RB",
+    "P2 Down": "Pad2 Down",
+    "P2 I": "Pad2 A",
+    "P2 II": "Pad2 B",
+    "P2 III": "Pad2 X",
+    "P2 IV": "Pad2 Y",
+    "P2 Left": "Pad2 Left",
+    "P2 Mode 1": "Pad2 LT",
+    "P2 Mode 2": "Pad2 RT",
+    "P2 Right": "Pad2 Right",
+    "P2 Run": "Pad2 Start",
+    "P2 Select": "Pad2 Back",
+    "P2 Up": "Pad2 Up",
+    "P2 V": "Pad2 LB",
+    "P2 VI": "Pad2 RB"
+   },
+   "slots": [
+    {
+     "id": "cdrom",
+     "name": "CD-ROM",
+     "extensions": [
+      "iso",
+      "cue",
+      "chd"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "saturn",
+   "system": "Saturn",
+   "maker": "Sega",
+   "year": 1994,
+   "about": "Sega's console of 1994 with two processors and two picture chips, strong in 2D games and in conversions from the arcades.",
+   "models": [
+    {
+     "id": "us",
+     "name": "Sega Saturn (America)",
+     "processor": "Two Hitachi SH-2, 28.6 MHz, and a Motorola 68EC000",
+     "video": "Sega VDP1, sprites and polygons, and VDP2, five planes",
+     "sound": "Yamaha YMF292 (SCSP), 32 voices, and CD audio",
+     "memory": "2M, 1.5M and 4K for the picture, 512K for sound, 32K backup RAM",
+     "media": "CD-ROM, cartridges with ROM, RAM or backup memory"
+    },
+    {
+     "id": "eu",
+     "name": "Sega Saturn (Europe, PAL)",
+     "processor": "Two Hitachi SH-2, 28.6 MHz, and a Motorola 68EC000",
+     "video": "Sega VDP1, sprites and polygons, and VDP2, five planes",
+     "sound": "Yamaha YMF292 (SCSP), 32 voices, and CD audio",
+     "memory": "2M, 1.5M and 4K for the picture, 512K for sound, 32K backup RAM",
+     "media": "CD-ROM, cartridges with ROM, RAM or backup memory"
+    },
+    {
+     "id": "jp",
+     "name": "Sega Saturn (Japan)",
+     "processor": "Two Hitachi SH-2, 28.6 MHz, and a Motorola 68EC000",
+     "video": "Sega VDP1, sprites and polygons, and VDP2, five planes",
+     "sound": "Yamaha YMF292 (SCSP), 32 voices, and CD audio",
+     "memory": "2M, 1.5M and 4K for the picture, 512K for sound, 32K backup RAM",
+     "media": "CD-ROM, cartridges with ROM, RAM or backup memory"
+    },
+    {
+     "id": "hisaturn",
+     "name": "Hitachi HiSaturn (Japan)",
+     "processor": "Two Hitachi SH-2, 28.6 MHz, and a Motorola 68EC000",
+     "video": "Sega VDP1, sprites and polygons, and VDP2, five planes",
+     "sound": "Yamaha YMF292 (SCSP), 32 voices, and CD audio",
+     "memory": "2M, 1.5M and 4K for the picture, 512K for sound, 32K backup RAM",
+     "media": "CD-ROM, cartridges with ROM, RAM or backup memory"
+    },
+    {
+     "id": "vsaturn",
+     "name": "Victor V-Saturn (Japan)",
+     "processor": "Two Hitachi SH-2, 28.6 MHz, and a Motorola 68EC000",
+     "video": "Sega VDP1, sprites and polygons, and VDP2, five planes",
+     "sound": "Yamaha YMF292 (SCSP), 32 voices, and CD audio",
+     "memory": "2M, 1.5M and 4K for the picture, 512K for sound, 32K backup RAM",
+     "media": "CD-ROM, cartridges with ROM, RAM or backup memory"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "port1",
+     "name": "Port 1",
+     "about": "What is plugged in on the left.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Control pad"
+      },
+      {
+       "id": "analog",
+       "name": "3D control pad"
+      },
+      {
+       "id": "wheel",
+       "name": "Arcade racer, a wheel"
+      },
+      {
+       "id": "stick",
+       "name": "Mission stick"
+      },
+      {
+       "id": "sticks",
+       "name": "Two mission sticks"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "gun",
+       "name": "Light gun"
+      },
+      {
+       "id": "box",
+       "name": "Six-player adaptor with six pads"
+      },
+      {
+       "id": "none",
+       "name": "Nothing"
+      }
+     ]
+    },
+    {
+     "key": "port2",
+     "name": "Port 2",
+     "about": "What is plugged in on the right.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Control pad"
+      },
+      {
+       "id": "analog",
+       "name": "3D control pad"
+      },
+      {
+       "id": "wheel",
+       "name": "Arcade racer, a wheel"
+      },
+      {
+       "id": "stick",
+       "name": "Mission stick"
+      },
+      {
+       "id": "sticks",
+       "name": "Two mission sticks"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      },
+      {
+       "id": "gun",
+       "name": "Light gun"
+      },
+      {
+       "id": "box",
+       "name": "Six-player adaptor with six pads"
+      },
+      {
+       "id": "none",
+       "name": "Nothing"
+      }
+     ]
+    },
+    {
+     "key": "cartridge",
+     "name": "Cartridge",
+     "about": "What is in the slot on the top. Automatic looks at the disc: RAM for the games that say they use it, and backup memory for all others.",
+     "default": "auto",
+     "options": [
+      {
+       "id": "auto",
+       "name": "Automatic"
+      },
+      {
+       "id": "backup",
+       "name": "Backup memory, 512K"
+      },
+      {
+       "id": "1m",
+       "name": "RAM, 1M"
+      },
+      {
+       "id": "4m",
+       "name": "RAM, 4M"
+      },
+      {
+       "id": "none",
+       "name": "Nothing"
+      }
+     ]
+    },
+    {
+     "key": "language",
+     "name": "Language",
+     "about": "The language that the console tells games when it is new. Later the console's own menu changes it.",
+     "default": "auto",
+     "options": [
+      {
+       "id": "auto",
+       "name": "The model's own"
+      },
+      {
+       "id": "english",
+       "name": "English"
+      },
+      {
+       "id": "german",
+       "name": "German"
+      },
+      {
+       "id": "french",
+       "name": "French"
+      },
+      {
+       "id": "spanish",
+       "name": "Spanish"
+      },
+      {
+       "id": "italian",
+       "name": "Italian"
+      },
+      {
+       "id": "japanese",
+       "name": "Japanese"
+      },
+      {
+       "id": "ask",
+       "name": "Let the console ask"
+      }
+     ]
+    },
+    {
+     "key": "clock_start",
+     "name": "Clock start",
+     "about": "The date and time that the console's clock starts at, as YYYY-MM-DD HH:MM:SS.",
+     "default": "1997-01-01 12:00:00"
+    }
+   ],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "saturn.bios",
+     "about": "Saturn BIOS, America and Europe",
+     "required": true,
+     "files": [
+      {
+       "name": "mpr-17933.bin",
+       "size": 524288,
+       "sha1": "faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3"
+      },
+      {
+       "name": "sega_100a.bin",
+       "size": 524288,
+       "sha1": "3bb41feb82838ab9a35601ac666de5aacfd17a58"
+      }
+     ]
+    },
+    {
+     "id": "saturn.bios_jp",
+     "about": "Saturn BIOS, Japan",
+     "required": false,
+     "files": [
+      {
+       "name": "sega_101.bin",
+       "size": 524288,
+       "sha1": "df94c5b4d47eb3cc404d88b33a8fda237eaf4720"
+      },
+      {
+       "name": "sega1003.bin",
+       "size": 524288,
+       "sha1": "7b23b53d62de0f29a23e423d0fe751dfb469c2fa"
+      },
+      {
+       "name": "sega_100.bin",
+       "size": 524288,
+       "sha1": "2b8cb4f87580683eb4d760e4ed210813d667f0a2"
+      }
+     ]
+    },
+    {
+     "id": "saturn.bios_hisaturn",
+     "about": "HiSaturn BIOS",
+     "required": false,
+     "files": [
+      {
+       "name": "mpr-18100.bin",
+       "size": 524288,
+       "sha1": "8a22710e09ce75f39625894366cafe503ed1942d"
+      },
+      {
+       "name": "hisaturn.bin",
+       "size": 524288,
+       "sha1": "49d8493008fa715ca0c94d99817a5439d6f2c796"
+      }
+     ]
+    },
+    {
+     "id": "saturn.bios_vsaturn",
+     "about": "V-Saturn BIOS",
+     "required": false,
+     "files": [
+      {
+       "name": "vsaturn.bin",
+       "size": 524288,
+       "sha1": "4154e11959f3d5639b11d7902b3a393a99fb5776"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 C": "C, Pad1 RB",
+    "P1 Down": "Down, Pad1 Down",
+    "P1 L": "Q, Pad1 LT",
+    "P1 Left": "Left, Pad1 Left",
+    "P1 Left Throttle": "Pad1 DPadY",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Middle": "Mouse Middle",
+    "P1 Mouse Right": "Mouse Right",
+    "P1 R": "W, Pad1 RT",
+    "P1 Reload": "Mouse Right",
+    "P1 Right": "Right, Pad1 Right",
+    "P1 Right Throttle": "Pad1 DPadY",
+    "P1 Right X": "Pad1 RStickX",
+    "P1 Right Y": "Pad1 RStickY",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Throttle": "Pad1 RStickY",
+    "P1 Trigger": "Mouse Left",
+    "P1 Up": "Up, Pad1 Up",
+    "P1 X": "A, Pad1 X",
+    "P1 Y": "S, Pad1 Y",
+    "P1 Z": "D, Pad1 LB",
+    "P2 A": "Pad2 A",
+    "P2 B": "Pad2 B",
+    "P2 C": "Pad2 RB",
+    "P2 Down": "Pad2 Down",
+    "P2 L": "Pad2 LT",
+    "P2 Left": "Pad2 Left",
+    "P2 Left Throttle": "Pad2 DPadY",
+    "P2 Mouse Left": "Mouse Left",
+    "P2 Mouse Middle": "Mouse Middle",
+    "P2 Mouse Right": "Mouse Right",
+    "P2 R": "Pad2 RT",
+    "P2 Reload": "Mouse Right",
+    "P2 Right": "Pad2 Right",
+    "P2 Right Throttle": "Pad2 DPadY",
+    "P2 Right X": "Pad2 RStickX",
+    "P2 Right Y": "Pad2 RStickY",
+    "P2 Start": "Pad2 Start",
+    "P2 Throttle": "Pad2 RStickY",
+    "P2 Trigger": "Mouse Left",
+    "P2 Up": "Pad2 Up",
+    "P2 X": "Pad2 X",
+    "P2 Y": "Pad2 Y",
+    "P2 Z": "Pad2 LB",
+    "P3 A": "Pad3 A",
+    "P3 B": "Pad3 B",
+    "P3 C": "Pad3 RB",
+    "P3 Down": "Pad3 Down",
+    "P3 L": "Pad3 LT",
+    "P3 Left": "Pad3 Left",
+    "P3 Left Throttle": "Pad3 DPadY",
+    "P3 R": "Pad3 RT",
+    "P3 Right": "Pad3 Right",
+    "P3 Right Throttle": "Pad3 DPadY",
+    "P3 Right X": "Pad3 RStickX",
+    "P3 Right Y": "Pad3 RStickY",
+    "P3 Start": "Pad3 Start",
+    "P3 Throttle": "Pad3 RStickY",
+    "P3 Up": "Pad3 Up",
+    "P3 X": "Pad3 X",
+    "P3 Y": "Pad3 Y",
+    "P3 Z": "Pad3 LB",
+    "P4 A": "Pad4 A",
+    "P4 B": "Pad4 B",
+    "P4 C": "Pad4 RB",
+    "P4 Down": "Pad4 Down",
+    "P4 L": "Pad4 LT",
+    "P4 Left": "Pad4 Left",
+    "P4 Left Throttle": "Pad4 DPadY",
+    "P4 R": "Pad4 RT",
+    "P4 Right": "Pad4 Right",
+    "P4 Right Throttle": "Pad4 DPadY",
+    "P4 Right X": "Pad4 RStickX",
+    "P4 Right Y": "Pad4 RStickY",
+    "P4 Start": "Pad4 Start",
+    "P4 Throttle": "Pad4 RStickY",
+    "P4 Up": "Pad4 Up",
+    "P4 X": "Pad4 X",
+    "P4 Y": "Pad4 Y",
+    "P4 Z": "Pad4 LB",
+    "P5 A": "Pad5 A",
+    "P5 B": "Pad5 B",
+    "P5 C": "Pad5 RB",
+    "P5 Down": "Pad5 Down",
+    "P5 L": "Pad5 LT",
+    "P5 Left": "Pad5 Left",
+    "P5 Left Throttle": "Pad5 DPadY",
+    "P5 R": "Pad5 RT",
+    "P5 Right": "Pad5 Right",
+    "P5 Right Throttle": "Pad5 DPadY",
+    "P5 Right X": "Pad5 RStickX",
+    "P5 Right Y": "Pad5 RStickY",
+    "P5 Start": "Pad5 Start",
+    "P5 Throttle": "Pad5 RStickY",
+    "P5 Up": "Pad5 Up",
+    "P5 X": "Pad5 X",
+    "P5 Y": "Pad5 Y",
+    "P5 Z": "Pad5 LB",
+    "P6 A": "Pad6 A",
+    "P6 B": "Pad6 B",
+    "P6 C": "Pad6 RB",
+    "P6 Down": "Pad6 Down",
+    "P6 L": "Pad6 LT",
+    "P6 Left": "Pad6 Left",
+    "P6 Left Throttle": "Pad6 DPadY",
+    "P6 R": "Pad6 RT",
+    "P6 Right": "Pad6 Right",
+    "P6 Right Throttle": "Pad6 DPadY",
+    "P6 Right X": "Pad6 RStickX",
+    "P6 Right Y": "Pad6 RStickY",
+    "P6 Start": "Pad6 Start",
+    "P6 Throttle": "Pad6 RStickY",
+    "P6 Up": "Pad6 Up",
+    "P6 X": "Pad6 X",
+    "P6 Y": "Pad6 Y",
+    "P6 Z": "Pad6 LB",
+    "P7 A": "Pad7 A",
+    "P7 B": "Pad7 B",
+    "P7 C": "Pad7 RB",
+    "P7 Down": "Pad7 Down",
+    "P7 L": "Pad7 LT",
+    "P7 Left": "Pad7 Left",
+    "P7 Left Throttle": "Pad7 DPadY",
+    "P7 R": "Pad7 RT",
+    "P7 Right": "Pad7 Right",
+    "P7 Right Throttle": "Pad7 DPadY",
+    "P7 Right X": "Pad7 RStickX",
+    "P7 Right Y": "Pad7 RStickY",
+    "P7 Start": "Pad7 Start",
+    "P7 Throttle": "Pad7 RStickY",
+    "P7 Up": "Pad7 Up",
+    "P7 X": "Pad7 X",
+    "P7 Y": "Pad7 Y",
+    "P7 Z": "Pad7 LB",
+    "P8 A": "Pad8 A",
+    "P8 B": "Pad8 B",
+    "P8 C": "Pad8 RB",
+    "P8 Down": "Pad8 Down",
+    "P8 L": "Pad8 LT",
+    "P8 Left": "Pad8 Left",
+    "P8 Left Throttle": "Pad8 DPadY",
+    "P8 R": "Pad8 RT",
+    "P8 Right": "Pad8 Right",
+    "P8 Right Throttle": "Pad8 DPadY",
+    "P8 Right X": "Pad8 RStickX",
+    "P8 Right Y": "Pad8 RStickY",
+    "P8 Start": "Pad8 Start",
+    "P8 Throttle": "Pad8 RStickY",
+    "P8 Up": "Pad8 Up",
+    "P8 X": "Pad8 X",
+    "P8 Y": "Pad8 Y",
+    "P8 Z": "Pad8 LB"
+   },
+   "slots": [
+    {
+     "id": "cdrom",
+     "name": "CD-ROM",
+     "extensions": [
+      "iso",
+      "cue",
+      "chd"
+     ]
+    },
+    {
+     "id": "cartridge",
+     "name": "ROM cartridge",
      "extensions": [
       "bin"
      ]
@@ -115382,6 +116472,17 @@
    ],
    "machines": [
     "hp85"
+   ]
+  },
+  {
+   "id": "rc759",
+   "name": "RC759 Piccoline disk",
+   "extensions": [
+    "img",
+    "dsk"
+   ],
+   "machines": [
+    "rc759"
    ]
   },
   {

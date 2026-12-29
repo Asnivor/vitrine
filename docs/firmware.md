@@ -2875,7 +2875,7 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | no | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, ideal |
+| `pcw16.system` | PcW16 flash memory with system 1.12 | **required** | yes | `pcw045.sys`, 524288, `8a5c05de92e7b2c5acdfb038217503ad363285b5`, ideal |
 
 ## LSI Octopus (`octopus`)
 
@@ -4557,6 +4557,8 @@ file can also be chosen by hand for any id.
 | `pcengine.us20` | System Card 2.0 (US) | optional | no | `us20.pce`, 262144, `2bea3dac98f84b2f2f469fa77ea720b8770d598d`, ideal |
 | `pcengine.jp10` | System Card 1.0 (Japan) | optional | no | `jp10.pce`, 262144, `a39a66da7de6ba94ab84d04eef7afeec7d4ee66a`, ideal |
 | `pcengine.express` | Games Express CD Card | optional | no | `express.pce`, 32768, `014881a959e045e00f4db8f52955200865d40280`, ideal |
+| `pcengine.laseractive_jp` | LaserActive, NEC's module, Japan: the boot ROM | optional | no | `LaserActive PAC-N1 (Japan) (v1.02).bin`, 524288, `6973e2593e66fd21627fedccec98d4a364afaaff`, ideal<br>`LaserActive PCE-LP1 (Japan) (v1.02).bin`, 524288, `c1b9202cbe072db12114b223a9ba5374b30718fb`, ideal |
+| `pcengine.laseractive` | LaserActive, NEC's module, America: the boot ROM | optional | no | `LaserActive PAC-N10 (US) (v1.02).bin`, 524288, `f7412aa822d70a55b2ff3d7095137263dc54f6b6`, ideal |
 
 ## Jukebox (`jukebox`)
 
@@ -4883,25 +4885,20 @@ Casio's two are taken before Gloopy's replacements when both are there. They go 
 
 ## NEC PC-FX (`pcfx`)
 
-| Id | File | SHA-1 | Shipped |
-|---|---|---|---|
-| `pcfx.bios` | `pcfxbios.bin` (1M, v1.00) | `1a77fd83e337f906aecab27a1604db064cf10074` | no |
-| | `pcfxv101.bin` (1M, v1.01) | `8b662f7548078be52a871565e19511ccca28c5c8` | no |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pcfx.bios` | PC-FX BIOS | **required** | no | `pcfxbios.bin`, 1048576, `1a77fd83e337f906aecab27a1604db064cf10074`, ideal<br>`pcfxv101.bin`, 1048576, `8b662f7548078be52a871565e19511ccca28c5c8`, ideal |
 
 One of the two is needed. They go into `userdata/firmware/pcfx/`. MAME's set also has `fx-scsi.rom`, a SCSI card's, which isn't used.
 
 ## Sega Saturn (`saturn`)
 
-| Id | File | SHA-1 | Shipped |
-|---|---|---|---|
-| `saturn.bios` | `mpr-17933.bin` (512K, v1.01) | `faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3` | no |
-| | `sega_100a.bin` (v1.00a) | `3bb41feb82838ab9a35601ac666de5aacfd17a58` | no |
-| `saturn.bios_jp` | `sega_101.bin` (512K, v1.01) | `df94c5b4d47eb3cc404d88b33a8fda237eaf4720` | no |
-| | `sega1003.bin` (v1.003) | `7b23b53d62de0f29a23e423d0fe751dfb469c2fa` | no |
-| | `sega_100.bin` (v1.00) | `2b8cb4f87580683eb4d760e4ed210813d667f0a2` | no |
-| `saturn.bios_hisaturn` | `mpr-18100.bin` (512K, v1.01) | `8a22710e09ce75f39625894366cafe503ed1942d` | no |
-| | `hisaturn.bin` (v1.02) | `49d8493008fa715ca0c94d99817a5439d6f2c796` | no |
-| `saturn.bios_vsaturn` | `vsaturn.bin` (512K) | `4154e11959f3d5639b11d7902b3a393a99fb5776` | no |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `saturn.bios` | Saturn BIOS, America and Europe | **required** | no | `mpr-17933.bin`, 524288, `faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3`, ideal<br>`sega_100a.bin`, 524288, `3bb41feb82838ab9a35601ac666de5aacfd17a58`, ideal |
+| `saturn.bios_jp` | Saturn BIOS, Japan | optional | no | `sega_101.bin`, 524288, `df94c5b4d47eb3cc404d88b33a8fda237eaf4720`, ideal<br>`sega1003.bin`, 524288, `7b23b53d62de0f29a23e423d0fe751dfb469c2fa`, ideal<br>`sega_100.bin`, 524288, `2b8cb4f87580683eb4d760e4ed210813d667f0a2`, ideal |
+| `saturn.bios_hisaturn` | HiSaturn BIOS | optional | no | `mpr-18100.bin`, 524288, `8a22710e09ce75f39625894366cafe503ed1942d`, ideal<br>`hisaturn.bin`, 524288, `49d8493008fa715ca0c94d99817a5439d6f2c796`, ideal |
+| `saturn.bios_vsaturn` | V-Saturn BIOS | optional | no | `vsaturn.bin`, 524288, `4154e11959f3d5639b11d7902b3a393a99fb5776`, ideal |
 
 The American and European models use `saturn.bios`; each of the others needs its own. They go into `userdata/firmware/saturn/`.
 
@@ -4940,3 +4937,12 @@ They go into `userdata/firmware/supracan/`.
 | `p2000c.rom` | P2000C start-up ROM (IPL 1.1) | **required** | no | `P2000CMainROM.BIN`, 4096, `49c0535ff1521a6f4008be8663833dd762047bda`, ideal |
 | `p2000c.terminal` | P2000C terminal ROM | **required** | no | `P2000CTermROM.BIN`, 8192, `18599642410408291d74d5de83d2a2e762a85039`, ideal |
 | `p2000c.font` | P2000C character ROM | **required** | no | `P2000CTermCharROM.BIN`, 4096, `77890f5a80c3fcc8b4268bdc56dc0e47efaf1f97`, ideal |
+
+## Piccoline (`rc759`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rc759.rom_2_51` | Piccoline: ROM 5.1, 512K board | **required** | no | `Piccoline: ROM 5.1, 512K board`, 32768, `23c4473c641606a56473791773270411d1019248`, ideal |
+| `rc759.rom_2_40` | Piccoline: ROM 4.0, 512K board | optional | no | `Piccoline: ROM 4.0, 512K board`, 32768, `f50afe5dfa1b33a36a665d32d57c8c41d6685005`, ideal |
+| `rc759.rom_1_51` | Piccoline: ROM 5.1, 256K board | optional | no | `Piccoline: ROM 5.1, 256K board`, 32768, `902dc5ce28efd26b4f9c631933e197c2c187a7f1`, ideal |
+| `rc759.rom_1_21` | Piccoline: ROM 2.1, 256K board | optional | no | `Piccoline: ROM 2.1, 256K board`, 32768, `a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b`, ideal |
