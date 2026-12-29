@@ -109983,6 +109983,75 @@
      "default": true
     },
     {
+     "key": "palette",
+     "name": "Colours",
+     "about": "The Game Boy Color gives older games colours, by their title or by the buttons held at the start. This gives the other models the same ones.",
+     "default": "panel",
+     "options": [
+      {
+       "id": "panel",
+       "name": "The panel's own"
+      },
+      {
+       "id": "game",
+       "name": "As the Color chooses for the game"
+      },
+      {
+       "id": "brown",
+       "name": "Brown (Up)"
+      },
+      {
+       "id": "red",
+       "name": "Red (Up and A)"
+      },
+      {
+       "id": "dark_brown",
+       "name": "Dark brown (Up and B)"
+      },
+      {
+       "id": "blue",
+       "name": "Blue (Left)"
+      },
+      {
+       "id": "dark_blue",
+       "name": "Dark blue (Left and A)"
+      },
+      {
+       "id": "grey",
+       "name": "Grey (Left and B)"
+      },
+      {
+       "id": "pastel",
+       "name": "Pastel (Down)"
+      },
+      {
+       "id": "orange",
+       "name": "Orange (Down and A)"
+      },
+      {
+       "id": "yellow",
+       "name": "Yellow (Down and B)"
+      },
+      {
+       "id": "green",
+       "name": "Green (Right)"
+      },
+      {
+       "id": "dark_green",
+       "name": "Dark green (Right and A)"
+      },
+      {
+       "id": "reverse",
+       "name": "Reversed (Right and B)"
+      }
+     ],
+     "models": [
+      "dmg",
+      "pocket",
+      "light"
+     ]
+    },
+    {
      "key": "volume",
      "name": "Volume",
      "about": "",
