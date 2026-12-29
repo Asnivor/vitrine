@@ -25911,7 +25911,8 @@
       {
        "name": "CP/M 2.2 boot, revision 3.2",
        "size": 2048,
-       "sha1": "d0958c231e5b121b6c4c97d03c76c207acf90f5a"
+       "sha1": "d0958c231e5b121b6c4c97d03c76c207acf90f5a",
+       "crc32": "724f03ba"
       }
      ]
     },
@@ -25923,7 +25924,8 @@
       {
        "name": "CP/M 2.2 boot, revision 2.1",
        "size": 2048,
-       "sha1": "60c8335f24798f8de7ad48a4cd03e56a60d87b63"
+       "sha1": "60c8335f24798f8de7ad48a4cd03e56a60d87b63",
+       "crc32": "44b67ffc"
       }
      ]
     },
@@ -25935,7 +25937,8 @@
       {
        "name": "NAS-DOS 1.4",
        "size": 4096,
-       "sha1": "1d063d04be5024f128bd589e6edc066e9a63fc1b"
+       "sha1": "1d063d04be5024f128bd589e6edc066e9a63fc1b",
+       "crc32": "54a36f6d"
       }
      ]
     },
@@ -25947,7 +25950,8 @@
       {
        "name": "ZEAP 2.1",
        "size": 4096,
-       "sha1": "e6dff4c30eecc9a5557395088d1d83776b9b4514"
+       "sha1": "e6dff4c30eecc9a5557395088d1d83776b9b4514",
+       "crc32": "87ce8f68"
       }
      ]
     },
@@ -25959,7 +25963,8 @@
       {
        "name": "Super-Debug 3.1 and Nas-Dis",
        "size": 4096,
-       "sha1": "545466ab12bcf2ab613d6aff90946efa319bd943"
+       "sha1": "545466ab12bcf2ab613d6aff90946efa319bd943",
+       "crc32": "b0dce113"
       }
      ]
     },
@@ -25971,7 +25976,8 @@
       {
        "name": "Naspen 1.0",
        "size": 2048,
-       "sha1": "6e69b3eb679f1b6c7363aa1b751f3b17aac284b1"
+       "sha1": "6e69b3eb679f1b6c7363aa1b751f3b17aac284b1",
+       "crc32": "279a100d"
       }
      ]
     },
@@ -25983,7 +25989,8 @@
       {
        "name": "NAS-Print 80",
        "size": 2048,
-       "sha1": "9d4a912d7b4fda49690cb44ea317983cf12d6974"
+       "sha1": "9d4a912d7b4fda49690cb44ea317983cf12d6974",
+       "crc32": "086aa1a9"
       }
      ]
     },
@@ -25995,7 +26002,8 @@
       {
        "name": "Sys-Ex",
        "size": 2048,
-       "sha1": "3e8b9dcd1f42db00a11f68cde2fbc43aa3498646"
+       "sha1": "3e8b9dcd1f42db00a11f68cde2fbc43aa3498646",
+       "crc32": "6c144399"
       }
      ]
     },
@@ -32398,12 +32406,14 @@
       {
        "name": "3.17",
        "size": 262144,
-       "sha1": "0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62"
+       "sha1": "0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62",
+       "crc32": "009f7768"
       },
       {
        "name": "3.09",
        "size": 262144,
-       "sha1": "3209f58954b73c1b9ab708fd581573d76027d26a"
+       "sha1": "3209f58954b73c1b9ab708fd581573d76027d26a",
+       "crc32": "2c76df24"
       }
      ]
     },
@@ -32415,17 +32425,20 @@
       {
        "name": "2.14",
        "size": 131072,
-       "sha1": "14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91"
+       "sha1": "14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91",
+       "crc32": "1bb3d0a8"
       },
       {
        "name": "2.12",
        "size": 131072,
-       "sha1": "76c2900457badf22b742f0af48b78937e8b67694"
+       "sha1": "76c2900457badf22b742f0af48b78937e8b67694",
+       "crc32": "d29bdd86"
       },
       {
        "name": "2.05",
        "size": 131072,
-       "sha1": "9df22b1d3285b522c223697c83d144d04e961a4a"
+       "sha1": "9df22b1d3285b522c223697c83d144d04e961a4a",
+       "crc32": "4051eef8"
       }
      ]
     },
@@ -83142,7 +83155,8 @@
       {
        "name": "Poly-8813 disk system, 0400",
        "size": 1024,
-       "sha1": "228eb54b9f62649b3b674e9f1bf21f2981e12c03"
+       "sha1": "228eb54b9f62649b3b674e9f1bf21f2981e12c03",
+       "crc32": "7011f3a3"
       }
      ]
     },
@@ -83154,7 +83168,8 @@
       {
        "name": "Poly-8813 disk system, 0800",
        "size": 1024,
-       "sha1": "767f2111b4eb856a077b1b4afe9209aca3866e52"
+       "sha1": "767f2111b4eb856a077b1b4afe9209aca3866e52",
+       "crc32": "9f7570e2"
       }
      ]
     },
