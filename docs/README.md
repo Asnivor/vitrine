@@ -419,6 +419,7 @@ into that repo and will drift.
 | [sol20.md](sol20.md) | The Sol-20 core (status first): the personality modules, the VDM-1 picture, the restart logic, CUTS cassettes, programs as text, firmware |
 | [heathkit.md](heathkit.md) | The Heathkit core (status first): the H8 with its front panel, the H88 and H89, the H19 terminal on its own Z80, hard-sectored disks, 300-baud cassettes, firmware |
 | [altair.md](altair.md) | The Altair 8800 and IMSAI 8080 core (status first): the front panel, the serial terminal, hard-sectored and FIF disks, HEX programs, firmware |
+| [rc2014.md](rc2014.md) | The RC2014 core (status first): the Classic, Mini II, Pro and Zed, the memory and paging modules, the 68B50 ACIA and SIO/2 on an ANSI terminal at 115,200 baud, the CompactFlash card, the TMS9918A, AY and digital I/O cards and the DS1302 clock, media, firmware, tests and open items |
 | [agat.md](agat.md) | The Agat core (status first): the Agat-7 and Agat-9, their pictures, memory windows and cards, the Apple II mode, 840K and 140K disks, tapes |
 | [uknc.md](uknc.md) | The UKNC core (status first): the Elektronika MS 0511's two 1801VM2s, the channels between them, the list of lines and its palettes, disks, tape and cartridges |
 | [dvk.md](dvk.md) | The DVK core (status first): the DVK-3's 1801VM2 board and its HALT mode, the KSM terminal run from its own ROMs, the KMD disks and the KGD graphics; the DVK-1 and DVK-2's 1801VM1 board, the 15IE terminal, BASIC and FOCAL in ROM and the RX01 |

@@ -23,6 +23,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
 - The Casio PV-2000 can have its memory cartridges, the OR-104 and the OR-116, which give BASIC 4K or 16K more.
+- The RC2014, the Z80 computer that people build from kits: the Classic, Mini II, Pro and Zed. They run BASIC, CP/M and RomWBW on a terminal in colour, and can have a video card, a sound card and a CompactFlash card.
 - The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.
 - The Super-80R and Super-80V start CP/M and the Super-80 DOS from floppy disks.
 - The Cerberus 2080 and 2100, a hobby computer of 2021 with a Z80 and a 6502 that take turns.

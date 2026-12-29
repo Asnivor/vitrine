@@ -187,6 +187,8 @@ the Compis's (looked 2026-12-24). Of the Philips :YES only a photograph under co
 | `rainbow/100a.png`, `rainbow/100b.png`, `rainbow/190.png` | [DEC Rainbow 100 at RE-PC Recycled Computers and Peripherals, Seattle, Washington.png](https://commons.wikimedia.org/wiki/File:DEC_Rainbow_100_at_RE-PC_Recycled_Computers_and_Peripherals,_Seattle,_Washington.png), already cut out; its edge taken in by three pixels. A Rainbow 100, which stands for all three: the case is the same | Sleeps-Darkly | CC BY-SA 4.0 |
 | `rc759/type2.png` | [Regnecentralen RC759 Piccoline (Denmark, ca. 1985) - 48929515673.jpg](https://commons.wikimedia.org/wiki/File:Regnecentralen_RC759_Piccoline_(Denmark,_ca._1985)_-_48929515673.jpg). The box without drives under it stays in, as the computer stands on it. Cut out along its outline by a hand-placed polygon | stiefkind | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `rc759/type1.png` | The same picture: both boards were sold in this case | stiefkind | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `rc2014/pro.png`, `rc2014/classic.png` | [RC2014 Pro Pride rear view.jpg](https://commons.wikimedia.org/wiki/File:RC2014_Pro_Pride_rear_view.jpg). A Pro with a rainbow of modules; the Classic is the same kind of modules on a smaller backplane, and the Pro stands in for it. Cut out | Semach.the.monkey | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `rc2014/zed.png` | [RC2014 Zed Pro Pride Front quarter.jpg](https://commons.wikimedia.org/wiki/File:RC2014_Zed_Pro_Pride_Front_quarter.jpg). Cut out | Semach.the.monkey | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `mbc55x/mbc550.png`, `mbc555.png`, `mbc555-2.png`, `mbc555-3.png` | [Sanyo MBC555.jpg](https://commons.wikimedia.org/wiki/File:Sanyo_MBC555.jpg). An MBC-555, which stands for all four: the case is the same, and the MBC-550 has one drive less | MBlairMartin | CC BY-SA 4.0 |
 | `dmv/dmv.png` | [NCR-Decision-Mate-V--Museum-Enter-6094763.jpg](https://commons.wikimedia.org/wiki/File:NCR-Decision-Mate-V--Museum-Enter-6094763.jpg). The monochrome machine, which stands for both video boards: the case is the same. A cable's plug shows at the foot's left corner. Cut out and scaled | Bobo11 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `tandy2000/tandy2000.png` | [Tandy 2000.png](https://commons.wikimedia.org/wiki/File:Tandy_2000.png). From an advertisement, already cut out on Commons; scaled | Tandy Corporation | Public domain |
@@ -741,6 +743,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `ql`: CST Thor 8
 - `qx10`: Epson QX-16
 - `radio86rk`: Apogey BK-01, Partner 01.01
+- `rc2014`: Mini II
 - `rc702`: RC702, 5.25-inch drives, RC702, 8-inch drives, RC703
 - `rm480z`: LINK 480Z Mk 1
 - `rx78`: RX-78 GUNDAM

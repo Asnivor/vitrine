@@ -205,6 +205,7 @@
 #include "cores/pcfx/pcfx.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pcw16/pcw16.h"
+#include "cores/rc2014/rc2014.h"
 #include "cores/pippin/pippin.h"
 #include "cores/pockstat/pockstat.h"
 #include "cores/pecom/pecom.h"
@@ -475,6 +476,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &loopy_factory(),        &supracan_factory(),
        &pcfx_factory(),         &pippin_factory(),
        &saturn_factory(),
+       &rc2014_factory(),
        &cerberus_factory(),
        &z80ne_factory(),
        &jukebox_factory(),
