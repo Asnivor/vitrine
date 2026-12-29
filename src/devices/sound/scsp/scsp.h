@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
-// Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/scsp/{scsp.cpp,scsp_slot.cpp},
-// include/ymir/hw/scsp/{scsp.hpp,scsp_slot.hpp,scsp_timer.hpp} Modifications: Copyright (C) 2026 Vitrine contributors
+// Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/scsp/{scsp.cpp,scsp_slot.cpp}, include/ymir/hw/scsp/*
+// Modifications: Copyright (C) 2026 Vitrine contributors
 
 #pragma once
 

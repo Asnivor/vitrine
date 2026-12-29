@@ -42,11 +42,9 @@ public:
     Console& operator=(const Console&) = default;
   };
 
-  // What the battery keeps: the four bytes, and whether they and the clock have been set.
-  struct Kept {
-    std::array<std::uint8_t, 4> bytes{};
-    bool set = false;
-  };
+  // What the battery keeps: four bytes of the console's own program, and whether they and the clock have been set.
+  using Kept = std::array<std::uint8_t, 5>;
+  static constexpr std::size_t kOwnBytes = 4;
 
   explicit Manager(Console& console) : console_(console) {}
 
@@ -104,7 +102,7 @@ private:
 
   Console& console_;
   std::array<Socket, 2> sockets_;
-  Kept kept_;
+  Kept kept_{};
   std::int64_t seconds_ = 0;
   std::uint8_t area_ = 1;
 

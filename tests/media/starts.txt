@@ -502,3 +502,6 @@ loopy cartridge * : itself
 supracan cartridge * : itself
 # PC-FX: the BIOS starts the disc
 pcfx cdrom * : itself
+# Saturn: the BIOS starts the disc; a ROM cartridge only holds data for its game's disc
+saturn cdrom * : itself
+saturn cartridge * : never, it only holds data for a game that starts from its disc

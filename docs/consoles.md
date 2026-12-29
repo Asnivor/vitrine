@@ -1182,7 +1182,7 @@ Where only the year is known, the system stands at the start of that year. Group
 102. 32X (Sega), 1994: group 17, large
 103. CPS Changer / Power System (Capcom), 1994: group 20, done
 104. Saturn (Sega; Hitachi, Victor), 1994: group 28, very large
-105. PC-FX (NEC), 1994: group 18, large
+105. PC-FX (NEC), 1994: group 18, done
 106. PlayStation (Sony); PS one, 1994: group 29, very large
 107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, done
 108. Design Master Denshi Mangajuku (Bandai), 1995: group 27, done

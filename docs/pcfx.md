@@ -43,7 +43,8 @@ together, as the real one does.
 
 ## Open
 
-- Chip-chan Kick! shows its picture in bands that lie in the wrong places.
+- Chip-chan Kick! can be played, but its title screen is split in the wrong places, and there are lines of noise where the
+  menus split the picture.
 
 - What the processor waits for the picture's memories, and the drive's seek times, which are a guess.
 - The smoothing of a packed picture's colours, and moving it against the sync.

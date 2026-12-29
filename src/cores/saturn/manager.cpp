@@ -178,8 +178,8 @@ void Manager::execute() {
     set_time();
     break;
   case kSetBytes:
-    std::copy_n(in_.begin(), kept_.bytes.size(), kept_.bytes.begin());
-    kept_.set = true;
+    std::copy_n(in_.begin(), kOwnBytes, kept_.begin());
+    kept_.back() = 1;
     break;
   case kNmi:
     console_.raise_nmi();
@@ -222,7 +222,7 @@ void Manager::report() {
 
 void Manager::report_status() {
   status_ = static_cast<std::uint8_t>(0x4F | (wants_controllers_ ? 0x20 : 0) | (reset_down_ ? 0x10 : 0));
-  out_[0] = static_cast<std::uint8_t>((kept_.set ? 0x80 : 0) | (reset_forbidden_ ? 0x40 : 0));
+  out_[0] = static_cast<std::uint8_t>((kept_.back() != 0 ? 0x80 : 0) | (reset_forbidden_ ? 0x40 : 0));
   const std::chrono::sys_seconds time{std::chrono::seconds(seconds_)};
   const auto day = std::chrono::floor<std::chrono::days>(time);
   const std::chrono::year_month_day date(day);
@@ -240,7 +240,7 @@ void Manager::report_status() {
   out_[9] = area_;
   out_[10] = static_cast<std::uint8_t>(0x34 | (console_.faster_clock() ? 0x40 : 0));
   out_[11] = 0;
-  std::ranges::copy(kept_.bytes, out_.begin() + 12);
+  std::copy_n(kept_.begin(), kOwnBytes, out_.begin() + 12);
 }
 
 void Manager::report_controllers() {
@@ -305,8 +305,7 @@ void Manager::sync_state(emu::StateArchive& archive) {
     for (Socket& socket : sockets_) {
       socket.sync_state(archive);
     }
-    archive.sync_array("kept", std::span(kept_.bytes));
-    archive.sync("kept_set", kept_.set);
+    archive.sync_array("kept", std::span(kept_));
     archive.sync("seconds", seconds_);
     archive.sync_array("in", std::span(in_));
     archive.sync_array("out", std::span(out_));

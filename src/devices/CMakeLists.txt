@@ -1421,7 +1421,24 @@ target_sources(vitrine_devices PRIVATE
   video/huc6271/huc6271.cpp
   video/huc6271/huc6271.h
   video/huc6272/huc6272.cpp
-  video/huc6272/huc6272.h)
+  video/huc6272/huc6272.h
+  soc/saturn_scu/scu.h
+  soc/saturn_scu/scu.inl
+  soc/saturn_scu/scu_dsp.cpp
+  soc/saturn_scu/scu_dsp.h
+  soc/saturn_scu/scu_dsp.inl
+  sound/scsp/scsp.cpp
+  sound/scsp/scsp.h
+  sound/scsp/scsp_dsp.cpp
+  sound/scsp/scsp_dsp.h
+  storage/optical/saturn_cd/saturn_cd.cpp
+  storage/optical/saturn_cd/saturn_cd.h
+  video/saturn_vdp1/steppers.h
+  video/saturn_vdp1/vdp1.cpp
+  video/saturn_vdp1/vdp1.h
+  video/saturn_vdp2/vdp2.cpp
+  video/saturn_vdp2/vdp2.h
+  video/saturn_vdp2/vdp2_draw.cpp)
 
 # Hudson's PC Engine processor and disassembler.
 target_sources(vitrine_devices PRIVATE

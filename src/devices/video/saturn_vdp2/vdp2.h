@@ -65,6 +65,8 @@ public:
   [[nodiscard]] unsigned finished() const { return finished_; }
   [[nodiscard]] bool interlaced() const { return (registers_[0] & 0xC0) != 0; }
   [[nodiscard]] int line() const { return line_; }
+  [[nodiscard]] bool in_hblank() const { return hblank_; }
+  [[nodiscard]] bool in_vblank() const { return vblank_; }
 
   [[nodiscard]] std::span<std::uint8_t> memory() { return memory_; }
   [[nodiscard]] std::span<std::uint8_t> colours() { return colours_; }

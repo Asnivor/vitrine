@@ -94,6 +94,7 @@
 #include "cores/excalibur64/excalibur64.h"
 #include "cores/advantage/advantage.h"
 #include "cores/p2000c/p2000c.h"
+#include "cores/saturn/saturn.h"
 #include "cores/wren/wren.h"
 #include "cores/exl100/exl100.h"
 #include "cores/falcon030/falcon030.h"
@@ -464,6 +465,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &gamate_factory(),       &pcengine_factory(),
        &loopy_factory(),        &supracan_factory(),
        &pcfx_factory(),
+       &saturn_factory(),
        &jukebox_factory(),
       &testcore_factory(),
   });

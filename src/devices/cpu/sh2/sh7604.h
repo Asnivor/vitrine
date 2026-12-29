@@ -39,6 +39,9 @@ public:
 
   [[nodiscard]] bool slave() const { return slave_; }
   [[nodiscard]] std::int64_t time() const { return time_; }
+  // For a debugger, between two instructions
+  [[nodiscard]] std::uint32_t next() const { return pc_; }
+  void go_to(std::uint32_t address) { jump(address); }
   void set_time(std::int64_t time) { time_ = std::max(time_, time); }
 
   void power_on(std::int64_t time);
@@ -52,6 +55,17 @@ public:
   void set_interrupt(int level) {
     outside_level_ = static_cast<std::uint8_t>(level);
     settle_interrupts();
+  }
+  // The line that can't be masked goes down: between two instructions. It stops the DMA, too.
+  void raise_nmi() {
+    constexpr int kClocks = 8;
+    constexpr std::uint8_t kVector = 11;
+    asleep_ = false;
+    time_ += kClocks;
+    raise(kVector, pc_);
+    mask_ = 15;
+    dma_operation_ |= 2;
+    settle_dma();
   }
   void set_request(int channel, bool on) {
     channels_[static_cast<std::size_t>(channel)].asked = on;

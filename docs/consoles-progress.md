@@ -86,8 +86,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 108 Denshi Mangajuku (`mangajuku`) | done, READY sent |
 | No. 119 Dreamcast VMU (`vmu`) | done, READY sent |
 | No. 111 Jaguar CD (`jaguar`, 2 more models) | written; Baldies and Primal Rage play; last build asked for |
-| No. 105 PC-FX (`pcfx`) | built; its own disc and thirteen games tried on 29 December: Chip-chan Kick! shows its picture in bands, the others run; Same Game FX wants the PC-FXGA; saves wait for a build with the V810 mended |
-| No. 104 Saturn (`saturn`) | begun, after Ymir: SCU, SMPC, controllers, CD block, SCSP, VDP1 and VDP2 are written, none built; next the core, backup memory and cartridges |
+| No. 105 PC-FX (`pcfx`) | done; its own disc and thirteen games tried on 29 December. Chip-chan Kick! can be played, but its title is in the wrong bands and lines flicker where it splits the picture; Same Game FX wants the PC-FXGA |
+| No. 104 Saturn (`saturn`) | written after Ymir and in the build; the first build is asked for. Then: look at the discs in `consoles/saturn`, device tests, own test ROM with a disc, docs/saturn.md, firmware.md, site page |
 | No. 112 Casio Loopy (`loopy`) | done: the test ROM's pictures and all eleven cartridges looked at, Gloopy's laboratories run (docs/loopy.md) |
 | No. 113 Super A'Can (`supracan`) | done: the eleven cartridges at hand start, seen by eye 29 December |
 | No. 107 R-Zone (`rzone`) | done, seen by eye 29 December |
