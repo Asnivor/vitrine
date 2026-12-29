@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The recompiler: design
 
-Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026; see "What has been learned". The Saturn's SH-2 is next.
+Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026; see "What has been learned". The Saturn doesn't get one (below); the PlayStation's R3000A and the Nintendo 64's VR4300 follow once those cores are in.
 
 ## What it is for
 
@@ -15,7 +15,8 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 | SH-4 | Dreamcast | 32 bits, FPU with vectors, store queues |
 | Allegrex | PlayStation Portable | MIPS II, FPU, matrix unit |
 | R3000A | PlayStation | MIPS I; only if its interpreter proves too slow |
-| SH-2, PowerPC 603 | Saturn, Pippin | later, if wanted |
+| PowerPC 603 | Pippin | done |
+| SH-2 | Saturn | measured, not worth it (see the order of work) |
 
 ## The rules
 
@@ -103,7 +104,7 @@ nearest, may be done by the host in place, with a test that sends everything els
 
 1. The shared part with sljit, tested by itself. Done.
 2. The PowerPC 603, because the Pippin is there to try it on. Done, and measured further.
-3. The SH-2 of the Saturn: two processors that take turns every few clocks, and whose caches hold contents that matter.
+3. ~~The SH-2 of the Saturn~~: measured on 29 December 2026 and left. Virtua Fighter 2 runs at 85 to 105 frames a second on a Ryzen 7 5800X, where the console shows 60. The two processors take 58% of that time, the VDP2 21%, the sound 19%. They take turns about every 17 instructions, because they share a bus and each sees what the other writes, so that a translated stretch would hardly begin before it had to stop. One function for each instruction with its registers' fields known (instead of nested switches) gained nothing either.
 4. The R3000A, if the PlayStation needs it, and the VR4300, which has the most to gain, once their cores are in. Then the RSP.
 5. The SH-4 and the Allegrex with their cores.
 
