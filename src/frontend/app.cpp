@@ -5083,7 +5083,7 @@ void App::attach_printer() {
     job->flush();
   });
   if (session_->prints_pictures()) { // each its own file
-    session_->set_printer_picture_sink([this, count = 0](const emu::Printer::Picture& picture) mutable {
+    session_->set_printer_picture_sink([this, count = 0](const emu::Printer::PrintedPicture& picture) mutable {
       const std::time_t t = std::time(nullptr);
       std::tm local{};
 #ifdef _WIN32

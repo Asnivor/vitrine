@@ -64,8 +64,8 @@ public:
   // ---- emu::Printer ----
   [[nodiscard]] std::span<const std::uint8_t> printed() const override { return {}; }
   [[nodiscard]] bool prints_pictures() const override { return true; }
-  [[nodiscard]] Picture printed_picture() const override {
-    return width_ != 0 ? Picture{pixels_.data(), width_, height_} : Picture{};
+  [[nodiscard]] PrintedPicture printed_picture() const override {
+    return width_ != 0 ? PrintedPicture{pixels_.data(), width_, height_} : PrintedPicture{};
   }
 
 private:

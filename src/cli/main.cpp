@@ -1564,7 +1564,8 @@ int cmd_run(const Args& args) {
   }
   DotPrintoutOut printout(session, args.printer_path); // (not const: its sink adds to it)
   if (!args.printer_path.empty() && session.prints_pictures()) { // each its own PNG: seal-1.png, seal-2.png
-    session.set_printer_picture_sink([path = args.printer_path, count = 0](const emu::Printer::Picture& picture) mutable {
+    session.set_printer_picture_sink([path = args.printer_path,
+                                      count = 0](const emu::Printer::PrintedPicture& picture) mutable {
       const std::filesystem::path file(std::u8string(path.begin(), path.end()));
       auto name = file.parent_path() / file.stem();
       name += "-" + std::to_string(++count) + ".png";

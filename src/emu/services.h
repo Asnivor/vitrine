@@ -634,12 +634,12 @@ public:
   // A printer of whole pictures in colour (the Loopy's stickers).
   [[nodiscard]] virtual bool prints_pictures() const { return false; }
   // the one it finished in the last frame, of colours as a VideoView's; nullptr for none
-  struct Picture {
+  struct PrintedPicture {
     const std::uint32_t* pixels = nullptr;
     int width = 0;
     int height = 0;
   };
-  [[nodiscard]] virtual Picture printed_picture() const { return {}; }
+  [[nodiscard]] virtual PrintedPicture printed_picture() const { return {}; }
 };
 
 // ---- MIDI out ----------------------------------------------------------------------------------

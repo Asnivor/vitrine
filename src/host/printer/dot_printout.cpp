@@ -29,7 +29,7 @@ std::vector<std::byte> DotPrintout::png() const {
   return printed_png({pixels.data(), width_, height});
 }
 
-std::vector<std::byte> printed_png(const emu::Printer::Picture& picture) {
+std::vector<std::byte> printed_png(const emu::Printer::PrintedPicture& picture) {
   emu::VideoView view;
   view.pixels = picture.pixels;
   view.width = picture.width;

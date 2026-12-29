@@ -186,7 +186,7 @@ public:
     printer_dots_sink_ = std::move(sink);
   }
   // And for one of whole pictures (the Loopy's stickers).
-  void set_printer_picture_sink(std::function<void(const emu::Printer::Picture&)> sink) {
+  void set_printer_picture_sink(std::function<void(const emu::Printer::PrintedPicture&)> sink) {
     printer_picture_sink_ = std::move(sink);
   }
   [[nodiscard]] bool has_printer() const;
@@ -310,7 +310,7 @@ private:
   bool media_are_users_ = true; // false once a movie has put its own in
   std::function<void(std::span<const std::uint8_t>)> printer_sink_;
   std::function<void(int, std::span<const std::uint8_t>)> printer_dots_sink_;
-  std::function<void(const emu::Printer::Picture&)> printer_picture_sink_;
+  std::function<void(const emu::Printer::PrintedPicture&)> printer_picture_sink_;
   std::function<void(std::span<const emu::MidiOut::Byte>)> midi_sink_;
   // the sound module on the MIDI out (emu/midi_module.h), made when the machine first plays a note
   std::unique_ptr<RolandModule> midi_module_;

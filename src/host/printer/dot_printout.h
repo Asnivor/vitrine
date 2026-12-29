@@ -30,6 +30,6 @@ private:
 };
 
 // A whole picture that a machine has printed (emu::Printer::printed_picture), as a PNG.
-[[nodiscard]] std::vector<std::byte> printed_png(const emu::Printer::Picture& picture);
+[[nodiscard]] std::vector<std::byte> printed_png(const emu::Printer::PrintedPicture& picture);
 
 } // namespace vitrine::host
