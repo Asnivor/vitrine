@@ -35,7 +35,7 @@ TEST_CASE("SYM-1 keys, display and running a program", "[sym1]") {
     CHECK(machine.memory(0x200, 5) == kCounter);
     press_keys(machine, "CR GO 2 0 0 CR");
     machine.run(5);
-    CHECK(machine.peek(0x10) != 0);
+    CHECK(cores::testing::counting(machine, 0x10));
   }
 }
 
@@ -45,7 +45,7 @@ TEST_CASE("SYM-1 programs from files start with GO and CR", "[sym1]") {
   machine.run(60);
   press_keys(machine, "CR GO CR");
   machine.run(5);
-  CHECK(machine.peek(0x10) != 0);
+  CHECK(cores::testing::counting(machine, 0x10));
 }
 
 TEST_CASE("SYM-1 replays exactly", "[sym1]") {

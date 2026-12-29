@@ -40,7 +40,7 @@ TEST_CASE("TEC-1 runs programs from files with every monitor", "[tec1]") {
     press_keys(machine, "GO");
     const auto counter = static_cast<std::uint16_t>(board.start + 0x80);
     machine.run(5);
-    CHECK(machine.peek(counter) != 0);
+    CHECK(cores::testing::counting(machine, counter));
   }
 }
 

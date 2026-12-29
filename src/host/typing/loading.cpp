@@ -90,7 +90,10 @@ std::string dai_command(Bytes data) {
 }
 
 // The single-board computers: a program file stands in memory by itself, and its start in the monitor's place for it.
-std::string board_command(std::string_view core, std::string_view ext, Bytes data) {
+std::string board_command(std::string_view core, std::string_view model, std::string_view ext, Bytes data) {
+  if (core == "lc80" && model != "lc80_2" && one_of(ext, "hex txt bin")) {
+    return "~800{ADR}{EX}"; // these monitors play a tune and greet their user first
+  }
   if (core == "kim1" && one_of(ext, "kim wav csw")) {
     // the decimal mode off, any program's number, and the monitor's own loader
     std::string script = "~60{AD}00{F}1{DA}00{AD}17{F}9{DA}00{AD}1873{GO}{Play}{Tape}";
@@ -117,9 +120,9 @@ std::string board_command(std::string_view core, std::string_view ext, Bytes dat
       {"sym1", "kim hex ptp txt bin prg", "~60{CR}{GO}{CR}"},
       {"aim65", "kim hex ptp txt bin prg", "~400{G}{RETURN}"},
       {"tec1", "hex txt bin", "~150{GO}"},
-      {"pmi80", "hex txt bin", "~60{EX}{=}"},
+      {"pmi80", "hex txt bin", "~60{EX}{EX}{=}"},
       {"et3400", "hex txt bin", "~60{D}{0}{0}{0}{0}"},
-      {"lc80", "hex txt bin", "~200{EX}"},
+      {"lc80", "hex txt bin", "~200{ADR}{EX}"},
       {"mpf1", "hex txt bin", "~100{PC}{GO}"},
       {"mpf1p", "hex txt bin", "~300GF000{Enter}"},
       {"mk14", "hex txt bin", "~60{GO}{TERM}"},
@@ -2914,7 +2917,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "multi8" && tape) {
     return multi8_tape(data);
   }
-  if (const auto board = board_command(core, ext, data); !board.empty()) {
+  if (const auto board = board_command(core, model, ext, data); !board.empty()) {
     return board;
   }
   const auto takes = [&](const Loading& row) {

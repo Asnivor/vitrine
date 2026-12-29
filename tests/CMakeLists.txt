@@ -514,6 +514,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/vip/tests/vip_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/elf2/tests/elf2_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/panel_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/start_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/kim1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/sym1_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/boards/tests/aim65_tests.cpp

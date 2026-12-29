@@ -28,6 +28,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The keyboards on the screen for the KC 85 and the Galaksija have their keys where the real ones do.
 - Hybrid Technology's Music 5000 and 4000 software runs on the BBC Micro.
 - The MicroBee's on-screen keyboard has the real machine's keys in their real places, and its colours.
+- The Tesla PMI-80 takes programs for its second ROM socket, and a program file starts by itself on it and on the LC 80.
 - The Casio FP-1000, the FP-1100's smaller sister without colours, with the Spanish keyboard and letters of the one whose ROMs have survived.
 - The NABU PC runs the NABU Network of 1984 as it was, menus and all, from the preserved files.
 - The Casio PV-2000 can have its memory cartridges, the OR-104 and the OR-116, which give BASIC 4K or 16K more.
