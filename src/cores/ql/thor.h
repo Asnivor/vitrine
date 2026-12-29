@@ -23,7 +23,7 @@ namespace vitrine::cores::ql {
 
 // The board that CST put on a QL's to make the Thor 8: 512K of RAM, a ROM with its drivers, a WD1772 for two 3.5"
 // drives, a PC AT's keyboard on a 6850, a mouse and a printer on a 6821, a clock and a SCSI port. From the circuit
-// diagrams in CST's technical guide (docs/thor.md).
+// diagrams in CST's technical guide (docs/ql.md).
 class ThorBoard {
   // The keys are an American keyboard's, but for a pound sign.
   class KeyCaps final : public emu::OnScreenKeyboard {

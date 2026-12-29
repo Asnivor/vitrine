@@ -73,7 +73,7 @@ std::span<const emu::MediaSlot> Media::slots() const {
        {"rom", "ROM cartridge", {"rom", "bin"}},
        {"flp1", "Disk drive 1", devices::with_flux_extensions({"img", "dsk", "scp", "hfe"})},
        {"flp2", "Disk drive 2", devices::with_flux_extensions({"img", "dsk", "scp", "hfe"})},
-       {"win1", "Hard disk", {"img", "hdf", "win"}}}};
+       {"win1", "Hard disk", {"img", "hdf"}}}};
   return std::span(kSlots).subspan(first_, count_);
 }
 

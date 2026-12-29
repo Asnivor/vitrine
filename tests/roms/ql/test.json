@@ -715,9 +715,9 @@
         ]
       },
       "digests": {
-        "video": "fc20c6ed20fcec7a",
-        "audio": "2e0640e09e034f11",
-        "memory": "8a7455879eb8c2b5",
+        "video": "4f0dd23de952a782",
+        "audio": "1e0d0cf4573ba1e8",
+        "memory": "73dd8ad29b66c78f",
         "lag_frames": 319
       }
     },
@@ -751,9 +751,9 @@
         ]
       },
       "digests": {
-        "video": "36046d38cd89d243",
-        "audio": "b0798e60784b325e",
-        "memory": "775339e507a6ebe8",
+        "video": "246dd8c714af5254",
+        "audio": "cdb5928eabb0d43b",
+        "memory": "b4af27cdb6667ea5",
         "lag_frames": 27
       }
     },
@@ -788,9 +788,9 @@
         ]
       },
       "digests": {
-        "video": "422937fdb0e47e58",
-        "audio": "417612d71c341a0f",
-        "memory": "bda2846d5746d1a3",
+        "video": "73cf5810684c12c2",
+        "audio": "64ddd7e5469b3c4a",
+        "memory": "0d34811b9007b7de",
         "lag_frames": 27
       }
     },
@@ -840,10 +840,10 @@
         ]
       },
       "digests": {
-        "video": "0000000000000000",
-        "audio": "0000000000000000",
-        "memory": "0000000000000000",
-        "lag_frames": 0
+        "video": "760b97fc0bc474c4",
+        "audio": "9e734eadca21097f",
+        "memory": "26c25cafde3d9936",
+        "lag_frames": 192
       }
     }
   ]
