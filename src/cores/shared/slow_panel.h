@@ -3,7 +3,13 @@
 
 #pragma once
 
+#include "emu/state_archive.h"
+
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <span>
+#include <vector>
 
 namespace vitrine::cores {
 
@@ -24,5 +30,30 @@ namespace vitrine::cores {
   }
   return color;
 }
+
+// What a slow panel shows of the pictures that it is given, one a frame.
+class SlowPanel {
+public:
+  SlowPanel(std::size_t dots, std::uint32_t color) : dots_(dots, color) {}
+
+  void set_slow(bool slow) { slow_ = slow; }
+
+  void follow(std::span<const std::uint32_t> picture) {
+    constexpr int kSpeed = 8; // sixteenths of the way in a picture
+    for (std::size_t at = 0; at < dots_.size(); ++at) {
+      dots_[at] = slow_ ? slow_dot(dots_[at], picture[at], kSpeed) : picture[at];
+    }
+  }
+  // At once: a panel that was off, or a state from before the panel was kept.
+  void show(std::span<const std::uint32_t> picture) { std::ranges::copy(picture, dots_.begin()); }
+
+  [[nodiscard]] const std::uint32_t* data() const { return dots_.data(); }
+
+  void sync_state(emu::StateArchive& archive) { archive.sync_array("panel", std::span(dots_)); }
+
+private:
+  std::vector<std::uint32_t> dots_;
+  bool slow_ = true;
+};
 
 } // namespace vitrine::cores

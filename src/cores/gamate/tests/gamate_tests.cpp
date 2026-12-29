@@ -177,7 +177,11 @@ TEST_CASE("Gamate: our test ROM checks RAM, the card, sound, the timer and the c
   CHECK(later >= tested + expected_gain - 1);
   CHECK(later <= tested + expected_gain + 1);
 
-  // The picture holds all four of the glass's tones.
+  // The picture holds all four of the glass's tones, and no more where the glass isn't slow.
+  auto settings = session.settings();
+  settings.set("slow_lcd", false);
+  session.put_settings(settings);
+  run(session, 1);
   const auto now = session.core().video();
   std::set<std::uint32_t> colours;
   for (int y = 0; y < now.height; ++y) {

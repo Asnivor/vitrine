@@ -1,8 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Bit Corporation Gamate (`gamate`)
 
-**Status:** works. All 61 cards of the local set start and play. The link between two machines and the slowness of the
-glass are open.
+**Status:** works. All 61 cards of the local set start and play. The link between two machines is open.
 
 The Gamate (1990) was Bit Corporation's rival to the Game Boy, with its games on cards the size of a credit card. UMC bought
 it and sold it on. There is one model, and a setting chooses between the two versions of its BIOS.
@@ -139,5 +138,6 @@ digits and *Insect War*'s title is ragged: both are so on the real machine, says
 ## Open items
 
 - The link between two machines. Nothing is received, and what is sent goes nowhere.
-- The colours are MAME's, by eye from films of the machine. The glass's slowness isn't there.
+- The colours are MAME's, by eye from films of the machine. The glass is as slow as the Mega Duck's (a dot
+  goes half of its way in a picture), by eye; "Slow LCD" turns that off.
 - Whether the card's chip compares the text.

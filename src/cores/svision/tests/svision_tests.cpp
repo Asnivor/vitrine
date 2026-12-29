@@ -202,6 +202,9 @@ TEST_CASE("Supervision: a scroll written in mid-picture shows on the lines below
   for (int line = 0; line < SvisionLcd::kHeight; ++line) {
     video_ram->poke(static_cast<std::uint64_t>(line * SvisionLcd::kLineBytes + 2), 0xFF); // shade 3 two bytes across
   }
+  auto settings = machine.session().settings();
+  settings.set("slow_lcd", false);
+  machine.session().put_settings(settings);
   machine.run(1);
   const auto video = machine.session().core().video();
   CHECK(video.row(0)[0] == SvisionLcd::kGreys[1]);
@@ -210,6 +213,17 @@ TEST_CASE("Supervision: a scroll written in mid-picture shows on the lines below
   CHECK(video.row(42)[0] == SvisionLcd::kGreys[3]);
   CHECK(video.row(100)[0] == SvisionLcd::kGreys[3]);
   CHECK(video.row(159)[0] == SvisionLcd::kGreys[1]); // from the first field
+
+  settings.set("slow_lcd", true);
+  machine.session().put_settings(settings);
+  for (std::uint64_t at = 0; at < SvisionLcd::kVideoRamSize; ++at) {
+    video_ram->poke(at, 0xFF);
+  }
+  machine.run(1);
+  const std::uint32_t on_its_way = machine.session().core().video().row(100)[8];
+  CHECK((on_its_way < SvisionLcd::kGreys[1] && on_its_way > SvisionLcd::kGreys[3]));
+  machine.run(10);
+  CHECK(machine.session().core().video().row(100)[8] == SvisionLcd::kGreys[3]);
 }
 
 TEST_CASE("Supervision: the chip copies to the video RAM at five bytes in six clocks", "[svision]") {

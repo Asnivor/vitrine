@@ -24,6 +24,7 @@
 #include "cores/shared/m6502_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
+#include "cores/shared/slow_panel.h"
 #include "devices/cpu/m6502/m6502.h"
 #include "devices/sound/svision_sound/svision_sound.h"
 #include "devices/video/svision_lcd/svision_lcd.h"
@@ -179,21 +180,24 @@ public:
       nmi_pending_ = true;
     }
     lcd_.render(framebuffer_);
+    panel_.follow(framebuffer_);
     return end_frame(flags);
   }
 
   [[nodiscard]] VideoView video() const override {
-    return {framebuffer_.data(), SvisionLcd::kWidth, SvisionLcd::kHeight,
-            SvisionLcd::kWidth,  SvisionLcd::kWidth, SvisionLcd::kHeight};
+    return {panel_.data(),      SvisionLcd::kWidth, SvisionLcd::kHeight,
+            SvisionLcd::kWidth, SvisionLcd::kWidth, SvisionLcd::kHeight};
   }
 
   void put_settings(const SettingsValues& settings) override {
     sound_.set_volume(static_cast<int>(settings.get_int("volume")));
+    panel_.set_slow(settings.get_bool("slow_lcd"));
   }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("svision", 1, [&] {
+    bool panel_kept = true;
+    archive.section("svision", 2, [&] {
       cartridge_slot_.sync_state(archive);
       cpu_.sync_state(archive);
       lcd_.sync_state(archive);
@@ -212,9 +216,16 @@ public:
       archive.sync("copy_target", copy_target_);
       archive.sync("copy_left", copy_left_);
       archive.sync("copy_clock", copy_clock_);
+      panel_kept = archive.section_version() >= 2;
+      if (panel_kept) {
+        panel_.sync_state(archive);
+      }
     });
     if (archive.is_reading()) {
       lcd_.render(framebuffer_);
+      if (!panel_kept) {
+        panel_.show(framebuffer_);
+      }
     }
   }
 
@@ -247,6 +258,7 @@ private:
     cpu_.power_on();
     cpu_.set_irq(false);
     lcd_.render(framebuffer_);
+    panel_.show(framebuffer_);
   }
   void reset_line() override {
     regs_.fill(0);
@@ -469,6 +481,7 @@ private:
   std::array<std::uint8_t, kVideoRamSize> vram_{};
   std::array<std::uint8_t, kRegisterSize> regs_{};
   std::vector<std::uint8_t> cartridge_;
+  SlowPanel panel_{static_cast<std::size_t>(SvisionLcd::kWidth) * SvisionLcd::kHeight, SvisionLcd::kGreys[0]};
   std::vector<std::uint32_t> framebuffer_ = std::vector<std::uint32_t>(
       static_cast<std::size_t>(SvisionLcd::kWidth) * SvisionLcd::kHeight, SvisionLcd::kGreys[0]);
   std::array<std::size_t, kControls.size()> buttons_{};
@@ -532,6 +545,7 @@ public:
   const SettingsSchema& settings_schema() const override {
     static const SettingsSchema kSettings = [] {
       SettingsSchema schema;
+      schema.add_bool("slow_lcd", "Slow LCD", "The panel is slow: what moves leaves a trail.", true);
       schema.add_int("volume", "Volume", "", 100, 0, 100);
       return schema;
     }();
