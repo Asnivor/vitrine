@@ -154,7 +154,7 @@ const emu::SettingsSchema& view_schema() {
     s.add_enum("picture_style", "Picture style",
                "Sharp: square pixels, as the machine made them. Rounded corners: the same, with a screen's rounded "
                "corners. CRT: a gently curved screen with scanlines and darker edges.",
-               "sharp", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
+               "crt", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
     s.add_bool("tube_mask", "Phosphor mask",
                "In the CRT style, the tube's own phosphor pattern, faintly, where its bezel's monitor is known (its "
                "slot or aperture-grille mask, at the tube's pitch). Off: the CRT style's scanlines and curve alone, on "

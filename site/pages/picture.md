@@ -5,7 +5,7 @@ By default you see a clean picture inside a drawing of a television or monitor f
 
 ## Picture style and bezel
 
-**Picture style** has three choices: sharp pixels, sharp pixels with rounded screen corners, and a CRT style with a slight curve and scanlines.
+**Picture style** has three choices: a CRT style with a slight curve and scanlines (the one it starts with), sharp pixels, and sharp pixels with rounded screen corners.
 
 The television or monitor around the picture is called the bezel in the settings. You can switch it off, pick a different one, or choose how much of it fits in the window.
 
