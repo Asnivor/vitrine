@@ -117,8 +117,10 @@ The Bulgarian Pravetz 82 (1982) and 8M are II+ machines with Cyrillic ROMs, char
 - **Keyboard.** The 82's plain keys give Cyrillic; its ЛАТ keys, or their lock, give Latin. The 8M's plain keys give Latin
   and its КИР keys Cyrillic. `Key Shift` is that key and `Key Shift Lock` the lock. The machines start in Latin, which
   BASIC needs: the 82 with its lock down and the 8M with it up. МК is Ctrl. The 82 repeats a key only while RPT is held.
-- **Character generator.** Neither machine's own chip is in the local set. Until `pravetz82_chr.bin` or `pravetz8m_chr.bin`
-  is there, the core puts the later Pravetz 8C's Cyrillic letters into the II's set, and says so in a message.
+- **Character generator.** `pravetz82_chr.bin` (2K) and `pravetz8m_chr.bin` (8K). The 8M's has four sets: Cyrillic, Latin,
+  Cyrillic again, and Latin capitals with Cyrillic ones, which is how the 82's is laid out. The core uses the last. How the
+  machine changes between them isn't known. Without the chips it puts the later Pravetz 8C's Cyrillic letters into
+  the II's set, and says so in a message.
 - **Not built.** The 8M's Z80 board for CP/M: no description of its address decoding was found. The Pravetz 8C is an
   enhanced IIe with PAL timing, a keyboard processor whose ROM is missing and a soft switch at $C060; this core is
   NTSC only.
