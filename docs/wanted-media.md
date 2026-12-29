@@ -43,7 +43,6 @@ SHA-1.
 | HP-85, HP-86 | more tape and disk images | series80.org's programs are here, from the Internet Archive (28 December 2026): two whole packs and some 350 single programs; kaser.com refuses scripts |
 | Commander X16 | `.crt` cartridges and games | the forum refuses scripts |
 | Fujitsu FM-11 | programs of its day on disk (business software, games) | the systems are here: Fujitsu's OS-9 Level II and F-BASIC V5.0 (nanno.bf1.jp), CP/M-80 for the Z80 card, and the free NitrOS-9, CP/M-86 and MS-DOS |
-| NABU | cycles (programs from the network) | nabunetwork.com has the ROMs and two hard disk images of a developer's machine (here), but no cycles as files: its adapter program fetches them itself |
 | EACA Genie III | NEWDOS/80 system disks of its own, Scripsit, NEWBASIC (MAME's list `genie3_flop`) | not needed to use it: the machine is built and starts CP/M 2.2 and G-DOS 2.1 and 2.4 |
 | Prológica CP-500 | disks: `DOS500.zip`, `RapidOS.zip`, `CLONE.zip`, `PAINTER.zip` | they were at mdutra.com/files; neither classiccmp.org's copy nor the Internet Archive's has them. The older copy (`mirrors/mdutra/Old`) gave the ROM, which is ours, and the CP-500/M80's: its BASIC is the same, its character generator is 4K. The M80's circuit diagram or technical manual would let us build that model |
 | Olivetti M10 | programs | none found |

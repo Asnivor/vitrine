@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <initializer_list>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -226,6 +227,27 @@ TEST_CASE("NABU: CP/M starts from a hard disk, whose files change (local)", "[na
   type(machine, "DIR ZZZ.TST\n");
   machine.run(200);
   CHECK((shows(machine, "ZZZ       TST") || shows(machine, "ZZZ      TST")));
+}
+
+TEST_CASE("NABU: the network of 1984, from its start to a game (local)", "[nabu][local]") {
+  TestMachine machine("nabu", "nabu");
+  machine.insert_file("network", cores::testing::kLocalData / "nabu/cycles/cycle1.npz");
+  const auto choose = [&](const char* key) {
+    machine.press({key});
+    machine.run(60);
+    machine.press({"Key Go"});
+  };
+  const auto colours = [&] {
+    const auto picture = machine.picture();
+    return std::set<std::uint32_t>(picture.begin(), picture.end()).size();
+  };
+  machine.run(2450);
+  const auto on_the_menu = colours();
+  choose("Key 4"); // the World of Games
+  machine.run(400);
+  choose("Key 1"); // Antarctic Venture
+  machine.run(500); // its title page
+  CHECK(colours() > on_the_menu + 2);
 }
 
 TEST_CASE("NABU: states replay", "[nabu]") {

@@ -70,10 +70,16 @@ joysticks, `Paddle 1` to `Paddle 4` the paddles. Then `Reset` and `Power`.
 Snake, Frogger and a packet file from the network; CP/M 2.2 and 3 from disks; two hard disk images from nabunetwork.com
 (`hdd_boot.zip`, and `hdd_leo2_mbasic.zip` with MBASIC), which the ROM starts.
 
+**The network of the time** (2026-12-29): the two preserved cycles, with 345 and 347 files each. The start-up program, "BOOTP
+VERSION 3.01", runs, then the network's menus with about 150 programs, and from them *Antarctic Venture*, *Aquattack*,
+*Circus Charlie* and *Flip and Flop*. *Pac-Man* (000105) is damaged in both cycles, in its fifth and sixth packets.
+
+A cycle's file can have filler behind its last packet, and one lacks its last byte; both are taken. Of a damaged file the
+packets before the damage are kept.
+
 ## 9. Not done
 
 - **The serial card**, and the 80-column card that some CP/M disks want.
-- **The network of the time**: the original cycles weren't found on public pages, so only single programs were tried.
 - **Later adapters' commands** (RetroNET's files and streams).
 
 ## 10. References
