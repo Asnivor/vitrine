@@ -40,6 +40,7 @@ struct CdTrack {
   std::int32_t pregap_start = 0; // INDEX 00 (or the PREGAP's first sector): the pause before the track
   std::int32_t start = 0;        // INDEX 01
   std::int32_t end = 0;          // one past its last sector
+  int session = 1;
 };
 
 // The Q channel's position data (mode 1), as a drive reports it while reading or playing (ECMA-130 22.3.3).
@@ -70,6 +71,10 @@ public:
 
   [[nodiscard]] const std::vector<CdTrack>& tracks() const { return tracks_; }
   [[nodiscard]] std::int32_t leadout() const { return leadout_; }
+  // How many sessions the cue sheet's REM SESSION lines name; a sheet without them, an ISO and a CHD have one.
+  [[nodiscard]] int sessions() const { return tracks_.empty() ? 1 : tracks_.back().session; }
+  // Where the lead-out of a session begins: at the end of its last track.
+  [[nodiscard]] std::int32_t session_leadout(int session) const;
   // The track holding a sector (its pregap included), or nullptr past the last.
   [[nodiscard]] const CdTrack* track_at(std::int32_t lba) const;
 

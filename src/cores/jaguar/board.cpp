@@ -7,6 +7,7 @@
 #include "cores/jaguar/board.h"
 
 #include <algorithm>
+#include <memory>
 #include <span>
 
 namespace vitrine::cores::jaguar {
@@ -26,7 +27,9 @@ constexpr bool is_long_register(std::uint32_t address) {
 
 } // namespace
 
-Board::Board(bool ntsc) : tom_(*this, objects_, ntsc ? Tom::kNtsc : Tom::kPal), jerry_(*this, ntsc) {
+Board::Board(bool ntsc, int cd_clock_hz)
+    : tom_(*this, objects_, ntsc ? Tom::kNtsc : Tom::kPal), jerry_(*this, ntsc),
+      cd_unit_(cd_clock_hz != 0 ? std::make_unique<CdUnit>(*this, cd_clock_hz) : nullptr) {
   samples_.reserve(256);
 }
 
@@ -42,6 +45,8 @@ void Board::reset() {
   objects_.reset();
   tom_.reset(end_);
   jerry_.reset(end_);
+  if (cd_unit_)
+    cd_unit_->reset(end_);
   gpu_.reset();
   dsp_.reset();
   blitter_.reset();
@@ -58,8 +63,13 @@ std::int64_t Board::begin_slice(std::int64_t now) {
   const int owed = std::max(used_ - length(), 0);
   tom_.run_to(now);
   jerry_.run_to(now);
+  std::int64_t next = std::min({now + kSlice, tom_.next_event(), jerry_.next_event()});
+  if (cd_unit_) {
+    cd_unit_->run_to(now);
+    next = std::min(next, cd_unit_->next_event());
+  }
   start_ = now;
-  end_ = std::max(now + 1, std::min({now + kSlice, tom_.next_event(), jerry_.next_event()}));
+  end_ = std::max(now + 1, next);
   used_ = owed;
   if (refresh_ <= now) {
     used_ += kRefreshTicks;
@@ -304,10 +314,36 @@ void Board::write_chip_long(std::uint32_t address, std::uint32_t value, std::int
   write_chip((address & ~1U) + 2, static_cast<std::uint16_t>(value & 0xFFFF), time);
 }
 
+// ---- the CD unit's ----
+
+std::uint32_t Board::read_cd_unit(std::uint32_t address, int bytes) {
+  const std::uint32_t offset = address - CdUnit::kRegisters;
+  if (bytes == 4) {
+    const std::uint32_t high = cd_unit_->read(offset & ~3U);
+    return high << 16 | cd_unit_->read((offset & ~3U) + 2);
+  }
+  const std::uint32_t half = cd_unit_->read(offset & ~1U);
+  return bytes == 2 ? half : half >> ((offset & 1) != 0 ? 0 : 8) & 0xFF;
+}
+
+void Board::write_cd_unit(std::uint32_t address, std::uint32_t value, int bytes, std::int64_t time) {
+  const std::uint32_t offset = address - CdUnit::kRegisters;
+  if (bytes == 4) {
+    cd_unit_->write(offset & ~3U, static_cast<std::uint16_t>(value >> 16), time);
+    cd_unit_->write((offset & ~3U) + 2, static_cast<std::uint16_t>(value & 0xFFFF), time);
+  } else {
+    if (bytes == 1)
+      value = (value & 0xFF) * 0x101;
+    cd_unit_->write(offset & ~1U, static_cast<std::uint16_t>(value & 0xFFFF), time);
+  }
+}
+
 // ---- the RISC processors' and the blitter's accesses ----
 
 std::uint32_t Board::read(std::uint32_t address, int bytes) {
   address &= 0xFFFFFF;
+  if (is_cd_unit(address))
+    return read_cd_unit(address, bytes);
   if (address < Memory::kChipsStart) {
     return bytes == 4   ? memory_.read<std::uint32_t>(address)
            : bytes == 2 ? memory_.read<std::uint16_t>(address)
@@ -323,7 +359,9 @@ std::uint32_t Board::read(std::uint32_t address, int bytes) {
 
 void Board::write(std::uint32_t address, std::uint32_t value, int bytes) {
   address &= 0xFFFFFF;
-  if (address < Memory::kChipsStart) {
+  if (is_cd_unit(address)) {
+    write_cd_unit(address, value, bytes, start_);
+  } else if (address < Memory::kChipsStart) {
     if (bytes == 4) {
       memory_.write<std::uint32_t>(address, value);
     } else if (bytes == 2) {
@@ -343,7 +381,7 @@ void Board::write(std::uint32_t address, std::uint32_t value, int bytes) {
 std::uint64_t Board::blit_read(std::uint32_t address, int bytes) {
   if (bytes < 8)
     return read(address, bytes);
-  if (address < Memory::kChipsStart)
+  if (address < Memory::kChipsStart && !is_cd_unit(address))
     return memory_.read<std::uint64_t>(address);
   const std::uint64_t high = read(address, 4);
   return high << 32 | read(address + 4, 4);
@@ -373,6 +411,8 @@ std::uint16_t Board::host_read(std::uint32_t address, std::int64_t time) {
     return read_chip(address, time);
   if (tom_.boot_everywhere())
     return memory_.read<std::uint16_t>(Memory::kBootStart | (address & (Memory::kBootSize - 1)));
+  if (is_cd_unit(address))
+    return cd_unit_->read(address - CdUnit::kRegisters);
   return memory_.read<std::uint16_t>(address);
 }
 
@@ -380,6 +420,8 @@ void Board::host_write(std::uint32_t address, std::uint16_t value, std::int64_t 
   address &= 0xFFFFFE;
   if (address >= Memory::kChipsStart) {
     write_chip(address, value, time);
+  } else if (is_cd_unit(address)) {
+    cd_unit_->write(address - CdUnit::kRegisters, value, time);
   } else {
     memory_.write<std::uint16_t>(address, value);
   }
@@ -387,6 +429,10 @@ void Board::host_write(std::uint32_t address, std::uint16_t value, std::int64_t 
 
 void Board::host_write_byte(std::uint32_t address, std::uint8_t value, std::int64_t time) {
   address &= 0xFFFFFF;
+  if (is_cd_unit(address)) {
+    write_cd_unit(address, value, 1, time);
+    return;
+  }
   if (address < Memory::kChipsStart) {
     memory_.write<std::uint8_t>(address, value);
     return;
@@ -446,6 +492,8 @@ void Board::sync_state(emu::StateArchive& archive) {
   objects_.sync_state(archive);
   tom_.sync_state(archive);
   jerry_.sync_state(archive);
+  if (cd_unit_)
+    cd_unit_->sync_state(archive);
   gpu_.sync_state(archive);
   dsp_.sync_state(archive);
   blitter_.sync_state(archive);

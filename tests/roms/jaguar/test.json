@@ -6,6 +6,12 @@
       "offset": 0,
       "size": 8192,
       "times": 16
+    },
+    "jaguar.cd": {
+      "file": "unit.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 64
     }
   },
   "cases": [
@@ -46,7 +52,7 @@
       "digests": {
         "video": "dab02ca26c41b30f",
         "audio": "a909c9a750cda55a",
-        "memory": "10d7abc89f4109ca",
+        "memory": "f34e3f09061ae7d6",
         "lag_frames": 250
       }
     },
@@ -78,9 +84,39 @@
       },
       "digests": {
         "video": "690129d716609cfe",
-        "audio": "556e4af3ee04a286",
-        "memory": "a06fd1d598bc6607",
+        "audio": "9c56fc364bd51ff9",
+        "memory": "369b6dc9db0ba146",
         "lag_frames": 221
+      }
+    },
+    {
+      "name": "The Jaguar CD with a disc of two sessions",
+      "sync": {
+        "model": "cd-ntsc"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 320,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "CARTRIDGE JAGUAR CD, VITRINE UNIT",
+          "EEPROM    GOOD",
+          "DRIVE     0301 5402 170A",
+          "SESSIONS  0101000300 0203022320",
+          "TRACK     02022300 03022314",
+          "DATA      GOOD THE DISC SAYS SO",
+          "CALLS     00C8",
+          "PAIRS     16"
+        ]
+      },
+      "digests": {
+        "video": "a46e0d2048b13060",
+        "audio": "87811332c0b57e57",
+        "memory": "9bfeaafaac80b693",
+        "lag_frames": 318
       }
     }
   ]

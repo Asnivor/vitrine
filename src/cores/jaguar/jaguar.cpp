@@ -5,7 +5,8 @@
 // manager. Everything but the 68000 is in board.h.
 //
 //   000000h  2M of DRAM; until the memory has been set up, the boot ROM
-//   800000h  the cartridge, up to 6M
+//   800000h  the cartridge, up to 6M; with the CD unit and no cartridge on it, the unit's ROM
+//   DFFF00h  the CD unit's registers (cd_unit.h)
 //   E00000h  the boot ROM, 128K
 //   F00000h  Tom: the registers, the colours, the line buffers, the GPU with 4K of memory, the blitter
 //   F10000h  Jerry: the timers, the controllers, the DSP with 8K of memory, the serial port, 1K of waves
@@ -18,6 +19,7 @@
 #include "common/sha1.h"
 #include "cores/jaguar/board.h"
 #include "cores/shared/cartridge_batteries.h"
+#include "cores/shared/disc_slot.h"
 #include "cores/shared/m68000_debug.h"
 #include "cores/shared/machine_base.h"
 #include "cores/shared/slot_bay.h"
@@ -49,11 +51,18 @@ struct Model {
   const char* name;
   int clock_hz;
   bool ntsc;
+  bool cd;
 };
-constexpr std::array<Model, 2> kModels = {{{"ntsc", "Atari Jaguar (America, NTSC)", 26'590'906, true},
-                                           {"pal", "Atari Jaguar (Europe, PAL)", 26'593'900, false}}};
+constexpr std::array<Model, 4> kModels = {
+    {{"ntsc", "Atari Jaguar (America, NTSC)", 26'590'906, true, false},
+     {"pal", "Atari Jaguar (Europe, PAL)", 26'593'900, false, false},
+     {"cd-ntsc", "Atari Jaguar with the Jaguar CD (America, NTSC)", 26'590'906, true, true},
+     {"cd-pal", "Atari Jaguar with the Jaguar CD (Europe, PAL)", 26'593'900, false, true}}};
 constexpr const char* kBootRom = "jaguar.boot";
 constexpr const char* kWaveRom = "jaguar.wave";
+constexpr const char* kCdRom = "jaguar.cd";
+constexpr std::size_t kCdRomSize = 0x40000;
+constexpr const char* kCdSettings = "Jaguar CD"; // as the batteries call the unit's own memory
 constexpr std::size_t kWaveSize = 0x1000;
 constexpr std::uint32_t kAddressMask = 0xFFFFFF;
 
@@ -138,11 +147,14 @@ class Machine final : public MachineBase {
 public:
   Machine(const Model& model, const CoreCreateParams& params)
       : MachineBase(model.name, model.clock_hz, field_ticks(model)), pal_(!model.ntsc),
-        board_(std::make_unique<Board>(model.ntsc)),
+        board_(std::make_unique<Board>(model.ntsc, model.cd ? model.clock_hz : 0)),
         cartridge_slot_({"cartridge", "Cartridge", {"j64", "jag"}, false}, check_cartridge,
                         [this](std::span<const std::uint8_t> image, const std::string&, bool restored) {
                           insert(image, restored);
-                        }) {
+                        }),
+        disc_slot_("cdrom", "CD", [this](const devices::optical::CdImage* disc, bool /*restored*/) {
+          board_->cd_unit()->insert(disc);
+        }) {
     load_roms(params);
     for (std::size_t player = 0; player < buttons_.size(); ++player) {
       for (std::size_t index = 0; index < kButtons.size(); ++index)
@@ -151,6 +163,11 @@ public:
     }
     add_power_buttons();
     bay_.attach(cartridge_slot_);
+    if (model.cd) {
+      bay_.attach(disc_slot_);
+      load_cd_rom(params);
+      batteries_.add(kCdSettings, cd_eeprom_);
+    }
     add_domain(ram_domain_);
     add_domain(bus_);
     offer<MediaBay>(bay_);
@@ -164,7 +181,7 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
     read_pads(input);
-    put_eeprom();
+    put_eeproms();
     // With its picture turned off the console makes no fields.
     constexpr int kLongest = 1'000'000;
     const std::int64_t begun = clock_;
@@ -172,7 +189,7 @@ public:
       run_slice();
     const auto ticks = static_cast<int>(clock_ - begun);
     play(begun, ticks);
-    take_eeprom();
+    take_eeproms();
     polled_ = board_->jerry().take_polled();
     return end_frame(flags, ticks);
   }
@@ -188,6 +205,8 @@ public:
     sync_base(archive);
     archive.section("jaguar", 1, [&] {
       cartridge_slot_.sync_state(archive);
+      if (board_->cd_unit() != nullptr)
+        disc_slot_.sync_state(archive);
       batteries_.sync_state(archive);
       CpuArchive adapter{archive};
       cpu_.serialize(adapter);
@@ -198,7 +217,7 @@ public:
       archive.sync_array("output", std::span(output_));
     });
     if (archive.is_reading())
-      take_eeprom();
+      take_eeproms();
   }
 
   // ---- the 68000's bus ----
@@ -292,30 +311,53 @@ private:
     }
   }
 
+  void load_cd_rom(const CoreCreateParams& params) {
+    auto rom = params.firmware ? params.firmware(kCdRom) : std::nullopt;
+    if (!rom || rom->size() != kCdRomSize)
+      throw std::runtime_error("The Jaguar CD needs its ROM, jag_cd.bin of 256K: see the firmware manager.");
+    cd_rom_ = std::move(*rom);
+    board_->memory().insert_cartridge(cd_rom_);
+  }
+
+  // A cartridge on top of the CD unit is there instead of the unit's own ROM.
   void insert(std::span<const std::uint8_t> image, bool restored) {
     batteries_.remove();
-    board_->memory().insert_cartridge(image);
+    board_->memory().insert_cartridge(image.empty() ? std::span<const std::uint8_t>(cd_rom_) : image);
     eeprom_.fill(0);
     if (!image.empty())
-      batteries_.insert(sha1_hex(std::as_bytes(image)), eeprom_);
+      batteries_.add(sha1_hex(std::as_bytes(image)), eeprom_);
+    if (board_->cd_unit() != nullptr)
+      batteries_.add(kCdSettings, cd_eeprom_);
     if (!restored)
       power_on();
   }
 
+  using EepromBytes = std::array<std::uint8_t, 2 * devices::Nmc93c46::kWords>;
+
   // The battery's file leaves out noughts, and a blank memory is all ones: it is kept turned over.
-  void put_eeprom() {
+  static void put(const EepromBytes& bytes, devices::Nmc93c46& chip) {
     std::array<std::uint16_t, devices::Nmc93c46::kWords> words{};
     for (std::size_t index = 0; index < words.size(); ++index)
-      words[index] = static_cast<std::uint16_t>((eeprom_[2 * index] << 8 | eeprom_[2 * index + 1]) ^ 0xFFFF);
-    board_->jerry().eeprom().set_words(words);
+      words[index] = static_cast<std::uint16_t>((bytes[2 * index] << 8 | bytes[2 * index + 1]) ^ 0xFFFF);
+    chip.set_words(words);
   }
-  void take_eeprom() {
-    const auto& words = board_->jerry().eeprom().words();
+  static void take(const devices::Nmc93c46& chip, EepromBytes& bytes) {
+    const auto& words = chip.words();
     for (std::size_t index = 0; index < words.size(); ++index) {
       const unsigned word = words[index] ^ 0xFFFFU;
-      eeprom_[2 * index] = static_cast<std::uint8_t>(word >> 8);
-      eeprom_[2 * index + 1] = static_cast<std::uint8_t>(word & 0xFF);
+      bytes[2 * index] = static_cast<std::uint8_t>(word >> 8);
+      bytes[2 * index + 1] = static_cast<std::uint8_t>(word & 0xFF);
     }
+  }
+  void put_eeproms() {
+    put(eeprom_, board_->jerry().eeprom());
+    if (auto* unit = board_->cd_unit(); unit != nullptr)
+      put(cd_eeprom_, unit->eeprom());
+  }
+  void take_eeproms() {
+    take(board_->jerry().eeprom(), eeprom_);
+    if (auto* unit = board_->cd_unit(); unit != nullptr)
+      take(unit->eeprom(), cd_eeprom_);
   }
 
   // ---- power and reset ----
@@ -364,13 +406,16 @@ private:
   std::unique_ptr<Board> board_;
   Processor cpu_{*this};
   std::array<std::array<std::size_t, kButtons.size()>, Jerry::kPads> buttons_{};
-  std::array<std::uint8_t, 2 * devices::Nmc93c46::kWords> eeprom_{};
+  EepromBytes eeprom_{};
+  EepromBytes cd_eeprom_{};
+  std::vector<std::uint8_t> cd_rom_;
   std::array<std::int32_t, 2> output_{};
   std::int64_t host_time_ = 0;
   int level_ = 0;
   int volume_ = 0;
   CartridgeBatteries batteries_{"Jaguar-cartridges"};
   ImageSlot cartridge_slot_;
+  DiscSlot disc_slot_;
   SlotBay bay_;
   M68000Debug<Processor> debug_{cpu_, clock_};
   SystemBus bus_{*this};
@@ -435,7 +480,8 @@ public:
       for (const Model& model : kModels)
         parts.push_back({model.value, "Motorola 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz",
                          "Atari Tom: an object processor and a blitter, up to 24 bits of colour",
-                         "Atari Jerry, 16-bit stereo", "2M", "cartridge"});
+                         model.cd ? "Atari Jerry, 16-bit stereo; CD audio" : "Atari Jerry, 16-bit stereo", "2M",
+                         model.cd ? "cartridge, CD of double speed" : "cartridge"});
       return parts;
     }();
     return kParts;
@@ -451,9 +497,11 @@ public:
       std::vector<SettingOption> models;
       for (const Model& model : kModels)
         models.push_back({model.value, model.name});
-      schema.add_enum("model", "Model",
-                      "The same cartridges run in both: the European one draws 50 pictures a second and not 60.",
-                      "ntsc", std::move(models));
+      schema.add_enum(
+          "model", "Model",
+          "The same cartridges run in all: the European ones draw 50 pictures a second and not 60. The Jaguar CD "
+          "stands on the cartridge port, and takes cartridges as well.",
+          "ntsc", std::move(models));
       return schema;
     }();
     return kSync;
@@ -477,7 +525,12 @@ public:
         {kWaveRom,
          "Jaguar: the waves in Jerry's ROM",
          false,
-         {{"58117e11fd6478c521fbd3fdbe157f39567552f0", kWaveSize, "jagwave.rom"}}}};
+         {{"58117e11fd6478c521fbd3fdbe157f39567552f0", kWaveSize, "jagwave.rom"}}},
+        {kCdRom,
+         "Jaguar CD: the unit's own ROM, for the models with it",
+         false,
+         {{"73883e7a6e9b132452436f7ab1aeaeb0776428e5", kCdRomSize, "jag_cd.bin"},
+          {"d61b7b5912118f114ef00cf44966a5ef62e455a5", kCdRomSize, "jagdevcd.bin"}}}};
     return kFirmware;
   }
 

@@ -1398,6 +1398,8 @@ vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_cpschanger vitrine::cores::cps1
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_supracan vitrine::cores::acan
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeocd vitrine::cores::neocd
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_jaguar vitrine::cores::atarijaguar
@@ -1515,6 +1517,16 @@ add_library(vitrine_loopy STATIC
 target_link_libraries(vitrine_loopy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_loopy)
 
+add_library(vitrine_supracan STATIC
+  supracan/lockout.h
+  supracan/supracan.cpp
+  supracan/supracan.h
+)
+target_link_libraries(vitrine_supracan
+  PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_supracan)
+vitrine_target_defaults(vitrine_supracan)
+
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
   neogeocd/drive.h
@@ -1600,6 +1612,8 @@ add_library(vitrine_jaguar STATIC
   jaguar/blitter.h
   jaguar/board.cpp
   jaguar/board.h
+  jaguar/cd_unit.cpp
+  jaguar/cd_unit.h
   jaguar/jaguar.cpp
   jaguar/jaguar.h
   jaguar/jerry.cpp
@@ -3386,6 +3400,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_mangajuku
                                             vitrine_vmu
                                             vitrine_loopy
+                                            vitrine_supracan
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

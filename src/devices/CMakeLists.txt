@@ -56,8 +56,12 @@ add_library(vitrine_devices STATIC
   cpu/sh1/sh7021_units.h
   video/rh7500/rh7500.cpp
   video/rh7500/rh7500.h
+  video/um6618/um6618.cpp
+  video/um6618/um6618.h
   sound/upd937/upd937.cpp
   sound/upd937/upd937.h
+  sound/um6619/um6619_sampler.cpp
+  sound/um6619/um6619_sampler.h
   cpu/jrisc/jrisc.h
   cpu/jrisc/jrisc_disassembler.cpp
   cpu/jrisc/jrisc_disassembler.h
@@ -332,6 +336,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/loopy/loopy_cartridge.h
   storage/cartridge/mangajuku/mangajuku_cartridge.cpp
   storage/cartridge/mangajuku/mangajuku_cartridge.h
+  storage/cartridge/super_acan/super_acan_cartridge.cpp
+  storage/cartridge/super_acan/super_acan_cartridge.h
   storage/cartridge/psion_datapack/psion_datapack.cpp
   storage/cartridge/psion_datapack/psion_datapack.h
   storage/cartridge/psion_datapack/psion_programs.cpp
@@ -1828,6 +1834,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sh1/tests/sh7021_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/rh7500/tests/rh7500_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/upd937/tests/upd937_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/um6619/tests/um6619_sampler_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/um6618/tests/um6618_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/super_acan/tests/super_acan_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/loopy/tests/loopy_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/jrisc/tests/jrisc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/laserdisc/tests/laser_disc_tests.cpp

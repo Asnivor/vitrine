@@ -4,6 +4,7 @@
 #pragma once
 
 #include "cores/jaguar/blitter.h"
+#include "cores/jaguar/cd_unit.h"
 #include "cores/jaguar/jerry.h"
 #include "cores/jaguar/memory.h"
 #include "cores/jaguar/object_processor.h"
@@ -14,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace vitrine::cores::jaguar {
@@ -34,7 +36,8 @@ public:
     std::int16_t right;
   };
 
-  explicit Board(bool ntsc);
+  // With the CD unit, whose drive goes by time and not by ticks, for the clock it is told; without it for 0.
+  explicit Board(bool ntsc, int cd_clock_hz = 0);
 
   void power_on();
   void reset();
@@ -108,6 +111,7 @@ public:
   [[nodiscard]] Memory& memory() { return memory_; }
   [[nodiscard]] Tom& tom() { return tom_; }
   [[nodiscard]] Jerry& jerry() { return jerry_; }
+  [[nodiscard]] CdUnit* cd_unit() { return cd_unit_.get(); } // null without one
   [[nodiscard]] Gpu& gpu() { return gpu_; }
   [[nodiscard]] Dsp& dsp() { return dsp_; }
   [[nodiscard]] std::array<std::uint32_t, 0x400>& wave_rom() { return wave_rom_; }
@@ -128,6 +132,12 @@ private:
   void write_dsp_side(std::uint32_t address, std::uint32_t value, std::int64_t time);
   [[nodiscard]] std::uint32_t read_blitter(std::uint32_t address, std::int64_t time);
   void write_blitter(std::uint32_t address, std::uint32_t value, std::int64_t time);
+  // The CD unit's registers are among the cartridge's addresses.
+  [[nodiscard]] bool is_cd_unit(std::uint32_t address) const {
+    return (address & ~(CdUnit::kRegistersSize - 1)) == CdUnit::kRegisters && cd_unit_ != nullptr;
+  }
+  [[nodiscard]] std::uint32_t read_cd_unit(std::uint32_t address, int bytes);
+  void write_cd_unit(std::uint32_t address, std::uint32_t value, int bytes, std::int64_t time);
 
   [[nodiscard]] int gpu_wait(std::uint32_t address, int bytes, bool write, std::int64_t time);
   [[nodiscard]] int dsp_wait(std::uint32_t address, int bytes, bool write, std::int64_t time);
@@ -139,6 +149,7 @@ private:
   ObjectProcessor objects_{memory_};
   Tom tom_;
   Jerry jerry_;
+  std::unique_ptr<CdUnit> cd_unit_;
   Gpu gpu_{*this};
   Dsp dsp_{*this};
   Blitter blitter_{*this};

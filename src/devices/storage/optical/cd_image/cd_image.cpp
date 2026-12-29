@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <libchdr/cdrom.h>
 #include <libchdr/chd.h>
 #include <limits>
@@ -118,6 +119,14 @@ void correct_block(std::uint8_t* data, std::size_t major_count, std::size_t mino
     }
   }
 }
+
+// From where a session's lead-out begins to its successor's first INDEX 01, as the Multisession CD's standard has them:
+// a lead-out of 90 seconds after the first session and of 30 after each later one, a lead-in of 60, and the first
+// track's pause of two. An image of a disc leaves all of it out. The header of a raw data sector in a later session
+// tells if a disc keeps to this; a disc of sound alone has none.
+constexpr std::int32_t kFirstLeadOut = 90 * 75;
+constexpr std::int32_t kLaterLeadOut = 30 * 75;
+constexpr std::int32_t kLeadIn = 60 * 75;
 
 std::uint8_t bcd(int value) { return static_cast<std::uint8_t>(((value / 10) << 4) | (value % 10)); }
 
@@ -450,6 +459,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
     std::int32_t index0 = -1; // in the file's frames
     std::int32_t index1 = -1;
     std::int32_t postgap = 0;
+    int session = 1;
   };
   struct File {
     DiscFile::Ptr data;
@@ -457,6 +467,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
     std::vector<Pending> tracks;
   };
   std::vector<File> sheet;
+  int session = 1;
 
   std::size_t at = 0;
   while (at < cue.size()) {
@@ -502,7 +513,10 @@ CdImage CdImage::from_sheet(std::string_view cue,
       } else {
         throw std::runtime_error("The cue sheet's track type is not supported: " + w[2]);
       }
+      track.session = session;
       sheet.back().tracks.push_back(track);
+    } else if (command == "REM" && w.size() >= 3 && upper(w[1]) == "SESSION") {
+      session = std::clamp(std::atoi(w[2].c_str()), session, session + 1);
     } else if ((command == "INDEX" || command == "PREGAP" || command == "POSTGAP") && !sheet.empty() &&
                !sheet.back().tracks.empty()) {
       Pending& track = sheet.back().tracks.back();
@@ -528,6 +542,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
   // LBA 0 is the first track's INDEX 01: a pause stored before it in the first file lies before the disc's start.
   const Pending& first = sheet.front().tracks.front();
   std::int32_t cursor = first.index1 > 0 ? -first.index1 : 0; // where the next file's frame 0 lands
+  int current_session = first.session;
   for (const File& file : sheet) {
     const std::int32_t base = cursor;
     std::int32_t inserted = 0; // PREGAPs so far in this file (not in it)
@@ -535,7 +550,7 @@ CdImage CdImage::from_sheet(std::string_view cue,
     std::int32_t frame_at = 0; // and that frame
     std::size_t size_at = 0;   // and its sector size
     for (std::size_t i = 0; i < file.tracks.size(); ++i) {
-      const Pending& p = file.tracks[i];
+      Pending p = file.tracks[i];
       if (p.index1 < 0) {
         throw std::runtime_error("A track in the cue sheet has no INDEX 01");
       }
@@ -554,8 +569,17 @@ CdImage CdImage::from_sheet(std::string_view cue,
       }
       frame_at = first_stored;
       size_at = p.sector_size;
+      if (p.session != current_session) {
+        image.tracks_.back().end = i > 0 ? base + inserted + first_stored : base;
+        inserted += (current_session == 1 ? kFirstLeadOut : kLaterLeadOut) + kLeadIn;
+        if (p.index0 < 0 && p.pregap == 0) {
+          p.pregap = kLeadInFrames; // the sheet says nothing of the pause, which has to be there
+        }
+        current_session = p.session;
+      }
       inserted += p.pregap;
       CdTrack track;
+      track.session = p.session;
       track.number = p.number;
       track.kind = p.kind;
       track.start = base + inserted + p.index1;
@@ -574,11 +598,24 @@ CdImage CdImage::from_sheet(std::string_view cue,
     const std::int32_t file_end = base + inserted + frame_at + static_cast<std::int32_t>(left / size_at);
     cursor = file_end + file.tracks.back().postgap;
   }
-  for (std::size_t i = 0; i < image.tracks_.size(); ++i) {
-    image.tracks_[i].end = i + 1 < image.tracks_.size() ? image.tracks_[i + 1].pregap_start : cursor;
+  for (std::size_t i = 0; i + 1 < image.tracks_.size(); ++i) {
+    if (image.tracks_[i].session == image.tracks_[i + 1].session) {
+      image.tracks_[i].end = image.tracks_[i + 1].pregap_start;
+    }
   }
+  image.tracks_.back().end = cursor;
   image.leadout_ = cursor;
   return image;
+}
+
+std::int32_t CdImage::session_leadout(int session) const {
+  std::int32_t end = leadout_;
+  for (const CdTrack& track : tracks_) {
+    if (track.session == session) {
+      end = track.end;
+    }
+  }
+  return end;
 }
 
 const CdTrack* CdImage::track_at(std::int32_t lba) const {
@@ -673,8 +710,14 @@ QSubcode CdImage::subcode_q(std::int32_t lba) const {
     return q;
   }
   const CdTrack* track = lba < 0 ? &tracks_.front() : track_at(lba);
-  if (track == nullptr) {
-    track = &tracks_.back(); // a POSTGAP counts as the last track
+  if (track == nullptr) { // between two sessions: the lead-out of the one before
+    const auto after = std::ranges::find_if(tracks_, [lba](const CdTrack& t) { return lba < t.pregap_start; });
+    const std::int32_t end = after == tracks_.begin() ? 0 : std::prev(after)->end;
+    q.track = 0xAA;
+    q.index = 1;
+    q.relative = Msf::from_frames(lba - end);
+    q.control = after != tracks_.begin() && std::prev(after)->kind != TrackKind::Audio ? 4 : 0;
+    return q;
   }
   q.control = track->kind == TrackKind::Audio ? 0 : 4;
   q.track = static_cast<std::uint8_t>(track->number);

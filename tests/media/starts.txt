@@ -111,6 +111,7 @@ nes cartridge * : itself
 megadrive cartridge * : itself
 pico cartridge * : itself
 jaguar cartridge * : itself
+jaguar cdrom * : itself
 cassvisn cartridge * : itself
 lk3000 module * : itself
 vis cdrom * : itself
@@ -498,3 +499,4 @@ mangajuku design * : itself
 # Watara Supervision: a cartridge starts by itself
 svision cartridge * : itself
 loopy cartridge * : itself
+supracan cartridge * : itself
