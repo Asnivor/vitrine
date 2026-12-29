@@ -226,6 +226,7 @@
 #include "cores/radio86rk/radio86rk.h"
 #include "cores/rainbow/rainbow.h"
 #include "cores/rc702/rc702.h"
+#include "cores/rc759/rc759.h"
 #include "cores/riscpc/riscpc.h"
 #include "cores/rm380z/rm380z.h"
 #include "cores/rm480z/rm480z.h"
@@ -459,6 +460,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &neogeocd_factory(),     &snes_factory(),
        &cdi_factory(),          &abc1600_factory(),
        &wren_factory(),         &advantage_factory(),   &hp150_factory(),
+       &rc759_factory(),
        &p2000c_factory(),       &pong_factory(),
        &odyssey_factory(),      &svision_factory(),
        &gamate_factory(),       &pcengine_factory(),

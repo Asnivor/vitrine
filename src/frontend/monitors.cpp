@@ -388,6 +388,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "mindset") {
     return find_bezel("c1702"); // sold with a monitor of its own and for American televisions
   }
+  if (core == "rc759") {
+    return find_bezel("cm8833"); // Regnecentralen's own colour monitor was a Philips
+  }
   if (core == "compis") {
     return find_bezel("ibm5151"); // its own monitor was a green one too
   }

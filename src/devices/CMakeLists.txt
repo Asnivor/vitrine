@@ -130,6 +130,7 @@ add_library(vitrine_devices STATIC
   io/upd1990a/upd1990a.cpp
   io/rp5c15/rp5c15.cpp
   io/rp5c15/rp5c15.h
+  video/i82730/i82730.h
   video/upd3301/upd3301.cpp
   cpu/m6502/m6502.h
   cpu/m6502/m6510_port.h
@@ -1901,6 +1902,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/scn2674/tests/scn2674_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/scsi/xebec_s1410/tests/xebec_s1410_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/i8275/tests/i8275_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/i82730/tests/i82730_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8257/tests/i8257_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/rp5c15/tests/rp5c15_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/rk_cas/tests/rk_cas_tests.cpp
