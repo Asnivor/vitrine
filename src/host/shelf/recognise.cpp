@@ -2258,6 +2258,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
                        const std::filesystem::path& path, std::span<const std::uint8_t> start, std::uint64_t size) {
   const auto n = lower(name);
   const auto has = [&](const auto& tag) { return n.find(tag) != std::string::npos; };
+  if (core == "pcengine" && ext == "mmi") {
+    return n.find("(j") != std::string::npos || n.find("peanj") != std::string::npos ? "laseractivejp" : "laseractive";
+  }
   if (core == "pcengine" && (ext == "sgx" || folder_core(path).preset == "sgx")) {
     return "sgx";
   }
@@ -2640,9 +2643,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   if (ext == "pgm" && !start.empty()) { // the Instructor's begins with a mark, and the other is memory from 0 up
     cores = {start.front() == 0xC5 ? "instructor50" : "tvgc"};
   }
-  if (ext == "mmi") { // a LaserActive's: Pioneer's numbers say which module, and NEC's has no core yet
-    cores = lower(name).find("pean") == std::string::npos ? std::vector<std::string>{"megadrive"}
-                                                          : std::vector<std::string>{};
+  if (ext == "mmi") { // a LaserActive's: Pioneer's numbers say which module, Sega's (PEAS) or NEC's (PEAN)
+    cores = {lower(name).find("pean") == std::string::npos ? "megadrive" : "pcengine"};
   }
   if (ext == "fdd" && folder.core == "pk8000") { // a plain image, as the Vector's
     cores = {"pk8000"};

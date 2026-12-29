@@ -231,7 +231,7 @@ options:
                           and type what loads it
   --type SCRIPT           type this instead (or with no --game): \n is Return, ~50 waits 50 frames, {F1} presses a
                           key by name, {Shift+Break} two together; '' types nothing
-  --media slot=PATH       insert a medium before the first frame; repeating it for a slot (or
+  --media slot=PATH       insert a medium before the first frame, the slot by its name or number; again for a slot (or
                           a zip of several) queues the rest behind the first
   --address A             serve: address to listen on (default 127.0.0.1)
   --port N                serve: TCP port (default 47800; 0 picks a free one)
@@ -1115,18 +1115,35 @@ struct ImageChangesAtEnd {
   }
 };
 
+// A slot by its number, from 0, or by its id ("cdrom").
+std::size_t media_slot(const emu::MediaBay& bay, std::string_view name) {
+  const auto slots = bay.slots();
+  const auto at = std::ranges::find(slots, name, [](const emu::MediaSlot& slot) { return std::string_view(slot.id); });
+  if (at != slots.end()) {
+    return static_cast<std::size_t>(at - slots.begin());
+  }
+  if (name.empty() || name.find_first_not_of("0123456789") != std::string_view::npos) {
+    std::string known;
+    for (const auto& slot : slots) {
+      known += (known.empty() ? "" : ", ") + std::string(slot.id);
+    }
+    throw UsageError{"no slot \"" + std::string(name) + "\"; this machine has " + known};
+  }
+  return static_cast<std::size_t>(parse_u64("--media", name));
+}
+
 void insert_media(host::Session& session, const std::vector<std::string>& media) {
   for (const auto& m : media) {
     const auto eq = m.find('=');
     if (eq == std::string::npos) {
       throw UsageError{"--media expects slot=path"};
     }
-    const auto slot = static_cast<std::size_t>(parse_u64("--media", std::string_view(m).substr(0, eq)));
     const std::filesystem::path path = m.substr(eq + 1);
     auto* bay = session.core().service<emu::MediaBay>();
     if (bay == nullptr) {
       throw std::runtime_error("this machine has no media slots");
     }
+    const std::size_t slot = media_slot(*bay, std::string_view(m).substr(0, eq));
     // the first medium for a slot goes in; the rest (more --media, or a zip's others) queue behind it
     for (auto& f : host::read_media_files(path, *bay, slot)) {
       if (bay->queue(slot).empty()) {

@@ -11,7 +11,6 @@
 namespace vitrine::devices::optical {
 
 void put_laser_behind(const LaserPicture& picture, const LaserRow& where, std::span<std::uint32_t> row) {
-  constexpr std::uint32_t kBackdropMark = 0xFE;
   constexpr std::uint32_t kOpaque = 0xFF000000U;
   constexpr int kOne = 0x10000;
   constexpr int kFull = 63;
@@ -22,7 +21,8 @@ void put_laser_behind(const LaserPicture& picture, const LaserRow& where, std::s
   const std::uint8_t* const line = there ? picture.dots.data() + start : nullptr;
   std::int32_t left = where.first;
   for (std::uint32_t& dot : row) {
-    const int over = dot >> 24 == kBackdropMark ? picture.over_backdrop : picture.over_drawn;
+    const std::uint32_t kind = 0xFFU - (dot >> 24);
+    const int over = picture.covers[kind < picture.covers.size() ? kind : 0];
     std::array<int, kChannels> disc{};
     const std::int32_t right = left + where.dot;
     if (line != nullptr && over != kFull && left >= 0) {

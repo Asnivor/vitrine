@@ -1912,7 +1912,8 @@ constexpr Loading kLoading[] = {
     {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
-    {"megadrive", "", "iso cue chd mmi", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
+    {"megadrive", "", "mmi", "~300{P1 A*10}"}, // the player's screen, with the hand on its Play button
+    {"megadrive", "", "iso cue chd", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
     {"neogeocd", "top front", "iso cue chd", "~950{P1 Start*10}"}, // once the player has looked at the disc
     {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"}, // the pointer is on "Play CD-i" to begin with
     {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
@@ -1942,6 +1943,7 @@ constexpr Loading kLoading[] = {
     {"compucolor", "", "ccvf", "~120\n~90{Auto}"}, // to the RAM question, then the key that runs the disk's MENU
     // the title waits for a controller's key, then CLOAD asks for the tape and waits for Return
     {"apf", "", kTapes, "~60{P1 Enter}~60CLOAD\n~90\n"},
+    {"pcengine", "", "mmi", "~300{P1 Run*12}"}, // the player's screen
     {"pcengine", "", "cue iso chd", "~150{P1 Run*12}"},
     {"thomson", "TO8 TO8D TO9 TO9+", "fd sap hfe", "~300B"}, // the menu's BASIC 512, which starts AUTO.BAT
     {"thomson", "TO7 TO7/70", "fd sap hfe", "~200{1}"},

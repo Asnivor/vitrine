@@ -146,8 +146,8 @@ TEST_CASE("LaserDisc: the picture behind a console's", "[laserdisc]") {
   picture.mixed = true;
   picture.dots = dots;
   picture.width = 4;
-  picture.over_drawn = 63;
-  picture.over_backdrop = 0;
+  picture.covers[0] = 63;
+  picture.covers[1] = 0;
   std::array<std::uint32_t, 4> row{0xFE0000FF, 0xFF0000FF, 0xFE0000FF, 0xFE0000FF};
   put_laser_behind(picture, {0, 0, 0x8000}, row); // each half as wide as the disc's
   CHECK(row == std::array<std::uint32_t, 4>{0xFF000000, 0xFF0000FF, 0xFF400000, 0xFF400000});
@@ -157,7 +157,7 @@ TEST_CASE("LaserDisc: the picture behind a console's", "[laserdisc]") {
   CHECK(row[1] == 0xFF600000);
   CHECK(row[3] == 0xFF000000);
   picture.dots = {};
-  picture.over_backdrop = 63;
+  picture.covers[1] = 63;
   row.fill(0xFE123456);
   put_laser_behind(picture, {0, 0, 0x8000}, row);
   CHECK(row[2] == 0xFF123456); // the console's alone

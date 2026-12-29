@@ -856,8 +856,9 @@ LaserPicture LaserPlayer::picture() const {
   }
   out.woven = interlaced_ && !shown_.chosen;
   out.even = shown_.chosen ? shown_.even : second_field_;
-  out.over_drawn = in_[kPictureFaders] >> 2;
-  out.over_backdrop = in_[kOverBackdrop] >> 2;
+  for (std::size_t kind = 0; kind < out.covers.size(); ++kind) {
+    out.covers[kind] = in_[kPictureFaders + kind] >> 2;
+  }
   return out;
 }
 

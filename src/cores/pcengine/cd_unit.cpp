@@ -16,6 +16,21 @@ constexpr int kHalf = 4, kEnd = 8, kDone = 32, kReady = 64;
 constexpr int kHold = 16, kPlay = 32, kStopAtEnd = 64;
 } // namespace
 
+CdUnit::CdUnit(bool laser) {
+  if (laser) {
+    drive_.turn_by_ticks();
+    player_.emplace(drive_);
+  }
+}
+
+void CdUnit::change_disc(const devices::optical::CdImage* disc, const devices::optical::LaserSide* side,
+                         bool restored) {
+  drive_.mount(disc);
+  if (player_) {
+    player_->change_disc(side, restored);
+  }
+}
+
 void CdUnit::reset(const devices::optical::CdImage* disc) {
   s_ = {};
   s_.ports[14] = 15;
@@ -23,6 +38,11 @@ void CdUnit::reset(const devices::optical::CdImage* disc) {
   decoder_.set_mode(7);
   decoder_.set_reset(false);
   drive_.mount(disc);
+  both_ = {};
+  sector_sample_ = 0;
+  if (player_) {
+    player_->power_on();
+  }
 }
 
 void CdUnit::bus() {
@@ -177,15 +197,35 @@ void CdUnit::consume() {
   }
 }
 
-void CdUnit::mix(int time, devices::StereoSynth& synth) {
+int CdUnit::gain() const {
   const auto fade = s_.ports[15];
   const std::uint64_t duration = (fade & 4) ? kClock * 5 / 2 : kClock * 6;
-  const int gain =
-      (fade & 8) ? static_cast<int>((duration - std::min(duration, s_.time - s_.fade_start)) * 256 / duration) : 256;
-  const int cd = (fade & 2) ? 256 : gain;
-  const int voice = (s_.ports[13] & kPlay) ? decoder_.level() * ((fade & 2) ? gain : 256) / 32 : 0;
-  const int left = voice + s_.cd_left * cd / 512;
-  const int right = voice + s_.cd_right * cd / 512;
+  return (fade & 8) ? static_cast<int>((duration - std::min(duration, s_.time - s_.fade_start)) * 256 / duration) : 256;
+}
+
+// Through the player, which mixes a LaserDisc's analogue sound in behind the fader.
+bool CdUnit::next_sample() {
+  if (!player_) {
+    return drive_.sample(s_.cd_left, s_.cd_right);
+  }
+  if (sector_sample_ == 0) {
+    drive_.tick();
+    player_->tick();
+  }
+  sector_sample_ = (sector_sample_ + 1) % devices::NecCd::kSamples;
+  drive_.set_gain((s_.ports[15] & 2) ? 256 : gain());
+  both_ = player_->sample();
+  s_.cd_left = static_cast<std::int16_t>(drive_.last_sample().left);
+  s_.cd_right = static_cast<std::int16_t>(drive_.last_sample().right);
+  return drive_.take_end();
+}
+
+void CdUnit::mix(int time, devices::StereoSynth& synth) {
+  const int voices = (s_.ports[15] & 2) ? gain() : 256;
+  const int cd = (s_.ports[15] & 2) ? 256 : gain();
+  const int voice = (s_.ports[13] & kPlay) ? decoder_.level() * voices / 32 : 0;
+  const int left = voice + (player_ ? both_.left / 2 : s_.cd_left * cd / 512);
+  const int right = voice + (player_ ? both_.right / 2 : s_.cd_right * cd / 512);
   if (left != s_.left || right != s_.right) {
     synth.add_delta(static_cast<std::uint32_t>(time), left - s_.left, right - s_.right);
     s_.left = left;
@@ -237,7 +277,7 @@ void CdUnit::advance(int clocks, int frame_time, devices::StereoSynth& synth) {
   }
   if (s_.audio_phase >= kClock) {
     s_.audio_phase -= kClock;
-    if (drive_.sample(s_.cd_left, s_.cd_right)) {
+    if (next_sample()) {
       s_.flags |= kDone;
     }
     mix(frame_time, synth);
@@ -271,5 +311,11 @@ void CdUnit::sync_state(emu::StateArchive& archive) {
   archive.sync("output", s_.output);
   archive.sync("sample", s_.sample);
   archive.sync("low", s_.low);
+  if (player_) {
+    archive.sync("sector_sample", sector_sample_);
+    archive.sync("both_left", both_.left);
+    archive.sync("both_right", both_.right);
+    player_->sync_state(archive);
+  }
 }
 } // namespace vitrine::cores::pcengine
