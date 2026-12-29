@@ -809,6 +809,8 @@ constexpr FolderWord kFolders[] = {
     {"pyldin", "pyldin"},
     {"hp-150", "hp150"},
     {"hp150", "hp150"},
+    {"piccoline", "rc759"},
+    {"rc759", "rc759"},
     {"hp 150", "hp150"},
     {"hp-85", "hp85"},
     {"hp-86", "hp85", "hp86b"},
@@ -1581,6 +1583,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     if (starts(boot, "R7TA8", 2) || starts(boot, "R7TA8", 4)) {
       return {"compis"};
     }
+    // Regnecentralen's own disks for the Piccoline and the Partner, and its MS-DOS's.
+    if (starts(boot, "RC759 ") || starts(boot, "RC750 ") || starts(boot, "Rc Dos", 3)) {
+      return {"rc759"};
+    }
     if (starts(boot, "YES     ", 4)) { // Philips's; the byte before it is 0
       return {"yes"};
     }
@@ -1676,6 +1682,16 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     }
     if (d[1] == 80) {
       return {"dragonbeta", "trs80"};
+    }
+  }
+  if (ext == "imd") { // the Piccoline's first sector names it, wherever in its track it is written
+    constexpr std::size_t kFirstTrack = 9 * 1024;
+    const auto label = d.first(std::min(d.size(), kFirstTrack));
+    const auto named = [&](std::string_view words) {
+      return !std::ranges::search(label, words, {}, {}, [](char c) { return static_cast<std::uint8_t>(c); }).empty();
+    };
+    if (named("RC759 ") || named("RC750 ")) {
+      return {"rc759"};
     }
   }
   if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0

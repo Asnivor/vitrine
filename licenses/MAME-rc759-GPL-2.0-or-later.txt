@@ -1,0 +1,13 @@
+MAME's RC759 Piccoline driver
+=============================
+
+The Piccoline's ports, its ROMs' digests and the numbers of its keys are derived from MAME:
+
+  src/mame/regnecentralen/rc759.cpp
+  src/mame/regnecentralen/rc759_kbd.cpp
+      license:GPL-2.0+
+      copyright-holders:Dirk Best
+
+MAME is distributed under the GNU General Public License version 2 or later.
+Vitrine uses the driver under GPL-3.0-or-later; the full licence text is the
+repository's `LICENSE` (GNU GPL version 3).

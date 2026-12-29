@@ -271,7 +271,7 @@ Hardware:
 |---|---|---|---|---|---|---|---|
 | 92 | FM Towns Marty (Fujitsu) (**done**) | 20 Feb 1993 [W]; Japan | 80386SX | FM Towns | YM3438, RF5C68 | 2M | CD, floppy |
 | 93 | Pico (Sega; Majesco); Korean and Chinese models (**done**) | Jun 1993 [W]; Japan; US Nov 1994 | 68000, 7.67 MHz | the Mega Drive's | SN76489, uPD7759 | 64K, 64K | Storyware books with cartridge and pen |
-| 94 | LaserActive (Pioneer), Sega and NEC PACs (Sega's: **done**, in `megadrive`, with CDs and LaserDiscs; NEC's waits for the PC Engine) | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
+| 94 | LaserActive (Pioneer), Sega and NEC PACs (**done**, in `megadrive` and `pcengine`) | 1993 [W]; unverified: 20 Aug; Japan, US | the PAC's: Mega Drive with Mega-CD, or PC Engine | LaserDisc picture under the console's | the console's, disc sound | the PAC's | LaserDisc, CD, cartridges, HuCards |
 | 95 | Amiga CD32 (Commodore) (**done**) | 17 Sep 1993 [W]; Europe | 68EC020 | AGA, Akiko | Paula, CD | 2M | CD-ROM |
 | 96 | 3DO Interactive Multiplayer (Panasonic, GoldStar, Sanyo) (**done**) | 4 Oct 1993 [W]; US; Japan Mar 1994 | ARM60, 12.5 MHz | Madam cel engine, Clio, Amy | DSPP | 2M, 1M video, 32K NVRAM | CD-ROM, Opera file system |
 | 97 | Jaguar (Atari) (**done**) | 23 Nov 1993 [W]; US; Europe Jun 1994 | 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz | Tom: object processor, blitter | Jerry | 2M | cartridges |
@@ -282,11 +282,11 @@ Hardware:
 | 102 | 32X (Sega) (**done**, in `megadrive`) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
 | 103 | CPS Changer / Power System (Capcom) (**done**) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
 | 104 | Saturn (Sega; Hitachi, Victor) (**done**) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
-| 105 | PC-FX (NEC) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |
+| 105 | PC-FX (NEC) (**done**) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |
 | 106 | PlayStation (Sony); PS one | 3 Dec 1994 [W]; Japan; US, Europe Sep 1995 | R3000A type, 33.87 MHz, GTE, MDEC | GPU, integer rasteriser | SPU, 24 ADPCM voices, reverb | 2M, 1M, 512K | CD-ROM; memory cards |
 | 107 | R-Zone (Tiger); SuperScreen, X.P.G. (**done**) | 1995 [S]; US | in each cartridge | segment LCD in each cartridge, red reflection | piezo | in the CPU | cartridges |
 | 108 | Design Master Denshi Mangajuku (Bandai) (**done**) | 3 Mar 1995 [S]; Japan | H8/328, 8 MHz | touch LCD | unverified: piezo | unknown | game and design cartridges |
-| 109 | Satellaview (Nintendo) | 1995 [W]; unverified: 23 Apr; Japan | the SNES's | the SNES's | the SNES's, broadcast sound | 512K, flash packs | 8M flash packs, satellite data |
+| 109 | Satellaview (Nintendo) (**done**, in `snes`) | 1995 [W]; unverified: 23 Apr; Japan | the SNES's | the SNES's | the SNES's, broadcast sound | 512K, flash packs | 8M flash packs, satellite data |
 | 110 | Virtual Boy (Nintendo) (**done**) | 21 Jul 1995 [W]; Japan; US Aug 1995 | V810, 20 MHz | VIP, 384x224 red, two eyes | VSU, 6 channels | 64K, 128K and more | cartridges |
 | 111 | Jaguar CD (Atari) (**done**, in `jaguar`) | 1995 [W]; unverified: Sep; US | the Jaguar's, Butch chip | as the Jaguar | CD audio | as the Jaguar | CD, own multi-session format |
 | 112 | Loopy (Casio) (**done**) | 19 Oct 1995 [W]; Japan | SH-1 (SH7021), 16 MHz | custom, sprites and bitmaps, seal printer | uPD937 synthesiser | 512K | 11 cartridges [W] |
@@ -294,7 +294,7 @@ Hardware:
 | 114 | Sawatte Pico (Sega) | unverified: 1996 [M with a question mark]; Japan | unknown | unknown | unknown | unknown | cartridge books |
 | 115 | Pippin @WORLD, Atmark (Apple, Bandai, Katz) | 1996 [W, M]; unverified: 28 Mar; Japan; US Sep 1996 | PowerPC 603, 66 MHz | Taos, Valkyrie type | Awacs type, 16 bit | 6M | CD-ROM, signed |
 | 116 | Nintendo 64 (Nintendo) | 23 Jun 1996 [W]; Japan; US Sep 1996; Europe Mar 1997 | VR4300, 93.75 MHz; RSP, 62.5 MHz | RDP | by the RSP, a DAC | 4M, 8M with the pack | cartridges to 64M; five copy-protection chips |
-| 117 | Sufami Turbo (Bandai) | unverified: Aug 1996; Japan | the SNES's | the SNES's | the SNES's | the SNES's | two small cartridges |
+| 117 | Sufami Turbo (Bandai) (**done**, in `snes`) | unverified: Aug 1996; Japan | the SNES's | the SNES's | the SNES's | the SNES's | two small cartridges |
 | 118 | Game.com (Tiger); Pocket, Pocket Pro (**done**) | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
 | 119 | Dreamcast VMU (Sega) (**done**) | 1998 [W]; unverified: 30 Jul; Japan | LC86K87 (LC8670), 32 kHz to 6 MHz | 48x32 LCD | piezo | 512 bytes, 128K flash | downloads from games |
 | 120 | Game Boy Color (Nintendo) (**done**) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |

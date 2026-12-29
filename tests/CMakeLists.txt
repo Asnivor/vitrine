@@ -474,6 +474,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/pyldin/tests/pyldin_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/hp85/tests/hp85_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/hp150/tests/hp150_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/rc759/tests/rc759_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/video/i82730/tests/i82730_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/swtpc/tests/swtpc_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/jr100/tests/jr100_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/homelab/tests/homelab_tests.cpp

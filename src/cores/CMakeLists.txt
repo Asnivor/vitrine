@@ -3538,6 +3538,17 @@ target_link_libraries(vitrine_mindset PUBLIC vitrine::emu PRIVATE vitrine_cores_
 vitrine_target_defaults(vitrine_mindset)
 target_link_libraries(vitrine_cores PRIVATE vitrine_mindset)
 
+add_library(vitrine_rc759 STATIC
+  rc759/keyboard.cpp
+  rc759/keyboard.h
+  rc759/rc759.cpp
+  rc759/rc759.h
+  rc759/video.cpp
+  rc759/video.h)
+target_link_libraries(vitrine_rc759 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_rc759)
+target_link_libraries(vitrine_cores PRIVATE vitrine_rc759)
+
 add_library(vitrine_compis STATIC
   compis/compis.cpp
   compis/compis.h
