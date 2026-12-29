@@ -71,6 +71,20 @@ std::vector<std::uint8_t> sectors_of(const FluxDisk& disk, int sectors, int ssiz
   return out;
 }
 
+// Whether an OS-9 disk's first sector says that it has two sides: its count of sectors is the image's, it has 18 a
+// track, and bit 0 of its format byte is set (OS-9's identification sector).
+bool os9_says_two_sides(std::span<const std::uint8_t> d) {
+  constexpr std::size_t kSectorSize = 256;
+  constexpr std::size_t kSectorsPerTrack = 18;
+  constexpr std::size_t kFormat = 0x10;
+  if (d.size() < kSectorSize) {
+    return false;
+  }
+  const std::size_t total = static_cast<std::size_t>(d[0] << 16 | d[1] << 8 | d[2]);
+  return total == d.size() / kSectorSize && d[3] == kSectorsPerTrack &&
+         (d[kFormat + 1] << 8 | d[kFormat + 2]) == kSectorsPerTrack && (d[kFormat] & 1) != 0;
+}
+
 } // namespace
 
 bool is_vdk(std::span<const std::uint8_t> d) {
@@ -133,7 +147,7 @@ FluxDisk flux_from_jvc(std::span<const std::uint8_t> d) {
     // the tracks (&FC) and the sectors a cylinder (&FD: 36 for two sides).
     const std::size_t ds_dir = 20 * 36 * 256;
     const bool dir_says_ds = body >= ds_dir + 256 && d[ds_dir + 0xFD] == 36 && d[ds_dir + 0xFC] == (body / (36 * 256));
-    if (dir_says_ds || g.cylinders >= 88) {
+    if (dir_says_ds || os9_says_two_sides(d) || g.cylinders >= 88) {
       g.heads = 2;
       per_cyl *= 2;
       g.cylinders = static_cast<int>(body / per_cyl);
