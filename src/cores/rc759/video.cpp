@@ -88,13 +88,16 @@ std::int64_t Video::line_time() const {
   return std::int64_t{clocks} * (fast_ ? kFastClock : kSlowClock);
 }
 
-int Video::take_wait(std::int64_t clock) {
+int Video::hold_bus(std::int64_t clock) {
   if (!chip_.wants_bus() || clock < next_burst_) {
     return 0;
   }
-  const int wait = chip_.take_bus_words() * kBusClocks;
-  next_burst_ = clock + wait + chip_.burst_space();
-  return wait;
+  chip_.take_bus_word();
+  if (const int space = chip_.burst_space(); space != 0 && ++burst_words_ >= chip_.burst_length()) {
+    burst_words_ = 0;
+    next_burst_ = clock + kBusClocks + space;
+  }
+  return kBusClocks;
 }
 
 void Video::run_to(std::int64_t clock) {
@@ -251,6 +254,7 @@ void Video::sync_state(emu::StateArchive& archive) {
     archive.sync("in_sync", in_sync_);
     archive.sync("line_end", line_end_);
     archive.sync("next_burst", next_burst_);
+    archive.sync("burst_words", burst_words_);
     archive.sync("idle_line", idle_line_);
     chip_.sync_state(archive);
     if (archive.is_reading()) {

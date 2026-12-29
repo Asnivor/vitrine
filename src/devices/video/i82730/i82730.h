@@ -101,15 +101,11 @@ public:
   [[nodiscard]] const Timing& timing() const { return timing_; }
   [[nodiscard]] std::uint16_t status() const { return status_; }
 
-  // The next burst of the words that the chip has to read: the CPU waits for them. The clocks between two bursts are
-  // the CPU's own (none: the chip takes everything at once).
-  int take_bus_words() {
-    const int most = burst_space() == 0 ? words_ : std::max(mode_[0] >> 8 & 0x7F, 1);
-    const int words = std::min(words_, most);
-    words_ -= words;
-    return words;
-  }
+  // Whether the chip has words to read, for which the CPU must give it the bus, and one of them read. Its bursts are so
+  // many words long, with so many clocks between two of them (none: it keeps the bus until it has everything).
   [[nodiscard]] bool wants_bus() const { return words_ > 0; }
+  void take_bus_word() { --words_; }
+  [[nodiscard]] int burst_length() const { return std::max(mode_[0] >> 8 & 0x7F, 1); }
   [[nodiscard]] int burst_space() const { return (mode_[0] & 0x7F) * 4; }
 
   // The next scan line. The span is good until the next call.

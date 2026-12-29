@@ -9,7 +9,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <span>
 #include <vector>
 
@@ -39,12 +38,8 @@ public:
   [[nodiscard]] std::int64_t next_line() const { return (line_end_ + kFine - 1) / kFine; }
   // Whether a frame has ended since the last call.
   bool take_frame();
-  // The clocks that the 82730 now keeps the CPU off the bus, in the bursts that it is programmed for.
-  int take_wait(std::int64_t clock);
-  // When it next wants the bus.
-  [[nodiscard]] std::int64_t next_burst() const {
-    return chip_.wants_bus() ? next_burst_ : std::numeric_limits<std::int64_t>::max();
-  }
+  // The clocks for which the 82730 now takes the bus from the CPU: a word of its fetches, or 0.
+  int hold_bus(std::int64_t clock);
 
   void channel_attention() { chip_.channel_attention(); }
   void reset_interrupt() { chip_.reset_interrupt(); }
@@ -96,6 +91,7 @@ private:
   bool frame_ended_ = false;
   std::int64_t line_end_ = 0;
   std::int64_t next_burst_ = 0; // in the CPU's clocks
+  int burst_words_ = 0;         // read in this one
   int idle_line_ = 0; // while the chip has no timing yet
 
   std::vector<std::uint32_t> drawn_;

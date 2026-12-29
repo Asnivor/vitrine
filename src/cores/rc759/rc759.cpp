@@ -215,7 +215,6 @@ public:
       archive.sync_array("ram", std::span(ram_));
       archive.sync_array("settings", std::span(settings_));
       archive.sync("port_c", port_c_);
-      archive.sync("dma_went", dma_went_);
       archive.sync("drive_lines", drive_lines_);
       archive.sync("sound_data", sound_data_);
       archive.sync("sound_busy", sound_busy_);
@@ -288,8 +287,7 @@ public:
   void write_io(std::uint16_t port, std::uint16_t value, std::uint16_t mask) {
     if ((mask & 0x00FF) != 0) {
       write_port(port, static_cast<std::uint8_t>(value));
-      give_bus();
-    }
+      }
     update_lines();
   }
 
@@ -302,16 +300,9 @@ public:
     return vector;
   }
 
-  // The 82730 takes the bus from the CPU for a burst of its fetches. A DMA transfer that waits goes before it, once.
-  void give_bus() {
-    if (video_.next_burst() > clock_) {
-      return;
-    }
-    dma_went_ = !dma_went_ && unit_.peripherals().dma_due();
-    if (!dma_went_) {
-      unit_.cpu().stall(video_.take_wait(clock_));
-    }
-  }
+  // The 82730 takes the bus from the CPU for its fetches; the board's arbiter gives a DMA transfer that waits its turn
+  // between any two of them (PAT594 of the Technical Manual).
+  int hold_bus(std::int64_t now) { return video_.hold_bus(now); }
 
   void run_to(std::int64_t now) {
     if (now < clock_) {
@@ -332,12 +323,11 @@ public:
     keyboard_.run_to(now);
     run_speakers();
     update_lines();
-    give_bus();
   }
 
   [[nodiscard]] std::int64_t next_event() const {
     constexpr std::int64_t kSlice = 48; // how late the beeper's timer may be heard
-    std::int64_t next = std::min({clock_ + kSlice, video_.next_line(), std::max(video_.next_burst(), clock_ + 1)});
+    std::int64_t next = std::min(clock_ + kSlice, video_.next_line());
     for (const PcDriveSlot& drive : drives_) {
       next = std::min(next, drive.next_event());
     }
@@ -429,7 +419,7 @@ private:
     case 0x260: {
       constexpr int kPrinterReady = 0x16; // acknowledged, no fault, selected
       const int inverted = (printer_control_ & 1 ? 0 : 0x20) | (printer_control_ & 4 ? 0 : 0x40) |
-                           (printer_control_ & 0x10 ? 0 : 0x80);
+                           (printer_control_ & 8 ? 0 : 0x80);
       return kPrinterReady | inverted | (clock_ < printer_busy_ ? 1 : 0);
     }
     case 0x280:
@@ -546,7 +536,8 @@ private:
     interrupts_.set_request(kKeyboardInput, keyboard_.ready());
     interrupts_.set_request(kClockInput, clock_chip_.interrupt());
     interrupts_.set_request(kPictureInput, video_.interrupt());
-    interrupts_.set_request(kPrinterInput, clock_ >= printer_busy_);
+    constexpr int kNoPrinterInterrupt = 0x80;
+    interrupts_.set_request(kPrinterInput, clock_ >= printer_busy_ && (printer_control_ & kNoPrinterInterrupt) == 0);
     auto& chip = unit_.peripherals();
     chip.set_interrupt_pin(0, interrupts_.interrupt());
     chip.set_timer_input(0, video_.vertical_sync());
@@ -619,7 +610,6 @@ private:
   std::int64_t floppy_time_ = 0;
 
   std::uint8_t port_c_ = 0;
-  bool dma_went_ = false;
   std::uint8_t drive_lines_ = 0;
   std::uint8_t sound_data_ = 0; // for the clock too
   std::int64_t sound_busy_ = 0;
