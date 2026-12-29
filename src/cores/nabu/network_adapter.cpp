@@ -83,19 +83,21 @@ std::optional<std::uint32_t> number_of(std::string_view name) {
   return number;
 }
 
-// Whether the packets of a .pak file follow one another as they should.
-bool is_cut(std::span<const std::uint8_t> image) {
+// How much of a .pak file is packets that follow one another as they should. The preserved cycles have files with filler
+// after the last packet, one whose last packet lacks a byte of its checksum, and one that is damaged half way.
+std::size_t packets_end(std::span<const std::uint8_t> image) {
   std::size_t at = 0;
   int packets = 0;
   while (at + kLength + kHeader + kChecksum <= image.size()) {
     const std::size_t length = static_cast<std::size_t>(image[at] | (image[at + 1] << 8));
-    if (length < kHeader + kChecksum || length > kPacket || image[at + kLength + 3] != (packets & 0xFF)) {
-      return false;
+    if (length < kHeader + kChecksum || length > kPacket || image[at + kLength + 3] != (packets & 0xFF) ||
+        at + kLength + length - kChecksum > image.size()) {
+      break;
     }
     at += kLength + length;
     ++packets;
   }
-  return packets > 0 && at == image.size();
+  return at;
 }
 
 // Makes the packet that holds `payload`, byte `offset` of a program onwards.
@@ -126,9 +128,11 @@ void make_packet(std::uint32_t program, int number, std::size_t offset, bool las
 // ---- Cycle ----
 
 void Cycle::add(std::uint32_t number, std::vector<std::uint8_t> data, bool cut) {
-  if (cut ? !is_cut(data) : data.empty() || data.size() > kMostProgram) {
+  const std::size_t end = cut ? packets_end(data) : data.size();
+  if (end == 0 || (!cut && end > kMostProgram)) {
     throw std::runtime_error("A NABU network program has up to 64 KB, or is a .pak file of its packets");
   }
+  data.resize(end);
   programs_[number] = {std::move(data), cut};
 }
 
@@ -154,7 +158,7 @@ Cycle Cycle::read(std::span<const std::uint8_t> image, const std::string& name) 
     }
     return cycle;
   }
-  cycle.add(kFirstProgram, {image.begin(), image.end()}, file.ends_with(".pak") || is_cut(image));
+  cycle.add(kFirstProgram, {image.begin(), image.end()}, file.ends_with(".pak") || packets_end(image) == image.size());
   return cycle;
 }
 

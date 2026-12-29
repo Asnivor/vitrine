@@ -126,8 +126,21 @@ TEST_CASE("NABU: a .pak file holds its packets", "[nabu]") {
   }
   cut.read_packet(1, 2, same);
   CHECK(same.empty());
-  file.pop_back();
-  CHECK_THROWS_AS(Cycle::read(file, "000001.pak"), std::runtime_error);
+  // as in the preserved cycles: filler behind the last packet, or its last byte gone
+  Bytes filled = file;
+  filled.insert(filled.end(), 18, 0x1A);
+  Bytes shorter = file;
+  shorter.pop_back();
+  for (const Bytes& odd : {filled, shorter}) {
+    const Cycle read = Cycle::read(odd, "000001.pak");
+    whole.read_packet(1, 1, packet);
+    read.read_packet(1, 1, same);
+    CHECK((same == packet));
+    read.read_packet(1, 2, same);
+    CHECK(same.empty());
+  }
+  shorter.resize(100);
+  CHECK_THROWS_AS(Cycle::read(shorter, "000001.pak"), std::runtime_error);
   CHECK_THROWS_AS(Cycle::read({}, "a.nabu"), std::runtime_error);
 }
 
