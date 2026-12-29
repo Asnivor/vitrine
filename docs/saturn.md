@@ -66,6 +66,10 @@ Until 29 December 2026 writes took as long as reads and a transfer three times a
 four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be
 done before the beam comes to the film. *Dragon Force* left its logo behind the opening when Start was pressed.
 
+Sega's SGL library shares its work between the two processors: the second one sorts the nearer half of the sprites. Before
+each piece of work it empties its cache with a word to the control register, whose lower byte counts. As long as we
+took the upper one, the second processor went on seeing the sprites of long ago, and *Dragon Force*'s title had none.
+
 The right half of *Radiant Silvergun*'s title is black because the game draws it so: ship, emblem and black half are one picture of cells in the
 VDP2's memory.
 

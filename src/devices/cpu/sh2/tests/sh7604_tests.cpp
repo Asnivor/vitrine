@@ -139,6 +139,18 @@ TEST_CASE("SH-2: the cache fetches lines and keeps them until they are purged", 
   CHECK(board.lines == lines + 2); // the program's next, and the purged one
 }
 
+TEST_CASE("SH-2: a word empties the cache with its lower byte", "[sh2]") {
+  Board board({0xD005, 0xE101, 0x2010, 0xD205, 0x6322, 0x6401, 0xE111, 0x2011, 0x6522, 0xAFFE, 0x0009, 0x0009, 0xFFFF,
+               0xFE92, 0x0000, 0x1000});
+  board.put(0x1000, 0x11111111);
+  board.run(0x0A);
+  CHECK(board.cpu.reg(3) == 0x11111111);
+  board.put(0x1000, 0x22222222);
+  board.run(0x12);
+  CHECK(board.cpu.reg(4) == 0x0101); // both bytes read as the register
+  CHECK(board.cpu.reg(5) == 0x22222222);
+}
+
 TEST_CASE("SH-2: DMA in a burst, and its interrupt", "[sh2]") {
   Board board({0xDE0D, 0xD10E, 0x1E10, 0xD10E, 0x1E11, 0xE108, 0x1E12, 0xE148, 0x1E18, 0xE101, 0x1E1C, 0xD20B,
                0x910C, 0x2211, 0x910B, 0x1E13, 0xE100, 0x410E, 0xAFFE, 0x7B01, 0x7C01, 0x50E3, 0xE100, 0x1E13,

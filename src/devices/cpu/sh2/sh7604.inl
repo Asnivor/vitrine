@@ -181,6 +181,14 @@ void Sh7604<Link>::write_inside(std::uint32_t address, std::uint32_t value) {
     }
     return;
   }
+  if constexpr (kBytes == 2) {
+    // The cache's control register has eight bits, and a word reaches it with the lower ones: Sega's SGL library sets
+    // the bit that empties the cache there.
+    if (offset == 0x92) {
+      write_byte_register(offset, static_cast<std::uint8_t>(value));
+      return;
+    }
+  }
   for (std::uint32_t index = 0; index < kBytes; ++index) {
     write_byte_register(offset + index, static_cast<std::uint8_t>(value >> ((kBytes - 1 - index) * 8)));
   }

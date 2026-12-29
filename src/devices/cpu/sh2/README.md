@@ -31,6 +31,11 @@ memory. Beyond that:
 
 An access outside takes as long as the Link says.
 
+## The cache's control register
+
+It has eight bits, and reads the same in both bytes of a word. A word that is written sets it with its lower byte:
+Sega's SGL library empties the cache of the Saturn's second processor that way before each piece of work.
+
 `step()` does one instruction, with the one after a jump. The instruction after `ldc`, `sts` and the like comes before
 any interrupt, as on the chip.
 
