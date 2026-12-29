@@ -379,7 +379,6 @@ into that repo and will drift.
 | [advision.md](advision.md) | Entex's Adventure Vision: forty lights and a turning mirror |
 | [cop400.md](cop400.md) | Mattel's Basketball 2, Soccer 2 and Funtronics, Head to Head Soccer, Lightfight, Battleship and others on National's COP400 |
 | [ucom4.md](ucom4.md) | Fabulous Fred, Tactix, Name That Tune, Break Free and Epoch's Electronic Football on NEC's uCOM-4 |
-| [consoles-progress.md](consoles-progress.md) | The consoles worker's progress, for taking the work up again |
 | [uzebox.md](uzebox.md) | Uzebox, its AVR, video timing and games |
 | [svision.md](svision.md) | The Watara Supervision handheld (`svision`): what was measured on it and how that differs from the emulators, its registers, every cartridge tried |
 | [odyssey.md](odyssey.md) | Magnavox Odyssey, ITT Odyssee and Overkal, their circuits, game cards and overlays |

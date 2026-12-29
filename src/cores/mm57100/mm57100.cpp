@@ -176,7 +176,7 @@ public:
 
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "none: the game is in the chip", "National MM57100 and LM1889, colour",
-                                             "in the chip, 1 bit", "", "built in"}};
+                                             "in the chip, 1 bit", "none beside the chip", "built in"}};
     return kParts;
   }
 
