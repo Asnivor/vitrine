@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 79 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 80 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -290,7 +290,7 @@ Hardware:
 | 110 | Virtual Boy (Nintendo) (**done**) | 21 Jul 1995 [W]; Japan; US Aug 1995 | V810, 20 MHz | VIP, 384x224 red, two eyes | VSU, 6 channels | 64K, 128K and more | cartridges |
 | 111 | Jaguar CD (Atari) | 1995 [W]; unverified: Sep; US | the Jaguar's, Butch chip | as the Jaguar | CD audio | as the Jaguar | CD, own multi-session format |
 | 112 | Loopy (Casio) (**done**) | 19 Oct 1995 [W]; Japan | SH-1 (SH7021), 16 MHz | custom, sprites and bitmaps, seal printer | uPD937 synthesiser | 512K | 11 cartridges [W] |
-| 113 | Super A'Can (Funtech, UMC) | 25 Oct 1995 [W, S]; Taiwan | 68000, 10.7 MHz; 6502 type | UM6618 | UM6619, 16 channels | 64K, 128K | 12 cartridges [S] |
+| 113 | Super A'Can (Funtech, UMC) (**done**) | 25 Oct 1995 [W, S]; Taiwan | 68000, 10.7 MHz; 6502 type | UM6618 | UM6619, 16 channels | 64K, 128K | 12 cartridges [S] |
 | 114 | Sawatte Pico (Sega) | unverified: 1996 [M with a question mark]; Japan | unknown | unknown | unknown | unknown | cartridge books |
 | 115 | Pippin @WORLD, Atmark (Apple, Bandai, Katz) | 1996 [W, M]; unverified: 28 Mar; Japan; US Sep 1996 | PowerPC 603, 66 MHz | Taos, Valkyrie type | Awacs type, 16 bit | 6M | CD-ROM, signed |
 | 116 | Nintendo 64 (Nintendo) | 23 Jun 1996 [W]; Japan; US Sep 1996; Europe Mar 1997 | VR4300, 93.75 MHz; RSP, 62.5 MHz | RDP | by the RSP, a DAC | 4M, 8M with the pack | cartridges to 64M; five copy-protection chips |
@@ -1190,7 +1190,7 @@ Where only the year is known, the system stands at the start of that year. Group
 110. Virtual Boy (Nintendo), 1995: group 18, done
 111. Jaguar CD (Atari), 1995: group 26, medium
 112. Loopy (Casio), 1995: group 28, done
-113. Super A'Can (Funtech, UMC), 1995: group 26, medium
+113. Super A'Can (Funtech, UMC), 1995: group 26, done
 114. Sawatte Pico (Sega), 1996: group 27, small
 115. Pippin @WORLD, Atmark (Apple, Bandai, Katz), 1996: group 31, large
 116. Nintendo 64 (Nintendo), 1996: group 32, very large

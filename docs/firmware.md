@@ -4876,3 +4876,14 @@ Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
 | | `gloopy_soundbank.bin` | `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37` | yes, CC0 |
 
 Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
+
+## Funtech Super A'Can (`supracan`)
+
+| Id | File | SHA-1 | Shipped |
+|---|---|---|---|
+| `supracan.boot` | `internal_68k.bin` (4K, MAME's set `supracan`) | `a8e75633662978d0a885f16a4ed0f898f278a10a` | no |
+| `supracan.sound1` | `internal_6502_1.bin` (8K) | `8bf17bf311afeb9974bee058ba63eef5e8b6f5c1` | no |
+| `supracan.sound2` | `internal_6502_2.bin` (8K) | `ab8f15506308b89d2f8ef01b88aa2595d4e1e779` | no |
+| `supracan.key` | `umc6650.bin` (16 bytes; not needed) | `f94805457976d60b91e8df18f9f49cccec77be78` | no |
+
+They go into `userdata/firmware/supracan/`.

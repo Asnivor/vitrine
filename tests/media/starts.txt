@@ -498,3 +498,4 @@ mangajuku design * : itself
 # Watara Supervision: a cartridge starts by itself
 svision cartridge * : itself
 loopy cartridge * : itself
+supracan cartridge * : itself

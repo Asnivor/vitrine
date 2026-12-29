@@ -6,6 +6,7 @@
 #include "devices/cpu/upd777/upd777.h"
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
+#include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
@@ -280,6 +281,9 @@ constexpr FolderWord kFolders[] = {
     {"neo geo pocket color", "ngp", "color"},
     {"snk neo geo pocket color", "ngp", "color"},
     {"loopy", "loopy"},
+    {"supracan", "supracan"},
+    {"super acan", "supracan"},
+    {"super a'can", "supracan"},
     {"casloopy", "loopy"},
     {"casio loopy", "loopy"},
     {"vmu", "vmu"},
@@ -1476,6 +1480,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "bin" && devices::is_loopy_cartridge(d)) {
     return {"loopy"};
   }
+  if (ext == "bin" && devices::is_super_acan_cartridge(d)) {
+    return {"supracan"};
+  }
   if (ext == "bin" && devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None) {
     return {"mangajuku"};
   }
@@ -2639,8 +2646,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 60> kKeptAsBin = {
-      "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
+  constexpr std::array<std::string_view, 61> kKeptAsBin = {
+      "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
       "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
       "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
       "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",

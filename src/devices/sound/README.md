@@ -54,6 +54,7 @@ blip_buf: a flat response to about 17 kHz, without blip_buf's built-in treble ro
 | `qsound/` | `QSound`: Capcom's QSound chip, sixteen voices with places and an echo (the CPS Changer) | MAME (BSD-3); see its README |
 | `vboy_vsu/` | `VboyVsu`: the Virtual Boy's sound, five wave voices and noise | Vitrine's own, from measurements by others; see its README |
 | `upd937/` | `Upd937`: NEC's uPD937, the 32 voices of Casio's small keyboards (the Loopy) | Gloopy (GPL-3.0); see its README |
+| `um6619/` | `Um6619Sampler`: the Super A'Can's sixteen voices and their timer | Funacan (GPL-3.0-or-later); see its README |
 | `t6w28/` | Toshiba T6W28: an SN76489's voices, with a loudness for each side (Neo Geo Pocket) |
 | `cdp1863/` | RCA CDP1863 tone generator |
 
