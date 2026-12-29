@@ -206,6 +206,8 @@ add_library(vitrine_devices STATIC
   storage/scsi/cdrom/scsi_cdrom.h
   storage/scsi/chain/scsi_chain.cpp
   storage/scsi/chain/scsi_chain.h
+  storage/scsi/controllers/mesh/mesh.cpp
+  storage/scsi/controllers/mesh/mesh.h
   storage/scsi/controllers/ncr53c96/ncr53c96.cpp
   storage/scsi/controllers/ncr53c96/ncr53c96.h
   storage/scsi/controllers/wd33c93/wd33c93.cpp
@@ -996,6 +998,26 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/drives/apple/cell_head.cpp
   storage/floppy/drives/apple/cell_head.h)
 
+# The Bandai Pippin's: the PowerPC 603, and Apple's chips round it.
+target_sources(vitrine_devices PRIVATE
+  cpu/ppc603/ppc603.h
+  cpu/ppc603/ppc603.inl
+  cpu/ppc603/ppc_decode.cpp
+  cpu/ppc603/ppc_decode.h
+  cpu/ppc603/ppc_disassembler.cpp
+  cpu/ppc603/ppc_disassembler.h
+  cpu/ppc603/ppc_float.cpp
+  cpu/ppc603/ppc_float.h
+  io/cuda/cuda.cpp
+  io/cuda/cuda.h
+  io/dbdma/dbdma.h
+  io/grand_central/grand_central.h
+  io/i2c_registers/i2c_registers.cpp
+  io/i2c_registers/i2c_registers.h
+  sound/awacs/awacs.h
+  video/taos/taos.cpp
+  video/taos/taos.h)
+
 # The VIC-20's chip: the 6560/6561 VIC (its picture, sound, light pen and pots).
 target_sources(vitrine_devices PRIVATE
   terminal/h19/h19.cpp
@@ -1610,6 +1632,14 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/easc/tests/easc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/cuda/tests/cuda_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/dbdma/tests/dbdma_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/grand_central/tests/grand_central_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/i2c_registers/tests/i2c_registers_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/awacs/tests/awacs_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/scsi/controllers/mesh/tests/mesh_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/taos/tests/taos_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/scsi/controllers/ncr53c96/tests/ncr53c96_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/dafb/tests/dafb_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/mdc824/tests/mdc824_tests.cpp

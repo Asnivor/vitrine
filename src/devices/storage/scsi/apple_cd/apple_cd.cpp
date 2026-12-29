@@ -82,7 +82,10 @@ std::uint8_t track_control(const optical::CdTrack& track) {
 
 } // namespace
 
-AppleCd::AppleCd(int id, std::uint32_t clock) : ScsiBusTarget(id, clock, optical::kDataSectorBytes) {
+AppleCd::AppleCd(int id, std::uint32_t clock) : AppleCd(id, clock, Speed{}) {}
+
+AppleCd::AppleCd(int id, std::uint32_t clock, const Speed& speed)
+    : ScsiBusTarget(id, clock, optical::kDataSectorBytes), speed_(speed) {
   set_attached(true);
 }
 
@@ -145,23 +148,38 @@ std::int32_t AppleCd::address() const {
 
 // ---- data ----
 
-// Three tenths of a second to find another place, and then the disc's own speed. The drive reads on into its buffer
-// meanwhile, so that blocks in order cost only what the computer has not given it time for.
+// The pickup gains speed and loses it again, so the time goes with the root of the distance.
+std::uint64_t AppleCd::seek_time(std::uint32_t lba) const {
+  constexpr std::uint64_t kWholeDisc = 333'000; // sectors
+  constexpr std::uint64_t kParts = 1000;
+  const std::uint64_t distance = (lba > head() ? lba - head() : head() - lba) / blocks_a_sector();
+  const std::uint64_t square = std::min(distance, kWholeDisc) * kParts * kParts / kWholeDisc;
+  std::uint64_t root = 0;
+  for (std::uint64_t bit = 512; bit != 0; bit /= 2) {
+    if ((root + bit) * (root + bit) <= square) {
+      root += bit;
+    }
+  }
+  const std::uint64_t microseconds =
+      speed_.nearest_ms * 1000ULL + (speed_.farthest_ms - speed_.nearest_ms) * root * 1000 / kParts;
+  return clock() * microseconds / 1'000'000;
+}
+
+// The time to find another place, and then the drive's speed. The drive reads on into its buffer meanwhile, so that
+// blocks in order cost only what the computer has not given it time for.
 std::uint64_t AppleCd::read_time(std::uint32_t lba, std::uint32_t blocks, std::uint64_t now) {
-  constexpr std::uint64_t kSeekTenths = 3;
-  constexpr std::uint64_t kBufferSectors = 32;
-  const std::uint64_t sector_time = clock() / kFramesASecond;
+  const std::uint64_t sector_time = clock() / (kFramesASecond * std::uint64_t{speed_.times});
   const std::uint64_t sectors = (blocks + blocks_a_sector() - 1) / blocks_a_sector();
   std::uint64_t delay = sectors * sector_time;
   if (lba == head() && read_ahead_from_ != 0) {
-    const std::uint64_t held = std::min((now - read_ahead_from_) / sector_time, kBufferSectors);
+    const std::uint64_t held = std::min((now - read_ahead_from_) / sector_time, std::uint64_t{speed_.buffer});
     delay = (sectors - std::min(held, sectors)) * sector_time;
     read_ahead_from_ += std::min(held, sectors) * sector_time;
     if (delay != 0) {
       read_ahead_from_ = now + delay;
     }
   } else {
-    delay += clock() * kSeekTenths / 10;
+    delay += seek_time(lba);
     read_ahead_from_ = now + delay;
   }
   return std::max<std::uint64_t>(delay, clock() / 1000);

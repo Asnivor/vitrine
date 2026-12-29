@@ -47,6 +47,7 @@ Shared video chips, timing devices and CRT presentation.
 | `ted7360/` | TED (MOS 7360/8360) |
 | `tms3556/` | TI TMS3556 video display processor |
 | `tms9918/` | TMS9918A video display processor |
+| `taos/` | Apple's Taos, the picture of the Bandai Pippin |
 | `toby/` | Apple's Macintosh II Video Card |
 | `tv_decoder/` | TV decoder |
 | `upd7220/` | NEC uPD7220 graphics display controller |

@@ -20,8 +20,19 @@ class AppleCd final : public ScsiBusTarget {
 public:
   static constexpr int kSampleRate = 44100;
 
+  // How fast the drive is. The first ones take three tenths of a second to find any place.
+  struct Speed {
+    std::uint32_t times = 1;         // of a disc's 75 sectors a second
+    std::uint32_t nearest_ms = 300;  // to a place close by
+    std::uint32_t farthest_ms = 300; // from one edge of the disc to the other
+    std::uint32_t buffer = 32;       // sectors
+  };
+  // The Matsushita CR-504 of the AppleCD 600i and the Pippin.
+  static constexpr Speed kQuadruple{.times = 4, .nearest_ms = 30, .farthest_ms = 400, .buffer = 120};
+
   // `clock`: what the times count, in hertz.
   AppleCd(int id, std::uint32_t clock);
+  AppleCd(int id, std::uint32_t clock, const Speed& speed);
 
   // The disc in the drive, or none. The drive itself is always there.
   void set_disc(const optical::CdImage* disc);
@@ -64,6 +75,9 @@ private:
   [[nodiscard]] std::uint32_t blocks_a_sector() const;
   [[nodiscard]] std::uint64_t read_time(std::uint32_t lba, std::uint32_t blocks, std::uint64_t now);
 
+  [[nodiscard]] std::uint64_t seek_time(std::uint32_t lba) const;
+
+  Speed speed_;
   const optical::CdImage* disc_ = nullptr;
   bool ejected_ = false;
   bool locked_ = false;               // PREVENT MEDIUM REMOVAL

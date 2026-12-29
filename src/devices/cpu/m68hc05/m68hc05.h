@@ -55,6 +55,9 @@ public:
   // Runs one instruction, or takes an interrupt, or lets a little time pass while the processor waits for one.
   void step() { cpu_.step(kSoftwareVector); }
 
+  // Pins that are inputs whatever the program sets, as Apple's own version of the chip has one (io/cuda).
+  void set_always_inputs(int port, std::uint8_t pins) { always_inputs_[static_cast<std::size_t>(port)] = pins; }
+
   // The one-second timer, which runs from the 32,768 Hz crystal.
   void tick_second() { one_second_ |= kSecondFlag; }
 
@@ -168,7 +171,7 @@ private:
       return;
     }
     if (address >= kDirections && address < kDirections + kPorts) {
-      directions_[address - kDirections] = value;
+      directions_[address - kDirections] = static_cast<std::uint8_t>(value & ~always_inputs_[address - kDirections]);
       put_port(address - kDirections);
       return;
     }
@@ -194,6 +197,7 @@ private:
   std::array<std::uint8_t, kRamSize> ram_{};
   std::array<std::uint8_t, kPorts> latches_{};
   std::array<std::uint8_t, kPorts> directions_{};
+  std::array<std::uint8_t, kPorts> always_inputs_{};
   std::uint8_t pll_ = 0;
   std::uint8_t timer_control_ = 0;
   std::uint8_t one_second_ = 0;

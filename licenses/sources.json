@@ -173,6 +173,17 @@
    "version": "2004"
   },
   {
+   "name": "DingusPPC",
+   "address": "https://github.com/dingusdev/dingusppc",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "82aa59be4a51fd1c891925433d8afe2f6477fb49",
+     "date": "2026-12-06"
+    }
+   ]
+  },
+  {
    "name": "ElectronFpga",
    "address": "https://github.com/hoglet67/ElectronFpga",
    "licence": "GPL-3.0",
@@ -421,6 +432,10 @@
     },
     {
      "commit": "9c3f2240e35a0ffd8dd2754f5b39397b8657418f",
+     "date": "2026-12-28"
+    },
+    {
+     "commit": "0e74339f6bc5557f66810dfd95a9894ed81238d3",
      "date": "2026-12-28"
     }
    ]

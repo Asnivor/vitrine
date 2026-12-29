@@ -5,6 +5,7 @@
 | Folder | What |
 |---|---|
 | `controllers/mb89352/` | Fujitsu MB89352 SCSI protocol controller (the X68000 SUPER and XVI) |
+| `controllers/mesh/` | Apple's MESH (the Bandai Pippin) |
 | `controllers/ncr53c96/` | NCR 53C96 SCSI controller (the Macintosh Quadra 700) |
 | `controllers/wd33c93/` | Western Digital WD33C93A SCSI bus interface controller (the Amiga 3000) |
 | `chain/` | Several targets on one bus: hard disks by ID and a CD-ROM drive |

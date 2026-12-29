@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause AND GPL-3.0-or-later
 // Copyright (c) R. Belmont, Olivier Galibert
-// Derived from: MAME @ db241df3f0 src/devices/bus/adb/adbhle.cpp, adbhlekeyboard.cpp, adbhlemouse.cpp
-// Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
+// Derived from: MAME @ db241df3f0 src/devices/bus/adb/adbhle.cpp, adbhlekeyboard.cpp, adbhlemouse.cpp; adbhlepippin.cpp
+// @ 0e74339f6b Modifications: SPDX-License-Identifier: GPL-3.0-or-later, Copyright (C) 2026 Vitrine contributors
 
 #include "devices/io/adb_gs/adb_gs_device.h"
 
@@ -283,9 +283,17 @@ void AdbGsDevice::command_received(std::uint64_t time) {
       // A random address, so that two devices at one address collide and can be told apart.
       const bool feedback = (random_ & 1) != 0;
       random_ = static_cast<std::uint8_t>((random_ >> 1) ^ (feedback ? 0xB8 : 0));
-      sending_ = {static_cast<std::uint8_t>(0x40 | (requests_enabled_ ? 0x20 : 0) | (random_ & 0x0F)), handler_};
+      sending_[0] = static_cast<std::uint8_t>(0x40 | (requests_enabled_ ? 0x20 : 0) | (random_ & 0x0F));
+      sending_[1] = handler_;
+      sending_bytes_ = 2;
       action_ = Action::Talk;
-    } else if (talk(reg, sending_)) {
+    } else if (const std::size_t bytes = talk_long(reg, sending_); bytes != 0) {
+      sending_bytes_ = static_cast<std::uint8_t>(bytes);
+      action_ = Action::Talk;
+    } else if (Register data{}; talk(reg, data)) {
+      sending_[0] = data[0];
+      sending_[1] = data[1];
+      sending_bytes_ = 2;
       action_ = Action::Talk;
     }
   }
@@ -327,13 +335,17 @@ void AdbGsDevice::listen_address() {
       address_ = address;
     }
     break;
-  default: // a self test, an activator, or a kind this device is not
+  default: // a self test, an activator, or a kind
+    if (received_[1] != handler_ && accepts_handler(received_[1])) {
+      handler_ = received_[1];
+      handler_changed();
+    }
     break;
   }
 }
 
 void AdbGsDevice::sync_state(emu::StateArchive& archive) {
-  archive.section("ADB device", 1, [&] {
+  archive.section("ADB device", 2, [&] {
     archive.sync("Address", address_);
     archive.sync("Handler", handler_);
     archive.sync("Phase", phase_);
@@ -348,6 +360,7 @@ void AdbGsDevice::sync_state(emu::StateArchive& archive) {
     archive.sync("Random", random_);
     archive.sync_array("Received", std::span(received_));
     archive.sync_array("Sending", std::span(sending_));
+    archive.sync("SendingBytes", sending_bytes_);
     archive.sync("Edge", edge_);
     archive.sync("LastLow", last_low_);
     archive.sync("LastBit", last_bit_);
@@ -356,7 +369,7 @@ void AdbGsDevice::sync_state(emu::StateArchive& archive) {
     archive.sync("RequestEnds", request_ends_);
     sync_device(archive);
   });
-  if (archive.is_reading() && (bits_ > 16 || cell_ > stop_cell())) {
+  if (archive.is_reading() && (bits_ > 16 || sending_bytes_ > kLongest || cell_ > stop_cell())) {
     throw emu::StateError("ADB device state out of range");
   }
 }
@@ -490,6 +503,60 @@ void AdbGsMouse::sync_device(emu::StateArchive& archive) {
   archive.sync("Button", button_);
   archive.sync("SentButton", sent_button_);
   archive.sync("SendingButton", sending_button_);
+}
+
+// ---- the Pippin's pad ----
+
+bool AdbPippinPad::talk(int reg, Register& data) {
+  if (reg != 0 || !wants_service()) {
+    return false;
+  }
+  sending_dx_ = std::clamp(dx_, -64, 63);
+  sending_dy_ = std::clamp(dy_, -64, 63);
+  sending_buttons_ = buttons_;
+  data[0] = static_cast<std::uint8_t>(((buttons_ & kLeftShoulder) != 0 ? 0 : 0x80) | (sending_dy_ & 0x7F));
+  data[1] = static_cast<std::uint8_t>(((buttons_ & kRightShoulder) != 0 ? 0 : 0x80) | (sending_dx_ & 0x7F));
+  return true;
+}
+
+std::size_t AdbPippinPad::talk_long(int reg, std::span<std::uint8_t> data) {
+  Register first{};
+  if (handler() != kAllButtons || !talk(reg, first)) {
+    return 0;
+  }
+  data[0] = first[0];
+  data[1] = first[1];
+  data[2] = static_cast<std::uint8_t>(~buttons_ >> 8);
+  data[3] = static_cast<std::uint8_t>(0xF8 | ((~buttons_ >> 4) & 7));
+  return 4;
+}
+
+void AdbPippinPad::talk_done(int reg, bool success) {
+  if (reg == 0 && success) {
+    dx_ -= sending_dx_;
+    dy_ -= sending_dy_;
+    sent_buttons_ = sending_buttons_;
+    report_ = false;
+  }
+}
+
+void AdbPippinPad::flush() {
+  dx_ = dy_ = sending_dx_ = sending_dy_ = 0;
+  sent_buttons_ = sending_buttons_ = buttons_;
+  report_ = false;
+}
+
+bool AdbPippinPad::accepts_handler(std::uint8_t handler) const { return handler == 1 || handler == kAllButtons; }
+
+void AdbPippinPad::sync_device(emu::StateArchive& archive) {
+  archive.sync("DX", dx_);
+  archive.sync("DY", dy_);
+  archive.sync("SendingDX", sending_dx_);
+  archive.sync("SendingDY", sending_dy_);
+  archive.sync("Buttons", buttons_);
+  archive.sync("SentButtons", sent_buttons_);
+  archive.sync("SendingButtons", sending_buttons_);
+  archive.sync("Report", report_);
 }
 
 } // namespace vitrine::devices

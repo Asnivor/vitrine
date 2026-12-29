@@ -12,8 +12,12 @@ Shared input, output and bus-controller devices.
 | `apple_rtc/` | Apple 343-0042 clock and battery RAM |
 | `barcode/` | Barcodes: their check sums and bars, and the lead of Epoch's Barcode Battler II |
 | `cia6526/` | MOS 6526/8521 complex interface adapter |
+| `cuda/` | Apple's Cuda: the Desktop Bus, an I2C bus, clock and parameter RAM of later Macintoshes and the Pippin |
+| `dbdma/` | A channel of Apple's descriptor-based DMA |
 | `f018/` | CSG F018 "DMAgic", the Commodore 65's DMA controller |
+| `grand_central/` | The interrupt controller of Apple's Grand Central |
 | `hd63450/` | Hitachi HD63450 (MC68450) DMA controller |
+| `i2c_registers/` | A chip of byte registers on an I2C bus |
 | `i80130/` | Intel 80130 operating system processor: its interrupt controller, timers and baud rate generator |
 | `i80186_peripherals/` | The 80186's own interrupt controller, timers, DMA channels and chip selects |
 | `i8042/` | Intel 8042 as the PC AT's keyboard controller, and the keyboard |

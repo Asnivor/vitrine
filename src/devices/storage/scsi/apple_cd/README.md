@@ -20,8 +20,10 @@ It is a target on the bus's lines (`../bus_target`), over a disc image (`../../o
 
 Times are the disc's own, in BCD, from two seconds before the first track.
 
-**Speed:** three tenths of a second to find another place, then 75 sectors a second. The drive reads on into 64 KB of
-buffer, so reads in order wait only for what is not there yet.
+**Speed:** as a `Speed` says: how many times 75 sectors a second, how long the head takes to the next track and across
+the disc (between them by the root of the distance), and the buffer. The usual one is the AppleCD SC's: single speed, three
+tenths of a second for any distance, 32 sectors. `kQuadruple` is a drive of 1996, such as the Pippin's. The drive reads on
+into its buffer, so reads in order wait only for what is not there yet.
 
 ## Origin
 
@@ -33,7 +35,7 @@ disc's.
 
 - CD scan (CD) plays from the place given at the normal speed.
 - The front panel's volume wheel, headphones and eject button.
-- The AppleCD 300's double speed and its SCSI-2 audio commands.
+- The AppleCD 300's SCSI-2 audio commands.
 
 ## Tests
 

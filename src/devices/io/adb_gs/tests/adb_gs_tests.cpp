@@ -55,7 +55,7 @@ public:
     hold(false, request ? 235 : 35);
     return request;
   }
-  std::optional<std::vector<std::uint8_t>> talk(std::uint8_t value) {
+  std::optional<std::vector<std::uint8_t>> talk(std::uint8_t value, std::size_t length = 2) {
     command(value);
     if (!wait_for(true, 260)) {
       return std::nullopt;
@@ -69,11 +69,11 @@ public:
         break;
       }
     }
-    REQUIRE(bits.size() == 18); // a start bit, sixteen, and a stop bit
+    REQUIRE(bits.size() == length * 8 + 2); // a start bit, the bytes, and a stop bit
     CHECK(bits.front());
     CHECK_FALSE(bits.back());
-    std::vector<std::uint8_t> bytes(2);
-    for (std::size_t i = 0; i < 16; ++i) {
+    std::vector<std::uint8_t> bytes(length);
+    for (std::size_t i = 0; i < length * 8; ++i) {
       bytes[i / 8] = static_cast<std::uint8_t>((bytes[i / 8] << 1) | (bits[i + 1] ? 1 : 0));
     }
     hold(false, 300);
@@ -231,4 +231,20 @@ TEST_CASE("ADB keyboard state resumes queued transitions after restore", "[adb_g
   CHECK(restored_bus.talk(0x2C) == std::vector<std::uint8_t>{0x10, 0x11});
   CHECK(bus.talk(0x2C) == std::vector<std::uint8_t>{0x12, 0xFF});
   CHECK(restored_bus.talk(0x2C) == std::vector<std::uint8_t>{0x12, 0xFF});
+}
+
+TEST_CASE("The Pippin's pad is a mouse of two buttons, until a program asks for all of them", "[adb_gs]") {
+  AdbPippinPad pad;
+  Bus bus({&pad});
+  pad.move(5, -3);
+  pad.set_buttons(AdbPippinPad::kLeftShoulder | AdbPippinPad::kRed);
+  CHECK(bus.talk(0x3C) == std::vector<std::uint8_t>{0x7D, 0x85});
+  CHECK_FALSE(bus.talk(0x3C)); // nothing new
+  bus.listen(0x3B, 0x63, 0x46);
+  pad.set_buttons(AdbPippinPad::kRed);
+  CHECK(bus.talk(0x3C, 4) == std::vector<std::uint8_t>{0x80, 0x80, 0xBF, 0xFF});
+  pad.set_buttons(AdbPippinPad::kGreen | AdbPippinPad::kCircle);
+  const auto both = bus.talk(0x3C, 4);
+  REQUIRE(both);
+  CHECK((*both)[2] == 0x7F);
 }

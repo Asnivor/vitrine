@@ -2,6 +2,14 @@ MAME src/mame/apple/mac128.cpp
 license:BSD-3-Clause
 copyright-holders:R. Belmont, O. Galibert
 
+MAME src/mame/apple/pippin.cpp, bandit.cpp, athensprime.cpp, dbdma.cpp, heathrow.cpp, cuda.cpp, awacs_macrisc.cpp and src/devices/bus/adb/adbhlepippin.cpp
+license:BSD-3-Clause
+copyright-holders:R. Belmont
+
+MAME src/mame/apple/mesh.cpp
+license:BSD-3-Clause
+copyright-holders:R. Belmont, Olivier Galibert
+
 MAME src/devices/bus/nscsi/cd.cpp
 license:BSD-3-Clause
 copyright-holders:Olivier Galibert
