@@ -8,6 +8,7 @@
 #pragma once
 
 #include "cores/exl100/cassette.h"
+#include "cores/exl100/disk_unit.h"
 #include "devices/cpu/tms7000/tms7000.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/tms5220/tms5220_clocked.h"
@@ -82,6 +83,9 @@ public:
   [[nodiscard]] bool cartridge_loaded() const { return !cart_.empty(); }
   [[nodiscard]] const std::vector<std::uint8_t>& cartridge() const { return cart_; }
 
+  // The Exeldisk, if one is plugged in.
+  [[nodiscard]] DiskUnit* disk_unit() { return disk_unit_ ? &*disk_unit_ : nullptr; }
+
   // ---- the display, sound and the rest, for the core ----
   [[nodiscard]] const devices::Tms3556& video() const { return video_; }
   [[nodiscard]] devices::Tms3556& video() { return video_; }
@@ -139,6 +143,7 @@ private:
   std::int64_t transmit(Transmitter& t, devices::Tms7000Line line, int channel, bool stick);
   void speech_at(std::int64_t absolute_cycle);
   void set_speaker(bool high, std::int64_t absolute_cycle);
+  [[nodiscard]] bool page_line() const { return (main_port_b_ & 0x04) != 0; }
   [[nodiscard]] std::uint8_t cart_byte(std::uint16_t address) const;
   [[nodiscard]] std::uint8_t exeltel_window_read(std::uint16_t address) const;
   static std::int64_t microseconds_to_cycles(std::uint32_t microseconds);
@@ -154,6 +159,7 @@ private:
   std::vector<std::uint8_t> system_rom_;
   std::vector<std::uint8_t> speech_rom_;
   std::vector<std::uint8_t> cart_;
+  std::optional<DiskUnit> disk_unit_;
 
   MainLink main_link_{this};
   SubLink sub_link_{this};

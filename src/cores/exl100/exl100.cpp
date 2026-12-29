@@ -9,6 +9,7 @@
 #include "common/hash.h"
 #include "cores/exl100/keyboard.h"
 #include "cores/exl100/machine.h"
+#include "cores/shared/slot_bay.h"
 #include "devices/cpu/tms7000/tms7000_disassembler.h"
 
 #include <array>
@@ -33,6 +34,7 @@ public:
   static constexpr std::size_t kNoButton = std::numeric_limits<std::size_t>::max();
   static constexpr std::size_t kCartSlot = 0;
   static constexpr std::size_t kTapeSlot = 1;
+  static constexpr std::size_t kDiskSlots = 2; // the first drive's
 
   explicit Exl100(const CoreCreateParams& params)
       : board_(params),
@@ -51,6 +53,12 @@ public:
       }
     }
     board_.cassette().configure(kTapeSlot, controls_);
+    if (auto* unit = board_.disk_unit()) {
+      unit->attach(disk_bay_);
+      for (const MediaSlot& slot : disk_bay_.slots()) {
+        slots_.push_back(slot);
+      }
+    }
   }
 
   const ControllerDefinition& controller() const override { return controls_; }
@@ -274,7 +282,7 @@ public:
     if (slot == kTapeSlot) {
       return board_.cassette().add(image, std::move(name));
     }
-    throw std::runtime_error("no such media slot");
+    return disk_bay_.add(slot - kDiskSlots, std::move(image), std::move(name));
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (slot == kCartSlot) {
@@ -287,7 +295,9 @@ public:
     }
     if (slot == kTapeSlot) {
       board_.cassette().select(index);
+      return;
     }
+    disk_bay_.select(slot - kDiskSlots, index);
   }
   void remove(std::size_t slot, std::size_t index) override {
     if (slot == kCartSlot) {
@@ -300,7 +310,9 @@ public:
     }
     if (slot == kTapeSlot) {
       board_.cassette().remove(index);
+      return;
     }
+    disk_bay_.remove(slot - kDiskSlots, index);
   }
   std::vector<std::string> queue(std::size_t slot) const override {
     if (slot == kCartSlot) {
@@ -309,7 +321,7 @@ public:
     if (slot == kTapeSlot) {
       return board_.cassette().names();
     }
-    return {};
+    return disk_bay_.queue(slot - kDiskSlots);
   }
   std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == kCartSlot) {
@@ -318,13 +330,19 @@ public:
     if (slot == kTapeSlot) {
       return board_.cassette().current();
     }
-    return std::nullopt;
+    return disk_bay_.current(slot - kDiskSlots);
   }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == kTapeSlot) {
       return board_.cassette().written(index);
     }
-    return std::nullopt;
+    return slot >= kDiskSlots ? disk_bay_.written(slot - kDiskSlots, index) : std::nullopt;
+  }
+  std::optional<bool> write_protected(std::size_t slot) const override {
+    return slot >= kDiskSlots ? disk_bay_.write_protected(slot - kDiskSlots) : std::nullopt;
+  }
+  bool set_write_protected(std::size_t slot, bool on) override {
+    return slot >= kDiskSlots && disk_bay_.set_write_protected(slot - kDiskSlots, on);
   }
   bool seek(std::size_t slot, std::size_t position) override {
     return slot == kTapeSlot && board_.cassette().seek(position);
@@ -357,6 +375,12 @@ public:
       return static_cast<TapeDeckStatus*>(&board_.cassette());
     case OnScreenKeyboard::kId:
       return static_cast<OnScreenKeyboard*>(this);
+    case DriveActivity::kId:
+      return board_.disk_unit() != nullptr ? static_cast<DriveActivity*>(&board_.disk_unit()->station()) : nullptr;
+    case DiskInfo::kId:
+      return board_.disk_unit() != nullptr ? static_cast<DiskInfo*>(&board_.disk_unit()->station()) : nullptr;
+    case DriveLight::kId:
+      return board_.disk_unit() != nullptr ? static_cast<DriveLight*>(&board_.disk_unit()->station()) : nullptr;
     default:
       return nullptr;
     }
@@ -378,6 +402,7 @@ private:
   std::array<std::size_t, 64> key_button_{};
   std::array<std::array<std::size_t, exl100::kStickContacts.size()>, 2> stick_button_{};
   Machine board_;
+  SlotBay disk_bay_;
   std::vector<MediaSlot> slots_{{"cart", "Cartridge", {"rom", "bin"}}, {"tape", "Cassette", {"wav", "csw", "k7"}}};
   MediaQueue<std::vector<std::uint8_t>> cartridges_;
   SystemBusDomain system_bus_;
@@ -399,6 +424,10 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "");
+    presets.push_back({"exl100-disk",
+                       "EXL 100 with an Exeldisk",
+                       "The EXL 100 with Exelvision's disk drive, which starts ExelDOS.",
+                       {{"model", std::string("EXL100")}, {"disk_unit", std::string("200")}}});
     return presets;
   }
 
@@ -423,8 +452,8 @@ public:
   [[nodiscard]] std::span<const vitrine::emu::ModelParts> parts() const override {
     static constexpr vitrine::emu::ModelParts kParts[] = {
         {"", "Texas Instruments TMS7020, 2.46 MHz", "Texas Instruments TMS3556", "Texas Instruments TMS5220 speech",
-         "34K", "cassette, cartridge"},
-        {"Exeltel", "Texas Instruments TMS7040, 2.46 MHz", "", "", "64K", "cartridge"},
+         "34K", "cassette, cartridge, 3.5-inch disks"},
+        {"Exeltel", "Texas Instruments TMS7040, 2.46 MHz", "", "", "64K", "cartridge, 3.5-inch disks"},
     };
     return kParts;
   }
@@ -435,6 +464,13 @@ public:
                       {{"EXL100", "Exelvision EXL 100"}, {"Exeltel", "Exelvision Exeltel"}});
       schema.add_enum("bios", "Exeltel system ROM", "The Exeltel's built-in system ROM: French v1.4 or Spanish (Amper).",
                       "FR", {{"FR", "French v1.4"}, {"ES", "Spanish (Amper)"}});
+      schema.add_enum("disk_unit", "Exeldisk",
+                      "Exelvision's disk drive with its 40K of memory, by the version of its ROM.", "none",
+                      {{"none", "Not plugged in"},
+                       {"200", "ROM 2.00"},
+                       {"150", "ROM 1.50"},
+                       {"131", "ROM 1.31"},
+                       {"120", "ROM 1.20"}});
       return schema;
     }();
     return kSync;
@@ -458,11 +494,9 @@ public:
          "Exeltel TMS7042 I/O processor internal ROM (rebuilt from the TMS7041 at load)",
          false,
          {{"8452849df7eac8a89cf03ee98e2306047c1c4c38", 4096,
-           "exeltel_7042.bin (address-swapped TMS7041 dump, un-swapped at load)",
-           KnownDump::Status::Acceptable},
+           "exeltel_7042.bin (address-swapped TMS7041 dump, un-swapped at load)", KnownDump::Status::Acceptable},
           {"b71d545664a974d8ad39bdf600c5b9884c3efab6", 4096,
-           "exl100_7041.bin (good TMS7041, rebuilt as a TMS7042 at load)",
-           KnownDump::Status::Acceptable}}},
+           "exl100_7041.bin (good TMS7041, rebuilt as a TMS7042 at load)", KnownDump::Status::Acceptable}}},
         {"exl100.exeltel.fr",
          "Exeltel French system ROM v1.4",
          false,
@@ -475,6 +509,22 @@ public:
          "Exeltel system speech ROM (TMS6100)",
          false,
          {{"03863087a071b8f22d36a52d18243f1c33e17ff7", 16384, "cm62312.bin"}}},
+        {"exl100.exeldisk.200",
+         "Exeldisk ROM 2.00",
+         false,
+         {{"16926a7b370ed5df879a0f16c3afa339228de4eb", 8192, "exeldisk_200.rom"}}},
+        {"exl100.exeldisk.150",
+         "Exeldisk ROM 1.50",
+         false,
+         {{"c1020ef723b78bf186bd13e726ea2c4f13e303e5", 8192, "exeldisk_150.rom"}}},
+        {"exl100.exeldisk.131",
+         "Exeldisk ROM 1.31",
+         false,
+         {{"4b69de67548d1f8492a9ad2b4675111a920d7fb2", 8192, "exeldisk_131.rom"}}},
+        {"exl100.exeldisk.120",
+         "Exeldisk ROM 1.20",
+         false,
+         {{"52ae0530b035f7f3abb257193ac5a78e75130279", 8192, "exeldisk_120.rom"}}},
         {"exl100.basic",
          "ExelBASIC cartridge (32K), put in for a tape that is started",
          false,

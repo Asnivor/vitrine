@@ -400,6 +400,8 @@ vitrine_target_defaults(vitrine_ti99)
 add_library(vitrine_exl100 STATIC
   exl100/cassette.cpp
   exl100/cassette.h
+  exl100/disk_unit.cpp
+  exl100/disk_unit.h
   exl100/exl100.cpp
   exl100/exl100.h
   exl100/k7_format.cpp

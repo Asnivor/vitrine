@@ -27,6 +27,7 @@
 #include "devices/storage/floppy/formats/cortex_dsk/cortex_dsk.h"
 #include "devices/storage/floppy/formats/cpm/cpm_disks.h"
 #include "devices/storage/floppy/controllers/poly_mini/poly_mini.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/d81/d81.h"
 #include "devices/storage/floppy/formats/d88/d88.h"
@@ -659,6 +660,8 @@ const auto kFormats = std::to_array<Format>({
     Format{"profi", "PRO (Profi CP/M)", Kind::Disk, "pro img", "zxspectrum", whole<profi_sectors, kContents>,
            "it has a CP/M directory at its start"},
     Format{"partner", "CPM (Partner 01.01)", Kind::Disk, "cpm", "radio86rk", nullptr, ""},
+    Format{"exeldos", "FD (ExelDOS)", Kind::Disk, "fd", "exl100", [](Data d, std::uint64_t size) {
+             return devices::is_exeldos_disk(d, size) ? kContents : kNo; }, "it begins with ExelDOS's marks"},
     Format{"nasdos", "DSK (NAS-DOS)", Kind::Disk, "dsk img", "nascom", [](Data d, std::uint64_t size) {
              return devices::is_nas_dos_disk(d, size) ? kContents : kNo; }, "its directory is NAS-DOS's"},
     Format{"nascomcpm", "DSK (Nascom CP/M)", Kind::Disk, "dsk img", "nascom", [](Data d, std::uint64_t size) {

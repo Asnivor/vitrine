@@ -1001,6 +1001,10 @@ file can also be chosen by hand for any id.
 | `exl100.exeltel.fr` | Exeltel French system ROM v1.4 | optional | no | `exeltel14.bin`, 65536, `2cb4c784fba3aec52770999bb99a9a303269bf89`, `52a80dd4`, ideal |
 | `exl100.exeltel.es` | Exeltel Spanish system ROM (Amper) | optional | no | `amper.bin`, 65536, `3bff16542f8ac55b9841084ea38034132459facb`, `45af256c`, ideal |
 | `exl100.speech` | Exeltel system speech ROM (TMS6100) | optional | no | `cm62312.bin`, 16384, `03863087a071b8f22d36a52d18243f1c33e17ff7`, `93b817de`, ideal |
+| `exl100.exeldisk.200` | Exeldisk ROM 2.00 | optional | no | `exeldisk_200.rom`, 8192, `16926a7b370ed5df879a0f16c3afa339228de4eb`, `43c701f8`, ideal |
+| `exl100.exeldisk.150` | Exeldisk ROM 1.50 | optional | no | `exeldisk_150.rom`, 8192, `c1020ef723b78bf186bd13e726ea2c4f13e303e5`, `e0546cf7`, ideal |
+| `exl100.exeldisk.131` | Exeldisk ROM 1.31 | optional | no | `exeldisk_131.rom`, 8192, `4b69de67548d1f8492a9ad2b4675111a920d7fb2`, `704f1a6d`, ideal |
+| `exl100.exeldisk.120` | Exeldisk ROM 1.20 | optional | no | `exeldisk_120.rom`, 8192, `52ae0530b035f7f3abb257193ac5a78e75130279`, `c40adb48`, ideal |
 | `exl100.basic` | ExelBASIC cartridge (32K), put in for a tape that is started | optional | no | `exelbasic.bin`, 32256, `96b02b357f647be250603367091055ae7b8b5cc0`, `1e92fe55`, ideal |
 
 ## Commodore CBM-II (`cbm2`)

@@ -250,6 +250,7 @@ to 64 MB. They have been tried so:
 | MDOS | the Didaktik 40 and 80's D40 and D80 | yes |
 | TRSDOS | the TRS-80's, single and double density: TRSDOS 2.3 and 6, LDOS, DOSPLUS, MULTIDOS and NEWDOS/80, and the Model III's TRSDOS 1.3 | yes, but not TRSDOS 1.3 |
 | Sega Disk BASIC | the SF-7000's SF7 | no |
+| ExelDOS | the EXL 100's Exeldisk's (FD, TD0) | no |
 | NAS-DOS | the Nascom 2's (DSK), each side by itself | no |
 | System 88 | PolyMorphic's Poly-8813's (PM), with its directories | no |
 | Lynx | the Camputers Lynx's own disks (LDF) | no |

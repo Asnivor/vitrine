@@ -12,6 +12,7 @@
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
@@ -1704,6 +1705,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "msa" && d.size() >= 2 && d[0] == 0x0E && d[1] == 0x0F) {
     return {"atarist"};
   }
+  if ((ext == "fd" || ext == "img") && devices::is_exeldos_disk(d, size)) {
+    return {"exl100"};
+  }
   // A Nascom 2's: NAS-DOS's by its directory, CP/M's by the mark on a system disk, or a size that nothing else has.
   constexpr std::uint64_t kNascomCpmSide = 77 * 10 * 512;
   if ((ext == "dsk" || ext == "img") && (devices::is_nas_dos_disk(d, size) || size == kNascomCpmSide ||
@@ -2451,6 +2455,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "poly88" && (ext == "pm" || ext == "pms")) {
     return "poly-8813";
   }
+  if (core == "exl100" && (ext == "fd" || ext == "img" || ext == "td0")) {
+    return "exl100-disk";
+  }
   if (core == "nascom" && (ext == "dsk" || ext == "img")) {
     return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";
   }
@@ -2792,6 +2799,10 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
   }
   const auto folder = folder_core(path);
   auto cores = cores_by_contents(ext, start, size);
+  constexpr std::uint64_t kLargestTeledisk = 1'000'000; // of the disks looked for; it has to be unpacked to be known
+  if (cores.empty() && ext == "td0" && size < kLargestTeledisk && !devices::exeldos_sectors(whole_file(path)).empty()) {
+    cores = {"exl100"};
+  }
   if (cores.empty() ? entry->cores == std::vector<std::string>{"atarist"} : cores.front() == "atarist") {
     // The TT's and the Falcon's disks are an ST's in every byte but the program: TOSEC's names say which, or the folder.
     const auto low = lower(name);

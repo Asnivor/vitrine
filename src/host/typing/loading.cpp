@@ -7,6 +7,7 @@
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
+#include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/amsdos/amsdos.h"
@@ -2085,6 +2086,40 @@ std::string nascom_disk(Bytes data) {
                                                                                    : "]D\n");
 }
 
+// An ExelDOS disk, at the DOS's prompt: nothing if its INIT.SYS runs a program; the one program it has, a game in machine
+// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files.
+std::string exeldos_disk(Bytes data) {
+  const auto disk = devices::exeldos_sectors(data);
+  if (disk.empty()) {
+    return "";
+  }
+  const auto files = devices::exeldos_files(disk);
+  const auto named = [&](std::string_view name, std::string_view extension) {
+    return std::ranges::find_if(files,
+                                [&](const auto& file) { return file.name == name && file.extension == extension; });
+  };
+  if (const auto init = named("INIT", "SYS"); init != files.end()) {
+    const auto lines = devices::exeldos_read(disk, *init);
+    if (!std::ranges::search(lines, std::string_view("RUN="), {}, {}, [](char c) {
+           return static_cast<std::uint8_t>(c);
+         }).empty()) {
+      return "";
+    }
+  }
+  const auto only = [&](std::string_view extension) {
+    const auto is = [&](const auto& file) { return file.extension == extension; };
+    return std::ranges::count_if(files, is) == 1 ? std::ranges::find_if(files, is)->name : std::string();
+  };
+  const std::string prompt = "~900";
+  if (const auto name = only("BIN"); !name.empty() && named("EXEC", "OBJ") != files.end()) {
+    return prompt + "EXEC " + name + "\n";
+  }
+  if (const auto name = only("BAS"); !name.empty()) {
+    return prompt + "ROM 4\n~200\nLOAD {SHIFT}{3}100." + name + ".BAS{SHIFT}{3}\n~900\nRUN\n";
+  }
+  return prompt + "DIR\n";
+}
+
 // A Nascom's .cas: machine code, which the monitor's R reads, or a program for the ROM BASIC, behind BASIC's own
 // header. The text after the last block is what starts it ("E1000"); without one the first block's address does.
 std::string nascom_tape(Bytes data) {
@@ -2619,6 +2654,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "primo" && one_of(ext, "d64 g64")) { // the ROM with CDOS starts it when BRK is held at a reset
     return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";
+  }
+  if (core == "exl100" && (dump || one_of(ext, "fd td0"))) {
+    return exeldos_disk(data);
   }
   if (core == "nascom" && one_of(ext, "dsk img")) {
     return nascom_disk(data);

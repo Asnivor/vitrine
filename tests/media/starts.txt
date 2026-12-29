@@ -342,6 +342,8 @@ c65 program p00 prg : itself
 mega65 program p00 prg : itself
 atom program atm : itself
 z1013 tape tap z13 z80 : itself
+exl100 disk1 fd td0 hfe mfm scp raw hxcstream ipf ctr : by its contents
+exl100 disk2 fd td0 hfe mfm scp raw hxcstream ipf ctr : never, the machine starts from drive A
 exl100 tape * : never, on an Exeltel, which has no BASIC to load it with; an EXL 100's have a script
 z1013 tape csw wav : never, the monitor wants the addresses typed that only the tape's own header has
 trs80 disk dmk dsk jv1 jv3 : itself

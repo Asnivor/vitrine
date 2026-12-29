@@ -42,6 +42,11 @@ Machine::Machine(const emu::CoreCreateParams& params)
       // and the 7041 keyboard infrared decoder rejected every frame (no key reached the menu).
       sub_(sub_link_, sub_variant_, 2) {
   load_firmware(params);
+  const std::string disk_rom = params.sync_settings.get_string("disk_unit");
+  if (disk_rom != "none") {
+    disk_unit_.emplace(
+        load_rom(params, ("exl100.exeldisk." + disk_rom).c_str(), DiskUnit::kRomSize, "the Exeldisk's ROM"), kCpuHz);
+  }
   synth_.set_rates(kCpuHz, emu::kAudioSampleRate);
   speech_.emplace(speech_rom_, speech_clock_hz_, kCpuHz);
   reset(true);
@@ -95,8 +100,14 @@ void Machine::reset(bool power) {
   if (speech_) {
     speech_->reset();
   }
+  if (disk_unit_) {
+    disk_unit_->reset();
+  }
   if (power) {
     ram_.fill(0);
+    if (disk_unit_) {
+      disk_unit_->power_on();
+    }
     video_.power_on();
   } else {
     video_.reset();
@@ -144,6 +155,9 @@ void Machine::run_frame(const std::array<std::uint8_t, 8>& key_rows, const std::
     tick_video_to(std::min({main_time_, sub_time_, frame_end_}));
   }
   tick_video_to(frame_end_);
+  if (disk_unit_) {
+    disk_unit_->catch_up(frame_end_);
+  }
   advance_transmitters(frame_end_);
   speech_->end_frame(kCyclesPerFrame, synth_);
   cassette_.advance(frame_end_);
@@ -330,6 +344,11 @@ std::uint8_t Machine::peek_bus(std::uint16_t address) const {
   if (address < 0x0100) {
     return main_.ram_at(address);
   }
+  if (disk_unit_) {
+    if (const auto value = disk_unit_->read(address, page_line())) {
+      return *value;
+    }
+  }
   if (address >= 0x0200 && address <= 0x7fff) {
     if (exeltel_) {
       return exeltel_window_read(address);
@@ -348,7 +367,7 @@ std::uint8_t Machine::peek_bus(std::uint16_t address) const {
   if (address == 0x0130) {
     return mailbox_wx319_;
   }
-  return 0;
+  return address >= 0x8000 ? 0xff : 0;
 }
 
 void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
@@ -356,6 +375,9 @@ void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
     if (address < main_.ram_size()) {
       main_.set_ram(address, value);
     }
+    return;
+  }
+  if (disk_unit_ && disk_unit_->write(address, value, page_line())) {
     return;
   }
   if (address >= 0xc000 && address <= 0xc7ff) {
@@ -366,6 +388,16 @@ void Machine::poke_bus(std::uint16_t address, std::uint8_t value) {
 // ---- the two CPUs' buses and ports ----
 
 std::uint8_t Machine::main_read(std::uint16_t address) {
+  if (disk_unit_) {
+    if (DiskUnit::decodes_port(address)) {
+      return disk_unit_->read_port(address, current_cycle_);
+    }
+    if (address >= 0x0200) {
+      if (const auto value = disk_unit_->read(address, page_line())) {
+        return *value;
+      }
+    }
+  }
   if (address >= 0x0200 && address <= 0x7fff) {
     if (exeltel_) {
       return exeltel_window_read(address);
@@ -396,11 +428,19 @@ std::uint8_t Machine::main_read(std::uint16_t address) {
   // into 0xFF. Until that is understood the read side is left out (docs/exl100.md, open items): the
   // bits only ever clear, and pages 0-7 all select a half of the system ROM by B2.
   default:
-    return exeltel_ ? 0xff : 0;
+    // Nothing there: the bus floats high (ExelDOS tells an EXL 100 by the FF at F006).
+    return exeltel_ || address >= 0x8000 ? 0xff : 0;
   }
 }
 
 void Machine::main_write(std::uint16_t address, std::uint8_t value) {
+  if (disk_unit_) {
+    if (DiskUnit::decodes_port(address)) {
+      disk_unit_->write_port(address, value, current_cycle_);
+    } else if (address >= 0x0200 && disk_unit_->write(address, value, page_line())) {
+      return;
+    }
+  }
   if (exeltel_) {
     if (address == 0x0138) {
       page_latch1_ = false;
@@ -445,6 +485,9 @@ std::uint8_t Machine::main_port_in(int port) {
     }
     if (!cassette_.input(current_cycle_)) {
       data |= 0x10; // the cassette input is low
+    }
+    if (disk_unit_ && disk_unit_->data_request(current_cycle_)) {
+      data |= 0x02;
     }
     return data;
   }
@@ -619,6 +662,9 @@ void Machine::sync_state(emu::StateArchive& archive) {
     cassette_.sync_state(archive);
     archive.section("speech", 1, [&] { speech_->sync_fields(archive); });
     synth_.sync_state(archive);
+    if (disk_unit_) {
+      disk_unit_->sync_state(archive);
+    }
   });
 }
 

@@ -1025,4 +1025,14 @@ TEST_CASE("The shelf finds games in folders, keeps sets together and remembers w
   std::filesystem::remove_all(root);
 }
 
+TEST_CASE("The shelf knows an EXL 100's disk by ExelDOS's marks, and a Thomson's .fd from it", "[shelf]") {
+  auto disk = std::vector<std::uint8_t>(655'360);
+  std::ranges::copy(bytes(std::string_view("\xA5\x5A\x55\xAA\x00\xFF", 6)), disk.begin());
+  CHECK(recognise("g/x.fd", "x.fd", disk, disk.size()).machines.front().core == "thomson");
+  std::ranges::copy(bytes("\xD0\x0D"), disk.begin() + 512);
+  const auto r = recognise("g/x.fd", "x.fd", disk, disk.size());
+  REQUIRE(r.known());
+  CHECK((r.machines.front().core == "exl100" && r.machines.front().preset == "exl100-disk"));
+}
+
 } // namespace vitrine::host
