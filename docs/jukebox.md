@@ -175,7 +175,7 @@ for after that (the power-on beep isn't it). Since the SN76489 has no registers 
 - As ZXTune does, the patterns are read into lines when the module opens; each frame builds the SAA's
   registers afresh (levels, tones, octaves, mixers, noise clocks) and writes those it set, plus an
   envelope when a line asks. A module plays on the SAM's 8 MHz SAA, on the VGM clock.
-- Tests (`tests/etracker_tests.cpp`): a module assembled byte by byte (note and sample, rest,
+- Tests (`src/cores/jukebox/tests/etracker_tests.cpp`): a module assembled byte by byte (note and sample, rest,
   transposition, envelope, noise, loop, length), the core with a state reload, and a real module
   from the Poker 18 disk (TOSEC, local: `tests/data/local/samcoupe/etracker/`).
 - Not checked against ZXTune's own output: there are no register dumps of an E-Tracker module to

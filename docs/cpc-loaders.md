@@ -15,7 +15,7 @@ records how far that reaches across real tapes, and what was changed because of 
 - the passes seen steady, the skips made and the passes skipped;
 - the tapes it came from.
 
-It names each loop's family with CPCEC's fast-loader patterns (`tests/cpcec_loaders.h`, GPL-3, used as test
+It names each loop's family with CPCEC's fast-loader patterns (`src/cores/amstradcpc/tests/cpcec_loaders.h`, GPL-3, used as test
 data only); "unlisted" means CPCEC has no pattern for it. The tapes are local: a 354-tape sample of the TOSEC
 CPC set, in `tests/data/local/amstradcpc/cdt_collection/sample` (never committed).
 

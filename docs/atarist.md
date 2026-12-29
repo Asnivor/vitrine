@@ -223,7 +223,7 @@ hand stays missing), and `ikbd_protocol.cpp` for the keyboard's processor. Both 
 `keyboard` setting (`auto`, `rom`, `protocol`) picks the keyboard by hand.
 
 `IkbdProtocol` was written from Atari's document of the protocol and then compared with the ROM, command by command
-(`tests/ikbd_tests.cpp`). What the document leaves out and the ROM showed:
+(`src/cores/atarist/tests/ikbd_tests.cpp`). What the document leaves out and the ROM showed:
 
 - Commands 14 and 15 take port 0 and both buttons from the mouse; 08, 09 and 0A give them back; 12 gives them to nobody.
 - A pointer that turns round loses its first step.

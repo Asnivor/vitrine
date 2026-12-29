@@ -143,7 +143,7 @@ the artifact colours games were drawn for (Choplifter's, Drol's); on PAL they mo
 
 ## 8. Firmware
 
-Local only (tests/data/local/firmware/atari800, made by `tools/atari800/scripts/make_firmware.py` from MAME's
+Local only (tests/data/local/firmware/atari800, made by a script of ours, not committed, from MAME's
 a400/a800/a400pal/a1200xl/a600xl/a800xl/a800xe/a130xe/xegs/a5200/atari810/atari1050 sets (archive.org's "MAME 0.280
 ROMs (split)") and TOSEC's "Operating Systems" and "BASIC Revision" dumps; each image checked against Altirra's CRC
 table):

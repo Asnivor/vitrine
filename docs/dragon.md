@@ -163,7 +163,7 @@ frame (80 frames a second).
 
 ### 9.1 The tape survey
 
-Every 13th tape of TOSEC's 536 Dragon games (42), loaded by `tools/dragon/survey.py` (in the night's scratch tools)
+Every 13th tape of TOSEC's 536 Dragon games (42), loaded by a script of ours, not committed
 through vitrine-cli with a Lua script: `CLOADM:EXEC` for a machine-code tape, `CLOAD` then `RUN` for BASIC, on a
 Dragon 32 without a disk cartridge, and a screenshot well after loading. After the CAS fixes (leaders made up,
 leaderless blocks found):
