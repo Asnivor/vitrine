@@ -320,7 +320,8 @@ public:
 
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
-        {"", "none: the game is in the chip", "MOS MPS 7600-001, colour", "in the chip, 1 bit", "", "built in"},
+        {"", "none: the game is in the chip", "MOS MPS 7600-001, colour",
+         "in the chip, 1 bit", "none beside the chip", "built in"},
         {"tvg2000k", "", "MOS MPS 7601-001, colour", "", "", ""},
         {"tvg3000h", "", "MOS M5601, colour", "", "", ""}};
     return kParts;
