@@ -305,6 +305,7 @@
 #include "cores/z100/z100.h"
 #include "cores/z1013/z1013.h"
 #include "cores/z88/z88.h"
+#include "cores/z80ne/z80ne.h"
 #include "cores/zorba/zorba.h"
 #include "cores/zx80/zx80.h"
 #include "cores/zx81/zx81.h"
@@ -473,6 +474,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &loopy_factory(),        &supracan_factory(),
        &pcfx_factory(),         &pippin_factory(),
        &saturn_factory(),
+       &z80ne_factory(),
        &jukebox_factory(),
       &testcore_factory(),
   });

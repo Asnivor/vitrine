@@ -643,6 +643,14 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     // the Nascoms were usually shown on a monochrome monitor or a portable black-and-white TV
     return find_bezel("bwtv");
   }
+  if (core == "z80ne") {
+    // the LX388 goes to a television through its modulator; the LX529's high-resolution output to a monitor
+    const std::string model = sync.get_string("model");
+    if (model == "z80ne") {
+      return nullptr; // no tube: the hex keypad's panel
+    }
+    return find_bezel(model == "z80neg" ? "cm8833" : "tv");
+  }
   if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it
   }

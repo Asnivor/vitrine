@@ -4978,3 +4978,26 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 | `pippin.rom10.u2` | Pippin ROM 1.0, chip 341s0252.u2 | optional | no | `341s0252.u2`, 1048576, `e29c764816755662693b25f1fb3c24faef4e9470`, `3d584419`, ideal |
 | `pippin.rom10.u1` | Pippin ROM 1.0, chip 341s0251.u1 | optional | no | `341s0251.u1`, 1048576, `2f63e215260a42fb7c5f2364682d5e8c0604646f`, `aaea2449`, ideal |
 | `pippin.cuda` | Cuda's program, version 2.40 | **required** | no | `341s0060.bin`, 4352, `972b3778146d9787b18c3a9874d505cf606b3e15`, `0f5e7b4a`, ideal |
+
+## Nuova Elettronica Z80NE (`z80ne`)
+
+The non-inverted dumps are wanted; files whose names end in `_cpl` are complemented and are not in the lists below.
+The Z80NE needs the EP1390 (the default model Z80NETF's boot EPROM); the others belong to the other models or to the
+Boot EPROM setting.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `z80ne.ep1390` | EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K) | **required** | no | `EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K)`, 1024, `e23418b8f8261a17892f3a73ec09c72bb02e1d0b`, `dc2cbc1d`, ideal |
+| `z80ne.ep382` | EP382 hex monitor (LX382 CPU card, 1K) | optional | no | `EP382 hex monitor (LX382 CPU card, 1K)`, 1024, `adcac04b83c09265517b7bafbc2f5f665d751bec`, `55818366`, ideal |
+| `z80ne.ep390` | EP390 5.5K floppy BASIC boot EPROM (LX390, 1K) | optional | no | `EP390 5.5K floppy BASIC boot EPROM (LX390, 1K)`, 1024, `523caa97112a9e67cc078c1a70ceee94ec232093`, `e4dd7de9`, ideal |
+| `z80ne.ep2390` | EP2390 NE-DOS G.1 boot EPROM (LX390, 1K) | optional | no | `EP2390 NE-DOS G.1 boot EPROM (LX390, 1K)`, 1024, `b80f75c1ac4905ae369ecbc9b9ce120cc85502ed`, `28d28eee`, ideal |
+| `z80ne.ep548_1` | EP548 16K BASIC, chip 1 (548-1.ic1, 2K) | optional | no | `EP548 16K BASIC, chip 1 (548-1.ic1, 2K)`, 2048, `0ea8af010786a080f823a879a4211f5712d260da`, `868cad39`, ideal |
+| `z80ne.ep548_2` | EP548 16K BASIC, chip 2 (548-2.ic2, 2K) | optional | no | `EP548 16K BASIC, chip 2 (548-2.ic2, 2K)`, 2048, `ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0`, `ac297d99`, ideal |
+| `z80ne.ep548_3` | EP548 16K BASIC, chip 3 (548-3.ic3, 2K) | optional | no | `EP548 16K BASIC, chip 3 (548-3.ic3, 2K)`, 2048, `ff5b6e49a137c2ff9cb760c39bfd85ce4b52bb7d`, `9c1fe511`, ideal |
+| `z80ne.ep548_4` | EP548 16K BASIC, chip 4 (548-4.ic4, 2K) | optional | no | `EP548 16K BASIC, chip 4 (548-4.ic4, 2K)`, 2048, `0beaa8927faaf61f6c3fc0ea1d3d5670f901aae3`, `cb5e0de3`, ideal |
+| `z80ne.ep548_5` | EP548 16K BASIC, chip 5 (548-5.ic5, 2K) | optional | no | `EP548 16K BASIC, chip 5 (548-5.ic5, 2K)`, 2048, `e736a3124819ffb43e96a8114cd188f18d538053`, `0bd4559c`, ideal |
+| `z80ne.ep548_6` | EP548 16K BASIC, chip 6 (548-6.ic6, 2K) | optional | no | `EP548 16K BASIC, chip 6 (548-6.ic6, 2K)`, 2048, `57588be4e360658dbb313946d7a608e36c1fdd68`, `6d663034`, ideal |
+| `z80ne.ep548_7` | EP548 16K BASIC, chip 7 (548-7.ic7, 2K) | optional | no | `EP548 16K BASIC, chip 7 (548-7.ic7, 2K)`, 2048, `d52f1519c798e91f25648e996b1db174d90ce0f5`, `0bab06c0`, ideal |
+| `z80ne.ep548_8` | EP548 16K BASIC, chip 8 (548-8.ic8, 2K) | optional | no | `EP548 16K BASIC, chip 8 (548-8.ic8, 2K)`, 2048, `2de7a8941ba48d463974c73d62e994d3cbe2868d`, `f381b594`, ideal |
+| `z80ne.ep529` | EP529 character generator, characters 00-7F (LX529, 2K) | optional | no | `EP529 character generator, characters 00-7F (LX529, 2K)`, 2048, `06412336458fd5687675a2d5a470ce4b14acbf0c`, `85a63f89`, ideal; `EP529 version 2 (patched, LX529, 2K)`, 2048, `3ab3b899b4d434db3afff851da1da91d5b7f724b`, `5cf894b4`, acceptable |
+| `z80ne.ep530` | EP530 character generator, characters 80-FF (LX529, 2K) | optional | no | `EP530 character generator, characters 80-FF (LX529, 2K)`, 2048, `b52d5574852042b88af775fddc070977ec6fb6e2`, `2de246c5`, ideal; `EP530 version 2 (patched, LX529, 2K)`, 2048, `88ea422c356964c315d429e3901df813c1593d2a`, `5ecdb818`, acceptable |

@@ -659,6 +659,10 @@ constexpr FolderWord kFolders[] = {
     {"processor technology", "sol20"},
     {"sorcerer", "sorcerer"},
     {"nascom", "nascom"},
+    {"z80ne", "z80ne"},
+    {"z80-ne", "z80ne"},
+    {"nuova elettronica", "z80ne"},
+    {"z80net", "z80ne"},
     {"microtan", "microtan"},
     {"ohio scientific", "osi"},
     {"to7", "thomson", "to7"},
@@ -1325,6 +1329,26 @@ bool is_geneve_system(std::span<const std::uint8_t> d) {
   return false;
 }
 
+// A Z80NE disk's ImageDisk file: the first track is FM with either 17 sectors of 128 bytes (EP390's 5.5K floppy
+// BASIC) or 10 sectors of 256 bytes (NE-DOS's and SONE's); its track record sits right after the text header.
+bool is_z80ne_imd(std::span<const std::uint8_t> d) {
+  if (!starts(d, "IMD ")) {
+    return false;
+  }
+  const auto end = std::find(d.begin(), d.end(), std::uint8_t{0x1A});
+  if (end == d.end() || d.end() - end < 6) {
+    return false;
+  }
+  const auto at = static_cast<std::size_t>(end - d.begin()) + 1;
+  const int mode = d[at];
+  const int sectors = d[at + 3];
+  const int size = d[at + 4];
+  if (d[at + 1] != 0 || d[at + 2] != 0 || (mode != 0 && mode != 2)) {
+    return false;
+  }
+  return (sectors == 17 && size == 0) || (sectors == 10 && size == 1);
+}
+
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (ext == "dsk" && is_geneve_system(d)) {
     return {"geneve"};
@@ -1711,6 +1735,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
     if (d[1] == 80) {
       return {"dragonbeta", "trs80"};
     }
+  }
+  if (ext == "imd" && is_z80ne_imd(d)) {
+    return {"z80ne"};
   }
   if (ext == "imd") { // the Piccoline's first sector names it, wherever in its track it is written
     constexpr std::size_t kFirstTrack = 9 * 1024;
@@ -2114,7 +2141,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2", "z80ne"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},

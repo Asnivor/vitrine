@@ -2405,6 +2405,33 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
     return devices::starts_advantage(data) ? "~600\n" : "";
   }
+  if (core == "z80ne") {
+    // The Z80NE's systems: NE-DOS (EP1390) shows its message and waits for a key; the graphics monitor (EP2390)
+    // waits for ESC, which the LX387 makes with Ctrl and its [ key; the EP390 monitor boots a disk with B. The tapes
+    // are the EP382 monitor's CTRL-6 (load), A for recorder A, then Play, and afterwards a key, 1000 and CTRL-4.
+    const std::string boot = sync.get_string("boot_rom");
+    if (tape) {
+      if (model == "z80netb" || model == "z80neg") {
+        return "";
+      }
+      if (model == "z80netf" && boot != "EP382" && boot != "EP390") {
+        return "";
+      }
+      return "~80{CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{CTRL+Hex 4}";
+    }
+    if (model == "z80neg" || (model == "z80netf" && boot == "EP2390")) {
+      // The graphics monitor wants ESC (Ctrl and [ on the LX387) for its bootstrap, then a key to start the disk.
+      return "~300{Ctrl+Key Bracket Left}~80 ";
+    }
+    if (model == "z80netf" && boot == "EP1390") {
+      return "~250\n";
+    }
+    if (model == "z80netf" && boot == "EP390") {
+      // The monitor's B boots the disk's own menu; its 2 starts the 5.5K BASIC.
+      return "~250B~1002\n";
+    }
+    return "";
+  }
   if (core == "psion2") {
     return psion_pack(data, model);
   }

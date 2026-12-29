@@ -195,7 +195,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | Done | Machine | Verdict | Firmware | Software | Documents | What we have for it |
 |---|---|---|---|---|---|---|
 | [x] | Prodest PC128S | **ready** | yes, imperfect in MAME (`pro128s`) | yes: 35 disks (MAME), and the Compact's | yes: Welcome guide, magazine on archive.org | the `bbcmicro` core's Master Compact: a new model |
-| [ ] | Z80NE | **ready** | yes, works (`z80ne`) | yes: 27 tapes and 34 disks (MAME) | yes: z80ne.com and [GitHub](https://github.com/pbetti/ZDS) | the Z80, 6847, 1771 |
+| [x] | Z80NE | **done** ([z80ne.md](z80ne.md)) | yes: five models (`z80ne`); the tapes, NE-DOS, SONE and the floppy BASIC disks locally | yes: 27 tapes and 34 disks (MAME's list and z80ne.com) | yes: z80ne.com and [GitHub](https://github.com/pbetti/ZDS) | done: the `z80ne` core; the Z80, 6847, 1771, SY6545, the KR2376 and the PIOs are shared |
 | [ ] | Robotron A 7150 | **ready** | yes, preliminary (`a7150`) | yes, here: every ROM of the A 7100, A 7150 and K 8918, MUTOS 1700 (11 disks), DCP 3.20 and games; no SCP 1700 | yes: ["Rechner und Geräte"](https://www.tiffe.de/Robotron/MMS16/Doku/A7150/) and more | the 8086 |
 | [x] | Genie III | built 2026-12-28 (`trs80`, `GenieIII`) | yes (`genie3de`, `src/mame/eaca/genie3.cpp`) | CP/M 2.2, G-DOS 2.1 and 2.4, a games disk: `trs80/genie3` in the local data | yes: user's manual and utilities; schematics not found | the `trs80` core |
 | [ ] | Robotron PC 1715 | good, with a gap | yes (`rt1715`, `rt1715w`) | part: CP/M programs; its own disks not found, JKCEMU has some | yes: [manual](https://www.tiffe.de/robotron/PC1715/MANUAL_PC_1715.pdf) | the Z80 and the K 8915's kind of parts |
