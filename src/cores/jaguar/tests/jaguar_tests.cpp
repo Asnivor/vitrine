@@ -317,6 +317,7 @@ TEST_CASE("Jaguar CD: its ROM gives way to the cartridge on top of it", "[jaguar
   CHECK(bench.board->host_read(kStart, bench.time) == 0x1212);
   bench.put(0, 0);
   bench.board->reset();
+  bench.board->host_write(0xF00000, 0x1861, bench.time); // the boot ROM is everywhere again
   CHECK(bench.board->host_read(kStart, bench.time) == 0x1212);
 }
 

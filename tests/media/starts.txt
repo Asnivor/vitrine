@@ -175,7 +175,7 @@ pasopia pac1 * : itself
 pc6001 cartridge * : itself
 pegasus rom1 * : itself
 pmd85 module * : itself
-hp85 disk1 dsk hpi lif : by its contents: itself with a program called Autost, else its one program is run or its programs are listed (docs/hp85.md)
+hp85 disk1 dsk hpi imd img lif td0 : by its contents: itself with a program called Autost, else its one program is run or its programs are listed (docs/hp85.md)
 hp85 disk2 * : never, the machine starts from its first drive
 hp85 rom1 * : itself
 hp85 rom2 * : itself
