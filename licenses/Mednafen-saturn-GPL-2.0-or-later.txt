@@ -1,0 +1,10 @@
+Mednafen's Saturn
+=================
+
+How many clocks the Saturn's processors take to write, and the SCU to transfer, are taken from Mednafen, read in libretro's
+copy (github.com/libretro/beetle-saturn-libretro @ 863e8760cc):
+
+  mednafen/ss/scu.inc, mednafen/ss/sh7095.inc, "Mednafen Sega Saturn Emulator", Copyright (C) Mednafen Team
+
+The file's header puts it under the GNU General Public License version 2, or (at your option) any later version.
+Vitrine uses it under GPL-3.0-or-later; the full licence text is the repository's `LICENSE` (GNU GPL version 3).

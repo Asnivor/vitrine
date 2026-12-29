@@ -101,6 +101,17 @@
    ]
   },
   {
+   "name": "beetle-saturn-libretro",
+   "address": "https://github.com/libretro/beetle-saturn-libretro",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "863e8760cc0a5017419b693821b18b1279f52272",
+     "date": "2026-12-24"
+    }
+   ]
+  },
+  {
    "name": "beetle-vb-libretro",
    "address": "https://github.com/libretro/beetle-vb-libretro",
    "licence": "GPL-2.0-or-later",

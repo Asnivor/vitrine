@@ -84,6 +84,23 @@ TEST_CASE("Saturn's SCU: a transfer from work memory to the video chips", "[satu
   CHECK(bench.vector == 0x4B);
 }
 
+// The next long word is read while the last is written, a word in a clock: a row of a film goes to the VDP2 in a third
+// of a line. The sound's memory is far slower.
+TEST_CASE("Saturn's SCU: how long a transfer takes", "[saturn_scu]") {
+  const auto clocks = [](std::uint32_t to) {
+    Bench bench;
+    bench.set(0x00, 0x6000000);
+    bench.set(0x04, to);
+    bench.set(0x08, 1184);
+    bench.set(0x0C, 0x101);
+    bench.set(0x14, 7);
+    bench.set(0x10, 0x101);
+    return bench.scu->busy_until() - bench.clock;
+  };
+  CHECK(clocks(0x5E00000) == 8 + 592);
+  CHECK(clocks(0x5A00000) == 8 + 592 * 13);
+}
+
 TEST_CASE("Saturn's SCU: its processor runs a program", "[saturn_scu]") {
   Bench bench;
   bench.set(0x80, 0x8000);      // from its beginning

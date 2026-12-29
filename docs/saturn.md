@@ -53,12 +53,21 @@ frontend knows eight gamepads, so players 9 to 12 have no keys until the user gi
   Virtua Cop, Virtua Fighter and Virtua Fighter 2. Batman Forever, Dragon Force, Exhumed, Street Fighter Alpha 2 and X-Men vs. Street Fighter were
   still in their opening screens when the look ended. None was played beyond that, and the sound wasn't listened to.
 
+## The bus's time
+
+What a processor reads takes as long as the program "misctest" measured on a console. Writes are quicker, as Mednafen has them: 4 clocks to the
+work memory, and a word for a video or sound chip is handed over in 2 and taken in while the bus is free again. The SCU's transfers write a word
+to the VDP1 or VDP2 in every clock.
+
+Until 29 December 2026 writes took as long as reads and a transfer three times as long. *Panzer Dragoon*'s films were then cut to a strip of
+four lines in every second picture: the game shuts half of the VDP2's memory to the picture while it copies a film into it, and the copy must be
+done before the beam comes to the film. *Dragon Force* left its logo behind the opening when Start was pressed.
+
+The right half of *Radiant Silvergun*'s title is black because the game draws it so: ship, emblem and black half are one picture of cells in the
+VDP2's memory.
+
 ## Open
 
-- **Dragon Force**: a black triangle lies over the opening movie. The VDP1's list has a black polygon at 2200h whose corners seem to keep
-  the y values of an older list. Why isn't known.
-- **Radiant Silvergun**: the right half of the title's background is black, from dot 160 on. Whether the console shows it so wasn't checked.
-- **Panzer Dragoon**: the opening movie was a thin line in both looks at it. It may be how the movie opens, or a fault.
 - The ROM cartridges (`sat_cart.zip`) haven't been tried.
 - **The VDP1's speed is a guess**: one clock for a dot and 16 for a command. A game that relies on a list being cut short, or that is close to
   its limit, can differ.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/sys/saturn.cpp, include/ymir/sys/*
+// The clocks of the processors' writes: Mednafen, beetle-saturn-libretro @ 863e8760cc mednafen/ss/{scu.inc,sh7095.inc}
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 // Sega's Saturn of 1994: two SH-2 at 27 or 29 MHz on one bus, the VDP1 for sprites and polygons, the VDP2 for the
@@ -265,13 +266,14 @@ public:
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
-    archive.section("saturn", 1, [&] {
+    archive.section("saturn", 2, [&] {
       disc_slot_.sync_state(archive);
       cartridge_slot_.sync_state(archive);
       batteries_.sync_state(archive);
       archive.sync("fast", fast_);
       archive.sync("now", now_);
       archive.sync("bus_free", bus_free_);
+      archive.sync("chips_free", chips_free_);
       archive.sync("slave_on", slave_on_);
       archive.sync("vector", vector_);
       archive.sync("sprites_time", sprites_time_);
@@ -302,7 +304,7 @@ public:
   // ---- the SH-2s' side (devices::Sh7604) ----
   std::uint32_t sh2_read(Cpu& cpu, std::uint32_t address, int bytes, std::int64_t& time) {
     address &= kReach;
-    time = take_bus(time, clocks_for(address, bytes));
+    time = take_bus_to_read(time, address, bytes);
     if (address >= kHighRam) {
       if (&cpu == &master_) {
         debug_.ram_access(address, false);
@@ -327,7 +329,7 @@ public:
   }
   void sh2_write(Cpu& cpu, std::uint32_t address, std::uint32_t value, int bytes, std::int64_t& time) {
     address &= kReach;
-    time = take_bus(time, clocks_for(address, bytes));
+    time = take_bus_to_write(time, address, bytes);
     if (address >= kHighRam) {
       if (&cpu == &master_) {
         debug_.ram_access(address, true);
@@ -400,7 +402,7 @@ private:
   void power_on() override {
     fast_ = false;
     set_rates();
-    now_ = bus_free_ = sprites_time_ = sounded_ = 0;
+    now_ = bus_free_ = chips_free_ = sprites_time_ = sounded_ = 0;
     sound_time_.restart();
     disc_time_.restart();
     std::ranges::fill(high_, std::uint8_t{0});
@@ -577,7 +579,24 @@ private:
     bus_free_ = std::max({time, bus_free_, scu_.busy_until()}) + clocks;
     return bus_free_;
   }
-  // As the program "misctest" measured them on a console, by Ymir's source.
+  [[nodiscard]] static bool on_chips(std::uint32_t address) { return address >= 0x5A00000 && address < 0x5FC0000; }
+  std::int64_t take_bus_to_read(std::int64_t time, std::uint32_t address, int bytes) {
+    return take_bus(on_chips(address) ? std::max(time, chips_free_) : time, clocks_for(address, bytes));
+  }
+  // What goes to a video or sound chip is handed over in words, and the bus is free while the chip takes them in.
+  std::int64_t take_bus_to_write(std::int64_t time, std::uint32_t address, int bytes) {
+    if (on_chips(address)) {
+      const int taking_in = address < 0x5C00000 ? 17 : address < 0x5E00000 ? 9 : 3;
+      for (int left = bytes; left > 0; left -= 2) {
+        time = take_bus(std::max(time, chips_free_), 2);
+        chips_free_ = time + taking_in;
+      }
+      return time;
+    }
+    constexpr int kWrite = 4; // to the work memory, two of them until it is ready for the next, or to the SCU
+    return take_bus(time, address >= kScuFrom ? kWrite : clocks_for(address, bytes));
+  }
+  // As the program "misctest" measured them on a console, by Ymir's source. A write is quicker: see above.
   [[nodiscard]] static int clocks_for(std::uint32_t address, int bytes) {
     struct Clocks {
       std::uint8_t half, whole;
@@ -1007,6 +1026,7 @@ private:
   bool fast_ = false; // the clock
   std::int64_t now_ = 0, limit_ = 0;
   std::int64_t bus_free_ = 0;
+  std::int64_t chips_free_ = 0;   // when the video and sound chips have taken in what was last written to them
   std::int64_t sprites_time_ = 0; // how far the VDP1 has come
   Follower sound_time_, disc_time_;
   std::int64_t sounded_ = 0; // how much of it the sound has done

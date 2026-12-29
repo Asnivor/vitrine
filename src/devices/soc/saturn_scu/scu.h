@@ -96,10 +96,9 @@ private:
   bool move(const Channel& channel, Stretch& stretch);
   void move_to_wide(const Channel& channel, Stretch& stretch);
   void move_to_narrow(const Channel& channel, Stretch& stretch);
-  void spend(std::uint32_t address, int bytes) { cost_ += access_clocks(address, bytes); }
   static int access_clocks(std::uint32_t address, int bytes);
   void put(std::uint32_t address, std::uint32_t value, int bytes) {
-    spend(address, bytes);
+    write_clocks_ += access_clocks(address, bytes);
     link_.scu_write(address & kReach, value, bytes);
   }
   void offer_interrupt();
@@ -117,7 +116,7 @@ private:
   std::int8_t active_ = -1;
   bool illegal_ = false; // how the active one ends
   std::int64_t busy_until_ = 0;
-  std::int64_t cost_ = 0;
+  std::int64_t read_clocks_ = 0, write_clocks_ = 0; // of the transfer in hand
 
   std::uint32_t status_ = 0, mask_ = kAllMasked;
   std::uint16_t unacknowledged_ = 0; // of the cartridge bus's

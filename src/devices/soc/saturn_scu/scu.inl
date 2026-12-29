@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2025 StrikerX3 and Ymir contributors
 // Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/scu/scu.cpp, include/ymir/hw/scu/*
+// The clocks of the transfers: Mednafen, beetle-saturn-libretro @ 863e8760cc mednafen/ss/scu.inc
 // Modifications: Copyright (C) 2026 Vitrine contributors
 
 #pragma once
@@ -125,13 +126,13 @@ template <class Link>
 int SaturnScu<Link>::access_clocks(std::uint32_t address, int bytes) {
   address &= kReach;
   const int halves = bytes > 2 ? 2 : 1;
-  if (address >= 0x6000000) {
-    return 2;
+  if (address >= 0x6000000) { // the work memory never holds anything up
+    return 0;
   }
   if (address < 0x5A00000) {
-    return 4 * halves;
+    return 8 * halves;
   }
-  return (address < 0x5C00000 ? 12 : 3) * halves; // the sound's memory, or the pictures'
+  return (address < 0x5C00000 ? 13 : 1) * halves; // the sound's memory, or the pictures'
 }
 
 template <class Link>
@@ -161,7 +162,7 @@ struct SaturnScu<Link>::Reader {
     fill();
   }
   void fill() {
-    scu.spend(address, 4);
+    scu.read_clocks_ += access_clocks(address, 4);
     buffer = scu.link_.scu_read(address & kReach, 4);
   }
   std::uint32_t take(int bytes) {
@@ -284,7 +285,9 @@ bool SaturnScu<Link>::move(const Channel& channel, Stretch& stretch) {
   return true;
 }
 
-// The data move at once, and the buses are busy for as long as it takes. The end's interrupt comes after that.
+// The data move at once, and the buses are busy for as long as it takes. The end's interrupt comes after that. The next
+// long word is read while the last is written, so the slower side sets the pace: Panzer Dragoon's films copy a row of
+// 1184 bytes to the VDP2 in every line, and are cut to a strip if that takes longer than the line.
 template <class Link>
 void SaturnScu<Link>::start_next(std::int64_t now) {
   for (int level = 2; level >= 0; --level) {
@@ -294,13 +297,12 @@ void SaturnScu<Link>::start_next(std::int64_t now) {
     }
     channel.wanted = false;
     active_ = static_cast<std::int8_t>(level);
-    constexpr int kSetUp = 8;
-    cost_ = kSetUp;
+    read_clocks_ = write_clocks_ = 0;
     const auto whole = [level](std::uint32_t count) { return count != 0 ? count : level == 0 ? 0x100000U : 0x1000U; };
     if (channel.indirect()) {
       std::uint32_t table = channel.target;
       const auto next_word = [&] {
-        spend(table, 4);
+        read_clocks_ += access_clocks(table, 4);
         const std::uint32_t value = link_.scu_read(table & kReach & ~3U, 4);
         table += channel.source_step();
         return value;
@@ -333,7 +335,8 @@ void SaturnScu<Link>::start_next(std::int64_t now) {
         channel.target = stretch.target;
       }
     }
-    busy_until_ = now + cost_;
+    constexpr int kSetUp = 8;
+    busy_until_ = now + kSetUp + std::max(read_clocks_, write_clocks_);
     return;
   }
 }
