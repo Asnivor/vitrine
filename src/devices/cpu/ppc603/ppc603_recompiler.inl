@@ -115,7 +115,7 @@ void Ppc603Recompiler<Link>::make_frame() {
   e.move(Size::k64, Emitter::scratch(0), Emitter::number(kNext));
   const Label leave = e.label();
   e.leave();
-  const auto enter = reinterpret_cast<recompiler::Frame>(e.finish(memory_));
+  const auto enter = recompiler::as_frame(e.finish(memory_));
   if (enter == nullptr) {
     return;
   }

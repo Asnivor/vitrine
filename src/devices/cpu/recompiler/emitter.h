@@ -64,6 +64,7 @@ struct Label {
 
 // What leaves with leave() returns scratch(0).
 using Frame = std::intptr_t (*)(void* state, const void* code);
+[[nodiscard]] inline Frame as_frame(const void* code) { return reinterpret_cast<Frame>(const_cast<void*>(code)); }
 
 // Writes the host's instructions, for x86-64 and ARM64 alike: a layer on sljit that knows what our recompilers need. All
 // code has the same frame, so that it can jump from one piece to another: begun with one it can be called from C++ as a

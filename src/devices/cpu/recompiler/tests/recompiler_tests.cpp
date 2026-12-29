@@ -34,7 +34,7 @@ public:
     emitter_.begin(true);
     make(emitter_, Emitter::saved(0));
     emitter_.leave();
-    code_ = reinterpret_cast<Frame>(emitter_.finish(memory_));
+    code_ = as_frame(emitter_.finish(memory_));
   }
   State run(std::uint64_t a, std::uint64_t b) const {
     State state{.a = a, .b = b};
@@ -245,7 +245,7 @@ TEST_CASE("Recompiler: pieces of code jump to each other through a page's entrie
   emitter.go(Emitter::saved(1));
   const Label back = emitter.label();
   emitter.leave();
-  const auto enter = reinterpret_cast<Frame>(emitter.finish(memory));
+  const auto enter = as_frame(emitter.finish(memory));
   REQUIRE(enter != nullptr);
   const void* const leave = emitter.address_of(back);
   memory.keep();
