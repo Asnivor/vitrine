@@ -2074,6 +2074,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ldf", {"lynx"}},
       {"k7", {"thomson", "vg5000", "mc10", "hector", "exl100", "x07"}},
       {"k5", {"thomson"}},
+      {"cram", {"exl100"}},
+      {"bkp", {"exl100"}},
       {"sap", {"thomson"}},
       {"fd", {"thomson"}},
       {"c10", {"mc10"}},
@@ -2457,6 +2459,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "exl100" && (ext == "fd" || ext == "img" || ext == "td0")) {
     return "exl100-disk";
+  }
+  if (core == "exl100" && (ext == "cram" || ext == "bkp")) {
+    return "exl100-exelmemoire";
   }
   if (core == "nascom" && (ext == "dsk" || ext == "img")) {
     return devices::is_nas_dos_disk(start, size) ? "nascom2-nasdos" : "nascom-2-cp-m";

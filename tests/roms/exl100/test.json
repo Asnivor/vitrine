@@ -15,6 +15,11 @@
       "file": "unit.bin",
       "offset": 0,
       "size": 8192
+    },
+    "exl100.exelmemoire.64k": {
+      "file": "cros.bin",
+      "offset": 0,
+      "size": 8192
     }
   },
   "cases": [
@@ -603,6 +608,33 @@
       },
       "media": {
         "disk1": "disk.imd"
+      }
+    },
+    {
+      "name": "the 64K Exelmemoire",
+      "frames": 900,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM 2K GOOD",
+          "EXELMEMOIRE 32K GOOD",
+          "READY"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "034db7e5776abad9",
+        "audio": "a8a17ce825828ed4",
+        "memory": "d6c25dda32b4bff1",
+        "lag_frames": 0
+      },
+      "sync": {
+        "exelmemoire": "64k"
+      },
+      "media": {
+        "cram": "program.cram"
       }
     }
   ]

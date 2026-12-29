@@ -15,6 +15,7 @@ facts and is GPL-3.0-or-later. The remaining top-level files name no origin and 
 | `exl100.cpp/.h` | Core factory, settings, models, controllers and media/services. |
 | `cassette.cpp/.h`, `k7_format.cpp/.h` | K7 cassette media and block parsing. |
 | `disk_unit.cpp/.h` | The Exeldisk: its ports, memory and drives. |
+| `exelmemoire.cpp/.h` | The Exelmemoire: its battery-backed memory, its ROM and the slot for what is in it. |
 | `keyboard.cpp/.h` | EXL 100/Exeltel matrix and on-screen keyboard controls. |
 | `machine.cpp/.h` | TMS7000 CPUs, memory/I/O paging, ports and frame state. |
 | `tms7042.cpp/.h` | Rebuilt I/O CPU firmware image and entry data. |

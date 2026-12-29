@@ -9,6 +9,7 @@
 
 #include "cores/exl100/cassette.h"
 #include "cores/exl100/disk_unit.h"
+#include "cores/exl100/exelmemoire.h"
 #include "devices/cpu/tms7000/tms7000.h"
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/sound/tms5220/tms5220_clocked.h"
@@ -85,6 +86,7 @@ public:
 
   // The Exeldisk, if one is plugged in.
   [[nodiscard]] DiskUnit* disk_unit() { return disk_unit_ ? &*disk_unit_ : nullptr; }
+  [[nodiscard]] Exelmemoire* exelmemoire() { return exelmemoire_ ? &*exelmemoire_ : nullptr; }
 
   // ---- the display, sound and the rest, for the core ----
   [[nodiscard]] const devices::Tms3556& video() const { return video_; }
@@ -160,6 +162,7 @@ private:
   std::vector<std::uint8_t> speech_rom_;
   std::vector<std::uint8_t> cart_;
   std::optional<DiskUnit> disk_unit_;
+  std::optional<Exelmemoire> exelmemoire_;
 
   MainLink main_link_{this};
   SubLink sub_link_{this};
@@ -188,7 +191,6 @@ private:
   // 64 KiB system ROM, the cartridge on page 6, or open bus on pages 2-3 and 7.
   bool page_latch1_ = false;
   bool page_latch2_ = false;
-  bool page_enable_ = false;
 
   // Timing, in shared 2.4576 MHz cycles.
   std::int64_t main_time_ = 0;

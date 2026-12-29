@@ -1005,6 +1005,8 @@ file can also be chosen by hand for any id.
 | `exl100.exeldisk.150` | Exeldisk ROM 1.50 | optional | no | `exeldisk_150.rom`, 8192, `c1020ef723b78bf186bd13e726ea2c4f13e303e5`, `e0546cf7`, ideal |
 | `exl100.exeldisk.131` | Exeldisk ROM 1.31 | optional | no | `exeldisk_131.rom`, 8192, `4b69de67548d1f8492a9ad2b4675111a920d7fb2`, `704f1a6d`, ideal |
 | `exl100.exeldisk.120` | Exeldisk ROM 1.20 | optional | no | `exeldisk_120.rom`, 8192, `52ae0530b035f7f3abb257193ac5a78e75130279`, `c40adb48`, ideal |
+| `exl100.exelmemoire.16k` | CROS 1.5, the 16K Exelmemoire's ROM | optional | no | `exelmemoire_16k.rom`, 8192, `a7876519fad866b7611e03d1ec9abb25b70e590d`, `1d2c0759`, ideal |
+| `exl100.exelmemoire.64k` | CROS 1.1, the 64K Exelmemoire's ROM | optional | no | `exelmemoire_64k.rom`, 8192, `413ba715e75a29fa4c2243683393c4f49bbb0a10`, `3ef11a05`, ideal |
 | `exl100.basic` | ExelBASIC cartridge (32K), put in for a tape that is started | optional | no | `exelbasic.bin`, 32256, `96b02b357f647be250603367091055ae7b8b5cc0`, `1e92fe55`, ideal |
 
 ## Commodore CBM-II (`cbm2`)

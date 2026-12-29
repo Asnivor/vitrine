@@ -121,9 +121,11 @@ std::vector<std::uint8_t> exeldos_sectors(Bytes image) {
   std::vector<std::uint8_t> out;
   try {
     const FluxDisk disk = load_disk_image(image);
-    const std::size_t sides = disk.sides() > 1 ? 2 : 1;
-    out.resize(sides * ExelDos::kSide);
     WeakBitRng random;
+    // An image can have room for a second side that was never written.
+    const auto second = disk.sides() > 1 ? disk.track(0, 1) : nullptr;
+    const std::size_t sides = second && !mfm_format::decode_sectors(*second, random).empty() ? 2 : 1;
+    out.resize(sides * ExelDos::kSide);
     for (std::size_t track = 0; track < sides * ExelDos::kTracks; ++track) {
       const auto flux = disk.track(static_cast<int>(track / sides), static_cast<int>(track % sides));
       if (!flux) {

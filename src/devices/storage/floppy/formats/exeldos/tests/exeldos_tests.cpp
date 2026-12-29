@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
 
+#include "devices/storage/floppy/formats/d88/d88.h"
 #include "devices/storage/floppy/formats/exeldos/exeldos.h"
 
 #include <catch2/catch_test_macros.hpp>

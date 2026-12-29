@@ -3,11 +3,12 @@
 
 #include "host/typing/loading.h"
 
+#include "devices/storage/cartridge/exelmemoire/exelmemoire_image.h"
 #include "devices/storage/cartridge/psion_datapack/psion_programs.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
-#include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/exeldos/exeldos.h"
+#include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/nas_dos/nas_dos.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/program/amsdos/amsdos.h"
@@ -2657,6 +2658,10 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "exl100" && (dump || one_of(ext, "fd td0"))) {
     return exeldos_disk(data);
+  }
+  if (core == "exl100" && one_of(ext, "cram bkp")) {
+    return model == "EXL100" && devices::exelmemoire_wants_basic(data) ? "~200CALL EXEC{SHIFT}{5}32768{SHIFT}{#}\n"
+                                                                       : "";
   }
   if (core == "nascom" && one_of(ext, "dsk img")) {
     return nascom_disk(data);

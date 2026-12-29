@@ -34,7 +34,7 @@ public:
   static constexpr std::size_t kNoButton = std::numeric_limits<std::size_t>::max();
   static constexpr std::size_t kCartSlot = 0;
   static constexpr std::size_t kTapeSlot = 1;
-  static constexpr std::size_t kDiskSlots = 2; // the first drive's
+  static constexpr std::size_t kExpansionSlots = 2; // the first of the Exeldisk's and the Exelmemoire's
 
   explicit Exl100(const CoreCreateParams& params)
       : board_(params),
@@ -54,11 +54,12 @@ public:
     }
     board_.cassette().configure(kTapeSlot, controls_);
     if (auto* unit = board_.disk_unit()) {
-      unit->attach(disk_bay_);
-      for (const MediaSlot& slot : disk_bay_.slots()) {
-        slots_.push_back(slot);
-      }
+      unit->attach(expansion_bay_);
     }
+    if (auto* memory = board_.exelmemoire()) {
+      expansion_bay_.attach(*memory);
+    }
+    slots_.insert(slots_.end(), expansion_bay_.slots().begin(), expansion_bay_.slots().end());
   }
 
   const ControllerDefinition& controller() const override { return controls_; }
@@ -282,7 +283,7 @@ public:
     if (slot == kTapeSlot) {
       return board_.cassette().add(image, std::move(name));
     }
-    return disk_bay_.add(slot - kDiskSlots, std::move(image), std::move(name));
+    return expansion_bay_.add(slot - kExpansionSlots, std::move(image), std::move(name));
   }
   void select(std::size_t slot, std::optional<std::size_t> index) override {
     if (slot == kCartSlot) {
@@ -297,7 +298,7 @@ public:
       board_.cassette().select(index);
       return;
     }
-    disk_bay_.select(slot - kDiskSlots, index);
+    expansion_bay_.select(slot - kExpansionSlots, index);
   }
   void remove(std::size_t slot, std::size_t index) override {
     if (slot == kCartSlot) {
@@ -312,7 +313,7 @@ public:
       board_.cassette().remove(index);
       return;
     }
-    disk_bay_.remove(slot - kDiskSlots, index);
+    expansion_bay_.remove(slot - kExpansionSlots, index);
   }
   std::vector<std::string> queue(std::size_t slot) const override {
     if (slot == kCartSlot) {
@@ -321,7 +322,7 @@ public:
     if (slot == kTapeSlot) {
       return board_.cassette().names();
     }
-    return disk_bay_.queue(slot - kDiskSlots);
+    return expansion_bay_.queue(slot - kExpansionSlots);
   }
   std::optional<std::size_t> current(std::size_t slot) const override {
     if (slot == kCartSlot) {
@@ -330,19 +331,19 @@ public:
     if (slot == kTapeSlot) {
       return board_.cassette().current();
     }
-    return disk_bay_.current(slot - kDiskSlots);
+    return expansion_bay_.current(slot - kExpansionSlots);
   }
   std::optional<Written> written(std::size_t slot, std::size_t index) const override {
     if (slot == kTapeSlot) {
       return board_.cassette().written(index);
     }
-    return slot >= kDiskSlots ? disk_bay_.written(slot - kDiskSlots, index) : std::nullopt;
+    return slot >= kExpansionSlots ? expansion_bay_.written(slot - kExpansionSlots, index) : std::nullopt;
   }
   std::optional<bool> write_protected(std::size_t slot) const override {
-    return slot >= kDiskSlots ? disk_bay_.write_protected(slot - kDiskSlots) : std::nullopt;
+    return slot >= kExpansionSlots ? expansion_bay_.write_protected(slot - kExpansionSlots) : std::nullopt;
   }
   bool set_write_protected(std::size_t slot, bool on) override {
-    return slot >= kDiskSlots && disk_bay_.set_write_protected(slot - kDiskSlots, on);
+    return slot >= kExpansionSlots && expansion_bay_.set_write_protected(slot - kExpansionSlots, on);
   }
   bool seek(std::size_t slot, std::size_t position) override {
     return slot == kTapeSlot && board_.cassette().seek(position);
@@ -369,6 +370,8 @@ public:
       return static_cast<Tracer*>(this);
     case ExecHooks::kId:
       return static_cast<ExecHooks*>(this);
+    case SaveRam::kId:
+      return static_cast<SaveRam*>(board_.exelmemoire());
     case MediaBay::kId:
       return static_cast<MediaBay*>(this);
     case TapeDeckStatus::kId:
@@ -402,7 +405,7 @@ private:
   std::array<std::size_t, 64> key_button_{};
   std::array<std::array<std::size_t, exl100::kStickContacts.size()>, 2> stick_button_{};
   Machine board_;
-  SlotBay disk_bay_;
+  SlotBay expansion_bay_;
   std::vector<MediaSlot> slots_{{"cart", "Cartridge", {"rom", "bin"}}, {"tape", "Cassette", {"wav", "csw", "k7"}}};
   MediaQueue<std::vector<std::uint8_t>> cartridges_;
   SystemBusDomain system_bus_;
@@ -428,6 +431,10 @@ public:
                        "EXL 100 with an Exeldisk",
                        "The EXL 100 with Exelvision's disk drive, which starts ExelDOS.",
                        {{"model", std::string("EXL100")}, {"disk_unit", std::string("200")}}});
+    presets.push_back({"exl100-exelmemoire",
+                       "EXL 100 with an Exelmemoire",
+                       "The EXL 100 with 16K of battery-backed memory, which keeps programs and starts them.",
+                       {{"model", std::string("EXL100")}, {"exelmemoire", std::string("16k")}}});
     return presets;
   }
 
@@ -471,6 +478,9 @@ public:
                        {"150", "ROM 1.50"},
                        {"131", "ROM 1.31"},
                        {"120", "ROM 1.20"}});
+      schema.add_enum("exelmemoire", "Exelmemoire",
+                      "The cartridge of battery-backed memory, with its own small system, CROS.", "none",
+                      {{"none", "Not plugged in"}, {"16k", "16K"}, {"64k", "Two volumes of 16K (the 64K model)"}});
       return schema;
     }();
     return kSync;
@@ -525,6 +535,14 @@ public:
          "Exeldisk ROM 1.20",
          false,
          {{"52ae0530b035f7f3abb257193ac5a78e75130279", 8192, "exeldisk_120.rom"}}},
+        {"exl100.exelmemoire.16k",
+         "CROS 1.5, the 16K Exelmemoire's ROM",
+         false,
+         {{"a7876519fad866b7611e03d1ec9abb25b70e590d", 8192, "exelmemoire_16k.rom"}}},
+        {"exl100.exelmemoire.64k",
+         "CROS 1.1, the 64K Exelmemoire's ROM",
+         false,
+         {{"413ba715e75a29fa4c2243683393c4f49bbb0a10", 8192, "exelmemoire_64k.rom"}}},
         {"exl100.basic",
          "ExelBASIC cartridge (32K), put in for a tape that is started",
          false,

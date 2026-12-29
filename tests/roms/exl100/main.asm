@@ -202,6 +202,11 @@ start:  dint
         jne .no_disk
         call @UNIT_TEST
 .no_disk:
+        lda @UNIT               ; or a program in the Exelmemoire (cram.asm)
+        cmp %$AA,a
+        jne .no_program
+        call @UNIT+1
+.no_program:
         movd %t_keys,r(TEXT)
         call @print
         mov r(CURSOR-1),a

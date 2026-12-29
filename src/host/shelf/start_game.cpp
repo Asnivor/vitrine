@@ -3,6 +3,7 @@
 
 #include "host/shelf/start_game.h"
 
+#include "devices/storage/cartridge/exelmemoire/exelmemoire_image.h"
 #include "devices/storage/floppy/formats/disk_formats.h"
 #include "devices/storage/floppy/formats/exeldos/exeldos.h"
 #include "devices/storage/floppy/media/mfm_format.h"
@@ -231,6 +232,17 @@ const std::vector<Companion>& companions() {
          return session.sync_settings().get_string("model") == "EXL100"; // the Exeltel has none
        }},
       {"exl100", "disk1", "cart", {{"exl100.basic", "ExelBASIC.bin"}}, "ExelBASIC", exeldos_basic},
+      {"exl100",
+       "cram",
+       "cart",
+       {{"exl100.basic", "ExelBASIC.bin"}},
+       "ExelBASIC",
+       [](Session& session, const std::filesystem::path& file) {
+         const auto* bay = session.core().service<emu::MediaBay>();
+         const auto slot = media_slot_for(file, *bay);
+         const auto read = slot ? read_media_files(file, *bay, *slot) : std::vector<MediaFile>{};
+         return !read.empty() && devices::exelmemoire_wants_basic(read.front().data);
+       }},
       {"astrocade",
        "tape",
        "cartridge",

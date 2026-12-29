@@ -352,6 +352,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/game_boy_advance/gba_cartridge.h
   storage/cartridge/super_acan/super_acan_cartridge.cpp
   storage/cartridge/super_acan/super_acan_cartridge.h
+  storage/cartridge/exelmemoire/exelmemoire_image.cpp
+  storage/cartridge/exelmemoire/exelmemoire_image.h
   storage/cartridge/psion_datapack/psion_datapack.cpp
   storage/cartridge/psion_datapack/psion_datapack.h
   storage/cartridge/psion_datapack/psion_programs.cpp
@@ -1723,6 +1725,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/cpc/tests/cpc_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/ibm_pcjr/tests/jr_cartridge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/bs_memory/tests/bs_memory_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/exelmemoire/tests/exelmemoire_image_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/psion_datapack/tests/psion_datapack_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/ti99_rpk/tests/rpk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/timex_dck/tests/dck_tests.cpp
