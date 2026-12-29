@@ -184,6 +184,7 @@ hp85 rom5 * : itself
 hp85 rom6 * : itself
 pv2000 cart * : itself
 ql rom * : itself
+ql win1 * : itself when it holds a boot program; the other keys of the start are typed
 rx78 cartridge * : itself
 sc3000 cartridge * : itself
 segaai card * : itself

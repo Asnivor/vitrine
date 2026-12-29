@@ -4,6 +4,7 @@
 ; Our own ROM for the Sinclair QL. It tests the board's 128K and the expansion's memory, shows both of the ZX8301's modes
 ; and both screens, reads the clock, sends on the serial port, times a loop by the frames' interrupt, has the 8049 (whose
 ; program is ours too, ipc8049.asm) raise an interrupt, sound notes and read the keys, and asks a Trump Card about itself.
+; On a CST Thor it tries that board's chips, and shows its keyboard's codes instead of the 8049's.
 ; The words are in ASCII from $30000 on, 64 to a row.
         cpu 68000
 CLOCK   equ $18000              ; read: the seconds; written: cleared, stepped
@@ -15,6 +16,17 @@ DATA    equ $18022
 DISPLAY equ $18063
 CARD    equ $10000              ; the Trump Card's ROM, and its WD1772
 DISK    equ $1C000
+THOR    equ $E0000              ; the Thor's ROM, and its board's chips
+SCSI    equ $FFF00
+WD      equ $FFF10
+PORTA   equ $FFF40              ; the 6821: drives and mouse, then the printer
+CONTA   equ $FFF44
+PORTB   equ $FFF48
+CONTB   equ $FFF4C
+STROBE  equ $FFF6C
+SERIAL  equ $FFF50              ; the 6850: status, then data
+TIMEVAL equ $FFF80              ; the clock chip: data, then address
+TIMEREG equ $FFFC0
 SCREEN  equ $20000
 SECOND  equ $28000
 WORDS   equ $30000
@@ -173,7 +185,10 @@ start:  move.w #$2700,sr
         bsr print
 
 ; the lower part of the screen: every byte in both modes, and the second screen with its colours the other way
-.modes: lea SCREEN+140*128,a0
+.modes: cmp.l #$4AFB0001,THOR
+        bne .plain
+        bsr board
+.plain: lea SCREEN+140*128,a0
         moveq #0,d0
 .bars:  move.w d0,(a0)+
         add.w #$0101,d0
@@ -214,7 +229,16 @@ start:  move.w #$2700,sr
 keys:   lea t_keys,a0
         moveq #10,d0
         bsr line
-        moveq #0,d0
+        cmp.l #$4AFB0001,THOR
+        bne .matrix
+        moveq #18,d5
+.code:  btst #0,SERIAL
+        beq .code
+        move.b SERIAL+8,d0
+        bsr hex2
+        dbra d5,.code
+        bra keys
+.matrix: moveq #0,d0
         bsr ipc
         moveq #1,d5
 .column: move.b d5,d0
@@ -224,6 +248,78 @@ keys:   lea t_keys,a0
         cmp.b #9,d5
         bne .column
         bra keys
+
+; the Thor's board
+board:  lea t_thor,a0
+        moveq #8,d0
+        bsr line
+        clr.b CONTA
+        move.b #7,PORTA         ; the drives and the side are outputs
+        move.b #4,CONTA
+        move.b #$FD,PORTA       ; the first drive
+        move.b PORTA,d0
+        and.b #7,d0
+        cmp.b #5,d0
+        beq .port
+        addq.w #1,d7
+.port:  move.b #$5A,WD+1
+        moveq #100,d0
+.settle: dbra d0,.settle
+        cmp.b #$5A,WD+1
+        beq .disk
+        addq.w #1,d7
+.disk:  move.b #7,PORTA
+        move.b #$20,TIMEREG     ; its battery's memory
+        move.b #$A5,TIMEVAL
+        cmp.b #$A5,TIMEVAL
+        beq .time
+        addq.w #1,d7
+.time:  clr.b CONTB
+        move.b #$FF,PORTB
+        move.b #$34,CONTB
+        tst.b PORTB
+        lea t_title,a0
+.print: move.b (a0)+,d0
+        beq .printed
+        not.b d0
+        move.b d0,PORTB
+        tst.b STROBE
+        tst.b CONTB
+        bmi .taken
+        addq.w #1,d7
+.taken: tst.b PORTB
+        bra .print
+.printed: bsr verdict
+        bsr space
+        move.b #1,SCSI+8        ; the first drive
+        moveq #100,d0
+.select: dbra d0,.select
+        move.b SCSI+8,d0
+        bsr hex2
+        bsr space
+        moveq #30,d0            ; the keyboard's test of itself
+        bsr wait
+        move.b #$5F,SERIAL
+        move.b #$5C,SERIAL
+        move.b #$EE,SERIAL+8    ; echo
+        move.l #$1C5C1C5C,SERIAL
+        moveq #10,d1
+.high:  btst #3,SERIAL
+        beq .high
+.low:   btst #3,SERIAL
+        bne .low
+        dbra d1,.high
+        move.b #$5F,SERIAL
+        move.b #$5C,SERIAL
+.echo:  btst #0,SERIAL
+        beq .echo
+        move.b SERIAL+8,d0
+        cmp.b #$EE,d0
+        beq .heard
+        addq.w #1,d7
+.heard: bsr hex2
+        bsr space
+        bra verdict
 
 choices: db $08,$88,$80,$02,$00
         align 2
@@ -289,6 +385,7 @@ t_serial: db "SERIAL ",0
 t_frames: db " FRAMES STATUS ",0
 t_ipc:  db "8049 ",0
 t_card: db "TRUMP CARD ",0
+t_thor: db "THOR ",0
 t_sound: db "SOUND ",0
 t_done: db "DONE",0
 t_ready: db "READY",0

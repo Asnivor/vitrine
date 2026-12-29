@@ -5,7 +5,8 @@ settled or open. Status first; the hardware reference follows.
 
 ## 1. Status
 
-Built. Six models (British, US, German, Spanish, Italian, Greek) and eleven system ROMs start and take typing.
+Built. Six models (British, US, German, Spanish, Italian, Greek) and eleven system ROMs start and take typing. A seventh
+is CST's Thor 8 (§7).
 Microdrives, ROM cartridges, expansion RAM, the Trump Card with its disks, both serial ports and the joysticks work;
 41 titles have been run (§10). Memory timing is within 0.5% of the loops measured on a real QL (§4).
 
@@ -183,6 +184,34 @@ Checksums are $0F0F plus the sum of the bytes, low byte first.
 - Miracle Systems Gold Card: **left out**. It replaces the processor with a 68000 at 16 MHz behind its own gate array,
   which isn't documented well enough to model; MAME has only its ROM.
 
+### The CST Thor 8
+
+CST built the Thor on QL boards: it takes out the card that a user would add and puts its own there. Everything below comes
+from the circuit diagrams and the text of *Thor Technical Guide* and from what ROM 4.21 does.
+
+| Address | Part |
+|---|---|
+| $40000-$BFFFF | 512K of RAM |
+| $C0000-$DFFFF | sockets for the user's EPROMs (empty) |
+| $E0000-$E7FFF | CST's ROM: drivers, the tool kit, and the system's extensions (ARGOS) |
+| $FFF00, $FFF08 | SCSI: the data, with its acknowledgement; the status when read (bit 7 no REQ, bit 1 no C/D, bit 0 no I/O) and a pulse on SEL when written |
+| $FFF10-$FFF13 | WD1772 at 8 MHz: command, **sector**, **track**, data. Its two address lines are crossed, as the ROM shows |
+| $FFF40-$FFF4F | 6821: port A, its control, port B, its control. With A5 up the same registers also pulse the printer's strobe |
+| $FFF50, $FFF58 | 6850: the keyboard |
+| $FFF80, $FFFC0 | MC146818's successor's data and address: clock and memory with a battery |
+
+- **6821.** Port A: bit 0 the disk's side, bits 1 and 2 the drives (either runs both motors), 3 to 5 the mouse's buttons, 6 and 7
+  its directions; CA1 and CA2 its steps. Port B: the printer's data inverted, CB1 its acknowledgement. CB2 low is double density.
+- **Keyboard.** A PC AT's, on a serial chip whose clock is the keyboard's own line. The ROM sends to it by setting the
+  chip's break and framing by hand. The keyboard leaves a millisecond between bytes: with less, the ROM loses some.
+- **Interrupts.** The 6850, the 6821 and SCSI's REQ share the expansion port's line, so the ZX8302 sees them as external.
+- **SCSI.** The ROM knows one drive, the Rodime RO652 of 20 MB (41,820 blocks), and uses the first 32,767. It formats only when the
+  name begins with a star: `FORMAT "win1_*name"`.
+- **Read back.** Floppy disks formatted, written and read; the hard disk formatted and listed; *The Pawn* starts by itself.
+- **Open.** The mouse's directions follow the diagram but haven't been tried with a program; a battery that keeps the clock's memory
+  between sessions; the Microdrive bump of the case isn't fitted, so there are no such slots; the Thor 20, 21 (68020) and the XVI, whose
+  own keyboard processor's program hasn't been found.
+
 ## 8. Firmware
 
 SHA-1s are those of the local dumps, which match MAME's `sinclair/ql.cpp`.
@@ -206,6 +235,9 @@ SHA-1s are those of the local dumps, which match MAME's `sinclair/ql.cpp`.
 The version MT.INF returns: JS 1.10, JM 1.03, AH 1.02, TB 1.03, Minerva 1.89, JSU 1U10, MF 1.14, MGG 1G13,
 MGE 1E13, EFP 1.13.
 
+The Thor's ROMs are 4.10 (`ceac6e3de5e83236b7f218ffabbb8ca1cdebc87a`), 4.21 (`c486dc980c9f95d834b765afb11363cd42833d0e`)
+and 4.22 (`3d7b047d45b572cf9784546d2e763919607a4a2d`), the default. The Thor also needs the QL's JS ROM and its 8049.
+
 The Trump Card's ROMs are 1.25, 1.27, 1.28 and 1.31; 1.31 is the default. 1.21A is not offered: the one dump, which MAME
 lists too, begins $37FB where QDOS looks for $4AFB, so the card's half of it never starts.
 
@@ -213,6 +245,7 @@ lists too, begins $37FB where QDOS looks for $4AFB, so the card's half of it nev
 
 - *QL Technical Guide*, Tebby and Karlin (Sinclair, 1984) and the *QL Service Manual* (Sinclair, 1985).
 - *QL User Guide*, Concepts.
+- *Thor Technical Guide*, CST (1991 edition, with the diagrams of 1987), and the ROMs, both from Dilwyn Jones's QL pages.
 - MAME `sinclair/ql.cpp`, `zx8301.cpp`, `zx8302.cpp`, `imagedev/microdrv.cpp`, `bus/ql/*` (BSD-3-Clause; Curt Coder,
   Phill Harvey-Smith, Sylvain Glaize). Code derived from it names its file.
 - *Microdrive image formats* (`docs/Microdrives.pdf` in the QL Homepage collection).
