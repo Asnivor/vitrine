@@ -1150,7 +1150,6 @@ const auto kFormats = std::to_array<Format>({
     Format{"rc2014hex", "HEX program (RC2014)", Kind::Program, "hex", "rc2014", whole<intel_hex>,
             "its records are Intel HEX"},
     Format{"rc2014bas", "BASIC as text (RC2014)", Kind::Program, "bas", "rc2014", nullptr, ""},
-    Format{"rc2014com", "CP/M program (RC2014 made card)", Kind::Program, "com", "rc2014", nullptr, ""},
     Format{"altairhex", "HEX program (Altair, IMSAI)", Kind::Program, "hex", "altair", whole<intel_hex>,
            "it is in Intel's hexadecimal format"},
     Format{"xex", "Atari 8-bit program", Kind::Program, "xex com exe obx", "atari800", whole<atari_program, kContents>,
@@ -1216,6 +1215,7 @@ const auto kFormats = std::to_array<Format>({
              return size > 5 && size <= 0x1800 && d.size() >= 2 && d[0] == 2 && d[1] >= 0x08 && d[1] < 0x20 ? kSize : kNo;
            }, kBySize},
     Format{"microbee", "Microbee program", Kind::Program, "bee com mwb", "microbee", nullptr, ""},
+    Format{"rc2014com", "CP/M program (RC2014 made card)", Kind::Program, "com", "rc2014", nullptr, ""},
     Format{"huskyfile", "File for a Husky by its serial port", Kind::Program, "hba com bas txt hex dat", "husky", nullptr, ""},
     // ---- music
     Format{"ay", "AY music (ZX Spectrum, Amstrad CPC)", Kind::Music, "ay", "jukebox", [](Data d, std::uint64_t) {
