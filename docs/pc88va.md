@@ -89,14 +89,18 @@ characters are blank.
 ## 8. Disks
 
 Each drive takes D88, FDI, XDF, HDM and raw images. Two owners share the drives: the processor, through the controller
-at port 1B8, and the disk unit's own Z80, as on a PC-8801. The unit's ROM is the PC-8801MA's, because the VA's own
-(`vasubsys.rom`) hasn't been found.
+at port 1B8, and the disk unit's own Z80, as on a PC-8801. They are one pair of drives, though the core keeps a copy for
+each: when port 1B0 changes hands, the motors, speeds, heads and turn go across with them (`Disks::hand_over`).
 
-The MA's ROM knows commands below 25h only, and the VA's main ROM uses two more. At power-on it sends 25h and waits,
-without a limit, for two bytes: the drives' density bits, laid out as in port 1B2, and whether the motors are turning
-(E000:60CD in the VA2's ROM). When it gives the drives back it sends 26h and the same two bytes (E000:708F). `Disks`
-adds both to its copy of the MA's ROM, in the free space at 1FC0. It answers 25h with two zeros, after which the main ROM
-starts the motors and sets the density itself. What the real unit answers is not known.
+The unit has a ROM of its own (`vasubsys.rom`). It is the PC-8801MA's with a new command loop at 172E, which knows two more
+commands. At power-on the VA's main ROM sends 25h and waits, without a limit, for two bytes: the drives' density bits, laid
+out as in port 1B2, and whether the motors are turning (E000:60CD in the VA2's ROM). From then on the unit refuses its disk
+commands. When the main ROM gives the drives back it sends 26h and the same two bytes (E000:708F). The motors are turning
+at the hand-over, which the main processor counts on.
+
+The PC-8801MA's ROM can stand in for it, but knows commands below 25h only. `Disks` adds both to its copy of that ROM, in the
+free space at 1FC0. It answers 25h with two zeros, after which the main ROM starts the motors and sets the density itself.
+*Sorcerian* needs the VA's own: it stays black with the MA's.
 
 ## 9. What was run, and what is open
 
@@ -116,13 +120,12 @@ Seen in pictures on the PC-88VA2:
 needs a PC-Engine disk to start from, then `BASIC NAME.BAS` or the program's name.
 
 Not running:
-- **Sorcerian** and **Famista** stay black. Sorcerian drives the disk controller without DMA.
+- **Famista** stays black, though its program runs. **Sorcerian** needs the machine's own disk unit ROM (section 8).
 - **Rance 2** stays at a cursor: all six disks of the local copy have the X68000's boot sector ("Hudson soft 2.00", in
   68000 code).
 
 Open:
 - The V1 and V2 modes, which run the PC-8801's programs: the processor's Z80 mode isn't there.
-- `vasubsys.rom` (section 8), and what the disk unit answers to commands 25h and 26h.
 - The guesses in sections 3 and 7.
 - The table is of the VA2. On the PC-88VA the PC-Engine disk (which calls itself 1.05 there), UPO in play and Tetris
   were seen. Shanghai crashed there until the 192 KB behind the text memory stopped answering: BASIC 3.0 had

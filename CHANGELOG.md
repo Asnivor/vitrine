@@ -22,6 +22,9 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
 - The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
+- The PC-88VA works with its own disk unit ROM, which *Sorcerian* needs. Before, only the PC-8801's would do.
+- The keyboards on the screen for the KC 85 and the Galaksija have their keys where the real ones do.
+- Hybrid Technology's Music 5000 and 4000 software runs on the BBC Micro.
 - The Casio PV-2000 can have its memory cartridges, the OR-104 and the OR-116, which give BASIC 4K or 16K more.
 - The RC2014, the Z80 computer that people build from kits: the Classic, Mini II, Pro and Zed. They run BASIC, CP/M and RomWBW on a terminal in colour, and can have a video card, a sound card and a CompactFlash card.
 - The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.

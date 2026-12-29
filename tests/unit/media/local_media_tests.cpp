@@ -148,6 +148,9 @@ TEST_CASE("Media: an OS-9 disk whose first track is the shorter gives its files 
   }
   int modules = 0;
   for (const auto& f : fs::directory_iterator(root)) {
+    if (!f.is_regular_file()) {
+      continue; // a folder of photographs or documents
+    }
     INFO(f.path().filename().string());
     const auto m = media::open_medium_file(f.path());
     REQUIRE(!m.volumes.empty());

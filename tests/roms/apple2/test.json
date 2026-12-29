@@ -76,11 +76,28 @@
       "offset": 256,
       "size": 2048
     },
-    "apple2.pravetz8m_character": {
-      "file": "letters.bin",
-      "offset": 256,
-      "size": 8192
-    },
+    "apple2.pravetz8m_character": [
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      },
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      },
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      },
+      {
+        "file": "letters.bin",
+        "offset": 256,
+        "size": 2048
+      }
+    ],
     "apple2.programmers_aid": {
       "file": "apple2.bin",
       "offset": 4096,
