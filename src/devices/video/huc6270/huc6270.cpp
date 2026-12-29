@@ -13,11 +13,18 @@ int HuC6270::increment() const {
   return kSteps[(registers_[Cr] >> 11) & 3];
 }
 
-std::uint16_t HuC6270::load(int address) const { return (address & 0x8000) == 0 ? vram_[address & 0x7fff] : 0; }
+std::uint16_t HuC6270::load(int address) const {
+  if ((address & 0x8000) == 0) {
+    return vram_[address & 0x7fff];
+  }
+  return upper_.empty() ? std::uint16_t{0} : upper_[static_cast<std::size_t>(address & 0x7fff)];
+}
 
 void HuC6270::store(int address, std::uint16_t value) {
   if ((address & 0x8000) == 0) {
     vram_[address & 0x7fff] = value;
+  } else if (!upper_.empty()) {
+    upper_[static_cast<std::size_t>(address & 0x7fff)] = value;
   }
 }
 
@@ -191,6 +198,20 @@ void HuC6270::advance(int dots) {
     status_ |= Collision;
   }
   dot_ = next;
+}
+
+int HuC6270::dots_to_event() const {
+  int next = kMaxWidth;
+  for (const int event : {start_, start_ + width_ - 4, collision_dot_}) {
+    if (event > dot_) {
+      next = std::min(next, event - dot_);
+    }
+  }
+  if (dma()) { // two dots a word
+    const int words = copying_ ? registers_[Lenr] + 1 : 256 - sat_index_;
+    next = std::min(next, std::max(1, words * 2 - dma_phase_));
+  }
+  return next;
 }
 
 void HuC6270::display() {

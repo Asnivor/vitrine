@@ -86,6 +86,7 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 108 Denshi Mangajuku (`mangajuku`) | done, READY sent |
 | No. 119 Dreamcast VMU (`vmu`) | done, READY sent |
 | No. 111 Jaguar CD (`jaguar`, 2 more models) | written; Baldies and Primal Rage play; last build asked for |
+| No. 105 PC-FX (`pcfx`) | written, with a test ROM and disc of its own; never built, its discs not tried yet |
 | No. 112 Casio Loopy (`loopy`) | done: the test ROM's pictures and all eleven cartridges looked at, Gloopy's laboratories run (docs/loopy.md) |
 | No. 113 Super A'Can (`supracan`) | done: the eleven cartridges at hand start, seen by eye 29 December |
 | No. 107 R-Zone (`rzone`) | done, seen by eye 29 December |

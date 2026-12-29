@@ -500,3 +500,5 @@ mangajuku design * : itself
 svision cartridge * : itself
 loopy cartridge * : itself
 supracan cartridge * : itself
+# PC-FX: the BIOS starts the disc
+pcfx cdrom * : itself

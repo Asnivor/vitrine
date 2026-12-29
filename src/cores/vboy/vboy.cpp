@@ -246,7 +246,9 @@ public:
     int wait = 1;
     switch (region(address)) {
     case kPicture:
-      wait = access == V810Access::Write || (address & 0x7FFFF) - 0x40000 < 0x20000 ? 2 : 5;
+      wait = access == V810Access::Write || access == V810Access::WritePort || (address & 0x7FFFF) - 0x40000 < 0x20000
+                 ? 2
+                 : 5;
       break;
     case kExpansion:
       wait = (waits_ & 2) != 0 ? 1 : 2;

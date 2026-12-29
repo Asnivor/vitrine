@@ -1,0 +1,391 @@
+{
+  "core": "pcfx",
+  "firmware": {
+    "pcfx.bios": {
+      "file": "pcfx.bin",
+      "offset": 0,
+      "size": 16384,
+      "times": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "With a disc, a card and two pads",
+      "sync": {
+        "card": "true"
+      },
+      "media": {
+        "cdrom": "disc.bundle"
+      },
+      "frames": 620,
+      "keys": [
+        {
+          "from": 260,
+          "to": 267,
+          "press": [
+            "P1 I"
+          ]
+        },
+        {
+          "from": 272,
+          "to": 279,
+          "press": [
+            "P1 II"
+          ]
+        },
+        {
+          "from": 284,
+          "to": 291,
+          "press": [
+            "P1 III"
+          ]
+        },
+        {
+          "from": 296,
+          "to": 303,
+          "press": [
+            "P1 IV"
+          ]
+        },
+        {
+          "from": 308,
+          "to": 315,
+          "press": [
+            "P1 V"
+          ]
+        },
+        {
+          "from": 320,
+          "to": 327,
+          "press": [
+            "P1 VI"
+          ]
+        },
+        {
+          "from": 332,
+          "to": 339,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 344,
+          "to": 351,
+          "press": [
+            "P1 Run"
+          ]
+        },
+        {
+          "from": 356,
+          "to": 363,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 368,
+          "to": 375,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 380,
+          "to": 387,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 392,
+          "to": 399,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 404,
+          "to": 411,
+          "press": [
+            "P1 Mode 1"
+          ]
+        },
+        {
+          "from": 416,
+          "to": 423,
+          "press": [
+            "P1 Mode 2"
+          ]
+        },
+        {
+          "from": 430,
+          "to": 437,
+          "press": [
+            "P2 I"
+          ]
+        },
+        {
+          "from": 442,
+          "to": 449,
+          "press": [
+            "P2 II"
+          ]
+        },
+        {
+          "from": 454,
+          "to": 461,
+          "press": [
+            "P2 III"
+          ]
+        },
+        {
+          "from": 466,
+          "to": 473,
+          "press": [
+            "P2 IV"
+          ]
+        },
+        {
+          "from": 478,
+          "to": 485,
+          "press": [
+            "P2 V"
+          ]
+        },
+        {
+          "from": 490,
+          "to": 497,
+          "press": [
+            "P2 VI"
+          ]
+        },
+        {
+          "from": 502,
+          "to": 509,
+          "press": [
+            "P2 Select"
+          ]
+        },
+        {
+          "from": 514,
+          "to": 521,
+          "press": [
+            "P2 Run"
+          ]
+        },
+        {
+          "from": 526,
+          "to": 533,
+          "press": [
+            "P2 Up"
+          ]
+        },
+        {
+          "from": 538,
+          "to": 545,
+          "press": [
+            "P2 Right"
+          ]
+        },
+        {
+          "from": 550,
+          "to": 557,
+          "press": [
+            "P2 Down"
+          ]
+        },
+        {
+          "from": 562,
+          "to": 569,
+          "press": [
+            "P2 Left"
+          ]
+        },
+        {
+          "from": 574,
+          "to": 581,
+          "press": [
+            "P2 Mode 1"
+          ]
+        },
+        {
+          "from": 586,
+          "to": 593,
+          "press": [
+            "P2 Mode 2"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE PC-FX TEST",
+          "RAM GOOD",
+          "KRAM GOOD",
+          "VRAM GOOD",
+          "BACKUP GOOD",
+          "ALL SEEN",
+          "CARD GOOD",
+          "CD-ROM DRIVE:FX",
+          "DISC ",
+          "DATA GOOD",
+          "SAMPLES 3",
+          "TRACK "
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
+    },
+    {
+      "name": "Without a disc, in narrow dots, with a mouse",
+      "sync": {
+        "port2": "mouse"
+      },
+      "media": {},
+      "frames": 420,
+      "keys": [
+        {
+          "from": 60,
+          "to": 67,
+          "press": [
+            "P1 I"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 79,
+          "press": [
+            "P1 II"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 91,
+          "press": [
+            "P1 III"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 103,
+          "press": [
+            "P1 IV"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 115,
+          "press": [
+            "P1 V"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 127,
+          "press": [
+            "P1 VI"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 139,
+          "press": [
+            "P1 Select"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 151,
+          "press": [
+            "P1 Run"
+          ]
+        },
+        {
+          "from": 156,
+          "to": 163,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 168,
+          "to": 175,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 180,
+          "to": 187,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 192,
+          "to": 199,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 204,
+          "to": 211,
+          "press": [
+            "P1 Mode 1"
+          ]
+        },
+        {
+          "from": 216,
+          "to": 223,
+          "press": [
+            "P1 Mode 2"
+          ]
+        },
+        {
+          "from": 240,
+          "to": 245,
+          "press": [
+            "Mouse Left"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 255,
+          "press": [
+            "Mouse Right"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE PC-FX TEST",
+          "RAM GOOD",
+          "KRAM GOOD",
+          "VRAM GOOD",
+          "BACKUP GOOD",
+          "ALL SEEN",
+          "NO CARD",
+          "NO DISC"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

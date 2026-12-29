@@ -4879,6 +4879,15 @@ Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
 
 Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
 
+## NEC PC-FX (`pcfx`)
+
+| Id | File | SHA-1 | Shipped |
+|---|---|---|---|
+| `pcfx.bios` | `pcfxbios.bin` (1M, v1.00) | `1a77fd83e337f906aecab27a1604db064cf10074` | no |
+| | `pcfxv101.bin` (1M, v1.01) | `8b662f7548078be52a871565e19511ccca28c5c8` | no |
+
+One of the two is needed. They go into `userdata/firmware/pcfx/`. MAME's set also has `fx-scsi.rom`, a SCSI card's, which isn't used.
+
 ## Funtech Super A'Can (`supracan`)
 
 | Id | File | SHA-1 | Shipped |

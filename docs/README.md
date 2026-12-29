@@ -354,6 +354,7 @@ into that repo and will drift.
 | [vmu.md](vmu.md) | The Dreamcast's Visual Memory as a console by itself: its chip, its flash memory, what is open |
 | [loopy.md](loopy.md) | Casio's Loopy of 1995: its chips, its free ROMs, the stickers that it prints, what is open |
 | [supracan.md](supracan.md) | Funtech's Super A'Can of 1995: its chips, its ROMs, the cartridges' lockout chip, what is open |
+| [pcfx.md](pcfx.md) | NEC's PC-FX of 1994: its chips, its BIOS, discs, saved games, what is open |
 | [snes.md](snes.md) | Nintendo's Super Famicom and Super Nintendo of 1990: models, cartridges and their chips, controllers, what is open |
 | [cdi.md](cdi.md) | The CD-i players with the first board: the map, the SCC68070, what differs from MAME, what is left out |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |

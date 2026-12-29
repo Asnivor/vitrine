@@ -1470,6 +1470,14 @@ add_library(vitrine_vboy STATIC
 target_link_libraries(vitrine_vboy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_vboy)
 
+add_library(vitrine_pcfx STATIC
+  pcfx/pcfx.cpp
+  pcfx/pcfx.h
+  pcfx/ports.h
+)
+target_link_libraries(vitrine_pcfx PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pcfx)
+
 add_library(vitrine_wonderswan STATIC
   wonderswan/cartridge.cpp
   wonderswan/cartridge.h
@@ -3394,6 +3402,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_neogeocd
                                             vitrine_cpschanger
                                             vitrine_vboy
+                                            vitrine_pcfx
                                             vitrine_wonderswan
                                             vitrine_ngp
                                             vitrine_gamecom
