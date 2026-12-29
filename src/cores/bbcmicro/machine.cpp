@@ -140,6 +140,7 @@ void Machine::power_on() {
     torch->power_on();
   }
   system_via.reset();
+  user_via.set_shift_register(true); // the user port's CB1 and CB2, which the Music 4000 keyboard uses
   user_via.reset();
   printer_busy_ = config_.printer ? 2 : 0;  // a first ACK, so the MOS sees a printer there (b2)
   adc.reset();
