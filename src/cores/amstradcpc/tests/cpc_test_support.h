@@ -94,7 +94,8 @@ inline std::unique_ptr<cores::cpc::Machine> make_machine(cores::cpc::Model model
 inline std::unique_ptr<cores::cpc::Machine> boot_cart(const std::vector<std::uint8_t>& code,
                                                       cores::cpc::Model model = cores::cpc::Model::Gx4000,
                                                       int crtc_type = -1, int ram_banks = 1,
-                                                      cores::cpc::LightGun gun = cores::cpc::LightGun::None) {
+                                                      cores::cpc::LightGun gun = cores::cpc::LightGun::None,
+                                                      bool amx_mouse = false) {
   auto c = config_for(model);
   if (crtc_type >= 0) {
     c.crtc_type = crtc_type;
@@ -102,6 +103,7 @@ inline std::unique_ptr<cores::cpc::Machine> boot_cart(const std::vector<std::uin
   c.power_on_zeroed = true;
   c.ram_banks = ram_banks;
   c.light_gun = gun;
+  c.amx_mouse = amx_mouse;
   auto m = std::make_unique<cores::cpc::Machine>(std::move(c));
   std::array<std::vector<std::uint8_t>, 32> banks;
   banks[0].assign(0x4000, 0);

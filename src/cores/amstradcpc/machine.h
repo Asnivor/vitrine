@@ -7,6 +7,7 @@
 #pragma once
 
 #include "devices/cpu/z80/z80.h"
+#include "devices/io/amx_cpc_mouse/amx_cpc_mouse.h"
 #include "devices/io/ppi8255/ppi8255.h"
 #include "devices/logic/pal16l8/pal16l8.h"
 #include "devices/sound/ay3891x/ay3891x.h"
@@ -65,6 +66,7 @@ struct Config {
   bool drive_a_35 = false, drive_b_35 = false;
   Speech speech = Speech::None;
   LightGun light_gun = LightGun::None;
+  bool amx_mouse = false;           // on the joystick port
   bool auto_tape = true;
   bool accelerate_loaders = true;  // loaders' edge waits cut short (loader_accel.h)
   bool printer = false;             // a printer on the Centronics port (never busy; its bytes to emu::Printer)
@@ -358,6 +360,7 @@ public:
   bool input_read = false;            // the keyboard was read this frame
   bool gun_trigger = false;
   void aim_light_gun(int x, int y, int max) { monitor.aim_light_gun(x, y, max); }
+  devices::AmxCpcMouse& amx_mouse() { return amx_mouse_; }
 
   // ---- media ----
   void insert_cartridge(std::array<std::vector<std::uint8_t>, 32> banks);  // all empty: an empty port
@@ -539,6 +542,7 @@ private:
 
   // the keyboard
   int keyboard_line_ = 0;
+  devices::AmxCpcMouse amx_mouse_;
 
   // the tape
   bool tape_motor_ = false;

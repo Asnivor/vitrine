@@ -1414,6 +1414,8 @@ target_sources(vitrine_devices PRIVATE
   cpu/v30/v30_bus.inl
   cpu/v30/v30_execute.inl
   cpu/v30/v30_extended.inl
+  io/amx_cpc_mouse/amx_cpc_mouse.cpp
+  io/amx_cpc_mouse/amx_cpc_mouse.h
   io/i8042/at_keyboard.cpp
   io/i8042/at_keyboard.h
   io/i8042/i8042.cpp
@@ -1871,6 +1873,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/floppy/formats/apridisk/tests/apridisk_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_sst_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30/tests/v30_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/amx_cpc_mouse/tests/amx_cpc_mouse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8042/tests/i8042_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/msx_mouse/tests/msx_mouse_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/ps2_mouse/tests/ps2_mouse_tests.cpp

@@ -109,6 +109,17 @@ TEST_CASE("CPC light gun: a joystick gun's sensor is read live from row 9", "[am
   }
 }
 
+TEST_CASE("CPC mouse: its steps and buttons are read from row 9", "[amstradcpc][mouse]") {
+  const auto poll = [&](int x, int y, bool left) {
+    auto m = boot_cart(screen_program(true, true), Model::Cpc6128, -1, 1, LightGun::None, true);
+    m->amx_mouse().move(x, y, left, false, false);
+    frames(*m, 12);
+    return m->peek(0x8000);
+  };
+  CHECK((poll(0, 0, false) & 0x7F) == 0x7F);
+  CHECK((poll(1000, -1000, true) & 0x7F) == 0x56); // right, up and fire 1
+}
+
 TEST_CASE("CPC light gun: Skeet Shoot shoots the target aimed at (local)", "[amstradcpc][lightgun][local]") {
   const auto path = local_dir() / "amstradcpc" / "cart" / "Skeet Shoot (1990)(Trojan).cpr";
   if (!std::filesystem::exists(path)) {
