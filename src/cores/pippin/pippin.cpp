@@ -175,7 +175,7 @@ constexpr std::array<PadButton, 13> kPadButtons{{
     {"Right Shoulder", AdbPippinPad::kRightShoulder, "W", "RB"},
     {"Circle", AdbPippinPad::kCircle, "C", "Back"},
     {"Diamond", AdbPippinPad::kDiamond, "V", "Start"},
-    {"Square", AdbPippinPad::kSquare, "B", "LS"},
+    {"Square", AdbPippinPad::kSquare, "B", "LStick"},
 }};
 constexpr std::size_t kPlayers = 2;
 
