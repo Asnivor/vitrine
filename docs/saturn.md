@@ -48,10 +48,8 @@ frontend knows eight gamepads, so players 9 to 12 have no keys until the user gi
   with a 3D pad and a mouse.
 - `[saturn]`: a state's replay, and that local discs start. `[saturn_scu]`, `[saturn_cd]`, `[scsp]`, `[saturn_vdp1]`, `[saturn_vdp2]`: one or
   more tests of each device.
-- Sixteen discs, a look at each on 29 December 2026 with a few presses of Start. These reach their title, menu or demonstration: Baku Baku
-  Animal, Christmas NiGHTS (it asks for the date), Daytona USA, Guardian Heroes, Panzer Dragoon, Radiant Silvergun, Sega Rally, Shanghai: Triple-Threat,
-  Virtua Cop, Virtua Fighter and Virtua Fighter 2. Batman Forever, Dragon Force, Exhumed, Street Fighter Alpha 2 and X-Men vs. Street Fighter were
-  still in their opening screens when the look ended. None was played beyond that, and the sound wasn't listened to.
+- Sixteen discs, 3600 pictures of each on 29 December 2026 with a few presses of Start: all reach their menus, demonstrations or first scenes, and the
+  pictures look right. None was played for long, and the sound wasn't listened to.
 
 ## The bus's time
 
@@ -76,7 +74,19 @@ VDP2's memory.
 The CD drive takes a tenth of a second to another place on the disc and up to a second more across the whole of it, as Mednafen has it. *Batman
 Forever* needs that: it has the second processor unpack its title picture while the next file is loaded over the packed one.
 
+The SMPC reads its orders when the command comes. *Baku Baku Animal* ends its last report ("stop") while the next command is being worked on; read
+at the end of the work, the stop took the place of the orders, and the game waited for ever.
+
 The light gun plays *Virtua Cop*: it chooses the stage, and hits where it points at.
+
+## Faults of the games
+
+- *Guardian Heroes* may stay black when it starts (after "Story Mode", for one): about two starts in a hundred, seen with 64 presses at different
+  moments. The program sets itself up with the interrupts held back, restarts the second SH-2 and lets the interrupts go. If the picture began
+  just then, the first job goes out at once, 4000 clocks after the restart. The second processor needs 17,000 for its BIOS, and the job's signal,
+  an interrupt that nothing clears yet, holds it for good. Press Start at another moment.
+- *Baku Baku Animal* goes back to the console's player if Start is pressed at the caption before its first film: it stops a film that it hasn't
+  opened yet, and its answer to any such error is to leave.
 
 ## Open
 

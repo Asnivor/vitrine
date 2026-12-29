@@ -26,6 +26,7 @@ int from_bcd(std::uint8_t value) { return (value >> 4) * 10 + (value & 15); }
 void Manager::reset() {
   constexpr std::uint8_t kFirstAnswer = 0xF0; // which keeps a development kit's ROM from resetting for ever
   in_.fill(0);
+  orders_.fill(0);
   out_.fill(0);
   out_.back() = kFirstAnswer;
   command_ = bus_ = 0;
@@ -107,6 +108,7 @@ void Manager::write(std::uint32_t address, std::uint8_t value, std::int64_t now)
   case 0x1F:
     if (due_ == kNever) {
       command_ = value;
+      std::copy_n(in_.begin(), orders_.size(), orders_.begin());
       const bool slow = value == kResetAll || value == kClock352 || value == kClock320;
       due_ = now + (slow ? kLong : value == kReport ? kReportTime : kSoon);
     }
@@ -203,12 +205,17 @@ void Manager::report() {
   if (in_report_) {
     report_controllers();
   } else {
-    waits_ = (in_[1] & 2) == 0;
-    wants_controllers_ = (in_[1] & 8) != 0;
-    modes_ = in_[1] >> 4;
+    // What was asked for when the command came: a program may write "stop" for its last report meanwhile.
+    waits_ = (orders_[1] & 2) == 0;
+    wants_controllers_ = (orders_[1] & 8) != 0;
+    modes_ = orders_[1] >> 4;
     in_report_ = wants_controllers_;
-    if (in_[0] == 1) {
+    if (orders_[0] == 1) {
       report_status();
+      if (in_report_ && (in_[0] & 0xC0) == 0x40) { // that "stop" now counts for this one
+        in_report_ = waits_ = false;
+        status_ &= 0x9F;
+      }
     } else if (wants_controllers_) {
       if (waits_ && !best_moment_) {
         return;
@@ -301,13 +308,14 @@ void Manager::set_time() {
 }
 
 void Manager::sync_state(emu::StateArchive& archive) {
-  archive.section("saturn_manager", 1, [&] {
+  archive.section("saturn_manager", 2, [&] {
     for (Socket& socket : sockets_) {
       socket.sync_state(archive);
     }
     archive.sync_array("kept", std::span(kept_));
     archive.sync("seconds", seconds_);
     archive.sync_array("in", std::span(in_));
+    archive.sync_array("orders", std::span(orders_));
     archive.sync_array("out", std::span(out_));
     archive.sync("command", command_);
     archive.sync("status", status_);

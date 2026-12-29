@@ -107,6 +107,7 @@ private:
   std::uint8_t area_ = 1;
 
   std::array<std::uint8_t, 7> in_{};
+  std::array<std::uint8_t, 2> orders_{}; // the first of them, as they were with the command
   std::array<std::uint8_t, 32> out_{};
   std::uint8_t command_ = 0, status_ = 0x80, bus_ = 0;
   bool busy_ = false;
