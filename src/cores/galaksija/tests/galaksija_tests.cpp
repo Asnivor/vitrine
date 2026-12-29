@@ -441,7 +441,7 @@ TEST_CASE("Galaksija on-screen keyboard has the machine's rows and legends", "[g
   CHECK(osk->keyboard_style().shape == "galaksija");
   const auto rows = osk->keyboard_layout();
   REQUIRE(rows.size() == 5);
-  REQUIRE(rows[0].keys.size() == 10);
+  REQUIRE(rows[0].keys.size() == 13);
   CHECK(rows[0].keys[0].label == "1");
   CHECK(rows[0].keys[8].label == "9");
   CHECK(rows[0].keys[9].label == "0");

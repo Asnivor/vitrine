@@ -291,21 +291,19 @@ TEST_CASE("KC 85 keyboard: its own legends, the real rows and default bindings",
   const auto* osk = session->core().service<emu::OnScreenKeyboard>();
   REQUIRE(osk != nullptr);
   const auto rows = osk->keyboard_layout();
-  REQUIRE(rows.size() == 5);
-  CHECK(rows[0].keys.size() == 14);
-  CHECK(rows[0].keys.front().control == "Key BRK");
-  CHECK(rows[0].keys.back().control == "Key CLR");
-  CHECK(rows[1].keys.front().control == "Key Q");
-  CHECK(rows[2].keys.front().control == "Key STOP");
-  CHECK(rows[2].keys.back().control == "Key ENTER");
-  CHECK(rows[2].keys.back().width >= 2.0f);
-  CHECK(rows[3].keys.front().control == "Key SHIFT");
-  CHECK(rows[3].keys.front().width >= 2.0f);
-  CHECK(rows[3].keys.front().sticky);
-  const auto space = std::find_if(rows[4].keys.begin(), rows[4].keys.end(),
-                                  [](const emu::KeyCap& k) { return k.control == "Key SPACE"; });
-  REQUIRE(space != rows[4].keys.end());
-  CHECK(space->width >= 5.0f);
+  REQUIRE(rows.size() == 6);
+  CHECK(rows[0].keys.size() == 12);
+  CHECK(rows[0].keys.front().control == "Key F1");
+  CHECK(rows[0].keys.back().control == "Key HOME");
+  CHECK(rows[1].keys.front().control == "Key 1");
+  CHECK(rows[2].keys.front().control == "Key Q");
+  CHECK(rows[2].keys.back().control == "Key RIGHT");
+  CHECK(rows[3].keys.front().control == "Key SHIFT LOCK");
+  CHECK(rows[4].keys.front().control == "Key SHIFT");
+  CHECK(rows[4].keys.front().sticky);
+  CHECK(rows[5].keys.front().control == "Key SPACE");
+  CHECK(rows[5].keys.front().width >= 5.0f);
+  CHECK(rows[5].keys.back().control == "Key ENTER");
   for (const auto& row : rows) {
     for (const auto& key : row.keys) {
       if (!key.control.empty()) {
