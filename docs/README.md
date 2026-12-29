@@ -117,6 +117,7 @@ into that repo and will drift.
 | [xerox820.md](xerox820.md) | The Xerox 820 and 820-II and the Ferguson Big Board (status first): the monitor's bank, the disks of both sizes, the 820-II's marked characters, the keyboard's own 8748, controls, settings, media, open items |
 | [ampro.md](ampro.md) | The Ampro Little Boards (status first): the terminal, floppy formats, setting up a SCSI hard disk, settings, media and open items |
 | [idpartner.md](idpartner.md) | The Iskra Delta Partner (status first): the text and graphics processors, the SASI hard disk, the keyboard, controls, settings, media and open items |
+| [p2000c.md](p2000c.md) | The Philips P2000C core (status first): its two boards, the terminal, the keyboard that the light pen reads, disks, firmware and open items |
 | [rc702.md](rc702.md) | The RC702 and RC703 Piccolo (status first): the 8275 fed by two DMA channels, the disks of two densities, the keyboard, controls, settings, media and open items |
 | [visual1050.md](visual1050.md) | The Visual 1050 (status first): the Z80 and its 8214, the 6502 that draws the display, the pair of 8255s between them, controls, settings, media and open items |
 | [attache.md](attache.md) | The Otrona Attache (status first): the attribute PROM, the memory map and the two clock chips as its ROM uses them, graphics, sound, controls, settings, media and open items |

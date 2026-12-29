@@ -343,6 +343,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Otrona Attache/x.imd", bytes("")) == "attache");
   CHECK(first("Visual 1050/x.imd", bytes("")) == "v1050");
   CHECK(first("RC702 Piccolo/x.imd", bytes("")) == "rc702");
+  CHECK(first("Philips P2000C/x.imd", bytes("")) == "p2000c");
   CHECK(first("Iskra Delta Partner/x.imd", bytes("")) == "idpartner");
   CHECK(first("Ampro Little Board/x.imd", bytes("")) == "ampro");
   CHECK(first("Amstrad PcW16/x.dsk", bytes("")) == "pcw16");

@@ -531,6 +531,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/laser500/tests/laser500_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/excalibur64/tests/excalibur64_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/advantage/tests/advantage_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/p2000c/tests/p2000c_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/wren/tests/wren_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/msx/tests/msx_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/crvision/tests/crvision_tests.cpp

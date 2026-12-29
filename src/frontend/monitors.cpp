@@ -663,7 +663,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
     return nullptr; // its own flat display, which hasn't been drawn yet
   }
   if (core == "xerox820" || core == "zorba" || core == "bondwell" || core == "attache" || core == "v1050" ||
-      core == "rc702" || core == "idpartner" || core == "ampro") {
+      core == "rc702" || core == "idpartner" || core == "ampro" || core == "p2000c") {
     return find_bezel("bwtv"); // their own cases have the computer in them, and aren't drawn yet
   }
   if (core == "kaypro") {
