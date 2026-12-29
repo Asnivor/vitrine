@@ -26518,7 +26518,8 @@
       {
        "name": "exeldisk_200.rom",
        "size": 8192,
-       "sha1": "16926a7b370ed5df879a0f16c3afa339228de4eb"
+       "sha1": "16926a7b370ed5df879a0f16c3afa339228de4eb",
+       "crc32": "43c701f8"
       }
      ]
     },
@@ -26530,7 +26531,8 @@
       {
        "name": "exeldisk_150.rom",
        "size": 8192,
-       "sha1": "c1020ef723b78bf186bd13e726ea2c4f13e303e5"
+       "sha1": "c1020ef723b78bf186bd13e726ea2c4f13e303e5",
+       "crc32": "e0546cf7"
       }
      ]
     },
@@ -26542,7 +26544,8 @@
       {
        "name": "exeldisk_131.rom",
        "size": 8192,
-       "sha1": "4b69de67548d1f8492a9ad2b4675111a920d7fb2"
+       "sha1": "4b69de67548d1f8492a9ad2b4675111a920d7fb2",
+       "crc32": "704f1a6d"
       }
      ]
     },
@@ -26554,7 +26557,8 @@
       {
        "name": "exeldisk_120.rom",
        "size": 8192,
-       "sha1": "52ae0530b035f7f3abb257193ac5a78e75130279"
+       "sha1": "52ae0530b035f7f3abb257193ac5a78e75130279",
+       "crc32": "c40adb48"
       }
      ]
     },
@@ -26566,7 +26570,8 @@
       {
        "name": "exelmemoire_16k.rom",
        "size": 8192,
-       "sha1": "a7876519fad866b7611e03d1ec9abb25b70e590d"
+       "sha1": "a7876519fad866b7611e03d1ec9abb25b70e590d",
+       "crc32": "1d2c0759"
       }
      ]
     },
@@ -26578,7 +26583,8 @@
       {
        "name": "exelmemoire_64k.rom",
        "size": 8192,
-       "sha1": "413ba715e75a29fa4c2243683393c4f49bbb0a10"
+       "sha1": "413ba715e75a29fa4c2243683393c4f49bbb0a10",
+       "crc32": "3ef11a05"
       }
      ]
     },
@@ -120269,7 +120275,8 @@
       {
        "name": "chardefs.bin",
        "size": 2048,
-       "sha1": "5e0080b2c721277d654be1028f9f82e7fa10fd1d"
+       "sha1": "5e0080b2c721277d654be1028f9f82e7fa10fd1d",
+       "crc32": "6a9e2820"
       }
      ]
     },
@@ -120281,7 +120288,8 @@
       {
        "name": "cerbicon.img",
        "size": 874,
-       "sha1": "7bcc1457af3fd1aa53cc37d076bf5c1ae8a13c39"
+       "sha1": "7bcc1457af3fd1aa53cc37d076bf5c1ae8a13c39",
+       "crc32": "86cfc30d"
       }
      ]
     },
@@ -120293,7 +120301,8 @@
       {
        "name": "basicz80.bin",
        "size": 16891,
-       "sha1": "0e440877b1e87e8b4312ea5e96b0818f1b61a98c"
+       "sha1": "0e440877b1e87e8b4312ea5e96b0818f1b61a98c",
+       "crc32": "3c30bbd8"
       }
      ]
     },
@@ -120305,7 +120314,8 @@
       {
        "name": "basic65.bin",
        "size": 11670,
-       "sha1": "edf10c4bf6d0ca72783cb91d0cbf21e437db629b"
+       "sha1": "edf10c4bf6d0ca72783cb91d0cbf21e437db629b",
+       "crc32": "92e73336"
       }
      ]
     },
@@ -120317,7 +120327,8 @@
       {
        "name": "capitan.fnt",
        "size": 2048,
-       "sha1": "51554f99f8a712b7c17099a1b4074e3d328927c6"
+       "sha1": "51554f99f8a712b7c17099a1b4074e3d328927c6",
+       "crc32": "7a91196d"
       }
      ]
     },
@@ -120329,7 +120340,8 @@
       {
        "name": "help.txt",
        "size": 586,
-       "sha1": "e01254a26d007dc3f7e571c61a054f4a8f33f774"
+       "sha1": "e01254a26d007dc3f7e571c61a054f4a8f33f774",
+       "crc32": "27bb9737"
       }
      ]
     }
@@ -120580,7 +120592,8 @@
       {
        "name": "EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K)",
        "size": 1024,
-       "sha1": "e23418b8f8261a17892f3a73ec09c72bb02e1d0b"
+       "sha1": "e23418b8f8261a17892f3a73ec09c72bb02e1d0b",
+       "crc32": "dc2cbc1d"
       }
      ]
     },
@@ -120592,7 +120605,8 @@
       {
        "name": "EP382 hex monitor (LX382 CPU card, 1K)",
        "size": 1024,
-       "sha1": "adcac04b83c09265517b7bafbc2f5f665d751bec"
+       "sha1": "adcac04b83c09265517b7bafbc2f5f665d751bec",
+       "crc32": "55818366"
       }
      ]
     },
@@ -120604,7 +120618,8 @@
       {
        "name": "EP390 5.5K floppy BASIC boot EPROM (LX390, 1K)",
        "size": 1024,
-       "sha1": "523caa97112a9e67cc078c1a70ceee94ec232093"
+       "sha1": "523caa97112a9e67cc078c1a70ceee94ec232093",
+       "crc32": "e4dd7de9"
       }
      ]
     },
@@ -120616,7 +120631,8 @@
       {
        "name": "EP2390 NE-DOS G.1 boot EPROM (LX390, 1K)",
        "size": 1024,
-       "sha1": "b80f75c1ac4905ae369ecbc9b9ce120cc85502ed"
+       "sha1": "b80f75c1ac4905ae369ecbc9b9ce120cc85502ed",
+       "crc32": "28d28eee"
       }
      ]
     },
@@ -120628,7 +120644,8 @@
       {
        "name": "EP683 SONE boot EPROM (LX390, 2K)",
        "size": 2048,
-       "sha1": "efd6412ecde67a2e8cd1141ff6d4cf7b8e9eca8c"
+       "sha1": "efd6412ecde67a2e8cd1141ff6d4cf7b8e9eca8c",
+       "crc32": "1c586495"
       }
      ]
     },
@@ -120640,7 +120657,8 @@
       {
        "name": "EP548 16K BASIC, chip 1 (548-1.ic1, 2K)",
        "size": 2048,
-       "sha1": "0ea8af010786a080f823a879a4211f5712d260da"
+       "sha1": "0ea8af010786a080f823a879a4211f5712d260da",
+       "crc32": "868cad39"
       }
      ]
     },
@@ -120665,7 +120683,8 @@
       {
        "name": "EP548 16K BASIC, chip 3 (548-3.ic3, 2K)",
        "size": 2048,
-       "sha1": "ff5b6e49a137c2ff9cb760c39bfd85ce4b52bb7d"
+       "sha1": "ff5b6e49a137c2ff9cb760c39bfd85ce4b52bb7d",
+       "crc32": "9c1fe511"
       }
      ]
     },
@@ -120677,7 +120696,8 @@
       {
        "name": "EP548 16K BASIC, chip 4 (548-4.ic4, 2K)",
        "size": 2048,
-       "sha1": "0beaa8927faaf61f6c3fc0ea1d3d5670f901aae3"
+       "sha1": "0beaa8927faaf61f6c3fc0ea1d3d5670f901aae3",
+       "crc32": "cb5e0de3"
       }
      ]
     },
@@ -120689,7 +120709,8 @@
       {
        "name": "EP548 16K BASIC, chip 5 (548-5.ic5, 2K)",
        "size": 2048,
-       "sha1": "e736a3124819ffb43e96a8114cd188f18d538053"
+       "sha1": "e736a3124819ffb43e96a8114cd188f18d538053",
+       "crc32": "0bd4559c"
       }
      ]
     },
@@ -120701,7 +120722,8 @@
       {
        "name": "EP548 16K BASIC, chip 6 (548-6.ic6, 2K)",
        "size": 2048,
-       "sha1": "57588be4e360658dbb313946d7a608e36c1fdd68"
+       "sha1": "57588be4e360658dbb313946d7a608e36c1fdd68",
+       "crc32": "6d663034"
       }
      ]
     },
@@ -120713,7 +120735,8 @@
       {
        "name": "EP548 16K BASIC, chip 7 (548-7.ic7, 2K)",
        "size": 2048,
-       "sha1": "d52f1519c798e91f25648e996b1db174d90ce0f5"
+       "sha1": "d52f1519c798e91f25648e996b1db174d90ce0f5",
+       "crc32": "0bab06c0"
       }
      ]
     },
@@ -120725,7 +120748,8 @@
       {
        "name": "EP548 16K BASIC, chip 8 (548-8.ic8, 2K)",
        "size": 2048,
-       "sha1": "2de7a8941ba48d463974c73d62e994d3cbe2868d"
+       "sha1": "2de7a8941ba48d463974c73d62e994d3cbe2868d",
+       "crc32": "f381b594"
       }
      ]
     },
@@ -120737,12 +120761,14 @@
       {
        "name": "EP529 character generator, characters 00-7F (LX529, 2K)",
        "size": 2048,
-       "sha1": "06412336458fd5687675a2d5a470ce4b14acbf0c"
+       "sha1": "06412336458fd5687675a2d5a470ce4b14acbf0c",
+       "crc32": "85a63f89"
       },
       {
        "name": "EP529 version 2 (patched, LX529, 2K)",
        "size": 2048,
-       "sha1": "3ab3b899b4d434db3afff851da1da91d5b7f724b"
+       "sha1": "3ab3b899b4d434db3afff851da1da91d5b7f724b",
+       "crc32": "5cf894b4"
       }
      ]
     },
@@ -120754,12 +120780,14 @@
       {
        "name": "EP530 character generator, characters 80-FF (LX529, 2K)",
        "size": 2048,
-       "sha1": "b52d5574852042b88af775fddc070977ec6fb6e2"
+       "sha1": "b52d5574852042b88af775fddc070977ec6fb6e2",
+       "crc32": "2de246c5"
       },
       {
        "name": "EP530 version 2 (patched, LX529, 2K)",
        "size": 2048,
-       "sha1": "88ea422c356964c315d429e3901df813c1593d2a"
+       "sha1": "88ea422c356964c315d429e3901df813c1593d2a",
+       "crc32": "5ecdb818"
       }
      ]
     }
