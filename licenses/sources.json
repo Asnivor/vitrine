@@ -900,6 +900,28 @@
      "commit": "56328e71c75e352f5b624a84fc5a25493b8cf233"
     }
    ]
+  },
+  {
+   "name": "bk-catalog",
+   "address": "https://github.com/kalininskiy/bk-catalog",
+   "licence": "GPL-3.0",
+   "commits": [
+    {
+     "commit": "4504ce81b3b554a7255104a14121c04b92cf5c19",
+     "date": "2026-12-29"
+    }
+   ]
+  },
+  {
+   "name": "bkemu-android",
+   "address": "https://github.com/3cky/bkemu-android",
+   "licence": "GPL-3.0-or-later",
+   "commits": [
+    {
+     "commit": "ecbba45dcbfa8a8bf47be70615d52f8ce9dc1214",
+     "date": "2026-12-29"
+    }
+   ]
   }
  ]
 }

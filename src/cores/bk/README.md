@@ -7,6 +7,7 @@ and what is open is in [`docs/bk.md`](../../../docs/bk.md).
 |---|---|
 | `bk.h/.cpp` | The machine: memory and its pages, registers, interrupts, sound, media, settings and the factory |
 | `keyboard.h/.cpp` | The two keyboards' matrix, rows, and Latin and Russian legends |
+| `smk512.h/.cpp` | The SMK-512 disk controller's memory (from bk-catalog and bkemu-android, GPL-3.0) |
 | `tests/` | `[bk]`; most need the firmware |
 
 The chips are devices of their own: the 1801VM1 (`src/devices/cpu/k1801vm1/`), 1801VP1-014 (keyboard,

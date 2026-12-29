@@ -4,6 +4,7 @@
 // The Elektronika BK: its ROMs boot and answer the keyboard, tapes load in real time and accelerated and read back,
 // programs start, and states replay.
 
+#include "cores/bk/smk512.h"
 #include "cores/shared/tests/test_machine.h"
 
 #include <catch2/catch_approx.hpp>
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <set>
 #include <string>
 #include <string_view>
@@ -295,6 +297,49 @@ TEST_CASE("BK-0011M palettes and black and white (local)", "[bk][local]") {
   machine.session().put_settings(settings);
   machine.run(1);
   CHECK(colours_of(machine) == std::set<std::uint32_t>{0xFF000000u, 0xFFFFFFFFu});
+}
+
+TEST_CASE("SMK-512: the layouts of its memory", "[bk]") {
+  using cores::bk::Smk512;
+  Smk512 board(true);
+  CHECK(board.segment(0) == Smk512::kNothing);
+  CHECK(board.segment(2) == 6);
+  CHECK(board.segment(7) == Smk512::kRom);
+  CHECK_FALSE(board.reads_registers(0177716)); // the start address is in the ROM
+  CHECK_FALSE(board.write_control(0140));      // nothing without the pattern before it
+  CHECK_FALSE(board.write_control(0146));
+  CHECK(board.write_control(0140));
+  CHECK(board.segment(0) == Smk512::kMachine);
+  CHECK(board.segment(6) == Smk512::kRom);
+  CHECK(board.segment(7) == 7);
+  CHECK(board.reads_registers(0177716));
+  CHECK_FALSE(board.reads_registers(0176776));
+  // the page's bits are 10, 2, 3 and 0
+  for (const auto& [bits, page] : {std::pair{02000, 1}, {4, 2}, {010, 4}, {1, 8}, {02015, 15}}) {
+    board.write_control(6);
+    CHECK(board.write_control(static_cast<std::uint16_t>(0120 | bits)));
+    CHECK(board.segment(3) == page * 8 + 3);
+  }
+  board.write_control(6);
+  board.write_control(0100);
+  CHECK(board.write_protected(0));
+  CHECK_FALSE(board.write_protected(1));
+  CHECK(board.shadows_registers());
+}
+
+TEST_CASE("SMK-512: a game that needs its memory (local)", "[bk][local]") {
+  const auto disk = cores::testing::kLocalData / "bk0010/catalogue/unpacked/BKPORTAL_V0.2/BKPORTAL_V0.2.IMG";
+  if (!std::filesystem::exists(disk)) {
+    SKIP("no BK-Portal here");
+  }
+  TestMachine machine("bk", "bk-0011m", {{"controller", std::string("smk512")}});
+  machine.insert_file("disk1", disk);
+  machine.run(1000);
+  machine.press({"Key Enter"}, 6, 250);
+  machine.press({"Key Down"}, 6, 30);
+  machine.press({"Key Enter"}, 6);
+  // the title, whose name is in big green letters
+  CHECK(machine.run_until([&] { return machine.lit_pixels() > 15'000; }, 2000));
 }
 
 TEST_CASE("BK states round-trip and replay (local)", "[bk][local]") {

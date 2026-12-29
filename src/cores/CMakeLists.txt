@@ -2045,6 +2045,7 @@ add_library(vitrine_bk STATIC
   bk/bk.cpp
   bk/bk.h
   bk/keyboard.cpp
+  bk/smk512.cpp
   bk/keyboard.h)
 target_link_libraries(vitrine_bk PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_bk)

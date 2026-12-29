@@ -805,6 +805,59 @@
       }
     },
     {
+      "name": "the BK-0010-01 with BASIC and a stereo Covox",
+      "sync": {
+        "model": "bk-0010-01",
+        "sound": "covox-stereo"
+      },
+      "frames": 496,
+      "keys": [
+        {
+          "from": 472,
+          "to": 474,
+          "press": [
+            "Key A"
+          ]
+        },
+        {
+          "from": 476,
+          "to": 478,
+          "press": [
+            "Key Stop"
+          ]
+        },
+        {
+          "from": 480,
+          "to": 482,
+          "press": [
+            "P1 Fire"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TRAPS GOOD",
+          "SCROLL GOOD",
+          "DONE",
+          "RAM 0000 TO 8000 GOOD",
+          "A000 ROM GOOD",
+          "C000 ROM GOOD",
+          "E000 ROM GOOD",
+          "DISKS NONE"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "b599eb4889775f88",
+        "audio": "6f21a2a8f6a0f0dd",
+        "memory": "cfc98d7aa6270e0f",
+        "lag_frames": 416
+      }
+    },
+    {
       "name": "the BK-0010-01 with disks and an AY",
       "sync": {
         "model": "bk-0010-01",

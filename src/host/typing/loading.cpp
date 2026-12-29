@@ -2645,6 +2645,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "lviv" && (tape || one_of(ext, "lvt lvr lv0 lv1 lv2 lv3 lv4 lv5"))) {
     return lviv_tape(data);
   }
+  if (core == "bk" && one_of(ext, "bkd img dsk") && sync.get_string("controller") == "smk512") {
+    return ""; // the machine starts from its BIOS, and that starts the disk
+  }
   if (core == "nascom" && ext == "cas" && !data.empty()) {
     return nascom_tape(data);
   }

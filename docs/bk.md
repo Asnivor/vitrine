@@ -48,7 +48,10 @@ Built (2026-12-23):
   channel is a guess. The AY has the wiring of D.
   Nerobeev and A. Sorokin's circuit, and its clock of 12 MHz / 7.
 - **STOP** interrupts through vector 4.
-- **Disk.** The 1801VP1-128 with two drives of 80 tracks, two sides and ten sectors of 512 bytes.
+- **Disk.** The 1801VP1-128 with two drives of 80 tracks, two sides and ten sectors of 512 bytes. Its ROM is 327 or 326. The
+  SMK-512 (AltPro, 1997) has the same drives, a BIOS that the machine starts from, and 512K of memory. A word with 6 in its low
+  four bits and then the layout, written to 177130, put one of sixteen pages of 32K at 100000 in one of eight ways: with the
+  board's ROM, as memory throughout, or beside the machine's own.
 
 ## 4. Firmware
 
@@ -70,6 +73,7 @@ line.
 | `model` | sync | `bk-0010-01` | |
 | `rom` | sync | by model | `focal` or `basic`; the BK-0011M has its own |
 | `disk` | sync | BK-0011M | The disk controller |
+| `controller` | sync | `327` | `327`, `326` or `smk512` |
 | `sound` | sync | `none`, BK-0011M `ay` | `ay`, `covox` or `covox-stereo` |
 | `accelerate` | sync | on | Shortens the loaders' waiting loops |
 | `monitor` | cosmetic | `colour` | `mono` shows all 512 dots of a line |
@@ -101,6 +105,8 @@ What to type is in §8.
   `B11-LOADER` that isn't on them. ANDOS and MKDOS also start on a BK-0010-01 with the controller.
 - **Speed.** 19 times real time or more in a release build. The sound is as long as the picture.
 
+- **The SMK-512.** *BK-Portal*, *Zak McKracken* and *Maniac Mansion* (all 2026), which need its memory, start on a BK-0011M, and
+  ANDOS starts from it on a BK-0010-01 too. ROM 326 starts ANDOS on both.
 - **The user's port.** *The Goonies* (GRF, 2023) and the music disk *Forgotten AY* (KUVO, 2023) play on the AY, the player of the
   CSI Covox disk on the Covox, and *Pong Charged* (Manwe, 2021) on the Covox while the joystick alone works its menus and its
   game. They come from github.com/kalininskiy/bk-catalog. *Cybernoid*'s disk has an MKDOS that shows drive A's directory.
@@ -108,7 +114,7 @@ What to type is in §8.
 ### What to type
 
 - **A `.bin` program** starts by itself. The BK-0011M has no slot for one.
-- **A disk** starts by itself on a BK-0011M. On the others, with the controller: `S160000`, Enter.
+- **A disk** starts by itself on a BK-0011M, and on any of them with the SMK-512. On the others, with the usual controller: `S160000`, Enter.
 - **A tape** is loaded by the monitor, since BASIC's `BLOAD` finds only names of six letters and `.BIN`. In BASIC type
   `MO`, in FOCAL `P M`, and Enter; then `M`, Enter, the name as it is on the tape, small letters too (the key СТР), Enter,
   and Play. If the program doesn't start itself, `S` and Enter start it. A `.bin` file in the tape slot has its file's
@@ -117,8 +123,8 @@ What to type is in §8.
 ## 9. Not done
 
 - **The BK-0011** (without the M), whose ROMs aren't here.
-- **The disk controller's other ROMs**, 253 and 326, and the controllers with memory or a hard disk of their own (SMK-64
-  and SMK-512, A16M).
+- **Other disk controllers:** the ROM 253, the SMK-64 and the A16M; the SMK-512's hard disk, whose registers are there but
+  find no drive.
 - **Files taken out of a disk** without their address (`.cod`, `.ovl` and others in the TOSEC's sets): they can't be
   placed in memory without the system they belong to.
 - **The mouse, the printer and the serial line.**
