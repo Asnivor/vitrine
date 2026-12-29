@@ -618,21 +618,22 @@ derivative work: Hic et nunc | [CC BY 2.0](https://creativecommons.org/licenses/
 
 ## Not pictured
 
-Brought up to date on 2026-12-28 from the catalogue. For these models no photograph was found on Wikimedia Commons that is
-free, whole and of the machine itself, nor one of a sibling with the same case. 218 of the electronic games (`tms1000`, `b6000`, `ucom4`,
+Brought up to date on 2026-12-29 from the catalogue. For these models Wikimedia Commons had no photograph that is free, whole and
+of the machine itself, nor one of a sibling with the same case. 218 of the electronic games (`tms1000`, `b6000`, `ucom4`,
 `cop400`, `pic165x`, `mm5799`, `mn1400`, `amis2000`, `mb8841`, `vfdgames`, `gamewatch`, `lcdgames`) have none either. The Coleco
 Adam and the TI-99/8 have one model and start without the picker.
 
 - `acornsys`: System 4, System 5
+- `advantage`: North Star Advantage
 - `agon`: Agon Light, AgonLight2, Agon Console8
 - `aim65`: Siemens PC100
 - `amiga`: Amiga 4000, Commodore CDTV
 - `ampro`: Little Board/Plus (with a SCSI port), Little Board
 - `amstradcpc`: Aleste 520EX
 - `apf`: APF Imagination Machine
-- `apple2`: Unitron AP II, Ivasim Ivel Ultra, China Education Computer I, China Education Computer E, China Education
-  Computer G, China Education Computer M, China Education Computer 2000, Microdigital TK3000 //e, Franklin Ace 2200,
-  Apple IIc Plus, Franklin Ace 500
+- `apple2`: Unitron AP II, Ivasim Ivel Ultra, Multitech MPF-III, China Education Computer I, China Education Computer
+  E, China Education Computer G, China Education Computer M, China Education Computer 2000, Microdigital TK3000 //e,
+  Franklin Ace 2200, Apple IIc Plus, Franklin Ace 500
 - `applix`: Applix 1616
 - `apricot`: Apricot PC, Apricot Xi, Apricot F1, Apricot F2
 - `arcadia`: Bandai Arcadia, Hanimex HMG 2650, Soundic MPT-03, Palladium Video-Computer-Game
@@ -651,6 +652,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `compis`: Compis II
 - `concept`: Corvus Concept
 - `cortex`: Powertran Cortex
+- `cpschanger`: CPS Changer
 - `cromemco`: MCB-216, CB-308
 - `ctvboy`: TV Boy
 - `dim68k`: Dimension 68000
@@ -662,12 +664,14 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `fm11`: FM-11EX, FM-11AD2
 - `fm7`: FM-77AV
 - `fp1100`: FP-1100
+- `gamecom`: Game.com Pocket Pro
 - `gamemachine`: The Game Machine (Waddingtons and others), 4 in 1 Electronic Games (VTech)
 - `gamemaster`: Game Master
 - `geneve`: Geneve 9640, Geneve 9640 with GenMod
 - `hector`: Hector 1, Victor, Hector HRX + Disc II, Hector HRX + mini Disc, Hector MX 40c + Disc II, Hector MX 80c +
   Disc II
 - `homelab`: HomeLab 2, HomeLab 3, HomeLab 4, BraiLab 4
+- `hp150`: HP 150, HP 150 II
 - `husky`: Husky, Husky Hunter, Husky Hunter 2
 - `ibmpc`: ES-1840, ES-1841, ES-1845, Iskra 1031, Thomson TO16
 - `idpartner`: Partner WF/G (hard disk and a floppy drive), Partner 2F/G (two floppy drives)
@@ -681,6 +685,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `lc80`: LC 80.2, LC 80 with chess
 - `lk3000`: LK-3000
 - `m100`: Olivetti M10 (1983), NEC PC-8201A (1983), NEC PC-8201, Japan (1983)
+- `mangajuku`: Denshi Mangajuku
 - `megadrive`: Mega Jet (Japan), Aiwa CSD-G1M (Japan)
 - `microbee`: PC85 (Basic 5.25), 128K
 - `microtan`: Micron
@@ -702,6 +707,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `oric`: Oric Telestrat
 - `osborne`: Osborne Vixen
 - `osi`: Superboard II Model 600, Challenger 1P Series 2, Compukit UK101
+- `p2000c`: P2000C
 - `p2000t`: Philips P2000M (80 columns)
 - `pasopia`: Pasopia 7, Pasopia
 - `pc88`: PC-8001, PC-8801MH, PC-8801FA, PC-8001mkII, PC-8801MA
@@ -716,6 +722,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `psion3`: Workabout (1995), Workabout mx (1998), HC 100 (1991), HC 110 (1991), HC 120 (1991), MC 200 (1989), MC 400
   (1989), MC Word (1992)
 - `pv2000`: Casio PV-2000
+- `ql`: CST Thor 8
 - `qx10`: Epson QX-16
 - `radio86rk`: Apogey BK-01, Partner 01.01
 - `rc702`: RC702, 5.25-inch drives, RC702, 8-inch drives, RC703
@@ -749,6 +756,7 @@ Adam and the TI-99/8 have one model and start without the picker.
 - `videoart`: Video Art
 - `vip`: COSMAC VIP (VP-111)
 - `vis`: VIS
+- `wonderswan`: SwanCrystal
 - `wren`: Wren Executive
 - `x1`: X1 turbo model 40 (CZ-862C), X1 turbo model 10 (CZ-850C)
 - `xerox820`: Xerox 820, Xerox 820-II, Big Board
