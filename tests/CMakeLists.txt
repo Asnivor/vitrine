@@ -314,6 +314,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/devices/io/z8536/tests/z8536_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm32_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/devices/cpu/arm/tests/arm7tdmi_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/ins8154/tests/ins8154_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/io/ps2_mouse/tests/ps2_mouse_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/acornsys/tests/acornsys_tests.cpp
@@ -440,6 +441,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/gamecom/tests/gamecom_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/mangajuku/tests/mangajuku_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vmu/tests/vmu_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pockstat/tests/pockstat_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/loopy/tests/loopy_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/supracan/tests/supracan_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/neogeocd/tests/neogeocd_tests.cpp

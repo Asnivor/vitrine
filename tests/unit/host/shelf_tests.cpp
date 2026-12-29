@@ -543,6 +543,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("x.tgc", bytes("")) == "gamecom");
   CHECK(first("Denshi Mangajuku/x.bin", bytes("")) == "mangajuku");
   CHECK(first("x.vms", bytes("")) == "vmu");
+  CHECK(first("x.gme", bytes("")) == "pockstat");
   CHECK(first("Casio Loopy/x.bin", bytes("")) == "loopy");
   CHECK(first("x.gba", bytes("")) == "gba");
   CHECK(first("Nintendo - Game Boy Advance/x.bin", bytes("")) == "gba");

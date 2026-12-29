@@ -2337,6 +2337,11 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "gamecom") { // the console's menu, whose first press to the right goes to the cartridge
     return "~800{P1 Right*8}~40{P1 A*8}";
   }
+  if (core == "pockstat") { // the date, which it asks for whenever its battery was out; the first file; its program
+    return "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}"
+           "~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}"
+           "~88{P1 Fire*12}";
+  }
   if (core == "vmu") { // the date, which it asks for whenever its batteries were out, and then the second mode, the game
     return "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}"
            "~60{P1 Mode*12}~60{P1 A*12}";

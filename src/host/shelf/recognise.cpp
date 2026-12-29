@@ -14,6 +14,7 @@
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
 #include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/program/sprinter_exe/sprinter_exe.h"
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
@@ -293,6 +294,10 @@ constexpr FolderWord kFolders[] = {
     {"super a'can", "supracan"},
     {"casloopy", "loopy"},
     {"casio loopy", "loopy"},
+    {"pockstat", "pockstat"},
+    {"pocketstation", "pockstat"},
+    {"sony pocketstation", "pockstat"},
+    {"sony - pocketstation", "pockstat"},
     {"vmu", "vmu"},
     {"svmu", "vmu"},
     {"visual memory", "vmu"},
@@ -1509,6 +1514,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (ext == "dcm" && size == devices::kVmuFlashSize) { // an ATR's is packed, and smaller
     return {"vmu"};
   }
+  constexpr std::array<std::string_view, 7> kPsxCards = {"mcr", "mcd", "mem", "vgs", "psm", "ddf", "bin"};
+  if (std::ranges::find(kPsxCards, ext) != kPsxCards.end()) {
+    const auto kind = devices::psx_card_file(d, size);
+    if (kind != devices::PsxCardFile::None && (kind != devices::PsxCardFile::Save || devices::is_pocketstation_program(d))) {
+      return {"pockstat"};
+    }
+  }
   if (ext == "bin" && devices::is_gba_cartridge(d)) {
     return {"gba"};
   }
@@ -1950,6 +1962,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ngc", {"ngp"}},
       {"ngpc", {"ngp"}},
       {"tgc", {"gamecom"}},
+      {"gme", {"pockstat"}},
+      {"mcs", {"pockstat"}},
       {"vms", {"vmu"}},
       {"dci", {"vmu"}},
       {"vmu", {"vmu"}},
@@ -2707,8 +2721,8 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 62> kKeptAsBin = {
-      "gba", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
+  constexpr std::array<std::string_view, 63> kKeptAsBin = {
+      "gba", "pockstat", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
       "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
       "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
       "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",

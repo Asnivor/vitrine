@@ -205,6 +205,7 @@
 #include "cores/pcw/pcw.h"
 #include "cores/pcw16/pcw16.h"
 #include "cores/pippin/pippin.h"
+#include "cores/pockstat/pockstat.h"
 #include "cores/pecom/pecom.h"
 #include "cores/pegasus/pegasus.h"
 #include "cores/pet/pet.h"
@@ -461,7 +462,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &neogeo_factory(),       &cpschanger_factory(),
        &vboy_factory(),         &wonderswan_factory(),
        &ngp_factory(),          &gamecom_factory(),
-       &mangajuku_factory(),    &vmu_factory(),
+       &mangajuku_factory(),    &vmu_factory(),           &pockstat_factory(),
        &neogeocd_factory(),     &snes_factory(),
        &cdi_factory(),          &abc1600_factory(),
        &wren_factory(),         &advantage_factory(),   &hp150_factory(),

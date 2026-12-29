@@ -1359,7 +1359,7 @@ The user's answers of 27 December 2026. The first two are to be **asked again wh
 
 | Question | Needed by | Answer |
 |---|---|---|
-| May a core use a graphics card, a recompiler or threads, or must it stay exact and in one thread? | 116, then 122 on | Yes, it may; ask again then |
+| May a core use a graphics card, a recompiler or threads, or must it stay exact and in one thread? | 116, then 122 on | Yes (29 December 2026, for the N64). A core that needs a graphics card runs in both ways, in software and on the card, on Windows, Linux and macOS and on most cards; that part is designed apart from the cores. The recompiler is one shared component. The N64 comes first, with the 64DD |
 | Are consoles whose games are encrypted in scope, with the user's own keys? | 158, 162, 163, 175 on | Possibly; ask again then |
 | May our own code stand in for a console's operating system? | 151 on | Yes, as long as users have a way to supply the real one |
 | Consoles still on sale | 189 on | No: too risky at present |

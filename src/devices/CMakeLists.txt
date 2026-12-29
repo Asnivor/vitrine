@@ -42,6 +42,9 @@ add_library(vitrine_devices STATIC
   cpu/arm/arm.cpp
   cpu/arm/arm32.cpp
   cpu/arm/arm32_disasm.cpp
+  cpu/arm/arm7tdmi.cpp
+  cpu/arm/arm7tdmi.h
+  cpu/arm/arm7tdmi.inl
   cpu/sh2/sh2_cache.h
   cpu/sh2/sh2_units.cpp
   cpu/sh2/sh2_units.h
@@ -78,6 +81,8 @@ add_library(vitrine_devices STATIC
   storage/optical/mitsumi_cd/mitsumi_cd.h
   storage/memory_card/ds6417/ds6417.cpp
   storage/memory_card/ds6417/ds6417.h
+  storage/memory_card/psx/psx_card.cpp
+  storage/memory_card/psx/psx_card.h
   storage/memory_card/vmu/vmu_flash.cpp
   storage/memory_card/vmu/vmu_flash.h
   sound/dspp/dspp.cpp
@@ -1913,6 +1918,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/psx/tests/psx_card_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/vmu/tests/vmu_flash_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp

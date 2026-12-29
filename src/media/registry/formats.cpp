@@ -54,6 +54,7 @@
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
+#include "devices/storage/memory_card/psx/psx_card.h"
 #include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/optical/laserdisc/laser_disc.h"
 #include "devices/storage/program/amsdos/amsdos.h"
@@ -976,6 +977,22 @@ const auto kFormats = std::to_array<Format>({
              const auto kind = devices::vmu_file(d, size);
              return kind == devices::VmuFile::Flash || kind == devices::VmuFile::TurnedFlash ? kContents : kNo; },
            "its root block holds together"},
+    Format{"psxcard", "PlayStation memory card", Kind::Cartridge, "gme mcr mcd mem vgs psm ddf bin", "pockstat",
+           [](Data d, std::uint64_t size) {
+             const auto kind = devices::psx_card_file(d, size);
+             return kind == devices::PsxCardFile::Card || kind == devices::PsxCardFile::DexDrive ||
+                            kind == devices::PsxCardFile::GameStation
+                        ? kContents
+                        : kNo; },
+           "its directory holds together"},
+    Format{"psxsave", "PlayStation save, or PocketStation program", Kind::Program, "mcs psx bin", "pockstat",
+           [](Data d, std::uint64_t size) {
+             const auto kind = devices::psx_card_file(d, size);
+             return kind == devices::PsxCardFile::Entry || kind == devices::PsxCardFile::ActionReplay ||
+                            kind == devices::PsxCardFile::Save
+                        ? kContents
+                        : kNo; },
+           "its title and its size"},
     Format{"loopy", "Loopy cartridge", Kind::Cartridge, "bin", "loopy", [](Data d, std::uint64_t) {
              return devices::is_loopy_cartridge(d) ? kContents : kNo; }, kHeader},
     Format{"supracan", "Super A'Can cartridge", Kind::Cartridge, "bin", "supracan", [](Data d, std::uint64_t) {
