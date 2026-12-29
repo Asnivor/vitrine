@@ -15,7 +15,7 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 - The North Star Advantage, an American desktop computer of 1981, with its CP/M, its graphics BASIC and its demonstrations.
 - The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
-- More consoles and handhelds of the 1990s: the Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer and the Dreamcast's Visual Memory.
+- More consoles and handhelds of the 1990s: the Jaguar CD, Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer, the Dreamcast's Visual Memory, Casio's Loopy and Taiwan's Super A'Can. The Loopy needs no ROM files of your own.
 - The Philips P2000C, a Dutch portable with two processors, which runs CP/M.
 - The Multitech MPF-III, a Taiwanese relative of the Apple IIe with a sound chip and keys that type whole words of BASIC.
 - The Wren Executive, a British portable of 1984 with CP/M Plus and its own desktop programs.

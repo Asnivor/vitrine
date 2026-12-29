@@ -342,7 +342,7 @@ file can also be chosen by hand for any id.
 | `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, ideal |
 | `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, ideal |
 | `msx.cbsub` | C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_sub.rom`, 16384, `2fcb40413e7d373f0f2dbdc815ce18746ddf3684`, ideal |
-| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx) | optional | no | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, ideal |
+| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, ideal |
 | `msx.cb2logo` | C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2.rom`, 16384, `d4e5b98ce23573669fb44447582d656e390791c0`, ideal |
 | `msx.cbpluslogo` | C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2+.rom`, 16384, `db2635ef7e3f8589518dca65f2e3b515edc5372d`, ideal |
 | `msx.cbios_main_eu` | C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_eu.rom`, 32768, `baf2e9c69252fd9b350b488d89c71887b9d05eec`, ideal |
@@ -439,6 +439,12 @@ file can also be chosen by hand for any id.
 | `apple2.unitron_f0` | unitron.f0 | optional | no | `unitron.f0`, 4096, `78c57c0e00dfce7fdec9437fe2b4c25def447e5d`, ideal |
 | `apple2.ivelultra_1` | ultra1.bin | optional | no | `ultra1.bin`, 8192, `b41da28a40c3a22bc10a954a86716a1a2bae04a4`, ideal |
 | `apple2.ivelultra_2` | ultra2.bin | optional | no | `ultra2.bin`, 4096, `a5b8adec37da91970c303905b5e2c4d1b715ee4e`, ideal |
+| `apple2.mpf3_cd13` | rom_cd_u25_mos13_2764.bin | optional | no | `rom_cd_u25_mos13_2764.bin`, 8192, `3f91af61576d15abeb71e6da39bdf6a29c01100d`, ideal |
+| `apple2.mpf3_ef13` | rom_ef_u26_mos13_2764.bin | optional | no | `rom_ef_u26_mos13_2764.bin`, 8192, `d83e109b121066bd529ef5d16ce9c94aaa28e5e3`, ideal |
+| `apple2.mpf3_ab13` | rom_ab_u24_mos13_2764.bin | optional | no | `rom_ab_u24_mos13_2764.bin`, 8192, `4a8033ad51b205f01f2b5056d61822391c7548eb`, ideal |
+| `apple2.mpf3_cd11` | rom_cd_u25_mos11_2764.bin | optional | no | `rom_cd_u25_mos11_2764.bin`, 8192, `af3e0308396aefb6b633d653066bfdb2737ad6f4`, ideal |
+| `apple2.mpf3_ef11` | rom_ef_u26_mos11_2764.bin | optional | no | `rom_ef_u26_mos11_2764.bin`, 8192, `5617b2a5ffe167aa4bf43dd7a24672b362a737ba`, ideal |
+| `apple2.mpf3_ab11` | rom_ab_u24_mos11_2764.bin | optional | no | `rom_ab_u24_mos11_2764.bin`, 8192, `72cf1c86c048d554f9ae236e17e6f6dcb88d4de3`, ideal |
 | `apple2.cec1_121_low` | ceci_u7.alt | optional | no | `ceci_u7.alt`, 32768, `ff9673f628390e9b0fb60732acc72b580200b5ae`, ideal |
 | `apple2.cec1_121_high` | ceci_u35.alt | optional | no | `ceci_u35.alt`, 32768, `db1ed69b2ed3280b1c90f76dbd637370d5bc11b0`, ideal |
 | `apple2.cec1_11_low` | ceci_u7.tmm24256ap.bin | optional | no | `ceci_u7.tmm24256ap.bin`, 32768, `a2967b3a9a040a1c47eb0fea9a632b833cd1c060`, ideal |
@@ -470,6 +476,8 @@ file can also be chosen by hand for any id.
 | `apple2.unitron_keyboard` | unitron_apii+_keyboard.ic3 | optional | no | `unitron_apii+_keyboard.ic3`, 2048, `220cc21d86f1ab63a301ae7a9c5ff0f3f6cddb70`, ideal |
 | `apple2.ivelultra_keyboard` | ultra4.bin | optional | no | `ultra4.bin`, 2048, `676b6e775d5159049cae5b6143398ec7b2bf437a`, ideal |
 | `apple2.tk3000_keyboard` | tk3000.e13 | optional | no | `tk3000.e13`, 8192, `6a127f1458f43a00199d3dde94569b8928f05a53`, ideal |
+| `apple2.mpf3_character` | rom_video_u20_2732.bin | optional | no | `rom_video_u20_2732.bin`, 4096, `e114dcbb512ec24fb457248c1b53cbd78039ed20`, ideal |
+| `apple2.mpf3_keyboard` | keyboard_u5_2732.bin | optional | no | `keyboard_u5_2732.bin`, 4096, `ada1fdad2f9503a355d798daec6b56773c802c08`, ideal |
 | `apple2.character` | apple2_a2.chr | optional | no | `apple2_a2.chr`, 2048, `f9d312f128c9557d9d6ac03bfad6c3ddf83e5659`, ideal |
 | `apple2.iie_character` | apple2e_342-0133-a.chr | optional | no | `apple2e_342-0133-a.chr`, 4096, `7060de104046736529c1e8a687a0dd7b84f8c51b`, ideal |
 | `apple2.enhanced_character` | apple2e_apple2ee_342-0265-a.chr | optional | no | `apple2e_apple2ee_342-0265-a.chr`, 4096, `b2b5d87f52693817fc747df087a4aa1ddcdb1f10`, ideal |
@@ -1494,6 +1502,9 @@ file can also be chosen by hand for any id.
 | `ql.trumpcard128.rom` | Trump Card ROM, trumpcard128.rom | optional | no | `trumpcard128.rom`, 32768, `3ad584ee74b6a7e46685e6b7bece1abe4d6f6937`, ideal |
 | `ql.trumpcard127.rom` | Trump Card ROM, trumpcard127.rom | optional | no | `trumpcard127.rom`, 32768, `69fa132cb73b9391a70e8fd3e5656890dbc0203f`, ideal |
 | `ql.trumpcard125.rom` | Trump Card ROM, trumpcard125.rom | optional | no | `trumpcard125.rom`, 32768, `9b3458cf3a279ed86ba395dc45c8f26939d6c44d`, ideal |
+| `ql.thor_4_22.bin` | CST Thor 8 ROM, thor_4_22.bin | optional | no | `thor_4_22.bin`, 32768, `3d7b047d45b572cf9784546d2e763919607a4a2d`, ideal |
+| `ql.SYS_ARGOS4ROMS_ROM_421` | CST Thor 8 ROM, SYS_ARGOS4ROMS_ROM_421 | optional | no | `SYS_ARGOS4ROMS_ROM_421`, 32768, `c486dc980c9f95d834b765afb11363cd42833d0e`, ideal |
+| `ql.SYS_ARGOS4ROMS_ROM_410` | CST Thor 8 ROM, SYS_ARGOS4ROMS_ROM_410 | optional | no | `SYS_ARGOS4ROMS_ROM_410`, 32768, `ceac6e3de5e83236b7f218ffabbb8ca1cdebc87a`, ideal |
 
 ## Macintosh (`mac`)
 
@@ -3179,12 +3190,12 @@ file can also be chosen by hand for any id.
 |---|---|---|---|---|
 | `intv.exec` | Intellivision EXEC | **required** | no | `RO-3-9502-011 and RO-3-9504-021`, 8192, `5a65b922b562cb1f57dab51b73151283f0e20c7a`, ideal |
 | `intv.grom` | Intellivision graphics ROM | **required** | no | `RO-3-9503-003`, 2048, `f9608bb4ad1cfe3640d02844c7ad8e0bcd974917`, ideal |
-| `intv.exec_sears` | Sears Super Video Arcade EXEC | for that model | no | `Sears EXEC`, 8192, `834339de056d42a35571cae7fd5b04d1344001e9`, ideal |
-| `intv.exec2` | Intellivision II EXEC | for that model | no | `RO-3-9506-010`, 8704, `fb821a643b7714ed4c812553cd3f668766fd44ab`, ideal |
-| `intv.voice` | Intellivoice (SP0256-012) | for the Intellivoice | no | `SP0256-012`, 2048, `618563e512ff5665183664f52270fa9606c9d289`, ideal |
-| `intv.ecs20` | Entertainment Computer System, 2000h | for the computer | no | `ecs_rom.20`, 8192, `083a3e7405b8f8b4b8a5003ca9c31b8d824b535c`, ideal |
-| `intv.ecs70` | Entertainment Computer System, 7000h | for the computer | no | `ecs_rom.70`, 8192, `eda44a8476fdada1ae90fba0d0287611e2efa074`, ideal |
-| `intv.ecse0` | Entertainment Computer System, E000h | for the computer | no | `ecs_rom.e0`, 8192, `b3c14955f56c57e6f0d8fbb695771946cfcf6582`, ideal |
+| `intv.exec_sears` | Sears Super Video Arcade EXEC | optional | no | `Sears EXEC`, 8192, `834339de056d42a35571cae7fd5b04d1344001e9`, ideal |
+| `intv.exec2` | Intellivision II EXEC | optional | no | `RO-3-9506-010`, 8704, `fb821a643b7714ed4c812553cd3f668766fd44ab`, ideal |
+| `intv.voice` | Intellivoice (SP0256-012) | optional | no | `SP0256-012`, 2048, `618563e512ff5665183664f52270fa9606c9d289`, ideal |
+| `intv.ecs20` | Entertainment Computer System, 2000h | optional | no | `ecs_rom.20`, 8192, `083a3e7405b8f8b4b8a5003ca9c31b8d824b535c`, ideal |
+| `intv.ecs70` | Entertainment Computer System, 7000h | optional | no | `ecs_rom.70`, 8192, `eda44a8476fdada1ae90fba0d0287611e2efa074`, ideal |
+| `intv.ecse0` | Entertainment Computer System, E000h | optional | no | `ecs_rom.e0`, 8192, `b3c14955f56c57e6f0d8fbb695771946cfcf6582`, ideal |
 
 ## Unisonic Champion 2711 (`champion2711`)
 
@@ -3215,12 +3226,12 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `odyssey2.bios` | Odyssey 2 and Videopac G7000 BIOS | **required** | no | `Magnavox Odyssey 2`, 1024, `b2e1955d957a475de2411770452eff4ea19f4cee`, ideal |
-| `odyssey2.bios_c52` | Videopac C52 BIOS | **required** | no | `Philips Videopac C52`, 1024, `a6120aed50831c9c0d95dbdf707820f601d9452e`, ideal |
-| `odyssey2.bios_g7400` | Videopac+ G7400 BIOS | **required** | no | `Philips Videopac+ G7400`, 1024, `5130243429b40b01a14e1304d0394b8459a6fbae`, ideal |
-| `odyssey2.bios_jo7400` | Jopac JO7400 BIOS | **required** | no | `Brandt Jopac JO7400`, 1024, `54b8d2c1317628de51a85fc1c424423a986775e4`, ideal |
-| `odyssey2.bios_odyssey3` | Odyssey 3 BIOS | **required** | no | `Magnavox Odyssey 3 Command Center`, 1024, `0a38c5f2cea929d2fe0a23e5e1a60de9155815dc`, ideal |
-| `odyssey2.charset` | Videopac+ EF9340 character set (a G7400, a JO7400 and an Odyssey 3 need it) | optional | no | `Videopac+ EF9340 character set`, 2560, `f8e3892234da6626eb4302e171179ada5a51fca8`, ideal |
+| `odyssey2.bios` | Magnavox Odyssey 2 BIOS | **required** | no | `Magnavox Odyssey 2`, 1024, `b2e1955d957a475de2411770452eff4ea19f4cee`, ideal |
+| `odyssey2.bios_c52` | Philips Videopac C52 BIOS | **required** | no | `Philips Videopac C52`, 1024, `a6120aed50831c9c0d95dbdf707820f601d9452e`, ideal |
+| `odyssey2.bios_g7400` | Philips Videopac+ G7400 BIOS | **required** | no | `Philips Videopac+ G7400`, 1024, `5130243429b40b01a14e1304d0394b8459a6fbae`, ideal |
+| `odyssey2.bios_jo7400` | Brandt Jopac JO7400 BIOS | **required** | no | `Brandt Jopac JO7400`, 1024, `54b8d2c1317628de51a85fc1c424423a986775e4`, ideal |
+| `odyssey2.bios_odyssey3` | Magnavox Odyssey 3 Command Center BIOS | **required** | no | `Magnavox Odyssey 3 Command Center`, 1024, `0a38c5f2cea929d2fe0a23e5e1a60de9155815dc`, ideal |
+| `odyssey2.charset` | Videopac+ EF9340 character set | optional | no | `Videopac+ EF9340 character set`, 2560, `f8e3892234da6626eb4302e171179ada5a51fca8`, ideal |
 | `odyssey2.voice` | The Voice's SP0256B-019 | optional | no | `The Voice's SP0256B-019`, 2048, `49f5326ad45392dc96c89d1d4e089a20bd21e609`, ideal |
 | `odyssey2.voice_words` | The Voice's speech ROM (SPR128-003) | optional | no | `The Voice's speech ROM (SPR128-003)`, 16384, `0f31f46bc02e9272885779a6dd7102c78b18895b`, ideal |
 | `odyssey2.voice_sid` | Sid the Spellbinder's speech ROM (SPR128-004) | optional | no | `Sid the Spellbinder's speech ROM (SPR128-004)`, 16384, `37f33d79ffd1739d7c2f226b010a1eac28d74ca0`, ideal |
@@ -3261,6 +3272,13 @@ file can also be chosen by hand for any id.
 | `tms1000.mmerlin.outputs` | Master Merlin: output array | optional | no | `tms1400_mmerlin_output.pla`, 557, `f2afc52df700daa0eb7356c7876af9b2966f971b`, ideal |
 | `tms1000.copycat` | Copy Cat: program | optional | no | `mp0919`, 1024, `16daadb8dbf53aaab8a71833017b4a578d035d6d`, ideal |
 | `tms1000.copycat.outputs` | Copy Cat: output array | optional | no | `tms1000_copycat_output.pla`, 365, `ac1a003eab3f69e09e9050cb24ea17211e0523fe`, ideal |
+| `tms1000.comp4` | Comp IV: program | optional | no | `tmc0904nl_cp0904a`, 1024, `738e109b38c97804b4ec52bed80b00a8634ad453`, ideal |
+| `tms1000.comp4.outputs` | Comp IV: output array | optional | no | `tms0980_comp4_output.pla`, 352, `459b92ad62421932df61b7e3965f1821f9636a2c`, ideal |
+| `tms1000.comp4.instructions` | Comp IV: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, ideal |
+| `tms1000.comp4.micro` | Comp IV: micro-instruction array | optional | no | `tms0970_comp4_micro.pla`, 860, `25484e18f6a07f7cdb21a07220e2f2a82fadfe7b`, ideal |
+| `tms1000.comp4.segments` | Comp IV: segment array | optional | no | `tms0980_comp4_segment.pla`, 157, `311be3f95a97936b6d1a4dcfa7746da26318ce54`, ideal |
+| `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, ideal |
+| `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, ideal |
 | `tms1000.cqback` | Electronic Quarterback: program | optional | no | `mp3415.u4`, 2048, `9b5cf5adaf9132ced87f611ae8c3148b9b62ba89`, ideal |
 | `tms1000.cqback.outputs` | Electronic Quarterback: output array | optional | no | `tms1100_cqback_output.pla`, 365, `593b6b7de981a28d1b4a33336b39df92d02ed4f4`, ideal |
 | `tms1000.h2hfootb` | Head to Head Football: program | optional | no | `mp3460.u3`, 2048, `5052e706f992c6c4bada1fa7769589eec3df6471`, ideal |
@@ -3269,13 +3287,6 @@ file can also be chosen by hand for any id.
 | `tms1000.bankshot.outputs` | Bank Shot: output array | optional | no | `tms1400_bankshot_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, ideal |
 | `tms1000.splitsec` | Split Second: program | optional | no | `mp7314`, 4096, `f0fc1f56a829252185592a2508740354c50bedf8`, ideal |
 | `tms1000.splitsec.outputs` | Split Second: output array | optional | no | `tms1400_splitsec_output.pla`, 557, `f791fa98259fc10c393ff1961d4c93040f1a2932`, ideal |
-| `tms1000.comp4` | Comp IV: program | optional | no | `tmc0904nl_cp0904a`, 1024, `738e109b38c97804b4ec52bed80b00a8634ad453`, ideal |
-| `tms1000.comp4.outputs` | Comp IV: output array | optional | no | `tms0980_comp4_output.pla`, 352, `459b92ad62421932df61b7e3965f1821f9636a2c`, ideal |
-| `tms1000.comp4.instructions` | Comp IV: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, ideal |
-| `tms1000.comp4.micro` | Comp IV: micro-instruction array | optional | no | `tms0970_comp4_micro.pla`, 860, `25484e18f6a07f7cdb21a07220e2f2a82fadfe7b`, ideal |
-| `tms1000.comp4.segments` | Comp IV: segment array | optional | no | `tms0980_comp4_segment.pla`, 157, `311be3f95a97936b6d1a4dcfa7746da26318ce54`, ideal |
-| `tms1000.amaztron` | Amaze-A-Tron: program | optional | no | `mp3405`, 2048, `17772681271b59280687492f37fa0859998f041d`, ideal |
-| `tms1000.amaztron.outputs` | Amaze-A-Tron: output array | optional | no | `tms1100_amaztron_output.pla`, 365, `3c256a3db4f0aa9d93cf78124db39f4cbdc57e4a`, ideal |
 | `tms1000.h2hbaskb` | Head to Head Basketball: program | optional | no | `mp3320a`, 1024, `14a765e42a39f8d3a465c990e09dd651e595a1c5`, ideal |
 | `tms1000.h2hbaskb.outputs` | Head to Head Basketball: output array | optional | no | `tms1000_h2hbaskb_output.pla`, 365, `96303eb22375129b0dfbfcd823c8ca5b919511bc`, ideal |
 | `tms1000.h2hhockey` | Head to Head Hockey: program | optional | no | `mp3321a`, 1024, `ed740c98ce96ad70ee5237eccae1f54a75ad8100`, ideal |
@@ -3296,44 +3307,6 @@ file can also be chosen by hand for any id.
 | `tms1000.einvader.outputs` | Space Invader: output array | optional | no | `tms1100_einvader_output.pla`, 365, `61cace1eb09244663de98d8fb04d9459b19668fd`, ideal |
 | `tms1000.raisedvl` | Raise the Devil: program | optional | no | `mp1221`, 2048, `214249406fcaf44efc6350022bd534e59ec69c88`, ideal |
 | `tms1000.raisedvl.outputs` | Raise the Devil: output array | optional | no | `tms1100_raisedvl_output.pla`, 365, `6eae12503364cfb1f863df0e57970d3e766ec165`, ideal |
-| `tms1000.tcfball` | Championship Football: program | optional | no | `mp1193`, 2048, `bb6af47b42d989494f21475a73f072cddf58c99f`, ideal |
-| `tms1000.tcfball.outputs` | Championship Football: output array | optional | no | `tms1100_tcfball_output.pla`, 365, `df0e706c552bf74123aa65e71b0c9b4d33cddb2b`, ideal |
-| `tms1000.starwbc` | Star Wars Electronic Battle Command: program | optional | no | `mp3438a`, 2048, `d1f39c69a543c128023ba11cc6228bacdfab04de`, ideal |
-| `tms1000.starwbc.outputs` | Star Wars Electronic Battle Command: output array | optional | no | `tms1100_starwbc_output.pla`, 365, `06b60b207540e9b726439141acadea9aba718013`, ideal |
-| `tms1000.lostreas` | Lost Treasure: program | optional | no | `m34038`, 2048, `ebbaa8b2f909f4300887aa2dbdb7185eedc75d3f`, ideal |
-| `tms1000.lostreas.outputs` | Lost Treasure: output array | optional | no | `tms1100_lostreas_output.pla`, 365, `d25974e6901eb10c52cdda12e6d4a13e26745e6f`, ideal |
-| `tms1000.cnsector` | Code Name: Sector: program | optional | no | `mp0905bnl_za0379`, 1024, `b37fef86bb2bceaf0ac8bb3745b4702d17366914`, ideal |
-| `tms1000.cnsector.outputs` | Code Name: Sector: output array | optional | no | `tms0980_cnsector_output.pla`, 352, `30c3c73cec194debdcb1dd01b4adfefaeddf9516`, ideal |
-| `tms1000.cnsector.instructions` | Code Name: Sector: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, ideal |
-| `tms1000.cnsector.micro` | Code Name: Sector: micro-instruction array | optional | no | `tms0970_common3_micro.pla`, 860, `2653766f9fd74d41d44013bb6f54c0973a6080c9`, ideal |
-| `tms1000.cnsector.segments` | Code Name: Sector: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, ideal |
-| `tms1000.elecdet` | Electronic Detective: program | optional | no | `mp6100a`, 4096, `240bdb44b7d67d3b13ebf75851635ac4b4ca2bfd`, ideal |
-| `tms1000.elecdet.outputs` | Electronic Detective: output array | optional | no | `tms0980_elecdet_output.pla`, 352, `e486802151a704c6273d4a8682c9c374d27d1e6d`, ideal |
-| `tms1000.elecdet.instructions` | Electronic Detective: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, ideal |
-| `tms1000.elecdet.micro` | Electronic Detective: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, ideal |
-| `tms1000.elecdet.segments` | Electronic Detective: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, ideal |
-| `tms1000.stopthief` | Stop Thief: program | optional | no | `mp6101b`, 4096, `481f8653064c142fe5d9314b750bcd73797b92b2`, ideal |
-| `tms1000.stopthief.outputs` | Stop Thief: output array | optional | no | `tms0980_stopthief_output.pla`, 352, `dea6365f2e6b50a52f1a8f1d8417176b905d2bc9`, ideal |
-| `tms1000.stopthief.instructions` | Stop Thief: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, ideal |
-| `tms1000.stopthief.micro` | Stop Thief: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, ideal |
-| `tms1000.stopthief.segments` | Stop Thief: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, ideal |
-| `tms1000.arcmania` | Electronic Arcade Mania: program | optional | no | `m34078a`, 2048, `9780c9c1ba89300b1bbe72c47e5fec68d8bb6a77`, ideal |
-| `tms1000.arcmania.outputs` | Electronic Arcade Mania: output array | optional | no | `tms1100_arcmania_output.pla`, 365, `72eedd7fd41de9c9102219f325fe8668a7c02663`, ideal |
-| `tms1000.ditto` | Ditto: program | optional | no | `mp1801`, 512, `4ec334be6835688413637ff9d9d7a5f0d61eba27`, ideal |
-| `tms1000.ditto.outputs` | Ditto: output array | optional | no | `tms1000_ditto_output.pla`, 365, `e95415e51ffbe5da3bde1484fcd20467dde9f09a`, ideal |
-| `tms1000.wizatron` | Wiz-A-Tron: program | optional | no | `tmc0907nl_za0379_bsp`, 1024, `b1f27e1f13f4db3b052dd50fb08dbf9c4d8db26e`, ideal |
-| `tms1000.wizatron.outputs` | Wiz-A-Tron: output array | optional | no | `tms0980_wizatron_output.pla`, 352, `e9fadcef688309adbe6c1c0545aac6883ce4a1ac`, ideal |
-| `tms1000.wizatron.instructions` | Wiz-A-Tron: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, ideal |
-| `tms1000.wizatron.micro` | Wiz-A-Tron: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, ideal |
-| `tms1000.wizatron.segments` | Wiz-A-Tron: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, ideal |
-| `tms1000.lilprof` | Little Professor: program | optional | no | `tmc1993nl`, 1024, `7e1542045d1e731cea81a639c9ac9e91bb233b15`, ideal |
-| `tms1000.lilprof.outputs` | Little Professor: output array | optional | no | `tms0980_lilprof_output.pla`, 352, `57891ffeaf34aafe8a915086c6d2feb78f5113af`, ideal |
-| `tms1000.lilprof.instructions` | Little Professor: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, ideal |
-| `tms1000.lilprof.micro` | Little Professor: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, ideal |
-| `tms1000.lilprof.segments` | Little Professor: segment array | optional | no | `tms0980_common3_segment.pla`, 157, `e0145c729695a4f962970aee0571d42cee6f5a9e`, ideal |
-| `tms1000.mathmagi` | Mathemagician: program | optional | no | `mp1030`, 2048, `4756ce42f1ea28ce5fe6498312f8306f10370969`, ideal |
-| `tms1000.mbdtower` | Dark Tower: program | optional | no | `mp7332`, 4096, `7edbff437da371390fa8f28b3d183f833eaa9be9`, ideal |
-| `tms1000.mbdtower.outputs` | Dark Tower: output array | optional | no | `tms1400_mbdtower_output.pla`, 557, `72ce6d24cedf9c606f1742cd5620f75907246e87`, ideal |
 | `tms1000.f2pbball` | 2 Player Baseball: program | optional | no | `mp0154`, 1024, `b2de32e83ab447b22d6828f0081843f364040b01`, ideal |
 | `tms1000.f2pbball.outputs` | 2 Player Baseball: output array | optional | no | `tms1000_f2pbball_output.pla`, 365, `db969b22475f37f083c3594f5e4f5759048377b8`, ideal |
 | `tms1000.f3in1` | 3 in 1: Football, Basketball, Soccer: program | optional | no | `mp1185`, 2048, `2249890e3a259095193b4331ca88c29ccd81eefe`, ideal |
@@ -3360,6 +3333,31 @@ file can also be chosen by hand for any id.
 | `tms1000.ebaskb2.outputs` | Basketball 2: output array | optional | no | `tms1100_ebaskb2_output.pla`, 365, `5a9bb8e1d95a9f6919b05ff9471fa0a8014b8b81`, ideal |
 | `tms1000.h2hboxing` | Head to Head Boxing: program | optional | no | `m34018`, 2048, `aa2735088d709fa8d9188c4fb7982a53e3a8c1bc`, ideal |
 | `tms1000.h2hboxing.outputs` | Head to Head Boxing: output array | optional | no | `tms1100_h2hboxing_output.pla`, 365, `31ee3f779270a23f05f9ad508283d2569ef069f1`, ideal |
+| `tms1000.tcfball` | Championship Football: program | optional | no | `mp1193`, 2048, `bb6af47b42d989494f21475a73f072cddf58c99f`, ideal |
+| `tms1000.tcfball.outputs` | Championship Football: output array | optional | no | `tms1100_tcfball_output.pla`, 365, `df0e706c552bf74123aa65e71b0c9b4d33cddb2b`, ideal |
+| `tms1000.starwbc` | Star Wars Electronic Battle Command: program | optional | no | `mp3438a`, 2048, `d1f39c69a543c128023ba11cc6228bacdfab04de`, ideal |
+| `tms1000.starwbc.outputs` | Star Wars Electronic Battle Command: output array | optional | no | `tms1100_starwbc_output.pla`, 365, `06b60b207540e9b726439141acadea9aba718013`, ideal |
+| `tms1000.lostreas` | Lost Treasure: program | optional | no | `m34038`, 2048, `ebbaa8b2f909f4300887aa2dbdb7185eedc75d3f`, ideal |
+| `tms1000.lostreas.outputs` | Lost Treasure: output array | optional | no | `tms1100_lostreas_output.pla`, 365, `d25974e6901eb10c52cdda12e6d4a13e26745e6f`, ideal |
+| `tms1000.cnsector` | Code Name: Sector: program | optional | no | `mp0905bnl_za0379`, 1024, `b37fef86bb2bceaf0ac8bb3745b4702d17366914`, ideal |
+| `tms1000.cnsector.outputs` | Code Name: Sector: output array | optional | no | `tms0980_cnsector_output.pla`, 352, `30c3c73cec194debdcb1dd01b4adfefaeddf9516`, ideal |
+| `tms1000.cnsector.instructions` | Code Name: Sector: instruction array | optional | no | `tms0970_common2_instr.pla`, 782, `dfc280f6d0a5828d1bb14fcd59ac29caf2c2d981`, ideal |
+| `tms1000.cnsector.micro` | Code Name: Sector: micro-instruction array | optional | no | `tms0970_common3_micro.pla`, 860, `2653766f9fd74d41d44013bb6f54c0973a6080c9`, ideal |
+| `tms1000.cnsector.segments` | Code Name: Sector: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, ideal |
+| `tms1000.elecdet` | Electronic Detective: program | optional | no | `mp6100a`, 4096, `240bdb44b7d67d3b13ebf75851635ac4b4ca2bfd`, ideal |
+| `tms1000.elecdet.outputs` | Electronic Detective: output array | optional | no | `tms0980_elecdet_output.pla`, 352, `e486802151a704c6273d4a8682c9c374d27d1e6d`, ideal |
+| `tms1000.elecdet.instructions` | Electronic Detective: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, ideal |
+| `tms1000.elecdet.micro` | Electronic Detective: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, ideal |
+| `tms1000.elecdet.segments` | Electronic Detective: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, ideal |
+| `tms1000.stopthief` | Stop Thief: program | optional | no | `mp6101b`, 4096, `481f8653064c142fe5d9314b750bcd73797b92b2`, ideal |
+| `tms1000.stopthief.outputs` | Stop Thief: output array | optional | no | `tms0980_stopthief_output.pla`, 352, `dea6365f2e6b50a52f1a8f1d8417176b905d2bc9`, ideal |
+| `tms1000.stopthief.instructions` | Stop Thief: instruction array | optional | no | `tms0980_common1_instr.pla`, 1246, `2d127d98028ec8ec6ea10c179c25e447b14ba4d0`, ideal |
+| `tms1000.stopthief.micro` | Stop Thief: micro-instruction array | optional | no | `tms0980_common1_micro.pla`, 1982, `d28ee59ded7f3b9dc3f0594a32a98391b6e9c961`, ideal |
+| `tms1000.stopthief.segments` | Stop Thief: segment array | optional | no | `tms0980_common1_segment.pla`, 157, `72c56c58fde3fbb657d69647a9543b5f8fc74279`, ideal |
+| `tms1000.arcmania` | Electronic Arcade Mania: program | optional | no | `m34078a`, 2048, `9780c9c1ba89300b1bbe72c47e5fec68d8bb6a77`, ideal |
+| `tms1000.arcmania.outputs` | Electronic Arcade Mania: output array | optional | no | `tms1100_arcmania_output.pla`, 365, `72eedd7fd41de9c9102219f325fe8668a7c02663`, ideal |
+| `tms1000.mbdtower` | Dark Tower: program | optional | no | `mp7332`, 4096, `7edbff437da371390fa8f28b3d183f833eaa9be9`, ideal |
+| `tms1000.mbdtower.outputs` | Dark Tower: output array | optional | no | `tms1400_mbdtower_output.pla`, 557, `72ce6d24cedf9c606f1742cd5620f75907246e87`, ideal |
 | `tms1000.matchnum` | Match Number: program | optional | no | `mp0163`, 1024, `b1d4d8ea563e97ef378b42c44cb3ea4eb6abe0d2`, ideal |
 | `tms1000.matchnum.outputs` | Match Number: output array | optional | no | `tms1000_matchnum_output.pla`, 365, `bcec28bf25dc8c81d08851ad8a3f4e89f413017a`, ideal |
 | `tms1000.eleciq` | Electronic I.Q.: program | optional | no | `mp0908`, 1024, `c9a6bcba208969560495ad9f8775f53de16a69c3`, ideal |
@@ -3390,6 +3388,24 @@ file can also be chosen by hand for any id.
 | `tms1000.qfire.outputs` | Quickfire: output array | optional | no | `tms1000_qfire_output.pla`, 365, `c8faeff0f88bfea8f032ce5bc583f049e8930c11`, ideal |
 | `tms1000.gpoker` | Poker: program | optional | no | `mp2105`, 2048, `d14f00ba9f57e437264d972baa14a14a28ff8719`, ideal |
 | `tms1000.gpoker.outputs` | Poker: output array | optional | no | `tms1100_gpoker_output.pla`, 365, `cc3abd89afb1d2145dc47636553ccd0ba7de70d9`, ideal |
+| `tms1000.ditto` | Ditto: program | optional | no | `mp1801`, 512, `4ec334be6835688413637ff9d9d7a5f0d61eba27`, ideal |
+| `tms1000.ditto.outputs` | Ditto: output array | optional | no | `tms1000_ditto_output.pla`, 365, `e95415e51ffbe5da3bde1484fcd20467dde9f09a`, ideal |
+| `tms1000.wizatron` | Wiz-A-Tron: program | optional | no | `tmc0907nl_za0379_bsp`, 1024, `b1f27e1f13f4db3b052dd50fb08dbf9c4d8db26e`, ideal |
+| `tms1000.wizatron.outputs` | Wiz-A-Tron: output array | optional | no | `tms0980_wizatron_output.pla`, 352, `e9fadcef688309adbe6c1c0545aac6883ce4a1ac`, ideal |
+| `tms1000.wizatron.instructions` | Wiz-A-Tron: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, ideal |
+| `tms1000.wizatron.micro` | Wiz-A-Tron: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, ideal |
+| `tms1000.wizatron.segments` | Wiz-A-Tron: segment array | optional | no | `tms0980_common2_segment.pla`, 157, `08bc4b597686a7aa8b2c9f43b85b62747ffd455b`, ideal |
+| `tms1000.lilprof` | Little Professor: program | optional | no | `tmc1993nl`, 1024, `7e1542045d1e731cea81a639c9ac9e91bb233b15`, ideal |
+| `tms1000.lilprof.outputs` | Little Professor: output array | optional | no | `tms0980_lilprof_output.pla`, 352, `57891ffeaf34aafe8a915086c6d2feb78f5113af`, ideal |
+| `tms1000.lilprof.instructions` | Little Professor: instruction array | optional | no | `tms0970_common1_instr.pla`, 782, `60a0a3c49ce330bce0c27f15f81d61461d0432ce`, ideal |
+| `tms1000.lilprof.micro` | Little Professor: micro-instruction array | optional | no | `tms0970_common2_micro.pla`, 860, `bff3be9af0e322986f6e545b567c97d70e135c93`, ideal |
+| `tms1000.lilprof.segments` | Little Professor: segment array | optional | no | `tms0980_common3_segment.pla`, 157, `e0145c729695a4f962970aee0571d42cee6f5a9e`, ideal |
+| `tms1000.mathmagi` | Mathemagician: program | optional | no | `mp1030`, 2048, `4756ce42f1ea28ce5fe6498312f8306f10370969`, ideal |
+| `tms1000.comparc` | Computerized Arcade: program | optional | no | `cd7282sl`, 2048, `42ebd3de3449f371b99937f9df39c240d15ac686`, ideal |
+| `tms1000.xl25` | XL 25: program | optional | no | `mp4486a`, 1024, `377fcc68a517260acd51eb9746cd62914a75d739`, ideal |
+| `tms1000.xl25.outputs` | XL 25: output array | optional | no | `tms1000c_xl25_output.pla`, 558, `e0fa1b9388948197b4de2edd3cd02fbde1dbabbb`, ideal |
+| `tms1000.quizwizc` | Quiz Wiz Challenger: program | optional | no | `m32001`, 1024, `38c84f7416f79aa679f434a3d35df54cd9aa528a`, ideal |
+| `tms1000.quizwizc.outputs` | Quiz Wiz Challenger: output array | optional | no | `tms1000_quizwizc_output.pla`, 365, `8f61bf736eb41d7029a6b165cc0a184ba0a70a2a`, ideal |
 
 ## Nintendo Game & Watch (`gamewatch`)
 
@@ -3838,7 +3854,7 @@ file can also be chosen by hand for any id.
 | `vfdgames.pairmtch.sound` | Pair Match: the sound processor's program | optional | no | `hd38820a89`, 4352, `556d69e78a0ee1bf766fce16ed58992d7272d57f`, ideal |
 | `vfdgames.alnattck` | Alien Attack: program | optional | no | `hd38800a25`, 4352, `11e9d5f7b4ae818b077b0ee14a3b43190e20bff3`, ideal |
 | `vfdgames.alnattck.display` | Alien Attack: drawing of the display | optional | no | `alnattck.svg`, 564266, `d8931a9e4faa31de292a57dfae0834da8dd8fc15`, ideal |
-| `vfdgames.cpacman` | Pac-Man: program | **required** | no | `hd38820a29`, 4352, `0ef73132bd41f6ca1e4c001ae19f7f7c97eaa8d1`, ideal; `hd38820a28`, 4352, `f56f1341485ac28ea9e6cc4d162fab18d8a4c977`, acceptable |
+| `vfdgames.cpacman` | Pac-Man: program | **required** | no | `hd38820a29`, 4352, `0ef73132bd41f6ca1e4c001ae19f7f7c97eaa8d1`, ideal<br>`hd38820a28`, 4352, `f56f1341485ac28ea9e6cc4d162fab18d8a4c977`, acceptable |
 | `vfdgames.cpacman.display` | Pac-Man: drawing of the display | **required** | no | `cpacman.svg`, 359763, `3ddb04f8d0671e1696f0a048c4064d4d9858db59`, ideal |
 | `vfdgames.cdkong` | Donkey Kong: program | optional | no | `hd38820a45`, 4352, `da85d1eb4b048b77f3168630662ab94ec9baa262`, ideal |
 | `vfdgames.cdkong.display` | Donkey Kong: drawing of the display | optional | no | `cdkong.svg`, 359187, `32d77aa05620127e346f07a64f1fe102ecdd960e`, ideal |
@@ -3911,9 +3927,9 @@ file can also be chosen by hand for any id.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
+| `b6000.mfootb` | Football: program | **required** | no | `b6100eb`, 896, `667ff6cabced89ef4ad848b73d66a06526edc5e6`, ideal |
 | `b6000.autorace` | Auto Race: program | optional | no | `b6000ca`, 512, `aa5d0b46a08e2460081d4148cf254dc5ec53817e`, ideal |
 | `b6000.misatk` | Missile Attack: program | optional | no | `b6001ea`, 512, `6f33f57ea312cb2018fb59f72eaff3a9642e74a2`, ideal |
-| `b6000.mfootb` | Football: program | **required** | no | `b6100eb`, 896, `667ff6cabced89ef4ad848b73d66a06526edc5e6`, ideal |
 | `b6000.mbaseb` | Baseball: program | optional | no | `b6101-12`, 896, `cd43126db7c6262f659f325aa58420e1a8a1a659`, ideal |
 | `b6000.gravity` | Gravity: program | optional | no | `b6102-11`, 896, `593224d3a2a5b6022f0d73b6e6fb9093d2d54f68`, ideal |
 
@@ -4604,12 +4620,13 @@ This core uses no firmware.
 | `sms.bios_alexkidd` | Console ROM: with Alex Kidd in Miracle World | optional | no | `mpr-12808`, 131072, `3af7b66248d34eb26da40c92bf2fa4c73a46a051`, ideal |
 | `sms.bios_alexkidd_kr` | Console ROM: Korean, with Alex Kidd in Miracle World | optional | no | `akbioskr.rom`, 131072, `2feafd8f1c40fdf1bd5668f8c5c02e5560945b17`, ideal |
 | `sms.bios_sonic` | Console ROM: with Sonic the Hedgehog | optional | no | `sonbios.rom`, 262144, `6aca0e3dffe461ba1cb11a86cd4caf5b97e1b8df`, ideal |
+| `sms.bios_gear` | Console ROM: Game Gear, with the line on Sega's licence | optional | no | `majbios.rom`, 1024, `914aa165e3d879f060be77870d345b60cfeb4ede`, ideal |
 
 ## Atari 7800 (`atari7800`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `atari7800.bios` | Console ROM | optional | no | `7800.u7`, 4096, `d9d134bb6b36907c615a594cc7688f7bfcef5b43`, ideal; `c300558-001a.u7`, 16384, `14584b1eafe9721804782d4b1ac3a4a7313e455f`, acceptable (a prototype with Asteroids) |
+| `atari7800.bios` | Console ROM | optional | no | `7800.u7`, 4096, `d9d134bb6b36907c615a594cc7688f7bfcef5b43`, ideal<br>`c300558-001a.u7`, 16384, `14584b1eafe9721804782d4b1ac3a4a7313e455f`, acceptable |
 | `atari7800.bios_pal` | Console ROM (Europe, with Asteroids) | optional | no | `c300558-001b.u7`, 16384, `5a140136a16d1d83e4ff32a19409ca376a8df874`, ideal |
 | `atari7800.hsc` | High Score Cartridge | optional | no | `hiscore.bin`, 4096, `a3af676991391a6dd716c79022d4947206b78164`, ideal |
 
@@ -4617,15 +4634,15 @@ This core uses no firmware.
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `videoart.rom` | Processor's ROM | required | no | `ljd091.u6`, 4096, `dec751069a6713ec2e033aed5657378ccfcddebb`, ideal |
+| `videoart.rom` | Processor's ROM | **required** | no | `ljd091.u6`, 4096, `dec751069a6713ec2e033aed5657378ccfcddebb`, ideal |
 
 ## Socrates (`socrates`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `socrates.rom` | Socrates | required | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, ideal |
-| `socrates.rom_saitout` | Socrates Saitout | for that model | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, ideal |
-| `socrates.rom_weiss` | Professor Weiss-Alles | for that model | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, ideal; `lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |
+| `socrates.rom` | Socrates (America) | **required** | no | `27-00817-000-000.u1`, 262144, `4fd1ff7f78b5dd2582d5de6f30633e4e4f34ca8f`, ideal |
+| `socrates.rom_saitout` | Socrates Saitout (Canada) | optional | no | `27-00884-001-000.u1`, 262144, `9ffc67b2721683b2536727d0592798fbc4d061cb`, ideal |
+| `socrates.rom_weiss` | Yeno Professor Weiss-Alles (Germany) | optional | no | `27-00885-000-000.u1`, 262144, `a99011ee6a1ef63461c00d062278951252f117db`, ideal<br>`lh53216d.u1`, 262144, `b80574a3abacf18133dacb9d3a8d9e2916730423`, acceptable |
 
 ## Famicom / NES (`nes`)
 
@@ -4636,26 +4653,26 @@ This core uses no firmware.
 
 ## Mega Drive (`megadrive`)
 
-| id | file | SHA-1 | needed |
-|---|---|---|---|
-| `megadrive.tmss` | `tmss_usa.bin` | `453fca4e1db6fae4a10657c4451bccbb71955628` | no: only for the licence screen of the later models, with the setting "Licence check" |
-| `megadrive.megacd` | `megacd_model1_bios_1_00_e.bin` | `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356` | for Mega-CD, Europe |
-| `megadrive.segacd` | `mpr-15045b.bin` | `f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed` | for Sega CD |
-| `megadrive.megacd_jp` | `mpr-14837.bin`<br>`mpr-14088h.bin`<br>`epr-14088e.bin`<br>`mpr-14088c.bin`<br>`epr-14088b.bin`<br>`epr-14088d.bin`<br>`100c.bin`<br>`epr-14536h.bin` | `204758d5a64c24e96e1a9fe6bd82e1878fef7ade`<br>`bbf729a1aaa1667b783749299e1ad932aaf5f253`<br>`4846f448160059a7da0215a5df12ca160f26dd69`<br>`d60cb5a53f26d6b13e354bc149217587f2301718`<br>`27d11c3836506f01ee81cd142c0cd8b51abebbd2`<br>`e13666c76fa0a2e94e2f651b26b0fd625bf55f07`<br>`f30d109d1c2f7c9feaf38600c65834261db73d1f`<br>`e4193c6ae44c3cea002707d2a88f1fbcced664de` | for Mega-CD, Japan |
-| `megadrive.segacd2` | `mpr-15764-t.bin`<br>`us_scd2_930314.bin`<br>`segacd_model2_bios_2_00w_u.bin`<br>`segacd_model2_bios_2_00_u.bin` | `328a3228c29fba244b9db2055adc1ec4f7a87e6b`<br>`5a8c4b91d3034c1448aac4b5dc9a6484fce51636`<br>`5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`<br>`bd3ee0c8ab732468748bf98953603ce772612704` | for Sega CD, second model |
-| `megadrive.megacd2` | `mpr-15811-t.bin`<br>`mpr-15512a.bin`<br>`mpr-15512.bin` | `aa4bb1803b06714fbc04d8a209161876796dd511`<br>`67bf3970ca5a05fd5ce3d6c446789c5d971b98a4`<br>`939f173cadc41e996a3c34498da1bf55e7e18ff8` | for Mega-CD II, Europe |
-| `megadrive.megacd2_jp` | `mpr-15398.bin` | `4d1251a6973d932e734ae5e8c6b9b55eb40e4143` | for Mega-CD 2, Japan |
-| `megadrive.wondermega` | `g301.bin` | `3fc9358072f74bd24e3e297ea11b2bf15a7af891` | for Wondermega |
-| `megadrive.wondermega2` | `wondermega_m2_bios_2_00_j.bin` | `b3f32e409bd5508c89ed8be33d41a58d791d0e5d` | for Wondermega M2 |
-| `megadrive.xeye` | `g304.bin` | `651f14d5a5e0ecb974a60c0f43b1d2006323fb09` | for X'Eye |
-| `megadrive.cdx` | `segacdx_bios_2_21_u.bin` | `2b125c0545afa089b617f2558e686ea723bdc06e` | for CDX |
-| `megadrive.multimega` | `opr-16140.bin`<br>`multimega_bios_2_21_e.bin` | `75548ac9aaa6e81224499f9a1403b2b42433f5b7`<br>`73fc9c014ad803e9e7d8076b3642a8a5224b3e51` | for Multi-Mega |
-| `megadrive.csdg1m` | `mpr-15768-t.bin` | `219d284dcf63ce366a4dc6d1ff767a0d2eea283d` | for CSD-G1M |
-| `megadrive.laseractive` | `laseractive_bios_1_04_u.bin`<br>`laseractive_bios_1_02_u.bin` | `aa811861f8874775075bd3f53008c8aaf59b07db`<br>`8af162223bb12fc19b414f126022910372790103` | for LaserActive with Sega's module, America |
-| `megadrive.laseractive_jp` | `laseractive_bios_1_05_j.bin`<br>`laseractive_bios_1_02_j.bin`<br>`laseractive_bios_1_01_j.bin` | `f7101b40cae0484a0f43f3bbee2d55033ff1e3ec`<br>`26237b333db4a4c6770297fa5e655ea95840d5d9`<br>`bc746df0c5d2b779ca41a94954b60d6ac6a7c2a3` | for the same, Japan |
-| `megadrive.32x_vectors` | `32x_g_bios.bin` | `dbebd76a448447cb6e524ac3cb0fd19fc065d944` | for the 32X |
-| `megadrive.32x_master` | `32x_m_bios.bin`<br>`32x_m_bios_sdk.bin` | `1e5b0b2441a4979b6966d942b20cc76c413b8c5e`<br>`ed73a47f186b373b8eff765f84ef26c3d9ef6cb0` | for the 32X |
-| `megadrive.32x_slave` | `32x_s_bios.bin` | `4103668c1bbd66c5e24558e73d4f3f92061a109a` | for the 32X |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `megadrive.tmss` | Mega Drive: the licence check's ROM | optional | no | `tmss_usa.bin`, 16384, `453fca4e1db6fae4a10657c4451bccbb71955628`, ideal |
+| `megadrive.megacd` | Mega-CD, Europe: the boot ROM | optional | no | `megacd_model1_bios_1_00_e.bin`, 131072, `f891e0ea651e2232af0c5c4cb46a0cae2ee8f356`, ideal |
+| `megadrive.segacd` | Sega CD: the boot ROM | optional | no | `mpr-15045b.bin`, 131072, `f4f315adcef9b8feb0364c21ab7f0eaf5457f3ed`, ideal |
+| `megadrive.megacd_jp` | Mega-CD, Japan: the boot ROM | optional | no | `mpr-14837.bin`, 131072, `204758d5a64c24e96e1a9fe6bd82e1878fef7ade`, ideal<br>`mpr-14088h.bin`, 131072, `bbf729a1aaa1667b783749299e1ad932aaf5f253`, ideal<br>`epr-14088e.bin`, 131072, `4846f448160059a7da0215a5df12ca160f26dd69`, ideal<br>`mpr-14088c.bin`, 131072, `d60cb5a53f26d6b13e354bc149217587f2301718`, ideal<br>`epr-14088b.bin`, 131072, `27d11c3836506f01ee81cd142c0cd8b51abebbd2`, ideal<br>`epr-14088d.bin`, 131072, `e13666c76fa0a2e94e2f651b26b0fd625bf55f07`, ideal<br>`100c.bin`, 131072, `f30d109d1c2f7c9feaf38600c65834261db73d1f`, ideal<br>`epr-14536h.bin`, 131072, `e4193c6ae44c3cea002707d2a88f1fbcced664de`, ideal |
+| `megadrive.segacd2` | Sega CD, second model: the boot ROM | optional | no | `mpr-15764-t.bin`, 131072, `328a3228c29fba244b9db2055adc1ec4f7a87e6b`, ideal<br>`us_scd2_930314.bin`, 131072, `5a8c4b91d3034c1448aac4b5dc9a6484fce51636`, ideal<br>`segacd_model2_bios_2_00w_u.bin`, 131072, `5adb6c3af218c60868e6b723ec47e36bbdf5e6f0`, ideal<br>`segacd_model2_bios_2_00_u.bin`, 131072, `bd3ee0c8ab732468748bf98953603ce772612704`, ideal |
+| `megadrive.megacd2` | Mega-CD II, Europe: the boot ROM | optional | no | `mpr-15811-t.bin`, 131072, `aa4bb1803b06714fbc04d8a209161876796dd511`, ideal<br>`mpr-15512a.bin`, 131072, `67bf3970ca5a05fd5ce3d6c446789c5d971b98a4`, ideal<br>`mpr-15512.bin`, 131072, `939f173cadc41e996a3c34498da1bf55e7e18ff8`, ideal |
+| `megadrive.megacd2_jp` | Mega-CD 2, Japan: the boot ROM | optional | no | `mpr-15398.bin`, 131072, `4d1251a6973d932e734ae5e8c6b9b55eb40e4143`, ideal |
+| `megadrive.wondermega` | Wondermega: the boot ROM | optional | no | `g301.bin`, 131072, `3fc9358072f74bd24e3e297ea11b2bf15a7af891`, ideal |
+| `megadrive.wondermega2` | Wondermega M2: the boot ROM | optional | no | `wondermega_m2_bios_2_00_j.bin`, 131072, `b3f32e409bd5508c89ed8be33d41a58d791d0e5d`, ideal |
+| `megadrive.xeye` | X'Eye: the boot ROM | optional | no | `g304.bin`, 131072, `651f14d5a5e0ecb974a60c0f43b1d2006323fb09`, ideal |
+| `megadrive.cdx` | CDX: the boot ROM | optional | no | `segacdx_bios_2_21_u.bin`, 131072, `2b125c0545afa089b617f2558e686ea723bdc06e`, ideal |
+| `megadrive.multimega` | Multi-Mega: the boot ROM | optional | no | `opr-16140.bin`, 131072, `75548ac9aaa6e81224499f9a1403b2b42433f5b7`, ideal<br>`multimega_bios_2_21_e.bin`, 131072, `73fc9c014ad803e9e7d8076b3642a8a5224b3e51`, ideal |
+| `megadrive.csdg1m` | CSD-G1M: the boot ROM | optional | no | `mpr-15768-t.bin`, 131072, `219d284dcf63ce366a4dc6d1ff767a0d2eea283d`, ideal |
+| `megadrive.laseractive` | LaserActive, Sega's module, America: the boot ROM | optional | no | `laseractive_bios_1_04_u.bin`, 131072, `aa811861f8874775075bd3f53008c8aaf59b07db`, ideal<br>`laseractive_bios_1_02_u.bin`, 131072, `8af162223bb12fc19b414f126022910372790103`, ideal |
+| `megadrive.laseractive_jp` | LaserActive, Sega's module, Japan: the boot ROM | optional | no | `laseractive_bios_1_05_j.bin`, 131072, `f7101b40cae0484a0f43f3bbee2d55033ff1e3ec`, ideal<br>`laseractive_bios_1_02_j.bin`, 131072, `26237b333db4a4c6770297fa5e655ea95840d5d9`, ideal<br>`laseractive_bios_1_01_j.bin`, 131072, `bc746df0c5d2b779ca41a94954b60d6ac6a7c2a3`, ideal |
+| `megadrive.32x_vectors` | 32X: the 68000's vectors | optional | no | `32x_g_bios.bin`, 256, `dbebd76a448447cb6e524ac3cb0fd19fc065d944`, ideal |
+| `megadrive.32x_master` | 32X: the first SH-2's boot ROM | optional | no | `32x_m_bios.bin`, 2048, `1e5b0b2441a4979b6966d942b20cc76c413b8c5e`, ideal<br>`32x_m_bios_sdk.bin`, 2048, `ed73a47f186b373b8eff765f84ef26c3d9ef6cb0`, ideal |
+| `megadrive.32x_slave` | 32X: the second SH-2's boot ROM | optional | no | `32x_s_bios.bin`, 1024, `4103668c1bbd66c5e24558e73d4f3f92061a109a`, ideal |
 
 The Mega-CD's names are MAME's; an image with the two bytes of each word exchanged is as good. They are not to be had freely: files of one's own
 go into `userdata/firmware/megadrive/`.
@@ -4665,27 +4682,26 @@ go into `userdata/firmware/megadrive/`.
 What each console runs first: the logo, two tones and the check of the cartridge; the Color's also chooses the colours for older games. Without
 the file a cartridge starts at once, as that program would leave it.
 
-| id | file | SHA-1 | needed |
-|---|---|---|---|
-| `gameboy.dmg_boot` | `dmg_boot.bin` | `4ed31ec6b0b175bb109c0eb5fd3d193da823339f` | no |
-| `gameboy.mgb_boot` | `mgb_boot.bin` (Pocket, Light) | `4e68f9da03c310e84c523654b9026e51f26ce7f0` | no |
-| `gameboy.cgb_boot` | `cgb_boot.bin` (Color, 2304 bytes) | `1293d68bf9643bc4f36954c1e80e38f39864528d` | no |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gameboy.dmg_boot` | Boot ROM: Game Boy | optional | no | `dmg_boot.bin`, 256, `4ed31ec6b0b175bb109c0eb5fd3d193da823339f`, ideal |
+| `gameboy.mgb_boot` | Boot ROM: Game Boy Pocket and Light | optional | no | `mgb_boot.bin`, 256, `4e68f9da03c310e84c523654b9026e51f26ce7f0`, ideal |
+| `gameboy.cgb_boot` | Boot ROM: Game Boy Color | optional | no | `cgb_boot.bin`, 2304, `1293d68bf9643bc4f36954c1e80e38f39864528d`, ideal |
 
 ## Atari Lynx (`atarilynx`)
 
 The 512 bytes in Mikey that decipher a card's loader and start it, and ask for a card if there is none. Without the file the core deciphers the loader
 itself. The folder is `atarilynx`, as `lynx` is Camputers' computer.
 
-| id | file | SHA-1 | needed |
-|---|---|---|---|
-| `atarilynx.boot` | `lynxa.bin` | `e4ed47fae31693e016b081c6bda48da5b70d7ccb` | no |
-| | `lynx.bin` (another dump, which differs in one byte) | `de60f2263851bbe10e5801ef8f6c357a4bc077e6` | |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `atarilynx.boot` | Boot ROM | optional | no | `lynxa.bin`, 512, `e4ed47fae31693e016b081c6bda48da5b70d7ccb`, ideal<br>`lynx.bin`, 512, `de60f2263851bbe10e5801ef8f6c357a4bc077e6`, acceptable |
 
 ## Hartung Game Master (`gamemaster`)
 
-| id | file | SHA-1 | needed |
-|---|---|---|---|
-| `gamemaster.rom` | `d78c11agf_e19.u1`, the 4K inside the uPD78C11 | `05d73638dea9657ccc2791c0202d9074a4782c1e` | **yes** |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gamemaster.rom` | Processor ROM (uPD78C11) | **required** | no | `uPD78C11AG E19`, 4096, `05d73638dea9657ccc2791c0202d9074a4782c1e`, ideal |
 
 Not to be had freely: a file of one's own goes into `userdata/firmware/gamemaster/`.
 
@@ -4698,16 +4714,11 @@ This core uses no firmware.
 The console's own ROM, 128K, one for each model: it starts the cartridges and has the routines that they call. The files are as MAME's `aes` set has
 them, with the low byte of a word first.
 
-| id | file | SHA-1 | needed |
-|---|---|---|---|
-| `neogeo.export` | `neo-epo.bin` | `1b3b22092f30c4d1b2c15f04d1670eb1e9fbea07` | **yes**, for the export model |
-| `neogeo.japan` | `neo-po.bin` | `4e4a440cae46f3889d20234aebd7f8d5f522e22c` | for the Japanese model |
-| `neogeo.universe` | `uni-bios_4_0.rom` | `938a0bda7d9a357240718c2cec319878d36b8f72` | no |
-| | `uni-bios_3_3.rom` | `0ad92efb0c2338426635e0159d1f60b4473d0785` | |
-| | `uni-bios_3_2.rom` | `c92f18c3f1edda543d264ecd0ea915240e7c8258` | |
-| | `uni-bios_3_1.rom` | `29329a3448c2505e1ff45ffa75e61e9693165153` | |
-| | `uni-bios_3_0.rom` | `97a5eff3b119062f10e31ad6f04fe4b90d366e7f` | |
-| | `uni-bios_2_3.rom` | `5b02900a3ccf3df168bdcfc98458136fd2b92ac0` | |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `neogeo.export` | Neo Geo (America and Europe): the console's ROM | **required** | no | `neo-epo.bin`, 131072, `1b3b22092f30c4d1b2c15f04d1670eb1e9fbea07`, ideal |
+| `neogeo.japan` | Neo Geo (Japan): the console's ROM | optional | no | `neo-po.bin`, 131072, `4e4a440cae46f3889d20234aebd7f8d5f522e22c`, ideal |
+| `neogeo.universe` | Neo Geo: the Universe BIOS | optional | no | `uni-bios_4_0.rom`, 131072, `938a0bda7d9a357240718c2cec319878d36b8f72`, ideal<br>`uni-bios_3_3.rom`, 131072, `0ad92efb0c2338426635e0159d1f60b4473d0785`, ideal<br>`uni-bios_3_2.rom`, 131072, `c92f18c3f1edda543d264ecd0ea915240e7c8258`, ideal<br>`uni-bios_3_1.rom`, 131072, `29329a3448c2505e1ff45ffa75e61e9693165153`, ideal<br>`uni-bios_3_0.rom`, 131072, `97a5eff3b119062f10e31ad6f04fe4b90d366e7f`, ideal<br>`uni-bios_2_3.rom`, 131072, `5b02900a3ccf3df168bdcfc98458136fd2b92ac0`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/neogeo/`. The table of the sprites' heights (`000-lo.lo`) isn't needed, as the
 core works it out. The Universe BIOS isn't ours to ship either; it is used when "Console's ROM" is set to it.
@@ -4716,33 +4727,32 @@ core works it out. The Universe BIOS isn't ours to ship either; it is used when 
 
 A program of our own stands in for the sound unit's boot ROM.
 
-| id | file | SHA-1 | needed |
-|---|---|---|---|
-| `snes.ipl` | `spc700.rom` | `97e352553e94242ae823547cd853eecda55c20f0` | no: with it the sound unit starts as in the console |
-| `snes.sufami` | `sufami.sfc` | `ef86ea192eed03d5c413fdbbfd46043be1d7a127` | for the Sufami Turbo's small cartridges |
-| `snes.sgb` | `sgb.sfc` | `973e10840db683cf3faf61bd443090786b3a9f04` | the Super Game Boy (World, Rev 2), for the Game Boy's cartridges |
-| `snes.sgb2` | `sgb2.sfc` | `e5b2922ca137051059e4269b236d07a22c07bc84` | the Super Game Boy 2, the same |
-| `snes.sgb_boot` | `sgb_boot.bin` | `aa2f50a77dfb4823da96ba99309085a3c6278515` | the first one's boot ROM; without it the cartridge starts at once |
-| `snes.sgb2_boot` | `sgb2_boot.bin` | `93407ea10d2f30ab96a314d8eca44fe160aea734` | the second one's |
-| `snes.bsx` | `bsx.sfc` | `604556b2e62860af18db5a77f2956ebc75450020` | for the Satellaview's memory packs |
-| `snes.dsp1` | `dsp1b.bin` | `3a218b0e4572a8eba6d0121b17fdac9529609220` | for the cartridges with a DSP-1 |
-| | `dsp1.bin` | `0a03ccb1fd2bea91151c745a4d1f217ae784f889` | its first version |
-| `snes.dsp2` | `dsp2.bin` | `06dd9fcb118d18f6bbe234e013cb8780e06d6e63` | for Dungeon Master |
-| `snes.dsp3` | `dsp3.bin` | `1b133741fad810eb7320c21ecfdd427d25a46da1` | for SD Gundam GX |
-| `snes.dsp4` | `dsp4.bin` | `76fd25f7dc26c3b3f7868a3aa78c7684068713e5` | for Top Gear 3000 |
-| `snes.st010` | `st010.bin` | `cc1984e989cb94e3dcbb5f99e085b5414e18a017` | for F1 ROC II |
-| `snes.st011` | `st011.bin` | `1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8` | for Hayazashi Nidan Morita Shougi |
-| `snes.st018` | `st018.bin` | `91383b92745cc7cc4f15409ac5bc2c2f699a43f1` | for Hayazashi Nidan Morita Shougi 2: MAME's `0xf3.u3` and `0xf4.u3`, one after the other |
-| `snes.cx4` | `cx4.bin` | `a002f4efba42775a31185d443f3ed1790b0e949a` | for Mega Man X2 and Mega Man X3 |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `snes.ipl` | Super Nintendo: the sound unit's boot ROM (without it, a program of ours does the same) | optional | no | `spc700.rom`, 64, `97e352553e94242ae823547cd853eecda55c20f0`, ideal |
+| `snes.sufami` | Super Nintendo: Bandai's Sufami Turbo, for its small cartridges | optional | no | `sufami.sfc`, 262144, `ef86ea192eed03d5c413fdbbfd46043be1d7a127`, ideal |
+| `snes.bsx` | Super Nintendo: the Satellaview's cartridge, for its memory packs | optional | no | `bsx.sfc`, 1048576, `604556b2e62860af18db5a77f2956ebc75450020`, ideal |
+| `snes.sgb` | Super Nintendo: the Super Game Boy, for the Game Boy's cartridges | optional | no | `sgb.sfc`, 262144, `973e10840db683cf3faf61bd443090786b3a9f04`, ideal |
+| `snes.sgb2` | Super Nintendo: the Super Game Boy 2, for the Game Boy's cartridges | optional | no | `sgb2.sfc`, 524288, `e5b2922ca137051059e4269b236d07a22c07bc84`, ideal |
+| `snes.dsp1` | Super Nintendo: the DSP-1's program (Super Mario Kart, Pilotwings) | optional | no | `dsp1b.bin`, 10240, `3a218b0e4572a8eba6d0121b17fdac9529609220`, ideal<br>`dsp1.bin`, 10240, `0a03ccb1fd2bea91151c745a4d1f217ae784f889`, ideal |
+| `snes.dsp2` | Super Nintendo: the DSP-2's program (Dungeon Master) | optional | no | `dsp2.bin`, 10240, `06dd9fcb118d18f6bbe234e013cb8780e06d6e63`, ideal |
+| `snes.dsp3` | Super Nintendo: the DSP-3's program (SD Gundam GX) | optional | no | `dsp3.bin`, 10240, `1b133741fad810eb7320c21ecfdd427d25a46da1`, ideal |
+| `snes.dsp4` | Super Nintendo: the DSP-4's program (Top Gear 3000) | optional | no | `dsp4.bin`, 10240, `76fd25f7dc26c3b3f7868a3aa78c7684068713e5`, ideal |
+| `snes.st010` | Super Nintendo: the ST010's program (F1 ROC II) | optional | no | `st010.bin`, 69632, `cc1984e989cb94e3dcbb5f99e085b5414e18a017`, ideal |
+| `snes.st011` | Super Nintendo: the ST011's program (Hayazashi Nidan Morita Shougi) | optional | no | `st011.bin`, 69632, `1375b8c1efc8cae4962b57dfe22f6b78e1ddacc8`, ideal |
+| `snes.st018` | Super Nintendo: the ST018's program (Hayazashi Nidan Morita Shougi 2) | optional | no | `st018.bin`, 163840, `91383b92745cc7cc4f15409ac5bc2c2f699a43f1`, ideal |
+| `snes.cx4` | Super Nintendo: the Cx4's table (Mega Man X2 and X3) | optional | no | `cx4.bin`, 3072, `a002f4efba42775a31185d443f3ed1790b0e949a`, ideal |
+| `snes.sgb_boot` | Super Game Boy: the Game Boy's boot ROM (without it, the cartridge starts at once) | optional | no | `sgb_boot.bin`, 256, `aa2f50a77dfb4823da96ba99309085a3c6278515`, ideal |
+| `snes.sgb2_boot` | Super Game Boy 2: the Game Boy's boot ROM (without it, the cartridge starts at once) | optional | no | `sgb2_boot.bin`, 256, `93407ea10d2f30ab96a314d8eca44fe160aea734`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/snes/`.
 
 ## Philips CD-i (`cdi`)
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `cdi.220` | `cdi220b.rom` | `53360a1f21ddac952e95306ced64186a3fc0b93e` | for the CD-i 220 |
-| `cdi.200` | `cdi200.rom` | `d961de803c89b3d1902d656ceb9ce7c02dccb40a` | for the CD-i 200 |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cdi.220` | Philips CD-i 220 (Europe, 50 Hz): the player's ROM | **required** | no | `cdi220b.rom`, 524288, `53360a1f21ddac952e95306ced64186a3fc0b93e`, ideal |
+| `cdi.200` | Philips/Magnavox CD-i 200 (America, 60 Hz): the player's ROM | optional | no | `cdi200.rom`, 524288, `d961de803c89b3d1902d656ceb9ce7c02dccb40a`, ideal |
 
 The names are those in MAME's `cdimono1` set. Not to be had freely: files of one's own go into `userdata/firmware/cdi/`.
 
@@ -4752,10 +4762,10 @@ This core uses no firmware.
 
 ## Tandy VIS (`vis`)
 
-| Id | What | Size | SHA-1 | Status |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
-| `vis.rom0` | the ROM's first half, Modular Windows (`p513bk0b.bin`) | 512K | `04260ef1e65e482c9c49d25ace40e22487d6aab9` | local only |
-| `vis.rom1` | its second half, with the BIOS (`p513bk1b.bin`) | 512K | `a0262109e10a07a11eca43371be9978fff060bc5` | local only |
+| `vis.rom0` | VIS ROM, first half: Modular Windows | **required** | no | `p513bk0b.bin`, 524288, `04260ef1e65e482c9c49d25ace40e22487d6aab9`, ideal |
+| `vis.rom1` | VIS ROM, second half: Modular Windows and the BIOS | **required** | no | `p513bk1b.bin`, 524288, `a0262109e10a07a11eca43371be9978fff060bc5`, ideal |
 
 ## 3DO (`threedo`)
 
@@ -4763,12 +4773,11 @@ Each model needs its own system ROM of 1M: `panafz1.bin` (Panasonic FZ-1), `pana
 
 ## Atari Jaguar (`jaguar`)
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `jaguar.boot` | `jagboot.rom` | `f8991b0c385f4e5002fa2a7e2f5e61e8c5213356` | yes |
-| `jaguar.wave` | `jagwave.rom` | `58117e11fd6478c521fbd3fdbe157f39567552f0` | for a few sounds |
-| `jaguar.cd` | `jag_cd.bin` | `73883e7a6e9b132452436f7ab1aeaeb0776428e5` | for the models with the Jaguar CD |
-| | `jagdevcd.bin`, the developers' unit, which takes unsigned discs | `d61b7b5912118f114ef00cf44966a5ef62e455a5` | instead of it |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `jaguar.boot` | Jaguar: the boot ROM | **required** | no | `jagboot.rom`, 131072, `f8991b0c385f4e5002fa2a7e2f5e61e8c5213356`, ideal |
+| `jaguar.wave` | Jaguar: the waves in Jerry's ROM | optional | no | `jagwave.rom`, 4096, `58117e11fd6478c521fbd3fdbe157f39567552f0`, ideal |
+| `jaguar.cd` | Jaguar CD: the unit's own ROM, for the models with it | optional | no | `jag_cd.bin`, 262144, `73883e7a6e9b132452436f7ab1aeaeb0776428e5`, ideal<br>`jagdevcd.bin`, 262144, `d61b7b5912118f114ef00cf44966a5ef62e455a5`, ideal |
 
 The names are those in MAME's `jaguar` and `jaguarcd` sets. Not to be had freely: files of one's own go into `userdata/firmware/jaguar/`.
 
@@ -4786,9 +4795,9 @@ Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp
 
 ## CPS Changer (`cpschanger`)
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `cpschanger.qsound` | `dl-1425.bin` (24K, the QSound chip's own ROM) | `555f50fe5cdf127619da7d854c03f4a244a0c501` | no: without it Tenchi wo Kurau II and the Muscle Bombers are silent |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `cpschanger.qsound` | CPS Changer: the QSound chip's ROM, for the sound of Warriors of Fate and the Muscle Bombers | optional | no | `dl-1425.bin`, 24576, `555f50fe5cdf127619da7d854c03f4a244a0c501`, ideal |
 
 MAME's set `qsound` has it. Not to be had freely: a file of one's own goes into `userdata/firmware/cpschanger/`.
 
@@ -4797,10 +4806,10 @@ MAME's set `qsound` has it. Not to be had freely: a file of one's own goes into 
 What each console runs first: its maker's name, and the owner's name and birthday if Start is held. Without the file a cartridge starts at once, as
 that program would leave it.
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `wonderswan.boot` | `boot.rom` (4K, MAME's set `wswan`) | `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1` | no |
-| `wonderswan.color_boot` | `boot.rom` (8K, MAME's set `wscolor`), which the SwanCrystal uses here too | `c5ad0b8af45d762662a69f50b64161b9c8919efb` | no |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `wonderswan.boot` | WonderSwan boot ROM | optional | no | `boot.rom`, 4096, `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1`, ideal |
+| `wonderswan.color_boot` | WonderSwan Color boot ROM | optional | no | `boot.rom`, 8192, `c5ad0b8af45d762662a69f50b64161b9c8919efb`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`, under any names.
 
@@ -4808,10 +4817,10 @@ Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`
 
 Each console's own program. Games call it, so there is no doing without.
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `ngp.bios` | `ngp_bios.ngp` (64K, MAME's set `ngp`) | `2f6429b68446536d8b03f35d02f1e98beb6460a0` | for the first model |
-| `ngp.color_bios` | `ngpcbios.rom` (64K, MAME's set `ngpc`) | `edc13192054a59be49c6d55f83b70e2510968e86` | for the Color |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `ngp.bios` | Neo Geo Pocket ROM | **required** | no | `ngp_bios.ngp`, 65536, `2f6429b68446536d8b03f35d02f1e98beb6460a0`, ideal |
+| `ngp.color_bios` | Neo Geo Pocket Color ROM | **required** | no | `ngpcbios.rom`, 65536, `edc13192054a59be49c6d55f83b70e2510968e86`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/ngp/`, under any names.
 
@@ -4819,10 +4828,10 @@ Not to be had freely: files of one's own go into `userdata/firmware/ngp/`, under
 
 The processor's own ROM and the console's program. Both models need both.
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `gamecom.internal` | `internal.bin` (4K, MAME's set `gamecom`) | `03368237e8fed4a8724f3b4a1596cf4b17c96d33` | yes |
-| `gamecom.external` | `external.bin` (256K, the same set) | `97f782e72d738f4d7b861363266bf46b438d9b50` | yes |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `gamecom.internal` | Game.com processor ROM | **required** | no | `internal.bin`, 4096, `03368237e8fed4a8724f3b4a1596cf4b17c96d33`, ideal |
+| `gamecom.external` | Game.com console ROM | **required** | no | `external.bin`, 262144, `97f782e72d738f4d7b861363266bf46b438d9b50`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/gamecom/`.
 
@@ -4830,15 +4839,15 @@ Not to be had freely: files of one's own go into `userdata/firmware/gamecom/`.
 
 Each cartridge's program, melody and the drawing of its display, from MAME's sets of the same names.
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `rzone.rzbatfor` | `12_02.program` (4K) | `b356ff80b628244da588b4748404b78d7a57eccd` | for the first game |
-| `rzone.rzbatfor.melody` | `12_02.melody` (256 bytes) | `f0706c5100c090c65fcb2d768b5a5b4a55b29e04` | for the first game |
-| `rzone.rzbatfor.lcd` | `rzbatfor.svg` (652556 bytes) | `31a2a1e9209c0f77dbc268cddbfa4a67478734a7` | for the first game |
-| `rzone.rztoshden` | `ml4` (4K) | `f94e4a17ffe90adcc6046070034be9b777f72288` | for its game |
-| `rzone.rztoshden.lcd` | `rztoshden.svg` (857474 bytes) | `4f040d3c7dc06d66b4f06942e610a64c11e5cd4d` | for its game |
-| `rzone.rzindy500` | `10_22` (4K) | `64264499d45a566fa9a0801c20e7fa27eac18da6` | for its game |
-| `rzone.rzindy500.lcd` | `rzindy500.svg` (533411 bytes) | `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea` | for its game |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `rzone.rzbatfor` | R-Zone: Batman Forever: program | **required** | no | `12_02.program`, 4096, `b356ff80b628244da588b4748404b78d7a57eccd`, ideal |
+| `rzone.rzbatfor.melody` | R-Zone: Batman Forever: melody | **required** | no | `12_02.melody`, 256, `f0706c5100c090c65fcb2d768b5a5b4a55b29e04`, ideal |
+| `rzone.rzbatfor.lcd` | R-Zone: Batman Forever: drawing of the display | **required** | no | `rzbatfor.svg`, 652556, `31a2a1e9209c0f77dbc268cddbfa4a67478734a7`, ideal |
+| `rzone.rztoshden` | R-Zone: Battle Arena Toshinden: program | optional | no | `ml4`, 4096, `f94e4a17ffe90adcc6046070034be9b777f72288`, ideal |
+| `rzone.rztoshden.lcd` | R-Zone: Battle Arena Toshinden: drawing of the display | optional | no | `rztoshden.svg`, 857474, `4f040d3c7dc06d66b4f06942e610a64c11e5cd4d`, ideal |
+| `rzone.rzindy500` | R-Zone: Indy 500: program | optional | no | `10_22`, 4096, `64264499d45a566fa9a0801c20e7fa27eac18da6`, ideal |
+| `rzone.rzindy500.lcd` | R-Zone: Indy 500: drawing of the display | optional | no | `rzindy500.svg`, 533411, `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/rzone/`.
 
@@ -4846,9 +4855,9 @@ Not to be had freely: files of one's own go into `userdata/firmware/rzone/`.
 
 The ROM inside the processor, with the drawing program.
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `mangajuku.internal` | `h8_328_hd6433288f8_l04.ic1` (24K, MAME's set `bdesignm`) | `b958b0bc27f18b7dda4fe852b3fd070a66586edb` | yes |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `mangajuku.internal` | Design Master Denshi Mangajuku processor ROM | **required** | no | `h8_328_hd6433288f8_l04.ic1`, 24576, `b958b0bc27f18b7dda4fe852b3fd070a66586edb`, ideal |
 
 Not to be had freely: files of one's own go into `userdata/firmware/mangajuku/`.
 
@@ -4856,36 +4865,54 @@ Not to be had freely: files of one's own go into `userdata/firmware/mangajuku/`.
 
 The chip's ROM of 64K, from MAME's set `svmu`. One English one is needed; a Japanese one only for the setting Language.
 
-| Id | File | SHA-1 | Needed |
-|---|---|---|---|
-| `vmu.bios` | `en1005-19991026-315-6208-05.bin` | `6242320d705c156f8369969d6caa8c737f01e4f3` | one of the two |
-| | `en1005-19990428-315-6124-07.bin` | `4a7bfd1b8eb599d87883312df0bb48e0edd13034` | |
-| `vmu.bios_japan` | `jp1005-19991026-315-6208-04.bin` | `6cc2fbf4a67770988922117c300d006aa20899ac` | no |
-| | `jp1005-19981209-315-6124-05.bin` | `fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1` | |
-| | `jp1004-19980930-315-6208-01.bin` | `dc2fa2963138a1049a43f7f36439ad0a416ee8b4` | |
-| | `jp1002-19980604-315-6124-03.bin` | `9ee7c87d7b033235e0b315a0b421e70deb547c7a` | |
-| | `jp1001-19980528-315-6124-02.bin` | `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c` | |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `vmu.bios` | Visual Memory ROM, America and Europe | **required** | no | `en1005-19991026-315-6208-05.bin`, 65536, `6242320d705c156f8369969d6caa8c737f01e4f3`, ideal<br>`en1005-19990428-315-6124-07.bin`, 65536, `4a7bfd1b8eb599d87883312df0bb48e0edd13034`, acceptable |
+| `vmu.bios_japan` | Visual Memory ROM, Japan | optional | no | `jp1005-19991026-315-6208-04.bin`, 65536, `6cc2fbf4a67770988922117c300d006aa20899ac`, ideal<br>`jp1005-19981209-315-6124-05.bin`, 65536, `fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1`, acceptable<br>`jp1004-19980930-315-6208-01.bin`, 65536, `dc2fa2963138a1049a43f7f36439ad0a416ee8b4`, acceptable<br>`jp1002-19980604-315-6124-03.bin`, 65536, `9ee7c87d7b033235e0b315a0b421e70deb547c7a`, acceptable<br>`jp1001-19980528-315-6124-02.bin`, 65536, `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c`, acceptable |
 
 Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
 
 ## Casio Loopy (`loopy`)
 
-| Id | File | SHA-1 | Shipped |
-|---|---|---|---|
-| `loopy.bios` | `hd6437021.lsi302` (32K, MAME's set `casloopy`, the highest byte first) | `17542ef275ea8ebeaaddd00d304232c3c355ea25` | no |
-| | `gloopy_bios.bin` | `6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a` | yes, CC0 |
-| `loopy.sound` | `hn62434fa.lsi352` (512K) | `99f50be06b083fdb07e08f30b0b26d9037afc869` | no |
-| | `gloopy_soundbank.bin` | `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37` | yes, CC0 |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `loopy.bios` | Loopy processor ROM | **required** | yes | `hd6437021.lsi302`, 32768, `17542ef275ea8ebeaaddd00d304232c3c355ea25`, ideal<br>`gloopy_bios.bin`, 32768, `6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a`, acceptable |
+| `loopy.sound` | Loopy sound ROM | **required** | yes | `hn62434fa.lsi352`, 524288, `99f50be06b083fdb07e08f30b0b26d9037afc869`, ideal<br>`gloopy_soundbank.bin`, 524288, `eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37`, acceptable |
 
 Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
 
 ## Funtech Super A'Can (`supracan`)
 
-| Id | File | SHA-1 | Shipped |
-|---|---|---|---|
-| `supracan.boot` | `internal_68k.bin` (4K, MAME's set `supracan`) | `a8e75633662978d0a885f16a4ed0f898f278a10a` | no |
-| `supracan.sound1` | `internal_6502_1.bin` (8K) | `8bf17bf311afeb9974bee058ba63eef5e8b6f5c1` | no |
-| `supracan.sound2` | `internal_6502_2.bin` (8K) | `ab8f15506308b89d2f8ef01b88aa2595d4e1e779` | no |
-| `supracan.key` | `umc6650.bin` (16 bytes; not needed) | `f94805457976d60b91e8df18f9f49cccec77be78` | no |
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `supracan.boot` | Super A'Can: the 68000's ROM, which tries the cartridge | **required** | no | `internal_68k.bin`, 4096, `a8e75633662978d0a885f16a4ed0f898f278a10a`, ideal |
+| `supracan.sound1` | Super A'Can: the first sound ROM | **required** | no | `internal_6502_1.bin`, 8192, `8bf17bf311afeb9974bee058ba63eef5e8b6f5c1`, ideal |
+| `supracan.sound2` | Super A'Can: the second sound ROM | **required** | no | `internal_6502_2.bin`, 8192, `ab8f15506308b89d2f8ef01b88aa2595d4e1e779`, ideal |
+| `supracan.key` | Super A'Can: the ROM of the cartridges' UM6650. Without it a made-up one stands in. | optional | no | `umc6650.bin`, 16, `f94805457976d60b91e8df18f9f49cccec77be78`, ideal |
 
 They go into `userdata/firmware/supracan/`.
+
+## HP 150 (`hp150`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `hp150.d1` | HP 150 ROM 1818-3324 (E0000) | **required** | no | `HP 150 ROM 1818-3324 (E0000)`, 32768, `b956abc45b9aa82486fe0128dec7d29b8de81e47`, ideal |
+| `hp150.d2` | HP 150 ROM 1818-3437 (E8000) | **required** | no | `HP 150 ROM 1818-3437 (E8000)`, 32768, `aebab0fa62b1c5179c43f1260e720a43fe5b3f3e`, ideal |
+| `hp150.d3` | HP 150 ROM 1818-3436 (F0000) | **required** | no | `HP 150 ROM 1818-3436 (F0000)`, 32768, `57ad5c2f27541d35c1843eca0fd6ef01f26debd9`, ideal |
+| `hp150.d4` | HP 150 ROM 1818-3435 (F8000) | **required** | no | `HP 150 ROM 1818-3435 (F8000)`, 32768, `32e7c5aa3819fe95502fd9015a9e38f747a95f57`, ideal |
+| `hp150.d5` | HP 150 ROM 1818-3325 (B0000) | **required** | no | `HP 150 ROM 1818-3325 (B0000)`, 32768, `961203d8cad20abf451dc98f439162b430ff249f`, ideal |
+| `hp150.ii1` | HP 150 II ROM 1818-3952 (E0000) | optional | no | `HP 150 II ROM 1818-3952 (E0000)`, 32768, `0766f8171e8eb08793e2975b15db81573c3e227d`, ideal |
+| `hp150.ii2` | HP 150 II ROM 1818-3953 (E8000) | optional | no | `HP 150 II ROM 1818-3953 (E8000)`, 32768, `9dc827fdb7b8e4f0bee2a15244113b598bf0fcd5`, ideal |
+| `hp150.ii3` | HP 150 II ROM 1818-3954 (F0000) | optional | no | `HP 150 II ROM 1818-3954 (F0000)`, 32768, `694e044ecadd26149e0dee736d20a4ad8a084143`, ideal |
+| `hp150.ii4` | HP 150 II ROM 1818-3955 (F8000) | optional | no | `HP 150 II ROM 1818-3955 (F8000)`, 32768, `cc864bbbdddc8167425f54de6ba43377779331d2`, ideal |
+| `hp150.ii5` | HP 150 II ROM 1818-3951 (B0000) | optional | no | `HP 150 II ROM 1818-3951 (B0000)`, 32768, `de01d634cbce21e2d0611033606f8a8cddd31ece`, ideal |
+| `hp150.characters` | HP 150 character ROM 1818-3328 | **required** | no | `HP 150 characters`, 16384, `75d0f282d5776486d9e33af9485611f76aab9f62`, ideal |
+| `hp150.settings` | HP 150 settings memory, as HP's defaults | optional | no | `HP 150 default settings`, 256, `08d59127d42324be257dd1c150e15425a3c8dba7`, ideal |
+
+## Philips P2000C (`p2000c`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `p2000c.rom` | P2000C start-up ROM (IPL 1.1) | **required** | no | `P2000CMainROM.BIN`, 4096, `49c0535ff1521a6f4008be8663833dd762047bda`, ideal |
+| `p2000c.terminal` | P2000C terminal ROM | **required** | no | `P2000CTermROM.BIN`, 8192, `18599642410408291d74d5de83d2a2e762a85039`, ideal |
+| `p2000c.font` | P2000C character ROM | **required** | no | `P2000CTermCharROM.BIN`, 4096, `77890f5a80c3fcc8b4268bdc56dc0e47efaf1f97`, ideal |
