@@ -405,7 +405,8 @@ bool VboyVip::draw_worlds(std::array<Block, 2>& blocks) {
   unsigned group = 3;
   bool any = false;
   for (std::size_t index = 32; index-- > 0;) {
-    const World world(std::span(memory_).subspan(kWorldAttributes + index * kWorldHalfwords).first<kWorldHalfwords>());
+    const std::span words(memory_);
+    const World world(words.subspan(kWorldAttributes + index * kWorldHalfwords).first<kWorldHalfwords>());
     if ((world.head & kLastWorld) != 0) {
       break;
     }
