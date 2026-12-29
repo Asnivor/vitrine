@@ -1268,6 +1268,12 @@ TEST_CASE("An ExelDOS disk starts the one program it has", "[typing]") {
   CHECK(loading("exl100", "a.fd", disk({slide, init}, "SVC=INIBAS")) ==
         "~900ROM 4\n~200\nLOAD {SHIFT}{3}100.SLIDE.BAS{SHIFT}{3}\n~900\nRUN\n");
   CHECK(loading("exl100", "a.fd", disk({slide, init}, "RUN=LOADRUN SLIDE")).empty());
+  // the Exeltel's DOS finds BASIC only when BASIC has started it, and has the cartridge on page 6
+  const std::vector<std::pair<std::string, std::string>> exeltel{{"model", "Exeltel"}};
+  const std::string by_hand = "~1500ROM 6\n~200\nLOAD {SHIFT}{3}100.SLIDE.BAS{SHIFT}{3}\n~900\nRUN\n";
+  CHECK(loading("exl100", "a.fd", disk({slide, init}, "SVC=INIBAS"), exeltel) == by_hand);
+  CHECK(loading("exl100", "a.fd", disk({slide, init}, "RUN=LOADRUN SLIDE.BAS\r\n"), exeltel) == by_hand);
+  CHECK(loading("exl100", "a.fd", disk({slide, init}, "RUN=EXEC GUPPY"), exeltel).empty());
 }
 
 } // namespace vitrine::host

@@ -2088,8 +2088,10 @@ std::string nascom_disk(Bytes data) {
 }
 
 // An ExelDOS disk, at the DOS's prompt: nothing if its INIT.SYS runs a program; the one program it has, a game in machine
-// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files.
-std::string exeldos_disk(Bytes data) {
+// code by the disk's EXEC or one in BASIC from the cartridge; or else the list of its files. An Exeltel has the cartridge on
+// another page, and its DOS doesn't find BASIC by itself, so INIT.SYS can't start a program in BASIC there.
+std::string exeldos_disk(Bytes data, std::string_view model) {
+  const bool exeltel = model == "Exeltel";
   const auto disk = devices::exeldos_sectors(data);
   if (disk.empty()) {
     return "";
@@ -2099,24 +2101,32 @@ std::string exeldos_disk(Bytes data) {
     return std::ranges::find_if(files,
                                 [&](const auto& file) { return file.name == name && file.extension == extension; });
   };
+  const std::string prompt = exeltel ? "~1500" : "~900";
+  const auto basic = [&](std::string_view name) {
+    return prompt + (exeltel ? "ROM 6" : "ROM 4") + "\n~200\nLOAD {SHIFT}{3}100." + std::string(name) +
+           ".BAS{SHIFT}{3}\n~900\nRUN\n";
+  };
   if (const auto init = named("INIT", "SYS"); init != files.end()) {
     const auto lines = devices::exeldos_read(disk, *init);
-    if (!std::ranges::search(lines, std::string_view("RUN="), {}, {}, [](char c) {
-           return static_cast<std::uint8_t>(c);
-         }).empty()) {
-      return "";
+    const std::string text(lines.begin(), lines.end());
+    if (const auto run = text.find("RUN="); run != std::string::npos) {
+      constexpr std::string_view kLoadRun = "RUN=LOADRUN ";
+      if (!exeltel || !text.substr(run).starts_with(kLoadRun)) {
+        return "";
+      }
+      const auto name = text.substr(run + kLoadRun.size());
+      return basic(name.substr(0, name.find_first_of(std::string_view(". \r\n\0", 5))));
     }
   }
   const auto only = [&](std::string_view extension) {
     const auto is = [&](const auto& file) { return file.extension == extension; };
     return std::ranges::count_if(files, is) == 1 ? std::ranges::find_if(files, is)->name : std::string();
   };
-  const std::string prompt = "~900";
   if (const auto name = only("BIN"); !name.empty() && named("EXEC", "OBJ") != files.end()) {
     return prompt + "EXEC " + name + "\n";
   }
   if (const auto name = only("BAS"); !name.empty()) {
-    return prompt + "ROM 4\n~200\nLOAD {SHIFT}{3}100." + name + ".BAS{SHIFT}{3}\n~900\nRUN\n";
+    return basic(name);
   }
   return prompt + "DIR\n";
 }
@@ -2657,7 +2667,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return sync.get_bool("cdos") ? "~150{Key Brk+Reset}{Key Brk*60}" : "";
   }
   if (core == "exl100" && (dump || one_of(ext, "fd td0"))) {
-    return exeldos_disk(data);
+    return exeldos_disk(data, model);
   }
   if (core == "exl100" && one_of(ext, "cram bkp")) {
     return model == "EXL100" && devices::exelmemoire_wants_basic(data) ? "~200CALL EXEC{SHIFT}{5}32768{SHIFT}{#}\n"
