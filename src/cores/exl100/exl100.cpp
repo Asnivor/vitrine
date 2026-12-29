@@ -427,10 +427,12 @@ public:
   // The machine's presets (docs/machine-configuration.md): each model, then its common expansions.
   [[nodiscard]] std::vector<emu::MachinePreset> presets() const override {
     auto presets = emu::model_presets(sync_schema(), "model", "");
-    presets.push_back({"exl100-disk",
-                       "EXL 100 with an Exeldisk",
-                       "The EXL 100 with Exelvision's disk drive, which starts ExelDOS.",
-                       {{"model", std::string("EXL100")}, {"disk_unit", std::string("200")}}});
+    presets.push_back(
+        {"exl100-disk",
+         "EXL 100 with an Exeldisk",
+         "The EXL 100 with Exelvision's disk drive, which starts ExelDOS, and the 16K of memory that its games load "
+         "into.",
+         {{"model", std::string("EXL100")}, {"disk_unit", std::string("200")}, {"exelmemoire", std::string("16k")}}});
     presets.push_back({"exl100-exelmemoire",
                        "EXL 100 with an Exelmemoire",
                        "The EXL 100 with 16K of battery-backed memory, which keeps programs and starts them.",
