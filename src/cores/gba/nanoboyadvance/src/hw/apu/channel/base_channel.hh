@@ -67,8 +67,8 @@ protected:
   Sweep sweep;
 
 private:
-  bool enabled;
-  int step;
+  bool enabled = false;
+  int step = 0;
 };
 
 } // namespace nba::core

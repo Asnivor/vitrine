@@ -38,19 +38,19 @@ private:
     return interval;
   }
 
-  u16 lfsr;
+  u16 lfsr = 0;
   s8 sample = 0;
 
   Scheduler& scheduler;
   Scheduler::Event* event = nullptr;
 
-  int frequency_shift;
-  int frequency_ratio;
-  int width;
-  bool dac_enable;
+  int frequency_shift = 0;
+  int frequency_ratio = 0;
+  int width = 0;
+  bool dac_enable = false;
 
   BIAS& bias;
-  int skip_count;
+  int skip_count = 0;
 };
 
 } // namespace nba::core

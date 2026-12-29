@@ -52,18 +52,18 @@ private:
   void UpdateIEAndIF(u64 irq_available);
   void UpdateIRQLine(u64 irq_line);
 
-  int pending_ime;
-  u16 pending_ie;
-  u16 pending_if;
+  int pending_ime = 0;
+  u16 pending_ie = 0;
+  u16 pending_if = 0;
 
-  int reg_ime;
-  u16 reg_ie;
-  u16 reg_if;
+  int reg_ime = 0;
+  u16 reg_ie = 0;
+  u16 reg_if = 0;
 
   arm::ARM7TDMI& cpu;
   Scheduler& scheduler;
-  bool irq_line;
-  bool irq_available;
+  bool irq_line = false;
+  bool irq_available = false;
 };
 
 } // namespace nba::core

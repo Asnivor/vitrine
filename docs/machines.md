@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 304 systems, 1316 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 305 systems, 1320 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -177,6 +177,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Nintendo | Game Boy | 1989 | Game Boy, Game Boy Pocket, Game Boy Light, Game Boy Color |
 | Nintendo | Super Nintendo | 1990 | Super Nintendo (America), Super Nintendo (Europe), Super Famicom (Japan), Super Nintendo, New-Style (America), Super Famicom Jr. (Japan) |
 | Nintendo | Virtual Boy | 1995 |  |
+| Nintendo | Game Boy Advance | 2001 | Game Boy Advance, Game Boy Advance SP, Game Boy Advance SP (AGS-101), Game Boy Micro |
 | North Star Computers | North Star Horizon | 1977 |  |
 | North Star Computers | North Star Advantage | 1981 |  |
 | Ohio Scientific | Superboard II | 1978 | Superboard II Model 600, Challenger 1P Series 2, Compukit UK101 |

@@ -47,7 +47,7 @@ private:
   };
 
   struct Channel {
-    int id;
+    int id = 0;
     bool enable = false;
     bool repeat = false;
     bool interrupt = false;
@@ -77,9 +77,9 @@ private:
     } size = Half;
 
     struct Latch {
-      u32 length;
-      u32 dst_addr;
-      u32 src_addr;
+      u32 length = 0;
+      u32 dst_addr = 0;
+      u32 src_addr = 0;
 
       /// Most recently read (half)word by this channel.
       u32 bus = 0;
@@ -114,8 +114,8 @@ private:
   IRQ& irq;
   Scheduler& scheduler;
 
-  int active_dma_id;
-  bool should_reenter_transfer_loop;
+  int active_dma_id = 0;
+  bool should_reenter_transfer_loop = false;
 
   /// Set of currently enabled H-blank DMAs.
   std::bitset<4> hblank_set;
@@ -131,7 +131,7 @@ private:
 
   /// Most recent value transferred by any DMA channel.
   /// DMAs will read this when reading from unused memory or IO.
-  u32 latch;
+  u32 latch = 0;
 };
 
 } // namespace nba::core

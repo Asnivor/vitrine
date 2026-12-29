@@ -133,3 +133,19 @@ TEST_CASE("GBA: the same after going back to a state", "[gba][determinism]") {
     }
   }
 }
+
+TEST_CASE("GBA: nothing at power-on is left from the computer's memory", "[gba]") {
+  const auto fill = [](std::uint8_t value) {
+    std::vector<std::vector<std::uint8_t>> blocks;
+    for (std::size_t size = 16; size < 1'000'000; size *= 2) {
+      blocks.insert(blocks.end(), 20, std::vector<std::uint8_t>(size, value));
+    }
+  };
+  fill(0xA5);
+  TestMachine first("gba", "gba");
+  fill(0x5A);
+  TestMachine second("gba", "gba");
+  first.run(1);
+  second.run(1);
+  CHECK((first.session().save_state() == second.session().save_state()));
+}

@@ -61,14 +61,14 @@ public:
     Decrement = 0
   } direction;
 
-  int initial_volume;
-  int current_volume;
-  int divider;
+  int initial_volume = 0;
+  int current_volume = 0;
+  int divider = 0;
 
 private:
   friend class BaseChannel;
 
-  int step;
+  int step = 0;
 };
 
 } // namespace nba::core

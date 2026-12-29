@@ -112,8 +112,8 @@ struct Bus {
     bool thumb = false;
   } prefetch;
 
-  int last_access;
-  int parallel_internal_cpu_cycle_limit;
+  int last_access = 0;
+  int parallel_internal_cpu_cycle_limit = 0;
 
   template<typename T>
   auto Read(u32 address, int access) -> T;

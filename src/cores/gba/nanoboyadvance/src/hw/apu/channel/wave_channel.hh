@@ -47,14 +47,14 @@ private:
   Scheduler::Event* event = nullptr;
 
   s8 sample = 0;
-  bool playing;
-  bool force_volume;
-  int volume;
-  int frequency;
-  int dimension;
-  int wave_bank;
-  u8 wave_ram[2][16];
-  int phase;
+  bool playing = false;
+  bool force_volume = false;
+  int volume = 0;
+  int frequency = 0;
+  int dimension = 0;
+  int wave_bank = 0;
+  u8 wave_ram[2][16] = {};
+  int phase = 0;
 };
 
 } // namespace nba::core

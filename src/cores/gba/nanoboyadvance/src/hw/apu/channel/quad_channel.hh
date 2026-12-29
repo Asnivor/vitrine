@@ -36,9 +36,9 @@ private:
   Scheduler::Event* event = nullptr;
 
   s8 sample = 0;
-  int phase;
-  int wave_duty;
-  bool dac_enable;
+  int phase = 0;
+  int wave_duty = 0;
+  bool dac_enable = false;
 };
 
 } // namespace nba::core
