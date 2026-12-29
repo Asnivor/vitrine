@@ -816,10 +816,10 @@
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "6edb1ffa463db9f1",
+        "audio": "c29e6729b4d92a7d",
+        "memory": "3b1ee2715811c796",
+        "lag_frames": 349
       }
     },
     {
@@ -852,10 +852,10 @@
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "74b0a929c06b10e4",
+        "audio": "34fb736462ebdaca",
+        "memory": "a18793045c6c022f",
+        "lag_frames": 230
       }
     }
   ]

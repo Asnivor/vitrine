@@ -33,7 +33,8 @@ public:
   static constexpr std::size_t kGraphicsBytes = 0x8000;
   static constexpr std::size_t kGlyphBytes = 0x4000;
 
-  explicit Video(std::vector<std::uint8_t> glyphs) : glyphs_(std::move(glyphs)), picture_(kWidth * std::size_t{kHeight}) {}
+  explicit Video(std::vector<std::uint8_t> glyphs)
+      : glyphs_(std::move(glyphs)), picture_(kWidth * std::size_t{kHeight}) {}
 
   void power_on();
 
@@ -48,9 +49,7 @@ public:
   void start_line(int line);
   [[nodiscard]] bool interrupt() const { return (status_ & kPending) != 0; }
 
-  void set_ink(std::uint32_t full, std::uint32_t half) {
-    inks_ = {0xFF000000, half, full};
-  }
+  void set_ink(std::uint32_t full, std::uint32_t half) { inks_ = {0xFF000000, half, full}; }
   [[nodiscard]] emu::VideoView view() const;
 
   void sync_state(emu::StateArchive& archive);

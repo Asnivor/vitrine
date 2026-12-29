@@ -109,9 +109,7 @@ public:
 private:
   static constexpr std::size_t kSector = devices::AmigoDrive::kSectorBytes;
 
-  [[nodiscard]] bool is_floppy() const {
-    return unit_.model().disk_bytes() == devices::AmigoDrive::kDiskBytes;
-  }
+  [[nodiscard]] bool is_floppy() const { return unit_.model().disk_bytes() == devices::AmigoDrive::kDiskBytes; }
   [[nodiscard]] static bool has_tracks(std::string_view name) {
     std::string extension(name.substr(std::min(name.size(), name.rfind('.') + 1)));
     std::ranges::transform(extension, extension.begin(), [](char letter) {

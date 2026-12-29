@@ -54,12 +54,41 @@ int count(const std::string& in, std::string_view wanted) {
 void type(TestMachine& machine, std::string_view line) {
   for (const char character : line) {
     switch (character) {
-    case '\n': machine.press({"Key Return"}, 3, 3); break;
-    case ' ': machine.press({"Key Space"}, 3, 3); break;
-    case '>': machine.press_shifted("Key Left Shift", "Key .", 3, 4); break;
-    case ':': machine.press_shifted("Key Left Shift", "Key ;", 3, 4); break;
-    default: machine.press({std::string("Key ") + character}, 3, 3); break;
+    case '\n':
+      machine.press({"Key Return"}, 3, 3);
+      break;
+    case ' ':
+      machine.press({"Key Space"}, 3, 3);
+      break;
+    case '>':
+      machine.press_shifted("Key Left Shift", "Key .", 3, 4);
+      break;
+    case ':':
+      machine.press_shifted("Key Left Shift", "Key ;", 3, 4);
+      break;
+    default:
+      machine.press({std::string("Key ") +
+                     (character >= 'a' && character <= 'z' ? static_cast<char>(character - 'a' + 'A') : character)},
+                    3, 3);
+      break;
     }
+  }
+}
+
+// A finger at a point of the picture, which is 1536 by 390.
+void touch(TestMachine& machine, int x, int y) {
+  host::Session& session = machine.session();
+  auto input = session.make_input();
+  const auto& controller = session.controller();
+  const auto finger = controller.find_button("Touch");
+  const auto across = controller.find_axis("Touch X");
+  const auto down = controller.find_axis("Touch Y");
+  REQUIRE((finger && across && down));
+  input.set_pressed(*finger, true);
+  input.set_axis(*across, x);
+  input.set_axis(*down, y);
+  for (int frame = 0; frame < 6; ++frame) {
+    session.run_frame(input);
   }
 }
 
@@ -85,13 +114,13 @@ TEST_CASE("HP 150: MS-DOS 2.11 and its menu from a floppy disk, and a finger on 
   machine.insert_file("disk1", kFiles / "disks/SYSLATM1.IMD");
   REQUIRE(wait_for(machine, "Comenzar")); // the Personal Applications Manager, in Spanish
   machine.run(120);
-  const std::string before = text(machine);
-  // A finger rests in the middle unless it is put elsewhere: that is no program's place, and changes nothing.
-  machine.press({"Touch"}, 6, 30);
-  CHECK(text(machine) == before);
+  CHECK(text(machine).find("BLOCK") == std::string::npos);
   cores::testing::check_replay(machine, 240, [](int frame) {
-    return frame % 40 < 4 ? std::vector<std::string>{frame % 80 < 40 ? "Key Right" : "Touch"} : std::vector<std::string>{};
+    return frame % 40 < 4 ? std::vector<std::string>{frame % 80 < 40 ? "Key Right" : "Touch"}
+                          : std::vector<std::string>{};
   });
+  touch(machine, 1100, 345);             // "Terminal", the sixth of the labels below
+  CHECK(wait_for(machine, "BLOCK", 10)); // the terminal's own labels, from the ROM
 }
 
 TEST_CASE("HP 150: MS-DOS 3.20 from the hard disk, and a file (local)", "[hp150][local]") {
@@ -99,11 +128,10 @@ TEST_CASE("HP 150: MS-DOS 3.20 from the hard disk, and a file (local)", "[hp150]
   start_hard_disk(machine, "hp150_dos32_fresh.hpi");
   type(machine, "echo our own words >test.txt\n");
   machine.run(120);
-  type(machine, "cls\n");
-  machine.run(60);
-  CHECK(count(text(machine), "our own words") == 0);
+  CHECK(count(text(machine), "our own words") == 1); // as typed
   type(machine, "type test.txt\n");
-  CHECK(wait_for(machine, "our own words", 10));
+  machine.run(120);
+  CHECK(count(text(machine), "our own words") == 2);
   const auto* bay = machine.session().core().service<emu::MediaBay>();
   REQUIRE(bay != nullptr);
   CHECK(bay->written(machine.slot("harddisk"), 0).has_value());

@@ -54,7 +54,7 @@ constexpr std::size_t kSettingsBytes = 0x100;
 
 struct RomSet {
   const char* model;
-  const char* id;    // its firmware, all five sockets in one name's stem
+  const char* id; // its firmware, all five sockets in one name's stem
   const char* label;
   std::array<std::pair<const char*, const char*>, 5> chips; // part number and SHA-1, E0000 first, B0000 last
 };
@@ -102,9 +102,8 @@ public:
   using Unit = I8086Unit<Hp150, false>;
 
   explicit Hp150(const CoreCreateParams& params)
-      : MachineBase("HP 150", kClockHz, kFrameClocks),
-        ram_(std::stoul(params.sync_settings.get_string("ram")) * 1024), rom_(kRomBytes),
-        low_rom_(load(params, chip_id(rom_set(params), 4), kLowRomBytes)),
+      : MachineBase("HP 150", kClockHz, kFrameClocks), ram_(std::stoul(params.sync_settings.get_string("ram")) * 1024),
+        rom_(kRomBytes), low_rom_(load(params, chip_id(rom_set(params), 4), kLowRomBytes)),
         video_(load(params, kGlyphs, Video::kGlyphBytes)), keyboard_(controller_, hp150::keyboard_rows()),
         keys_(kClockHz), clock_start_(params.sync_settings.get_string("rtc_start")),
         has_hard_disk_(params.sync_settings.get_string("drives") == "9133xv"),
@@ -202,6 +201,7 @@ public:
       archive.sync("frame_start", frame_start_);
       archive.sync("rtc_time", rtc_time_);
       archive.sync("baud_rates", baud_rates_);
+      archive.sync_array("bit_parts", std::span(bit_parts_));
       archive.sync("transfers", transfers_);
       archive.sync("light", light_);
       archive.sync("speaker", speaker_);
@@ -344,6 +344,7 @@ private:
     floppies_.reset();
     hard_disk_.reset();
     baud_rates_ = 0;
+    bit_parts_ = {};
     reset_line();
   }
   void reset_line() override {
@@ -465,13 +466,20 @@ private:
     }
     switch (port) {
     case 0x10:
-    case 0x11: return interrupts_.read(port & 1);
-    case 0x14: return 0x10; // the modem's lines, with nothing on either port
-    case 0x16: return 0xF0;
-    case 0x18: return keys_.read_data();
-    case 0x19: return keys_.status();
-    case 0x30: return 0; // no printer in the lid
-    default: return kFloating;
+    case 0x11:
+      return interrupts_.read(port & 1);
+    case 0x14:
+      return 0x10; // the modem's lines, with nothing on either port
+    case 0x16:
+      return 0xF0;
+    case 0x18:
+      return keys_.read_data();
+    case 0x19:
+      return keys_.status();
+    case 0x30:
+      return 0; // no printer in the lid
+    default:
+      return kFloating;
     }
   }
   void write_port(int port, std::uint8_t value) {
@@ -502,8 +510,9 @@ private:
     constexpr int kLineHz = Video::kDotHz / Video::kDotsPerLine;
     for (const int port : {0, 1}) {
       if (serial_.tx_busy(port)) {
-        const int rate = kRates[static_cast<std::size_t>(baud_rates_ >> (port * 4) & 0x0F)];
-        for (int pulses = std::max(1, rate * kClocksABit / kLineHz); pulses > 0; --pulses) {
+        int& part = bit_parts_[static_cast<std::size_t>(port)];
+        part += kRates[static_cast<std::size_t>(baud_rates_ >> (port * 4) & 0x0F)] * kClocksABit;
+        for (; part >= kLineHz; part -= kLineHz) {
           serial_.clock(port);
         }
       }
@@ -580,6 +589,7 @@ private:
   std::int64_t frame_start_ = 0; // its frame, in the picture's own count
   std::int64_t rtc_time_ = 0;    // microseconds
   std::uint8_t baud_rates_ = 0;
+  std::array<int, 2> bit_parts_{}; // of a pulse of each port's clock, in the line's rate
   std::uint64_t transfers_ = 0;
   bool light_ = false;
   int volume_ = 0;
@@ -627,7 +637,8 @@ public:
       schema.add_enum("drives", "Disk drives",
                       "The 9121D has two floppy disk drives. The 9133XV has a hard disk of 14.5 MB, from which the "
                       "computer starts, and one floppy disk drive.",
-                      "9121", {{"9121", "9121D: two floppy drives"}, {"9133xv", "9133XV: a hard disk and a floppy drive"}});
+                      "9121",
+                      {{"9121", "9121D: two floppy drives"}, {"9133xv", "9133XV: a hard disk and a floppy drive"}});
       schema.add_string("rtc_start", "Clock start", "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
                         "1984-05-01 10:00:00");
       return schema;
@@ -665,14 +676,19 @@ public:
       std::vector<FirmwareRequirement> list;
       for (const RomSet& set : kRomSets) {
         for (std::size_t chip = 0; chip < set.chips.size(); ++chip) {
-          const std::string label = std::string(set.label) + " ROM " + set.chips[chip].first + " (" + kPlaces[chip] + ")";
-          list.push_back({chip_id(set, chip), label, &set == &kRomSets.front(),
-                          {{set.chips[chip].second, kSocketBytes, label}}});
+          const std::string label =
+              std::string(set.label) + " ROM " + set.chips[chip].first + " (" + kPlaces[chip] + ")";
+          list.push_back(
+              {chip_id(set, chip), label, &set == &kRomSets.front(), {{set.chips[chip].second, kSocketBytes, label}}});
         }
       }
-      list.push_back({kGlyphs, "HP 150 character ROM 1818-3328", true,
+      list.push_back({kGlyphs,
+                      "HP 150 character ROM 1818-3328",
+                      true,
                       {{"75d0f282d5776486d9e33af9485611f76aab9f62", Video::kGlyphBytes, "HP 150 characters"}}});
-      list.push_back({kSettings, "HP 150 settings memory, as HP's defaults", false,
+      list.push_back({kSettings,
+                      "HP 150 settings memory, as HP's defaults",
+                      false,
                       {{"08d59127d42324be257dd1c150e15425a3c8dba7", kSettingsBytes, "HP 150 default settings"}}});
       return list;
     }();

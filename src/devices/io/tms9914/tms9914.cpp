@@ -123,14 +123,14 @@ std::uint8_t Tms9914::read(unsigned reg) {
     return value;
   }
   case 2:
-    return static_cast<std::uint8_t>(
-        bit(odd_address_, 0) | bit(talker_ != Talker::Idle, 1) | bit(listener_ != Listener::Idle, 2) |
-        bit(talker_primary_, 3) | bit(listener_primary_, 4) | bit(atn(), 5) |
-        bit(remote_ == Remote::RemoteLocked || remote_ == Remote::LocalLocked, 6) |
-        bit(remote_ == Remote::Remote || remote_ == Remote::RemoteLocked, 7));
+    return static_cast<std::uint8_t>(bit(odd_address_, 0) | bit(talker_ != Talker::Idle, 1) |
+                                     bit(listener_ != Listener::Idle, 2) | bit(talker_primary_, 3) |
+                                     bit(listener_primary_, 4) | bit(atn(), 5) |
+                                     bit(remote_ == Remote::RemoteLocked || remote_ == Remote::LocalLocked, 6) |
+                                     bit(remote_ == Remote::Remote || remote_ == Remote::RemoteLocked, 7));
   case 3:
-    return static_cast<std::uint8_t>(bit(ren(), 0) | bit(ifc_in(), 1) | bit(srq(), 2) | bit(eoi(), 3) |
-                                     bit(nrfd(), 4) | bit(ndac(), 5) | bit(dav(), 6) | bit(atn(), 7));
+    return static_cast<std::uint8_t>(bit(ren(), 0) | bit(ifc_in(), 1) | bit(srq(), 2) | bit(eoi(), 3) | bit(nrfd(), 4) |
+                                     bit(ndac(), 5) | bit(dav(), 6) | bit(atn(), 7));
   case 6:
     return dio();
   case 7: {
@@ -343,10 +343,17 @@ void Tms9914::settle() {
 
 bool Tms9914::step() {
   const auto states = [this] {
-    return std::array<int, 11>{static_cast<int>(source_),  static_cast<int>(acceptor_), static_cast<int>(talker_),
-                               static_cast<int>(listener_), static_cast<int>(service_), static_cast<int>(remote_),
-                               static_cast<int>(control_),  static_cast<int>(end_),     static_cast<int>(polled_),
-                               static_cast<int>(serial_mode_), static_cast<int>(status0_ | status1_ << 8)};
+    return std::array<int, 11>{static_cast<int>(source_),
+                               static_cast<int>(acceptor_),
+                               static_cast<int>(talker_),
+                               static_cast<int>(listener_),
+                               static_cast<int>(service_),
+                               static_cast<int>(remote_),
+                               static_cast<int>(control_),
+                               static_cast<int>(end_),
+                               static_cast<int>(polled_),
+                               static_cast<int>(serial_mode_),
+                               static_cast<int>(status0_ | status1_ << 8)};
   };
   const auto before = states();
   const HpibLines driven = lines_;
@@ -635,9 +642,7 @@ void Tms9914::drive() {
 bool Tms9914::listener_reset() const {
   return software_reset_ || (address_ & kNoListener) != 0 || send_ifc_ || ifc_in();
 }
-bool Tms9914::talker_reset() const {
-  return software_reset_ || (address_ & kNoTalker) != 0 || send_ifc_ || ifc_in();
-}
+bool Tms9914::talker_reset() const { return software_reset_ || (address_ & kNoTalker) != 0 || send_ifc_ || ifc_in(); }
 
 bool Tms9914::is_mine(std::uint8_t address) {
   const int mask = (address_ & kTwoAddresses) != 0 ? kAddressMask & ~1 : kAddressMask;

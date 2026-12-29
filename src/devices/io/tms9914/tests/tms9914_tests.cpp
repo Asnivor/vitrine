@@ -23,7 +23,8 @@ using vitrine::devices::Tms9914;
 constexpr unsigned kStatus0 = 0, kStatus1 = 1, kBus = 3, kData = 7;
 constexpr unsigned kMask0 = 0, kMask1 = 1, kCommand = 3, kAddress = 4, kSerialPoll = 5;
 constexpr std::uint8_t kSet = 0x80;
-constexpr std::uint8_t kReset = 0x00, kRelease = 0x01, kHoldAll = 0x03, kReleaseHeld = 0x02, kEnd = 0x08, kListen = 0x09;
+constexpr std::uint8_t kReset = 0x00, kRelease = 0x01, kHoldAll = 0x03, kReleaseHeld = 0x02, kEnd = 0x08,
+                       kListen = 0x09;
 constexpr std::uint8_t kTalk = 0x0A, kStandby = 0x0B, kTakeControl = 0x0C, kParallelPoll = 0x0E, kClear = 0x0F;
 constexpr std::uint8_t kRemote = 0x10;
 constexpr std::uint8_t kByteIn = 0x20, kByteOut = 0x10, kEndIn = 0x08;

@@ -71,8 +71,10 @@ std::uint8_t Video::read(std::uint32_t offset) {
 
 std::uint8_t Video::read_register(unsigned number, bool look) {
   switch (number) {
-  case kCursorRowRead: return registers_[kCursorRow];
-  case kCursorColumnRead: return registers_[kCursorColumn];
+  case kCursorRowRead:
+    return registers_[kCursorRow];
+  case kCursorColumnRead:
+    return registers_[kCursorColumn];
   case kStatus: {
     const std::uint8_t value = status_;
     if (!look) {
@@ -85,8 +87,10 @@ std::uint8_t Video::read_register(unsigned number, bool look) {
       status_ = 0;
     }
     return 0;
-  case kStart: return 0;
-  default: return registers_[number];
+  case kStart:
+    return 0;
+  default:
+    return registers_[number];
   }
 }
 
@@ -144,8 +148,8 @@ void Video::draw_line(int y) {
 void Video::draw_text(int row, int line, std::span<std::uint8_t, kWidth> graphics, std::uint32_t* out) const {
   const auto byte = [this](std::size_t at) { return text_[at % kTextBytes]; };
   constexpr unsigned kCells = 0x3FFF;
-  const std::size_t entry =
-      ((registers_[kTableLow] | registers_[kTableHigh] << 8) & kCells) * std::size_t{2} + static_cast<std::size_t>(row) * 4;
+  const std::size_t entry = ((registers_[kTableLow] | registers_[kTableHigh] << 8) & kCells) * std::size_t{2} +
+                            static_cast<std::size_t>(row) * 4;
   const std::size_t first = ((byte(entry) | byte(entry + 2) << 8) & kCells) * std::size_t{2};
   bool ended = false;
   for (int column = 0; column < kColumns; ++column) {
@@ -155,9 +159,11 @@ void Video::draw_text(int row, int line, std::span<std::uint8_t, kWidth> graphic
     const std::uint8_t look = ended ? std::uint8_t{0} : byte(cell + 1);
     // Two columns of the buffer to a dot, the leftmost as bit 17.
     std::uint32_t dots = 0;
-    const bool hidden = ended || code < 0x20 || (look & kHidden) != 0 || ((look & kBlinks) != 0 && (latch_ & kTextBlinks) != 0);
+    const bool hidden =
+        ended || code < 0x20 || (look & kHidden) != 0 || ((look & kBlinks) != 0 && (latch_ & kTextBlinks) != 0);
     if (!hidden) {
-      const std::uint8_t glyph = glyphs_[((look & kSet) * std::size_t{128} + code) * 16 + static_cast<std::size_t>(line)];
+      const std::uint8_t glyph =
+          glyphs_[((look & kSet) * std::size_t{128} + code) * 16 + static_cast<std::size_t>(line)];
       for (int dot = 0; dot < 7; ++dot) {
         if ((glyph >> (6 - dot) & 1) == 0) {
           dots |= 3u << (14 - dot * 2);
