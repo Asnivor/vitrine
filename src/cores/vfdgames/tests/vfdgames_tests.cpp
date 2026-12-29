@@ -125,7 +125,10 @@ TEST_CASE("The fluorescent games light up, change and beep", "[vfdgames]") {
         bool heard = false;
         for (int turn = 0; turn < 40; ++turn) {
           const auto& key = game.keys[static_cast<std::size_t>(turn) % game.keys.size()];
-          machine.press({std::string(key.control)}, 8, 0);
+          // A key on the chip's reset line only once: Frogger's opening tune is longer than a round of the keys.
+          if (key.pins != "RESET" || turn < static_cast<int>(game.keys.size())) {
+            machine.press({std::string(key.control)}, 8, 0);
+          }
           for (int frame = 0; frame < 16; ++frame) {
             machine.run(1);
             heard = heard || audible(machine);
