@@ -111416,6 +111416,119 @@
    ]
   },
   {
+   "id": "pockstat",
+   "system": "PocketStation",
+   "maker": "Sony",
+   "year": 1999,
+   "about": "The PlayStation's memory card with a display, sold in Japan from 1999: a clock, and the small programs that came with games such as Final Fantasy VIII.",
+   "models": [
+    {
+     "id": "",
+     "name": "PocketStation",
+     "processor": "ARM7TDMI, 63 kHz to 8 MHz",
+     "video": "liquid crystal display of 32 by 32 dots",
+     "sound": "a converter that the program feeds",
+     "memory": "2K, 128K of flash memory",
+     "media": "its flash memory, a PlayStation memory card"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "rom",
+     "name": "ROM",
+     "about": "The version of the console's own software.",
+     "default": "061",
+     "options": [
+      {
+       "id": "061",
+       "name": "061 (the first)"
+      },
+      {
+       "id": "110",
+       "name": "110 (later)"
+      }
+     ]
+    }
+   ],
+   "settings": [
+    {
+     "key": "lcd_colours",
+     "name": "Panel's colours",
+     "about": "The grey of a panel without a light. Without it, white.",
+     "default": true
+    },
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail.",
+     "default": true
+    }
+   ],
+   "firmware": [
+    {
+     "id": "pockstat.bios",
+     "about": "PocketStation ROM, version 061",
+     "required": true,
+     "files": [
+      {
+       "name": "kernel.bin",
+       "size": 16384,
+       "sha1": "6ae880493ddde880827d1e9f08e9cb2c38f9f2ec"
+      }
+     ]
+    },
+    {
+     "id": "pockstat.bios_110",
+     "about": "PocketStation ROM, version 110",
+     "required": false,
+     "files": [
+      {
+       "name": "J110-Vita.bin",
+       "size": 16384,
+       "sha1": "b29a77bd9f91ce72582015ee6f6b6a740f1cc505"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Fire": "Z, Pad1 A",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "flash",
+     "name": "Memory card",
+     "extensions": [
+      "gme",
+      "mcr",
+      "mcd",
+      "mcs",
+      "mem",
+      "vgs",
+      "psm",
+      "ddf",
+      "psx",
+      "bin"
+     ],
+     "typed": {
+      "bin": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "ddf": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "gme": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "mcd": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "mcr": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "mcs": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "mem": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "psm": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "psx": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}",
+      "vgs": "~420{P1 Fire*12}~268{P1 Up*12}~48{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~28{P1 Right*12}~38{P1 Fire*12}~58{P1 Fire*12}~68{P1 Right*12}~88{P1 Fire*12}"
+     }
+    }
+   ]
+  },
+  {
    "id": "neogeocd",
    "system": "Neo Geo CD",
    "maker": "SNK",
@@ -115051,6 +115164,240 @@
    ]
   },
   {
+   "id": "pippin",
+   "system": "Pippin",
+   "maker": "Bandai",
+   "year": 1996,
+   "about": "Apple's games console of 1996, which Bandai sold as the Atmark and the @World: a small Power Macintosh that starts each game from its CD.",
+   "models": [
+    {
+     "id": "",
+     "name": "Pippin",
+     "processor": "PowerPC 603, 66 MHz",
+     "video": "Taos, 640 x 480 in up to 32,768 colours",
+     "sound": "AWACS, 16-bit stereo, CD audio",
+     "memory": "5M to 21M, 1M for the picture, 128K flash for saved games",
+     "media": "CD-ROM"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "rom",
+     "name": "ROM",
+     "about": "The version of the console's own software.",
+     "default": "1.3",
+     "options": [
+      {
+       "id": "1.3",
+       "name": "1.3 (September 1996)"
+      },
+      {
+       "id": "1.2",
+       "name": "1.2 (June 1996)"
+      },
+      {
+       "id": "1.0",
+       "name": "1.0 (early 1996)"
+      },
+      {
+       "id": "gm",
+       "name": "Before release (January 1996)"
+      }
+     ]
+    },
+    {
+     "key": "ram",
+     "name": "Memory in the dock",
+     "about": "More memory, on a card between the console and its dock.",
+     "default": "0",
+     "options": [
+      {
+       "id": "0",
+       "name": "None (5M in all)"
+      },
+      {
+       "id": "8",
+       "name": "8M"
+      },
+      {
+       "id": "16",
+       "name": "16M"
+      }
+     ]
+    },
+    {
+     "key": "video",
+     "name": "Picture for",
+     "about": "The switch at the back: a monitor or a television.",
+     "default": "vga",
+     "options": [
+      {
+       "id": "vga",
+       "name": "A monitor (VGA)"
+      },
+      {
+       "id": "ntsc",
+       "name": "A television, NTSC"
+      },
+      {
+       "id": "pal",
+       "name": "A television, PAL"
+      }
+     ]
+    },
+    {
+     "key": "second_pad",
+     "name": "Second pad",
+     "about": "A pad for a second player.",
+     "default": false
+    },
+    {
+     "key": "rtc_start",
+     "name": "Clock",
+     "about": "The date and time when the console is switched on.",
+     "default": "1996-10-15 10:00:00"
+    }
+   ],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "pippin.rom13",
+     "about": "Pippin ROM 1.3 (September 1996)",
+     "required": true,
+     "files": [
+      {
+       "name": "kinka13.rom",
+       "size": 4194304,
+       "sha1": "8e512af6e34dd823f3defec77d43ecbff1ecad54"
+      }
+     ]
+    },
+    {
+     "id": "pippin.rom12",
+     "about": "Pippin ROM 1.2 (June 1996)",
+     "required": false,
+     "files": [
+      {
+       "name": "kinka12.rom",
+       "size": 4194304,
+       "sha1": "3fa02e9b0fa702ac6e02edc08911eac8b50e2d1f"
+      }
+     ]
+    },
+    {
+     "id": "pippin.romgm",
+     "about": "Pippin ROM Before release (January 1996)",
+     "required": false,
+     "files": [
+      {
+       "name": "kinka-pre.rom",
+       "size": 4194304,
+       "sha1": "eb8739cab1807c6c7c51acc7f4a3afc1f9c6ddbb"
+      }
+     ]
+    },
+    {
+     "id": "pippin.rom10.u4",
+     "about": "Pippin ROM 1.0, chip 341s0254.u4",
+     "required": false,
+     "files": [
+      {
+       "name": "341s0254.u4",
+       "size": 1048576,
+       "sha1": "7cbf5d6999e890f5e9ab2bc4b10ca897c4dc2016"
+      }
+     ]
+    },
+    {
+     "id": "pippin.rom10.u3",
+     "about": "Pippin ROM 1.0, chip 341s0253.u3",
+     "required": false,
+     "files": [
+      {
+       "name": "341s0253.u3",
+       "size": 1048576,
+       "sha1": "d46ce4d87ca1120dfe2cf2ba01451f035992b6f6"
+      }
+     ]
+    },
+    {
+     "id": "pippin.rom10.u2",
+     "about": "Pippin ROM 1.0, chip 341s0252.u2",
+     "required": false,
+     "files": [
+      {
+       "name": "341s0252.u2",
+       "size": 1048576,
+       "sha1": "e29c764816755662693b25f1fb3c24faef4e9470"
+      }
+     ]
+    },
+    {
+     "id": "pippin.rom10.u1",
+     "about": "Pippin ROM 1.0, chip 341s0251.u1",
+     "required": false,
+     "files": [
+      {
+       "name": "341s0251.u1",
+       "size": 1048576,
+       "sha1": "2f63e215260a42fb7c5f2364682d5e8c0604646f"
+      }
+     ]
+    },
+    {
+     "id": "pippin.cuda",
+     "about": "Cuda's program, version 2.40",
+     "required": true,
+     "files": [
+      {
+       "name": "341s0060.bin",
+       "size": 4352,
+       "sha1": "972b3778146d9787b18c3a9874d505cf606b3e15"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 Blue": "A, Pad1 X",
+    "P1 Circle": "C, Pad1 Back",
+    "P1 Diamond": "V, Pad1 Start",
+    "P1 Down": "Down, Pad1 Down",
+    "P1 Green": "Z, Pad1 A",
+    "P1 Left": "Left, Pad1 Left",
+    "P1 Left Shoulder": "Q, Pad1 LB",
+    "P1 Red": "X, Pad1 B",
+    "P1 Right": "Right, Pad1 Right",
+    "P1 Right Shoulder": "W, Pad1 RB, Mouse Left",
+    "P1 Square": "B, Pad1 LStick",
+    "P1 Up": "Up, Pad1 Up",
+    "P1 Yellow": "S, Pad1 Y",
+    "P2 Blue": "Pad2 X",
+    "P2 Circle": "Pad2 Back",
+    "P2 Diamond": "Pad2 Start",
+    "P2 Down": "Pad2 Down",
+    "P2 Green": "Pad2 A",
+    "P2 Left": "Pad2 Left",
+    "P2 Left Shoulder": "Pad2 LB",
+    "P2 Red": "Pad2 B",
+    "P2 Right": "Pad2 Right",
+    "P2 Right Shoulder": "Pad2 RB",
+    "P2 Square": "Pad2 LStick",
+    "P2 Up": "Pad2 Up",
+    "P2 Yellow": "Pad2 Y"
+   },
+   "slots": [
+    {
+     "id": "cdrom",
+     "name": "CD-ROM",
+     "extensions": [
+      "iso",
+      "cue",
+      "chd"
+     ]
+    }
+   ]
+  },
+  {
    "id": "saturn",
    "system": "Saturn",
    "maker": "Sega",
@@ -118483,6 +118830,35 @@
    ],
    "machines": [
     "vmu"
+   ]
+  },
+  {
+   "id": "psxcard",
+   "name": "PlayStation memory card",
+   "extensions": [
+    "gme",
+    "mcr",
+    "mcd",
+    "mem",
+    "vgs",
+    "psm",
+    "ddf",
+    "bin"
+   ],
+   "machines": [
+    "pockstat"
+   ]
+  },
+  {
+   "id": "psxsave",
+   "name": "PlayStation save, or PocketStation program",
+   "extensions": [
+    "mcs",
+    "psx",
+    "bin"
+   ],
+   "machines": [
+    "pockstat"
    ]
   },
   {

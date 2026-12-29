@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 305 systems, 1320 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 307 systems, 1322 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -45,6 +45,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Bandai | Super Vision 8000 | 1979 |  |
 | Bandai | RX-78 | 1983 | RX-78 GUNDAM |
 | Bandai | Denshi Mangajuku | 1995 |  |
+| Bandai | Pippin | 1996 |  |
 | Bandai | WonderSwan | 1999 | WonderSwan, WonderSwan Color, SwanCrystal |
 | BGR Computers | Excalibur 64 | 1984 |  |
 | Bit Corporation | Bit 90 | 1983 |  |
@@ -241,6 +242,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | SNK | Neo Geo CD | 1994 | Neo Geo CD (top loader), Neo Geo CD (front loader), Neo Geo CDZ |
 | SNK | Neo Geo Pocket | 1998 | Neo Geo Pocket, Neo Geo Pocket Color |
 | Sony | SMC-777 | 1983 | SMC-777, SMC-777C |
+| Sony | PocketStation | 1999 |  |
 | Sord | Sord M5 | 1982 | Sord M5 (Japan, NTSC), Sord M5 (Europe, PAL) |
 | Southwest Technical Products | SWTPC 6800 | 1975 | SWTBUG, MIKBUG, 6809 |
 | SpecNext | ZX Spectrum Next | 2020 |  |

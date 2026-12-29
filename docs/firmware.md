@@ -4952,3 +4952,27 @@ They go into `userdata/firmware/supracan/`.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
 |---|---|---|---|---|
 | `gba.bios` | Game Boy Advance BIOS | **required** | yes | `gba_bios.bin`, 16384, `300c20df6731a33952ded8c436f7f186d25d3492`, ideal<br>`cult_of_gba_bios.bin`, 16384, `756f7e25a6204d224b3cd5212f4db60c85d05889`, acceptable |
+
+## Sony PocketStation (SCPH-4000) (`pockstat`)
+
+The unit's ROM of 16K. Version 061 is needed, version 110 only for the setting ROM.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pockstat.bios` | PocketStation ROM, version 061 | **required** | no | `kernel.bin`, 16384, `6ae880493ddde880827d1e9f08e9cb2c38f9f2ec`, ideal |
+| `pockstat.bios_110` | PocketStation ROM, version 110 | optional | no | `J110-Vita.bin`, 16384, `b29a77bd9f91ce72582015ee6f6b6a740f1cc505`, acceptable |
+
+## Bandai Pippin (`pippin`)
+
+One ROM and the Cuda's program are needed; the other ROM versions are for the setting ROM. All are in MAME's set `pippin`, the Cuda's in `cuda`.
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `pippin.rom13` | Pippin ROM 1.3 (September 1996) | **required** | no | `kinka13.rom`, 4194304, `8e512af6e34dd823f3defec77d43ecbff1ecad54`, ideal |
+| `pippin.rom12` | Pippin ROM 1.2 (June 1996) | optional | no | `kinka12.rom`, 4194304, `3fa02e9b0fa702ac6e02edc08911eac8b50e2d1f`, ideal |
+| `pippin.romgm` | Pippin ROM Before release (January 1996) | optional | no | `kinka-pre.rom`, 4194304, `eb8739cab1807c6c7c51acc7f4a3afc1f9c6ddbb`, ideal |
+| `pippin.rom10.u4` | Pippin ROM 1.0, chip 341s0254.u4 | optional | no | `341s0254.u4`, 1048576, `7cbf5d6999e890f5e9ab2bc4b10ca897c4dc2016`, ideal |
+| `pippin.rom10.u3` | Pippin ROM 1.0, chip 341s0253.u3 | optional | no | `341s0253.u3`, 1048576, `d46ce4d87ca1120dfe2cf2ba01451f035992b6f6`, ideal |
+| `pippin.rom10.u2` | Pippin ROM 1.0, chip 341s0252.u2 | optional | no | `341s0252.u2`, 1048576, `e29c764816755662693b25f1fb3c24faef4e9470`, ideal |
+| `pippin.rom10.u1` | Pippin ROM 1.0, chip 341s0251.u1 | optional | no | `341s0251.u1`, 1048576, `2f63e215260a42fb7c5f2364682d5e8c0604646f`, ideal |
+| `pippin.cuda` | Cuda's program, version 2.40 | **required** | no | `341s0060.bin`, 4352, `972b3778146d9787b18c3a9874d505cf606b3e15`, ideal |
