@@ -3200,6 +3200,12 @@
        "name": "Gun Stick"
       }
      ]
+    },
+    {
+     "key": "mouse",
+     "name": "AMX mouse",
+     "about": "Advanced Memory Systems' mouse on the joystick port, moved by this computer's. AMX Art, Stop Press and Advanced Art Studio use it.",
+     "default": false
     }
    ],
    "settings": [
@@ -3567,6 +3573,9 @@
     "Key X": "X",
     "Key Y": "Y",
     "Key Z": "Z",
+    "Mouse Left": "Mouse Left",
+    "Mouse Middle": "Mouse Middle",
+    "Mouse Right": "Mouse Right",
     "P1 Down": "Pad1 Down, Pad1 LStickDown",
     "P1 Fire1": "Pad1 A",
     "P1 Fire2": "Pad1 B",
@@ -23509,7 +23518,7 @@
      "video": "Motorola 6845 CRTC",
      "sound": "beeper",
      "memory": "48K",
-     "media": "cassette"
+     "media": "5.25-inch disks, cassette"
     },
     {
      "id": "super80v",
@@ -23518,7 +23527,7 @@
      "video": "Motorola 6845 CRTC",
      "sound": "beeper",
      "memory": "48K",
-     "media": "cassette"
+     "media": "5.25-inch disks, cassette"
     }
    ],
    "machine_settings": [
@@ -24118,6 +24127,70 @@
      "extensions": [
       "ql",
       "bin"
+     ]
+    },
+    {
+     "id": "disk1",
+     "name": "Disk drive 0",
+     "extensions": [
+      "imd",
+      "dsk",
+      "td0",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~150{Start Disk}",
+      "dsk": "~150{Start Disk}",
+      "hfe": "~150{Start Disk}",
+      "hxcstream": "~150{Start Disk}",
+      "imd": "~150{Start Disk}",
+      "ipf": "~150{Start Disk}",
+      "mfm": "~150{Start Disk}",
+      "raw": "~150{Start Disk}",
+      "scp": "~150{Start Disk}",
+      "td0": "~150{Start Disk}"
+     },
+     "models": [
+      "super80r",
+      "super80v"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 1",
+     "extensions": [
+      "imd",
+      "dsk",
+      "td0",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~150{Start Disk}",
+      "dsk": "~150{Start Disk}",
+      "hfe": "~150{Start Disk}",
+      "hxcstream": "~150{Start Disk}",
+      "imd": "~150{Start Disk}",
+      "ipf": "~150{Start Disk}",
+      "mfm": "~150{Start Disk}",
+      "raw": "~150{Start Disk}",
+      "scp": "~150{Start Disk}",
+      "td0": "~150{Start Disk}"
+     },
+     "models": [
+      "super80r",
+      "super80v"
      ]
     }
    ]
@@ -26260,7 +26333,7 @@
      "video": "Texas Instruments TMS3556",
      "sound": "Texas Instruments TMS5220 speech",
      "memory": "34K",
-     "media": "cassette, cartridge"
+     "media": "cassette, cartridge, 3.5-inch disks"
     },
     {
      "id": "Exeltel",
@@ -26269,7 +26342,7 @@
      "video": "Texas Instruments TMS3556",
      "sound": "Texas Instruments TMS5220 speech",
      "memory": "64K",
-     "media": "cartridge"
+     "media": "cartridge, 3.5-inch disks"
     }
    ],
    "machine_settings": [
@@ -26286,6 +26359,54 @@
       {
        "id": "ES",
        "name": "Spanish (Amper)"
+      }
+     ]
+    },
+    {
+     "key": "disk_unit",
+     "name": "Exeldisk",
+     "about": "Exelvision's disk drive with its 40K of memory, by the version of its ROM.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "Not plugged in"
+      },
+      {
+       "id": "200",
+       "name": "ROM 2.00"
+      },
+      {
+       "id": "150",
+       "name": "ROM 1.50"
+      },
+      {
+       "id": "131",
+       "name": "ROM 1.31"
+      },
+      {
+       "id": "120",
+       "name": "ROM 1.20"
+      }
+     ]
+    },
+    {
+     "key": "exelmemoire",
+     "name": "Exelmemoire",
+     "about": "The cartridge of battery-backed memory, with its own small system, CROS.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "Not plugged in"
+      },
+      {
+       "id": "16k",
+       "name": "16K"
+      },
+      {
+       "id": "64k",
+       "name": "Two volumes of 16K (the 64K model)"
       }
      ]
     }
@@ -26386,6 +26507,78 @@
        "size": 16384,
        "sha1": "03863087a071b8f22d36a52d18243f1c33e17ff7",
        "crc32": "93b817de"
+      }
+     ]
+    },
+    {
+     "id": "exl100.exeldisk.200",
+     "about": "Exeldisk ROM 2.00",
+     "required": false,
+     "files": [
+      {
+       "name": "exeldisk_200.rom",
+       "size": 8192,
+       "sha1": "16926a7b370ed5df879a0f16c3afa339228de4eb"
+      }
+     ]
+    },
+    {
+     "id": "exl100.exeldisk.150",
+     "about": "Exeldisk ROM 1.50",
+     "required": false,
+     "files": [
+      {
+       "name": "exeldisk_150.rom",
+       "size": 8192,
+       "sha1": "c1020ef723b78bf186bd13e726ea2c4f13e303e5"
+      }
+     ]
+    },
+    {
+     "id": "exl100.exeldisk.131",
+     "about": "Exeldisk ROM 1.31",
+     "required": false,
+     "files": [
+      {
+       "name": "exeldisk_131.rom",
+       "size": 8192,
+       "sha1": "4b69de67548d1f8492a9ad2b4675111a920d7fb2"
+      }
+     ]
+    },
+    {
+     "id": "exl100.exeldisk.120",
+     "about": "Exeldisk ROM 1.20",
+     "required": false,
+     "files": [
+      {
+       "name": "exeldisk_120.rom",
+       "size": 8192,
+       "sha1": "52ae0530b035f7f3abb257193ac5a78e75130279"
+      }
+     ]
+    },
+    {
+     "id": "exl100.exelmemoire.16k",
+     "about": "CROS 1.5, the 16K Exelmemoire's ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "exelmemoire_16k.rom",
+       "size": 8192,
+       "sha1": "a7876519fad866b7611e03d1ec9abb25b70e590d"
+      }
+     ]
+    },
+    {
+     "id": "exl100.exelmemoire.64k",
+     "about": "CROS 1.1, the 64K Exelmemoire's ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "exelmemoire_64k.rom",
+       "size": 8192,
+       "sha1": "413ba715e75a29fa4c2243683393c4f49bbb0a10"
       }
      ]
     },
@@ -118330,6 +118523,12 @@
    "machine_settings": [],
    "settings": [
     {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail.",
+     "default": true
+    },
+    {
      "key": "volume",
      "name": "Volume",
      "about": "",
@@ -118393,7 +118592,14 @@
      ]
     }
    ],
-   "settings": [],
+   "settings": [
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail.",
+     "default": true
+    }
+   ],
    "firmware": [
     {
      "id": "gamate.bios",
@@ -120027,6 +120233,767 @@
    ]
   },
   {
+   "id": "cerberus",
+   "system": "CERBERUS",
+   "maker": "The Byte Attic",
+   "year": 2021,
+   "about": "The Byte Attic's open-hardware 8-bit computers: a Z80 and a 65C02 in one 64K machine, of which CAT, the BIOS on an ATmega328P, runs one at a time, with a 640x480 text and graphics display, colour graphic characters and a buzzer.",
+   "models": [
+    {
+     "id": "2100",
+     "name": "CERBERUS 2100",
+     "processor": "Zilog Z80 and WDC W65C02S, 4 or 8 MHz, one at a time",
+     "video": "FAT-SCUNK and FAT-CAVIA CPLDs: 640x480 VGA, 40x30 characters of 8x8 dots, 8 colours",
+     "sound": "Buzzer (Timer2 tone)",
+     "memory": "64 KB",
+     "media": "SD card"
+    },
+    {
+     "id": "2080",
+     "name": "CERBERUS 2080",
+     "processor": "Zilog Z80 and WDC W65C02S, 4 or 8 MHz, one at a time",
+     "video": "The earlier board: one character and video RAM, 640x480 VGA, 40x30 characters, 8 colours",
+     "sound": "Buzzer (Timer2 tone)",
+     "memory": "64 KB",
+     "media": "SD card, no expansion slot"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "cerberus.chardefs",
+     "about": "Character definitions for CAT's screen (chardefs.bin)",
+     "required": true,
+     "files": [
+      {
+       "name": "chardefs.bin",
+       "size": 2048,
+       "sha1": "5e0080b2c721277d654be1028f9f82e7fa10fd1d"
+      }
+     ]
+    },
+    {
+     "id": "cerberus.banner",
+     "about": "CAT's start-up picture (cerbicon.img)",
+     "required": true,
+     "files": [
+      {
+       "name": "cerbicon.img",
+       "size": 874,
+       "sha1": "7bcc1457af3fd1aa53cc37d076bf5c1ae8a13c39"
+      }
+     ]
+    },
+    {
+     "id": "cerberus.basicz80",
+     "about": "BBC BASIC for the Z80 (basicz80.bin): CAT's basicz80 and CHAIN of a .bbc program",
+     "required": false,
+     "files": [
+      {
+       "name": "basicz80.bin",
+       "size": 16891,
+       "sha1": "0e440877b1e87e8b4312ea5e96b0818f1b61a98c"
+      }
+     ]
+    },
+    {
+     "id": "cerberus.basic65",
+     "about": "The 6502 BASIC (basic65.bin): CAT's basic6502 and the .prg programs",
+     "required": false,
+     "files": [
+      {
+       "name": "basic65.bin",
+       "size": 11670,
+       "sha1": "edf10c4bf6d0ca72783cb91d0cbf21e437db629b"
+      }
+     ]
+    },
+    {
+     "id": "cerberus.capitan",
+     "about": "The character set the 6502 BASIC loads (capitan.fnt)",
+     "required": false,
+     "files": [
+      {
+       "name": "capitan.fnt",
+       "size": 2048,
+       "sha1": "51554f99f8a712b7c17099a1b4074e3d328927c6"
+      }
+     ]
+    },
+    {
+     "id": "cerberus.help",
+     "about": "The BIOS command list that help prints (help.txt)",
+     "required": false,
+     "files": [
+      {
+       "name": "help.txt",
+       "size": 586,
+       "sha1": "e01254a26d007dc3f7e571c61a054f4a8f33f774"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key '": "'",
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key ;": ";",
+    "Key =": "=",
+    "Key A": "A",
+    "Key B": "B",
+    "Key Backspace": "Backspace",
+    "Key C": "C",
+    "Key Caps Lock": "CapsLock",
+    "Key D": "D",
+    "Key Delete": "Delete",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key End": "End",
+    "Key Enter": "Return",
+    "Key Esc": "Escape",
+    "Key F": "F",
+    "Key F12": "F12",
+    "Key G": "G",
+    "Key H": "H",
+    "Key Home": "Home",
+    "Key I": "I",
+    "Key Insert": "Insert",
+    "Key J": "J",
+    "Key K": "K",
+    "Key Keypad *": "Keypad *",
+    "Key Keypad +": "Keypad +",
+    "Key Keypad -": "Keypad -",
+    "Key Keypad .": "Keypad .",
+    "Key Keypad /": "Keypad /",
+    "Key Keypad 0": "Keypad 0",
+    "Key Keypad 1": "Keypad 1",
+    "Key Keypad 2": "Keypad 2",
+    "Key Keypad 3": "Keypad 3",
+    "Key Keypad 4": "Keypad 4",
+    "Key Keypad 5": "Keypad 5",
+    "Key Keypad 6": "Keypad 6",
+    "Key Keypad 7": "Keypad 7",
+    "Key Keypad 8": "Keypad 8",
+    "Key Keypad 9": "Keypad 9",
+    "Key Keypad Enter": "Keypad Enter",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key Left Alt": "Left Alt",
+    "Key Left Ctrl": "Left Ctrl",
+    "Key Left Shift": "Left Shift",
+    "Key M": "M",
+    "Key N": "N",
+    "Key Num Lock": "NumLock",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Page Down": "PageDown",
+    "Key Page Up": "PageUp",
+    "Key Pause": "Pause",
+    "Key Print Screen": "PrintScreen",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Right": "Right",
+    "Key Right Alt": "Right Alt",
+    "Key Right Ctrl": "Right Ctrl",
+    "Key Right Shift": "Right Shift",
+    "Key S": "S",
+    "Key Scroll Lock": "ScrollLock",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]",
+    "Key `": "`"
+   },
+   "slots": [
+    {
+     "id": "sd",
+     "name": "SD card",
+     "extensions": [
+      "img",
+      "bin",
+      "prg",
+      "bbc"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "z80ne",
+   "system": "Z80NE",
+   "maker": "Nuova Elettronica",
+   "year": 1979,
+   "about": "Nuova Elettronica's Z80NE (Italy, 1979), the computer readers built from kits card by card: a hex keypad and eight digits, cassette tapes, the LX388 video card and LX387 keyboard, 16K BASIC, the LX390 floppy controller with NE-DOS and SONE, and the LX529 graphics video card.",
+   "models": [
+    {
+     "id": "z80ne",
+     "name": "Z80NE (hex keypad, cassette)",
+     "processor": "Zilog Z80, 1.92 MHz",
+     "video": "LED panel (8 seven-segment digits, hex keypad), no tube",
+     "sound": "",
+     "memory": "1K (32K modelled)",
+     "media": "cassette"
+    },
+    {
+     "id": "z80net",
+     "name": "Z80NET (LX388 video, LX387 keyboard)",
+     "processor": "Zilog Z80, 1.92 MHz",
+     "video": "Motorola MC6847, 32x16 text",
+     "sound": "",
+     "memory": "32K",
+     "media": "cassette"
+    },
+    {
+     "id": "z80netb",
+     "name": "Z80NETB (LX388, LX387, 16K BASIC)",
+     "processor": "Zilog Z80, 1.92 MHz",
+     "video": "Motorola MC6847, 32x16 text",
+     "sound": "",
+     "memory": "48K",
+     "media": "cassette"
+    },
+    {
+     "id": "z80netf",
+     "name": "Z80NETF (LX388, LX387, LX390 floppy, 56K)",
+     "processor": "Zilog Z80, 1.92 MHz",
+     "video": "Motorola MC6847, 32x16 text",
+     "sound": "",
+     "memory": "56K",
+     "media": "cassette, four 5.25\" floppy disks"
+    },
+    {
+     "id": "z80neg",
+     "name": "Z80NEG (LX529 graphics video, LX390 floppy)",
+     "processor": "Zilog Z80, 1.92 MHz",
+     "video": "Synertek SY6545, 80 or 40 columns, 320x144 graphics",
+     "sound": "beeper",
+     "memory": "56K",
+     "media": "cassette, four 5.25\" floppy disks"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "boot_rom",
+     "name": "Boot EPROM (Z80NETF)",
+     "about": "The EPROM in the LX390 socket (or the CPU card's) that starts Z80NETF: the hex monitor EP382, the 16K BASIC EP548, the 5.5K floppy BASIC loader EP390, the NE-DOS 1.5 loader EP1390, or the NE-DOS G.1 loader EP2390.",
+     "default": "EP1390",
+     "options": [
+      {
+       "id": "EP382",
+       "name": "EP382 hex monitor"
+      },
+      {
+       "id": "EP548",
+       "name": "EP548 16K BASIC"
+      },
+      {
+       "id": "EP390",
+       "name": "EP390 5.5K floppy BASIC"
+      },
+      {
+       "id": "EP1390",
+       "name": "EP1390 NE-DOS 1.5"
+      },
+      {
+       "id": "EP2390",
+       "name": "EP2390 NE-DOS G.1"
+      }
+     ],
+     "models": [
+      "z80netf"
+     ]
+    },
+    {
+     "key": "graphics_boot_rom",
+     "name": "Boot EPROM (Z80NEG)",
+     "about": "The EPROM in the LX390's socket that starts Z80NEG: EP2390 for the graphics NE-DOS, or EP683 for SONE, the magazine's CP/M.",
+     "default": "EP2390",
+     "options": [
+      {
+       "id": "EP2390",
+       "name": "EP2390 NE-DOS G.1"
+      },
+      {
+       "id": "EP683",
+       "name": "EP683 SONE"
+      }
+     ],
+     "models": [
+      "z80neg"
+     ]
+    },
+    {
+     "key": "baud",
+     "name": "Cassette speed (LX385)",
+     "about": "The LX385's data-rate jumper: 300, 600 or 1200 baud. The tape images are recorded at each: match it.",
+     "default": "1200",
+     "options": [
+      {
+       "id": "300",
+       "name": "300 baud"
+      },
+      {
+       "id": "600",
+       "name": "600 baud"
+      },
+      {
+       "id": "1200",
+       "name": "1200 baud"
+      }
+     ]
+    },
+    {
+     "key": "parity_check",
+     "name": "Cassette parity check (P4)",
+     "about": "The LX385's P4 jumper: with it the UART sends and checks an even parity bit, which the tapes have; without it the frame has no parity bit.",
+     "default": true
+    }
+   ],
+   "settings": [],
+   "firmware": [
+    {
+     "id": "z80ne.ep1390",
+     "about": "EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K)",
+     "required": true,
+     "files": [
+      {
+       "name": "EP1390 NE-DOS 1.5 boot EPROM (LX390, 1K)",
+       "size": 1024,
+       "sha1": "e23418b8f8261a17892f3a73ec09c72bb02e1d0b"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep382",
+     "about": "EP382 hex monitor (LX382 CPU card, 1K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP382 hex monitor (LX382 CPU card, 1K)",
+       "size": 1024,
+       "sha1": "adcac04b83c09265517b7bafbc2f5f665d751bec"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep390",
+     "about": "EP390 5.5K floppy BASIC boot EPROM (LX390, 1K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP390 5.5K floppy BASIC boot EPROM (LX390, 1K)",
+       "size": 1024,
+       "sha1": "523caa97112a9e67cc078c1a70ceee94ec232093"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep2390",
+     "about": "EP2390 NE-DOS G.1 boot EPROM (LX390, 1K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP2390 NE-DOS G.1 boot EPROM (LX390, 1K)",
+       "size": 1024,
+       "sha1": "b80f75c1ac4905ae369ecbc9b9ce120cc85502ed"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep683",
+     "about": "EP683 SONE boot EPROM (LX390, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP683 SONE boot EPROM (LX390, 2K)",
+       "size": 2048,
+       "sha1": "efd6412ecde67a2e8cd1141ff6d4cf7b8e9eca8c"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_1",
+     "about": "EP548 16K BASIC, chip 1 (548-1.ic1, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 1 (548-1.ic1, 2K)",
+       "size": 2048,
+       "sha1": "0ea8af010786a080f823a879a4211f5712d260da"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_2",
+     "about": "EP548 16K BASIC, chip 2 (548-2.ic2, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 2 (548-2.ic2, 2K)",
+       "size": 2048,
+       "sha1": "ccf31d3f9d02c3b68a0ee3be4984424df0e83ab0",
+       "crc32": "ac297d99"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_3",
+     "about": "EP548 16K BASIC, chip 3 (548-3.ic3, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 3 (548-3.ic3, 2K)",
+       "size": 2048,
+       "sha1": "ff5b6e49a137c2ff9cb760c39bfd85ce4b52bb7d"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_4",
+     "about": "EP548 16K BASIC, chip 4 (548-4.ic4, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 4 (548-4.ic4, 2K)",
+       "size": 2048,
+       "sha1": "0beaa8927faaf61f6c3fc0ea1d3d5670f901aae3"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_5",
+     "about": "EP548 16K BASIC, chip 5 (548-5.ic5, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 5 (548-5.ic5, 2K)",
+       "size": 2048,
+       "sha1": "e736a3124819ffb43e96a8114cd188f18d538053"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_6",
+     "about": "EP548 16K BASIC, chip 6 (548-6.ic6, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 6 (548-6.ic6, 2K)",
+       "size": 2048,
+       "sha1": "57588be4e360658dbb313946d7a608e36c1fdd68"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_7",
+     "about": "EP548 16K BASIC, chip 7 (548-7.ic7, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 7 (548-7.ic7, 2K)",
+       "size": 2048,
+       "sha1": "d52f1519c798e91f25648e996b1db174d90ce0f5"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep548_8",
+     "about": "EP548 16K BASIC, chip 8 (548-8.ic8, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP548 16K BASIC, chip 8 (548-8.ic8, 2K)",
+       "size": 2048,
+       "sha1": "2de7a8941ba48d463974c73d62e994d3cbe2868d"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep529",
+     "about": "EP529 character generator, characters 00-7F (LX529, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP529 character generator, characters 00-7F (LX529, 2K)",
+       "size": 2048,
+       "sha1": "06412336458fd5687675a2d5a470ce4b14acbf0c"
+      },
+      {
+       "name": "EP529 version 2 (patched, LX529, 2K)",
+       "size": 2048,
+       "sha1": "3ab3b899b4d434db3afff851da1da91d5b7f724b"
+      }
+     ]
+    },
+    {
+     "id": "z80ne.ep530",
+     "about": "EP530 character generator, characters 80-FF (LX529, 2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "EP530 character generator, characters 80-FF (LX529, 2K)",
+       "size": 2048,
+       "sha1": "b52d5574852042b88af775fddc070977ec6fb6e2"
+      },
+      {
+       "name": "EP530 version 2 (patched, LX529, 2K)",
+       "size": 2048,
+       "sha1": "88ea422c356964c315d429e3901df813c1593d2a"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Break": "End",
+    "Ctrl": "Left Ctrl, Right Ctrl",
+    "Hex 0": "Keypad 0",
+    "Hex 1": "Keypad 1",
+    "Hex 2": "Keypad 2",
+    "Hex 3": "Keypad 3",
+    "Hex 4": "Keypad 4",
+    "Hex 5": "Keypad 5",
+    "Hex 6": "Keypad 6",
+    "Hex 7": "Keypad 7",
+    "Hex 8": "Keypad 8",
+    "Hex 9": "Keypad 9",
+    "Hex A": "Keypad /",
+    "Hex B": "Keypad *",
+    "Hex C": "Keypad -",
+    "Hex CTRL": "Right Alt",
+    "Hex D": "Keypad Plus",
+    "Hex E": "Keypad Enter",
+    "Hex F": "Keypad .",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key A": "A",
+    "Key Apostrophe": "'",
+    "Key At": "Left Shift+2",
+    "Key B": "B",
+    "Key Backslash": "Backslash",
+    "Key Backspace": "Backspace",
+    "Key Bracket Left": "[",
+    "Key Bracket Right": "]",
+    "Key C": "C",
+    "Key Caret": "Left Shift+6",
+    "Key Comma": ",",
+    "Key D": "D",
+    "Key E": "E",
+    "Key F": "F",
+    "Key G": "G",
+    "Key H": "H",
+    "Key I": "I",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Less": "Left Shift+,",
+    "Key Line Feed": "Tab",
+    "Key M": "M",
+    "Key Minus": "-",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Period": ".",
+    "Key Plus": "Left Shift+=",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Return": "Return",
+    "Key S": "S",
+    "Key Shift Lock": "Caps Lock",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key U": "U",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Shift": "Left Shift, Right Shift"
+   },
+   "slots": [
+    {
+     "id": "tape",
+     "name": "Cassette",
+     "extensions": [
+      "wav",
+      "csw"
+     ],
+     "typed": {
+      "csw": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}",
+      "wav": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}"
+     }
+    },
+    {
+     "id": "tape2",
+     "name": "Cassette 2",
+     "extensions": [
+      "wav",
+      "csw"
+     ],
+     "typed": {
+      "csw": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}",
+      "wav": "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}"
+     }
+    },
+    {
+     "id": "disk1",
+     "name": "Disk drive 0",
+     "extensions": [
+      "imd",
+      "dmk",
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~250\n",
+      "dmk": "~250\n",
+      "dsk": "~250\n",
+      "hfe": "~250\n",
+      "hxcstream": "~250\n",
+      "imd": "~250\n",
+      "ipf": "~250\n",
+      "mfm": "~250\n",
+      "raw": "~250\n",
+      "scp": "~250\n"
+     },
+     "models": [
+      "z80netf",
+      "z80neg"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 1",
+     "extensions": [
+      "imd",
+      "dmk",
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~250\n",
+      "dmk": "~250\n",
+      "dsk": "~250\n",
+      "hfe": "~250\n",
+      "hxcstream": "~250\n",
+      "imd": "~250\n",
+      "ipf": "~250\n",
+      "mfm": "~250\n",
+      "raw": "~250\n",
+      "scp": "~250\n"
+     },
+     "models": [
+      "z80netf",
+      "z80neg"
+     ]
+    },
+    {
+     "id": "disk3",
+     "name": "Disk drive 2",
+     "extensions": [
+      "imd",
+      "dmk",
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~250\n",
+      "dmk": "~250\n",
+      "dsk": "~250\n",
+      "hfe": "~250\n",
+      "hxcstream": "~250\n",
+      "imd": "~250\n",
+      "ipf": "~250\n",
+      "mfm": "~250\n",
+      "raw": "~250\n",
+      "scp": "~250\n"
+     },
+     "models": [
+      "z80netf",
+      "z80neg"
+     ]
+    },
+    {
+     "id": "disk4",
+     "name": "Disk drive 3",
+     "extensions": [
+      "imd",
+      "dmk",
+      "dsk",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~250\n",
+      "dmk": "~250\n",
+      "dsk": "~250\n",
+      "hfe": "~250\n",
+      "hxcstream": "~250\n",
+      "imd": "~250\n",
+      "ipf": "~250\n",
+      "mfm": "~250\n",
+      "raw": "~250\n",
+      "scp": "~250\n"
+     },
+     "models": [
+      "z80netf",
+      "z80neg"
+     ]
+    }
+   ]
+  },
+  {
    "id": "jukebox",
    "system": "Jukebox",
    "maker": "Vitrine",
@@ -120779,7 +121746,8 @@
    "machines": [
     "trs80",
     "trs80m2",
-    "dragonbeta"
+    "dragonbeta",
+    "z80ne"
    ]
   },
   {
@@ -121510,6 +122478,16 @@
    ],
    "machines": [
     "radio86rk"
+   ]
+  },
+  {
+   "id": "exeldos",
+   "name": "FD (ExelDOS)",
+   "extensions": [
+    "fd"
+   ],
+   "machines": [
+    "exl100"
    ]
   },
   {
@@ -122882,6 +123860,26 @@
    ]
   },
   {
+   "id": "cram",
+   "name": "CRAM (Exelmemoire)",
+   "extensions": [
+    "cram"
+   ],
+   "machines": [
+    "exl100"
+   ]
+  },
+  {
+   "id": "exelbkp",
+   "name": "BKP (ExelDOS CRAMDISK)",
+   "extensions": [
+    "bkp"
+   ],
+   "machines": [
+    "exl100"
+   ]
+  },
+  {
    "id": "svision",
    "name": "Cartridge (Watara Supervision)",
    "extensions": [
@@ -124151,7 +125149,7 @@
   },
   {
    "id": "prg",
-   "name": "PRG program (Commodore)",
+   "name": "PRG program (Commodore, or 6502 BASIC on the CERBERUS)",
    "extensions": [
     "prg"
    ],
@@ -124167,7 +125165,8 @@
     "sym1",
     "aim65",
     "c65",
-    "mega65"
+    "mega65",
+    "cerberus"
    ]
   },
   {
@@ -124182,13 +125181,14 @@
   },
   {
    "id": "agonbas",
-   "name": "BASIC program (Agon Light)",
+   "name": "BBC BASIC program (Agon Light, CERBERUS)",
    "extensions": [
     "bas",
     "bbc"
    ],
    "machines": [
-    "agon"
+    "agon",
+    "cerberus"
    ]
   },
   {
@@ -124433,6 +125433,33 @@
    "name": "zip archive",
    "extensions": [
     "zip"
+   ],
+   "machines": []
+  },
+  {
+   "id": "7z",
+   "name": "7z archive",
+   "extensions": [
+    "7z"
+   ],
+   "machines": []
+  },
+  {
+   "id": "rar",
+   "name": "RAR archive",
+   "extensions": [
+    "rar"
+   ],
+   "machines": []
+  },
+  {
+   "id": "gz",
+   "name": "file packed by gzip, bzip2 or xz",
+   "extensions": [
+    "gz",
+    "tgz",
+    "bz2",
+    "xz"
    ],
    "machines": []
   }
