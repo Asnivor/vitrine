@@ -40,7 +40,6 @@ constexpr std::uint8_t kEnd = 0x15;
 constexpr std::uint8_t kFormat = 0x18;
 constexpr std::uint8_t kInitialiseD = 0x2B;
 
-constexpr std::array<std::uint8_t, 2> kIdentity{0x01, 0x04}; // an 82901 or a 9121
 constexpr std::uint8_t kDriveType = 0x06 << 1;               // in the status's third byte
 constexpr std::uint8_t kStatusError = 0x80;                  // there too: the fourth byte says what
 constexpr std::uint8_t kWriteProtected = 0x40;               // of the fourth byte
@@ -138,7 +137,7 @@ void AmigoDrive::update(const HpibLines& others) {
       offered_ = others.nrfd && !others.ndac;
     } else if (others.ndac) {
       offered_ = false;
-      const bool last = send_at_ + 1 == send_count_;
+      const bool last = ends_message();
       note(buffer_[send_at_], static_cast<std::uint16_t>(kLogSent | (last ? kLogEoi : 0)));
       if (++send_at_ == send_count_) {
         sent_all();
@@ -147,10 +146,17 @@ void AmigoDrive::update(const HpibLines& others) {
     if (offered_) {
       next.dio = static_cast<std::uint8_t>(~buffer_[send_at_]);
       next.dav = false;
-      next.eoi = send_at_ + 1 != send_count_;
+      next.eoi = !ends_message();
     }
   }
   lines_ = next;
+}
+
+// EOI goes with the last byte of the identity and the DSJ, not of a status or a sector: the HP 150's ROM asks for it
+// with the first two and takes it for a fault with the others.
+bool AmigoDrive::ends_message() const {
+  return send_at_ + 1 == send_count_ && sending_ != Sending::Status &&
+         sending_ != Sending::Sectors;
 }
 
 void AmigoDrive::command_byte(std::uint8_t byte) {
@@ -193,9 +199,9 @@ void AmigoDrive::secondary(std::uint8_t number) {
   switch (last_primary_) {
   case Addressed::Untalk: // Identify: no talk address, the secondary names the unit
     if (number == address_) {
-      std::copy(kIdentity.begin(), kIdentity.end(), buffer_.begin());
+      std::copy(model_.identity.begin(), model_.identity.end(), buffer_.begin());
       talking_ = true;
-      start_sending(Sending::Identity, kIdentity.size());
+      start_sending(Sending::Identity, model_.identity.size());
     }
     break;
   case Addressed::Listen:
@@ -331,44 +337,44 @@ void AmigoDrive::finish(std::uint8_t status) {
 
 bool AmigoDrive::ready_for_access(bool writing) {
   const Disk* in = disk();
-  if (in == nullptr || in->data.size() < kDiskBytes || (writing && in->write_protected)) {
+  if (in == nullptr || in->data.size() < model_.disk_bytes() || (writing && in->write_protected)) {
     finish(kStatus2Error);
     return false;
   }
   return true;
 }
 
-std::size_t AmigoDrive::sector_offset() const {
-  const std::size_t number =
-      (static_cast<std::size_t>(cylinder_ % kCylinders) * kHeads + head_ % kHeads) * kSectors + sector_ % kSectors;
-  return number * kSectorBytes;
+std::size_t AmigoDrive::sector_number() const {
+  return static_cast<std::size_t>(((cylinder_ % model_.cylinders) * model_.heads + head_ % model_.heads) *
+                                      model_.sectors +
+                                  sector_ % model_.sectors);
 }
 
 void AmigoDrive::next_sector() {
-  if (++sector_ >= kSectors) {
+  if (++sector_ >= model_.sectors) {
     sector_ = 0;
-    if (++head_ >= kHeads) {
+    if (++head_ >= model_.heads) {
       head_ = 0;
-      cylinder_ = static_cast<std::uint16_t>((cylinder_ + 1) % kCylinders);
+      cylinder_ = static_cast<std::uint16_t>((cylinder_ + 1) % model_.cylinders);
     }
   }
 }
 
 void AmigoDrive::load_sector() {
   const Disk* in = disk();
-  if (in == nullptr || in->data.size() < kDiskBytes) {
+  if (in == nullptr || in->data.size() < model_.disk_bytes()) {
     buffer_.fill(0);
     return;
   }
-  std::copy_n(in->data.begin() + static_cast<std::ptrdiff_t>(sector_offset()), kSectorBytes, buffer_.begin());
+  std::copy_n(in->data.begin() + static_cast<std::ptrdiff_t>(sector_number() * kSectorBytes), kSectorBytes, buffer_.begin());
 }
 
 void AmigoDrive::take_sector() {
   received_ = 0;
   Disk* in = disk();
-  if (in != nullptr && in->data.size() >= kDiskBytes && !in->write_protected) {
-    std::copy(buffer_.begin(), buffer_.end(), in->data.begin() + static_cast<std::ptrdiff_t>(sector_offset()));
-    in->changed = true;
+  if (in != nullptr && in->data.size() >= model_.disk_bytes() && !in->write_protected) {
+    std::copy(buffer_.begin(), buffer_.end(), in->data.begin() + static_cast<std::ptrdiff_t>(sector_number() * kSectorBytes));
+    in->note_written(sector_number());
   }
   ++transfers_;
   next_sector();
@@ -416,7 +422,7 @@ void AmigoDrive::run_command() {
       take_unit();
     }
     const auto cylinder = static_cast<std::uint16_t>(command_[2] << 8 | command_[3]);
-    if (count < 6 || cylinder >= kCylinders || command_[4] >= kHeads || command_[5] >= kSectors) {
+    if (count < 6 || cylinder >= model_.cylinders || command_[4] >= model_.heads || command_[5] >= model_.sectors) {
       seek_check_ = true;
       finish(kStatus2Error);
       break;
@@ -471,9 +477,9 @@ void AmigoDrive::run_command() {
     if (ready_for_access(false)) {
       // Verifying past the disk's end stops there, the address one cylinder beyond the last: the Series 80 asks for
       // more sectors than any disk has and then for the address, to learn how big the disk is.
-      const int here = (cylinder_ * kHeads + head_) * kSectors + sector_;
-      if (sectors >= kCylinders * kHeads * kSectors - here) {
-        cylinder_ = kCylinders;
+      const int here = (cylinder_ * model_.heads + head_) * model_.sectors + sector_;
+      if (sectors >= static_cast<int>(model_.disk_sectors()) - here) {
+        cylinder_ = static_cast<std::uint16_t>(model_.cylinders);
         head_ = 0;
         sector_ = 0;
       } else {
@@ -490,7 +496,9 @@ void AmigoDrive::run_command() {
     if (ready_for_access(true)) {
       Disk* in = disk();
       std::fill(in->data.begin(), in->data.end(), count >= 5 ? command_[4] : std::uint8_t{0xFF});
-      in->changed = true;
+      for (std::size_t sector = 0; sector < model_.disk_sectors(); ++sector) {
+        in->note_written(sector);
+      }
       cylinder_ = 0;
       head_ = 0;
       sector_ = 0;

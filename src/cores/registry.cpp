@@ -93,6 +93,7 @@
 #include "cores/enterprise/enterprise.h"
 #include "cores/excalibur64/excalibur64.h"
 #include "cores/advantage/advantage.h"
+#include "cores/hp150/hp150.h"
 #include "cores/p2000c/p2000c.h"
 #include "cores/wren/wren.h"
 #include "cores/exl100/exl100.h"
@@ -456,7 +457,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &mangajuku_factory(),    &vmu_factory(),
        &neogeocd_factory(),     &snes_factory(),
        &cdi_factory(),          &abc1600_factory(),
-       &wren_factory(),         &advantage_factory(),
+       &wren_factory(),         &advantage_factory(),   &hp150_factory(),
        &p2000c_factory(),       &pong_factory(),
        &odyssey_factory(),      &svision_factory(),
        &gamate_factory(),       &pcengine_factory(),

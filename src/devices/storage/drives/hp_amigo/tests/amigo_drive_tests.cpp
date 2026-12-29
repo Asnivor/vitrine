@@ -142,7 +142,7 @@ TEST_CASE("Amigo disk unit: a sector written and read back", "[amigo][capricorn]
   }
   controller.command(0x00, sector);
   CHECK(controller.poll());
-  CHECK(controller.disk.changed);
+  CHECK(controller.disk.changed());
   CHECK(controller.disk.data[offset] == sector[0]);
   CHECK(controller.disk.data[offset + 255] == sector[255]);
   CHECK(controller.disk.data[offset - 1] == 0xE5);
@@ -180,7 +180,7 @@ TEST_CASE("Amigo disk unit: the status, a disk that may not be written and a dri
   CHECK(controller.ask(0x10, 4) == std::vector<std::uint8_t>{1});
   controller.command(0x08, {0x03, 0x00});
   CHECK(controller.ask(0x08, 8) == std::vector<std::uint8_t>{0x13, 0x00, 0x0C, 0x40});
-  CHECK_FALSE(controller.disk.changed);
+  CHECK_FALSE(controller.disk.changed());
 
   controller.command(0x08, {0x05, 0x01}); // drive 1 is empty
   CHECK(controller.ask(0x10, 4) == std::vector<std::uint8_t>{1});
@@ -229,7 +229,7 @@ TEST_CASE("Amigo disk unit: format fills every byte and resets the address", "[a
   controller.command(0x08, {0x02, 0x00, 0x00, 0x05, 0x01, 0x03});
   controller.command(0x08, {0x18, 0x00, 0x00, 0x00, 0x6B});
   CHECK(controller.poll());
-  CHECK(controller.disk.changed);
+  CHECK(controller.disk.changed());
   CHECK(controller.disk.data.front() == 0x6B);
   CHECK(controller.disk.data.back() == 0x6B);
   controller.command(0x08, {0x14, 0x00});
@@ -253,6 +253,6 @@ TEST_CASE("Amigo disk unit: a short write fills the rest of the sector with zero
   CHECK(controller.disk.data[offset + 2] == 0x18);
   CHECK(controller.disk.data[offset + 3] == 0);
   CHECK(controller.disk.data[offset + 255] == 0);
-  CHECK(controller.disk.changed);
+  CHECK(controller.disk.changed());
   CHECK(controller.unit.transfers() == 1);
 }

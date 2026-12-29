@@ -537,6 +537,8 @@ add_library(vitrine_devices STATIC
   io/z80ctc/z80ctc.h
   io/z80pio/z80pio.cpp
   io/z80pio/z80pio.h
+  io/tms9914/tms9914.cpp
+  io/tms9914/tms9914.h
   io/z80dart/z80dart.cpp
   io/z80dart/z80dart.h
   io/z80sio/z80sio.cpp

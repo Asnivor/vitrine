@@ -36,9 +36,9 @@
 
 #include "cores/hp85/hp85.h"
 
-#include "cores/hp85/disk_slot.h"
 #include "cores/hp85/printer.h"
 #include "cores/hp85/tape_slot.h"
+#include "cores/shared/amigo_disk_slot.h"
 #include "cores/shared/automatic_tape.h"
 #include "cores/shared/bus_domain.h"
 #include "cores/shared/capricorn_debug.h"
@@ -374,6 +374,10 @@ void check_drawer_rom(std::span<const std::uint8_t> image, const std::string& na
   }
 }
 
+MediaSlot disk_slot(const std::string& number) {
+  return {"disk" + number, "Disk drive " + number, AmigoDiskSlot::floppy_extensions()};
+}
+
 class Hp85 final : public MachineBase, private OnScreenKeyboard, private DriveLight {
   using Cpu = devices::Capricorn<Hp85>;
   friend Cpu;
@@ -387,7 +391,7 @@ public:
         roms_(load_roms(params)), ram_(is86_ ? kRamSize86 : kRamSize, 0), video_(is86_ ? kVideoSize86 : kVideoSize, 0),
         cpu_(*this), keyboard_(controller_, is86_ ? keyboard_rows86() : keyboard_rows()), tape_(kClockHz),
         tape_slot_(tape_), disk_unit_(kDiskUnitAddress), hpib_(roms_.hpib, disk_unit_, kClockHz),
-        disk_slot1_(disk_unit_, 0, "1"), disk_slot2_(disk_unit_, 1, "2"), printer_(roms_.printer_characters, kClockHz),
+        disk_slot1_(disk_unit_, 0, disk_slot("1")), disk_slot2_(disk_unit_, 1, disk_slot("2")), printer_(roms_.printer_characters, kClockHz),
         framebuffer_(static_cast<std::size_t>(is86_ ? kWidth86 * kHeight86 : kWidth * kHeight), kDark),
         debug_(cpu_, [this](std::uint16_t address) { return peek(address); }),
         bus_([this](std::uint16_t address) { return peek(address); },
@@ -1459,8 +1463,8 @@ private:
   hp85::TapeSlot tape_slot_;
   devices::AmigoDrive disk_unit_;
   devices::Hp82937 hpib_;
-  hp85::DiskSlot disk_slot1_;
-  hp85::DiskSlot disk_slot2_;
+  AmigoDiskSlot disk_slot1_;
+  AmigoDiskSlot disk_slot2_;
   std::vector<std::unique_ptr<ImageSlot>> drawer_slots_;
   SlotBay bay_;
   hp85::Printer printer_;
