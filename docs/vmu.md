@@ -29,7 +29,7 @@ through the five parts, says yes, chooses the second mode and presses A. Shorter
 ## Checked
 
 - `tests/roms/vmu` has a stand-in for the ROM and a game.
-- `[vmu]` runs both real ROMs and starts all 72 local games.
+- `[vmu]` runs both real ROMs and starts all 72 local games. The loading script's keys start them too, looked at one by one.
 - The timing of instructions, interrupts and timers is libevmu's, whose author measured it on units.
 
 ## Open

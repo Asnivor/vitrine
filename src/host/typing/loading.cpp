@@ -1796,7 +1796,7 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
     return "~800{P1 Right*8}~40{P1 A*8}";
   }
   if (core == "vmu") { // the date, which it asks for whenever its batteries were out, and then the second mode, the game
-    return "~220{P1 A*12}~20{P1 A*12}~20{P1 A*12}~20{P1 A*12}~20{P1 A*12}~30{P1 Left*12}~20{P1 A*12}"
+    return "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}"
            "~60{P1 Mode*12}~60{P1 A*12}";
   }
   if (core == "cc40") { // ENTER puts the start's message away; the cartridge's list, and RUN starts its first program

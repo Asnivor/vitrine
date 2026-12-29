@@ -61,6 +61,12 @@ their cartridges have a slot of their own for one: that is the second slot here.
 - The display's registers. All programs set them once, to values that go with 160 by 120 dots. Writing something else
   changes nothing here.
 
+## Checked
+
+- `tests/roms/mangajuku` has a stand-in for the ROM, a design cartridge and a game.
+- By eye: the drawing program's list, the four design cartridges' titles, and the five games past their two notices into
+  their menus with the pen.
+
 ## Open
 
 - The infrared link between two consoles: the light goes nowhere, and none arrives.

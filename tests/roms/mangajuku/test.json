@@ -95,7 +95,12 @@
           "FAIL"
         ]
       },
-      "digests": {"video": "", "audio": "", "memory": "", "lag_frames": 0}
+      "digests": {
+        "video": "8dcc944da3601eec",
+        "audio": "4dc7ed30eab628d9",
+        "memory": "8fdc0bc57eddaf37",
+        "lag_frames": 54
+      }
     },
     {
       "name": "A design cartridge",
@@ -113,7 +118,12 @@
           "FAIL"
         ]
       },
-      "digests": {"video": "", "audio": "", "memory": "", "lag_frames": 0}
+      "digests": {
+        "video": "495018627c775106",
+        "audio": "4a4a8064a21bee89",
+        "memory": "74c10cef3f58209c",
+        "lag_frames": 15
+      }
     },
     {
       "name": "A game with a design cartridge",
@@ -134,7 +144,12 @@
           "FAIL"
         ]
       },
-      "digests": {"video": "", "audio": "", "memory": "", "lag_frames": 0}
+      "digests": {
+        "video": "921d023ea0a4fd6a",
+        "audio": "8fac9b789bc18505",
+        "memory": "3a953de5b0411fe8",
+        "lag_frames": 60
+      }
     }
   ]
 }

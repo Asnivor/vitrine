@@ -83,8 +83,9 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 124 WonderSwan, WonderSwan Color, SwanCrystal (`wonderswan`) | done, seen by eye 29 December |
 | No. 121 Neo Geo Pocket, Neo Geo Pocket Color (`ngp`) | done, seen by eye 29 December |
 | No. 118 Game.com (`gamecom`) | done, seen by eye 29 December |
-| No. 108 Denshi Mangajuku (`mangajuku`) | written, build asked for |
-| No. 119 Dreamcast VMU (`vmu`) | written, build asked for |
+| No. 108 Denshi Mangajuku (`mangajuku`) | done, READY sent |
+| No. 119 Dreamcast VMU (`vmu`) | done, READY sent |
+| No. 112 Casio Loopy | begun: the SH-1 (`devices/cpu/sh1`) |
 | No. 107 R-Zone (`rzone`) | done, seen by eye 29 December |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 

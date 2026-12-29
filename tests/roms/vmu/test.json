@@ -89,10 +89,10 @@
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "436865ee6cb78efd",
+        "audio": "03a21930f202a6e1",
+        "memory": "97335d7018a4b790",
+        "lag_frames": 182
       }
     }
   ]

@@ -24,10 +24,9 @@ void start_game(TestMachine& machine) {
   constexpr int kHeld = 12;
   machine.run(220);
   for (int part = 0; part < 5; ++part) {
-    machine.press({"P1 A"}, kHeld, 20);
+    machine.press({"P1 A"}, kHeld, 40);
   }
-  machine.run(30);
-  machine.press({"P1 Left"}, kHeld, 20);
+  machine.press({"P1 Left"}, kHeld, 40);
   machine.press({"P1 A"}, kHeld, 60);
   machine.press({"P1 Mode"}, kHeld, 60);
   machine.press({"P1 A"}, kHeld, 0);
