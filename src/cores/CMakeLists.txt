@@ -1311,6 +1311,7 @@ add_library(vitrine_lcdgames STATIC
   lcdgames/lcdgames.h
   lcdgames/nintendo_games.cpp
   lcdgames/other_games.cpp
+  lcdgames/rzone_games.cpp
   lcdgames/sm510_debug.h)
 target_link_libraries(vitrine_lcdgames PUBLIC vitrine::emu PRIVATE vitrine_handhelds vitrine_boards vitrine_cores_shared
                                        vitrine::devices)
@@ -1395,6 +1396,8 @@ vitrine_add_moira(vitrine_moira_megadrive vitrine::cores::genesis
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeo vitrine::cores::aes
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+vitrine_add_moira(vitrine_moira_cpschanger vitrine::cores::cps1
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_neogeocd vitrine::cores::neocd
   MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
 vitrine_add_moira(vitrine_moira_jaguar vitrine::cores::atarijaguar
@@ -1441,6 +1444,68 @@ add_library(vitrine_neogeo STATIC
 )
 target_link_libraries(vitrine_neogeo PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_neogeo)
 vitrine_target_defaults(vitrine_neogeo)
+
+add_library(vitrine_cpschanger STATIC
+  cpschanger/cpschanger.cpp
+  cpschanger/cpschanger.h
+  cpschanger/cartridge.cpp
+  cpschanger/cartridge.h
+  cpschanger/kabuki.cpp
+  cpschanger/kabuki.h
+  cpschanger/rom_set.cpp
+  cpschanger/rom_set.h
+  cpschanger/rom_table.h
+)
+target_link_libraries(vitrine_cpschanger PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_cpschanger)
+vitrine_target_defaults(vitrine_cpschanger)
+
+add_library(vitrine_vboy STATIC
+  vboy/ports.h
+  vboy/vboy.cpp
+  vboy/vboy.h
+)
+target_link_libraries(vitrine_vboy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_vboy)
+
+add_library(vitrine_wonderswan STATIC
+  wonderswan/cartridge.cpp
+  wonderswan/cartridge.h
+  wonderswan/wonderswan.cpp
+  wonderswan/wonderswan.h
+)
+target_link_libraries(vitrine_wonderswan PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_wonderswan)
+
+add_library(vitrine_ngp STATIC
+  ngp/cartridge.cpp
+  ngp/cartridge.h
+  ngp/ngp.cpp
+  ngp/ngp.h
+)
+target_link_libraries(vitrine_ngp PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_ngp)
+
+add_library(vitrine_gamecom STATIC
+  gamecom/gamecom.cpp
+  gamecom/gamecom.h
+)
+target_link_libraries(vitrine_gamecom PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_gamecom)
+
+add_library(vitrine_mangajuku STATIC
+  mangajuku/mangajuku.cpp
+  mangajuku/mangajuku.h
+)
+target_link_libraries(vitrine_mangajuku PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_mangajuku)
+
+add_library(vitrine_vmu STATIC
+  vmu/vmu.cpp
+  vmu/vmu.h
+)
+target_link_libraries(vitrine_vmu PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_vmu)
 
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
@@ -3301,6 +3366,13 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_megaduck
                                             vitrine_neogeo
                                             vitrine_neogeocd
+                                            vitrine_cpschanger
+                                            vitrine_vboy
+                                            vitrine_wonderswan
+                                            vitrine_ngp
+                                            vitrine_gamecom
+                                            vitrine_mangajuku
+                                            vitrine_vmu
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

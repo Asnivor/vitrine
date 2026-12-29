@@ -4781,3 +4781,87 @@ This core uses no firmware.
 ## Neo Geo CD (`neogeocd`)
 
 Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp1.bin` (top loader), `front-sp1.bin` (front loader) or `neocd.bin` (CDZ). MAME's sets `neocd` and `neocdz` have them. Not to be had freely: files of one's own go into `userdata/firmware/neogeocd/`.
+
+## CPS Changer (`cpschanger`)
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `cpschanger.qsound` | `dl-1425.bin` (24K, the QSound chip's own ROM) | `555f50fe5cdf127619da7d854c03f4a244a0c501` | no: without it Tenchi wo Kurau II and the Muscle Bombers are silent |
+
+MAME's set `qsound` has it. Not to be had freely: a file of one's own goes into `userdata/firmware/cpschanger/`.
+
+## WonderSwan (`wonderswan`)
+
+What each console runs first: its maker's name, and the owner's name and birthday if Start is held. Without the file a cartridge starts at once, as
+that program would leave it.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `wonderswan.boot` | `boot.rom` (4K, MAME's set `wswan`) | `4015bcacea76bb0b5bbdb13c5358f7e1abb986a1` | no |
+| `wonderswan.color_boot` | `boot.rom` (8K, MAME's set `wscolor`), which the SwanCrystal uses here too | `c5ad0b8af45d762662a69f50b64161b9c8919efb` | no |
+
+Not to be had freely: files of one's own go into `userdata/firmware/wonderswan/`, under any names.
+
+## Neo Geo Pocket (`ngp`)
+
+Each console's own program. Games call it, so there is no doing without.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `ngp.bios` | `ngp_bios.ngp` (64K, MAME's set `ngp`) | `2f6429b68446536d8b03f35d02f1e98beb6460a0` | for the first model |
+| `ngp.color_bios` | `ngpcbios.rom` (64K, MAME's set `ngpc`) | `edc13192054a59be49c6d55f83b70e2510968e86` | for the Color |
+
+Not to be had freely: files of one's own go into `userdata/firmware/ngp/`, under any names.
+
+## Game.com (`gamecom`)
+
+The processor's own ROM and the console's program. Both models need both.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `gamecom.internal` | `internal.bin` (4K, MAME's set `gamecom`) | `03368237e8fed4a8724f3b4a1596cf4b17c96d33` | yes |
+| `gamecom.external` | `external.bin` (256K, the same set) | `97f782e72d738f4d7b861363266bf46b438d9b50` | yes |
+
+Not to be had freely: files of one's own go into `userdata/firmware/gamecom/`.
+
+## R-Zone (`rzone`)
+
+Each cartridge's program, melody and the drawing of its display, from MAME's sets of the same names.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `rzone.rzbatfor` | `12_02.program` (4K) | `b356ff80b628244da588b4748404b78d7a57eccd` | for the first game |
+| `rzone.rzbatfor.melody` | `12_02.melody` (256 bytes) | `f0706c5100c090c65fcb2d768b5a5b4a55b29e04` | for the first game |
+| `rzone.rzbatfor.lcd` | `rzbatfor.svg` (652556 bytes) | `31a2a1e9209c0f77dbc268cddbfa4a67478734a7` | for the first game |
+| `rzone.rztoshden` | `ml4` (4K) | `f94e4a17ffe90adcc6046070034be9b777f72288` | for its game |
+| `rzone.rztoshden.lcd` | `rztoshden.svg` (857474 bytes) | `4f040d3c7dc06d66b4f06942e610a64c11e5cd4d` | for its game |
+| `rzone.rzindy500` | `10_22` (4K) | `64264499d45a566fa9a0801c20e7fa27eac18da6` | for its game |
+| `rzone.rzindy500.lcd` | `rzindy500.svg` (533411 bytes) | `014b9123d81fba1488b4a22a6b6fd0c09e22c1ea` | for its game |
+
+Not to be had freely: files of one's own go into `userdata/firmware/rzone/`.
+
+## Design Master Denshi Mangajuku (`mangajuku`)
+
+The ROM inside the processor, with the drawing program.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `mangajuku.internal` | `h8_328_hd6433288f8_l04.ic1` (24K, MAME's set `bdesignm`) | `b958b0bc27f18b7dda4fe852b3fd070a66586edb` | yes |
+
+Not to be had freely: files of one's own go into `userdata/firmware/mangajuku/`.
+
+## Visual Memory (`vmu`)
+
+The chip's ROM of 64K, from MAME's set `svmu`. One English one is needed; a Japanese one only for the setting Language.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `vmu.bios` | `en1005-19991026-315-6208-05.bin` | `6242320d705c156f8369969d6caa8c737f01e4f3` | one of the two |
+| | `en1005-19990428-315-6124-07.bin` | `4a7bfd1b8eb599d87883312df0bb48e0edd13034` | |
+| `vmu.bios_japan` | `jp1005-19991026-315-6208-04.bin` | `6cc2fbf4a67770988922117c300d006aa20899ac` | no |
+| | `jp1005-19981209-315-6124-05.bin` | `fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1` | |
+| | `jp1004-19980930-315-6208-01.bin` | `dc2fa2963138a1049a43f7f36439ad0a416ee8b4` | |
+| | `jp1002-19980604-315-6124-03.bin` | `9ee7c87d7b033235e0b315a0b421e70deb547c7a` | |
+| | `jp1001-19980528-315-6124-02.bin` | `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c` | |
+
+Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.

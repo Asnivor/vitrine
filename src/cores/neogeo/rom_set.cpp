@@ -6,6 +6,7 @@
 
 #include "cores/neogeo/rom_set.h"
 
+#include "common/crc32.h"
 #include "cores/neogeo/decryption.h"
 
 #include <algorithm>
@@ -90,25 +91,6 @@ constexpr std::array<Scrambled, 47> kScrambled = {{
     {0x530ECC14, P::Kof2003, k50, 0x9D, kMany, 0, 5},
     {0xD0D0AE3E, P::Kof2003h, k50, 0x9D, kMany, 0, 5},
 }};
-
-std::uint32_t checksum(std::span<const std::uint8_t> bytes) {
-  static constexpr auto kTable = [] {
-    std::array<std::uint32_t, 256> table{};
-    for (std::uint32_t value = 0; value < 256; ++value) {
-      std::uint32_t rest = value;
-      for (int bit = 0; bit < 8; ++bit) {
-        rest = (rest & 1) != 0 ? 0xEDB88320U ^ rest >> 1 : rest >> 1;
-      }
-      table[value] = rest;
-    }
-    return table;
-  }();
-  std::uint32_t sum = 0xFFFFFFFF;
-  for (const std::uint8_t byte : bytes) {
-    sum = kTable[(sum ^ byte) & 0xFF] ^ sum >> 8;
-  }
-  return ~sum;
-}
 
 // ---- which ROM a file is ----
 struct Rom {
@@ -262,7 +244,7 @@ Program put_program(Set& set, const Scrambled& known) {
 bool is_folded(std::span<const std::uint8_t> first) {
   constexpr std::array<std::uint32_t, 8> kFirst = {0x6D1C4AA9, 0xFAA8EA99, 0xBAD2D67F, 0xDDAB98A7,
                                                    0xF72A939E, 0xD624C132, 0x53E1C002, 0x85EB5BCE};
-  return first.size() == 2 * kMegabyte && std::ranges::find(kFirst, checksum(first)) != kFirst.end();
+  return first.size() == 2 * kMegabyte && std::ranges::find(kFirst, crc32(first)) != kFirst.end();
 }
 
 Bytes put_graphics(Set& set, bool by_fours) {
@@ -363,7 +345,7 @@ std::optional<Bytes> neo_from_set(std::span<const emu::NamedFile> files) {
     return std::nullopt;
   }
   const auto& first = set.of('k').empty() ? set.of('p').front() : set.of('k').front();
-  const auto found = std::ranges::find(kScrambled, checksum(first.data), &Scrambled::checksum);
+  const auto found = std::ranges::find(kScrambled, crc32(first.data), &Scrambled::checksum);
   const Scrambled known = found != kScrambled.end() ? *found : Scrambled{0};
 
   const Program program = put_program(set, known);

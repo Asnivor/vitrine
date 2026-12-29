@@ -12,6 +12,7 @@
 #include "devices/storage/cartridge/cbm_crt/cbm_crt.h"
 #include "devices/storage/cartridge/cpc/cpc_cartridge.h"
 #include "devices/storage/cartridge/ibm_pcjr/jr_cartridge.h"
+#include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
 #include "devices/storage/floppy/formats/anadisk/anadisk.h"
@@ -49,6 +50,7 @@
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/optical/laserdisc/laser_disc.h"
 #include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
@@ -947,6 +949,20 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "SEGA", 0x100) || starts(d, "SEGA", 0x101) || starts(d, "SAMSUNG PICO", 0x100) ? kSignature : kNo; }, kHeader},
     Format{"neogeo", "Neo Geo cartridge", Kind::Cartridge, "neo", "neogeo", [](Data d, std::uint64_t) {
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"cps", "CPS Changer cartridge", Kind::Cartridge, "cps", "cpschanger", [](Data d, std::uint64_t) {
+             return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"vms", "Visual Memory game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
+             return devices::vmu_file(d, size) == devices::VmuFile::Game ? kContents : kNo; }, "its header holds together"},
+    Format{"dci", "Visual Memory game with its directory entry", Kind::Program, "dci", "vmu",
+           [](Data d, std::uint64_t size) {
+             return devices::vmu_file(d, size) == devices::VmuFile::Entry ? kContents : kNo; }, kHeader},
+    Format{"vmuflash", "Visual Memory's flash memory", Kind::Cartridge, "vmu dcm bin", "vmu",
+           [](Data d, std::uint64_t size) {
+             const auto kind = devices::vmu_file(d, size);
+             return kind == devices::VmuFile::Flash || kind == devices::VmuFile::TurnedFlash ? kContents : kNo; },
+           "its root block holds together"},
+    Format{"mangajuku", "Denshi Mangajuku cartridge", Kind::Cartridge, "bin", "mangajuku", [](Data d, std::uint64_t size) {
+             return devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None ? kContents : kNo; }, kRomMark},
     Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {
              return devices::is_upd777_image(d, size) ? kContents : kNo; }, kRomMark},
     Format{"j64", "Jaguar cartridge ROM", Kind::Cartridge, "j64 jag", "jaguar", nullptr, ""},
@@ -963,6 +979,10 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "BS93", 6) ? kSignature : kNo; }, kHeader},
     Format{"gb", "Game Boy cartridge", Kind::Cartridge, "gb gbc sgb", "gameboy snes", [](Data d, std::uint64_t) {
              return starts(d, "\xCE\xED\x66\x66\xCC\x0D", 0x104) ? kSignature : kNo; }, kHeader},
+    Format{"vb", "Virtual Boy cartridge", Kind::Cartridge, "vb vboy", "vboy", nullptr, ""},
+    Format{"ws", "WonderSwan cartridge", Kind::Cartridge, "ws wsc", "wonderswan", nullptr, ""},
+    Format{"ngp", "Neo Geo Pocket cartridge", Kind::Cartridge, "ngp ngc ngpc", "ngp", nullptr, ""},
+    Format{"tgc", "Game.com cartridge", Kind::Cartridge, "tgc", "gamecom", nullptr, ""},
     Format{"a78", "Atari 7800 cartridge ROM", Kind::Cartridge, "a78", "atari7800", nullptr, ""},
     Format{"cpr", "CPR cartridge (Amstrad Plus)", Kind::Cartridge, "cpr", "amstradcpc", probe<devices::is_cpr>, kHeader},
     Format{"opk", "Psion Datapak (Organiser II)", Kind::Cartridge, "opk", "psion2", [](Data d, std::uint64_t) {

@@ -1,0 +1,10 @@
+Mednafen's Virtual Boy
+======================
+
+How long the Virtual Boy's picture takes to draw, and when its interrupts come, are derived from Mednafen, read in
+libretro's copy (github.com/libretro/beetle-vb-libretro @ 3d8052cfee):
+
+  mednafen/vb/vip.c, "Mednafen - Multi-system Emulator", by the Mednafen Team (the file names nobody)
+
+The file's header puts it under the GNU General Public License version 2, or (at your option) any later version.
+Vitrine uses it under GPL-3.0-or-later; the full licence text is the repository's `LICENSE` (GNU GPL version 3).

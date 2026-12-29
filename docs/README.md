@@ -345,6 +345,13 @@ into that repo and will drift.
 | [gamemaster.md](gamemaster.md) | Hartung's Game Master, a handheld of 1990: the machine, playing, open items |
 | [megaduck.md](megaduck.md) | Welback's Mega Duck and Cougar Boy: what differs from the Game Boy, playing, open items |
 | [neogeo.md](neogeo.md) | SNK's Neo Geo of 1990: cartridges and their boards, sets of ROMs, the video chip, what is open |
+| [cpschanger.md](cpschanger.md) | Capcom's CPS Changer of 1994: CPS-1 boards as cartridges, sets of ROMs, both kinds of sound, what is open |
+| [vboy.md](vboy.md) | Nintendo's Virtual Boy of 1995: two pictures on one screen, playing, what is open |
+| [wonderswan.md](wonderswan.md) | Bandai's WonderSwan, WonderSwan Color and SwanCrystal: the models, held level and upright, cartridges, what is open |
+| [ngp.md](ngp.md) | SNK's Neo Geo Pocket and Neo Geo Pocket Color: the machine, its power button, what is kept, what is open |
+| [gamecom.md](gamecom.md) | Tiger's Game.com: the machine, its pen and keys, what is open |
+| [mangajuku.md](mangajuku.md) | Bandai's Design Master Denshi Mangajuku: the machine as its programs show it, what is a guess |
+| [vmu.md](vmu.md) | The Dreamcast's Visual Memory as a console by itself: its chip, its flash memory, what is open |
 | [snes.md](snes.md) | Nintendo's Super Famicom and Super Nintendo of 1990: models, cartridges and their chips, controllers, what is open |
 | [cdi.md](cdi.md) | The CD-i players with the first board: the map, the SCC68070, what differs from MAME, what is left out |
 | [studio2.md](studio2.md) | RCA's Studio II, Toshiba's Visicom COM-100 and the MPT-02: memory, picture, sound and cartridges |
@@ -353,6 +360,7 @@ into that repo and will drift.
 | [microvision.md](microvision.md) | Milton Bradley's Microvision: a processor in every cartridge, the display's blur, the knob |
 | [vfdgames.md](vfdgames.md) | Bandai's, Coleco's, Entex's, Epoch's, Tomy's and others' games with a fluorescent display |
 | [lcdgames.md](lcdgames.md) | Konami's, Tiger's, Elektronika's, Tronica's and VTech's pocket games on the same chips as the Game & Watch |
+| [rzone.md](rzone.md) | Tiger's R-Zone: its cartridges with a processor and display of their own, and what the consoles add |
 | [gamewatch.md](gamewatch.md) | Nintendo's Game & Watch and Micro Vs. System on Sharp's SM5A and SM510 to SM512: the glass from drawings, the buttons |
 | [b6000.md](b6000.md) | Mattel's Football, Auto Race, Missile Attack, Baseball and Gravity on Rockwell's B6000 and B6100 |
 | [pic165x.md](pic165x.md) | Atari's Touch Me, Ideal's Maniac and Flash, Le Boom, Rocket Pinball, Toytronic's Football and others on General Instrument's PIC |

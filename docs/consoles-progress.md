@@ -78,6 +78,15 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 25 LK-3000 (`lk3000`) | done (b599659): the calculator calculates; test ROM pinned |
 | No. 25 K-2-8 of 1981 (`k28o`) | done (b599659): digest pinned (2f62d43) |
 | No. 100 Neo Geo CD (`neogeocd`, 3 models) | done: test ROM and disc pinned; Puzzle Bobble and League Bowling play on all three (the front and the top loader wait for Start) |
+| No. 103 CPS Changer (`cpschanger`) | done, seen by eye 29 December |
+| No. 110 Virtual Boy (`vboy`) | done, seen by eye 29 December |
+| No. 124 WonderSwan, WonderSwan Color, SwanCrystal (`wonderswan`) | done, seen by eye 29 December |
+| No. 121 Neo Geo Pocket, Neo Geo Pocket Color (`ngp`) | done, seen by eye 29 December |
+| No. 118 Game.com (`gamecom`) | done, seen by eye 29 December |
+| No. 108 Denshi Mangajuku (`mangajuku`) | done, READY sent |
+| No. 119 Dreamcast VMU (`vmu`) | done, READY sent |
+| No. 112 Casio Loopy | begun: the SH-1 (`devices/cpu/sh1`) |
+| No. 107 R-Zone (`rzone`) | done, seen by eye 29 December |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.
@@ -86,3 +95,7 @@ Asked for as well: the Famicom's Datach Joint ROM System with its barcode reader
 interface for a Barcode Battler II (in `snes`): done, all seven Datach cartridges start, Dragon Ball Z takes cards, and Lupin III's own routine reads them.
 
 Wanted media: No. 84 Barcode Battler (either model's NEC microcomputer): no dump within reach on 28 December 2026, so it waits.
+
+Decided on 28 December 2026: No. 106 PlayStation is another worker's (core id `psx`), and No. 123 PocketStation waits until that is in; No. 104 Saturn is
+to be done in software on one thread, in its turn; No. 116 Nintendo 64 and No. 125 64DD wait for the user's answer; No. 122 Dreamcast isn't started now.
+No. 101 Playdia waits, as no verified dump of its two controllers is known.

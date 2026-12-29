@@ -1,0 +1,290 @@
+{
+  "core": "ngp",
+  "firmware": {
+    "ngp.bios": {
+      "file": "ngp.bin",
+      "offset": 0,
+      "size": 65536
+    },
+    "ngp.color_bios": {
+      "file": "ngp.bin",
+      "offset": 0,
+      "size": 65536
+    }
+  },
+  "cases": [
+    {
+      "name": "Neo Geo Pocket",
+      "sync": {
+        "model": "mono",
+        "language": "ask"
+      },
+      "media": {
+        "cartridge": "cartridge.ngp"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 90,
+          "to": 97,
+          "press": [
+            "Console Power"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 147,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 159,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 171,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 183,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 188,
+          "to": 195,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 207,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 219,
+          "press": [
+            "P1 Option"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "NEO GEO POCKET TEST",
+          "PROCESSOR OK",
+          "CHANNEL OK",
+          "LINES OK",
+          "Z80 OK",
+          "FLASH OK",
+          "CLOCK OK",
+          "POWER OK",
+          "KEYS OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "7ab7ce5c74c3ab12",
+        "audio": "592b963c1bb5f80d",
+        "memory": "c9e2b483cc1f14a7",
+        "lag_frames": 21
+      }
+    },
+    {
+      "name": "Neo Geo Pocket Color",
+      "sync": {
+        "model": "color",
+        "language": "ask"
+      },
+      "media": {
+        "cartridge": "cartridge.ngp"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 90,
+          "to": 97,
+          "press": [
+            "Console Power"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 147,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 159,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 171,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 183,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 188,
+          "to": 195,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 207,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 219,
+          "press": [
+            "P1 Option"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "NEO GEO POCKET TEST",
+          "PROCESSOR OK",
+          "CHANNEL OK",
+          "LINES OK",
+          "Z80 OK",
+          "FLASH OK",
+          "CLOCK OK",
+          "POWER OK",
+          "KEYS OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "864d79885e452bb4",
+        "audio": "592b963c1bb5f80d",
+        "memory": "c9e2b483cc1f14a7",
+        "lag_frames": 21
+      }
+    },
+    {
+      "name": "Without a cartridge",
+      "sync": {
+        "model": "color",
+        "language": "ask"
+      },
+      "frames": 260,
+      "keys": [
+        {
+          "from": 90,
+          "to": 97,
+          "press": [
+            "Console Power"
+          ]
+        },
+        {
+          "from": 140,
+          "to": 147,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 152,
+          "to": 159,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 164,
+          "to": 171,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 176,
+          "to": 183,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 188,
+          "to": 195,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 200,
+          "to": 207,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 212,
+          "to": 219,
+          "press": [
+            "P1 Option"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "NEO GEO POCKET TEST",
+          "PROCESSOR OK",
+          "CHANNEL OK",
+          "LINES OK",
+          "Z80 OK",
+          "NO CARTRIDGE",
+          "CLOCK OK",
+          "POWER OK",
+          "KEYS OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "4f1c497788e1f32f",
+        "audio": "5e974c8e76e488e8",
+        "memory": "ff8c9bf03ba98a81",
+        "lag_frames": 21
+      }
+    }
+  ]
+}

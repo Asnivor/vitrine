@@ -51,8 +51,9 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
           static_cast<int>(std::min<std::int64_t>(kBatch, (end - sample_at + kClocksPerSample - 1) / kClocksPerSample));
       chip.generate(samples.data(), static_cast<std::uint32_t>(count));
       for (int i = 0; i < count; ++i) {
-        const int new_left = samples[static_cast<std::size_t>(i)].data[0] * gain / 256;
-        const int new_right = samples[static_cast<std::size_t>(i)].data[1] * gain / 256;
+        const auto& sides = samples[static_cast<std::size_t>(i)].data;
+        const int new_left = (mono ? sides[0] + sides[1] : sides[0]) * gain / 256;
+        const int new_right = mono ? new_left : sides[1] * gain / 256;
         const std::int64_t at = std::max<std::int64_t>(0, sample_at * synth_clocks / chip_clocks - frame_start);
         synth.add_delta(static_cast<std::uint32_t>(at), new_left - left, new_right - right);
         left = new_left;
@@ -87,6 +88,7 @@ struct Ym2151::Engine final : ymfm::ymfm_interface {
   int right = 0;
   int gain = 256;
   int pins = 0;
+  bool mono = false;
   bool irq = false;
 };
 
@@ -126,6 +128,8 @@ void Ym2151::set_synth_clock(std::int64_t synth, std::int64_t chip) {
 }
 
 void Ym2151::set_gain(int gain) { engine_->gain = gain; }
+
+void Ym2151::set_mono(bool mono) { engine_->mono = mono; }
 
 void Ym2151::sync_state(emu::StateArchive& archive) {
   Engine& engine = *engine_;

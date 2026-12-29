@@ -18,3 +18,4 @@ Shared real-time clock devices. `start_time.h` reads the date and time of a mach
 | `msm6242/` | OKI MSM6242 real-time clock |
 | `rtc4513/` | Epson RTC-4513 real-time clock |
 | `rp5c01/` | Ricoh RP5C01 real-time clock |
+| `s3511/` | Seiko S-3511A, with a serial port (WonderSwan, Game Boy Advance cartridges) |
