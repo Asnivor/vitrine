@@ -503,3 +503,5 @@ hp150 disk1 * : itself, from a system disk; the application disks are for a comp
 hp150 disk2 * : never, the machine starts from its first drive
 hp150 harddisk * : itself
 supracan cartridge * : itself
+rc759 drive_a * : itself, from a system disk; others are for a computer that runs already
+rc759 drive_b * : never, the machine starts from drive A

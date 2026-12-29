@@ -6,6 +6,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <map>
@@ -51,9 +52,10 @@ struct Bench {
     memory.put(kBlock + 22, {0xFFFF});
     memory.put(kBlock + 26, {0xFFFF, 0xFFFF});
     memory.put(kBlock + 30, {kModes, 0, kStatusRow, 0});
-    memory.put(kModes, {0, 0x1405, 0x0212, 0x0212, 1,                          // horizontally
-                        3, 0x0003, 0x0001, 0x0203, 0x0303, 0x0003, 0x0302, 0,  // a row's characteristics
-                        39, 2, 8, 24, 0, 0, 0x0001, 0, 0xFFF0, 0xFFFF});       // vertically, and the attributes
+    memory.put(kModes, {0,      0x1405, 0x0212, 0x0212, 1,                         // horizontally
+                        3,      0x0003, 0x0001, 0x0203, 0x0003, 0x0303, 0x0302, 0, // a row's characteristics
+                        39,     2,      8,      24,     0,      0,      0x0001, 0,
+                        0xFFF0, 0xFFFF}); // vertically, and the attributes
     memory.put(kList, {kFirstRow, 0, kSecondRow, 0});
     memory.put(kFirstRow, {0x41, 0x42, 0x8200});
     memory.put(kSecondRow, {0x43, kEndOfFrame});
@@ -99,8 +101,12 @@ TEST_CASE("i82730: it finds its command block and does as it says", "[i82730]") 
   CHECK(bench.chip.timing().frame_length == 39);
   CHECK(bench.chip.timing().first_line == 8);
   CHECK(bench.chip.timing().stop_line == 24);
-  CHECK(bench.chip.take_bus_words() > 23);
-  CHECK(bench.chip.take_bus_words() == 0);
+  int words = 0;
+  while (bench.chip.wants_bus()) {
+    bench.chip.take_bus_word();
+    ++words;
+  }
+  CHECK(words > 23);
 
   bench.command(8);
   CHECK(bench.memory.words[kBlock + 18] == 0);
@@ -269,7 +275,7 @@ TEST_CASE("i82730: a state in the middle of a frame", "[i82730]") {
   for (int i = 0; i < 10; ++i) {
     static_cast<void>(bench.chip.scan());
   }
-  std::vector<std::uint8_t> state;
+  std::vector<std::byte> state;
   auto writer = emu::StateArchive::writer(state);
   bench.chip.sync_state(writer);
   const auto rest = bench.frame();

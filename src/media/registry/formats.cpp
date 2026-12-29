@@ -113,6 +113,7 @@
 #include <bit>
 #include <exception>
 #include <stdexcept>
+#include <string_view>
 
 namespace vitrine::media {
 namespace {
@@ -544,6 +545,12 @@ const auto kFormats = std::to_array<Format>({
              // a LIF volume's label begins 80 00; an 82901's disk is 270336 bytes at most, or 286720 with its spare tracks
              return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 286720 ? kContents : kNo; },
            "it begins as a LIF volume and is no bigger than an HP 82901's disk"},
+    Format{"rc759", "RC759 Piccoline disk", Kind::Disk, "img dsk", "rc759", [](Data d, std::uint64_t size) {
+             constexpr std::uint64_t kWhole = 77 * 2 * 8 * 1024;
+             constexpr std::string_view kLabel = "RC759 ";
+             return size == kWhole && d.size() >= kLabel.size() && std::equal(kLabel.begin(), kLabel.end(), d.begin())
+                        ? kContents : kNo; },
+           "it begins with the machine's name"},
     Format{"hp150", "HP 150 disk", Kind::Disk, "hpi img dsk lif", "hp150", [](Data d, std::uint64_t size) {
              constexpr std::uint64_t kHardDisk = 14570496; // of a 9133XV
              return devices::is_hp150_disk(d) && size % 256 == 0 && size <= kHardDisk ? kContents : kNo; },
