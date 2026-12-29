@@ -170,7 +170,7 @@ public:
     };
     // A file's map can have old numbers after its last sector: `count` is how many are its own.
     static constexpr auto kAll = std::numeric_limits<std::uint64_t>::max();
-    const auto follow_check = [&](std::uint64_t map, std::uint64_t count = kAll) {
+    const auto follow_check = [&](std::uint64_t map, std::uint64_t count = std::numeric_limits<std::uint64_t>::max()) {
       CheckChain out;
       std::set<std::uint64_t> seen;
       while (map != 0) {
