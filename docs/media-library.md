@@ -37,7 +37,7 @@ vitrine-cli media extract <folder> <new folder>             # every image in it;
 vitrine-cli media convert <folder> <new folder> --format F [--allow-loss]
 ```
 
-- A zip is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
+- A zip (or 7z, RAR and so on) is looked into, and its surest image used. If none of its files is known by more than its name, or it is a WHDLoad
   pack, the zip's own files are shown. A gzipped image is unpacked.
 - `--part N` means one partition of a hard disk; without it, all of them.
 - `extract` never replaces a file: a second `GAME` becomes `GAME (2)`. Names a disk could use to leave the folder, and names
@@ -326,7 +326,7 @@ Files that are no disk or tape show their parts as files, and what they say of t
 | Archives | What is shown |
 |---|---|
 | LHA, LZH | folders and files, each file's checksum tried. A WHDLoad pack also shows the title, copyright and installer its slave gives |
-| zip | folders and files, when there is no image in it |
+| zip, 7z, RAR, a file packed by gzip, bzip2 or xz | folders and files, when there is no image in it |
 
 | Cartridges and ROMs | What is shown |
 |---|---|

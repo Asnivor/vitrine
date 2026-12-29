@@ -1224,6 +1224,12 @@ const auto kFormats = std::to_array<Format>({
              return devices::is_lha(d) && d[20] <= 3 ? kSignature : kNo; }, kHeader},
     Format{"zip", "zip archive", Kind::Archive, "zip", "", [](Data d, std::uint64_t) {
              return starts(d, "PK\3\4") ? kSignature : kNo; }, kHeader},
+    Format{"7z", "7z archive", Kind::Archive, "7z", "", [](Data d, std::uint64_t) {
+             return starts(d, "7z\xBC\xAF\x27\x1C") ? kSignature : kNo; }, kHeader},
+    Format{"rar", "RAR archive", Kind::Archive, "rar", "", [](Data d, std::uint64_t) {
+             return starts(d, "Rar!\x1A\7") ? kSignature : kNo; }, kHeader},
+    // (by its name alone: packed disks of machines with formats of their own, .adz and .sad, begin alike)
+    Format{"gz", "file packed by gzip, bzip2 or xz", Kind::Archive, "gz tgz bz2 xz", "", nullptr, ""},
 });
 
 std::string lower_extension(std::string_view name) {

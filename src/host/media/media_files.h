@@ -23,6 +23,8 @@ struct MediaFile {
 };
 
 [[nodiscard]] bool is_archive(const std::filesystem::path& path);
+// The same, but not where a slot takes such a file whole (an Amiga's hard disk made from a WHDLoad pack's .lha).
+[[nodiscard]] bool is_archive(const std::filesystem::path& path, const emu::MediaBay& bay);
 
 // The media `path` holds for `slot` (docs/media-queue.md): the file itself; or, for a zip, the
 // entries whose extensions the slot takes, in name order (a D88 or D77 file of several disks: each of them, with the
@@ -40,9 +42,9 @@ struct MediaFile {
 [[nodiscard]] std::string missing_media(const emu::MediaBay& bay);
 
 // A medium the core merged from an archive's files has the path "archive.zip|*"; this redoes the
-// merge from the archive's bytes. nullopt if the core makes nothing of them.
-[[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_archive(std::span<const std::uint8_t> zip,
-                                                                     const emu::MediaBay& bay, std::size_t slot);
+// merge from the archive's bytes and name. nullopt if the core makes nothing of them.
+[[nodiscard]] std::optional<std::vector<std::uint8_t>>
+merge_archive(std::span<const std::uint8_t> bytes, std::string_view name, const emu::MediaBay& bay, std::size_t slot);
 
 // The bytes at a MediaFile path, archive entries included ("x.zip|*" gives the whole archive, for
 // merge_archive). nullopt if it cannot be read.

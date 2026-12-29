@@ -506,7 +506,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         for f in sorted(self.formats, key=lambda f: f["name"].lower()):
             machines = ", ".join(f'<a href="machines/{m}.html">{esc(names[m])}</a>' for m in f["machines"] if m in names)
             rows.append((esc(f["name"]), " ".join(f"<code>.{esc(e)}</code>" for e in f["extensions"]), machines or "Many"))
-        self.page("formats.html", "Formats", f"""<section class="head"><h1>Formats</h1><p>Vitrine and the media tool can open these {len(rows)} formats, and zip archives of them.</p><div class="find"><label for="q">Find a format</label><input id="q" type="search" placeholder="tzx, Kryoflux, Amiga"></div></section>
+        self.page("formats.html", "Formats", f"""<section class="head"><h1>Formats</h1><p>Vitrine and the media tool can open these {len(rows)} formats, and zip, 7z, RAR and LHA archives of them.</p><div class="find"><label for="q">Find a format</label><input id="q" type="search" placeholder="tzx, Kryoflux, Amiga"></div></section>
 <section class="wide" id="rows">{table(("Format", "Files", "Machines"), rows, markup=str, kind="formats")}</section>""",
                   "Every disk, tape, cartridge and snapshot format that Vitrine reads.", "Formats")
 

@@ -656,6 +656,8 @@ from its vcpkg port's own copyright file when the package is built (`cmake/Vitri
 | OpenSSL | Apache-2.0 | TLS for libcurl on Linux (Windows uses its own Schannel) |
 | libjpeg-turbo | IJG, BSD-3-Clause, zlib | JPEG decoding, via SDL3_image (GUI): box art and media scans; JPEG encoding (image sequence dumps) |
 | miniz | MIT | zip files: savestates, movies, media archives |
+| libarchive | BSD-2-Clause | media in 7z, RAR, LHA, gzip, bzip2 and xz archives |
+| zlib, bzip2, liblzma (XZ Utils) | zlib, bzip2-1.0.6, 0BSD | unpacking, for libarchive |
 | WavPack (libwavpack) | BSD-3-Clause | WavPack (`.wv`) tape recordings |
 | Lua | MIT | the Lua 5.4 scripting engine |
 | sol2 | MIT | Lua bindings |

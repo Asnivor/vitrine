@@ -67,7 +67,7 @@ frame for frame on another.
     others), with flux images (IPF, SCP, HFE, KryoFlux, G64) on nearly every system with a drive, the
     period disk interfaces (+D, DISCiPLE, Opus, Beta 128, EXDOS, Deep Thought, Larken, Mitsumi's Quick Disk...)
     and, if you turn it on, changed disks written back to their files;
-  - hard disks, CDs and memory cards, cartridges, snapshots, zip archives, and a queue per drive for
+  - hard disks, CDs and memory cards, cartridges, snapshots, zip, 7z and RAR archives, and a queue per drive for
     multi-tape and multi-disk games;
   - **media that start by themselves:** open a tape, disk, card or program, and Vitrine picks the machine and
     types whatever is needed to load it ([docs/game-shelf.md](docs/game-shelf.md)).

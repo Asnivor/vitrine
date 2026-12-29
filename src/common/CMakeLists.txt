@@ -12,6 +12,8 @@ add_custom_target(vitrine_full_version
   COMMENT "The version of this build" VERBATIM)
 
 add_library(vitrine_common STATIC
+  archive_reader.cpp
+  archive_reader.h
   compress.cpp
   compress.h
   crc32.h
@@ -40,6 +42,7 @@ target_include_directories(vitrine_common PUBLIC
   "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 find_package(miniz CONFIG REQUIRED)
-target_link_libraries(vitrine_common PRIVATE miniz::miniz)
+find_package(LibArchive REQUIRED)
+target_link_libraries(vitrine_common PRIVATE miniz::miniz LibArchive::LibArchive)
 
 vitrine_target_defaults(vitrine_common)

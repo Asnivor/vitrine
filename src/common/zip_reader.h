@@ -25,6 +25,7 @@ public:
 
   // Copies `data`, so a temporary is fine. Throws std::runtime_error if it is not a zip archive.
   explicit ZipReader(std::span<const std::byte> data);
+  explicit ZipReader(std::vector<std::byte>&& data); // the same without the copy: a CD is hundreds of megabytes
   ~ZipReader();
   ZipReader(const ZipReader&) = delete;
   ZipReader& operator=(const ZipReader&) = delete;

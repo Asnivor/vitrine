@@ -3,6 +3,7 @@
 
 #include "host/shelf/game_shelf.h"
 
+#include "common/archive_reader.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/state/codec.h"
@@ -39,16 +40,33 @@ std::string lower(std::string text) {
   return text;
 }
 
+// The start of a file, as much as recognise() looks at.
+std::vector<std::uint8_t> first_bytes(const std::filesystem::path& path, std::uintmax_t size) {
+  std::vector<std::uint8_t> start(static_cast<std::size_t>(std::min<std::uintmax_t>(size, kRecogniseBytes)));
+  std::ifstream in(path, std::ios::binary);
+  in.read(reinterpret_cast<char*>(start.data()), static_cast<std::streamsize>(start.size()));
+  start.resize(static_cast<std::size_t>(std::max<std::streamsize>(in.gcount(), 0)));
+  return start;
+}
+
 } // namespace
 
 std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool chosen) {
   const auto size = std::filesystem::file_size(path);
   const auto name = utf8(path.filename());
+  if (may_be_game(name) || (chosen && !is_archive(path))) { // an .lha may be a game as it is: an Amiga's WHDLoad pack
+    if (auto found = recognise(path, name, first_bytes(path, size), size); found.known()) {
+      return found;
+    }
+  }
   if (is_archive(path)) {
     if (size > kLargestZip) {
       return std::nullopt;
     }
-    const ZipReader zip(read_file(path));
+    ArchiveReader zip(read_file(path), name);
+    if (!std::ranges::any_of(zip.names(), may_be_game)) {
+      zip.open_inner();
+    }
     const auto names = zip.names();
     if (auto set = recognise_set(names); set.known()) {
       return set;
@@ -67,17 +85,8 @@ std::optional<Recognised> recognise_file(const std::filesystem::path& path, bool
         return found;
       }
     }
-    return std::nullopt;
   }
-  if (!chosen && !may_be_game(name)) {
-    return std::nullopt;
-  }
-  std::vector<std::uint8_t> start(static_cast<std::size_t>(std::min<std::uintmax_t>(size, kRecogniseBytes)));
-  std::ifstream in(path, std::ios::binary);
-  in.read(reinterpret_cast<char*>(start.data()), static_cast<std::streamsize>(start.size()));
-  start.resize(static_cast<std::size_t>(std::max<std::streamsize>(in.gcount(), 0)));
-  auto found = recognise(path, name, start, size);
-  return found.known() ? std::optional(std::move(found)) : std::nullopt;
+  return std::nullopt;
 }
 
 std::string ShelfGame::key() const { return files.empty() ? std::string{} : utf8(files.front()); }
