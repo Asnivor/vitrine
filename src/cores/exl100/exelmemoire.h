@@ -37,6 +37,9 @@ public:
   void select_volume(int volume) { volume_ = volumes_ > 1 ? volume : 0; }
   [[nodiscard]] std::optional<std::uint8_t> read(std::uint16_t address) const;
   void write(std::uint16_t address, std::uint8_t value);
+  // The 64K's other half, at 0200-7FFF, where the machine has it in: CROS 1.1 keeps its variables from 0200 on.
+  [[nodiscard]] std::optional<std::uint8_t> read_low(std::uint16_t address) const;
+  void write_low(std::uint16_t address, std::uint8_t value);
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   void select(std::optional<std::size_t> index) override;
@@ -54,6 +57,7 @@ private:
 
   std::vector<std::uint8_t> rom_;
   std::array<std::uint8_t, 2 * kVolume> ram_{}, own_{}; // what is in, and its own while something else is
+  std::array<std::uint8_t, 2 * kVolume> low_{};
   int volumes_;
   int volume_ = 0;
   std::function<void()> exchanged_;

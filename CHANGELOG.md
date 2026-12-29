@@ -18,7 +18,9 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
 - The Elektronika BK takes a second joystick, a stereo Covox and the SMK-512 disk controller, whose 512K of memory the newest games need.
-- On an Exeltel, disks with a program in BASIC start by themselves.
+- On an Exeltel, disks with a program in BASIC start by themselves. The Spanish model starts with the 64K Exelmemoire too.
+- The Tandy Color Computer 3 reads two-sided OS-9 disks and underlines text only where a program asks for it.
+- The Pravetz 8M shows its Cyrillic letters.
 - The Amiga 500 and 2000 can have Datel's Action Replay, MK II or MK III. Its button is Page Down. You need its ROM.
 - The Amstrad CPC can have the AMX mouse, for *AMX Art*, *Stop Press* and other programs that know it.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
