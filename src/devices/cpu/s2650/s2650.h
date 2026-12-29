@@ -451,10 +451,9 @@ private:
       decimal_adjust(R[reg]);
       break;
     case 0xB4:
-      if (reg == 0) { // TPSU, TPSL
-        test_bits(psu(), next_byte());
-      } else if (reg == 1) {
-        test_bits(PSL, next_byte());
+      if (reg < 2) {                           // TPSU, TPSL
+        const std::uint8_t mask = next_byte(); // before the sense pin is looked at, which may change meanwhile
+        test_bits(reg == 0 ? psu() : PSL, mask);
       }
       break;
     case 0xD4: {

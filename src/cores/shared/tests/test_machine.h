@@ -12,6 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -64,7 +65,10 @@ public:
           std::make_unique<host::Session>(*factory, values, emu::SettingsValues(factory->settings_schema()), options);
     } catch (const std::exception& error) {
       const std::string message = error.what();
-      if (message.find("firmware") != std::string::npos) {
+      const bool missing = std::ranges::any_of(factory->firmware(), [&](const emu::FirmwareRequirement& wanted) {
+        return !options.firmware(wanted.id).has_value();
+      });
+      if (missing || message.find("firmware") != std::string::npos) {
         SKIP("Local firmware is missing: " << message);
       }
       throw;
