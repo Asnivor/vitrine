@@ -30,6 +30,7 @@ constexpr std::uint32_t kReplied = 1U << 13;
 constexpr std::uint32_t kHappened = 0x7E00;
 constexpr unsigned kEnableShift = 8; // from a bit that says so to the one that lets it interrupt
 constexpr std::uint32_t kDriveReset = 1U << 17;
+constexpr std::uint32_t kShowsRom = 1U << 18; // else the cartridge is at 800000h
 
 // DFFF10h
 constexpr std::uint32_t kFromDrive = 1U << 0;
@@ -61,6 +62,12 @@ void CdUnit::reset(std::int64_t time) {
   sending_ = sent_ = replied_ = line_ = false;
   reply_ = 0;
   stop_drive();
+  show_rom(true); // the console starts from it
+}
+
+void CdUnit::show_rom(bool shown) {
+  rom_shown_ = shown;
+  board_.memory().show_unit_rom(shown);
 }
 
 void CdUnit::stop_drive() {
@@ -140,6 +147,7 @@ void CdUnit::write(std::uint32_t offset, std::uint16_t value, std::int64_t time)
       sending_ = sent_ = replied_ = false;
       set_line();
     }
+    show_rom((enabled_ & kShowsRom) != 0);
     break;
   }
   case 0x02:
@@ -441,7 +449,9 @@ void CdUnit::sync_state(emu::StateArchive& archive) {
     archive.sync("sent", sent_);
     archive.sync("replied", replied_);
     archive.sync("line", line_);
+    archive.sync("rom_shown", rom_shown_);
     if (archive.is_reading()) {
+      show_rom(rom_shown_);
       queued_ = std::min<std::uint32_t>(queued_, kQueue);
       first_ %= kQueue;
       reply_count_ = std::min<std::uint32_t>(reply_count_, kReplies);
