@@ -52,9 +52,9 @@ merge_archive(std::span<const std::uint8_t> bytes, std::string_view name, const 
 
 // A file that is one of a set the slot makes one medium of (MediaBay::merge_files), its fellows beside it in its
 // folder: a flux dump's track files (the folder's files of the same type, as TOSEC keeps each HxC stream and KryoFlux
-// set), or a multipart game's parts (the files of the same name, as TOSEC's Oric .tap, .ta1, .ta2...). The merged
-// image, or nullopt when the core takes the file alone. A medium made so is recorded with its file's path and "|+",
-// so a movie finds the set again.
+// set), or a multipart game's parts (the files of the same name, as TOSEC's Oric .tap, .ta1, .ta2...), or a program
+// that opens files of its own (a Spectrum Next's .nex: its folder). The merged image, or nullopt when the core takes
+// the file alone. A medium made so is recorded with its file's path and "|+", so a movie finds the set again.
 [[nodiscard]] std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::path& file,
                                                                       const emu::MediaBay& bay, std::size_t slot);
 

@@ -173,6 +173,32 @@ std::string dump_name(std::string stem) {
   return stem;
 }
 
+// The folder of a program that opens files of its own as it runs, whole: a Spectrum Next's. Empty if the folder looks
+// like a collection instead: it holds another program, or too much.
+std::vector<std::filesystem::path> program_folder(const std::filesystem::path& program) {
+  constexpr std::size_t kMostFiles = 3000;
+  constexpr std::uintmax_t kMostBytes = 256u << 20;
+  std::vector<std::filesystem::path> files;
+  std::uintmax_t bytes = 0;
+  std::error_code ec;
+  const auto extension = lower(utf8(program.extension()));
+  using Walk = std::filesystem::recursive_directory_iterator;
+  Walk at(long_path(program.parent_path()), std::filesystem::directory_options::skip_permission_denied, ec);
+  for (; !ec && at != Walk(); at.increment(ec)) {
+    if (!at->is_regular_file(ec)) {
+      continue;
+    }
+    const bool other = at.depth() == 0 && lower(utf8(at->path().extension())) == extension &&
+                       at->path().filename() != program.filename();
+    bytes += at->file_size(ec);
+    if (ec || other || files.size() == kMostFiles || bytes > kMostBytes) {
+      return {};
+    }
+    files.push_back(at->path());
+  }
+  return ec ? std::vector<std::filesystem::path>{} : files;
+}
+
 } // namespace
 
 bool is_archive(const std::filesystem::path& path) { return has_archive_name(utf8(path.filename())); }
@@ -194,10 +220,11 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   constexpr std::size_t kMaxFiles = 400;          // (a double-sided 84-track dump is 168)
   constexpr std::uintmax_t kMaxBytes = 32u << 20; // each
   const bool sheet = ext == ".cue";
-  std::vector<std::filesystem::path> set = sheet ? cue_sheet_files(file) : std::vector<std::filesystem::path>{};
+  const bool program = ext == ".nex" && !dir.empty();
+  auto set = sheet ? cue_sheet_files(file) : program ? program_folder(file) : std::vector<std::filesystem::path>{};
   for (const auto& e :
        std::filesystem::directory_iterator(dir.empty() ? std::filesystem::path(".") : long_path(dir), ec)) {
-    if (sheet) {
+    if (sheet || program) {
       break;
     }
     if (!e.is_regular_file(ec) || e.file_size(ec) > kMaxBytes) {
@@ -223,7 +250,9 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
     contents.push_back(to_bytes(read_file(p)));
   }
   for (std::size_t i = 0; i < set.size(); ++i) {
-    files.push_back({utf8(set[i].filename()), contents[i]});
+    auto name = utf8(program ? set[i].lexically_relative(long_path(dir)) : set[i].filename());
+    std::ranges::replace(name, '\\', '/');
+    files.push_back({std::move(name), contents[i]});
   }
   return bay.merge_files(slot, files);
 }

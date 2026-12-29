@@ -7,8 +7,7 @@
 - **CP/M-80 2.2** starts from MAME's system disks on both boards with their own ROMs (M.06.00 and C.07.00), and DIR lists the
   disk: looked at, and the same as the photograph of the real machine's screen. 8 times real time.
 - **With the K230**, CP/M-86 1.1 starts ("512K Byte Memory") and answers DIR, and MS-DOS 2.11 tests its 512K, greets its owner
-  and asks its first questions (NCR's master disk leads through a backup copy and gives no prompt of its own accord). The
-  first build lost characters there, because the uPD7220 drew only during the vertical blank; see below.
+  and asks its first questions (NCR's master disk leads through a backup copy and gives no prompt of its own accord).
 - **Our test ROM** passes on all four of its cases: memory, banks, the picture's time (2710h of the 500 kHz), DMA, the motors'
   timer, the disk controller, the seven bands, the 8088 and all hundred keys.
 - Sound: 100 frames give 2.000 s.

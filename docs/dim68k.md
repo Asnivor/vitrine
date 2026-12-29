@@ -117,7 +117,7 @@ capitals: Caps Lock) is Micro Craft's demonstration. The function keys are Alt a
 - **High resolution graphics** (the 24K at `FF2000`): the memory is there, nothing is drawn from it. MAME hasn't it
   either.
 - **Mixed mode** (the video control's bit 0): the last four rows are drawn as text, by the Apple II's rule; the
-  number of rows is assumed, and was not seen yet (it is in the source after the last build).
+  number of rows is assumed, and no program that uses the mode was at hand.
 - The blocks of colour are two to a byte side by side, as MAME draws them; whether the real ones are one above the
   other, as an Apple II's, is not known.
 - The keyboard's option pins are assumed (above). The cursor keys send their codes; what CP/M does with them at its
