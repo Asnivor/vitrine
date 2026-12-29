@@ -7,6 +7,9 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
 - **Cue sheets** with their `BINARY`, `MOTOROLA` (big-endian audio) or `WAVE` files: `TRACK` types `AUDIO`,
   `MODE1/2048`, `MODE1/2352`, `MODE2/2336` and `MODE2/2352`; `INDEX 00`/`01`, `PREGAP` (a pause the files don't hold)
   and `POSTGAP`. LBA 0 is the first track's INDEX 01.
+  `REM SESSION` begins a session: the tracks after it stand as far on as the lead-out, the lead-in and the pause between
+  two sessions are long, 11400 sectors after the first and 6900 after a later one. A sheet without such lines, or with
+  only the first session named, is read as it always was.
 - **ISO** images: one Mode 1 track of 2048-byte sectors.
 - **CHD** (MAME's compressed format) through libchdr (`external/libchdr`, BSD-3-Clause): the tracks from its CHT2 (or
   CHTR) metadata, each track's frames one after another (2352 bytes and 96 of subcode, padded to four frames), a
@@ -27,7 +30,7 @@ The image has no timing: a drive reads it at its own pace (seek, spin-up, read r
 belongs to the drive component (docs/research/amiga-expansion.md, "CD drives").
 
 Not yet: CloneCD's `.ccd/.img/.sub` with the R-W subchannels CD+G
-needs, multi-session discs.
+needs, the sessions of a CHD.
 
 ## Where it comes from
 

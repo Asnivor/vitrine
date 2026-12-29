@@ -556,6 +556,8 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(first("Tandy VIS/x.iso", bytes("")) == "vis");
   CHECK(first("3DO/x.iso", bytes("")) == "threedo");
   CHECK(first("Neo Geo CD/x.chd", bytes("")) == "neogeocd");
+  CHECK(first("Jaguar CD/x.cue", bytes("")) == "jaguar");
+  CHECK(recognise("Jaguar CD/x.cue", "x.cue", bytes(""), 1).machines.front().preset == "cd-ntsc");
   CHECK(first("Super NES/x.bin", bytes("")) == "snes");
   CHECK(first("x.iso", bytes("\x01ZZZZZ\x01")) == "threedo");
   CHECK(first("g/x.iso", bytes("SEGADISCSYSTEM  ")) == "megadrive");

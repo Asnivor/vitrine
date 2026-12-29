@@ -1612,6 +1612,8 @@ add_library(vitrine_jaguar STATIC
   jaguar/blitter.h
   jaguar/board.cpp
   jaguar/board.h
+  jaguar/cd_unit.cpp
+  jaguar/cd_unit.h
   jaguar/jaguar.cpp
   jaguar/jaguar.h
   jaguar/jerry.cpp

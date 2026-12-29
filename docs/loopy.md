@@ -35,9 +35,15 @@ is skipped. The picture goes to the host as `emu::Printer::printed_picture()`: t
 ## Checked
 
 - `tests/roms/loopy`: our own ROM in the place of the processor's, and a cartridge of 4K. `[loopy]` starts the eleven dumped cartridges.
+- The eleven cartridges by eye: each comes to its title and answers the pad, Magical Shop too.
+- Gloopy's two laboratories against the console's values in `TIMING-LAB.md` and `VIDEO-LAB.md`, a line right when both its numbers are within 3% or one unit:
+  182 of 202 lines of the first and 221 of 312 of the second. The first's others are mostly the converter's readings and how single accesses are spread.
+  Of the second's, most are again how the waits of single accesses are spread within a line, where the console's own ten runs differ too; the rest are
+  accesses that the console loses or spoils while the picture is drawn (N2, N3, P1, the S and U groups), which don't happen here.
 
 ## Open
 
+- Accesses to the picture's memories that a console loses while it draws, as `VIDEO-LAB.md` has them.
 - Wanwan Aijou Monogatari's cartridge has a voice chip of its own, whose ROM isn't dumped. The game runs without its voices.
 - Magical Shop's cartridge takes a video signal, to print stickers of what is on the television. There is no signal here.
 - The sound chip's demo tune and its rhythms, which no cartridge needs as far as Gloopy's authors know.

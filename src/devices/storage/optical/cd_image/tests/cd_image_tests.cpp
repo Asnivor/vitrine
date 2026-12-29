@@ -214,6 +214,87 @@ TEST_CASE("CD image: a cue sheet's tracks, pregaps, audio and Q subcode", "[opti
                                  [](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return {}; }));
 }
 
+TEST_CASE("CD image: a sheet's later sessions are where the lead-out and the lead-in leave them", "[optical]") {
+  const std::vector<std::uint8_t> data(kRawSectorBytes * 1000);
+  const auto read = [&](const std::string& cue) {
+    return CdImage::from_cue(cue, [&](std::string_view) -> std::optional<std::vector<std::uint8_t>> { return data; });
+  };
+  const std::string one = "FILE \"1\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n";
+  const std::string two = "FILE \"2\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n"
+                          "FILE \"3\" BINARY\n  TRACK 03 AUDIO\n    INDEX 00 00:00:00\n    INDEX 01 00:02:00\n";
+  const std::string three = "FILE \"4\" BINARY\n  TRACK 04 AUDIO\n    INDEX 00 00:00:00\n    INDEX 01 00:02:00\n";
+
+  // Without sessions, or with only the first named, nothing is between the files.
+  for (const std::string& cue : {one + two + three, "REM SESSION 01\n" + one + two + three}) {
+    const CdImage image = read(cue);
+    CHECK(image.sessions() == 1);
+    CHECK(image.tracks()[0].end == 1000);
+    CHECK(image.tracks()[1].start == 1000);
+    CHECK(image.tracks()[2].start == 2150);
+    CHECK(image.tracks()[3].start == 3150);
+    CHECK(image.leadout() == 4000);
+    CHECK(image.session_leadout(1) == 4000);
+  }
+
+  const CdImage image = read("REM SESSION 01\n" + one + "REM SESSION 02\n" + two + "REM SESSION 03\n" + three);
+  CHECK(image.sessions() == 3);
+  const auto& tracks = image.tracks();
+  CHECK(tracks[0].end == 1000);
+  CHECK(tracks[1].session == 2);
+  CHECK(tracks[1].start == 1000 + 11400);
+  CHECK(tracks[1].pregap_start == tracks[1].start - 150);
+  CHECK(tracks[1].end == tracks[2].pregap_start);
+  CHECK(tracks[2].end == 14250 + 150);
+  CHECK(tracks[3].start == tracks[2].end + 6900); // the file has the pause itself
+  CHECK(image.session_leadout(1) == 1000);
+  CHECK(image.session_leadout(2) == tracks[2].end);
+  CHECK(image.session_leadout(3) == image.leadout());
+  CHECK(image.leadout() == tracks[3].pregap_start + 1000);
+  CHECK(image.track_at(5000) == nullptr);
+  CHECK(image.subcode_q(1005).track == 0xAA);
+  CHECK(image.subcode_q(1005).relative.frames() == 5);
+  CHECK(image.subcode_q(tracks[1].start).track == 2);
+  std::array<std::uint8_t, kRawSectorBytes> raw{};
+  CHECK(image.read_raw(5000, raw));
+
+  // Both sessions in one file, and a pause that the sheet names.
+  const CdImage together = read("FILE \"1\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\nREM SESSION 02\n"
+                                "  TRACK 02 AUDIO\n    PREGAP 00:02:00\n    INDEX 01 00:04:00\n");
+  CHECK(together.tracks()[0].end == 300);
+  CHECK(together.tracks()[1].start == 300 + 11400);
+  CHECK(together.leadout() == 1000 + 11400);
+}
+
+TEST_CASE("CD image: a later session's data sectors say the address they are given (local)", "[optical]") {
+  const auto folder = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/consoles/multisession";
+  if (!std::filesystem::exists(folder)) {
+    SKIP("no disc with data in a later session");
+  }
+  for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+    if (entry.path().extension() != ".cue") {
+      continue;
+    }
+    INFO(entry.path().string());
+    std::ifstream in(entry.path(), std::ios::binary);
+    const std::string cue(std::istreambuf_iterator<char>(in), {});
+    const CdImage image = CdImage::from_cue_streams(
+        cue, [&](std::string_view name) { return DiscFile::open(folder / std::string(name)); });
+    REQUIRE(image.sessions() > 1);
+    for (const CdTrack& track : image.tracks()) {
+      if (track.session == 1 || track.kind == TrackKind::Audio) {
+        continue;
+      }
+      std::array<std::uint8_t, kRawSectorBytes> raw{};
+      REQUIRE(image.read_raw(track.start, raw));
+      const Msf wanted = Msf::from_frames(track.start + kLeadInFrames);
+      const auto decimal = [](std::uint8_t value) { return (value >> 4) * 10 + (value & 15); };
+      CHECK(decimal(raw[12]) == wanted.minute);
+      CHECK(decimal(raw[13]) == wanted.second);
+      CHECK(decimal(raw[14]) == wanted.frame);
+    }
+  }
+}
+
 TEST_CASE("CD image: a Redump CD32 disc's sectors are rebuilt byte for byte from their user data (local)",
           "[optical]") {
   const auto dir = std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/data/local/amiga/cd32";

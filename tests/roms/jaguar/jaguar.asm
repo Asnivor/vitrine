@@ -14,7 +14,7 @@
 ;   LOOPS       of the 68000 in a field, for how much of the bus the others leave it
 ;   PADS        both controllers' lines: of each row the six of the first and the six of the second
 ; Below are a picture, the blitter's copy of it stretched, and one that the blitter shaded, mirrored. A turns the colours
-; from red, green and blue to the console's own. The DSP plays two ramps.
+; from red, green and blue to the console's own. The DSP plays two ramps. With the CD unit the rest is another: cd.asm.
         cpu 68000
 TOM     equ $F00000
 BLIT    equ $F02200
@@ -121,6 +121,8 @@ start:  move.w #$1861,TOM               ; the memory: the ROM goes to its own pl
         moveq #7,d0
         bsr line
         lea t_none,a0
+        cmp.l #$4A414755,$800000        ; the CD unit
+        beq cd_test
         cmp.l #$56495452,$800000
         bne .none
         lea $800000,a0
@@ -578,6 +580,7 @@ dsp_start:
         align 4
 dsp_end:
         cpu 68000
+        include "cd.asm"
         align 2
 letters:
         font 8

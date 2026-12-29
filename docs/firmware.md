@@ -4767,8 +4767,10 @@ Each model needs its own system ROM of 1M: `panafz1.bin` (Panasonic FZ-1), `pana
 |---|---|---|---|
 | `jaguar.boot` | `jagboot.rom` | `f8991b0c385f4e5002fa2a7e2f5e61e8c5213356` | yes |
 | `jaguar.wave` | `jagwave.rom` | `58117e11fd6478c521fbd3fdbe157f39567552f0` | for a few sounds |
+| `jaguar.cd` | `jag_cd.bin` | `73883e7a6e9b132452436f7ab1aeaeb0776428e5` | for the models with the Jaguar CD |
+| | `jagdevcd.bin`, the developers' unit, which takes unsigned discs | `d61b7b5912118f114ef00cf44966a5ef62e455a5` | instead of it |
 
-The names are those in MAME's `jaguar` set. Not to be had freely: files of one's own go into `userdata/firmware/jaguar/`.
+The names are those in MAME's `jaguar` and `jaguarcd` sets. Not to be had freely: files of one's own go into `userdata/firmware/jaguar/`.
 
 ## Lexicon LK-3000 (`lk3000`)
 
