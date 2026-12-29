@@ -39,6 +39,8 @@ add_library(vitrine_host STATIC
   core_settings.h
   firmware/firmware_manager.cpp
   firmware/firmware_manager.h
+  firmware/known_crc32.cpp
+  firmware/known_crc32.h
   frame_digest.cpp
   frame_digest.h
   input/binding.cpp
