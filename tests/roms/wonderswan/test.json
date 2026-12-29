@@ -1,0 +1,342 @@
+{
+  "core": "wonderswan",
+  "firmware": {},
+  "cases": [
+    {
+      "name": "WonderSwan",
+      "sync": {
+        "model": "wonderswan"
+      },
+      "media": {
+        "cartridge": "wonderswan.ws"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 160,
+          "to": 167,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 179,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 191,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 203,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 215,
+          "press": [
+            "P1 Second Up"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 227,
+          "press": [
+            "P1 Second Right"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 239,
+          "press": [
+            "P1 Second Down"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 251,
+          "press": [
+            "P1 Second Left"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 263,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 275,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 287,
+          "press": [
+            "P1 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE WONDERSWAN TEST",
+          "SUMS GOOD",
+          "STRINGS GOOD",
+          "TRAPS GOOD",
+          "EEPROM GOOD",
+          "CLOCK GOOD",
+          "THE FIRST CHIP",
+          "SIX SOUNDS",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "870ffe12a90f6d51",
+        "audio": "2337f28a74b8f6c2",
+        "memory": "9f9b6c6a7feb7561",
+        "lag_frames": 123
+      }
+    },
+    {
+      "name": "WonderSwan Color",
+      "sync": {
+        "model": "color"
+      },
+      "media": {
+        "cartridge": "wonderswan.ws"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 160,
+          "to": 167,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 179,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 191,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 203,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 215,
+          "press": [
+            "P1 Second Up"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 227,
+          "press": [
+            "P1 Second Right"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 239,
+          "press": [
+            "P1 Second Down"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 251,
+          "press": [
+            "P1 Second Left"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 263,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 275,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 287,
+          "press": [
+            "P1 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE WONDERSWAN TEST",
+          "SUMS GOOD",
+          "STRINGS GOOD",
+          "TRAPS GOOD",
+          "EEPROM GOOD",
+          "CLOCK GOOD",
+          "DMA GOOD",
+          "SIX SOUNDS",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "90a4d4903479e92b",
+        "audio": "702547fca1580a54",
+        "memory": "6a8bae4655d24fdb",
+        "lag_frames": 123
+      }
+    },
+    {
+      "name": "SwanCrystal",
+      "sync": {
+        "model": "crystal"
+      },
+      "media": {
+        "cartridge": "wonderswan.ws"
+      },
+      "frames": 320,
+      "keys": [
+        {
+          "from": 160,
+          "to": 167,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 172,
+          "to": 179,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 184,
+          "to": 191,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 196,
+          "to": 203,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 208,
+          "to": 215,
+          "press": [
+            "P1 Second Up"
+          ]
+        },
+        {
+          "from": 220,
+          "to": 227,
+          "press": [
+            "P1 Second Right"
+          ]
+        },
+        {
+          "from": 232,
+          "to": 239,
+          "press": [
+            "P1 Second Down"
+          ]
+        },
+        {
+          "from": 244,
+          "to": 251,
+          "press": [
+            "P1 Second Left"
+          ]
+        },
+        {
+          "from": 256,
+          "to": 263,
+          "press": [
+            "P1 Start"
+          ]
+        },
+        {
+          "from": 268,
+          "to": 275,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 280,
+          "to": 287,
+          "press": [
+            "P1 B"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "VITRINE WONDERSWAN TEST",
+          "SUMS GOOD",
+          "STRINGS GOOD",
+          "TRAPS GOOD",
+          "EEPROM GOOD",
+          "CLOCK GOOD",
+          "DMA GOOD",
+          "SIX SOUNDS",
+          "ALL KEYS SEEN"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "9dfba9f962434828",
+        "audio": "702547fca1580a54",
+        "memory": "6a8bae4655d24fdb",
+        "lag_frames": 123
+      }
+    }
+  ]
+}

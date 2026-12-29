@@ -6,7 +6,7 @@ Research, 27 December 2026. It lists the games consoles and console-like systems
 exists to build and test it from, and how they group by the work they need. Sections 1 to 6 are the facts and set no
 schedule: that is section 7. Nothing was built or run for it.
 
-The list has 201 entries in 44 groups; 70 entries are done. An entry is one system or one family that shares its hardware, so
+The list has 201 entries in 44 groups; 78 entries are done. An entry is one system or one family that shares its hardware, so
 the number of consoles by name is much higher.
 
 ## 1. How to read it
@@ -280,14 +280,14 @@ Hardware:
 | 100 | Neo Geo CD, CDZ (SNK) (**done**) | unverified: 9 Sep 1994; Japan, Europe, US | the AES's | the AES's | the AES's, CD audio | 7M | CD-ROM |
 | 101 | Playdia (Bandai) | 23 Sep 1994 [W]; Japan | TMP87C800F, 8 MHz; uPD78214 | Asahi Kasei AK8000 decoder | in the AK8000 | unknown | CD-ROM (own video coding) |
 | 102 | 32X (Sega) (**done**, in `megadrive`) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
-| 103 | CPS Changer / Power System (Capcom) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
+| 103 | CPS Changer / Power System (Capcom) (**done**) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
 | 104 | Saturn (Sega; Hitachi, Victor) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
 | 105 | PC-FX (NEC) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |
 | 106 | PlayStation (Sony); PS one | 3 Dec 1994 [W]; Japan; US, Europe Sep 1995 | R3000A type, 33.87 MHz, GTE, MDEC | GPU, integer rasteriser | SPU, 24 ADPCM voices, reverb | 2M, 1M, 512K | CD-ROM; memory cards |
-| 107 | R-Zone (Tiger); SuperScreen, X.P.G. | 1995 [S]; US | in each cartridge | segment LCD in each cartridge, red reflection | piezo | in the CPU | cartridges |
-| 108 | Design Master Denshi Mangajuku (Bandai) | 3 Mar 1995 [S]; Japan | H8/3334, 8 MHz | touch LCD | unverified: piezo | unknown | game and design cartridges |
+| 107 | R-Zone (Tiger); SuperScreen, X.P.G. (**done**) | 1995 [S]; US | in each cartridge | segment LCD in each cartridge, red reflection | piezo | in the CPU | cartridges |
+| 108 | Design Master Denshi Mangajuku (Bandai) (**done**) | 3 Mar 1995 [S]; Japan | H8/328, 8 MHz | touch LCD | unverified: piezo | unknown | game and design cartridges |
 | 109 | Satellaview (Nintendo) | 1995 [W]; unverified: 23 Apr; Japan | the SNES's | the SNES's | the SNES's, broadcast sound | 512K, flash packs | 8M flash packs, satellite data |
-| 110 | Virtual Boy (Nintendo) | 21 Jul 1995 [W]; Japan; US Aug 1995 | V810, 20 MHz | VIP, 384x224 red, two eyes | VSU, 6 channels | 64K, 128K and more | cartridges |
+| 110 | Virtual Boy (Nintendo) (**done**) | 21 Jul 1995 [W]; Japan; US Aug 1995 | V810, 20 MHz | VIP, 384x224 red, two eyes | VSU, 6 channels | 64K, 128K and more | cartridges |
 | 111 | Jaguar CD (Atari) | 1995 [W]; unverified: Sep; US | the Jaguar's, Butch chip | as the Jaguar | CD audio | as the Jaguar | CD, own multi-session format |
 | 112 | Loopy (Casio) | 19 Oct 1995 [W]; Japan | SH-1 (SH7021), 16 MHz | custom, sprites and bitmaps, seal printer | uPD937 synthesiser | 512K | 11 cartridges [W] |
 | 113 | Super A'Can (Funtech, UMC) | 25 Oct 1995 [W, S]; Taiwan | 68000, 10.7 MHz; 6502 type | UM6618 | UM6619, 16 channels | 64K, 128K | 12 cartridges [S] |
@@ -295,12 +295,12 @@ Hardware:
 | 115 | Pippin @WORLD, Atmark (Apple, Bandai, Katz) | 1996 [W, M]; unverified: 28 Mar; Japan; US Sep 1996 | PowerPC 603, 66 MHz | Taos, Valkyrie type | Awacs type, 16 bit | 6M | CD-ROM, signed |
 | 116 | Nintendo 64 (Nintendo) | 23 Jun 1996 [W]; Japan; US Sep 1996; Europe Mar 1997 | VR4300, 93.75 MHz; RSP, 62.5 MHz | RDP | by the RSP, a DAC | 4M, 8M with the pack | cartridges to 64M; five copy-protection chips |
 | 117 | Sufami Turbo (Bandai) | unverified: Aug 1996; Japan | the SNES's | the SNES's | the SNES's | the SNES's | two small cartridges |
-| 118 | Game.com (Tiger); Pocket, Pocket Pro | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
-| 119 | Dreamcast VMU (Sega) | 1998 [W]; unverified: 30 Jul; Japan | LC86K87 (LC8670), 32 kHz to 6 MHz | 48x32 LCD | piezo | 512 bytes, 128K flash | downloads from games |
+| 118 | Game.com (Tiger); Pocket, Pocket Pro (**done**) | 12 Sep 1997 [W]; US | SM8521 (SM8500), 5.5 or 10 MHz (sources differ) | 200x160 LCD, 4 greys | 2 waves, noise, PCM | 1K, 8K and video | two card slots, modem |
+| 119 | Dreamcast VMU (Sega) (**done**) | 1998 [W]; unverified: 30 Jul; Japan | LC86K87 (LC8670), 32 kHz to 6 MHz | 48x32 LCD | piezo | 512 bytes, 128K flash | downloads from games |
 | 120 | Game Boy Color (Nintendo) (**done**) | 21 Oct 1998 [W]; Japan; US, Europe Nov 1998 | SM83, 4.19 or 8.39 MHz | adds palettes, banks, DMA | as the Game Boy | 32K, 16K | cartridges; infrared |
-| 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
+| 121 | Neo Geo Pocket; Color (Mar 1999) (SNK) (**done**) | 28 Oct 1998 [W]; Japan; Color in US Aug 1999 | TLCS-900/H (TMP95C061), 6.144 MHz; Z80, 3.07 MHz | K1GE, K2GE | T6W28 (an SN76489 pair), DAC | 12K, 4K | flash cartridges |
 | 123 | PocketStation (Sony) | 1999 [M]; unverified: 23 Jan; Japan | ARM7TDMI, to 8 MHz | 32x32 LCD | DAC | 2K, 128K flash | downloads from games |
-| 124 | WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002) | 4 Mar 1999 [W]; Japan | V30MZ, 3.07 MHz | 224x144 LCD, 16 greys; Color 4096 colours | 4 waves, voice DMA | 16K; Color 64K | cartridges, RTC; WonderWitch |
+| 124 | WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002) (**done**) | 4 Mar 1999 [W]; Japan | V30MZ, 3.07 MHz | 224x144 LCD, 16 greys; Color 4096 colours | 4 waves, voice DMA | 16K; Color 64K | cartridges, RTC; WonderWitch |
 | 125 | Nintendo 64DD | 1999 [W]; unverified: 1 Dec; Japan | the N64's; a 4-bit controller | the N64's | the N64's | with 8M | 64M magnetic disks |
 
 Firmware, documents, software and open source:
@@ -1180,14 +1180,14 @@ Where only the year is known, the system stands at the start of that year. Group
 100. Neo Geo CD, CDZ (SNK), 1994: group 20, done
 101. Playdia (Bandai), 1994: group 30, large
 102. 32X (Sega), 1994: group 17, large
-103. CPS Changer / Power System (Capcom), 1994: group 20, medium
+103. CPS Changer / Power System (Capcom), 1994: group 20, done
 104. Saturn (Sega; Hitachi, Victor), 1994: group 28, very large
 105. PC-FX (NEC), 1994: group 18, large
 106. PlayStation (Sony); PS one, 1994: group 29, very large
-107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, small
-108. Design Master Denshi Mangajuku (Bandai), 1995: group 27, small
+107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, done
+108. Design Master Denshi Mangajuku (Bandai), 1995: group 27, done
 109. Satellaview (Nintendo), 1995: group 19, small
-110. Virtual Boy (Nintendo), 1995: group 18, medium
+110. Virtual Boy (Nintendo), 1995: group 18, done
 111. Jaguar CD (Atari), 1995: group 26, medium
 112. Loopy (Casio), 1995: group 28, medium
 113. Super A'Can (Funtech, UMC), 1995: group 26, medium
@@ -1195,13 +1195,13 @@ Where only the year is known, the system stands at the start of that year. Group
 115. Pippin @WORLD, Atmark (Apple, Bandai, Katz), 1996: group 31, large
 116. Nintendo 64 (Nintendo), 1996: group 32, very large
 117. Sufami Turbo (Bandai), 1996: group 19, small
-118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, small
-119. Dreamcast VMU (Sega), 1998: group 22, small
+118. Game.com (Tiger); Pocket, Pocket Pro, 1997: group 22, done
+119. Dreamcast VMU (Sega), 1998: group 22, done
 120. Game Boy Color (Nintendo), 1998: group 21, done
-121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, medium
+121. Neo Geo Pocket; Color (Mar 1999) (SNK), 1998: group 22, done
 122. Dreamcast (Sega), 1998: group 33, very large
 123. PocketStation (Sony), 1999: group 21, small
-124. WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002), 1999: group 22, medium
+124. WonderSwan (Bandai); Color (Dec 2000), SwanCrystal (Jul 2002), 1999: group 22, done
 125. Nintendo 64DD, 1999: group 32, small
 126. e-kara, e-pitch, Popira and TV games on XaviX (Takara, Hasbro, SSD), 2000: group 35, medium
 127. Pixter (Fisher-Price, Mattel); Color (2003), Multi-Media (2005), 2000: group 36, medium
@@ -1321,6 +1321,9 @@ started.
 
 Before a machine that needs a graphics card, a recompiler or threads (at least the Dreamcast and the PSP, perhaps the Nintendo 64
 and the Saturn), the user is asked, with a proposal.
+
+The user, later on 28 December 2026: the Nintendo 64 and the 64DD (Nos. 116 and 125) wait until every other console up to 1999 is
+done, and are decided on then. No. 106 (PlayStation) is another worker's, and No. 123 (PocketStation) follows it.
 
 ### The stages
 

@@ -61,6 +61,8 @@ add_library(vitrine_devices STATIC
   storage/optical/mitsumi_cd/mitsumi_cd.h
   storage/memory_card/ds6417/ds6417.cpp
   storage/memory_card/ds6417/ds6417.h
+  storage/memory_card/vmu/vmu_flash.cpp
+  storage/memory_card/vmu/vmu_flash.h
   sound/dspp/dspp.cpp
   sound/dspp/dspp.h
   sound/sega315_5641/sega315_5641.cpp
@@ -315,6 +317,8 @@ add_library(vitrine_devices STATIC
   storage/cartridge/cpc/cpc_cartridge.h
   storage/cartridge/ibm_pcjr/jr_cartridge.cpp
   storage/cartridge/ibm_pcjr/jr_cartridge.h
+  storage/cartridge/mangajuku/mangajuku_cartridge.cpp
+  storage/cartridge/mangajuku/mangajuku_cartridge.h
   storage/cartridge/psion_datapack/psion_datapack.cpp
   storage/cartridge/psion_datapack/psion_datapack.h
   storage/cartridge/psion_datapack/psion_programs.cpp
@@ -483,6 +487,36 @@ add_library(vitrine_devices STATIC
   sound/reverb/freeverb.h
   sound/msm5205/msm5205.cpp
   sound/msm5205/msm5205.h
+  sound/msm6295/msm6295.cpp
+  sound/msm6295/msm6295.h
+  nvram/mbm29dl400/mbm29dl400.cpp
+  nvram/mbm29dl400/mbm29dl400.h
+  rtc/s3511/s3511.cpp
+  rtc/s3511/s3511.h
+  soc/aswan/aswan.h
+  soc/aswan/aswan_eeprom.cpp
+  soc/aswan/aswan_eeprom.h
+  soc/aswan/aswan_sound.cpp
+  soc/aswan/aswan_sound.h
+  soc/aswan/aswan_video.cpp
+  soc/aswan/aswan_video.h
+  soc/h8_328/h8_328.h
+  soc/lc8670/lc8670.h
+  soc/sm8521/sm8521.h
+  soc/sm8521/sm8521_sound.cpp
+  soc/sm8521/sm8521_sound.h
+  soc/tmp95c061/tmp95c061.cpp
+  soc/tmp95c061/tmp95c061.h
+  nvram/ngp_flash/ngp_flash.cpp
+  nvram/ngp_flash/ngp_flash.h
+  sound/t6w28/t6w28.cpp
+  sound/t6w28/t6w28.h
+  video/k1ge/k1ge.cpp
+  video/k1ge/k1ge.h
+  sound/vboy_vsu/vboy_vsu.cpp
+  sound/vboy_vsu/vboy_vsu.h
+  sound/qsound/qsound.cpp
+  sound/qsound/qsound.h
   sound/sn76489/sn76489.cpp
   io/z80dma/z80dma.cpp
   io/z80dma/z80dma.h
@@ -1104,6 +1138,24 @@ target_sources(vitrine_devices PRIVATE
   cpu/upd777/upd777_disassembler.cpp
   cpu/upd777/upd777_disassembler.h
   cpu/upd7725/upd7725.h
+  cpu/h8300/h8300.h
+  cpu/h8300/h8300_disassembler.cpp
+  cpu/h8300/h8300_disassembler.h
+  cpu/lc86k/lc86k.h
+  cpu/lc86k/lc86k_disassembler.cpp
+  cpu/lc86k/lc86k_disassembler.h
+  cpu/sm8500/sm8500.h
+  cpu/sm8500/sm8500_disassembler.cpp
+  cpu/sm8500/sm8500_disassembler.h
+  cpu/tlcs900h/tlcs900h.h
+  cpu/tlcs900h/tlcs900h_disassembler.cpp
+  cpu/tlcs900h/tlcs900h_disassembler.h
+  cpu/v30mz/v30mz.h
+  cpu/v810/v810.h
+  cpu/v810/v810_disassembler.cpp
+  cpu/v810/v810_disassembler.h
+  cpu/v810/v810_float.cpp
+  cpu/v810/v810_float.h
   cpu/spc700/spc700.cpp
   cpu/spc700/spc700.h
   cpu/spc700/spc700_disassembler.cpp
@@ -1128,6 +1180,10 @@ target_sources(vitrine_devices PRIVATE
   video/snes_ppu/snes_beam.h
   video/snes_ppu/snes_ppu.cpp
   video/snes_ppu/snes_ppu.h
+  video/vboy_vip/vboy_vip.cpp
+  video/vboy_vip/vboy_vip.h
+  video/cps1/cps1_video.cpp
+  video/cps1/cps1_video.h
   video/snk_lspc/snk_lspc.cpp
   video/snk_lspc/snk_lspc.h
   video/sed1520/sed1520.cpp
@@ -1713,6 +1769,28 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2612/tests/ym2612_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/ym2610/tests/ym2610_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/snk_lspc/tests/snk_lspc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/cps1/tests/cps1_video_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/msm6295/tests/msm6295_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/qsound/tests/qsound_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v810/tests/v810_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/vboy_vsu/tests/vboy_vsu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/vboy_vip/tests/vboy_vip_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/v30mz/tests/v30mz_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/mbm29dl400/tests/mbm29dl400_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/rtc/s3511/tests/s3511_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/aswan/tests/aswan_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tlcs900h/tests/tlcs900h_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/lc86k/tests/lc86k_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/lc8670/tests/lc8670_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm8500/tests/sm8500_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/h8300/tests/h8300_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/h8_328/tests/h8_328_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/cartridge/mangajuku/tests/mangajuku_cartridge_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/sm8521/tests/sm8521_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/tmp95c061/tests/tmp95c061_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/nvram/ngp_flash/tests/ngp_flash_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/t6w28/tests/t6w28_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/k1ge/tests/k1ge_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/superfx/tests/superfx_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/hg51b/tests/hg51b_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/upd7725/tests/upd7725_tests.cpp
@@ -1739,6 +1817,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/vmu/tests/vmu_flash_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp

@@ -4,11 +4,13 @@
 #include "host/shelf/recognise.h"
 
 #include "devices/cpu/upd777/upd777.h"
+#include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/program/sprinter_exe/sprinter_exe.h"
 #include "devices/storage/tape/formats/bally_prg/bally_prg.h"
 #include "devices/storage/tape/formats/bmjr_tape/bmjr_tape.h"
@@ -250,6 +252,47 @@ constexpr FolderWord kFolders[] = {
     {"megaduck", "megaduck"},
     {"cougar boy", "megaduck"},
     {"cougarboy", "megaduck"},
+    {"cpschanger", "cpschanger"},
+    {"cps changer", "cpschanger"},
+    {"capcom cps changer", "cpschanger"},
+    {"capcom power system", "cpschanger"},
+    {"cps1", "cpschanger"},
+    {"cps-1", "cpschanger"},
+    {"vboy", "vboy"},
+    {"virtual boy", "vboy"},
+    {"virtualboy", "vboy"},
+    {"nintendo virtual boy", "vboy"},
+    {"wswan", "wonderswan"},
+    {"wonderswan", "wonderswan"},
+    {"bandai wonderswan", "wonderswan"},
+    {"wscolor", "wonderswan", "color"},
+    {"wonderswancolor", "wonderswan", "color"},
+    {"wonderswan color", "wonderswan", "color"},
+    {"bandai wonderswan color", "wonderswan", "color"},
+    {"swancrystal", "wonderswan", "crystal"},
+    {"ngp", "ngp"},
+    {"neogeo pocket", "ngp"},
+    {"neo geo pocket", "ngp"},
+    {"snk neo geo pocket", "ngp"},
+    {"ngpc", "ngp", "color"},
+    {"neogeo pocket color", "ngp", "color"},
+    {"neo geo pocket color", "ngp", "color"},
+    {"snk neo geo pocket color", "ngp", "color"},
+    {"vmu", "vmu"},
+    {"svmu", "vmu"},
+    {"visual memory", "vmu"},
+    {"dreamcast vmu", "vmu"},
+    {"sega visual memory system", "vmu"},
+    {"mangajuku", "mangajuku"},
+    {"bdesignm", "mangajuku"},
+    {"denshi mangajuku", "mangajuku"},
+    {"design master denshi mangajuku", "mangajuku"},
+    {"bandai design master denshi mangajuku", "mangajuku"},
+    {"gamecom", "gamecom"},
+    {"game.com", "gamecom"},
+    {"game com", "gamecom"},
+    {"tiger game.com", "gamecom"},
+    {"tiger gamecom", "gamecom"},
     {"neogeo", "neogeo"},
     {"neo geo", "neogeo"},
     {"neo-geo", "neogeo"},
@@ -1423,6 +1466,12 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (d.size() >= kMyVisionStart.size() && std::equal(kMyVisionStart.begin(), kMyVisionStart.end(), d.begin())) {
     return {"myvision"};
   }
+  if (ext == "dcm" && size == devices::kVmuFlashSize) { // an ATR's is packed, and smaller
+    return {"vmu"};
+  }
+  if (ext == "bin" && devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None) {
+    return {"mangajuku"};
+  }
   if (ext == "bin" && devices::is_upd777_image(d, size)) {
     return {"cassvisn"};
   }
@@ -1826,6 +1875,18 @@ const std::vector<ExtensionCores>& extensions() {
       {"nes", {"nes"}},
       {"fds", {"nes"}},
       {"neo", {"neogeo", "neo6502"}},
+      {"vb", {"vboy"}},
+      {"vboy", {"vboy"}},
+      {"ws", {"wonderswan"}},
+      {"wsc", {"wonderswan"}},
+      {"ngp", {"ngp"}},
+      {"ngc", {"ngp"}},
+      {"ngpc", {"ngp"}},
+      {"tgc", {"gamecom"}},
+      {"vms", {"vmu"}},
+      {"dci", {"vmu"}},
+      {"vmu", {"vmu"}},
+      {"cps", {"cpschanger"}},
       {"md", {"megadrive"}},
       {"gen", {"megadrive"}},
       {"32x", {"megadrive"}},
@@ -2232,6 +2293,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::size_t kColorFlag = 0x143;
     return start.size() > kColorFlag && (start[kColorFlag] & 0x80) != 0 ? "color" : "";
   }
+  if (core == "wonderswan" && ext == "ws") {
+    return "wonderswan"; // the first one
+  }
   if (core == "megadrive") {
     return megadrive_preset(n, ext, start);
   }
@@ -2568,13 +2632,14 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 53> kKeptAsBin = {
-      "tutor", "z88", "psion3", "rx78", "vip", "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8",
-      "px4", "x07", "svision", "gamate", "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck",
-      "gamemaster", "atarilynx", "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc",
-      "gamepock", "ctvboy", "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco",
-      "microvision", "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf",
-      "studio2", "sv8000"};
+  constexpr std::array<std::string_view, 59> kKeptAsBin = {
+      "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
+      "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
+      "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
+      "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",
+      "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision",
+      "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2",
+      "sv8000"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
@@ -2639,6 +2704,17 @@ Recognised recognise_set(std::span<const std::string> names) {
   };
   if (holds("c1") && holds("m1")) { // a Neo Geo's graphics and sound program
     result.machines.push_back({"neogeo", {}});
+    result.sure = true;
+  }
+  // The sound program of each game that was a cartridge for the CPS Changer
+  static constexpr auto kCapcom = std::to_array<std::string_view>(
+      {"tk2_qa", "sfz09", "sfz_09", "ff_09", "ff_23", "ffe_23", "kd_09", "kd_9", "kd_23", "kr_09", "kr_23", "cc_09",
+       "ccj_09", "ccu_09", "mb_q", "q5_23", "q5 - 09", "s92_09"});
+  if (std::ranges::any_of(names, [](const std::string& name) {
+        const std::string file = lower(name.substr(name.find_last_of("/\\|") + 1));
+        return std::ranges::any_of(kCapcom, [&](std::string_view start) { return file.starts_with(start); });
+      })) {
+    result.machines.push_back({"cpschanger", {}});
     result.sure = true;
   }
   return result;

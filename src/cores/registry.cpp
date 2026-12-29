@@ -103,6 +103,7 @@
 #include "cores/fp1100/fp1100.h"
 #include "cores/galaksija/galaksija.h"
 #include "cores/gamate/gamate.h"
+#include "cores/gamecom/gamecom.h"
 #include "cores/gameboy/gameboy.h"
 #include "cores/gamemachine/gamemachine.h"
 #include "cores/gamemaster/gamemaster.h"
@@ -170,9 +171,14 @@
 #include "cores/nascom/nascom.h"
 #include "cores/nc100/nc100.h"
 #include "cores/neo6502/neo6502.h"
+#include "cores/cpschanger/cpschanger.h"
+#include "cores/mangajuku/mangajuku.h"
+#include "cores/vboy/vboy.h"
+#include "cores/wonderswan/wonderswan.h"
 #include "cores/neogeo/neogeo.h"
 #include "cores/neogeocd/neogeocd.h"
 #include "cores/nes/nes.h"
+#include "cores/ngp/ngp.h"
 #include "cores/newbrain/newbrain.h"
 #include "cores/nimbus/nimbus.h"
 #include "cores/octopus/octopus.h"
@@ -279,6 +285,7 @@
 #include "cores/videobrain/videobrain.h"
 #include "cores/vip/vip.h"
 #include "cores/vis/vis.h"
+#include "cores/vmu/vmu.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x07/x07.h"
 #include "cores/x1/x1.h"
@@ -425,30 +432,34 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &tvgc_factory(),         &odyssey2_factory(),
       &champion2711_factory(), &intellivision_factory(),
       &gamewatch_factory(),    &lcdgames_factory(),
+      &rzone_factory(),
       &vfdgames_factory(),     &microvision_factory(),
-      &k28o_factory(),         &k28_factory(),
-      &selectagame_factory(),  &advision_factory(),
-      &arcadia_factory(),      &coleco_factory(),
-      &atari5200_factory(),    &vectrex_factory(),
-      &myvision_factory(),     &pv1000_factory(),
-      &scv_factory(),          &ctvboy_factory(),
-      &gamepock_factory(),     &bbcbc_factory(),
-      &sms_factory(),          &atari7800_factory(),
-      &videoart_factory(),     &socrates_factory(),
-      &nes_factory(),          &megadrive_factory(),
-      &pico_factory(),         &jaguar_factory(),
-      &cassvisn_factory(),     &lk3000_factory(),
-      &vis_factory(),          &threedo_factory(),
-      &gameboy_factory(),      &atarilynx_factory(),
-      &gamemaster_factory(),   &megaduck_factory(),
-      &neogeo_factory(),       &neogeocd_factory(),
-      &snes_factory(),         &cdi_factory(),
-      &abc1600_factory(),      &wren_factory(),
-      &advantage_factory(),
-      &p2000c_factory(),
-      &pong_factory(),         &odyssey_factory(),
-      &svision_factory(),      &gamate_factory(),
-      &pcengine_factory(),     &jukebox_factory(),
+       &k28o_factory(),         &k28_factory(),
+       &selectagame_factory(),  &advision_factory(),
+       &arcadia_factory(),      &coleco_factory(),
+       &atari5200_factory(),    &vectrex_factory(),
+       &myvision_factory(),     &pv1000_factory(),
+       &scv_factory(),          &ctvboy_factory(),
+       &gamepock_factory(),     &bbcbc_factory(),
+       &sms_factory(),          &atari7800_factory(),
+       &videoart_factory(),     &socrates_factory(),
+       &nes_factory(),          &megadrive_factory(),
+       &pico_factory(),         &jaguar_factory(),
+       &cassvisn_factory(),     &lk3000_factory(),
+       &vis_factory(),          &threedo_factory(),
+       &gameboy_factory(),      &atarilynx_factory(),
+       &gamemaster_factory(),   &megaduck_factory(),
+       &neogeo_factory(),       &cpschanger_factory(),
+       &vboy_factory(),         &wonderswan_factory(),
+       &ngp_factory(),          &gamecom_factory(),
+       &mangajuku_factory(),    &vmu_factory(),
+       &neogeocd_factory(),     &snes_factory(),
+       &cdi_factory(),          &abc1600_factory(),
+       &wren_factory(),         &advantage_factory(),
+       &p2000c_factory(),       &pong_factory(),
+       &odyssey_factory(),      &svision_factory(),
+       &gamate_factory(),       &pcengine_factory(),
+       &jukebox_factory(),
       &testcore_factory(),
   });
   return kCores;

@@ -1,0 +1,155 @@
+{
+  "core": "mangajuku",
+  "firmware": {
+    "mangajuku.internal": {
+      "file": "mangajuku.bin",
+      "offset": 0,
+      "size": 8192,
+      "times": 3
+    }
+  },
+  "cases": [
+    {
+      "name": "Its own program",
+      "frames": 330,
+      "keys": [
+        {
+          "from": 130,
+          "to": 139,
+          "press": [
+            "Key 1"
+          ]
+        },
+        {
+          "from": 150,
+          "to": 159,
+          "press": [
+            "Key 2"
+          ]
+        },
+        {
+          "from": 170,
+          "to": 179,
+          "press": [
+            "Key 3"
+          ]
+        },
+        {
+          "from": 190,
+          "to": 199,
+          "press": [
+            "Key 4"
+          ]
+        },
+        {
+          "from": 210,
+          "to": 219,
+          "press": [
+            "Key 5"
+          ]
+        },
+        {
+          "from": 230,
+          "to": 239,
+          "press": [
+            "Key Left"
+          ]
+        },
+        {
+          "from": 250,
+          "to": 259,
+          "press": [
+            "Key Right"
+          ]
+        },
+        {
+          "from": 270,
+          "to": 279,
+          "press": [
+            "P1 Pen"
+          ]
+        },
+        {
+          "from": 290,
+          "to": 299,
+          "press": [
+            "Adjust Pen"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "MANGAJUKU TEST",
+          "PROCESSOR OK",
+          "TIMERS OK",
+          "SERIAL OK",
+          "NO DESIGN",
+          "BATTERIES OK",
+          "KEYS OK",
+          "PEN OK",
+          "SWITCH OK",
+          "END"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "8dcc944da3601eec",
+        "audio": "4dc7ed30eab628d9",
+        "memory": "8fdc0bc57eddaf37",
+        "lag_frames": 54
+      }
+    },
+    {
+      "name": "A design cartridge",
+      "media": {
+        "design": "design.bin"
+      },
+      "frames": 120,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "SERIAL OK",
+          "DESIGN OK"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "495018627c775106",
+        "audio": "4a4a8064a21bee89",
+        "memory": "74c10cef3f58209c",
+        "lag_frames": 15
+      }
+    },
+    {
+      "name": "A game with a design cartridge",
+      "media": {
+        "cartridge": "game.bin",
+        "design": "design.bin"
+      },
+      "frames": 60,
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "GAME CARTRIDGE",
+          "WINDOW OK",
+          "DESIGN OK",
+          "END"
+        ],
+        "unwanted": [
+          "FAIL"
+        ]
+      },
+      "digests": {
+        "video": "921d023ea0a4fd6a",
+        "audio": "8fac9b789bc18505",
+        "memory": "3a953de5b0411fe8",
+        "lag_frames": 60
+      }
+    }
+  ]
+}

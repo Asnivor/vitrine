@@ -2332,6 +2332,13 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
                     [](std::uint8_t byte, char c) { return byte == static_cast<std::uint8_t>(c); }) != data.end();
     return "~400mf(2,0)\n~2600mf(2,0)\n~900" + std::string(tests ? "systest1600" : "abcenix") + "\n";
   }
+  if (core == "gamecom") { // the console's menu, whose first press to the right goes to the cartridge
+    return "~800{P1 Right*8}~40{P1 A*8}";
+  }
+  if (core == "vmu") { // the date, which it asks for whenever its batteries were out, and then the second mode, the game
+    return "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}"
+           "~60{P1 Mode*12}~60{P1 A*12}";
+  }
   if (core == "cc40") { // ENTER puts the start's message away; the cartridge's list, and RUN starts its first program
     return "~150\n~60RUN \"DIR\"\n~150{Key RUN}";
   }

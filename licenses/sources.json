@@ -332,6 +332,17 @@
    ]
   },
   {
+   "name": "libevmu",
+   "address": "https://github.com/gyrovorbis/libevmu",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "d6f31e4ebc8cb897369e2626f23f65d568dcf874",
+     "date": "2026-12-06"
+    }
+   ]
+  },
+  {
    "name": "libresidfp",
    "address": "https://github.com/libsidplayfp/libresidfp",
    "licence": "GPL-2.0-or-later",
