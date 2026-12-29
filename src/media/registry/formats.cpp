@@ -17,6 +17,7 @@
 #include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
 #include "devices/storage/cartridge/ti99_rpk/rpk.h"
 #include "devices/storage/cartridge/timex_dck/dck.h"
+#include "devices/storage/drives/hp_amigo/hp150_disk.h"
 #include "devices/storage/floppy/formats/anadisk/anadisk.h"
 #include "devices/storage/floppy/formats/apridisk/apridisk.h"
 #include "devices/storage/floppy/formats/ccvf/ccvf.h"
@@ -543,6 +544,10 @@ const auto kFormats = std::to_array<Format>({
              // a LIF volume's label begins 80 00; an 82901's disk is 270336 bytes at most, or 286720 with its spare tracks
              return d.size() >= 2 && d[0] == 0x80 && d[1] == 0x00 && size % 256 == 0 && size <= 286720 ? kContents : kNo; },
            "it begins as a LIF volume and is no bigger than an HP 82901's disk"},
+    Format{"hp150", "HP 150 disk", Kind::Disk, "hpi img dsk lif", "hp150", [](Data d, std::uint64_t size) {
+             constexpr std::uint64_t kHardDisk = 14570496; // of a 9133XV
+             return devices::is_hp150_disk(d) && size % 256 == 0 && size <= kHardDisk ? kContents : kNo; },
+           "it begins as an MS-DOS disk of the HP 150"},
     Format{"abc", "Luxor ABC disk", Kind::Disk, "dsk img", "abc80 abc800", [](Data d, std::uint64_t size) {
              if (!devices::is_abc_disk_size(static_cast<std::size_t>(size))) {
                return kNo;

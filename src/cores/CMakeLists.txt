@@ -529,6 +529,7 @@ vitrine_target_defaults(vitrine_kc85)
 
 # Parts the newer cores are put together from (src/cores/shared/README.md).
 add_library(vitrine_cores_shared STATIC
+  shared/amigo_disk_slot.h
   shared/ascii_keyboard.cpp
   shared/ascii_keyboard.h
   shared/bus_domain.h
@@ -1086,7 +1087,6 @@ vitrine_target_defaults(vitrine_pyldin)
 
 # Hewlett-Packard's Series 80: the HP-85.
 add_library(vitrine_hp85 STATIC
-  hp85/disk_slot.h
   hp85/hp85.cpp
   hp85/hp85.h
   hp85/printer.h
@@ -2040,6 +2040,16 @@ add_library(vitrine_spc1000 STATIC
 target_link_libraries(vitrine_spc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_spc1000)
 
+add_library(vitrine_hp150 STATIC
+  hp150/hp150.cpp
+  hp150/hp150.h
+  hp150/keyboard.cpp
+  hp150/keyboard.h
+  hp150/video.cpp
+  hp150/video.h)
+target_link_libraries(vitrine_hp150 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_hp150)
+
 add_library(vitrine_advantage STATIC
   advantage/advantage.cpp
   advantage/advantage.h
@@ -2862,7 +2872,7 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PRIVATE vitrine_advantage vitrine_p2000c vitrine_pcengine)
+target_link_libraries(vitrine_cores PRIVATE vitrine_advantage vitrine_hp150 vitrine_p2000c vitrine_pcengine)
 add_library(vitrine_zx81 STATIC
   zx81/keyboard.cpp
   zx81/keyboard.h

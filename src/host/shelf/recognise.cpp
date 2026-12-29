@@ -7,6 +7,7 @@
 #include "devices/storage/cartridge/loopy/loopy_cartridge.h"
 #include "devices/storage/cartridge/mangajuku/mangajuku_cartridge.h"
 #include "devices/storage/cartridge/super_acan/super_acan_cartridge.h"
+#include "devices/storage/drives/hp_amigo/hp150_disk.h"
 #include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/mits_dsk/mits_dsk.h"
@@ -799,6 +800,9 @@ constexpr FolderWord kFolders[] = {
     {"dream 6800", "dream6800"},
     {"dream6800", "dream6800"},
     {"pyldin", "pyldin"},
+    {"hp-150", "hp150"},
+    {"hp150", "hp150"},
+    {"hp 150", "hp150"},
     {"hp-85", "hp85"},
     {"hp-86", "hp85", "hp86b"},
     {"hp86", "hp85", "hp86b"},
@@ -1300,6 +1304,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "dsk" && devices::is_mits_disk_size(size) && devices::is_mits_disk(d)) {
     return {"altair"};
+  }
+  if (devices::is_hp150_disk(d)) {
+    return {"hp150"};
   }
   if (ext == "nsi" && devices::starts_advantage(d)) {
     return {"advantage"};
@@ -1941,8 +1948,8 @@ const std::vector<ExtensionCores>& extensions() {
       {"ba", {"m100"}},
       {"asc", {"hx20"}},
       {"hti", {"hp85"}},
-      {"lif", {"hp85"}},
-      {"hpi", {"hp85"}},
+      {"lif", {"hp85", "hp150"}},
+      {"hpi", {"hp85", "hp150"}},
       {"co", {"m100"}},
       {"opk", {"psion2"}},
       {"op1", {"psion2"}},
@@ -2263,6 +2270,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
     constexpr std::uint8_t kJump = 0xC3;
     const bool small = start.size() >= kSystem + 3 && start[kSystem] == kJump && start[kSystem + 2] < 0x80;
     return small ? "iq151-disk-32k" : "iq151-disk";
+  }
+  if (core == "hp150") {
+    constexpr std::uint64_t kFloppyMost = 1024 * 1024;
+    return size > kFloppyMost ? "hp150-hard-disk" : "";
   }
   if (core == "p2000t" && ext != "cas" && ext != "wav" && ext != "csw" && ext != "rom" && size > 0x4000) {
     return starts(start, std::string_view("\xC3\x80\x36", 3)) ? "p2000m-cpm" : "p2000m-disk";

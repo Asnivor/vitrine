@@ -13,6 +13,7 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.
 - The North Star Advantage, an American desktop computer of 1981, with its CP/M, its graphics BASIC and its demonstrations.
+- The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
 - More consoles and handhelds of the 1990s: the Virtual Boy, WonderSwan, Neo Geo Pocket, Game.com, R-Zone, Mangajuku, Capcom's CPS Changer and the Dreamcast's Visual Memory.
 - The Philips P2000C, a Dutch portable with two processors, which runs CP/M.

@@ -959,7 +959,7 @@ Typist::Typist(emu::Core& core, std::string_view system)
   if ((system == "m100" && find("'") == kNone) || system == "spc1000" || system == "hx20" || apple ||
       system == "mbc55x" || system == "dmv" || system == "rainbow" || system == "swtpc" || system == "altair680" ||
       system == "horizon" || system == "cc40" || system == "ti74" || system == "pc1500" || system == "hp85" ||
-      system == "cromemco" || system == "abc1600" || system == "p2000c" || system == "pyldin" ||
+      system == "cromemco" || system == "abc1600" || system == "p2000c" || system == "hp150" || system == "pyldin" ||
       (system == "ql" && find("Left Shift") != kNone) || // the Thor's keyboard
       (system == "ibmpc" && find(":") != kNone)) {     // the ES-1840's
     learn_legends(core.service<emu::OnScreenKeyboard>());

@@ -163,7 +163,7 @@ By what was found, and by what one piece of work can share. Each line is about o
 | [ ] | GRiD Compass | good, with a gap | yes, imperfect (`grid1101` to `grid1139`) | part: the system's disks; little else was kept | not found | the 8086, 8087 |
 | [ ] | Fortune 32:16 | good, with a gap | yes, a skeleton in MAME (`fs3216`) | part: disk images among 95 files on Bitsavers, not opened | yes: 150 on Bitsavers | the 68000; Unix needs its own memory unit |
 | [ ] | Professional 350 | good, with a gap | not in MAME; the free emulator Xhomer has what it needs | yes: P/OS 3.2 and Venix 2, with Xhomer | yes: technical manual | the PDP-11 processor; its F-11 has a memory unit |
-| [ ] | HP 150 | good, with a gap | yes, local (28 December 2026): all but the keyboard's 8041A, which nobody has dumped; MAME's `hp150` driver is BSD-3 | yes: system disks and programs at the HP museum, 22 on archive.org | yes: technical manual | the 8088 |
+| [x] | HP 150 | **ready**: yes (`hp150`) | yes, local (28 December 2026): both models; the keyboard's 8041A was never dumped, and a stand-in of ours does its work | yes: 22 floppy disks and four hard disks from archive.org | yes: technical manual | MS-DOS 2.11 and 3.20, Windows 1.03, the touch screen; no printer, no serial mouse |
 | [ ] | Eagle | thin | yes for its PCs (`eagle1600`, `eaglepc2`, `eaglespirit`); none for the Eagle II | not found | yes: 18 on Bitsavers, service manual | the `ibmpc` core |
 
 ### Japan
