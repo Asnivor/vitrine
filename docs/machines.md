@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 307 systems, 1322 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 307 systems, 1324 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -159,7 +159,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Multitech | Micro-Professor MPF-I Plus | 1983 |  |
 | Myarc | Geneve 9640 | 1987 | Geneve 9640, Geneve 9640 with GenMod |
 | NABU | NABU PC | 1982 |  |
-| Nascom | Nascom | 1977 | Nascom 2, Nascom 1 |
+| Nascom | Nascom | 1977 | Nascom 2, Nascom 2 with CP/M, Nascom 1 |
 | National | National JR-100 | 1981 | National JR-100, Panasonic JR-100U |
 | National | National JR-200 | 1982 | National JR-200, Panasonic JR-200U |
 | National Semiconductor | National Adversary | 1976 |  |
@@ -195,7 +195,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Philips | :YES | 1985 |  |
 | Philips | CD-i | 1991 | Philips CD-i 220 (Europe, 50 Hz), Philips/Magnavox CD-i 200 (America, 60 Hz) |
 | Polycorp | Polycorp Poly | 1981 | Poly-1 (BASIC 3.4), Poly-1 (BASIC 2.3), Poly-2 (BASIC 3.1), Poly-2 (BASIC 3.0), Poly-1 development system |
-| PolyMorphic Systems | Poly-88 | 1976 |  |
+| PolyMorphic Systems | Poly-88 | 1976 | Poly-88, Poly-8813 |
 | Powertran | Powertran Cortex | 1982 |  |
 | Processor Technology | Sol-20 | 1976 |  |
 | Psion | Organiser | 1984 | Organiser II CM (1986), Organiser II XP (1986), Organiser II LA (1986), Organiser II LZ (1989), Organiser II LZ64 (1989), Organiser (1984) |

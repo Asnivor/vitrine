@@ -975,6 +975,14 @@ file can also be chosen by hand for any id.
 | `nascom.basic` | Nascom 8K BASIC ROM | **required** | no | `Nascom 8K BASIC (Microsoft)`, 8192, `c41669c2b6d6dea808741a2738426d97bccc9b07`, `5cb5197b`, ideal |
 | `nascom.nassys3` | Nascom 2 monitor ROM (Nas-Sys 3) | **required** | no | `Nas-Sys 3`, 2048, `d55dccec2d1da992a39c38b0b6d24e3809073513`, `6804e675`, ideal |
 | `nascom.nasbugt4` | Nascom 1 monitor ROM (NasBug T4) | **required** | no | `NasBug T4`, 2048, `00218652927afc6360c57e77d6a4fd32d4e34566`, `f391df68`, ideal |
+| `nascom.cpm32` | Nascom 2 CP/M boot ROM 3.2 | optional | no | `CP/M 2.2 boot, revision 3.2`, 2048, `d0958c231e5b121b6c4c97d03c76c207acf90f5a`, ideal |
+| `nascom.cpm21` | Nascom 2 CP/M boot ROM 2.1 | optional | no | `CP/M 2.2 boot, revision 2.1`, 2048, `60c8335f24798f8de7ad48a4cd03e56a60d87b63`, ideal |
+| `nascom.nasdos` | NAS-DOS (4K) | optional | no | `NAS-DOS 1.4`, 4096, `1d063d04be5024f128bd589e6edc066e9a63fc1b`, ideal |
+| `nascom.zeap` | ZEAP 2.1 assembler (4K) | optional | no | `ZEAP 2.1`, 4096, `e6dff4c30eecc9a5557395088d1d83776b9b4514`, ideal |
+| `nascom.nasdis` | Debug and Nas-Dis (4K) | optional | no | `Super-Debug 3.1 and Nas-Dis`, 4096, `545466ab12bcf2ab613d6aff90946efa319bd943`, ideal |
+| `nascom.naspen` | Naspen text editor (2K) | optional | no | `Naspen 1.0`, 2048, `6e69b3eb679f1b6c7363aa1b751f3b17aac284b1`, ideal |
+| `nascom.nasprint` | NAS-Print 80 (2K) | optional | no | `NAS-Print 80`, 2048, `9d4a912d7b4fda49690cb44ea317983cf12d6974`, ideal |
+| `nascom.sysex` | Sys-Ex (2K) | optional | no | `Sys-Ex`, 2048, `3e8b9dcd1f42db00a11f68cde2fbc43aa3498646`, ideal |
 | `nascom.nassys1` | Nascom 2 monitor ROM (Nas-Sys 1) | optional | no | `Nas-Sys 1`, 2048, `29da7d462ba3f569f70ed3ecd93b981f81c7adfa`, `b6300716`, ideal |
 | `nascom.nassys3a` | Nascom 2 monitor ROM (Nas-Sys 3, AVC) | optional | no | `Nas-Sys 3 (AVC)`, 2048, `7bfb574c1f8ce0f460a53b9a6c11c711aabccbb8`, `39d24a05`, ideal |
 | `nascom.nassys3n` | Nascom 2 monitor ROM (Nas-Sys 3, NET) | optional | no | `Nas-Sys 3 (NET)`, 2048, `dab81511925be36044b3e8b0ba26a0c717fe83ae`, `87ef62bb`, ideal |
@@ -1242,6 +1250,8 @@ file can also be chosen by hand for any id.
 | `amiga.a1000_boot` | Amiga 1000 boot ROM | optional | no | `252179-01, 252180-01`, 65536, `ba93b8b85ca0d83a68225cc33b95050d72d2fdd7`, `0b1ad2d0`, ideal<br>`8 KB dump`, 8192, `c87f9fada4ee4e69f3cca0c36193be822b9f5fe6`, `62f11c04`, ideal |
 | `amiga.a1000_boot_hi` | Amiga 1000 boot ROM, even bytes | optional | no | `252179-01`, 32768, `2155b4887f064c5e01e0a2ebb4a0cc2a3e88d9e8`, `76bd46ec`, ideal |
 | `amiga.a1000_boot_lo` | Amiga 1000 boot ROM, odd bytes | optional | no | `252180-01`, 32768, `2c307d02f10ad332a479b50767fd0463efc2844b`, `dd516b6d`, ideal |
+| `amiga.action_replay3` | Action Replay MK III ROM | optional | no | `3.17`, 262144, `0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62`, ideal<br>`3.09`, 262144, `3209f58954b73c1b9ab708fd581573d76027d26a`, ideal |
+| `amiga.action_replay2` | Action Replay MK II ROM | optional | no | `2.14`, 131072, `14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91`, ideal<br>`2.12`, 131072, `76c2900457badf22b742f0af48b78937e8b67694`, ideal<br>`2.05`, 131072, `9df22b1d3285b522c223697c83d144d04e961a4a`, ideal |
 | `amiga.whdload` | WHDLoad (C/WHDLoad), for WHDLoad packs | optional | no | `WHDLoad 20.1`, 162674, `72a7099df38d6decef6d7daab8f06fe8ab438d1f`, `1654051a`, ideal |
 | `amiga.whdload_rtb12` | Kickstart 1.2 relocation table for WHDLoad (skick346) | optional | no | `kick33180.A500.RTB`, 3882, `1d1c557f4a0f5ea88aeb96d68b09f41990340f70`, `c61d5663`, ideal |
 | `amiga.whdload_rtb13` | Kickstart 1.3 relocation table for WHDLoad (skick346) | optional | no | `kick34005.A500.RTB`, 4020, `209c109855f94c935439b60950d049527d2f2484`, `ae7a9ac7`, ideal |
@@ -4093,6 +4103,8 @@ file can also be chosen by hand for any id.
 | `poly88.monitor` | Monitor | **required** | no | `Poly-88 monitor 4.0`, 1024, `c6cf4b89bdde200813d34aab08150d5f3025ce33`, `0baa1a4c`, ideal |
 | `poly88.rom2` | Tiny BASIC, first ROM | optional | no | `Tiny BASIC 1`, 1024, `bc606c58ef5f046200bdf402eda66ec070464306`, `ec22740e`, ideal |
 | `poly88.rom3` | Tiny BASIC, second ROM | optional | no | `Tiny BASIC 2`, 1024, `eb6fb0356d2fb153111cfddf39eab10253cb4c53`, `f2619232`, ideal |
+| `poly88.disk1` | Poly-8813 disk system, first ROM | optional | no | `Poly-8813 disk system, 0400`, 1024, `228eb54b9f62649b3b674e9f1bf21f2981e12c03`, ideal |
+| `poly88.disk2` | Poly-8813 disk system, second ROM | optional | no | `Poly-8813 disk system, 0800`, 1024, `767f2111b4eb856a077b1b4afe9209aca3866e52`, ideal |
 | `poly88.characters` | Characters (MCM6571) | **required** | no | `MCM6571`, 2048, `7b9fee0c8ef2605b85d12b6d9fe8feb82418c63a`, `5a25144b`, ideal |
 
 ## Cromemco SCC (`cromemco`)

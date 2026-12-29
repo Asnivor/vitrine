@@ -25634,6 +25634,15 @@
      "media": "cassette"
     },
     {
+     "id": "Nascom 2 CP/M",
+     "name": "Nascom 2 with CP/M",
+     "processor": "Zilog Z80A, 4 MHz",
+     "video": "discrete logic",
+     "sound": "",
+     "memory": "62K",
+     "media": "5.25-inch disks, cassette"
+    },
+    {
      "id": "Nascom 1",
      "name": "Nascom 1",
      "processor": "Zilog Z80, 2 MHz",
@@ -25647,7 +25656,7 @@
     {
      "key": "monitor",
      "name": "Monitor ROM",
-     "about": "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1 (as MAME's BIOS choices).",
+     "about": "The monitor ROM: Nas-Sys 1/3/3A/3N for the Nascom 2, NasBug T1/T2/T4 or B-Bug for the Nascom 1, and the boot ROM for CP/M.",
      "default": "Nas-Sys 3",
      "options": [
       {
@@ -25665,6 +25674,14 @@
       {
        "id": "Nas-Sys 3 (NET)",
        "name": "Nas-Sys 3 (NET)"
+      },
+      {
+       "id": "CP/M 3.2",
+       "name": "CP/M boot 3.2"
+      },
+      {
+       "id": "CP/M 2.1",
+       "name": "CP/M boot 2.1"
       },
       {
        "id": "NasBug T4",
@@ -25706,6 +25723,88 @@
        "id": "48",
        "name": "48K"
       }
+     ],
+     "models": [
+      "Nascom 2",
+      "Nascom 1"
+     ]
+    },
+    {
+     "key": "disks",
+     "name": "Disk drives",
+     "about": "Lucas's floppy disk controller with two drives of 80 tracks. NAS-DOS, in ROM, is what uses them.",
+     "default": false,
+     "models": [
+      "Nascom 2"
+     ]
+    },
+    {
+     "key": "video_card",
+     "name": "Advanced Video Card",
+     "about": "Lucas Logic's colour graphics card: 392 by 256 dots in eight colours, or 784 in one. The Nascom's own picture goes through it to the monitor.",
+     "default": false,
+     "models": [
+      "Nascom 2",
+      "Nascom 2 CP/M"
+     ]
+    },
+    {
+     "key": "rom_d000",
+     "name": "ROM at D000",
+     "about": "What is in the sockets at D000: NAS-DOS for the disk drives, or an assembler.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "nasdos",
+       "name": "NAS-DOS"
+      },
+      {
+       "id": "zeap",
+       "name": "ZEAP 2.1, an assembler"
+      }
+     ],
+     "models": [
+      "Nascom 2"
+     ]
+    },
+    {
+     "key": "rom_c000",
+     "name": "Debug and Nas-Dis at C000",
+     "about": "A debugger and a disassembler, in ROM.",
+     "default": false,
+     "models": [
+      "Nascom 2"
+     ]
+    },
+    {
+     "key": "rom_b000",
+     "name": "ROM at B000",
+     "about": "What is in the sockets at B000.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "naspen",
+       "name": "Naspen, a text editor"
+      },
+      {
+       "id": "nasprint",
+       "name": "NAS-Print 80, for printers"
+      },
+      {
+       "id": "sysex",
+       "name": "Sys-Ex, more for the monitor"
+      }
+     ],
+     "models": [
+      "Nascom 2"
      ]
     },
     {
@@ -25801,6 +25900,102 @@
        "size": 2048,
        "sha1": "00218652927afc6360c57e77d6a4fd32d4e34566",
        "crc32": "f391df68"
+      }
+     ]
+    },
+    {
+     "id": "nascom.cpm32",
+     "about": "Nascom 2 CP/M boot ROM 3.2",
+     "required": false,
+     "files": [
+      {
+       "name": "CP/M 2.2 boot, revision 3.2",
+       "size": 2048,
+       "sha1": "d0958c231e5b121b6c4c97d03c76c207acf90f5a"
+      }
+     ]
+    },
+    {
+     "id": "nascom.cpm21",
+     "about": "Nascom 2 CP/M boot ROM 2.1",
+     "required": false,
+     "files": [
+      {
+       "name": "CP/M 2.2 boot, revision 2.1",
+       "size": 2048,
+       "sha1": "60c8335f24798f8de7ad48a4cd03e56a60d87b63"
+      }
+     ]
+    },
+    {
+     "id": "nascom.nasdos",
+     "about": "NAS-DOS (4K)",
+     "required": false,
+     "files": [
+      {
+       "name": "NAS-DOS 1.4",
+       "size": 4096,
+       "sha1": "1d063d04be5024f128bd589e6edc066e9a63fc1b"
+      }
+     ]
+    },
+    {
+     "id": "nascom.zeap",
+     "about": "ZEAP 2.1 assembler (4K)",
+     "required": false,
+     "files": [
+      {
+       "name": "ZEAP 2.1",
+       "size": 4096,
+       "sha1": "e6dff4c30eecc9a5557395088d1d83776b9b4514"
+      }
+     ]
+    },
+    {
+     "id": "nascom.nasdis",
+     "about": "Debug and Nas-Dis (4K)",
+     "required": false,
+     "files": [
+      {
+       "name": "Super-Debug 3.1 and Nas-Dis",
+       "size": 4096,
+       "sha1": "545466ab12bcf2ab613d6aff90946efa319bd943"
+      }
+     ]
+    },
+    {
+     "id": "nascom.naspen",
+     "about": "Naspen text editor (2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "Naspen 1.0",
+       "size": 2048,
+       "sha1": "6e69b3eb679f1b6c7363aa1b751f3b17aac284b1"
+      }
+     ]
+    },
+    {
+     "id": "nascom.nasprint",
+     "about": "NAS-Print 80 (2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "NAS-Print 80",
+       "size": 2048,
+       "sha1": "9d4a912d7b4fda49690cb44ea317983cf12d6974"
+      }
+     ]
+    },
+    {
+     "id": "nascom.sysex",
+     "about": "Sys-Ex (2K)",
+     "required": false,
+     "files": [
+      {
+       "name": "Sys-Ex",
+       "size": 2048,
+       "sha1": "3e8b9dcd1f42db00a11f68cde2fbc43aa3498646"
       }
      ]
     },
@@ -25959,6 +26154,86 @@
      "name": "Snapshot (.nas)",
      "extensions": [
       "nas"
+     ]
+    },
+    {
+     "id": "disk1",
+     "name": "Disk drive 0",
+     "extensions": [
+      "dsk",
+      "img",
+      "td0",
+      "imd",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "models": [
+      "Nascom 2 CP/M"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 1",
+     "extensions": [
+      "dsk",
+      "img",
+      "td0",
+      "imd",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "models": [
+      "Nascom 2 CP/M"
+     ]
+    },
+    {
+     "id": "disk3",
+     "name": "Disk drive 2",
+     "extensions": [
+      "dsk",
+      "img",
+      "td0",
+      "imd",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "models": [
+      "Nascom 2 CP/M"
+     ]
+    },
+    {
+     "id": "disk4",
+     "name": "Disk drive 3",
+     "extensions": [
+      "dsk",
+      "img",
+      "td0",
+      "imd",
+      "hfe",
+      "mfm",
+      "scp",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "models": [
+      "Nascom 2 CP/M"
      ]
     }
    ]
@@ -31331,6 +31606,32 @@
      ]
     },
     {
+     "key": "cartridge",
+     "name": "Cartridge",
+     "about": "Datel's Action Replay. Its button stops the program: look for cheats, save the game as it is, rip its pictures and music. The MK III works with Kickstart 1.3 and 2.04.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "ar3",
+       "name": "Action Replay MK III"
+      },
+      {
+       "id": "ar2",
+       "name": "Action Replay MK II"
+      }
+     ],
+     "group": "Expansions",
+     "models": [
+      "a500",
+      "a500plus",
+      "a2000"
+     ]
+    },
+    {
      "key": "zorro3_ram",
      "name": "Zorro III RAM",
      "about": "A 32-bit memory board in one of the A3000's Zorro III slots.",
@@ -32090,6 +32391,45 @@
      ]
     },
     {
+     "id": "amiga.action_replay3",
+     "about": "Action Replay MK III ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "3.17",
+       "size": 262144,
+       "sha1": "0439d6ccc2a0e5c2e83fcf2389dc4d4a440a4c62"
+      },
+      {
+       "name": "3.09",
+       "size": 262144,
+       "sha1": "3209f58954b73c1b9ab708fd581573d76027d26a"
+      }
+     ]
+    },
+    {
+     "id": "amiga.action_replay2",
+     "about": "Action Replay MK II ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "2.14",
+       "size": 131072,
+       "sha1": "14b1f5a69efb6f4e2331970e6ca0f33c0f04ac91"
+      },
+      {
+       "name": "2.12",
+       "size": 131072,
+       "sha1": "76c2900457badf22b742f0af48b78937e8b67694"
+      },
+      {
+       "name": "2.05",
+       "size": 131072,
+       "sha1": "9df22b1d3285b522c223697c83d144d04e961a4a"
+      }
+     ]
+    },
+    {
      "id": "amiga.whdload",
      "about": "WHDLoad (C/WHDLoad), for WHDLoad packs",
      "required": false,
@@ -32156,6 +32496,7 @@
     }
    ],
    "keys": {
+    "Freeze": "Page Down",
     "Key 0": "0",
     "Key 1": "1",
     "Key 2": "2",
@@ -82705,23 +83046,32 @@
    "system": "Poly-88",
    "maker": "PolyMorphic Systems",
    "year": 1976,
-   "about": "PolyMorphic's small S-100 computer: an 8080, a video board with its keyboard, a monitor and Tiny BASIC in ROM.",
+   "about": "PolyMorphic's S-100 computers: the small Poly-88 with a monitor and Tiny BASIC in ROM, and the Poly-8813 with its own disk system.",
    "models": [
     {
-     "id": "",
+     "id": "Poly-88",
      "name": "Poly-88",
      "processor": "Intel 8080A, 1.84 MHz",
      "video": "Video Terminal Interface: 64x16 characters or 128x48 blocks",
      "sound": "none",
      "memory": "512 bytes on the board, 16K to 48K on cards",
      "media": "cassette (byte and Polyphase), ROM"
+    },
+    {
+     "id": "Poly-8813",
+     "name": "Poly-8813",
+     "processor": "Intel 8080A, 1.84 MHz",
+     "video": "Video Terminal Interface: 64x16 characters or 128x48 blocks",
+     "sound": "none",
+     "memory": "512 bytes on the board, 16K to 56K on cards",
+     "media": "three 5.25-inch disk drives (hard sectors), cassette"
     }
    ],
    "machine_settings": [
     {
      "key": "ram",
      "name": "Memory",
-     "about": "RAM cards of 16K, from 2000.",
+     "about": "RAM cards, from 2000 up. The Poly-8813's system and its BASIC want 32K or more; the Poly-88's video board covers a kilobyte of 56K.",
      "default": "16",
      "options": [
       {
@@ -82735,6 +83085,10 @@
       {
        "id": "48",
        "name": "48K"
+      },
+      {
+       "id": "56",
+       "name": "56K"
       }
      ]
     }
@@ -82777,6 +83131,30 @@
        "size": 1024,
        "sha1": "eb6fb0356d2fb153111cfddf39eab10253cb4c53",
        "crc32": "f2619232"
+      }
+     ]
+    },
+    {
+     "id": "poly88.disk1",
+     "about": "Poly-8813 disk system, first ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "Poly-8813 disk system, 0400",
+       "size": 1024,
+       "sha1": "228eb54b9f62649b3b674e9f1bf21f2981e12c03"
+      }
+     ]
+    },
+    {
+     "id": "poly88.disk2",
+     "about": "Poly-8813 disk system, second ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "Poly-8813 disk system, 0800",
+       "size": 1024,
+       "sha1": "767f2111b4eb856a077b1b4afe9209aca3866e52"
       }
      ]
     },
@@ -82861,6 +83239,51 @@
      "typed": {
       "cas": "~60P\n"
      }
+    },
+    {
+     "id": "disk1",
+     "name": "Disk drive 1",
+     "extensions": [
+      "pm",
+      "pms"
+     ],
+     "typed": {
+      "pm": "~60P\n",
+      "pms": "~60P\n"
+     },
+     "models": [
+      "Poly-8813"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 2",
+     "extensions": [
+      "pm",
+      "pms"
+     ],
+     "typed": {
+      "pm": "~60P\n",
+      "pms": "~60P\n"
+     },
+     "models": [
+      "Poly-8813"
+     ]
+    },
+    {
+     "id": "disk3",
+     "name": "Disk drive 3",
+     "extensions": [
+      "pm",
+      "pms"
+     ],
+     "typed": {
+      "pm": "~60P\n",
+      "pms": "~60P\n"
+     },
+     "models": [
+      "Poly-8813"
+     ]
     }
    ]
   },
@@ -120859,6 +121282,17 @@
    ]
   },
   {
+   "id": "pm",
+   "name": "PM (PolyMorphic Systems)",
+   "extensions": [
+    "pm",
+    "pms"
+   ],
+   "machines": [
+    "poly88"
+   ]
+  },
+  {
    "id": "uze",
    "name": "Uzebox game",
    "extensions": [
@@ -121061,6 +121495,28 @@
    ],
    "machines": [
     "radio86rk"
+   ]
+  },
+  {
+   "id": "nasdos",
+   "name": "DSK (NAS-DOS)",
+   "extensions": [
+    "dsk",
+    "img"
+   ],
+   "machines": [
+    "nascom"
+   ]
+  },
+  {
+   "id": "nascomcpm",
+   "name": "DSK (Nascom CP/M)",
+   "extensions": [
+    "dsk",
+    "img"
+   ],
+   "machines": [
+    "nascom"
    ]
   },
   {
@@ -123152,6 +123608,26 @@
    ],
    "machines": [
     "zxspectrum"
+   ]
+  },
+  {
+   "id": "zx81col",
+   "name": "COL colours for a game (ZX81)",
+   "extensions": [
+    "col"
+   ],
+   "machines": [
+    "zx81"
+   ]
+  },
+  {
+   "id": "zx81chr",
+   "name": "CHR characters for a game (ZX81)",
+   "extensions": [
+    "chr"
+   ],
+   "machines": [
+    "zx81"
    ]
   },
   {
