@@ -5025,7 +5025,6 @@ The Pro, the default model, needs `24886009.bin`. The others belong to the other
 | `rc2014.rc_7.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy and RTC, 512K | optional | no | `rc_7.512k.rom`, 524288, `b9ee93215d69c185d5af511a1105ee06e6474ff2`, `57efe210`, ideal |
 | `rc2014.rc_8.512k` | RomWBW RC_Std 2.9.1-pre5 with WDC Floppy, PPIDE and RTC, 512K | optional | no | `rc_8.512k.rom`, 524288, `6e740224276b9d0ae32bb28095c8a8ccb47c38b5`, `38cc2dfc`, ideal |
 | `rc2014.rcz80_std_3_6_0` | RomWBW 3.6.0 RCZ80 standard, 512K | optional | no | `rcz80_std_3_6_0.rom`, 524288, `087b3094ab250946cacfb2af8ea146b670da39bd`, `87f2775f`, ideal |
-| `rc2014.rcz180_nat_std_3_6_0` | RomWBW 3.6.0 RCZ180 native, 512K (for the Z180 SC203, not the Z80) | optional | no | `rcz180_nat_std_3_6_0.rom`, 524288, `0b201b171770e3749c6e620c3ae0e38c67324c04`, `6f6138b4`, ideal |
 
 ## CERBERUS (`cerberus`)
 

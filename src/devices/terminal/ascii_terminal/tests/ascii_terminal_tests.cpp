@@ -227,7 +227,7 @@ TEST_CASE("Terminal: ANSI colours and attributes", "[terminal][ansi]") {
   bool saw_red = false;
   bool saw_default = false;
   for (std::size_t i = 0; i < pixels.size(); ++i) {
-    saw_red = saw_red || pixels[i] == 2;
+    saw_red = saw_red || pixels[i] == (2 | 0x00555555u); // bold: the bright red
     saw_default = saw_default || pixels[i] == 10;
   }
   CHECK(saw_red);

@@ -109,7 +109,6 @@ constexpr FactoryRom kFactoryRoms[] = {
     {"rc_7.512k", "rc2014.rc_7.512k", "RomWBW 2.9.1-pre5 RC_Std with WDC Floppy and RTC"},
     {"rc_8.512k", "rc2014.rc_8.512k", "RomWBW 2.9.1-pre5 RC_Std with WDC Floppy, PPIDE and RTC"},
     {"rcz80_std_3_6_0", "rc2014.rcz80_std_3_6_0", "RomWBW 3.6.0 RCZ80 standard"},
-    {"rcz180_nat_std_3_6_0", "rc2014.rcz180_nat_std_3_6_0", "RomWBW 3.6.0 RCZ180 native (not for the Z80)"},
 };
 
 const FactoryRom* find_rom(std::string_view value) {
@@ -220,9 +219,6 @@ constexpr FirmwareEntry kFirmware[] = {
     {"rc2014.rcz80_std_3_6_0",
      "RomWBW 3.6.0 RCZ80 standard, 512K",
      false, "087b3094ab250946cacfb2af8ea146b670da39bd", 524288, "rcz80_std_3_6_0.rom"},
-    {"rc2014.rcz180_nat_std_3_6_0",
-     "RomWBW 3.6.0 RCZ180 native, 512K (for the Z180 SC203, not the Z80)",
-     false, "0b201b171770e3749c6e620c3ae0e38c67324c04", 524288, "rcz180_nat_std_3_6_0.rom"},
 };
 
 std::vector<std::uint8_t> required_firmware(const CoreCreateParams& params, const std::string& id) {
