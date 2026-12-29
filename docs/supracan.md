@@ -25,7 +25,8 @@ MAME's driver @ db241df3f0 (BSD-3-Clause) was read beside it.
 begins with. The files have the bytes of each word changed over, but for the first 4K of the first sound ROM.
 
 **The UM6650.** Its ROM of sixteen bytes has been dumped (`umc6650.bin`) but isn't in the common set. Without it the core makes up a key: "UM", six noughts,
-" (C)" and the four sums that the console's ROM works out. That ROM compares nothing else. No game is known to look at the six.
+" (C)" and the four sums that the console's ROM works out. That ROM compares nothing else. In the dumped key the six say "C 1994", and its sums are what
+the core's arithmetic gives for its text. No game is known to look at the six.
 
 **Transfers.** Both kinds hold the 68000 from the end of the instruction that starts them; the beam, the timer and the sound go on meanwhile. On the
 console they take the bus after the present bus cycle.
@@ -42,4 +43,3 @@ console they take the bus after the present bus cycle.
 - When in a line the picture's registers and memory are read; here a line is drawn when it begins.
 - How long the timer's steps are in the modes A201h and A20Fh, and the waits of the sound's memory: Funacan's values, not measured.
 - A limit on the sprites in a line, and interlace, which Boom Zoo may ask for.
-- The real key of the UM6650.
