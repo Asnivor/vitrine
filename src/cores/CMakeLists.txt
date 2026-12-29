@@ -3886,3 +3886,21 @@ add_library(vitrine_svision STATIC
 target_link_libraries(vitrine_svision PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_svision)
 target_link_libraries(vitrine_cores PRIVATE vitrine_svision)
+
+add_library(vitrine_cerberus STATIC
+  cerberus/board.h
+  cerberus/cerberus.cpp
+  cerberus/cerberus.h
+  cerberus/cat.cpp
+  cerberus/cat.h
+  cerberus/video.cpp
+  cerberus/video.h
+  cerberus/media.cpp
+  cerberus/media.h
+  cerberus/keyboard.cpp
+  cerberus/keyboard.h
+  cerberus/programs.cpp
+  cerberus/programs.h)
+target_link_libraries(vitrine_cerberus PUBLIC vitrine::emu PRIVATE vitrine::devices)
+vitrine_target_defaults(vitrine_cerberus)
+target_link_libraries(vitrine_cores PRIVATE vitrine_cerberus)

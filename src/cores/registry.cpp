@@ -60,6 +60,7 @@
 #include "cores/boards/tec1.h"
 #include "cores/bondwell/bondwell.h"
 #include "cores/c128/c128.h"
+#include "cores/cerberus/cerberus.h"
 #include "cores/c16/c16.h"
 #include "cores/c64/c64.h"
 #include "cores/c65/c65.h"
@@ -473,6 +474,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &loopy_factory(),        &supracan_factory(),
        &pcfx_factory(),         &pippin_factory(),
        &saturn_factory(),
+       &cerberus_factory(),
        &jukebox_factory(),
       &testcore_factory(),
   });

@@ -1154,11 +1154,11 @@ const auto kFormats = std::to_array<Format>({
     Format{"chip8", "CHIP-8 program", Kind::Program, "ch8 c8 c8x", "vip telmac elf2 dream6800", nullptr, ""},
     Format{"srecord", "Motorola S-records (Altair 680)", Kind::Program, "s19", "altair680", nullptr, ""},
     Format{"cosmac", "CDP1802 program", Kind::Program, "hex ram cos", "vip elf2 telmac comx35 pecom tmc600", nullptr, ""},
-    Format{"prg", "PRG program (Commodore)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65", nullptr, ""},
+    Format{"prg", "PRG program (Commodore, or 6502 BASIC on the CERBERUS)", Kind::Program, "prg", "c64 c128 vic20 c16 pet cbm2 x16 kim1 sym1 aim65 c65 mega65 cerberus", nullptr, ""},
     Format{"agonbin", "MOS program (Agon Light)", Kind::Program, "bin", "agon", [](Data d, std::uint64_t) {
              return d.size() > 0x44 && starts(d.subspan(0x40), "MOS") && d[0x43] == 0 && d[0x44] <= 1 ? kSignature : kNo; },
            kHeader},
-    Format{"agonbas", "BASIC program (Agon Light)", Kind::Program, "bas bbc", "agon", nullptr, ""},
+    Format{"agonbas", "BBC BASIC program (Agon Light, CERBERUS)", Kind::Program, "bas bbc", "agon cerberus", nullptr, ""},
     Format{"exos", "program (Enterprise)", Kind::Program, "com bas", "enterprise",
            [](Data d, std::uint64_t size) {
              return d.size() > 16 && d[0] == 0 && (d[1] == 4 || d[1] == 5) && (d[2] | d[3]) != 0 && d[2] + d[3] * 256U + 16 <= size

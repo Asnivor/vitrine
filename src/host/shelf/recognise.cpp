@@ -946,6 +946,12 @@ constexpr FolderWord kFolders[] = {
     {"console8", "agon", "console8"},
     {"agon", "agon"},
     {"neo6502", "neo6502"},
+    {"cerberus 2100", "cerberus", "2100"},
+    {"cerberus2100", "cerberus", "2100"},
+    {"cerberus 2080", "cerberus", "2080"},
+    {"cerberus2080", "cerberus", "2080"},
+    {"cerberus", "cerberus"},
+    {"the byte attic cerberus", "cerberus"},
     {"commander x16", "x16"},
     {"commanderx16", "x16"},
     {"cx16", "x16"},
@@ -2054,7 +2060,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"juk", {"juku"}},
       {"aqx", {"aquariusplus"}},
       {"baq", {"aquariusplus"}},
-      {"bbc", {"agon"}},
+      {"bbc", {"agon", "cerberus"}},
       {"cx16", {"x16"}},
       {"basl", {"x16"}},
       {"x16", {"x16"}},    // AUTOBOOT.X16, which its KERNAL starts
@@ -2721,14 +2727,14 @@ Recognised by_tables(const std::filesystem::path& path, std::string_view name, s
                        !(runs_dos_alone(folder.core) && cores.front() == "ibmpc");
   const bool by_contents = !cores.empty();
   // A .bin or a .bas is anything, except where the folder is of a machine whose cartridges or programs are kept so.
-  constexpr std::array<std::string_view, 63> kKeptAsBin = {
+  constexpr std::array<std::string_view, 64> kKeptAsBin = {
       "gba", "pockstat", "supracan", "loopy", "vmu", "mangajuku", "gamecom", "ngp", "wonderswan", "vboy", "tutor", "z88", "psion3", "rx78", "vip",
       "elf2", "telmac", "astrocade", "apf", "videobrain", "nc100", "px8", "px4", "x07", "svision", "gamate",
       "pcengine", "cassvisn", "lk3000", "jaguar", "pico", "snes", "megaduck", "gamemaster", "atarilynx",
       "gameboy", "megadrive", "nes", "socrates", "videoart", "atari7800", "sms", "bbcbc", "gamepock", "ctvboy",
       "scv", "pv1000", "myvision", "atari2600", "vectrex", "atari5200", "arcadia", "coleco", "microvision",
       "selectagame", "advision", "vc4000", "odyssey2", "champion2711", "intellivision", "channelf", "studio2",
-      "sv8000"};
+      "sv8000", "cerberus"};
   // The single-board computers' programs are bytes or hex.
   constexpr std::array<std::string_view, 12> kBoards = {"uzebox", "et3400", "kim1", "sym1",  "aim65", "tec1",        "pmi80",
                                                         "lc80",   "mpf1", "mpf1p", "mk14",  "instructor50"};
