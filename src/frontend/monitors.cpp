@@ -550,6 +550,9 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "neo6502") {
     return find_bezel("vga14"); // its picture is VGA's, over HDMI
   }
+  if (core == "cerberus") {
+    return find_bezel("vga14"); // its only picture socket is VGA, at 640x480
+  }
   if (core == "x16") {
     // VERA's settings choose the socket: VGA to a computer monitor, which is what it starts with
     return find_bezel("vga14");

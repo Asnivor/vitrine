@@ -4990,3 +4990,14 @@ One ROM and the Cuda's program are needed; the other ROM versions are for the se
 | `pippin.rom10.u2` | Pippin ROM 1.0, chip 341s0252.u2 | optional | no | `341s0252.u2`, 1048576, `e29c764816755662693b25f1fb3c24faef4e9470`, `3d584419`, ideal |
 | `pippin.rom10.u1` | Pippin ROM 1.0, chip 341s0251.u1 | optional | no | `341s0251.u1`, 1048576, `2f63e215260a42fb7c5f2364682d5e8c0604646f`, `aaea2449`, ideal |
 | `pippin.cuda` | Cuda's program, version 2.40 | **required** | no | `341s0060.bin`, 4352, `972b3778146d9787b18c3a9874d505cf606b3e15`, `0f5e7b4a`, ideal |
+
+## CERBERUS (`cerberus`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
+|---|---|---|---|---|
+| `cerberus.chardefs` | Character definitions for CAT's screen (chardefs.bin) | **required** | yes | `chardefs.bin`, 2048, `5e0080b2c721277d654be1028f9f82e7fa10fd1d`, `6a9e2820`, ideal |
+| `cerberus.banner` | CAT's start-up picture (cerbicon.img) | **required** | yes | `cerbicon.img`, 874, `7bcc1457af3fd1aa53cc37d076bf5c1ae8a13c39`, `86cfc30d`, ideal |
+| `cerberus.basicz80` | BBC BASIC for the Z80 (basicz80.bin): CAT's basicz80 and CHAIN of a .bbc program | optional | yes | `basicz80.bin`, 16891, `0e440877b1e87e8b4312ea5e96b0818f1b61a98c`, `3c30bbd8`, ideal |
+| `cerberus.basic65` | The 6502 BASIC (basic65.bin): CAT's basic6502 and the .prg programs | optional | no | `basic65.bin`, 11670, `edf10c4bf6d0ca72783cb91d0cbf21e437db629b`, `92e73336`, ideal |
+| `cerberus.capitan` | The character set the 6502 BASIC loads (capitan.fnt) | optional | yes | `capitan.fnt`, 2048, `51554f99f8a712b7c17099a1b4074e3d328927c6`, `7a91196d`, ideal |
+| `cerberus.help` | The BIOS command list that help prints (help.txt) | optional | yes | `help.txt`, 586, `e01254a26d007dc3f7e571c61a054f4a8f33f774`, `27bb9737`, ideal |

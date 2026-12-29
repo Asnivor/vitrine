@@ -880,6 +880,26 @@
      "date": "2026-12-28"
     }
    ]
+  },
+  {
+   "name": "breakintoprogram/cerberus",
+   "address": "https://github.com/breakintoprogram/cerberus",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "fe34f7587e43e49838b209596e61c9dc61e3ba0f"
+    }
+   ]
+  },
+  {
+   "name": "TheByteAttic/CERBERUS2100",
+   "address": "https://github.com/TheByteAttic/CERBERUS2100",
+   "licence": "MIT",
+   "commits": [
+    {
+     "commit": "56328e71c75e352f5b624a84fc5a25493b8cf233"
+    }
+   ]
   }
  ]
 }
