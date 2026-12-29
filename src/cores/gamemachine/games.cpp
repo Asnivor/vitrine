@@ -156,7 +156,7 @@ Machine make_handheld() {
   constexpr const char* kUp = "Up, I, Keypad /, Pad1 Up, Pad1 LStickUp";
   constexpr const char* kDown = "Down, U, Keypad *, Pad1 Down, Pad1 LStickDown";
   constexpr std::array<std::array<Key, 4>, 6> kKeys = {{
-      {{{"Speedway", "1", "F1, Z, Pad1 LB", 7, kFirstKeys},
+      {{{"Speedway", "1", "F1, Z, Pad1 LT", 7, kFirstKeys},
         {"Brain Drain", "2", "X", 5, kFirstKeys},
         {"Black Jack", "3", "C, Pad1 RB", 4, kFirstKeys},
         {"Calculator", "4 C", "V", 6, kFirstKeys}}},

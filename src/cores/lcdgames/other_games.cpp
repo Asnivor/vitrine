@@ -1610,7 +1610,7 @@ using Chip = devices::Sm510Model;
                    .keys = {{"P1 Left", 1, 4},
                             {"P1 Right", 1, 1},
                             {"P1 Button 1", 1, 8, false, "Speed"},
-                            {"Start", 1, 2},
+                            {"Start Race", 1, 2, false, "Start"},
                             {"Game A", 2, 4},
                             {"Game B", 2, 2},
                             {"Time", 2, 1},

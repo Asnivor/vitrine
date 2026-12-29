@@ -123,7 +123,9 @@ private:
 
   [[nodiscard]] std::string new_name(std::string_view wanted, std::string_view but) const {
     std::string name;
+    bool cut = false;
     for (const char c : wanted) {
+      cut |= name.size() == kName;
       if (c > ' ' && c < 0x7F && c != ',' && name.size() < kName) { // a comma ends a name in its commands
         name.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
       }
@@ -134,6 +136,9 @@ private:
     const std::string stem = name;
     for (int n = 2; name != but && std::ranges::any_of(files_, [&](const auto& file) { return file.name == name; });
          ++n) {
+      if (!cut) {
+        throw std::runtime_error("there is a file called \"" + name + "\" on it already");
+      }
       const std::string number = std::to_string(n);
       name = stem.substr(0, kName - number.size()) + number;
     }

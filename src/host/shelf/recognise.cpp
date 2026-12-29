@@ -1270,6 +1270,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   if (starts(d, "C128 CARTRIDGE")) {
     return {"c128"};
   }
+  if (starts(d, "NEO\x01")) {
+    return {"neogeo"};
+  }
   if (starts(d, "\x03NEO")) {
     return {"neo6502"};
   }

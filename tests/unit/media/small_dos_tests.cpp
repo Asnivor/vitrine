@@ -320,7 +320,7 @@ TEST_CASE("Media: North Star DOS disks list and read their files", "[media]") {
   const auto list = files.list();
   REQUIRE(list.size() == 2);
   CHECK(list[0].name == "DOS");
-  CHECK(list[0].kind == "machine code");
+  CHECK(list[0].kind == "machine code 3400");
   CHECK(files.read(list[0]).bytes == Bytes(512, 0x31));
   CHECK(list[1].name == "NOTES");
   CHECK(list[1].kind == "BASIC");
@@ -362,6 +362,7 @@ TEST_CASE("Media: HP LIF disks list names, kinds, dates and free sectors", "[med
   put(d, 2 * 256 + 48, {0, 0, 0, 1});
   put(d, 2 * 256 + 52, {0, 0, 0, 0, 0, 0});
   put(d, 2 * 256 + 58, {0x80, 1});
+  put(d, 2 * 256 + 60, {0, 1, 0, 1}); // 256 bytes, in records of 256
   put(d, 2 * 256 + 74, {0xFF, 0xFF});
   put(d, 10 * 256, Bytes(512, 0x41));
   put(d, 12 * 256, Bytes(256, 0x42));
@@ -380,7 +381,7 @@ TEST_CASE("Media: HP LIF disks list names, kinds, dates and free sectors", "[med
   CHECK(list[0].date == "2026-12-23 12:34:56");
   CHECK(files.read(list[0]).bytes == Bytes(512, 0x41));
   CHECK(list[1].name == "DATA");
-  CHECK(list[1].kind == "HP-80 data");
+  CHECK(list[1].kind == "HP-80 data, records of 256");
   CHECK(files.read(list[1]).bytes == Bytes(256, 0x42));
 
   put(d, 2 * 256 + 26, {0, 0});
@@ -444,7 +445,7 @@ TEST_CASE("Media: a Sedoric disk lists and reads its chained files", "[media]") 
   CHECK(first.bytes[299] == 1);
 
   CHECK(list[1].name == "BYTES.BIN");
-  CHECK(list[1].kind == "machine code");
+  CHECK(list[1].kind == "machine code 1000");
   CHECK(list[1].size == 4);
   CHECK(files.read(list[1]).bytes == Bytes{'Z', 'Z', 'Z', 'Z'});
 

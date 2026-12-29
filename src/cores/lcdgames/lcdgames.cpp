@@ -185,6 +185,7 @@ constexpr Binding kBindings[] = {
     {"Compute", "Return, Pad1 A"},
     // the other makers' games
     {"Start", "Return, Pad1 Start"},
+    {"Start Race", "Return, Pad1 B"},
     {"Select", "Tab, Pad1 Back"},
     {"Pause", "Pause, Pad1 LB"},
     {"Sound", "M, Pad1 RB"},

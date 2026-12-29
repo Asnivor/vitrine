@@ -38,9 +38,9 @@ constexpr std::array<Contact, kContacts> kContactList = {
      {"Clear", "CLEAR", 0x88, "Keypad -, Backspace, Pad1 Back", "F, Pad2 Back"},
      {"0", "0", 0x48, "Keypad 0, 0, Pad1 RStick", "G, Pad2 RStick"},
      {"Enter", "ENTER", 0x28, "Keypad Enter, Return, Pad1 Start", "H, Pad2 Start"},
-     {"Left Action", "LEFT", 0x60, "Z, Pad1 X", "U, Pad2 X"},
-     {"Top Action", "TOP", 0xA0, "X, Space, Pad1 A", "O, Pad2 A"},
-     {"Right Action", "RIGHT", 0xC0, "C, Pad1 B", "P, Pad2 B"}}};
+     {"Left Action", "LEFT", 0x60, "Z, Keypad /, Pad1 X", "U, Pad2 X"},
+     {"Top Action", "TOP", 0xA0, "X, Space, Keypad *, Pad1 A", "O, Pad2 A"},
+     {"Right Action", "RIGHT", 0xC0, "C, Keypad +, Pad1 B", "P, Pad2 B"}}};
 constexpr std::size_t kPerRow = 3;
 
 // From up, clockwise.

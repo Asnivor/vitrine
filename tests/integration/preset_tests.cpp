@@ -81,6 +81,9 @@ TEST_CASE("A model whose parts name a flat display has a flat screen, and draws 
                         says("hd61830") || says("-segment") || says("panel") || says("fluorescent") ||
                         says("vector tube") || std::ranges::any_of(std::array{"led", "leds", "lamps", "lights"}, word);
       const bool tube_too = says("ttl"); // a NewBrain's one line stands beside its monitor
+      if (video == "none") {
+        continue; // nothing is drawn but the machine itself
+      }
       INFO(f->info().id << " " << name << ": " << video);
       CHECK(f->flat_screen(name) == (flat && !tube_too));
     }

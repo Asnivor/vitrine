@@ -539,7 +539,7 @@ TiGame make_volleyball() {
       key("P1 Net Middle", "I, Pad1 Y", 2, 2, 399, 764, 66, 66, "Net"),
       key("P1 Net Right", "O, Pad1 B", 2, 4, 475, 764, 66, 66, "Net"),
       key("P2 Serve", "Tab, Pad2 Start", 2, 8, 19, 838, 66, 66, "Serve", {198, 44, 38}, kWhite),
-      key("Score", "Return, Pad1 LStick", 1, 8, 95, 838, 66, 66, "Score"),
+      key("Show Score", "Return, Pad1 LStick", 1, 8, 95, 838, 66, 66, "Score"),
       key("P1 Serve", "Space, Pad1 Start", 3, 8, 475, 838, 66, 66, "Serve", {198, 44, 38}, kWhite),
   };
   game.switches = {

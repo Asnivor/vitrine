@@ -256,6 +256,8 @@ public:
     return kInfo;
   }
 
+  bool flat_screen(std::string_view /*model*/) const override { return true; }
+
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"gamemach", "Mostek MK3870 (F8), 2.1 MHz", "12 fluorescent digits", "555 timer, one voice", "64 bytes",

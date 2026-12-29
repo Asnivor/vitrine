@@ -94,7 +94,8 @@ std::string whole_comment(std::string_view text, std::size_t from) {
 TEST_CASE("Ported code names the commit or version that it came from", "[licences]") {
   const fs::path root = VITRINE_SOURCE_DIR;
   std::vector<std::string> known;
-  for (const auto& source : nlohmann::json::parse(read(root / "licenses/sources.json")).at("sources")) {
+  const auto list = nlohmann::json::parse(read(root / "licenses/sources.json"));
+  for (const auto& source : list.at("sources")) {
     CHECK_FALSE(source.at("licence").get<std::string>().empty());
     for (const auto& commit : source.value("commits", nlohmann::json::array())) {
       known.push_back(commit.at("commit"));
