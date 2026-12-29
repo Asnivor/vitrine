@@ -78,12 +78,12 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 25 LK-3000 (`lk3000`) | done (b599659): the calculator calculates; test ROM pinned |
 | No. 25 K-2-8 of 1981 (`k28o`) | done (b599659): digest pinned (2f62d43) |
 | No. 100 Neo Geo CD (`neogeocd`, 3 models) | done: test ROM and disc pinned; Puzzle Bobble and League Bowling play on all three (the front and the top loader wait for Start) |
-| No. 103 CPS Changer (`cpschanger`) | written, build asked for |
-| No. 110 Virtual Boy (`vboy`) | written, build asked for |
-| No. 124 WonderSwan, WonderSwan Color, SwanCrystal (`wonderswan`) | written, build asked for |
-| No. 121 Neo Geo Pocket, Neo Geo Pocket Color (`ngp`) | written, build asked for |
-| No. 118 Game.com (`gamecom`) | written, build asked for |
-| No. 107 R-Zone (`rzone`) | written |
+| No. 103 CPS Changer (`cpschanger`) | done, seen by eye 29 December |
+| No. 110 Virtual Boy (`vboy`) | done, seen by eye 29 December |
+| No. 124 WonderSwan, WonderSwan Color, SwanCrystal (`wonderswan`) | done, seen by eye 29 December |
+| No. 121 Neo Geo Pocket, Neo Geo Pocket Color (`ngp`) | done, seen by eye 29 December |
+| No. 118 Game.com (`gamecom`) | done, seen by eye 29 December |
+| No. 107 R-Zone (`rzone`) | done, seen by eye 29 December |
 | No. 74, 120 Game Boy, Pocket, Light, Color (`gameboy`, 4 models) | done (5faa45f) |
 
 Mattel's Football and its kin (`mfootb`, `autorace`, `misatk`, `mbaseb`, `gravity`) have a Rockwell B6100, not a TMS1000.

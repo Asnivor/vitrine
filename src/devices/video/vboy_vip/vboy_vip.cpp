@@ -128,7 +128,7 @@ void VboyVip::power_on() {
 
 void VboyVip::reset() {
   pending_ = enabled_ = 0;
-  display_control_ = 0;
+  display_control_ = kShows; // Space Squash waits for frames before it has asked for any
   shows_ = draws_ = drawing_ = too_slow_ = false;
   next_group_ = kGroups * 2;
   row_ = row_ends_ = row_started_ = 0;
@@ -338,7 +338,7 @@ void VboyVip::handle_event() {
 void VboyVip::begin_frame() {
   shows_ = (display_control_ & kShows) != 0 && (display_control_ & kSynchronous) != 0;
   next_group_ = 0;
-  if (shows_) {
+  if ((display_control_ & kShows) != 0) {
     ask(kFrameStarts);
   }
   if (game_frame_ < frame_repeat_) {

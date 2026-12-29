@@ -29,6 +29,9 @@ Two converters of eight bits can take the sound chip's place. A picture is 199 l
 **Power.** With its batteries in, the console waits for its power button. Vitrine presses that once for you. "Console Power" is the button: a press
 turns the console off, or on again.
 
+**The first start.** A console whose memory is empty asks for a language, colours for the older games and the date. "Owner's language" has answered that
+beforehand, by putting what the console's program would keep into the memory (6C7A, 6E95, 6F87, and a sum at 6C14); "Let the console ask" leaves it empty.
+
 **What is kept.** The 12K and 4K of RAM stay between runs, for each model by itself: the owner's language and the console's settings are in there. Games
 save into their cartridge's flash, of which we keep what they have changed.
 
@@ -51,7 +54,6 @@ own mixture and weren't measured.
 ## Open
 
 - The cable to a second console, the wireless unit, and the link to a Dreamcast.
-- The console asks for a language and the date when its memory is empty.
 - The registers B4 to B7 only keep what is written to them.
 - The batteries are always full.
 - How long a dot takes on the two panels is a guess.

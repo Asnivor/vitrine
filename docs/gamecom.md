@@ -29,6 +29,8 @@ covers what is below; smaller ones repeat.
 
 - `tests/roms/gamecom` has a stand-in for both ROMs and a cartridge.
 - `[gamecom]` runs the real ROMs and the local cartridges.
+- By eye, 29 December 2026: the console's menu and all 23 cartridges start, on both models; the pen opens the menu's
+  entries; with two cartridges in, the menu shows both labels.
 
 ## Open
 

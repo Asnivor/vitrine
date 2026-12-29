@@ -138,9 +138,9 @@
         }
       ],
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
+        "video": "8c753331c3927092",
+        "audio": "b14dc130194cdd18",
+        "memory": "48294ff22028803c",
         "lag_frames": 0
       }
     },
@@ -244,9 +244,9 @@
         }
       ],
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
+        "video": "7a18e2f43554385e",
+        "audio": "a1b7d42f2f67efdd",
+        "memory": "48294ff22028803c",
         "lag_frames": 0
       }
     },
@@ -266,10 +266,10 @@
         }
       ],
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "721c81c956693d00",
+        "audio": "2b1cc252ac2d67b5",
+        "memory": "c1945fd0c1f87c4b",
+        "lag_frames": 49
       }
     }
   ]

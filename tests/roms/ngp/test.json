@@ -16,7 +16,8 @@
     {
       "name": "Neo Geo Pocket",
       "sync": {
-        "model": "mono"
+        "model": "mono",
+        "language": "ask"
       },
       "media": {
         "cartridge": "cartridge.ngp"
@@ -98,16 +99,17 @@
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "7ab7ce5c74c3ab12",
+        "audio": "592b963c1bb5f80d",
+        "memory": "c9e2b483cc1f14a7",
+        "lag_frames": 21
       }
     },
     {
       "name": "Neo Geo Pocket Color",
       "sync": {
-        "model": "color"
+        "model": "color",
+        "language": "ask"
       },
       "media": {
         "cartridge": "cartridge.ngp"
@@ -189,16 +191,17 @@
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "864d79885e452bb4",
+        "audio": "592b963c1bb5f80d",
+        "memory": "c9e2b483cc1f14a7",
+        "lag_frames": 21
       }
     },
     {
       "name": "Without a cartridge",
       "sync": {
-        "model": "color"
+        "model": "color",
+        "language": "ask"
       },
       "frames": 260,
       "keys": [
@@ -277,10 +280,10 @@
         ]
       },
       "digests": {
-        "video": "",
-        "audio": "",
-        "memory": "",
-        "lag_frames": 0
+        "video": "4f1c497788e1f32f",
+        "audio": "5e974c8e76e488e8",
+        "memory": "ff8c9bf03ba98a81",
+        "lag_frames": 21
       }
     }
   ]

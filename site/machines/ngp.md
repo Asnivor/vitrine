@@ -10,7 +10,8 @@ Each console needs its own ROM, a file of 64K. Without it the machine doesn't st
 
 ## The first start
 
-A new console asks for your language and the date. Answer with the arrow keys and Z. It remembers the language from then on.
+A new console would ask for your language and the date. Vitrine has answered that already, in English. "Owner's language" in the settings changes it to
+Japanese, which some games go by. You can also let the console ask you itself: answer with the arrow keys and Z.
 
 Vitrine presses the power button for you when the machine starts. After that Backspace is the power button, so pressing it switches the console off. Press
 it again to switch it back on.

@@ -111,7 +111,9 @@ TEST_CASE("WonderSwan: the cartridges start and take their keys", "[wonderswan]"
       continue;
     }
     DYNAMIC_SECTION(entry.path().filename().string()) {
-      TestMachine machine("wonderswan", extension == ".ws" ? "wonderswan" : "color", kAtOnce);
+      // Dicing Knight has the older name, and on the older console only says that it wants the newer.
+      const bool older = extension == ".ws" && entry.path().stem() != "dicing";
+      TestMachine machine("wonderswan", older ? "wonderswan" : "color", kAtOnce);
       machine.insert_file("cartridge", entry.path());
       machine.run(500);
       const auto before = machine.picture();

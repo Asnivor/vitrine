@@ -37,10 +37,12 @@ TEST_CASE("R-Zone: the cartridges start, change and are heard", "[rzone]") {
       TestMachine machine("rzone", game);
       machine.run(120);
       machine.press({"Power On"}, 15, 60);
-      machine.press({"Start"}, 15, 0);
+      machine.press({"Start"}, 15, 100);
+      machine.press({"Start"}, 15, 0); // a fight begins only after its fighter has been chosen
       bool heard = false;
       std::vector<std::vector<bool>> seen;
       for (int second = 0; second < 10; ++second) {
+        machine.press({"P1 Button 1"}, 20, 0);
         for (int frame = 0; frame < 60; ++frame) {
           machine.run(1);
           const auto audio = machine.session().core().audio().samples;

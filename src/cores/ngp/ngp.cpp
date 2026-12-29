@@ -93,6 +93,7 @@ constexpr int kFrameClocks = K1ge::kLineClocks * K1ge::kLines;
 constexpr std::uint32_t kOpaque = 0xFF000000;
 constexpr std::size_t kBiosSize = 0x10000;
 constexpr std::uint32_t kBios = 0xFF0000;
+constexpr std::uint32_t kBeenOn = 0x6C7A; // two bytes; the console's program never leaves nought there
 constexpr std::uint32_t kRam = 0x4000, kSoundRam = 0x7000, kVideo = 0x8000, kVideoEnd = 0xC000;
 constexpr int kFirstYear = 1991; // of a clock with two digits
 constexpr int kLastYear = kFirstYear + 99;
@@ -169,6 +170,7 @@ public:
         !params.sync_settings.get_bool("boot_picture") && bios_[model.boot_picture] == kLoad) {
       bios_[model.boot_picture] = kReturn;
     }
+    prepare_memory(params.sync_settings.get_string("language"));
     clock_start_ = Calendar::from_text(params.sync_settings.get_string("clock_start")).value_or(Calendar{});
     if (clock_start_.year < kFirstYear || clock_start_.year > kLastYear) {
       throw std::runtime_error("The Neo Geo Pocket's clock setting must be a date and time from 1991: "
@@ -198,6 +200,9 @@ public:
   // ---- emu::Core ----
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     begin_frame(input);
+    if (std::exchange(starts_, false)) {
+      find_start();
+    }
     keys_ = 0;
     for (std::size_t index = 0; index < kContacts.size(); ++index) {
       keys_ = static_cast<std::uint8_t>(keys_ | (input.pressed(contacts_[index]) ? 1U << index : 0U));
@@ -255,6 +260,7 @@ public:
       archive.sync("nmi_wanted", nmi_wanted_);
       archive.sync("keys", keys_);
       archive.sync("power_pressed", power_pressed_);
+      archive.sync("starts", starts_);
       archive.sync("waking", waking_);
       archive.sync("woken", woken_);
       archive.sync("z80_runs", z80_runs_);
@@ -365,18 +371,41 @@ private:
   static constexpr int kZ80Clocks = 2;
 
   // ---- power ----
-  void power_on() override {
+  // What the console's program keeps of its owner's answers, so that it doesn't ask at the first start: the language,
+  // black and white for games without colours, no alarm, their sum, and that there are any.
+  void prepare_memory(const std::string& language) {
+    if (language == "ask") {
+      return;
+    }
+    const auto keep = [this](std::uint32_t address, std::uint8_t value) { first_ram_[address - kRam] = value; };
+    constexpr std::uint8_t kNoAlarm = 0xDC;
+    const std::uint8_t tongue = language == "english" ? 1 : 0;
+    keep(kBeenOn, 0xA5);
+    keep(kBeenOn + 1, 0xA5);
+    keep(0x6C24, 0x0A);
+    keep(0x6C25, kNoAlarm);
+    keep(0x6F87, tongue);
+    keep(0x6C14, static_cast<std::uint8_t>(kNoAlarm + tongue));
+    keep(0x6E95, 0x50);
+    keep(0x6E96, 0x4E);
+  }
+
+  // Not before the first frame: until then, the memory that the batteries have kept can come in.
+  void find_start() {
     constexpr std::size_t kStart = 0xFF00, kShutDown = 0xFE00;
-    constexpr std::size_t kBeenOn = 0x6C7A - kRam; // the console's program never leaves nought there
     constexpr std::uint32_t kStack = 0x6C00;
     constexpr unsigned kXsp = 0xFC;
-    const bool been_on = ram_[kBeenOn] != 0;
+    const bool been_on = ram_[kBeenOn - kRam] != 0;
     const std::size_t vector = been_on ? kShutDown : kStart;
     cpu_.power_on(bios_[vector] | static_cast<std::uint32_t>(bios_[vector + 1]) << 8 |
                   static_cast<std::uint32_t>(bios_[vector + 2]) << 16);
     if (been_on) { // it tidies up after a cartridge that was pulled out
       cpu_.set_reg(kXsp, kStack);
     }
+  }
+  void power_on() override {
+    starts_ = true;
+    find_start();
     chip_.power_on();
     video_.power_on();
     sound_.power_on();
@@ -423,7 +452,7 @@ private:
       cartridge_.insert(image);
       batteries_.add(sha1_hex(std::as_bytes(image)), cartridge_.data(), cartridge_.original());
     }
-    batteries_.add(std::string("console ") + model_.value, ram_);
+    batteries_.add(std::string("console ") + model_.value, ram_, first_ram_);
     cartridge_domain_.rebind(cartridge_.data());
   }
 
@@ -675,6 +704,7 @@ private:
   const Model& model_;
   std::vector<std::uint8_t> bios_;
   std::array<std::uint8_t, kVideo - kRam> ram_{};
+  std::array<std::uint8_t, kVideo - kRam> first_ram_{}; // before anyone has used the console
   Cartridge cartridge_;
   Cpu cpu_;
   Tmp95c061 chip_;
@@ -694,6 +724,7 @@ private:
 
   std::uint8_t keys_ = 0;
   bool power_pressed_ = false;
+  bool starts_ = false;     // with the next frame
   std::int32_t waking_ = 0; // lines for which we hold the power button
   bool woken_ = false;
   bool picture_done_ = false;
@@ -769,6 +800,10 @@ public:
       schema.add_enum("model", "Model",
                       "The Color plays everything. The first one shows greys, and most games for the Color play on it.",
                       "color", std::move(models));
+      schema.add_enum("language", "Owner's language",
+                      "What the console was told when it was new. Games for both languages go by it. With the last "
+                      "choice the console asks at its first start, for the date as well.",
+                      "english", {{"english", "English"}, {"japanese", "Japanese"}, {"ask", "Let the console ask"}});
       schema.add_bool("boot_picture", "Start-up picture", "The console shows its name before a game starts.", true);
       schema.add_string("clock_start", "Clock start",
                         "The date and time that the console's clock starts at, as YYYY-MM-DD HH:MM:SS, from the year "
