@@ -596,6 +596,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"X07", "NSC800 (Z80), 3.84 MHz; T6834", "120x32 LCD, 20x4 characters", "one-bit buzzer", "8K to 24K",

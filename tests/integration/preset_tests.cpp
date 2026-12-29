@@ -86,6 +86,7 @@ TEST_CASE("A model whose parts name a flat display has a flat screen, and draws 
       }
       INFO(f->info().id << " " << name << ": " << video);
       CHECK(f->flat_screen(name) == (flat && !tube_too));
+      CHECK((f->lcd_dots(name) == emu::LcdDots::None || f->flat_screen(name))); // a tube has no dots
     }
   }
 }

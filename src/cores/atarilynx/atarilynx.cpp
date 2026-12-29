@@ -562,6 +562,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Dark; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kVideo =
         "Suzy, which draws scaled sprites; liquid crystal display of 160 by 102 dots, 16 of "

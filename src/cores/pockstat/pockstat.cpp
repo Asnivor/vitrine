@@ -781,6 +781,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "ARM7TDMI, 63 kHz to 8 MHz", "liquid crystal display of 32 by 32 dots",
                                              "a converter that the program feeds", "2K, 128K of flash memory",

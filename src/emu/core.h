@@ -189,6 +189,12 @@ public:
     return false;
   }
 
+  // Whether each pixel of a model's picture is one dot of a liquid crystal panel, and what shows between the dots.
+  [[nodiscard]] virtual LcdDots lcd_dots(std::string_view model) const {
+    static_cast<void>(model);
+    return LcdDots::None;
+  }
+
   // Every core of a real machine has these.
   [[nodiscard]] virtual std::span<const ModelParts> parts() const { return {}; }
 

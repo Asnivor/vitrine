@@ -1148,6 +1148,9 @@ public:
   [[nodiscard]] bool flat_screen(std::string_view model) const override {
     return model == "portable" || model == "pb100";
   }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Light : emu::LcdDots::None;
+  }
   std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "Motorola 68000, 7.8 MHz", "Black and white, 512 x 342, from RAM", "Sound buffer in RAM, 6522 VIA", "128K",

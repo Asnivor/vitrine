@@ -63,4 +63,11 @@ struct AudioView {
   [[nodiscard]] std::size_t frames() const { return samples.size() / kAudioChannels; }
 };
 
+// The dots of a liquid crystal panel, as gaps between them show them.
+enum class LcdDots : std::uint8_t {
+  None,  // no such panel, or the picture's pixels are smaller than its dots
+  Light, // dark dots on a light ground, which shows between them
+  Dark,  // colour dots with black between them
+};
+
 } // namespace vitrine::emu

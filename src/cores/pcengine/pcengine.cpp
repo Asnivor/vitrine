@@ -1099,6 +1099,9 @@ public:
     return kParts;
   }
   bool flat_screen(std::string_view id) const override { return model_for(id).lcd; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Dark : emu::LcdDots::None;
+  }
   std::vector<MachinePreset> presets() const override { return model_presets(sync_schema()); }
   const SettingsSchema& sync_schema() const override {
     static const SettingsSchema kSchema = [] {

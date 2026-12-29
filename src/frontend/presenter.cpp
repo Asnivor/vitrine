@@ -357,6 +357,9 @@ void Presenter::upload(SDL_GPUCommandBuffer* cmd, const emu::VideoView& video) {
   src.pixels_per_row = static_cast<Uint32>(video.width);
   src.rows_per_layer = static_cast<Uint32>(video.height);
   line_rows_ = video.rows_per_line;
+  if (tube_.dots == emu::LcdDots::Light) {
+    find_ground(video);
+  }
   SDL_GPUTextureRegion region{};
   region.texture = picture_;
   region.w = static_cast<Uint32>(video.width);
@@ -520,6 +523,28 @@ void Presenter::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uin
   pass(cmd, target, true, sharp_to_swapchain_, blur_a_, quad, composite, nullptr, target_w, target_h);
 }
 
+// The brightest pixel. A darker picture changes the ground slowly, so that a dark scene keeps it.
+void Presenter::find_ground(const emu::VideoView& video) {
+  const auto light = [](std::uint32_t c) { return (c >> 16 & 0xFF) * 3 + (c >> 8 & 0xFF) * 6 + (c & 0xFF); };
+  std::uint32_t brightest = 0;
+  for (int y = 0; y < video.height; ++y) {
+    for (const std::uint32_t c : video.row(y)) {
+      if (light(c) > light(brightest)) {
+        brightest = c;
+      }
+    }
+  }
+  const std::array<float, 3> found{static_cast<float>(brightest >> 16 & 0xFF) / 255.0f,
+                                   static_cast<float>(brightest >> 8 & 0xFF) / 255.0f,
+                                   static_cast<float>(brightest & 0xFF) / 255.0f};
+  const auto sum = [](const std::array<float, 3>& c) { return c[0] + c[1] + c[2]; };
+  constexpr float kFollows = 0.01f;
+  const float part = sum(found) >= sum(ground_) ? 1.0f : kFollows;
+  for (std::size_t i = 0; i < ground_.size(); ++i) {
+    ground_[i] += (found[i] - ground_[i]) * part;
+  }
+}
+
 void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w,
                          std::uint32_t target_h, const Rect& r) {
   const auto tex_w = static_cast<float>(tex_w_);
@@ -542,6 +567,14 @@ void Presenter::draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std:
   u.scanlines = crt ? 0.3f : 0.0f;
   u.vignette = crt ? 0.3f : 0.0f;
   u.line_rows = static_cast<float>(std::max(line_rows_, 1));
+  // a panel's dots, in the CRT style only
+  if (style_ == Style::Crt && tube_.dots != emu::LcdDots::None) {
+    const bool on_light = tube_.dots == emu::LcdDots::Light;
+    u.corner_radius = 0;
+    u.dots = on_light ? 0.6f : 0.35f;
+    std::copy(ground_.begin(), ground_.end(), u.mask);
+    u.mask[3] = on_light ? 0.15f : 0.0f;
+  }
   // the bezel's tube: its phosphor mask, in the CRT style only
   if (crt && tube_.mask != BezelTube::None && tube_.triads_across > 0) {
     u.mask[0] = static_cast<float>(tube_.mask);

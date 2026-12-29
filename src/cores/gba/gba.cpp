@@ -494,6 +494,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Dark; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kProcessor = "ARM7TDMI, 16.78 MHz";
     static constexpr const char* kSound = "2 pulses, 4-bit samples and noise, and 2 channels of 8-bit samples, in stereo";

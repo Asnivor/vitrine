@@ -706,6 +706,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"", "NEC V30H, 7.68 MHz, in ASIC9", "LCD, 480 x 160, black and grey", "digital sound and a buzzer", "2 MB",

@@ -153,7 +153,8 @@ const emu::SettingsSchema& view_schema() {
                "Scale the picture by whole numbers only, for perfectly even pixels. Off: fill the window.", true);
     s.add_enum("picture_style", "Picture style",
                "Sharp: square pixels, as the machine made them. Rounded corners: the same, with a screen's rounded "
-               "corners. CRT: a gently curved screen with scanlines and darker edges.",
+               "corners. CRT: a gently curved screen with scanlines and darker edges. A machine with a liquid crystal "
+               "screen shows its dots instead.",
                "crt", {{"sharp", "Sharp"}, {"rounded", "Rounded corners"}, {"crt", "CRT"}});
     s.add_bool("tube_mask", "Phosphor mask",
                "In the CRT style, the tube's own phosphor pattern, faintly, where its bezel's monitor is known (its "
@@ -2026,8 +2027,9 @@ const BezelModel* App::bezel_model() const {
 // The monitor or TV the machine is plugged into, drawn or not (its tube's mask draws in the CRT style
 // either way).
 BezelTube App::machine_tube() const {
-  const bool flat = session_ && options_.bezel.empty() && flat_screen(session_->factory(), session_->sync_settings());
-  return screen_tube(machine_monitor(), flat, view_settings_.get_bool("tube_mask"));
+  const auto screen =
+      session_ && options_.bezel.empty() ? machine_screen(session_->factory(), session_->sync_settings()) : Screen{};
+  return screen_tube(machine_monitor(), screen, view_settings_.get_bool("tube_mask"));
 }
 
 const BezelModel* App::machine_monitor() const {

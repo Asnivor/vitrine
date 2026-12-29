@@ -379,6 +379,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kCpu = "Sharp SM8521 (SM8500), 5.5 MHz";
     static constexpr const char* kVideo = "in the processor's chip; liquid crystal display of 200 by 160 dots in 4 "

@@ -67,6 +67,9 @@ public:
     return kInfo;
   }
   [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "bw2"; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Light : emu::LcdDots::None;
+  }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {
         {"bw2", "Zilog Z80A, 4 MHz", "LCD of 640 by 200 dots (OKI MSM6255)", "None", "64K",

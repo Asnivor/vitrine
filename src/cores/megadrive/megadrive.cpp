@@ -1405,6 +1405,9 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view model) const override { return model == "nomad"; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Dark : emu::LcdDots::None;
+  }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static const std::vector<ModelParts> kParts = [] {
       std::vector<ModelParts> parts;

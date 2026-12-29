@@ -9,6 +9,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -62,7 +63,12 @@ public:
     bezel_fit_ = fit;
   }
   // The monitor's tube (its phosphor mask, for the CRT style), with or without its bezel drawn.
-  void set_tube(const BezelTube& tube) { tube_ = tube; }
+  void set_tube(const BezelTube& tube) {
+    if (tube.dots != tube_.dots) {
+      ground_ = {};
+    }
+    tube_ = tube;
+  }
   // Where the last draw put the case and the picture, if it drew a bezel (for the UI's lettering).
   [[nodiscard]] const std::optional<BezelLayout>& bezel_layout() const { return bezel_layout_; }
   // Where the picture, or the part of the case around it in the window, goes in a window of that
@@ -97,8 +103,9 @@ private:
     float scanlines;
     float vignette;
     float line_rows;
-    float unused;
-    float mask[4];  // the tube's mask: kind, triad pitch (output pixels), strength, unused
+    float dots;    // how far the gaps between a panel's dots show (0: no panel)
+    float mask[4]; // the tube's mask: kind, triad pitch (output pixels), strength, unused; a panel's ground: r, g, b,
+                   // and how dark a dot's shadow on it is
   };
 
   struct BezelUniforms {  // bezel.frag.hlsl's Params
@@ -115,6 +122,7 @@ private:
   void create_pipelines(SDL_GPUTextureFormat swapchain_format);
   void draw_bezel(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
                   const BezelLayout& layout);
+  void find_ground(const emu::VideoView& video);
   void draw_crt(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, std::uint32_t target_w, std::uint32_t target_h,
                 const Rect& r);
   void ensure_picture(int w, int h);
@@ -156,6 +164,7 @@ private:
   std::optional<Beam> beam_;
   SDL_GPUTransferBuffer* transfer_ = nullptr;
   int tex_w_ = 0, tex_h_ = 0;
+  std::array<float, 3> ground_{}; // a light panel's colour where no dot is dark (0 to 1): the brightest seen lately
   int line_rows_ = 1;  // the picture's rows a scanline takes (VideoView::rows_per_line)
   int virtual_w_ = 0, virtual_h_ = 0;
   bool has_frame_ = false;

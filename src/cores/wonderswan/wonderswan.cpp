@@ -413,6 +413,9 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return model == "color" || model == "crystal" ? emu::LcdDots::Dark : emu::LcdDots::Light;
+  }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kCpu = "NEC V30MZ, 3.072 MHz";
     static constexpr const char* kSound = "4 wave channels, of which one takes samples, one slides and one is noise";

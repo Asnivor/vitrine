@@ -241,6 +241,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr ModelParts kParts[] = {{"", "Sanyo LC86K87 (LC86000), 32 kHz",
                                              "liquid crystal display of 48 by 32 dots and four signs",

@@ -5,6 +5,7 @@
 
 #include "emu/types.h"
 #include "frontend/bezel.h"
+#include "frontend/monitors.h"
 #include "host/video/film_look.h"
 #include "window/program_files.h"
 
@@ -26,8 +27,8 @@ public:
   FilmedPicture(const FilmedPicture&) = delete;
   FilmedPicture& operator=(const FilmedPicture&) = delete;
 
-  // `monitor` is the machine's (null: it has none), and `flat` whether its screen is no tube (flat_screen()).
-  void set_look(const host::FilmLook& look, const BezelModel* monitor, bool flat);
+  // `monitor` is the machine's (null: it has none), `screen` what its screen is (machine_screen()).
+  void set_look(const host::FilmLook& look, const BezelModel* monitor, const Screen& screen);
   // The picture filmed, valid until the next call.
   [[nodiscard]] emu::VideoView film(const emu::VideoView& video);
 

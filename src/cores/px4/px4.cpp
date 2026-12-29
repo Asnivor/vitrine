@@ -737,6 +737,7 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view /*model*/) const override { return emu::LcdDots::Light; }
   [[nodiscard]] std::span<const emu::ModelParts> parts() const override {
     static constexpr emu::ModelParts kParts[] = {
         {"PX4", "Z80 (CMOS), 3.6864 MHz; uPD7508", "240x64 LCD, 40x8 characters", "one-bit loudspeaker", "64K",

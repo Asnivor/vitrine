@@ -849,6 +849,9 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view model) const override { return model.starts_with("gg"); }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return flat_screen(model) ? emu::LcdDots::Dark : emu::LcdDots::None;
+  }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kTones = "SN76489 in the video chip";
     static constexpr const char* kBoth = "SN76489 in the video chip, YM2413";

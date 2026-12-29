@@ -9,6 +9,7 @@ The first release. It has more than two hundred and fifty systems, the oldest fr
 
 - Most tapes, disks and cartridges load by themselves. You can also add a folder of games and start them from a list.
 - You can save states, rewind, go back through the session on a timeline, and record movies that replay exactly.
+- The picture looks like a CRT from the start, in the bezel of the machine's own monitor where Vitrine has one. Handhelds and portable computers show the dots of their liquid crystal screens instead. View > Picture style has plain pixels.
 - Video recording, either while playing or later from a movie, with the option of showing the machine's monitor in up to 4K.
 - More games start on the right machine without your help: VIC-20 games that need extra memory, TRS-80 disks that ask for the date, Aquarius machine code tapes, Enterprise tapes, Atari ST programs in folders, and protected BBC Micro and Electron tapes.
 - Archimedes and Risc PC disks start their game from the desktop, and the Sprinter starts its system from a floppy or a hard disk.

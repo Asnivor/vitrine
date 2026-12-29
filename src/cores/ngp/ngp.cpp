@@ -779,6 +779,9 @@ public:
   }
 
   [[nodiscard]] bool flat_screen(std::string_view /*model*/) const override { return true; }
+  [[nodiscard]] emu::LcdDots lcd_dots(std::string_view model) const override {
+    return model == "mono" ? emu::LcdDots::Light : emu::LcdDots::Dark;
+  }
   [[nodiscard]] std::span<const ModelParts> parts() const override {
     static constexpr const char* kCpu = "Toshiba TLCS-900/H, 6.144 MHz; Zilog Z80, 3.072 MHz, for the sound";
     static constexpr const char* kSound = "Toshiba T6W28: 3 square waves and noise in stereo; two 8-bit converters";

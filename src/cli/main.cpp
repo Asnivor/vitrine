@@ -1234,7 +1234,7 @@ std::function<emu::VideoView(const emu::VideoView&)> make_film(const Args& args,
   const auto film = std::make_shared<Film>();
   film->picture.set_look(
       look, frontend::machine_monitor(session.factory().info().id, session.sync_settings(), session.settings()),
-      frontend::flat_screen(session.factory(), session.sync_settings()));
+      frontend::machine_screen(session.factory(), session.sync_settings()));
   return [film](const emu::VideoView& video) { return film->picture.film(video); };
 #else
   (void)session;
