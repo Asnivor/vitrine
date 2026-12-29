@@ -96,6 +96,26 @@ TEST_CASE("Game Boy chip: a picture takes 70224 periods", "[game_boy]") {
   CHECK(std::abs(four - 4 * GameBoyChip::kTicksPerFrame) <= 24);
 }
 
+TEST_CASE("Game Boy chip: a pixel says which palette it is of", "[game_boy]") {
+  // The palettes, of which the second one of the objects is a shade darker, then the picture with objects.
+  Bench bench({0x3E, 0xE4, 0xE0, 0x47, 0xE0, 0x48, 0x3E, 0xE8, 0xE0, 0x49, 0x3E, 0x93, 0xE0, 0x40, 0x18, 0xFE});
+  for (std::size_t row = 0; row < 8; ++row) { // the second tile is full of colour 1
+    bench.chip->video_ram()[0x10 + row * 2] = 0xFF;
+  }
+  std::ranges::copy(std::array<std::uint8_t, 8>{16, 8, 1, 0, 16, 24, 1, 0x10}, bench.chip->oam().begin());
+  while (!bench.chip->take_picture()) {
+    bench.chip->step();
+  }
+  bench.chip->step();
+  while (!bench.chip->take_picture()) {
+    bench.chip->step();
+  }
+  const auto& picture = bench.chip->picture();
+  CHECK(picture[4] == (4 | 1));
+  CHECK(picture[12] == 0);
+  CHECK(picture[20] == (8 | 2));
+}
+
 TEST_CASE("Game Boy chip: the first program's end by model", "[game_boy]") {
   CHECK(Bench({0}).chip->reg(GameBoyChip::kAF) >> 8 == 0x01);
   CHECK(Bench({0}, GameBoyChip::Model::Pocket).chip->reg(GameBoyChip::kAF) >> 8 == 0xFF);

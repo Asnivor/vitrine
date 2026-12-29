@@ -518,7 +518,7 @@ void GameBoyChip::render_pixel() {
   }
   std::uint16_t out = 0;
   if (!is_color()) {
-    out = low16(color);
+    out = low16(color | (!in_front ? 0U : object.palette != 0 ? 8U : 4U));
   } else if (!video_palettes_blocked_) {
     const auto& palettes = in_front ? object_palettes_ : background_palettes_;
     const std::size_t at = (top.palette * 4U + color) * 2;

@@ -44,6 +44,8 @@ The arrow keys, X for A, Z for B, Return for START, Backspace for SELECT; or a g
 right stick, turn the console. Both sides of the cross at once count as neither.
 
 **Settings:** the slow panel (games that flicker to look transparent need it), the Color's colours as on its panel, the volume.
+The first Game Boy, the Pocket and the Light can have the colours that the Color gives older games (`palette`): by the game's title, or one of the
+twelve sets that the Color offers under its logo. The background and both palettes of objects each have their own four.
 
 ## Open
 

@@ -11,6 +11,7 @@
 #include <array>
 #include <filesystem>
 #include <initializer_list>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -170,4 +171,29 @@ TEST_CASE("Game Boy: the same after going back to a state", "[gameboy][determini
     machine.insert_file("cartridge", kColorGames / "tetrisdx.gbc");
     cores::testing::check_replay(machine, 1200, play);
   }
+}
+
+TEST_CASE("Game Boy: the Color's colours on the first one", "[gameboy]") {
+  const auto colors_with = [](const char* palette) {
+    TestMachine machine("gameboy", "dmg", {{"boot_rom", false}});
+    auto settings = machine.session().settings();
+    settings.set("palette", std::string(palette));
+    settings.set("slow_lcd", false);
+    machine.session().put_settings(settings);
+    machine.insert_file("cartridge", std::filesystem::path(VITRINE_SOURCE_DIR) / "tests/roms/gameboy/gameboy.bin");
+    std::set<std::uint32_t> seen;
+    for (int frame = 0; frame < 340; ++frame) {
+      machine.run(1);
+      const auto picture = machine.picture();
+      seen.insert(picture.begin(), picture.end());
+    }
+    return seen;
+  };
+  constexpr std::uint32_t kPanelLightest = 0xFFC6DE8C;
+  constexpr std::uint32_t kBackgroundPink = 0xFFFF8484;
+  CHECK(colors_with("panel").contains(kPanelLightest));
+  const auto red = colors_with("red");
+  CHECK_FALSE(red.contains(kPanelLightest));
+  CHECK(red.contains(kBackgroundPink));
+  CHECK(colors_with("game") == colors_with("dark_green")); // the ROM names no maker that the Color knows
 }

@@ -221,37 +221,51 @@ void GameBoyChip::skip_boot_rom() {
   boot_done_ = true;
 }
 
-void GameBoyChip::choose_compatible_palettes() {
+GameBoyChip::OldGameChoice GameBoyChip::old_game_choice() const {
   const auto at = [this](unsigned address) { return cartridge_->peek(low16(address)); };
-  unsigned sum = 0;
-  std::size_t combination = 0;
+  OldGameChoice choice;
   const std::uint8_t maker = at(kOldMaker);
-  const bool nintendo = maker == 1 || (maker == 0x33 && at(kNewMaker) == '0' && at(kNewMaker + 1) == '1');
-  if (nintendo) {
-    for (unsigned letter = 0; letter < kTitleSize; ++letter) {
-      sum += at(kTitle + letter);
-    }
-    for (std::size_t index = 0; index < kTitlePalettes.size(); ++index) {
-      if (kTitlePalettes[index].sum == low8(sum) &&
-          (index < kFirstWithLetter ||
-           static_cast<std::uint8_t>(kFourthLetters[index - kFirstWithLetter]) == at(kTitle + 3))) {
-        combination = kTitlePalettes[index].combination;
-        break;
-      }
+  if (maker != 1 && (maker != 0x33 || at(kNewMaker) != '0' || at(kNewMaker + 1) != '1')) {
+    return choice; // not Nintendo's
+  }
+  for (unsigned letter = 0; letter < kTitleSize; ++letter) {
+    choice.title_sum += at(kTitle + letter);
+  }
+  for (std::size_t index = 0; index < kTitlePalettes.size(); ++index) {
+    if (kTitlePalettes[index].sum == low8(choice.title_sum) &&
+        (index < kFirstWithLetter ||
+         static_cast<std::uint8_t>(kFourthLetters[index - kFirstWithLetter]) == at(kTitle + 3))) {
+      choice.combination = kTitlePalettes[index].combination;
+      break;
     }
   }
-  const auto put = [](std::array<std::uint8_t, 0x40>& palettes, std::size_t palette, std::size_t from) {
-    for (std::size_t color = 0; color < 4; ++color) {
-      const std::uint16_t value = kPaletteColors[from + color];
-      palettes[palette * 8 + color * 2] = low8(value);
-      palettes[palette * 8 + color * 2 + 1] = low8(value >> 8U);
-    }
-  };
+  return choice;
+}
+
+GameBoyChip::OldGameColors GameBoyChip::old_game_colors(unsigned combination) {
   const auto& chosen = kPaletteCombinations[combination];
-  put(object_palettes_, 0, chosen[0]);
-  put(object_palettes_, 1, chosen[1]);
-  put(background_palettes_, 0, chosen[2]);
-  r_ = {0x1180, static_cast<std::uint16_t>(low8(sum) << 8), 0x0008, 0x007C, 0xFFFE, kEntry};
+  OldGameColors colors{};
+  for (std::size_t color = 0; color < 4; ++color) {
+    colors[color] = kPaletteColors[chosen[2] + color];
+    colors[4 + color] = kPaletteColors[chosen[0] + color];
+    colors[8 + color] = kPaletteColors[chosen[1] + color];
+  }
+  return colors;
+}
+
+void GameBoyChip::choose_compatible_palettes() {
+  const OldGameChoice choice = old_game_choice();
+  const OldGameColors colors = old_game_colors(choice.combination);
+  const auto put = [](std::array<std::uint8_t, 0x40>& palettes, std::size_t to, std::uint16_t value) {
+    palettes[to * 2] = low8(value);
+    palettes[to * 2 + 1] = low8(value >> 8U);
+  };
+  for (std::size_t color = 0; color < 4; ++color) {
+    put(background_palettes_, color, colors[color]);
+    put(object_palettes_, color, colors[4 + color]);
+    put(object_palettes_, 4 + color, colors[8 + color]);
+  }
+  r_ = {0x1180, static_cast<std::uint16_t>(low8(choice.title_sum) << 8), 0x0008, 0x007C, 0xFFFE, kEntry};
 }
 
 // ---- state ----

@@ -117,6 +117,27 @@ unsigned square_root(unsigned value) { // the nearest
   return value - root * root > root ? root + 1 : root;
 }
 
+// The colours that the Color offers for an older game, and what is held under its logo to have them.
+struct Palette {
+  const char* value;
+  const char* name;
+  std::uint8_t combination;
+};
+constexpr const char* kOwnPanel = "panel";
+constexpr const char* kByGame = "game";
+constexpr std::array<Palette, 12> kPalettes = {{{"brown", "Brown (Up)", 5},
+                                                {"red", "Red (Up and A)", 43},
+                                                {"dark_brown", "Dark brown (Up and B)", 28},
+                                                {"blue", "Blue (Left)", 48},
+                                                {"dark_blue", "Dark blue (Left and A)", 40},
+                                                {"grey", "Grey (Left and B)", 7},
+                                                {"pastel", "Pastel (Down)", 8},
+                                                {"orange", "Orange (Down and A)", 3},
+                                                {"yellow", "Yellow (Down and B)", 49},
+                                                {"green", "Green (Right)", 1},
+                                                {"dark_green", "Dark green (Right and A)", 0},
+                                                {"reverse", "Reversed (Right and B)", 6}}};
+
 // What the Color's panel makes of fifteen bits: a curve for each colour, and some of the blue in the green.
 std::vector<std::uint32_t> panel_colors(bool as_on_panel) {
   constexpr unsigned kLevels = 32;
@@ -219,7 +240,9 @@ public:
   void put_settings(const SettingsValues& settings) override {
     chip_.set_volume(static_cast<int>(settings.get_int("volume")));
     slow_ = settings.get_bool("slow_lcd");
-    colors_ = panel_colors(settings.get_bool("panel_colors"));
+    colors_ = panel_colors(model_.chip == Chip::Model::Color && settings.get_bool("panel_colors"));
+    palette_ = settings.get_string("palette");
+    choose_shades();
   }
 
   void sync_state(StateArchive& archive) override {
@@ -253,6 +276,7 @@ private:
         batteries_.insert(sha1_hex(std::as_bytes(image)), cartridge_.battery_memory());
       }
     }
+    choose_shades();
     cartridge_domain_.rebind(cartridge_.rom());
     cartridge_ram_domain_.rebind(cartridge_.battery_memory());
   }
@@ -308,7 +332,26 @@ private:
       constexpr std::uint16_t kWhite = 0x7FFF;
       return colors_[value == Chip::kPanelOff ? kWhite : value & kWhite];
     }
-    return model_.greys[value == Chip::kPanelOff ? model_.greys.size() - 1 : value & 3U];
+    return value == Chip::kPanelOff ? panel_off_ : shades_[value % shades_.size()];
+  }
+  // What the first Game Boys show: the panel's own greys, or the Color's colours for an older game.
+  void choose_shades() {
+    if (model_.chip == Chip::Model::Color) {
+      return;
+    }
+    if (palette_ == kOwnPanel) {
+      for (std::size_t at = 0; at < shades_.size(); ++at) {
+        shades_[at] = model_.greys[at & 3U];
+      }
+      panel_off_ = model_.greys.back();
+      return;
+    }
+    const auto chosen =
+        std::ranges::find_if(kPalettes, [&](const Palette& each) { return palette_ == each.value; });
+    const Chip::OldGameColors colors =
+        chosen == kPalettes.end() ? chip_.old_game_colors() : Chip::old_game_colors(chosen->combination);
+    std::ranges::transform(colors, shades_.begin(), [&](std::uint16_t color) { return colors_[color]; });
+    panel_off_ = shades_.front();
   }
   void draw() {
     const auto& picture = chip_.picture();
@@ -323,6 +366,9 @@ private:
   Chip chip_;
   CartridgeBatteries batteries_{"GameBoy-cartridges"};
   std::vector<std::uint32_t> colors_; // of the Color's fifteen bits
+  std::string palette_ = kOwnPanel;
+  std::array<std::uint32_t, 16> shades_{}; // the background's, the first objects' and the second objects'
+  std::uint32_t panel_off_ = kOpaque;
   std::vector<std::uint32_t> pixels_;
   std::array<std::size_t, kButtons.size()> buttons_{};
   std::array<std::size_t, 2> tilt_{};
@@ -412,6 +458,17 @@ public:
                       "The Game Boy Color's panel is paler than a monitor, and its games are drawn for it. Off shows "
                       "the numbers as they are.",
                       true);
+      std::vector<SettingOption> palettes = {{kOwnPanel, "The panel's own"},
+                                             {kByGame, "As the Color chooses for the game"}};
+      for (const Palette& palette : kPalettes) {
+        palettes.push_back({palette.value, palette.name});
+      }
+      schema.add_enum(
+          "palette", "Colours",
+          "The Game Boy Color gives older games colours, by their title or by the buttons held at the start. "
+          "This gives the other models the same ones.",
+          kOwnPanel, std::move(palettes));
+      schema.for_models({"dmg", "pocket", "light"});
       schema.add_int("volume", "Volume", "", 75, 0, 100);
       return schema;
     }();

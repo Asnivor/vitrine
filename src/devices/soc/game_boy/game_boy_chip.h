@@ -40,8 +40,8 @@ public:
   static constexpr int kWidth = 160;
   static constexpr int kHeight = 144;
   static constexpr int kTicksPerFrame = 70'224 * 2;
-  // A pixel is one of four greys, 0 the lightest, or on the Color fifteen bits, red the lowest. The panel shows this
-  // one while it is off.
+  // A pixel is one of four greys, 0 the lightest, with four or eight added where it is an object's of the first or the
+  // second palette. On the Color it is fifteen bits, red the lowest. The panel shows this one while it is off.
   static constexpr std::uint16_t kPanelOff = 0x8000;
 
   enum Key : std::uint8_t { kRight, kLeft, kUp, kDown, kA, kB, kSelect, kStart };
@@ -92,6 +92,11 @@ public:
   void set_keys(unsigned held);          // a bit for each Key
   void set_button_lines(unsigned lines); // the four of them, from a partner; nought is a pressed button
   [[nodiscard]] bool take_polled();
+  // The Color's fifteen bits for an older game: four each for the background and both palettes of objects. Without a
+  // `combination` the Color chooses by the game's title.
+  using OldGameColors = std::array<std::uint16_t, 12>;
+  [[nodiscard]] static OldGameColors old_game_colors(unsigned combination);
+  [[nodiscard]] OldGameColors old_game_colors() const { return old_game_colors(old_game_choice().combination); }
   [[nodiscard]] bool take_picture(); // whether a picture has been completed since
   [[nodiscard]] const std::array<std::uint16_t, kWidth * kHeight>& picture() const { return shown_; }
 
@@ -414,6 +419,11 @@ private:
   void fill_memories(std::uint32_t seed);
   void skip_boot_rom();
   void choose_compatible_palettes();
+  struct OldGameChoice {
+    unsigned combination = 0;
+    unsigned title_sum = 0;
+  };
+  [[nodiscard]] OldGameChoice old_game_choice() const;
 
   void sync_processor(emu::StateArchive& archive);
   void sync_video(emu::StateArchive& archive);
