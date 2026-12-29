@@ -49,6 +49,7 @@
 #include "devices/storage/floppy/media/gcr_disk.h"
 #include "devices/storage/hard_disk/profile/profile_image.h"
 #include "devices/storage/harddisk/chd/chd_disk.h"
+#include "devices/storage/memory_card/vmu/vmu_flash.h"
 #include "devices/storage/optical/laserdisc/laser_disc.h"
 #include "devices/storage/program/amsdos/amsdos.h"
 #include "devices/storage/program/apple1/apple1_program.h"
@@ -871,6 +872,16 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "NEO\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"cps", "CPS Changer cartridge", Kind::Cartridge, "cps", "cpschanger", [](Data d, std::uint64_t) {
              return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
+    Format{"vms", "Visual Memory game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
+             return devices::vmu_file(d, size) == devices::VmuFile::Game ? kContents : kNo; }, "its header holds together"},
+    Format{"dci", "Visual Memory game with its directory entry", Kind::Program, "dci", "vmu",
+           [](Data d, std::uint64_t size) {
+             return devices::vmu_file(d, size) == devices::VmuFile::Entry ? kContents : kNo; }, kHeader},
+    Format{"vmuflash", "Visual Memory's flash memory", Kind::Cartridge, "vmu dcm bin", "vmu",
+           [](Data d, std::uint64_t size) {
+             const auto kind = devices::vmu_file(d, size);
+             return kind == devices::VmuFile::Flash || kind == devices::VmuFile::TurnedFlash ? kContents : kNo; },
+           "its root block holds together"},
     Format{"mangajuku", "Denshi Mangajuku cartridge", Kind::Cartridge, "bin", "mangajuku", [](Data d, std::uint64_t size) {
              return devices::mangajuku_cartridge(d, size) != devices::MangajukuCartridge::None ? kContents : kNo; }, kRomMark},
     Format{"cassvisn", "Cassette Vision cartridge", Kind::Cartridge, "bin", "cassvisn", [](Data d, std::uint64_t size) {

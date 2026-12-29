@@ -1,0 +1,99 @@
+{
+  "core": "vmu",
+  "firmware": {
+    "vmu.bios": {
+      "file": "vmu.bin",
+      "offset": 0,
+      "size": 4096,
+      "times": 16
+    }
+  },
+  "cases": [
+    {
+      "name": "Visual Memory",
+      "media": {
+        "flash": "game.vms"
+      },
+      "frames": 240,
+      "keys": [
+        {
+          "from": 60,
+          "to": 67,
+          "press": [
+            "P1 Up"
+          ]
+        },
+        {
+          "from": 72,
+          "to": 79,
+          "press": [
+            "P1 Down"
+          ]
+        },
+        {
+          "from": 84,
+          "to": 91,
+          "press": [
+            "P1 Left"
+          ]
+        },
+        {
+          "from": 96,
+          "to": 103,
+          "press": [
+            "P1 Right"
+          ]
+        },
+        {
+          "from": 108,
+          "to": 115,
+          "press": [
+            "P1 A"
+          ]
+        },
+        {
+          "from": 120,
+          "to": 127,
+          "press": [
+            "P1 B"
+          ]
+        },
+        {
+          "from": 132,
+          "to": 139,
+          "press": [
+            "P1 Mode"
+          ]
+        },
+        {
+          "from": 144,
+          "to": 151,
+          "press": [
+            "P1 Sleep"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "Work RAM",
+        "wanted": [
+          "CPU OK",
+          "TIM OK",
+          "MEM OK",
+          "ROM OK",
+          "KEY OK",
+          "GAME OK",
+          "END OK"
+        ],
+        "unwanted": [
+          "FAILED"
+        ]
+      },
+      "digests": {
+        "video": "",
+        "audio": "",
+        "memory": "",
+        "lag_frames": 0
+      }
+    }
+  ]
+}

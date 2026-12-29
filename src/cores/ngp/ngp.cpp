@@ -388,6 +388,9 @@ private:
     keep(0x6C14, static_cast<std::uint8_t>(kNoAlarm + tongue));
     keep(0x6E95, 0x50);
     keep(0x6E96, 0x4E);
+    if (model_.kind != K1geKind::K1ge) {
+      keep(0x6F91, 0x10); // there are colours, for games to look at: only a first start writes it
+    }
   }
 
   // Not before the first frame: until then, the memory that the batteries have kept can come in.

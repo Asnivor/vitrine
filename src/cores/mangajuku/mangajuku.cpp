@@ -162,14 +162,17 @@ public:
     }
   }
   std::uint8_t h8_328_pins(unsigned port) {
-    constexpr unsigned kSwitch = 0x04, kNoDesign = 0x40;
+    constexpr unsigned kSwitch = 0x04, kBatteriesLow = 0x10, kNoDesign = 0x40;
     if (port == 5) {
       polled_ = true;
       return static_cast<std::uint8_t>(adjusting_ ? 0xFF & ~kSwitch : 0xFF);
     }
-    // Port 7 also says that the batteries are good (bit 4), that no light arrives (5) and that the gate array is ready
-    // (7).
-    return static_cast<std::uint8_t>(port == 7 && !design().empty() ? 0xFF & ~kNoDesign : 0xFF);
+    if (port != 7) {
+      return 0xFF;
+    }
+    // Low bits: the batteries are good, and there is a design cartridge. High ones: no light arrives (5), and the gate
+    // array is ready (7).
+    return static_cast<std::uint8_t>(0xFF & ~(kBatteriesLow | (design().empty() ? 0U : kNoDesign)));
   }
   // The pen joins two films. One is put between the poles at a time, and the other feels where.
   std::uint8_t h8_328_analog(unsigned channel) {

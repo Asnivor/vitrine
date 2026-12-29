@@ -4765,3 +4765,19 @@ The ROM inside the processor, with the drawing program.
 | `mangajuku.internal` | `h8_328_hd6433288f8_l04.ic1` (24K, MAME's set `bdesignm`) | `b958b0bc27f18b7dda4fe852b3fd070a66586edb` | yes |
 
 Not to be had freely: files of one's own go into `userdata/firmware/mangajuku/`.
+
+## Visual Memory (`vmu`)
+
+The chip's ROM of 64K, from MAME's set `svmu`. One English one is needed; a Japanese one only for the setting Language.
+
+| Id | File | SHA-1 | Needed |
+|---|---|---|---|
+| `vmu.bios` | `en1005-19991026-315-6208-05.bin` | `6242320d705c156f8369969d6caa8c737f01e4f3` | one of the two |
+| | `en1005-19990428-315-6124-07.bin` | `4a7bfd1b8eb599d87883312df0bb48e0edd13034` | |
+| `vmu.bios_japan` | `jp1005-19991026-315-6208-04.bin` | `6cc2fbf4a67770988922117c300d006aa20899ac` | no |
+| | `jp1005-19981209-315-6124-05.bin` | `fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1` | |
+| | `jp1004-19980930-315-6208-01.bin` | `dc2fa2963138a1049a43f7f36439ad0a416ee8b4` | |
+| | `jp1002-19980604-315-6124-03.bin` | `9ee7c87d7b033235e0b315a0b421e70deb547c7a` | |
+| | `jp1001-19980528-315-6124-02.bin` | `688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c` | |
+
+Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.

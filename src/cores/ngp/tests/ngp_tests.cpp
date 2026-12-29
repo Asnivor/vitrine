@@ -108,10 +108,13 @@ TEST_CASE("Neo Geo Pocket: the console asks only if it is to", "[ngp]") {
   told.run(1200); // no cartridge: its own menu
   asks.run(1200);
   CHECK(told.rows_changed(asks.picture()) > 8);
-  constexpr std::uint16_t kLanguage = 0x2F87, kAsks = 0x2F83;
+  constexpr std::uint16_t kLanguage = 0x2F87, kAsks = 0x2F83, kColours = 0x2F91;
   CHECK(told.peek(kLanguage, "RAM") == 1);
   CHECK((told.peek(kAsks, "RAM") & 0x10) == 0);
   CHECK((asks.peek(kAsks, "RAM") & 0x10) != 0);
+  // Games look here for a console with colours, and only a first start writes it.
+  CHECK(told.peek(kColours, "RAM") == 0x10);
+  CHECK(asks.peek(kColours, "RAM") == 0x10);
 }
 
 TEST_CASE("Neo Geo Pocket: the cartridges start and take their keys", "[ngp]") {

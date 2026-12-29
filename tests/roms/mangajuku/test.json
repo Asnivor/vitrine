@@ -85,69 +85,8 @@
           "TIMERS OK",
           "SERIAL OK",
           "NO DESIGN",
-          "        {
-          "from": 130,
-          "to": 139,
-          "press": [
-            "Key 1"
-          ]
-        },
-        {
-          "from": 150,
-          "to": 159,
-          "press": [
-            "Key 2"
-          ]
-        },
-        {
-          "from": 170,
-          "to": 179,
-          "press": [
-            "Key 3"
-          ]
-        },
-        {
-          "from": 190,
-          "to": 199,
-          "press": [
-            "Key 4"
-          ]
-        },
-        {
-          "from": 210,
-          "to": 219,
-          "press": [
-            "Key 5"
-          ]
-        },
-        {
-          "from": 230,
-          "to": 239,
-          "press": [
-            "Key Left"
-          ]
-        },
-        {
-          "from": 250,
-          "to": 259,
-          "press": [
-            "Key Right"
-          ]
-        },
-        {
-          "from": 270,
-          "to": 279,
-          "press": [
-            "P1 Pen"
-          ]
-        },
-        {
-          "from": 290,
-          "to": 299,
-          "press": [
-            "Adjust Pen"
-          ]
-        } OK",
+          "BATTERIES OK",
+          "KEYS OK",
           "PEN OK",
           "SWITCH OK",
           "END"

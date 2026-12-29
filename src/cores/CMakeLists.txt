@@ -1478,6 +1478,13 @@ add_library(vitrine_mangajuku STATIC
 target_link_libraries(vitrine_mangajuku PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_mangajuku)
 
+add_library(vitrine_vmu STATIC
+  vmu/vmu.cpp
+  vmu/vmu.h
+)
+target_link_libraries(vitrine_vmu PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_vmu)
+
 add_library(vitrine_neogeocd STATIC
   neogeocd/drive.cpp
   neogeocd/drive.h
@@ -3285,6 +3292,7 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_ngp
                                             vitrine_gamecom
                                             vitrine_mangajuku
+                                            vitrine_vmu
                                             vitrine_snes
                                             vitrine_cdi)
 target_link_libraries(vitrine_cores PRIVATE vitrine_pk8000)

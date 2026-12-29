@@ -191,6 +191,14 @@ start:
 .without:
         jsr print
 
+; ---- the batteries ----
+        mov.w #battery_ok, r1
+        btst #4, @$FFBE:8               ; low if they are good
+        beq .good
+        mov.w #battery_bad, r1
+.good:
+        jsr print
+
 ; ---- a tone ----
         mov.b #$06, r0l
         mov.b r0l, @$FFC9:8
@@ -203,7 +211,7 @@ start:
         mov.w #touch, r1
         jsr print
         mov.b #0, r5h                   ; keys seen
-        sub.w r6, r6                    ; whether the pen was in the middle
+        sub.w r6, r6                    ; the pen was in the middle: 1, and 2 when that is said
 look:
         mov.b #$09, r0l
         mov.b r0l, @$FFBB:8
@@ -228,6 +236,8 @@ look:
         bne switch
         cmp.b #124, r3l                 ; column 80
         bne switch
+        mov.b r6l, r6l                  ; only once
+        bne switch
         mov.b #1, r6l
         bra switch
 left:
@@ -249,11 +259,11 @@ switch:
         jsr print
         mov.b #0, r5h
 .no_keys:
-        mov.b r6l, r6l
-        beq .no_pen
+        cmp.b #1, r6l
+        bne .no_pen
         mov.w #pen_ok, r1
         jsr print
-        mov.b #0, r6l
+        mov.b #2, r6l
 .no_pen:
         btst #2, @$FFBA:8
         bne look
@@ -295,6 +305,8 @@ timer_bad:      db "TIMERS FAIL", 0
 serial_ok:      db "SERIAL OK", 0
 serial_bad:     db "SERIAL FAIL", 0
 no_design:      db "NO DESIGN", 0
+battery_ok:     db "BATTERIES OK", 0
+battery_bad:    db "BATTERIES FAIL", 0
 touch:          db "TOUCH THE PANEL", 0
 keys_ok:        db "KEYS OK", 0
 pen_ok:         db "PEN OK", 0

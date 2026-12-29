@@ -30,7 +30,7 @@ Two converters of eight bits can take the sound chip's place. A picture is 199 l
 turns the console off, or on again.
 
 **The first start.** A console whose memory is empty asks for a language, colours for the older games and the date. "Owner's language" has answered that
-beforehand, by putting what the console's program would keep into the memory (6C7A, 6E95, 6F87, and a sum at 6C14); "Let the console ask" leaves it empty.
+beforehand, by putting what the console's program would keep into the memory (6C7A, 6E95, 6F87, a sum at 6C14, and on the colour console 10h at 6F91, by which games know it); "Let the console ask" leaves it empty.
 
 **What is kept.** The 12K and 4K of RAM stay between runs, for each model by itself: the owner's language and the console's settings are in there. Games
 save into their cartridge's flash, of which we keep what they have changed.

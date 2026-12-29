@@ -61,6 +61,8 @@ add_library(vitrine_devices STATIC
   storage/optical/mitsumi_cd/mitsumi_cd.h
   storage/memory_card/ds6417/ds6417.cpp
   storage/memory_card/ds6417/ds6417.h
+  storage/memory_card/vmu/vmu_flash.cpp
+  storage/memory_card/vmu/vmu_flash.h
   sound/dspp/dspp.cpp
   sound/dspp/dspp.h
   sound/sega315_5641/sega315_5641.cpp
@@ -469,6 +471,7 @@ add_library(vitrine_devices STATIC
   soc/aswan/aswan_video.cpp
   soc/aswan/aswan_video.h
   soc/h8_328/h8_328.h
+  soc/lc8670/lc8670.h
   soc/sm8521/sm8521.h
   soc/sm8521/sm8521_sound.cpp
   soc/sm8521/sm8521_sound.h
@@ -1095,6 +1098,9 @@ target_sources(vitrine_devices PRIVATE
   cpu/h8300/h8300.h
   cpu/h8300/h8300_disassembler.cpp
   cpu/h8300/h8300_disassembler.h
+  cpu/lc86k/lc86k.h
+  cpu/lc86k/lc86k_disassembler.cpp
+  cpu/lc86k/lc86k_disassembler.h
   cpu/sm8500/sm8500.h
   cpu/sm8500/sm8500_disassembler.cpp
   cpu/sm8500/sm8500_disassembler.h
@@ -1665,6 +1671,8 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/rtc/s3511/tests/s3511_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/aswan/tests/aswan_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tlcs900h/tests/tlcs900h_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/lc86k/tests/lc86k_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/lc8670/tests/lc8670_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/sm8500/tests/sm8500_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/h8300/tests/h8300_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/soc/h8_328/tests/h8_328_tests.cpp
@@ -1700,6 +1708,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/lc8951/tests/lc8951_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/mitsumi_cd/tests/mitsumi_cd_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/ds6417/tests/ds6417_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/memory_card/vmu/tests/vmu_flash_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/sega315_5641/tests/sega315_5641_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/i8259/tests/i8259_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuts/tests/cuts_interface_tests.cpp

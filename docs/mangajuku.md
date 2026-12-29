@@ -27,7 +27,7 @@ processor comes from Hitachi's manuals.
 
 The programs keep further pictures in the RAM and copy them, never moving the display's start.
 
-Port 7: bits 0 to 3 are the touch panel, 4 the batteries (high is good), 5 the infrared receiver, 6 is low with a design
+Port 7: bits 0 to 3 are the touch panel, 4 the batteries (low is good), 5 the infrared receiver, 6 is low with a design
 cartridge, 7 is high when the RAM can be used. Port 6, bits 0 to 3, puts the two films between the poles: 9 for across,
 read by channels 2 and 3, and 6 for down, read by channels 0 and 1. The programs add the two. Port 5, bit 2, is the
 switch that asks for the pen to be adjusted. The first byte timer sounds at 1.95 kHz; the second one makes 37.7 kHz for

@@ -42,15 +42,18 @@ void insert_set(TestMachine& machine, const std::string& name) {
   machine.insert("cartridge", std::move(files[0].data), files[0].name);
 }
 
-Bytes make_cps(Game game, std::initializer_list<std::uint8_t> sizes) {
+// Each part is full of its own number, from 1.
+Bytes make_cps(Game game, std::initializer_list<std::size_t> sizes) {
   Bytes image(CpsFile::kHeadSize);
   std::ranges::copy(CpsFile::kMagic, image.begin());
   image[5] = static_cast<std::uint8_t>(game);
   std::size_t at = 16;
-  for (const std::uint8_t size : sizes) {
-    image[at] = size;
+  std::uint8_t part = 0;
+  for (const std::size_t size : sizes) {
+    image[at] = static_cast<std::uint8_t>(size & 0xFF);
+    image[at + 1] = static_cast<std::uint8_t>(size >> 8 & 0xFF);
     at += 4;
-    image.insert(image.end(), size, size);
+    image.insert(image.end(), size, ++part);
   }
   return image;
 }
@@ -58,12 +61,13 @@ Bytes make_cps(Game game, std::initializer_list<std::uint8_t> sizes) {
 } // namespace
 
 TEST_CASE("CPS Changer: a file says what is on the board", "[cpschanger]") {
-  const Bytes image = make_cps(Game::FinalFight, {8, 4, 2, 64});
+  const Bytes image = make_cps(Game::FinalFight, {8, 0x8000, 3, 64});
   const CpsFile file = CpsFile::parse(image);
   CHECK(file.game == Game::FinalFight);
   CHECK(file.program.size() == 8);
-  CHECK(file.sound_program[0] == 4);
-  CHECK(file.samples.size() == 2);
+  CHECK(file.sound_program.size() == 0x8000);
+  CHECK(file.sound_program[0] == 2);
+  CHECK(file.samples.size() == 3);
   CHECK(file.graphics.size() == 64);
 
   Bytes wrong = image;

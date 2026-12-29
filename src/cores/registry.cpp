@@ -277,6 +277,7 @@
 #include "cores/videobrain/videobrain.h"
 #include "cores/vip/vip.h"
 #include "cores/vis/vis.h"
+#include "cores/vmu/vmu.h"
 #include "cores/vtech/vtech.h"
 #include "cores/x07/x07.h"
 #include "cores/x1/x1.h"
@@ -447,6 +448,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
       &ngp_factory(),
       &gamecom_factory(),
       &mangajuku_factory(),
+      &vmu_factory(),
       &neogeocd_factory(),     &snes_factory(),
       &cdi_factory(),
       &abc1600_factory(),      &jukebox_factory(),
