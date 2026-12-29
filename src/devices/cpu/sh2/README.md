@@ -34,6 +34,8 @@ An access outside takes as long as the Link says.
 `step()` does one instruction, with the one after a jump. The instruction after `ldc`, `sts` and the like comes before
 any interrupt, as on the chip.
 
+`raise_nmi()` is the line that nothing can mask; the Saturn's manager pulls it for its reset button.
+
 ## Open
 
 - The breakpoint unit only keeps its registers. The watchdog can't reset the processor.
@@ -41,6 +43,6 @@ any interrupt, as on the chip.
 - A cache that is switched to two ways keeps the lines that it had.
 - An instruction whose value lies near it (`mov.l @(disp,pc)`) counts from the jump's target if it follows a jump, as on
   the chip.
-- The 32X shows neither of them in the debugger. `cores/shared/sh_debug.h` is ready for it.
+- The 32X shows neither of them in the debugger. `cores/shared/sh_debug.h` is ready for it; the Saturn shows its first.
 
 Tests: `tests/sh7604_tests.cpp`, and `tests/roms/megadrive/mega32x.asm`, which has two of them at work.
