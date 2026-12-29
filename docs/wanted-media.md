@@ -14,7 +14,7 @@ SHA-1.
 | Machine | What | Why |
 |---|---|---|
 | HP-87 | its system ROMs | not in MAME's sets; twenty option ROMs of the HP-85 and HP-87 are here (28 December 2026); the HP-85 and HP-86B are built |
-| North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the boot ROMs, revisions A and B, are here with a disassembly (github.com/k0x2e/nsci-advantageroms, 181161d), so the machine can be built without it |
+| North Star Advantage | the keyboard and drive controller's program, `advantage_8035_rom.bin` (`e2ba0f7d426bf4441c2dc19a3d5dbc52c2834ea4`) | the machine is built (29 December 2026) with a stand-in of ours, which passes North Star's own tests; the real program would settle its timing |
 | FM R-50 | its ROMs | not found |
 | NEC PC-8201A | the American machine's ROM | the one here (`pc8201rom.rom`, MAME's) is a German machine's, and T-Word and The Ultimate ROM II refuse it. They start on the PC-8201 |
 | Atari ST Book | its own TOS: 256K, version 2.08 (or 2.06 of an early machine) | never dumped, says MAME; the ordinary TOS 2.06 isn't it. Its start-up code, ROM disk and registers are listed at github.com/sarnau/AtariSTRomListings, without GEMDOS, VDI, AES and desktop |

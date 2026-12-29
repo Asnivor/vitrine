@@ -642,7 +642,7 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   if (core == "altair" || core == "swtpc" || core == "altair680" || core == "horizon" || core == "cromemco") {
     return nullptr; // the terminal's screen is built into it
   }
-  if (core == "heathkit") {
+  if (core == "heathkit" || core == "advantage") {
     return nullptr; // the screen is built into the machine
   }
   if (core == "sol20") {

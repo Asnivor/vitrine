@@ -1953,6 +1953,18 @@ add_library(vitrine_spc1000 STATIC
 target_link_libraries(vitrine_spc1000 PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_spc1000)
 
+add_library(vitrine_advantage STATIC
+  advantage/advantage.cpp
+  advantage/advantage.h
+  advantage/aux_processor.cpp
+  advantage/aux_processor.h
+  advantage/disk_controller.cpp
+  advantage/disk_controller.h
+  advantage/keyboard.cpp
+  advantage/keyboard.h)
+target_link_libraries(vitrine_advantage PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_advantage)
+
 add_library(vitrine_wren STATIC
   wren/keyboard.cpp
   wren/keyboard.h
@@ -2753,7 +2765,7 @@ add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
-target_link_libraries(vitrine_cores PRIVATE vitrine_pcengine)
+target_link_libraries(vitrine_cores PRIVATE vitrine_advantage vitrine_pcengine)
 add_library(vitrine_zx81 STATIC
   zx81/keyboard.cpp
   zx81/keyboard.h

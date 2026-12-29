@@ -94,6 +94,9 @@ private:
 // An .nsi image: the sectors in order, a second side after the first with its tracks from the innermost outwards. Its
 // size says which of the three kinds of disk it is.
 [[nodiscard]] HardSectorDisk read_nsi(std::span<const std::uint8_t> image);
+// Whether an image, or its first 3K, has a system for the Advantage: that machine's PROM only starts a fifth sector
+// that begins with a page in its RAM and has a jump in its eleventh byte.
+[[nodiscard]] bool starts_advantage(std::span<const std::uint8_t> image);
 [[nodiscard]] std::vector<std::uint8_t> write_nsi(const HardSectorDisk& disk);
 
 } // namespace vitrine::devices

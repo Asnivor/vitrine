@@ -4,6 +4,7 @@
 #include "host/typing/loading.h"
 
 #include "devices/storage/cartridge/psion_datapack/psion_programs.h"
+#include "devices/storage/floppy/controllers/northstar_mdsad/mdsad.h"
 #include "devices/storage/floppy/formats/acorn/acorn_formats.h"
 #include "devices/storage/floppy/formats/m20/m20_disks.h"
 #include "devices/storage/floppy/formats/twiggy/twiggy_image.h"
@@ -2382,6 +2383,9 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   }
   if (core == "hp85" && one_of(ext, "lif hpi dsk") && (model == "hp86b" || sync.get_string("hpib") != "none")) {
     return hp_disk(data, name, model == "hp86b");
+  }
+  if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
+    return devices::starts_advantage(data) ? "~600\n" : "";
   }
   if (core == "psion2") {
     return psion_pack(data, model);

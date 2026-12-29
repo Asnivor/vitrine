@@ -2419,6 +2419,13 @@ file can also be chosen by hand for any id.
 | `wren.u105` | Wren ROM, U105 | **required** | no | `Wren ROM, U105`, 8192, `3412cd8b3a03f68d564a2da04ec3fc7d68cb6b99`, ideal |
 | `wren.u120` | Wren ROM, U120 | **required** | no | `Wren ROM, U120`, 8192, `d979c33c1607fbf7048f46ef22e2030935f9eb59`, ideal |
 
+## North Star Advantage (`advantage`)
+
+| Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |
+|---|---|---|---|---|
+| `advantage.rom_b` | Advantage boot PROM, revision B | **required** | no | `Advantage boot PROM, revision B`, 4096, `1acabc66709b236fb94951a40d20f55bed9adfdd`, ideal |
+| `advantage.rom_a` | Advantage boot PROM, revision A | optional | no | `Advantage boot PROM, revision A`, 4096, `4b7134b589d13c4de7081fc7da648a66613e1288`, ideal |
+
 ## Epson HX-20 (`hx20`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

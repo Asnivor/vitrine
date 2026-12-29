@@ -380,6 +380,13 @@ HardSectorDisk read_nsi(std::span<const std::uint8_t> image) {
   return disk;
 }
 
+bool starts_advantage(std::span<const std::uint8_t> image) {
+  constexpr std::size_t kSector = std::size_t{4} * 512, kJump = kSector + 10;
+  constexpr std::uint8_t kFirstPage = 0xC0, kLastPage = 0xF8, kJumpCode = 0xC3;
+  return image.size() > kJump && image[kSector] >= kFirstPage && image[kSector] <= kLastPage &&
+         image[kJump] == kJumpCode;
+}
+
 std::vector<std::uint8_t> write_nsi(const HardSectorDisk& disk) {
   const HardSectorDisk::Layout& layout = disk.layout();
   const auto track = static_cast<std::size_t>(layout.sectors) * static_cast<std::size_t>(layout.sector_bytes);
