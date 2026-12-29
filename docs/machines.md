@@ -1,6 +1,6 @@
 # The machines
 
-Every machine that Vitrine emulates: 288 systems, 1282 models. The names are those that the machine picker shows, and
+Every machine that Vitrine emulates: 301 systems, 1306 models. The names are those that the machine picker shows, and
 `vitrine-cli list-cores` gives each one's processor, chips, memory, media and settings. What works on a machine and what is
 still open is in its own document ([README.md](README.md) lists them), and what firmware it needs in
 [firmware.md](firmware.md).
@@ -24,7 +24,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Amstrad | PcW16 | 1995 |  |
 | APF | APF Imagination Machine | 1978 | APF M-1000, APF Imagination Machine |
 | Apple | Apple 1 | 1976 |  |
-| Apple | Apple II | 1977 | Apple II, Apple II+, Franklin Ace 100, Franklin Ace 1000, Unitron AP II, Ivasim Ivel Ultra, Pravetz 82, Pravetz 8M, Apple IIe, China Education Computer I, China Education Computer E, China Education Computer G, China Education Computer M, China Education Computer 2000, Enhanced Apple IIe, Microdigital TK3000 //e, Franklin Ace 2200, Apple IIc, Apple IIc Plus, Franklin Ace 500, VTech Laser 128, VTech Laser 128EX, VTech Laser 128EX/2 |
+| Apple | Apple II | 1977 | Apple II, Apple II+, Franklin Ace 100, Franklin Ace 1000, Unitron AP II, Ivasim Ivel Ultra, Pravetz 82, Pravetz 8M, Apple IIe, Multitech MPF-III, China Education Computer I, China Education Computer E, China Education Computer G, China Education Computer M, China Education Computer 2000, Enhanced Apple IIe, Microdigital TK3000 //e, Franklin Ace 2200, Apple IIc, Apple IIc Plus, Franklin Ace 500, VTech Laser 128, VTech Laser 128EX, VTech Laser 128EX/2 |
 | Apple | Apple III | 1980 | Apple III, Apple III Plus |
 | Apple | Lisa | 1983 | Lisa 1, Lisa 2/5, Lisa 2/10, Macintosh XL |
 | Apple | Macintosh | 1984 | Macintosh 128K, Macintosh 512K, Macintosh 512K enhanced, Macintosh Plus, Macintosh SE, Macintosh SE FDHD, Macintosh Classic, Macintosh Portable, PowerBook 100, Macintosh SE/30, Macintosh II, Macintosh IIx, Macintosh IIcx, Macintosh IIci, Macintosh LC, Macintosh LC II, Macintosh Quadra 700 |
@@ -40,10 +40,12 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Atari | Atari Lynx | 1989 | Lynx, Lynx II |
 | Atari | Atari TT030 | 1990 | TT030 |
 | Atari | Atari Falcon030 | 1992 | Falcon030 |
-| Atari | Jaguar | 1993 | Atari Jaguar (America, NTSC), Atari Jaguar (Europe, PAL) |
+| Atari | Jaguar | 1993 | Atari Jaguar (America, NTSC), Atari Jaguar (Europe, PAL), Atari Jaguar with the Jaguar CD (America, NTSC), Atari Jaguar with the Jaguar CD (Europe, PAL) |
 | Bally | Bally Astrocade | 1978 | Bally Professional Arcade (Astrocade), Bally Home Library Computer, Bally Computer System |
 | Bandai | Super Vision 8000 | 1979 |  |
 | Bandai | RX-78 | 1983 | RX-78 GUNDAM |
+| Bandai | Denshi Mangajuku | 1995 |  |
+| Bandai | WonderSwan | 1999 | WonderSwan, WonderSwan Color, SwanCrystal |
 | BGR Computers | Excalibur 64 | 1984 |  |
 | Bit Corporation | Bit 90 | 1983 |  |
 | Bit Corporation | Gamate | 1990 |  |
@@ -51,9 +53,11 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Cambridge Computer | Z88 | 1988 | Cambridge Z88 (1988) |
 | Camputers | Camputers Lynx | 1983 | Lynx 48K, Lynx 96K, Lynx 128K |
 | Canon | Canon X-07 | 1983 | Canon X-07 (1983) |
+| Capcom | CPS Changer | 1994 |  |
 | Casio | FP-1100 | 1982 |  |
 | Casio | Casio PV-2000 | 1983 |  |
 | Casio | PV-1000 | 1983 |  |
+| Casio | Loopy | 1995 |  |
 | CCE | MC-1000 | 1985 | CCE MC-1000, GEM 1000 |
 | Coleco | ColecoVision | 1982 | ColecoVision, ColecoVision (Europe), Splice Vision, Microdigital Onyx (prototype), Telegames Personal Arcade (Bit Corp. CZZ-50), Telegames Dina |
 | Coleco | Coleco Adam | 1983 |  |
@@ -103,6 +107,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Fujitsu | Fujitsu FM-11 | 1982 | FM-11EX, FM-11AD2 |
 | Fujitsu | Fujitsu FM-7 / FM-77AV | 1982 | FM-7, FM-NEW7, FM-77AV, FM-8 |
 | Fujitsu | Fujitsu FM Towns | 1989 | FM Towns model 1 and 2, FM Towns II UX, FM Towns Marty, FM Towns II HR |
+| Funtech | Super A'Can | 1995 |  |
 | Gakken | TV Boy | 1983 |  |
 | GCE | Vectrex | 1982 | GCE Vectrex, MB Vectrex |
 | General Instrument | Pong consoles | 1976 | Coleco Telstar (three games, 525 lines), Binatone TV Master MK 6 (six games, 625 lines), Unisonic Tournament 2000 (six games, 525 lines), Colour console (four games, 525 lines), Two-axis console (six games, 525 lines), Two-axis console (six games, 625 lines) |
@@ -111,6 +116,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Heath | Heathkit | 1977 | H8, H88, H89 |
 | Heathkit | ET-3400 | 1976 | ET-3400, ET-3400A |
 | Hewlett-Packard | HP Series 80 | 1980 | HP-85A, HP-86B |
+| Hewlett-Packard | HP 150 | 1983 | HP 150, HP 150 II |
 | Hitachi | Hitachi Basic Master | 1982 | Basic Master Jr (MB-6885) |
 | Hitachi | Hitachi Basic Master Level 3 | 1983 | Basic Master Level 3 Mark 5 (MB-6892), S1 (MB-S1) |
 | Hitachi, NEC and Mitsubishi | Fluorescent tabletop games | 1979 | Dribble Away Basketball (Bambino, 1979), Knock-Em Out Boxing (Bambino, 1979), UFO Master-Blaster Station (Bambino, 1979), Super Star Football (Bambino, 1979), Kick The Goal Soccer (Bambino, 1979), Space Laser Fight (Bambino, 1980), Safari (Bambino, 1981), Football Classic (Bambino, 1982), Gunfighter (Bandai, 1980), Packri Monster (Bandai, 1981), Galaxian (Bandai, 1981), Frisky Tom (Bandai, 1982), Zaxxon (Bandai, 1982), Crazy Climber (Bandai, 1982), Zackman (Bandai, 1983), Pengo (Bandai, 1983), Burger Time (Bandai, 1983), Dokodemo Dorayaki Doraemon (Bandai, 1983), Ultraman Monster Battle (Bandai, 1983), Machine Man (Bandai, 1984), Pair Match (Bandai, 1984), Alien Attack (Coleco, 1981), Pac-Man (Coleco, 1981), Donkey Kong (Coleco, 1982), Galaxian (Coleco, 1982), Frogger (Coleco, 1982), Ms. Pac-Man (Coleco, 1983), Galaxian 2 (Entex, 1981), Pac Man 2 (Entex, 1981), Pac Man 2, red Pac Man (Entex, 1981), Super Space Invader 2 (Entex, 1982), Turtles (Entex, 1982), Stargate (Entex, 1982), Invader From Space (Epoch, 1980), Galaxy II (Epoch, 1981), Galaxy II, earlier display (Epoch, 1981), Astro Command (Epoch, 1982), Dracula (Epoch, 1982), Heiankyo Alien (Gakken, 1980), Crazy Kong (Gakken, 1982), Super Cobra (Gakken, 1982), Jungler (Gakken, 1982), Dig Dug (Gakken, 1983), World Championship Baseball (Mattel, 1980), Star Hawk (Mattel, 1982), Q*Bert (Parker Brothers, 1983), Cosmic Combat (Tomy, 1980), Tennis (Tomy, 1980), Tron (Tomy, 1982), Kingman (Tomy, 1982), Pac Man (Tomy, 1982), Scramble (Tomy, 1982), Caveman (Tomy, 1982), Alien Chase (Tomy, 1984), Invaders (VTech, 1981) |
@@ -169,7 +175,9 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Nintendo | Famicom / NES | 1983 | Family Computer (Japan), Family Computer with Disk System (Japan), Sharp Twin Famicom (Japan), Nintendo Entertainment System (America), Nintendo Entertainment System (Europe), Sharp Famicom Titler (Japan), Dendy (Russia) |
 | Nintendo | Game Boy | 1989 | Game Boy, Game Boy Pocket, Game Boy Light, Game Boy Color |
 | Nintendo | Super Nintendo | 1990 | Super Nintendo (America), Super Nintendo (Europe), Super Famicom (Japan), Super Nintendo, New-Style (America), Super Famicom Jr. (Japan) |
+| Nintendo | Virtual Boy | 1995 |  |
 | North Star Computers | North Star Horizon | 1977 |  |
+| North Star Computers | North Star Advantage | 1981 |  |
 | Ohio Scientific | Superboard II | 1978 | Superboard II Model 600, Challenger 1P Series 2, Compukit UK101 |
 | Olimex | Neo6502 | 2023 |  |
 | Olivetti | Olivetti M20 | 1982 |  |
@@ -179,6 +187,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | PEL | PEL Orao | 1984 | Orao 102, Orao 103 (YU 102) |
 | Peters Plus | Sprinter | 2000 | Sprinter Sp2000 |
 | Philips | Philips P2000 | 1980 | Philips P2000T, Philips P2000M (80 columns) |
+| Philips | P2000C | 1983 |  |
 | Philips | Philips VG5000 | 1984 | VG-5000 BASIC 1.1, VG-5000 BASIC 1.0 |
 | Philips | :YES | 1985 |  |
 | Philips | CD-i | 1991 | Philips CD-i 220 (Europe, 50 Hz), Philips/Magnavox CD-i 200 (America, 60 Hz) |
@@ -210,6 +219,7 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Sega | AI Computer | 1986 | Sega AI Computer (1986) |
 | Sega | Mega Drive | 1988 | Genesis (America), Mega Drive (Europe), Mega Drive (Japan), Genesis, second model (America), Mega Drive II (Europe), Mega Drive 2 (Japan), Mega Jet (Japan), Nomad (America), Genesis 3 (America), Genesis with Sega CD (America), Mega Drive with Mega-CD (Europe), Mega Drive with Mega-CD (Japan), Genesis with Sega CD, second models (America), Mega Drive II with Mega-CD II (Europe), Mega Drive 2 with Mega-CD 2 (Japan), Wondermega (Japan), Wondermega M2 (Japan), JVC X'Eye (America), Genesis CDX (America), Multi-Mega (Europe), Aiwa CSD-G1M (Japan), Pioneer LaserActive with Sega's module (America), Pioneer LaserActive with Sega's module (Japan), Genesis with 32X (America), Mega Drive with 32X (Europe), Mega Drive with Super 32X (Japan) |
 | Sega | Pico | 1993 | Pico (America), Pico (Europe), Kids Computer Pico (Japan), Mixt Book Player Copera |
+| Sega | Visual Memory | 1998 |  |
 | Selchow & Righter | Scrabble Lexor | 1980 | Scrabble Lexor (Selchow & Righter) |
 | Sharp | Sharp MZ | 1978 | MZ-700 (Europe), MZ-700 (Japan), MZ-80K, MZ-80A, MZ-1500, MZ-800 |
 | Sharp | Sharp MZ-80B / MZ-2000 | 1981 | MZ-80B, MZ-2000, MZ-2200 |
@@ -221,10 +231,11 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | Signetics | Instructor 50 | 1978 |  |
 | Sinclair | Sinclair ZX80 | 1980 | ZX80 (4K Integer BASIC), ZX80 with the 8K ROM (ZX81 BASIC) |
 | Sinclair | ZX Spectrum | 1982 | ZX Spectrum 16K, ZX Spectrum 48K / 48K+, ZX Spectrum 128, ZX Spectrum +2, ZX Spectrum +2A, ZX Spectrum +3, Pentagon 128, Scorpion ZS-256, Timex Computer 2048, Timex Computer 2068, Timex Sinclair 2068, Microdigital TK90X, Microdigital TK95, Inves Spectrum+, Didaktik Gama, Didaktik M, Didaktik Kompakt, InterCompex Hobbit, ATM Turbo, ATM Turbo 2, ATM Turbo 2+, Elwro 800 Junior, ICE Felix HC-85, ICE Felix HC-90, ICE Felix HC-91, ICE Felix HC-2000, CoBra, PEVM Byte, Leningrad, KAY-1024, Profi, ICE Felix HC-91+ |
-| Sinclair | Sinclair QL | 1984 | QL, QL (US), QL (German), QL (Spanish), QL (Italian), QL (Greek) |
+| Sinclair | Sinclair QL | 1984 | QL, QL (US), QL (German), QL (Spanish), QL (Italian), QL (Greek), CST Thor 8 |
 | Sinclair / Timex / Lambda / Microdigital / Ritas do Brasil | Sinclair ZX81 | 1981 | Sinclair ZX81 (50 Hz), Timex Sinclair 1000 (60 Hz), Timex Sinclair 1500 (60 Hz), Lambda 8300 (50 Hz), Microdigital TK85 (60 Hz), Ritas do Brasil Ringo R-470 (60 Hz) |
 | SNK | Neo Geo | 1990 | Neo Geo (America and Europe), Neo Geo (Japan) |
 | SNK | Neo Geo CD | 1994 | Neo Geo CD (top loader), Neo Geo CD (front loader), Neo Geo CDZ |
+| SNK | Neo Geo Pocket | 1998 | Neo Geo Pocket, Neo Geo Pocket Color |
 | Sony | SMC-777 | 1983 | SMC-777, SMC-777C |
 | Sord | Sord M5 | 1982 | Sord M5 (Japan, NTSC), Sord M5 (Europe, PAL) |
 | Southwest Technical Products | SWTPC 6800 | 1975 | SWTBUG, MIKBUG, 6809 |
@@ -260,6 +271,8 @@ This page is made by `python tools/site/build.py --machines` (see [site.md](site
 | The Byte Attic | Agon Light | 2022 | Agon Light, AgonLight2, Agon Console8 |
 | Thomson | Thomson | 1982 | TO7, TO7/70, MO5, MO5E, TO8, TO8D, TO9, TO9+, MO6, MO5 NR, PC 128 |
 | Thorn EMI | Wren | 1984 | Wren Executive |
+| Tiger | R-Zone | 1995 | R-Zone: Batman Forever (Tiger Electronics, 1995), R-Zone: Battle Arena Toshinden (Tiger Electronics, 1996), R-Zone: Indy 500 (Tiger Electronics, 1996) |
+| Tiger | Game.com | 1997 | Game.com, Game.com Pocket Pro |
 | Tiger Electronics | K-2-8 (1981) | 1981 |  |
 | Tiger Electronics | K-2-8 Talking Learning Computer | 1985 |  |
 | Tiki Data | Tiki 100 | 1984 | Kontiki 100, Tiki 100 |

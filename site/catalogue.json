@@ -11891,6 +11891,15 @@
      "media": "5.25-inch disk (Disk II), cassette"
     },
     {
+     "id": "MPF3",
+     "name": "Multitech MPF-III",
+     "processor": "MOS 6502, 1.02 MHz; Intel 8035 for the keyboard",
+     "video": "Multitech gate arrays",
+     "sound": "beeper, AY-3-8912",
+     "memory": "128K",
+     "media": "5.25-inch disk (Disk II), cassette"
+    },
+    {
      "id": "CEC1",
      "name": "China Education Computer I",
      "processor": "MOS 6502, 1.02 MHz",
@@ -12216,6 +12225,25 @@
      ]
     },
     {
+     "key": "mpf3_rom",
+     "name": "MPF-III ROM",
+     "about": "The version of Multitech's system ROM.",
+     "default": "1.3",
+     "options": [
+      {
+       "id": "1.3",
+       "name": "MOS 1.3"
+      },
+      {
+       "id": "1.1",
+       "name": "MOS 1.1"
+      }
+     ],
+     "models": [
+      "MPF3"
+     ]
+    },
+    {
      "key": "cec_rom",
      "name": "CEC-I ROM",
      "about": "The China Education Computer I's ROM.",
@@ -12314,6 +12342,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -12353,6 +12382,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -12373,6 +12403,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -12390,6 +12421,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "CEC1",
@@ -12414,6 +12446,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -12434,6 +12467,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -13150,6 +13184,78 @@
      ]
     },
     {
+     "id": "apple2.mpf3_cd13",
+     "about": "rom_cd_u25_mos13_2764.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_cd_u25_mos13_2764.bin",
+       "size": 8192,
+       "sha1": "3f91af61576d15abeb71e6da39bdf6a29c01100d"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mpf3_ef13",
+     "about": "rom_ef_u26_mos13_2764.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_ef_u26_mos13_2764.bin",
+       "size": 8192,
+       "sha1": "d83e109b121066bd529ef5d16ce9c94aaa28e5e3"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mpf3_ab13",
+     "about": "rom_ab_u24_mos13_2764.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_ab_u24_mos13_2764.bin",
+       "size": 8192,
+       "sha1": "4a8033ad51b205f01f2b5056d61822391c7548eb"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mpf3_cd11",
+     "about": "rom_cd_u25_mos11_2764.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_cd_u25_mos11_2764.bin",
+       "size": 8192,
+       "sha1": "af3e0308396aefb6b633d653066bfdb2737ad6f4"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mpf3_ef11",
+     "about": "rom_ef_u26_mos11_2764.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_ef_u26_mos11_2764.bin",
+       "size": 8192,
+       "sha1": "5617b2a5ffe167aa4bf43dd7a24672b362a737ba"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mpf3_ab11",
+     "about": "rom_ab_u24_mos11_2764.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_ab_u24_mos11_2764.bin",
+       "size": 8192,
+       "sha1": "72cf1c86c048d554f9ae236e17e6f6dcb88d4de3"
+      }
+     ]
+    },
+    {
      "id": "apple2.cec1_121_low",
      "about": "ceci_u7.alt",
      "required": false,
@@ -13522,6 +13628,30 @@
      ]
     },
     {
+     "id": "apple2.mpf3_character",
+     "about": "rom_video_u20_2732.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "rom_video_u20_2732.bin",
+       "size": 4096,
+       "sha1": "e114dcbb512ec24fb457248c1b53cbd78039ed20"
+      }
+     ]
+    },
+    {
+     "id": "apple2.mpf3_keyboard",
+     "about": "keyboard_u5_2732.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "keyboard_u5_2732.bin",
+       "size": 4096,
+       "sha1": "ada1fdad2f9503a355d798daec6b56773c802c08"
+      }
+     ]
+    },
+    {
      "id": "apple2.character",
      "about": "apple2_a2.chr",
      "required": false,
@@ -13741,6 +13871,7 @@
     "Key F9": "F9",
     "Key G": "G",
     "Key H": "H",
+    "Key Halt": "Home",
     "Key Home": "Home",
     "Key I": "I",
     "Key J": "J",
@@ -13754,6 +13885,7 @@
     "Key Minus": "-",
     "Key Mode": "F11",
     "Key N": "N",
+    "Key Num Lock": "Num Lock",
     "Key O": "O",
     "Key Open Apple": "Left Alt",
     "Key P": "P",
@@ -13851,6 +13983,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "CEC1",
       "CECE",
       "CECG",
@@ -13878,6 +14011,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -13901,6 +14035,7 @@
       "Pravetz82",
       "Pravetz8M",
       "IIe",
+      "MPF3",
       "Enhanced IIe",
       "TK3000",
       "Ace2200"
@@ -35880,6 +36015,15 @@
      "sound": "Intel 8049 beeper",
      "memory": "128K",
      "media": "Two Microdrives, ROM cartridge"
+    },
+    {
+     "id": "thor8",
+     "name": "CST Thor 8",
+     "processor": "Motorola 68008, 7.5 MHz",
+     "video": "Sinclair ZX8301",
+     "sound": "Intel 8049 beeper",
+     "memory": "640K",
+     "media": "Two 3.5\" floppy disk drives of 720K (WD1772), a hard disk on SCSI, ROM cartridge"
     }
    ],
    "machine_settings": [
@@ -35938,6 +36082,48 @@
      ]
     },
     {
+     "key": "thor_rom",
+     "name": "Thor ROM",
+     "about": "Choose the version of CST's own ROM.",
+     "default": "422",
+     "options": [
+      {
+       "id": "422",
+       "name": "4.22"
+      },
+      {
+       "id": "421",
+       "name": "4.21"
+      },
+      {
+       "id": "410",
+       "name": "4.10"
+      }
+     ],
+     "models": [
+      "thor8"
+     ]
+    },
+    {
+     "key": "hard_disk",
+     "name": "Hard disk",
+     "about": "Choose whether the hard disk's SCSI port is fitted.",
+     "default": "none",
+     "options": [
+      {
+       "id": "none",
+       "name": "None"
+      },
+      {
+       "id": "scsi",
+       "name": "SCSI hard disk"
+      }
+     ],
+     "models": [
+      "thor8"
+     ]
+    },
+    {
      "key": "expansion",
      "name": "Expansion",
      "about": "Choose what is in the expansion port.",
@@ -35972,7 +36158,15 @@
        "name": "Trump Card, 768 KB (896 KB in all)"
       }
      ],
-     "group": "Expansion"
+     "group": "Expansion",
+     "models": [
+      "ql",
+      "ql_us",
+      "ql_de",
+      "ql_es",
+      "ql_it",
+      "ql_gr"
+     ]
     },
     {
      "key": "trump_rom",
@@ -35997,7 +36191,15 @@
        "name": "1.25"
       }
      ],
-     "group": "Expansion"
+     "group": "Expansion",
+     "models": [
+      "ql",
+      "ql_us",
+      "ql_de",
+      "ql_es",
+      "ql_it",
+      "ql_gr"
+     ]
     },
     {
      "key": "ser1",
@@ -36334,9 +36536,46 @@
        "sha1": "9b3458cf3a279ed86ba395dc45c8f26939d6c44d"
       }
      ]
+    },
+    {
+     "id": "ql.thor_4_22.bin",
+     "about": "CST Thor 8 ROM, thor_4_22.bin",
+     "required": false,
+     "files": [
+      {
+       "name": "thor_4_22.bin",
+       "size": 32768,
+       "sha1": "3d7b047d45b572cf9784546d2e763919607a4a2d"
+      }
+     ]
+    },
+    {
+     "id": "ql.SYS_ARGOS4ROMS_ROM_421",
+     "about": "CST Thor 8 ROM, SYS_ARGOS4ROMS_ROM_421",
+     "required": false,
+     "files": [
+      {
+       "name": "SYS_ARGOS4ROMS_ROM_421",
+       "size": 32768,
+       "sha1": "c486dc980c9f95d834b765afb11363cd42833d0e"
+      }
+     ]
+    },
+    {
+     "id": "ql.SYS_ARGOS4ROMS_ROM_410",
+     "about": "CST Thor 8 ROM, SYS_ARGOS4ROMS_ROM_410",
+     "required": false,
+     "files": [
+      {
+       "name": "SYS_ARGOS4ROMS_ROM_410",
+       "size": 32768,
+       "sha1": "ceac6e3de5e83236b7f218ffabbb8ca1cdebc87a"
+      }
+     ]
     }
    ],
    "keys": {
+    "Key #": "`",
     "Key '": "'",
     "Key ,": ",",
     "Key -": "-",
@@ -36356,40 +36595,111 @@
     "Key =": "=",
     "Key A": "A",
     "Key ALT": "Left Alt, Right Alt",
+    "Key Alt": "Left Alt",
     "Key B": "B",
+    "Key Backspace": "Backspace",
+    "Key Break": "Pause",
     "Key C": "C",
     "Key CAPS LOCK": "CapsLock",
     "Key CTRL": "Left Ctrl, Right Ctrl",
+    "Key Caps Lock": "CapsLock",
+    "Key Ctrl": "Left Ctrl, Right Ctrl",
     "Key D": "D",
+    "Key Del": "Delete",
+    "Key Delete": "Delete, Keypad -",
     "Key Down": "Down",
     "Key E": "E",
     "Key ENTER": "Return",
     "Key ESC": "Escape",
+    "Key End": "End",
+    "Key Enter": "Return",
+    "Key Esc": "Esc",
     "Key F": "F",
     "Key F1": "Keypad 1",
     "Key F2": "Keypad 2",
     "Key F3": "Keypad 3",
     "Key F4": "Keypad 4",
     "Key F5": "Keypad 5",
+    "Key Fn": "Right Alt",
     "Key G": "G",
     "Key H": "H",
+    "Key Hold": "ScrollLock",
+    "Key Home": "Home",
     "Key I": "I",
+    "Key Ins": "Insert",
+    "Key Insert": "Insert, Keypad +",
     "Key J": "J",
     "Key K": "K",
+    "Key Keypad .": "Keypad .",
+    "Key Keypad 0": "Keypad 0",
+    "Key Keypad 1": "Keypad 1, End",
+    "Key Keypad 2": "Keypad 2",
+    "Key Keypad 3": "Keypad 3, PageDown",
+    "Key Keypad 4": "Keypad 4",
+    "Key Keypad 5": "Keypad 5",
+    "Key Keypad 6": "Keypad 6",
+    "Key Keypad 7": "Keypad 7",
+    "Key Keypad 8": "Keypad 8",
+    "Key Keypad 9": "Keypad 9, PageUp",
+    "Key Keypad Enter": "Keypad Enter",
     "Key L": "L",
     "Key Left": "Left",
+    "Key Left Ctrl": "Left Ctrl",
+    "Key Left Shift": "Left Shift",
     "Key M": "M",
     "Key N": "N",
+    "Key Num +": "Keypad +",
+    "Key Num -": "Keypad -",
+    "Key Num .": "Keypad ., Delete",
+    "Key Num 0": "Keypad 0, Insert",
+    "Key Num 1": "Keypad 1, End",
+    "Key Num 2": "Keypad 2, Down",
+    "Key Num 3": "Keypad 3, PageDown",
+    "Key Num 4": "Keypad 4, Left",
+    "Key Num 5": "Keypad 5",
+    "Key Num 6": "Keypad 6, Right",
+    "Key Num 7": "Keypad 7, Home",
+    "Key Num 8": "Keypad 8, Up",
+    "Key Num 9": "Keypad 9, PageUp",
+    "Key Num Lock": "Numlock",
     "Key O": "O",
     "Key P": "P",
+    "Key Pad *": "Keypad *",
+    "Key Pad +": "Keypad +",
+    "Key Pad -": "Keypad -",
+    "Key Pad .": "Keypad .",
+    "Key Pad /": "Keypad /",
+    "Key Pad 0": "Keypad 0",
+    "Key Pad 1": "Keypad 1",
+    "Key Pad 2": "Keypad 2",
+    "Key Pad 3": "Keypad 3",
+    "Key Pad 4": "Keypad 4",
+    "Key Pad 5": "Keypad 5",
+    "Key Pad 6": "Keypad 6",
+    "Key Pad 7": "Keypad 7",
+    "Key Pad 8": "Keypad 8",
+    "Key Pad 9": "Keypad 9",
+    "Key Pad Enter": "Keypad Enter",
+    "Key Page Down": "PageDown",
+    "Key Page Up": "PageUp",
+    "Key Pause": "Pause",
+    "Key Print Screen": "PrintScreen",
+    "Key PrtSc": "Keypad *",
     "Key Q": "Q",
     "Key R": "R",
     "Key Right": "Right",
+    "Key Right Alt": "Right Alt",
+    "Key Right Ctrl": "Right Ctrl",
+    "Key Right Shift": "Right Shift",
     "Key S": "S",
     "Key SHIFT": "Left Shift, Right Shift",
     "Key SPACE": "Space",
+    "Key Scroll Lock": "ScrollLock",
+    "Key Space": "Space",
+    "Key Sys Req": "Pause",
     "Key T": "T",
     "Key TABULATE": "Tab",
+    "Key Tab": "Tab",
     "Key U": "U",
     "Key Up": "Up",
     "Key V": "V",
@@ -36400,6 +36710,7 @@
     "Key [": "[",
     "Key \\": "\\",
     "Key ]": "]",
+    "Key `": "`",
     "Key £": "`",
     "P1 Down": "Pad1 Down, Pad1 LStickDown",
     "P1 Fire": "Pad1 A",
@@ -36423,7 +36734,15 @@
      "typed": {
       "mdi": "~500{F1}",
       "mdv": "~500{F1}"
-     }
+     },
+     "models": [
+      "ql",
+      "ql_us",
+      "ql_de",
+      "ql_es",
+      "ql_it",
+      "ql_gr"
+     ]
     },
     {
      "id": "mdv2",
@@ -36435,7 +36754,15 @@
      "typed": {
       "mdi": "~500{F1}",
       "mdv": "~500{F1}"
-     }
+     },
+     "models": [
+      "ql",
+      "ql_us",
+      "ql_de",
+      "ql_es",
+      "ql_it",
+      "ql_gr"
+     ]
     },
     {
      "id": "rom",
@@ -36443,6 +36770,64 @@
      "extensions": [
       "rom",
       "bin"
+     ]
+    },
+    {
+     "id": "flp1",
+     "name": "Disk drive 1",
+     "extensions": [
+      "img",
+      "dsk",
+      "scp",
+      "hfe",
+      "mfm",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~1250{F1}",
+      "dsk": "~1250{F1}",
+      "hfe": "~1250{F1}",
+      "hxcstream": "~1250{F1}",
+      "img": "~1250{F1}",
+      "ipf": "~1250{F1}",
+      "mfm": "~1250{F1}",
+      "raw": "~1250{F1}",
+      "scp": "~1250{F1}"
+     },
+     "models": [
+      "thor8"
+     ]
+    },
+    {
+     "id": "flp2",
+     "name": "Disk drive 2",
+     "extensions": [
+      "img",
+      "dsk",
+      "scp",
+      "hfe",
+      "mfm",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ],
+     "typed": {
+      "ctr": "~1250{F1}",
+      "dsk": "~1250{F1}",
+      "hfe": "~1250{F1}",
+      "hxcstream": "~1250{F1}",
+      "img": "~1250{F1}",
+      "ipf": "~1250{F1}",
+      "mfm": "~1250{F1}",
+      "raw": "~1250{F1}",
+      "scp": "~1250{F1}"
+     },
+     "models": [
+      "thor8"
      ]
     }
    ]
@@ -81368,7 +81753,12 @@
      "extensions": [
       "lif",
       "dsk",
-      "hpi"
+      "hpi",
+      "img",
+      "imd",
+      "td0",
+      "hfe",
+      "scp"
      ],
      "models": [
       "hp86b"
@@ -81380,7 +81770,12 @@
      "extensions": [
       "lif",
       "dsk",
-      "hpi"
+      "hpi",
+      "img",
+      "imd",
+      "td0",
+      "hfe",
+      "scp"
      ],
      "models": [
       "hp86b"
@@ -92476,7 +92871,7 @@
     "Blank": "Space, Pad1 B",
     "Blue": "S, Pad1 B",
     "Blue Button": "2, Pad1 A",
-    "Blue Peg": "L, Pad1 RB",
+    "Blue Peg": "L, Pad1 RT",
     "Brown Peg": "N, Pad1 RStickLeft",
     "Button B": "B, Pad1 RB",
     "Button N": "N, Pad1 B",
@@ -92532,7 +92927,7 @@
     "Go Up": "U, Pad1 Start",
     "Gray Peg": "G, Pad1 LStick",
     "Green": "Q, Pad1 X",
-    "Green Peg": "E, Pad1 LB",
+    "Green Peg": "E, Pad1 LT",
     "Haggle": "H, Pad1 X",
     "Hit Me": "H, Pad1 X",
     "I Accuse": "A, Pad1 LStick",
@@ -92777,6 +93172,7 @@
     "Serve": "Space, Up, Pad1 A, Pad1 Up",
     "Set": "S, Pad1 Back",
     "Shoot": "Space, Down, Pad1 A",
+    "Show Score": "Return, Pad1 LStick",
     "Skill Dial": "0",
     "Skill Switch": "2, Pad1 LT",
     "Slow Forward": "Up, Pad1 Up",
@@ -95231,7 +95627,7 @@
     "Reset": "Backspace",
     "Return": "Return, Pad1 Back",
     "Sign": "E, Pad1 Start",
-    "Speedway": "F1, Z, Pad1 LB",
+    "Speedway": "F1, Z, Pad1 LT",
     "Times": "U, Keypad *",
     "Total": "Return, Keypad Enter, Pad1 Start",
     "Up": "Up, I, Keypad /, Pad1 Up, Pad1 LStickUp"
@@ -96725,10 +97121,10 @@
     "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
     "P1 Enter": "Keypad Enter, Return, Pad1 Start",
     "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
-    "P1 Left Action": "Z, Pad1 X",
+    "P1 Left Action": "Z, Keypad /, Pad1 X",
     "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
-    "P1 Right Action": "C, Pad1 B",
-    "P1 Top Action": "X, Space, Pad1 A",
+    "P1 Right Action": "C, Keypad +, Pad1 B",
+    "P1 Top Action": "X, Space, Keypad *, Pad1 A",
     "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
     "P2 0": "G, Pad2 RStick",
     "P2 1": "Q, Pad2 LB",
@@ -103036,7 +103432,178 @@
     "Sound": "M, Pad1 RB",
     "Start": "Return, Pad1 Start",
     "Start Exam": "Return, Pad1 Start",
+    "Start Race": "Return, Pad1 B",
     "Time": "3, Pad1 RB"
+   }
+  },
+  {
+   "id": "rzone",
+   "system": "R-Zone",
+   "maker": "Tiger",
+   "year": 1995,
+   "about": "Tiger's console of 1995 to wear on the head, with a red picture in a mirror before one eye, and its later handhelds. Each cartridge has its own processor and display.",
+   "models": [
+    {
+     "id": "rzbatfor",
+     "name": "R-Zone: Batman Forever (Tiger Electronics, 1995)",
+     "processor": "Sharp SM512",
+     "video": "liquid crystal display",
+     "sound": "melody generator, 1-bit",
+     "memory": "128 nibbles",
+     "media": "in the cartridge, with its processor and display"
+    },
+    {
+     "id": "rztoshden",
+     "name": "R-Zone: Battle Arena Toshinden (Tiger Electronics, 1996)",
+     "processor": "Sharp SM510",
+     "video": "liquid crystal display",
+     "sound": "1-bit",
+     "memory": "128 nibbles",
+     "media": "in the cartridge, with its processor and display"
+    },
+    {
+     "id": "rzindy500",
+     "name": "R-Zone: Indy 500 (Tiger Electronics, 1996)",
+     "processor": "Sharp SM510",
+     "video": "liquid crystal display",
+     "sound": "1-bit",
+     "memory": "128 nibbles",
+     "media": "in the cartridge, with its processor and display"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Sound volume",
+     "about": "The game's loudspeaker.",
+     "default": 40
+    },
+    {
+     "key": "ghost",
+     "name": "Unlit segments",
+     "about": "How much the figures that are off can be seen, in percent. A real display shows them faintly.",
+     "default": 3
+    },
+    {
+     "key": "console",
+     "name": "Console",
+     "about": "They play the same cartridges, and show them each in its way.",
+     "default": "mirror",
+     "options": [
+      {
+       "id": "mirror",
+       "name": "HeadGear or X.P.G.: red figures in the dark"
+      },
+      {
+       "id": "inverted",
+       "name": "SuperScreen: dark figures"
+      }
+     ]
+    }
+   ],
+   "firmware": [
+    {
+     "id": "rzone.rzbatfor",
+     "about": "R-Zone: Batman Forever: program",
+     "required": true,
+     "files": [
+      {
+       "name": "12_02.program",
+       "size": 4096,
+       "sha1": "b356ff80b628244da588b4748404b78d7a57eccd"
+      }
+     ]
+    },
+    {
+     "id": "rzone.rzbatfor.melody",
+     "about": "R-Zone: Batman Forever: melody",
+     "required": true,
+     "files": [
+      {
+       "name": "12_02.melody",
+       "size": 256,
+       "sha1": "f0706c5100c090c65fcb2d768b5a5b4a55b29e04"
+      }
+     ]
+    },
+    {
+     "id": "rzone.rzbatfor.lcd",
+     "about": "R-Zone: Batman Forever: drawing of the display",
+     "required": true,
+     "files": [
+      {
+       "name": "rzbatfor.svg",
+       "size": 652556,
+       "sha1": "31a2a1e9209c0f77dbc268cddbfa4a67478734a7"
+      }
+     ]
+    },
+    {
+     "id": "rzone.rztoshden",
+     "about": "R-Zone: Battle Arena Toshinden: program",
+     "required": false,
+     "files": [
+      {
+       "name": "ml4",
+       "size": 4096,
+       "sha1": "f94e4a17ffe90adcc6046070034be9b777f72288"
+      }
+     ]
+    },
+    {
+     "id": "rzone.rztoshden.lcd",
+     "about": "R-Zone: Battle Arena Toshinden: drawing of the display",
+     "required": false,
+     "files": [
+      {
+       "name": "rztoshden.svg",
+       "size": 857474,
+       "sha1": "4f040d3c7dc06d66b4f06942e610a64c11e5cd4d"
+      }
+     ]
+    },
+    {
+     "id": "rzone.rzindy500",
+     "about": "R-Zone: Indy 500: program",
+     "required": false,
+     "files": [
+      {
+       "name": "10_22",
+       "size": 4096,
+       "sha1": "64264499d45a566fa9a0801c20e7fa27eac18da6"
+      }
+     ]
+    },
+    {
+     "id": "rzone.rzindy500.lcd",
+     "about": "R-Zone: Indy 500: drawing of the display",
+     "required": false,
+     "files": [
+      {
+       "name": "rzindy500.svg",
+       "size": 533411,
+       "sha1": "014b9123d81fba1488b4a22a6b6fd0c09e22c1ea"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 Button 1": "Space, Z, Pad1 A",
+    "P1 Button 2": "X, Pad1 B",
+    "P1 Button 3": "C, Pad1 X",
+    "P1 Button 4": "V, Pad1 Y",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
+    "Pause": "Pause, Pad1 LB",
+    "Power Off": "Delete",
+    "Power On": "Insert",
+    "Reset": "Backspace",
+    "Select": "Tab, Pad1 Back",
+    "Sound": "M, Pad1 RB",
+    "Start": "Return, Pad1 Start"
    }
   },
   {
@@ -108854,6 +109421,24 @@
      "sound": "Atari Jerry, 16-bit stereo",
      "memory": "2M",
      "media": "cartridge"
+    },
+    {
+     "id": "cd-ntsc",
+     "name": "Atari Jaguar with the Jaguar CD (America, NTSC)",
+     "processor": "Motorola 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz",
+     "video": "Atari Tom: an object processor and a blitter, up to 24 bits of colour",
+     "sound": "Atari Jerry, 16-bit stereo; CD audio",
+     "memory": "2M",
+     "media": "cartridge, CD of double speed"
+    },
+    {
+     "id": "cd-pal",
+     "name": "Atari Jaguar with the Jaguar CD (Europe, PAL)",
+     "processor": "Motorola 68000, 13.3 MHz; Tom's GPU and Jerry's DSP, 26.6 MHz",
+     "video": "Atari Tom: an object processor and a blitter, up to 24 bits of colour",
+     "sound": "Atari Jerry, 16-bit stereo; CD audio",
+     "memory": "2M",
+     "media": "cartridge, CD of double speed"
     }
    ],
    "machine_settings": [],
@@ -108887,6 +109472,23 @@
        "name": "jagwave.rom",
        "size": 4096,
        "sha1": "58117e11fd6478c521fbd3fdbe157f39567552f0"
+      }
+     ]
+    },
+    {
+     "id": "jaguar.cd",
+     "about": "Jaguar CD: the unit's own ROM, for the models with it",
+     "required": false,
+     "files": [
+      {
+       "name": "jag_cd.bin",
+       "size": 262144,
+       "sha1": "73883e7a6e9b132452436f7ab1aeaeb0776428e5"
+      },
+      {
+       "name": "jagdevcd.bin",
+       "size": 262144,
+       "sha1": "d61b7b5912118f114ef00cf44966a5ef62e455a5"
       }
      ]
     }
@@ -108933,6 +109535,19 @@
      "extensions": [
       "j64",
       "jag"
+     ]
+    },
+    {
+     "id": "cdrom",
+     "name": "CD",
+     "extensions": [
+      "iso",
+      "cue",
+      "chd"
+     ],
+     "models": [
+      "cd-ntsc",
+      "cd-pal"
      ]
     }
    ]
@@ -109865,6 +110480,816 @@
      "extensions": [
       "neo"
      ]
+    }
+   ]
+  },
+  {
+   "id": "cpschanger",
+   "system": "CPS Changer",
+   "maker": "Capcom",
+   "year": 1994,
+   "about": "Capcom's console of 1994, which takes the company's own arcade boards.",
+   "models": [
+    {
+     "id": "",
+     "name": "CPS Changer",
+     "processor": "Motorola 68000, 10 or 12 MHz; Zilog Z80, 3.58 MHz, or Kabuki, 8 MHz",
+     "video": "Capcom CPS-A and CPS-B, 384 by 224 dots, 3072 of 65536 colours",
+     "sound": "Yamaha YM2151 and Oki MSM6295, or Capcom QSound",
+     "memory": "64K, 192K for the picture, 2K or 8K for the sound",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "free_play",
+     "name": "Free play",
+     "about": "The arcade's games want coins, which Select puts in. With this, the older ones start without.",
+     "default": false
+    }
+   ],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [
+    {
+     "id": "cpschanger.qsound",
+     "about": "CPS Changer: the QSound chip's ROM, for the sound of Warriors of Fate and the Muscle Bombers",
+     "required": false,
+     "files": [
+      {
+       "name": "dl-1425.bin",
+       "size": 24576,
+       "sha1": "555f50fe5cdf127619da7d854c03f4a244a0c501"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "X, Pad1 B",
+    "P1 B": "Z, Pad1 A",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 L": "D, Pad1 LB",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 R": "C, Pad1 RB",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Select": "Tab, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
+    "P1 X": "S, Pad1 Y",
+    "P1 Y": "A, Pad1 X",
+    "P2 A": "Pad2 B",
+    "P2 B": "Pad2 A",
+    "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 L": "Pad2 LB",
+    "P2 Left": "Pad2 Left, Pad2 LStickLeft",
+    "P2 R": "Pad2 RB",
+    "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Select": "Pad2 Back",
+    "P2 Start": "Pad2 Start",
+    "P2 Up": "Pad2 Up, Pad2 LStickUp",
+    "P2 X": "Pad2 Y",
+    "P2 Y": "Pad2 X",
+    "P3 A": "Pad3 B",
+    "P3 B": "Pad3 A",
+    "P3 Down": "Pad3 Down, Pad3 LStickDown",
+    "P3 L": "Pad3 LB",
+    "P3 Left": "Pad3 Left, Pad3 LStickLeft",
+    "P3 R": "Pad3 RB",
+    "P3 Right": "Pad3 Right, Pad3 LStickRight",
+    "P3 Select": "Pad3 Back",
+    "P3 Start": "Pad3 Start",
+    "P3 Up": "Pad3 Up, Pad3 LStickUp",
+    "P3 X": "Pad3 Y",
+    "P3 Y": "Pad3 X",
+    "P4 A": "Pad4 B",
+    "P4 B": "Pad4 A",
+    "P4 Down": "Pad4 Down, Pad4 LStickDown",
+    "P4 L": "Pad4 LB",
+    "P4 Left": "Pad4 Left, Pad4 LStickLeft",
+    "P4 R": "Pad4 RB",
+    "P4 Right": "Pad4 Right, Pad4 LStickRight",
+    "P4 Select": "Pad4 Back",
+    "P4 Start": "Pad4 Start",
+    "P4 Up": "Pad4 Up, Pad4 LStickUp",
+    "P4 X": "Pad4 Y",
+    "P4 Y": "Pad4 X"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "cps"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vboy",
+   "system": "Virtual Boy",
+   "maker": "Nintendo",
+   "year": 1995,
+   "about": "Nintendo's console of 1995 that one looks into: a picture for each eye, all in red.",
+   "models": [
+    {
+     "id": "",
+     "name": "Virtual Boy",
+     "processor": "NEC NVC (V810), 20 MHz",
+     "video": "VIP, two columns of 224 red LEDs behind swinging mirrors, 384 by 224 dots",
+     "sound": "VSU, 5 wave voices and noise, stereo",
+     "memory": "64K, 256K for the picture",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [
+    {
+     "key": "view",
+     "name": "Picture",
+     "about": "The console has a picture for each eye. Side by side, look past the screen, or cross your eyes for the other one; glasses need a red filter on the left.",
+     "default": "left",
+     "options": [
+      {
+       "id": "left",
+       "name": "Left eye"
+      },
+      {
+       "id": "right",
+       "name": "Right eye"
+      },
+      {
+       "id": "parallel",
+       "name": "Side by side"
+      },
+      {
+       "id": "crossed",
+       "name": "Side by side, for crossed eyes"
+      },
+      {
+       "id": "red_cyan",
+       "name": "Red and cyan glasses"
+      },
+      {
+       "id": "red_blue",
+       "name": "Red and blue glasses"
+      }
+     ]
+    },
+    {
+     "key": "colour",
+     "name": "Colour",
+     "about": "Glasses have their own colours.",
+     "default": "red",
+     "options": [
+      {
+       "id": "red",
+       "name": "Red, as the console's"
+      },
+      {
+       "id": "grey",
+       "name": "Grey"
+      }
+     ]
+    },
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [],
+   "keys": {
+    "P1 A": "X, Pad1 B",
+    "P1 B": "Z, Pad1 X, Pad1 A",
+    "P1 L": "A, Pad1 LB, Pad1 LT",
+    "P1 L Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 L Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 L Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 L Up": "Up, Pad1 Up, Pad1 LStickUp",
+    "P1 R": "S, Pad1 RB, Pad1 RT",
+    "P1 R Down": "K, Pad1 RStickDown",
+    "P1 R Left": "J, Pad1 RStickLeft",
+    "P1 R Right": "L, Pad1 RStickRight",
+    "P1 R Up": "I, Pad1 RStickUp",
+    "P1 Select": "Backspace, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "vb",
+      "vboy",
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wonderswan",
+   "system": "WonderSwan",
+   "maker": "Bandai",
+   "year": 1999,
+   "about": "Bandai's handheld of 1999, which Gunpei Yokoi's Koto designed, and its two successors in colour. Some games are played with it held upright.",
+   "models": [
+    {
+     "id": "wonderswan",
+     "name": "WonderSwan",
+     "processor": "NEC V30MZ, 3.072 MHz",
+     "video": "ASWAN; liquid crystal display of 224 by 144 dots in 8 of 16 greys",
+     "sound": "4 wave channels, of which one takes samples, one slides and one is noise",
+     "memory": "16K, 128 bytes of EEPROM",
+     "media": "cartridge"
+    },
+    {
+     "id": "color",
+     "name": "WonderSwan Color",
+     "processor": "NEC V30MZ, 3.072 MHz",
+     "video": "SPHINX; liquid crystal display of 224 by 144 dots, 241 of 4096 colours",
+     "sound": "4 wave channels with samples, a slide and noise, and a voice for headphones",
+     "memory": "64K, 2K of EEPROM",
+     "media": "cartridge"
+    },
+    {
+     "id": "crystal",
+     "name": "SwanCrystal",
+     "processor": "NEC V30MZ, 3.072 MHz",
+     "video": "SPHINX2; thin-film display of 224 by 144 dots, 241 of 4096 colours",
+     "sound": "4 wave channels with samples, a slide and noise, and a voice for headphones",
+     "memory": "64K, 2K of EEPROM",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "boot_rom",
+     "name": "Start-up",
+     "about": "Start with the console's own program, which needs its ROM file. Without it the game starts at once.",
+     "default": true
+    },
+    {
+     "key": "held",
+     "name": "Held",
+     "about": "Some games are played with the console upright. \"As the game wants\" turns the picture for those, and the keys with it.",
+     "default": "auto",
+     "options": [
+      {
+       "id": "auto",
+       "name": "As the game wants"
+      },
+      {
+       "id": "level",
+       "name": "Level"
+      },
+      {
+       "id": "upright",
+       "name": "Upright"
+      }
+     ]
+    },
+    {
+     "key": "headphones",
+     "name": "Headphones",
+     "about": "Headphones are plugged in: stereo, and samples of a better kind on the Color. Without them the small speaker plays, and the Sound key sets how loud.",
+     "default": true
+    },
+    {
+     "key": "clock_start",
+     "name": "Clock start",
+     "about": "The date and time that a cartridge's clock starts at, as YYYY-MM-DD HH:MM:SS, from the year 2000.",
+     "default": "2001-01-01 12:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "lcd_colours",
+     "name": "Panel's colours",
+     "about": "Colours as the console's screen shows them, which are paler.",
+     "default": true
+    },
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail. Games that show something in every other picture flicker without this.",
+     "default": true
+    },
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [
+    {
+     "id": "wonderswan.boot",
+     "about": "WonderSwan boot ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "boot.rom",
+       "size": 4096,
+       "sha1": "4015bcacea76bb0b5bbdb13c5358f7e1abb986a1"
+      }
+     ]
+    },
+    {
+     "id": "wonderswan.color_boot",
+     "about": "WonderSwan Color boot ROM",
+     "required": false,
+     "files": [
+      {
+       "name": "boot.rom",
+       "size": 8192,
+       "sha1": "c5ad0b8af45d762662a69f50b64161b9c8919efb"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "X, Pad1 B",
+    "P1 B": "Z, Pad1 A",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Second Down": "K, Pad1 RStickDown, Pad1 X",
+    "P1 Second Left": "J, Pad1 RStickLeft, Pad1 LB",
+    "P1 Second Right": "L, Pad1 RStickRight, Pad1 RB",
+    "P1 Second Up": "I, Pad1 RStickUp, Pad1 Y",
+    "P1 Sound": "Backspace, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "ws",
+      "wsc",
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ngp",
+   "system": "Neo Geo Pocket",
+   "maker": "SNK",
+   "year": 1998,
+   "about": "SNK's handheld of 1998, with a clicking joystick and pocket versions of its fighting games, and its successor in colour.",
+   "models": [
+    {
+     "id": "mono",
+     "name": "Neo Geo Pocket",
+     "processor": "Toshiba TLCS-900/H, 6.144 MHz; Zilog Z80, 3.072 MHz, for the sound",
+     "video": "SNK K1GE; liquid crystal display of 160 by 152 dots in 8 greys",
+     "sound": "Toshiba T6W28: 3 square waves and noise in stereo; two 8-bit converters",
+     "memory": "12K, 4K shared with the Z80, 16K for the picture",
+     "media": "cartridge"
+    },
+    {
+     "id": "color",
+     "name": "Neo Geo Pocket Color",
+     "processor": "Toshiba TLCS-900/H, 6.144 MHz; Zilog Z80, 3.072 MHz, for the sound",
+     "video": "SNK K2GE; thin-film display of 160 by 152 dots, 146 of 4096 colours",
+     "sound": "Toshiba T6W28: 3 square waves and noise in stereo; two 8-bit converters",
+     "memory": "12K, 4K shared with the Z80, 16K for the picture",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "language",
+     "name": "Owner's language",
+     "about": "What the console was told when it was new. Games for both languages go by it. With the last choice the console asks at its first start, for the date as well.",
+     "default": "english",
+     "options": [
+      {
+       "id": "english",
+       "name": "English"
+      },
+      {
+       "id": "japanese",
+       "name": "Japanese"
+      },
+      {
+       "id": "ask",
+       "name": "Let the console ask"
+      }
+     ]
+    },
+    {
+     "key": "boot_picture",
+     "name": "Start-up picture",
+     "about": "The console shows its name before a game starts.",
+     "default": true
+    },
+    {
+     "key": "clock_start",
+     "name": "Clock start",
+     "about": "The date and time that the console's clock starts at, as YYYY-MM-DD HH:MM:SS, from the year 1991.",
+     "default": "2000-01-01 12:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "lcd_colours",
+     "name": "Panel's colours",
+     "about": "Colours as the console's screen shows them, which are paler.",
+     "default": true
+    },
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail. Games that show something in every other picture flicker without this.",
+     "default": true
+    },
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [
+    {
+     "id": "ngp.bios",
+     "about": "Neo Geo Pocket ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "ngp_bios.ngp",
+       "size": 65536,
+       "sha1": "2f6429b68446536d8b03f35d02f1e98beb6460a0"
+      }
+     ]
+    },
+    {
+     "id": "ngp.color_bios",
+     "about": "Neo Geo Pocket Color ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "ngpcbios.rom",
+       "size": 65536,
+       "sha1": "edc13192054a59be49c6d55f83b70e2510968e86"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Console Power": "Backspace, Pad1 Back",
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Option": "Return, Pad1 Start",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "ngp",
+      "ngc",
+      "ngpc",
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gamecom",
+   "system": "Game.com",
+   "maker": "Tiger",
+   "year": 1997,
+   "about": "Tiger's handheld of 1997: a screen that a pen works, a calendar and a card game built in, and room for two cartridges.",
+   "models": [
+    {
+     "id": "gamecom",
+     "name": "Game.com",
+     "processor": "Sharp SM8521 (SM8500), 5.5 MHz",
+     "video": "in the processor's chip; liquid crystal display of 200 by 160 dots in 4 shades, with a touch panel of 13 by 10 cells",
+     "sound": "in the processor's chip: 2 wave channels, noise, 8-bit converter",
+     "memory": "1K, 16K for the picture, 8K that a battery keeps",
+     "media": "2 cartridges"
+    },
+    {
+     "id": "pocket",
+     "name": "Game.com Pocket Pro",
+     "processor": "Sharp SM8521 (SM8500), 5.5 MHz",
+     "video": "in the processor's chip; liquid crystal display of 200 by 160 dots in 4 shades, with a touch panel of 13 by 10 cells",
+     "sound": "in the processor's chip: 2 wave channels, noise, 8-bit converter",
+     "memory": "1K, 16K for the picture, 8K that a battery keeps",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [
+    {
+     "key": "lcd_colours",
+     "name": "Panel's colours",
+     "about": "The green of the console's screen. Without it, greys.",
+     "default": true
+    },
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail.",
+     "default": true
+    }
+   ],
+   "firmware": [
+    {
+     "id": "gamecom.internal",
+     "about": "Game.com processor ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "internal.bin",
+       "size": 4096,
+       "sha1": "03368237e8fed4a8724f3b4a1596cf4b17c96d33"
+      }
+     ]
+    },
+    {
+     "id": "gamecom.external",
+     "about": "Game.com console ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "external.bin",
+       "size": 262144,
+       "sha1": "97f782e72d738f4d7b861363266bf46b438d9b50"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Console Power": "Backspace",
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 C": "C, Pad1 X",
+    "P1 D": "V, Pad1 Y",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Menu": "M, Pad1 Back",
+    "P1 Pause": "Return, Pad1 Start",
+    "P1 Pen": "Mouse Left, Pad1 RB",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Sound": "S, Pad1 LB",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge 1",
+     "extensions": [
+      "tgc",
+      "bin"
+     ],
+     "typed": {
+      "bin": "~800{P1 Right*8}~40{P1 A*8}",
+      "tgc": "~800{P1 Right*8}~40{P1 A*8}"
+     }
+    },
+    {
+     "id": "cartridge2",
+     "name": "Cartridge 2",
+     "extensions": [
+      "tgc",
+      "bin"
+     ],
+     "typed": {
+      "bin": "~800{P1 Right*8}~40{P1 A*8}",
+      "tgc": "~800{P1 Right*8}~40{P1 A*8}"
+     },
+     "models": [
+      "gamecom"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mangajuku",
+   "system": "Denshi Mangajuku",
+   "maker": "Bandai",
+   "year": 1995,
+   "about": "Bandai's electronic drawing school of 1995: a screen to draw on with a pen, cartridges with famous heroes to draw with, and a few games.",
+   "models": [
+    {
+     "id": "",
+     "name": "Denshi Mangajuku",
+     "processor": "Hitachi H8/328 (H8/300), 8 MHz",
+     "video": "gate array; liquid crystal display of 160 by 120 dots under a touch panel",
+     "sound": "a timer of the processor's, one tone",
+     "memory": "1K, 32K that the batteries keep",
+     "media": "cartridge with a game or designs, a design cartridge on top of a game"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "adjusted",
+     "name": "Pen adjusted",
+     "about": "The console begins with its pen adjusted. Without it, it asks for two crosses to be touched the first time, as a new one does.",
+     "default": true
+    }
+   ],
+   "settings": [
+    {
+     "key": "lcd_colours",
+     "name": "Panel's colours",
+     "about": "The grey-green of a panel without a light. Without it, white.",
+     "default": true
+    },
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail.",
+     "default": true
+    }
+   ],
+   "firmware": [
+    {
+     "id": "mangajuku.internal",
+     "about": "Design Master Denshi Mangajuku processor ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "h8_328_hd6433288f8_l04.ic1",
+       "size": 24576,
+       "sha1": "b958b0bc27f18b7dda4fe852b3fd070a66586edb"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Adjust Pen": "Backspace",
+    "Key 1": "1, Pad1 X",
+    "Key 2": "2, Pad1 Y",
+    "Key 3": "3, Pad1 A",
+    "Key 4": "4, Pad1 B",
+    "Key 5": "5, Pad1 LB",
+    "Key Left": "Left, Pad1 Left",
+    "Key Right": "Right, Pad1 Right",
+    "P1 Pen": "Mouse Left, Pad1 RB"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "bin"
+     ]
+    },
+    {
+     "id": "design",
+     "name": "Design cartridge",
+     "extensions": [
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vmu",
+   "system": "Visual Memory",
+   "maker": "Sega",
+   "year": 1998,
+   "about": "The Dreamcast's memory card of 1998, a console by itself: the small games that came with Sonic Adventure and others, and a clock.",
+   "models": [
+    {
+     "id": "",
+     "name": "Visual Memory",
+     "processor": "Sanyo LC86K87 (LC86000), 32 kHz",
+     "video": "liquid crystal display of 48 by 32 dots and four signs",
+     "sound": "a timer of the processor's and a buzzer, one tone",
+     "memory": "512 bytes and 512 for work, 128K of flash memory",
+     "media": "its flash memory"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "rom",
+     "name": "Language",
+     "about": "The ROM inside: the one sold in America and Europe, or Japan's, which was out first.",
+     "default": "west",
+     "options": [
+      {
+       "id": "west",
+       "name": "English"
+      },
+      {
+       "id": "japan",
+       "name": "Japanese"
+      }
+     ]
+    }
+   ],
+   "settings": [
+    {
+     "key": "lcd_colours",
+     "name": "Panel's colours",
+     "about": "The grey-green of a panel without a light. Without it, white.",
+     "default": true
+    },
+    {
+     "key": "slow_lcd",
+     "name": "Slow LCD",
+     "about": "The panel is slow: what moves leaves a trail.",
+     "default": true
+    }
+   ],
+   "firmware": [
+    {
+     "id": "vmu.bios",
+     "about": "Visual Memory ROM, America and Europe",
+     "required": true,
+     "files": [
+      {
+       "name": "en1005-19991026-315-6208-05.bin",
+       "size": 65536,
+       "sha1": "6242320d705c156f8369969d6caa8c737f01e4f3"
+      },
+      {
+       "name": "en1005-19990428-315-6124-07.bin",
+       "size": 65536,
+       "sha1": "4a7bfd1b8eb599d87883312df0bb48e0edd13034"
+      }
+     ]
+    },
+    {
+     "id": "vmu.bios_japan",
+     "about": "Visual Memory ROM, Japan",
+     "required": false,
+     "files": [
+      {
+       "name": "jp1005-19991026-315-6208-04.bin",
+       "size": 65536,
+       "sha1": "6cc2fbf4a67770988922117c300d006aa20899ac"
+      },
+      {
+       "name": "jp1005-19981209-315-6124-05.bin",
+       "size": 65536,
+       "sha1": "fca1aceff8a2f8c6826f3a865f4d5ef88dfd9ed1"
+      },
+      {
+       "name": "jp1004-19980930-315-6208-01.bin",
+       "size": 65536,
+       "sha1": "dc2fa2963138a1049a43f7f36439ad0a416ee8b4"
+      },
+      {
+       "name": "jp1002-19980604-315-6124-03.bin",
+       "size": 65536,
+       "sha1": "9ee7c87d7b033235e0b315a0b421e70deb547c7a"
+      },
+      {
+       "name": "jp1001-19980528-315-6124-02.bin",
+       "size": 65536,
+       "sha1": "688b2e1ff8c60bde6e8b07a2d2695cdacc07bd0c"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Mode": "Return, Pad1 Start",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Sleep": "Backspace, Pad1 Back",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "flash",
+     "name": "Memory",
+     "extensions": [
+      "vms",
+      "dci",
+      "dcm",
+      "vmu",
+      "bin"
+     ],
+     "typed": {
+      "bin": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
+      "dci": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
+      "dcm": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
+      "vms": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}",
+      "vmu": "~220{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 A*12}~40{P1 Left*12}~40{P1 A*12}~60{P1 Mode*12}~60{P1 A*12}"
+     }
     }
    ]
   },
@@ -111093,6 +112518,811 @@
    ]
   },
   {
+   "id": "advantage",
+   "system": "North Star Advantage",
+   "maker": "North Star Computers",
+   "year": 1981,
+   "about": "A desktop computer of 1981 with its screen, its keyboard and two disk drives in one case, whose programs draw everything in dots: CP/M, North Star's DOS and BASIC, and its Graphics Operating System.",
+   "models": [
+    {
+     "id": "",
+     "name": "North Star Advantage",
+     "processor": "Zilog Z80A, 4 MHz; Intel 8035 for the keyboard and the drives' motors",
+     "video": "discrete logic, 640x240 dots, green",
+     "sound": "a beeper and a speaker that the program drives",
+     "memory": "64K, 20K video, 4K ROM",
+     "media": "two 5.25\" hard-sectored floppy disks"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "rom",
+     "name": "Boot PROM",
+     "about": "The later one looks for a disk by itself after it has tested the machine.",
+     "default": "b",
+     "options": [
+      {
+       "id": "b",
+       "name": "Revision B"
+      },
+      {
+       "id": "a",
+       "name": "Revision A"
+      }
+     ]
+    },
+    {
+     "key": "mains",
+     "name": "Mains frequency",
+     "about": "The picture keeps step with it.",
+     "default": "60",
+     "options": [
+      {
+       "id": "60",
+       "name": "60 Hz"
+      },
+      {
+       "id": "50",
+       "name": "50 Hz"
+      }
+     ]
+    }
+   ],
+   "settings": [
+    {
+     "key": "screen",
+     "name": "Screen",
+     "about": "Its screen was green.",
+     "default": "green",
+     "options": [
+      {
+       "id": "green",
+       "name": "Green"
+      },
+      {
+       "id": "white",
+       "name": "White"
+      }
+     ]
+    }
+   ],
+   "firmware": [
+    {
+     "id": "advantage.rom_b",
+     "about": "Advantage boot PROM, revision B",
+     "required": true,
+     "files": [
+      {
+       "name": "Advantage boot PROM, revision B",
+       "size": 4096,
+       "sha1": "1acabc66709b236fb94951a40d20f55bed9adfdd"
+      }
+     ]
+    },
+    {
+     "id": "advantage.rom_a",
+     "about": "Advantage boot PROM, revision A",
+     "required": false,
+     "files": [
+      {
+       "name": "Advantage boot PROM, revision A",
+       "size": 4096,
+       "sha1": "4b7134b589d13c4de7081fc7da648a66613e1288"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key '": "'",
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key ;": ";",
+    "Key =": "=",
+    "Key A": "A",
+    "Key All Caps": "CapsLock",
+    "Key B": "B",
+    "Key C": "C",
+    "Key Cmnd": "Left Alt",
+    "Key Control": "Left Ctrl, Right Ctrl",
+    "Key Cursor Lock": "NumLock",
+    "Key D": "D",
+    "Key Delete": "Backspace, Delete",
+    "Key E": "E",
+    "Key Enter": "Keypad Enter",
+    "Key Esc": "PageUp",
+    "Key F": "F",
+    "Key F1": "F1",
+    "Key F10": "F10",
+    "Key F11": "F11",
+    "Key F12": "F12",
+    "Key F13": "Left Alt+1",
+    "Key F14": "Left Alt+2",
+    "Key F15": "Left Alt+3",
+    "Key F2": "F2",
+    "Key F3": "F3",
+    "Key F4": "F4",
+    "Key F5": "F5",
+    "Key F6": "F6",
+    "Key F7": "F7",
+    "Key F8": "F8",
+    "Key F9": "F9",
+    "Key G": "G",
+    "Key H": "H",
+    "Key I": "I",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left Shift": "Left Shift",
+    "Key M": "M",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Pad ,": "Keypad +",
+    "Key Pad -": "Keypad -",
+    "Key Pad .": "Keypad .",
+    "Key Pad 0": "Keypad 0",
+    "Key Pad 1": "Keypad 1",
+    "Key Pad 2": "Keypad 2",
+    "Key Pad 3": "Keypad 3",
+    "Key Pad 4": "Keypad 4",
+    "Key Pad 5": "Keypad 5",
+    "Key Pad 6": "Keypad 6",
+    "Key Pad 7": "Keypad 7",
+    "Key Pad 8": "Keypad 8",
+    "Key Pad 9": "Keypad 9",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Return": "Return",
+    "Key Right Shift": "Right Shift",
+    "Key S": "S",
+    "Key Space": "Space",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]",
+    "Key `": "`"
+   },
+   "slots": [
+    {
+     "id": "disk1",
+     "name": "Disk drive 1",
+     "extensions": [
+      "nsi"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 2",
+     "extensions": [
+      "nsi"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hp150",
+   "system": "HP 150",
+   "maker": "Hewlett-Packard",
+   "year": 1983,
+   "about": "Hewlett-Packard's computer of 1983 with a touch screen: a finger in front of the picture breaks beams of infra-red light. It has an 8088 and MS-DOS, but its own ROMs, terminal and graphics, so it takes programs made for it and not the IBM PC's.",
+   "models": [
+    {
+     "id": "hp150",
+     "name": "HP 150",
+     "processor": "Intel 8088, 8 MHz; Intel 8041A for the keyboard and the touch screen",
+     "video": "SMC CRT9007 and HP's own chip, 80x27 characters and 512x390 dots, green",
+     "sound": "a beeper",
+     "memory": "256K, up to 640K, 160K ROM",
+     "media": "3.5\" floppy disks and a hard disk on HP-IB"
+    },
+    {
+     "id": "hp150ii",
+     "name": "HP 150 II",
+     "processor": "Intel 8088, 8 MHz; Intel 8041A for the keyboard and the touch screen",
+     "video": "SMC CRT9007 and HP's own chip, 80x27 characters and 512x390 dots, green",
+     "sound": "a beeper",
+     "memory": "256K, up to 640K, 160K ROM",
+     "media": "3.5\" floppy disks and a hard disk on HP-IB"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "ram",
+     "name": "Memory",
+     "about": "One memory board fits beside the 256K on the board. Windows needs more than those.",
+     "default": "640",
+     "options": [
+      {
+       "id": "256",
+       "name": "256K"
+      },
+      {
+       "id": "384",
+       "name": "384K"
+      },
+      {
+       "id": "512",
+       "name": "512K"
+      },
+      {
+       "id": "640",
+       "name": "640K"
+      }
+     ]
+    },
+    {
+     "key": "drives",
+     "name": "Disk drives",
+     "about": "The 9121D has two floppy disk drives. The 9133XV has a hard disk of 14.5 MB, from which the computer starts, and one floppy disk drive.",
+     "default": "9121",
+     "options": [
+      {
+       "id": "9121",
+       "name": "9121D: two floppy drives"
+      },
+      {
+       "id": "9133xv",
+       "name": "9133XV: a hard disk and a floppy drive"
+      }
+     ]
+    },
+    {
+     "key": "rtc_start",
+     "name": "Clock start",
+     "about": "The date and time when the power comes on (YYYY-MM-DD HH:MM:SS).",
+     "default": "1984-05-01 10:00:00"
+    }
+   ],
+   "settings": [
+    {
+     "key": "monitor",
+     "name": "Screen",
+     "about": "Its screen was green.",
+     "default": "green",
+     "options": [
+      {
+       "id": "green",
+       "name": "Green"
+      },
+      {
+       "id": "white",
+       "name": "White"
+      }
+     ]
+    },
+    {
+     "key": "volume",
+     "name": "Beeper volume",
+     "about": "",
+     "default": 50
+    }
+   ],
+   "firmware": [
+    {
+     "id": "hp150.d1",
+     "about": "HP 150 ROM 1818-3324 (E0000)",
+     "required": true,
+     "files": [
+      {
+       "name": "HP 150 ROM 1818-3324 (E0000)",
+       "size": 32768,
+       "sha1": "b956abc45b9aa82486fe0128dec7d29b8de81e47"
+      }
+     ]
+    },
+    {
+     "id": "hp150.d2",
+     "about": "HP 150 ROM 1818-3437 (E8000)",
+     "required": true,
+     "files": [
+      {
+       "name": "HP 150 ROM 1818-3437 (E8000)",
+       "size": 32768,
+       "sha1": "aebab0fa62b1c5179c43f1260e720a43fe5b3f3e"
+      }
+     ]
+    },
+    {
+     "id": "hp150.d3",
+     "about": "HP 150 ROM 1818-3436 (F0000)",
+     "required": true,
+     "files": [
+      {
+       "name": "HP 150 ROM 1818-3436 (F0000)",
+       "size": 32768,
+       "sha1": "57ad5c2f27541d35c1843eca0fd6ef01f26debd9"
+      }
+     ]
+    },
+    {
+     "id": "hp150.d4",
+     "about": "HP 150 ROM 1818-3435 (F8000)",
+     "required": true,
+     "files": [
+      {
+       "name": "HP 150 ROM 1818-3435 (F8000)",
+       "size": 32768,
+       "sha1": "32e7c5aa3819fe95502fd9015a9e38f747a95f57"
+      }
+     ]
+    },
+    {
+     "id": "hp150.d5",
+     "about": "HP 150 ROM 1818-3325 (B0000)",
+     "required": true,
+     "files": [
+      {
+       "name": "HP 150 ROM 1818-3325 (B0000)",
+       "size": 32768,
+       "sha1": "961203d8cad20abf451dc98f439162b430ff249f"
+      }
+     ]
+    },
+    {
+     "id": "hp150.ii1",
+     "about": "HP 150 II ROM 1818-3952 (E0000)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP 150 II ROM 1818-3952 (E0000)",
+       "size": 32768,
+       "sha1": "0766f8171e8eb08793e2975b15db81573c3e227d"
+      }
+     ]
+    },
+    {
+     "id": "hp150.ii2",
+     "about": "HP 150 II ROM 1818-3953 (E8000)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP 150 II ROM 1818-3953 (E8000)",
+       "size": 32768,
+       "sha1": "9dc827fdb7b8e4f0bee2a15244113b598bf0fcd5"
+      }
+     ]
+    },
+    {
+     "id": "hp150.ii3",
+     "about": "HP 150 II ROM 1818-3954 (F0000)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP 150 II ROM 1818-3954 (F0000)",
+       "size": 32768,
+       "sha1": "694e044ecadd26149e0dee736d20a4ad8a084143"
+      }
+     ]
+    },
+    {
+     "id": "hp150.ii4",
+     "about": "HP 150 II ROM 1818-3955 (F8000)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP 150 II ROM 1818-3955 (F8000)",
+       "size": 32768,
+       "sha1": "cc864bbbdddc8167425f54de6ba43377779331d2"
+      }
+     ]
+    },
+    {
+     "id": "hp150.ii5",
+     "about": "HP 150 II ROM 1818-3951 (B0000)",
+     "required": false,
+     "files": [
+      {
+       "name": "HP 150 II ROM 1818-3951 (B0000)",
+       "size": 32768,
+       "sha1": "de01d634cbce21e2d0611033606f8a8cddd31ece"
+      }
+     ]
+    },
+    {
+     "id": "hp150.characters",
+     "about": "HP 150 character ROM 1818-3328",
+     "required": true,
+     "files": [
+      {
+       "name": "HP 150 characters",
+       "size": 16384,
+       "sha1": "75d0f282d5776486d9e33af9485611f76aab9f62"
+      }
+     ]
+    },
+    {
+     "id": "hp150.settings",
+     "about": "HP 150 settings memory, as HP's defaults",
+     "required": false,
+     "files": [
+      {
+       "name": "HP 150 default settings",
+       "size": 256,
+       "sha1": "08d59127d42324be257dd1c150e15425a3c8dba7"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key '": "'",
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key ;": ";",
+    "Key =": "=",
+    "Key A": "A",
+    "Key B": "B",
+    "Key Back Space": "Backspace",
+    "Key C": "C",
+    "Key Caps": "CapsLock",
+    "Key Clear Display": "F10",
+    "Key Clear Line": "F9",
+    "Key Ctrl": "Left Ctrl",
+    "Key D": "D",
+    "Key Delete Char": "Delete",
+    "Key Delete Line": "Right Ctrl",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key Esc": "ScrollLock",
+    "Key F": "F",
+    "Key G": "G",
+    "Key H": "H",
+    "Key I": "I",
+    "Key Insert Char": "Insert",
+    "Key Insert Line": "Home",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key Left Extend": "Left Alt",
+    "Key Left Shift": "Left Shift",
+    "Key M": "M",
+    "Key Menu": "F11",
+    "Key N": "N",
+    "Key Next": "PageDown",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Pad *": "Keypad *",
+    "Key Pad +": "Keypad +",
+    "Key Pad ,": "Keypad ,",
+    "Key Pad -": "Keypad -",
+    "Key Pad .": "Keypad .",
+    "Key Pad /": "Keypad /",
+    "Key Pad 0": "Keypad 0",
+    "Key Pad 1": "Keypad 1",
+    "Key Pad 2": "Keypad 2",
+    "Key Pad 3": "Keypad 3",
+    "Key Pad 4": "Keypad 4",
+    "Key Pad 5": "Keypad 5",
+    "Key Pad 6": "Keypad 6",
+    "Key Pad 7": "Keypad 7",
+    "Key Pad 8": "Keypad 8",
+    "Key Pad 9": "Keypad 9",
+    "Key Pad Enter": "Keypad Enter",
+    "Key Prev": "PageUp",
+    "Key Print": "PrintScreen",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Reset/Break": "Pause",
+    "Key Return": "Return",
+    "Key Right": "Right",
+    "Key Right Extend": "Right Alt",
+    "Key Right Shift": "Right Shift",
+    "Key S": "S",
+    "Key Select": "End",
+    "Key Send": "Keypad =",
+    "Key Space": "Space",
+    "Key Stop": "NumLock",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key User/System": "F12",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]",
+    "Key `": "`",
+    "Key f1": "F1",
+    "Key f2": "F2",
+    "Key f3": "F3",
+    "Key f4": "F4",
+    "Key f5": "F5",
+    "Key f6": "F6",
+    "Key f7": "F7",
+    "Key f8": "F8",
+    "Touch": "Mouse Left"
+   },
+   "slots": [
+    {
+     "id": "disk1",
+     "name": "Disk drive 1",
+     "extensions": [
+      "lif",
+      "dsk",
+      "hpi",
+      "img",
+      "imd",
+      "td0",
+      "hfe",
+      "scp"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Disk drive 2",
+     "extensions": [
+      "lif",
+      "dsk",
+      "hpi",
+      "img",
+      "imd",
+      "td0",
+      "hfe",
+      "scp"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p2000c",
+   "system": "P2000C",
+   "maker": "Philips",
+   "year": 1983,
+   "about": "Philips's portable computer for CP/M, with a terminal of its own inside.",
+   "models": [
+    {
+     "id": "",
+     "name": "P2000C",
+     "processor": "Zilog Z80A, 4 MHz; another for the terminal, 3.07 MHz",
+     "video": "80 columns by 24, 512 by 252 dots or 256 by 252 in three shades (Motorola 6845)",
+     "sound": "Bell",
+     "memory": "64K; 32K in the terminal",
+     "media": "Two 5.25-inch disk drives, 640K (NEC uPD765A)"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "printer",
+     "name": "Printer",
+     "about": "A printer on the printer port. What it prints is kept in a file.",
+     "default": true
+    }
+   ],
+   "settings": [
+    {
+     "key": "phosphor",
+     "name": "Screen",
+     "about": "The colour of the screen's phosphor.",
+     "default": "Green",
+     "options": [
+      {
+       "id": "Green",
+       "name": "Green"
+      },
+      {
+       "id": "White",
+       "name": "White"
+      },
+      {
+       "id": "Amber",
+       "name": "Amber"
+      }
+     ]
+    },
+    {
+     "key": "bell_volume",
+     "name": "Bell",
+     "about": "The volume of the bell.",
+     "default": 50
+    }
+   ],
+   "firmware": [
+    {
+     "id": "p2000c.rom",
+     "about": "P2000C start-up ROM (IPL 1.1)",
+     "required": true,
+     "files": [
+      {
+       "name": "P2000CMainROM.BIN",
+       "size": 4096,
+       "sha1": "49c0535ff1521a6f4008be8663833dd762047bda"
+      }
+     ]
+    },
+    {
+     "id": "p2000c.terminal",
+     "about": "P2000C terminal ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "P2000CTermROM.BIN",
+       "size": 8192,
+       "sha1": "18599642410408291d74d5de83d2a2e762a85039"
+      }
+     ]
+    },
+    {
+     "id": "p2000c.font",
+     "about": "P2000C character ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "P2000CTermCharROM.BIN",
+       "size": 4096,
+       "sha1": "77890f5a80c3fcc8b4268bdc56dc0e47efaf1f97"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "Key ,": ",",
+    "Key -": "-",
+    "Key .": ".",
+    "Key /": "/",
+    "Key 0": "0",
+    "Key 1": "1",
+    "Key 2": "2",
+    "Key 3": "3",
+    "Key 4": "4",
+    "Key 5": "5",
+    "Key 6": "6",
+    "Key 7": "7",
+    "Key 8": "8",
+    "Key 9": "9",
+    "Key :": "`",
+    "Key ;": ";",
+    "Key @": "'",
+    "Key A": "A",
+    "Key Attention": "Left Alt+1",
+    "Key B": "B",
+    "Key Backspace": "Backspace",
+    "Key Break": "End",
+    "Key C": "C",
+    "Key Cancel": "Left Alt+3",
+    "Key Ctrl": "Left Ctrl, Right Ctrl",
+    "Key D": "D",
+    "Key Delete": "Delete",
+    "Key Down": "Down",
+    "Key E": "E",
+    "Key Esc": "PageUp",
+    "Key F": "F",
+    "Key F1": "F1",
+    "Key F2": "F2",
+    "Key G": "G",
+    "Key H": "H",
+    "Key Help": "Left Alt+2",
+    "Key Home": "Home",
+    "Key I": "I",
+    "Key Insert": "Insert",
+    "Key J": "J",
+    "Key K": "K",
+    "Key L": "L",
+    "Key Left": "Left",
+    "Key Left Shift": "Left Shift, Right Shift",
+    "Key M": "M",
+    "Key N": "N",
+    "Key O": "O",
+    "Key P": "P",
+    "Key Pad +": "Keypad +",
+    "Key Pad -": "Keypad -",
+    "Key Pad .": "Keypad .",
+    "Key Pad 0": "Keypad 0",
+    "Key Pad 00": "Keypad *",
+    "Key Pad 000": "Keypad Enter",
+    "Key Pad 1": "Keypad 1",
+    "Key Pad 2": "Keypad 2",
+    "Key Pad 3": "Keypad 3",
+    "Key Pad 4": "Keypad 4",
+    "Key Pad 5": "Keypad 5",
+    "Key Pad 6": "Keypad 6",
+    "Key Pad 7": "Keypad 7",
+    "Key Pad 8": "Keypad 8",
+    "Key Pad 9": "Keypad 9",
+    "Key Pad C": "Keypad /",
+    "Key Page Left": "Left Alt+Left",
+    "Key Page Right": "Left Alt+Right",
+    "Key Print": "Left Alt+P",
+    "Key Q": "Q",
+    "Key R": "R",
+    "Key Return": "Return",
+    "Key Right": "Right",
+    "Key S": "S",
+    "Key Search": "Left Alt+S",
+    "Key Shift Lock": "CapsLock",
+    "Key Space": "Space",
+    "Key Start/Stop": "PageDown",
+    "Key Supershift": "Left Alt",
+    "Key T": "T",
+    "Key Tab": "Tab",
+    "Key U": "U",
+    "Key Up": "Up",
+    "Key V": "V",
+    "Key W": "W",
+    "Key X": "X",
+    "Key Y": "Y",
+    "Key Z": "Z",
+    "Key [": "[",
+    "Key \\": "\\",
+    "Key ]": "]",
+    "Key ^": "="
+   },
+   "slots": [
+    {
+     "id": "disk1",
+     "name": "Drive A",
+     "extensions": [
+      "imd",
+      "td0",
+      "dsk",
+      "bin",
+      "img",
+      "hfe",
+      "scp",
+      "com",
+      "mfm",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ]
+    },
+    {
+     "id": "disk2",
+     "name": "Drive B",
+     "extensions": [
+      "imd",
+      "td0",
+      "dsk",
+      "bin",
+      "img",
+      "hfe",
+      "scp",
+      "com",
+      "mfm",
+      "raw",
+      "hxcstream",
+      "ipf",
+      "ctr"
+     ]
+    }
+   ]
+  },
+  {
    "id": "pong",
    "system": "Pong consoles",
    "maker": "General Instrument",
@@ -111910,6 +114140,228 @@
       "DuoR",
       "DuoRX",
       "TurboDuo"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loopy",
+   "system": "Loopy",
+   "maker": "Casio",
+   "year": 1995,
+   "about": "Casio's console of 1995, sold to girls in Japan: it prints its pictures as stickers.",
+   "models": [
+    {
+     "id": "",
+     "name": "Loopy",
+     "processor": "Hitachi SH7021 (SH-1), 16 MHz",
+     "video": "RH-7500, 256 by 224 dots, 256 of 32768 colours; a colour printer for stickers",
+     "sound": "NEC uPD937, 32 voices, stereo",
+     "memory": "512K, 1K in the processor, 193K for the picture",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [
+    {
+     "key": "controller",
+     "name": "Controller",
+     "about": "The console has one socket, and Casio sold a mouse for it that some programs can use.",
+     "default": "pad",
+     "options": [
+      {
+       "id": "pad",
+       "name": "Pad"
+      },
+      {
+       "id": "mouse",
+       "name": "Mouse"
+      }
+     ]
+    },
+    {
+     "key": "seals",
+     "name": "Stickers loaded",
+     "about": "A cassette of stickers is in the printer. What the console prints is kept as a picture.",
+     "default": true
+    }
+   ],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [
+    {
+     "id": "loopy.bios",
+     "about": "Loopy processor ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "hd6437021.lsi302",
+       "size": 32768,
+       "sha1": "17542ef275ea8ebeaaddd00d304232c3c355ea25"
+      },
+      {
+       "name": "gloopy_bios.bin",
+       "size": 32768,
+       "sha1": "6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a"
+      }
+     ]
+    },
+    {
+     "id": "loopy.sound",
+     "about": "Loopy sound ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "hn62434fa.lsi352",
+       "size": 524288,
+       "sha1": "99f50be06b083fdb07e08f30b0b26d9037afc869"
+      },
+      {
+       "name": "gloopy_soundbank.bin",
+       "size": 524288,
+       "sha1": "eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "X, Pad1 A",
+    "P1 B": "S, Pad1 B",
+    "P1 C": "Z, Pad1 X",
+    "P1 D": "A, Pad1 Y",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 L": "Q, Pad1 LB, Pad1 LT",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 Mouse Left": "Mouse Left",
+    "P1 Mouse Right": "Mouse Right",
+    "P1 R": "W, Pad1 RB, Pad1 RT",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "bin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "supracan",
+   "system": "Super A'Can",
+   "maker": "Funtech",
+   "year": 1995,
+   "about": "Funtech's console of 1995, made and sold in Taiwan. Twelve games came out for it.",
+   "models": [
+    {
+     "id": "",
+     "name": "Super A'Can",
+     "processor": "Motorola 68000, 10.7 MHz; 65C02 in the sound chip, 3.58 MHz",
+     "video": "UMC UM6618, up to 320 by 240 dots, 256 of 32768 colours",
+     "sound": "UMC UM6619, sixteen voices of samples",
+     "memory": "64K, 128K for the picture, 64K for the sound",
+     "media": "cartridge"
+    }
+   ],
+   "machine_settings": [],
+   "settings": [
+    {
+     "key": "volume",
+     "name": "Volume",
+     "about": "",
+     "default": 75
+    }
+   ],
+   "firmware": [
+    {
+     "id": "supracan.boot",
+     "about": "Super A'Can: the 68000's ROM, which tries the cartridge",
+     "required": true,
+     "files": [
+      {
+       "name": "internal_68k.bin",
+       "size": 4096,
+       "sha1": "a8e75633662978d0a885f16a4ed0f898f278a10a"
+      }
+     ]
+    },
+    {
+     "id": "supracan.sound1",
+     "about": "Super A'Can: the first sound ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "internal_6502_1.bin",
+       "size": 8192,
+       "sha1": "8bf17bf311afeb9974bee058ba63eef5e8b6f5c1"
+      }
+     ]
+    },
+    {
+     "id": "supracan.sound2",
+     "about": "Super A'Can: the second sound ROM",
+     "required": true,
+     "files": [
+      {
+       "name": "internal_6502_2.bin",
+       "size": 8192,
+       "sha1": "ab8f15506308b89d2f8ef01b88aa2595d4e1e779"
+      }
+     ]
+    },
+    {
+     "id": "supracan.key",
+     "about": "Super A'Can: the ROM of the cartridges' UM6650. Without it a made-up one stands in.",
+     "required": false,
+     "files": [
+      {
+       "name": "umc6650.bin",
+       "size": 16,
+       "sha1": "f94805457976d60b91e8df18f9f49cccec77be78"
+      }
+     ]
+    }
+   ],
+   "keys": {
+    "P1 A": "Z, Pad1 A",
+    "P1 B": "X, Pad1 B",
+    "P1 Down": "Down, Pad1 Down, Pad1 LStickDown",
+    "P1 L": "D, Pad1 LB",
+    "P1 Left": "Left, Pad1 Left, Pad1 LStickLeft",
+    "P1 R": "C, Pad1 RB",
+    "P1 Right": "Right, Pad1 Right, Pad1 LStickRight",
+    "P1 Select": "Tab, Pad1 Back",
+    "P1 Start": "Return, Pad1 Start",
+    "P1 Up": "Up, Pad1 Up, Pad1 LStickUp",
+    "P1 X": "A, Pad1 X",
+    "P1 Y": "S, Pad1 Y",
+    "P2 A": "Pad2 A",
+    "P2 B": "Pad2 B",
+    "P2 Down": "Pad2 Down, Pad2 LStickDown",
+    "P2 L": "Pad2 LB",
+    "P2 Left": "Pad2 Left, Pad2 LStickLeft",
+    "P2 R": "Pad2 RB",
+    "P2 Right": "Pad2 Right, Pad2 LStickRight",
+    "P2 Select": "Pad2 Back",
+    "P2 Start": "Pad2 Start",
+    "P2 Up": "Pad2 Up, Pad2 LStickUp",
+    "P2 X": "Pad2 X",
+    "P2 Y": "Pad2 Y"
+   },
+   "slots": [
+    {
+     "id": "cartridge",
+     "name": "Cartridge",
+     "extensions": [
+      "bin"
      ]
     }
    ]
@@ -112938,6 +115390,19 @@
    ]
   },
   {
+   "id": "hp150",
+   "name": "HP 150 disk",
+   "extensions": [
+    "hpi",
+    "img",
+    "dsk",
+    "lif"
+   ],
+   "machines": [
+    "hp150"
+   ]
+  },
+  {
    "id": "abc",
    "name": "Luxor ABC disk",
    "extensions": [
@@ -113324,7 +115789,8 @@
     "rc703",
     "rc702maxi",
     "idpartner",
-    "ampro"
+    "ampro",
+    "p2000c"
    ]
   },
   {
@@ -114820,6 +117286,78 @@
    ]
   },
   {
+   "id": "cps",
+   "name": "CPS Changer cartridge",
+   "extensions": [
+    "cps"
+   ],
+   "machines": [
+    "cpschanger"
+   ]
+  },
+  {
+   "id": "vms",
+   "name": "Visual Memory game",
+   "extensions": [
+    "vms"
+   ],
+   "machines": [
+    "vmu"
+   ]
+  },
+  {
+   "id": "dci",
+   "name": "Visual Memory game with its directory entry",
+   "extensions": [
+    "dci"
+   ],
+   "machines": [
+    "vmu"
+   ]
+  },
+  {
+   "id": "vmuflash",
+   "name": "Visual Memory's flash memory",
+   "extensions": [
+    "vmu",
+    "dcm",
+    "bin"
+   ],
+   "machines": [
+    "vmu"
+   ]
+  },
+  {
+   "id": "loopy",
+   "name": "Loopy cartridge",
+   "extensions": [
+    "bin"
+   ],
+   "machines": [
+    "loopy"
+   ]
+  },
+  {
+   "id": "supracan",
+   "name": "Super A'Can cartridge",
+   "extensions": [
+    "bin"
+   ],
+   "machines": [
+    "supracan"
+   ]
+  },
+  {
+   "id": "mangajuku",
+   "name": "Denshi Mangajuku cartridge",
+   "extensions": [
+    "bin"
+   ],
+   "machines": [
+    "mangajuku"
+   ]
+  },
+  {
    "id": "cassvisn",
    "name": "Cassette Vision cartridge",
    "extensions": [
@@ -114934,6 +117472,50 @@
    "machines": [
     "gameboy",
     "snes"
+   ]
+  },
+  {
+   "id": "vb",
+   "name": "Virtual Boy cartridge",
+   "extensions": [
+    "vb",
+    "vboy"
+   ],
+   "machines": [
+    "vboy"
+   ]
+  },
+  {
+   "id": "ws",
+   "name": "WonderSwan cartridge",
+   "extensions": [
+    "ws",
+    "wsc"
+   ],
+   "machines": [
+    "wonderswan"
+   ]
+  },
+  {
+   "id": "ngp",
+   "name": "Neo Geo Pocket cartridge",
+   "extensions": [
+    "ngp",
+    "ngc",
+    "ngpc"
+   ],
+   "machines": [
+    "ngp"
+   ]
+  },
+  {
+   "id": "tgc",
+   "name": "Game.com cartridge",
+   "extensions": [
+    "tgc"
+   ],
+   "machines": [
+    "gamecom"
    ]
   },
   {
