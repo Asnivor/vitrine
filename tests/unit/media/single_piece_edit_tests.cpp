@@ -133,7 +133,8 @@ TEST_CASE("North Star DOS edit: a file's entry, its kinds, and a gap that is use
   const auto before = *files_of(edit).free_bytes();
   CHECK(edit.add(0, "", {"a program", numbers(700, 1), "BASIC", {}}) == "APROGRAM");
   CHECK(edit.add(0, "", {"code", numbers(512, 2), "machine code 2A00", {}}) == "CODE");
-  CHECK(edit.add(0, "", {"code", numbers(5, 3), {}, {}}) == "CODE2");
+  CHECK_THROWS(edit.add(0, "", {"code", numbers(5, 3), {}, {}}));
+  CHECK(edit.add(0, "", {"code2", numbers(5, 3), {}, {}}) == "CODE2");
   CHECK(*files_of(edit).free_bytes() == before - 4 * 512);
   CHECK(entry_of(edit, "APROGRAM").kind == "BASIC");
   CHECK(entry_of(edit, "CODE").kind == "machine code 2A00");
