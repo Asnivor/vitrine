@@ -230,6 +230,7 @@ public:
     offer<MediaBay>(bay_);
     offer<SaveRam>(*this);
     offer_debugger(debug_);
+    put_settings(params.settings);
     power_on();
   }
 
@@ -269,7 +270,7 @@ public:
     return {pixels_.data(), width_, height_, Taos::kMaxWidth, kAcross, kDown};
   }
 
-  void put_settings(const SettingsValues& /*settings*/) override {}
+  void put_settings(const SettingsValues& settings) override { cpu_.use_recompiler(settings.get_bool("recompiler")); }
 
   void sync_state(StateArchive& archive) override {
     sync_base(archive);
@@ -447,6 +448,7 @@ public:
       const auto byte = static_cast<std::uint8_t>(value >> (8 * i));
       if (std::uint8_t* const page = write_page(at & ~(kPage - 1))) {
         page[at & (kPage - 1)] = byte;
+        cpu_.memory_written(page, at & (kPage - 1), 1);
       } else if (at < kRomStart) {
         io_write(at, 1, byte);
       }
@@ -487,6 +489,24 @@ private:
 
   using Cpu = devices::Ppc603<Console>;
   using Dma = devices::DbdmaChannel<Console>;
+
+  // The memory for the debugger and for scripts: the processor must know what they write.
+  class RamDomain final : public MemoryDomain {
+  public:
+    explicit RamDomain(Console& console) : console_(console) {}
+    [[nodiscard]] std::string_view name() const override { return "RAM"; }
+    [[nodiscard]] std::uint64_t size() const override { return console_.ram_.size(); }
+    [[nodiscard]] bool writable() const override { return true; }
+    [[nodiscard]] std::uint8_t peek(std::uint64_t address) const override { return console_.ram_[address % size()]; }
+    void poke(std::uint64_t address, std::uint8_t value) override {
+      const std::size_t place = address % size();
+      console_.ram_[place] = value;
+      console_.cpu_.memory_written(&console_.ram_[place - place % kPage], place % kPage, 1);
+    }
+
+  private:
+    Console& console_;
+  };
 
   static std::size_t ram_bytes(const SettingsValues& sync) {
     return (5 + static_cast<std::size_t>(std::stoi(sync.get_string("ram")))) * kMegabyte;
@@ -942,6 +962,7 @@ private:
   // ---- power ----
   void power_on() override {
     std::ranges::fill(ram_, std::uint8_t{0});
+    cpu_.memory_replaced();
     std::ranges::fill(video_.memory(), std::uint8_t{0});
     flash_.power_on();
     reset_line();
@@ -1051,7 +1072,7 @@ private:
   SlotBay bay_;
   Cpu cpu_;
   PpcDebug<Cpu> debug_{cpu_, "PowerPC 603"};
-  ByteSpanDomain ram_domain_{"RAM", std::span(ram_)};
+  RamDomain ram_domain_{*this};
   ByteSpanDomain video_domain_{"VRAM", video_.memory()};
   ByteSpanDomain rom_domain_{"ROM", std::span(rom_), false};
   ByteSpanDomain nvram_domain_{"NVRAM", std::span(nvram_)};
@@ -1103,7 +1124,15 @@ public:
     return kSync;
   }
   [[nodiscard]] const SettingsSchema& settings_schema() const override {
-    static const SettingsSchema kSettings;
+    static const SettingsSchema kSettings = [] {
+      SettingsSchema schema;
+      schema.add_bool(
+          "recompiler", "Recompiler",
+          "Translates the console's programs into this computer's own instructions, which is faster. What the "
+          "console does stays the same.",
+          true);
+      return schema;
+    }();
     return kSettings;
   }
   [[nodiscard]] std::map<std::string, std::string> default_bindings() const override {

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "devices/cpu/ppc603/ppc603_recompiler.h"
 #include "devices/cpu/ppc603/ppc_decode.h"
 #include "devices/cpu/ppc603/ppc_float.h"
 #include "emu/state_archive.h"
@@ -14,6 +15,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <memory>
 
 // The way of every instruction, without a call: it makes a difference of a tenth.
 #ifdef _MSC_VER
@@ -65,6 +67,22 @@ public:
   }
   // The memory's map has changed.
   void flush_map();
+  // Code made at run time in the interpreter's place, with the same results. Without a way to do that here, it stays
+  // off. Not while run() is at work.
+  void use_recompiler(bool on);
+  [[nodiscard]] bool has_recompiler() const { return recompiler_ != nullptr; }
+  // Somebody else wrote to memory, in the 4K that read_page() has at `page`.
+  void memory_written(const std::uint8_t* page, std::uint32_t offset, std::uint32_t bytes) {
+    if (recompiler_ != nullptr && recompiler_->written(page, offset, bytes)) {
+      limit_ = 0;
+    }
+  }
+  // The same, but anywhere.
+  void memory_replaced() {
+    if (recompiler_ != nullptr) {
+      recompiler_->drop_all();
+    }
+  }
 
   [[nodiscard]] std::uint32_t pc() const { return pc_; }
   [[nodiscard]] std::uint32_t gpr(int index) const { return gpr_[static_cast<std::size_t>(index)]; }
@@ -86,6 +104,8 @@ public:
   void sync_state(emu::StateArchive& archive);
 
 private:
+  friend class Ppc603Recompiler<Link>;
+
   // The machine state register.
   static constexpr std::uint32_t kPow = 0x40000, kTgpr = 0x20000, kIle = 0x10000, kEe = 0x8000, kPr = 0x4000,
                                  kFp = 0x2000, kMe = 0x1000, kFe0 = 0x800, kSe = 0x400, kBe = 0x200, kFe1 = 0x100,
@@ -392,8 +412,10 @@ private:
   std::uint32_t fetch_physical_ = 0;
   std::uint32_t fetch_line_ = 1;
   bool fetch_cached_ = false;
+  std::unique_ptr<Ppc603Recompiler<Link>> recompiler_;
 };
 
 } // namespace vitrine::devices
 
 #include "devices/cpu/ppc603/ppc603.inl"
+#include "devices/cpu/ppc603/ppc603_recompiler.inl"

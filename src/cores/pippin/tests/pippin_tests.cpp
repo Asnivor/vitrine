@@ -133,3 +133,21 @@ TEST_CASE("Pippin: a trace doesn't change what happens", "[pippin]") {
   CHECK(lines > 100'000);
   CHECK((plain.session().save_state() == traced.session().save_state()));
 }
+
+TEST_CASE("Pippin: the recompiler does what the interpreter does", "[pippin][recompiler]") {
+  TestMachine quick("pippin", "");
+  TestMachine right("pippin", "");
+  emu::SettingsValues settings(right.session().factory().settings_schema());
+  settings.set("recompiler", false);
+  right.session().core().put_settings(settings);
+  for (TestMachine* machine : {&quick, &right}) {
+    machine->insert_file("cdrom", kDiscs / "Tunin' Glue (Japan) (Rev A).cue");
+  }
+  constexpr int kFrames = 1900, kStep = 50;
+  for (int frame = 0; frame < kFrames; frame += kStep) {
+    INFO("frame " << frame);
+    quick.run(kStep);
+    right.run(kStep);
+    REQUIRE((quick.session().save_state() == right.session().save_state()));
+  }
+}

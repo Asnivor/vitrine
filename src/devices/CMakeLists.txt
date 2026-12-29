@@ -1003,10 +1003,25 @@ target_sources(vitrine_devices PRIVATE
   storage/floppy/drives/apple/cell_head.cpp
   storage/floppy/drives/apple/cell_head.h)
 
+# What the recompilers share. Without sljit (another host processor) no code is made, and the interpreters do it all.
+target_sources(vitrine_devices PRIVATE
+  cpu/recompiler/code_memory.cpp
+  cpu/recompiler/code_memory.h
+  cpu/recompiler/code_pages.h
+  cpu/recompiler/emitter.cpp
+  cpu/recompiler/emitter.h
+  cpu/recompiler/register_cache.h)
+if(TARGET sljit)
+  target_link_libraries(vitrine_devices PRIVATE sljit)
+  target_compile_definitions(vitrine_devices PRIVATE VITRINE_HAS_SLJIT=1)
+endif()
+
 # The Bandai Pippin's: the PowerPC 603, and Apple's chips round it.
 target_sources(vitrine_devices PRIVATE
   cpu/ppc603/ppc603.h
   cpu/ppc603/ppc603.inl
+  cpu/ppc603/ppc603_recompiler.h
+  cpu/ppc603/ppc603_recompiler.inl
   cpu/ppc603/ppc_decode.cpp
   cpu/ppc603/ppc_decode.h
   cpu/ppc603/ppc_disassembler.cpp
@@ -1637,7 +1652,9 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/video/ariel/tests/ariel_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/asc/tests/asc_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/easc/tests/easc_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/ppc603/tests/ppc603_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/cpu/recompiler/tests/recompiler_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/cuda/tests/cuda_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/dbdma/tests/dbdma_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/io/grand_central/tests/grand_central_tests.cpp

@@ -650,6 +650,17 @@
    ]
   },
   {
+   "name": "sljit",
+   "address": "https://github.com/zherczeg/sljit",
+   "licence": "BSD-2-Clause",
+   "commits": [
+    {
+     "commit": "763ae05ee8d75f6ba15aca28273fca5ffb5a31b1",
+     "date": "2026-12-25"
+    }
+   ]
+  },
+  {
    "name": "Stella",
    "address": "https://github.com/stella-emu/stella",
    "licence": "GPL-2.0-or-later",

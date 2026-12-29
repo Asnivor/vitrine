@@ -113,8 +113,30 @@ void Ppc603<Link>::run(std::uint64_t until) {
       clocks_ = std::max(clocks_, limit_);
       continue;
     }
-    while (clocks_ < limit_) {
-      step();
+    if (recompiler_ != nullptr && target_ > clocks_ + 1) { // a debugger asks for one instruction
+      while (clocks_ < limit_) {
+        if ((msr_ & kSe) != 0) [[unlikely]] {
+          step();
+        } else {
+          recompiler_->run();
+        }
+      }
+    } else {
+      while (clocks_ < limit_) {
+        step();
+      }
+    }
+  }
+}
+
+template <class Link>
+void Ppc603<Link>::use_recompiler(bool on) {
+  if (!on) {
+    recompiler_.reset();
+  } else if (recompiler_ == nullptr) {
+    recompiler_ = std::make_unique<Ppc603Recompiler<Link>>(*this);
+    if (!recompiler_->available()) {
+      recompiler_.reset();
     }
   }
 }
@@ -561,7 +583,7 @@ bool Ppc603<Link>::store_slow(std::uint32_t address, T value) {
     return false;
   }
   std::uint8_t* host = link_.write_page(physical & 0xFFFFF000);
-  if (host != nullptr) {
+  if (host != nullptr && (recompiler_ == nullptr || !recompiler_->has_code(host))) {
     stores_[place(address)] = remember(tag(address), host, physical, attributes);
   }
   if constexpr (sizeof(T) > 1) {
@@ -586,6 +608,9 @@ bool Ppc603<Link>::store_slow(std::uint32_t address, T value) {
       clocks_ += timing_.single;
     }
     ppc::write_big<T>(host + (physical & 0xFFF), value);
+    if (recompiler_ != nullptr) {
+      recompiler_->written(host, physical & 0xFFF, sizeof(T));
+    }
     return true;
   }
   clocks_ += timing_.single;
@@ -1924,6 +1949,9 @@ void Ppc603<Link>::sync_state(emu::StateArchive& archive) {
     // Which line was fetched last decides what the next fetch costs.
     archive.sync("FetchLine", fetch_line_);
   });
+  if (archive.is_reading()) {
+    memory_replaced();
+  }
   flush_map();
 }
 

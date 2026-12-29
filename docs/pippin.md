@@ -9,7 +9,7 @@ their colour only.
 
 | Part | Where |
 |---|---|
-| PowerPC 603 at 66 MHz | `devices/cpu/ppc603` (ours) |
+| PowerPC 603 at 66 MHz | `devices/cpu/ppc603` (ours): an interpreter, and a recompiler with the same results (a setting, on) |
 | Aspen: memory, the PCI bus's settings | `pippin.cpp` |
 | Taos with 1M: the picture | `devices/video/taos` |
 | Grand Central: interrupts, eleven DMA channels | `devices/io/grand_central`, `devices/io/dbdma` |

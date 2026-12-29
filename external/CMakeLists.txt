@@ -71,3 +71,19 @@ if(MSVC)
 else()
   target_compile_options(chdr PRIVATE -w)
 endif()
+
+# Zoltan Herczeg's sljit, which writes a host processor's instructions (devices/cpu/recompiler), its sources unchanged,
+# at 763ae05: the parts for x86-64 and ARM64, without its allocators. config/ is ours. In debug builds it checks what it
+# is given; that changes its structures, so whoever includes it must know.
+if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|X86_64|AMD64|amd64|aarch64|ARM64|arm64)$")
+  add_library(sljit STATIC sljit/sljit_src/sljitLir.c)
+  target_include_directories(sljit SYSTEM PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/sljit/sljit_src" "${CMAKE_CURRENT_SOURCE_DIR}/sljit/config")
+  target_compile_definitions(sljit PUBLIC SLJIT_HAVE_CONFIG_PRE=1
+    SLJIT_DEBUG=$<CONFIG:Debug> SLJIT_ARGUMENT_CHECKS=$<CONFIG:Debug>)
+  if(MSVC)
+    target_compile_options(sljit PRIVATE /w)
+  else()
+    target_compile_options(sljit PRIVATE -w)
+  endif()
+endif()

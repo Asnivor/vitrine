@@ -8,6 +8,7 @@ as published (*PowerPC Microprocessor Family: The Programming Environments* and 
 | File | What it holds |
 |---|---|
 | `ppc603.h`, `ppc603.inl` | the processor, a template on the machine it is in |
+| `ppc603_recompiler.h`, `.inl` | the same as code made at run time (`cpu/recompiler`), with the same results, clocks included |
 | `ppc_decode.{h,cpp}` | which instruction a word is, and its extra clocks |
 | `ppc_disassembler.{h,cpp}` | an instruction as text, for the debugger |
 | `ppc_float.{h,cpp}` | singles, classes of result and rounding on the host's floating point |
@@ -29,4 +30,5 @@ here and might not there.
 errors (theirs are more exact here), and the FPSCR's FR bit. FI and the underflow bit are only set along with the
 inexact bit's first time.
 
-**Tests:** `tests/ppc603_tests.cpp`.
+**Tests:** `tests/ppc603_tests.cpp`; `tests/ppc603_recompiler_tests.cpp` has the recompiler and the interpreter do 400
+made-up programs and compares everything after each stretch.

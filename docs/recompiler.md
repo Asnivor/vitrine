@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # The recompiler: design
 
-Status: a design, no code yet (29 December 2026). The main session builds it, after the PlayStation core is merged and beside the Nintendo 64's (`docs/consoles.md` §7).
+Status: the shared part and the PowerPC 603's translation (Bandai Pippin) exist since 29 December 2026; see "What has been learned". The Saturn's SH-2 is next.
 
 ## What it is for
 
@@ -25,6 +25,12 @@ Pippin too. All others stay with interpreters, which are simpler and fast enough
 4. **Nothing is allocated in `run_frame`.** Code memory, tables and the compiler's own memory are taken when the core starts. When the code memory is full, all of it is dropped and filled again; that is also the only way in which old code goes.
 5. **No host time and no counters of "hot" code decide anything that shows.** When a block is compiled may depend on what ran; the result may not.
 
+## What has been learned
+
+- **Blocks must be let in by their certain time, not their longest.** The Pippin has an event every 330 clocks. Counting every access as a miss, a block of 32 instructions seldom fitted, and the interpreter did nearly everything. Now only the time without misses counts at the start, and after a miss the block looks again.
+- **What a system does decides what must be quick.** The Pippin's spends its time in Apple's 68000 emulator: jumps through registers into other pages, additions that note an overflow, words at odd addresses. Each needed its own quick way.
+- `CodePages` (pages with an entry for each instruction) took the place of the `BlockTable` below, and blocks go to one another through its entries.
+
 ## What makes the host's code: sljit
 
 [sljit](https://github.com/zherczeg/sljit) (simplified BSD licence, compatible with ours) takes instructions for an idealised processor and writes them for x86-64, ARM64 and others. It is in PCRE2, and ares's Nintendo 64 is built on it.
@@ -46,9 +52,9 @@ same ones that the interpreter uses. A call for each costs little beside the eig
 | Part | What it does |
 |---|---|
 | `CodeMemory` | one block of executable memory: takes it, fills it, drops it; says whether this host allows it |
-| `BlockTable` | from an address (and a state key, see below) to code; forgets a page when it is written to |
+| `CodePages` | from a page of memory (and a state key, see below) to its blocks; forgets a page when it is written to |
+| `RegisterCache` | the guest's registers in the host's |
 | `Emitter` | a thin C++ layer on sljit: guest registers in host registers, loads and stores of the state structure, calls of C++ functions, exits |
-| `Lockstep` | the check against the interpreter (see "How it is checked") |
 
 Beside each processor, `src/devices/cpu/<cpu>/<cpu>_recompiler.*` holds that processor's translation. It is a template on the same `Link` as the interpreter, so a memory access that isn't plain RAM calls the same function in both.
 
@@ -95,10 +101,10 @@ nearest, may be done by the host in place, with a test that sends everything els
 
 ## The order of work
 
-1. `CodeMemory`, `BlockTable` and `Emitter` with sljit, and a small invented processor in the tests that has a jump, a load and a device. All three systems in CI.
-2. `Lockstep` and the made-up programs.
-3. The R3000A as the first real one: it is small, its interpreter is there first, and the PlayStation's test programs are many. Whether the PlayStation then uses it is a matter of measurement.
-4. The VR4300, which has the most to gain, on the interpreter that the Nintendo 64's worker writes. Then the RSP.
+1. The shared part with sljit, tested by itself. Done.
+2. The PowerPC 603, because the Pippin is there to try it on. Done, and measured further.
+3. The SH-2 of the Saturn: two processors that take turns every few clocks, and whose caches hold contents that matter.
+4. The R3000A, if the PlayStation needs it, and the VR4300, which has the most to gain, once their cores are in. Then the RSP.
 5. The SH-4 and the Allegrex with their cores.
 
 ## What the interpreters must do for it
