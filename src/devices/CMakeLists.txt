@@ -1472,6 +1472,7 @@ target_sources(vitrine_devices PRIVATE
   io/hp82937/hp82937.h
   storage/drives/hp_amigo/amigo_drive.cpp
   storage/drives/hp_amigo/amigo_drive.h
+  storage/drives/hp_amigo/hp150_disk.h
   storage/drives/hp_amigo/hpib_lines.h
   storage/tape/hp1ma6/hp1ma6.cpp
   storage/tape/hp1ma6/hp1ma6.h)
@@ -1497,6 +1498,7 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/capricorn/tests/capricorn_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/formats/hti/tests/hti_tape_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/tape/hp1ma6/tests/hp1ma6_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/io/tms9914/tests/tms9914_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/storage/drives/hp_amigo/tests/amigo_drive_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/s2650/tests/s2650_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/cp1610/tests/cp1610_tests.cpp

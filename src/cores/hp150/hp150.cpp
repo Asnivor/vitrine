@@ -621,7 +621,8 @@ public:
       schema.add_enum("model", "Model",
                       "The 150 II of 1985 has later ROMs. Its touch screen was an extra; here it has it.", "hp150",
                       {{"hp150", "HP 150"}, {"hp150ii", "HP 150 II"}});
-      schema.add_enum("ram", "Memory", "One memory board fits beside the 256K on the board.", "256",
+      schema.add_enum("ram", "Memory",
+                      "One memory board fits beside the 256K on the board. Windows needs more than those.", "640",
                       {{"256", "256K"}, {"384", "384K"}, {"512", "512K"}, {"640", "640K"}});
       schema.add_enum("drives", "Disk drives",
                       "The 9121D has two floppy disk drives. The 9133XV has a hard disk of 14.5 MB, from which the "
@@ -632,6 +633,14 @@ public:
       return schema;
     }();
     return kSync;
+  }
+  [[nodiscard]] std::vector<MachinePreset> presets() const override {
+    auto presets = model_presets(sync_schema(), "model", "");
+    presets.push_back({"hp150-hard-disk",
+                       "HP 150 with a hard disk",
+                       "The 9133XV: a hard disk of 14.5 MB and one floppy disk drive.",
+                       {{"drives", std::string("9133xv")}}});
+    return presets;
   }
   [[nodiscard]] std::vector<std::string> check(const SettingsValues& sync) const override {
     if (!devices::Mm58167().start(sync.get_string("rtc_start"))) {

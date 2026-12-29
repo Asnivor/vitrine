@@ -498,3 +498,6 @@ mangajuku design * : itself
 # Watara Supervision: a cartridge starts by itself
 svision cartridge * : itself
 loopy cartridge * : itself
+hp150 disk1 * : itself, from a system disk; the application disks are for a computer that runs already
+hp150 disk2 * : never, the machine starts from its first drive
+hp150 harddisk * : itself
