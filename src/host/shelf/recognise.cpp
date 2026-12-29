@@ -662,6 +662,10 @@ constexpr FolderWord kFolders[] = {
     {"processor technology", "sol20"},
     {"sorcerer", "sorcerer"},
     {"nascom", "nascom"},
+    {"z80ne", "z80ne"},
+    {"z80-ne", "z80ne"},
+    {"nuova elettronica", "z80ne"},
+    {"z80net", "z80ne"},
     {"microtan", "microtan"},
     {"ohio scientific", "osi"},
     {"to7", "thomson", "to7"},
@@ -1334,6 +1338,49 @@ bool is_geneve_system(std::span<const std::uint8_t> d) {
   return false;
 }
 
+// A disk of the Z80NE: the preset that starts it, by the first instructions of its system. The 5.5K floppy BASIC's
+// disks are known by the shape of their first track, a disk of files by the name in z80ne.com's ImageDisk files. Empty
+// for any other. A DMK has each byte twice.
+std::string_view z80ne_disk(std::string_view ext, std::span<const std::uint8_t> d) {
+  if (ext != "imd" && ext != "dmk" && ext != "dsk") {
+    return {};
+  }
+  constexpr std::array<std::uint8_t, 6> kNeDos{0x31, 0xFC, 0x41, 0x21, 0xDC, 0x42};
+  constexpr std::array<std::uint8_t, 6> kGraphicNeDos{0x31, 0xFC, 0x41, 0xCD, 0xDA, 0x42};
+  constexpr std::array<std::uint8_t, 6> kSone{0xC3, 0x21, 0x10, 'I', 'P', 'L'};
+  const bool imd = starts(d, "IMD ");
+  const auto first_track = d.first(std::min<std::size_t>(d.size(), 7000));
+  const auto has = [&](std::span<const std::uint8_t> code) {
+    std::vector<std::uint8_t> bytes;
+    for (const std::uint8_t byte : code) {
+      bytes.insert(bytes.end(), imd ? 1 : 2, byte);
+    }
+    return !std::ranges::search(first_track, bytes).empty();
+  };
+  if (has(kNeDos)) {
+    return "z80netf";
+  }
+  if (has(kGraphicNeDos)) {
+    return "z80neg";
+  }
+  if (has(kSone)) {
+    return "z80neg-sone";
+  }
+  if (!imd) {
+    return {};
+  }
+  const auto end = std::ranges::find(d, std::uint8_t{0x1A});
+  if (d.end() - end < 6) {
+    return {};
+  }
+  const auto track = std::span(d).subspan(static_cast<std::size_t>(end - d.begin()) + 1);
+  if ((track[0] == 0 || track[0] == 2) && track[3] == 17 && track[4] == 0) {
+    return "z80netf-basic";
+  }
+  const std::string_view comment(reinterpret_cast<const char*>(d.data()), static_cast<std::size_t>(end - d.begin()));
+  return comment.find("Z80 N.E.") != std::string_view::npos ? "z80neg-sone" : std::string_view{};
+}
+
 std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const std::uint8_t> d, std::uint64_t size) {
   if (ext == "dsk" && is_geneve_system(d)) {
     return {"geneve"};
@@ -1717,6 +1764,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "cmd") { // a TRS-80 program: a name (05h) or a block to load (01h); not a Windows script
     return !d.empty() && (d[0] == 0x05 || d[0] == 0x01) ? std::vector<std::string>{"trs80"} : std::vector<std::string>{};
+  }
+  if (!z80ne_disk(ext, d).empty()) {
+    return {"z80ne"};
   }
   // 77 long tracks are a Model II's (or a MAX-80's), 80 a Dragon Beta's.
   if (ext == "dmk" && has_long_dmk_tracks(d)) {
@@ -2137,7 +2187,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"m65", {"microtan"}},
       {"jv1", {"trs80"}},
       {"jv3", {"trs80"}},
-      {"dmk", {"trs80", "dragonbeta", "trs80m2"}},
+      {"dmk", {"trs80", "dragonbeta", "trs80m2", "z80ne"}},
       {"cmd", {}},
       {"sbt", {"samcoupe"}},
       {"sdf", {"samcoupe"}},
@@ -2525,6 +2575,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "super80" && (ext == "imd" || ext == "dsk" || ext == "td0")) {
     return "super80v";
+  }
+  if (core == "z80ne") {
+    const auto disk = z80ne_disk(ext, start);
+    return disk.empty() && (ext == "wav" || ext == "csw") ? "z80net" : std::string(disk);
   }
   if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
     return "comx35p-box";

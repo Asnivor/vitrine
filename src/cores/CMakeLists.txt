@@ -2967,11 +2967,28 @@ add_library(vitrine_pcengine STATIC
 target_link_libraries(vitrine_pcengine PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_pcengine)
 
+add_library(vitrine_z80ne STATIC
+  z80ne/z80ne.cpp
+  z80ne/z80ne.h
+  z80ne/panel.cpp
+  z80ne/panel.h
+  z80ne/video.cpp
+  z80ne/video.h
+  z80ne/cassette.cpp
+  z80ne/cassette.h
+  z80ne/floppy.cpp
+  z80ne/floppy.h
+  z80ne/keyboard.cpp
+  z80ne/keyboard.h)
+target_link_libraries(vitrine_z80ne PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine_boards vitrine::devices)
+vitrine_target_defaults(vitrine_z80ne)
+
 add_library(vitrine_cores STATIC
   registry.cpp
   registry.h)
 add_library(vitrine::cores ALIAS vitrine_cores)
 target_link_libraries(vitrine_cores PRIVATE vitrine_advantage vitrine_hp150 vitrine_p2000c vitrine_pcengine)
+target_link_libraries(vitrine_cores PRIVATE vitrine_z80ne)
 add_library(vitrine_zx81 STATIC
   zx81/keyboard.cpp
   zx81/keyboard.h

@@ -81,7 +81,9 @@ from the WD177X datasheet and MAME's `wd_fdc.cpp`:
 - all four data marks (&FB, &FA, &F9, &F8), read in status bits 6 and 5 and written by command bits 1 and 0, as Tim
   Mann's notes on the TRS-80's disk images have them (the data sheet has the two status bits otherwise). TRSDOS marks
   its directory with &FA and won't take another;
-- no SSO: Type II and III bit 3 picks no side (the interface's &37E0 latch does);
+- no SSO: Type II and III bit 3 picks no side (the interface's &37E0 latch does). In Type II it is the data sheet's
+  `b`: set, the ID's length code is IBM's; clear, it is a number of 16-byte groups, 0 being 256 of them. The Z80NE's
+  SONE checks such a sector of 16 bytes before it starts;
 - the 2797's head-load and READY behaviour, because the interface's latch, not the chip, runs the drive
   motors. When the selected drive has no disk the interface reads the status as &FF, which is how the
   Level II ROM's cold start tells "no disk, start BASIC" from "boot the disk in drive 0" (its code at

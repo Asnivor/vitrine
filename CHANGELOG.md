@@ -22,6 +22,8 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
 - The Nascom 2 has floppy disks, with NAS-DOS or CP/M, and Lucas Logic's Advanced Video Card for colour and 80 columns.
 - The Super-80R and Super-80V start CP/M and the Super-80 DOS from floppy disks.
+- The Cerberus 2080 and 2100, a hobby computer of 2021 with a Z80 and a 6502 that take turns.
+- Nuova Elettronica's Z80NE, an Italian kit computer of 1979, from the first model with eight digits for a screen to the last with graphics. It has NE-DOS, tapes and SONE, the magazine's CP/M.
 - The Watara Supervision and the Gamate have slow screens like the other handhelds, so that flickering sprites look as they should.
 - Games open from 7z, RAR and LHA archives as they do from zips, and from a zip inside a zip.
 - ZX Spectrum Next games run straight from the zip they are downloaded in, with their levels and music, and need no system card.

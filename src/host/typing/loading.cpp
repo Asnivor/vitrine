@@ -2429,6 +2429,27 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "advantage") { // after its tests the PROM asks for a system; the other disks have none
     return devices::starts_advantage(data) ? "~600\n" : "";
   }
+  if (core == "z80ne") {
+    const std::string boot = sync.get_string(model == "z80neg" ? "graphics_boot_rom" : "boot_rom");
+    if (tape) {
+      // The hex monitor's CTRL-6 loads from recorder A, and CTRL-4 runs from an address. The 16K BASIC has no such
+      // command, and the disks' boot EPROMs take the monitor's place.
+      if (model == "z80netb" || model == "z80neg" || (model == "z80netf" && boot != "EP382")) {
+        return "";
+      }
+      return "~80{Hex CTRL+Hex 6}~80{Hex A}{Play}{Tape}~40{Hex 0}~10{Hex 1}~10{Hex 0}~10{Hex 0}~10{Hex CTRL+Hex 4}";
+    }
+    if (boot == "EP2390") {
+      return "~300{Ctrl+Key Bracket Left}~80 "; // Escape for the bootstrap, then a key once the disk is in
+    }
+    if (boot == "EP1390") {
+      return "~250\n";
+    }
+    if (boot == "EP390") {
+      return "~250B~1002\n"; // the disk's own menu: 2 is BASIC
+    }
+    return ""; // SONE's EPROM starts the disk itself
+  }
   if (core == "psion2") {
     return psion_pack(data, model);
   }

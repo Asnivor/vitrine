@@ -252,10 +252,13 @@ std::shared_ptr<const MfmTrack> dmk_track(const std::uint8_t* raw, int size, int
   const auto three = [&](int at, std::uint8_t value) { // the bytes before a mark
     return at >= 0x83 && raw[at - 1] == value && raw[at - 2] == value && raw[at - 3] == value;
   };
-  for (int at = 0x80; at < size;) {
+  // The pairs that single density's bytes are stored in may begin at an odd offset: they follow the field's mark.
+  const auto in_step = [&](int at) { return fields[k].mfm ? at : at + (fields[k].id - at) % fm_stride; };
+  for (int at = in_step(0x80); at < size;) {
     // a field's sync, and the A1s before its mark, are in its own density
     while (k + 1 < fields.size() && at >= fields[k + 1].id - (fields[k + 1].mfm ? 15 : 6 * fm_stride)) {
       ++k;
+      at = in_step(at);
     }
     const auto& f = fields[k];
     if (at > fields.back().end && w.cell_count() >= kRevolution) {
