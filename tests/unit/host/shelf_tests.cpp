@@ -847,6 +847,20 @@ TEST_CASE("The presets the shelf asks for exist", "[shelf]") {
   }
 }
 
+TEST_CASE("A ZX81 program that uses a board for its picture gets the machine with it", "[shelf]") {
+  const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-zx81.p";
+  const auto preset = [&](std::string_view code) {
+    const std::string program = std::string(200, '\0') + std::string(code) + std::string(50, '\0');
+    write(file, std::as_bytes(std::span(program)));
+    return recognise(file, "game.p", {}, program.size()).machines.front().preset;
+  };
+  CHECK(preset("").empty());
+  CHECK(preset(std::string_view("\x01\xEF\x7F\xED\x78", 5)) == "zx81-chroma");     // LD BC,&7FEF : IN A,(C)
+  CHECK(preset(std::string_view("\x21\0\x1E\x11\0\x84\x01\0\2", 9)) == "zx81-qs"); // LD HL,&1E00 : LD DE,&8400
+  CHECK(preset(std::string_view("\x21\0\x1E\x11\0\x40", 6)).empty());
+  std::filesystem::remove(file);
+}
+
 TEST_CASE("A tape that needs the BASIC cartridge has it put in", "[shelf]") {
   const auto file = std::filesystem::temp_directory_path() / "vitrine-shelf-companion.wav";
   std::vector<std::uint8_t> wav(44 + 8000, 0x80); // a second of silence, 8 bits at 8 kHz

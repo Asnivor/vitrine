@@ -455,6 +455,8 @@ ti74 cartridge * : by its contents
 dream6800 tape csw wav : never, a tape has no header: the monitor wants its first and last address typed before FN 1 (docs/dream6800.md)
 z88 serial * : never, the Import/Export popdown takes the file when its user says so
 zx81 disk lark : never, the Larken's LDOS loads a program by its name
+zx81 colours col : never, a game's colours
+zx81 characters chr : never, a game's characters
 # By the interface that is fitted, and the disk's files: a +D or DISCiPLE disk without the DOS needs another first
 zxspectrum disk ctr dsk fdi hfe hxcstream img ipf mgt raw : by its contents
 zxspectrum disk scl scp trd udi : by its contents

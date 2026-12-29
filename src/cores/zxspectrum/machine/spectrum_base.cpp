@@ -98,7 +98,7 @@ SpectrumBase::SpectrumBase(const MachineConfig& config) : config_(config), cpu_(
     speech_ = std::make_unique<CurrahSpeech>(config.currah_rom, config.sp0256_rom, ula_->clock_speed);
   }
   if (config.zx_printer) {
-    zxp_ = std::make_unique<ZxPrinter>(ula_->frame_length());
+    zxp_ = std::make_unique<devices::ZxPrinter>(ula_->frame_length());
   }
   interfaces_ = mgt_ != nullptr || if1_ != nullptr || beta128_ || mf_ != nullptr || speech_ != nullptr;
   fitted_interfaces_ = interfaces_;

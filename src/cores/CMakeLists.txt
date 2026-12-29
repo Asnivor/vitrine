@@ -51,9 +51,7 @@ add_library(vitrine_zxspectrum STATIC
   zxspectrum/hardware/currah.h
   zxspectrum/hardware/timex_dock.cpp
   zxspectrum/hardware/timex_dock.h
-  zxspectrum/hardware/zx_printer.cpp
   zxspectrum/hardware/zxc_cartridge.cpp
-  zxspectrum/hardware/zx_printer.h
   zxspectrum/hardware/zxc_cartridge.h
   zxspectrum/media/mdr_catalogue.cpp
   zxspectrum/media/mdr_catalogue.h
@@ -2970,6 +2968,8 @@ add_library(vitrine_zx81 STATIC
   zx81/zx81.cpp
   zx81/zx81.h
   zx81/zx81_disk.cpp
+  zx81/zx81_graphics.cpp
+  zx81/zx81_graphics.h
   zx81/zx81_disk.h
   zx81/zx81_tape.h)
 target_link_libraries(vitrine_zx81 PUBLIC vitrine::emu PRIVATE vitrine::devices)

@@ -475,9 +475,14 @@ std::string pmd85_command(Bytes d, bool monitor, const std::string& wait) {
   }
 }
 
-// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last line,
-// for one that was saved by hand.
+// A ZX81's P: its memory from 4009h. NXTLIN (4029h) is the line it goes on with, or D_FILE (400Ch), after the last
+// line, for one that was saved by hand. A P81 has the tape's name before it, whose last character has bit 7 set; a P
+// starts with a 0.
 bool zx81_starts_itself(Bytes d) {
+  if (!d.empty() && d[0] != 0) {
+    const auto last = std::ranges::find_if(d, [](std::uint8_t c) { return (c & 0x80) != 0; });
+    d = last == d.end() ? d : d.subspan(static_cast<std::size_t>(last - d.begin()) + 1);
+  }
   const auto word = [&](std::size_t address) { return d[address - 0x4009] | d[address - 0x4008] << 8; };
   return d.size() < 0x80 || word(0x4029) != word(0x400C);
 }
@@ -1912,16 +1917,16 @@ constexpr Loading kLoading[] = {
     {"tsconf", "", kTapes, "~200Y\n~50T{Left Shift+Right Shift}L0\n~120J\"\"\n"},
     {"osi", "", "lod wav csw", "~180{Shift Lock}M~30L~5"}, // the monitor's load
     {"specialist", "", "rks rk", "~100R\n"},
-    {"megadrive", "", "mmi", "~300{P1 A*10}"}, // the player's screen, with the hand on its Play button
+    {"megadrive", "", "mmi", "~300{P1 A*10}"},             // the player's screen, with the hand on its Play button
     {"megadrive", "", "iso cue chd", "~700{P1 Start*10}"}, // the BIOS's own screen comes first
     {"neogeocd", "top front", "iso cue chd", "~950{P1 Start*10}"}, // once the player has looked at the disc
-    {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"}, // the pointer is on "Play CD-i" to begin with
-    {"zx81", "tk85", kTapes, "~380J\"\"\n"}, // its ROM looks at 48K of memory first
-    {"zx81", "tk85", "p 81", "~380J\"\"\n"},
+    {"cdi", "", "iso cue chd", "~700{P1 Button 1*10}"},            // the pointer is on "Play CD-i" to begin with
+    {"zx81", "tk85", kTapes, "~380J\"\"\n"},                       // its ROM looks at 48K of memory first
+    {"zx81", "tk85", "p 81 p81", "~380J\"\"\n"},
     {"zx81", "ringo470", kTapes, "~200A\"\"\n"}, // LOAD is on another key
-    {"zx81", "ringo470", "p 81", "~200A\"\"\n"},
+    {"zx81", "ringo470", "p 81 p81", "~200A\"\"\n"},
     {"zx81", "", kTapes, "~200J\"\"\n"},
-    {"zx81", "", "p 81", "~200J\"\"\n"},
+    {"zx81", "", "p 81 p81", "~200J\"\"\n"},
     {"zx80", "", kTapes, "~150W\n"},
     {"zx80", "", "o p", "~150W\n"},
     {"atom", "", kTapes, "~100*RUN\"\"\n"},
@@ -1935,7 +1940,7 @@ constexpr Loading kLoading[] = {
     {"pet", "", "prg", "~250RUN\n"}, // the core puts it in memory
     {"vtech", "", kTapes, "~120CRUN\n"},
     {"vtech", "", "cvz", "~120CRUN\n"},
-    {"ql", "thor8", "dsk img hfe scp hdf", "~1250{F1}"}, // the same choice, after 640K has been tested
+    {"ql", "thor8", "dsk img hfe scp hdf", "~1250{F1}"},    // the same choice, after 640K has been tested
     {"ql", "", "mdv mdi dsk img hfe scp", "~500{F1}"},      // the monitor, not the television; it then looks for BOOT
     {"lynx", "96K 128K", "ldf", "~200XROM\n~100EXT DIR\n"}, // its files: which to load is the user's to say
     {"mz", "", kTapes, "~200L\n"},

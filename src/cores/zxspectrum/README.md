@@ -36,7 +36,7 @@ changes.
 | `hardware/interface1.*` | Sinclair's Interface 1 and its Microdrives (MDR cartridges) | new; ported from Fuse's `peripherals/if1.c` (GPL-2.0-or-later) |
 | `hardware/multiface.*` | Romantic Robot's Multiface One, 128 and 3 (docs/multiface.md) | new; ported from Fuse's `peripherals/multiface.c` (GPL-2.0-or-later) |
 | `hardware/currah.*` | Currah's MicroSpeech: its ROM paged at the interrupt, the SP0256-AL2 (docs/currah-microspeech.md) | new; ported from MAME's `bus/spectrum/uspeech.cpp` (BSD-3-Clause) |
-| `hardware/zx_printer.*` | Sinclair's ZX Printer: port &FB (A2 low), Fuse's timing, rows of dots (docs/zx-printer.md) | new; ported from Fuse's `printer.c` (GPL-2.0-or-later) |
+| `devices/printer/zx_printer/` | Sinclair's ZX Printer: port &FB (A2 low), Fuse's timing, rows of dots (docs/zx-printer.md) | new; ported from Fuse's `printer.c` (GPL-2.0-or-later) |
 | `media/snapshot.*` | `.sna` (48K and 128K), `.z80` (v1, v2, v3; compressed) and `.szx` (zx-state, as Fuse writes it) snapshots | new (ZXHawk loads none) |
 
 **Kept from ZXHawk:**

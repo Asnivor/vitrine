@@ -17,6 +17,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The RC759 Piccoline, the computer of Danish schools in the 1980s. It runs Concurrent CP/M-86 and Concurrent DOS, with colour programs, turtle graphics and the GEM desktop.
 - The HP 150, Hewlett-Packard's computer of 1983 with a touch screen. Your mouse is the finger. It runs MS-DOS and Windows 1.03 from floppy and hard disks.
 - The CST Thor 8, a QL rebuilt in Cambridge with floppy disks, a PC's keyboard and a hard disk.
+- The ZX81 has colour with the Chroma 81 interface, high-resolution graphics, Quicksilva's Character Board, the ZX Printer and a joystick.
 - The Exelvision EXL 100 and Exeltel have their two joysticks, each with its pad of number keys.
 - Sega's Saturn and NEC's PC-FX, which play from CD.
 - The Bandai Pippin, the small Power Macintosh that Apple and Bandai sold as a games console in 1996.

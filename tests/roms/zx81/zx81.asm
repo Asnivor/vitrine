@@ -7,13 +7,16 @@
 ;   line 0       the title, and which machine: the Lambda's PAL diode, or 50 or 60 pictures a second by the keyboard's bit 6
 ;   line 1       the RAM at $4000: how many pages, and whether all is well
 ;   line 2       $8000 and $C000: nothing, an echo of $4000, or RAM of their own
-;   line 3       $2000: the ROM again, 2K of its own (the TK85), the colour module, or the disk interface at $3000
-;   line 4       loops counted in 32 lines with an NMI each
+;   line 3       $2000: the ROM again, 2K of its own (the TK85), the colour module, 8K of RAM, or the disk interface at $3000;
+;                the QS Character Board, if it is there
+;   line 4       loops counted in 32 lines with an NMI each; the ZX Printer, if it is there, with a line's time in loops
 ;   line 5       the Lambda's character generator, read through its ports
 ;   line 7       the keyboard's eight half-rows, each key kept once it has been seen
 ;   lines 9-12   the 64 characters, and inverse
 ;   lines 14-21  the Lambda's eight colours of paper, each with all inks
 ; Then it plays: the sound generator's song (nobody can tell whether one is there), or the Lambda's loudspeaker.
+; Then what is there of these, 40 pictures each: characters in the RAM at $2000; those of the Character Board; the Chroma's colours
+; by character, and by place; and true high resolution from 16K of RAM.
 ; The screen's codes are ASCII less 32.
         cpu z80
 SCREEN  equ $4000               ; a HALT, and 24 rows of 32 characters and a HALT
@@ -27,6 +30,13 @@ LOOPS   equ $432C
 TOP     equ $432E               ; lines above the picture, less one, and below it
 BOTTOM  equ $432F
 KIND    equ $4330               ; 0: ZX81, 1: Lambda
+LOWRAM  equ $4331               ; 1: RAM at $2000
+BOARD   equ $4332               ; 1: the Character Board
+PAGES   equ $4334               ; of RAM at $4000
+FINE    equ $4333               ; 1: the picture is the high-resolution one
+DOTLINE equ $5800               ; its line: 32 NOPs and the way back
+TABLE   equ $5900               ; I and R for each line
+DOTS    equ $6000               ; and its picture
 STACK   equ $4400
 AYPORTS equ 0
 FIELD   equ 1
@@ -89,8 +99,13 @@ frame:  push hl
         dec a
         jr nz,.above
         out ($FD),a
+        ld a,(FINE)
+        or a
+        jr nz,.fine
         call picture
-        ld a,(BOTTOM)
+        jr .drawn
+.fine:  call dots
+.drawn: ld a,(BOTTOM)
         call lines
         ld (LOOPS),hl
         pop bc
@@ -106,6 +121,33 @@ picture:
         ld a,$DD
         ei
         jp (hl)
+
+; 192 lines of 32 bytes from RAM. The ULA doesn't reach the RAM's address lines, so each byte is the one that the Z80 refreshes, at I
+; and R, while it runs through 32 NOPs.
+dots:   ld hl,0
+        add hl,sp
+        ld ix,.back
+        ld b,15                 ; to the place where the ROM's own lines begin
+.delay: djnz .delay
+        nop
+        nop
+        ld de,0
+        ld sp,TABLE
+        ld b,192
+.line:  pop de                  ; 207 cycles from here to here
+        ld a,d
+        ld i,a
+        ld a,e
+        ld r,a
+        jp DOTLINE|ECHO
+.back:  nop
+        nop
+        nop
+        djnz .line
+        ld sp,hl
+        ld a,font>>8
+        ld i,a
+        ret
 
 ; A lines go by; HL counts loops of 35 cycles
 lines:  ld (LINE),a
@@ -207,6 +249,7 @@ begin:  ld a,font>>8
         call print
         pop de                  ; pages, faults
         ld a,d
+        ld (PAGES),a
         call hex
         ld hl,t_pages
         call print
@@ -231,6 +274,9 @@ begin:  ld a,font>>8
         ld (hl),a
         cp (hl)
         jr nz,.notcolour
+        ld a,(KIND)
+        or a
+        jr z,.low
         ld de,$2004
         ld ix,.module
         ld c,4
@@ -241,7 +287,18 @@ begin:  ld a,font>>8
         ld a,e
         call verdict
         call colours
-        jr .fast
+        jp .fast
+.low:   ld d,$20
+        ld c,$20
+        ld ix,.eight
+        jp ram_test
+.eight: ld hl,t_low
+        call print
+        ld a,e
+        call verdict
+        ld a,1
+        ld (LOWRAM),a
+        jp .fast
 .notcolour:
         ld hl,$3000
         ld a,(hl)
@@ -286,11 +343,12 @@ begin:  ld a,font>>8
         call print
         pop af
 .said:  call verdict
-        jr .fast
+        jp .fast
 .text:  call print
 
 ; ---- how fast ----
-.fast:  ld a,32
+.fast:  call find_board
+        ld a,32
         call lines
         push hl
         ld hl,t_loops
@@ -299,7 +357,12 @@ begin:  ld a,font>>8
         call hexword
         ld a,(KIND)
         or a
-        call nz,generator
+        jr nz,.lambda
+        call printer
+        call board_font
+        jr .characters
+.lambda: call generator
+.characters:
 
 ; ---- the characters ----
         ld hl,SCREEN+1+9*33
@@ -335,6 +398,9 @@ begin:  ld a,font>>8
         ld de,SCREEN+1+23*33
         ld (CURSOR),de
         call print
+        ld a,(KIND)
+        or a
+        call z,pictures
 .forever:
         ld b,1
         call show
@@ -398,6 +464,203 @@ same:   ld c,0
         xor a
         ret
 .differ: ld a,1
+        ret
+
+; ---- the boards ----
+; The Character Board is 1K at $8400, with nothing at $8000. Its characters are ours, plain and inverse, until `pictures`.
+find_board:
+        ld hl,$8000
+        ld a,$5A
+        ld (hl),a
+        cp (hl)
+        ret z
+        ld h,$84
+        ld (hl),a
+        cp (hl)
+        ret nz
+        ld a,1
+        ld (BOARD),a
+        ld hl,t_board
+        jp print
+board_font:
+        ld a,(BOARD)
+        or a
+        ret z
+        ld de,$8400
+        ld hl,font
+        ld bc,512
+        ldir
+        ld hl,font
+        ld bc,512
+        ldir
+        ret
+
+; HL loops of 40 cycles from one line's start on the paper to the next's
+printer:
+        in a,($FB)
+        bit 6,a
+        ret nz
+        ld hl,t_printer
+        call print
+        xor a
+        out ($FB),a             ; the motor, fast
+        call .paper
+        ld hl,0
+.along: in a,($FB)              ; until bit 0 says that it is past the first dots
+        inc hl
+        ld a,h
+        cp 1
+        jr nz,.along
+        call .paper
+        ld a,4
+        out ($FB),a
+        jp hexword
+.paper: in a,($FB)
+        inc hl
+        nop
+        rla
+        jr nc,.paper
+        ret
+
+pictures:
+        ld a,(LOWRAM)
+        or a
+        jr z,.nolow
+        ld hl,font              ; a line under the plain ones, and a line over the inverse
+        ld de,$2000
+        ld bc,$FF07
+        call .copy
+        ld hl,font
+        ld bc,$FF00
+        call .copy
+        ld a,$21
+        ld i,a
+        ld b,40
+        call show
+        ld a,font>>8
+        ld i,a
+.nolow: ld a,(BOARD)
+        or a
+        jr z,.noboard
+        ld hl,font
+        ld de,$8400
+        ld bc,$8107
+        call .copy
+        ld hl,font
+        ld bc,$8100
+        call .copy
+        ld b,40
+        call show
+        call board_font
+.noboard:
+        ld bc,$7FEF
+        in a,(c)
+        bit 5,a
+        jr nz,.nocolour
+        ld hl,$C000             ; each line of a character has colours of its own
+.table: ld a,l
+        xor h
+        ld (hl),a
+        inc hl
+        ld a,h
+        cp $C4
+        jr nz,.table
+        call board_font         ; (which shares the RAM but not the place)
+        ld bc,$7FEF
+        ld a,$2A                ; a bright red border
+        out (c),a
+        ld b,40
+        call show
+        ld hl,SCREEN|$C000
+        ld e,24*33/8
+.place: ld b,8
+.cell:  ld a,l
+        add a,h
+        ld (hl),a
+        inc hl
+        djnz .cell
+        dec e
+        jr nz,.place
+        ld bc,$7FEF
+        ld a,$35                ; a cyan one
+        out (c),a
+        ld b,40
+        call show
+        ld bc,$7FEF
+        ld a,$0F
+        out (c),a
+.nocolour:
+        ld a,(PAGES)
+        cp $40
+        ret nz
+        ld hl,DOTLINE
+        ld b,32
+.nops:  ld (hl),0
+        inc hl
+        djnz .nops
+        ld (hl),$DD             ; JP (IX)
+        inc hl
+        ld (hl),$E9
+        ld hl,TABLE
+        ld de,DOTS-1            ; R is one on by the first NOP, in its low seven bits
+        ld b,192
+.entry: push de
+        ld a,e
+        inc de
+        bit 7,e
+        jr z,.lower
+        or $80
+        jr .set
+.lower: and $7F
+.set:   ld (hl),a
+        inc hl
+        ld (hl),d
+        inc hl
+        pop de
+        ld a,e
+        add a,32
+        ld e,a
+        jr nc,.same
+        inc d
+.same:  djnz .entry
+        ld hl,DOTS              ; diagonals on a chequerboard, 8 dots by 16 lines
+        ld d,$80
+.dot:   ld a,h
+        rra
+        xor l
+        rra
+        ld a,d
+        jr c,.white
+        cpl
+.white: ld (hl),a
+        inc hl
+        ld a,l
+        and 31
+        jr nz,.dot
+        rrc d
+        ld a,h
+        cp $78
+        jr nz,.dot
+        ld a,1
+        ld (FINE),a
+        ld b,40
+        call show
+        xor a
+        ld (FINE),a
+        ret
+; 64 characters from HL to DE, with B over the line C of each
+.copy:  ld a,l
+        and 7
+        cp c
+        ld a,(hl)
+        jr nz,.plain
+        or b
+.plain: ld (de),a
+        inc hl
+        inc de
+        ld a,h
+        cp $20                  ; the end of the ROM
+        jr nz,.copy
         ret
 
 ; ---- the Lambda 8300 ----
@@ -546,6 +809,9 @@ t_none: db "NOTHING",0
 t_echo: db "ECHO",0
 t_2000: db 10,"2000 ",0
 t_module: db "COLOUR MODULE ",0
+t_low:  db "8K OF RAM ",0
+t_board: db ", CHARACTERS",0
+t_printer: db ", PRINTER ",0
 t_disk: db "ROM, 3000 ",0
 t_ldos: db ", 3800 ",0
 t_again: db "THE ROM AGAIN",0

@@ -7,7 +7,7 @@ paper, and a spark through whichever was on it burnt away the coating, leaving a
 `LPRINT`, `LLIST` and `COPY` (a copy of the screen's top 22 lines). The 128's ROM does the same in 48K BASIC; its own
 BASIC sends LPRINT to the RS232 port.
 
-Built 2026-11-03 (`src/cores/zxspectrum/hardware/zx_printer.*`), ported from Fuse's `printer.c` (GPL-2.0-or-later;
+Built 2026-11-03 (`src/devices/printer/zx_printer/`), ported from Fuse's `printer.c` (GPL-2.0-or-later;
 Fuse's is after Ian Collier's xz80; see THIRD-PARTY-NOTICES).
 
 ## Using it

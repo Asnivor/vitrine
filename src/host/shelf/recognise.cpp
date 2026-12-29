@@ -1938,6 +1938,7 @@ const std::vector<ExtensionCores>& extensions() {
       {"p6t", {"pc6001"}},
       {"p", {"zx81"}},
       {"81", {"zx81"}},
+      {"p81", {"zx81"}},
       {"ace", {"jupace"}},
       {"dti", {"jupace"}},
       {"cgd", {"cgenie"}},
@@ -2374,6 +2375,25 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "pc6001" && (has("[mode 2") || has("[mode 3") || has("[mode 4") || has("[mode 5"))) {
     return "pc6001mk2"; // BASIC with more memory than the first model has, or the mkII's own
+  }
+  if (core == "zx81" && (ext == "p" || ext == "81" || ext == "p81")) {
+    const auto program = whole_file(path);
+    // What a program for the Chroma 81 has for its port, LD BC,&7FEF; and one for the Character Board, a copy of the
+    // ROM's characters to it: LD HL,&1E00 and soon LD DE,&8400
+    constexpr std::array<std::uint8_t, 3> kChromaPort{0x01, 0xEF, 0x7F}, kCharacters{0x21, 0x00, 0x1E},
+        kBoard{0x11, 0x00, 0x84};
+    if (!std::ranges::search(program, kChromaPort).empty()) {
+      return "zx81-chroma";
+    }
+    const auto characters = std::ranges::search(program, kCharacters);
+    if (!characters.empty()) {
+      constexpr std::ptrdiff_t kNear = 8;
+      const auto end = program.end() - characters.begin() > kNear ? characters.begin() + kNear : program.end();
+      if (!std::ranges::search(characters.begin(), end, kBoard.begin(), kBoard.end()).empty()) {
+        return "zx81-qs";
+      }
+    }
+    return "";
   }
   if (core == "jupace" && ext == "tap") { // more than the bare machine's 1K, or than a 16K pack
     constexpr std::uint64_t kBare = 800, kSmallPack = 15'000;

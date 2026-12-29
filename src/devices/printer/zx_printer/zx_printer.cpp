@@ -5,19 +5,20 @@
 //               printer.c (the ZX Printer: printer_zxp_read and printer_zxp_write, after Ian Collier's xz80),
 // GPL-2.0-or-later
 
-#include "cores/zxspectrum/hardware/zx_printer.h"
+#include "devices/printer/zx_printer/zx_printer.h"
 
 #include <algorithm>
 
-namespace vitrine::cores::zx {
+namespace vitrine::devices {
 
 namespace {
-constexpr int kDotTimes = 384;     // a line's dot times, stylus to stylus
-constexpr int kLeadIn = 64;        // before the paper
-constexpr int kBlankFrames = 400;  // Fuse's limit on the paper run out at one write
+constexpr int kDotTimes = 384;    // a line's dot times, stylus to stylus
+constexpr int kLeadIn = 64;       // before the paper
+constexpr int kBlankFrames = 400; // Fuse's limit on the paper run out at one write
 } // namespace
 
-ZxPrinter::ZxPrinter(std::int64_t frame_length) : frame_length_(frame_length) {
+ZxPrinter::ZxPrinter(std::int64_t frame_length, int slow_dot_cycles)
+    : frame_length_(frame_length), slow_dot_cycles_(slow_dot_cycles) {
   printed_.reserve(kRowsRoom * kRowBytes);
 }
 
@@ -31,16 +32,16 @@ std::uint8_t ZxPrinter::read(std::int64_t now) const {
   if (speed_ == 0) {
     return 0x3E;
   }
-  int cpp = 440 / speed_;
+  int cpp = slow_dot_cycles_ / speed_;
   int x = dot_reached(now, cpp);
   int pix = pixel_;
   int sp = new_speed_;
-  while (x > kWidth + kLeadIn) {  // on a later line: where on it
+  while (x > kWidth + kLeadIn) { // on a later line: where on it
     pix = -1;
     x -= kDotTimes;
     if (sp != 0) {
       x = (x + kLeadIn) * cpp;
-      cpp = 440 / sp;
+      cpp = slow_dot_cycles_ / sp;
       x = x / cpp - kLeadIn;
       sp = 0;
     }
@@ -64,20 +65,20 @@ void ZxPrinter::write(std::uint8_t b, std::int64_t now) {
     }
     return;
   }
-  int cpp = 440 / speed_;
+  int cpp = slow_dot_cycles_ / speed_;
   int x = dot_reached(now, cpp);
   fill(pixel_, x);
   if (x >= kWidth && pixel_ < kWidth) {
     output_line();
   }
-  while (x >= kWidth + kLeadIn) {  // on to the next line
+  while (x >= kWidth + kLeadIn) { // on to the next line
     start_ += static_cast<std::int64_t>(cpp) * kDotTimes;
     x -= kDotTimes;
     if (new_speed_ != 0) {
       speed_ = new_speed_;
       new_speed_ = 0;
       x = (x + kLeadIn) * cpp;
-      cpp = 440 / speed_;
+      cpp = slow_dot_cycles_ / speed_;
       x = x / cpp - kLeadIn;
     }
     burnt_ = -1;
@@ -94,7 +95,7 @@ void ZxPrinter::write(std::uint8_t b, std::int64_t now) {
       now - std::max(on_since_, start_ + static_cast<std::int64_t>(x + kLeadIn) * cpp) >= kBurnCycles) {
     burnt_ = x;
   }
-  if ((b & 0x04) != 0) {  // stopped: the rest of the line as the stylus left it
+  if ((b & 0x04) != 0) { // stopped: the rest of the line as the stylus left it
     if (x >= 0 && x < kWidth) {
       fill(x, kWidth);
       output_line();
@@ -151,4 +152,4 @@ void ZxPrinter::sync_state(emu::StateArchive& ar) {
   });
 }
 
-} // namespace vitrine::cores::zx
+} // namespace vitrine::devices

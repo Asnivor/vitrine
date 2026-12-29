@@ -7,9 +7,11 @@
 #include "cores/zx81/keyboard.h"
 #include "cores/zx81/lambda8300.h"
 #include "cores/zx81/zx81_disk.h"
+#include "cores/zx81/zx81_graphics.h"
 #include "cores/zx81/zx81_tape.h"
 #include "devices/cpu/z80/z80.h"
 #include "devices/cpu/z80/z80_trace.h"
+#include "devices/printer/zx_printer/zx_printer.h"
 #include "devices/sound/ay3891x/ay3891x.h"
 #include "devices/sound/beeper/one_bit_beeper.h"
 #include "devices/sound/synth/band_limited_synth.h"
@@ -24,6 +26,7 @@
 #include <cctype>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace vitrine::cores {
@@ -40,7 +43,9 @@ constexpr int kMaxHeight = 256;
 constexpr int kLeft = 102;
 constexpr std::uint8_t kWhite = 0;
 constexpr std::uint8_t kBlack = 1;
-constexpr std::uint8_t kFirstColor = 2; // a field byte from here is one of the Lambda's eight colours
+constexpr std::uint8_t kFirstColor = 2;   // a field byte from here is one of the Lambda's eight colours
+constexpr std::uint8_t kFirstChroma = 10; // and from here one of the Chroma 81's sixteen
+constexpr int kPrinterDotCycles = 408;    // the ZX Printer's 440 at the Spectrum's 3.5 MHz
 constexpr int kLarkenLdosBytes = 2048;
 constexpr std::size_t kTk85RomBytes = 10240; // the ZX81's 8K, and 2K of tape and array routines at &2000
 constexpr int kPsgClock = kClock / 2;
@@ -81,6 +86,30 @@ const SettingsSchema& zx81_sync_schema() {
                "An AY-3-8912 at ports &DF and &0F: Bi-Pak's ZonX-81 on the ZX81, and the chip that the TK85 has a "
                "place for on its own board.",
                false)
+        .for_models({"zx81", "ts1000", "ts1500", "tk85", "ringo470"});
+    s.add_bool("high_resolution", "High-resolution graphics",
+               "RAM that answers while the Z80 refreshes it, as static RAM does and Sinclair's own 16K pack doesn't. "
+               "Programs that draw in 256 by 192 dots (\"WRX\") need it. The 1K or 2K inside the machine always does.",
+               true)
+        .for_models({"zx81", "ts1000", "ts1500", "tk85", "ringo470"});
+    s.add_enum("low_ram", "RAM at 8192", "8K of RAM after the ROM, for characters of a program's own.", "none",
+               {{"none", "None"},
+                {"64", "8 KB, with 64 characters to redefine"},
+                {"128", "8 KB, with 128 characters to redefine (CHR$128)"}})
+        .for_models({"zx81", "ts1000", "ts1500", "ringo470"});
+    s.add_bool(
+         "character_board", "QS Character Board",
+         "Quicksilva's board of 128 characters that a program can redraw, for QS Scramble, QS Asteroids and others. "
+         "The characters are blank until a program draws them.",
+         false)
+        .for_models({"zx81", "ts1000", "ts1500", "ringo470"});
+    s.add_bool(
+         "chroma", "Chroma 81 colour",
+         "Paul Farrow's colour interface, with 16K more RAM at 49152. A game's colour file (.col) goes in its own "
+         "slot.",
+         false)
+        .for_models({"zx81", "ts1000", "ts1500", "ringo470"});
+    s.add_bool("zx_printer", "ZX Printer", "Sinclair's ZX Printer, for LPRINT, LLIST and COPY.", false)
         .for_models({"zx81", "ts1000", "ts1500", "tk85", "ringo470"});
     s.add_bool("flash_load", "Flash load", "Pass program image bytes to the ROM loader without cassette delays.",
                false);
@@ -125,7 +154,8 @@ class Zx81 final : public Core,
                    public OnScreenKeyboard,
                    public DriveLight,
                    public DriveActivity,
-                   public DiskInfo {
+                   public DiskInfo,
+                   public Printer {
 public:
   using Cpu = devices::Z80<Link>;
 
@@ -147,6 +177,18 @@ public:
     }
     ram_.resize(static_cast<std::size_t>(kb) * 1024);
     larken_ = !lambda_ && sync.get_string("disk") == "larken";
+    high_resolution_ = kb <= 2 || sync.get_bool("high_resolution");
+    if (!lambda_ && !tk85_) {
+      using LowRam = zx81::PictureBoards::LowRam;
+      const auto& low = sync.get_string("low_ram");
+      boards_.fit({low == "64"    ? LowRam::Characters64
+                   : low == "128" ? LowRam::Characters128
+                                  : LowRam::None,
+                   sync.get_bool("character_board"), sync.get_bool("chroma")});
+    }
+    if (!lambda_ && sync.get_bool("zx_printer")) {
+      printer_.emplace(frame_cycles(), kPrinterDotCycles);
+    }
     // LDOS calls the later ROMs' FAST/SLOW entry points at &0F23 and &0F2B; the first edition has
     // other code there (see docs/zx81.md).
     const std::string id = lambda_             ? "zx81.lambda"
@@ -202,11 +244,9 @@ public:
       }
       inverse_button_ = controller_.add_button(zx81::kRingoInverseKey, "Keyboard");
     }
-    if (lambda_) {
-      constexpr std::array kStick{"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Button"};
-      for (std::size_t i = 0; i < kStick.size(); ++i) {
-        stick_buttons_[i] = controller_.add_button(kStick[i], "Joystick");
-      }
+    constexpr std::array kStick{"P1 Up", "P1 Down", "P1 Left", "P1 Right", "P1 Button"};
+    for (std::size_t i = 0; i < kStick.size(); ++i) {
+      stick_buttons_[i] = controller_.add_button(kStick[i], "Joystick");
     }
     reset_button_ = controller_.add_button("Reset");
     power_button_ = controller_.add_button("Power");
@@ -216,12 +256,20 @@ public:
     for (std::size_t i = 0; i < names.size(); ++i) {
       tape_buttons_[i] = controller_.add_button(names[i], "Tape");
     }
-    media_slots_.push_back({"tape", "Tape", {"p", "81", "tzx", "wav", "csw"}});
+    media_slots_.push_back({"tape", "Tape", {"p", "81", "p81", "tzx", "wav", "csw"}});
     if (larken_) {
       disk_slots_[0] = media_slots_.size();
       media_slots_.push_back({"disk", "Drive 1", {"lark"}});
       disk_slots_[1] = media_slots_.size();
       media_slots_.push_back({"disk2", "Drive 2", {"lark"}});
+    }
+    if (boards_.fitted().chroma) {
+      color_slot_ = media_slots_.size();
+      media_slots_.push_back({"colours", "Colours", {"col"}});
+    }
+    if (boards_.fitted().character_board) {
+      character_slot_ = media_slots_.size();
+      media_slots_.push_back({"characters", "Characters", {"chr"}});
     }
     present(false);
   }
@@ -239,6 +287,9 @@ public:
   FrameResult run_frame(const InputFrame& input, RunFlags flags) override {
     read_controls(input);
     polled_ = false;
+    if (printer_) {
+      printer_->clear_printed();
+    }
     const auto start = now();
     const auto end = start + frame_cycles();
     frame_start_ = start;
@@ -248,7 +299,9 @@ public:
       } else if (horizontal_ == kHsyncStart) {
         scanline_ = std::min(scanline_ + 1, kMaxHeight + top() + 1);
         if (color_on_) {
-          draw_border(0);
+          draw_border(0, border_);
+        } else if (boards_.colors_on()) {
+          draw_border(0, static_cast<std::uint8_t>(kFirstChroma + boards_.border()));
         }
         if (vsync_) {
           glyph_row_ = 0;
@@ -287,7 +340,7 @@ public:
   }
 
   void sync_state(StateArchive& ar) override {
-    ar.section("ZX81", 1, [&] {
+    ar.section("ZX81", 2, [&] {
       cpu_.sync_state(ar);
       ar.sync_array("RAM", std::span(ram_));
       ar.sync_array("Matrix", std::span(matrix_));
@@ -354,6 +407,17 @@ public:
           }
         }
       }
+      if (ar.section_version() >= 2) {
+        if (boards_.any()) {
+          boards_.sync_state(ar);
+          for (std::size_t i = 0; i < pictures_.size(); ++i) {
+            pictures_[i].sync_state(ar, "zx81/pictures" + std::to_string(i));
+          }
+        }
+        if (printer_) {
+          printer_->sync_state(ar);
+        }
+      }
       if (ar.is_reading()) {
         present(now() - last_field_ < frame_cycles() * 2);
       }
@@ -384,6 +448,8 @@ public:
       return larken_ ? static_cast<DriveActivity*>(this) : nullptr;
     case ServiceId::DiskInfo:
       return larken_ ? static_cast<DiskInfo*>(this) : nullptr;
+    case ServiceId::Printer:
+      return printer_ ? static_cast<Printer*>(this) : nullptr;
     default:
       return nullptr;
     }
@@ -417,6 +483,11 @@ private:
     if (color_module_ && address >= 0x2000 && address < 0x3000) {
       return color_ram_[address % zx81::kLambdaColorBytes];
     }
+    if (boards_.any()) {
+      if (const int extra = boards_.offset(address, ram_.size() > 16384); extra >= 0) {
+        return boards_.read(extra);
+      }
+    }
     const int offset = ram_offset(address);
     if (offset >= 0) {
       return ram_[static_cast<std::size_t>(offset)];
@@ -437,6 +508,12 @@ private:
       }
       return;
     }
+    if (boards_.any()) {
+      if (const int extra = boards_.offset(address, ram_.size() > 16384); extra >= 0) {
+        boards_.write(extra, value);
+        return;
+      }
+    }
     const int offset = ram_offset(address);
     if (offset >= 0) {
       ram_[static_cast<std::size_t>(offset)] = value;
@@ -449,30 +526,39 @@ private:
 
   void present(bool locked) {
     for (std::size_t i = 0; i < pixels_.size(); ++i) {
-      const auto shade = static_cast<std::uint8_t>((locked ? completed_[i] : paper_) ^ (inverse_ ? 1 : 0));
-      pixels_[i] = shade >= kFirstColor ? zx81::kLambdaColors[shade - kFirstColor]
-                   : shade == kBlack    ? 0xFF000000
-                                        : 0xFFFFFFFF;
+      const std::uint8_t shade = locked ? completed_[i] : paper_;
+      pixels_[i] = shade >= kFirstChroma           ? zx81::kChromaColors[shade - kFirstChroma]
+                   : shade >= kFirstColor          ? zx81::kLambdaColors[shade - kFirstColor]
+                   : (shade == kBlack) != inverse_ ? 0xFF000000
+                                                   : 0xFFFFFFFF;
     }
   }
 
-  // The colour module's border from `x` to the end of the line: the paper of the last HALT it saw.
-  void draw_border(int x) {
+  // A coloured border from `x` to the end of the line.
+  void draw_border(int x, std::uint8_t color) {
     const int y = scanline_ - top();
     if (vsync_ || y < 0 || y >= height() || x >= kWidth) {
       return;
     }
     const auto line = field_.begin() + y * kWidth;
-    std::fill(line + std::max(0, x), line + kWidth, border_);
+    std::fill(line + std::max(0, x), line + kWidth, color);
   }
 
-  // The ULA's picture of a character: from the ROM on the ZX81, whose I register supplies A9-A15 and the ULA
-  // A0-A8; from a generator of its own on the Lambda, whatever I holds.
+  // The eight dots for a character: from the ROM on the ZX81, whose I register supplies A9-A15 and the ULA A0-A8;
+  // from a generator of its own on the Lambda, whatever I holds. The ULA doesn't reach the RAM's address lines, so with
+  // I there the byte is the one that the Z80 refreshes, at I and R: true high resolution, if the RAM answers.
   [[nodiscard]] std::uint8_t glyph(std::uint8_t code) const {
     if (lambda_) {
       return font_[static_cast<std::size_t>((code & 0x3F) * 8 + glyph_row_)];
     }
-    return read(static_cast<std::uint16_t>((cpu_.Regs[Cpu::I] & 0xFE) * 256 + (code & 0x3F) * 8 + glyph_row_));
+    const auto i = cpu_.Regs[Cpu::I];
+    if (i >= 0x40) {
+      return high_resolution_ ? read(static_cast<std::uint16_t>((i << 8) | cpu_.Regs[Cpu::R])) : 0xFF;
+    }
+    if (const int own = boards_.bitmap(i, code, glyph_row_); own >= 0) {
+      return boards_.read(own);
+    }
+    return read(static_cast<std::uint16_t>((i & 0xFE) * 256 + (code & 0x3F) * 8 + glyph_row_));
   }
 
   std::uint8_t fetch(std::uint16_t address) {
@@ -482,15 +568,20 @@ private:
       if (color_on_ && address >= 0xC000 && byte == 0x76) {
         // The module takes each line's border from the attribute of the HALT that ends it.
         border_ = paper_color(address);
-        draw_border(x);
+        draw_border(x, border_);
       }
       return byte;
     }
     const int y = scanline_ - top();
     if (!vsync_ && y >= 0 && y < height() && x > -8 && x < kWidth) {
       const auto bits = glyph(byte) ^ ((byte & 0x80) ? 0xFF : 0);
-      const auto ink = color_on_ ? ink_color(address) : ink_;
-      const auto paper = color_on_ ? paper_color(address) : paper_;
+      auto ink = color_on_ ? ink_color(address) : ink_;
+      auto paper = color_on_ ? paper_color(address) : paper_;
+      if (boards_.colors_on()) {
+        const auto colors = boards_.attribute(address, byte, glyph_row_);
+        ink = static_cast<std::uint8_t>(kFirstChroma + (colors & 0x0F));
+        paper = static_cast<std::uint8_t>(kFirstChroma + (colors >> 4));
+      }
       for (int i = std::max(0, -x); i < std::min(8, kWidth - x); ++i) {
         field_[static_cast<std::size_t>(y * kWidth + x + i)] = (bits & (0x80 >> i)) ? ink : paper;
       }
@@ -527,11 +618,22 @@ private:
     }
   }
 
+  // The printer decodes A2 alone. The Larken's ports have it low too: with both, the printer has &FB.
+  [[nodiscard]] bool printer_answers(std::uint16_t port) const {
+    return printer_ && (port & 1) != 0 && (larken_ ? (port & 0xFF) == 0xFB : devices::ZxPrinter::decodes(port));
+  }
+
   std::uint8_t in(std::uint16_t port) {
     if (lambda_ && (port & 0xFF) != 0xFE) {
       return lambda_in(port);
     }
     if ((port & 1) != 0) {
+      if (boards_.fitted().chroma && port == zx81::PictureBoards::kChromaPort) {
+        return 0xDF; // bit 5 low: the colours are there
+      }
+      if (printer_answers(port)) {
+        return printer_->read(now());
+      }
       return larken_ ? disk_controller_.read(port, now()) : 0xFF;
     }
     if (!nmi_enabled_ && !vsync_) {
@@ -573,7 +675,12 @@ private:
         psg_.write(value);
       }
     }
-    if (larken_ && (port & 1) != 0) {
+    if (boards_.fitted().chroma && port == zx81::PictureBoards::kChromaPort) {
+      boards_.write_port(value);
+    }
+    if (printer_answers(port)) {
+      printer_->write(value, now());
+    } else if (larken_ && (port & 1) != 0) {
       disk_controller_.write(port, value, now());
     }
     if (vsync_) {
@@ -608,6 +715,15 @@ private:
           psg_.update(synth_, static_cast<int>(now() - frame_start_));
           psg_.reset();
         }
+        boards_.power_on();
+        put_pictures();
+      }
+      boards_.reset();
+      if (const auto* colors = pictures_[0].current_entry(); colors && boards_.fitted().chroma) {
+        boards_.put_colors(colors->value.bytes, colors->value.border);
+      }
+      if (printer_) {
+        printer_->reset(now());
       }
       cpu_.ResetLine();
       nmi_enabled_ = vsync_ = loading_ = false;
@@ -649,6 +765,15 @@ private:
       const bool inverse = input.pressed(inverse_button_);
       inverse_ ^= inverse && !inverse_held_;
       inverse_held_ = inverse;
+    }
+    if (!lambda_) {
+      // A cursor joystick: the 7, 6, 5, 8 and 0 keys.
+      constexpr std::array<std::array<int, 2>, 5> kStickKeys{{{4, 0x08}, {4, 0x10}, {3, 0x10}, {4, 0x04}, {4, 0x01}}};
+      for (std::size_t i = 0; i < kStickKeys.size(); ++i) {
+        if (input.pressed(stick_buttons_[i])) {
+          matrix_[static_cast<std::size_t>(kStickKeys[i][0])] &= static_cast<std::uint8_t>(~kStickKeys[i][1]);
+        }
+      }
     }
     if (lambda_) {
       // The joystick socket joins keyboard bit 3 to A11 (up), A10 (down), A12 (left), A9 (right) and A13 (fire):
@@ -740,6 +865,41 @@ private:
     bool program = false;
     std::vector<devices::TapeBlock> blocks;
   };
+  // A colour or character file, as the boards' RAM takes it.
+  struct PictureTable {
+    std::vector<std::uint8_t> bytes;
+    std::uint8_t border = 0;
+  };
+  [[nodiscard]] int table_of(std::size_t slot) const {
+    return slot == color_slot_ ? 0 : slot == character_slot_ ? 1 : -1;
+  }
+  void put_pictures() {
+    if (const auto* colors = pictures_[0].current_entry()) {
+      boards_.put_colors(colors->value.bytes, colors->value.border);
+    }
+    if (const auto* characters = pictures_[1].current_entry()) {
+      boards_.put_characters(characters->value.bytes);
+    }
+  }
+  std::size_t add_table(int which, std::span<const std::uint8_t> image, std::string name) {
+    PictureTable table;
+    if (which == 0) {
+      const auto file = zx81::read_color_file(image);
+      table.bytes.assign(file.table.begin(), file.table.end());
+      table.border = file.border;
+    } else {
+      const auto bitmaps = zx81::read_character_file(image, std::span(rom_).subspan(0x1E00, 512));
+      table.bytes.assign(bitmaps.begin(), bitmaps.end());
+    }
+    auto& queue = pictures_[static_cast<std::size_t>(which)];
+    const auto index = queue.add(std::move(name), fnv1a64(std::as_bytes(image)), std::move(table));
+    if (!queue.current()) {
+      queue.set_current(index);
+      put_pictures();
+    }
+    return index;
+  }
+
   void load_tape() {
     if (const auto* entry = tapes_.current_entry()) {
       deck_.load(entry->value.blocks);
@@ -771,15 +931,19 @@ private:
       }
       return index;
     }
+    if (const int which = table_of(slot); which >= 0) {
+      return add_table(which, image, std::move(name));
+    }
     if (slot != 0) {
       throw std::runtime_error("Unknown ZX81 media slot");
     }
     auto ext = std::filesystem::path(name).extension().string();
     std::ranges::transform(ext, ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     Tape tape;
-    if (ext == ".p" || ext == ".81") {
+    if (ext == ".p" || ext == ".81" || ext == ".p81") {
       tape.program = true;
-      tape.blocks.push_back(zx81::program_tape(image));
+      tape.blocks.push_back(ext != ".p" && !image.empty() && image[0] != 0 ? zx81::named_program_tape(image)
+                                                                           : zx81::program_tape(image));
     } else if (devices::is_tzx(image)) {
       tape.blocks = devices::read_tzx(image);
     } else if (devices::is_wav(image)) {
@@ -808,6 +972,14 @@ private:
       queue.set_current(index);
       bind_disks();
     }
+    if (const int which = table_of(slot); which >= 0) {
+      pictures_[static_cast<std::size_t>(which)].set_current(index);
+      if (index) {
+        put_pictures();
+      } else if (which == 0) {
+        boards_.reset();
+      }
+    }
   }
   void remove(std::size_t slot, std::size_t index) override {
     if (slot == 0) {
@@ -825,6 +997,13 @@ private:
       queue.remove(index);
       bind_disks();
     }
+    if (const int which = table_of(slot); which >= 0) {
+      auto& queue = pictures_[static_cast<std::size_t>(which)];
+      if (queue.current() == index) {
+        select(slot, std::nullopt);
+      }
+      queue.remove(index);
+    }
   }
   std::vector<std::string> queue(std::size_t slot) const override {
     if (slot == 0) {
@@ -832,6 +1011,9 @@ private:
     }
     if (const int drive = drive_of(slot); drive >= 0) {
       return disks_[static_cast<std::size_t>(drive)].names();
+    }
+    if (const int which = table_of(slot); which >= 0) {
+      return pictures_[static_cast<std::size_t>(which)].names();
     }
     return {};
   }
@@ -841,6 +1023,9 @@ private:
     }
     if (const int drive = drive_of(slot); drive >= 0) {
       return disks_[static_cast<std::size_t>(drive)].current();
+    }
+    if (const int which = table_of(slot); which >= 0) {
+      return pictures_[static_cast<std::size_t>(which)].current();
     }
     return std::nullopt;
   }
@@ -920,6 +1105,12 @@ private:
   }
   bool light_on() const override { return playing() || (larken_ && disk_controller_.motor_on()); }
   std::string light_label() const override { return larken_ && disk_controller_.motor_on() ? "Disk" : "Tape"; }
+
+  // ---- Printer: the ZX Printer, which prints dots and no bytes ----
+
+  [[nodiscard]] std::span<const std::uint8_t> printed() const override { return {}; }
+  [[nodiscard]] int dot_width() const override { return devices::ZxPrinter::kWidth; }
+  [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override { return printer_->printed(); }
 
   // ---- DriveActivity and DiskInfo ----
 
@@ -1128,6 +1319,13 @@ private:
   std::size_t inverse_button_ = 0;
   devices::Ay3891x psg_;
 
+  // The boards that change the picture, with the files put into their RAM, and the printer.
+  bool high_resolution_ = true;
+  zx81::PictureBoards boards_;
+  std::array<MediaQueue<PictureTable>, 2> pictures_; // colours, characters
+  std::size_t color_slot_ = ~std::size_t{0}, character_slot_ = ~std::size_t{0};
+  std::optional<devices::ZxPrinter> printer_;
+
   bool larken_ = false;
   std::vector<std::uint8_t> ldos_rom_, larken_ram_;
   zx81::LarkenController disk_controller_;
@@ -1226,6 +1424,17 @@ public:
          "Sinclair ZX81 with Larken LDOS",
          "The ZX81 with the Larken disk interface.",
          {{"model", emu::SettingValue(std::string("zx81"))}, {"disk", emu::SettingValue(std::string("larken"))}}});
+    presets.push_back({"zx81-chroma",
+                       "Sinclair ZX81 with Chroma 81",
+                       "The ZX81 in colour, with 8K of RAM for a program's own characters.",
+                       {{"model", emu::SettingValue(std::string("zx81"))},
+                        {"chroma", true},
+                        {"low_ram", emu::SettingValue(std::string("64"))}}});
+    presets.push_back(
+        {"zx81-qs",
+         "Sinclair ZX81 with the QS boards",
+         "The ZX81 with Quicksilva's Character Board and an AY sound board.",
+         {{"model", emu::SettingValue(std::string("zx81"))}, {"character_board", true}, {"sound", true}}});
     presets.push_back({"lambda8300-colour",
                        "Lambda 8300 with the colour module",
                        "The Lambda 8300 with its plug-in colour module, which INK, PAPER and BORDER need.",
@@ -1336,7 +1545,7 @@ public:
     bindings["Key Graphics"] = "Tab";
     bindings["Key Function"] = "Left Ctrl";
     bindings["Key Inverse Video"] = "Home";
-    // The Lambda 8300's joystick.
+    // The joystick: the Lambda 8300's own, a cursor one on the others.
     bindings["P1 Up"] = "Pad1 Up, Pad1 LStickUp";
     bindings["P1 Down"] = "Pad1 Down, Pad1 LStickDown";
     bindings["P1 Left"] = "Pad1 Left, Pad1 LStickLeft";

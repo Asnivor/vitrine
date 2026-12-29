@@ -207,6 +207,7 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/microbee/tests/microbee_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_disk_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/zx81_expansion_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/brazil_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/zx81/tests/lambda8300_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/devices/storage/floppy/formats/d88/tests/d88_tests.cpp

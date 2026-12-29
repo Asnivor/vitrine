@@ -247,9 +247,7 @@ in the input buffer at the bottom, an all-`A` screen filling the 32 x 24 window,
 Flutterer game running after `go`, all in a black border on a 4:3 raster. For the disk interface, a scripted
 `vitrine-cli` run typed XFORMAT, defined and DSAVED `hi`, CATed the disk, reset, DLOADed and ran `hi`: a
 screenshot of the CAT shows `cat / hi 0013 dict / 012800 bytes free / OK`, and the CLI's PNG dump from the
-saved state shows `hi 42 OK` with the cursor in the input buffer on the black border. The CLI's PNG dumps of a
-CRT-monitor core are twice as tall as they should be (the dump does not apply `rows_per_line`; the GUI does),
-so the pictures were reviewed with the duplicate rows removed; see the open items.
+saved state shows `hi 42 OK` with the cursor in the input buffer on the black border.
 
 ## Open items
 
@@ -258,9 +256,6 @@ so the pictures were reviewed with the duplicate rows removed; see the open item
   software is thin). The allophone's volume is the chip's own; there is no per-add-on volume setting.
 - **The `.ace` register area's heuristics** are MAME's: a game with rubbish there boots the ROM normally and
   only the memory is replaced. Some archives may need a different memory-size word.
-- **The CLI's PNG dump** is two rows for one scanline for every CRT-monitor core: `av_dump` does not apply
-  `VideoView::rows_per_line`. The picture is right in the GUI and in the ffmpeg dumps (which carry the SAR); the
-  PNGs are squashed. Fixing it is in `src/host/avdump`, shared by every core, so it was left alone.
 - **A 60 Hz model**: the Ace was British and there is none in MAME or the manual.
 - **The tape recorder's motor**: the Ace has no motor control line, so the deck is started by hand (Play Tape),
   as the manual tells the user to start the recorder.

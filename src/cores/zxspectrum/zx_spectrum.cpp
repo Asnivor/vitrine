@@ -964,7 +964,7 @@ protected:
     return machine_->printed();
   }
   // the ZX Printer's rows of dots
-  [[nodiscard]] int dot_width() const override { return machine_->zx_printer() != nullptr ? zx::ZxPrinter::kWidth : 0; }
+  [[nodiscard]] int dot_width() const override { return machine_->zx_printer() != nullptr ? devices::ZxPrinter::kWidth : 0; }
   [[nodiscard]] std::span<const std::uint8_t> printed_dots() const override {
     return machine_->zx_printer() != nullptr ? machine_->zx_printer()->printed() : std::span<const std::uint8_t>{};
   }
