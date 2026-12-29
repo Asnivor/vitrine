@@ -302,6 +302,24 @@ TEST_CASE("Jaguar CD: samples go to Jerry by the drive's clock", "[jaguar][jagua
   CHECK(bench.board->host_read(0xF1A14E, bench.time) == 7);
 }
 
+TEST_CASE("Jaguar CD: its ROM gives way to the cartridge on top of it", "[jaguar][jaguarcd]") {
+  UnitBench bench;
+  constexpr std::uint32_t kStart = 0x800000;
+  const std::vector<std::uint8_t> rom(0x40000, 0x12), cartridge(0x2000, 0x34);
+  bench.board->memory().set_unit_rom(rom);
+  bench.board->memory().insert_cartridge(cartridge);
+  CHECK(bench.board->host_read(kStart, bench.time) == 0x1212);
+  bench.put(0, 0);
+  CHECK(bench.board->host_read(kStart, bench.time) == 0x3434);
+  bench.board->memory().insert_cartridge({});
+  CHECK(bench.board->host_read(kStart, bench.time) == 0xFFFF);
+  bench.put(0, 0x40000);
+  CHECK(bench.board->host_read(kStart, bench.time) == 0x1212);
+  bench.put(0, 0);
+  bench.board->reset();
+  CHECK(bench.board->host_read(kStart, bench.time) == 0x1212);
+}
+
 TEST_CASE("Jaguar CD: a disc starts, and a state goes on as the console did (local)", "[jaguar][jaguarcd]") {
   const auto disc = cores::testing::kLocalData / "consoles/jaguarcd/unpacked/baldies/Baldies (USA) (Rev 1).cue";
   if (!std::filesystem::exists(disc))

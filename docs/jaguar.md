@@ -44,7 +44,8 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
   port's line and the path of the samples to Jerry; the drive's controller, with the commands that the unit's ROM uses; the settings' memory.
   A pair of samples goes over at a time, 44100 or 88200 a second, whichever way they go. The discs have a long word's upper half in the right channel and its
   lower in the next pair's left: so the queue puts them together, and so Jerry's serial port has them at the edge between the two samples. The unit's ROM
-  runs as it is, and checks the disc's signature with the DSP.
+  runs as it is, and checks the disc's signature with the DSP. It is at 800000h until something is written to DFFF00h without the bit 40000h; then the
+  cartridge is there, or nothing. The ROM looks that way whether there is a cartridge to start, and sets the bit when it calls itself again.
 - **The boot ROM** runs as it is, and checks the cartridge with the GPU.
 
 ## Open
@@ -64,6 +65,7 @@ Everything goes in ticks of the one clock, two to a cycle of the 68000.
 - `tests/roms/jaguar`, a boot ROM and a cartridge of our own: 2M of RAM, results of the instructions on both processors, the blitter, the EEPROM, every
   interrupt, how much of the bus the others leave the 68000, both controllers, a picture of each kind; and with a disc of ours the CD unit's memory, the
   drive's answers, a read through the queue by its interrupt, sound through the DSP.
+- Baldies and Primal Rage (local), played: both start from the disc, with their films, and get as far as the first level and the first fight.
 - `[jaguar]`: the blitter's rectangles and shading, the long registers' halves, and nine cartridges (local). `[jrisc]`: the processors.
 
 ## Sources

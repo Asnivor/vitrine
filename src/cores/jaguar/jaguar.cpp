@@ -5,7 +5,7 @@
 // manager. Everything but the 68000 is in board.h.
 //
 //   000000h  2M of DRAM; until the memory has been set up, the boot ROM
-//   800000h  the cartridge, up to 6M; with the CD unit and no cartridge on it, the unit's ROM
+//   800000h  the cartridge, up to 6M; with the CD unit, that one's ROM until it takes it away
 //   DFFF00h  the CD unit's registers (cd_unit.h)
 //   E00000h  the boot ROM, 128K
 //   F00000h  Tom: the registers, the colours, the line buffers, the GPU with 4K of memory, the blitter
@@ -315,14 +315,12 @@ private:
     auto rom = params.firmware ? params.firmware(kCdRom) : std::nullopt;
     if (!rom || rom->size() != kCdRomSize)
       throw std::runtime_error("The Jaguar CD needs its ROM, jag_cd.bin of 256K: see the firmware manager.");
-    cd_rom_ = std::move(*rom);
-    board_->memory().insert_cartridge(cd_rom_);
+    board_->memory().set_unit_rom(*rom);
   }
 
-  // A cartridge on top of the CD unit is there instead of the unit's own ROM.
   void insert(std::span<const std::uint8_t> image, bool restored) {
     batteries_.remove();
-    board_->memory().insert_cartridge(image.empty() ? std::span<const std::uint8_t>(cd_rom_) : image);
+    board_->memory().insert_cartridge(image);
     eeprom_.fill(0);
     if (!image.empty())
       batteries_.add(sha1_hex(std::as_bytes(image)), eeprom_);
@@ -408,7 +406,6 @@ private:
   std::array<std::array<std::size_t, kButtons.size()>, Jerry::kPads> buttons_{};
   EepromBytes eeprom_{};
   EepromBytes cd_eeprom_{};
-  std::vector<std::uint8_t> cd_rom_;
   std::array<std::int32_t, 2> output_{};
   std::int64_t host_time_ = 0;
   int level_ = 0;

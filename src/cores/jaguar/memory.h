@@ -15,7 +15,7 @@
 namespace vitrine::cores::jaguar {
 
 // What Tom's 64-bit bus goes to: 2M of DRAM from address 0, the cartridge from 800000h, the boot ROM from E00000h. All
-// of it big-endian.
+// of it big-endian. A Jaguar CD has a ROM of its own, which it puts before the cartridge or takes away.
 class Memory {
 public:
   static constexpr std::uint32_t kRamSize = 0x200000;
@@ -32,8 +32,10 @@ public:
     address &= 0xFFFFFFU & ~static_cast<std::uint32_t>(sizeof(T) - 1);
     if (address < kCartridgeStart)
       return get<T>(ram_, address & (kRamSize - 1));
-    if (address < kBootStart)
-      return get<T>(cartridge_, address - kCartridgeStart);
+    if (address < kBootStart) {
+      const std::uint32_t place = address - kCartridgeStart;
+      return unit_rom_shown_ && place < unit_rom_.size() ? get<T>(unit_rom_, place) : get<T>(cartridge_, place);
+    }
     return get<T>(boot_, address & (kBootSize - 1));
   }
 
@@ -49,6 +51,9 @@ public:
     std::ranges::fill(cartridge_, std::uint8_t{0xFF});
     std::ranges::copy(image.first(std::min<std::size_t>(image.size(), kCartridgeSize)), cartridge_.begin());
   }
+
+  void set_unit_rom(std::span<const std::uint8_t> rom) { unit_rom_.assign(rom.begin(), rom.end()); }
+  void show_unit_rom(bool shown) { unit_rom_shown_ = shown; }
 
   [[nodiscard]] std::span<std::uint8_t> ram() { return ram_; }
   [[nodiscard]] std::span<std::uint8_t> cartridge() { return cartridge_; }
@@ -81,6 +86,8 @@ private:
   std::vector<std::uint8_t> ram_;
   std::vector<std::uint8_t> cartridge_;
   std::vector<std::uint8_t> boot_;
+  std::vector<std::uint8_t> unit_rom_;
+  bool unit_rom_shown_ = false; // the unit's state has it
 };
 
 } // namespace vitrine::cores::jaguar

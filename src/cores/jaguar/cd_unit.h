@@ -67,6 +67,7 @@ private:
   // ---- Butch ----
   [[nodiscard]] std::uint32_t status() const;
   void set_line();
+  void show_rom(bool shown);
 
   Board& board_;
   const int clock_hz_;
@@ -106,6 +107,7 @@ private:
   bool sent_ = false;
   bool replied_ = false;
   bool line_ = false;
+  bool rom_shown_ = true;
 };
 
 } // namespace vitrine::cores::jaguar
