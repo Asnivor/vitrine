@@ -140,7 +140,7 @@ TEST_CASE("TMS1000: the other games light up when they are played", "[tms1000]")
       {"f3in1", 10, {"P Button", "K Button"}},
       {"cnfball", 9, {"P1 Status", "P1 Right"}},
       {"cnbaskb", 9, {"P1 Shoot", "P1 Right"}},
-      {"tmvolleyb", 3, {"P1 Serve", "Score"}},
+      {"tmvolleyb", 3, {"P1 Serve", "Show Score"}},
       {"ssports4", 10, {"P1 Info/Up-Right", "P1 Kick/Up-Left"}},
       {"scruiser", 8, {"P1 Kick", "P1 Info"}},
       {"playmaker", 10, {"P1 Shoot"}},

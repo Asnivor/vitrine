@@ -77,7 +77,7 @@ TEST_CASE("A model whose parts name a flat display has a flat screen, and draws 
         }
         return at != std::string::npos;
       };
-      const bool flat = says("lcd") || says("liquid crystal") || says("led display") || says("hd44780") ||
+      const bool flat = says("lcd") || says("liquid crystal") || says("thin-film") || says("led display") || says("hd44780") ||
                         says("hd61830") || says("-segment") || says("panel") || says("fluorescent") ||
                         says("vector tube") || std::ranges::any_of(std::array{"led", "leds", "lamps", "lights"}, word);
       const bool tube_too = says("ttl"); // a NewBrain's one line stands beside its monitor
