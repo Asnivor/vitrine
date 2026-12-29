@@ -24,7 +24,7 @@ enum class V810Kind : std::uint8_t {
   Nvc, // the Virtual Boy's
 };
 
-enum class V810Access : std::uint8_t { Fetch, Read, Write };
+enum class V810Access : std::uint8_t { Fetch, Read, Write, ReadPort, WritePort };
 
 // Link is called directly and has:
 //   std::uint32_t v810_read(std::uint32_t address, int bytes);              // 1, 2 or 4, aligned; low bits
@@ -463,12 +463,12 @@ private:
 
   // ---- memory ----
   [[nodiscard]] static std::uint32_t extend(std::uint32_t value, unsigned bits) {
-    const std::uint32_t sign = 1U << (bits - 1);
-    return (value ^ sign) - sign;
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(value << (32 - bits)) >> (32 - bits));
   }
   void load(std::uint32_t code, int bytes, bool port) {
     const std::uint32_t address = operand_address(code, bytes);
-    clocks_ += 3 - (last_ == Last::Load && !port ? 1 : 0) + link_.v810_wait(address, bytes, V810Access::Read);
+    clocks_ += 3 - (last_ == Last::Load && !port ? 1 : 0) +
+               link_.v810_wait(address, bytes, port ? V810Access::ReadPort : V810Access::Read);
     std::uint32_t value = port ? link_.v810_read_port(address, bytes) : link_.v810_read(address, bytes);
     if (bytes != 4 && !port) {
       value = extend(value, static_cast<unsigned>(bytes) * 8);
@@ -479,7 +479,8 @@ private:
   void store(std::uint32_t code, int bytes, bool port) {
     const std::uint32_t address = operand_address(code, bytes);
     now_ = port ? Last::Out : Last::Store;
-    clocks_ += 1 + (last_ == now_ ? 1 : 0) + link_.v810_wait(address, bytes, V810Access::Write);
+    clocks_ +=
+        1 + (last_ == now_ ? 1 : 0) + link_.v810_wait(address, bytes, port ? V810Access::WritePort : V810Access::Write);
     const std::uint32_t value = reg(code >> 5);
     if (port) {
       link_.v810_write_port(address, value, bytes);

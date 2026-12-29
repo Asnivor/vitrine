@@ -4881,6 +4881,30 @@ Not to be had freely: files of one's own go into `userdata/firmware/vmu/`.
 
 Casio's two are taken before Gloopy's replacements when both are there. They go into `userdata/firmware/loopy/`.
 
+## NEC PC-FX (`pcfx`)
+
+| Id | File | SHA-1 | Shipped |
+|---|---|---|---|
+| `pcfx.bios` | `pcfxbios.bin` (1M, v1.00) | `1a77fd83e337f906aecab27a1604db064cf10074` | no |
+| | `pcfxv101.bin` (1M, v1.01) | `8b662f7548078be52a871565e19511ccca28c5c8` | no |
+
+One of the two is needed. They go into `userdata/firmware/pcfx/`. MAME's set also has `fx-scsi.rom`, a SCSI card's, which isn't used.
+
+## Sega Saturn (`saturn`)
+
+| Id | File | SHA-1 | Shipped |
+|---|---|---|---|
+| `saturn.bios` | `mpr-17933.bin` (512K, v1.01) | `faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3` | no |
+| | `sega_100a.bin` (v1.00a) | `3bb41feb82838ab9a35601ac666de5aacfd17a58` | no |
+| `saturn.bios_jp` | `sega_101.bin` (512K, v1.01) | `df94c5b4d47eb3cc404d88b33a8fda237eaf4720` | no |
+| | `sega1003.bin` (v1.003) | `7b23b53d62de0f29a23e423d0fe751dfb469c2fa` | no |
+| | `sega_100.bin` (v1.00) | `2b8cb4f87580683eb4d760e4ed210813d667f0a2` | no |
+| `saturn.bios_hisaturn` | `mpr-18100.bin` (512K, v1.01) | `8a22710e09ce75f39625894366cafe503ed1942d` | no |
+| | `hisaturn.bin` (v1.02) | `49d8493008fa715ca0c94d99817a5439d6f2c796` | no |
+| `saturn.bios_vsaturn` | `vsaturn.bin` (512K) | `4154e11959f3d5639b11d7902b3a393a99fb5776` | no |
+
+The American and European models use `saturn.bios`; each of the others needs its own. They go into `userdata/firmware/saturn/`.
+
 ## Funtech Super A'Can (`supracan`)
 
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, status) |

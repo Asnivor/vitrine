@@ -86,6 +86,8 @@ Kept so that the work can be taken up again; removed when the group is done. Bra
 | No. 108 Denshi Mangajuku (`mangajuku`) | done, READY sent |
 | No. 119 Dreamcast VMU (`vmu`) | done, READY sent |
 | No. 111 Jaguar CD (`jaguar`, 2 more models) | written; Baldies and Primal Rage play; last build asked for |
+| No. 105 PC-FX (`pcfx`) | done; its own disc and thirteen games tried on 29 December. Chip-chan Kick! can be played, but its title is in the wrong bands and lines flicker where it splits the picture; Same Game FX wants the PC-FXGA |
+| No. 104 Saturn (`saturn`) | done; its own test ROM and sixteen discs tried on 29 December, all start. Faults in the pictures of Dragon Force, Radiant Silvergun and perhaps Panzer Dragoon: docs/saturn.md, Open |
 | No. 112 Casio Loopy (`loopy`) | done: the test ROM's pictures and all eleven cartridges looked at, Gloopy's laboratories run (docs/loopy.md) |
 | No. 113 Super A'Can (`supracan`) | done: the eleven cartridges at hand start, seen by eye 29 December |
 | No. 107 R-Zone (`rzone`) | done, seen by eye 29 December |
@@ -101,3 +103,7 @@ Wanted media: No. 84 Barcode Battler (either model's NEC microcomputer): no dump
 Decided on 28 December 2026: No. 106 PlayStation is another worker's (core id `psx`), and No. 123 PocketStation waits until that is in; No. 104 Saturn is
 to be done in software on one thread, in its turn; No. 116 Nintendo 64 and No. 125 64DD wait for the user's answer; No. 122 Dreamcast isn't started now.
 No. 101 Playdia waits, as no verified dump of its two controllers is known.
+
+Halted on 29 December 2026 after the Saturn, as the user wishes; the main session takes the work over. Not started: No. 114 Sawatte Pico (no
+ROM known to MAME), No. 115 Pippin, No. 134 Game Boy Advance, No. 151 PSP. No. 117 Sufami Turbo is in `snes`. Waiting: No. 122 Dreamcast, No. 101 Playdia (dumps), No. 116 and 125 Nintendo 64 and 64DD (the
+user's decision), No. 123 PocketStation (after `psx`).

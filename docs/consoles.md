@@ -281,7 +281,7 @@ Hardware:
 | 101 | Playdia (Bandai) | 23 Sep 1994 [W]; Japan | TMP87C800F, 8 MHz; uPD78214 | Asahi Kasei AK8000 decoder | in the AK8000 | unknown | CD-ROM (own video coding) |
 | 102 | 32X (Sega) (**done**, in `megadrive`) | 21 Nov 1994 [W]; US; Japan Dec 1994 | two SH-2, 23 MHz | 32X VDP, two frame buffers | 10-bit PWM | 256K, 256K | cartridges; CD 32X |
 | 103 | CPS Changer / Power System (Capcom) (**done**) | Nov 1994 [S]; Japan, few in US | 68000, 10 or 12 MHz; Z80 | CPS-A and CPS-B | YM2151, MSM6295; QSound in later games | 64K, 192K | 11 cartridges [S] |
-| 104 | Saturn (Sega; Hitachi, Victor) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
+| 104 | Saturn (Sega; Hitachi, Victor) (**done**) | 22 Nov 1994 [W]; Japan; US May 1995; Europe Jul 1995 | two SH-2, 28.6 MHz; SH-1; 68EC000, 11.3 MHz; SCU DSP | VDP1, VDP2 | SCSP with a DSP | 2M, 1.5M, 512K; RAM cartridges | CD-ROM; ROM cartridges |
 | 105 | PC-FX (NEC) | 23 Dec 1994 [W]; Japan | V810, 21.475 MHz | HuC6261, two HuC6270, HuC6272 KING, HuC6271 motion JPEG | HuC6230: 6 waves, ADPCM, CD | 2M, 1.25M | CD-ROM |
 | 106 | PlayStation (Sony); PS one | 3 Dec 1994 [W]; Japan; US, Europe Sep 1995 | R3000A type, 33.87 MHz, GTE, MDEC | GPU, integer rasteriser | SPU, 24 ADPCM voices, reverb | 2M, 1M, 512K | CD-ROM; memory cards |
 | 107 | R-Zone (Tiger); SuperScreen, X.P.G. (**done**) | 1995 [S]; US | in each cartridge | segment LCD in each cartridge, red reflection | piezo | in the CPU | cartridges |
@@ -1181,8 +1181,8 @@ Where only the year is known, the system stands at the start of that year. Group
 101. Playdia (Bandai), 1994: group 30, large
 102. 32X (Sega), 1994: group 17, large
 103. CPS Changer / Power System (Capcom), 1994: group 20, done
-104. Saturn (Sega; Hitachi, Victor), 1994: group 28, very large
-105. PC-FX (NEC), 1994: group 18, large
+104. Saturn (Sega; Hitachi, Victor), 1994: group 28, done
+105. PC-FX (NEC), 1994: group 18, done
 106. PlayStation (Sony); PS one, 1994: group 29, very large
 107. R-Zone (Tiger); SuperScreen, X.P.G., 1995: group 2, done
 108. Design Master Denshi Mangajuku (Bandai), 1995: group 27, done

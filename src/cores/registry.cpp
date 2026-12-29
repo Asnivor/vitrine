@@ -95,6 +95,7 @@
 #include "cores/advantage/advantage.h"
 #include "cores/hp150/hp150.h"
 #include "cores/p2000c/p2000c.h"
+#include "cores/saturn/saturn.h"
 #include "cores/wren/wren.h"
 #include "cores/exl100/exl100.h"
 #include "cores/falcon030/falcon030.h"
@@ -199,6 +200,7 @@
 #include "cores/pc88va/pc88va.h"
 #include "cores/pc98/pc98.h"
 #include "cores/pcengine/pcengine.h"
+#include "cores/pcfx/pcfx.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pcw16/pcw16.h"
 #include "cores/pecom/pecom.h"
@@ -462,7 +464,9 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &p2000c_factory(),       &pong_factory(),
        &odyssey_factory(),      &svision_factory(),
        &gamate_factory(),       &pcengine_factory(),
-       &loopy_factory(),          &supracan_factory(),
+       &loopy_factory(),        &supracan_factory(),
+       &pcfx_factory(),
+       &saturn_factory(),
        &jukebox_factory(),
       &testcore_factory(),
   });

@@ -1470,6 +1470,32 @@ add_library(vitrine_vboy STATIC
 target_link_libraries(vitrine_vboy PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_vboy)
 
+add_library(vitrine_pcfx STATIC
+  pcfx/pcfx.cpp
+  pcfx/pcfx.h
+  pcfx/ports.h
+)
+target_link_libraries(vitrine_pcfx PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
+vitrine_target_defaults(vitrine_pcfx)
+
+vitrine_add_moira(vitrine_moira_saturn vitrine::cores::saturnsound
+  MOIRA_EMULATE_ADDRESS_ERROR=true MOIRA_PRECISE_TIMING=true)
+add_library(vitrine_saturn STATIC
+  saturn/cartridge.h
+  saturn/controllers.cpp
+  saturn/controllers.h
+  saturn/follower.h
+  saturn/manager.cpp
+  saturn/manager.h
+  saturn/saturn.cpp
+  saturn/saturn.h
+  saturn/sound_board.cpp
+  saturn/sound_board.h
+)
+target_link_libraries(vitrine_saturn PUBLIC vitrine::emu
+  PRIVATE vitrine_cores_shared vitrine::devices vitrine_moira_saturn)
+vitrine_target_defaults(vitrine_saturn)
+
 add_library(vitrine_wonderswan STATIC
   wonderswan/cartridge.cpp
   wonderswan/cartridge.h
@@ -3404,6 +3430,8 @@ target_link_libraries(vitrine_cores PRIVATE vitrine_mps7600 vitrine_mm57100 vitr
                                             vitrine_neogeocd
                                             vitrine_cpschanger
                                             vitrine_vboy
+                                            vitrine_pcfx
+                                            vitrine_saturn
                                             vitrine_wonderswan
                                             vitrine_ngp
                                             vitrine_gamecom

@@ -1412,6 +1412,36 @@ target_sources(vitrine_devices PRIVATE
   video/huc6270/huc6270.cpp
   video/huc6270/huc6270.h)
 
+# The PC-FX's chips, and its drive.
+target_sources(vitrine_devices PRIVATE
+  sound/huc6230/huc6230.cpp
+  sound/huc6230/huc6230.h
+  storage/scsi/nec_cd_fx/nec_cd_fx.cpp
+  storage/scsi/nec_cd_fx/nec_cd_fx.h
+  video/huc6261/huc6261.cpp
+  video/huc6261/huc6261.h
+  video/huc6271/huc6271.cpp
+  video/huc6271/huc6271.h
+  video/huc6272/huc6272.cpp
+  video/huc6272/huc6272.h
+  soc/saturn_scu/scu.h
+  soc/saturn_scu/scu.inl
+  soc/saturn_scu/scu_dsp.cpp
+  soc/saturn_scu/scu_dsp.h
+  soc/saturn_scu/scu_dsp.inl
+  sound/scsp/scsp.cpp
+  sound/scsp/scsp.h
+  sound/scsp/scsp_dsp.cpp
+  sound/scsp/scsp_dsp.h
+  storage/optical/saturn_cd/saturn_cd.cpp
+  storage/optical/saturn_cd/saturn_cd.h
+  video/saturn_vdp1/steppers.h
+  video/saturn_vdp1/vdp1.cpp
+  video/saturn_vdp1/vdp1.h
+  video/saturn_vdp2/vdp2.cpp
+  video/saturn_vdp2/vdp2.h
+  video/saturn_vdp2/vdp2_draw.cpp)
+
 # Hudson's PC Engine processor and disassembler.
 target_sources(vitrine_devices PRIVATE
   cpu/huc6280/huc6280.h
@@ -1884,6 +1914,16 @@ set(VITRINE_DEVICE_TESTS
   ${CMAKE_CURRENT_SOURCE_DIR}/sound/huc6280_psg/tests/huc6280_psg_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6260/tests/huc6260_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6270/tests/huc6270_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/huc6230/tests/huc6230_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/scsi/nec_cd_fx/tests/nec_cd_fx_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6261/tests/huc6261_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6271/tests/huc6271_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/huc6272/tests/huc6272_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/soc/saturn_scu/tests/scu_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/sound/scsp/tests/scsp_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/storage/optical/saturn_cd/tests/saturn_cd_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/saturn_vdp1/tests/vdp1_tests.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/video/saturn_vdp2/tests/vdp2_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/huc6280/tests/huc6280_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/cpu/tms7000/tests/tms7000_tests.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/video/tms3556/tests/tms3556_tests.cpp

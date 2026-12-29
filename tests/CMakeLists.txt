@@ -431,6 +431,8 @@ add_executable(vitrine_tests
   ${PROJECT_SOURCE_DIR}/src/cores/neogeo/tests/neogeo_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/cpschanger/tests/cpschanger_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/vboy/tests/vboy_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/pcfx/tests/pcfx_tests.cpp
+  ${PROJECT_SOURCE_DIR}/src/cores/saturn/tests/saturn_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/wonderswan/tests/wonderswan_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/ngp/tests/ngp_tests.cpp
   ${PROJECT_SOURCE_DIR}/src/cores/gamecom/tests/gamecom_tests.cpp

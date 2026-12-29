@@ -503,3 +503,8 @@ hp150 disk1 * : itself, from a system disk; the application disks are for a comp
 hp150 disk2 * : never, the machine starts from its first drive
 hp150 harddisk * : itself
 supracan cartridge * : itself
+# PC-FX: the BIOS starts the disc
+pcfx cdrom * : itself
+# Saturn: the BIOS starts the disc; a ROM cartridge only holds data for its game's disc
+saturn cdrom * : itself
+saturn cartridge * : never, it only holds data for a game that starts from its disc

@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2025 StrikerX3 and Ymir contributors
+// Derived from: Ymir @ d82da4045e libs/ymir-core/src/ymir/hw/vdp/{vdp.cpp,renderer/vdp_renderer_sw.cpp},
+// include/ymir/hw/vdp/{vdp1_regs.hpp,vdp1_defs.hpp,vdp_state.hpp}
+// Modifications: Copyright (C) 2026 Vitrine contributors
+
+#pragma once
+
+#include "emu/state_archive.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace vitrine::devices {
+
+// The Saturn's VDP1: it draws sprites, polygons and lines from a list of commands in its own 512K into one of two
+// frame buffers of 256K, while the VDP2 shows the other.
+class SaturnVdp1 {
+public:
+  static constexpr std::size_t kMemory = 0x80000, kFrame = 0x40000;
+
+  // What the picture that the VDP2 makes means for clearing and changing the frame buffers.
+  struct Screen {
+    bool wide;           // 352 or 704 dots
+    bool double_density; // both fields of an interlaced picture hold their own lines
+    unsigned lines;      // of the picture
+  };
+
+  SaturnVdp1();
+  void power_on();
+  void reset();
+
+  // Its three parts of the bus: `mask` names the bits that a write changes.
+  [[nodiscard]] std::uint16_t read_memory(std::uint32_t offset) const { return word(memory_, offset & (kMemory - 2)); }
+  void write_memory(std::uint32_t offset, std::uint16_t value, std::uint16_t mask);
+  [[nodiscard]] std::uint16_t read_frame(std::uint32_t offset) const {
+    return word(frames_[drawn_], offset & (kFrame - 2));
+  }
+  void write_frame(std::uint32_t offset, std::uint16_t value, std::uint16_t mask);
+  [[nodiscard]] std::uint16_t read(std::uint32_t offset) const;
+  void write(std::uint32_t offset, std::uint16_t value);
+
+  // Draws for as many clocks of the console.
+  void run(int clocks);
+  [[nodiscard]] bool drawing() const { return drawing_; }
+  // Whether it has come to the end of its list since the last call.
+  [[nodiscard]] bool take_end();
+
+  // The picture's end: from here on the frame buffer may be cleared, in the time of the blank lines or, asked for in
+  // the frame before, line by line as it was shown.
+  void begin_blank();
+  void end_picture(const Screen& screen);
+  // The end of the blank lines, which have had time for `words`: the buffers change places if they are to.
+  void end_blank(const Screen& screen, unsigned words);
+
+  // For the VDP2.
+  [[nodiscard]] std::span<const std::uint8_t> shown() const { return frames_[drawn_ ^ 1U]; }
+  [[nodiscard]] bool bytes() const { return (mode_ & 1) != 0; }
+  [[nodiscard]] bool rotated() const { return (mode_ & 2) != 0; }
+  [[nodiscard]] bool hdtv() const { return (mode_ & 4) != 0; }
+
+  [[nodiscard]] std::span<std::uint8_t> memory() { return memory_; }
+  void sync_state(emu::StateArchive& archive);
+
+private:
+  struct Point {
+    std::int32_t x, y;
+  };
+  struct Brush;
+
+  [[nodiscard]] static std::uint16_t word(std::span<const std::uint8_t> bytes, std::uint32_t offset) {
+    return static_cast<std::uint16_t>(bytes[offset] << 8 | bytes[offset + 1]);
+  }
+  [[nodiscard]] std::uint8_t texel(std::uint32_t address) const { return memory_[address & (kMemory - 1)]; }
+  [[nodiscard]] std::int32_t coordinate(std::uint32_t address) const;
+  [[nodiscard]] Point corner(std::uint32_t address) const;
+
+  void begin();
+  int command();
+  int execute(std::uint32_t address, std::uint16_t control);
+  int sprite(std::uint32_t address, std::uint16_t control);
+  int textured(std::uint32_t address, std::uint16_t control, const std::array<Point, 4>& corners);
+  int textured_line(Point from, Point to, Brush& brush, bool& plotted);
+  int polygon(std::uint32_t address);
+  int outline(std::uint32_t address, unsigned lines);
+  int line(Point from, Point to, Brush& brush, bool smooth, bool& plotted);
+  [[nodiscard]] bool outside(std::span<const Point> points) const;
+  [[nodiscard]] bool in_screen(Point at) const {
+    return at.x >= 0 && at.x <= screen_x_ && at.y >= 0 && at.y <= screen_y_;
+  }
+  [[nodiscard]] bool clipped(Point at, std::uint16_t mode) const;
+  bool plot(Point at, const Brush& brush);
+  void erase(const Screen& screen, bool counted, unsigned words);
+
+  std::vector<std::uint8_t> memory_;
+  std::array<std::vector<std::uint8_t>, 2> frames_;
+  std::uint8_t drawn_;
+
+  // The registers.
+  std::uint8_t mode_, change_, trigger_;
+  std::uint16_t fill_, fill_from_, fill_to_;
+  // As they were at the last change of the buffers.
+  std::uint16_t held_fill_, held_from_, held_to_;
+  bool change_written_, blank_erase_, picture_erase_;
+  bool ended_, ended_before_;
+  std::uint32_t address_, current_, last_, return_;
+
+  bool drawing_, end_;
+  // A list that only jumps in a circle.
+  bool idle_;
+  std::uint32_t jumped_to_, jumps_;
+  std::int32_t spent_;
+
+  std::int32_t screen_x_, screen_y_;
+  std::int32_t window_x0_, window_y0_, window_x1_, window_y1_;
+  Point local_;
+};
+
+} // namespace vitrine::devices

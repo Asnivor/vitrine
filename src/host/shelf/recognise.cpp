@@ -336,6 +336,13 @@ constexpr FolderWord kFolders[] = {
     {"jaguar cd", "jaguar", "cd-ntsc"},
     {"jaguarcd", "jaguar", "cd-ntsc"},
     {"atari jaguar cd", "jaguar", "cd-ntsc"},
+    {"pc-fx", "pcfx"},
+    {"pcfx", "pcfx"},
+    {"nec pc-fx", "pcfx"},
+    {"nec - pc-fx", "pcfx"},
+    {"saturn", "saturn"},
+    {"sega saturn", "saturn"},
+    {"sega - saturn", "saturn"},
     {"lk3000", "lk3000"},
     {"lk-3000", "lk3000"},
     {"lexicon lk-3000", "lk3000"},
@@ -1519,6 +1526,10 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   constexpr std::size_t kRawHeader = 0x10; // of a sector with all its bytes
   if (starts(d, kMegaCdDisc) || starts(d, kMegaCdDisc, kRawHeader)) {
     return {"megadrive"};
+  }
+  constexpr std::string_view kSaturnDisc = "SEGA SEGASATURN";
+  if (starts(d, kSaturnDisc) || starts(d, kSaturnDisc, kRawHeader)) {
+    return {"saturn"};
   }
   constexpr std::string_view kOperaDisc = "\x01ZZZZZ\x01"; // the file system of the 3DO's discs
   if (starts(d, kOperaDisc) || starts(d, kOperaDisc, kRawHeader)) {

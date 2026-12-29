@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 
 namespace vitrine::devices {
 
@@ -17,6 +18,8 @@ public:
   static constexpr int kMaxWidth = 1024;
   static constexpr int kSpriteSlots = 16;
   std::array<std::uint16_t, 32768> vram_{};
+  // The other half of its reach, where a machine has 128K for it: 32768 words of the machine's own.
+  std::span<std::uint16_t> upper_{};
   std::array<std::uint16_t, 256> satb_{};
   std::array<std::uint16_t, 32> registers_{};
   std::array<std::uint16_t, kMaxWidth> dots_{};
@@ -35,6 +38,8 @@ public:
   void write(int port, std::uint8_t data);
   void begin_line(int line);
   void advance(int dots);
+  // How many dots it can be left alone for: until it may ask for an interrupt or draws its line.
+  int dots_to_event() const;
 
 private:
   int increment() const;

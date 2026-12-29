@@ -9,7 +9,8 @@ A CD as an image, for the CD-based machines to come (the CD32 and CDTV first; do
   and `POSTGAP`. LBA 0 is the first track's INDEX 01.
   `REM SESSION` begins a session: the tracks after it stand as far on as the lead-out, the lead-in and the pause between
   two sessions are long, 11400 sectors after the first and 6900 after a later one. A sheet without such lines, or with
-  only the first session named, is read as it always was.
+  only the first session named, is read as it always was. If the file holds the gap itself, which `REM LEAD-OUT` before
+  the next session shows, nothing is added.
 - **ISO** images: one Mode 1 track of 2048-byte sectors.
 - **CHD** (MAME's compressed format) through libchdr (`external/libchdr`, BSD-3-Clause): the tracks from its CHT2 (or
   CHTR) metadata, each track's frames one after another (2352 bytes and 96 of subcode, padded to four frames), a
