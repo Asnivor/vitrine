@@ -554,7 +554,7 @@
       "digests": {
         "video": "a717a143f8d9d2e0",
         "audio": "238e0fc005941e42",
-        "memory": "33c7e69703e5d0ce",
+        "memory": "c71b0fe7269a8ad2",
         "lag_frames": 407
       }
     },
@@ -590,7 +590,7 @@
       "digests": {
         "video": "3fb85f55f44ecac8",
         "audio": "7653a2529f6bbf08",
-        "memory": "6d3f9bd1a5eaf390",
+        "memory": "c19a0bf471913dbc",
         "lag_frames": 294
       }
     },
@@ -624,7 +624,7 @@
       "digests": {
         "video": "15daab6635daf8c0",
         "audio": "42d032c0d810f088",
-        "memory": "e97c19d4c3cf65be",
+        "memory": "530bd7a7b5d9b8dd",
         "lag_frames": 181
       }
     },
@@ -658,7 +658,7 @@
       "digests": {
         "video": "e7447b0d98466ff4",
         "audio": "b435373865991c71",
-        "memory": "b067e9a1274e9234",
+        "memory": "10db373cd5c2f9f8",
         "lag_frames": 692
       }
     },
@@ -668,11 +668,11 @@
         "model": "super80r",
         "ram": "48"
       },
-      "frames": 387,
+      "frames": 507,
       "keys": [
         {
-          "from": 371,
-          "to": 373,
+          "from": 491,
+          "to": 493,
           "press": [
             "Key A"
           ]
@@ -683,17 +683,21 @@
         "wanted": [
           "SOUND DONE",
           "VDUEB",
-          "RAM C000 BYTES GOOD"
+          "RAM C000 BYTES GOOD",
+          "DISK GOOD"
         ],
         "unwanted": [
           "FAULT"
         ]
       },
       "digests": {
-        "video": "721cdb200ca92598",
-        "audio": "a976889fe4217e80",
-        "memory": "a60ef9e88e5da8f2",
-        "lag_frames": 358
+        "video": "cfda0278039eb498",
+        "audio": "29ef43ce4f0b40f5",
+        "memory": "b05e8d4614398259",
+        "lag_frames": 404
+      },
+      "media": {
+        "disk1": "disk.dsk"
       }
     },
     {
@@ -702,11 +706,11 @@
         "model": "super80v",
         "ram": "48"
       },
-      "frames": 401,
+      "frames": 521,
       "keys": [
         {
-          "from": 385,
-          "to": 387,
+          "from": 505,
+          "to": 507,
           "press": [
             "Key A"
           ]
@@ -717,17 +721,21 @@
         "wanted": [
           "SOUND DONE",
           "VDUEB, TWO BANKS",
-          "RAM C000 BYTES GOOD"
+          "RAM C000 BYTES GOOD",
+          "DISK GOOD"
         ],
         "unwanted": [
           "FAULT"
         ]
       },
       "digests": {
-        "video": "81f3a44195965b69",
-        "audio": "5cfa432b44eda32c",
-        "memory": "474040e7eaee307b",
-        "lag_frames": 374
+        "video": "401a4fb058d55fcc",
+        "audio": "6a7ef1ef302cb0cc",
+        "memory": "a35e6383206376c9",
+        "lag_frames": 420
+      },
+      "media": {
+        "disk1": "disk.dsk"
       }
     }
   ]

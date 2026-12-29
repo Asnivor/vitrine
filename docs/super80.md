@@ -33,7 +33,12 @@ Built (2026-12-14):
 - **Services.** Memory domains (RAM, System Bus, High RAM, VRAM, Character ROM, CRTC Registers), Debuggable,
   Disassembler, Tracer, ExecHooks (including RAM access and port writes), OnScreenKeyboard, TapeDeck, DriveLight,
   MediaBay. Savestates versioned and deterministic.
-- **Not done.** Disks (the WD2793/Z80DMA of the R and V, the `super80_flop` IMD images) are an open item.
+- **Disks (29 December 2026).** The R and V have the UFDC disk board: a WD2793 at &38-&3B, a Z80 DMA at &30 that moves the bytes, the
+  signals at &3E and the drive latch at &3F, with two 5.25-inch drives of 80 tracks (`imd`, `dsk`, `td0`; written back). The monitor has no
+  command for disks: people started them with a program from tape, TwinBoot. **Start Disk**, a button of ours, does its work: it puts a small starter
+  (`start_disk.asm`) at &0000, which finds out from the first sector whether the disk has the Super-80 DOS or CP/M 2.2. The three disks of
+  MAME's list start on both models: CP/M 2.2 (`BIOS FOR SUPER 80 REV.01.01`), and the Super-80 DOS rev. 00.22 of 1985 (`s80dos`, which
+  has the source of the DOS and TwinBoot itself; `s80dosb0`, with games, BASICs, Forth and Pascal).
 
 ## 2. The machines
 
@@ -173,9 +178,8 @@ Cross Chase its title screen (`CROSS CHASE / FABRIZIO CARUSO / LURE THE ENEMIES 
 
 ## 10. Open items
 
-- **Disks** are not implemented: the R and V's WD2793 at &38-&3B, the Z80DMA at &30, the UFDC status/control at
-  &3E/&3F, and the `super80_flop` `.imd` images (IMD is not in the shared floppy formats yet either). The ports read
-  as inactive so the machines boot without a disk controller.
+- **Disks:** the latch's drives C and D aren't fitted, and its 2 MHz bit (8-inch drives) is untried: no 8-inch disk is known. The
+  283 programs of MAME's `super80_quik` list aren't in the archives that we could look in.
 - The cassette loader's 600-baud software-list WAVs were decoded correctly; the ROM's own default baud is 300, so
   the test sets BDF8/BDF9 to 7C/02 as a user would. Real cassettes at 400/600 baud can be selected the same way.
 - The exact real-hardware video raster/frame rate of the original is given as 50 Hz here (MAME's comment says

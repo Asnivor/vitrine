@@ -1912,6 +1912,7 @@ constexpr Loading kLoading[] = {
     {"kc85", "", "img dsk edsk td0 imd hfe scp ipf a2r raw",
      "~450JUMP FC\n"}, // the D004, by its place among the modules
     {"nascom", "", "cas wav csw", "~150R\n"},
+    {"super80", "super80r super80v", "imd dsk td0", "~150{Start Disk}"},
     // Caps Shift at the start is for the card's boot.$c. TR-DOS moves BASIC's programs up, where many a tape's own
     // loader doesn't work: RETURN, then RANDOMIZE USR 0 takes it out.
     {"tsconf", "", "img", "{Left Shift*60}"},

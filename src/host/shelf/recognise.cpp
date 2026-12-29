@@ -1731,6 +1731,13 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
       return {"rc759"};
     }
   }
+  if (ext == "imd") { // the Super-80's DOS names itself in its first sector, and its CP/M in the BIOS's greeting
+    constexpr std::size_t kSystemTrack = 14 * 1024;
+    const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min(d.size(), kSystemTrack));
+    if (text.find("<<< DOS >>>") != std::string_view::npos || text.find("BIOS FOR SUPER 80") != std::string_view::npos) {
+      return {"super80"};
+    }
+  }
   if (ext == "imd") { // the two words a TRS-80 Model II's boot ROM looks for on track 0
     const std::string_view text(reinterpret_cast<const char*>(d.data()), std::min<std::size_t>(d.size(), 4096));
     if (text.find("BOOT") != std::string_view::npos && text.find("DIAG") != std::string_view::npos) {
@@ -2509,6 +2516,9 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "vip" && ext == "c8x") { // CHIP-8X draws in colour
     return "vp-711-colour";
+  }
+  if (core == "super80" && (ext == "imd" || ext == "dsk" || ext == "td0")) {
+    return "super80v";
   }
   if (core == "comx35" && (ext == "img" || ext == "imd" || ext == "td0" || ext == "hfe")) {
     return "comx35p-box";
