@@ -24,7 +24,14 @@ slow, the later ones are not**, because two things are kept in the repository's 
 - every compiled file (ccache, up to 1.5 GB for each system). They are saved after the build, a failed one too.
 
 Both are saved as soon as they exist: a first run cancelled at 20 minutes (2026-10-14) had kept nothing. GitHub lets a run see the
-caches of its own branch and of `main`, drops those unused for a week, and keeps 10 GB in all.
+caches of its own branch and of `main`, drops those unused for a week, and keeps 10 GB in all. So:
+
+- the dev builds run **from `main`** and check `develop` out, which leaves their compiled files where a release finds them;
+- after a quiet time `nightly.yml` starts one every fifth day that isn't published, so that nothing goes unused for a week;
+- a run that has saved its compiled files drops the older ones of its kind and branch, of which nothing would be read again.
+
+GitHub stops schedules in a public repository after 60 days without any activity in it, and says so by mail; then the nightly workflow
+has to be switched on again under Actions.
 
 ## Tests without firmware (decided 2026-12-24)
 

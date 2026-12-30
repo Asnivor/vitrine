@@ -27,6 +27,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write  # to drop older caches
 
 jobs:
   test:
@@ -83,11 +84,25 @@ jobs:
 
       # also after a failed or cancelled build, which would otherwise start from the beginning the next time
       - name: Save compiled files
+        id: saved
         if: ${{ always() && github.event_name != 'pull_request' && contains(fromJSON('["success", "failure", "cancelled"]'), steps.build.outcome) }}
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/objects
           key: ${{ steps.machine.outputs.objects-key }}
+
+      # the newest is all that the next run takes, and GitHub keeps 10 GB in all: older ones would push others out
+      - name: Drop the older compiled files
+        if: ${{ always() && steps.saved.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: ccache-${{ runner.os }}-${{ matrix.kind }}-
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key "$PREFIX" --sort created_at --order desc --limit 100 \
+            --json id --jq '.[1:][].id' |
+          while read -r id; do gh cache delete "$id" -R "$GITHUB_REPOSITORY"; done
 
       - name: Test
         shell: pwsh

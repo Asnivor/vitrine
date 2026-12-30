@@ -45,6 +45,9 @@ jobs:
     name: Ready to release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read  # the issues settled, for the notes
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
@@ -58,6 +61,7 @@ jobs:
         id: version
         env:
           TRIAL: ${{ inputs.trial }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(python3 tools/release/release.py --version)
@@ -78,6 +82,9 @@ jobs:
   packages:
     name: Packages
     needs: check
+    permissions:
+      contents: read
+      actions: write  # to drop older caches
     uses: ./.github/workflows/packages.yml
     with:
       version: ${{ needs.check.outputs.version }}

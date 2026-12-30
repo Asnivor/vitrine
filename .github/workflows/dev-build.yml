@@ -3,10 +3,11 @@
 
 name: Dev build
 
-# Builds the branch it is started from (develop) for Windows, Linux and macOS, and publishes that under its number,
+# Builds develop for Windows, Linux and macOS, and publishes that under its number,
 # v0.1.0-dev.2611, with the commits since the dev build before. See docs/releases.md.
 #
-# nightly.yml starts it each night once the repository is public. It can also be started by hand.
+# nightly.yml starts it each night once the repository is public. It can also be started by hand, from main: what a run compiles
+# is kept for its own branch, and main's is what every branch sees, a release (release.yml) among them.
 
 on:
   workflow_dispatch:
@@ -16,6 +17,14 @@ on:
         type: string
         required: false
         default: ""
+      branch:
+        description: "What to build"
+        type: string
+        default: develop
+      publish:
+        description: "Publish it (without: only the compiled files are kept fresh)"
+        type: boolean
+        default: true
 
 concurrency:
   group: dev-build
@@ -32,10 +41,12 @@ jobs:
     outputs:
       version: ${{ steps.id.outputs.version }}
       commit: ${{ steps.id.outputs.commit }}
+      sha: ${{ steps.id.outputs.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.branch }}
           fetch-depth: 0
 
       # as cmake/VitrineBuildVersion.cmake makes it; a tag and a file name go without the commit after the "+"
@@ -44,16 +55,22 @@ jobs:
           set -euo pipefail
           echo "version=$(python3 tools/release/release.py --version)-dev.$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse --short=9 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   packages:
     name: Packages
     needs: version
+    permissions:
+      contents: read
+      actions: write  # to drop older caches
     uses: ./.github/workflows/packages.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      ref: ${{ needs.version.outputs.sha }}
 
   publish:
     name: Publish
+    if: ${{ inputs.publish }}
     needs: [version, packages]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -63,6 +80,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0  # the dev build before, for the list of commits
 
       - uses: actions/download-artifact@v4
@@ -75,20 +93,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
           COMMIT: ${{ needs.version.outputs.commit }}
+          SHA: ${{ needs.version.outputs.sha }}
+          BRANCH: ${{ inputs.branch }}
           PACKAGES: ${{ runner.temp }}/packages
           NOTE: ${{ inputs.note }}  # not put into the script itself, where a quote or $( in it would be run
         run: |
           set -euo pipefail
           {
             if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE"; fi
-            printf 'A development build of `%s`, not a release. The launcher shows its number, `%s+%s`: ' "$GITHUB_REF_NAME" "$VERSION" "$COMMIT"
+            printf 'A development build of `%s`, not a release. The launcher shows its number, `%s+%s`: ' "$BRANCH" "$VERSION" "$COMMIT"
             printf 'give it when you report a bug. Settings, states and movies stay in `userdata` beside the programs.\n\n'
             python3 tools/release/release.py --dev-commits
           } > "$PACKAGES/notes.md"
           (cd "$PACKAGES" && sha256sum vitrine-"$VERSION"-* > SHA256SUMS)
           # the same commit published twice replaces the earlier one
           gh release delete "v$VERSION" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "v$VERSION" --prerelease --target "$GITHUB_SHA" --title "Dev build $VERSION ($COMMIT)" \
+          gh release create "v$VERSION" --prerelease --target "$SHA" --title "Dev build $VERSION ($COMMIT)" \
             --notes-file "$PACKAGES/notes.md" "$PACKAGES"/vitrine-"$VERSION"-* "$PACKAGES/SHA256SUMS"
 
       - name: Prune old dev builds

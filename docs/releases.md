@@ -53,7 +53,8 @@ draft named `trial-0.1.0-<run>`, never `v0.1.0`; delete the draft afterwards.
 cache, and the next compiles only what has changed since (`.github/actions/build-machine`). GitHub lets a run see the caches of
 its own branch and of `main` only, drops those not used for a week, and keeps 10 GB in all.
 
-The dev builds (`dev-build.yml`) are made from `develop`, each night if it has changed (`nightly.yml`) or by hand, and are published under their number, `v0.1.0-dev.2611`.
+The dev builds (`dev-build.yml`) are made of `develop` (but run from `main`: [ci.md](ci.md), and a change to that workflow only counts
+once it is in `main`), each night if it has changed (`nightly.yml`) or by hand, and are published under their number, `v0.1.0-dev.2611`.
 
 ## When the repository becomes public
 

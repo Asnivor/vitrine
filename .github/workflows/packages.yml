@@ -17,9 +17,14 @@ on:
         description: "The programs show the bare version (cmake/VitrineBuildVersion.cmake)"
         type: boolean
         default: false
+      ref:
+        description: "The commit to build, if it isn't the run's own"
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: write  # to drop older caches
 
 env:
   VITRINE_RELEASE: ${{ inputs.release && '1' || '0' }}
@@ -40,6 +45,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0  # a dev build's number is its count of commits
 
       - name: Build machine
@@ -78,12 +84,26 @@ jobs:
         run: ccache --show-stats
 
       - name: Save compiled files
+        id: saved
         # after a build that failed too, but not without one: the next run would take the empty folder as the newest
         if: ${{ always() && contains(fromJSON('["success", "failure", "cancelled"]'), steps.build.outcome) }}
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/objects
           key: ${{ steps.machine.outputs.objects-key }}
+
+      # the newest is all that the next run takes, and GitHub keeps 10 GB in all: older ones would push others out
+      - name: Drop the older compiled files
+        if: ${{ always() && steps.saved.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: ccache-${{ runner.os }}-package-
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key "$PREFIX" --sort created_at --order desc --limit 100 \
+            --json id --jq '.[1:][].id' |
+          while read -r id; do gh cache delete "$id" -R "$GITHUB_REPOSITORY"; done
 
       - name: Package
         shell: bash
@@ -137,6 +157,7 @@ jobs:
             cli="$NAME/bin/vitrine-cli"
           fi
           shown=$("$cli" --version | tr -d '\r')
+          shown=${shown%%$'\n'*}  # the first line: the licence's notice follows it
           if [ "${shown%+*}" != "vitrine-cli $VERSION" ]; then echo "::error::--version says '$shown'"; exit 1; fi
           "$cli" verify-determinism --core testcore --frames 300
           "$cli" list-cores > cores.txt

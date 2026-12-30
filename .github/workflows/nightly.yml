@@ -4,7 +4,9 @@
 name: Nightly
 
 # Each night: a dev build of develop (dev-build.yml), if anything has changed there since the last one. GitHub runs a schedule
-# from the default branch only, which is main, so this one starts the other. See docs/releases.md.
+# from the default branch only, which is main, so this one starts the other. Without a change it starts one every fifth day that
+# isn't published: GitHub drops compiled files unused for a week, and a release after a quiet time would start from nothing.
+# See docs/releases.md.
 
 on:
   schedule:
@@ -37,6 +39,15 @@ jobs:
             echo "The repository is private, where these builds are billed."; exit 0
           fi
           version="$(python3 tools/release/release.py --version)-dev.$(git rev-list --count HEAD)"
-          if gh release view "v$version" > /dev/null 2>&1; then echo "$version is there already."; exit 0; fi
-          gh workflow run dev-build.yml --ref develop
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "$version is there already."
+            used=$(gh cache list -R "$GITHUB_REPOSITORY" --ref refs/heads/main --key ccache-Windows-package- --sort last_accessed_at \
+              --order desc --limit 1 --json lastAccessedAt --jq '.[0].lastAccessedAt // ""')
+            if [ -z "$used" ] || [ $(($(date +%s) - $(date -d "$used" +%s))) -gt $((5 * 86400 - 7200)) ]; then
+              gh workflow run dev-build.yml --ref main -f publish=false
+              echo "Started one that only keeps the compiled files."
+            fi
+            exit 0
+          fi
+          gh workflow run dev-build.yml --ref main
           echo "Started $version."
