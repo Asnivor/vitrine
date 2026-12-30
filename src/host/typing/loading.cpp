@@ -2656,6 +2656,12 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "geneve") {
     return ""; // its boot ROM starts the system on the disk
   }
+  if (core == "ti99" && model == "TI994" && tape) { // which has capitals only; its SHIFT+C is CLEAR
+    return "~200 ~100{1}~120\nOLD CS1\n~90\n~90{Play}\n{Tape}~30\n~60RUN\n";
+  }
+  if (core == "ti99" && model == "TI994" && (dump || ext == "dsk")) {
+    return "~200 ~100{3}"; // its Equation Calculator is the 2
+  }
   if (core == "ti99" && tape) { // TI BASIC, which asks for each button on the recorder; CS1 has to be in capitals
     return "~200 ~100{1}~120\nOLD {Shift+C}{Shift+S}1\n~90\n~90{Play}\n{Tape}~30\n~60RUN\n";
   }

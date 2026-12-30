@@ -2431,6 +2431,21 @@ body .dropdown-sheet {
 .osk.ti99 .osk-key:hover { background-color: #46454a; }
 .osk.ti99 .osk-key.down { background-color: #a02721; border-color: #fa8778; color: #ffffff; }
 
+/* The first TI-99/4: small keys on black, the words above them on the case, SHIFT and ENTER in red. */
+.osk.ti994 { background-color: #1c1b1df5; border-color: #b0a59c; }
+.osk.ti994 .osk-row { height: 54dp; }
+.osk.ti994 .osk-key {
+  height: 36dp; margin-top: 14dp; border-radius: 4dp; color: #f4f0e8;
+  background-color: #2b2a2d; border: 1dp #57565a; border-bottom-color: #0b0b0c; border-right-color: #0b0b0c;
+}
+.osk.ti994 .osk-key:hover { background-color: #46454a; }
+.osk.ti994 .osk-key.accent { background-color: #d5492a; border-color: #ef7a5c; }
+.osk.ti994 .osk-key.accent:hover { background-color: #e65c3c; }
+.osk.ti994 .osk-key.down { background-color: #4a6cf7; border-color: #7f9bff; color: #ffffff; }
+.osk.ti994 .lg-main1 { left: 0; right: 0; bottom: 2dp; font-size: 14dp; text-align: center; }
+.osk.ti994 .lg-top1 { left: 0; right: 0; top: 2dp; font-size: 11dp; text-align: center; }
+.osk.ti994 .lg-above1 { left: -6dp; right: -6dp; bottom: 36dp; color: #d8d2c8; font-size: 9dp; text-align: center; }
+
 /* The Exelvision EXL 100 and Exeltel infrared keyboard: a light grey-beige case around dark charcoal
    keys with cream legends, the shifted symbol small at the top left, the modifier keys a lighter grey
    and the EXELBASIC function key reddish; the wide space bar spans the bottom row (exl100::keyboard_rows). */

@@ -30,7 +30,8 @@ std::unique_ptr<host::Session> boot(const std::string& model, bool disk = false,
     const bool controller = requirement.id.starts_with("ti99.disk") || requirement.id == "ti99.bwg" ||
                             requirement.id == "ti99.corcomp";
     if ((requirement.required || (disk && controller) || (model == "PAL" && requirement.id == "ti99.eu") ||
-         (model == "QI" && requirement.id == "ti99.qi")) &&
+         (model == "QI" && requirement.id == "ti99.qi") ||
+         (model == "TI994" && requirement.id.starts_with("ti99.4"))) &&
         !manager.resolve(requirement).found()) {
       SKIP("Missing local TI firmware " << requirement.id);
     }
@@ -110,6 +111,46 @@ TEST_CASE("TI BASIC answers the keyboard and replays (local)", "[ti99]") {
       CHECK(session->digest() == expected);
     }
   }
+}
+
+TEST_CASE("The first TI-99/4 has its small keyboard, its joysticks and its calculator (local)", "[ti99]") {
+  auto session = boot("TI994");
+  run(*session, 180);
+  press(*session, "Left Space");
+  run(*session, 90);
+  const auto menu = screen(*session);
+  INFO(menu);
+  REQUIRE(menu.find("2 FOR EQUATION CALCULATOR") != std::string::npos);
+  press(*session, "1");
+  run(*session, 150);
+  const auto enter = [&](std::string_view line) { // its signs are on SHIFT
+    for (const char c : line) {
+      if (c == ' ') {
+        press(*session, "Space");
+      } else if (c == '(' || c == ')') {
+        press(*session, c == '(' ? "9" : "0", true);
+      } else if (c == ',' || c == ';') {
+        press(*session, c == ',' ? "." : "M", true);
+      } else {
+        press(*session, std::string(1, c));
+      }
+    }
+    press(*session, "Enter");
+    run(*session, 40);
+  };
+  enter("10 CALL JOYST(1,X,Y)");
+  enter("20 PRINT X;Y");
+  enter("30 GOTO 10");
+  enter("RUN");
+  auto input = session->make_input();
+  input.set_pressed(session->controller().find_button("P1 Up").value(), true);
+  input.set_pressed(session->controller().find_button("P1 Left").value(), true);
+  for (int i = 0; i < 200; ++i) {
+    session->run_frame(input);
+  }
+  const auto text = screen(*session);
+  INFO(text);
+  CHECK(text.find("-4  4") != std::string::npos);
 }
 
 void insert(host::Session& session, const std::string& file) {

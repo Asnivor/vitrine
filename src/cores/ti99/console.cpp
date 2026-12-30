@@ -55,19 +55,31 @@ std::vector<std::uint8_t> firmware(const emu::CoreCreateParams& params, const ch
   }
   return std::move(*bytes);
 }
+
+Tms9918::Model video_chip(const std::string& model) {
+  return model == "PAL"     ? Tms9918::Model::Tms9929A
+         : model == "TI994" ? Tms9918::Model::Tms9918
+                            : Tms9918::Model::Tms9918A;
+}
 } // namespace
 
 Console::Console(const emu::CoreCreateParams& params)
-    : video_(params.sync_settings.get_string("model") == "PAL" ? Tms9918::Model::Tms9929A : Tms9918::Model::Tms9918A),
-      expansion_(params.sync_settings.get_bool("ram32")) {
-  const auto high = firmware(params, "ti99.high", 4096);
-  const auto low = firmware(params, "ti99.low", 4096);
+    : video_(video_chip(params.sync_settings.get_string("model"))), expansion_(params.sync_settings.get_bool("ram32")) {
+  const bool first = params.sync_settings.get_string("model") == "TI994";
+  const auto high = firmware(params, first ? "ti99.4high" : "ti99.high", 4096);
+  const auto low = firmware(params, first ? "ti99.4low" : "ti99.low", 4096);
   for (std::size_t i = 0; i < high.size(); ++i) {
     monitor_[2 * i] = high[i];
     monitor_[2 * i + 1] = low[i];
   }
   const bool qi = params.sync_settings.get_string("model") == "QI";
-  const char* ids[] = {qi ? "ti99.qi" : "ti99.grom0", video_.pal() ? "ti99.eu" : "ti99.grom1", "ti99.grom2"};
+  const char* ids[] = {first ? "ti99.4grom0"
+                       : qi  ? "ti99.qi"
+                             : "ti99.grom0",
+                       first          ? "ti99.4grom1"
+                       : video_.pal() ? "ti99.eu"
+                                      : "ti99.grom1",
+                       first ? "ti99.4grom2" : "ti99.grom2"};
   for (int i = 0; i < 3; ++i) {
     groms_.load(static_cast<std::size_t>(i), firmware(params, ids[i], GromPort::kChipBytes));
   }
