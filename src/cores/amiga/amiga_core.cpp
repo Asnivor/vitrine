@@ -1554,8 +1554,8 @@ public:
     std::map<std::string, std::string> bindings = amiga::default_bindings();
     bindings["Remote Stop"] = "MediaStop";
     bindings["Remote Play"] = "MediaPlayPause";
-    bindings["Remote Rewind"] = "MediaPreviousTrack";
-    bindings["Remote Forward"] = "MediaNextTrack";
+    bindings["Remote Rewind"] = "MediaTrackPrevious";
+    bindings["Remote Forward"] = "MediaTrackNext";
     bindings["Freeze"] = "Page Down"; // the Action Replay's button, as on the C64
     return bindings;
   }
