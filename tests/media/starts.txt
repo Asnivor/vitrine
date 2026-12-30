@@ -228,6 +228,8 @@ x07 card * : itself
 px4 capsule1 * : itself
 px4 capsule2 * : itself
 px4 disk1 * : by its contents
+hx20 disk1 * : by its contents
+hx20 disk2 * : never, it is the second drive
 px4 disk2 * : never, it is the second drive
 pet drive_8b * : never, it is the second drive
 pet drive_8 d64 d80 d82 : by its contents

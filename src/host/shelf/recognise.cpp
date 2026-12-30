@@ -2445,6 +2445,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "px4" && ext != "rom" && ext != "bin" && ext != "wav" && ext != "csw") {
     return "px4-tf20";
   }
+  if (core == "hx20" && ext != "rom" && ext != "bin" && ext != "wav" && ext != "csw" && ext != "asc" && ext != "bas" &&
+      ext != "txt") {
+    return "hx20-tf20";
+  }
   if (core == "px8" && ext != "rom" && ext != "bin") {
     return "px8-tf20"; // its disks need the drives
   }

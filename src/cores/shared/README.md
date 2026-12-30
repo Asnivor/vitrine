@@ -27,6 +27,8 @@ made with them; older cores have their own copies of the same code.
 | `paddle.h` | A potentiometer turned by two buttons, an axis or the host's pointer; and the sound pin of a one-chip television game |
 | `panel_strip.h/.cpp` | A front panel's lamps and legends drawn below a terminal's picture (the Altair's, the H8's) |
 | `usart_port.h/.cpp` | An 8251 with the H19 on its line |
+| `epson_drives.h`, `epson_drive_line.h` | Epson's TF-20 as the PX-8 and PX-4 see it: messages answered on the disk itself, without its program |
+| `epson_tf20.h/.cpp` | The TF-20 itself, on the HX-20: its Z80, ROM, uPD765 and serial chip, a line's clock at a time |
 | `sector_disk_slot.h` | A floppy drive's slot for a controller that works on whole sectors |
 | `parallel_printer.h` | A printer on a parallel port: a byte and its strobe, for the host to keep |
 | `vdg_screen.h` | An MC6847 on a video RAM of its own: the address counter and the 60 Hz picture |

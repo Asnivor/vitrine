@@ -712,25 +712,6 @@ std::string m100_file(std::string_view ext, std::string_view model, Bytes data) 
                     : room + "CLOADM\n{Play}{Tape}~30CALL " + std::to_string(load) + "\n";
 }
 
-// An HX-20's: a new machine is set up first (CTRL and the character with the code of @ at its menu, wherever the country
-// has it, then a date), and BASIC is the menu's second choice.
-// A listing comes from the computer on its serial port, a recording is a microcassette, and an option ROM is the third.
-std::string hx20_file(std::string_view ext, std::string_view model, std::string_view country) {
-  const std::string key = model != "HX20E"                ? "@"
-                          : country.starts_with("france")  ? "0"
-                          : country.starts_with("germany") ? "Shift+3"
-                                                           : "[";
-  const std::string set_up = "~120{Ctrl+" + key + "}~60{}010184000000\n~120";
-  if (one_of(ext, "rom bin")) {
-    return set_up + "{}3";
-  }
-  const std::string basic = set_up + "{}2~120";
-  if (one_of(ext, "wav csw")) {
-    return basic + "WIND\n~60LOAD\n~60RUN\n";
-  }
-  return basic + "LOAD\"COM0:(68N2F)\",R\n";
-}
-
 // ---- what a disk holds ----
 
 struct DiskFile {
@@ -841,6 +822,31 @@ std::string amstrad_disk(Bytes data, std::string_view name) {
   file = file != nullptr ? file : first_of(shown, "bin", named);
   file = file != nullptr ? file : first_of(shown, "bin -", any);
   return file == nullptr ? std::string{} : "~150RUN\"" + file->name + "\n";
+}
+
+// An HX-20's: a new machine is set up first (CTRL and the character with the code of @ at its menu, wherever the
+// country has it, then a date), and BASIC is the menu's second choice. A listing comes from the computer on its serial
+// port, a recording is a microcassette, and an option ROM is the third. A disk is the TF-20's, with the system on it.
+std::string hx20_file(Bytes data, std::string_view name, std::string_view ext, std::string_view model,
+                      std::string_view country) {
+  const std::string key = model != "HX20E"                ? "@"
+                          : country.starts_with("france")  ? "0"
+                          : country.starts_with("germany") ? "Shift+3"
+                                                           : "[";
+  const std::string set_up = "~120{Ctrl+" + key + "}~60{}010184000000\n~120";
+  if (one_of(ext, "rom bin")) {
+    return set_up + "{}3";
+  }
+  const std::string basic = set_up + "{}2~120";
+  if (!one_of(ext, "wav csw asc bas txt")) { // a disk, from which BASIC has loaded Disk BASIC
+    const auto files = disk_files(data, name);
+    const auto* file = main_file(files, "bas", "bas", "autoexec");
+    return basic + (file != nullptr ? "~300RUN\"" + file->name + "\"\n" : "~300FILES\n");
+  }
+  if (one_of(ext, "wav csw")) {
+    return basic + "WIND\n~60LOAD\n~60RUN\n";
+  }
+  return basic + "LOAD\"COM0:(68N2F)\",R\n";
 }
 
 // The Aleste starts MSX-DOS by itself; SHIFT held at the start gives Amstrad's BASIC, for a CPC's disk.
@@ -2640,8 +2646,8 @@ std::string loading_script(const emu::CoreFactory& factory, const emu::SettingsV
   if (core == "m100" && one_of(ext, "ba do bas txt co")) {
     return m100_file(ext, model, data);
   }
-  if (core == "hx20" && one_of(ext, "asc bas txt wav csw rom bin")) {
-    return hx20_file(ext, model, sync.get_string("country"));
+  if (core == "hx20") {
+    return hx20_file(data, name, ext, model, sync.get_string("country"));
   }
   if (core == "nc100") {
     return nc100_media(data);

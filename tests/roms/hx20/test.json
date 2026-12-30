@@ -50,6 +50,11 @@
       "file": "slave.bin",
       "offset": 0,
       "size": 4096
+    },
+    "hx20.tf20": {
+      "file": "tf20.bin",
+      "offset": 0,
+      "size": 2048
     }
   },
   "cases": [
@@ -552,10 +557,10 @@
         ]
       },
       "digests": {
-        "video": "2f12800809bc72ec",
+        "video": "628ca20f37cf98c2",
         "audio": "3015af575db3ff17",
         "memory": "793204962318b099",
-        "lag_frames": 145
+        "lag_frames": 147
       }
     },
     {
@@ -629,6 +634,33 @@
         "audio": "24a650c0406243b7",
         "memory": "e567a9cd27d22742",
         "lag_frames": 137
+      }
+    },
+    {
+      "name": "the HX-20 with a TF-20 and a disk in it",
+      "sync": {
+        "drives": "tf20"
+      },
+      "media": {
+        "disk1": "disk.imd"
+      },
+      "frames": 600,
+      "keys": [],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "TF-20 87 A5",
+          "SLAVE GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "85cbfdfab5a19489",
+        "audio": "8fc5046bd6a29e37",
+        "memory": "86b5564c8876a91f",
+        "lag_frames": 150
       }
     }
   ]

@@ -575,6 +575,8 @@ add_library(vitrine_cores_shared STATIC
   shared/epson_drive_line.h
   shared/epson_drives.cpp
   shared/epson_drives.h
+  shared/epson_tf20.cpp
+  shared/epson_tf20.h
   shared/epson_keyboard.cpp
   shared/epson_keyboard.h
   shared/epson_sub_cpu.cpp

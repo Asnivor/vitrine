@@ -3,7 +3,7 @@
 ;
 ; Our own ROM for the Epson HX-20's main processor: the last 8K of its 32K. It tests the memory, the clock chip and the
 ; display, asks the other processor (slave.asm) for a tone and a printed line, and then shows the keys. The words are in
-; ASCII at $0200 as well.
+; ASCII at $0200 as well. With a TF-20 (tf20.asm), it asks that for the sum of what it read and for a byte turned round.
 
         cpu 6801
         include "../common/names6801.asm"
@@ -153,6 +153,25 @@ inside: ldab #1
         beq .say
         ldx #t_bad
 .say:   jsr print
+
+        ldaa #$F7               ; the fourth switch says that there is a disk unit: it is asked twice
+        staa STROBES
+        ldaa STATUS
+        bita #2
+        bne keys
+        ldaa #$12               ; the line is the unit's
+        staa PORT2
+        clra
+        ldx #t_disk
+        jsr line
+        ldaa #$31
+        jsr ask
+        jsr hex
+        ldaa #' '
+        jsr put
+        ldaa #$5A
+        jsr ask
+        jsr hex
 
 ; ---- the keys: columns 0 to 7 of each row, then the sums of the rows with something down (or a switch on, for the
 ; country) in the columns 8 and 9 ----
@@ -317,6 +336,7 @@ t_title: db "VITRINE TESTS HX-20",0
 t_ram:  db "RAM ",0
 t_clock: db "CLOCK ",0
 t_slave: db " SLAVE ",0
+t_disk: db "TF-20 ",0
 t_ok:   db "GOOD",0
 t_bad:  db "BAD",0
 t_asked: db $55,$AA,$F0,$0F,"T","T","P","P"
