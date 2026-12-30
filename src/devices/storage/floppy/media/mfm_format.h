@@ -63,6 +63,16 @@ struct LoneId {
 [[nodiscard]] std::vector<LoneId> lone_ids(const MfmTrack& track, WeakBitRng& rng);
 [[nodiscard]] std::uint16_t id_field_crc(std::uint8_t c, std::uint8_t h, std::uint8_t r, std::uint8_t n);
 
+// The whole track as a controller's Read Track gives it, from the index: gaps, marks, CRCs and all. Every A1 and C2
+// sync moves the bytes' boundary to it. `ends` is the cell at which each byte is complete.
+struct TrackBytes {
+  std::vector<std::uint8_t> bytes;
+  std::vector<int> ends;
+};
+// `wd2797`: an A1 and the 4E after it have a C2's cells across them, which that chip can't take for one: the NABU's
+// CP/M reads the bytes after two A1s.
+[[nodiscard]] TrackBytes track_bytes(const MfmTrack& track, WeakBitRng& rng, bool wd2797 = false);
+
 } // namespace mfm_format
 
 } // namespace vitrine::devices

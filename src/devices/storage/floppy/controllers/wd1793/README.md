@@ -21,7 +21,9 @@ when the sector reaches the head (from the drive's rotation, past its ID field),
 have passed, at the track's own timing when a flux image recorded one (`MfmTrack::timing`), else 32 us a byte in
 double density. A byte the host hasn't read when the next arrives sets Lost Data, and the command ends two byte times
 after the last, once the CRC has passed. Without it, bytes move as fast as the host reads them, which the other
-cores' timing was written against; each can turn it on once its tests pass with it.
+cores' timing was written against; each can turn it on once its tests pass with it. Read Track gives the track's own
+bytes, gaps and CRCs too, from the index pulse; paced, it ends at the next one even if nobody read them. MichTron's games
+for the Sanyo MBC-550 look for the CRCs of their odd track 1 that way.
 
 `set_rates` is for machines that change the chip's clock (1 or 2 MHz) and the data rate for high-density disks, as the FM
 Towns does, and `unreadable` for a disk that was recorded at another density than the machine has set: the drive is ready,
