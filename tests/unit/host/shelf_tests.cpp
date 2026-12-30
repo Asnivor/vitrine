@@ -372,6 +372,14 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(bbc("*KEY0 * MLOAD \"GAME\"|M") == "b-watford");
   CHECK(bbc("*mrun CLASSIC\r") == "b-watford");
   CHECK(bbc("*KEY0 PAGE=&E00|MRUN|M") == "");
+  // a Spectravideo disk whose system knows only the 80-column card
+  const auto svi = [](std::string_view command) {
+    std::vector<std::uint8_t> disk(172032);
+    std::ranges::copy(command, disk.begin() + 0x6F6);
+    return host::preset_of("svi", "a.dsk", "a.dsk", disk, disk.size());
+  };
+  CHECK(svi("LDR SYS.ENV;ZEX INIT") == "328-disk-80");
+  CHECK(svi("") == "");
   // an Orion-128 disk with a system that monitor 3.5 starts, by the first sector's code or name
   const auto orion = [](std::vector<std::uint8_t> code, std::string_view system) {
     std::vector<std::uint8_t> disk(819200);

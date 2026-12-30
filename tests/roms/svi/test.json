@@ -15,6 +15,11 @@
       "file": "svi.bin",
       "offset": 0,
       "size": 32768
+    },
+    "svi.sv806": {
+      "file": "characters.bin",
+      "offset": 0,
+      "size": 4096
     }
   },
   "cases": [
@@ -725,9 +730,9 @@
         ]
       },
       "digests": {
-        "video": "507bbef52fc2725b",
-        "audio": "ab888d248153e576",
-        "memory": "4b36fa5d1cc1435e",
+        "video": "e05a4bd59a287a82",
+        "audio": "9b10b8d068da4162",
+        "memory": "0da581f3de102055",
         "lag_frames": 337
       }
     },
@@ -762,8 +767,8 @@
       },
       "digests": {
         "video": "b35ffed9a11b60f5",
-        "audio": "809897bc1d4118d1",
-        "memory": "c673cd9ad664aa8a",
+        "audio": "6aa0aa44b05ae37b",
+        "memory": "27fe7bf9a74880a2",
         "lag_frames": 247
       }
     },
@@ -797,9 +802,9 @@
         ]
       },
       "digests": {
-        "video": "ddd1f1097039c2ef",
-        "audio": "3eef2a9dd2af98af",
-        "memory": "40cf41da5d2bf841",
+        "video": "5fde06bcdb0fb970",
+        "audio": "b794e8627319453a",
+        "memory": "316e983d3bad43fa",
         "lag_frames": 263
       }
     },
@@ -836,9 +841,43 @@
       },
       "digests": {
         "video": "d84c6b1c5dbbda5e",
-        "audio": "ea7a5bebcdacb7ba",
-        "memory": "402fbcec954b6ebe",
+        "audio": "97bd82372d4f3043",
+        "memory": "aebd314e79f2ef49",
         "lag_frames": 554
+      }
+    },
+    {
+      "name": "the SVI-328 with 80 columns",
+      "sync": {
+        "model": "328",
+        "text_card": "English"
+      },
+      "frames": 360,
+      "keys": [
+        {
+          "from": 565,
+          "to": 567,
+          "press": [
+            "Key A"
+          ]
+        }
+      ],
+      "text": {
+        "domain": "RAM",
+        "wanted": [
+          "RAM GOOD",
+          "AY GOOD, DONE",
+          "80 COLUMNS GOOD"
+        ],
+        "unwanted": [
+          "FAULT"
+        ]
+      },
+      "digests": {
+        "video": "4f605b7959698212",
+        "audio": "df161c71e6e45840",
+        "memory": "8b318ef85d346043",
+        "lag_frames": 340
       }
     }
   ]

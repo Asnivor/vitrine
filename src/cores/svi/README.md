@@ -10,6 +10,7 @@ The Spectravideo SVI-318 and SVI-328 (core id `svi`). The design, research and s
   - the tape (the SVI CAS, WAV and CSW, with the BIOS's poll loops accelerated), the cartridges and the services.
 - `keyboard.*`: the 11 x 8 matrix (MAME's wiring) and the on-screen keyboard's SVI-328 layout.
 - `disk.*`: the SV-801 (a WD1793 and two 5.25" drives) and MAME's SVI .dsk layout.
+- `text_card.*`: the SV-806 80-column card (derived from MAME's `sv806.cpp`, GPL-2.0-or-later).
 - `tests/svi_tests.cpp`: the models' boot and typing, determinism and states, a cartridge, a CAS load (real time and
   accelerated) and the disk's read/write round trip.
 

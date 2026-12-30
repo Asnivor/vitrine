@@ -2656,6 +2656,12 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") && devices::is_torch_cpn_disc(start)) {
     return "b-torch";
   }
+  if (core == "svi" && ext == "dsk") {
+    constexpr std::string_view kStart = "LDR SYS.ENV"; // ZCPR3's first command: it writes to the 80-column card alone
+    const bool zcpr3 =
+        !std::ranges::search(start, kStart, {}, [](std::uint8_t c) { return static_cast<char>(c); }).empty();
+    return zcpr3 ? "328-disk-80" : "";
+  }
   if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") &&
       wants_watford(size <= start.size() ? std::vector(start.begin(), start.end()) : whole_file(path, name))) {
     return "b-watford";

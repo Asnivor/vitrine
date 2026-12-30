@@ -68,6 +68,7 @@ The first release. It has more than three hundred systems, the oldest from 1972.
 - The VideoBrain has its Expander 1 with two cassette recorders, so *Money Minder*, *Information Manager* and the APL cartridge can save and load.
 - The keyboards on the screen for the KC 85 and the Galaksija have their keys where the real ones do.
 - Some ninety BBC Micro game discs that stopped with "Bad command" now run: they were copied for Watford's disc system, and Vitrine chooses it for them.
+- The Spectravideo SVI-318 and SVI-328 can have the SV-806, which shows 80 columns of text on a monitor of its own. CP/M uses it, and ZCPR3 needs it.
 - Hybrid Technology's Music 5000 and 4000 software runs on the BBC Micro.
 - The MicroBee's on-screen keyboard has the real machine's keys in their real places, and its colours.
 - The Tesla PMI-80 takes programs for its second ROM socket, and a program file starts by itself on it and on the LC 80.

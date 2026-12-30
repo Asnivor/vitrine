@@ -298,7 +298,8 @@ const BezelModel* machine_monitor(std::string_view core, const emu::SettingsValu
   }
   if (core == "svi") {
     // the SVI computers were sold to plug into a TV; a monitor on its video output too
-    return find_bezel(settings.get_string("display") == "Monitor" ? "cm8833" : "tv");
+    return find_bezel(
+        settings.get_string("display") == "Monitor" || settings.get_string("screen") == "Monitor" ? "cm8833" : "tv");
   }
   if (core == "atari800") {
     // a silver colour TV with a monitor input, as in a photograph of an 800 XL set-up; on the monitor socket the

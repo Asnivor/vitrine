@@ -4,7 +4,7 @@
 ; Vitrine's own test ROM for the Spectravideo SVI-318 and SVI-328, in the place of their 32K. It tests the RAM, that of each
 ; bank and the picture's memory; shows the sixteen colours, sprites and each of the picture's modes; counts loops in a
 ; frame and the picture's interrupts; asks for the SV-801's disk controller; plays each part of the AY, whose port B
-; chooses the banks, and clicks; and shows every key and stick.
+; chooses the banks, and clicks; looks for the SV-806 and fills its 80 columns; and shows every key and stick.
         cpu z80
 VIDEO   equ $80                 ; to write; four more to read
 VIDEOC  equ $81
@@ -13,6 +13,9 @@ AY_DATA equ $8C
 AY_READ equ $90
 PPI     equ $94                 ; to write; four more to read
 DISK    equ $30
+CRTC    equ $50                 ; the SV-806: the register, its value, and at 58 its memory
+CARD    equ $58
+CARD_AT equ $F000
 AYPORTS equ $80                 ; the AY's port B out, its port A in
 FIELD   equ 1
 VARS    equ $C000
@@ -168,8 +171,78 @@ start:  im 1
         jr nz,.click
         ld hl,t_done
         call print
+        call text_card
 .keys:  call keys_look
         jr .keys
+
+; The SV-806, if its cursor register keeps what it is given: its memory, which is not the RAM at the same place, and a
+; picture of every character, the upper half in inverse, with the cursor on the last line.
+text_card:
+        ld a,14
+        out (CRTC),a
+        ld a,$25
+        out (CRTC+1),a
+        in a,(CRTC+1)
+        cp $25
+        ret nz
+        ld hl,t_card
+        call print
+        ld hl,crtc_values
+        ld b,0
+.crtc:  ld a,b
+        out (CRTC),a
+        ld a,(hl)
+        out (CRTC+1),a
+        inc hl
+        inc b
+        bit 4,b
+        jr z,.crtc
+        ld hl,CARD_AT
+        ld (hl),$3C             ; the RAM's own
+        ld a,1
+        out (CARD),a
+        ld bc,$800
+.fill:  ld a,l
+        xor h
+        ld (hl),a
+        inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,.fill
+        ld hl,CARD_AT
+        ld bc,$800
+        ld e,0                  ; faults
+.check: ld a,l
+        xor h
+        cp (hl)
+        jr z,.same
+        inc e
+.same:  inc hl
+        dec bc
+        ld a,b
+        or c
+        jr nz,.check
+        ld a,(CARD_AT+$C01)     ; its 2K again, further up
+        cp $F5
+        jr z,.again
+        inc e
+.again: push de
+        ld hl,t_columns
+        ld de,CARD_AT+80*12+28
+        ld bc,24
+        ldir
+        pop de
+        xor a
+        out (CARD),a
+        ld a,(CARD_AT)
+        sub $3C
+        or e
+        jp verdict
+
+; 80 columns of 108, 24 rows of 8 lines of 39, the cursor's two last lines at row 23, column 79
+crtc_values:
+        db 107,80,88,12,38,5,24,30,0,7,6,7,0,0,1920>>8,1919&255
 
 ay_write:
         push af
@@ -233,6 +306,8 @@ t_interrupts: db 13,"INTERRUPTS IN 32 FRAMES ",0
 t_disk: db 13,"DISK CONTROLLER ",0
 t_ay:   db 13,"AY ",0
 t_done: db ", DONE",13,0
+t_card: db "80 COLUMNS ",0
+t_columns: db " VITRINE TEST: 80 COLUMN"
 
         include "../common/z80_ram_test.asm"
         include "../common/z80_far.asm"

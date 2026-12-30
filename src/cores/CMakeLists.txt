@@ -2537,8 +2537,10 @@ add_library(vitrine_svi STATIC
   svi/keyboard.cpp
   svi/keyboard.h
   svi/svi.cpp
-  svi/svi.h)
-target_link_libraries(vitrine_svi PUBLIC vitrine::emu PRIVATE vitrine::devices)
+  svi/svi.h
+  svi/text_card.cpp
+  svi/text_card.h)
+target_link_libraries(vitrine_svi PUBLIC vitrine::emu PRIVATE vitrine_cores_shared vitrine::devices)
 vitrine_target_defaults(vitrine_svi)
 
 add_library(vitrine_crvision STATIC

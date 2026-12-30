@@ -27,13 +27,13 @@ Built in one session (2026-12-13). What works:
   `save "1:test"` writes a file that survives Reset and comes out through `MediaBay::written`); **CP/M 2.22**
   (`cpm222ss.zip`, single-sided: `dir` lists `A:`, `stat` runs, `save 1 test.com` writes TEST.COM, which a fresh
   boot from the written image lists) and **CP/M 2.24** (double-sided `cpm224ds.zip` and the `.imd`
-  `cpm224dd.zip`). A test reads a sector, writes one and reads the image back. `zcpr3.zip` (ZCPR3 CP/M) stays on a
-  black screen after its boot loader (open item).
+  `cpm224dd.zip`). A test reads a sector, writes one and reads the image back. `zcpr3.zip` (ZCPR3 CP/M) needs the
+  80-column card.
 - **Services.** Memory domains (RAM, System Bus, VRAM, BIOS, cartridge, VDP registers), disassembly, trace, exec and
   step hooks, port and RAM watchpoints, the tape panel, drive activity and disk info, the sound-chip log, savestates,
   and the determinism test.
 
-Not done: the SV-806 80-column card (its ROMs are declared but the card is not built), the SV-802 printer, the SV-805
+Not done: the SV-802 printer, the SV-805
 RS-232 and the SV-601/602/603 expander boxes (see §10).
 
 ## 2. The machines
@@ -82,6 +82,14 @@ machine's power-on bank state (all lines low) runs the cartridge's &0000 (its `D
 boots a cartridge the same way: inserting one powers the machine on into it. The BIOS's own check of a cartridge
 (the `F3 31` signature at &0000, ROM &7B26) is not used: a cartridge's board makes it unnecessary.
 
+**The SV-806** (`text_card`, from MAME's `sv806.cpp`): a 6845 at 2 MHz with characters of 8 dots, 2K of picture memory
+that takes the RAM's place from &F000 while bit 0 of port &58 is set, and a 4K ROM of 256 characters by 16 lines,
+whose first is the space (ASCII less 32) and whose upper half is the same in inverse. The
+cursor fills its lines. The card has a monitor socket of its own; Vitrine shows one of the two pictures (`screen`: by
+itself the card's once a program has set its 6845 up). CP/M 2.22 and 2.24 find the card and move to it, and ZCPR3
+writes to nothing else. The registers count once a frame: a program that changed them within one would not be shown
+rightly.
+
 ### Ports (the service manual's table)
 
 | Port | Read | Write |
@@ -90,7 +98,7 @@ boots a cartridge the same way: inserting one powers the machine on into it. The
 | &30-&33 | WD1793 status, track, sector, data | WD1793 command, track, sector, data |
 | &34 | bit 6 DRQ, bit 7 INTRQ | drive select and motor |
 | &38 | | density and side |
-| &50, &51, &58 | | SV-806's CRTC (not modelled) |
+| &50, &51, &58 | &51: the 6845's cursor registers | SV-806: the 6845's register and data; &58 bit 0, its memory on |
 | &80/&81 | | VDP data / control (mirrored at &A0/&A1) |
 | &84/&85 | VDP data / status (mirrored at &A4/&A5) | |
 | &88 | | PSG register select |
@@ -196,8 +204,10 @@ left to the host's hotkeys and are on the on-screen keyboard.
 
 ## 7. Settings
 
-- **Sync:** model, BIOS, RAM card, sound chip, auto tape, loader acceleration, disk drives.
-- **Cosmetic:** palette, signal (clean or composite), the set drawn (TV or monitor), PSG and key-click volumes.
+- **Sync:** model, BIOS, RAM card, sound chip, auto tape, loader acceleration, disk drives, 80-column card (English or
+  Swedish letters).
+- **Cosmetic:** palette, signal (clean or composite), the set drawn (TV or monitor), which screen is shown with an 80-column card, the
+  colour of that card's monitor, PSG and key-click volumes.
 
 ## 8. Media
 
@@ -224,6 +234,7 @@ Tests that use the local firmware or media skip when they are absent and say "(l
   `MediaBay::written` and survives Reset, and `load "1:demo1"`/`run` draw DEMO1's picture (local);
 - CP/M 2.22 boots, `dir` lists `A:`, `stat` runs, `save 1 test.com` writes back and the written image boots with
   `TEST` in its directory (local);
+- ZCPR3 and CP/M 2.22 greet on the 80-column card (local);
 - CP/M 2.24 boots from the double-sided `.dsk` and the `.imd` image and lists `A:` (local).
 
 `src/devices/storage/tape/formats/svi_cas/tests/svi_cas_tests.cpp`, tag `[svi_cas]` (3 cases): the markers and block

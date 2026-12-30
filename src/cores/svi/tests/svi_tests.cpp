@@ -837,6 +837,30 @@ TEST_CASE("SVI: CP/M boots, runs STAT, saves a file and reads it back (local)", 
   INFO(screen_text(*t));
 }
 
+TEST_CASE("SVI: ZCPR3 and CP/M use the 80-column card (local)", "[svi][disk][local]") {
+  if (!have_bios() || !std::filesystem::exists(kLocal / "firmware/svi/sv806.ic27")) {
+    SKIP("no SVI BIOS or SV-806 character ROM in tests/data/local/firmware");
+  }
+  if (!std::filesystem::exists(kFloppyDir / "zcpr3.zip") || !std::filesystem::exists(kFloppyDir / "cpm222ss.zip")) {
+    SKIP("no SVI disk images in tests/data/local/svi");
+  }
+  for (const auto& [zip, entry, greeting] :
+       {std::tuple{"zcpr3.zip", "zcpr3.dsk", "Z-CPR3"}, std::tuple{"cpm222ss.zip", "cpmss.dsk", "Revision 2.22"}}) {
+    INFO(zip);
+    auto s = boot("328", {{"disk_drives", "1"}, {"text_card", "English"}});
+    s->insert_media(2, disk_image(zip, entry), entry);
+    run(*s, 700);
+    auto* memory = s->core().service<emu::MemoryDomains>()->find("80-column RAM");
+    REQUIRE(memory != nullptr);
+    std::string text;
+    for (std::uint64_t a = 0; a < memory->size(); ++a) {
+      text += static_cast<char>((memory->peek(a) & 0x7F) + 0x20); // the card's codes begin with the space
+    }
+    CHECK(text.find(greeting) != std::string::npos);
+    CHECK(s->core().video().width == 704);
+  }
+}
+
 TEST_CASE("SVI: CP/M 2.24 boots from the double-sided .dsk and the .imd image (local)", "[svi][disk][local]") {
   if (!have_bios()) {
     SKIP("no SVI BIOS in tests/data/local/firmware");
