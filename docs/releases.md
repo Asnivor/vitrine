@@ -66,4 +66,7 @@ To be decided by the owner, and none of it done:
   merge to `main`, which makes step 3 and step 5 automatic.
 - **A nightly build** (decided 2026-12-30): each night `dev-build.yml` builds `develop` for Windows, Linux and macOS, if anything
   has changed, and publishes it with the commits since the last night's. Not before: the minutes are free only then.
+- **Status badges** (the user, 2026-12-30) in the README, under its title, and on the site's download page: the tests on
+  `develop`, the newest release, the nightly build and the licence. They come after the triggers: a badge shows a workflow's
+  last run, so the tests must run by themselves on GitHub's machines first. GitHub draws the workflows' badges itself.
 - **Protect `main`**: pull requests only, with the tests green.
