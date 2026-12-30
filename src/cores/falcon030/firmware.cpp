@@ -4,6 +4,7 @@
 #include "cores/falcon030/firmware.h"
 
 #include "cores/atari030/firmware.h"
+#include "cores/shared/atari_tos_names.h"
 #include "emu/midi_module.h"
 
 #include <stdexcept>
@@ -33,8 +34,10 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
     std::vector<emu::FirmwareRequirement> files;
     atari030::add_shared_files(files);
     for (const auto& dump : kDumps) {
-      files.push_back(
-          {std::string("falcon030.") + dump.file, dump.file, false, {{dump.hash, atari030::kRomSize, dump.file}}});
+      files.push_back({std::string("falcon030.") + dump.file,
+                       tos_name(dump.version, {}, atari030::kRomSize),
+                       false,
+                       {{dump.hash, atari030::kRomSize, dump.file}}});
     }
     return emu::with_midi_module_firmware(std::move(files));
   }();

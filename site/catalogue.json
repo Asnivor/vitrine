@@ -11009,7 +11009,7 @@
     },
     {
      "id": "msx.cb2eu",
-     "about": "C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a, MSX2 European (free)",
      "required": false,
      "files": [
       {
@@ -11022,7 +11022,7 @@
     },
     {
      "id": "msx.cb2jp",
-     "about": "C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a, MSX2 Japanese (free)",
      "required": false,
      "files": [
       {
@@ -11035,7 +11035,7 @@
     },
     {
      "id": "msx.cbplus",
-     "about": "C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a, MSX2+ (free)",
      "required": false,
      "files": [
       {
@@ -11048,7 +11048,7 @@
     },
     {
      "id": "msx.cbsub",
-     "about": "C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free)",
      "required": false,
      "files": [
       {
@@ -11061,7 +11061,7 @@
     },
     {
      "id": "msx.cbmusic",
-     "about": "C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free)",
      "required": false,
      "files": [
       {
@@ -11074,7 +11074,7 @@
     },
     {
      "id": "msx.cb2logo",
-     "about": "C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a logo ROM, MSX2 (free)",
      "required": false,
      "files": [
       {
@@ -11087,7 +11087,7 @@
     },
     {
      "id": "msx.cbpluslogo",
-     "about": "C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a logo ROM, MSX2+ (free)",
      "required": false,
      "files": [
       {
@@ -11100,7 +11100,7 @@
     },
     {
      "id": "msx.cbios_main_eu",
-     "about": "C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a, MSX1 European (free)",
      "required": false,
      "files": [
       {
@@ -11113,7 +11113,7 @@
     },
     {
      "id": "msx.cbios_main",
-     "about": "C-BIOS 0.29a, MSX1 international, 60 Hz (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a, MSX1 international, 60 Hz (free)",
      "required": false,
      "files": [
       {
@@ -11126,7 +11126,7 @@
     },
     {
      "id": "msx.cbios_main_jp",
-     "about": "C-BIOS 0.29a, MSX1 Japanese (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a, MSX1 Japanese (free)",
      "required": false,
      "files": [
       {
@@ -11139,7 +11139,7 @@
     },
     {
      "id": "msx.cbios_logo",
-     "about": "C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx)",
+     "about": "C-BIOS 0.29a's logo ROM, MSX1 (free)",
      "required": false,
      "files": [
       {
@@ -36661,7 +36661,7 @@
     },
     {
      "id": "atarist.tos106.bin",
-     "about": "tos106.bin",
+     "about": "Atari TOS 1.06, English (US)",
      "required": false,
      "files": [
       {
@@ -36674,7 +36674,7 @@
     },
     {
      "id": "atarist.tos162.bin",
-     "about": "tos162.bin",
+     "about": "Atari TOS 1.62, English (US)",
      "required": false,
      "files": [
       {
@@ -36687,7 +36687,7 @@
     },
     {
      "id": "atarist.tos106de.bin",
-     "about": "tos106de.bin",
+     "about": "Atari TOS 1.06, German",
      "required": false,
      "files": [
       {
@@ -36700,7 +36700,7 @@
     },
     {
      "id": "atarist.tos162de.bin",
-     "about": "tos162de.bin",
+     "about": "Atari TOS 1.62, German",
      "required": false,
      "files": [
       {
@@ -36713,7 +36713,7 @@
     },
     {
      "id": "atarist.tos106es.bin",
-     "about": "tos106es.bin",
+     "about": "Atari TOS 1.06, Spanish",
      "required": false,
      "files": [
       {
@@ -36726,7 +36726,7 @@
     },
     {
      "id": "atarist.tos106fr.bin",
-     "about": "tos106fr.bin",
+     "about": "Atari TOS 1.06, French",
      "required": false,
      "files": [
       {
@@ -36739,7 +36739,7 @@
     },
     {
      "id": "atarist.tos162fr.bin",
-     "about": "tos162fr.bin",
+     "about": "Atari TOS 1.62, French",
      "required": false,
      "files": [
       {
@@ -36752,7 +36752,7 @@
     },
     {
      "id": "atarist.tos106it.bin",
-     "about": "tos106it.bin",
+     "about": "Atari TOS 1.06, Italian",
      "required": false,
      "files": [
       {
@@ -36765,7 +36765,7 @@
     },
     {
      "id": "atarist.tos162se.bin",
-     "about": "tos162se.bin",
+     "about": "Atari TOS 1.62, Swedish",
      "required": false,
      "files": [
       {
@@ -36778,7 +36778,7 @@
     },
     {
      "id": "atarist.tos106uk.bin",
-     "about": "tos106uk.bin",
+     "about": "Atari TOS 1.06, English (UK)",
      "required": false,
      "files": [
       {
@@ -36791,7 +36791,7 @@
     },
     {
      "id": "atarist.tos162uk.bin",
-     "about": "tos162uk.bin",
+     "about": "Atari TOS 1.62, English (UK)",
      "required": false,
      "files": [
       {
@@ -36804,7 +36804,7 @@
     },
     {
      "id": "atarist.tos100.bin",
-     "about": "tos100.bin",
+     "about": "Atari TOS 1.00, English (US)",
      "required": false,
      "files": [
       {
@@ -36817,7 +36817,7 @@
     },
     {
      "id": "atarist.tos102.bin",
-     "about": "tos102.bin",
+     "about": "Atari TOS 1.02, English (US)",
      "required": false,
      "files": [
       {
@@ -36830,7 +36830,7 @@
     },
     {
      "id": "atarist.tos104.bin",
-     "about": "tos104.bin",
+     "about": "Atari TOS 1.04, English (US)",
      "required": false,
      "files": [
       {
@@ -36843,7 +36843,7 @@
     },
     {
      "id": "atarist.tos102de.bin",
-     "about": "tos102de.bin",
+     "about": "Atari TOS 1.02, German",
      "required": false,
      "files": [
       {
@@ -36856,7 +36856,7 @@
     },
     {
      "id": "atarist.tos104de.bin",
-     "about": "tos104de.bin",
+     "about": "Atari TOS 1.04, German",
      "required": false,
      "files": [
       {
@@ -36869,7 +36869,7 @@
     },
     {
      "id": "atarist.tos102fr.bin",
-     "about": "tos102fr.bin",
+     "about": "Atari TOS 1.02, French",
      "required": false,
      "files": [
       {
@@ -36882,7 +36882,7 @@
     },
     {
      "id": "atarist.tos104fr.bin",
-     "about": "tos104fr.bin",
+     "about": "Atari TOS 1.04, French",
      "required": false,
      "files": [
       {
@@ -36895,7 +36895,7 @@
     },
     {
      "id": "atarist.tos102se.bin",
-     "about": "tos102se.bin",
+     "about": "Atari TOS 1.02, Swedish",
      "required": false,
      "files": [
       {
@@ -36908,7 +36908,7 @@
     },
     {
      "id": "atarist.tos104se.bin",
-     "about": "tos104se.bin",
+     "about": "Atari TOS 1.04, Swedish",
      "required": false,
      "files": [
       {
@@ -36921,7 +36921,7 @@
     },
     {
      "id": "atarist.tos102sg.bin",
-     "about": "tos102sg.bin",
+     "about": "Atari TOS 1.02, Swiss German",
      "required": false,
      "files": [
       {
@@ -36934,7 +36934,7 @@
     },
     {
      "id": "atarist.tos104sg.bin",
-     "about": "tos104sg.bin",
+     "about": "Atari TOS 1.04, Swiss German",
      "required": false,
      "files": [
       {
@@ -36947,7 +36947,7 @@
     },
     {
      "id": "atarist.tos102uk.bin",
-     "about": "tos102uk.bin",
+     "about": "Atari TOS 1.02, English (UK)",
      "required": false,
      "files": [
       {
@@ -36960,7 +36960,7 @@
     },
     {
      "id": "atarist.tos104uk.bin",
-     "about": "tos104uk.bin",
+     "about": "Atari TOS 1.04, English (UK)",
      "required": false,
      "files": [
       {
@@ -36973,7 +36973,7 @@
     },
     {
      "id": "atarist.tos100de.bin",
-     "about": "tos100de.bin",
+     "about": "Atari TOS 1.00, German",
      "required": false,
      "files": [
       {
@@ -36986,7 +36986,7 @@
     },
     {
      "id": "atarist.tos104es.bin",
-     "about": "tos104es.bin",
+     "about": "Atari TOS 1.04, Spanish",
      "required": false,
      "files": [
       {
@@ -36999,7 +36999,7 @@
     },
     {
      "id": "atarist.tos100fr.bin",
-     "about": "tos100fr.bin",
+     "about": "Atari TOS 1.00, French",
      "required": false,
      "files": [
       {
@@ -37012,7 +37012,7 @@
     },
     {
      "id": "atarist.tos104nl.bin",
-     "about": "tos104nl.bin",
+     "about": "Atari TOS 1.04, Dutch",
      "required": false,
      "files": [
       {
@@ -37025,7 +37025,7 @@
     },
     {
      "id": "atarist.tos100uk.bin",
-     "about": "tos100uk.bin",
+     "about": "Atari TOS 1.00, English (UK)",
      "required": false,
      "files": [
       {
@@ -37038,7 +37038,7 @@
     },
     {
      "id": "atarist.tos206.bin",
-     "about": "tos206.bin",
+     "about": "Atari TOS 2.06, English (US)",
      "required": false,
      "files": [
       {
@@ -37051,7 +37051,7 @@
     },
     {
      "id": "atarist.tos206de.bin",
-     "about": "tos206de.bin",
+     "about": "Atari TOS 2.06, German",
      "required": false,
      "files": [
       {
@@ -37064,7 +37064,7 @@
     },
     {
      "id": "atarist.tos206fr.bin",
-     "about": "tos206fr.bin",
+     "about": "Atari TOS 2.06, French",
      "required": false,
      "files": [
       {
@@ -37077,7 +37077,7 @@
     },
     {
      "id": "atarist.tos206se.bin",
-     "about": "tos206se.bin",
+     "about": "Atari TOS 2.06, Swedish",
      "required": false,
      "files": [
       {
@@ -37090,7 +37090,7 @@
     },
     {
      "id": "atarist.tos206uk.bin",
-     "about": "tos206uk.bin",
+     "about": "Atari TOS 2.06, English (UK)",
      "required": false,
      "files": [
       {
@@ -37103,7 +37103,7 @@
     },
     {
      "id": "atarist.tos205de.bin",
-     "about": "tos205de.bin",
+     "about": "Atari TOS 2.05, German",
      "required": false,
      "files": [
       {
@@ -37116,7 +37116,7 @@
     },
     {
      "id": "atarist.tos205es.bin",
-     "about": "tos205es.bin",
+     "about": "Atari TOS 2.05, Spanish",
      "required": false,
      "files": [
       {
@@ -37129,7 +37129,7 @@
     },
     {
      "id": "atarist.tos205fr.bin",
-     "about": "tos205fr.bin",
+     "about": "Atari TOS 2.05, French",
      "required": false,
      "files": [
       {
@@ -37142,7 +37142,7 @@
     },
     {
      "id": "atarist.tos205it.bin",
-     "about": "tos205it.bin",
+     "about": "Atari TOS 2.05, Italian",
      "required": false,
      "files": [
       {
@@ -37155,7 +37155,7 @@
     },
     {
      "id": "atarist.tos205se.bin",
-     "about": "tos205se.bin",
+     "about": "Atari TOS 2.05, Swedish",
      "required": false,
      "files": [
       {
@@ -37168,7 +37168,7 @@
     },
     {
      "id": "atarist.etos192us.img",
-     "about": "etos192us.img",
+     "about": "EmuTOS 1.4 (free), 192K, English (US)",
      "required": false,
      "files": [
       {
@@ -37181,7 +37181,7 @@
     },
     {
      "id": "atarist.etos256us.img",
-     "about": "etos256us.img",
+     "about": "EmuTOS 1.4 (free), 256K, English (US)",
      "required": false,
      "files": [
       {
@@ -37194,7 +37194,7 @@
     },
     {
      "id": "atarist.etos192uk.img",
-     "about": "etos192uk.img",
+     "about": "EmuTOS 1.4 (free), 192K, English (UK)",
      "required": false,
      "files": [
       {
@@ -37207,7 +37207,7 @@
     },
     {
      "id": "atarist.etos256uk.img",
-     "about": "etos256uk.img",
+     "about": "EmuTOS 1.4 (free), 256K, English (UK)",
      "required": false,
      "files": [
       {
@@ -37220,7 +37220,7 @@
     },
     {
      "id": "atarist.etos192de.img",
-     "about": "etos192de.img",
+     "about": "EmuTOS 1.4 (free), 192K, German",
      "required": false,
      "files": [
       {
@@ -37233,7 +37233,7 @@
     },
     {
      "id": "atarist.etos256de.img",
-     "about": "etos256de.img",
+     "about": "EmuTOS 1.4 (free), 256K, German",
      "required": false,
      "files": [
       {
@@ -37246,7 +37246,7 @@
     },
     {
      "id": "atarist.etos192fr.img",
-     "about": "etos192fr.img",
+     "about": "EmuTOS 1.4 (free), 192K, French",
      "required": false,
      "files": [
       {
@@ -37259,7 +37259,7 @@
     },
     {
      "id": "atarist.etos256fr.img",
-     "about": "etos256fr.img",
+     "about": "EmuTOS 1.4 (free), 256K, French",
      "required": false,
      "files": [
       {
@@ -37272,7 +37272,7 @@
     },
     {
      "id": "atarist.etos192se.img",
-     "about": "etos192se.img",
+     "about": "EmuTOS 1.4 (free), 192K, Swedish",
      "required": false,
      "files": [
       {
@@ -37285,7 +37285,7 @@
     },
     {
      "id": "atarist.etos256se.img",
-     "about": "etos256se.img",
+     "about": "EmuTOS 1.4 (free), 256K, Swedish",
      "required": false,
      "files": [
       {
@@ -37298,7 +37298,7 @@
     },
     {
      "id": "atarist.etos192sg.img",
-     "about": "etos192sg.img",
+     "about": "EmuTOS 1.4 (free), 192K, Swiss German",
      "required": false,
      "files": [
       {
@@ -37311,7 +37311,7 @@
     },
     {
      "id": "atarist.etos256sg.img",
-     "about": "etos256sg.img",
+     "about": "EmuTOS 1.4 (free), 256K, Swiss German",
      "required": false,
      "files": [
       {
@@ -37324,7 +37324,7 @@
     },
     {
      "id": "atarist.etos192es.img",
-     "about": "etos192es.img",
+     "about": "EmuTOS 1.4 (free), 192K, Spanish",
      "required": false,
      "files": [
       {
@@ -37337,7 +37337,7 @@
     },
     {
      "id": "atarist.etos256es.img",
-     "about": "etos256es.img",
+     "about": "EmuTOS 1.4 (free), 256K, Spanish",
      "required": false,
      "files": [
       {
@@ -37350,7 +37350,7 @@
     },
     {
      "id": "atarist.etos192nl.img",
-     "about": "etos192nl.img",
+     "about": "EmuTOS 1.4 (free), 192K, Dutch",
      "required": false,
      "files": [
       {
@@ -37363,7 +37363,7 @@
     },
     {
      "id": "atarist.etos256nl.img",
-     "about": "etos256nl.img",
+     "about": "EmuTOS 1.4 (free), 256K, Dutch",
      "required": false,
      "files": [
       {
@@ -37376,7 +37376,7 @@
     },
     {
      "id": "atarist.etos192it.img",
-     "about": "etos192it.img",
+     "about": "EmuTOS 1.4 (free), 192K, Italian",
      "required": false,
      "files": [
       {
@@ -37389,7 +37389,7 @@
     },
     {
      "id": "atarist.etos256it.img",
-     "about": "etos256it.img",
+     "about": "EmuTOS 1.4 (free), 256K, Italian",
      "required": false,
      "files": [
       {
@@ -80873,7 +80873,7 @@
     },
     {
      "id": "atari030.etos512us.img",
-     "about": "etos512us.img",
+     "about": "EmuTOS 1.4 (free), 512K, English (US)",
      "required": false,
      "files": [
       {
@@ -80886,7 +80886,7 @@
     },
     {
      "id": "atari030.etos512uk.img",
-     "about": "etos512uk.img",
+     "about": "EmuTOS 1.4 (free), 512K, English (UK)",
      "required": false,
      "files": [
       {
@@ -80899,7 +80899,7 @@
     },
     {
      "id": "atari030.etos512de.img",
-     "about": "etos512de.img",
+     "about": "EmuTOS 1.4 (free), 512K, German",
      "required": false,
      "files": [
       {
@@ -80912,7 +80912,7 @@
     },
     {
      "id": "atari030.etos512fr.img",
-     "about": "etos512fr.img",
+     "about": "EmuTOS 1.4 (free), 512K, French",
      "required": false,
      "files": [
       {
@@ -80925,7 +80925,7 @@
     },
     {
      "id": "atari030.etos512se.img",
-     "about": "etos512se.img",
+     "about": "EmuTOS 1.4 (free), 512K, Swedish",
      "required": false,
      "files": [
       {
@@ -80938,7 +80938,7 @@
     },
     {
      "id": "atari030.etos512sg.img",
-     "about": "etos512sg.img",
+     "about": "EmuTOS 1.4 (free), 512K, Swiss German",
      "required": false,
      "files": [
       {
@@ -80951,7 +80951,7 @@
     },
     {
      "id": "atari030.etos512es.img",
-     "about": "etos512es.img",
+     "about": "EmuTOS 1.4 (free), 512K, Spanish",
      "required": false,
      "files": [
       {
@@ -80964,7 +80964,7 @@
     },
     {
      "id": "atari030.etos512nl.img",
-     "about": "etos512nl.img",
+     "about": "EmuTOS 1.4 (free), 512K, Dutch",
      "required": false,
      "files": [
       {
@@ -80977,7 +80977,7 @@
     },
     {
      "id": "atari030.etos512it.img",
-     "about": "etos512it.img",
+     "about": "EmuTOS 1.4 (free), 512K, Italian",
      "required": false,
      "files": [
       {
@@ -80990,7 +80990,7 @@
     },
     {
      "id": "atari030.tos306.bin",
-     "about": "tos306.bin",
+     "about": "Atari TOS 3.06, English (US)",
      "required": false,
      "files": [
       {
@@ -81003,7 +81003,7 @@
     },
     {
      "id": "atari030.tos306uk.bin",
-     "about": "tos306uk.bin",
+     "about": "Atari TOS 3.06, English (UK)",
      "required": false,
      "files": [
       {
@@ -81016,7 +81016,7 @@
     },
     {
      "id": "atari030.tos306de.bin",
-     "about": "tos306de.bin",
+     "about": "Atari TOS 3.06, German",
      "required": false,
      "files": [
       {
@@ -81029,7 +81029,7 @@
     },
     {
      "id": "atari030.tos306fr.bin",
-     "about": "tos306fr.bin",
+     "about": "Atari TOS 3.06, French",
      "required": false,
      "files": [
       {
@@ -81042,7 +81042,7 @@
     },
     {
      "id": "atari030.tos306pl.bin",
-     "about": "tos306pl.bin",
+     "about": "Atari TOS 3.06, Polish",
      "required": false,
      "files": [
       {
@@ -81606,7 +81606,7 @@
     },
     {
      "id": "atari030.etos512us.img",
-     "about": "etos512us.img",
+     "about": "EmuTOS 1.4 (free), 512K, English (US)",
      "required": false,
      "files": [
       {
@@ -81619,7 +81619,7 @@
     },
     {
      "id": "atari030.etos512uk.img",
-     "about": "etos512uk.img",
+     "about": "EmuTOS 1.4 (free), 512K, English (UK)",
      "required": false,
      "files": [
       {
@@ -81632,7 +81632,7 @@
     },
     {
      "id": "atari030.etos512de.img",
-     "about": "etos512de.img",
+     "about": "EmuTOS 1.4 (free), 512K, German",
      "required": false,
      "files": [
       {
@@ -81645,7 +81645,7 @@
     },
     {
      "id": "atari030.etos512fr.img",
-     "about": "etos512fr.img",
+     "about": "EmuTOS 1.4 (free), 512K, French",
      "required": false,
      "files": [
       {
@@ -81658,7 +81658,7 @@
     },
     {
      "id": "atari030.etos512se.img",
-     "about": "etos512se.img",
+     "about": "EmuTOS 1.4 (free), 512K, Swedish",
      "required": false,
      "files": [
       {
@@ -81671,7 +81671,7 @@
     },
     {
      "id": "atari030.etos512sg.img",
-     "about": "etos512sg.img",
+     "about": "EmuTOS 1.4 (free), 512K, Swiss German",
      "required": false,
      "files": [
       {
@@ -81684,7 +81684,7 @@
     },
     {
      "id": "atari030.etos512es.img",
-     "about": "etos512es.img",
+     "about": "EmuTOS 1.4 (free), 512K, Spanish",
      "required": false,
      "files": [
       {
@@ -81697,7 +81697,7 @@
     },
     {
      "id": "atari030.etos512nl.img",
-     "about": "etos512nl.img",
+     "about": "EmuTOS 1.4 (free), 512K, Dutch",
      "required": false,
      "files": [
       {
@@ -81710,7 +81710,7 @@
     },
     {
      "id": "atari030.etos512it.img",
-     "about": "etos512it.img",
+     "about": "EmuTOS 1.4 (free), 512K, Italian",
      "required": false,
      "files": [
       {
@@ -81723,7 +81723,7 @@
     },
     {
      "id": "falcon030.tos400.bin",
-     "about": "tos400.bin",
+     "about": "Atari TOS 4.00",
      "required": false,
      "files": [
       {
@@ -81736,7 +81736,7 @@
     },
     {
      "id": "falcon030.tos401.bin",
-     "about": "tos401.bin",
+     "about": "Atari TOS 4.01",
      "required": false,
      "files": [
       {
@@ -81749,7 +81749,7 @@
     },
     {
      "id": "falcon030.tos402.bin",
-     "about": "tos402.bin",
+     "about": "Atari TOS 4.02",
      "required": false,
      "files": [
       {
@@ -81762,7 +81762,7 @@
     },
     {
      "id": "falcon030.tos404.bin",
-     "about": "tos404.bin",
+     "about": "Atari TOS 4.04",
      "required": false,
      "files": [
       {

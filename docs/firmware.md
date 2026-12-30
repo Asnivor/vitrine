@@ -340,17 +340,17 @@ file can also be chosen by hand for any id.
 | `msx.fmpac` | Panasoft FM-PAC, the FM music cartridge (64K) | optional | no | `fmpac.rom`, 65536, `9d789166e3caf28e4742fe933d962e99618c633d`, `0e84505d`, ideal |
 | `msx.st` | Panasonic FS-A1ST firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1stfirm.rom`, 4194304, `c212b11fda13f83dafed688c54d098e7e47ab225`, `139ac99c`, ideal |
 | `msx.gt` | Panasonic FS-A1GT firmware: every ROM but the kanji font (MSX turbo R, 4 MB) | optional | no | `a1gtfirm.rom`, 4194304, `e779c338eb91a7dea3ff75f3fde76b8af22c4a3a`, `feefeadc`, ideal |
-| `msx.cb2eu` | C-BIOS 0.29a, MSX2 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_eu.rom`, 32768, `d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886`, `6e759b75`, ideal |
-| `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, `0c2d6b99`, ideal |
-| `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, `e918900e`, ideal |
-| `msx.cbsub` | C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_sub.rom`, 16384, `2fcb40413e7d373f0f2dbdc815ce18746ddf3684`, `5466ccb6`, ideal |
-| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, `15c6ce2b`, ideal |
-| `msx.cb2logo` | C-BIOS 0.29a logo ROM, MSX2 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2.rom`, 16384, `d4e5b98ce23573669fb44447582d656e390791c0`, `41b12c7b`, ideal |
-| `msx.cbpluslogo` | C-BIOS 0.29a logo ROM, MSX2+ (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx2+.rom`, 16384, `db2635ef7e3f8589518dca65f2e3b515edc5372d`, `317d41cf`, ideal |
-| `msx.cbios_main_eu` | C-BIOS 0.29a, MSX1 European (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_eu.rom`, 32768, `baf2e9c69252fd9b350b488d89c71887b9d05eec`, `2e9d4baa`, ideal |
-| `msx.cbios_main` | C-BIOS 0.29a, MSX1 international, 60 Hz (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1.rom`, 32768, `2f997e8a57528518c82ab3693fdae243dbbcc508`, `4532c882`, ideal |
-| `msx.cbios_main_jp` | C-BIOS 0.29a, MSX1 Japanese (free; shipped in firmware/msx) | optional | yes | `cbios_main_msx1_jp.rom`, 32768, `933719a975a62395068b0a251dd4395b67217630`, `296d77a3`, ideal |
-| `msx.cbios_logo` | C-BIOS 0.29a's logo ROM, MSX1 (free; shipped in firmware/msx) | optional | yes | `cbios_logo_msx1.rom`, 16384, `9fbbe400dbaf186aeba42e170d9424b032412c42`, `88e2b691`, ideal |
+| `msx.cb2eu` | C-BIOS 0.29a, MSX2 European (free) | optional | yes | `cbios_main_msx2_eu.rom`, 32768, `d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886`, `6e759b75`, ideal |
+| `msx.cb2jp` | C-BIOS 0.29a, MSX2 Japanese (free) | optional | yes | `cbios_main_msx2_jp.rom`, 32768, `47cc280f0d8b0611fdb1069e6fd7b854cae93546`, `0c2d6b99`, ideal |
+| `msx.cbplus` | C-BIOS 0.29a, MSX2+ (free) | optional | yes | `cbios_main_msx2+.rom`, 32768, `eedb8e7fa7a3add746b76a87077b3af8c2fc07aa`, `e918900e`, ideal |
+| `msx.cbsub` | C-BIOS 0.29a sub-ROM for MSX2 and MSX2+ (free) | optional | yes | `cbios_sub.rom`, 16384, `2fcb40413e7d373f0f2dbdc815ce18746ddf3684`, `5466ccb6`, ideal |
+| `msx.cbmusic` | C-BIOS 0.29a's MSX-MUSIC ROM, MSX2+ (free) | optional | yes | `cbios_music.rom`, 16384, `5c5eb001e6a1fe29edb7abd428a3967bb388e5db`, `15c6ce2b`, ideal |
+| `msx.cb2logo` | C-BIOS 0.29a logo ROM, MSX2 (free) | optional | yes | `cbios_logo_msx2.rom`, 16384, `d4e5b98ce23573669fb44447582d656e390791c0`, `41b12c7b`, ideal |
+| `msx.cbpluslogo` | C-BIOS 0.29a logo ROM, MSX2+ (free) | optional | yes | `cbios_logo_msx2+.rom`, 16384, `db2635ef7e3f8589518dca65f2e3b515edc5372d`, `317d41cf`, ideal |
+| `msx.cbios_main_eu` | C-BIOS 0.29a, MSX1 European (free) | optional | yes | `cbios_main_msx1_eu.rom`, 32768, `baf2e9c69252fd9b350b488d89c71887b9d05eec`, `2e9d4baa`, ideal |
+| `msx.cbios_main` | C-BIOS 0.29a, MSX1 international, 60 Hz (free) | optional | yes | `cbios_main_msx1.rom`, 32768, `2f997e8a57528518c82ab3693fdae243dbbcc508`, `4532c882`, ideal |
+| `msx.cbios_main_jp` | C-BIOS 0.29a, MSX1 Japanese (free) | optional | yes | `cbios_main_msx1_jp.rom`, 32768, `933719a975a62395068b0a251dd4395b67217630`, `296d77a3`, ideal |
+| `msx.cbios_logo` | C-BIOS 0.29a's logo ROM, MSX1 (free) | optional | yes | `cbios_logo_msx1.rom`, 16384, `9fbbe400dbaf186aeba42e170d9424b032412c42`, `88e2b691`, ideal |
 | `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
 | `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
@@ -1424,63 +1424,63 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, `0296915d`, ideal |
-| `atarist.tos106.bin` | tos106.bin | optional | no | `tos106.bin`, 262144, `6a850810a92fdb1e64d005a06ea4079f51c97145`, `a2e25337`, ideal |
-| `atarist.tos162.bin` | tos162.bin | optional | no | `tos162.bin`, 262144, `42b875f542e5b728905d819c83c31a095a6a1904`, `1c1a4eba`, ideal |
-| `atarist.tos106de.bin` | tos106de.bin | optional | no | `tos106de.bin`, 262144, `3b8cf5ffa41b252eb67f8824f94608fa4005d6dd`, `7c67c5c9`, ideal |
-| `atarist.tos162de.bin` | tos162de.bin | optional | no | `tos162de.bin`, 262144, `10d9f61705048ee3dcbec67df741bed49b922149`, `2cdeb5e5`, ideal |
-| `atarist.tos106es.bin` | tos106es.bin | optional | no | `tos106es.bin`, 262144, `3a18f342c8288c0bc1879b7a209c73d5d57f7e81`, `5cd2a540`, ideal |
-| `atarist.tos106fr.bin` | tos106fr.bin | optional | no | `tos106fr.bin`, 262144, `7d7e3cef435caa2fd7733a3fbc6930cb9ea7bcbc`, `b6e58a46`, ideal |
-| `atarist.tos162fr.bin` | tos162fr.bin | optional | no | `tos162fr.bin`, 262144, `041e134da613f718fca8bd47cd7733076e8d7588`, `0ab003be`, ideal |
-| `atarist.tos106it.bin` | tos106it.bin | optional | no | `tos106it.bin`, 262144, `28dc74e5e0fa56b685bbe15f9837f52684fee9fd`, `d3a55216`, ideal |
-| `atarist.tos162se.bin` | tos162se.bin | optional | no | `tos162se.bin`, 262144, `6e5454e861dbf4c46ce5020fc566c31202087b88`, `90f124b1`, ideal |
-| `atarist.tos106uk.bin` | tos106uk.bin | optional | no | `tos106uk.bin`, 262144, `06f9ea322e74b682df0396acfaee8cb4d9c90cad`, `d72fea29`, ideal |
-| `atarist.tos162uk.bin` | tos162uk.bin | optional | no | `tos162uk.bin`, 262144, `70db24a7c252392755849f78940a41bfaebace71`, `d1c6f2fa`, ideal |
-| `atarist.tos100.bin` | tos100.bin | optional | no | `tos100.bin`, 196608, `7bcc2311d122f451bd03c9763ade5a119b2f90da`, `d331af30`, ideal |
-| `atarist.tos102.bin` | tos102.bin | optional | no | `tos102.bin`, 196608, `735793fdba07fe8d5295caa03484f6ef3de931f5`, `d3c32283`, ideal |
-| `atarist.tos104.bin` | tos104.bin | optional | no | `tos104.bin`, 196608, `2487f330b0895e5d88d580d4ecb24061125e88ad`, `90f4fbff`, ideal |
-| `atarist.tos102de.bin` | tos102de.bin | optional | no | `tos102de.bin`, 196608, `cad5d2902e875d8bf0a14dc5b5b8080b30254148`, `36a0058e`, ideal |
-| `atarist.tos104de.bin` | tos104de.bin | optional | no | `tos104de.bin`, 196608, `5313733f91b083c6265d93674cb9d0b7efd02da8`, `62b82b42`, ideal |
-| `atarist.tos102fr.bin` | tos102fr.bin | optional | no | `tos102fr.bin`, 196608, `f5a79aac0a4e812ca77b6ac51d58d98726f331fe`, `8688fce6`, ideal |
-| `atarist.tos104fr.bin` | tos104fr.bin | optional | no | `tos104fr.bin`, 196608, `20dba880344b810cf63cec5066797c5a971db870`, `a305a404`, ideal |
-| `atarist.tos102se.bin` | tos102se.bin | optional | no | `tos102se.bin`, 196608, `433de547e09576743ae9ffc43d43f2279782e127`, `673fd0c2`, ideal |
-| `atarist.tos104se.bin` | tos104se.bin | optional | no | `tos104se.bin`, 196608, `b7ad34d5cdfbe86ea74ae79eca11dce421a7bbfd`, `80ecfdce`, ideal |
-| `atarist.tos102sg.bin` | tos102sg.bin | optional | no | `tos102sg.bin`, 196608, `45acb2fc4b1b13bd806c751aebd66c8304fc79bc`, `5fe16c66`, ideal |
-| `atarist.tos104sg.bin` | tos104sg.bin | optional | no | `tos104sg.bin`, 196608, `aa40bf7203f02b2251b9e4850a1a73ff1c7da106`, `e58f0bdf`, ideal |
-| `atarist.tos102uk.bin` | tos102uk.bin | optional | no | `tos102uk.bin`, 196608, `87900a40a890fdf03bd08be6c60cc645855cbce5`, `3b5cd0c5`, ideal |
-| `atarist.tos104uk.bin` | tos104uk.bin | optional | no | `tos104uk.bin`, 196608, `9526ef63b9cb1d2a7109e278547ae78a5c1db6c6`, `a50d1d43`, ideal |
-| `atarist.tos100de.bin` | tos100de.bin | optional | no | `tos100de.bin`, 196608, `663d9c87cfb44ae8ada855fe9ed3cccafaa7a4ce`, `16e3e979`, ideal |
-| `atarist.tos104es.bin` | tos104es.bin | optional | no | `tos104es.bin`, 196608, `df63f8ac09125d0877b55d5ba1282779b7f99c16`, `f4e8ecd2`, ideal |
-| `atarist.tos100fr.bin` | tos100fr.bin | optional | no | `tos100fr.bin`, 196608, `ecb00a2e351a6205089a281b4ce6e08959953704`, `2b7f2117`, ideal |
-| `atarist.tos104nl.bin` | tos104nl.bin | optional | no | `tos104nl.bin`, 196608, `6de7c96b2d2e5c68778f4bce3eaf85a4e121f166`, `bb4370d4`, ideal |
-| `atarist.tos100uk.bin` | tos100uk.bin | optional | no | `tos100uk.bin`, 196608, `9a6e4c88533a9eaa4d55cdc040e47443e0226eb2`, `1a586c64`, ideal |
-| `atarist.tos206.bin` | tos206.bin | optional | no | `tos206.bin`, 262144, `ee58768bdfc602c9b14942ce5481e97dd24e7c83`, `3f2f840f`, ideal |
-| `atarist.tos206de.bin` | tos206de.bin | optional | no | `tos206de.bin`, 262144, `d1da866560734289c4305f1028c36291d331d417`, `143cd2ab`, ideal |
-| `atarist.tos206fr.bin` | tos206fr.bin | optional | no | `tos206fr.bin`, 262144, `387da431e6e3dd2e0c4643207e67d06cf33618c3`, `e3a99ca7`, ideal |
-| `atarist.tos206se.bin` | tos206se.bin | optional | no | `tos206se.bin`, 262144, `ebdf5a4cf08471cd315a91683fcb24e0f029d451`, `be61906d`, ideal |
-| `atarist.tos206uk.bin` | tos206uk.bin | optional | no | `tos206uk.bin`, 262144, `2400ea95f547d6ea754a99d05d8530c03f8b28e3`, `08538e39`, ideal |
-| `atarist.tos205de.bin` | tos205de.bin | optional | no | `tos205de.bin`, 262144, `084e083422f8fd9ac7a2490f19b81809c52b91b4`, `518b24e6`, ideal |
-| `atarist.tos205es.bin` | tos205es.bin | optional | no | `tos205es.bin`, 262144, `317715ad8de718b5acc7e27ecf1eb833c2017c91`, `2a426206`, ideal |
-| `atarist.tos205fr.bin` | tos205fr.bin | optional | no | `tos205fr.bin`, 262144, `83963b0feb0d119b2ca6f51e483e8c20e6ab79e1`, `27b83d2f`, ideal |
-| `atarist.tos205it.bin` | tos205it.bin | optional | no | `tos205it.bin`, 262144, `8e0581b442384af69345738849cf440d72f6e6ab`, `b28bf5a1`, ideal |
-| `atarist.tos205se.bin` | tos205se.bin | optional | no | `tos205se.bin`, 262144, `c065b1a9a2e42e5e373333e99be829028902acaa`, `6d49ccbe`, ideal |
-| `atarist.etos192us.img` | etos192us.img | optional | yes | `etos192us.img`, 196608, `c03ae6379c88b31303dd6ebe63087054f716cba0`, `198c29f9`, ideal |
-| `atarist.etos256us.img` | etos256us.img | optional | yes | `etos256us.img`, 262144, `2e0a0160d14e5340913b330aa7fe817adcf62365`, `4a05c52f`, ideal |
-| `atarist.etos192uk.img` | etos192uk.img | optional | yes | `etos192uk.img`, 196608, `904ea9dc09ff8286f6e0272c12255dfe85beb17a`, `ffc31992`, ideal |
-| `atarist.etos256uk.img` | etos256uk.img | optional | yes | `etos256uk.img`, 262144, `b9dba5346cdd237fe4ba8d89d04bc4d82e4eec72`, `10ffd4bd`, ideal |
-| `atarist.etos192de.img` | etos192de.img | optional | yes | `etos192de.img`, 196608, `8bd958c6e90b6735694491eba402d15110e5273e`, `221accdb`, ideal |
-| `atarist.etos256de.img` | etos256de.img | optional | yes | `etos256de.img`, 262144, `d513f9fe9e0012023f6721cf41218b092d8fa67d`, `69cbdb42`, ideal |
-| `atarist.etos192fr.img` | etos192fr.img | optional | yes | `etos192fr.img`, 196608, `c4241b0e55c02e9171d407615b6e1d5bd76cdcb4`, `42cf26d0`, ideal |
-| `atarist.etos256fr.img` | etos256fr.img | optional | yes | `etos256fr.img`, 262144, `cb1d3b98074c7edbf0fb0c86be9813ff3caa5ab6`, `51ea0756`, ideal |
-| `atarist.etos192se.img` | etos192se.img | optional | yes | `etos192se.img`, 196608, `13f32055ff5afaa73b8cec1add8a2b010733ac6c`, `b6531114`, ideal |
-| `atarist.etos256se.img` | etos256se.img | optional | yes | `etos256se.img`, 262144, `2564c15eda04d022df46117031c511b5f95aad26`, `abb9b73c`, ideal |
-| `atarist.etos192sg.img` | etos192sg.img | optional | yes | `etos192sg.img`, 196608, `bb9d0bf384cc8688534d05e17172da42a0eec9ab`, `7762a207`, ideal |
-| `atarist.etos256sg.img` | etos256sg.img | optional | yes | `etos256sg.img`, 262144, `582e68bf488a13085bbdea486b105a46689f447e`, `e6ae58c4`, ideal |
-| `atarist.etos192es.img` | etos192es.img | optional | yes | `etos192es.img`, 196608, `7baea8bec86732a273f52e5a12608fb968df97db`, `46f3ae26`, ideal |
-| `atarist.etos256es.img` | etos256es.img | optional | yes | `etos256es.img`, 262144, `d6598355a67c53151835c754f3535a855e2f3248`, `9909b581`, ideal |
-| `atarist.etos192nl.img` | etos192nl.img | optional | yes | `etos192nl.img`, 196608, `4a6e7a317af741a0d660faeccbd07b86d42c6f66`, `6a7ebcc5`, ideal |
-| `atarist.etos256nl.img` | etos256nl.img | optional | yes | `etos256nl.img`, 262144, `404fb67e66b74028e13891b58d1bfe287e500b41`, `8bad7f2e`, ideal |
-| `atarist.etos192it.img` | etos192it.img | optional | yes | `etos192it.img`, 196608, `12baec95912dc949d8d5f2093c69d8592f40f008`, `6d4c602e`, ideal |
-| `atarist.etos256it.img` | etos256it.img | optional | yes | `etos256it.img`, 262144, `7f73d4f984735175ecdbe0c67cb20c3c88bb615c`, `7344b938`, ideal |
+| `atarist.tos106.bin` | Atari TOS 1.06, English (US) | optional | no | `tos106.bin`, 262144, `6a850810a92fdb1e64d005a06ea4079f51c97145`, `a2e25337`, ideal |
+| `atarist.tos162.bin` | Atari TOS 1.62, English (US) | optional | no | `tos162.bin`, 262144, `42b875f542e5b728905d819c83c31a095a6a1904`, `1c1a4eba`, ideal |
+| `atarist.tos106de.bin` | Atari TOS 1.06, German | optional | no | `tos106de.bin`, 262144, `3b8cf5ffa41b252eb67f8824f94608fa4005d6dd`, `7c67c5c9`, ideal |
+| `atarist.tos162de.bin` | Atari TOS 1.62, German | optional | no | `tos162de.bin`, 262144, `10d9f61705048ee3dcbec67df741bed49b922149`, `2cdeb5e5`, ideal |
+| `atarist.tos106es.bin` | Atari TOS 1.06, Spanish | optional | no | `tos106es.bin`, 262144, `3a18f342c8288c0bc1879b7a209c73d5d57f7e81`, `5cd2a540`, ideal |
+| `atarist.tos106fr.bin` | Atari TOS 1.06, French | optional | no | `tos106fr.bin`, 262144, `7d7e3cef435caa2fd7733a3fbc6930cb9ea7bcbc`, `b6e58a46`, ideal |
+| `atarist.tos162fr.bin` | Atari TOS 1.62, French | optional | no | `tos162fr.bin`, 262144, `041e134da613f718fca8bd47cd7733076e8d7588`, `0ab003be`, ideal |
+| `atarist.tos106it.bin` | Atari TOS 1.06, Italian | optional | no | `tos106it.bin`, 262144, `28dc74e5e0fa56b685bbe15f9837f52684fee9fd`, `d3a55216`, ideal |
+| `atarist.tos162se.bin` | Atari TOS 1.62, Swedish | optional | no | `tos162se.bin`, 262144, `6e5454e861dbf4c46ce5020fc566c31202087b88`, `90f124b1`, ideal |
+| `atarist.tos106uk.bin` | Atari TOS 1.06, English (UK) | optional | no | `tos106uk.bin`, 262144, `06f9ea322e74b682df0396acfaee8cb4d9c90cad`, `d72fea29`, ideal |
+| `atarist.tos162uk.bin` | Atari TOS 1.62, English (UK) | optional | no | `tos162uk.bin`, 262144, `70db24a7c252392755849f78940a41bfaebace71`, `d1c6f2fa`, ideal |
+| `atarist.tos100.bin` | Atari TOS 1.00, English (US) | optional | no | `tos100.bin`, 196608, `7bcc2311d122f451bd03c9763ade5a119b2f90da`, `d331af30`, ideal |
+| `atarist.tos102.bin` | Atari TOS 1.02, English (US) | optional | no | `tos102.bin`, 196608, `735793fdba07fe8d5295caa03484f6ef3de931f5`, `d3c32283`, ideal |
+| `atarist.tos104.bin` | Atari TOS 1.04, English (US) | optional | no | `tos104.bin`, 196608, `2487f330b0895e5d88d580d4ecb24061125e88ad`, `90f4fbff`, ideal |
+| `atarist.tos102de.bin` | Atari TOS 1.02, German | optional | no | `tos102de.bin`, 196608, `cad5d2902e875d8bf0a14dc5b5b8080b30254148`, `36a0058e`, ideal |
+| `atarist.tos104de.bin` | Atari TOS 1.04, German | optional | no | `tos104de.bin`, 196608, `5313733f91b083c6265d93674cb9d0b7efd02da8`, `62b82b42`, ideal |
+| `atarist.tos102fr.bin` | Atari TOS 1.02, French | optional | no | `tos102fr.bin`, 196608, `f5a79aac0a4e812ca77b6ac51d58d98726f331fe`, `8688fce6`, ideal |
+| `atarist.tos104fr.bin` | Atari TOS 1.04, French | optional | no | `tos104fr.bin`, 196608, `20dba880344b810cf63cec5066797c5a971db870`, `a305a404`, ideal |
+| `atarist.tos102se.bin` | Atari TOS 1.02, Swedish | optional | no | `tos102se.bin`, 196608, `433de547e09576743ae9ffc43d43f2279782e127`, `673fd0c2`, ideal |
+| `atarist.tos104se.bin` | Atari TOS 1.04, Swedish | optional | no | `tos104se.bin`, 196608, `b7ad34d5cdfbe86ea74ae79eca11dce421a7bbfd`, `80ecfdce`, ideal |
+| `atarist.tos102sg.bin` | Atari TOS 1.02, Swiss German | optional | no | `tos102sg.bin`, 196608, `45acb2fc4b1b13bd806c751aebd66c8304fc79bc`, `5fe16c66`, ideal |
+| `atarist.tos104sg.bin` | Atari TOS 1.04, Swiss German | optional | no | `tos104sg.bin`, 196608, `aa40bf7203f02b2251b9e4850a1a73ff1c7da106`, `e58f0bdf`, ideal |
+| `atarist.tos102uk.bin` | Atari TOS 1.02, English (UK) | optional | no | `tos102uk.bin`, 196608, `87900a40a890fdf03bd08be6c60cc645855cbce5`, `3b5cd0c5`, ideal |
+| `atarist.tos104uk.bin` | Atari TOS 1.04, English (UK) | optional | no | `tos104uk.bin`, 196608, `9526ef63b9cb1d2a7109e278547ae78a5c1db6c6`, `a50d1d43`, ideal |
+| `atarist.tos100de.bin` | Atari TOS 1.00, German | optional | no | `tos100de.bin`, 196608, `663d9c87cfb44ae8ada855fe9ed3cccafaa7a4ce`, `16e3e979`, ideal |
+| `atarist.tos104es.bin` | Atari TOS 1.04, Spanish | optional | no | `tos104es.bin`, 196608, `df63f8ac09125d0877b55d5ba1282779b7f99c16`, `f4e8ecd2`, ideal |
+| `atarist.tos100fr.bin` | Atari TOS 1.00, French | optional | no | `tos100fr.bin`, 196608, `ecb00a2e351a6205089a281b4ce6e08959953704`, `2b7f2117`, ideal |
+| `atarist.tos104nl.bin` | Atari TOS 1.04, Dutch | optional | no | `tos104nl.bin`, 196608, `6de7c96b2d2e5c68778f4bce3eaf85a4e121f166`, `bb4370d4`, ideal |
+| `atarist.tos100uk.bin` | Atari TOS 1.00, English (UK) | optional | no | `tos100uk.bin`, 196608, `9a6e4c88533a9eaa4d55cdc040e47443e0226eb2`, `1a586c64`, ideal |
+| `atarist.tos206.bin` | Atari TOS 2.06, English (US) | optional | no | `tos206.bin`, 262144, `ee58768bdfc602c9b14942ce5481e97dd24e7c83`, `3f2f840f`, ideal |
+| `atarist.tos206de.bin` | Atari TOS 2.06, German | optional | no | `tos206de.bin`, 262144, `d1da866560734289c4305f1028c36291d331d417`, `143cd2ab`, ideal |
+| `atarist.tos206fr.bin` | Atari TOS 2.06, French | optional | no | `tos206fr.bin`, 262144, `387da431e6e3dd2e0c4643207e67d06cf33618c3`, `e3a99ca7`, ideal |
+| `atarist.tos206se.bin` | Atari TOS 2.06, Swedish | optional | no | `tos206se.bin`, 262144, `ebdf5a4cf08471cd315a91683fcb24e0f029d451`, `be61906d`, ideal |
+| `atarist.tos206uk.bin` | Atari TOS 2.06, English (UK) | optional | no | `tos206uk.bin`, 262144, `2400ea95f547d6ea754a99d05d8530c03f8b28e3`, `08538e39`, ideal |
+| `atarist.tos205de.bin` | Atari TOS 2.05, German | optional | no | `tos205de.bin`, 262144, `084e083422f8fd9ac7a2490f19b81809c52b91b4`, `518b24e6`, ideal |
+| `atarist.tos205es.bin` | Atari TOS 2.05, Spanish | optional | no | `tos205es.bin`, 262144, `317715ad8de718b5acc7e27ecf1eb833c2017c91`, `2a426206`, ideal |
+| `atarist.tos205fr.bin` | Atari TOS 2.05, French | optional | no | `tos205fr.bin`, 262144, `83963b0feb0d119b2ca6f51e483e8c20e6ab79e1`, `27b83d2f`, ideal |
+| `atarist.tos205it.bin` | Atari TOS 2.05, Italian | optional | no | `tos205it.bin`, 262144, `8e0581b442384af69345738849cf440d72f6e6ab`, `b28bf5a1`, ideal |
+| `atarist.tos205se.bin` | Atari TOS 2.05, Swedish | optional | no | `tos205se.bin`, 262144, `c065b1a9a2e42e5e373333e99be829028902acaa`, `6d49ccbe`, ideal |
+| `atarist.etos192us.img` | EmuTOS 1.4 (free), 192K, English (US) | optional | yes | `etos192us.img`, 196608, `c03ae6379c88b31303dd6ebe63087054f716cba0`, `198c29f9`, ideal |
+| `atarist.etos256us.img` | EmuTOS 1.4 (free), 256K, English (US) | optional | yes | `etos256us.img`, 262144, `2e0a0160d14e5340913b330aa7fe817adcf62365`, `4a05c52f`, ideal |
+| `atarist.etos192uk.img` | EmuTOS 1.4 (free), 192K, English (UK) | optional | yes | `etos192uk.img`, 196608, `904ea9dc09ff8286f6e0272c12255dfe85beb17a`, `ffc31992`, ideal |
+| `atarist.etos256uk.img` | EmuTOS 1.4 (free), 256K, English (UK) | optional | yes | `etos256uk.img`, 262144, `b9dba5346cdd237fe4ba8d89d04bc4d82e4eec72`, `10ffd4bd`, ideal |
+| `atarist.etos192de.img` | EmuTOS 1.4 (free), 192K, German | optional | yes | `etos192de.img`, 196608, `8bd958c6e90b6735694491eba402d15110e5273e`, `221accdb`, ideal |
+| `atarist.etos256de.img` | EmuTOS 1.4 (free), 256K, German | optional | yes | `etos256de.img`, 262144, `d513f9fe9e0012023f6721cf41218b092d8fa67d`, `69cbdb42`, ideal |
+| `atarist.etos192fr.img` | EmuTOS 1.4 (free), 192K, French | optional | yes | `etos192fr.img`, 196608, `c4241b0e55c02e9171d407615b6e1d5bd76cdcb4`, `42cf26d0`, ideal |
+| `atarist.etos256fr.img` | EmuTOS 1.4 (free), 256K, French | optional | yes | `etos256fr.img`, 262144, `cb1d3b98074c7edbf0fb0c86be9813ff3caa5ab6`, `51ea0756`, ideal |
+| `atarist.etos192se.img` | EmuTOS 1.4 (free), 192K, Swedish | optional | yes | `etos192se.img`, 196608, `13f32055ff5afaa73b8cec1add8a2b010733ac6c`, `b6531114`, ideal |
+| `atarist.etos256se.img` | EmuTOS 1.4 (free), 256K, Swedish | optional | yes | `etos256se.img`, 262144, `2564c15eda04d022df46117031c511b5f95aad26`, `abb9b73c`, ideal |
+| `atarist.etos192sg.img` | EmuTOS 1.4 (free), 192K, Swiss German | optional | yes | `etos192sg.img`, 196608, `bb9d0bf384cc8688534d05e17172da42a0eec9ab`, `7762a207`, ideal |
+| `atarist.etos256sg.img` | EmuTOS 1.4 (free), 256K, Swiss German | optional | yes | `etos256sg.img`, 262144, `582e68bf488a13085bbdea486b105a46689f447e`, `e6ae58c4`, ideal |
+| `atarist.etos192es.img` | EmuTOS 1.4 (free), 192K, Spanish | optional | yes | `etos192es.img`, 196608, `7baea8bec86732a273f52e5a12608fb968df97db`, `46f3ae26`, ideal |
+| `atarist.etos256es.img` | EmuTOS 1.4 (free), 256K, Spanish | optional | yes | `etos256es.img`, 262144, `d6598355a67c53151835c754f3535a855e2f3248`, `9909b581`, ideal |
+| `atarist.etos192nl.img` | EmuTOS 1.4 (free), 192K, Dutch | optional | yes | `etos192nl.img`, 196608, `4a6e7a317af741a0d660faeccbd07b86d42c6f66`, `6a7ebcc5`, ideal |
+| `atarist.etos256nl.img` | EmuTOS 1.4 (free), 256K, Dutch | optional | yes | `etos256nl.img`, 262144, `404fb67e66b74028e13891b58d1bfe287e500b41`, `8bad7f2e`, ideal |
+| `atarist.etos192it.img` | EmuTOS 1.4 (free), 192K, Italian | optional | yes | `etos192it.img`, 196608, `12baec95912dc949d8d5f2093c69d8592f40f008`, `6d4c602e`, ideal |
+| `atarist.etos256it.img` | EmuTOS 1.4 (free), 256K, Italian | optional | yes | `etos256it.img`, 262144, `7f73d4f984735175ecdbe0c67cb20c3c88bb615c`, `7344b938`, ideal |
 | `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
 | `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
@@ -3107,20 +3107,20 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, `0296915d`, ideal |
-| `atari030.etos512us.img` | etos512us.img | optional | yes | `etos512us.img`, 524288, `7d28ee58f00854954073198983572e6921b87a21`, `b7e04d9f`, ideal |
-| `atari030.etos512uk.img` | etos512uk.img | optional | yes | `etos512uk.img`, 524288, `56217918c60079059ea569d1d79d9dea69216d74`, `8efef32b`, ideal |
-| `atari030.etos512de.img` | etos512de.img | optional | yes | `etos512de.img`, 524288, `0a65f49d98896ad3e769be5f038a8d3086c00316`, `f6d0bc08`, ideal |
-| `atari030.etos512fr.img` | etos512fr.img | optional | yes | `etos512fr.img`, 524288, `44a1444ccd2d4920af2e142dc28a36b02a424bda`, `5b3cc62e`, ideal |
-| `atari030.etos512se.img` | etos512se.img | optional | yes | `etos512se.img`, 524288, `bd8c4d3d166bdaaba44b87f5594d7faedac10776`, `e504b66c`, ideal |
-| `atari030.etos512sg.img` | etos512sg.img | optional | yes | `etos512sg.img`, 524288, `de5da1564eca64152f7703bfdba48af79e1798af`, `77041ec6`, ideal |
-| `atari030.etos512es.img` | etos512es.img | optional | yes | `etos512es.img`, 524288, `09f42f4d584de9f49ad065fbcbeab5ca8d1990b1`, `1b6c6a08`, ideal |
-| `atari030.etos512nl.img` | etos512nl.img | optional | yes | `etos512nl.img`, 524288, `ddc6014792d6be4f764be5c484430195b9635dcb`, `9a7a55da`, ideal |
-| `atari030.etos512it.img` | etos512it.img | optional | yes | `etos512it.img`, 524288, `9826a04979c1d36407383b4b97714d636d663acd`, `8f2125f8`, ideal |
-| `atari030.tos306.bin` | tos306.bin | optional | no | `tos306.bin`, 524288, `b15948786278e1f2abc4effbb6d40786620acbe8`, `e65adbd7`, ideal |
-| `atari030.tos306uk.bin` | tos306uk.bin | optional | no | `tos306uk.bin`, 524288, `6325bdfd83f1b4d3afddb2b470a19428ca79478b`, `75dda215`, ideal |
-| `atari030.tos306de.bin` | tos306de.bin | optional | no | `tos306de.bin`, 524288, `80af04499d1c3b8551fc4d72142ff02c2182e64a`, `4fcbb59d`, ideal |
-| `atari030.tos306fr.bin` | tos306fr.bin | optional | no | `tos306fr.bin`, 524288, `6bb19874e1e97dba17215d4f84b992c224a81b95`, `1945511c`, ideal |
-| `atari030.tos306pl.bin` | tos306pl.bin | optional | no | `tos306pl.bin`, 524288, `d122b8ceb202b52754ff0d442b1c81f8b4de3436`, `4f2404bc`, ideal |
+| `atari030.etos512us.img` | EmuTOS 1.4 (free), 512K, English (US) | optional | yes | `etos512us.img`, 524288, `7d28ee58f00854954073198983572e6921b87a21`, `b7e04d9f`, ideal |
+| `atari030.etos512uk.img` | EmuTOS 1.4 (free), 512K, English (UK) | optional | yes | `etos512uk.img`, 524288, `56217918c60079059ea569d1d79d9dea69216d74`, `8efef32b`, ideal |
+| `atari030.etos512de.img` | EmuTOS 1.4 (free), 512K, German | optional | yes | `etos512de.img`, 524288, `0a65f49d98896ad3e769be5f038a8d3086c00316`, `f6d0bc08`, ideal |
+| `atari030.etos512fr.img` | EmuTOS 1.4 (free), 512K, French | optional | yes | `etos512fr.img`, 524288, `44a1444ccd2d4920af2e142dc28a36b02a424bda`, `5b3cc62e`, ideal |
+| `atari030.etos512se.img` | EmuTOS 1.4 (free), 512K, Swedish | optional | yes | `etos512se.img`, 524288, `bd8c4d3d166bdaaba44b87f5594d7faedac10776`, `e504b66c`, ideal |
+| `atari030.etos512sg.img` | EmuTOS 1.4 (free), 512K, Swiss German | optional | yes | `etos512sg.img`, 524288, `de5da1564eca64152f7703bfdba48af79e1798af`, `77041ec6`, ideal |
+| `atari030.etos512es.img` | EmuTOS 1.4 (free), 512K, Spanish | optional | yes | `etos512es.img`, 524288, `09f42f4d584de9f49ad065fbcbeab5ca8d1990b1`, `1b6c6a08`, ideal |
+| `atari030.etos512nl.img` | EmuTOS 1.4 (free), 512K, Dutch | optional | yes | `etos512nl.img`, 524288, `ddc6014792d6be4f764be5c484430195b9635dcb`, `9a7a55da`, ideal |
+| `atari030.etos512it.img` | EmuTOS 1.4 (free), 512K, Italian | optional | yes | `etos512it.img`, 524288, `9826a04979c1d36407383b4b97714d636d663acd`, `8f2125f8`, ideal |
+| `atari030.tos306.bin` | Atari TOS 3.06, English (US) | optional | no | `tos306.bin`, 524288, `b15948786278e1f2abc4effbb6d40786620acbe8`, `e65adbd7`, ideal |
+| `atari030.tos306uk.bin` | Atari TOS 3.06, English (UK) | optional | no | `tos306uk.bin`, 524288, `6325bdfd83f1b4d3afddb2b470a19428ca79478b`, `75dda215`, ideal |
+| `atari030.tos306de.bin` | Atari TOS 3.06, German | optional | no | `tos306de.bin`, 524288, `80af04499d1c3b8551fc4d72142ff02c2182e64a`, `4fcbb59d`, ideal |
+| `atari030.tos306fr.bin` | Atari TOS 3.06, French | optional | no | `tos306fr.bin`, 524288, `6bb19874e1e97dba17215d4f84b992c224a81b95`, `1945511c`, ideal |
+| `atari030.tos306pl.bin` | Atari TOS 3.06, Polish | optional | no | `tos306pl.bin`, 524288, `d122b8ceb202b52754ff0d442b1c81f8b4de3436`, `4f2404bc`, ideal |
 | `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
 | `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |
@@ -3131,19 +3131,19 @@ file can also be chosen by hand for any id.
 | Firmware | What it is | Needed | Shipped | Known dumps (file, size, SHA-1, CRC32, status) |
 |---|---|---|---|---|
 | `atarist.keyboard` | Atari ST keyboard | optional | no | `keyboard.u1`, 4096, `1102f20d38f333234041c13687d82528b7cde2e1`, `0296915d`, ideal |
-| `atari030.etos512us.img` | etos512us.img | optional | yes | `etos512us.img`, 524288, `7d28ee58f00854954073198983572e6921b87a21`, `b7e04d9f`, ideal |
-| `atari030.etos512uk.img` | etos512uk.img | optional | yes | `etos512uk.img`, 524288, `56217918c60079059ea569d1d79d9dea69216d74`, `8efef32b`, ideal |
-| `atari030.etos512de.img` | etos512de.img | optional | yes | `etos512de.img`, 524288, `0a65f49d98896ad3e769be5f038a8d3086c00316`, `f6d0bc08`, ideal |
-| `atari030.etos512fr.img` | etos512fr.img | optional | yes | `etos512fr.img`, 524288, `44a1444ccd2d4920af2e142dc28a36b02a424bda`, `5b3cc62e`, ideal |
-| `atari030.etos512se.img` | etos512se.img | optional | yes | `etos512se.img`, 524288, `bd8c4d3d166bdaaba44b87f5594d7faedac10776`, `e504b66c`, ideal |
-| `atari030.etos512sg.img` | etos512sg.img | optional | yes | `etos512sg.img`, 524288, `de5da1564eca64152f7703bfdba48af79e1798af`, `77041ec6`, ideal |
-| `atari030.etos512es.img` | etos512es.img | optional | yes | `etos512es.img`, 524288, `09f42f4d584de9f49ad065fbcbeab5ca8d1990b1`, `1b6c6a08`, ideal |
-| `atari030.etos512nl.img` | etos512nl.img | optional | yes | `etos512nl.img`, 524288, `ddc6014792d6be4f764be5c484430195b9635dcb`, `9a7a55da`, ideal |
-| `atari030.etos512it.img` | etos512it.img | optional | yes | `etos512it.img`, 524288, `9826a04979c1d36407383b4b97714d636d663acd`, `8f2125f8`, ideal |
-| `falcon030.tos400.bin` | tos400.bin | optional | no | `tos400.bin`, 524288, `aed6e21226544a5b5ea4eaa0fad4d4c31767cbe9`, `4fcf2471`, ideal |
-| `falcon030.tos401.bin` | tos401.bin | optional | no | `tos401.bin`, 524288, `7157f6a8aff275cfbb5ea6aa8e788dda8a977e56`, `4a1f42af`, ideal |
-| `falcon030.tos402.bin` | tos402.bin | optional | no | `tos402.bin`, 524288, `75de588f6bbc630fa9c814f738195da23b972cc6`, `63f82f23`, ideal |
-| `falcon030.tos404.bin` | tos404.bin | optional | no | `tos404.bin`, 524288, `27dcdb31b0951af99023b2fb8c370d8447ba6ebc`, `028b561d`, ideal |
+| `atari030.etos512us.img` | EmuTOS 1.4 (free), 512K, English (US) | optional | yes | `etos512us.img`, 524288, `7d28ee58f00854954073198983572e6921b87a21`, `b7e04d9f`, ideal |
+| `atari030.etos512uk.img` | EmuTOS 1.4 (free), 512K, English (UK) | optional | yes | `etos512uk.img`, 524288, `56217918c60079059ea569d1d79d9dea69216d74`, `8efef32b`, ideal |
+| `atari030.etos512de.img` | EmuTOS 1.4 (free), 512K, German | optional | yes | `etos512de.img`, 524288, `0a65f49d98896ad3e769be5f038a8d3086c00316`, `f6d0bc08`, ideal |
+| `atari030.etos512fr.img` | EmuTOS 1.4 (free), 512K, French | optional | yes | `etos512fr.img`, 524288, `44a1444ccd2d4920af2e142dc28a36b02a424bda`, `5b3cc62e`, ideal |
+| `atari030.etos512se.img` | EmuTOS 1.4 (free), 512K, Swedish | optional | yes | `etos512se.img`, 524288, `bd8c4d3d166bdaaba44b87f5594d7faedac10776`, `e504b66c`, ideal |
+| `atari030.etos512sg.img` | EmuTOS 1.4 (free), 512K, Swiss German | optional | yes | `etos512sg.img`, 524288, `de5da1564eca64152f7703bfdba48af79e1798af`, `77041ec6`, ideal |
+| `atari030.etos512es.img` | EmuTOS 1.4 (free), 512K, Spanish | optional | yes | `etos512es.img`, 524288, `09f42f4d584de9f49ad065fbcbeab5ca8d1990b1`, `1b6c6a08`, ideal |
+| `atari030.etos512nl.img` | EmuTOS 1.4 (free), 512K, Dutch | optional | yes | `etos512nl.img`, 524288, `ddc6014792d6be4f764be5c484430195b9635dcb`, `9a7a55da`, ideal |
+| `atari030.etos512it.img` | EmuTOS 1.4 (free), 512K, Italian | optional | yes | `etos512it.img`, 524288, `9826a04979c1d36407383b4b97714d636d663acd`, `8f2125f8`, ideal |
+| `falcon030.tos400.bin` | Atari TOS 4.00 | optional | no | `tos400.bin`, 524288, `aed6e21226544a5b5ea4eaa0fad4d4c31767cbe9`, `4fcf2471`, ideal |
+| `falcon030.tos401.bin` | Atari TOS 4.01 | optional | no | `tos401.bin`, 524288, `7157f6a8aff275cfbb5ea6aa8e788dda8a977e56`, `4a1f42af`, ideal |
+| `falcon030.tos402.bin` | Atari TOS 4.02 | optional | no | `tos402.bin`, 524288, `75de588f6bbc630fa9c814f738195da23b972cc6`, `63f82f23`, ideal |
+| `falcon030.tos404.bin` | Atari TOS 4.04 | optional | no | `tos404.bin`, 524288, `27dcdb31b0951af99023b2fb8c370d8447ba6ebc`, `028b561d`, ideal |
 | `midi.mt32_control` | Roland MT-32 program ROM | optional | no | `1.07`, 65536, `b083518fffb7f66b03c23b7eb4f868e62dc5a987`, `a7c1531b`, ideal<br>`1.06`, 65536, `a553481f4e2794c10cfe597fef154eef0d8257de`, acceptable<br>`1.05`, 65536, `e17a3a6d265bf1fa150312061134293d2b58288c`, acceptable<br>`1.04`, 65536, `5a5cb5a77d7d55ee69657c2f870416daed52dea7`, acceptable<br>`Blue Ridge`, 65536, `7b8c2a5ddb42fd0732e2f22b3340dcf5360edf92`, acceptable<br>`2.03`, 131072, `5837064c9df4741a55f7c4d8787ac158dff2d3ce`, acceptable<br>`2.04`, 131072, `2c16432b6c73dd2a3947cba950a0f4c19d6180eb`, acceptable<br>`2.06`, 131072, `2869cf4c235d671668cfcb62415e2ce8323ad4ed`, acceptable<br>`2.07`, 131072, `47b52adefedaec475c925e54340e37673c11707c`, acceptable |
 | `midi.mt32_pcm` | Roland MT-32 sample ROM | optional | no | `MT-32`, 524288, `f6b1eebc4b2d200ec6d3d21d51325d5b48c60252`, `573e31cc`, ideal |
 | `midi.cm32l_control` | Roland CM-32L program ROM | optional | no | `1.02`, 65536, `a439fbb390da38cada95a7cbb1d6ca199cd66ef8`, `b998047e`, ideal<br>`1.00`, 65536, `73683d585cd6948cc19547942ca0e14a0319456d`, acceptable |

@@ -3,6 +3,7 @@
 
 #include "cores/atari030/firmware.h"
 
+#include "cores/shared/atari_tos_names.h"
 #include "emu/midi_module.h"
 
 #include <optional>
@@ -73,7 +74,10 @@ void add_shared_files(std::vector<emu::FirmwareRequirement>& files) {
                    {{"1102f20d38f333234041c13687d82528b7cde2e1", 4096, "keyboard.u1"}}});
   for (const auto& dump : kDumps) {
     if (dump.version == kEmuTos) {
-      files.push_back({std::string("atari030.") + dump.file, dump.file, false, {{dump.hash, kRomSize, dump.file}}});
+      files.push_back({std::string("atari030.") + dump.file,
+                       tos_name(dump.version, dump.language, kRomSize),
+                       false,
+                       {{dump.hash, kRomSize, dump.file}}});
     }
   }
 }
@@ -84,7 +88,10 @@ std::span<const emu::FirmwareRequirement> firmware_files() {
     add_shared_files(files);
     for (const auto& dump : kDumps) {
       if (dump.version != kEmuTos) {
-        files.push_back({std::string("atari030.") + dump.file, dump.file, false, {{dump.hash, kRomSize, dump.file}}});
+        files.push_back({std::string("atari030.") + dump.file,
+                         tos_name(dump.version, dump.language, kRomSize),
+                         false,
+                         {{dump.hash, kRomSize, dump.file}}});
       }
     }
     return emu::with_midi_module_firmware(std::move(files));
