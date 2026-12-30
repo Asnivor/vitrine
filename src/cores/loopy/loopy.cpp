@@ -767,12 +767,12 @@ public:
     static const std::vector<FirmwareRequirement> kFirmware = {
         {kMainRom,
          "Loopy processor ROM",
-         true,
+         false, // a free one is shipped
          {{"17542ef275ea8ebeaaddd00d304232c3c355ea25", 0x8000, "hd6437021.lsi302", KnownDump::Status::Ideal},
           {"6c4f7a3d5e1ca5f5d6bd41076c0de87dca4d4b7a", 0x8000, "gloopy_bios.bin", KnownDump::Status::Acceptable}}},
         {kSoundRom,
          "Loopy sound ROM",
-         true,
+         false, // likewise
          {{"99f50be06b083fdb07e08f30b0b26d9037afc869", 0x80000, "hn62434fa.lsi352", KnownDump::Status::Ideal},
           {"eb6d9f0fb14ec01ef2ec2f8b9a4bd5ad58911c37", 0x80000, "gloopy_soundbank.bin",
            KnownDump::Status::Acceptable}}}};

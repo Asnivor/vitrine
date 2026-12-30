@@ -5135,7 +5135,7 @@
     {
      "id": "c64.chargen",
      "about": "Character ROM",
-     "required": true,
+     "required": false,
      "files": [
       {
        "name": "Character ROM 901225-01",
@@ -115852,7 +115852,7 @@
     {
      "id": "gba.bios",
      "about": "Game Boy Advance BIOS",
-     "required": true,
+     "required": false,
      "files": [
       {
        "name": "gba_bios.bin",
@@ -120598,7 +120598,7 @@
     {
      "id": "loopy.bios",
      "about": "Loopy processor ROM",
-     "required": true,
+     "required": false,
      "files": [
       {
        "name": "hd6437021.lsi302",
@@ -120617,7 +120617,7 @@
     {
      "id": "loopy.sound",
      "about": "Loopy sound ROM",
-     "required": true,
+     "required": false,
      "files": [
       {
        "name": "hn62434fa.lsi352",
