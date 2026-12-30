@@ -56,9 +56,6 @@ SHA-1.
 | Dick Smith Super-80 | MAME's list `super80_quik` (283 programs) | the tapes and disks are here; this list is newer than the collections on the Internet Archive |
 | Bandai Pippin: *L-Zone* | the Pippin disc | the one that circulates is the Windows version of 1993, which the console refuses |
 
-bitsavers.org refuses scripts, but its mirror doesn't: https://ftp.mirrorservice.org/sites/www.bitsavers.org/. Look there
-before asking for one of its files. (Its DIAB folder, with the ABC 1600's disks, was fetched on 28 December 2026.)
-
 ## Documents
 
 | Machine | What |

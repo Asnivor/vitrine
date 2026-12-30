@@ -89,5 +89,4 @@ In the issue tracker, under [`core: geneve`](https://github.com/Asnivor/vitrine/
   the gate array were ported from these; `THIRD-PARTY-NOTICES.md`.
 - Ninerpedia: [wait states](https://ninerpedia.org/wiki/Geneve_wait_state_generation),
   [CRU](https://ninerpedia.org/wiki/Geneve_CRU_definitions), [memory map](https://ninerpedia.org/wiki/Geneve_logical_memory_map).
-- [WHTech's Geneve archive](https://ftp.whtech.com/Geneve/): the systems, programs and manuals.
 - National Semiconductor, *MM58274C*; Texas Instruments, *TMS9995* and *TMS9901* data manuals; Yamaha, *V9938 Technical Data Book*.

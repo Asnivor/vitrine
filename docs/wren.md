@@ -7,7 +7,7 @@ programs on disk.
 ## 1. Status
 
 Written 2026-12-28 from MAME's driver (`misc/wren.cpp`, which works since November 2025), and tried with the real ROMs and
-the eight disks of [mdfs.net](https://mdfs.net/Mirror/Image/WrenCPM/). CP/M Plus starts, lists disks, copies files and
+eight disks. CP/M Plus starts, lists disks, copies files and
 reads them back; the system disk's menu and the Executive Desktop run. The tests are in `src/cores/wren/tests/`, and
 `tests/roms/wren` is our own test ROM.
 

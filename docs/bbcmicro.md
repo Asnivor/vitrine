@@ -365,7 +365,6 @@ Procedural, in `shaders/bezel.frag.hlsl` like the others.
 - [The BBC lives! FAQ (ROMs)](http://archive.retro-kit.co.uk/bbc.nvg.org/faq.php3.html)
 - [BeebEm help: ROMs](https://acorn.huininga.nl/pub/software/BeebEm/BeebEm-4.14.68000-20160619/Help/roms.html)
 - [stardot: b2](https://stardot.org.uk/forums/viewtopic.php?t=13081)
-- [TOSEC BBC Micro complete set](https://archive.org/details/acorn-bbc-micro-complete-set-tosec)
 
 ## 11. Progress
 

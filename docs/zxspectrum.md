@@ -161,7 +161,7 @@ made Romania's Spectrums from 1985 to 1994, in discrete logic.
 
 `machine/pevm_byte.*`, `Byte`. The Byte (БАЙТ) of Brest's electromechanical works, Belarus, 1989 to 1995: a 48K in discrete
 logic with a synthesizer, Cyrillic and a keyboard of its own. The synthesizer's place and the PROMs come from MAME; the
-rest from the board's drawing, the dumps of its PROMs and the pages of [zxbyte.ru](https://zxbyte.ru).
+rest from the board's drawing, the dumps of its PROMs and the pages of zxbyte.ru.
 
 - **Timing**: 312 lines of 224 T-states. The interrupt is on line 248 of the picture's count and lasts 33 T-states. The
   processor's clock stops for &4000-&7FFF as a 48K's does, in the same rhythm of eight, and also on every eighth line of

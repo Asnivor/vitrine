@@ -83,9 +83,8 @@ and branches is taken for such a disk, as MAME does.
 
 - [MAME's swtpc.cpp](https://github.com/mamedev/mame/blob/master/src/mame/swtpc/swtpc.cpp) and the SS-50 cards'
   `dc5.cpp` (BSD-3-Clause, 68bit), and `swtpc09.cpp` and `swtpc09_m.cpp`, partly ported: see `THIRD-PARTY-NOTICES.md`.
-- The DC-4's schematic, and FLEX's own disk driver (`DISK2.0.TXT`), both at deramp.com.
-- [Michael Holley's SWTPC pages](https://deramp.com/swtpc.com/) and the
-  [FLEX disk images](https://deramp.com/downloads/swtpc/software/FLEX/) kept at deramp.com.
+- The DC-4's schematic, and FLEX's own disk driver (`DISK2.0.TXT`).
+- [Michael Holley's SWTPC pages](https://deramp.com/swtpc.com/).
 
 ## Open items
 

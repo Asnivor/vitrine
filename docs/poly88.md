@@ -35,7 +35,7 @@ The interrupts are restarts, the lowest first: RST 4 the 8251, RST 5 the keyboar
 is a plain ASCII one (`AsciiKeyboard`); its capitals lock is down, as the monitor and the BASICs want capitals.
 
 **The cassette.** A tape is a `.cas` file: the characters as the 8251 would have had them from the interface, sync
-bytes and all, which is how the tapes at deramp.com are kept. It turns while the 8251's receiver is on and gives one
+bytes and all, which is how the tapes in circulation are kept. It turns while the 8251's receiver is on and gives one
 character in each character's time: eleven bits at 300 baud in "byte" mode, eight at 2400 in "Polyphase". The same file
 loads in either mode, since the two differ in how the bits are recorded and not in what they say. If the program hasn't
 taken a character when the next is due, the tape waits (a real one would have lost it). The 8251 is modelled as far as
@@ -59,7 +59,7 @@ Disks are `.pm` images (`.pms` for the PolyLetter's), the 350 sectors in order, 
 by itself, to Exec's `$` or to the disk's own program (`INITIAL`). `L` lists drive 1, `L <2<` drive 2; `BASIC` starts
 BASIC, where `LOAD,<2<NAME` loads from drive 2 and `SAVE,NAME` saves.
 
-Found with the disks at [deramp.com](https://deramp.com/polymorphic-computers/):
+Found with the disks:
 - `SYSTEM.PM`, `SOURCE.PM` and `sm36src.pm` have 500 to 1,000 sectors, for the drives of Bob Bybee's emulator. The real
   ones hold 350, so they are refused with that reason. `EXEC961.PM` is a system disk of the same time that fits.
 - *Startrek* on `GAMES4D1.PM` stops with "I can't find that line": the copy in the directory ends with the disk, at line
@@ -83,7 +83,7 @@ which is the same ROM as the Aamber Pegasus's.
 
 ## Tests
 
-- `src/cores/poly88/tests/poly88_tests.cpp` (local ROMs and deramp's tapes): the front panel, Tiny BASIC, a tape listed
+- `src/cores/poly88/tests/poly88_tests.cpp` (local ROMs and tapes): the front panel, Tiny BASIC, a tape listed
   by the monitor, BASIC loaded from its tape by the shelf's script. For the Poly-8813: Exec and BASIC from disk, a program
   saved and loaded again, a state loaded in the middle of reading, and (`[.slow]`) the Confidence Disk.
 - `tests/roms/poly88/`: our own monitor and characters; it reports the RAM cards, the board's RAM, the 8251's status
@@ -94,8 +94,7 @@ which is the same ROM as the Aamber Pegasus's.
 
 MAME's `poly88.cpp`, `poly88_m.cpp` and `polyvti.cpp` (BSD-3-Clause) for the map, the ports and the picture; the
 monitor's own code for what it expects of the tape, and the disk ROMs' for the disk controller; PolyMorphic's *System
-Programmer's Guide* and *Confidence Test* manuals; [deramp.com](https://deramp.com/downloads/polymorphic/) for the
-tapes.
+Programmer's Guide* and *Confidence Test* manuals.
 
 ## Open items
 

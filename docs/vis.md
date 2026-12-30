@@ -12,7 +12,7 @@ drive, an infra-red hand control and Microsoft's Modular Windows in 1M of ROM. A
 
 ## The machine
 
-Tandy's block diagram of the production machine (B000492, "Project 513", October 1992, on [tandyvis.com](https://tandyvis.com/dev)) says what is in it:
+Tandy's block diagram of the production machine (B000492, "Project 513", October 1992, on tandyvis.com) says what is in it:
 
 | Part | What | Here |
 |---|---|---|

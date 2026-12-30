@@ -72,9 +72,7 @@ socket, and the motor's delay of 1.68 seconds.
 - [SAMS' drawings of the MBC-55x](https://archive.org/details/sams-computerfacts-sanyo-mbc-55x-schematics-only)
 - [Sanyo's user's guide, November 1983](https://archive.org/details/SanyoMBC550SeriesUsersGuideNovember1983)
 - [MAME's `mbc55x.cpp`](https://github.com/mamedev/mame/blob/master/src/mame/sanyo/mbc55x.cpp)
-- [Rick Companje's page on the machine](https://companje.nl/sanyo), with flux dumps and his demonstrations
-- [Disks](https://archive.org/details/mbc-550-software-disks), and
-  [Time Bandit 1.1](https://archive.org/details/time-bandit-1.1-for-sanyo-mbc-55x)
+- Rick Companje's page on the machine
 
 The ROM, `mbc55x.rom-1.20`, is Sanyo's and isn't shipped.
 

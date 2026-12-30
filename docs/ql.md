@@ -236,7 +236,7 @@ The version MT.INF returns: JS 1.10, JM 1.03, AH 1.02, TB 1.03, Minerva 1.89, JS
 MGE 1E13, EFP 1.13.
 
 The French, Swedish and Finnish ones are whole images of 48K from
-[Dilwyn Jones's QL pages](https://sinclairql.net/djw/qlrom/index.html). Their keys' letters in the core are what the key
+Dilwyn Jones's QL pages. Their keys' letters in the core are what the key
 tables in these ROMs (from $B555) give; no photograph of the keyboards was found.
 
 The Thor's ROMs are 4.10 (`ceac6e3de5e83236b7f218ffabbb8ca1cdebc87a`), 4.21 (`c486dc980c9f95d834b765afb11363cd42833d0e`)

@@ -57,8 +57,7 @@ The sector's number is 15 from the middle of the last sector until the next begi
 
 ## 4. Firmware
 
-The boot PROM, `advantage.rom_b` (required) or `advantage.rom_a`, 4K each ([`firmware.md`](firmware.md)). Both come from
-[nsci-advantageroms](https://github.com/k0x2e/nsci-advantageroms). Revision B first tries by itself to start a disk of
+The boot PROM, `advantage.rom_b` (required) or `advantage.rom_a`, 4K each ([`firmware.md`](firmware.md)). Revision B first tries by itself to start a disk of
 another kind, whose second byte is 76h; none of the known ones is.
 
 ## Open items

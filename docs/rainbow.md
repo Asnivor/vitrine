@@ -87,9 +87,8 @@ test told three things that the Programmer's Guide has otherwise or leaves out:
 - [MAME's rainbow.cpp](https://github.com/mamedev/mame/blob/master/src/mame/dec/rainbow.cpp) and
   [vtvideo.cpp](https://github.com/mamedev/mame/blob/master/src/mame/dec/vtvideo.cpp), partly ported (see
   `THIRD-PARTY-NOTICES.md`).
-- [bsdimp's rainbow100](https://github.com/bsdimp/rainbow100): WUTIL 3.2 and Windows, with its
+- bsdimp's rainbow100: WUTIL 3.2 and Windows, with its
   [story](https://bsdimp.blogspot.com/2017/05/rainbow-100-windows-10-disks-redux.html).
-- [Venix for the Rainbow](https://archive.org/details/dec-rainbow-venix-software).
 
 ## Open items
 

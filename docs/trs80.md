@@ -218,7 +218,7 @@ drives and a second memory map with an 80 x 25 picture, for CP/M. Its ROM is the
 Not modelled: the snow without the deglitcher, the second cassette, the UART, 8-inch drives and the interrupt that some
 keyboards make. TAB and DEL are taken to be a second right arrow and the underscore; the blank key by the 1 is left out.
 
-Sources: [Fred Jan Kraan's CT-80 pages](https://electrickery.nl/comp/aster/) (the boards, ports, maps and ROMs), the boot
+Sources: Fred Jan Kraan's CT-80 pages (the boards, ports, maps and ROMs), the boot
 ROM and CP/M's BIOS themselves, and HomeComputerMuseum's photographs for the keyboard.
 
 ## The Lobo MAX-80

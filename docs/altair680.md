@@ -34,8 +34,7 @@ Tried and working:
 
 - [MAME's mits680b.cpp](https://github.com/mamedev/mame/blob/master/src/mame/mits/mits680b.cpp) (BSD-3-Clause,
   Miodrag Milanovic and Robbbert), from which the memory map and the clock are: see `THIRD-PARTY-NOTICES.md`.
-- [The Altair 680's software at deramp.com](https://deramp.com/downloads/altair/software/altair_680/): BASIC, its
-  manual, VTL-2 and more.
+- The manual of the Altair 680's BASIC.
 
 ## Open items
 

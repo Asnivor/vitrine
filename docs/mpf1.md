@@ -73,6 +73,6 @@ In the issue tracker, under [`core: mpf1`](https://github.com/Asnivor/vitrine/is
 
 ## 10. References
 
-- The User's Manual, the PRT-MPF and SSB-MPF manuals and the annotated ROMs at [electrickery.nl](https://electrickery.nl/comp/mpf1/).
+- The User's Manual, the PRT-MPF and SSB-MPF manuals and the annotated ROMs.
 - MAME `src/mame/multitech/mpf1.cpp` and `src/devices/bus/multitech/mpf1` (BSD-3-Clause, Wilbert Pol, Curt Coder, Nigel Barnes): the ports, the
   keys and the boards' addresses follow it, with its notice.

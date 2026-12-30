@@ -64,7 +64,7 @@ are Bit Corporation's and aren't shipped.
 ## 6. Sources
 
 Bit Corporation's circuit diagrams and Operation Manual (1984), as kept with technical notes and programs by
-[b3rendsh](https://github.com/b3rendsh/bit90); the machine's ROMs; MAME's `src/mame/coleco/coleco.cpp`; a photograph for the
+b3rendsh; the machine's ROMs; MAME's `src/mame/coleco/coleco.cpp`; a photograph for the
 keyboard.
 
 ## Open items
