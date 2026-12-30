@@ -13,6 +13,7 @@ namespace vitrine::devices {
 
 template <class Link>
 void Sh7604<Link>::power_on(std::int64_t time) {
+  waits_ = false;
   this->clear_program();
   cache_.power_on();
   time_ = time;
@@ -22,6 +23,8 @@ void Sh7604<Link>::power_on(std::int64_t time) {
 template <class Link>
 void Sh7604<Link>::reset(std::int64_t time) {
   constexpr int kClocks = 5;
+  waits_ = back_ = false;
+  anchor_ = kNowhere;
   time_ = std::max(time_, time) + kClocks;
   written_ = multiplier_ready_ = dma_time_ = time_;
   vbr_ = 0;
@@ -79,6 +82,7 @@ std::uint32_t Sh7604<Link>::read(std::uint32_t address) {
   case 1:
     return read_outside<kBytes>(address);
   case 2: // a read does it too
+    ++deeds_;
     cache_.purge(address);
     return 0;
   case 3:
@@ -95,6 +99,7 @@ std::uint32_t Sh7604<Link>::read(std::uint32_t address) {
 template <class Link>
 template <int kBytes>
 void Sh7604<Link>::write(std::uint32_t address, std::uint32_t value) {
+  ++deeds_;
   if constexpr (kBytes > 1) {
     if ((address & (kBytes - 1)) != 0) {
       fault_ = true;
@@ -135,6 +140,7 @@ void Sh7604<Link>::write(std::uint32_t address, std::uint32_t value) {
 template <class Link>
 template <int kBytes>
 std::uint32_t Sh7604<Link>::read_inside(std::uint32_t address) {
+  ++deeds_;
   const std::uint32_t offset = address & 0x1FF;
   if (address < 0xFFFFFE00U) {
     return 0;
@@ -515,6 +521,17 @@ void Sh7604<Link>::step() {
     time_ += kNap;
     return;
   }
+  execute_next();
+  if (back_) {
+    back_ = false;
+    if (looks_) {
+      look_at_loop();
+    }
+  }
+}
+
+template <class Link>
+void Sh7604<Link>::execute_next() {
   const std::uint32_t at = pc_;
   if ((at & 1) != 0) {
     pc_ &= ~1U;
@@ -529,6 +546,117 @@ void Sh7604<Link>::step() {
     fault_ = false;
     raise(kAddressError, pc_);
   }
+}
+
+// The program has gone back to an earlier instruction.
+template <class Link>
+void Sh7604<Link>::look_at_loop() {
+  if (deeds_ != anchor_deeds_) { // the first round of what may be a loop
+    inner_ = kNowhere;
+  } else if (pc_ == inner_) {
+    return;
+  } else if (pc_ == anchor_) {
+    const auto period = static_cast<std::size_t>(time_ - std::exchange(anchor_time_, time_));
+    const Round now = round();
+    const bool same = now == anchor_round_;
+    counter_ = same ? kNoCounter : counter_here();
+    if (same || counter_ != kNoCounter) {
+      anchor_round_ = now;
+      if (period <= kLongestRound) {
+        period_ = period;
+        set_aside();
+      }
+      return;
+    }
+    inner_ = pc_; // it counts, or waits for a sum: what is round it may be the loop
+    anchor_ = kNowhere;
+    return;
+  }
+  anchor_ = pc_;
+  anchor_deeds_ = deeds_;
+  anchor_time_ = time_;
+  anchor_round_ = round();
+}
+
+// One round more, to see where its instructions end; then the time goes back to where it began.
+template <class Link>
+void Sh7604<Link>::set_aside() {
+  const auto period = static_cast<std::int64_t>(period_);
+  constexpr std::uint32_t kFew = 6; // rounds that aren't worth it
+  if (counter_ != kNoCounter && r_[counter_] < kFew) {
+    return;
+  }
+  if (dma_on_ || shielded_ || level_ > mask_ || time_ + period >= attention_ || time_ < multiplier_ready_) {
+    return;
+  }
+  const std::int64_t began = time_, ready = multiplier_ready_;
+  const std::uint8_t mask = mask_;
+  std::size_t clock = 0;
+  bool same = true;
+  while (time_ < began + period) {
+    execute_next();
+    back_ = false;
+    const auto end = static_cast<std::size_t>(time_ - began);
+    if (end > period_ || shielded_ || mask_ != mask || asleep_) {
+      same = false;
+      break;
+    }
+    for (; clock <= end; ++clock) {
+      ends_[clock] = static_cast<std::uint16_t>(end);
+    }
+  }
+  Round after = round();
+  if (counter_ != kNoCounter) {
+    ++after.r[counter_];
+  }
+  if (!same || time_ < multiplier_ready_ || deeds_ != anchor_deeds_ || pc_ != anchor_ || after != anchor_round_) {
+    anchor_ = kNowhere; // executed all the same: the time stays
+    return;
+  }
+  r_ = after.r;
+  last_ = counter_ == kNoCounter ? std::numeric_limits<std::int64_t>::max()
+                                 : began + period * static_cast<std::int64_t>(r_[counter_] - 1);
+  ends_[0] = 0;
+  time_ = began;
+  multiplier_ready_ = ready;
+  began_ = began;
+  waits_ = true;
+}
+
+template <class Link>
+bool Sh7604<Link>::wait_until(std::int64_t end) {
+  if (end > std::min(attention_, last_) || level_ > mask_) {
+    wake();
+    return false;
+  }
+  if (end <= time_) {
+    return true;
+  }
+  std::int64_t clocks = end - began_;
+  if (const auto period = static_cast<std::int64_t>(period_); clocks >= period) {
+    const std::int64_t whole = clocks < 2 * period ? period : clocks - clocks % period;
+    began_ += whole;
+    clocks -= whole;
+    if (counter_ != kNoCounter) {
+      r_[counter_] -= static_cast<std::uint32_t>(whole / period);
+    }
+  }
+  time_ = began_ + ends_[static_cast<std::size_t>(clocks)];
+  return true;
+}
+
+template <class Link>
+void Sh7604<Link>::wake() {
+  if (!waits_) {
+    return;
+  }
+  waits_ = false;
+  anchor_ = kNowhere;
+  const std::int64_t now = time_;
+  for (time_ = began_; time_ < now;) {
+    execute_next();
+  }
+  back_ = false;
 }
 
 template <class Link>
@@ -592,6 +720,8 @@ void Sh7604<Link>::spend(ShCost cost) {
 
 template <class Link>
 void Sh7604<Link>::sync_state(emu::StateArchive& archive) {
+  wake();
+  anchor_ = kNowhere;
   archive.section("sh7604", 1, [&] {
     archive.sync("time", time_);
     archive.sync("written", written_);

@@ -245,6 +245,8 @@ public:
       now_ = std::max(now_, limit_);
       run_devices();
     }
+    master_.wake();
+    slave_.wake();
     polled_ = manager_.polled();
     return end_frame(flags, frame_cycle_);
   }
@@ -491,32 +493,41 @@ private:
   // A chip has been told to do its work, which may be done before the others look up again.
   void plan() { limit_ = std::min(limit_, next_event()); }
 
-  void run_master() {
-    debug_.instruction(master_.next(), false);
-    master_.step();
+  // One processor, until `end` or until the devices are due.
+  template <bool kMaster>
+  void run_processor(std::int64_t end) {
+    auto& cpu = kMaster ? master_ : slave_;
+    while (cpu.time() < std::min(limit_, end)) {
+      if (cpu.waits() && cpu.wait_until(std::min(limit_, end))) {
+        return;
+      }
+      if constexpr (kMaster) {
+        debug_.instruction(cpu.next(), false);
+      }
+      cpu.step();
+    }
   }
   void run_processors() {
     constexpr int kLead = 16; // less than any way from one to the other takes
+    if (debug_.watching() == skips_waiting_) { // a debugger wants to see each instruction
+      skips_waiting_ = !skips_waiting_;
+      master_.look_for_waiting(skips_waiting_);
+      slave_.look_for_waiting(skips_waiting_);
+    }
     while (slave_on_) {
       if (slave_.time() < master_.time()) {
         if (slave_.time() >= limit_) {
           return;
         }
-        for (const std::int64_t end = master_.time() + kLead; slave_.time() < std::min(limit_, end);) {
-          slave_.step();
-        }
+        run_processor<false>(master_.time() + kLead);
       } else {
         if (master_.time() >= limit_) {
           return;
         }
-        for (const std::int64_t end = slave_.time() + kLead; master_.time() < std::min(limit_, end);) {
-          run_master();
-        }
+        run_processor<true>(slave_.time() + kLead);
       }
     }
-    while (master_.time() < limit_) {
-      run_master();
-    }
+    run_processor<true>(limit_);
   }
   void run_devices() {
     vdp2_.run_to(now_);
@@ -1032,6 +1043,7 @@ private:
   std::int64_t sounded_ = 0; // how much of it the sound has done
   std::int32_t second_ = 0;
   bool slave_on_ = false;
+  bool skips_waiting_ = false; // of the two processors, in loops that wait for an interrupt
   bool sound_calls_ = false;
   std::uint8_t vector_ = 0;
   std::array<std::int32_t, 2> output_{};
