@@ -66,7 +66,7 @@ int max_boot_frames(std::string_view model) {
     return 700;
   }
   if (model == "B256" || model == "CBM620" || model == "CBM720") {
-    return 460;
+    return 500;
   }
   return 280;
 }
@@ -477,4 +477,26 @@ TEST_CASE("CBM-II state round-trips with a disk mounted (local)", "[cbm2]") {
   core->load_state(saved);
   CHECK(core->save_state() == saved);
   CHECK(core->dump_state_text() == text);
+}
+
+// Commodore's own test of the low-profile board. It counts the CPU's cycles between two of the 6526's timer interrupts,
+// so the memory's refresh has to be there, and compares the 6509's bank register with 0Fh.
+TEST_CASE("CBM-II Burn-in finds nothing wrong with the B128 (local)", "[cbm2]") {
+  auto files = read_disk_files("cbm2_flop/cbm2_flop/burnin.zip");
+  REQUIRE_FALSE(files.empty());
+  auto core = session(settings("B128"));
+  boot(*core, "B128");
+  core->insert_media(0, std::move(files[0].data), files[0].name, files[0].path);
+  type_text(*core, "DLOAD\"*\"");
+  press(*core, "Return");
+  REQUIRE(wait_for(*core, 80, "READY.", 600));
+  run(*core, 200);
+  type_text(*core, "RUN");
+  press(*core, "Return");
+  REQUIRE(wait_for(*core, 80, "CYCLES: 1", 5000));
+  const auto text = screen(*core, 80);
+  INFO(text);
+  CHECK(text.find("OK") != std::string::npos);
+  CHECK(text.find("BAD") == std::string::npos);
+  CHECK(text.find(" 0 A") == std::string::npos); // the line that tells where a byte was wrong
 }

@@ -75,13 +75,13 @@ TEST_CASE("6509: bank registers reset to 0x0F, read back and select the memory b
   link.memory[b5 + base + 13] = 0xA6;  // LDX $00
   link.memory[b5 + base + 14] = 0x00;
   cpu.jump(static_cast<std::uint16_t>(base + 7), 0xA9);
-  for (int i = 0; i < 40 && cpu.X != 0xF5; ++i) {
+  for (int i = 0; i < 40 && cpu.X != 0x05; ++i) {
     cpu.tick();
   }
   CHECK(cpu.bank_y() == 0x03);
   CHECK(cpu.bank_i() == 0x05);
-  CHECK(cpu.A == 0xF3);
-  CHECK(cpu.X == 0xF5);
+  CHECK(cpu.A == 0x03);
+  CHECK(cpu.X == 0x05);
 }
 
 TEST_CASE("6509: LDA/STA (zp),Y read and write bank_y, other opcodes bank_i", "[m6509]") {

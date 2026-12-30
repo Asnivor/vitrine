@@ -119,5 +119,6 @@ Neither touches anything but RAM on the BBC.
 (execution bank) and `$0001` (bank for the `(zp),Y` loads and stores, `$B1`/`$91`), selecting one of 16
 64 KiB banks on a 20-bit bus. Its Link type provides `read20(std::uint32_t)` and
 `write20(std::uint32_t, std::uint8_t)` instead of the 16-bit `read`/`write`; ordinary cores' Links are
-unchanged. The bank registers reset to `$0F`. The implementation follows MAME's `m6509.cpp` and its
+unchanged. The bank registers reset to `$0F` and read with zeros above
+their four bits. The implementation follows MAME's `m6509.cpp` and its
 opcode list (`om6509.lst`/`dm6509.lst`); tests are in `tests/m6509_tests.cpp` (`[m6509]`).

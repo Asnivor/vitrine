@@ -647,9 +647,9 @@ private:
       if ((pins_ & M6502_RW) != 0) {
         std::uint8_t data = link_.read20(physical);
         if (address == 0x0000) {
-          data = static_cast<std::uint8_t>(bank_i_ | 0xF0);  // the upper four bits read as 1 (MAME's m6509)
+          data = bank_i_;  // the upper four bits read as 0: Commodore's Burn-in compares with $0F
         } else if (address == 0x0001) {
-          data = static_cast<std::uint8_t>(bank_y_ | 0xF0);
+          data = bank_y_;
         }
         pins_ = (pins_ & ~0xFF0000ULL) | (static_cast<std::uint64_t>(data) << 16);
         return;

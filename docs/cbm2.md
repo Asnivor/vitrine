@@ -213,7 +213,10 @@ entry, run `DIRECTORY` on B128 and P500, and load and run `VIEW BAM` from `1001t
   port. A datasette wired to the shared deck was built and tried on a branch (`cp/fl-cbm2`) and left unmerged, as
   no software here would use it.
 - **6509:** the two banked opcodes follow MAME's cycle counts and bank-Y rule; the undocumented opcodes
-  inherit the NMOS 6502 model. The 6502/6509's RDY behaviour is not exercised on the B series.
+  inherit the NMOS 6502 model. The bank registers read with zeros above their four bits.
+- **Memory refresh** (the B series): RDY holds the CPU for one cycle at the first instruction to begin when 20 cycles
+  have gone by since the last one, as in MAME's `cbm2.cpp`. Commodore's Burn-in measures it against the 6526's timers
+  and passes every chip. The P500 has none: its VIC-II refreshes the memory.
 
 ## Open items
 
