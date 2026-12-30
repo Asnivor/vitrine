@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <numeric>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -197,12 +198,20 @@ TEST_CASE("Mega-CD: a disc of another region is told of", "[megacd]") {
     machine.insert("cdrom", image, "disc.iso");
     return machine.told();
   };
-  CHECK(told("megacd", disc(0x057A, 'U')).find("American") != std::string::npos);
-  CHECK(told("segacd", disc(0x057A, 'U')).empty());
-  CHECK(told("segacd", disc(0x0564, 'E')).find("European") != std::string::npos);
-  CHECK(told("megacd", disc(0x0564, 'E')).empty());
-  CHECK(told("segacd", disc(0, 'J')).find("Japanese") != std::string::npos);
-  CHECK(told("megacd_jp", disc(0, 'J')).empty());
+  struct Case {
+    const char* model;
+    std::uint16_t jump;
+    char region;
+    const char* wanted; // nothing where the disc starts
+  };
+  for (const Case& one : {Case{"megacd", 0x057A, 'U', "American"}, Case{"segacd", 0x057A, 'U', ""},
+                          Case{"segacd", 0x0564, 'E', "European"}, Case{"megacd", 0x0564, 'E', ""},
+                          Case{"segacd", 0, 'J', "Japanese"}, Case{"megacd_jp", 0, 'J', ""}}) {
+    INFO(one.model << " " << one.region);
+    const std::string message = told(one.model, disc(one.jump, one.region)); // (skips without the boot ROM)
+    CHECK(message.empty() == std::string_view(one.wanted).empty());
+    CHECK(message.find(one.wanted) != std::string::npos);
+  }
 }
 
 TEST_CASE("Mega-CD: the backup RAM comes formatted", "[megacd]") {
