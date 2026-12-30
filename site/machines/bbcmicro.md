@@ -16,3 +16,5 @@ Start with the Model B, which is what most games were written for. The Master 12
 ## Disc images
 
 An `.ssd` file is a single-sided disc and a `.dsd` is a double-sided one. The `.adf` and `.adl` types are for the ADFS filing system, which is built into the Master. If a protected disc doesn't work, change **Disc interface** to Acorn 8271. That was the original disc controller, and some protection schemes only work with it.
+
+Many games were copied to disc for Watford Electronics' disc system and stop with "Bad command" on Acorn's. When you start such a game from the game list or by dropping its file, Vitrine fits Watford's for you. Otherwise choose **Model B with Watford's disc system**. It needs Watford's ROM.

@@ -556,6 +556,13 @@ colours of modes 2 and 7, three tones and every key.
   - Torch's C-series (a BBC in a case of its own with this card) has no preset: no free photograph of one was found, and
     its own ROMs weren't looked at.
 
+### 2026-12-30: discs for Watford's DFS
+
+`*MLOAD` and `*MRUN`, which load a program through a buffer to where the DFS keeps its own memory, are commands of Watford's DFS alone.
+93 of TOSEC's 4,319 disc images use them (*Eagle*, *Boxer*, *Centipede*, *Frogger* and others) and stop with "Bad command" on Acorn's.
+The game shelf looks for the commands in the image and starts such a disc with the preset `b-watford`. Computer Concepts' *Snake*
+(the copy named CSNAKE) wants that interface too but doesn't say so: choose it by hand, or use TOSEC's other copy.
+
 ### Open items
 
 In the issue tracker, under [`core: bbcmicro`](https://github.com/Asnivor/vitrine/issues?q=is%3Aissue+label%3A%22core%3A+bbcmicro%22).

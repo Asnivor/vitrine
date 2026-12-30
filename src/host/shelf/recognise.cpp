@@ -2321,6 +2321,23 @@ std::string fm11_preset(std::string_view ext, std::span<const std::uint8_t> star
   return std::string(intel ? "ex" : "ad2") + (small ? "-2d" : "");
 }
 
+// Whether a BBC Micro disc uses *MLOAD or *MRUN, which only Watford's DFS has: load, and run, through a buffer, for a
+// program whose place in memory is the disc system's own.
+bool wants_watford(std::span<const std::uint8_t> disc) {
+  for (auto at = std::ranges::find(disc, '*'); at != disc.end(); at = std::find(at + 1, disc.end(), '*')) {
+    std::string command;
+    for (auto c = at + 1; c != disc.end() && command.size() < 6 && (*c != ' ' || command.empty()); ++c) {
+      if (*c != ' ') {
+        command += static_cast<char>(*c >= 'a' && *c <= 'z' ? *c - 32 : *c);
+      }
+    }
+    if (command.starts_with("MLOAD") || command.starts_with("MRUN")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // All of a file, for what its first bytes don't tell. Empty if it can't be read.
 std::vector<std::uint8_t> whole_file(const std::filesystem::path& path) {
   std::ifstream file(path, std::ios::binary);
@@ -2638,6 +2655,10 @@ std::string preset_for(std::string_view core, std::string_view name, std::string
   }
   if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") && devices::is_torch_cpn_disc(start)) {
     return "b-torch";
+  }
+  if (core == "bbcmicro" && (ext == "ssd" || ext == "dsd") &&
+      wants_watford(size <= start.size() ? std::vector(start.begin(), start.end()) : whole_file(path, name))) {
+    return "b-watford";
   }
   if (core == "zxspectrum") {
     if (ext == "dsk") {

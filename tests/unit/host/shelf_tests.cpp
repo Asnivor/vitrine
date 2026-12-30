@@ -363,7 +363,15 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(fm11(0x20, 0x20).core == "fm11");
   CHECK(fm11(0x20, 0x20).preset == "ad2");
   CHECK(fm11(0x00, 0xEB).preset == "ex-2d");
-  // a Z80NE's disk by the first instructions of its system, which a DMK has twice over
+  // a BBC Micro disc that uses the commands of Watford's DFS
+  const auto bbc = [](std::string_view program) {
+    std::vector<std::uint8_t> disc(2560);
+    std::ranges::copy(program, disc.begin() + 0x200);
+    return host::preset_of("bbcmicro", "a.ssd", "a.ssd", disc, disc.size());
+  };
+  CHECK(bbc("*KEY0 * MLOAD \"GAME\"|M") == "b-watford");
+  CHECK(bbc("*mrun CLASSIC\r") == "b-watford");
+  CHECK(bbc("*KEY0 PAGE=&E00|MRUN|M") == "");
   // an Orion-128 disk with a system that monitor 3.5 starts, by the first sector's code or name
   const auto orion = [](std::vector<std::uint8_t> code, std::string_view system) {
     std::vector<std::uint8_t> disk(819200);
@@ -376,6 +384,7 @@ TEST_CASE("The shelf knows the smaller machines, by their folders and their file
   CHECK(orion({0x31, 0x00, 0x01}, "OS-DOS 60K") == "z80-card-2-disk");
   CHECK(orion({0x21, 0x00, 0xCB}, "") == "z80-card-2-disk");
   CHECK(orion({0x31, 0x00, 0x01}, "") == "");
+  // a Z80NE's disk by the first instructions of its system, which a DMK has twice over
   const auto z80ne = [](std::vector<std::uint8_t> code) {
     std::vector<std::uint8_t> image(0x1000);
     image[1] = 40;
