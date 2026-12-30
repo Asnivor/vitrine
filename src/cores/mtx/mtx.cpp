@@ -127,6 +127,8 @@ const SettingsSchema& sync_schema_instance() {
                "A Silicon Disc: a RAM disc on ports &50-&53 (Memotech's, for CP/M's drive F:), of 512K or 8M, empty "
                "(formatted) at power-on. Its contents are part of the machine's state.",
                "None", {{"None", "None"}, {"512K", "512K"}, {"8M", "8M"}});
+    s.add_enum("silicon_discs", "Silicon Discs", "How many Silicon Discs of that size: the second is at ports &54-&57, and so on.",
+               "1", {{"1", "One"}, {"2", "Two"}, {"3", "Three"}, {"4", "Four"}});
     s.add_bool("printer", "Printer",
                "A printer on the parallel port, printing to a file (the GUI keeps each print job in userdata/printer). "
                "Without it the port reads as out of paper.",
@@ -302,7 +304,9 @@ public:
     printer_fitted_ = sync.get_bool("printer");
     if (const auto& sd = sync.get_string("silicon_disc"); sd != "None") {
       // filled with &E5: an empty CP/M directory, as if formatted (its RAM is new at power-on: no utility needed)
-      sidisc_.assign(sd == "8M" ? 8u << 20 : 512u << 10, 0xE5);
+      sidisc_ptr_.assign(static_cast<std::size_t>(sync.get_string("silicon_discs").front() - '0'), 0);
+      sidisc_size_ = sd == "8M" ? 8u << 20 : 512u << 10;
+      sidisc_.assign(sidisc_ptr_.size() * sidisc_size_, 0xE5);
     }
     printed_.reserve(kPrintedRoom);
     serial_sent_.reserve(kSerialRoom);
@@ -545,7 +549,10 @@ public:
       }
       if (!sidisc_.empty()) {
         ar.section("silicon_disc", 1, [&] {
-          ar.sync("ptr", sidisc_ptr_);
+          ar.sync("ptr", sidisc_ptr_.front());
+          if (sidisc_ptr_.size() > 1) {
+            ar.sync_array("ptrs", std::span(sidisc_ptr_).subspan(1));
+          }
           ar.sync_array("data", std::span(sidisc_));
         });
       }
@@ -650,29 +657,10 @@ public:
         return v;
       }
       return 0xFF;
-    case 0x50:
-    case 0x51:
-    case 0x52:
-    case 0x53:
-      if (!sidisc_.empty()) {
-        // the Silicon Disc: the sector's address (128-byte sectors) reads back; &53 the data, stepping on
-        switch (port & 3) {
-        case 0:
-          return static_cast<std::uint8_t>(sidisc_ptr_ >> 7);
-        case 1:
-          return static_cast<std::uint8_t>(sidisc_ptr_ >> 15);
-        case 2:
-          return 0xFF;
-        default: {
-          if (sidisc_ptr_ >= sidisc_.size()) {
-            sidisc_ptr_ = 0;
-          }
-          return sidisc_[sidisc_ptr_++];
-        }
-        }
-      }
-      return 0xFF;
     default: {
+      if (const auto unit = silicon_unit(port); unit < sidisc_ptr_.size()) {
+        return read_silicon(unit, port & 3);
+      }
       std::uint8_t v = 0xFF;
       if (cfx_ && cfx_->read(port & 0xFF, v)) {
         return v;
@@ -751,31 +739,11 @@ public:
         next_sync_ = t;
       }
       return;
-    case 0x50:
-    case 0x51:
-    case 0x53:
-      if (!sidisc_.empty()) {
-        // setting either byte of the sector's address starts at the sector's first byte (MEMU's reading)
-        switch (port & 3) {
-        case 0:
-          sidisc_ptr_ = (sidisc_ptr_ & ~0x7FFFu) | (static_cast<std::uint32_t>(v) << 7);
-          break;
-        case 1:
-          sidisc_ptr_ = (sidisc_ptr_ & ~0x7F807Fu) | (static_cast<std::uint32_t>(v) << 15);
-          break;
-        default:
-          if (sidisc_ptr_ >= sidisc_.size()) {
-            sidisc_ptr_ = 0;
-          }
-          sidisc_[sidisc_ptr_++] = v;
-          break;
-        }
-        if ((port & 3) != 3) {
-          sidisc_ptr_ &= ~0x7Fu;
-        }
-      }
-      return;
     default:
+      if (const auto unit = silicon_unit(port); unit < sidisc_ptr_.size()) {
+        write_silicon(unit, port & 3, v);
+        return;
+      }
       if (cfx_ && cfx_->write(port & 0xFF, v)) {
         return;
       }
@@ -787,6 +755,52 @@ public:
       }
       return;
     }
+  }
+
+private:
+  // ---- the Silicon Discs, at ports &50 to &5F ----
+
+  // Which one a port belongs to; past the last where it is none's.
+  static std::size_t silicon_unit(std::uint16_t port) {
+    return (port & 0xF0) == 0x50 ? (port >> 2) & 3U : ~std::size_t{0};
+  }
+  std::uint8_t& silicon_byte(std::size_t unit) {
+    auto& at = sidisc_ptr_[unit];
+    if (at >= sidisc_size_) {
+      at = 0;
+    }
+    return sidisc_[unit * sidisc_size_ + at++];
+  }
+  // The sector's address (128-byte sectors) reads back; the last port is the data, stepping on.
+  std::uint8_t read_silicon(std::size_t unit, int port) {
+    switch (port) {
+    case 0:
+      return static_cast<std::uint8_t>(sidisc_ptr_[unit] >> 7);
+    case 1:
+      return static_cast<std::uint8_t>(sidisc_ptr_[unit] >> 15);
+    case 2:
+      return 0xFF;
+    default:
+      return silicon_byte(unit);
+    }
+  }
+  // Setting either byte of the sector's address starts at the sector's first byte (MEMU's reading).
+  void write_silicon(std::size_t unit, int port, std::uint8_t v) {
+    auto& at = sidisc_ptr_[unit];
+    switch (port) {
+    case 0:
+      at = (at & ~0x7FFFu) | (static_cast<std::uint32_t>(v) << 7);
+      break;
+    case 1:
+      at = (at & ~0x7F807Fu) | (static_cast<std::uint32_t>(v) << 15);
+      break;
+    case 2:
+      return;
+    default:
+      silicon_byte(unit) = v;
+      return;
+    }
+    at &= ~0x7Fu;
   }
 
 protected:
@@ -1787,8 +1801,9 @@ private:
   Cpu cpu_;
   Z80Ctc ctc_;
   std::unique_ptr<devices::Z80Dart> dart_;
-  std::vector<std::uint8_t> sidisc_;      // the Silicon Disc's RAM (when fitted)
-  std::uint32_t sidisc_ptr_ = 0;          // (the RS128's)
+  std::vector<std::uint8_t> sidisc_;      // the Silicon Discs' RAM (when fitted), one after the other
+  std::uint32_t sidisc_size_ = 0;         // of each
+  std::vector<std::uint32_t> sidisc_ptr_; // where each is
   std::vector<std::uint8_t> serial_sent_; // what the DART sent this frame (output only, not state)
   static constexpr std::size_t kSerialRoom = 4096;
   Tms9918 vdp_{Tms9918::Model::Tms9929A, 16384};

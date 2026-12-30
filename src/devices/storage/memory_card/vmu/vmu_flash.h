@@ -14,8 +14,9 @@ namespace vitrine::devices {
 constexpr std::size_t kVmuFlashSize = 0x20000;
 
 // What a file for the Dreamcast's Visual Memory is: its whole flash memory, the same with every four bytes turned
-// round (the Nexus card's .dcm), a game by itself (.vms), or a game behind its entry in the directory (.dci).
-enum class VmuFile : std::uint8_t { None, Flash, TurnedFlash, Game, Entry };
+// round (the Nexus card's .dcm), a game by itself (.vms), a game's saved data by itself (.vms
+// too), or a game behind its entry in the directory (.dci).
+enum class VmuFile : std::uint8_t { None, Flash, TurnedFlash, Game, Entry, Data };
 
 // By the contents; `size` is the file's where `data` is only its beginning.
 [[nodiscard]] VmuFile vmu_file(std::span<const std::uint8_t> data, std::uint64_t size);

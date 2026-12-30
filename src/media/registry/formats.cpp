@@ -948,6 +948,8 @@ const auto kFormats = std::to_array<Format>({
              return d.size() == size && is_small_tape("lynxtap", d) ? kContents : kNo; }, "it starts as the machine's ROM writes it"},
     Format{"nascomcas", "CAS (Nascom)", Kind::Tape, "cas", "nascom", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("nascomcas", d) ? kSize : kNo; }, "it has the monitor's blocks"},
+    Format{"nascomtap", "TAP (Nascom BASIC)", Kind::Tape, "tap", "nascom", [](Data d, std::uint64_t size) {
+             return d.size() == size && is_small_tape("nascomtap", d) ? kContents : kNo; }, "its lines lead to each other"},
     Format{"x1tap", "TAP (Sharp X1)", Kind::Tape, "tap", "x1", [](Data d, std::uint64_t size) {
              return d.size() == size && is_small_tape("x1tap", d) ? kSize : kNo; }, "it has the format's own heading"},
     Format{"x07cas", "CAS, K7 (Canon X-07)", Kind::Tape, "cas k7", "x07", [](Data d, std::uint64_t) {
@@ -999,6 +1001,8 @@ const auto kFormats = std::to_array<Format>({
              return starts(d, "VCPS\x01", 0) ? kSignature : kNo; }, kHeader},
     Format{"vms", "Visual Memory game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
              return devices::vmu_file(d, size) == devices::VmuFile::Game ? kContents : kNo; }, "its header holds together"},
+    Format{"vmsdata", "Visual Memory saved game", Kind::Program, "vms", "vmu", [](Data d, std::uint64_t size) {
+             return devices::vmu_file(d, size) == devices::VmuFile::Data ? kSignature : kNo; }, "its sum is right"},
     Format{"dci", "Visual Memory game with its directory entry", Kind::Program, "dci", "vmu",
            [](Data d, std::uint64_t size) {
              return devices::vmu_file(d, size) == devices::VmuFile::Entry ? kContents : kNo; }, kHeader},

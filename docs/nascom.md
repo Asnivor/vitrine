@@ -13,7 +13,7 @@ and provides the `.osk.nascom` keyboard, the CRT picture with border,
 savestates, deterministic runs and the debug services. Since 29 December 2026 it has
 **disk drives** (Lucas Logic's floppy card) with NAS-DOS in ROM, the **Nascom 2 with CP/M**, the
 **Advanced Video Card** with its colours and 80 columns, and the ROMs that went into the board's
-spare sockets. The network card and TOSEC `.tap`/MAME `.chr` files are open items.
+spare sockets. The network card and MAME's `.chr` files are open items.
 
 ## The machines
 
@@ -183,7 +183,7 @@ the period black-and-white TV bezel, or a colour monitor's with the Advanced Vid
 
 ## Media
 
-- Slot `tape` (id `tape`): `.cas`, `.wav`, `.csw`. The slot queue is
+- Slot `tape` (id `tape`): `.cas`, `.tap` (a BASIC program in one block, which becomes what `CSAVE` writes), `.wav`, `.csw`. The slot queue is
   preserved in savestates; `written()` returns a recorded `.csw`, and
   `blank_tape()` is an empty CSW.
 - Slot `snapshot` (id `snapshot`, non-queued): `.nas`.

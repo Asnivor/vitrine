@@ -147,7 +147,7 @@ private:
 
   static void check(std::span<const std::uint8_t> image, const std::string& /*name*/) {
     if (devices::vmu_file(image, image.size()) == devices::VmuFile::None) {
-      throw std::runtime_error("This is neither a game for the Visual Memory (VMS, DCI) nor all of one's memory.");
+      throw std::runtime_error("This is no game or saved game for the Visual Memory (VMS, DCI), nor all of one's memory.");
     }
   }
   static std::vector<std::uint8_t> rom(const CoreCreateParams& params) {

@@ -443,7 +443,7 @@ microtan tape csw wav : never, BASIC's and XBUG's loaders want the file's name
 mtx disk1 dsk img mfl mfloppy : itself
 mz quick_disk mzq qd qdf : itself
 mz80b tape csw mtw mzf mzt wav : itself
-nascom tape cas : by its contents
+nascom tape cas tap : by its contents
 nascom disk1 dsk img imd td0 : by its contents
 # NAS-DOS is told to start the disk; CP/M's boot ROM needs nothing
 # R for the Nascom 2; the Nascom 1's monitor has no cassette of that kind

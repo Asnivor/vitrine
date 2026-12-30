@@ -538,6 +538,9 @@ public:
     }
     std::vector<devices::TapeBlock> blocks;
     try {
+      if (devices::is_nascom_basic_tap(image)) {
+        image = devices::nascom_cas_from_basic_tap(image);
+      }
       if (devices::is_wav(image) || devices::is_csw(image)) {
         blocks = devices::read_tape(image);
       } else {
@@ -1299,7 +1302,7 @@ private:
   std::array<const std::uint8_t*, kPages> read_pages_{};
   std::array<std::uint8_t*, kPages> write_pages_{};
 
-  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"cas", "wav", "csw"}},
+  std::vector<MediaSlot> media_slots_{{"tape", "Tape", {"cas", "tap", "wav", "csw"}},
                                       {"snapshot", "Snapshot (.nas)", {"nas"}, false}};
   const std::size_t tape_slot_ = 0, snapshot_slot_ = 1;
 

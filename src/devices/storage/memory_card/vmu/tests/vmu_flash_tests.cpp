@@ -89,3 +89,40 @@ TEST_CASE("VMU flash: what is something else", "[vmu_flash]") {
   CHECK(vmu_file(Bytes(kVmuFlashSize), kVmuFlashSize) == VmuFile::None);
   CHECK(vmu_file({}, 0) == VmuFile::None);
 }
+
+TEST_CASE("VMU flash: saved data goes to the end, from the top down", "[vmu_flash]") {
+  Bytes data(0x80 + 0x200 + 700, 0);
+  std::ranges::copy(std::string("SAVED GAME      "), data.begin());
+  data[0x40] = 1; // picture
+  data[0x48] = 700 & 0xFF;
+  data[0x49] = 700 >> 8;
+  for (std::size_t at = 0x280; at < data.size(); ++at) {
+    data[at] = static_cast<std::uint8_t>(at * 7);
+  }
+  // CRC-16 (1021, from 0), with zeros where it goes
+  unsigned sum = 0;
+  for (const std::uint8_t byte : data) {
+    sum ^= static_cast<unsigned>(byte) << 8;
+    for (int bit = 0; bit < 8; ++bit) {
+      sum = (sum << 1 ^ ((sum & 0x8000) != 0 ? 0x1021U : 0U)) & 0xFFFF;
+    }
+  }
+  CHECK(vmu_file(data, data.size()) == VmuFile::None); // its sum isn't in it yet
+  data[0x46] = static_cast<std::uint8_t>(sum & 0xFF);
+  data[0x47] = static_cast<std::uint8_t>(sum >> 8);
+  data.resize(3 * 512); // files are whole blocks
+  REQUIRE(vmu_file(data, data.size()) == VmuFile::Data);
+
+  const Bytes flash = vmu_flash_with(data, "SAVE.vms");
+  REQUIRE(flash.size() == kVmuFlashSize);
+  for (std::size_t block = 0; block < 3; ++block) {
+    CHECK(std::ranges::equal(std::span(flash).subspan((199 - block) * 512, 512), std::span(data).subspan(block * 512, 512)));
+  }
+  const std::size_t table = 254 * 512, entry = 253 * 512;
+  CHECK(flash[table + 199 * 2] == 198);
+  CHECK(flash[table + 197 * 2] == 0xFA);
+  CHECK(flash[entry] == 0x33);
+  CHECK(flash[entry + 2] == 199);
+  CHECK(flash[entry + 0x18] == 3);
+  CHECK(flash[entry + 0x1A] == 0); // the header is in its first block
+}

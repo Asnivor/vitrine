@@ -30,6 +30,7 @@
 #include "devices/storage/tape/formats/l3_tape/l3_tape.h"
 #include "devices/storage/tape/formats/laser500_tape/laser500_tape.h"
 #include "devices/storage/tape/formats/mc1000_tape/mc1000_tape.h"
+#include "devices/storage/tape/formats/nascom_cas/nascom_cas.h"
 #include "devices/storage/tape/formats/newbrain_tape/newbrain_tape.h"
 #include "devices/storage/tape/formats/ondra_tap/ondra_tap.h"
 #include "devices/storage/tape/formats/orao_tap/orao_tap.h"
@@ -1500,6 +1501,9 @@ std::vector<std::string> cores_by_contents(std::string_view ext, std::span<const
   }
   if (ext == "tap" && devices::is_orao_tap(d)) {
     return {"orao"};
+  }
+  if (ext == "tap" && devices::is_nascom_basic_tap(d)) {
+    return {"nascom"};
   }
   if ((ext == "bin" || ext == "chf") && size % 0x400 == 0 && size <= 0x10000 &&
       (starts(d, "\x55\x2B") || starts(d, "\x55\x08"))) {

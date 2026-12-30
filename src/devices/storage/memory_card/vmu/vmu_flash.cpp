@@ -44,15 +44,36 @@ bool is_game(std::span<const std::uint8_t> data) {
   return (data[0] == kFarJump || (data[0] & kJumpMask) == kJump) && named && pictures >= 1 && pictures <= 3;
 }
 
-void add_game(std::span<std::uint8_t> flash, std::span<const std::uint8_t> game, std::string_view name) {
-  constexpr std::size_t kNameSize = 12, kLast = 0xFFFA;
-  const std::size_t blocks = (game.size() + kBlock - 1) / kBlock;
-  std::ranges::copy(game, flash.begin());
-  for (std::size_t block = 0; block < blocks; ++block) {
-    link(flash, block, block + 1 < blocks ? block + 1 : kLast);
+// Saved data has its header, with a description, pictures and a sum of itself, at the start. Its size in bytes, or 0.
+std::size_t data_size(std::span<const std::uint8_t> data) {
+  constexpr std::size_t kHeader = 0x80, kPicture = 0x200, kSum = 0x46;
+  constexpr std::array<std::size_t, 4> kEyecatches = {0, 0x1F80, 0x11C0, 0x800}; // a larger picture, in three kinds
+  if (data.size() < kHeader) {
+    return 0;
   }
-  const auto entry = flash.subspan(kDirectory * kBlock, kEntrySize);
-  entry[0] = kGameType;
+  const unsigned pictures = word(data, 0x40);
+  const unsigned eyecatch = word(data, 0x44);
+  const std::size_t rest = word(data, 0x48) | std::size_t{word(data, 0x4A)} << 16;
+  if (pictures < 1 || pictures > 3 || eyecatch >= kEyecatches.size() || rest > data.size()) {
+    return 0;
+  }
+  const std::size_t size = kHeader + pictures * kPicture + kEyecatches[eyecatch] + rest;
+  if (size > data.size()) {
+    return 0;
+  }
+  unsigned sum = 0;
+  for (std::size_t at = 0; at < size; ++at) {
+    sum ^= at == kSum || at == kSum + 1 ? 0U : static_cast<unsigned>(data[at]) << 8;
+    for (int bit = 0; bit < 8; ++bit) {
+      sum = (sum & 0x8000) != 0 ? (sum << 1 ^ 0x1021) & 0xFFFF : sum << 1;
+    }
+  }
+  return sum == word(data, kSum) ? size : 0;
+}
+
+// Its name in the directory, its date and its size.
+void describe(std::span<std::uint8_t> entry, std::string_view name, std::size_t blocks) {
+  constexpr std::size_t kNameSize = 12;
   std::ranges::fill(entry.subspan(4, kNameSize), std::uint8_t{' '});
   for (std::size_t index = 0; index < std::min(name.size(), kNameSize); ++index) {
     const char c = name[index];
@@ -62,6 +83,35 @@ void add_game(std::span<std::uint8_t> flash, std::span<const std::uint8_t> game,
   }
   std::ranges::copy(kDate, entry.begin() + 0x10);
   put_word(entry, 0x18, blocks);
+}
+
+// A game has to be at the start of the memory; data goes from the last of the user's blocks down.
+void add_data(std::span<std::uint8_t> flash, std::span<const std::uint8_t> data, std::string_view name) {
+  constexpr std::size_t kLast = 0xFFFA;
+  constexpr std::uint8_t kDataType = 0x33;
+  const std::size_t blocks = (data.size() + kBlock - 1) / kBlock;
+  for (std::size_t block = 0; block < blocks; ++block) {
+    const std::size_t at = kUserBlocks - 1 - block;
+    const auto part = data.subspan(block * kBlock);
+    std::ranges::copy(part.first(std::min(kBlock, part.size())), flash.begin() + static_cast<std::ptrdiff_t>(at * kBlock));
+    link(flash, at, block + 1 < blocks ? at - 1 : kLast);
+  }
+  const auto entry = flash.subspan(kDirectory * kBlock, kEntrySize);
+  entry[0] = kDataType;
+  put_word(entry, 2, kUserBlocks - 1);
+  describe(entry, name, blocks);
+}
+
+void add_game(std::span<std::uint8_t> flash, std::span<const std::uint8_t> game, std::string_view name) {
+  constexpr std::size_t kLast = 0xFFFA;
+  const std::size_t blocks = (game.size() + kBlock - 1) / kBlock;
+  std::ranges::copy(game, flash.begin());
+  for (std::size_t block = 0; block < blocks; ++block) {
+    link(flash, block, block + 1 < blocks ? block + 1 : kLast);
+  }
+  const auto entry = flash.subspan(kDirectory * kBlock, kEntrySize);
+  entry[0] = kGameType;
+  describe(entry, name, blocks);
   put_word(entry, 0x1A, 1); // the header's block
 }
 
@@ -82,7 +132,10 @@ VmuFile vmu_file(std::span<const std::uint8_t> data, std::uint64_t size) {
       word(data, 0x18) * kBlock + kEntrySize == size) {
     return VmuFile::Entry;
   }
-  return size <= kUserBlocks * kBlock && is_game(data) ? VmuFile::Game : VmuFile::None;
+  if (size > kUserBlocks * kBlock) {
+    return VmuFile::None;
+  }
+  return is_game(data) ? VmuFile::Game : data.size() == size && data_size(data) != 0 ? VmuFile::Data : VmuFile::None;
 }
 
 std::vector<std::uint8_t> blank_vmu_flash() {
@@ -125,6 +178,10 @@ std::vector<std::uint8_t> vmu_flash_with(std::span<const std::uint8_t> file, std
   std::vector<std::uint8_t> flash = blank_vmu_flash();
   if (kind == VmuFile::Game) {
     add_game(flash, file, name);
+    return flash;
+  }
+  if (kind == VmuFile::Data) {
+    add_data(flash, file, name);
     return flash;
   }
   std::vector<std::uint8_t> game(file.begin() + kEntrySize, file.end());
