@@ -1,0 +1,456 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Vitrine contributors
+#include "cores/psx/cdrom.h"
+#include "devices/storage/optical/cd_image/cd_bundle.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <string_view>
+#include <vector>
+
+namespace {
+using vitrine::cores::psx::Cdrom;
+
+Cdrom::Disc disc_image(std::string_view region) {
+  std::vector<std::uint8_t> data(2048 * 32);
+  std::copy(region.begin(), region.end(), data.begin() + 4 * 2048);
+  for (unsigned n = 0; n < 2048; ++n) {
+    data[2048 + n] = static_cast<std::uint8_t>(n);
+  }
+  return Cdrom::Disc::from_iso(std::move(data));
+}
+
+TEST_CASE("PlayStation recognises licence lines split across columns", "[psx][psxcd]") {
+  CHECK(Cdrom::disc_region(disc_image("Amer  ica")) == 'A');
+  CHECK(Cdrom::disc_region(disc_image("Euro pe")) == 'E');
+  CHECK(Cdrom::disc_region(disc_image("Inc.\n")) == 'I');
+  CHECK(Cdrom::disc_region(disc_image("")) == 0);
+}
+
+void acknowledge(Cdrom& drive, unsigned code) {
+  drive.write(0, 1);
+  CHECK(drive.read(3) == (0xe0 | code));
+  drive.write(3, 0x1f);
+  CHECK_FALSE(drive.irq());
+  drive.write(0, 0);
+}
+
+TEST_CASE("PlayStation CD controller queues GetID behind the command interrupt", "[psx][psxcd]") {
+  Cdrom drive;
+  const auto disc = disc_image("America");
+  drive.insert(&disc, false, true);
+  drive.write(0, 1);
+  drive.write(2, 31);
+  drive.write(0, 0);
+  CHECK(drive.read(0) == 0x18);
+  drive.write(1, 0x1a);
+  drive.advance(0xc4e0);
+  CHECK(drive.command() == 0x1a);
+  CHECK(drive.position() == 0);
+  CHECK(drive.interrupt() == 0);
+  CHECK(drive.read(0) == 0x98);
+  drive.advance(1);
+  CHECK(drive.irq());
+  CHECK(drive.read(1) == 2);
+  drive.advance(0x5000);
+  acknowledge(drive, 3);
+  drive.advance(1);
+  REQUIRE(drive.irq());
+  for (unsigned byte : {2, 0, 0x20, 0, 83, 67, 69, 65}) {
+    CHECK(drive.read(1) == byte);
+  }
+  acknowledge(drive, 2);
+  drive.insert(nullptr, false, false);
+  CHECK(drive.interrupt() == 5);
+  CHECK(drive.status() == 0x10);
+  CHECK(drive.read(1) == 0x11);
+  CHECK(drive.read(1) == 8);
+  acknowledge(drive, 5);
+  const auto pal = disc_image("Europe");
+  drive.insert(&pal, false, false);
+  drive.write(1, 0x1a);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.advance(0x4a00);
+  CHECK(drive.read(1) == 10);
+  CHECK(drive.read(1) == 128);
+  acknowledge(drive, 5);
+}
+
+TEST_CASE("PlayStation CD Setloc and double-speed ReadN fill a separate DMA FIFO", "[psx][psxcd]") {
+  Cdrom drive;
+  const auto disc = disc_image("America");
+  drive.insert(&disc, false, true);
+  drive.write(2, 0x80);
+  drive.write(1, 14);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  for (unsigned byte : {0, 2, 1}) {
+    drive.write(2, byte);
+  }
+  drive.write(1, 2);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.write(1, 6);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  // Two periods to settle and one for the first sector. Stop at INT1
+  // so the following period starts at a known phase.
+  drive.advance(3 * Cdrom::kSector / 2);
+  CHECK(drive.read(1) == 0x22);
+  CHECK_FALSE(drive.request());
+  drive.write(3, 128);
+  CHECK(drive.request());
+  CHECK(drive.dma_read() == 0x03020100);
+  acknowledge(drive, 1);
+  drive.advance(1234);
+  std::vector<std::byte> state;
+  auto writer = vitrine::emu::StateArchive::writer(state);
+  drive.sync_state(writer);
+  drive.advance(Cdrom::kSector / 2 - 1234);
+  acknowledge(drive, 1);
+  CHECK(drive.dma_read() == 0x07060504);
+  auto reader = vitrine::emu::StateArchive::reader(state);
+  drive.sync_state(reader);
+  reader.finish();
+  drive.advance(Cdrom::kSector / 2 - 1235);
+  CHECK((drive.read(0) & 32) == 0);
+  drive.advance(1);
+  acknowledge(drive, 1);
+  CHECK(drive.dma_read() == 0x07060504);
+  for (unsigned i = 2; i < 512; ++i) {
+    drive.dma_read();
+  }
+  CHECK_FALSE(drive.request());
+}
+
+TEST_CASE("PlayStation CD licence marks are confined to the lead-in", "[psx][psxcd]") {
+  const auto disc = disc_image("America");
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  const auto test = [&](unsigned code, unsigned expected) {
+    drive.write(2, code);
+    drive.write(1, 0x19);
+    drive.advance(0xc4e1);
+    CHECK(drive.read(1) == expected);
+    if (code == 5) {
+      CHECK(drive.read(1) == expected);
+    }
+    acknowledge(drive, 3);
+  };
+  test(4, 2);
+  test(5, 0);
+  test(4, 2);
+  drive.advance(75 * Cdrom::kSector);
+  test(5, 1);
+  drive.write(1, 0x15);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.advance(2 * Cdrom::kSector);
+  acknowledge(drive, 2);
+  test(4, 2);
+  drive.advance(75 * Cdrom::kSector);
+  test(5, 0);
+  drive.write(1, 0x1a);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.advance(0x4a00);
+  acknowledge(drive, 2);
+}
+
+TEST_CASE("PlayStation GetlocP preserves raw subchannel positions", "[psx][psxcd][cd]") {
+  auto disc = disc_image("Europe");
+  const std::array<std::uint8_t, 18> sbi{'S', 'B', 'I', 0, 0, 2, 0, 2, 0, 0, 0xf8, 0, 2, 0, 3, 0, 2, 0x81};
+  disc.load_subcode(sbi, true);
+  CHECK(disc.subcode_q(0).absolute.frame == 0);
+  CHECK(disc.position_q(1)[9] == 1);
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  drive.write(1, 0x11);
+  drive.advance(0xc4e1);
+  for (unsigned byte : {1, 1, 0, 0, 0xf8, 0, 2, 0x81}) {
+    CHECK(drive.read(1) == byte);
+  }
+  acknowledge(drive, 3);
+  CHECK_THROWS(disc.load_subcode(std::span(sbi).first(17), true));
+  CHECK(disc.position_q(0)[9] == 0x81);
+  const std::array<std::uint8_t, 15> lsd{0, 2, 0, 0x41, 1, 1, 0, 0, 0x88, 0, 0, 2, 0x91, 0xaa, 0xbb};
+  disc.load_subcode(lsd, false);
+  CHECK(disc.position_q(0)[5] == 0x88);
+  CHECK(disc.position_q(0)[9] == 0x91);
+  CHECK_THROWS(disc.load_subcode(std::span(lsd).first(14), false));
+}
+
+TEST_CASE("PlayStation disc bundles opt into matching subcode files", "[psx][psxcd][cd]") {
+  using namespace vitrine::devices::optical;
+  const std::vector<std::uint8_t> iso(2048 * 10);
+  const std::array<std::uint8_t, 18> sbi{'S', 'B', 'I', 0, 0, 2, 1, 1, 0x41, 1, 1, 0, 0, 9, 0, 0, 2, 0x41};
+  const std::array<vitrine::emu::NamedFile, 2> files{{{"Game.iso", iso}, {"GAME.SBI", sbi}}};
+  CHECK_FALSE(cd_bundle_from_files(files).has_value());
+  const auto bundle = cd_bundle_from_files(files, true);
+  REQUIRE(bundle.has_value());
+  const auto disc = cd_from_image(*bundle, true);
+  CHECK(disc->position_q(1)[9] == 0x41);
+  CHECK(disc->subcode_q(1).absolute.frame == 1);
+}
+
+TEST_CASE("PlayStation models select the controller date and disc region", "[psx][psxcd][psxmodels]") {
+  const auto pal = disc_image("Europe");
+  for (const auto& model : vitrine::cores::psx::kModels) {
+    CAPTURE(model.id);
+    Cdrom drive;
+    drive.configure(model);
+    drive.insert(&pal, false, true);
+    drive.write(2, 0x20);
+    drive.write(1, 0x19);
+    drive.advance(0xc4e1);
+    for (unsigned shift : {24, 16, 8, 0}) {
+      CHECK(drive.read(1) == ((model.controller >> shift) & 255));
+    }
+    acknowledge(drive, 3);
+    drive.write(1, 0x1a);
+    drive.advance(0xc4e1);
+    acknowledge(drive, 3);
+    drive.advance(0x4a00);
+    if (model.region == 'A' || model.region == 'I') {
+      acknowledge(drive, 5);
+    } else {
+      for (unsigned byte : {2, 0, 0x20, 0, 83, 67, 69, 69}) {
+        CHECK(drive.read(1) == byte);
+      }
+      acknowledge(drive, 2);
+    }
+  }
+}
+
+TEST_CASE("PlayStation CD controller date and empty drive", "[psx][psxcd]") {
+  Cdrom drive;
+  drive.write(2, 0x20);
+  drive.write(1, 0x19);
+  drive.advance(0x5cf4);
+  for (unsigned byte : {0x97, 1, 0x10, 0xc2}) {
+    CHECK(drive.read(1) == byte);
+  }
+  acknowledge(drive, 3);
+  drive.write(1, 6);
+  drive.advance(0x5cf4);
+  CHECK(drive.read(1) == 1);
+  CHECK(drive.read(1) == 128);
+  acknowledge(drive, 5);
+}
+
+TEST_CASE("PlayStation XA resamples all coding modes and resumes mid-sector", "[psx][psxcd]") {
+  using vitrine::cores::psx::Xa;
+  std::array<std::uint8_t, 2352> sector{};
+  for (unsigned coding : {0, 1, 4, 5, 16, 17, 20, 21}) {
+    CAPTURE(coding);
+    Xa xa;
+    const bool wide = (coding & 16) != 0;
+    const bool stereo = (coding & 1) != 0;
+    sector[19] = static_cast<std::uint8_t>(coding);
+    for (unsigned group = 0; group < 18; ++group) {
+      for (unsigned byte = 0; byte < 112; ++byte) {
+        sector[40 + group * 128 + byte] = wide ? (byte & 1 ? 0xc0 : 0x40) : 0xc4;
+      }
+    }
+    xa.decode(sector);
+    const unsigned length = 4704u * ((coding & 4) ? 2 : 1) / (wide ? 2 : 1) / (stereo ? 2 : 1);
+    CHECK(xa.available() == length);
+    for (int i = 0; i < 45; ++i) {
+      xa.sample();
+    }
+    const auto pair = xa.sample();
+    if (stereo) {
+      CHECK(pair[0] > 14000);
+      CHECK(pair[1] < -14000);
+    } else {
+      CHECK(pair[0] == pair[1]);
+    }
+    std::vector<std::byte> state;
+    auto writer = vitrine::emu::StateArchive::writer(state);
+    xa.sync_state(writer);
+    const auto next = xa.sample();
+    xa.reset();
+    auto reader = vitrine::emu::StateArchive::reader(state);
+    xa.sync_state(reader);
+    reader.finish();
+    CHECK(xa.sample() == next);
+    CHECK(xa.available() == length - 47);
+  }
+}
+
+TEST_CASE("PlayStation CD routes selected real-time audio away from the data FIFO", "[psx][psxcd]") {
+  const auto disc = Cdrom::Disc::from_cue("FILE \"test.bin\" BINARY\n TRACK 01 MODE2/2352\n INDEX 01 00:00:00\n",
+      [](std::string_view) {
+        std::vector<std::uint8_t> bytes(2352 * 5);
+        bytes[2352 * 4 + 15] = 2;
+        std::copy_n("America", 7, bytes.begin() + 2352 * 4 + 24);
+        for (unsigned i = 0; i < 3; ++i) {
+          const unsigned start = 2352 * i;
+          bytes[start + 15] = 2;
+          bytes[start + 16] = 7;
+          bytes[start + 17] = static_cast<std::uint8_t>(i);
+          bytes[start + 18] = i == 2 ? 8 : 0x64;
+          bytes[start + 19] = 1;
+          for (unsigned group = 0; group < 18; ++group) {
+            std::fill_n(bytes.begin() + start + 40 + group * 128, 112, 0xc4);
+          }
+        }
+        return bytes;
+      });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  drive.write(2, 7);
+  drive.write(2, 1);
+  drive.write(1, 13);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.write(2, 0x48);
+  drive.write(1, 14);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.write(1, 6);
+  drive.advance(0xc4e1);
+  CHECK(drive.read(1) == 2);
+  acknowledge(drive, 3);
+  drive.advance(Cdrom::kSector);
+  CHECK((drive.read(0) & 0x64) == 0);
+  drive.advance(Cdrom::kSector);
+  CHECK((drive.read(0) & 0x64) == 4);
+  for (int i = 0; i < 40; ++i) {
+    drive.sample();
+  }
+  CHECK(drive.sample()[0] > 14000);
+  drive.write(0, 3);
+  drive.write(3, 1);
+  CHECK(drive.sample()[0] == 0);
+  drive.write(3, 0);
+  CHECK(drive.sample()[1] < -14000);
+  drive.advance(Cdrom::kSector);
+  acknowledge(drive, 1);
+}
+
+TEST_CASE("PlayStation CD-DA read permission is independent of Play", "[psx][psxcd]") {
+  const auto audio = Cdrom::Disc::from_cue(
+      "FILE \"tone.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n",
+      [](std::string_view) { return std::vector<std::uint8_t>(2352); });
+  const auto foreign = disc_image("Europe");
+  for (const auto* disc : {&audio, &foreign}) {
+    for (unsigned command : {6u, 0x1bu}) {
+      Cdrom drive;
+      drive.insert(disc, false, true);
+      drive.write(1, command);
+      drive.advance(0xc4e1);
+      CHECK(drive.read(1) == 3);
+      CHECK(drive.read(1) == 0x40);
+      acknowledge(drive, 5);
+      drive.advance(Cdrom::kSector);
+      CHECK(drive.interrupt() == 0);
+      drive.write(2, 0x21);
+      drive.write(1, 14);
+      drive.advance(0xc4e1);
+      acknowledge(drive, 3);
+      CHECK(drive.mode() == 0x21);
+      drive.write(1, command);
+      drive.advance(0xc4e1);
+      acknowledge(drive, 3);
+      drive.advance(Cdrom::kSector);
+      acknowledge(drive, 1);
+    }
+  }
+}
+
+TEST_CASE("PlayStation CD-DA crosses the implicit first pregap with autopause enabled", "[psx][psxcd]") {
+  const auto disc = Cdrom::Disc::from_cue(
+      "FILE \"tone.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n",
+      [](std::string_view) { return std::vector<std::uint8_t>(2352, 1); });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  drive.write(2, 2);
+  drive.write(1, 14);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  for (unsigned byte : {0, 1, 0x70}) {
+    drive.write(2, byte);
+  }
+  drive.write(1, 2);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.write(1, 3);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  CHECK(drive.position() == -5);
+  drive.advance(2 * Cdrom::kSector);
+  for (int i = -5; i < 0; ++i) {
+    drive.advance(Cdrom::kSector);
+    CHECK(drive.interrupt() == 0);
+    CHECK(drive.position() == i + 1);
+    CHECK(drive.sample()[0] == 0);
+  }
+  drive.advance(Cdrom::kSector);
+  CHECK(drive.interrupt() == 0);
+  CHECK(drive.sample()[0] == 257);
+}
+
+TEST_CASE("PlayStation CD-DA reports peaks and pauses at the next track", "[psx][psxcd]") {
+  const auto disc = Cdrom::Disc::from_cue(
+      "FILE \"test.bin\" BINARY\n TRACK 01 AUDIO\n INDEX 01 00:00:00\n TRACK 02 AUDIO\n INDEX 01 00:00:01\n",
+      [](std::string_view) {
+        std::vector<std::uint8_t> bytes(2352 * 2);
+        for (unsigned i = 0; i < 2352; i += 4) {
+          bytes[i + 1] = 0xe0;
+          bytes[i + 3] = 0x10;
+        }
+        return bytes;
+      });
+  Cdrom drive;
+  drive.insert(&disc, false, true);
+  drive.write(2, 6);
+  drive.write(1, 14);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.write(1, 3);
+  drive.advance(0xc4e1);
+  acknowledge(drive, 3);
+  drive.advance(Cdrom::kSector);
+  for (unsigned byte : {0x82, 1, 1, 0, 2, 0, 0, 0x20}) {
+    CHECK(drive.read(1) == byte);
+  }
+  acknowledge(drive, 1);
+  drive.write(0, 2);
+  drive.write(2, 64);
+  CHECK(drive.sample()[0] == -8192);
+  drive.write(0, 3);
+  drive.write(3, 32);
+  for (int i = 1; i < 588; ++i) {
+    const auto pair = drive.sample();
+    REQUIRE(pair[0] == -4096);
+    REQUIRE(pair[1] == 4096);
+  }
+  CHECK(drive.sample()[0] == 0);
+  drive.advance(Cdrom::kSector);
+  CHECK(drive.read(1) == 2);
+  acknowledge(drive, 4);
+}
+
+TEST_CASE("PlayStation PU-18 reports switches and CD chipset", "[psx][psxcd]") {
+  Cdrom drive;
+  drive.insert(nullptr, false, false);
+  acknowledge(drive, 5);
+  for (unsigned command : {0x21, 0x23, 0x24, 0x25}) {
+    drive.write(2, command);
+    drive.write(1, 0x19);
+    drive.advance(0x5cf4);
+    if (command == 0x21) {
+      CHECK(drive.read(1) == 3);
+    } else {
+      for (char byte : std::string_view(command == 0x25 ? "CXD1815Q" : "CXD2545Q")) {
+        CHECK(drive.read(1) == static_cast<unsigned>(byte));
+      }
+    }
+    acknowledge(drive, 3);
+  }
+}
+
+} // namespace

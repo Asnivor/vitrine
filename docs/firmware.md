@@ -4853,6 +4853,15 @@ This core uses no firmware.
 
 This core uses no firmware.
 
+## Sony PlayStation and PS one (`psx`)
+
+Put your own 512 KiB BIOS in `userdata/firmware/psx/`. Vitrine also reads
+the BIOS from `psj.zip`, `psu.zip`, `pse.zip` or `psa.zip`. See the
+[PlayStation firmware table](psx.md#firmware-and-programs) for filenames,
+SHA-1 values and models. The default SCPH-5501 uses `ps-30a.bin`.
+Automatic disc selection also uses `ps-30j.bin` for Japanese games and
+`ps-30e.bin` for European games. Standalone programs need the BIOS too.
+
 ## Neo Geo CD (`neogeocd`)
 
 Each model needs its own ROM of 512K, with the low byte of a word first: `top-sp1.bin` (top loader), `front-sp1.bin` (front loader) or `neocd.bin` (CDZ). MAME's sets `neocd` and `neocdz` have them. Not to be had freely: files of one's own go into `userdata/firmware/neogeocd/`.

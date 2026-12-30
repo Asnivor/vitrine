@@ -39,6 +39,21 @@ void write(const std::filesystem::path& path, std::span<const std::byte> data) {
 
 } // namespace
 
+TEST_CASE("PlayStation shelf uses the licence before the filename", "[shelf][psx]") {
+  std::vector<std::uint8_t> image(17 * 2048);
+  const std::string volume = "CD001  PLAYSTATION";
+  std::copy(volume.begin(), volume.end(), image.begin() + 16 * 2048 + 1);
+  const std::string licence = "Sony Computer Entertainment Euro pe";
+  std::copy(licence.begin(), licence.end(), image.begin() + 4 * 2048);
+  const auto european = recognise("g/a.iso", "Game (USA).iso", image, image.size());
+  REQUIRE(european.known());
+  CHECK(european.machines.front().core == "psx");
+  CHECK(european.machines.front().preset == "scph5502");
+  const auto japanese = recognise("PSX/game.chd", "Game (Japan).chd", {}, 0);
+  REQUIRE(japanese.known());
+  CHECK(japanese.machines.front().preset == "scph5500");
+}
+
 TEST_CASE("What the shelf's own tables don't know, the media tool's formats tell", "[shelf]") {
   // an Exidy Sorcerer's tape: a leader, a 1, the header "GALX", its check
   std::vector<std::uint8_t> tape(100);

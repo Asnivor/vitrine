@@ -1172,6 +1172,10 @@ const auto kFormats = std::to_array<Format>({
     Format{"ordos", "ORDOS program (Orion-128)", Kind::Program, "bru ord ori rko", "orion128", whole<ordos>, "its header fits its size"},
     Format{"amsdos", "AMSDOS file (Amstrad CPC)", Kind::Program, "bas bin", "amstradcpc", probe<devices::amsdos_has_header, kContents>,
            "its AMSDOS header's checksum is right"},
+    Format{"psxcard", "PlayStation memory card", Kind::Cartridge, "mcr mcd", "psx", [](Data d, std::uint64_t size) {
+             return size == 131072 && starts(d, "MC") ? kContents : kNo; }, kHeader},
+    Format{"psxexe", "PlayStation program", Kind::Program, "exe psexe cpe", "psx", [](Data d, std::uint64_t size) {
+             return (size >= 2048 && starts(d, "PS-X EXE")) || starts(d, "CPE\x01") ? kSignature : kNo; }, kHeader},
     Format{"hunk", "Amiga program", Kind::Program, "exe", "amiga", [](Data d, std::uint64_t) {
              return starts(d, std::string_view("\0\0\3\xF3", 4)) && d.size() > 24 ? kSignature : kNo; }, kHeader},
     Format{"stprg", "Atari ST program", Kind::Program, "prg tos ttp app", "atarist atari030 falcon030", [](Data d, std::uint64_t size) {

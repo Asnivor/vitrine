@@ -271,6 +271,7 @@ int head_radius(std::int32_t lba) {
 
 struct CdImage::Chd {
   std::vector<std::uint8_t> data;
+  DiscFile::Ptr stream;
   std::size_t position = 0;
   chd_file* file = nullptr;
   std::uint32_t frames_per_hunk = 0;
@@ -296,12 +297,25 @@ struct CdImage::Chd {
     return hunk.data() + static_cast<std::size_t>(index % frames_per_hunk) * CD_FRAME_SIZE;
   }
 
-  static std::uint64_t size(void* self) { return static_cast<Chd*>(self)->data.size(); }
+  static std::uint64_t size(void* self) {
+    const auto& chd = *static_cast<Chd*>(self);
+    return chd.stream ? chd.stream->size() : chd.data.size();
+  }
   static std::size_t read(void* buffer, std::size_t size, std::size_t count, void* self) {
     auto& chd = *static_cast<Chd*>(self);
     const std::size_t want = size * count;
-    const std::size_t n = std::min(want, chd.data.size() - std::min(chd.position, chd.data.size()));
-    std::memcpy(buffer, chd.data.data() + chd.position, n);
+    const auto length = static_cast<std::size_t>(Chd::size(self));
+    if (chd.position >= length || size == 0 || want / size != count) {
+      return 0;
+    }
+    const std::size_t n = std::min(want, length - chd.position);
+    if (chd.stream) {
+      if (!chd.stream->read(chd.position, {static_cast<std::uint8_t*>(buffer), n})) {
+        return 0;
+      }
+    } else {
+      std::memcpy(buffer, chd.data.data() + chd.position, n);
+    }
     chd.position += n;
     return size == 0 ? 0 : n / size;
   }
@@ -310,7 +324,7 @@ struct CdImage::Chd {
     auto& chd = *static_cast<Chd*>(self);
     const std::int64_t base = whence == SEEK_SET   ? 0
                               : whence == SEEK_CUR ? static_cast<std::int64_t>(chd.position)
-                                                   : static_cast<std::int64_t>(chd.data.size());
+                                                   : static_cast<std::int64_t>(Chd::size(self));
     const std::int64_t at = base + offset;
     if (at < 0) {
       return -1;
@@ -328,9 +342,19 @@ bool CdImage::is_chd(std::span<const std::uint8_t> data) {
 // track padded to a whole number of four frames; a track's metadata gives its type, its frames, and its pregap, which
 // is in the frames when its type starts with V (otherwise it is silence the image doesn't hold). Audio is big-endian.
 CdImage CdImage::from_chd(std::vector<std::uint8_t> data) {
-  static const core_file_callbacks kCallbacks{&Chd::size, &Chd::read, &Chd::close, &Chd::seek};
   auto chd = std::make_shared<Chd>();
   chd->data = std::move(data);
+  return open_chd(std::move(chd));
+}
+
+CdImage CdImage::from_chd_stream(DiscFile::Ptr file) {
+  auto chd = std::make_shared<Chd>();
+  chd->stream = std::move(file);
+  return open_chd(std::move(chd));
+}
+
+CdImage CdImage::open_chd(std::shared_ptr<Chd> chd) {
+  static const core_file_callbacks kCallbacks{&Chd::size, &Chd::read, &Chd::close, &Chd::seek};
   if (chd_open_core_file_callbacks(&kCallbacks, chd.get(), CHD_OPEN_READ, nullptr, &chd->file) != CHDERR_NONE) {
     chd->file = nullptr;
     throw std::runtime_error("The CHD could not be opened");
@@ -405,6 +429,11 @@ CdImage CdImage::from_chd(std::vector<std::uint8_t> data) {
     source.chd = chd;
     source.chd_frame = chd_frame;
     source.chd_frames = frames;
+    if (std::string_view(subtype) == "RW_RAW") {
+      source.subcode = Source::Subcode::Interleaved;
+    } else if (std::string_view(subtype) == "RW") {
+      source.subcode = Source::Subcode::Packed;
+    }
     source.first = pregap_stored ? lba : lba + pregap;
     source.sector_size = sector_size;
     source.swap = track_kind == TrackKind::Audio; // a CHD keeps CD audio big-endian
@@ -713,6 +742,76 @@ bool CdImage::read_data(std::int32_t lba, std::span<std::uint8_t, kDataSectorByt
   const std::size_t from = track->kind == TrackKind::Mode1 ? 16 : 24;
   std::copy_n(raw.begin() + static_cast<std::ptrdiff_t>(from), kDataSectorBytes, out.begin());
   return true;
+}
+
+CdImage::QBytes CdImage::position_q(std::int32_t lba) const {
+  const auto patch = positions_.find(lba);
+  if (patch != positions_.end()) {
+    return patch->second;
+  }
+  if (const auto* track = track_at(lba)) {
+    const auto& source = sources_[static_cast<std::size_t>(track - tracks_.data())];
+    if (source.subcode != Source::Subcode::None && lba >= source.first && lba - source.first < source.chd_frames) {
+      const auto* frame = source.chd->frame(source.chd_frame + static_cast<unsigned>(lba - source.first));
+      if (frame) {
+        const auto* symbols = frame + kRawSectorBytes;
+        QBytes received{};
+        if (source.subcode == Source::Subcode::Packed) {
+          std::copy_n(symbols + 12, received.size(), received.begin());
+        } else {
+          for (unsigned bit = 0; bit < received.size() * 8; ++bit) {
+            received[bit / 8] |= static_cast<std::uint8_t>(((symbols[bit] >> 6) & 1) << (7 - bit % 8));
+          }
+        }
+        if ((received[0] & 15) == 1) {
+          return received;
+        }
+      }
+    }
+  }
+  const auto q = subcode_q(lba);
+  return {static_cast<std::uint8_t>((q.control << 4) | 1), q.track == 0xaa ? q.track : bcd(q.track),
+          bcd(q.index), bcd(q.relative.minute), bcd(q.relative.second), bcd(q.relative.frame), 0,
+          bcd(q.absolute.minute), bcd(q.absolute.second), bcd(q.absolute.frame)};
+}
+
+void CdImage::load_subcode(std::span<const std::uint8_t> bytes, bool sbi) {
+  constexpr std::array<std::uint8_t, 4> kHeader{'S', 'B', 'I', 0};
+  if (sbi) {
+    if (bytes.size() < kHeader.size() || !std::ranges::equal(bytes.first(4), kHeader)) {
+      throw std::runtime_error("Invalid SBI header");
+    }
+    bytes = bytes.subspan(4);
+  }
+  const auto decimal = [](unsigned value, unsigned limit) {
+    const unsigned n = (value >> 4) * 10 + (value & 15);
+    if ((value & 15) > 9 || n >= limit) {
+      throw std::runtime_error("Invalid subcode sector address");
+    }
+    return static_cast<int>(n);
+  };
+  std::map<std::int32_t, QBytes> records;
+  while (!bytes.empty()) {
+    if (bytes.size() < 4) {
+      throw std::runtime_error("Truncated subcode address");
+    }
+    const int lba = (decimal(bytes[0], 100) * 60 + decimal(bytes[1], 60)) * 75 +
+                    decimal(bytes[2], 75) - kLeadInFrames;
+    const unsigned type = sbi ? bytes[3] : 1;
+    const unsigned size = !sbi ? 15 : type == 1 ? 14 : 7;
+    if (type < 1 || type > 3 || bytes.size() < size || lba < -kLeadInFrames || lba >= leadout_) {
+      throw std::runtime_error("Invalid subcode record");
+    }
+    auto [it, inserted] = records.try_emplace(lba);
+    if (inserted && type != 1) {
+      it->second = position_q(lba);
+    }
+    // LSD stores the complete packet, including the two CRC bytes.
+    const unsigned start = type == 1 ? 0 : type == 2 ? 3 : 7;
+    std::copy_n(bytes.data() + (sbi ? 4 : 3), type == 1 ? 10 : 3, it->second.begin() + start);
+    bytes = bytes.subspan(size);
+  }
+  positions_ = std::move(records);
 }
 
 QSubcode CdImage::subcode_q(std::int32_t lba) const {

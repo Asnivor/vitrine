@@ -24,7 +24,7 @@ public:
   // `insert` gets the disc, or nothing when it is taken out. It stays for as long as it is in the drive.
   using Insert = std::function<void(const devices::optical::CdImage* disc, bool restored)>;
 
-  DiscSlot(std::string id, std::string label, Insert insert);
+  DiscSlot(std::string id, std::string label, Insert insert, bool subcode = false);
 
   std::size_t add(std::vector<std::uint8_t> image, std::string name) override;
   // The host leaves an image of 256M and more in its file. A disc is all read at once even so.
@@ -41,6 +41,7 @@ private:
   void changed(bool restored) override;
 
   Insert insert_;
+  bool subcode_;
 };
 
 } // namespace vitrine::cores

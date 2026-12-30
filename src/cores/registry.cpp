@@ -203,6 +203,7 @@
 #include "cores/pc98/pc98.h"
 #include "cores/pcengine/pcengine.h"
 #include "cores/pcfx/pcfx.h"
+#include "cores/psx/psx.h"
 #include "cores/pcw/pcw.h"
 #include "cores/pcw16/pcw16.h"
 #include "cores/rc2014/rc2014.h"
@@ -475,7 +476,7 @@ std::span<const emu::CoreFactory* const> all_cores() {
        &gamate_factory(),       &pcengine_factory(),
        &loopy_factory(),        &supracan_factory(),
        &pcfx_factory(),         &pippin_factory(),
-       &saturn_factory(),
+       &saturn_factory(),        &psx_factory(),
        &rc2014_factory(),
        &cerberus_factory(),
        &z80ne_factory(),

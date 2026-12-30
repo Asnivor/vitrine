@@ -4,6 +4,7 @@
 #include "host/shelf/game_shelf.h"
 
 #include "common/archive_reader.h"
+#include "devices/storage/optical/cd_image/cd_image.h"
 #include "host/media/media_files.h"
 #include "host/media/media_set.h"
 #include "host/state/codec.h"
@@ -16,6 +17,8 @@
 #include <exception>
 #include <fstream>
 #include <map>
+#include <span>
+#include <stdexcept>
 #include <tuple>
 #include <utility>
 
@@ -40,12 +43,47 @@ std::string lower(std::string text) {
   return text;
 }
 
+// A PlayStation disc's first sectors out of a compressed image or a cue sheet's track, where the file's own start says
+// nothing: those with the volume's name and the licence, the others empty. Empty if it is another disc.
+std::vector<std::uint8_t> playstation_header(const std::filesystem::path& path, std::span<const std::uint8_t> start) {
+  namespace optical = devices::optical;
+  constexpr std::size_t kLicenceSector = 4, kVolumeSector = 16, kSector = optical::kDataSectorBytes;
+  constexpr std::string_view kSystem = "PLAYSTATION";
+  const auto ext = lower(utf8(path.extension()));
+  const bool chd = ext == ".chd" && optical::CdImage::is_chd(start);
+  if (!chd && (ext != ".cue" || start.empty())) {
+    return {};
+  }
+  try {
+    const std::string_view sheet(reinterpret_cast<const char*>(start.data()), start.size());
+    const auto open_track = [&](std::string_view track) {
+      return optical::DiscFile::open(path.parent_path() / from_utf8(std::string(track)).filename());
+    };
+    const auto disc = chd ? optical::CdImage::from_chd_stream(optical::DiscFile::open(path))
+                          : optical::CdImage::from_cue_streams(sheet, open_track);
+    std::vector<std::uint8_t> header((kVolumeSector + 1) * kSector);
+    const auto sector = [&](std::size_t number) {
+      return std::span<std::uint8_t, kSector>(header.data() + number * kSector, kSector);
+    };
+    if (disc.read_data(kVolumeSector, sector(kVolumeSector)) &&
+        std::string_view(reinterpret_cast<const char*>(sector(kVolumeSector).data() + 8), kSystem.size()) == kSystem) {
+      disc.read_data(kLicenceSector, sector(kLicenceSector));
+      return header;
+    }
+  } catch (const std::runtime_error&) { // a hard disk's image, or a sheet that can't be read
+  }
+  return {};
+}
+
 // The start of a file, as much as recognise() looks at.
 std::vector<std::uint8_t> first_bytes(const std::filesystem::path& path, std::uintmax_t size) {
   std::vector<std::uint8_t> start(static_cast<std::size_t>(std::min<std::uintmax_t>(size, kRecogniseBytes)));
   std::ifstream in(path, std::ios::binary);
   in.read(reinterpret_cast<char*>(start.data()), static_cast<std::streamsize>(start.size()));
   start.resize(static_cast<std::size_t>(std::max<std::streamsize>(in.gcount(), 0)));
+  if (auto header = playstation_header(path, start); !header.empty()) {
+    return header;
+  }
   return start;
 }
 

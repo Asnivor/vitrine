@@ -223,9 +223,12 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
   const bool sheet = ext == ".cue";
   const bool program = ext == ".nex" && !dir.empty();
   auto set = sheet ? cue_sheet_files(file) : program ? program_folder(file) : std::vector<std::filesystem::path>{};
+  // A disc's subcode is a companion of the image, not a track that the cue sheet names.
+  const bool disc = sheet || ext == ".chd" || ext == ".iso";
+  bool subcode = false;
   for (const auto& e :
        std::filesystem::directory_iterator(dir.empty() ? std::filesystem::path(".") : long_path(dir), ec)) {
-    if (sheet || program) {
+    if (program) {
       break;
     }
     if (!e.is_regular_file(ec) || e.file_size(ec) > kMaxBytes) {
@@ -233,6 +236,18 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
     }
     const auto& p = e.path();
     const auto name = lower(utf8(p.stem()));
+    if (disc && name == stem) {
+      const auto suffix = lower(utf8(p.extension()));
+      if (suffix == ".sbi" || suffix == ".lsd") {
+        subcode = true;
+        if (sheet && std::ranges::find(set, p) == set.end()) {
+          set.push_back(p);
+        }
+      }
+    }
+    if (sheet) {
+      continue;
+    }
     if (flux ? lower(utf8(p.extension())) == ext && dump_name(name) == dump : name == stem) {
       set.push_back(p);
       if (set.size() > kMaxFiles) {
@@ -246,6 +261,9 @@ std::optional<std::vector<std::uint8_t>> merge_siblings(const std::filesystem::p
         set.push_back(std::move(path));
       }
     }
+  }
+  if (subcode && !sheet && std::filesystem::file_size(long_path(file), ec) > kMaxBytes && !ec) {
+    set.push_back(file); // larger than a sibling may be
   }
   if (set.size() < 2) {
     return std::nullopt;

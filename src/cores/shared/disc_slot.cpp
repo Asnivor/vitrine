@@ -14,12 +14,13 @@
 
 namespace vitrine::cores {
 
-DiscSlot::DiscSlot(std::string id, std::string label, Insert insert)
-    : QueuedSlot({std::move(id), std::move(label), {"iso", "cue", "chd"}}), insert_(std::move(insert)) {}
+DiscSlot::DiscSlot(std::string id, std::string label, Insert insert, bool subcode)
+    : QueuedSlot({std::move(id), std::move(label), {"iso", "cue", "chd"}}), insert_(std::move(insert)),
+      subcode_(subcode) {}
 
 std::size_t DiscSlot::add(std::vector<std::uint8_t> image, std::string name) {
   const std::uint64_t hash = fnv1a64(std::as_bytes(std::span(image)));
-  return enqueue(std::move(name), hash, devices::optical::cd_from_image(image));
+  return enqueue(std::move(name), hash, devices::optical::cd_from_image(image, subcode_));
 }
 
 std::shared_ptr<const devices::optical::CdImage> DiscSlot::read_disc(const std::filesystem::path& path) {
@@ -34,11 +35,36 @@ std::shared_ptr<const devices::optical::CdImage> DiscSlot::read_disc(const std::
 
 std::optional<std::size_t> DiscSlot::add_file(const std::filesystem::path& path, std::string name,
                                               std::uint64_t identity) {
-  return enqueue(std::move(name), identity, read_disc(path));
+  auto disc = read_disc(path);
+  if (subcode_) {
+    for (const auto* suffix : {".sbi", ".lsd", ".SBI", ".LSD"}) {
+      auto sidecar = path;
+      sidecar.replace_extension(suffix);
+      std::ifstream file(sidecar, std::ios::binary | std::ios::ate);
+      if (!file) {
+        continue;
+      }
+      const auto size = static_cast<std::size_t>(file.tellg());
+      if (size > 8u << 20) {
+        throw std::runtime_error("CD subcode file is too large");
+      }
+      std::vector<std::uint8_t> bytes(size);
+      file.seekg(0);
+      if (!file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size))) {
+        throw std::runtime_error("Cannot read CD subcode file");
+      }
+      auto patched = std::make_shared<devices::optical::CdImage>(*disc);
+      patched->load_subcode(bytes, suffix[1] == 's' || suffix[1] == 'S');
+      identity ^= fnv1a64(std::as_bytes(std::span(bytes)));
+      disc = std::move(patched);
+      break;
+    }
+  }
+  return enqueue(std::move(name), identity, std::move(disc));
 }
 
 std::optional<std::vector<std::uint8_t>> DiscSlot::merge_files(std::span<const emu::NamedFile> files) const {
-  return devices::optical::cd_bundle_from_files(files);
+  return devices::optical::cd_bundle_from_files(files, subcode_);
 }
 
 void DiscSlot::changed(bool restored) {
