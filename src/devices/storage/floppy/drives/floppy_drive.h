@@ -74,6 +74,8 @@ public:
 
   void configure_timing(std::int64_t cpu_clock_hz);
   void clock(int cpu_cycles);
+  // Its motor is off, and clock() would change nothing.
+  [[nodiscard]] bool at_rest() const { return !motor_on && spin_up_ == 0 && cycles_per_rev_ != 0; }
 
   // The head can go a little past the nominal cylinder count (disks are often formatted to 42
   // tracks on a 40-track 3" drive), so stepping in is not clamped, unless the profile has a stop.

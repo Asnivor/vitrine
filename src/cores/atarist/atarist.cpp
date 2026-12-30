@@ -290,6 +290,7 @@ public:
 
   void restart() {
     io_.fill(0);
+    colours_known_ = false;
     io_[kSync & 0xffff] = frequency_ == kPalClock ? 2 : 0;
     io_[kResolution & 0xffff] = mono_ ? 2 : 0;
     screen_.fill(0xff000000);
@@ -621,6 +622,7 @@ public:
       // of a word is written, and the processor puts a byte on both halves.
       if (stacy_ && write && (!word || address == kPanel + 1)) {
         io_[(kPanel + 1) & 0xffff] = value & 0x0f;
+        colours_known_ = false;
       }
       return stacy_ && address == kPanel + 1 ? 0xf0 | io_[address & 0xffff] : 0xff;
     }
@@ -740,13 +742,16 @@ public:
       const std::uint8_t low = ste_ ? 0xff : 0x77;
       const std::uint32_t even = address & 0xfffe;
       if (!word || (address & 1) == 0) {
+        colours_known_ = false;
         io_[even] = value & high;
       }
       if (!word || (address & 1) != 0) {
+        colours_known_ = false;
         io_[even + 1] = value & low;
       }
       return;
     }
+    colours_known_ = false;
     io_[address & 0xffff] = address == kVideo + 1 ? value & 0x3f : value;
   }
 
@@ -811,6 +816,16 @@ public:
   // The vertical sync starts three lines before the frame's end, and the MMU's address counter takes the screen's base
   // from then on: line 310 at 50 Hz, 260 at 60 Hz (Hatari video.c, RestartVideoCounter_Pos). Programs time the top
   // border from it.
+  // The palette, worked out again after a write to the registers.
+  void find_colours() {
+    if (!colours_known_) {
+      for (int index = 0; index < 16; ++index) {
+        colours_[static_cast<std::size_t>(index)] = colour(index);
+      }
+      colours_known_ = true;
+    }
+  }
+
   int counter_reload() const { return ste_ ? 60 : 56; }
 
   void reload_counter() {
@@ -849,12 +864,31 @@ public:
     mfp_.set_timer_input(1, enabled_);
   }
 
+  // The words' sixteen pixels, four bits to each, the first at the top.
+  void gather_pixels() {
+    static constexpr auto kSpread = [] {
+      std::array<std::uint32_t, 256> spread{};
+      for (std::size_t byte = 0; byte < spread.size(); ++byte) {
+        for (int bit = 0; bit < 8; ++bit) {
+          spread[byte] |= static_cast<std::uint32_t>(byte >> bit & 1) << (bit * 4);
+        }
+      }
+      return spread;
+    }();
+    pixels_ = 0;
+    for (std::size_t plane = 0; plane < words_.size(); ++plane) {
+      const auto word = static_cast<unsigned>(words_[plane]);
+      pixels_ |= (std::uint64_t{kSpread[word >> 8 & 0xff]} << 32 | kSpread[word & 0xff]) << plane;
+    }
+  }
+
   void shift_pixels(int end) {
     const int row = output_row();
     const int samples = mono_ ? 4 : 2;
     const int origin = mono_ ? kHighStart : frame_pal_ ? kPalStart : kNtscStart;
     const int planes = mono_ ? 1 : (io_[kResolution & 0xffff] & 1) != 0 ? 2 : 4;
     const int scale = planes == 4 ? 2 : 1;
+    const int planes_mask = (1 << planes) - 1;
     const bool visible = row >= 0 && row < kHeight;
     if (!enabled_ && !visible) {
       return;
@@ -869,6 +903,9 @@ public:
       }
       return;
     }
+    if (mono_) {
+      find_colours();
+    }
     for (int x = start; x < stop; x += scale) {
       // Load one set of interleaved plane words.
       if (bits_left_ == 0) {
@@ -878,15 +915,13 @@ public:
         }
         bits_left_ = 16 - skip_;
         skip_ = 0;
+        gather_pixels();
       }
       --bits_left_;
       if (visible && x >= 0 && x < kWidth) {
-        int index = 0;
-        for (int plane = 0; plane < planes; ++plane) {
-          index |= ((words_[plane] >> bits_left_) & 1) << plane;
-        }
+        const int index = static_cast<int>(pixels_ >> (bits_left_ * 4)) & planes_mask;
         if (mono_) {
-          screen_[row * kWidth + x] = colour(index);
+          screen_[row * kWidth + x] = colours_[static_cast<std::size_t>(index)];
           continue;
         }
         shifted_[x] = static_cast<std::uint8_t>(index);
@@ -908,8 +943,12 @@ public:
   void colour_pixels(int row, int stop) {
     constexpr int kShifterDelay = 19;
     const int due = std::clamp(stop - kShifterDelay * 2, 0, kWidth);
+    if (coloured_ >= due) {
+      return;
+    }
+    find_colours();
     for (; coloured_ < due; ++coloured_) {
-      screen_[row * kWidth + coloured_] = colour(shifted_[coloured_]);
+      screen_[row * kWidth + coloured_] = colours_[shifted_[coloured_] & 15];
     }
   }
 
@@ -924,19 +963,41 @@ public:
     }
   }
 
+  // The next place after the beam's where something happens on a line of so many cycles, the line's end at the latest.
+  int next_edge(int period) const {
+    static constexpr auto kEdges = [] {
+      std::array<std::array<std::uint16_t, 513>, 3> table{};
+      for (std::size_t kind = 0; kind < table.size(); ++kind) {
+        const int length = kind == 0 ? 224 : kind == 1 ? 508 : 512;
+        for (int at = 0; at < length; ++at) {
+          int next = length;
+          for (const int edge : {kHighStart, kNtscStart, kPalLatch, kPalStart, kVblankInterrupt, kHighEnd, kNtscEnd,
+                                 kPalEnd, length - kHsyncLead, kVerticalCompare, length - 4}) {
+            if (at < edge && edge < next) {
+              next = edge;
+            }
+          }
+          table[kind][static_cast<std::size_t>(at)] = static_cast<std::uint16_t>(next);
+        }
+      }
+      return table;
+    }();
+    return kEdges[period == 224 ? 0 : period == 508 ? 1 : 2][static_cast<std::size_t>(horizontal_)];
+  }
+
   void beam(int cycles) {
     while (cycles > 0) {
       const int period = mono_ ? 224 : line_pal_ ? 512 : 508;
       int next = std::min(horizontal_ + cycles, period);
+      if (sync_delay_ == 0 && next < next_edge(period) && next != counter_reload()) { // nothing happens on the way
+        shift_pixels(next);
+        horizontal_ = next;
+        return;
+      }
       if (sync_delay_ > 0) {
         next = std::min(next, horizontal_ + sync_delay_);
       }
-      for (const int edge : {kHighStart, kNtscStart, kPalLatch, kPalStart, kVblankInterrupt, kHighEnd, kNtscEnd,
-                             kPalEnd, period - kHsyncLead, kVerticalCompare, period - 4}) {
-        if (horizontal_ < edge && edge < next) {
-          next = edge;
-        }
-      }
+      next = std::min(next, next_edge(period));
       shift_pixels(next);
       const int elapsed = next - horizontal_;
       cycles -= next - horizontal_;
@@ -1139,10 +1200,12 @@ public:
         dma_sound_.sync_state(archive);
       }
       archive.sync_array("Words", std::span(words_));
+      gather_pixels();
       monitor_.sync_state(archive);
       archive.sync("MfpPhase", mfp_phase_);
       archive.sync_array("RAM", std::span(ram_));
       archive.sync_array("IO", std::span(io_));
+      colours_known_ = false;
       mfp_.sync_state(archive);
       blitter_.sync_state(archive);
       rtc_.sync_state(archive);
@@ -1293,6 +1356,9 @@ private:
   int bits_left_ = 0;
   int skip_ = 0;
   std::array<int, 4> words_{};
+  std::uint64_t pixels_ = 0;                // made from the words
+  std::array<std::uint32_t, 16> colours_{}; // the palette as the screen shows it, made from the registers
+  bool colours_known_ = false;
   std::array<std::uint8_t, kWidth> shifted_{}; // this line's colour numbers
   int coloured_ = 0;                           // how many of them have been looked up
   devices::MultisyncTimebase monitor_{monitor_scan(mono_)};

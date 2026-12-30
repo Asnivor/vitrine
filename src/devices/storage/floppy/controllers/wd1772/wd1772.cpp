@@ -328,6 +328,19 @@ void Wd1772::clock(int cpu_cycles) {
     intrq_delay_ = 0;
     set_intrq(true);  // the immediate Force Interrupt's, once the chip has acted on it
   }
+  const auto clock_drives = [this](int cycles) {
+    for (std::size_t i = 0; i < drives.size(); ++i) {
+      if (drives[i] != nullptr && !drives[i]->at_rest() && (i == 0 || drives[i] != drives[0])) {
+        drives[i]->clock(cycles);
+      }
+    }
+  };
+  if (!busy_ && !spinning()) { // nothing to come
+    if (cpu_cycles > 0) {
+      clock_drives(cpu_cycles);
+    }
+    return;
+  }
   std::int64_t left = cpu_cycles;
   int guard = 0;
   while (left > 0) {
@@ -348,11 +361,7 @@ void Wd1772::clock(int cpu_cycles) {
       step = std::min(step, cycles_to_index());
     }
     const int before = drive() != nullptr ? drive()->rotation_cycles() : 0;
-    for (std::size_t i = 0; i < drives.size(); ++i) {
-      if (drives[i] != nullptr && (i == 0 || drives[i] != drives[0])) {
-        drives[i]->clock(static_cast<int>(step));
-      }
-    }
+    clock_drives(static_cast<int>(step));
     if (busy_ && wait_ != kNever) {
       wait_ -= step;
     }
