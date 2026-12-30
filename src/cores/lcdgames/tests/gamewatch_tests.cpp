@@ -76,7 +76,7 @@ TEST_CASE("A Game & Watch of each kind plays", "[gamewatch]") {
       {"ball", "Game A", "P1 Left"},     {"judge", "Game A", "P1 Hit"},     {"octopus", "Game A", "P1 Right"},
       {"dkong", "Game A", "P1 Button"},  {"mickdon", "Game A", "P1 Left"},  {"squish", "Game A", "P1 Up"},
       {"sbuster", "Game A", "P1 Right"}, {"gcliff", "Game", "P1 Button"},   {"zelda", "Game", "P1 Button"},
-      {"climber", "Game", "P1 Button"},  {"boxing", "Game A", "P1 Button"},
+      {"climber", "Game", "P1 Button"},  {"climbern", "Game", "P1 Button"}, {"boxing", "Game A", "P1 Button"},
   };
   for (const Play& play : plays) {
     DYNAMIC_SECTION(play.model) { check_plays(play.model, play.start, play.play); }

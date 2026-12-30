@@ -4,7 +4,7 @@ Core id `apple1`: the board that Steve Wozniak designed and Apple sold from 1976
 
 ## 1. Status
 
-Works (2026-12-24): of the 43 local tapes whose names have their addresses, all but Star Trek (section 10)
+Works (2026-12-30): of the 43 local tapes whose names have their addresses, all but one copy of *Star Trek* (section 10)
 load by themselves and start. It runs at about 38 times real time.
 
 - **Machine.** The 6502 at 1.023 MHz with the refresh's stolen cycles, 4K, 8K or 52K, the monitor, the terminal.
@@ -51,8 +51,9 @@ Start the tape a second or two before the Return that ends the addresses: many r
 the program takes for data if it already listens. Give all four digits of an end address below `0100` (`4A.00FFR`): the
 program shifts the digits into the address before, so that `4A.FFR` is `004A` to `4AFF`.
 
-The shelf and `run --game` do all this, from the addresses that TOSEC's file names have. A tape whose name has none
-has to be loaded by hand.
+The shelf and `run --game` do all this, from the addresses that TOSEC's file names have. Without them it is worked out from
+the tape (`host::apple1_tape`): Apple's BASIC tapes begin with BASIC's own page, which has the end of its memory, and the
+program lies right before that. Five machine code tapes are known by some of their bytes. Any other has to be loaded by hand.
 
 ## 4. Settings
 
@@ -107,9 +108,10 @@ input twice (`verify-determinism`).
 
 ## 10. Notes
 
-- Two local tapes of Computerland of Nashua's ("Nightmare #6", one "Hamurabi") have no addresses in their names. Hamurabi's
-  is one block of 117D bytes of BASIC lines, without the zero page that Apple's own tapes put first; how it was loaded
-  isn't known.
+- Two tapes of Computerland of Nashua's that TOSEC has under the Apple 1 ("Nightmare #6", one "Hamurabi") are Apple II tapes:
+  they begin with a record of two bytes, a program's length, as Integer BASIC there writes it.
+- The copy of *Star Trek* marked [p] has lost four bits after 30 seconds. The others are whole, and so is TREK-II, the later
+  one for 12K.
 
 ## Open items
 

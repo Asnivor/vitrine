@@ -688,7 +688,7 @@ using Chip = devices::Sm510Model;
        1988,
        Chip::Sm511,
        {"dr-106.program", "110dc08c65120ab2c76ee647e89aa2726e24ac1a", 4096, {}},
-       {"dr-106.melody", "62c05338f42e283030c2d847384037817398890b", 256, {}},
+       {"dr-106.melody", "62c05338f42e283030c2d847384037817398890b", 256, "fad00d650b4864135c7d50f6fae735b7fffe720f"},
        {{{"gnw_climbern.svg", "7e9c99d372b6e547b9b3e789dca9dee60455a427", 542453, {}}, 1677, 1080}},
        false,
        0,

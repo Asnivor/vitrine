@@ -27,6 +27,7 @@
 #include "devices/sound/synth/band_limited_synth.h"
 #include "devices/storage/floppy/controllers/disk2/disk2.h"
 #include "devices/storage/tape/deck/tape_deck.h"
+#include "devices/storage/tape/formats/apple2_tape/apple2_tape.h"
 #include "devices/storage/tape/formats/tape_formats.h"
 #include "emu/media_queue.h"
 
