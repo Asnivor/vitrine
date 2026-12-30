@@ -1,0 +1,12 @@
+Mednafen's PlayStation
+======================
+
+How long the PlayStation's GPU takes to draw, the corner a triangle's colours start from and the direction in which a
+line is drawn are taken from Mednafen,
+read in libretro's copy (github.com/libretro/beetle-psx-libretro @ 9429619477):
+
+  mednafen/psx/{gpu.c,gpu_polygon.c,gpu_line.c,gpu_sprite.c}, "Mednafen - Multi-system Emulator",
+  Copyright (C) Mednafen Team
+
+The file's header puts it under the GNU General Public License version 2, or (at your option) any later version.
+Vitrine uses it under GPL-3.0-or-later; the full licence text is the repository's `LICENSE` (GNU GPL version 3).

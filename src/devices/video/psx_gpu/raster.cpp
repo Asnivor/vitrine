@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Vitrine contributors
+//
+// The choice of a triangle's first corner, the direction of a line, the wrap of a drawing position and the drawing
+// times are Mednafen's, Copyright (C) Mednafen Team.
+// Derived from: beetle-psx-libretro 942961947767fb672464ee785516cb47fbfe1af5
+//   mednafen/psx/{gpu.c,gpu_polygon.c,gpu_line.c,gpu_sprite.c}, GPL-2.0-or-later
+// See licenses/Mednafen-psx-GPL-2.0-or-later.txt.
 #include "devices/video/psx_gpu/psx_gpu.h"
 
 #include <algorithm>
@@ -14,6 +20,12 @@ constexpr int kDither[4][4] = {
 int coordinate(unsigned value) {
   return static_cast<int>((value & 2047) ^ 1024) - 1024;
 }
+
+// A drawing position has eleven bits: a shape that leaves the drawing area on one side comes back on the other.
+int wrapped(int position) { return coordinate(static_cast<unsigned>(position)); }
+
+// Drawing takes so many ticks of twice the CPU's clock (33.8688 MHz); the GPU counts its own, of about 53.7 MHz.
+unsigned drawing_time(unsigned ticks) { return ticks * 4 / 5; }
 
 int blend(unsigned mode, int back, int front) {
   switch (mode) {
@@ -106,37 +118,46 @@ bool PsxGpu::visible(int x, int y) const {
   return writable_line(static_cast<unsigned>(y));
 }
 
-void PsxGpu::shade(int x, int y, const std::array<int, 5>& attributes) {
-  const bool textured = (command_ & 4) != 0 && (command_ >> 5) != kLine;
-  const bool raw = textured && (command_ & 1) != 0;
-  const unsigned texel = textured ? texture(attributes[3], attributes[4]) : 0;
-  if (textured && texel == 0) {
+PsxGpu::Style PsxGpu::style() const {
+  Style result;
+  const unsigned group = command_ >> 5;
+  const unsigned page = settings_[kPage];
+  result.textured = (command_ & 4) != 0 && group != kLine;
+  result.raw = result.textured && (command_ & 1) != 0;
+  result.transparent = (command_ & 2) != 0;
+  const bool shaded = (command_ & 16) != 0 || (result.textured && !result.raw);
+  result.dither = (page & 0x200) != 0 && !result.raw && (group == kLine || (group == kPolygon && shaded));
+  result.blend = (page >> 5) & 3;
+  return result;
+}
+
+inline void PsxGpu::shade(const Style& style, int x, int y, const std::array<int, 5>& attributes) {
+  const unsigned texel = style.textured ? texture(attributes[3], attributes[4]) : 0;
+  if (style.textured && texel == 0) {
     return; // 8000h is opaque black or a blend source, 0000h is transparent.
   }
-  const bool transparent = (command_ & 2) != 0 && (!textured || (texel & 0x8000) != 0);
-  const bool shaded = (command_ & 16) != 0 || (textured && !raw);
-  const bool dither = (settings_[kPage] & 0x200) != 0 &&
-                      ((command_ >> 5) == kLine || ((command_ >> 5) == kPolygon && shaded));
   const unsigned destination = address(static_cast<unsigned>(x), static_cast<unsigned>(y));
-  const unsigned back = vram_[destination];
-  unsigned colour = texel & 0x8000;
-  for (unsigned i = 0; i < 3; ++i) {
-    const auto shift = i * 5;
-    const int component = static_cast<int>((texel >> shift) & 31);
-    int intensity = attributes[i];
-    if (textured) {
-      intensity = raw ? component * 8 : (component * intensity) >> 4;
+  unsigned colour = texel & 0x7fff;
+  if (!style.raw) {
+    colour = 0;
+    const int dither = style.dither ? kDither[y & 3][x & 3] : 0;
+    for (unsigned shift = 0, i = 0; i < 3; ++i, shift += 5) {
+      const int light = attributes[i] & 255;
+      const int intensity = style.textured ? (static_cast<int>((texel >> shift) & 31) * light) >> 4 : light;
+      colour |= static_cast<unsigned>(std::clamp((intensity + dither) >> 3, 0, 31)) << shift;
     }
-    if (dither && !raw) {
-      intensity += kDither[y & 3][x & 3];
-    }
-    int front = std::clamp(intensity >> 3, 0, 31);
-    if (transparent) {
-      front = blend((settings_[kPage] >> 5) & 3, static_cast<int>((back >> shift) & 31), front);
-    }
-    colour |= static_cast<unsigned>(front) << shift;
   }
-  store(destination, colour);
+  if (style.transparent && (!style.textured || (texel & 0x8000) != 0)) {
+    const unsigned back = vram_[destination];
+    const unsigned front = colour;
+    colour = 0;
+    for (unsigned shift = 0; shift < 15; shift += 5) {
+      colour |= static_cast<unsigned>(
+                    blend(style.blend, static_cast<int>((back >> shift) & 31), static_cast<int>((front >> shift) & 31)))
+                << shift;
+    }
+  }
+  store(destination, colour | (texel & 0x8000));
 }
 
 void PsxGpu::rectangle() {
@@ -148,7 +169,9 @@ void PsxGpu::rectangle() {
   if (textured) {
     load_palette();
   }
-  const auto first = vertex(packet_[1], packet_[0], uv);
+  auto first = vertex(packet_[1], packet_[0], uv);
+  first.x = wrapped(first.x);
+  first.y = wrapped(first.y);
   const auto dimensions = packet_[textured ? 3 : 2];
   const int width = size != 0 ? size : static_cast<int>(dimensions & 1023);
   const int height = size != 0 ? size : static_cast<int>((dimensions >> 16) & 511);
@@ -158,23 +181,25 @@ void PsxGpu::rectangle() {
   // gpu/texture-flip shows texels 1, 0, 255, 254 in that order.
   const int start_u = first.attributes[3] | (dx < 0 ? 1 : 0);
   auto attributes = first.attributes;
+  const auto look = style();
   for (int y = 0; y < height; ++y) {
     attributes[4] = first.attributes[4] + y * dy;
     for (int x = 0; x < width; ++x) {
       if (visible(first.x + x, first.y + y)) {
         attributes[3] = start_u + x * dx;
-        shade(first.x + x, first.y + y, attributes);
+        shade(look, first.x + x, first.y + y, attributes);
       }
     }
   }
-  busy_ = 16 + static_cast<unsigned>(width * height);
+  const unsigned pixels = static_cast<unsigned>(width * height);
+  busy_ = 16 + drawing_time(reads_back(look) ? pixels * 3 / 2 : pixels);
 }
 
 void PsxGpu::line() {
   const bool gouraud = (command_ & 16) != 0;
   auto first = vertex(packet_[1], packet_[0], 0);
   auto last = vertex(packet_[gouraud ? 3 : 2], packet_[gouraud ? 2 : 0], 0);
-  if (first.x > last.x) {
+  if (first.x >= last.x) { // straight up and down too: it decides how the shades round
     std::swap(first, last);
   }
   const int dx = last.x - first.x;
@@ -196,17 +221,18 @@ void PsxGpu::line() {
     const int shifted = numerator + (divisor - (tie_up ? 0 : 1)) / 2;
     return shifted / divisor - (shifted % divisor < 0 ? 1 : 0);
   };
+  const auto look = style();
   for (int i = 0; i <= steps; ++i) {
-    const int x = first.x + nearest(i * dx, false);
-    const int y = first.y + nearest(i * dy, dy > 0);
+    const int x = wrapped(first.x + nearest(i * dx, false));
+    const int y = wrapped(first.y + nearest(i * dy, dy > 0));
     if (visible(x, y)) {
       for (unsigned j = 0; j < 3; ++j) {
         attributes[j] = first.attributes[j] + ((increments[j] * i + 2048) >> 12);
       }
-      shade(x, y, attributes);
+      shade(look, x, y, attributes);
     }
   }
-  busy_ = 16 + static_cast<unsigned>(steps);
+  busy_ = 16 + drawing_time(2 * static_cast<unsigned>(steps));
 }
 
 void PsxGpu::polygon() {
@@ -230,14 +256,21 @@ void PsxGpu::polygon() {
   if (textured) {
     load_palette();
   }
-  busy_ = 32;
+  const unsigned setup = gouraud && textured ? 450 : gouraud ? 288 : textured ? 180 : 0;
+  busy_ = drawing_time(82 + setup);
   triangle(vertices[0], vertices[1], vertices[2]);
   if (quad) {
+    busy_ += drawing_time(46 + setup);
     triangle(vertices[1], vertices[2], vertices[3]);
   }
 }
 
 void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
+  // The colour accumulator starts at the leftmost vertex, the last of them in the packet if two are level. Truncation
+  // of the slopes makes this visible even far from an edge (gpu/triangle).
+  const Vertex anchor = second.x <= first.x ? (third.x <= second.x ? third : second)
+                        : third.x < first.x ? third
+                                            : first;
   if (first.y > second.y) {
     std::swap(first, second);
   }
@@ -248,9 +281,6 @@ void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
     std::swap(first, second);
   }
   const auto [left, right] = std::minmax({first.x, second.x, third.x});
-  // The colour accumulator starts at the leftmost vertex. Truncation of
-  // the slopes makes this visible even far from an edge (gpu/triangle).
-  const Vertex& anchor = first.x == left ? first : second.x == left ? second : third;
   const int dx1 = second.x - first.x;
   const int dx2 = third.x - first.x;
   const int dy1 = second.y - first.y;
@@ -274,18 +304,27 @@ void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
     const int product = (y - start.y) * (end.x - start.x);
     return start.x + (product + (product > 0 ? height - 1 : 0)) / height;
   };
-  for (int y = first.y; y < third.y; ++y) {
-    const int outer = edge(first, third, y);
-    const int inner = y < second.y ? edge(first, second, y) : edge(second, third, y);
+  const auto look = style();
+  const unsigned rate = (command_ & 20) != 0 ? 4 : reads_back(look) ? 3 : 2; // half ticks a pixel
+  unsigned ticks = 0;
+  const int clip_left = static_cast<int>(settings_[kTopLeft] & 1023);
+  const int clip_right = static_cast<int>(settings_[kBottomRight] & 1023);
+  for (int line = first.y; line < third.y; ++line) {
+    const int outer = edge(first, third, line);
+    const int inner = line < second.y ? edge(first, second, line) : edge(second, third, line);
     // Include the left edge, exclude the right edge and bottom scanline.
-    const int begin = std::max(std::min(inner, outer), static_cast<int>(settings_[kTopLeft] & 1023));
-    const int end = std::min(std::max(inner, outer), static_cast<int>(settings_[kBottomRight] & 1023) + 1);
+    const int start = std::min(inner, outer);
+    const int y = wrapped(line);
+    const int shift = wrapped(start) - start;
+    const int begin = std::max(start + shift, clip_left);
+    const int end = std::min(std::max(inner, outer) + shift, clip_right + 1);
     if (begin >= end || !visible(begin, y)) {
       continue;
     }
     std::array<std::int64_t, 5> values{};
     for (unsigned i = 0; i < 5; ++i) {
-      values[i] = anchor.attributes[i] * 4096 + 2048 + (begin - anchor.x) * horizontal[i] + (y - anchor.y) * vertical[i];
+      values[i] = anchor.attributes[i] * 4096 + 2048 + (begin - shift - anchor.x) * horizontal[i] +
+                  (line - anchor.y) * vertical[i];
     }
     for (int x = begin; x < end; ++x) {
       std::array<int, 5> attributes{};
@@ -293,10 +332,11 @@ void PsxGpu::triangle(Vertex first, Vertex second, Vertex third) {
         attributes[i] = static_cast<int>(values[i] >> 12);
         values[i] += horizontal[i];
       }
-      shade(x, y, attributes);
+      shade(look, x, y, attributes);
     }
-    busy_ += static_cast<unsigned>(end - begin);
+    ticks += static_cast<unsigned>(end - begin) * rate / 2;
   }
+  busy_ += drawing_time(ticks);
 }
 
 } // namespace vitrine::devices

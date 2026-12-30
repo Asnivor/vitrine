@@ -101,6 +101,17 @@
    ]
   },
   {
+   "name": "beetle-psx-libretro",
+   "address": "https://github.com/libretro/beetle-psx-libretro",
+   "licence": "GPL-2.0-or-later",
+   "commits": [
+    {
+     "commit": "942961947767fb672464ee785516cb47fbfe1af5",
+     "date": "2026-12-30"
+    }
+   ]
+  },
+  {
    "name": "beetle-saturn-libretro",
    "address": "https://github.com/libretro/beetle-saturn-libretro",
    "licence": "GPL-2.0-or-later",

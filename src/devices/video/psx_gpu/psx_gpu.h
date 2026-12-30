@@ -71,7 +71,14 @@ private:
   void line();
   void rectangle();
   bool visible(int x, int y) const;
-  void shade(int x, int y, const std::array<int, 5>& attributes);
+  // How a shape's pixels are made, the same for all of them.
+  struct Style {
+    bool textured = false, raw = false, transparent = false, dither = false;
+    unsigned blend = 0;
+  };
+  Style style() const;
+  bool reads_back(const Style& style) const { return style.transparent || (settings_[kMask] & 2) != 0; }
+  void shade(const Style& style, int x, int y, const std::array<int, 5>& attributes);
 
   std::array<std::uint16_t, 1024 * 512> vram_{};
   std::array<CacheLine, 256> texture_cache_{};
