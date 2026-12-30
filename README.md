@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://vitrine-emulator.net"><strong>vitrine-emulator.net</strong></a> ·
   <a href="docs/machines.md">Machines</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#the-media-tool">Media tool</a> ·
