@@ -49,6 +49,11 @@ TEST_CASE("PlayStation shelf uses the licence before the filename", "[shelf][psx
   REQUIRE(european.known());
   CHECK(european.machines.front().core == "psx");
   CHECK(european.machines.front().preset == "scph5502");
+  // no licence text at all: homebrew, which a plain console refuses
+  std::fill_n(image.begin() + 4 * 2048, licence.size(), std::uint8_t{0});
+  const auto homebrew = recognise("g/a.iso", "Demo.iso", image, image.size());
+  REQUIRE(homebrew.known());
+  CHECK(homebrew.machines.front().preset == "modchip");
   const auto japanese = recognise("PSX/game.chd", "Game (Japan).chd", {}, 0);
   REQUIRE(japanese.known());
   CHECK(japanese.machines.front().preset == "scph5500");

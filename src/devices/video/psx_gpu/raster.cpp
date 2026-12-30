@@ -199,7 +199,8 @@ void PsxGpu::line() {
   const bool gouraud = (command_ & 16) != 0;
   auto first = vertex(packet_[1], packet_[0], 0);
   auto last = vertex(packet_[gouraud ? 3 : 2], packet_[gouraud ? 2 : 0], 0);
-  if (first.x >= last.x) { // straight up and down too: it decides how the shades round
+  // Straight up and down too, but not a dot: it decides how the shades round.
+  if (first.x > last.x || (first.x == last.x && first.y != last.y)) {
     std::swap(first, last);
   }
   const int dx = last.x - first.x;
