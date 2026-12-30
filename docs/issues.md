@@ -31,6 +31,10 @@ item is in one of the two, never both.
 ## While working
 
 - A fixed issue gets the label `awaiting merge` when its fix is committed, and is closed when that reaches `develop`.
+- **It gets the milestone of the release that will have the fix** when it is closed (`0.1.0`: the changelog's newest section).
+  Issues closed as "not planned" get none. The site's machine pages go by it: closed with an open milestone is shown among the
+  open ones as "Fixed in the next release", because the program that people can download still has the fault. Publishing the site
+  after a release closes the milestone. A new one is made when the changelog's next section is started.
 - A commit names its issue ("Fixes #12"). GitHub closes it when the commit comes to `main`, at a release; until then a comment
   says which commit in `develop` has it.
 - The forms are in `.github/ISSUE_TEMPLATE/`. GitHub shows them from `main`.

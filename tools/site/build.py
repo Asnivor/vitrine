@@ -3,7 +3,7 @@
 """Makes Vitrine's documentation site, and docs/machines.md, from what the cores say about themselves (docs/site.md).
 
     vitrine-cli catalogue site/catalogue.json       # what the cores say, first
-    python tools/site/build.py [--out build/site] [--downloads <releases.json>]
+    python tools/site/build.py [--out build/site] [--downloads <releases.json>] [--issues <issues.json>]
     python tools/site/build.py --machines           # docs/machines.md only
 
 The pages come from site/catalogue.json, the text for users in site/pages and site/machines, the screens in site/shots
@@ -22,6 +22,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 REPOSITORY = "https://github.com/Asnivor/vitrine"
+ISSUES = "https://api.github.com/repos/Asnivor/vitrine/issues"  # what site.js asks for a machine's issues
 BRANCH = "develop"  # whose documents the pages link to; the published site takes main's (--branch)
 PAGES = {  # the guide, in its order: a file of site/pages, and what the index says of it
     "getting-started": "Unpacking Vitrine, starting a machine and loading a first game.",
@@ -162,7 +163,8 @@ def shape(png):
 
 
 class Site:
-    def __init__(self, out, downloads, branch):
+    def __init__(self, out, downloads, branch, issues=None):
+        self.issues = issues
         self.branch = branch
         self.out = out
         data = json.loads(read(SITE / "catalogue.json"))
@@ -326,7 +328,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
         order = {m["id"]: i for i, m in enumerate(s["models"])}
         shots.sort(key=lambda p: (order.get(p.stem, -1 if p.stem == cid else 999), p.stem))
 
-        links = ["models", "media", "keys", "firmware", "settings"]
+        links = ["models", "media", "keys", "firmware", "settings", "issues"]
         helptext, headings = "", []
         own = SITE / "machines" / f"{cid}.md"
         if own.is_file():
@@ -397,7 +399,7 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
             gallery += (f'<figure><img src="{root}shots/{cid}/{esc(group[0].name)}" alt="The screen of the {esc(who)}" '
                         f'style="aspect-ratio:{shape(data)}" loading="lazy"><figcaption>{esc(who)}</figcaption></figure>')
         head = self.picture(card, root, s["system"], True) if card else ""
-        labels = {"models": "Models" if many else "The machine", "media": "Media", "keys": "Keys", "firmware": "Firmware", "settings": "Settings"}
+        labels = {"models": "Models" if many else "The machine", "media": "Media", "keys": "Keys", "firmware": "Firmware", "settings": "Settings", "issues": "Issues"}
         jumps = "".join(f'<a href="#{a}">{esc(t)}</a>' for a, t in headings) + "".join(f'<a href="#{x}">{labels[x]}</a>' for x in links)
         doc = ROOT / "docs" / (DOCUMENTS.get(cid, cid) + ".md")
         if not doc.is_file():
@@ -411,9 +413,27 @@ placeholder="Spectrum, Mega Drive, 1982, 6502"><button>Search</button></form>
 <nav class="jumps" aria-label="On this page">{jumps}</nav>
 <div class="prose wide">{helptext}
 {f'<h2 id="screens">Screens</h2><div class="shots">{gallery}</div>' if gallery else ''}
-{"".join(parts)}{more}{credit}</div>
+{"".join(parts)}{self.known(s)}{more}{credit}</div>
 <nav class="around"><a href="{before["id"]}.html">← {esc(before["system"])}</a><a href="{after["id"]}.html">{esc(after["system"])} →</a></nav>"""
         self.page(f"machines/{cid}.html", s["system"], body, s["about"], "Machines")
+
+    def known(self, system):
+        """The machine's issues. The page only has the links; site.js puts the list in, as it is at the time."""
+        import urllib.parse
+        label = f"core: {system['id']}"
+        search = urllib.parse.quote_plus(f'is:issue label:"{label}"')
+        report = urllib.parse.urlencode({"template": "bug.yml", "machine": system["system"]})
+        source = ISSUES + "?" + urllib.parse.urlencode({"labels": label, "state": "all", "per_page": 100})
+        if self.issues is not None:  # a preview without GitHub
+            source = f"issues/{system['id']}.json"
+            to = self.out / "machines" / source
+            to.parent.mkdir(parents=True, exist_ok=True)
+            found = [x for x in self.issues if label in (name["name"] for name in x["labels"])]
+            to.write_text(json.dumps(found), encoding="utf-8")
+        return f"""<h2 id="issues">Issues</h2><div class="issues" data-from="{esc(source)}"><p class="find" hidden><label for="state">Show</label>
+<select id="state"><option value="open">Open</option><option value="closed">Closed</option></select></p>
+<p class="say" role="status"></p><ul tabindex="0" aria-label="Issues" hidden></ul></div>
+<p><a href="{REPOSITORY}/issues?q={search}">See them on GitHub</a>, or <a href="{REPOSITORY}/issues/new?{esc(report)}">report a problem with this machine</a>.</p>"""
 
     def ships(self, firmware):
         if not hasattr(self, "sums"):
@@ -559,13 +579,15 @@ def main():
     parser.add_argument("--out", default=str(ROOT / "build/site"))
     parser.add_argument("--branch", default=BRANCH, help="the branch whose documents the pages link to")
     parser.add_argument("--downloads", help="a JSON file of releases: version, date, assets (name, url, size)")
+    parser.add_argument("--issues", help="a JSON file of issues as GitHub's API gives them: the pages show these, not today's")
     parser.add_argument("--machines", action="store_true", help="write docs/machines.md and nothing else")
     args = parser.parse_args()
     if args.machines:
         write_machines_page()
         return
     downloads = json.loads(read(pathlib.Path(args.downloads))) if args.downloads else None
-    Site(pathlib.Path(args.out), downloads, args.branch).build()
+    issues = json.loads(read(pathlib.Path(args.issues))) if args.issues else None
+    Site(pathlib.Path(args.out), downloads, args.branch, issues).build()
 
 
 if __name__ == "__main__":

@@ -36,8 +36,10 @@ When to call it 1.0.0 is the owner's to decide. A sensible point is when movies 
    On GitHub's own machines it builds the Windows, Linux and macOS (ARM) packages, starts each on a fresh machine (it must show the bare
    version), and makes a draft release with them, their checksums, the changelog's section and the commits since the last release.
 4. Try the packages, then publish the draft. GitHub makes the tag `v0.1.0` then.
-5. Run the **Site** workflow with **publish** ticked.
-6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section. The number in
+5. Run the **Site** workflow with **publish** ticked. It also closes the release's milestone, and the machines' pages show its
+   issues as fixed ([issues.md](issues.md)).
+6. Back on `develop`: `python tools/release/release.py --start 0.3.0` starts the changelog's next section; make a GitHub
+   milestone `0.3.0` for its issues. The number in
    `CMakeLists.txt` stays that of the release.
 
 **A trial** (`release.yml` with **trial** ticked) does all this from any branch and doesn't mind a changelog without a date. It ends as a

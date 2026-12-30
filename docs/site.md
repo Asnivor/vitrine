@@ -14,10 +14,17 @@ keys and firmware, and how to use Vitrine.
 | Photographs and their credits | `ui/models/` and its README |
 | Screens | `site/shots/<core>/<model>.png`, by `tools/site/shots.py`; committed. What a machine shows by itself after it is switched on. An LCD game whose screen is empty then has none |
 | Downloads | the releases on GitHub, by `tools/release/release.py --published` |
+| A machine's issues | GitHub, when the page is opened |
 | Look | `site/static/` |
 
 `tools/site/build.py` puts them together with nothing but Python (with Pillow, the photographs become WebP). There is no
-framework, and no request to any other site: the fonts are ours. Links are relative, so it can be read from a folder.
+framework, and the fonts are ours. Links are relative, so it can be read from a folder.
+
+**A machine's issues** are the one thing that a page asks another site for (the user, 2026-12-30). `site/static/site.js` gets those
+with the label `core: <id>` from GitHub as they are at that moment, open ones first shown, ten to a view. That needs the repository to
+be public. Without an answer, or without JavaScript, the page still links to them on GitHub. GitHub allows a visitor 60 such
+requests an hour; a page takes one. How "fixed" is told from "fixed in the next release" is in [issues.md](issues.md). To see
+the lists before that, build with `--issues <file>`: the issues as GitHub's API gives them, in one JSON list.
 
 ```
 python tools/site/build.py --out build/site     # then open build/site/index.html

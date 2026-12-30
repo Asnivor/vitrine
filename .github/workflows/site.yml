@@ -51,9 +51,25 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      contents: read
+      issues: write  # milestones
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      # The machines' pages list an issue as open until the release with its fix is out, which its milestone says
+      - name: Close the milestones of the releases that are out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/milestones?state=open" --jq '.[] | "\(.number) \(.title)"' |
+            while read -r number version; do
+              draft=$(gh release view "v$version" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null </dev/null || echo true)
+              if [ "$draft" = false ]; then
+                gh api -X PATCH "repos/$GITHUB_REPOSITORY/milestones/$number" -f state=closed --jq '"closed " + .title' </dev/null
+              fi
+            done
